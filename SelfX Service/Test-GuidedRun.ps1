@@ -761,6 +761,16 @@ try {
             $res = Get-SelfXFlowResult -Status Failed -ExitCode 3 -Special '' -PlainNotNeeded ($null -ne $notNeeded)
             Assert-Equal "$($res.Kind)/$($res.TextKey)/$($res.Ticket)/$($res.Retry)" 'NotNeeded/Plain:NotNeeded/False/False' "$culture.xml: repair Fix_IME with exit code 3 is not needed"
         }
+        # B62: exit code 3 of SelfX_Apps_RetryInstall.ps1 (Intune service not installed) with the group Fix_Applications is "Not needed
+        # any more": no failure, no ticket, no retry and no run ID in the text. Exit code 4 (retry of one app) stays AppGone.
+        Assert-Equal (Get-SelfXRepairTextGroup -HealthId 'Applications' -Remediation 'SelfX_Apps_RetryInstall.ps1') 'Fix_Applications' 'Text group of the app retry'
+        foreach ($culture in 'en', 'de') {
+            $languageDocument = [xml][IO.File]::ReadAllText((Join-Path $sources "Languages\$culture.xml"))
+            $notNeeded = $languageDocument.SelectSingleNode("/SelfX_Language/Catalog/Plain/Group[@Id='Fix_Applications']/NotNeeded")
+            Assert-True (($null -ne $notNeeded) -and -not [string]::IsNullOrWhiteSpace($notNeeded.InnerText)) "$culture.xml group Fix_Applications has a NotNeeded text"
+            $res = Get-SelfXFlowResult -Status Failed -ExitCode 3 -Special '' -PlainNotNeeded ($null -ne $notNeeded)
+            Assert-Equal "$($res.Kind)/$($res.NoChange)/$($res.TextKey)/$($res.Ticket)/$($res.Retry)/$($res.ShowRunId)" 'NotNeeded/True/Plain:NotNeeded/False/False/False' "$culture.xml: app retry with exit code 3 is not needed (no ticket, no run ID)"
+        }
 
         # S4: "Try again" on the device status only when the card can start now.
         $card = { param($blocked, $running = $false) [pscustomobject]@{ HealthId = 'SearchIndex'; HealthName = ''; HasFix = $true; FixBlocked = $blocked; Running = $running; Apps = @() } }
