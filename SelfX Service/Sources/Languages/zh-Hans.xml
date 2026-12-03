@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -55,7 +56,7 @@
 		<Disturb_Warning_Text>您似乎正在开会或进行演示。此操作可能会将其中断。</Disturb_Warning_Text>
 		<Greeting_Neutral>欢迎。</Greeting_Neutral>
 		<Health_Updates_Button>打开 Windows 更新</Health_Updates_Button>
-		<Health_Updates_Opened>已在“设置”中打开 Windows 更新。它会查找并安装更新。你可以继续工作。</Health_Updates_Opened>
+		<Health_Updates_Opened>已在“设置”中打开 Windows 更新。它会查找并安装更新。您可以继续工作。</Health_Updates_Opened>
 		<Health_Settings_Failed>无法打开“设置”。请自行打开“设置”&gt;“Windows 更新”。</Health_Settings_Failed>
 		<Health_Apps_Button>重试</Health_Apps_Button>
 		<Health_Apps_Started>正在重新开始安装失败的应用。这可能需要几分钟；您可以在公司门户中查看进度。</Health_Apps_Started>
@@ -68,7 +69,7 @@
 		<Health_Apps_Gone>{0} 不再需要重试：它已安装，或其状态已更改。SelfX 将再次检查状态。</Health_Apps_Gone>
 		<Health_FreeSpace_Button>释放空间</Health_FreeSpace_Button>
 		<Health_FreeSpace_Title>释放空间</Health_FreeSpace_Title>
-		<Health_FreeSpace_Confirm>SelfX 将释放驱动器 {0} 上的空间。将删除:&#10;• 回收站中的内容 (无法撤消)&#10;• 你的临时文件&#10;• Teams 缓存,仅在 Teams 关闭时 (可能需要重新登录 Teams)&#10;• 不再需要的 Windows 文件:旧的更新组件、下载缓存、旧的临时系统文件以及公司应用的旧安装文件&#10;&#10;你的文档、设置和程序保持不变。这可能需要长达一小时;你可以继续工作。&#10;&#10;现在释放空间?</Health_FreeSpace_Confirm>
+		<Health_FreeSpace_Confirm>SelfX 将释放驱动器 {0} 上的空间。将删除:&#10;• 回收站中的内容 (无法撤消)&#10;• 您的临时文件&#10;• Teams 缓存,仅在 Teams 关闭时 (可能需要重新登录 Teams)&#10;• 不再需要的 Windows 文件:旧的更新组件、下载缓存、旧的临时系统文件以及公司应用的旧安装文件&#10;&#10;您的文档、设置和程序保持不变。这可能需要长达一小时;您可以继续工作。&#10;&#10;现在释放空间?</Health_FreeSpace_Confirm>
 		<Health_FreeSpace_Done>释放空间已完成。{0} 上的可用空间:之前 {1} GB,现在 {2} GB。</Health_FreeSpace_Done>
 		<Health_FreeSpace_Partial>释放空间已完成,但并非所有步骤都成功。{0} 上的可用空间:之前 {1} GB,现在 {2} GB。如果问题仍然存在,请联系 IT 支持。</Health_FreeSpace_Partial>
 		<Health_FreeSpace_TeamsSkipped>Teams 处于打开状态,因此保留了其缓存。关闭 Teams 后再次运行“释放空间”可以释放更多空间。</Health_FreeSpace_TeamsSkipped>
@@ -110,7 +111,7 @@
 		<Button_Yes>是</Button_Yes>
 		<Button_No>否</Button_No>
 		<Close_Button_Text>关闭</Close_Button_Text>
-		<Reboot_Alert>为确保设备稳定并正常运行，请至少每周重新启动一次。</Reboot_Alert>
+		<Reboot_Alert>请您每天重新启动设备。这样更新和程序会运行得更可靠。</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>支持团队信息</Support_Window_Title>
@@ -180,8 +181,8 @@
 		<Flow_FixAll_Yes_One>是，修复 1 个问题</Flow_FixAll_Yes_One>
 		<Flow_FixAll_Yes_Other>是，修复 {0} 个问题</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>以下几项目前先跳过：</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>之后我会再检查一遍。你的设备不会重启。</Flow_FixAll_After>
-		<Flow_FixAll_What_Company>我会运行你的 IT 团队为此设置的修复。</Flow_FixAll_What_Company>
+		<Flow_FixAll_After>之后我会再检查一遍。您的设备不会重启。</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>我会运行您的 IT 团队为此设置的修复。</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{1} 项修复中有 {0} 项已成功完成。正在重新检查状态。</Status_FixAll_Done>
 		<Status_FixAll_Failed>未成功: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>自动修复此问题。会先请您确认。</Tooltip_Fix>

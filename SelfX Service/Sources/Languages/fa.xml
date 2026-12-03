@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -110,7 +111,7 @@
 		<Button_Yes>بله</Button_Yes>
 		<Button_No>خیر</Button_No>
 		<Close_Button_Text>بستن</Close_Button_Text>
-		<Reboot_Alert>برای ثابت نگه داشتن دستگاه و عملکرد صحیح آن، حداقل هفته ای یک بار آن را راه اندازی مجدد کنید.</Reboot_Alert>
+		<Reboot_Alert>لطفاً دستگاه خود را هر روز راه‌اندازی مجدد کنید. آن‌وقت به‌روزرسانی‌ها و برنامه‌ها قابل‌اعتمادتر کار می‌کنند.</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>اطلاعات تیم پشتیبانی</Support_Window_Title>
@@ -177,10 +178,10 @@
 		<Status_FixAll_Tooltip>تعمیر پیکربندی‌شده را برای هر مشکل یکی پس از دیگری اجرا می‌کند. سپس همه چیز دوباره بررسی می‌شود.</Status_FixAll_Tooltip>
 		<Flow_FixAll_Intro_One>این مشکل را رفع می‌کنم:</Flow_FixAll_Intro_One>
 		<Flow_FixAll_Intro_Other>این {0} مشکل را یکی‌یکی رفع می‌کنم:</Flow_FixAll_Intro_Other>
-		<Flow_FixAll_Yes_One>بله، 1 مشکل را رفع کن</Flow_FixAll_Yes_One>
-		<Flow_FixAll_Yes_Other>بله، {0} مشکل را رفع کن</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Yes_One>بله، 1 مشکل را رفع کنید</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>بله، {0} مشکل را رفع کنید</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>فعلاً اینها را کنار می‌گذارم:</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>بعد از آن دوباره همه‌چیز را بررسی می‌کنم. دستگاه تو راه‌اندازی مجدد نمی‌شود.</Flow_FixAll_After>
+		<Flow_FixAll_After>بعد از آن دوباره همه‌چیز را بررسی می‌کنم. دستگاه شما راه‌اندازی مجدد نمی‌شود.</Flow_FixAll_After>
 		<Flow_FixAll_What_Company>تعمیری را اجرا می‌کنم که تیم فناوری اطلاعات شما برای این کار تنظیم کرده است.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{0} از {1} تعمیر با موفقیت انجام شد. وضعیت دوباره بررسی می‌شود.</Status_FixAll_Done>
 		<Status_FixAll_Failed>ناموفق: {0}</Status_FixAll_Failed>
@@ -995,7 +996,7 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 		<Plain>
 			<Group Id="Teams_ResetCache">
 				<NotNeeded>Teams روی این دستگاه نصب نشده است.</NotNeeded>
-				<Yes>بله، کش Teams را پاک کن</Yes>
+				<Yes>بله، کش Teams را پاک کنید</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
 				<NotNeeded>Word روی این دستگاه نصب نشده است.</NotNeeded>
@@ -1010,7 +1011,7 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Yes>بله، راه‌اندازی مجدد Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
-				<Yes>بله، کش Store را بازنشانی کن</Yes>
+				<Yes>بله، کش Store را بازنشانی کنید</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
 				<NotNeeded>OneDrive روی این دستگاه نصب نشده است.</NotNeeded>
@@ -1022,16 +1023,16 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
 				<NotNeeded>Outlook کلاسیک روی این دستگاه نصب نشده است.</NotNeeded>
-				<Yes>بله، افزونهٔ Teams را روشن کن</Yes>
+				<Yes>بله، افزونهٔ Teams را روشن کنید</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
-				<Yes>بله، کش نام‌ها را پاک کن</Yes>
+				<Yes>بله، کش نام‌ها را پاک کنید</Yes>
 			</Group>
 			<Group Id="Device_Slow">
 				<Yes>بله، خالی کردن سطل و فایل‌های موقت</Yes>
 			</Group>
 			<Group Id="Device_SyncTime">
-				<Yes>بله، ساعت را همگام کن</Yes>
+				<Yes>بله، ساعت را همگام کنید</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
 				<NotNeeded>سرویس Intune روی این دستگاه نصب نشده است.</NotNeeded>
@@ -1041,7 +1042,7 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Yes>بله، راه‌اندازی مجدد کارت‌های شبکه</Yes>
 			</Group>
 			<Group Id="OneDrive_Chkdsk">
-				<Yes>بله، بررسی دیسک را برنامه‌ریزی کن</Yes>
+				<Yes>بله، بررسی دیسک را برنامه‌ریزی کنید</Yes>
 			</Group>
 			<Group Id="Device_SendLogs">
 				<Yes>بله، جمع‌آوری گزارش‌ها</Yes>

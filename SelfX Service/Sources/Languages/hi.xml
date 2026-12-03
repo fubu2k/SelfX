@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -110,7 +111,7 @@
 		<Button_Yes>हाँ</Button_Yes>
 		<Button_No>नहीं</Button_No>
 		<Close_Button_Text>बंद करें</Close_Button_Text>
-		<Reboot_Alert>अपने डिवाइस को स्थिर रखने और ठीक से काम करने के लिए, इसे सप्ताह में कम से कम एक बार पुनरारंभ करें।</Reboot_Alert>
+		<Reboot_Alert>कृपया अपने डिवाइस को हर दिन रीस्टार्ट करें। तब अपडेट और प्रोग्राम अधिक भरोसेमंद ढंग से चलते हैं।</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>सहायता टीम की जानकारी</Support_Window_Title>
@@ -180,7 +181,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Flow_FixAll_Yes_One>हाँ, 1 समस्या ठीक करें</Flow_FixAll_Yes_One>
 		<Flow_FixAll_Yes_Other>हाँ, {0} समस्याएँ ठीक करें</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>इन्हें अभी छोड़ रहा हूँ:</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>इसके बाद मैं सब कुछ फिर से जाँचता हूँ। तुम्हारा डिवाइस रीस्टार्ट नहीं होगा।</Flow_FixAll_After>
+		<Flow_FixAll_After>इसके बाद मैं सब कुछ फिर से जाँचता हूँ। आपका डिवाइस रीस्टार्ट नहीं होगा।</Flow_FixAll_After>
 		<Flow_FixAll_What_Company>आपकी आईटी टीम ने इसके लिए जो मरम्मत तय की है, उसे चलाया जाएगा।</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{1} में से {0} मरम्मतें सफलतापूर्वक पूरी हुईं। स्थिति फिर से जाँची जा रही है।</Status_FixAll_Done>
 		<Status_FixAll_Failed>असफल: {0}</Status_FixAll_Failed>

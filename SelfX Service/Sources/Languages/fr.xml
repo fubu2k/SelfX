@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -110,7 +111,7 @@
 		<Button_Yes>Oui</Button_Yes>
 		<Button_No>Non</Button_No>
 		<Close_Button_Text>Fermer</Close_Button_Text>
-		<Reboot_Alert>Pour préserver la stabilité et le bon fonctionnement de votre appareil, redémarrez-le au moins une fois par semaine.</Reboot_Alert>
+		<Reboot_Alert>Veuillez redémarrer votre appareil tous les jours. Les mises à jour et les programmes fonctionnent alors de manière plus fiable.</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>Informations sur l’équipe de support</Support_Window_Title>
@@ -180,24 +181,24 @@ Description du problème :</Report_Mail_Body>
 		<Flow_FixAll_Yes_One>Oui, réparer 1 problème</Flow_FixAll_Yes_One>
 		<Flow_FixAll_Yes_Other>Oui, réparer {0} problèmes</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>Je laisse ceci de côté pour le moment :</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>Ensuite, je vérifie tout de nouveau. Ton appareil n'est pas redémarré.</Flow_FixAll_After>
-		<Flow_FixAll_What_Company>J'exécute la réparation que ton équipe informatique a prévue pour cela.</Flow_FixAll_What_Company>
+		<Flow_FixAll_After>Ensuite, je vérifie tout de nouveau. Votre appareil n'est pas redémarré.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>J'exécute la réparation que votre équipe informatique a prévue pour cela.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{0} réparation(s) sur {1} terminée(s) avec succès. L’état est vérifié à nouveau.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Échec : {0}</Status_FixAll_Failed>
-		<Tooltip_Fix>Répare ce problème automatiquement. Une confirmation vous est d’abord demandée.</Tooltip_Fix>
-		<Tooltip_Run>Lance cette solution. Une confirmation vous est demandée avant toute action.</Tooltip_Run>
+		<Tooltip_Fix>Réparez ce problème automatiquement. Une confirmation vous est d’abord demandée.</Tooltip_Fix>
+		<Tooltip_Run>Lancez cette solution. Une confirmation vous est demandée avant toute action.</Tooltip_Run>
 		<SystemInfo_Cached_Text>Informations du {0} – mise à jour ...</SystemInfo_Cached_Text>
-		<Tooltip_Refresh>collecte à nouveau les informations</Tooltip_Refresh>
-		<Tooltip_Copy>copie toutes les informations, par exemple pour les coller dans une demande de support</Tooltip_Copy>
-		<Tooltip_Export>enregistre toutes les informations dans un fichier</Tooltip_Export>
+		<Tooltip_Refresh>collectez à nouveau les informations</Tooltip_Refresh>
+		<Tooltip_Copy>copiez toutes les informations, par exemple pour les coller dans une demande de support</Tooltip_Copy>
+		<Tooltip_Export>enregistrez toutes les informations dans un fichier</Tooltip_Export>
 		<Tools_Title_Text>Outils</Tools_Title_Text>
-		<Tooltip_SyncApps>Demande à Intune d’installer ou de mettre à jour maintenant les applications qui vous sont attribuées.</Tooltip_SyncApps>
-		<Tooltip_SyncCompliance>Demande à Intune de vérifier maintenant si votre appareil respecte les règles de l’entreprise.</Tooltip_SyncCompliance>
-		<Tooltip_CompanyPortal>Ouvre le Portail d’entreprise, où vous pouvez installer les applications de l’entreprise.</Tooltip_CompanyPortal>
-		<Tooltip_QuickAssist>Ouvre l’Assistance rapide afin qu’une personne du support puisse voir votre écran et vous aider – uniquement avec votre accord.</Tooltip_QuickAssist>
-		<Tooltip_RemoteHelp>Ouvre l’Remote Help afin qu’une personne du support puisse voir votre écran et vous aider – uniquement avec votre accord.</Tooltip_RemoteHelp>
-		<Tooltip_MdmDiagnostics>Collecte les journaux de gestion de l’appareil dans un dossier pour le support.</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>Collecte tous les journaux de votre appareil et ouvre un e-mail au support avec le rapport en pièce jointe.</Tooltip_SendLogs>
+		<Tooltip_SyncApps>Demandez à Intune d’installer ou de mettre à jour maintenant les applications qui vous sont attribuées.</Tooltip_SyncApps>
+		<Tooltip_SyncCompliance>Demandez à Intune de vérifier maintenant si votre appareil respecte les règles de l’entreprise.</Tooltip_SyncCompliance>
+		<Tooltip_CompanyPortal>Ouvrez le Portail d’entreprise, où vous pouvez installer les applications de l’entreprise.</Tooltip_CompanyPortal>
+		<Tooltip_QuickAssist>Ouvrez l’Assistance rapide afin qu’une personne du support puisse voir votre écran et vous aider – uniquement avec votre accord.</Tooltip_QuickAssist>
+		<Tooltip_RemoteHelp>Ouvrez l’Remote Help afin qu’une personne du support puisse voir votre écran et vous aider – uniquement avec votre accord.</Tooltip_RemoteHelp>
+		<Tooltip_MdmDiagnostics>Collectez les journaux de gestion de l’appareil dans un dossier pour le support.</Tooltip_MdmDiagnostics>
+		<Tooltip_SendLogs>Collectez tous les journaux de votre appareil et ouvrez un e-mail au support avec le rapport en pièce jointe.</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>Paramètres (langue, apparence et icône d’état)</Settings_Button_ToolTip>
 		<Settings_Title>Paramètres</Settings_Title>
 		<Settings_Language_Text>Langue</Settings_Language_Text>
@@ -238,10 +239,10 @@ Description du problème :</Report_Mail_Body>
 		<Service_Short_Running>Service SelfX actif</Service_Short_Running>
 		<Service_Short_Unavailable>Service SelfX indisponible</Service_Short_Unavailable>
 		<Ticket_Row_Label>Signaler un problème</Ticket_Row_Label>
-		<Ticket_Row_Text>Ouvre un e-mail au support informatique avec votre description et les informations de cet ordinateur.</Ticket_Row_Text>
+		<Ticket_Row_Text>Ouvrez un e-mail au support informatique avec votre description et les informations de cet ordinateur.</Ticket_Row_Text>
 		<Ticket_Button>Créer un ticket</Ticket_Button>
 		<Help_Ticket_Text>Ouvrir un ticket auprès du support informatique</Help_Ticket_Text>
-		<Help_Ticket_Tooltip>Ouvre un e-mail au support informatique, déjà préparé avec votre description et les informations de l'appareil. Rien n'est envoyé avant que vous cliquiez sur « Envoyer ».</Help_Ticket_Tooltip>
+		<Help_Ticket_Tooltip>Ouvrez un e-mail au support informatique, déjà préparé avec votre description et les informations de l'appareil. Rien n'est envoyé avant que vous cliquiez sur « Envoyer ».</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Créer un ticket</Ticket_Window_Title>
 		<Ticket_Intro_Text>Décrivez ce qui ne fonctionne pas. SelfX prépare un e-mail pour le support informatique.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Votre description</Ticket_Description_Label>
@@ -270,9 +271,9 @@ Description du problème :</Report_Mail_Body>
 		<Ticket_Value_AssignmentDevice>adresse définie sur cet appareil</Ticket_Value_AssignmentDevice>
 		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>Demander à Copilot Chat</Copilot_Row_Label>
-		<Copilot_Row_Text>Prépare un court texte sur ce PC pour Microsoft 365 Copilot Chat, afin qu’il puisse expliquer le problème en langage simple.</Copilot_Row_Text>
+		<Copilot_Row_Text>Préparez un court texte sur ce PC pour Microsoft 365 Copilot Chat, afin qu’il puisse expliquer le problème en langage simple.</Copilot_Row_Text>
 		<Wiki_Row_Label>Wiki de l’entreprise</Wiki_Row_Label>
-		<Wiki_Row_Text>Ouvre dans le navigateur web le wiki de votre organisation avec des trucs et astuces.</Wiki_Row_Text>
+		<Wiki_Row_Text>Ouvrez dans le navigateur web le wiki de votre organisation avec des trucs et astuces.</Wiki_Row_Text>
 		<Copilot_Button>Préparer le texte</Copilot_Button>
 		<Copilot_Window_Title>Demander à Copilot Chat</Copilot_Window_Title>
 		<Copilot_Intro_Text>SelfX prépare un court texte pour Copilot Chat. Il contient votre description et des informations de base sur l’appareil. Les adresses e-mail, les adresses réseau, les dossiers utilisateur, les partages, le nom de l’appareil, votre compte et le domaine sont remplacés par des espaces réservés. Les noms que vous saisissez vous-même ne sont pas remplacés.</Copilot_Intro_Text>
@@ -364,7 +365,7 @@ Description du problème :</Report_Mail_Body>
 		<Help_Value_Name>Coordonnée de contact</Help_Value_Name>
 		<Help_Note_Name>Remarque</Help_Note_Name>
 		<Health_FixBlocked_Line>Impossible pour le moment : {0}</Health_FixBlocked_Line>
-		<Health_Settings_Hint>ouvre Paramètres</Health_Settings_Hint>
+		<Health_Settings_Hint>ouvrez Paramètres</Health_Settings_Hint>
 		<StatusHead_Partial_One>Votre appareil fonctionne. Je n’ai pas pu vérifier {0} élément.</StatusHead_Partial_One>
 		<StatusHead_Partial_Many>Votre appareil fonctionne. Je n’ai pas pu vérifier {0} éléments.</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>sélectionné</Problem_Chip_Selected>

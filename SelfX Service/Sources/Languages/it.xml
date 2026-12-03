@@ -42,48 +42,49 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text changed (Incidente to Guasto)
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
-		<Health_Fix>Ripara</Health_Fix>
+		<Health_Fix>Ripari</Health_Fix>
 		<Health_Fix_Confirm>Eseguire la riparazione configurata per {0}? Salvare il lavoro: applicazioni, servizi o connessioni potrebbero essere interrotti. Lo stato verrà poi controllato di nuovo.</Health_Fix_Confirm>
-		<Health_Restart_Button>Riavvia</Health_Restart_Button>
-		<Health_Restart_Title>Riavvia il dispositivo</Health_Restart_Title>
-		<Health_Restart_Confirm>Windows verrà riavviato per completare gli aggiornamenti e le modifiche in sospeso.&#10;&#10;Salva prima il tuo lavoro e chiudi tutti i programmi. Il riavvio inizia circa 30 secondi dopo la conferma.&#10;&#10;Riavviare ora?</Health_Restart_Confirm>
-		<Button_Restart_Now>Riavvia ora</Button_Restart_Now>
-		<Health_Restart_Started>Windows si riavvia tra circa 30 secondi. Salva ora il tuo lavoro.</Health_Restart_Started>
+		<Health_Restart_Button>Riavvii</Health_Restart_Button>
+		<Health_Restart_Title>Riavvii il dispositivo</Health_Restart_Title>
+		<Health_Restart_Confirm>Windows verrà riavviato per completare gli aggiornamenti e le modifiche in sospeso.&#10;&#10;Salvi prima il suo lavoro e chiuda tutti i programmi. Il riavvio inizia circa 30 secondi dopo la conferma.&#10;&#10;Riavviare ora?</Health_Restart_Confirm>
+		<Button_Restart_Now>Riavvii ora</Button_Restart_Now>
+		<Health_Restart_Started>Windows si riavvia tra circa 30 secondi. Salvi ora il suo lavoro.</Health_Restart_Started>
 		<Disturb_Warning_Text>Sembra che lei sia in una riunione o in una presentazione. Questa azione può interromperla.</Disturb_Warning_Text>
 		<Greeting_Neutral>Le diamo il benvenuto.</Greeting_Neutral>
-		<Health_Updates_Button>Apri Windows Update</Health_Updates_Button>
-		<Health_Updates_Opened>Windows Update è aperto in Impostazioni. Cerca gli aggiornamenti e li installa. Puoi continuare a lavorare.</Health_Updates_Opened>
-		<Health_Settings_Failed>Impossibile aprire Impostazioni. Apri tu stesso Impostazioni &gt; Windows Update.</Health_Settings_Failed>
-		<Health_Apps_Button>Riprova</Health_Apps_Button>
-		<Health_Apps_Started>L’installazione delle app non riuscite viene riavviata. Può richiedere alcuni minuti; puoi seguirla nel Portale aziendale.</Health_Apps_Started>
-		<Health_Apps_Choose_Title>Riprova una sola app</Health_Apps_Choose_Title>
-		<Health_Apps_Choose_Text>Scegli l’app che SelfX deve installare di nuovo. SelfX reimposta solo il risultato di questa app e riavvia il servizio Intune. L’installazione riparte poi entro pochi minuti.</Health_Apps_Choose_Text>
+		<Health_Updates_Button>Apra Windows Update</Health_Updates_Button>
+		<Health_Updates_Opened>Windows Update è aperto in Impostazioni. Cerchi gli aggiornamenti e li installi. Può continuare a lavorare.</Health_Updates_Opened>
+		<Health_Settings_Failed>Impossibile aprire Impostazioni. Apra lei stesso Impostazioni &gt; Windows Update.</Health_Settings_Failed>
+		<Health_Apps_Button>Riprovi</Health_Apps_Button>
+		<Health_Apps_Started>L’installazione delle app non riuscite viene riavviata. Può richiedere alcuni minuti; può seguirla nel Portale aziendale.</Health_Apps_Started>
+		<Health_Apps_Choose_Title>Riprovi una sola app</Health_Apps_Choose_Title>
+		<Health_Apps_Choose_Text>Scelga l’app che SelfX deve installare di nuovo. SelfX reimposta solo il risultato di questa app e riavvia il servizio Intune. L’installazione riparte poi entro pochi minuti.</Health_Apps_Choose_Text>
 		<Health_Apps_Failed_Label>{0} – installazione non riuscita</Health_Apps_Failed_Label>
 		<Health_Apps_Stalled_Label>{0} – download bloccato</Health_Apps_Stalled_Label>
 		<Health_Apps_One_Confirm>SelfX prova a installare di nuovo {0}. Viene reimpostato solo il risultato di questa app, poi il servizio Intune si riavvia. Le installazioni in corso si fermano per un momento. L’installazione riparte entro pochi minuti.</Health_Apps_One_Confirm>
-		<Health_Apps_One_Started>SelfX riavvia l’installazione di {0}. Può richiedere alcuni minuti; puoi seguirla nel Portale aziendale.</Health_Apps_One_Started>
+		<Health_Apps_One_Started>SelfX riavvia l’installazione di {0}. Può richiedere alcuni minuti; può seguirla nel Portale aziendale.</Health_Apps_One_Started>
 		<Health_Apps_Gone>{0} non ha più bisogno di un nuovo tentativo: è installata o il suo stato è cambiato. SelfX controlla di nuovo lo stato.</Health_Apps_Gone>
-		<Health_FreeSpace_Button>Libera spazio</Health_FreeSpace_Button>
-		<Health_FreeSpace_Title>Libera spazio</Health_FreeSpace_Title>
-		<Health_FreeSpace_Confirm>SelfX libera spazio sull'unità {0}. Vengono eliminati:&#10;• il contenuto del Cestino (non si può annullare)&#10;• i tuoi file temporanei&#10;• la cache di Teams, solo se Teams è chiuso (potrebbe essere necessario accedere di nuovo a Teams)&#10;• file di Windows non più necessari: vecchi componenti degli aggiornamenti, la cache dei download, vecchi file temporanei di sistema e vecchi file di installazione delle app aziendali&#10;&#10;Documenti, impostazioni e programmi restano invariati. Può richiedere fino a un'ora; puoi continuare a lavorare.&#10;&#10;Liberare spazio adesso?</Health_FreeSpace_Confirm>
-		<Health_FreeSpace_Done>Libera spazio è terminato. Spazio libero su {0}: {1} GB prima, {2} GB adesso.</Health_FreeSpace_Done>
-		<Health_FreeSpace_Partial>Libera spazio è terminato, ma non tutti i passaggi sono riusciti. Spazio libero su {0}: {1} GB prima, {2} GB adesso. Se il problema persiste, contatta il supporto IT.</Health_FreeSpace_Partial>
-		<Health_FreeSpace_TeamsSkipped>Teams era aperto, quindi la sua cache è stata mantenuta. Chiudi Teams ed esegui di nuovo Libera spazio per recuperare altro spazio.</Health_FreeSpace_TeamsSkipped>
+		<Health_FreeSpace_Button>Liberi spazio</Health_FreeSpace_Button>
+		<Health_FreeSpace_Title>Liberi spazio</Health_FreeSpace_Title>
+		<Health_FreeSpace_Confirm>SelfX libera spazio sull'unità {0}. Vengono eliminati:&#10;• il contenuto del Cestino (non si può annullare)&#10;• i suoi file temporanei&#10;• la cache di Teams, solo se Teams è chiuso (potrebbe essere necessario accedere di nuovo a Teams)&#10;• file di Windows non più necessari: vecchi componenti degli aggiornamenti, la cache dei download, vecchi file temporanei di sistema e vecchi file di installazione delle app aziendali&#10;&#10;Documenti, impostazioni e programmi restano invariati. Può richiedere fino a un'ora; può continuare a lavorare.&#10;&#10;Liberare spazio adesso?</Health_FreeSpace_Confirm>
+		<Health_FreeSpace_Done>Liberi spazio è terminato. Spazio libero su {0}: {1} GB prima, {2} GB adesso.</Health_FreeSpace_Done>
+		<Health_FreeSpace_Partial>Liberi spazio è terminato, ma non tutti i passaggi sono riusciti. Spazio libero su {0}: {1} GB prima, {2} GB adesso. Se il problema persiste, contatti il supporto IT.</Health_FreeSpace_Partial>
+		<Health_FreeSpace_TeamsSkipped>Teams era aperto, quindi la sua cache è stata mantenuta. Chiuda Teams ed esegua di nuovo Liberi spazio per recuperare altro spazio.</Health_FreeSpace_TeamsSkipped>
 		<Health_FixBlocked_IndexBusy>La ricerca sta creando il proprio indice in questo momento. Controllerò di nuovo più tardi.</Health_FixBlocked_IndexBusy>
-		<Health_FixBlocked_OnBattery>Collega il dispositivo all'alimentazione. La ricostruzione richiede del tempo e necessita di corrente.</Health_FixBlocked_OnBattery>
-		<Health_FixBlocked_Cooldown>Ho ricostruito la ricerca solo poco tempo fa. Attendi fino alle {0}.</Health_FixBlocked_Cooldown>
-		<Health_FixBlocked_LowDisk>Sul tuo disco c'è troppo poco spazio libero. Libera prima un po' di spazio.</Health_FixBlocked_LowDisk>
-		<Health_FixBlocked_Unavailable>Questa riparazione al momento non è disponibile sul tuo dispositivo.</Health_FixBlocked_Unavailable>
-		<Health_SearchIndex_Button>Ricostruisci la ricerca</Health_SearchIndex_Button>
-		<Health_SearchIndex_Title>Ricostruisci la ricerca di Windows</Health_SearchIndex_Title>
-		<Health_SearchIndex_Confirm>Ricostruirò la ricerca di Windows. I tuoi file e le tue mail restano come sono. Dopo, per un po' la ricerca nel menu Start, in Esplora file e in Outlook non troverà tutto. Può richiedere alcune ore.</Health_SearchIndex_Confirm>
+		<Health_FixBlocked_OnBattery>Colleghi il dispositivo all'alimentazione. La ricostruzione richiede del tempo e necessita di corrente.</Health_FixBlocked_OnBattery>
+		<Health_FixBlocked_Cooldown>Ho ricostruito la ricerca solo poco tempo fa. Attenda fino alle {0}.</Health_FixBlocked_Cooldown>
+		<Health_FixBlocked_LowDisk>Sul suo disco c'è troppo poco spazio libero. Liberi prima un po' di spazio.</Health_FixBlocked_LowDisk>
+		<Health_FixBlocked_Unavailable>Questa riparazione al momento non è disponibile sul suo dispositivo.</Health_FixBlocked_Unavailable>
+		<Health_SearchIndex_Button>Ricostruisca la ricerca</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>Ricostruisca la ricerca di Windows</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>Ricostruirò la ricerca di Windows. I suoi file e le sue mail restano come sono. Dopo, per un po' la ricerca nel menu Start, in Esplora file e in Outlook non troverà tutto. Può richiedere alcune ore.</Health_SearchIndex_Confirm>
 		<Health_SearchIndex_Done>Ho riavviato la ricerca. Ora sta ricostruendo il suo indice in background.</Health_SearchIndex_Done>
 		<Health_SearchIndex_NotNeeded>La ricerca funziona di nuovo normalmente. Non ho cambiato nulla.</Health_SearchIndex_NotNeeded>
-		<Health_SearchIndex_Cooldown>Ho ricostruito la ricerca solo poco tempo fa. Dalle ancora un po' di tempo.</Health_SearchIndex_Cooldown>
-		<Health_SearchIndex_RestartFailed>Ho avviato la ricostruzione, ma poi non sono riuscito a riavviare la ricerca di Windows. La ricerca torna a funzionare dopo il riavvio del dispositivo. Se non basta, contatta il supporto.</Health_SearchIndex_RestartFailed>
+		<Health_SearchIndex_Cooldown>Ho ricostruito la ricerca solo poco tempo fa. Dia ancora un po' di tempo.</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>Ho avviato la ricostruzione, ma poi non sono riuscito a riavviare la ricerca di Windows. La ricerca torna a funzionare dopo il riavvio del dispositivo. Se non basta, contatti il supporto.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>La scansione rapida è terminata. Microsoft Defender non ha trovato minacce.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>La scansione rapida è terminata. Microsoft Defender ha trovato minacce e le gestisce come stabilito dalla sua azienda. Apra Sicurezza di Windows per i dettagli.</Defender_Scan_Threats_Text>
 		<Health_Check_Button>OK</Health_Check_Button>
@@ -91,14 +92,14 @@
 		<Health_Pending_Button>In sospeso</Health_Pending_Button>
 		<Health_Check_Tooltip>Controllare di nuovo solo questo elemento. Non viene cambiato nulla.</Health_Check_Tooltip>
 		<!-- Main window -->
-		<Main_Title_Text>Hai un problema con il dispositivo?</Main_Title_Text>
-		<Subtitle_Text>Qui puoi trovare una soluzione tra le azioni disponibili.</Subtitle_Text>
-		<Run_solution_Text>Esegui azione</Run_solution_Text>
-		<Issue_filter_KeyWord_Text>Digita una parola chiave</Issue_filter_KeyWord_Text>
+		<Main_Title_Text>Ha un problema con il dispositivo?</Main_Title_Text>
+		<Subtitle_Text>Qui può trovare una soluzione tra le azioni disponibili.</Subtitle_Text>
+		<Run_solution_Text>Esegua azione</Run_solution_Text>
+		<Issue_filter_KeyWord_Text>Digiti una parola chiave</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>{0} azione/i disponibile/i</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>Risoluzione dei problemi</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Passa dal tema scuro a quello chiaro</Theme_Button_ToolTip>
-		<Support_Button_ToolTip>Contatta il supporto</Support_Button_ToolTip>
+		<Support_Button_ToolTip>Contatti il supporto</Support_Button_ToolTip>
 		<Nav_Help_Text>Guida e supporto</Nav_Help_Text>
 		<About_Button_ToolTip>Informazioni su SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Eseguito con diritti di amministratore tramite il servizio SelfX locale</Shield_ToolTip>
@@ -109,8 +110,8 @@
 		<Button_Cancel>Annulla</Button_Cancel>
 		<Button_Yes>Sì</Button_Yes>
 		<Button_No>No</Button_No>
-		<Close_Button_Text>Chiudi</Close_Button_Text>
-		<Reboot_Alert>Per mantenere il dispositivo stabile e funzionante correttamente, riavvialo almeno una volta alla settimana.</Reboot_Alert>
+		<Close_Button_Text>Chiuda</Close_Button_Text>
+		<Reboot_Alert>Riavvii il dispositivo ogni giorno. Così gli aggiornamenti e i programmi funzionano in modo più affidabile.</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>Informazioni sul team di supporto</Support_Window_Title>
@@ -121,10 +122,10 @@
 		<!-- Local SelfX service (actions with Context System) -->
 		<Service_Running_Text>Il servizio SelfX è in esecuzione: le azioni con lo scudo vengono eseguite con diritti di amministratore.</Service_Running_Text>
 		<Service_Unavailable_Text>Il servizio SelfX non è in esecuzione: le azioni con lo scudo non sono disponibili.</Service_Unavailable_Text>
-		<Service_Busy_Text>È in esecuzione un’altra azione. Attendi che sia terminata.</Service_Busy_Text>
-		<Service_OtherSessions_Text>Questa azione non è possibile mentre un altro utente è connesso a questo dispositivo. Rivolgiti al supporto IT oppure riprova quando sei l’unico utente.</Service_OtherSessions_Text>
-		<Service_TerminalServer_Text>Questa azione non è disponibile su questo computer, perché più persone lo usano contemporaneamente. Rivolgiti al supporto IT.</Service_TerminalServer_Text>
-		<Service_NotNeeded_Text>Il controllo è di nuovo a posto, quindi questa riparazione ora non serve. Ripeti il controllo se il problema persiste.</Service_NotNeeded_Text>
+		<Service_Busy_Text>È in esecuzione un’altra azione. Attenda che sia terminata.</Service_Busy_Text>
+		<Service_OtherSessions_Text>Questa azione non è possibile mentre un altro utente è connesso a questo dispositivo. Si rivolga al supporto IT oppure riprovi quando è l’unico utente.</Service_OtherSessions_Text>
+		<Service_TerminalServer_Text>Questa azione non è disponibile su questo computer, perché più persone lo usano contemporaneamente. Si rivolga al supporto IT.</Service_TerminalServer_Text>
+		<Service_NotNeeded_Text>Il controllo è di nuovo a posto, quindi questa riparazione ora non serve. Ripeta il controllo se il problema persiste.</Service_NotNeeded_Text>
 		<Action_Running_Text>Azione in esecuzione: {0}</Action_Running_Text>
 		<Action_Running_Label>In esecuzione…</Action_Running_Label>
 		<Action_Success_Text>Azione completata: {0}</Action_Success_Text>
@@ -136,20 +137,20 @@
 		<!-- System information tab -->
 		<SystemInfo_Tab_Text>Informazioni di sistema</SystemInfo_Tab_Text>
 		<SystemInfo_Title_Text>Informazioni sul dispositivo per il team di supporto</SystemInfo_Title_Text>
-		<SystemInfo_Hint_Text>Fai doppio clic su una riga per copiarne il valore.</SystemInfo_Hint_Text>
+		<SystemInfo_Hint_Text>Faccia doppio clic su una riga per copiarne il valore.</SystemInfo_Hint_Text>
 		<SystemInfo_Loading_Text>Raccolta delle informazioni di sistema...</SystemInfo_Loading_Text>
 		<SystemInfo_Copied_Text>Copiato negli Appunti: {0}</SystemInfo_Copied_Text>
-		<SystemInfo_Refresh_Text>Aggiorna</SystemInfo_Refresh_Text>
-		<SystemInfo_Copy_Text>Copia tutto</SystemInfo_Copy_Text>
-		<SystemInfo_Export_Text>Esporta</SystemInfo_Export_Text>
+		<SystemInfo_Refresh_Text>Aggiorni</SystemInfo_Refresh_Text>
+		<SystemInfo_Copy_Text>Copi tutto</SystemInfo_Copy_Text>
+		<SystemInfo_Export_Text>Esporti</SystemInfo_Export_Text>
 		<SystemInfo_Export_Filter>File di testo (*.txt)|*.txt|File HTML (*.html)|*.html|File CSV (*.csv)|*.csv|File JSON (*.json)|*.json</SystemInfo_Export_Filter>
-		<SystemInfo_SyncApps_Text>Sincronizza app Intune</SystemInfo_SyncApps_Text>
-		<SystemInfo_SyncCompliance_Text>Controlla la conformità</SystemInfo_SyncCompliance_Text>
+		<SystemInfo_SyncApps_Text>Sincronizzi app Intune</SystemInfo_SyncApps_Text>
+		<SystemInfo_SyncCompliance_Text>Controlli la conformità</SystemInfo_SyncCompliance_Text>
 		<SystemInfo_CompanyPortal_Text>Company Portal</SystemInfo_CompanyPortal_Text>
 		<SystemInfo_QuickAssist_Text>Assistenza rapida</SystemInfo_QuickAssist_Text>
 		<SystemInfo_RemoteHelp_Text>Remote Help</SystemInfo_RemoteHelp_Text>
-		<SystemInfo_MdmDiagnostics_Text>Raccogli log MDM</SystemInfo_MdmDiagnostics_Text>
-		<SystemInfo_SendLogs_Text>Invia log al supporto</SystemInfo_SendLogs_Text>
+		<SystemInfo_MdmDiagnostics_Text>Raccolga log MDM</SystemInfo_MdmDiagnostics_Text>
+		<SystemInfo_SendLogs_Text>Invii log al supporto</SystemInfo_SendLogs_Text>
 		<Report_Mail_Subject>Log del dispositivo {0}</Report_Mail_Subject>
 		<Report_Mail_Body>Buongiorno,
 
@@ -171,17 +172,17 @@ Descrizione del problema:</Report_Mail_Body>
 		<Status_AllOk_Title>Tutto è in ordine</Status_AllOk_Title>
 		<Status_AllOk_Text>Non sono stati trovati problemi sul dispositivo.</Status_AllOk_Text>
 		<Status_Issues_Title>{0} elemento/i richiedono attenzione</Status_Issues_Title>
-		<Status_Issues_Text>I problemi sono mostrati per primi. Fare clic su «Correggi» per riparare un problema o sulle frecce per controllarlo di nuovo.</Status_Issues_Text>
+		<Status_Issues_Text>I problemi sono mostrati per primi. Fare clic su «Corregga» per riparare un problema o sulle frecce per controllarlo di nuovo.</Status_Issues_Text>
 		<Status_CheckAll_Tooltip>Controllare di nuovo tutto ora. Può richiedere fino a un minuto.</Status_CheckAll_Tooltip>
-		<Status_FixAll>Risolvi tutti i problemi</Status_FixAll>
+		<Status_FixAll>Risolva tutti i problemi</Status_FixAll>
 		<Status_FixAll_Tooltip>Esegue una dopo l’altra la riparazione configurata per ogni problema. Al termine tutto viene verificato di nuovo.</Status_FixAll_Tooltip>
 		<Flow_FixAll_Intro_One>Risolvo questo problema:</Flow_FixAll_Intro_One>
 		<Flow_FixAll_Intro_Other>Risolvo questi {0} problemi uno dopo l'altro:</Flow_FixAll_Intro_Other>
 		<Flow_FixAll_Yes_One>Sì, risolvere 1 problema</Flow_FixAll_Yes_One>
 		<Flow_FixAll_Yes_Other>Sì, risolvere {0} problemi</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>Per ora salto questi:</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>Poi controllo di nuovo tutto. Il tuo dispositivo non viene riavviato.</Flow_FixAll_After>
-		<Flow_FixAll_What_Company>Eseguo la riparazione che il tuo team IT ha predisposto per questo.</Flow_FixAll_What_Company>
+		<Flow_FixAll_After>Poi controllo di nuovo tutto. Il suo dispositivo non viene riavviato.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>Eseguo la riparazione che il suo team IT ha predisposto per questo.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{0} di {1} riparazioni completate correttamente. Lo stato viene verificato di nuovo.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Non riuscito: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Ripara automaticamente questo problema. Prima viene chiesta una conferma.</Tooltip_Fix>
@@ -213,44 +214,44 @@ Descrizione del problema:</Report_Mail_Body>
 		<Settings_Accent_Pink>Rosa</Settings_Accent_Pink>
 		<Settings_Accent_Blue>Blu</Settings_Accent_Blue>
 		<Settings_Accent_Hint>Uso questo colore nella finestra e per la mia icona accanto all’orologio.</Settings_Accent_Hint>
-		<Settings_Accent_Hint_Brand>La tua azienda imposta i colori della finestra. La tua scelta vale per la mia icona accanto all’orologio.</Settings_Accent_Hint_Brand>
-		<Settings_Tray_Text>Mostra l’icona SelfX nell’area di notifica</Settings_Tray_Text>
+		<Settings_Accent_Hint_Brand>La sua azienda imposta i colori della finestra. La sua scelta vale per la mia icona accanto all’orologio.</Settings_Accent_Hint_Brand>
+		<Settings_Tray_Text>Mostri l’icona SelfX nell’area di notifica</Settings_Tray_Text>
 		<Settings_Tray_Hint>L’icona accanto all’orologio mostra lo stato del dispositivo e avvisa quando viene trovato un problema.</Settings_Tray_Hint>
-		<Settings_Notify_Text>Mostra notifiche in caso di problemi</Settings_Notify_Text>
+		<Settings_Notify_Text>Mostri notifiche in caso di problemi</Settings_Notify_Text>
 		<Settings_Notify_Hint>Oltre all’icona colorata di SelfX, Windows mostra un messaggio quando viene rilevato un nuovo problema, ad esempio poco spazio su disco.</Settings_Notify_Hint>
-		<Support_Intro_Text>Siamo lieti di aiutarvi. Potete contattarci così:</Support_Intro_Text>
+		<Support_Intro_Text>Siamo lieti di aiutarLa. Può contattarci così:</Support_Intro_Text>
 		<Support_Hours_Label>Orari del supporto</Support_Hours_Label>
 		<Support_Teams_Label>Chat di Teams</Support_Teams_Label>
 		<Support_Website_Label>Sito web / sistema di ticket</Support_Website_Label>
-		<Support_Teams_Button>Avvia chat</Support_Teams_Button>
-		<Support_Website_Button>Apri</Support_Website_Button>
-		<Support_Mail_Button>Scrivi e-mail</Support_Mail_Button>
+		<Support_Teams_Button>Avvii chat</Support_Teams_Button>
+		<Support_Website_Button>Apra</Support_Website_Button>
+		<Support_Mail_Button>Scriva e-mail</Support_Mail_Button>
 		<Support_None_Text>Non sono configurati dati di contatto. Contattare il reparto IT.</Support_None_Text>
 		<Support_Responsible_Text>Supporto di riferimento: {0}</Support_Responsible_Text>
 		<Support_SelfX_Label>Problemi con {0} stesso</Support_SelfX_Label>
-		<Support_Intro_Ticket_Text>Un ticket è il modo più rapido per ottenere aiuto. Lo preparo per te.</Support_Intro_Ticket_Text>
-		<Support_Remote_Text>Con il tuo consenso, il supporto può collegarsi al tuo schermo.</Support_Remote_Text>
-		<Support_Remote_Button>Apri {0}</Support_Remote_Button>
+		<Support_Intro_Ticket_Text>Un ticket è il modo più rapido per ottenere aiuto. Lo preparo per lei.</Support_Intro_Ticket_Text>
+		<Support_Remote_Text>Con il suo consenso, il supporto può collegarsi al suo schermo.</Support_Remote_Text>
+		<Support_Remote_Button>Apra {0}</Support_Remote_Button>
 		<Support_Contacts_Title>Altri modi per contattare il supporto</Support_Contacts_Title>
-		<Support_Remote_Failed>Non sono riuscito ad aprire {0}. Rivolgiti al supporto.</Support_Remote_Failed>
+		<Support_Remote_Failed>Non sono riuscito ad aprire {0}. Si rivolga al supporto.</Support_Remote_Failed>
 		<Provider_Text>Fornito da {0}</Provider_Text>
-		<Provider_Button>Apri sito web</Provider_Button>
+		<Provider_Button>Apra sito web</Provider_Button>
 		<Service_Short_Running>Servizio SelfX attivo</Service_Short_Running>
 		<Service_Short_Unavailable>Servizio SelfX non disponibile</Service_Short_Unavailable>
 		<Ticket_Row_Label>Segnala un problema</Ticket_Row_Label>
-		<Ticket_Row_Text>Apre un’e-mail al supporto IT con la tua descrizione e le informazioni di questo PC.</Ticket_Row_Text>
-		<Ticket_Button>Crea ticket</Ticket_Button>
-		<Help_Ticket_Text>Apri un ticket con il supporto IT</Help_Ticket_Text>
-		<Help_Ticket_Tooltip>Apre un'e-mail al supporto IT con descrizione e informazioni sul dispositivo già pronte. Non viene inviato nulla finché non fai clic su «Invia».</Help_Ticket_Tooltip>
-		<Ticket_Window_Title>Crea un ticket</Ticket_Window_Title>
-		<Ticket_Intro_Text>Descrivi cosa non funziona. SelfX prepara un’e-mail per il supporto IT.</Ticket_Intro_Text>
-		<Ticket_Description_Label>La tua descrizione</Ticket_Description_Label>
-		<Ticket_Info_Text>L’e-mail contiene sempre le informazioni di questo PC (informazioni di sistema e stato del dispositivo), nel testo e come file allegato. Puoi controllare tutto prima di inviarla. Non viene inviato nulla automaticamente.</Ticket_Info_Text>
-		<Ticket_Open_Button>Apri e-mail</Ticket_Open_Button>
+		<Ticket_Row_Text>Apre un’e-mail al supporto IT con la sua descrizione e le informazioni di questo PC.</Ticket_Row_Text>
+		<Ticket_Button>Crei ticket</Ticket_Button>
+		<Help_Ticket_Text>Apra un ticket con il supporto IT</Help_Ticket_Text>
+		<Help_Ticket_Tooltip>Apre un'e-mail al supporto IT con descrizione e informazioni sul dispositivo già pronte. Non viene inviato nulla finché non faccia clic su «Invia».</Help_Ticket_Tooltip>
+		<Ticket_Window_Title>Crei un ticket</Ticket_Window_Title>
+		<Ticket_Intro_Text>Descriva cosa non funziona. SelfX prepara un’e-mail per il supporto IT.</Ticket_Intro_Text>
+		<Ticket_Description_Label>La sua descrizione</Ticket_Description_Label>
+		<Ticket_Info_Text>L’e-mail contiene sempre le informazioni di questo PC (informazioni di sistema e stato del dispositivo), nel testo e come file allegato. Può controllare tutto prima di inviarla. Non viene inviato nulla automaticamente.</Ticket_Info_Text>
+		<Ticket_Open_Button>Apra e-mail</Ticket_Open_Button>
 		<Ticket_Kind_Text>Guasto</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Le informazioni del dispositivo non sono ancora state raccolte.</Ticket_No_Info_Text>
-		<Ticket_Opened_Text>L’e-mail è stata aperta con le informazioni del dispositivo allegate. Controllala e inviala.</Ticket_Opened_Text>
-		<Ticket_Manual_Text>Il programma di posta è stato aperto. Allega all’e-mail il file {0} (selezionato in Esplora file), controllala e inviala.</Ticket_Manual_Text>
+		<Ticket_Opened_Text>L’e-mail è stata aperta con le informazioni del dispositivo allegate. La controlli e la invii.</Ticket_Opened_Text>
+		<Ticket_Manual_Text>Il programma di posta è stato aperto. Alleghi all’e-mail il file {0} (selezionato in Esplora file), la controlli e la invii.</Ticket_Manual_Text>
 		<Ticket_Error_Text>Impossibile preparare l’e-mail: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>L’e-mail viene inviata a: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>Data e ora</Ticket_Label_Time>
@@ -269,21 +270,21 @@ Descrizione del problema:</Report_Mail_Body>
 		<Ticket_Value_CopilotTried>provato</Ticket_Value_CopilotTried>
 		<Ticket_Value_AssignmentDevice>indirizzo impostato su questo dispositivo</Ticket_Value_AssignmentDevice>
 		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
-		<Copilot_Row_Label>Chiedi a Copilot Chat</Copilot_Row_Label>
+		<Copilot_Row_Label>Chieda a Copilot Chat</Copilot_Row_Label>
 		<Copilot_Row_Text>Prepara un breve testo su questo PC per Microsoft 365 Copilot Chat, in modo che possa spiegare il problema con parole semplici.</Copilot_Row_Text>
 		<Wiki_Row_Label>Wiki aziendale</Wiki_Row_Label>
-		<Wiki_Row_Text>Apre nel browser web il wiki della tua organizzazione con consigli e trucchi.</Wiki_Row_Text>
-		<Copilot_Button>Prepara il testo</Copilot_Button>
-		<Copilot_Window_Title>Chiedi a Copilot Chat</Copilot_Window_Title>
-		<Copilot_Intro_Text>SelfX prepara un breve testo per Copilot Chat. Contiene la tua descrizione e i dati di base del dispositivo. Indirizzi e-mail, indirizzi di rete, cartelle utente, condivisioni, nome del dispositivo, il tuo account e il dominio vengono sostituiti da segnaposto. I nomi che scrivi tu stesso non vengono sostituiti.</Copilot_Intro_Text>
+		<Wiki_Row_Text>Apre nel browser web il wiki della sua organizzazione con consigli e trucchi.</Wiki_Row_Text>
+		<Copilot_Button>Prepari il testo</Copilot_Button>
+		<Copilot_Window_Title>Chieda a Copilot Chat</Copilot_Window_Title>
+		<Copilot_Intro_Text>SelfX prepara un breve testo per Copilot Chat. Contiene la sua descrizione e i dati di base del dispositivo. Indirizzi e-mail, indirizzi di rete, cartelle utente, condivisioni, nome del dispositivo, il suo account e il dominio vengono sostituiti da segnaposto. I nomi che scrive lei stesso non vengono sostituiti.</Copilot_Intro_Text>
 		<Copilot_Description_Label>Cosa non funziona? (facoltativo)</Copilot_Description_Label>
-		<Copilot_Preview_Label>Testo per Copilot Chat (puoi modificarlo)</Copilot_Preview_Label>
-		<Copilot_Preview_Button>Crea testo</Copilot_Preview_Button>
-		<Copilot_Target_Text>SelfX copia il testo e apre {0}. Incolli il testo lì e lo invii tu stesso. SelfX non invia nulla.</Copilot_Target_Text>
-		<Copilot_Open_Button>Copia e apri Copilot</Copilot_Open_Button>
-		<Copilot_Opened_Text>Il testo è negli appunti e Copilot Chat è stato aperto. Incollalo lì (Ctrl+V) e invialo.</Copilot_Opened_Text>
+		<Copilot_Preview_Label>Testo per Copilot Chat (può modificarlo)</Copilot_Preview_Label>
+		<Copilot_Preview_Button>Crei testo</Copilot_Preview_Button>
+		<Copilot_Target_Text>SelfX copia il testo e apre {0}. Incolli il testo lì e lo invii lei stesso. SelfX non invia nulla.</Copilot_Target_Text>
+		<Copilot_Open_Button>Copi e apra Copilot</Copilot_Open_Button>
+		<Copilot_Opened_Text>Il testo è negli appunti e Copilot Chat è stato aperto. Lo incolli lì (Ctrl+V) e lo invii.</Copilot_Opened_Text>
 		<Copilot_Clear_Text>Gli Appunti vengono svuotati tra {0} secondi se nel frattempo non copia nient’altro. Incolli il testo prima.</Copilot_Clear_Text>
-		<Copilot_Cleared_Text>Gli Appunti sono stati svuotati. Per copiare di nuovo il testo, scelga «Copia e apri Copilot».</Copilot_Cleared_Text>
+		<Copilot_Cleared_Text>Gli Appunti sono stati svuotati. Per copiare di nuovo il testo, scelga «Copi e apra Copilot».</Copilot_Cleared_Text>
 		<Copilot_Error_Text>Impossibile preparare il testo: {0}</Copilot_Error_Text>
 		<Copilot_Guide_Step_Text>Passaggio {0} di 3</Copilot_Guide_Step_Text>
 		<Copilot_Guide_Next_Button>Avanti</Copilot_Guide_Next_Button>
@@ -295,35 +296,35 @@ Descrizione del problema:</Report_Mail_Body>
 		<Copilot_Guide_Do_3>Prema Ctrl+V.</Copilot_Guide_Do_3>
 		<Copilot_Guide_Do_4>Faccia clic su Invia e attenda la risposta.</Copilot_Guide_Do_4>
 		<Copilot_Guide_Do_5>Esegua solo i passaggi che comprende. Non digiti comandi.</Copilot_Guide_Do_5>
-		<Copilot_Guide_CopyAgain_Button>Copia di nuovo il testo</Copilot_Guide_CopyAgain_Button>
-		<Copilot_Guide_Reopen_Button>Riapri Copilot</Copilot_Guide_Reopen_Button>
+		<Copilot_Guide_CopyAgain_Button>Copi di nuovo il testo</Copilot_Guide_CopyAgain_Button>
+		<Copilot_Guide_Reopen_Button>Riapra Copilot</Copilot_Guide_Reopen_Button>
 		<Copilot_Guide_Copied_Text>Il testo è di nuovo negli appunti.</Copilot_Guide_Copied_Text>
 		<Copilot_Guide_Helped_Label>È stato utile?</Copilot_Guide_Helped_Label>
 		<Copilot_Guide_Yes_Button>Sì, problema risolto</Copilot_Guide_Yes_Button>
-		<Copilot_Guide_NoTicket_Button>No, crea un ticket</Copilot_Guide_NoTicket_Button>
-		<Copilot_Guide_NoSupport_Button>No, contatta il supporto</Copilot_Guide_NoSupport_Button>
+		<Copilot_Guide_NoTicket_Button>No, crei un ticket</Copilot_Guide_NoTicket_Button>
+		<Copilot_Guide_NoSupport_Button>No, contatti il supporto</Copilot_Guide_NoSupport_Button>
 		<Copilot_Guide_Support_Text>Contatti il suo supporto: {0}</Copilot_Guide_Support_Text>
 		<Copilot_Guide_What_Button>Che cosa succede qui?</Copilot_Guide_What_Button>
-		<Copilot_Guide_What_Text>SelfX trasmette la sua descrizione e alcuni dati del dispositivo. Gli indirizzi e i nomi di dispositivo, account e dominio vengono sostituiti da segnaposto. I nomi che scrivi tu stesso no. Copilot può sbagliare.</Copilot_Guide_What_Text>
+		<Copilot_Guide_What_Text>SelfX trasmette la sua descrizione e alcuni dati del dispositivo. Gli indirizzi e i nomi di dispositivo, account e dominio vengono sostituiti da segnaposto. I nomi che scrive lei stesso no. Copilot può sbagliare.</Copilot_Guide_What_Text>
 		<Copilot_Guide_Trouble_Button>Aiuto in caso di problemi</Copilot_Guide_Trouble_Button>
 		<Copilot_Guide_Trouble_1>Copilot non si apre: controlli il browser predefinito. Il testo è ancora negli appunti.</Copilot_Guide_Trouble_1>
 		<Copilot_Guide_Trouble_2>Copilot chiede l’accesso o non è disponibile: usi il suo account aziendale. Senza accesso, crei un ticket.</Copilot_Guide_Trouble_2>
-		<Copilot_Guide_Trouble_3>Incolla non funziona: scelga «Copia di nuovo il testo», poi prema Ctrl+V.</Copilot_Guide_Trouble_3>
-		<Copilot_Guide_Entry_Failed>Non risolto? Chiedi a Copilot</Copilot_Guide_Entry_Failed>
+		<Copilot_Guide_Trouble_3>Incolla non funziona: scelga «Copi di nuovo il testo», poi prema Ctrl+V.</Copilot_Guide_Trouble_3>
+		<Copilot_Guide_Entry_Failed>Non risolto? Chieda a Copilot</Copilot_Guide_Entry_Failed>
 		<Copilot_Guide_Row_Hint>Un aiuto rapido prima di creare un ticket.</Copilot_Guide_Row_Hint>
-		<Copilot_Guide_Ticket_Tried>Annota nel ticket: è stato provato Copilot Chat</Copilot_Guide_Ticket_Tried>
-		<Copilot_Guide_Ticket_UseDescription>Includi la mia descrizione</Copilot_Guide_Ticket_UseDescription>
-		<Copilot_Warning_Text>Non scrivere nomi, password o dati dei clienti nella descrizione. Copilot può sbagliare: non eseguire comandi che non capisci.</Copilot_Warning_Text>
+		<Copilot_Guide_Ticket_Tried>Annoti nel ticket: è stato provato Copilot Chat</Copilot_Guide_Ticket_Tried>
+		<Copilot_Guide_Ticket_UseDescription>Includa la mia descrizione</Copilot_Guide_Ticket_UseDescription>
+		<Copilot_Warning_Text>Non scriva nomi, password o dati dei clienti nella descrizione. Copilot può sbagliare: non esegua comandi che non capisce.</Copilot_Warning_Text>
 		<Version_Text>Versione {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX Service: tutto in ordine</Tray_Tooltip_OK>
 		<Tray_Tooltip_Issues>SelfX Service: {0} problema/i, {1} avviso/i</Tray_Tooltip_Issues>
 		<Tray_Tooltip_Soon>SelfX Service: {0} cosa/e da sistemare presto</Tray_Tooltip_Soon>
 		<Tray_Tooltip_Unknown>SelfX Service: stato non ancora disponibile</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>Apri SelfX Service</Tray_Menu_Open>
-		<Tray_Menu_Status>Mostra stato del dispositivo</Tray_Menu_Status>
-		<Tray_Menu_Check>Controlla lo stato ora</Tray_Menu_Check>
-		<Tray_Menu_Notify>Mostra notifiche</Tray_Menu_Notify>
-		<Tray_Menu_Hide>Nascondi questa icona</Tray_Menu_Hide>
+		<Tray_Menu_Open>Apra SelfX Service</Tray_Menu_Open>
+		<Tray_Menu_Status>Mostri stato del dispositivo</Tray_Menu_Status>
+		<Tray_Menu_Check>Controlli lo stato ora</Tray_Menu_Check>
+		<Tray_Menu_Notify>Mostri notifiche</Tray_Menu_Notify>
+		<Tray_Menu_Hide>Nasconda questa icona</Tray_Menu_Hide>
 		<Tray_Notify_Click>Fare clic qui per vedere i dettagli.</Tray_Notify_Click>
 		<Tray_Hidden_Text>L’icona è nascosta. È possibile mostrarla di nuovo in SelfX in Impostazioni.</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service è stato aggiornato. Riaprirlo se necessario.</Tray_Updated_Text>
@@ -350,17 +351,17 @@ Descrizione del problema:</Report_Mail_Body>
 		<StatusHead_ServiceDown>In questo momento non riesco a recuperare lo stato del dispositivo.</StatusHead_ServiceDown>
 		<StatusHead_AsOf>Stato ({0}): {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>Descrivere cosa non funziona. Mostrerò le soluzioni adatte.</StatusHead_Neutral>
-		<StatusHead_Action>Guarda subito</StatusHead_Action>
-		<More_Solutions_Show>Mostra altre soluzioni ({0})</More_Solutions_Show>
-		<More_Solutions_Hide>Mostra meno soluzioni</More_Solutions_Hide>
+		<StatusHead_Action>Guardi subito</StatusHead_Action>
+		<More_Solutions_Show>Mostri altre soluzioni ({0})</More_Solutions_Show>
+		<More_Solutions_Hide>Mostri meno soluzioni</More_Solutions_Hide>
 		<More_Solutions_Hint>Soluzioni più specifiche per singoli problemi. La ricerca le trova sempre.</More_Solutions_Hint>
-		<Solution_Info_Hide>Nascondi la spiegazione</Solution_Info_Hide>
-		<Action_Run_Named>{0}: avvia</Action_Run_Named>
+		<Solution_Info_Hide>Nasconda la spiegazione</Solution_Info_Hide>
+		<Action_Run_Named>{0}: avvii</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: cosa fa questa soluzione?</Action_Info_Show_Named>
-		<Action_Info_Hide_Named>{0}: nascondi la spiegazione</Action_Info_Hide_Named>
+		<Action_Info_Hide_Named>{0}: nasconda la spiegazione</Action_Info_Hide_Named>
 		<Card_Item_Named>{0}: {1}</Card_Item_Named>
 		<Card_Fix_Named>{0}: {1}</Card_Fix_Named>
-		<Card_Check_Named>{0}: controlla di nuovo</Card_Check_Named>
+		<Card_Check_Named>{0}: controlli di nuovo</Card_Check_Named>
 		<Help_Value_Name>Dato di contatto</Help_Value_Name>
 		<Help_Note_Name>Nota</Help_Note_Name>
 		<Health_FixBlocked_Line>Non possibile al momento: {0}</Health_FixBlocked_Line>
@@ -371,12 +372,12 @@ Descrizione del problema:</Report_Mail_Body>
 		<Search_NoResults_Text>Non ho trovato una soluzione. Provare con un’altra parola, per esempio il nome del programma. Se questo non aiuta, aprire «Guida e supporto».</Search_NoResults_Text>
 		<Search_Clear_Button>Cancella la ricerca</Search_Clear_Button>
 		<Search_Status_Text>Questo si trova nella pagina Stato del dispositivo.</Search_Status_Text>
-		<Search_Status_Button>Apri lo stato del dispositivo</Search_Status_Button>
+		<Search_Status_Button>Apra lo stato del dispositivo</Search_Status_Button>
 		<!-- Guided run -->
 		<Flow_Confirm_Question>Lo faccio adesso?</Flow_Confirm_Question>
 		<Flow_Confirm_EscHint>[b]Esc[/b] annulla. Senza il suo “[b]Sì[/b]” non succede nulla.</Flow_Confirm_EscHint>
 		<Flow_System_Note>Viene eseguito con i diritti estesi del dispositivo. Una volta avviato, va fino alla fine e non può essere interrotto.</Flow_System_Note>
-		<Flow_Yes_Default>Sì, avvia</Flow_Yes_Default>
+		<Flow_Yes_Default>Sì, avvii</Flow_Yes_Default>
 		<Flow_Phase_Confirmed>Confermato</Flow_Phase_Confirmed>
 		<Flow_Phase_Running>In esecuzione</Flow_Phase_Running>
 		<Flow_Phase_Checking>Sto controllando il risultato</Flow_Phase_Checking>
@@ -387,7 +388,7 @@ Descrizione del problema:</Report_Mail_Body>
 		<Flow_Elapsed_Minutes>Finora {0} minuti.</Flow_Elapsed_Minutes>
 		<Flow_Running_Hint>Può continuare a lavorare e anche cambiare pagina. La prego di lasciare SelfX aperto.</Flow_Running_Hint>
 		<Flow_NoChange>Non ho modificato nulla.</Flow_NoChange>
-		<Flow_Retry>Riprova</Flow_Retry>
+		<Flow_Retry>Riprovi</Flow_Retry>
 		<Flow_Result_Partial>Completato in parte</Flow_Result_Partial>
 		<Flow_Result_Timeout>Ci è voluto troppo tempo</Flow_Result_Timeout>
 		<Flow_Result_Busy>È già in corso un’altra operazione</Flow_Result_Busy>
@@ -398,13 +399,13 @@ Descrizione del problema:</Report_Mail_Body>
 		<Flow_ExitCode_Text>Codice di errore: {0}</Flow_ExitCode_Text>
 		<Flow_RunBar_Running>In corso: {0}</Flow_RunBar_Running>
 		<Flow_RunBar_Done>Fatto: {0}</Flow_RunBar_Done>
-		<Flow_RunBar_Show>Mostra</Flow_RunBar_Show>
+		<Flow_RunBar_Show>Mostri</Flow_RunBar_Show>
 		<Flow_FreeSpace_Before>Libero prima: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>Libero ora: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB liberi</Flow_FreeSpace_Gained>
 		<Device_Slow_Freed>Ho liberato {0}.</Device_Slow_Freed>
 		<Flow_Chain_Title>Riesco a raggiungere tutto?</Flow_Chain_Title>
-		<Flow_Chain_Recheck>Controlla di nuovo la connessione</Flow_Chain_Recheck>
+		<Flow_Chain_Recheck>Controlli di nuovo la connessione</Flow_Chain_Recheck>
 		<Flow_Chain_Local>Locale</Flow_Chain_Local>
 		<Flow_Chain_Local_Text>Il Wi-Fi o il cavo di rete e il router.</Flow_Chain_Local_Text>
 		<Flow_Chain_Internet>Internet</Flow_Chain_Internet>
@@ -516,7 +517,7 @@ Descrizione del problema:</Report_Mail_Body>
 		<Health_SearchIndex_High>La ricerca di Windows usa una quantità di memoria insolitamente elevata ({0} GB). Questo può rallentare Esplora file nelle cartelle di OneDrive.</Health_SearchIndex_High>
 		<Health_SearchIndex_NotRunning>La ricerca di Windows non è in esecuzione al momento.</Health_SearchIndex_NotRunning>
 		<Health_SearchIndex_Unreadable>Non sono riuscito a controllare la ricerca di Windows in questo momento.</Health_SearchIndex_Unreadable>
-		<Health_SearchIndex_Invalid>Le impostazioni per il controllo della ricerca di Windows non sono valide. Contatta il supporto.</Health_SearchIndex_Invalid>
+		<Health_SearchIndex_Invalid>Le impostazioni per il controllo della ricerca di Windows non sono valide. Contatti il supporto.</Health_SearchIndex_Invalid>
 		<Health_Service>Servizio</Health_Service>
 		<Health_Custom>Controllo personalizzato</Health_Custom>
 		<Health_Collection>Raccolta dello stato</Health_Collection>
@@ -526,18 +527,18 @@ Descrizione del problema:</Report_Mail_Body>
 		<Health_Pending>In sospeso</Health_Pending>
 		<Health_Unavailable>Rapporto di stato locale non disponibile: {0}</Health_Unavailable>
 		<AppError_87D1041C>L'app è stata installata ma non viene più trovata (ad esempio perché è stata rimossa). Le app obbligatorie vengono reinstallate alla prossima sincronizzazione.</AppError_87D1041C>
-		<AppError_8000FFFF>Si è verificato un errore imprevisto durante l'installazione. Riavvia il dispositivo e riprova. Se non riesce di nuovo, contatta il supporto.</AppError_8000FFFF>
-		<AppError_80070643>Si è verificato un errore grave durante l'installazione. Riavvia il dispositivo e riprova. Se non riesce di nuovo, contatta il supporto.</AppError_80070643>
-		<AppError_80070642>L'installazione è stata annullata. Avviala di nuovo e non annullarla.</AppError_80070642>
-		<AppError_80070652>Un'altra installazione era in corso. Attendi che finisca, poi riprova.</AppError_80070652>
-		<AppError_80070653>Impossibile aprire il file di installazione. Riprova più tardi. Se non riesce di nuovo, contatta il supporto.</AppError_80070653>
-		<AppError_80070659>L'installazione è bloccata da una regola del dispositivo. Contatta il supporto.</AppError_80070659>
-		<AppError_80070660>La cartella dei file temporanei è piena o non utilizzabile. Libera spazio su disco e riprova.</AppError_80070660>
-		<AppError_80070666>È già installata un'altra versione di questa app. Contatta il supporto.</AppError_80070666>
-		<AppError_80070BC2>L'installazione richiede un riavvio. Riavvia il dispositivo.</AppError_80070BC2>
-		<AppError_80070070>Lo spazio su disco non è sufficiente. Libera spazio su disco e riprova.</AppError_80070070>
-		<AppError_80070005>L'accesso è stato negato durante l'installazione. Contatta il supporto.</AppError_80070005>
-		<AppStalled_Note>Un download non va avanti da molto tempo. «Riprova» lo riavvia per questa app.</AppStalled_Note>
+		<AppError_8000FFFF>Si è verificato un errore imprevisto durante l'installazione. Riavvii il dispositivo e riprovi. Se non riesce di nuovo, contatti il supporto.</AppError_8000FFFF>
+		<AppError_80070643>Si è verificato un errore grave durante l'installazione. Riavvii il dispositivo e riprovi. Se non riesce di nuovo, contatti il supporto.</AppError_80070643>
+		<AppError_80070642>L'installazione è stata annullata. La avvii di nuovo e non la annulli.</AppError_80070642>
+		<AppError_80070652>Un'altra installazione era in corso. Attenda che finisca, poi riprovi.</AppError_80070652>
+		<AppError_80070653>Impossibile aprire il file di installazione. Riprovi più tardi. Se non riesce di nuovo, contatti il supporto.</AppError_80070653>
+		<AppError_80070659>L'installazione è bloccata da una regola del dispositivo. Contatti il supporto.</AppError_80070659>
+		<AppError_80070660>La cartella dei file temporanei è piena o non utilizzabile. Liberi spazio su disco e riprovi.</AppError_80070660>
+		<AppError_80070666>È già installata un'altra versione di questa app. Contatti il supporto.</AppError_80070666>
+		<AppError_80070BC2>L'installazione richiede un riavvio. Riavvii il dispositivo.</AppError_80070BC2>
+		<AppError_80070070>Lo spazio su disco non è sufficiente. Liberi spazio su disco e riprovi.</AppError_80070070>
+		<AppError_80070005>L'accesso è stato negato durante l'installazione. Contatti il supporto.</AppError_80070005>
+		<AppStalled_Note>Un download non va avanti da molto tempo. «Riprovi» lo riavvia per questa app.</AppStalled_Note>
 		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
 		<HealthText_OK>In ordine.</HealthText_OK>
 		<HealthText_Pending>Non ancora completato.</HealthText_Pending>
@@ -666,7 +667,7 @@ Continuare?</Alerte_MSG>
 			</Action>
 			<Action Id="Q_OneDrive_Restart">
 				<Name>Risolvere un problema di OneDrive (metodo 1)</Name>
-				<Explanation>Si verificano problemi con il client OneDrive (sincronizzazione di file o cartelle, apertura di file e così via). Se Esplora file si blocca solo nelle cartelle di OneDrive, controlla prima la Ricerca di Windows in Stato del dispositivo.</Explanation>
+				<Explanation>Si verificano problemi con il client OneDrive (sincronizzazione di file o cartelle, apertura di file e così via). Se Esplora file si blocca solo nelle cartelle di OneDrive, controlli prima la Ricerca di Windows in Stato del dispositivo.</Explanation>
 				<Alerte_MSG>OneDrive verrà chiuso e riaperto automaticamente.
 
 Se il problema persiste, usare il metodo 2.
@@ -752,30 +753,30 @@ Continuare?</Alerte_MSG>
 			</Action>
 			<Action Id="D_Excel_NewInstance">
 				<Name>Excel apre tutti i file nella stessa finestra</Name>
-				<Explanation>Vuoi confrontare due cartelle di lavoro affiancate, ad esempio su due schermi, ma Excel apre sempre il secondo file nella stessa finestra.</Explanation>
+				<Explanation>Vuole confrontare due cartelle di lavoro affiancate, ad esempio su due schermi, ma Excel apre sempre il secondo file nella stessa finestra.</Explanation>
 				<Alerte_MSG>Verrà avviata una seconda finestra di Excel indipendente. Le finestre di Excel e le cartelle di lavoro già aperte non vengono chiuse né modificate.
 
-Apri la seconda cartella di lavoro nella nuova finestra (File > Apri) e sposta la finestra sull’altro schermo. I file aperti con doppio clic possono comparire ancora nella prima finestra.
+Apra la seconda cartella di lavoro nella nuova finestra (File > Apri) e sposti la finestra sull’altro schermo. I file aperti con doppio clic possono comparire ancora nella prima finestra.
 
-Vuoi continuare?</Alerte_MSG>
+Vuole continuare?</Alerte_MSG>
 			</Action>
 			<Action Id="D_Device_BringWindowsBack">
 				<Name>La finestra di un programma è fuori dallo schermo</Name>
-				<Explanation>Un programma è in esecuzione, ma non ne vedi la finestra. Succede spesso dopo aver scollegato un monitor esterno, ad esempio passando dallo smart working all’ufficio.</Explanation>
-				<Alerte_MSG>Le finestre dei programmi che si trovano fuori dallo schermo vengono spostate sullo schermo principale. Non viene chiuso né salvato nulla, e le finestre che già vedi non vengono modificate.
+				<Explanation>Un programma è in esecuzione, ma non ne vede la finestra. Succede spesso dopo aver scollegato un monitor esterno, ad esempio passando dallo smart working all’ufficio.</Explanation>
+				<Alerte_MSG>Le finestre dei programmi che si trovano fuori dallo schermo vengono spostate sullo schermo principale. Non viene chiuso né salvato nulla, e le finestre che già vede non vengono modificate.
 
-Se non cambia nulla: premi il tasto Windows + P e scegli “Solo schermo PC”. Poi fai clic sul programma nella barra delle applicazioni.
+Se non cambia nulla: prema il tasto Windows + P e scelga “Solo schermo PC”. Poi faccia clic sul programma nella barra delle applicazioni.
 
-Vuoi continuare?</Alerte_MSG>
+Vuole continuare?</Alerte_MSG>
 			</Action>
 			<Action Id="D_Citrix_RestartWorkspace">
 				<Name>Citrix Workspace non risponde o non mostra le applicazioni</Name>
-				<Explanation>L’app Citrix Workspace si blocca, non effettua l’accesso o non mostra le tue applicazioni e i tuoi desktop.</Explanation>
-				<Alerte_MSG>L’app Citrix Workspace del tuo account utente verrà chiusa e riavviata. Le sessioni di applicazioni e desktop già aperte non vengono terminate da SelfX. L’accesso salvato e le impostazioni dell’app non vengono modificati.
+				<Explanation>L’app Citrix Workspace si blocca, non effettua l’accesso o non mostra le sue applicazioni e i suoi desktop.</Explanation>
+				<Alerte_MSG>L’app Citrix Workspace del suo account utente verrà chiusa e riavviata. Le sessioni di applicazioni e desktop già aperte non vengono terminate da SelfX. L’accesso salvato e le impostazioni dell’app non vengono modificati.
 
-Accedi di nuovo dopo, se l’app lo richiede.
+Acceda di nuovo dopo, se l’app lo richiede.
 
-Vuoi continuare?</Alerte_MSG>
+Vuole continuare?</Alerte_MSG>
 			</Action>
 			<Action Id="D_OneDrive_Start">
 				<Name>Avviare il client OneDrive</Name>
@@ -927,12 +928,12 @@ Questo passaggio reimposta il client OneDrive. Il ripristino del client OneDrive
 				<Name>Errore 0x80071129</Name>
 			</Action>
 			<Action Id="Q_Device_SendLogs">
-				<Name>Invia i log del dispositivo al supporto</Name>
+				<Name>Invii i log del dispositivo al supporto</Name>
 			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>Cercare virus su questo PC (scansione rapida di Microsoft Defender)</Name>
 				<Explanation>Sospetta un virus, è stato aperto un file sospetto o Sicurezza di Windows mostra un avviso. L’azione esegue una scansione rapida con Microsoft Defender e alla fine le indica se sono state trovate minacce.</Explanation>
-				<Alerte_MSG>Si avvia una scansione rapida con Microsoft Defender. Controlla i punti in cui le minacce vengono trovate più spesso e di solito dura da 5 a 30 minuti. Può continuare a lavorare, ma nel frattempo il PC può essere più lento. SelfX mostra il risultato al termine della scansione.
+				<Alerte_MSG>Si avvia una scansione rapida con Microsoft Defender. Controlli i punti in cui le minacce vengono trovate più spesso e di solito dura da 5 a 30 minuti. Può continuare a lavorare, ma nel frattempo il PC può essere più lento. SelfX mostra il risultato al termine della scansione.
 
 SelfX non elimina né modifica alcun file. Se Defender trova una minaccia, la gestisce come stabilito dalla sua azienda; i dettagli sono in Sicurezza di Windows.
 
@@ -974,7 +975,7 @@ Desidera continuare?</Alerte_MSG>
 Desidera continuare?</Alerte_MSG>
 			</Action>
 			<Action Id="D_Device_SendLogs">
-				<Name>Raccogli i log del dispositivo e inviali al supporto via e-mail</Name>
+				<Name>Raccolga i log del dispositivo e li invii al supporto via e-mail</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>Password dimenticata o scaduta: reimpostarla da soli</Name>
@@ -995,129 +996,129 @@ Continuare?</Alerte_MSG>
 		<Plain>
 			<Group Id="Teams_ResetCache">
 				<NotNeeded>Teams non è installato su questo dispositivo.</NotNeeded>
-				<Yes>Sì, svuota la cache di Teams</Yes>
+				<Yes>Sì, svuoti la cache di Teams</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
 				<NotNeeded>Word non è installato su questo dispositivo.</NotNeeded>
-				<Yes>Sì, riavvia Word</Yes>
+				<Yes>Sì, riavvii Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
 				<NotNeeded>Excel non è installato su questo dispositivo.</NotNeeded>
-				<Yes>Sì, riavvia Excel</Yes>
+				<Yes>Sì, riavvii Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
 				<NotNeeded>Outlook classico non è installato su questo dispositivo.</NotNeeded>
-				<Yes>Sì, riavvia Outlook</Yes>
+				<Yes>Sì, riavvii Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
-				<Yes>Sì, ripristina la cache di Store</Yes>
+				<Yes>Sì, ripristini la cache di Store</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
 				<NotNeeded>OneDrive non è installato su questo dispositivo.</NotNeeded>
-				<Yes>Sì, riavvia OneDrive</Yes>
+				<Yes>Sì, riavvii OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
 				<NotNeeded>OneDrive non è installato su questo dispositivo.</NotNeeded>
-				<Yes>Sì, ripristina OneDrive</Yes>
+				<Yes>Sì, ripristini OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
 				<NotNeeded>Outlook classico non è installato su questo dispositivo.</NotNeeded>
-				<Yes>Sì, attiva il componente Teams</Yes>
+				<Yes>Sì, attivi il componente Teams</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
-				<Yes>Sì, svuota la cache dei nomi</Yes>
+				<Yes>Sì, svuoti la cache dei nomi</Yes>
 			</Group>
 			<Group Id="Device_Slow">
-				<Yes>Sì, svuota cestino e file temporanei</Yes>
+				<Yes>Sì, svuoti cestino e file temporanei</Yes>
 			</Group>
 			<Group Id="Device_SyncTime">
-				<Yes>Sì, sincronizza l’orologio</Yes>
+				<Yes>Sì, sincronizzi l’orologio</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
 				<NotNeeded>Il servizio Intune non è installato su questo dispositivo.</NotNeeded>
-				<Yes>Sì, riavvia il servizio Intune</Yes>
+				<Yes>Sì, riavvii il servizio Intune</Yes>
 			</Group>
 			<Group Id="Network_Restart">
-				<Yes>Sì, riavvia le schede di rete</Yes>
+				<Yes>Sì, riavvii le schede di rete</Yes>
 			</Group>
 			<Group Id="OneDrive_Chkdsk">
-				<Yes>Sì, pianifica il controllo del disco</Yes>
+				<Yes>Sì, pianifichi il controllo del disco</Yes>
 			</Group>
 			<Group Id="Device_SendLogs">
-				<Yes>Sì, raccogli i log</Yes>
+				<Yes>Sì, raccolga i log</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
 				<NotNeeded>Chrome non è installato su questo dispositivo.</NotNeeded>
-				<Yes>Sì, elimina i dati di Chrome</Yes>
+				<Yes>Sì, elimini i dati di Chrome</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
-				<Yes>Sì, svuota la cache di Edge</Yes>
+				<Yes>Sì, svuoti la cache di Edge</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
 				<NotNeeded>Firefox non è installato su questo dispositivo.</NotNeeded>
-				<Yes>Sì, elimina i dati di Firefox</Yes>
+				<Yes>Sì, elimini i dati di Firefox</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
 				<NotNeeded>Outlook classico non è installato su questo dispositivo.</NotNeeded>
-				<Yes>Sì, cancella i suggerimenti indirizzi</Yes>
+				<Yes>Sì, cancelli i suggerimenti indirizzi</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
 				<NotNeeded>Excel non è installato su questo dispositivo.</NotNeeded>
-				<Yes>Sì, apri una seconda finestra di Excel</Yes>
+				<Yes>Sì, apra una seconda finestra di Excel</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
-				<Yes>Sì, riporta le finestre</Yes>
+				<Yes>Sì, riporti le finestre</Yes>
 			</Group>
 			<Group Id="Citrix_Restart">
-				<Yes>Sì, riavvia l’app Citrix</Yes>
+				<Yes>Sì, riavvii l’app Citrix</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
 				<NotNeeded>Su questo dispositivo non sono salvati dati di licenza di Office. Non c’è nulla da rimuovere.</NotNeeded>
-				<Yes>Sì, rimuovi i dati licenza Office</Yes>
+				<Yes>Sì, rimuova i dati licenza Office</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
 				<NotNeeded>OneDrive non è installato su questo dispositivo.</NotNeeded>
-				<Yes>Sì, avvia OneDrive</Yes>
+				<Yes>Sì, avvii OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">
-				<Yes>Sì, avvia la scansione rapida</Yes>
+				<Yes>Sì, avvii la scansione rapida</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
-				<Yes>Sì, aggiorna i criteri</Yes>
+				<Yes>Sì, aggiorni i criteri</Yes>
 			</Group>
 			<Group Id="Device_NoSound">
-				<Yes>Sì, attiva l’audio</Yes>
+				<Yes>Sì, attivi l’audio</Yes>
 			</Group>
 			<Group Id="Account_PasswordReset">
-				<Yes>Sì, apri la pagina password</Yes>
+				<Yes>Sì, apra la pagina password</Yes>
 			</Group>
 			<Group Id="Account_SecurityInfo">
-				<Yes>Sì, apri le info di sicurezza</Yes>
+				<Yes>Sì, apra le info di sicurezza</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
-				<Yes>Sì, aggiorna le firme antivirus</Yes>
+				<Yes>Sì, aggiorni le firme antivirus</Yes>
 			</Group>
 			<Group Id="Fix_Compliance">
-				<Yes>Sì, aggiorna le firme antivirus</Yes>
+				<Yes>Sì, aggiorni le firme antivirus</Yes>
 			</Group>
 			<Group Id="Fix_Updates">
-				<Yes>Sì, apri Windows Update</Yes>
+				<Yes>Sì, apra Windows Update</Yes>
 			</Group>
 			<Group Id="Fix_PendingReboot">
-				<Yes>Sì, riavvia Windows</Yes>
+				<Yes>Sì, riavvii Windows</Yes>
 			</Group>
 			<Group Id="Fix_Applications">
-				<Yes>Sì, riprova l’installazione app</Yes>
+				<Yes>Sì, riprovi l’installazione app</Yes>
 			</Group>
 			<Group Id="Fix_Disk">
-				<Yes>Sì, libera spazio su disco</Yes>
+				<Yes>Sì, liberi spazio su disco</Yes>
 			</Group>
 			<Group Id="Fix_SearchIndex">
-				<Yes>Sì, ricostruisci la ricerca Windows</Yes>
+				<Yes>Sì, ricostruisca la ricerca Windows</Yes>
 			</Group>
 			<Group Id="Fix_IME">
 				<NotNeeded>Il servizio Intune non è installato su questo dispositivo.</NotNeeded>
-				<Yes>Sì, riavvia il servizio Intune</Yes>
+				<Yes>Sì, riavvii il servizio Intune</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->

@@ -101,7 +101,9 @@ Das Ergebnis bleibt in der Zeile stehen: **Das hat geklappt**, **Teilweise gekla
 **Das hat zu lange gedauert**, **Gerade läuft schon etwas anderes**, **Gerade nicht möglich** oder **Nicht mehr nötig**.
 Hat es nicht geklappt, ist **Ticket erstellen** der erste nächste Schritt (auf dem Client zusätzlich **Nicht gelöst?
 Copilot fragen**), und **Noch einmal versuchen** öffnet die Bestätigung erneut. Nach einem Fehlschlag oder einem
-Zeitlimit zeigt die Zeile eine **Vorgangsnummer**; nenne sie dem Support, damit er den Lauf findet. Konnte SelfX die
+Zeitlimit zeigt die Zeile eine **Vorgangsnummer**. Sie ist ein kurzer Code für genau diesen Versuch; nenne sie dem Support, dann
+findet er ihn sofort. Ein Ticket, das du aus diesem Ergebnis öffnest (auch über **Nicht gelöst? Copilot fragen**), enthält sie
+schon, mit dem Namen der Lösung; ein Ticket aus dem Hilfe-Dialog hat keine. Konnte SelfX die
 Lösung gar nicht starten (zum Beispiel weil schon eine andere läuft oder eine andere Person angemeldet ist), steht
 dort **Ich habe nichts verändert.** **Noch einmal versuchen** erscheint im Gerätestatus nur, wenn die Reparatur gerade
 starten kann; sonst zeigt die Karte, warum nicht.

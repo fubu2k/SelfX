@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.6
+    Version: 3.1.8
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -97,6 +97,10 @@
                                        text at 200 % text size in a narrow page
     3.1.6  2026-12-03  fubu2k          B32: tray tests load Set-TrayIconImage and Show-TrayBalloon (no host: the icon of PowerShell); B31 checks of
                                        Show-TrayIcon on its own text and of the empty first tooltip in SelfXTrayIcon
+    3.1.7  2026-12-03  fubu2k          B46: the run ID of the ticket comes from the flow of the result (no session-wide variable); Copilot Chat hands it on
+    3.1.8  2026-12-03  fubu2k          B34: the DpiChanged handler plans a re-sync of the window size; the re-sync sets no Width or Height,
+                                       checks the layout, stops after a fixed number of tries and skips a minimized window; a maximized window is checked first;
+                                       the size saved on closing after a change comes from Get-SelfXClosingBounds.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1689,9 +1693,9 @@ try {
 
     # Run ID of the service (protocol 1.3.0): logged, passed to the ticket and, since step 26c-3 (audit U1), shown with a failure and a timeout.
     $guiText = [IO.File]::ReadAllText("$sources\Self_X.ps1")
-    Assert-Equal ($guiText.Contains('-RunId $Global:SelfX_LastRunId')) $true 'Run ID: the ticket gets the run ID of the last System action'
-    Assert-Equal ([regex]::Matches($guiText, '\$Global:SelfX_LastRunId = ').Count) 2 'Run ID: the run ID is set only at the start (empty) and after a System action'
-    Assert-Equal ($guiText.Contains("`$Global:SelfX_LastRunId = ''") -and $guiText.Contains('$Run_Id = "$($Result.RunId)"') -and $guiText.Contains('If($Run_Id) { $Global:SelfX_LastRunId = $Run_Id }')) $true 'Run ID: only the run ID checked by the client is kept, an answer without one keeps the last one'
+    Assert-Equal ($guiText.Contains('-RunId $Global:SelfX_TicketRun.RunId -RunActionName $Global:SelfX_TicketRun.Name')) $true 'Run ID: the ticket gets the run ID and the action name of the result it was opened from (B46)'
+    Assert-Equal ($guiText.Contains('SelfX_LastRunId')) $false 'Run ID: no run ID that lives on for the whole session (B46)'
+    Assert-Equal ($guiText.Contains('$Run_Id = "$($Result.RunId)"') -and $guiText.Contains('$Flow.RunId = Get-SelfXFlowRunIdText $RunId')) $true 'Run ID: only the run ID checked by the client is kept, in the flow of its result; an answer without one leaves it empty'
     Assert-Equal ($guiText -match "Service action '\{0\}' \(\{1\}\): \{2\}, exit code \{3\}, run \{4\}\. \{5\}") $true 'Run ID: the log line of the window names the run ID'
     # Shown only through the fixed text Flow_RunId_Text, and only a run ID that ConvertFrom-SelfXActionResponse checked (message bar of
     # "Fix all") or that Get-SelfXFlowRunIdText checked again (result in the row).
@@ -2160,6 +2164,23 @@ $Global:SelfX_TemplatesXaml
     }
     Assert-Equal ($ticketFnText -match '<Button Name="TicketClose"[^>]*IsCancel="True"' -and $copilotFnText -match '<Button Name="CopilotClose"[^>]*IsCancel="True"') $true 'B41: Escape closes the ticket dialog and Copilot Chat'
     Assert-Equal ((Get-FunctionText $gui 'New-SelfXDialog').Contains('AutomationProperties.IsDialog="True"')) $true 'B41: every dialog of New-SelfXDialog is a dialog for UI Automation'
+    # B34: after a change of the display scaling the window plans one re-sync of its size (WPF lays the content out with the old pixel size
+    # otherwise); the re-sync never sets Width or Height of the window (WPF converts them with an old DPI ratio after a change).
+    $b34Text = [IO.File]::ReadAllText("$sources\Self_X.ps1")
+    $b34Handler = [regex]::Match($b34Text, '(?s)\$Form\.Add_DpiChanged\(\{.*?\r?\n\}\)').Value
+    Assert-Equal ($b34Handler.Contains('Request-SelfXDpiResync')) $true 'B34: the DpiChanged handler plans a re-sync of the window size'
+    foreach ($b34Name in 'Request-SelfXDpiResync', 'Invoke-SelfXDpiResyncStep') {
+        $b34Fn = $(try { Get-FunctionText $gui $b34Name } catch { '' })
+        Assert-Equal ([bool]$b34Fn) $true "B34: $b34Name exists"
+        Assert-Equal ($b34Fn -match '\$Form\.(Width|Height)\s*=') $false "B34: $b34Name sets no Width or Height of the window"
+    }
+    $b34Step = $(try { Get-FunctionText $gui 'Invoke-SelfXDpiResyncStep' } catch { '' })
+    Assert-Equal ($b34Step.Contains('Invoke-SelfXWindowResync') -and $b34Step.Contains('Test-SelfXLayoutFit') -and $b34Step.Contains('$Script:SelfXDpiResyncMaxTries')) $true 'B34: the step re-syncs, checks the layout and stops after a fixed number of tries'
+    Assert-Equal ($b34Step.Contains("WindowState -eq 'Minimized'")) $true 'B34: a minimized window is not re-synced'
+    Assert-Equal ($b34Step.Contains("WindowState -eq 'Maximized'")) $true 'B34: a maximized window is checked before it is re-synced'
+    $b34Closing = $(try { Get-FunctionText $gui 'Get-SelfXClosingBounds' } catch { '' })
+    Assert-Equal ($b34Closing.Contains('$Global:SelfX_DpiChangedWhileOpen') -and $b34Closing.Contains('Get-SelfXWindowBoundsDip') -and $b34Closing.Contains('[System.Windows.Rect]::Empty')) $true 'B34: after a change of the scaling the size saved on closing comes from the pixels, a maximized size is not saved'
+    Assert-Equal ([regex]::Match($b34Text, '(?s)\$Form\.Add_Closing\(\{.*?\r?\n\}\)').Value.Contains('$Bounds = Get-SelfXClosingBounds')) $true 'B34: closing saves the bounds of Get-SelfXClosingBounds'
 } finally {
     Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }

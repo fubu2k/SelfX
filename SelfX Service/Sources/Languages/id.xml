@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -110,7 +111,7 @@
 		<Button_Yes>Ya</Button_Yes>
 		<Button_No>Tidak</Button_No>
 		<Close_Button_Text>Tutup</Close_Button_Text>
-		<Reboot_Alert>Agar perangkat tetap stabil dan berfungsi dengan baik, mulai ulang setidaknya seminggu sekali.</Reboot_Alert>
+		<Reboot_Alert>Mulai ulang perangkat Anda setiap hari. Dengan begitu, pembaruan dan program berjalan lebih andal.</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>Informasi tim dukungan</Support_Window_Title>
@@ -175,13 +176,13 @@ Deskripsi masalah:</Report_Mail_Body>
 		<Status_CheckAll_Tooltip>Periksa semuanya lagi sekarang. Ini dapat memakan waktu hingga satu menit.</Status_CheckAll_Tooltip>
 		<Status_FixAll>Perbaiki semua masalah</Status_FixAll>
 		<Status_FixAll_Tooltip>Menjalankan perbaikan yang dikonfigurasi untuk setiap masalah satu per satu. Setelah itu semuanya diperiksa ulang.</Status_FixAll_Tooltip>
-		<Flow_FixAll_Intro_One>Aku memperbaiki masalah ini:</Flow_FixAll_Intro_One>
-		<Flow_FixAll_Intro_Other>Aku memperbaiki {0} masalah ini satu per satu:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Intro_One>Saya memperbaiki masalah ini:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>Saya memperbaiki {0} masalah ini satu per satu:</Flow_FixAll_Intro_Other>
 		<Flow_FixAll_Yes_One>Ya, perbaiki 1 masalah</Flow_FixAll_Yes_One>
 		<Flow_FixAll_Yes_Other>Ya, perbaiki {0} masalah</Flow_FixAll_Yes_Other>
-		<Flow_FixAll_Blocked_Label>Yang ini kulewati dulu:</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>Setelah itu aku memeriksa semuanya lagi. Perangkatmu tidak dimulai ulang.</Flow_FixAll_After>
-		<Flow_FixAll_What_Company>Aku menjalankan perbaikan yang sudah disiapkan tim TI-mu untuk hal ini.</Flow_FixAll_What_Company>
+		<Flow_FixAll_Blocked_Label>Yang ini saya lewati dulu:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>Setelah itu saya memeriksa semuanya lagi. Perangkat Anda tidak dimulai ulang.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>Saya menjalankan perbaikan yang sudah disiapkan tim TI Anda untuk hal ini.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{0} dari {1} perbaikan berhasil diselesaikan. Status sedang diperiksa ulang.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Tidak berhasil: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Memperbaiki masalah ini secara otomatis. Anda diminta mengonfirmasi terlebih dahulu.</Tooltip_Fix>

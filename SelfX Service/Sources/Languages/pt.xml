@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -52,11 +53,11 @@
 		<Health_Restart_Confirm>O Windows vai reiniciar para concluir as atualizações e alterações pendentes.&#10;&#10;Guarde primeiro o seu trabalho e feche todos os programas. O reinício começa cerca de 30 segundos após a confirmação.&#10;&#10;Reiniciar agora?</Health_Restart_Confirm>
 		<Button_Restart_Now>Reiniciar agora</Button_Restart_Now>
 		<Health_Restart_Started>O Windows reinicia dentro de cerca de 30 segundos. Guarde agora o seu trabalho.</Health_Restart_Started>
-		<Disturb_Warning_Text>Parece que você está em uma reunião ou apresentação. Esta ação pode interrompê-la.</Disturb_Warning_Text>
+		<Disturb_Warning_Text>Parece que está em uma reunião ou apresentação. Esta ação pode interrompê-la.</Disturb_Warning_Text>
 		<Greeting_Neutral>Boas-vindas.</Greeting_Neutral>
 		<Health_Updates_Button>Abrir o Windows Update</Health_Updates_Button>
-		<Health_Updates_Opened>O Windows Update está aberto nas Definições. Procura as atualizações e instala-as. Pode continuar a trabalhar.</Health_Updates_Opened>
-		<Health_Settings_Failed>Não foi possível abrir as Definições. Abra você mesmo Definições &gt; Windows Update.</Health_Settings_Failed>
+		<Health_Updates_Opened>O Windows Update está aberto nas Definições. Procure as atualizações e instale-as. Pode continuar a trabalhar.</Health_Updates_Opened>
+		<Health_Settings_Failed>Não foi possível abrir as Definições. Abra por si mesmo Definições &gt; Windows Update.</Health_Settings_Failed>
 		<Health_Apps_Button>Tentar novamente</Health_Apps_Button>
 		<Health_Apps_Started>A instalação das aplicações com falha é iniciada novamente. Pode demorar alguns minutos; pode acompanhá-la no Portal da Empresa.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>Tentar novamente uma aplicação</Health_Apps_Choose_Title>
@@ -110,7 +111,7 @@
 		<Button_Yes>Sim</Button_Yes>
 		<Button_No>Não</Button_No>
 		<Close_Button_Text>Fechar</Close_Button_Text>
-		<Reboot_Alert>Para manter o dispositivo estável e a funcionar corretamente, reinicie-o pelo menos uma vez por semana.</Reboot_Alert>
+		<Reboot_Alert>Reinicie o dispositivo todos os dias. Assim, as atualizações e os programas funcionam de forma mais fiável.</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>Informações da equipa de suporte</Support_Window_Title>
@@ -174,30 +175,30 @@ Descrição do problema:</Report_Mail_Body>
 		<Status_Issues_Text>Os problemas são mostrados primeiro. Clique em «Corrigir» para reparar um problema ou nas setas para o verificar novamente.</Status_Issues_Text>
 		<Status_CheckAll_Tooltip>Verificar tudo novamente agora. Pode demorar até um minuto.</Status_CheckAll_Tooltip>
 		<Status_FixAll>Corrigir todos os problemas</Status_FixAll>
-		<Status_FixAll_Tooltip>Executa, uma após a outra, a reparação configurada para cada problema. Em seguida, tudo é verificado novamente.</Status_FixAll_Tooltip>
+		<Status_FixAll_Tooltip>Executar, uma após a outra, a reparação configurada para cada problema. Em seguida, tudo é verificado novamente.</Status_FixAll_Tooltip>
 		<Flow_FixAll_Intro_One>Resolvo este problema:</Flow_FixAll_Intro_One>
 		<Flow_FixAll_Intro_Other>Resolvo estes {0} problemas um a um:</Flow_FixAll_Intro_Other>
 		<Flow_FixAll_Yes_One>Sim, resolver 1 problema</Flow_FixAll_Yes_One>
 		<Flow_FixAll_Yes_Other>Sim, resolver {0} problemas</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>Estes eu deixo de fora por agora:</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>Depois verifico tudo de novo. O teu dispositivo não é reiniciado.</Flow_FixAll_After>
-		<Flow_FixAll_What_Company>Executo a reparação que a tua equipa de TI preparou para isto.</Flow_FixAll_What_Company>
+		<Flow_FixAll_After>Depois verifico tudo de novo. O seu dispositivo não é reiniciado.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>Executo a reparação que a sua equipa de TI preparou para isto.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{0} de {1} reparações concluídas com êxito. O estado está a ser verificado novamente.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Sem êxito: {0}</Status_FixAll_Failed>
-		<Tooltip_Fix>Repara este problema automaticamente. É-lhe pedida confirmação primeiro.</Tooltip_Fix>
-		<Tooltip_Run>Inicia esta solução. É-lhe pedida confirmação antes de qualquer ação.</Tooltip_Run>
+		<Tooltip_Fix>Reparar este problema automaticamente. É-lhe pedida confirmação primeiro.</Tooltip_Fix>
+		<Tooltip_Run>Iniciar esta solução. É-lhe pedida confirmação antes de qualquer ação.</Tooltip_Run>
 		<SystemInfo_Cached_Text>Informações de {0} – a atualizar ...</SystemInfo_Cached_Text>
-		<Tooltip_Refresh>recolhe novamente as informações</Tooltip_Refresh>
-		<Tooltip_Copy>copia todas as informações, por exemplo para as colar num pedido de suporte</Tooltip_Copy>
-		<Tooltip_Export>guarda todas as informações num ficheiro</Tooltip_Export>
+		<Tooltip_Refresh>recolher novamente as informações</Tooltip_Refresh>
+		<Tooltip_Copy>copiar todas as informações, por exemplo para as colar num pedido de suporte</Tooltip_Copy>
+		<Tooltip_Export>guardar todas as informações num ficheiro</Tooltip_Export>
 		<Tools_Title_Text>Ferramentas</Tools_Title_Text>
-		<Tooltip_SyncApps>Pede ao Intune para instalar ou atualizar agora as aplicações atribuídas a si.</Tooltip_SyncApps>
-		<Tooltip_SyncCompliance>Pede ao Intune para verificar agora se o seu dispositivo cumpre as regras da empresa.</Tooltip_SyncCompliance>
-		<Tooltip_CompanyPortal>Abre o Portal da Empresa, onde pode instalar aplicações da empresa.</Tooltip_CompanyPortal>
-		<Tooltip_QuickAssist>Abre a Assistência Rápida para que uma pessoa do suporte possa ver o seu ecrã e ajudá-lo – apenas com o seu consentimento.</Tooltip_QuickAssist>
-		<Tooltip_RemoteHelp>Abre a Remote Help para que uma pessoa do suporte possa ver o seu ecrã e ajudá-lo – apenas com o seu consentimento.</Tooltip_RemoteHelp>
-		<Tooltip_MdmDiagnostics>Recolhe os registos de gestão do dispositivo numa pasta para o suporte.</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>Recolhe todos os registos do seu dispositivo e abre um e-mail para o suporte com o relatório em anexo.</Tooltip_SendLogs>
+		<Tooltip_SyncApps>Pedir ao Intune para instalar ou atualizar agora as aplicações atribuídas a si.</Tooltip_SyncApps>
+		<Tooltip_SyncCompliance>Pedir ao Intune para verificar agora se o seu dispositivo cumpre as regras da empresa.</Tooltip_SyncCompliance>
+		<Tooltip_CompanyPortal>Abrir o Portal da Empresa, onde pode instalar aplicações da empresa.</Tooltip_CompanyPortal>
+		<Tooltip_QuickAssist>Abrir a Assistência Rápida para que uma pessoa do suporte possa ver o seu ecrã e ajudá-lo – apenas com o seu consentimento.</Tooltip_QuickAssist>
+		<Tooltip_RemoteHelp>Abrir a Remote Help para que uma pessoa do suporte possa ver o seu ecrã e ajudá-lo – apenas com o seu consentimento.</Tooltip_RemoteHelp>
+		<Tooltip_MdmDiagnostics>Recolher os registos de gestão do dispositivo numa pasta para o suporte.</Tooltip_MdmDiagnostics>
+		<Tooltip_SendLogs>Recolher todos os registos do seu dispositivo e abrir um e-mail para o suporte com o relatório em anexo.</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>Definições (idioma, aspeto e ícone de estado)</Settings_Button_ToolTip>
 		<Settings_Title>Definições</Settings_Title>
 		<Settings_Language_Text>Idioma</Settings_Language_Text>
@@ -238,10 +239,10 @@ Descrição do problema:</Report_Mail_Body>
 		<Service_Short_Running>Serviço SelfX ativo</Service_Short_Running>
 		<Service_Short_Unavailable>Serviço SelfX indisponível</Service_Short_Unavailable>
 		<Ticket_Row_Label>Comunicar um problema</Ticket_Row_Label>
-		<Ticket_Row_Text>Abre um e-mail para o suporte de TI com a sua descrição e as informações deste computador.</Ticket_Row_Text>
+		<Ticket_Row_Text>Abrir um e-mail para o suporte de TI com a sua descrição e as informações deste computador.</Ticket_Row_Text>
 		<Ticket_Button>Criar ticket</Ticket_Button>
 		<Help_Ticket_Text>Abrir um pedido de suporte de TI</Help_Ticket_Text>
-		<Help_Ticket_Tooltip>Abre um e-mail para o suporte de TI com a descrição e as informações do dispositivo já preparadas. Nada é enviado até clicar em «Enviar».</Help_Ticket_Tooltip>
+		<Help_Ticket_Tooltip>Abrir um e-mail para o suporte de TI com a descrição e as informações do dispositivo já preparadas. Nada é enviado até clicar em «Enviar».</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Criar um ticket</Ticket_Window_Title>
 		<Ticket_Intro_Text>Descreva o que não funciona. O SelfX prepara um e-mail para o suporte de TI.</Ticket_Intro_Text>
 		<Ticket_Description_Label>A sua descrição</Ticket_Description_Label>
@@ -270,16 +271,16 @@ Descrição do problema:</Report_Mail_Body>
 		<Ticket_Value_AssignmentDevice>endereço definido neste dispositivo</Ticket_Value_AssignmentDevice>
 		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>Perguntar ao Copilot Chat</Copilot_Row_Label>
-		<Copilot_Row_Text>Prepara um texto curto sobre este computador para o Microsoft 365 Copilot Chat, para que ele possa explicar o problema em linguagem simples.</Copilot_Row_Text>
+		<Copilot_Row_Text>Preparar um texto curto sobre este computador para o Microsoft 365 Copilot Chat, para que ele possa explicar o problema em linguagem simples.</Copilot_Row_Text>
 		<Wiki_Row_Label>Wiki da empresa</Wiki_Row_Label>
-		<Wiki_Row_Text>Abre no navegador web o wiki da sua organização com dicas e truques.</Wiki_Row_Text>
+		<Wiki_Row_Text>Abrir no navegador web o wiki da sua organização com dicas e truques.</Wiki_Row_Text>
 		<Copilot_Button>Preparar texto</Copilot_Button>
 		<Copilot_Window_Title>Perguntar ao Copilot Chat</Copilot_Window_Title>
-		<Copilot_Intro_Text>O SelfX prepara um texto curto para o Copilot Chat. Ele contém a sua descrição e dados básicos do dispositivo. Endereços de e-mail, endereços de rede, pastas de usuário, compartilhamentos, o nome do dispositivo, a sua conta e o domínio são substituídos por marcadores. Nomes que você mesmo digita não são substituídos.</Copilot_Intro_Text>
+		<Copilot_Intro_Text>O SelfX prepara um texto curto para o Copilot Chat. Ele contém a sua descrição e dados básicos do dispositivo. Endereços de e-mail, endereços de rede, pastas de usuário, compartilhamentos, o nome do dispositivo, a sua conta e o domínio são substituídos por marcadores. Nomes escritos por si mesmo não são substituídos.</Copilot_Intro_Text>
 		<Copilot_Description_Label>O que não funciona? (opcional)</Copilot_Description_Label>
-		<Copilot_Preview_Label>Texto para o Copilot Chat (você pode alterá-lo)</Copilot_Preview_Label>
+		<Copilot_Preview_Label>Texto para o Copilot Chat (pode alterá-lo)</Copilot_Preview_Label>
 		<Copilot_Preview_Button>Criar texto</Copilot_Preview_Button>
-		<Copilot_Target_Text>O SelfX copia o texto e abre {0}. Você cola o texto lá e o envia por conta própria. O SelfX não envia nada.</Copilot_Target_Text>
+		<Copilot_Target_Text>O SelfX copia o texto e abre {0}. Cole o texto lá e envie-o por conta própria. O SelfX não envia nada.</Copilot_Target_Text>
 		<Copilot_Open_Button>Copiar e abrir o Copilot</Copilot_Open_Button>
 		<Copilot_Opened_Text>O texto está na área de transferência e o Copilot Chat foi aberto. Cole-o lá (Ctrl+V) e envie.</Copilot_Opened_Text>
 		<Copilot_Clear_Text>A área de transferência é esvaziada dentro de {0} segundos se não copiar mais nada até lá. Cole o texto antes.</Copilot_Clear_Text>
@@ -288,7 +289,7 @@ Descrição do problema:</Report_Mail_Body>
 		<Copilot_Guide_Step_Text>Passo {0} de 3</Copilot_Guide_Step_Text>
 		<Copilot_Guide_Next_Button>Seguinte</Copilot_Guide_Next_Button>
 		<Copilot_Guide_Back_Button>Voltar</Copilot_Guide_Back_Button>
-		<Copilot_Guide_Review_Text>Daqui a pouco, você mesmo passa este texto ao Copilot. O SelfX não envia nada.</Copilot_Guide_Review_Text>
+		<Copilot_Guide_Review_Text>Daqui a pouco, passe este texto ao Copilot por si mesmo. O SelfX não envia nada.</Copilot_Guide_Review_Text>
 		<Copilot_Guide_Do_Intro>O Copilot está agora aberto no seu navegador. Faça o seguinte:</Copilot_Guide_Do_Intro>
 		<Copilot_Guide_Do_1>Inicie sessão com a sua conta da empresa, se for pedido.</Copilot_Guide_Do_1>
 		<Copilot_Guide_Do_2>Clique no campo de entrada.</Copilot_Guide_Do_2>
@@ -304,7 +305,7 @@ Descrição do problema:</Report_Mail_Body>
 		<Copilot_Guide_NoSupport_Button>Não, contactar o suporte</Copilot_Guide_NoSupport_Button>
 		<Copilot_Guide_Support_Text>Contacte o seu suporte: {0}</Copilot_Guide_Support_Text>
 		<Copilot_Guide_What_Button>O que acontece aqui?</Copilot_Guide_What_Button>
-		<Copilot_Guide_What_Text>O SelfX entrega a sua descrição e alguns dados do dispositivo. Endereços e os nomes do dispositivo, da conta e do domínio são substituídos por marcadores. Nomes que você mesmo digita, não. O Copilot pode errar.</Copilot_Guide_What_Text>
+		<Copilot_Guide_What_Text>O SelfX entrega a sua descrição e alguns dados do dispositivo. Endereços e os nomes do dispositivo, da conta e do domínio são substituídos por marcadores. Nomes escritos por si mesmo, não. O Copilot pode errar.</Copilot_Guide_What_Text>
 		<Copilot_Guide_Trouble_Button>Ajuda com problemas</Copilot_Guide_Trouble_Button>
 		<Copilot_Guide_Trouble_1>O Copilot não abre: verifique o navegador predefinido. O texto continua na área de transferência.</Copilot_Guide_Trouble_1>
 		<Copilot_Guide_Trouble_2>O Copilot pede início de sessão ou não está disponível: use a sua conta da empresa. Sem acesso, crie um ticket.</Copilot_Guide_Trouble_2>
@@ -313,7 +314,7 @@ Descrição do problema:</Report_Mail_Body>
 		<Copilot_Guide_Row_Hint>Ajuda rápida antes de criar um ticket.</Copilot_Guide_Row_Hint>
 		<Copilot_Guide_Ticket_Tried>Anotar no ticket: o Copilot Chat foi tentado</Copilot_Guide_Ticket_Tried>
 		<Copilot_Guide_Ticket_UseDescription>Incluir a minha descrição</Copilot_Guide_Ticket_UseDescription>
-		<Copilot_Warning_Text>Não escreva nomes, senhas nem dados de clientes na descrição. O Copilot pode errar: não execute comandos que você não entende.</Copilot_Warning_Text>
+		<Copilot_Warning_Text>Não escreva nomes, senhas nem dados de clientes na descrição. O Copilot pode errar: não execute comandos que não entende.</Copilot_Warning_Text>
 		<Version_Text>Versão {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX Service: está tudo bem</Tray_Tooltip_OK>
 		<Tray_Tooltip_Issues>SelfX Service: {0} problema(s), {1} aviso(s)</Tray_Tooltip_Issues>
@@ -364,7 +365,7 @@ Descrição do problema:</Report_Mail_Body>
 		<Help_Value_Name>Dado de contacto</Help_Value_Name>
 		<Help_Note_Name>Nota</Help_Note_Name>
 		<Health_FixBlocked_Line>Não é possível agora: {0}</Health_FixBlocked_Line>
-		<Health_Settings_Hint>abre as Definições</Health_Settings_Hint>
+		<Health_Settings_Hint>abrir as Definições</Health_Settings_Hint>
 		<StatusHead_Partial_One>O seu dispositivo funciona. Não consegui verificar {0} item.</StatusHead_Partial_One>
 		<StatusHead_Partial_Many>O seu dispositivo funciona. Não consegui verificar {0} itens.</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>selecionado</Problem_Chip_Selected>
@@ -856,7 +857,7 @@ Este passo repõe o cliente do OneDrive. A reposição do cliente do OneDrive n�
 			</Action>
 			<Action Id="D_Teams_DoesNotOpen">
 				<Name>O cliente do Teams não abre</Name>
-				<Explanation>Tenta abrir o Teams, mas o cliente não abre.</Explanation>
+				<Explanation>Está a tentar abrir o Teams, mas o cliente não abre.</Explanation>
 			</Action>
 			<Action Id="D_Teams_AudioFreeze">
 				<Name>O cliente do Teams bloqueia durante chamadas de áudio</Name>

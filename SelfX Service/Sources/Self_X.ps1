@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.11
+    Version : 3.1.12
 
     History:
     Version  Date        Author               Change
@@ -239,7 +239,18 @@
     3.1.9    2026-12-03  fubu2k               B52 review: "service does not answer" only when the PING fails (Get-SelfXStatusFreshness -ServiceUp, fail closed;
                                               Get-SelfXStatusHead -ServiceDown); a failed check while the service answers only changes the recommendation
     3.1.9    2026-12-03  fubu2k               B55 review: the version reader keeps the rules of Get-TrayToolVersion (comment only)
-    3.1.11   2026-12-03  fubu2k               B22: the status cards (and their names for screen readers) show DetailText, the sentence in the language of the user
+    3.1.10   2026-12-03  fubu2k               B46: the ticket carries a run ID only when it is opened from the result of a System run, with the name of the line
+                                              ("<run ID> (<name>)"), directly or through "Ask Copilot" of that result; the number lives in the flow of that
+                                              result (Flow.RunId) and is dropped when the result is closed; a ticket from the help window, the navigation or
+                                              Copilot Chat from another place carries none (no run ID variable for the whole session; the dialog drops its copy when closed)
+    3.1.11   2026-12-03  fubu2k               B34: after a change of the display scaling while the window is open, the content fills the window
+                                              again: once WPF is done, the window is re-synced (Invoke-SelfXWindowResync, one pixel and back),
+                                              the title bar is measured again and the layout is checked against the client size (at most two more
+                                              tries, then a warning in the log); several changes in a row give one run, a minimized window is
+                                              skipped (Request-SelfXDpiResync, Invoke-SelfXDpiResyncStep); a maximized window is only checked
+                                              (Windows sizes it itself); after such a change the size saved on closing comes from the real
+                                              pixels (Get-SelfXClosingBounds), the size of a maximized window is then not saved
+    3.1.12   2026-12-03  fubu2k               B22: the status cards (and their names for screen readers) show DetailText, the sentence in the language of the user
                                               (SystemInfo.ps1); Detail stays the technical text for the log
 #>
 param(
@@ -2189,7 +2200,84 @@ $Form.Add_SourceInitialized({
 	Update-SelfXWindowMaterial -Force
 })
 $Form.Add_Loaded({ Update-SelfXTitleBar })
-$Form.Add_DpiChanged({ $Form.Dispatcher.BeginInvoke([Action]{ Update-SelfXTitleBar }, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null })
+# B34: after a change of the display scaling while the window is open, WPF sets the window to the rectangle that Windows suggests but lays
+# the content out with the old pixel size of the window (pwsh.exe is system aware, only this thread is Per Monitor v2; measured on Windows
+# 11 build 26300: 150 -> 200 % gave a layout of 830 x 560 in a window of 1106 x 747). Once WPF is done, the window is re-synced: one pixel
+# narrower and back (Invoke-SelfXWindowResync), so WPF lays the content out at the real size; then the title bar is measured again (it
+# needs the right width of the window). The layout is checked against the client size; it does not fit, at most
+# $Script:SelfXDpiResyncMaxTries more tries follow, then a warning. Width and Height of the window are never set here: after a change WPF
+# converts them with an old DPI ratio (1107 device independent units gave 2952 instead of 2214 pixels at 200 %).
+$Script:SelfXDpiResyncDelayMs = 400
+$Script:SelfXDpiResyncMaxTries = 2
+$Global:SelfX_DpiResync = $null
+$Global:SelfX_DpiChangedWhileOpen = $false
+$Global:SelfX_DpiResyncTimer = New-Object System.Windows.Threading.DispatcherTimer
+$Global:SelfX_DpiResyncTimer.Interval = [TimeSpan]::FromMilliseconds($Script:SelfXDpiResyncDelayMs)
+# The wait lets WPF finish the change (it sets the window size and lays out once more); ContextIdle runs after layout and rendering.
+$Global:SelfX_DpiResyncTimer.Add_Tick({
+	$Global:SelfX_DpiResyncTimer.Stop()
+	$Form.Dispatcher.BeginInvoke([Action]{ Invoke-SelfXDpiResyncStep }, [System.Windows.Threading.DispatcherPriority]::ContextIdle) | Out-Null
+})
+Function Request-SelfXDpiResync
+	{
+		param([double]$OldDpi, [double]$NewDpi)
+		If($OldDpi -eq $NewDpi) { return }
+		# After a change WPF keeps an old DPI ratio for RestoreBounds: the size to save on closing comes from the real pixels.
+		$Global:SelfX_DpiChangedWhileOpen = $true
+		# One run for several changes in a row: a new change starts the wait again and keeps the DPI before the first change.
+		If($null -eq $Global:SelfX_DpiResync) { $Global:SelfX_DpiResync = @{ From = $OldDpi; To = $NewDpi; Tries = 0 } }
+		Else { $Global:SelfX_DpiResync.To = $NewDpi; $Global:SelfX_DpiResync.Tries = 0 }
+		$Global:SelfX_DpiResyncTimer.Stop()
+		$Global:SelfX_DpiResyncTimer.Start()
+	}
+Function Invoke-SelfXDpiResyncStep
+	{
+		$State = $Global:SelfX_DpiResync
+		If($null -eq $State) { return }
+		$Change = "$([int]$State.From) -> $([int]$State.To) DPI"
+		If(($null -eq $Global:SelfX_Hwnd) -or ($Global:SelfX_Hwnd -eq [IntPtr]::Zero)) { $Global:SelfX_DpiResync = $null; return }
+		# Minimized there is nothing to lay out; restoring the window sends its real size to WPF.
+		If($Form.WindowState -eq 'Minimized')
+			{
+				$Global:SelfX_DpiResync = $null
+				Write-SelfXLog "Display scaling changed while the window is minimized ($Change): no re-sync."
+				return
+			}
+		# Maximized, Windows sizes the window itself and WPF follows (measured): the layout is only checked, the window is re-synced only
+		# when it does not fit. A normal window is always re-synced first, because WPF may still lay it out with the old size.
+		If(($State.Tries -gt 0) -or ($Form.WindowState -eq 'Maximized'))
+			{
+				$Dpi = [int][Math]::Round([System.Windows.Media.VisualTreeHelper]::GetDpi($Form).PixelsPerInchX)
+				$Client = Get-SelfXClientSize -Handle $Global:SelfX_Hwnd
+				If($Client -and (Test-SelfXLayoutFit -LayoutWidth $Form.ActualWidth -LayoutHeight $Form.ActualHeight -Dpi $Dpi -ClientWidth $Client.Width -ClientHeight $Client.Height))
+					{
+						$Global:SelfX_DpiResync = $null
+						Write-SelfXLog "Display scaling changed while the window is open ($Change): the layout follows the window ($($State.Tries) re-sync, $($Form.WindowState))."
+						return
+					}
+				If($State.Tries -gt $Script:SelfXDpiResyncMaxTries)
+					{
+						$Global:SelfX_DpiResync = $null
+						Write-SelfXLog "Display scaling changed while the window is open ($Change): the layout still does not fit the window after $($State.Tries) re-syncs." Warning
+						return
+					}
+			}
+		$State.Tries++
+		If(-not (Invoke-SelfXWindowResync -Handle $Global:SelfX_Hwnd))
+			{
+				$Global:SelfX_DpiResync = $null
+				Write-SelfXLog "Display scaling changed while the window is open ($Change): the window could not be re-synced (no library or refused by Windows)." Warning
+				return
+			}
+		Update-SelfXTitleBar
+		# Check after WPF laid the content out at the new size.
+		$Global:SelfX_DpiResyncTimer.Start()
+	}
+$Form.Add_DpiChanged({
+	param($DpiSender, $DpiArgs)
+	$Form.Dispatcher.BeginInvoke([Action]{ Update-SelfXTitleBar }, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null
+	Request-SelfXDpiResync -OldDpi $DpiArgs.OldDpi.PixelsPerInchX -NewDpi $DpiArgs.NewDpi.PixelsPerInchX
+})
 
 #******************************************************************************
 # Texts of the window (language file) and texts used by templates and tooltips
@@ -3092,6 +3180,8 @@ Function New-SelfXFlowRecord
 			Key = $Key; Page = $Page; Name = $Name; Group = $Group; Start = $Start; Row = $Row; Card = $Card
 			State = $(If($Old) { $Old.State } Else { New-SelfXFlowState }); Plain = @{}; Confirm = $null; System = $False; Checks = $False; Special = ''
 			Started = $null; CheckStarted = $null; RunText = ''; Expected = ''; Result = $null; ResultText = ''; RunIdText = ''; ExitCodeText = ''
+			# Run ID of the System run of this result (B46): only the ticket opened from this result takes it, with the name of the action.
+			RunId = ''
 			FreeBefore = $null; FreeAfter = $null; FreeTotal = $null; AppId = ''; AppName = ''; FreedBytes = $null
 			# "Free up space": its part of the user has run (it deleted files); "I changed nothing" is not true any more then.
 			UserPartRan = $False
@@ -3119,6 +3209,7 @@ Function Open-SelfXFlow
 		If("$($Next.Phase)" -cne 'Confirm') { return }
 		$Flow.State = $Next
 		$Flow.Result = $null
+		$Flow.RunId = ''
 		$Global:SelfX_Flows[$Flow.Key] = $Flow
 		$Global:SelfX_ConfirmKey = $Flow.Key
 		Write-SelfXLog "Confirmation of '$($Flow.Name)' opened."
@@ -3284,6 +3375,8 @@ Function Complete-SelfXFlow
 		$Flow.ResultText = $(If($Text) { $Text } Else { Get-SelfXFlowText -Flow $Flow -TextKey $Result.TextKey })
 		$Run_Id = $(If($Result.ShowRunId) { Get-SelfXFlowRunIdText $RunId } Else { '' })
 		$Flow.RunIdText = $(If($Run_Id) { [string](Get-SelfXString 'Flow_RunId_Text' $Run_Id) } Else { '' })
+		# The number of this run for the ticket opened from this result (B46); an answer without a valid one (a user action) leaves it empty.
+		$Flow.RunId = Get-SelfXFlowRunIdText $RunId
 		$Flow.ExitCodeText = $(If($Result.ShowExitCode -and ("$ExitCode" -match '^-?\d{1,10}$')) { [string](Get-SelfXString 'Flow_ExitCode_Text' "$ExitCode") } Else { '' })
 		$Flow.State = $Next
 		If("$($Next.Phase)" -ceq 'Checking') { $Flow.CheckStarted = [datetime]::UtcNow }
@@ -3818,6 +3911,7 @@ Function Invoke-SelfXFlowButton
 				'FlowClose'
 					{
 						$Flow.State = Step-SelfXFlow -State $Flow.State -Trigger Dismiss
+						$Flow.RunId = ''
 						Update-SelfXFlowView -Key $Key -Focus $Flow.State.Focus
 					}
 				'FlowRetry'
@@ -3835,8 +3929,10 @@ Function Invoke-SelfXFlowButton
 							}
 						Else { Run_Remediation $Flow.Row }
 					}
-				'FlowTicket'  { If($Ticket_Available) { Show-SelfXTicketDialog } Else { Show-SelfXHelpDialog } }
-				'FlowCopilot' { Show-SelfXCopilotDialog }
+				# B46: the ticket opened from the result of a System run, directly or through "Ask Copilot" of that result, carries its run ID with the name
+				# of the line; the number stays with the result (also after a ticket was prepared) and is dropped when the result is closed.
+				'FlowTicket'  { If($Ticket_Available) { $Run_Id = "$($Flow.RunId)"; Show-SelfXTicketDialog -RunId $Run_Id -RunActionName $(If($Run_Id) { "$($Flow.Name)" } Else { '' }) } Else { Show-SelfXHelpDialog } }
+				'FlowCopilot' { $Run_Id = "$($Flow.RunId)"; Show-SelfXCopilotDialog -RunId $Run_Id -RunActionName $(If($Run_Id) { "$($Flow.Name)" } Else { '' }) }
 				Default       { return $False }
 			}
 		return $True
@@ -3860,9 +3956,9 @@ $ActionsList.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEv
 #******************************************************************************
 $Global:SvcAction_Running = $False
 $Global:SvcAction_FlowKey = ''
-# Run ID of the last System action that the service answered with one (DONE <code> <run id>, TIMEOUT <run id>); it goes into the
-# ticket, so the support finds the run in SelfXService.log. Only a value checked by ConvertFrom-SelfXActionResponse is kept.
-$Global:SelfX_LastRunId = ''
+# The run ID of a System run (DONE <code> <run id>, TIMEOUT <run id>) is kept with the flow of its result (Flow.RunId, B46) and goes into
+# the ticket opened from that result only, so the support finds that run in SelfXService.log. Only a value checked by
+# ConvertFrom-SelfXActionResponse and Get-SelfXFlowRunIdText is kept.
 # Repairs that SelfX treats specially (Health_Config.xml): the restart needs its own warning and never runs in
 # "Fix all problems"; the app repair reports that it continues in the background.
 $Global:SelfX_RestartScript = 'SelfX_Device_Restart.ps1'
@@ -4073,7 +4169,6 @@ $SvcAction_Timer.Add_Tick({
 
 	# The run ID was checked by ConvertFrom-SelfXActionResponse (8 characters of the fixed alphabet or empty).
 	$Run_Id = "$($Result.RunId)"
-	If($Run_Id) { $Global:SelfX_LastRunId = $Run_Id }
 	Write-SelfXLog ("Service action '{0}' ({1}): {2}, exit code {3}, run {4}. {5}" -f $Global:SvcAction_Name, $Global:SvcAction_Script, $Result.Status, $Result.ExitCode, $(If($Run_Id) { $Run_Id } Else { '-' }), $Result.Message) $(If($Result.Status -eq 'Success') { 'Info' } Else { 'Warning' })
 	If($Result.Status -eq 'Unavailable') { Update-SelfXServiceStatus }
 	$Flow_Key = $Global:SvcAction_FlowKey
@@ -5259,7 +5354,11 @@ Function Show-SelfXTicketDialog
 	{
 		# FromCopilot: the user comes from the Copilot Chat dialog ("No, create a ticket"). The note "Copilot Chat was tried" is set (can be switched off)
 		# and the description of step 1 is offered (check mark, on). The answer of Copilot is never part of the ticket.
-		param([switch]$FromCopilot, [string]$Description = '')
+		# RunId and RunActionName (B46): the System run of the result the ticket was opened from and the name of its line; every other way in
+		# (help window, navigation, Copilot Chat from another place) has none. The number is kept for this dialog only (SelfX_TicketRun) and
+		# dropped when the dialog is closed.
+		param([switch]$FromCopilot, [string]$Description = '', [string]$RunId = '', [string]$RunActionName = '')
+		$Global:SelfX_TicketRun = [pscustomobject]@{ RunId = (Get-SelfXFlowRunIdText $RunId); Name = "$RunActionName" }
 		$Dialog = New-SelfXDialog -Title (Get-SelfXString 'Ticket_Window_Title') -Width 560 -ContentXaml @'
       <TextBlock Name="TicketIntro" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,10"/>
       <TextBlock Name="TicketLabel" FontWeight="SemiBold" Margin="0,0,0,4"/>
@@ -5322,7 +5421,7 @@ Function Show-SelfXTicketDialog
 				{
 					$Items = @(Get-SelfXReportItems)
 					$Info_Text = If($Items.Count) { ConvertTo-SelfXSystemInfoText -Items $Items } Else { Get-SelfXString 'Ticket_No_Info_Text' }
-					$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'Ticket_Kind_Text') -DeviceName $env:COMPUTERNAME -Unit $Global:SelfX_TicketTarget.Unit -RoutingSource $Global:SelfX_TicketTarget.Source -GroupTag $Global:SelfX_TicketTarget.GroupTag -Category $Global:SelfX_TicketTarget.Category -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -RunId $Global:SelfX_LastRunId -Texts (Get-SelfXTicketTexts) -Culture "$($SelfX_UI_Language.Culture)" -UserText $Dlg.FindName('TicketText').Text -DeviceInfoText $Info_Text -CopilotTried:([bool]($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible' -and $Dlg.FindName('TicketCopilotTried').IsChecked))
+					$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'Ticket_Kind_Text') -DeviceName $env:COMPUTERNAME -Unit $Global:SelfX_TicketTarget.Unit -RoutingSource $Global:SelfX_TicketTarget.Source -GroupTag $Global:SelfX_TicketTarget.GroupTag -Category $Global:SelfX_TicketTarget.Category -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -RunId $Global:SelfX_TicketRun.RunId -RunActionName $Global:SelfX_TicketRun.Name -Texts (Get-SelfXTicketTexts) -Culture "$($SelfX_UI_Language.Culture)" -UserText $Dlg.FindName('TicketText').Text -DeviceInfoText $Info_Text -CopilotTried:([bool]($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible' -and $Dlg.FindName('TicketCopilotTried').IsChecked))
 					$Sent = Send-SelfXTicket -To $Global:SelfX_TicketTarget.To -Cc $Global:SelfX_TicketTarget.Cc -Ticket $Ticket -DeviceInfoText $Info_Text
 					# The log names the result only, never the text of the user or the device information.
 					Write-SelfXLog "Ticket e-mail prepared: $($Sent.Status), information rows: $($Items.Count)"
@@ -5343,6 +5442,7 @@ Function Show-SelfXTicketDialog
 			$Result.Visibility = 'Visible'
 		})
 		[void]$Dialog.ShowDialog()
+		$Global:SelfX_TicketRun = $null
 	}
 
 # Copilot Chat hand-over in three steps (1 describe, 2 check, 3 paste into Copilot). The user sees the prompt (descriptions and device facts, names and
@@ -5479,7 +5579,8 @@ Function Open-SelfXCopilot
 
 Function Show-SelfXCopilotDialog
 	{
-		param([string]$Description = '')
+		# RunId and RunActionName (B46): only handed on to the ticket of the follow-up "No, create a ticket"; never shown, never part of the text for Copilot.
+		param([string]$Description = '', [string]$RunId = '', [string]$RunActionName = '')
 		# Never on a terminal server and only with a valid address: the same condition as every entry point.
 		If(-not $Copilot_Available) { return }
 		$Script:SelfXCopilotFollowUp = ''
@@ -5647,7 +5748,7 @@ Function Show-SelfXCopilotDialog
 		# into the ticket with the check mark there; the answer of Copilot is never taken over.
 		$Follow = $Script:SelfXCopilotFollowUp
 		$Script:SelfXCopilotFollowUp = ''
-		If($Follow -eq 'Ticket') { Show-SelfXTicketDialog -FromCopilot -Description $Text_Box.Text }
+		If($Follow -eq 'Ticket') { Show-SelfXTicketDialog -FromCopilot -Description $Text_Box.Text -RunId $RunId -RunActionName $RunActionName }
 		ElseIf($Follow -eq 'Help') { Show-SelfXHelpDialog }
 	}
 
@@ -6339,8 +6440,29 @@ If(($Saved_Width -ge $Form.MinWidth) -and ($Saved_Height -ge $Form.MinHeight))
 			}
 	}
 If([int](Get-SelfXUserSetting 'WindowMaximized' 0)) { $Form.WindowState = 'Maximized' }
+# Size and position of the window in device independent units for the next start. After a change of the display scaling WPF reports
+# RestoreBounds with an old DPI ratio (measured: 1475 x 997 at 150 % for a window of 1106 x 747, B34): then a normal window is saved
+# from its real pixels and the current DPI (Get-SelfXWindowBoundsDip), and the size of a maximized window is not saved at all.
+Function Get-SelfXClosingBounds
+	{
+		If(-not $Global:SelfX_DpiChangedWhileOpen) { return $Form.RestoreBounds }
+		If($Form.WindowState -ne 'Normal') { return [System.Windows.Rect]::Empty }
+		Try
+			{
+				$Client = Get-SelfXClientSize -Handle $Global:SelfX_Hwnd
+				$Origin = $Form.PointToScreen([System.Windows.Point]::new(0, 0))
+				$Dpi = [int][Math]::Round([System.Windows.Media.VisualTreeHelper]::GetDpi($Form).PixelsPerInchX)
+				If($Client)
+					{
+						$Dip = Get-SelfXWindowBoundsDip -LeftPx $Origin.X -TopPx $Origin.Y -WidthPx $Client.Width -HeightPx $Client.Height -Dpi $Dpi
+						If($Dip) { return [System.Windows.Rect]::new($Dip.Left, $Dip.Top, $Dip.Width, $Dip.Height) }
+					}
+			}
+		Catch { Write-SelfXLog "Window size after a change of the display scaling not read ($($_.Exception.GetType().Name)): the saved size stays." Warning }
+		return [System.Windows.Rect]::Empty
+	}
 $Form.Add_Closing({
-	$Bounds = $Form.RestoreBounds
+	$Bounds = Get-SelfXClosingBounds
 	If(-not $Bounds.IsEmpty)
 		{
 			Set-SelfXUserSetting 'WindowWidth' ([int]$Bounds.Width)

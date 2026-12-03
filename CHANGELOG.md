@@ -105,6 +105,17 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   eingerückt; ein Ticketsystem, das Markdown darstellt, zeigt den Block deshalb wörtlich (kein Link, Bild oder HTML aus
   dem Text oder aus dem Namen eines WLANs). Geändert gegenüber 3.1.0: Filter oder Regeln eines Ticketsystems, die die
   englischen Bezeichnungen, den Betreff `[<Kennzeichen>][<Art>]` oder die Zeit in UTC lesen, müssen angepasst werden.
+- Das Ticket trägt nur dann eine Vorgangsnummer, wenn es aus dem Ergebnis eines Laufs als SYSTEM geöffnet wird, und dann
+  mit dem Namen der Lösung bzw. der Zeile des Gerätestatus, zum Beispiel `Vorgangsnummer: K7M2QX4P (Netzwerkverbindung neu
+  starten)`. Das gilt auch für das Ticket, das aus *Copilot fragen* dieses Ergebnisses entsteht, und für ein Ergebnis, dessen
+  Zeile die Nummer nicht zeigt. Ein Ticket aus dem Hilfe-Dialog, der Navigation oder Copilot Chat von einer anderen Stelle, oder
+  nach einer Nutzeraktion, trägt keine. Vorher hängte das Fenster jedem Ticket die Vorgangsnummer der letzten Aktion als SYSTEM
+  der Sitzung an; ein Ticket zu einer fehlgeschlagenen Nutzeraktion konnte so die Nummer eines anderen Laufs nennen. Das
+  Fenster vergisst die Nummer, wenn das Ergebnis geschlossen oder die Lösung neu gestartet wird. Nicht auf einem Gerät
+  ausprobiert: ein Ticket mit dem Mailprogramm (Entwurf) nach einer Aktion als SYSTEM und nach einer Nutzeraktion sowie das
+  Ticket nach *Copilot fragen*.
+- Neuer Abschnitt *Vorgangsnummer* in der Konfigurationsanleitung: was die Nummer ist und wie sie vom Ticket zum Lauf im
+  Dienstlog, im Skriptlog, in den Ereignissen 4010 bis 4012 und im Log des Fensters führt (mit PowerShell-Beispielen).
 - Der Text für Copilot Chat nennt Windows mit Edition so wie die *Systeminformationen* (zum Beispiel
   „Windows 11 Pro“, auch dort, wo die Registry noch „Windows 10“ sagt), lässt Versionsnummern und
   Laufwerksbuchstaben stehen und ersetzt nur echte IPv4- und IPv6-Adressen, auch neben einem Doppelpunkt
@@ -167,6 +178,20 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Bekannte Grenze: Die *Systeminformationen* zeigen weiter das technische Detail; ein Text einer Firmenprüfung ohne Pfad
   und ohne Meldung von SelfX (zum Beispiel eine .NET-Fehlermeldung) lässt sich von einem Firmentext nicht
   unterscheiden. Nicht auf einem Gerät geprüft: die Karten auf einem Test-PC (manuelle Testanleitung im Pull Request).
+- Der Hinweis in der Leiste des Fensters bittet in allen 24 Sprachen um einen täglichen Neustart. Vorher stand in
+  Deutsch täglich und in den anderen 23 Sprachen einmal pro Woche. Jede Sprache bleibt jetzt in allen Texten bei einer
+  Anrede (höfliche Form in den meisten Sprachen, vertraute Form in Polnisch und Deutsch; die Regeln stehen im
+  Konfigurationsleitfaden unter *Sprachen*), und `Test-LanguageFiles.ps1` meldet eine Mischung.
+- Eine Änderung der Bildschirm-Skalierung bei offenem Fenster (zum Beispiel 150 % auf 200 %) lässt den Inhalt nicht
+  mehr in einer Ecke des Fensters stehen oder rechts und unten abgeschnitten. Das Fenster wartet, bis Windows und WPF
+  fertig sind, ändert seine Größe um ein Pixel und zurück, damit der Inhalt in der echten Größe neu ausgelegt wird,
+  und prüft das Ergebnis; das Nutzerlog hat eine Zeile je Änderung. Ein maximiertes Fenster wird nur geprüft (Windows
+  passt es selbst an), ein minimiertes bekommt die Änderung beim Wiederherstellen. Nach so einer Änderung kommt die
+  beim Schließen gespeicherte Fenstergröße aus der echten Größe des Fensters; vorher konnte eine viel zu große Größe
+  gespeichert werden. Ohne die native Bibliothek ändert sich nichts. Auf einem Gerät geprüft (ein Bildschirm): 100,
+  150 und 200 % in beide Richtungen, maximiert, angedockt, minimiert, mit offener Bestätigung sowie Schließen und
+  erneutes Öffnen. Nicht auf einem Gerät geprüft: ein zweiter Bildschirm mit anderer Skalierung, ein Terminalserver
+  oder eine neu verbundene Remotesitzung.
 
 ### Paket-Assistent
 
@@ -339,6 +364,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   `%LOCALAPPDATA%\Packages`: Läuft es nicht, meldet die Aktion „nicht installiert“ (sie hätte dort nichts gelöscht).
 - Ohne den Intune-Dienst behält das Ereignis 4012 des Dienstes Exit-Code 3. Exit-Code 3 einer System-Aktion bedeutet
   „nichts zu tun“ (siehe [Überwachung](docs/de/Monitoring.md)).
+- Nicht auf einem Gerät geprüft: die geänderten Texte in anderen Sprachen als Deutsch und Englisch (Hinweisleiste,
+  Anrede). Die Übersetzungen sind maschinell und nicht von Muttersprachlern geprüft.
 - Nicht auf einem Gerät geprüft: der Weg „die App fehlt“ (*Nicht mehr nötig*, B3-1 bis B3-4 des Gerätetests) und die
   Erkennung der installierten Apps (neues Teams, Chrome, Firefox, OneDrive, Neustart einer App, die nicht läuft).
 - Nicht auf einem Gerät geprüft: der Windows-Name auf Windows Server und auf einem Domänen-PC; dieselbe Adresse in
