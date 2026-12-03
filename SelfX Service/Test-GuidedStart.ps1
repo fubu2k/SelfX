@@ -81,7 +81,7 @@ function Get-AssignedText([string]$Variable) {
 }
 foreach ($name in 'Get-SelfXActionInfo', 'Get-SelfXActionAutomationNames', 'Initialize-SelfXActionDetails', 'Get-SelfXSearchWords', 'Test-SelfXActionMatch', 'Get-SelfXActionView', 'Get-SelfXProblemChips',
     'Set-SelfXSearchText', 'New-SelfXProblemChip', 'Update-SelfXChipState', 'Get-SelfXStatusHead', 'Get-SelfXFixSearchRows', 'Get-SelfXSearchHint',
-    'Get-SelfXStatusHeadLayout', 'Get-SelfXFocusViewRect', 'Get-SelfXStatusFreshness', 'Get-SelfXStatusBadge') {
+    'Get-SelfXStatusHeadLayout', 'Get-SelfXFocusViewRect', 'Get-SelfXStatusFreshness', 'Get-SelfXStatusBadge', 'Get-SelfXStatusBannerTitle') {
     . ([scriptblock]::Create((Get-FunctionText $name)))
 }
 $guiText = [IO.File]::ReadAllText((Join-Path $sources 'Self_X.ps1'))
@@ -337,6 +337,16 @@ try {
     Assert-True ($view.Fresh -ceq 'Down' -and $view.Head.Kind -eq 'ServiceDown' -and -not $view.Badge.Visible) 'Window: reachability unknown: like the service does not answer (fail closed)'
     $view = Get-WindowView $false $true $rows
     Assert-True ($view.Fresh -ceq 'Current' -and $view.Head.Text -eq (Get-SelfXString 'StatusHead_Fix_Many' 3) -and $view.Badge.Issues -eq 3) 'Window: all fine with the service: "I can fix" and the counter'
+    # Banner title of the device status page: old rows (Down, Stale) carry their time, current data and a missing time do not.
+    $plain = Get-SelfXString 'Status_Issues_Title' 3
+    foreach ($fresh in @('Down', 'Stale')) {
+        $t = Get-SelfXStatusBannerTitle -Title $plain -Freshness $fresh -Time '10:15'
+        Assert-True ($t -ceq (Get-SelfXString 'StatusHead_AsOf' '10:15' $plain) -and $t.StartsWith('As of 10:15')) "Banner title: $fresh with rows starts with the time"
+        Assert-True ((Get-SelfXStatusBannerTitle -Title $plain -Freshness $fresh -Time '') -ceq $plain) "Banner title: $fresh without a readable time keeps the plain title"
+    }
+    Assert-True ((Get-SelfXStatusBannerTitle -Title $plain -Freshness 'Current' -Time '10:15') -ceq $plain) 'Banner title: current data keeps the plain title'
+    $viewText = (Get-FunctionText 'Update-SelfXStatusView')
+    Assert-True ($viewText.Contains('Get-SelfXStatusBannerTitle -Title (Get-SelfXString ''Status_Issues_Title'' $Issues)') -and $viewText.Contains('$Global:Health_CollectedAt -is [datetime]')) 'Banner: Update-SelfXStatusView forms the title through Get-SelfXStatusBannerTitle and reads the time only from a [datetime]'
     # Sequences: there -> Check all fails -> there; there -> service gone -> back.
     $seq = @(@($false, $true, 'Current', 'StatusHead_Fix_Many'), @($true, $true, 'Current', 'StatusHead_Look_Many'), @($false, $true, 'Current', 'StatusHead_Fix_Many'))
     $out = foreach ($step in $seq) { $v = Get-WindowView $step[0] $step[1] $rows; "$($v.Fresh)|$($v.Head.Text -eq (Get-SelfXString $step[3] 3))|$($v.Badge.Visible)" }
