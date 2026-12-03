@@ -616,6 +616,21 @@ stay the same (`NOTIFYICONDATA`, Microsoft Learn), so it stays after an update. 
 Restarts of the icon (update, new language) and the switch in SelfX > Settings go through `SelfX.exe /tray`; `Install.ps1` and
 `Uninstall.ps1` end `SelfX.exe` of the install folder with the windows and icons.
 
+**Notice after an update (B55).** `Install.ps1` ends an open window and starts only the icon again, so the window does not
+come back. On tick 25 after its start (after the last possible new adding of the icon on tick 22) the icon compares `ToolVersion`
+of `SelfX.Code.json` (`Get-TrayToolVersion`: plain text of at most 30 characters `0-9 A-Z a-z . -`, a file of more than 1 MB or
+invalid JSON gives nothing) with `HKCU\Software\SelfX\LastSeenVersion` (`Get-TrayUpdateNotice`, a pure function). Another
+version: one notification with the text `Tray_Updated_Text`, nothing else; the window is never opened, no process is started.
+Nothing stored: no notice, the version is stored (a user who never used SelfX). `Uninstall.ps1` keeps `HKCU`, so after an
+uninstall and a new installation of another version the notice comes. Unreadable version: nothing is changed. Notifications
+off (`Tray_Notifications` or the user): no notice, the version is stored. With the icon hidden
+(`HKCU\Software\SelfX\TrayIcon` = `0`) the icon ends at once: no notice, the version is not stored, and the notice comes
+late when the user shows the icon again. The version is stored before the notification, so a
+restart of the icon cannot show the notice twice. The value is written and read by the user himself and decides about this one
+notification only. A later change of the update (for example the atomic update) has to keep three things: the icon is
+started again after the update in every session, `ToolVersion` stands in `App\SelfX.Code.json`, and `Install.ps1` does not touch
+`HKCU\Software\SelfX\LastSeenVersion`. Tests: `Test-TrayUpdateNotice.ps1`.
+
 Everything runs as the signed-in user; there is no new boundary of rights. Another process of the same user can send messages
 to the hidden windows, as to every window of that user; it gains nothing it could not do itself.
 

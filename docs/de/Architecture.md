@@ -645,6 +645,22 @@ Wahl des Nutzers, solange Pfad und GUID gleich bleiben (`NOTIFYICONDATA`, Micros
 Einstellungen gehen über `SelfX.exe /tray`; `Install.ps1` und `Uninstall.ps1` beenden `SelfX.exe` aus dem Installationsordner
 zusammen mit Fenstern und Symbolen.
 
+**Hinweis nach einem Update (B55).** `Install.ps1` beendet ein offenes Fenster und startet nur das Symbol wieder, das Fenster
+kommt also nicht zurück. Auf Tick 25 nach dem Start (nach dem letzten möglichen erneuten Setzen des Symbols auf Tick 22)
+vergleicht das Symbol `ToolVersion` aus `SelfX.Code.json` (`Get-TrayToolVersion`: Klartext mit höchstens 30 Zeichen
+`0-9 A-Z a-z . -`; eine Datei über 1 MB oder ungültiges JSON ergibt nichts) mit `HKCU\Software\SelfX\LastSeenVersion`
+(`Get-TrayUpdateNotice`, eine reine Funktion). Andere Version: eine Benachrichtigung mit dem Text `Tray_Updated_Text`, sonst
+nichts; das Fenster wird nie geöffnet, es wird kein Prozess gestartet. Nichts gespeichert: kein Hinweis, die Version wird
+gespeichert (Nutzer, der SelfX nie benutzt hat). `Uninstall.ps1` lässt `HKCU` stehen, nach einer Deinstallation und einer
+Neuinstallation einer anderen Version kommt der Hinweis also. Version nicht lesbar: nichts ändert sich. Benachrichtigungen aus
+(`Tray_Notifications` oder der Nutzer): kein Hinweis, die Version wird gespeichert. Bei ausgeblendetem Symbol
+(`HKCU\Software\SelfX\TrayIcon` = `0`) beendet sich das Symbol sofort: kein Hinweis, die Version wird nicht gespeichert, und
+der Hinweis kommt verspätet, wenn der Nutzer das Symbol wieder einblendet. Die Version wird vor der Benachrichtigung gespeichert, ein Neustart
+des Symbols kann den Hinweis also nicht zweimal zeigen. Den Wert schreibt und liest der Nutzer selbst; er entscheidet nur über
+diese eine Benachrichtigung. Ein späterer Umbau des Updates (zum Beispiel das atomare Update) muss drei Dinge erhalten: das
+Symbol wird nach dem Update in jeder Sitzung neu gestartet, `ToolVersion` steht in `App\SelfX.Code.json`, und `Install.ps1`
+fasst `HKCU\Software\SelfX\LastSeenVersion` nicht an. Tests: `Test-TrayUpdateNotice.ps1`.
+
 Alles läuft als angemeldeter Nutzer; es gibt keine neue Rechtegrenze. Ein anderer Prozess desselben Nutzers kann den versteckten
 Fenstern Nachrichten schicken wie jedem Fenster dieses Nutzers; er gewinnt damit nichts, was er nicht selbst könnte.
 

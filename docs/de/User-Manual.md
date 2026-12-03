@@ -304,6 +304,12 @@ Wird ein Problem gefunden, zeigt Windows einmal eine Benachrichtigung. Ein Klick
 Gerätestatus. Möchtest du keine Benachrichtigungen, schalte sie unter **Einstellungen** oder im Menü
 des Symbols aus. Das farbige Symbol zeigt den Status trotzdem.
 
+Nach einem Update von SelfX Service zeigt das Symbol einmal einen kurzen Hinweis: *SelfX Service wurde aktualisiert.
+Öffne es bei Bedarf erneut.* Ein Update schließt ein offenes SelfX-Fenster und öffnet es nicht wieder, ein Ergebnis auf
+dem Bildschirm ist dann weg. Den Hinweis siehst du einmal pro Update, etwa eine halbe Minute nachdem das Symbol
+erschienen ist. Beim ersten Mal, wenn SelfX für dich läuft, siehst du ihn nicht. War SelfX schon einmal auf dem Gerät
+installiert, kann er auch nach einer Neuinstallation erscheinen. Bei ausgeschalteten Benachrichtigungen siehst du ihn nicht.
+
 **Klick auf das Symbol** öffnet den Gerätestatus. **Rechtsklick auf das Symbol:** SelfX öffnen, Status jetzt prüfen,
 Protokolle senden oder das Symbol verbergen. Wieder anzeigen kannst du es über **Einstellungen** in SelfX.
 
