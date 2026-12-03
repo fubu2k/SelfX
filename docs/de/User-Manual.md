@@ -281,7 +281,8 @@ Antwort von Copilot nicht.
 SelfX ersetzt E-Mail-Adressen, Netzwerkadressen, Benutzerordner, Freigaben, den Gerätenamen, dein Konto und die
 Domäne durch Platzhalter. Namen, die du selbst schreibst, bleiben stehen: Schreibe deshalb keine Namen in die
 Beschreibung. Prüfe den Text vor dem Senden. Schreibe keine Passwörter oder Kundendaten hinein. Der Text bleibt nach dem Kopieren
-kurz in der Zwischenablage. Ist die Funktion so eingestellt, leert SelfX sie nach einigen Minuten.
+kurz in der Zwischenablage. Ist die Funktion so eingestellt, leert SelfX sie nach einigen Minuten und auch dann, wenn du SelfX vorher
+schließt. Füge den Text deshalb in Copilot Chat ein, bevor du SelfX schließt.
 
 **Geräteprotokolle an den Support senden:** Klicke unten links, in den Systeminformationen oder im
 Menü des SelfX-Symbols auf **Protokolle an Support senden**. Die Bestätigung öffnet sich in der Lösungsliste
