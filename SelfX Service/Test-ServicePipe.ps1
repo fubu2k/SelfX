@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.8
+    Version : 3.1.9
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -126,6 +126,7 @@
     3.1.8    2026-12-03  fubu2k               R1-R: a last change of the key in the future is invalid (F3, red before the fix); an older reading is
                                               never evaluated after a newer one (forced order); the key of Install.ps1 with only the value switches on
                                               without 4018 (F2)
+    3.1.9    2026-12-03  fubu2k               R1-R review: within the 5 minutes of F3 the end does not slide with the clock (one 4016)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2670,6 +2671,20 @@ try {
 	$third = Update-R1 $r1g
 	Assert-True ((-not $first) -and (-not $second) -and (-not $third) -and (Get-R1Events $r1g 4016).Count -eq 0) "F3: with the clock before the last change debug mode stays off, no 4016 at every reading (got $((Get-R1Events $r1g 4016).Count) x 4016)"
 	Assert-True (([regex]::Matches((Get-R1Log $r1g), 'is not used \(the time of the last change of the key is in the future\)')).Count -eq 1) 'F3: the problem is logged once'
+	# Review: a last change up to 5 minutes ahead still counts, but the end comes from the last change only, so it does not slide with
+	# the clock and the service reports "on" once, not at every reading.
+	$readA = Read-R1 -Now ([datetime]::UtcNow.AddMinutes(-4))
+	$readB = Read-R1 -Now ([datetime]::UtcNow.AddMinutes(-3))
+	Assert-True ($readA.Active -and $readB.Active -and $readA.Until -eq $readB.Until) "F3 review: within the 5 minutes the end is fixed by the last change of the key ($($readA.Until.ToString('o')) / $($readB.Until.ToString('o')))"
+	$r1i = New-R1Service
+	$r1iClock = [datetime]::UtcNow.AddMinutes(-4)
+	$debugClock.SetValue($r1i.Service, [Nullable[datetime]]$r1iClock)
+	$firstI = Update-R1 $r1i
+	$debugClock.SetValue($r1i.Service, [Nullable[datetime]]$r1iClock.AddSeconds(15))
+	$secondI = Update-R1 $r1i
+	$debugClock.SetValue($r1i.Service, [Nullable[datetime]]$r1iClock.AddSeconds(30))
+	$thirdI = Update-R1 $r1i
+	Assert-True ($firstI -and $secondI -and $thirdI -and (Get-R1Events $r1i 4016).Count -eq 1) "F3 review: within the 5 minutes debug mode is on with one 4016, not one at every reading (got $((Get-R1Events $r1i 4016).Count) x 4016)"
 
 	# m) R1-A2 with a forced order: reading A sees "on" and waits; the value is removed; reading B sees "off". B must wait for A, so
 	#    the result is 4016 and then 4017 and debug mode ends off. Without one reading at a time B would finish first and A would

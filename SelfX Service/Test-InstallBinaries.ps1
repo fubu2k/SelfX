@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.3
+    Version : 3.1.4
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -61,6 +61,8 @@
                                               which is still major 7, minor 6 (read from the syntax tree).
     3.1.3    2026-12-03  fubu2k               R1-R: the key of the debug mode (Set-SelfXDiagnosticsKey): created, rights, DebugUntilUtc kept, foreign values
                                               and sub keys removed, unsafe and inherited rights repaired, a clean key untouched, a failed check stops
+    3.1.4    2026-12-03  fubu2k               R1-R review: a repair of unsafe rights, of inherited rights or of the owner deletes DebugUntilUtc; the stop
+                                              comes after the rights were written
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1179,6 +1181,18 @@ else {
 	Set-DiagRules -Extra @{ 'S-1-5-32-545' = @('SetValue', 'None') }
 	Assert-Equal (Test-SelfXDiagnosticsKeyState -TrustedSids $trusted @diagPlace) 'the key can be changed by S-1-5-32-545' 'diagnostics: Users with SetValue is found'
 	Assert-Equal (Set-SelfXDiagnosticsKey @diagWrite) 'repaired' 'diagnostics: Users with SetValue is repaired'
+	# A value that a user could have written while the rights were unsafe must not count after the repair (the repair sets a new last
+	# write time, from which the service counts the 72 hours): it is deleted.
+	$rawKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($diagKey, $false)
+	try { Assert-Equal @($rawKey.GetValueNames()).Count 0 'diagnostics: a repair of unsafe rights deletes DebugUntilUtc' } finally { $rawKey.Dispose() }
+	foreach ($unsafe in @(@{ Extra = @{ 'S-1-3-0' = @('FullControl', 'InheritOnly') }; Protect = $true; Name = 'the rule of CREATOR OWNER' }, @{ Extra = @{}; Protect = $false; Name = 'inherited rights' })) {
+		Set-DiagRules -Extra $unsafe.Extra -Protect $unsafe.Protect
+		$rawKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($diagKey, $true)
+		try { $rawKey.SetValue('DebugUntilUtc', '2026-12-05T16:00:00Z', [Microsoft.Win32.RegistryValueKind]::String) } finally { $rawKey.Dispose() }
+		Assert-Equal (Set-SelfXDiagnosticsKey @diagWrite) 'repaired' "diagnostics: $($unsafe.Name) with a value is repaired"
+		$rawKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($diagKey, $false)
+		try { Assert-Equal @($rawKey.GetValueNames()).Count 0 "diagnostics: a repair of $($unsafe.Name) deletes DebugUntilUtc" } finally { $rawKey.Dispose() }
+	}
 	Set-DiagRules -Extra @{ 'S-1-3-0' = @('FullControl', 'InheritOnly') }
 	Assert-Equal (Test-SelfXDiagnosticsKeyState -TrustedSids $trusted @diagPlace) 'the key can be changed by S-1-3-0' 'diagnostics: the inherit-only rule of CREATOR OWNER counts (as in the service)'
 	Assert-Equal (Set-SelfXDiagnosticsKey @diagWrite) 'repaired' 'diagnostics: the rule of CREATOR OWNER is removed'
