@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text changed (Incident to Storing)
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -110,7 +111,7 @@
 		<Button_Yes>Ja</Button_Yes>
 		<Button_No>Nee</Button_No>
 		<Close_Button_Text>Sluiten</Close_Button_Text>
-		<Reboot_Alert>Start uw apparaat ten minste één keer per week opnieuw op om het stabiel en goed werkend te houden.</Reboot_Alert>
+		<Reboot_Alert>Start uw apparaat elke dag opnieuw op. Dan werken updates en programma's betrouwbaarder.</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>Informatie over het supportteam</Support_Window_Title>
@@ -180,8 +181,8 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<Flow_FixAll_Yes_One>Ja, 1 probleem oplossen</Flow_FixAll_Yes_One>
 		<Flow_FixAll_Yes_Other>Ja, {0} problemen oplossen</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>Deze sla ik nu over:</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>Daarna controleer ik alles opnieuw. Je apparaat wordt niet opnieuw opgestart.</Flow_FixAll_After>
-		<Flow_FixAll_What_Company>Ik voer de reparatie uit die jouw IT-team hiervoor heeft ingesteld.</Flow_FixAll_What_Company>
+		<Flow_FixAll_After>Daarna controleer ik alles opnieuw. Uw apparaat wordt niet opnieuw opgestart.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>Ik voer de reparatie uit die uw IT-team hiervoor heeft ingesteld.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{0} van {1} reparaties geslaagd. De status wordt opnieuw gecontroleerd.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Niet geslaagd: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Herstelt dit probleem automatisch. U wordt eerst om bevestiging gevraagd.</Tooltip_Fix>
@@ -213,7 +214,7 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<Settings_Accent_Pink>Roze</Settings_Accent_Pink>
 		<Settings_Accent_Blue>Blauw</Settings_Accent_Blue>
 		<Settings_Accent_Hint>Ik gebruik deze kleur in het venster en voor mijn pictogram naast de klok.</Settings_Accent_Hint>
-		<Settings_Accent_Hint_Brand>Je bedrijf bepaalt de kleuren van het venster. Jouw keuze geldt voor mijn pictogram naast de klok.</Settings_Accent_Hint_Brand>
+		<Settings_Accent_Hint_Brand>Uw bedrijf bepaalt de kleuren van het venster. Uw keuze geldt voor mijn pictogram naast de klok.</Settings_Accent_Hint_Brand>
 		<Settings_Tray_Text>Het SelfX-pictogram in het systeemvak weergeven</Settings_Tray_Text>
 		<Settings_Tray_Hint>Het pictogram naast de klok toont de apparaatstatus en waarschuwt u wanneer er een probleem wordt gevonden.</Settings_Tray_Hint>
 		<Settings_Notify_Text>Meldingen over problemen weergeven</Settings_Notify_Text>

@@ -10,6 +10,8 @@
       - missing or unknown categories, shared messages and actions of the catalogue
       - placeholders ({0}, {1:D2} ...) that differ from the English text
       - a different number of "|" separators in SystemInfo_Export_Filter
+      - the same content in every language for Reboot_Alert (B37: a restart every day, as in de.xml) and one form of address per language
+        (B38: the rule of each language is in $Address_Rules; docs: Configuration.md, section Languages (Form of address))
       - the plain-language texts (Catalog/Plain/Group) and search words (Catalog/Search/Entry/Keyword): missing groups, entries and fields,
         other placeholders than en.xml, a different Loses/Nothing meaning, invalid or duplicate search words, a wrong number of search words
         (6 to 40 per entry; valid = Get-SelfXPlainKeywordProblem of Localization.ps1, the function that SelfX uses), and in en.xml and de.xml a
@@ -49,7 +51,7 @@
     Name    : Test-LanguageFiles.ps1
     Package : SelfX Service
     Context : Packaging tool (run by the administrator before building the package; not installed)
-    Version : 3.1.0
+    Version : 3.1.1
     Exit code: 0 = no errors, 1 = errors found
 
     History:
@@ -58,6 +60,8 @@
     3.1.0    2026-11-27  fubu2k               Checks the text overrides Texts\<culture>.xml with the functions of Localization.ps1 (TextsFolder)
     3.1.0    2026-11-29  fubu2k               Checks Catalog/Plain and Catalog/Search (plain-language texts, search words); new switch -RequireComplete
     3.1.0    2026-11-30  fubu2k               Optional field Yes of a text group (confirmation button): no < or >, at most 40 characters in en and de; a group with only Yes gives one warning
+    3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (word list per language)
+    3.1.1    2026-12-03  fubu2k               B38 review: suffix -mu without hyphen, self-test of the patterns, Japanese marked as not checked
 #>
 param(
 	[string]$SourcesFolder = (Join-Path $PSScriptRoot 'Sources'),
@@ -117,6 +121,131 @@ Function Get-LongSentence([string]$Text, [int]$MaxWords)
 	return $Long
 }
 
+# B37: Reboot_Alert says the same in every language (de.xml is the source: restart the device every day). Word list: how "every day" is
+# written in each language. A language that is not in the list gets a warning (an added language needs its own word).
+$Reboot_Daily = @{
+	'ar' = 'يوميا|يوميًا|كل يوم'
+	'bn' = 'প্রতিদিন|প্রতি দিন|রোজ'
+	'de' = 'täglich'
+	'en' = 'every day|daily'
+	'es' = 'todos los días|cada día|a diario'
+	'fa' = 'هر روز|روزانه'
+	'fr' = 'tous les jours|chaque jour|quotidien'
+	'hi' = 'हर दिन|प्रतिदिन|रोज़|रोज'
+	'id' = 'setiap hari|tiap hari'
+	'it' = 'ogni giorno|tutti i giorni'
+	'ja' = '毎日'
+	'ko' = '매일'
+	'nl' = 'elke dag|dagelijks'
+	'pl' = 'codziennie|każdego dnia'
+	'pt' = 'todos os dias|diariamente'
+	'ru' = 'каждый день|ежедневно'
+	'sw' = 'kila siku'
+	'th' = 'ทุกวัน'
+	'tr' = 'her gün'
+	'uk' = 'щодня|кожного дня'
+	'ur' = 'ہر روز|روزانہ'
+	'vi' = 'mỗi ngày|hằng ngày|hàng ngày'
+	'zh-Hans' = '每天|每日'
+	'zh-Hant' = '每天|每日'
+}
+
+# B38: one form of address per language. Words = the forms the language must NOT use (a simple word list: pronouns, possessives and the
+# verb forms that were found in the files; it does not understand grammar). Boundary = match whole words only (not for Chinese, Japanese,
+# Thai, Korean). "(?-i:ti)" = this word only in lower case ("TI" is the abbreviation for IT in es, it, pt). Extra = a pattern that is used as written (elision, suffix). Rule: de = Du (the source language), the others with a
+# difference between the forms = polite (vous, usted, Lei, u, Sie-like), pl = the informal form (Polish business software uses it, and
+# the files use it throughout), en, ja, th, ar, sw = no difference in the pronoun, nothing to check.
+# Indonesian: the possessive -mu is a suffix (perangkatmu, TI-mu), so the Extra pattern takes a whole word that ends in -mu with or without a hyphen.
+# Real words that end in "mu" are excluded by name: temu, ilmu, jamu, tamu (common words; id.xml holds none of them in a text today; add a word
+# here when the test reports a word that is no possessive). These lists can also report a text that is correct (de: "Ihre" or "Sie können" at the start
+# of a sentence can be the plural "ihre" or "sie können", the check is case sensitive; fr: "ton" can be the noun). Then the text is reworded;
+# the lists are not loosened.
+$Address_Rules = @{
+	'ar' = @{ Rule = 'no distinction'; Words = $null }
+	'bn' = @{ Rule = 'polite (আপনি)'; Boundary = $true; Words = 'তুমি|তোমার|তোমাকে|তোমরা|তোমাদের|তুই|তোর|তোকে' }
+	'de' = @{ Rule = 'Du'; Boundary = $true; CaseSensitive = $true; Words = 'Ihnen|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Sie (können|möchten|sollten|müssen|dürfen|bitte)' }
+	'en' = @{ Rule = 'no distinction'; Words = $null }
+	'es' = @{ Rule = 'polite (usted)'; Boundary = $true; Words = 'tú|tu|tus|(?-i:ti)|te|contigo|tuyo|tuya|vos' }
+	'fa' = @{ Rule = 'polite (شما)'; Boundary = $true; Words = 'تو|توست' }
+	'fr' = @{ Rule = 'polite (vous)'; Boundary = $true; Words = 'tu|toi|ton|ta|tes|te'; Extra = '(?<![\p{L}\p{M}])t[''\u2019](?=\p{L})' }
+	'hi' = @{ Rule = 'polite (आप)'; Boundary = $true; Words = 'तुम|तुम्हारा|तुम्हारे|तुम्हारी|तुम्हें|तू|तेरा|तेरे|तेरी|तुझे|तुझको' }
+	'id' = @{ Rule = 'polite (Anda, saya)'; Boundary = $true; Words = 'kamu|kau|engkau|aku'; Extra = '(?<![\p{L}\p{M}])(?!(?:temu|ilmu|jamu|tamu)(?![\p{L}\p{M}]))\p{L}+?-?mu(?![\p{L}\p{M}])' }
+	'it' = @{ Rule = 'polite (Lei)'; Boundary = $true; Words = 'tu|tuo|tua|tuoi|tue|(?-i:ti)' }
+	'ja' = @{ Rule = 'polite (です/ます), not checked'; Words = $null }
+	'ko' = @{ Rule = 'polite (-ㅂ니다, -세요; not -해요, -게요)'; Boundary = $false; Words = '(?:게요|이에요|예요|해요|돼요|아요|어요)(?![가-힣])' }
+	'nl' = @{ Rule = 'polite (u)'; Boundary = $true; Words = 'je|jij|jouw|jou|jezelf|jullie' }
+	'pl' = @{ Rule = 'informal (ty), no Pan or Pani'; Boundary = $true; CaseSensitive = $true; Words = 'Pan|Pani|Panu|Panią|Państwo|Państwa' }
+	'pt' = @{ Rule = 'polite (o senhor, third person)'; Boundary = $true; Words = 'tu|teu|tua|teus|tuas|te|(?-i:ti)|contigo' }
+	'ru' = @{ Rule = 'polite (вы)'; Boundary = $true; Words = 'ты|тебя|тебе|тобой|тобою|твой|твоя|твоё|твое|твои|твоих|твоего|твоей|твоим|твоему|твоими|твою' }
+	'sw' = @{ Rule = 'no distinction'; Words = $null }
+	'th' = @{ Rule = 'no distinction'; Words = $null }
+	'tr' = @{ Rule = 'polite (siz)'; Boundary = $true; Words = 'sen|senin|sana|seni|sende|senden|kendin|kendine' }
+	'uk' = @{ Rule = 'polite (ви)'; Boundary = $true; Words = 'ти|тебе|тобі|тобою|твій|твоя|твоє|твої|твого|твоєї|твоїх|твоєму|твоїм|твою|твоїми' }
+	'ur' = @{ Rule = 'polite (آپ)'; Boundary = $true; Words = 'تم|تمہارا|تمہارے|تمہاری|تمہیں|تیرا|تیرے|تیری|تجھے' }
+	'vi' = @{ Rule = 'bạn for the user, tôi for SelfX (not mình)'; Boundary = $true; Words = 'mình' }
+	'zh-Hans' = @{ Rule = 'polite (您)'; Boundary = $false; Words = '你' }
+	'zh-Hant' = @{ Rule = 'polite (您)'; Boundary = $false; Words = '你' }
+}
+$Address_MaxReported = 10
+
+Function Get-TextName([System.Xml.XmlNode]$Node)
+{
+	# Name of a text for messages: Id of the surrounding action, message or group plus the element name
+	$Name = $Node.LocalName
+	$Parent = $Node.ParentNode
+	While(($Parent -ne $null) -and ($Parent.NodeType -eq 'Element'))
+		{
+			If($Parent.GetAttribute('Id')) { return "$($Parent.GetAttribute('Id'))/$Name" }
+			$Parent = $Parent.ParentNode
+		}
+	return $Name
+}
+
+Function Get-AddressPattern($Rule)
+{
+	# One regular expression of a rule: the word list (whole words unless Boundary is false) and the extra pattern
+	$Parts = @()
+	If($Rule.Words)
+		{
+			If($Rule.Boundary) { $Parts += "(?<![\p{L}\p{M}\p{N}])(?:$($Rule.Words))(?![\p{L}\p{M}\p{N}])" }
+			Else { $Parts += "(?:$($Rule.Words))" }
+		}
+	If($Rule.Extra) { $Parts += $Rule.Extra }
+	return ($Parts -join '|')
+}
+
+# B38 review: self-test of the patterns. Each case is a short text and what the rule of its language must say about it
+# (Error = the check of the files reports it, Clean = it does not). It uses the same function and options as the check of the files.
+$Address_SelfTest = @(
+	@{ Culture = 'id'; Expect = 'Error'; Text = 'Mulai ulang perangkatmu.' }
+	@{ Culture = 'id'; Expect = 'Error'; Text = 'Tanyakan ke TI-mu.' }
+	@{ Culture = 'id'; Expect = 'Clean'; Text = 'Mulai ulang perangkat Anda.' }
+	@{ Culture = 'id'; Expect = 'Clean'; Text = 'Hasilnya temu kangen dan ilmu baru.' }
+	@{ Culture = 'fr'; Expect = 'Error'; Text = 'Je peux t''aider.' }
+	@{ Culture = 'fr'; Expect = 'Error'; Text = ('Je peux t' + [char]0x2019 + 'aider.') }
+	@{ Culture = 'fr'; Expect = 'Error'; Text = 'Ouvre ton appareil.' }
+	@{ Culture = 'fr'; Expect = 'Clean'; Text = 'Ouvrez l''appareil.' }
+	@{ Culture = 'es'; Expect = 'Error'; Text = 'Abre tu archivo.' }
+	@{ Culture = 'es'; Expect = 'Clean'; Text = 'Llame a TI si necesita ayuda.' }
+	@{ Culture = 'de'; Expect = 'Error'; Text = 'Öffnen Sie Ihre Datei.' }
+	@{ Culture = 'de'; Expect = 'Clean'; Text = 'Öffne deine Datei.' }
+	@{ Culture = 'pl'; Expect = 'Error'; Text = 'Pan może otworzyć plik.' }
+	@{ Culture = 'pl'; Expect = 'Clean'; Text = 'Otwórz plik.' }
+)
+$SelfTest_Failed = 0
+foreach($Case in $Address_SelfTest)
+	{
+		$Case_Rule = $Address_Rules[$Case.Culture]
+		If($Case_Rule.CaseSensitive) { $Case_Options = 'None' } Else { $Case_Options = 'IgnoreCase' }
+		$Case_Hit = [regex]::IsMatch($Case.Text, (Get-AddressPattern $Case_Rule), $Case_Options)
+		If($Case_Hit -ne ($Case.Expect -eq 'Error'))
+			{
+				Write-Host "[self-test] ERROR $($Case.Culture): '$($Case.Text)' must be $($Case.Expect)"
+				$SelfTest_Failed++
+			}
+	}
+Write-Host "Self-test of the address patterns: $($Address_SelfTest.Count) cases, $SelfTest_Failed failed"
+
 $Reference = Read-Xml (Join-Path $LanguageFolder 'en.xml')
 $Catalog = Read-Xml (Join-Path $SourcesFolder 'Issues_List.xml')
 
@@ -133,7 +262,7 @@ $Plain_OptionalFields = 'What_TerminalServer', 'Finding', 'NotNeeded', 'Yes'
 $Files = Get-ChildItem -LiteralPath $LanguageFolder -Filter '*.xml' | Sort-Object Name
 If($Culture) { $Files = $Files | Where-Object { $Culture -contains $_.BaseName } }
 
-$Total_Errors = 0
+$Total_Errors = $SelfTest_Failed
 $Results = foreach($File in $Files)
 	{
 		$Errors = New-Object System.Collections.Generic.List[string]
@@ -253,6 +382,41 @@ $Results = foreach($File in $Files)
 							}
 						If(($Count -lt 6) -or ($Count -gt 40)) { $Errors.Add("Search words of ${Id}: $Count found, 6 to 40 expected") }
 					}
+
+				# B37: Reboot_Alert asks for a restart every day in every language (word list per language)
+				$UiTexts = Get-Section $Document '/SelfX_Language/UI'
+				If($UiTexts.ContainsKey('Reboot_Alert'))
+					{
+						If($Reboot_Daily.ContainsKey($File.BaseName))
+							{
+								If(-not [regex]::IsMatch($UiTexts['Reboot_Alert'], $Reboot_Daily[$File.BaseName], 'IgnoreCase'))
+									{
+										$Errors.Add("Reboot_Alert must ask for a restart every day like de.xml (expected one of: $($Reboot_Daily[$File.BaseName]))")
+									}
+							}
+						Else { $Warnings.Add("No word for 'every day' of this language in Test-LanguageFiles.ps1: Reboot_Alert is not compared with de.xml") }
+					}
+
+				# B38: one form of address per language (word list of $Address_Rules; search words are single words and are not checked)
+				If($Address_Rules.ContainsKey($File.BaseName))
+					{
+						$Rule = $Address_Rules[$File.BaseName]
+						$Pattern = Get-AddressPattern $Rule
+						If($Pattern)
+							{
+								If($Rule.CaseSensitive) { $Options = 'None' } Else { $Options = 'IgnoreCase' }
+								$Found = New-Object System.Collections.Generic.List[string]
+								foreach($Node in $Document.SelectNodes('/SelfX_Language//*[not(*)]'))
+									{
+										If($Node.LocalName -eq 'Keyword') { continue }
+										$Match = [regex]::Match($Node.InnerText, $Pattern, $Options)
+										If($Match.Success) { $Found.Add("Form of address (rule: $($Rule.Rule)): '$($Match.Value)' in $(Get-TextName $Node)") }
+									}
+								foreach($Message in ($Found | Select-Object -First $Address_MaxReported)) { $Errors.Add($Message) }
+								If($Found.Count -gt $Address_MaxReported) { $Errors.Add("Form of address (rule: $($Rule.Rule)): $($Found.Count - $Address_MaxReported) more texts") }
+							}
+					}
+				Else { $Warnings.Add("No rule for the form of address of this language in Test-LanguageFiles.ps1") }
 			}
 
 		If($RequireComplete)

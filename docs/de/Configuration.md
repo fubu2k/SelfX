@@ -81,7 +81,7 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 | `Show_Status_Page` | `True` | Seite *Gerätestatus* anzeigen. |
 | `Show_SystemInfo_Tab` | `True` | Seite *Systeminformationen* anzeigen. |
 | `Show_Support_Button` | `True` | Hilfe-Schaltfläche (?) mit deinen Kontakten anzeigen. |
-| `Show_Reboot_Warning` | `True` | Erinnerung an einen ausstehenden Neustart anzeigen. |
+| `Show_Reboot_Warning` | `True` | Den Hinweis „Starte dein Gerät täglich neu“ in der Leiste des Fensters anzeigen (Text `Reboot_Alert`). |
 | `Show_Computer_Name_MainGUI` | — | Computername im Fenster anzeigen. |
 | `Show_Computer_Name_title_bar` | `False` | Computername in der Titelleiste anzeigen. |
 | `Show_About_Button` | `True` | Schaltfläche *Informationen zu SelfX Service* in den Einstellungen anzeigen. |
@@ -1427,6 +1427,21 @@ Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Türki
 
 Englisch ist die Referenz und der Rückfall. Die übrigen Sprachen wurden maschinell übersetzt.
 **Lass sie vor einem Rollout von Muttersprachlern prüfen.**
+
+**Anrede.** Deutsch spricht den Nutzer mit *Du* an, und SelfX redet von sich in der Ich-Form. Jede andere Sprache
+bleibt in allen Texten bei einer Form, damit ein Text nie zwei Formen mischt:
+
+| Regel | Sprachen |
+|---|---|
+| Höfliche Form | Französisch (*vous*), Spanisch (*usted*), Italienisch (*Lei*), Portugiesisch (dritte Person, *o seu*), Niederländisch (*u*), Russisch (*вы*), Ukrainisch (*ви*), Türkisch (*siz*), Indonesisch (*Anda*, und *saya* für SelfX), Hindi (*आप*), Urdu (*آپ*), Persisch (*شما*), Bengalisch (*আপনি*), Chinesisch (*您*), Koreanisch (Endung *-ㅂ니다*, nicht *-해요*), Vietnamesisch (*bạn* für den Nutzer, *tôi* für SelfX), Japanisch (*です/ます*) |
+| Vertraute Form | Polnisch (*ty*). Die polnischen Dateien nutzen sie in allen Texten, wie es polnische Firmensoftware meist tut. |
+| Kein Unterschied | Englisch, Thai, Arabisch, Suaheli |
+
+`Test-LanguageFiles.ps1` prüft die Regel mit einer Wortliste je Sprache (Pronomen, Possessiva und die gefundenen
+Verbformen). Grammatik versteht der Test nicht: Ein neuer Text kann trotzdem falsch sein. Japanisch prüft der Test nicht:
+Die Höflichkeit steckt dort in den Verbendungen, die eine Wortliste nicht beurteilen kann. Schreibe einen eigenen
+Textersatz in der Form seiner Sprache. Der Hinweis in der Leiste des Fensters (`Reboot_Alert`) sagt in jeder Sprache
+dasselbe: das Gerät täglich neu starten.
 
 **Welche Sprache gilt?** SelfX prüft der Reihe nach:
 
