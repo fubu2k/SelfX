@@ -646,13 +646,17 @@ catch { [IO.File]::WriteAllText($out, "error=$($_.Exception.GetType().Name)") }
 		}
 		finally {
 			if ($child) {
+				# The size line is read only when the handle line was read: a second read while the first one still waits would throw and
+				# skip the end of the child process.
 				try {
 					$child.StandardInput.WriteLine('')
-					$sizeLine = $child.StandardOutput.ReadLineAsync()
-					if ($foreignChecked) { Assert-Equal ($(if ($sizeLine.Wait(10000)) { $sizeLine.Result } else { 'no answer' })) '300x300' 'built library: the window of another process keeps its size (300 x 300 of a new form)' }
-					if (-not $child.WaitForExit(10000)) { $child.Kill() }
+					if ($foreignChecked) {
+						$sizeLine = $child.StandardOutput.ReadLineAsync()
+						Assert-Equal ($(if ($sizeLine.Wait(10000)) { $sizeLine.Result } else { 'no answer' })) '300x300' 'built library: the window of another process keeps its size (300 x 300 of a new form)'
+					}
 				}
-				catch { }
+				catch { $script:errors.Add("child process: $($_.Exception.GetType().Name)") }
+				try { if (-not $child.WaitForExit(10000)) { $child.Kill() } } catch { }
 				$child.Dispose()
 			}
 		}
