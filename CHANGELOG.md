@@ -154,6 +154,16 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   das nur die Empfehlung, wie bisher. Die zwei neuen Texte liegen in allen 24 Sprachdateien; die Texte *Stand* in
   Spanisch, Italienisch und Französisch enthalten keine Präposition mehr, die nur zu einer Uhrzeit passt. Nicht auf einem Gerät geprüft: Dienst stoppen und
   starten bei offenem Fenster (manuelle Testanleitung im Pull Request).
+- Eine Änderung der Bildschirm-Skalierung bei offenem Fenster (zum Beispiel 150 % auf 200 %) lässt den Inhalt nicht
+  mehr in einer Ecke des Fensters stehen oder rechts und unten abgeschnitten. Das Fenster wartet, bis Windows und WPF
+  fertig sind, ändert seine Größe um ein Pixel und zurück, damit der Inhalt in der echten Größe neu ausgelegt wird,
+  und prüft das Ergebnis; das Nutzerlog hat eine Zeile je Änderung. Ein maximiertes Fenster wird nur geprüft (Windows
+  passt es selbst an), ein minimiertes bekommt die Änderung beim Wiederherstellen. Nach so einer Änderung kommt die
+  beim Schließen gespeicherte Fenstergröße aus der echten Größe des Fensters; vorher konnte eine viel zu große Größe
+  gespeichert werden. Ohne die native Bibliothek ändert sich nichts. Auf einem Gerät geprüft (ein Bildschirm): 100,
+  150 und 200 % in beide Richtungen, maximiert, angedockt, minimiert, mit offener Bestätigung sowie Schließen und
+  erneutes Öffnen. Nicht auf einem Gerät geprüft: ein zweiter Bildschirm mit anderer Skalierung, ein Terminalserver
+  oder eine neu verbundene Remotesitzung.
 
 ### Paket-Assistent
 

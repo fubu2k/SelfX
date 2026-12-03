@@ -146,6 +146,15 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   recommendation, as before. The two new texts exist in all 24 language files; the Spanish, Italian and French
   *As of* texts no longer contain a preposition that only fits a time of day. Not tried on a device: stopping and starting the
   service with a window open (manual test in the pull request).
+- Changing the display scaling while the window is open (for example 150 % to 200 %) no longer leaves the content
+  in a corner of the window or cut off on the right and at the bottom. The window waits until Windows and WPF are
+  done, changes its size by one pixel and back so the content is laid out again at the real size, and checks the
+  result; the user log has one line per change. A maximized window is only checked (Windows sizes it itself), a
+  minimized one gets the change when it is restored. After such a change the window size saved on closing comes
+  from the real size of the window; before, a much too large size could be saved. Nothing is changed without the
+  native library. Tried on a device (one monitor): 100, 150 and 200 % in both directions, maximized, snapped,
+  minimized, an open confirmation and closing and opening again. Not tried on a device: a second monitor with another
+  scaling, a terminal server or a reconnected remote session.
 
 ### Package wizard
 
