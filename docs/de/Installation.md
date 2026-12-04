@@ -952,6 +952,7 @@ spätestens etwa 15 Sekunden nach dieser Minute und beim Stoppen des Dienstes.
 | 4016 | Information | Der Debug-Modus des Dienstes ist an: Ein Administrator hat `DebugUntilUtc` in `HKLM\SOFTWARE\SelfX\Diagnostics` gesetzt (siehe [Debug-Modus](Configuration.md#debug-mode)). Erneut geschrieben, wenn sich die Endzeit ändert. |
 | 4017 | Information | Der Debug-Modus des Dienstes ist aus. |
 | 4018 | Warnung | Den Schlüssel `HKLM\SOFTWARE\SelfX\Diagnostics` darf ein anderes Konto als SYSTEM und Administratoren ändern (oder ein solches Konto besitzt ihn); der Debug-Modus bleibt aus. Einmal geschrieben, bis der Schlüssel wieder geschützt ist. |
+| 4019 | Warnung | Den Richtlinienschlüssel `HKLM\SOFTWARE\Policies\SelfX` (oder seinen Unterschlüssel `BlockedActions`) darf ein anderes Konto als SYSTEM und Administratoren ändern (oder ein solches Konto besitzt ihn); es gilt keine Richtlinie, auch keine Sperre ([Richtlinien](Policies.md)). Einmal geschrieben, bis der Schlüssel wieder geschützt ist; hat die Drosselung es weggelassen, wird es bei der nächsten Prüfung geschrieben. |
 | 4099 | Warnung | Weitere Ereignisse einer ID wurden nicht geschrieben (Begrenzung). Geschrieben etwa 15 Sekunden nach dem Ende des Zeitfensters und beim Stoppen des Dienstes für jede noch offene Zahl (beim Herunterfahren von Windows nicht garantiert). |
 
 #### Felder für ein SIEM
@@ -973,6 +974,7 @@ ans Ende (seit Protokoll 1.3.0 die Vorgangsnummer in 4010-4012). Die Ereignisanz
 | 4016 | fester Text | Endzeit in UTC (`yyyy-MM-ddTHH:mm:ssZ`) | auf 72 Stunden gekappt: `True` / `False` | - | - | - | - |
 | 4017 | fester Text | Grund: `Expired`, `Removed`, `Invalid` oder `Unsafe` | - | - | - | - | - |
 | 4018 | fester Text | - | - | - | - | - | - |
+| 4019 | fester Text | - | - | - | - | - | - |
 | 4099 | fester Text | begrenzte Ereignis-ID (zum Beispiel `4002`) | Zahl der ausgelassenen Einträge in diesem Zeitfenster | - | - | - | - |
 
 Die Vorgangsnummer (8 Zeichen wie `K7M2QX4P`) ist derselbe Wert wie in der Start- und Endzeile von `SelfXService.log`,

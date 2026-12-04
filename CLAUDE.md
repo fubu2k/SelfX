@@ -106,10 +106,10 @@ code (`R01` ...) in its log line only. Answers that a window or the status icon 
 
 | Path | Contents |
 |---|---|
-| `SelfX Service\` | The package: `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Version.txt`, 55 `Test-*.ps1`, `Service\` (C# sources, `Service\Projects\` with the project files and `packages.lock.json`), `Sources\` |
+| `SelfX Service\` | The package: `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Version.txt`, 56 `Test-*.ps1`, `Service\` (C# sources, `Service\Projects\` with the project files and `packages.lock.json`), `Sources\` |
 | `SelfX Service\Sources\` | Window, helpers (`SelfX*.ps1`, `Localization.ps1`, `SelfXPaths.ps1`), catalogue `Issues_List.xml`, `Health_Config.xml`, `Tool_Config.xml`, `Ticket_Config.xml`, `Network_Test_Config.xml`, `Languages\` (24 files), `Branding\`, `Scripts_to_run\` (36), `HealthChecks\` |
 | `SelfX Service\Bin\` | Not in Git. Output of `tools\Build-SelfXBinaries.ps1` with `SelfX.Binaries.json` and the licence texts in `Bin\Licenses` (the package installs them into `App\Licenses`) |
-| `tools\` | Build (`Build-SelfXBinaries.ps1`), packaging (`New-SelfXIntuneWin.ps1`, `SelfXPackage.Common.ps1`), wizard (console `New-SelfXPackage.ps1`, window `Start-SelfXPackageWizard.cmd`, `Wizard\`), package source check (`SelfXNuGet.Common.ps1`), release (`SelfXRelease.Common.ps1`), signing (`SelfXSigning.ps1`), AppLocker / WDAC / SBOM / ASR tools, monitoring (`Intune\Detect-SelfXHealth.ps1`, `Intune\SelfX-Inventory-DCR.json`, see `docs\Monitoring.md`), and their tests |
+| `tools\` | Administrative templates (`Policy\SelfX.admx`, `Policy\en-US\SelfX.adml`, `Policy\de-DE\SelfX.adml`, see `docs\Policies.md`), build (`Build-SelfXBinaries.ps1`), packaging (`New-SelfXIntuneWin.ps1`, `SelfXPackage.Common.ps1`), wizard (console `New-SelfXPackage.ps1`, window `Start-SelfXPackageWizard.cmd`, `Wizard\`), package source check (`SelfXNuGet.Common.ps1`), release (`SelfXRelease.Common.ps1`), signing (`SelfXSigning.ps1`), AppLocker / WDAC / SBOM / ASR tools, monitoring (`Intune\Detect-SelfXHealth.ps1`, `Intune\SelfX-Inventory-DCR.json`, see `docs\Monitoring.md`), and their tests |
 | `NuGet.config` | Package source of the build: nuget.org only, `signatureValidationMode=require`, trusted repository nuget.org with the owner Microsoft (exactly this value). Checked by `tools\SelfXNuGet.Common.ps1` before every build. |
 | `docs\`, `docs\de\`, `docs\images\` | Installation, Configuration, Architecture, Guided-Setup, User-Manual (English; German in `docs\de`) |
 | `.github\` | `workflows\service-ci.yml`, `workflows\release.yml`, `ISSUE_TEMPLATE\bug_report.yml`, `CODEOWNERS`, `dependabot.yml`, `PSScriptAnalyzerSettings.psd1` |
@@ -221,6 +221,15 @@ pull request. They are constants in `SelfXService.cs`:
 - Diagnostics key `HKLM\SOFTWARE\SelfX\Diagnostics` (value `DebugUntilUtc` of the debug mode): created by `Install.ps1` with the
   rights of the trust anchor (`Set-SelfXDiagnosticsKey`), removed by `Uninstall.ps1`, only read by the service (`IsKeyProtected`,
   the same check as for the anchor). An unprotected key keeps the debug mode off (event 4018).
+- Policy key `HKLM\SOFTWARE\Policies\SelfX` (group policy or Intune, template `tools\Policy\SelfX.admx`): the one named exception to
+  "configuration only in `Config`". Read only when it and its sub key `BlockedActions` are protected like the trust anchor
+  (`IsKeyProtected` in the service, `Get-SelfXPolicyKeyProblem` in `Sources\SelfXPolicy.ps1`); otherwise no policy applies (event 4019).
+  The fixed list of values is `$Script:SelfXPolicyDefinitions` in `SelfXPolicy.ps1`; the ADMX, both ADML files and the names the
+  service reads (`PolicyServiceValueNames`) must match it (`Test-Policy.ps1`, `Test-ServicePipe.ps1`). A policy value never names a
+  script, a path, a picture or code, and never adds a catalogue entry. It can only block actions and set terminal server settings
+  only to `Off`. `BlockedActions` holds Ids of catalogue entries (compared without case); a blocked Id blocks its script for every
+  caller (`R35`) and the window offers no repair of the device status with that script. A new value needs a check of its own, the
+  ADMX, both ADML files and the docs.
 - No `Invoke-Expression`, no string-built command lines, no plain-text passwords (the PSScriptAnalyzer rules in
   `.github\PSScriptAnalyzerSettings.psd1` fail the CI). Start processes with an argument list. The one exception is the
   restart in PowerShell 7 from Windows PowerShell 5.1 (`ConvertTo-SelfXRestartArgument`, `Get-SelfXPowerShell7Restart`), because
@@ -297,7 +306,7 @@ A new health check or remediation: the same, with `Health_Config.xml` instead of
   Intune does not roll out the update. `Tool_Config.xml` does not carry the version.
 - Changed files get a new version and a history line in their own header.
 - Release: tag `v<Version.txt>` on `main`; `release.yml` runs the CI tests for the tagged commit, builds programs,
-  `.intunewin`, payload archive, SBOM and `SHA256SUMS.txt`, takes the notes from the section of the version in
+  `.intunewin`, payload archive, SBOM, the archive of the administrative templates (`-policy.zip`) and `SHA256SUMS.txt`, takes the notes from the section of the version in
   `CHANGELOG.en.md` and **publishes** the release (a draft only with the repository variable `RELEASE_DRAFT=true`).
   A pushed tag is therefore a public release: create tags only on explicit request.
 - Upload to Intune the `build\SelfX-Service-<version>.Detection.ps1` that the build writes, not the copy in the
@@ -317,7 +326,7 @@ as done. A failing or skipped test is reported, never hidden.
 
 | Set | Files | Where |
 |---|---|---|
-| Package tests | all 55 `SelfX Service\Test-*.ps1` | PowerShell 7 (job "Tests in PowerShell 7") |
+| Package tests | all 56 `SelfX Service\Test-*.ps1` | PowerShell 7 (job "Tests in PowerShell 7") |
 | Tool tests | `tools\Test-SelfXPackageWizard.ps1`, `Test-SelfXNuGetConfig.ps1`, `Test-SelfXAppLockerRules.ps1`, `Test-SelfXAsrEvents.ps1`, `Test-SelfXRelease.ps1`, `Test-SelfXWizardGui.ps1`, `Test-SelfXHealthDetection.ps1` | PowerShell 7 and Windows PowerShell 5.1 |
 | Documentation images | `tools\Test-SelfXDocImages.ps1` (every image in `docs\` is linked, every image link points to a file, alt text, names `selfx-<motif>-de.png` and `-en.png`, German pages link German images) | PowerShell 7 (job "Tests in PowerShell 7") |
 | Documentation links | `tools\Test-SelfXDocLinks.ps1` (every link between the Markdown files points to an existing file, exact case, and to an existing heading or `<a id>` anchor) | PowerShell 7 (job "Tests in PowerShell 7") |

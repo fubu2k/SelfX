@@ -17,7 +17,8 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.41.0
+    Version : 1.42.0
+    History : 1.42.0 (2026-12-04, fubu2k) R4-R: question ShowSupportPhone (yes/no, default yes, always asked, writes Show_Support_Phone; an answer file without it keeps True, no writes False and keeps the phone number, another value stops the build; texts in en and de; page Support after SupportPhone); the summary in the console and in the window says that a policy comes before the answers (en and de)
     History : 1.41.0 (2026-12-04, fubu2k) R6b-R5: the step Program of the guide of the full package and of the configuration package holds the line of the return codes (guide.s2d) in de and en, and the text names 1618 and the 24 hours
     History : 1.40.0 (2026-12-04, fubu2k) R5b-R: question TerminalServerTray (Off or On, default Off, only for WindowsServer, writes TerminalServer_Tray; Windows11 writes nothing; another value is refused or written as Off; texts in en and de; page Basics)
     History : 1.39.0 (2026-12-03, fubu2k) W1: the answer file of a run is selfx-answers-<version>.json (result AnswersFile, console run, round trip); an output folder with selfx-answers.json (before W1) or selfx-answers-<version>.json is an earlier result and is replaced; names with other characters, a path part or another extension are not (Test-WizardAnswersFileName); Get-WizardPayloadVersion (repository, payload, invalid)
@@ -454,6 +455,22 @@ Assert-Throws { Test-WizardNetworkTargets -Targets @([pscustomobject]@{ Label = 
     Assert ($disturbQuestion.Count -eq 1 -and $disturbQuestion[0].Kind -eq 'bool' -and $disturbQuestion[0].Default -eq $true -and $null -eq $disturbQuestion[0].When) 'DisturbWarning: one yes/no question, default yes, always asked'
     Assert ((Get-WizardToolConfigValues -A @{ DisturbWarning = $false }).Disturb_Warning -eq $false -and (Get-WizardToolConfigValues -A @{ DisturbWarning = $true }).Disturb_Warning -eq $true) 'DisturbWarning: the answer is written as Disturb_Warning'
     Assert ((Get-WizardToolConfigValues -A @{}).Disturb_Warning -eq $true) 'DisturbWarning: an answer file without it keeps the hint on'
+    # R4: phone numbers in the help window (Show_Support_Phone), asked on every package right after the phone number.
+    $phoneQuestion = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'ShowSupportPhone' })
+    Assert ($phoneQuestion.Count -eq 1 -and $phoneQuestion[0].Kind -eq 'bool' -and $phoneQuestion[0].Default -eq $true -and $null -eq $phoneQuestion[0].When -and $phoneQuestion[0].File -eq 'Tool_Config.xml' -and ((@($phoneQuestion[0].Settings) -join ',') -ceq 'Show_Support_Phone')) 'ShowSupportPhone: one yes/no question, default yes, always asked, writes Show_Support_Phone'
+    $questionIds = @((Get-WizardQuestions) | ForEach-Object { $_.Id })
+    Assert ([array]::IndexOf($questionIds, 'ShowSupportPhone') -eq ([array]::IndexOf($questionIds, 'SupportPhone') + 1)) 'ShowSupportPhone: asked in the console right after SupportPhone'
+    Assert ((Get-WizardToolConfigValues -A @{}).Show_Support_Phone -eq $true -and (Get-WizardToolConfigValues -A @{ ShowSupportPhone = $true }).Show_Support_Phone -eq $true -and (Get-WizardToolConfigValues -A @{ ShowSupportPhone = $false }).Show_Support_Phone -eq $false) 'ShowSupportPhone: no answer and yes write True, no writes False'
+    foreach ($goodPhone in @(@('ja', $true), @('nein', $false), @('no', $false), @('1', $true))) { Assert ((ConvertTo-WizardValue -Kind 'bool' -Value $goodPhone[0]) -eq $goodPhone[1]) "ShowSupportPhone: the answer '$($goodPhone[0])' is read as $($goodPhone[1])" }
+    foreach ($badPhone in 'vielleicht', 'Hide', 'yes; calc', '2') { Assert-Throws { ConvertTo-WizardValue -Kind 'bool' -Value $badPhone } "ShowSupportPhone: the answer '$badPhone' is refused" }
+    foreach ($cultureName in 'en', 'de') {
+        $phoneTexts = Read-WizardTextFile -Path (Join-Path $WizardFolder "Wizard.$cultureName.xml")
+        foreach ($suffix in 'ask', 'rec', 'label', 'help.for', 'help.where', 'help.example', 'help.empty') { Assert ($phoneTexts.ContainsKey("ShowSupportPhone.$suffix") -and $phoneTexts["ShowSupportPhone.$suffix"]) "${cultureName}: text ShowSupportPhone.$suffix" }
+        # The summary of the console and of the window says that a policy comes before these answers on the device.
+        $policyWord = $(if ($cultureName -eq 'de') { 'Richtlinie' } else { 'policy' })
+        foreach ($summaryId in 'summary.rec', 'gui.page.summary.intro') { Assert ("$($phoneTexts[$summaryId])" -match $policyWord) "${cultureName}: $summaryId names the policy (group policy or Intune)" }
+    }
+    Assert ([IO.File]::ReadAllText((Join-Path $WizardFolder 'SelfXWizardGui.ps1')) -match "Id = 'support'; Questions = @\([^)]*'SupportPhone', 'ShowSupportPhone'") 'ShowSupportPhone: on the page Support after SupportPhone'
 # Greeting: no question, no setting and no retired answer; GreetingName is an unknown answer like any other.
 Assert (@((Get-WizardQuestions) | Where-Object { $_.Id -eq 'GreetingName' }).Count -eq 0) 'GreetingName: no question'
 Assert (-not (Get-WizardToolConfigValues -A @{ GreetingName = 'Off' }).Contains('Greeting_Name')) 'GreetingName: Greeting_Name is not written'
@@ -848,6 +865,21 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     Assert ($null -eq $g.Environment_Mode -and $g.TerminalServer_Health -eq 'Off') 'Tool_Config: no Environment_Mode (the mode comes from Windows), the delivered TerminalServer_Health Off stays'
     Assert ($g.Disturb_Warning -eq 'True') 'Tool_Config: Disturb_Warning True (default of the question)'
     Assert ($g.Provider_Name -eq 'Contoso <IT> & Co' -and $g.Provider_Url -eq 'https://it.contoso.example') 'Tool_Config: publisher (escaped, read back unchanged)'
+    Assert ($g.Show_Support_Phone -eq 'True' -and $g.Support_Phone_number -eq '+49 30 1234') 'Tool_Config: an answer file without ShowSupportPhone keeps Show_Support_Phone True'
+    # R4: ShowSupportPhone no in an answer file writes False and keeps the number; another value stops the build before anything is written.
+    $phoneOffAnswers = @{}; foreach ($key in $answers.Keys) { $phoneOffAnswers[$key] = $answers[$key] }
+    $phoneOffAnswers.ShowSupportPhone = $false
+    $phoneOffOut = Join-Path $work 'out-phone-off'
+    $phoneOffRun = Invoke-Wizard -Answers $phoneOffAnswers -Folder $phoneOffOut
+    Assert ($phoneOffRun.Exit -eq 0) ('ShowSupportPhone no: the build exits with 0' + $(if ($phoneOffRun.Exit -ne 0) { ': ' + $phoneOffRun.Output }))
+    $phoneOffCfg = New-Object Xml.XmlDocument; $phoneOffCfg.XmlResolver = $null; $phoneOffCfg.Load((Join-Path $phoneOffOut 'package\Config\Tool_Config.xml'))
+    Assert ($phoneOffCfg.GUI_Config.Show_Support_Phone -eq 'False' -and $phoneOffCfg.GUI_Config.Support_Phone_number -eq '+49 30 1234') 'Tool_Config: ShowSupportPhone no writes Show_Support_Phone False and keeps the phone number'
+    Assert ((Get-Content -LiteralPath (Join-Path $phoneOffOut $script:AnswersName) -Raw | ConvertFrom-Json).ShowSupportPhone -eq $false) 'the answer file keeps ShowSupportPhone no'
+    $phoneBadAnswers = @{}; foreach ($key in $answers.Keys) { $phoneBadAnswers[$key] = $answers[$key] }
+    $phoneBadAnswers.ShowSupportPhone = 'vielleicht'
+    $phoneBadOut = Join-Path $work 'out-phone-bad'
+    $phoneBadRun = Invoke-Wizard -Answers $phoneBadAnswers -Folder $phoneBadOut
+    Assert ($phoneBadRun.Exit -eq 1 -and -not (Test-Path -LiteralPath (Join-Path $phoneBadOut 'package\Config\Tool_Config.xml'))) 'ShowSupportPhone: another value in an answer file stops the build before anything is written'
     # Color variant Blue without a company color; wrong variants stop the build before anything is written.
     $blueAnswers = @{}; foreach ($key in $answers.Keys) { $blueAnswers[$key] = $answers[$key] }
     $blueAnswers.UiAccent = 'Blue'; $blueAnswers.AccentColor = ''

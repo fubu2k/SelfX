@@ -71,6 +71,28 @@ Folge: Ein anderes Logo, eine andere Adresse oder ein geänderter Katalog änder
 Konfigurationsdateien. Die Code-Liste bleibt byte-identisch, ebenso die AppLocker- und
 App-Control-Regeln, die darauf beruhen.
 
+<a id="exception-policies"></a>
+### Ausnahme: Richtlinien
+
+Die Regel „Konfiguration steht nur in `Config`“ hat eine benannte Ausnahme: den Richtlinienschlüssel
+`HKLM\SOFTWARE\Policies\SelfX`, geschrieben von einer Gruppenrichtlinie oder Intune ([Richtlinien](Policies.md)). Er gilt vor
+den Dateien. Warum das sicher ist:
+
+- **Werte sind Daten.** Der Schlüssel enthält nur Einstellungen einer festen Liste (`$Script:SelfXPolicyDefinitions` in
+  `Sources\SelfXPolicy.ps1`, dieselbe Liste wie `tools\Policy\SelfX.admx`). Jeder Wert wird wie der Wert der Datei geprüft; ein
+  ungültiger oder unbekannter Wert wird verworfen. Eine Richtlinie nennt nie ein Skript, einen Pfad, ein Bild, Code oder einen
+  Katalogeintrag. Sie kann Aktionen nur sperren (auch für Administratoren, `R35`) und Terminalserver-Einstellungen nur auf `Off`
+  setzen.
+- **Gleicher Schutz wie der Vertrauensanker.** Dienst, Fenster und Statussymbol nutzen den Schlüssel nur, wenn ausschließlich
+  SYSTEM und Administratoren ihn besitzen oder ändern dürfen (`IsKeyProtected` im Dienst, `Get-SelfXPolicyKeyProblem` in
+  PowerShell); ebenso den Unterschlüssel `BlockedActions`. Sonst gilt keine Richtlinie, und der Dienst schreibt Ereignis 4019.
+- **Was der Dienst liest.** `BlockedActions`, `Log_Retention_Days`, `EventLog_CallerSid`, `Health_Inventory`,
+  `TerminalServer_Health` (nur `Off`) und `DebugUntilUtc` (72 Stunden ab dem ersten Sehen des Werts, `Cache\Policy.debug.txt`).
+  Fenster und Statussymbol schreiben die übrigen Werte in das geladene Konfigurationsdokument, nur im Speicher; die Dateien auf
+  der Platte bleiben, wie das Paket sie geliefert hat.
+- **Kein neuer Weg für normale Nutzer.** Den Schlüssel zu schreiben braucht Administratorrechte, und die liegen ohnehin außerhalb
+  des Schutzes von SelfX ([Die Grenze](#die-grenze-lokaler-administrator)).
+
 ## Zuordnung jeder Datei
 
 Die Tabellen zeigen das Paket **SelfX Service**, wie `tools\New-SelfXIntuneWin.ps1` es heute baut;
@@ -642,7 +664,8 @@ die nur weitervererbt wird, zählt mit). Er gilt höchstens 72 Stunden nach der 
 Hintergrundprüfung `SELFX_DEBUG` = `1` (nach dem Entfernen der geerbten `SELFX_*`-Werte), schreibt je Aktion eine Lauf-Datei
 nach `%ProgramData%\SelfX\Logs\Runs` (nur SYSTEM und Administratoren, die Rechte von `Logs`), je Pipe-Anfrage eine
 Trace-Zeile in `SelfXService.log` und hält dieses Log größer. Ereignisse: 4016 (ein), 4017 (aus), 4018 (Schlüssel nicht
-geschützt). Keine Anfrage schaltet den Debug-Modus, und nichts, was erlaubt ist, hängt von ihm ab. `Write-SelfXLog` schreibt
+geschützt). Auch eine Richtlinie kann ihn einschalten (`DebugUntilUtc` in `HKLM\SOFTWARE\Policies\SelfX`; 72 Stunden ab dem
+ersten Sehen des Werts; Ereignis 4019, wenn der Richtlinienschlüssel nicht geschützt ist). Keine Anfrage schaltet den Debug-Modus, und nichts, was erlaubt ist, hängt von ihm ab. `Write-SelfXLog` schreibt
 die Stufe `Debug` im Maschinenordner nur mit `SELFX_DEBUG` = `1`; in einem Nutzerlog nur, solange der Nutzer-Schalter in `HKCU`
 (`VerboseLogUntilUtc`, höchstens 24 Stunden) an ist, der den Dienst nie erreicht. Details:
 [Konfiguration](Configuration.md#debug-mode).
@@ -712,6 +735,7 @@ eine eigene Grenze, danach 4099).
 | R32 | `ERROR Process control is not available` | das Job-Objekt des Laufs ließ sich nicht anlegen, oder PowerShell kam nicht hinein (der Lauf startet nicht oder wird beendet; [Job-Objekt je Lauf](#job-objekt-je-lauf)) |
 | R33 | wie der Lauf (`DONE <Code> <Vorgangsnummer>`) | keine Ablehnung: Prozesse des Laufs liefen 500 ms nach dem Ende von PowerShell noch und wurden mit dem Job beendet (Logzeile mit der Vorgangsnummer, `, R33: <n> processes ended` in der Endzeile) |
 | R34 | `BUSY` | eine `HEALTH`-Anfrage, während eine Gesundheitsprüfung läuft und der eine Warteplatz (`MaxWaitingHealthRequests` = 1) belegt ist |
+| R35 | `ERROR Action is not allowed` | `RUN` oder `APPRETRY` eines Skripts, das die Richtlinie sperrt (`BlockedActions` in `HKLM\SOFTWARE\Policies\SelfX`); für jeden Aufrufer, auch für erhöhte Administratoren ([Richtlinien](Policies.md)) |
 
 `STATUS` antwortet `UNAVAILABLE TerminalServer` ohne Code und ohne Logzeile: Das ist die normale Zustandsantwort auf einem
 Terminalserver, und das Status-Symbol jedes Nutzers fragt regelmäßig.

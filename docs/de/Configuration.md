@@ -43,6 +43,8 @@ SelfX wird über XML-Dateien im Ordner `SelfX Service\Sources` eingestellt.
   ([Architektur](Architecture.md)); eine Datei ohne Klasse bricht den Bau ab.
 - SelfX lädt keine Einstellungen aus dem Netzwerk nach. Neue Einstellungen kommen mit einer
   neuen Paketversion.
+- Viele Einstellungen kann auch eine Gruppenrichtlinie oder Intune ohne neues Paket setzen ([Richtlinien](Policies.md)). Eine
+  Richtlinie gilt vor den Dateien; die Spalte *Richtlinie* unten zeigt, welche Einstellungen sie setzen kann.
 
 | Datei | Wofür |
 |---|---|
@@ -67,54 +69,55 @@ Element `Tool_Version` in einer `Tool_Config.xml` wird ignoriert. Die Konfigurat
 Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlaufs. Eine neue Version
 ändert keine Einstellungsdatei, und geänderte Einstellungen ändern die Version nicht.
 
-| Einstellung | Standard | Was sie bewirkt |
-|---|---|---|
-| `Tool_Language` | `de` | Standardsprache. `Auto` nimmt die Anzeigesprache von Windows. Du kannst auch `en`, `fr-CH` oder `zh-Hans` schreiben. |
-| `Show_Language_Setting` | `True` | Nutzer können die Sprache selbst wählen. `False`: immer `Tool_Language`. |
-| `Tool_Name` | SelfX Service | Name in der Titelleiste. |
-| `TerminalServer_Health` | `Off` | Nur auf Windows Server (Modus `TerminalServer`, siehe [Terminalserver](#terminalserver-windows-server)): wer den Gerätestatus bekommt. `Off`: niemand. `AdminOnly`: nur Administratoren, die SelfX mit erhöhten Rechten gestartet haben. Jeder andere Wert gilt als `Off`. |
-| `TerminalServer_RemoteHelp` | `Off` | Nur auf Windows Server (Modus `TerminalServer`): Fernhilfe (die Kachel in den Werkzeugen und die Zeile im Hilfe-Fenster). `Off`: beides nicht sichtbar. `On`: beides wie auf Windows 11, wenn `Show_SystemInfo_Intune_Actions` auf `True` steht und Remote Help oder Quick Assist auf dem Server installiert ist. Jeder andere Wert gilt als `Off` und schreibt eine Warnung ins Protokoll. Auf Windows 11 ohne Wirkung. Siehe [Fernwartung](#fernwartung-remote-help-oder-quick-assist). |
-| `Tool_Theme` | `Auto` | Standardfarbe: `Auto` (folgt Windows), `Dark` oder `Light`. |
-| `Ui_Accent` | `Pink` | Akzent von SelfX: `Pink` oder `Blue`. Färbt das Fenster, wenn `Brand_Accent_Color` und `Tool_Color` leer sind, und immer das Statussymbol sowie (mit dem mitgelieferten `Brand_Icon`) das Fenstersymbol. Jeder Nutzer kann unter *Einstellungen* *Pink* oder *Blau* wählen (sichtbar mit `Show_Theme_Button`); diese Wahl gewinnt. Jeder andere oder fehlende Wert gilt als `Pink` (eine Zeile im Log). Der Paketassistent setzt ihn auf der Seite *Branding*. Siehe [Branding](#branding). |
-| `Show_Theme_Button` | `True` | Nutzer können das Design und die Farbe (*Pink* oder *Blau*) selbst wählen. `False` blendet beide Auswahlen aus; eine vorher gespeicherte Wahl gilt weiter. |
-| `Disturb_Warning` | `True` | Vor einer Aktion, die Teams oder Office-Programme schließt, die Netzwerkadapter neu startet oder das Gerät neu startet, ergänzt SelfX die Bestätigung um den Hinweis *Du bist anscheinend in einer Besprechung oder Präsentation*, wenn Windows für die eigene Sitzung des Nutzers Präsentationseinstellungen, ein Vollbildprogramm oder die Ruhezeit meldet. Siehe [Hinweis vor störenden Aktionen](#hinweis-vor-störenden-aktionen). `False`: kein Hinweis. |
-| `Default_Solution_Mode` | `Simplified` | Startseite der Fehlerbehebung: `Simplified` zeigt die einfachen Lösungen, `Detailed` klappt *Mehr Lösungen anzeigen* beim Start auf. Die Suche findet immer alle Lösungen. |
-| `Show_Status_Page` | `True` | Seite *Gerätestatus* anzeigen. |
-| `Show_SystemInfo_Tab` | `True` | Seite *Systeminformationen* anzeigen. |
-| `Show_Support_Button` | `True` | Hilfe-Schaltfläche (?) mit deinen Kontakten anzeigen. |
-| `Show_Reboot_Warning` | `True` | Den Hinweis „Starte dein Gerät täglich neu“ in der Leiste des Fensters anzeigen (Text `Reboot_Alert`). |
-| `Show_Computer_Name_MainGUI` | — | Computername im Fenster anzeigen. |
-| `Show_Computer_Name_title_bar` | `False` | Computername in der Titelleiste anzeigen. |
-| `Show_About_Button` | `True` | Schaltfläche *Informationen zu SelfX Service* in den Einstellungen anzeigen. |
-| `About_Logo` | `logo.png` | Logo im Info-Dialog. |
-| `Show_SystemInfo_Intune_Actions` | `True` | Werkzeuge (Intune, Company Portal, Fernwartung, Protokolle) auf der Seite *Systeminformationen* anzeigen. |
-| `SystemInfo_Internet_Test_Host`, `SystemInfo_Internet_Test_Port` | `www.msftconnecttest.com`, `80` | Ziel der Prüfung „Internet erreichbar“ auf der Seite *Systeminformationen*. |
-| `Ticket_Subject_Tag` | `SelfX` | Kennzeichen am Anfang des Betreffs einer Ticket-Mail. Erlaubt sind Buchstaben, Ziffern, `.`, `_`, `-` und höchstens 20 Zeichen, sonst `SelfX`. |
-| `Shortcut_Desktop`, `Shortcut_StartMenu` | — | Verknüpfungen, die die Installation für alle Nutzer anlegt. |
-| `Shortcut_Name` | SelfX Service | Name dieser Verknüpfungen. Ein Update entfernt die Verknüpfung des alten Standardnamens (eine einfache Verknüpfung auf SelfX.exe im Installationsordner); ein Name, den du selbst gesetzt hast, bleibt unberührt. Ein angeheftetes Symbol der alten Verknüpfung muss neu angeheftet werden. |
-| `Log_Retention_Days` | `90` | Wie lange Protokolle aufbewahrt werden (1 bis 3650 Tage). |
-| `EventLog_CallerSid` | `False` | `True`: Das Windows-Ereignisprotokoll SelfX nennt die SID des Nutzers, der eine Aktion als SYSTEM gestartet hat (Ereignisse 4010 bis 4012). Jeder andere Wert: keine SID. Siehe [Protokolle und Aufbewahrung](#protokolle-und-aufbewahrung). |
-| `Service_FileCheck` | `Enforce` | `Enforce`: Der Dienst startet nichts, wenn Dateien nicht stimmen. `Audit`: Der Dienst meldet das nur. Siehe [Installationsanleitung](Installation.md#die-dateilisten-selfxcodejson-und-selfxconfigjson). |
-| `Service_Privileges` | `Restricted` | Begrenzt die Rechte des Dienstes. `Default` nur zur Fehlersuche. Siehe [Installationsanleitung](Installation.md#rechte-des-dienstes). |
-| `Show_Tray_Icon` | `True` | Statussymbol neben der Uhr anzeigen. Siehe [Statussymbol](#statussymbol). |
-| `TerminalServer_Tray` | `Off` | Nur auf Windows Server (Modus `TerminalServer`): `On` startet das Statussymbol in jeder Sitzung, `Off` (Standard) nicht. Auf einem PC ohne Wirkung. Siehe [Statussymbol auf dem Terminalserver](#terminal-server-tray). |
-| `Ticket_Enabled` | `False` | Ticket per E-Mail einschalten. Siehe [Ticket per E-Mail](#ticket-per-e-mail). |
-| `Copilot_Enabled` | `False` | Copilot Chat einschalten. Siehe [Copilot Chat](#copilot-chat). |
-| `Wiki_Enabled` | `False` | Schaltfläche für das Firmen-Wiki einschalten. Siehe [Firmen-Wiki](#firmen-wiki). |
-| `DeviceLogs_Days` | `7` | Wie viele Tage Ereignisse in den Geräteprotokollen stehen (1 bis 60). |
+| Einstellung | Standard | Was sie bewirkt | Richtlinie |
+|---|---|---|---|
+| `Tool_Language` | `Auto` | Standardsprache. `Auto` nimmt die Anzeigesprache von Windows. Du kannst auch `en`, `fr-CH` oder `zh-Hans` schreiben. | ja |
+| `Show_Language_Setting` | `True` | Nutzer können die Sprache selbst wählen. `False`: immer `Tool_Language`. | ja |
+| `Tool_Name` | SelfX Service | Name in der Titelleiste. | ja |
+| `TerminalServer_Health` | `Off` | Nur auf Windows Server (Modus `TerminalServer`, siehe [Terminalserver](#terminalserver-windows-server)): wer den Gerätestatus bekommt. `Off`: niemand. `AdminOnly`: nur Administratoren, die SelfX mit erhöhten Rechten gestartet haben. Jeder andere Wert gilt als `Off`. | nur `Off` |
+| `TerminalServer_RemoteHelp` | `Off` | Nur auf Windows Server (Modus `TerminalServer`): Fernhilfe (die Kachel in den Werkzeugen und die Zeile im Hilfe-Fenster). `Off`: beides nicht sichtbar. `On`: beides wie auf Windows 11, wenn `Show_SystemInfo_Intune_Actions` auf `True` steht und Remote Help oder Quick Assist auf dem Server installiert ist. Jeder andere Wert gilt als `Off` und schreibt eine Warnung ins Protokoll. Auf Windows 11 ohne Wirkung. Siehe [Fernwartung](#fernwartung-remote-help-oder-quick-assist). | nur `Off` |
+| `Tool_Theme` | `Auto` | Standardfarbe: `Auto` (folgt Windows), `Dark` oder `Light`. | ja |
+| `Ui_Accent` | `Pink` | Akzent von SelfX: `Pink` oder `Blue`. Färbt das Fenster, wenn `Brand_Accent_Color` und `Tool_Color` leer sind, und immer das Statussymbol sowie (mit dem mitgelieferten `Brand_Icon`) das Fenstersymbol. Jeder Nutzer kann unter *Einstellungen* *Pink* oder *Blau* wählen (sichtbar mit `Show_Theme_Button`); diese Wahl gewinnt, solange `Show_Theme_Button` `True` ist. Jeder andere oder fehlende Wert gilt als `Pink` (eine Zeile im Log). Der Paketassistent setzt ihn auf der Seite *Branding*. Siehe [Branding](#branding). | ja |
+| `Show_Theme_Button` | `True` | Nutzer können das Design und die Farbe (*Pink* oder *Blau*) selbst wählen. `False` blendet beide Auswahlen aus; dann gelten nur `Tool_Theme` und `Ui_Accent`, im Fenster und im Statussymbol, und eine vorher gespeicherte Wahl wird ignoriert (nicht gelöscht). | ja |
+| `Disturb_Warning` | `True` | Vor einer Aktion, die Teams oder Office-Programme schließt, die Netzwerkadapter neu startet oder das Gerät neu startet, ergänzt SelfX die Bestätigung um den Hinweis *Du bist anscheinend in einer Besprechung oder Präsentation*, wenn Windows für die eigene Sitzung des Nutzers Präsentationseinstellungen, ein Vollbildprogramm oder die Ruhezeit meldet. Siehe [Hinweis vor störenden Aktionen](#hinweis-vor-störenden-aktionen). `False`: kein Hinweis. | ja |
+| `Default_Solution_Mode` | `Simplified` | Startseite der Fehlerbehebung: `Simplified` zeigt die einfachen Lösungen, `Detailed` klappt *Mehr Lösungen anzeigen* beim Start auf. Die Suche findet immer alle Lösungen. | ja |
+| `Show_Status_Page` | `True` | Seite *Gerätestatus* anzeigen. `False` nimmt den Gerätestatus auch aus dem Statussymbol: neutrales Symbol, kein Status im Menü, keine Benachrichtigungen über Probleme; ein Doppelklick öffnet die Startseite. | ja |
+| `Show_SystemInfo_Tab` | `True` | Seite *Systeminformationen* anzeigen. | ja |
+| `Show_Support_Button` | `True` | Hilfe-Schaltfläche (?) mit deinen Kontakten anzeigen. | ja |
+| `Show_Support_Phone` | `True` | Telefonnummern im Hilfe-Fenster anzeigen (die allgemeine und die einer Zuordnung). `False` blendet sie aus. | ja |
+| `Show_Reboot_Warning` | `True` | Den Hinweis „Starte dein Gerät täglich neu“ in der Leiste des Fensters anzeigen (Text `Reboot_Alert`). | ja |
+| `Show_Computer_Name_MainGUI` | — | Computername im Fenster anzeigen. | ja |
+| `Show_Computer_Name_title_bar` | `False` | Computername in der Titelleiste anzeigen. | ja |
+| `Show_About_Button` | `True` | Schaltfläche *Informationen zu SelfX Service* in den Einstellungen anzeigen. | ja |
+| `About_Logo` | `logo.png` | Logo im Info-Dialog. | – |
+| `Show_SystemInfo_Intune_Actions` | `True` | Werkzeuge (Intune, Company Portal, Fernwartung, Protokolle) auf der Seite *Systeminformationen* anzeigen. | ja |
+| `SystemInfo_Internet_Test_Host`, `SystemInfo_Internet_Test_Port` | `www.msftconnecttest.com`, `80` | Ziel der Prüfung „Internet erreichbar“ auf der Seite *Systeminformationen*. | – |
+| `Ticket_Subject_Tag` | `SelfX` | Kennzeichen am Anfang des Betreffs einer Ticket-Mail. Erlaubt sind Buchstaben, Ziffern, `.`, `_`, `-` und höchstens 20 Zeichen, sonst `SelfX`. | ja |
+| `Shortcut_Desktop`, `Shortcut_StartMenu` | — | Verknüpfungen, die die Installation für alle Nutzer anlegt. | – |
+| `Shortcut_Name` | SelfX Service | Name dieser Verknüpfungen. Ein Update entfernt die Verknüpfung des alten Standardnamens (eine einfache Verknüpfung auf SelfX.exe im Installationsordner); ein Name, den du selbst gesetzt hast, bleibt unberührt. Ein angeheftetes Symbol der alten Verknüpfung muss neu angeheftet werden. | – |
+| `Log_Retention_Days` | `90` | Wie lange Protokolle aufbewahrt werden (1 bis 3650 Tage). | ja |
+| `EventLog_CallerSid` | `False` | `True`: Das Windows-Ereignisprotokoll SelfX nennt die SID des Nutzers, der eine Aktion als SYSTEM gestartet hat (Ereignisse 4010 bis 4012). Jeder andere Wert: keine SID. Siehe [Protokolle und Aufbewahrung](#protokolle-und-aufbewahrung). | ja |
+| `Service_FileCheck` | `Enforce` | `Enforce`: Der Dienst startet nichts, wenn Dateien nicht stimmen. `Audit`: Der Dienst meldet das nur. Siehe [Installationsanleitung](Installation.md#die-dateilisten-selfxcodejson-und-selfxconfigjson). | – |
+| `Service_Privileges` | `Restricted` | Begrenzt die Rechte des Dienstes. `Default` nur zur Fehlersuche. Siehe [Installationsanleitung](Installation.md#rechte-des-dienstes). | – |
+| `Show_Tray_Icon` | `True` | Statussymbol neben der Uhr anzeigen. Siehe [Statussymbol](#statussymbol). | ja |
+| `TerminalServer_Tray` | `Off` | Nur auf Windows Server (Modus `TerminalServer`): `On` startet das Statussymbol in jeder Sitzung, `Off` (Standard) nicht. Auf einem PC ohne Wirkung. Siehe [Statussymbol auf dem Terminalserver](#terminal-server-tray). | – |
+| `Ticket_Enabled` | `False` | Ticket per E-Mail einschalten. Siehe [Ticket per E-Mail](#ticket-per-e-mail). | ja |
+| `Copilot_Enabled` | `False` | Copilot Chat einschalten. Siehe [Copilot Chat](#copilot-chat). | ja |
+| `Wiki_Enabled` | `False` | Schaltfläche für das Firmen-Wiki einschalten. Siehe [Firmen-Wiki](#firmen-wiki). | ja |
+| `DeviceLogs_Days` | `7` | Wie viele Tage Ereignisse in den Geräteprotokollen stehen (1 bis 60). | ja |
 
 **Support-Kontakte** (im Hilfe-Dialog):
 
-| Einstellung | Beispiel |
-|---|---|
-| `Support_Hours` | `Mo.–Fr. 08:00–17:00` |
-| `Support_Phone_number` | `+49 000 0000` |
-| `Support_Mail` | `it-support@ihre-firma.example` |
-| `TerminalServer_Support_Mail` | `ts-support@ihre-firma.example`. Nur auf Windows Server: ersetzt `Support_Mail` und `Ticket_Mail` (siehe [Terminalserver](#terminalserver-windows-server)). |
-| `Support_Teams` | Teams-Adresse oder `https://`-Link |
-| `Support_Website` | `https://support.ihre-firma.example` (nur `https://`) |
-| `Provider_Name` | `Contoso IT`. Optionaler Herausgeber, im Hilfe- und Info-Fenster als *Bereitgestellt von …*. Höchstens 60 Zeichen, keine Steuerzeichen. Leer = nicht angezeigt. |
-| `Provider_Url` | `https://it.contoso.example`. Optionale Webseite des Herausgebers (Schaltfläche neben *Bereitgestellt von*). Nur `https://`; alles andere wird ignoriert. Braucht `Provider_Name`. |
+| Einstellung | Beispiel | Richtlinie |
+|---|---|---|
+| `Support_Hours` | `Mo.–Fr. 08:00–17:00` | ja |
+| `Support_Phone_number` | `+49 000 0000` | ja |
+| `Support_Mail` | `it-support@ihre-firma.example` | ja |
+| `TerminalServer_Support_Mail` | `ts-support@ihre-firma.example`. Nur auf Windows Server: ersetzt `Support_Mail` und `Ticket_Mail` (siehe [Terminalserver](#terminalserver-windows-server)). | ja |
+| `Support_Teams` | Teams-Adresse oder `https://`-Link | ja |
+| `Support_Website` | `https://support.ihre-firma.example` (nur `https://`) | ja |
+| `Provider_Name` | `Contoso IT`. Optionaler Herausgeber, im Hilfe- und Info-Fenster als *Bereitgestellt von …*. Höchstens 60 Zeichen, keine Steuerzeichen. Leer = nicht angezeigt. | ja |
+| `Provider_Url` | `https://it.contoso.example`. Optionale Webseite des Herausgebers (Schaltfläche neben *Bereitgestellt von*). Nur `https://`; alles andere wird ignoriert. Braucht `Provider_Name`. | ja |
 
 Bei ausgeschaltetem Ticket ist `Support_Mail` auch der Empfänger der E-Mail mit den Geräteprotokollen. Trage
 **ein Funktionspostfach** ein, kein persönliches. Bei eingeschaltetem Ticket gehen die Geräteprotokolle an
@@ -473,7 +476,7 @@ für jeden Nutzer getrennt. Pro Nutzer läuft nur ein Fenster.
 - Ein Drei-Schritte-Hinweis unter dem Titel: „Problem auswählen – Bestätigen – Fertig“.
 - Statusmarken mit Symbol, nicht nur mit Farbe.
 - Ein helles und ein dunkles Design. `Tool_Theme` legt den Standard fest. Mit
-  `Show_Theme_Button` = `True` kann jeder Nutzer *Automatisch*, *Dunkel* oder *Hell* wählen.
+  `Show_Theme_Button` = `True` kann jeder Nutzer *Automatisch*, *Dunkel* oder *Hell* wählen; mit `False` gilt nur `Tool_Theme`.
 - Zwei Akzente, *Pink* (Standard) und *Blau*. `Ui_Accent` legt den Standard fest, jeder Nutzer kann unter *Einstellungen*
   wählen. Mit *Blau* hat das dunkle Design nachtblaue Flächen. Eine Firmenfarbe (`Brand_Accent_Color`, `Tool_Color`) färbt
   weiter das Fenster; die Wahl des Nutzers färbt dann nur das Statussymbol und das Fenstersymbol.
@@ -1221,7 +1224,9 @@ das Ergebnis, nie den Text.
 
 Das brauchst du, wenn sich mehrere IT-Teams, Standorte oder Organisationen ein SelfX-Paket teilen und jedes die
 Tickets seiner eigenen Geräte bekommen soll. Bei einer Organisation brauchst du nichts davon: Das Ticket geht an
-`Ticket_Mail` oder `Support_Mail`.
+`Ticket_Mail` oder `Support_Mail`. Ohne Zuordnungen kann je Organisationseinheit eine Gruppenrichtlinie oder je Gerätegruppe ein
+Intune-Profil die Adresse jeder Organisation setzen ([Richtlinien: mehrere Organisationen](Policies.md#mehrere-organisationen));
+sie gilt vor den Zuordnungen.
 
 **Das Modell in einem Satz:** Eine *Zuordnung* ist genau ein Group Tag **oder** genau eine OU, wahlweise plus eine
 Intune-Gerätekategorie, und immer ein Support-Postfach.
@@ -1627,6 +1632,8 @@ UTC im Format `yyyy-MM-ddTHH:mm:ssZ`, zum Beispiel `2026-12-05T16:00:00Z`. Beisp
   letzte Änderung des Schlüssels mehr als 5 Minuten nach der Uhr des Geräts (die Uhr wurde zurückgestellt), ist sie ungültig:
   Der Debug-Modus bleibt aus.
 - Ein und Aus sind die Ereignisse 4016 und 4017 im Protokoll *SelfX* ([Windows-Ereignisprotokoll](Installation.md#windows-ereignisprotokoll)).
+- Auch eine Richtlinie kann ihn einschalten: `DebugUntilUtc` in `HKLM\SOFTWARE\Policies\SelfX` ([Richtlinien](Policies.md#die-werte)).
+  Dort zählen die 72 Stunden ab dem ersten Mal, an dem der Dienst den Wert sieht.
 - Keine Anfrage an den Dienst und keine Datei des Pakets kann ihn schalten. Er ist keine Einstellung in `Tool_Config.xml`.
 
 Solange er an ist:
@@ -1661,7 +1668,8 @@ einschalten. Dann schreiben Fenster und Statussymbol dieses Nutzers zusätzlich 
 der Antwort, Exitcode, Dauer), den Wechsel einer Seite und die Antwort einer Aktion (Status, Exitcode, Dauer). Die Werte einer
 Anfrage (Name einer Prüfung, ID einer App) und der Text einer Antwort werden nie geschrieben. Der Schalter liegt in
 `HKCU\Software\SelfX` (`VerboseLogUntilUtc`) und endet nach 24 Stunden von selbst. Er schaltet nie den Dienst, schreibt nichts
-nach `HKLM` und ändert nichts in `Logs\Runs`. Auf einem Terminalserver gilt dasselbe.
+nach `HKLM` und ändert nichts in `Logs\Runs`. Auf einem Terminalserver gilt dasselbe. Eine Richtlinie
+(`User_Verbose_Log_Allowed` deaktiviert, [Richtlinien](Policies.md#die-werte)) graut den Schalter für alle Nutzer aus.
 
 **Nie im Protokoll, auch nicht im Debug-Modus:** Inhalte von Nutzerdateien, die Zwischenablage, Tokens, Kennwörter und der
 Text einer abgelehnten Anfrage. Neue Felder: Eine Lauf-Datei enthält Vorgangsnummer, Skript, SID des Aufrufers, erhöht oder

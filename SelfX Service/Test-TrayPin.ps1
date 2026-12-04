@@ -14,7 +14,7 @@
 .NOTES
     Name    : Test-TrayPin.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.3.0
+    Version : 1.3.1
 
     History:
     Version  Date        Author               Change
@@ -26,6 +26,7 @@
     1.2.1    2026-12-03  fubu2k               B32 review: every NIM_MODIFY of SelfXTrayIcon sends the tooltip along (name for screen readers).
     1.3.0    2026-12-03  fubu2k               B58: a move of the icon by the user (IsPromoted of its own entry) adds it again once; B59: after the fallback
                                               to the icon of PowerShell Tray_Pin_Icon tries again for 20 ticks.
+    1.3.1    2026-12-04  fubu2k               R4-R2: Select opens the page of Get-SelfXStatusOpenPage (Open-SelfX $Global:Tray_OpenPage).
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -182,7 +183,7 @@ finally { Remove-Item -LiteralPath $root2 -Recurse -Force -ErrorAction SilentlyC
 
 # --- B32 review: keyboard and click (measured: Enter, Space and a single click give NIN_SELECT) ---
 $shellText = Get-FunctionText $trayPath 'New-TrayShellIcon'
-Assert-Equal ([regex]::IsMatch($shellText, "\`$Shell\.Add_Select\(\{\s*Try\s*\{\s*Open-SelfX 'Status'")) $true 'B32 review: New-TrayShellIcon binds Select (Enter, Space, click, double click) to Open-SelfX Status'
+Assert-Equal ([regex]::IsMatch($shellText, "\`$Shell\.Add_Select\(\{\s*Try\s*\{\s*Open-SelfX \`$Global:Tray_OpenPage")) $true 'B32 review: New-TrayShellIcon binds Select (Enter, Space, click, double click) to Open-SelfX (page Status, or the start page without the device status)'
 Assert-Equal ($shellText -match 'Add_DoubleClick') $false 'B32 review: no separate double click event any more (it would open twice)'
 # Every handler on the icon of SelfX.exe catches its errors and logs the type (an error must not vanish in the window procedure).
 $handlers = @([regex]::Matches($shellText, '\$Shell\.Add_(\w+)\(\{(.*?)\}\)\s*$', [Text.RegularExpressions.RegexOptions]'Multiline'))

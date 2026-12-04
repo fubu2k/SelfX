@@ -37,7 +37,7 @@
     Name    : SelfXPackage.Common.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.3
+    Version : 3.1.4
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -82,6 +82,7 @@
     3.1.1    2026-12-03  fubu2k               Code files SelfXPrivacy.ps1 and SelfXOwnRuns.ps1 (privacy filter and own actions of the device logs report)
     3.1.2    2026-12-04  fubu2k               E2 (R6b): the exit code block of Install.ps1 and Uninstall.ps1 (0 success, 1618 retry, 1 failed); a test compares the three copies
     3.1.3    2026-12-04  fubu2k               R6b-R5, R6b-R8, R6b-R10: comment of the exit code block (folder in use, sc.exe, interrupted update, unhandled exception)
+    3.1.4    2026-12-04  fubu2k               R4: code file SelfXPolicy.ps1 (policies of SelfX, HKLM\SOFTWARE\Policies\SelfX)
 #>
 
 # Names (relative to the installation folder, '/' as separator) of the settings files.
@@ -125,7 +126,7 @@ $script:SelfXCodeFileNames = @(
     'Scripts_to_run/SelfX_Poste_WSReset.ps1', 'Scripts_to_run/SelfX_Search_ResetIndex.ps1', 'Scripts_to_run/SelfX_Teams_Reboot.ps1',
     'Scripts_to_run/SelfX_Teams_ResetCache.ps1',
     'Scripts_to_run/SelfX_Word_Reboot.ps1', 'Search/SelfXSearch.dll', 'SelfX.exe', 'SelfXAudio.ps1', 'SelfXDefender.ps1',
-    'SelfXDeviceSecurity.ps1', 'SelfXDisturb.ps1', 'SelfXEnvironment.ps1', 'SelfXFlow.ps1', 'SelfXLog.ps1', 'SelfXNative.ps1', 'SelfXNetwork.ps1', 'SelfXOffice.ps1', 'SelfXOwnRuns.ps1', 'SelfXPaths.ps1', 'SelfXPrivacy.ps1', 'SelfXSearch.ps1', 'SelfXService.exe',
+    'SelfXDeviceSecurity.ps1', 'SelfXDisturb.ps1', 'SelfXEnvironment.ps1', 'SelfXFlow.ps1', 'SelfXLog.ps1', 'SelfXNative.ps1', 'SelfXNetwork.ps1', 'SelfXOffice.ps1', 'SelfXOwnRuns.ps1', 'SelfXPaths.ps1', 'SelfXPolicy.ps1', 'SelfXPrivacy.ps1', 'SelfXSearch.ps1', 'SelfXService.exe',
     'SelfXServiceClient.ps1', 'SelfXWindows.ps1', 'SelfX_Styles.xaml', 'SelfX_Tray.ps1', 'Self_X.ps1',
     'SessionReport.ps1', 'SupportLinks.ps1', 'SupportReport.ps1', 'SystemInfo.ps1', 'TicketMail.ps1', 'TicketSend.ps1', 'Uninstall.ps1',
     'icon_systray.ico', 'logo.png'

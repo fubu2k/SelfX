@@ -37,7 +37,7 @@
     Name    : SelfX_Tray.ps1
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
-    Version : 3.1.13
+    Version : 3.1.15
 
     History:
     Version  Date        Author               Change
@@ -100,6 +100,13 @@
     3.1.11   2026-12-04  fubu2k               R8b: the menu item "Send logs" on a terminal server opens the session report of the own account (entry with Environment TerminalServer and Post_Action MailSessionReport)
     3.1.12   2026-12-04  fubu2k               R5b: on a terminal server the icon exits at the start unless TerminalServer_Tray = On (Test-SelfXTrayAllowedInMode)
     3.1.13   2026-12-04  fubu2k               R5b-R: SelfXEnvironment.ps1 is loaded once, before the check of the mode
+    3.1.14   2026-12-04  fubu2k               R4: policy of SelfX (HKLM\SOFTWARE\Policies\SelfX, SelfXPolicy.ps1) before Tool_Config.xml, read once at the start;
+                                              blocked actions are removed from the catalog in memory; the background job gets SelfXPolicy.ps1 too
+    3.1.15   2026-12-04  fubu2k               R4-R2: Show_Status_Page = False acts like no device status (Test-SelfXStatusPageShown, the rule of the
+                                              window): neutral icon, no status lines, no status query, no notification about problems; a click opens
+                                              the start page (Get-SelfXStatusOpenPage); the notice after an update stays. With Show_Theme_Button = False
+                                              only Ui_Accent counts, the accent of the user is not read; rows of switched-off checks are dropped from the
+                                              status cache (Get-SelfXHealthSwitchedOff)
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -111,6 +118,8 @@ Set-Location -LiteralPath $env:SystemRoot
 [Environment]::CurrentDirectory = $env:SystemRoot
 # Paths of the configuration (folder Config next to App) and of the images
 . (Join-Path $Global:Tray_Folder 'SelfXPaths.ps1')
+# R4: policies of SelfX (HKLM\SOFTWARE\Policies\SelfX); nothing runs when the file is loaded
+. (Join-Path $Global:Tray_Folder 'SelfXPolicy.ps1')
 $Global:Tray_Config_File = Get-SelfXConfigPath -Name 'Tool_Config.xml' -CodeRoot $Global:Tray_Folder
 
 Function Get-TrayUserSetting
@@ -139,6 +148,9 @@ $XmlSettings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
 $XmlSettings.XmlResolver = $null
 $XmlReader = [System.Xml.XmlReader]::Create($Global:Tray_Config_File, $XmlSettings)
 Try { $Config.Load($XmlReader) } Finally { $XmlReader.Dispose() }
+# R4: the policy of SelfX comes before Tool_Config.xml (written into the loaded document in memory only). Read once at the start of the icon.
+$Global:Tray_Policy = Get-SelfXPolicy
+$null = Add-SelfXPolicyToConfig -Document $Config -File 'Tool_Config.xml' -Policy $Global:Tray_Policy
 $GUI_Config = $Config.GUI_Config
 Function Get-TrayConfig($Name, $Default)
 	{
@@ -201,20 +213,28 @@ Write-SelfXLog "DPI awareness of the status icon thread: $($Global:Tray_Dpi.Befo
 # Same language as SelfX: choice of the user (SelfX > Settings) or Tool_Language / Windows display language.
 Function Get-TrayLanguageSetting
 	{
-		return (Resolve-SelfXLanguageSetting -ConfigLanguage (Get-TrayConfig 'Tool_Language' 'de') -UserLanguage ([string](Get-TrayUserSetting 'Language' '')) `
+		return (Resolve-SelfXLanguageSetting -ConfigLanguage (Get-TrayConfig 'Tool_Language' 'Auto') -UserLanguage ([string](Get-TrayUserSetting 'Language' '')) `
 			-AllowUserChoice ((Get-TrayConfig 'Show_Language_Setting' 'True') -eq 'True') -LanguageFolder (Get-SelfXLanguageFolders -CodeRoot $Global:Tray_Folder))
 	}
 $Global:Tray_Language_Setting = Get-TrayLanguageSetting
 $Language = Initialize-SelfXLanguage -LanguageFolder (Get-SelfXLanguageFolders -CodeRoot $Global:Tray_Folder) -Language $Global:Tray_Language_Setting -TextOverrideFolder (Get-SelfXTextOverrideFolder -CodeRoot $Global:Tray_Folder)
 $Global:Tray_Texts = Get-SelfXSystemInfoTexts
 # The logger comes first: the lines of the level Debug of the requests go into the log of the status icon (R1 user switch).
-$Global:Tray_Job_Script = (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXLog.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXServiceClient.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXNetwork.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SystemInfo.ps1') -Raw)
+$Global:Tray_Job_Script = (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXPolicy.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXLog.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXServiceClient.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXNetwork.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SystemInfo.ps1') -Raw)
 $Global:Tray_Tool_Name = Get-TrayConfig 'Tool_Name' 'SelfX Service'
 $Global:Tray_Notify = (Get-TrayConfig 'Tray_Notifications' 'True') -eq 'True'
 # Mode TerminalServer (from Windows): device status only as TerminalServer_Health allows (the service checks it again); normal users see
 # no rows of the class Server (SelfXEnvironment.ps1, the same rule as SelfX).
 $Tray_Environment = (Get-SelfXEnvironmentMode).Mode
 $Global:Tray_View = Get-SelfXViewScope -Mode $Tray_Environment -HealthAccess (ConvertTo-SelfXHealthAccess $Tray_Environment (Get-TrayConfig 'TerminalServer_Health' '')) -IsAdmin (Test-SelfXElevatedAdministrator)
+# R4-R2: the same rule as the window (SelfXEnvironment.ps1). Without the page Device status (Show_Status_Page = False, also by policy) the
+# icon shows no device status: neutral icon, only the name as text, no status lines in the menu, no status query and so no notification
+# about problems; a click opens the start page. The notice after an update stays.
+$Global:Tray_StatusShown = Test-SelfXStatusPageShown -View $Global:Tray_View -ShowStatusPage (Get-TrayConfig 'Show_Status_Page' 'True')
+$Global:Tray_OpenPage = Get-SelfXStatusOpenPage -StatusShown $Global:Tray_StatusShown
+# R4-R2: checks switched off by the policy or Health_Config.xml are dropped from the status cache (the rule of the window): an older cache
+# does not color the icon or count them.
+$Global:Tray_HealthSwitchedOff = @(Get-SelfXHealthSwitchedOff -Path (Get-SelfXConfigPath -Name 'Health_Config.xml' -CodeRoot $Global:Tray_Folder) -Policy $Global:Tray_Policy)
 # Windows notifications about new problems: allowed by the administrator (Tray_Notifications) and switched on by
 # the user (HKCU TrayNotifications, SelfX > Settings or the menu of the icon). Read at every use, so a change in
 # SelfX applies at once.
@@ -366,9 +386,11 @@ $Global:Tray_Config_Time = (Get-Item -LiteralPath $Global:Tray_Config_File).Last
 # Icon: wrench in the accent with a ring of the state (SelfX_Styles.xaml)
 #******************************************************************************
 # Accent of the icon: the choice of the user (HKCU Accent, SelfX > Settings), else Ui_Accent, else Pink. Company colors (Brand_*,
-# Tool_Color) color only the window. Read at every drawing, so a change in SelfX shows at the next drawing.
+# Tool_Color) color only the window. Read at every drawing, so a change in SelfX shows at the next drawing. With the design choice off
+# (Show_Theme_Button = False, also by policy; read once at the start) only Ui_Accent counts and the choice of the user is not read.
+$Global:Tray_Show_Theme = (Get-TrayConfig 'Show_Theme_Button' 'True') -eq 'True'
 $Global:Tray_Config_Accent = Get-TrayConfig 'Ui_Accent' ''
-$Tray_Accent_Start = Resolve-SelfXAccentChoice -UserValue (Get-TrayUserSetting 'Accent' '') -ConfigValue $Global:Tray_Config_Accent
+$Tray_Accent_Start = Resolve-SelfXAccentChoice -UserValue $(If($Global:Tray_Show_Theme) { Get-TrayUserSetting 'Accent' '' } Else { '' }) -ConfigValue $Global:Tray_Config_Accent -AllowUserChoice $Global:Tray_Show_Theme
 If($Tray_Accent_Start.ConfigState -eq 'Invalid') { Write-SelfXLog 'Ui_Accent in Tool_Config.xml is neither Pink nor Blue: Pink is used.' Warning }
 ElseIf($Tray_Accent_Start.ConfigState -eq 'Missing') { Write-SelfXLog 'Ui_Accent is not set in Tool_Config.xml: Pink is used.' }
 Write-SelfXLog "Accent of the status icon: $($Tray_Accent_Start.Name) ($($Tray_Accent_Start.Source))."
@@ -376,7 +398,7 @@ If($null -eq (Get-SelfXStyleResources)) { Write-SelfXLog $Script:SelfXStylesWarn
 
 Function Get-TrayAccentName
 	{
-		return (Resolve-SelfXAccentChoice -UserValue (Get-TrayUserSetting 'Accent' '') -ConfigValue $Global:Tray_Config_Accent).Name
+		return (Resolve-SelfXAccentChoice -UserValue $(If($Global:Tray_Show_Theme) { Get-TrayUserSetting 'Accent' '' } Else { '' }) -ConfigValue $Global:Tray_Config_Accent -AllowUserChoice $Global:Tray_Show_Theme).Name
 	}
 
 # Former icon, only when SelfX_Styles.xaml is not usable: the default icon of the code folder (never Brand_Icon of the configuration).
@@ -498,8 +520,8 @@ Function New-TrayShellIcon
 		If(-not $Shell) { Write-SelfXLog 'Status icon without SelfX.exe as host: the window was refused (not SelfX.exe of this folder, another session, or no answer).' Warning; return $null }
 		# The handlers run inside the window procedure of SelfXTrayIcon, which drops an exception without a trace: each one logs its own
 		# error (only the type, never the text, which can hold paths). Select: Enter or Space on the icon, a click or a double click.
-		$Shell.Add_Select({ Try { Open-SelfX 'Status' } Catch { Write-SelfXLog "Status icon: SelfX not opened after a click or key ($($_.Exception.GetType().Name))." Warning } })
-		$Shell.Add_BalloonClick({ Try { Open-SelfX 'Status' } Catch { Write-SelfXLog "Status icon: SelfX not opened after a click on the notification ($($_.Exception.GetType().Name))." Warning } })
+		$Shell.Add_Select({ Try { Open-SelfX $Global:Tray_OpenPage } Catch { Write-SelfXLog "Status icon: SelfX not opened after a click or key ($($_.Exception.GetType().Name))." Warning } })
+		$Shell.Add_BalloonClick({ Try { Open-SelfX $Global:Tray_OpenPage } Catch { Write-SelfXLog "Status icon: SelfX not opened after a click on the notification ($($_.Exception.GetType().Name))." Warning } })
 		$Shell.Add_ContextMenu({ Try { Show-TrayMenu } Catch { Write-SelfXLog "Status icon: menu not shown ($($_.Exception.GetType().Name))." Warning } })
 		$Shell.Add_Restored({ Try { Write-SelfXLog 'Status icon added again after a restart of the taskbar.' } Catch { Write-SelfXLog "Status icon: restart of the taskbar not logged ($($_.Exception.GetType().Name))." Warning } })
 		return $Shell
@@ -520,8 +542,8 @@ Function New-TrayNotifyIcon
 		$Icon = New-Object System.Windows.Forms.NotifyIcon
 		If($Global:Tray_Icon_Image) { $Icon.Icon = $Global:Tray_Icon_Image }
 		$Icon.ContextMenuStrip = $Global:Tray_Menu
-		$Icon.Add_MouseDoubleClick({ Open-SelfX 'Status' })
-		$Icon.Add_BalloonTipClicked({ Open-SelfX 'Status' })
+		$Icon.Add_MouseDoubleClick({ Open-SelfX $Global:Tray_OpenPage })
+		$Icon.Add_BalloonTipClicked({ Open-SelfX $Global:Tray_OpenPage })
 		return $Icon
 	}
 
@@ -819,10 +841,10 @@ $Global:Tray_Show_Result = $false
 Function Start-TrayStatusJob
 	{
 		param([ValidateSet('Cached', 'Full')][string]$Mode)
-		If($Global:Tray_Job -or -not $Global:Tray_View.Health) { return }
+		If($Global:Tray_Job -or -not $Global:Tray_StatusShown) { return }
 		$Global:Tray_Job_Mode = $Mode
 		$Global:Tray_PS = [PowerShell]::Create()
-		[void]$Global:Tray_PS.AddScript($Global:Tray_Job_Script).AddStatement().AddCommand('Get-SelfXStatusData').AddParameter('Mode', $Mode).AddParameter('Text', $Global:Tray_Texts)
+		[void]$Global:Tray_PS.AddScript($Global:Tray_Job_Script).AddStatement().AddCommand('Get-SelfXStatusData').AddParameter('Mode', $Mode).AddParameter('Text', $Global:Tray_Texts).AddParameter('SwitchedOff', [string[]]$Global:Tray_HealthSwitchedOff)
 		$Global:Tray_Job = $Global:Tray_PS.BeginInvoke()
 	}
 
@@ -933,24 +955,24 @@ $Global:Tray_Text = ''
 $Global:Tray_Icon_Image = $null
 $Global:Tray_Shell = New-TrayShellIcon
 # Terminal server without the device status for this user: the wrench without a ring (there is no state to show).
-If($Global:Tray_View.Health) { Set-TrayIconImage (New-TrayIcon Unknown) } Else { Set-TrayIconImage (New-TrayIcon None) }
+If($Global:Tray_StatusShown) { Set-TrayIconImage (New-TrayIcon Unknown) } Else { Set-TrayIconImage (New-TrayIcon None) }
 Set-TrayText (Get-SelfXString 'Tray_Tooltip_Unknown')
-If(-not $Global:Tray_View.Health) { Set-TrayText $Global:Tray_Tool_Name }
+If(-not $Global:Tray_StatusShown) { Set-TrayText $Global:Tray_Tool_Name }
 $Menu = New-Object System.Windows.Forms.ContextMenuStrip
 $Global:Tray_Menu = $Menu
 $Open_Item = $Menu.Items.Add((Get-SelfXString 'Tray_Menu_Open'), $null, { Open-SelfX })
 $Open_Item.Font = New-Object System.Drawing.Font($Open_Item.Font, [System.Drawing.FontStyle]::Bold)
-$Global:Tray_Status_Item = $Menu.Items.Add((Get-SelfXString 'Tray_Tooltip_Unknown'), $null, { Open-SelfX 'Status' })
+$Global:Tray_Status_Item = $Menu.Items.Add((Get-SelfXString 'Tray_Tooltip_Unknown'), $null, { Open-SelfX $Global:Tray_OpenPage })
 $Tray_Status_Separator = New-Object System.Windows.Forms.ToolStripSeparator
 [void]$Menu.Items.Add($Tray_Status_Separator)
-$Tray_Status_Open = $Menu.Items.Add((Get-SelfXString 'Tray_Menu_Status'), $null, { Open-SelfX 'Status' })
+$Tray_Status_Open = $Menu.Items.Add((Get-SelfXString 'Tray_Menu_Status'), $null, { Open-SelfX $Global:Tray_OpenPage })
 $Tray_Status_Check = $Menu.Items.Add((Get-SelfXString 'Tray_Menu_Check'), $null, {
 	$Global:Tray_Show_Result = $true
 	Show-TrayBalloon 3000 $Global:Tray_Tool_Name (Get-SelfXString 'Tray_Checking_Text')
 	Start-TrayStatusJob Full
 })
 # Terminal server without the device status for this user (TerminalServer_Health): no status entries in the menu.
-If(-not $Global:Tray_View.Health) { foreach($Item in @($Global:Tray_Status_Item, $Tray_Status_Separator, $Tray_Status_Open, $Tray_Status_Check)) { $Item.Visible = $false } }
+If(-not $Global:Tray_StatusShown) { foreach($Item in @($Global:Tray_Status_Item, $Tray_Status_Separator, $Tray_Status_Open, $Tray_Status_Check)) { $Item.Visible = $false } }
 $Catalog = New-Object System.Xml.XmlDocument
 $Catalog.XmlResolver = $null
 $XmlSettings = New-Object System.Xml.XmlReaderSettings
@@ -958,6 +980,8 @@ $XmlSettings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
 $XmlSettings.XmlResolver = $null
 $XmlReader = [System.Xml.XmlReader]::Create((Get-SelfXConfigPath -Name 'Issues_List.xml' -CodeRoot $Global:Tray_Folder), $XmlSettings)
 Try { $Catalog.Load($XmlReader) } Finally { $XmlReader.Dispose() }
+# R4: actions blocked by the policy are not offered (the service refuses them too).
+$null = Remove-SelfXPolicyBlockedActions -Policy $Global:Tray_Policy -Catalog $Catalog
 # Terminal server: only when the action is classified TerminalServer Show (the same rule as the window).
 $Tray_Mode = $Tray_Environment
 # Also the session report of the own user on a terminal server (Post_Action MailSessionReport, Environment TerminalServer): it takes the place of the System action there.

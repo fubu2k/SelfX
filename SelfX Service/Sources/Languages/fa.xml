@@ -54,6 +54,7 @@
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
+	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -257,6 +258,8 @@
 		<Settings_Verbose_Text>ثبت گزارش مفصل (۲۴ ساعت)</Settings_Verbose_Text>
 		<Settings_Verbose_Hint>SelfX جزئیات بیشتری را در فایل‌های گزارش خود شما می‌نویسد. ممکن است پشتیبانی فناوری اطلاعات از شما این را بخواهد. پس از ۲۴ ساعت خودبه‌خود خاموش می‌شود.</Settings_Verbose_Hint>
 		<Settings_Verbose_Until>روشن تا {0}. فقط فایل‌های گزارش خود شما جزئیات بیشتری می‌گیرند.</Settings_Verbose_Until>
+		<Policy_Managed_Note>برخی تنظیمات را سازمان شما مدیریت می‌کند.</Policy_Managed_Note>
+		<Policy_Managed_Setting>سازمان شما آن را مدیریت می‌کند.</Policy_Managed_Setting>
 		<Support_Intro_Text>خوشحال می‌شویم کمک کنیم. از این راه‌ها با ما تماس بگیرید:</Support_Intro_Text>
 		<Support_Hours_Label>ساعات پشتیبانی</Support_Hours_Label>
 		<Support_Teams_Label>گفتگوی Teams</Support_Teams_Label>

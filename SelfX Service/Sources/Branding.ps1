@@ -32,7 +32,7 @@
     Name    : Branding.ps1
     Package : SelfX Service
     Context : GUI helper (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1 as the signed-in user)
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -64,6 +64,8 @@
                                               Get-SelfXHighContrastCaption (caption colors of the contrast theme, active and inactive); in the contrast mode
                                               TitleBarBg and TitleBarFg are the caption colors; Get-SelfXHighContrastKey (a change of the contrast theme).
                                               B69: IconBar (15) and IconStatusHead (18) in the type ramp
+    3.1.4    2026-12-04  fubu2k               R4-R2: Resolve-SelfXThemeChoice; Resolve-SelfXAccentChoice -AllowUserChoice: with the design choice of the users
+                                              off (Show_Theme_Button = False) only Tool_Theme and Ui_Accent count, a choice of the user is ignored
 #>
 
 # Named accent colors of the former MahApps themes (Tool_Color), so existing configurations keep their color.
@@ -363,15 +365,29 @@ Function ConvertTo-SelfXAccentName
 
 # Which accent applies: the choice of the user (HKCU) wins over Ui_Accent of Tool_Config.xml; without both Pink. ConfigState tells the
 # caller what to log: Valid, Missing (no Ui_Accent) or Invalid (a value that is neither Pink nor Blue). An invalid user value counts as not set.
+# AllowUserChoice = $false (Show_Theme_Button = False, also by policy): the choice of the user does not count; it is not deleted.
 Function Resolve-SelfXAccentChoice
 {
-	param([object]$UserValue, [object]$ConfigValue)
-	$User = ConvertTo-SelfXAccentName $UserValue
+	param([object]$UserValue, [object]$ConfigValue, [bool]$AllowUserChoice = $true)
+	$User = $(If($AllowUserChoice) { ConvertTo-SelfXAccentName $UserValue } Else { '' })
 	$Config = ConvertTo-SelfXAccentName $ConfigValue
 	$State = $(If($Config) { 'Valid' } ElseIf([string]::IsNullOrWhiteSpace("$ConfigValue")) { 'Missing' } Else { 'Invalid' })
 	If($User) { return [pscustomobject]@{ Name = $User; Source = 'User'; ConfigState = $State } }
 	If($Config) { return [pscustomobject]@{ Name = $Config; Source = 'Config'; ConfigState = $State } }
 	return [pscustomobject]@{ Name = $Script:SelfXAccentDefault; Source = 'Default'; ConfigState = $State }
+}
+
+# Which color scheme applies: Auto, Dark or Light. The choice of the user (HKCU) counts only while AllowUserChoice is on (Show_Theme_Button);
+# then Tool_Theme; without both Auto. Only the exact names count (case ignored); any other value or type is "not set".
+Function Resolve-SelfXThemeChoice
+{
+	param([object]$UserValue, [object]$ConfigValue, [bool]$AllowUserChoice = $true)
+	foreach($Value in @($(If($AllowUserChoice) { $UserValue } Else { $null }), $ConfigValue))
+		{
+			If($Value -isnot [string]) { continue }
+			foreach($Name in 'Auto', 'Dark', 'Light') { If([string]::Equals($Value, $Name, [StringComparison]::OrdinalIgnoreCase)) { return $Name } }
+		}
+	return 'Auto'
 }
 
 # Colors of one accent from SelfX_Styles.xaml (area, hover, wrench on a light and a dark taskbar) and the dark surfaces that go with it;

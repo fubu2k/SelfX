@@ -41,7 +41,7 @@
     Name    : TicketMail.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user), functions only
-    Version : 3.1.4
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -71,11 +71,13 @@
     3.1.4    2026-12-03  fubu2k               B-2-R: New-SelfXTicket returns UserLabel, UserLines and UserToken; Get-SelfXTicketMailtoBody shortens the description
                                               by whole lines (a long line at a word boundary) in a closed block, the fixed fields never; ConvertTo-SelfXTicketMailto
                                               -Ticket; comment on the second copy of the address pattern
+    3.1.5    2026-12-04  fubu2k               R4: ConvertTo-SelfXTicketAssignmentText: Source Policy (address of the organization from the policy)
+                                              gives the fixed text "Policy"
 #>
 
 function ConvertTo-SelfXTicketAssignmentText {
     # Text of the ticket field "Assignment": why the e-mail goes to this support. Unit is the Id of the support contact, Source the
-    # result of the routing (Get-SelfXTicketTarget: "Rule <n> (<kind>)", "Registry" or "Default"). Only these fixed shapes are
+    # result of the routing (Get-SelfXTicketTarget: "Rule <n> (<kind>)", "Registry", "Policy" or "Default"). Only these fixed shapes are
     # written; any other Source adds nothing, so the field holds at most the cleaned Id. '' = the field is left out.
     # DeviceText is the sentence for an address set on this device (language of the window, cleaned by the caller). The shapes
     # "<Id>, Rule <n> (...)" are technical values that filters of a ticket system match: they stay English.
@@ -87,6 +89,8 @@ function ConvertTo-SelfXTicketAssignmentText {
     $unitText = ConvertTo-SelfXTicketField $Unit 40
     $sourceText = ConvertTo-SelfXTicketField $Source 40
     if ($sourceText -ceq 'Registry') { return $DeviceText }
+    # R4: the address of the organization from the policy; a fixed technical value like the rule shapes.
+    if ($sourceText -ceq 'Policy') { return 'Policy' }
     if ($sourceText -cmatch '^Rule [0-9]{1,4} \((GroupTag|OU)(\+Category)?\)\z') {
         if ($unitText) { return "$unitText, $sourceText" }
         return $sourceText

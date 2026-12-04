@@ -481,6 +481,46 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Installation and operation
 
+- Policies: a group policy or Intune can set settings of SelfX without a new package. New administrative template
+  `SelfX.admx` with `en-US` and `de-DE` (release file `SelfX-Service-<version>-policy.zip`, also in the payload archive). The
+  values are below `HKLM\SOFTWARE\Policies\SelfX` (computer only) and come before the configuration files: support contact and
+  hours, the phone numbers on or off (new setting `Show_Support_Phone`, also in `Tool_Config.xml` and the package wizard), ticket
+  on or off and its addresses, an own support address per organization (`Ticket_Org_Mail`, `Ticket_Org_Cc`: one group policy per
+  organizational unit or one Intune profile per device group; after an address set on the device, before the assignments of
+  `Ticket_Config.xml`), the pages and switches of the window, language, design and accent (Pink or Blue), the status icon, Copilot
+  Chat with its address, the company wiki, the checks of the Intune Management Extension, BitLocker and Defender, the inventory, the
+  network measurements, the log retention, the device logs, the SID in the events, detailed logging of the users on or off, the
+  debug mode of the service and a list of blocked actions. Each value is checked like the value of the file; an invalid value is
+  dropped. The key counts only when SYSTEM and Administrators are the only accounts that own it or may change it (the check of the
+  trust anchor); otherwise no policy applies and the service writes the new event 4019. A policy never adds a script, a path or
+  an action: a blocked action is hidden in the window and refused by the service for every user, also for administrators (log
+  code `R35`); terminal server settings can only be set to `Off`. The debug mode of a policy lasts at most 72 hours from the first
+  time the service sees the value (`ProgramData\SelfX\Cache\Policy.debug.txt`). The window shows *Some settings are managed by
+  your organization* in the settings. See [Policies](docs/Policies.md).
+- Policies, follow-up: a repair of the device status whose script or part of the user is blocked is no longer offered (no button,
+  not in *Fix all problems*, not counted). Only actions of the catalogue can be blocked; in the delivered package no repair has a
+  catalogue entry, so `BlockedActions` blocks none of them (a whole check is switched off with `Health_IME`, `Health_BitLocker`
+  or `Health_Defender`). Ids of `BlockedActions` are compared without case, in the window and in the service; an Id that no
+  catalogue entry carries blocks nothing and is named once in the logs. The note *Some settings are managed by your
+  organization* now shows for every value of the policy (also the checks, the network, the organization address and the debug
+  mode); language, design, color and the status icon stay defaults that users can change. *Settings* are always shown in the
+  navigation, also when appearance, status icon and information are switched off (before, the switch *Detailed logging* and the
+  language could not be reached then). The record of the first time of `DebugUntilUtc` that exists but cannot be read, or is not
+  in its fixed form, keeps the debug mode of the policy off; before, it was replaced and the 72 hours started again. Event 4019
+  that the rate limit of the security events left out is written at a later check.
+- Policies, second follow-up. Changed behaviour: with *Design choice for users* (`Show_Theme_Button`) disabled, only `Tool_Theme`
+  and `Ui_Accent` apply, in the window and the status icon; a design or color that a user saved before is ignored (not deleted).
+  Changed behaviour: with *Device status page* (`Show_Status_Page`) disabled, the status icon shows no device status either
+  (neutral icon, only the name, no status in its menu, no status query, no notifications about problems); a double click and a
+  click on a notification open the start page; the notice after an update stays. The four number fields of the template offer the
+  value of the package (90, 7, 60 and 180). The help texts say what *Disabled* and *Not configured* do, name other settings by
+  their display name, say which package colors stay, and describe the start of the status icon correctly. An empty record of the
+  first time of `DebugUntilUtc` counts as missing: the service writes a new one and the 72 hours start then. The service reads the
+  catalogue for unknown Ids of `BlockedActions` again only after a change of the list or of the file; the files of reported states
+  reach the disk before they are renamed. A check of IME, Defender or BitLocker that a policy or `Health_Config.xml` switches off
+  leaves the window and the status icon at once: its rows are dropped from the stored status too (before, they stayed until the next
+  full check, up to 15 minutes, and were counted as errors).
+- The delivered language is `Auto` (the Windows display language of the user); before it was `de`.
 - `Install.ps1` and `Uninstall.ps1` now end with a clear exit code for Intune: 0 for success, 1618 for a transient failure and 1 for every
   other failure. Transient are only a folder that cannot be renamed because a file in it is open or the access is refused (a missing
   folder or a target that exists is not), a service that does not stop within 60 seconds or does not disappear at the installation, and files that
@@ -608,6 +648,12 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Documentation
 
+- *Policies*, several organizations: why the editor shows one support address, and step by step one group policy per
+  organizational unit or one Intune profile per dynamic device group (group tag). The help text of the Microsoft targets of the
+  network measurements names the four targets.
+- New page *Policies* (Active Directory central store, Intune import in steps with the limits of the preview, several
+  organizations, the values); the configuration guide shows which settings a policy can set; the architecture names the policy
+  key as the one exception to "configuration only in `Config`".
 - README, installation, configuration, package wizard, monitoring, code signing certificate, architecture and user
   manual in English and German, with new screenshots.
 - New section *Multiple organizations* in the configuration guide; new `CONTRIBUTING`.
@@ -624,6 +670,17 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Known limits
 
+- Policies: tried with the automatic tests (test key below `HKCU`) on a development PC. Not yet tried on a device: a group policy of a domain, the Intune import of `SelfX.admx` (preview) and the rights of the key that Intune creates, the
+  list *Blocked actions* through Intune, and the effect without a new installation in the window and the status icon. The
+  follow-up (repairs of a blocked script, Ids without case, the note in the settings, the record of the debug mode, 4019 after the
+  rate limit) is tried with the automatic tests only. A key with no value for a moment, while Windows writes the policy again,
+  lifts every block for that moment. The second follow-up was tried on a development PC with the local group policy editor and
+  values written to the key: the templates in the editor (number fields with the value of the package; a value below the minimum
+  is set to the minimum by the editor), enabled, disabled and not configured for a text, a number and a choice (disabled and not
+  configured write no value), the rights of the key, blocked actions also for administrators (`R35`), unknown Ids, the debug mode
+  with the 72 hours and the empty, deleted and wrong record, event 4019 for a key that users can change, the design choice off in
+  the window and the status icon, and the status icon without the device status. Not tried: Intune, a group policy of a domain and
+  a terminal server.
 - PowerShell 7 first: tried with the automatic tests and on a development PC as SYSTEM through a scheduled task and as an
   administrator (installation, update, uninstallation, log collection), each with a real restart from Windows PowerShell 5.1
   into PowerShell 7. Not yet tried: a device without PowerShell 7, a broken PowerShell 7 (the probe before the restart), the

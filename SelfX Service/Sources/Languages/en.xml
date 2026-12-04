@@ -53,6 +53,7 @@
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -258,6 +259,8 @@ Description of the issue:</SessionReport_Mail_Body_Manual>
 		<Settings_Verbose_Text>Detailed logging (24 hours)</Settings_Verbose_Text>
 		<Settings_Verbose_Hint>SelfX writes more details into your own log files. Your IT support may ask you for this. It switches off by itself after 24 hours.</Settings_Verbose_Hint>
 		<Settings_Verbose_Until>On until {0}. Only your own log files get more details.</Settings_Verbose_Until>
+		<Policy_Managed_Note>Some settings are managed by your organization.</Policy_Managed_Note>
+		<Policy_Managed_Setting>Managed by your organization.</Policy_Managed_Setting>
 		<Support_Intro_Text>We are happy to help you. You can reach us as follows:</Support_Intro_Text>
 		<Support_Hours_Label>Support hours</Support_Hours_Label>
 		<Support_Teams_Label>Teams chat</Support_Teams_Label>

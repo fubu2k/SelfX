@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.25.0
+    Version : 1.26.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -65,6 +65,8 @@
               1.25.0 (2026-12-03, fubu2k) W1: every yes/no question is a wrapping text block with the whole question as its name, more than one line
                                          at 700 px (HealthRemediation, de and en), the same block after a change of the language; the answer file
                                          selfx-answers-<version>.json of the window, on the result page and in the save dialog (after and before a build)
+              1.26.0 (2026-12-04, fubu2k) R4-R: question ShowSupportPhone: the answer no of the window equals the console and writes
+                                         Show_Support_Phone False, the defaults write True
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -954,7 +956,7 @@ try {
     $payload = New-FakePayload -Folder (Join-Path $work 'fake')
     $inputValues = [ordered]@{
         ToolLanguage = 'de'; ShowLanguageSetting = $false; OrgName = 'Contoso <&> Test'; ToolName = 'SelfX'
-        SupportMail = 'it-support@contoso.example'; SupportPhone = '+49 30 1234'; SupportHours = 'Mo.-Fr. 08:00-17:00'
+        SupportMail = 'it-support@contoso.example'; SupportPhone = '+49 30 1234'; ShowSupportPhone = $false; SupportHours = 'Mo.-Fr. 08:00-17:00'
         SupportWebsite = 'https://support.contoso.example'; SupportTeams = 'team@contoso.example'; LogoPath = $png; AccentColor = '#e20074'
         TicketEnabled = $true; TicketMail = 'servicedesk@contoso.example'; TicketSubjectTag = 'SelfX'; MultiOrg = $true
         CopilotEnabled = $true; CopilotAudience = 'Admin'; CopilotClearClipboard = $false
@@ -1034,6 +1036,10 @@ try {
             $routingStep = @($build.Sync.Result.GuideSteps.Steps | Where-Object { $_.Id -eq 'routing' })[0]
             Assert (@($routingStep.Copies | Where-Object { $_.Label -eq 'gui.copy.rule' }).Count -eq 2 -and (Get-WText 'gui.copy.rule' @('x')) -match 'x') "$($case.Name): the guide offers the group rule of each script to copy"
         }
+        # R4: the question ShowSupportPhone of the window: no in the case with all answers, the default yes in the other.
+        $guiTool = New-Object Xml.XmlDocument; $guiTool.XmlResolver = $null; $guiTool.Load((Join-Path $context.State.Build.Output 'package\Config\Tool_Config.xml'))
+        $expectedPhone = $(if ($case.Input.Contains('ShowSupportPhone')) { "$([bool]$case.Input['ShowSupportPhone'])" } else { 'True' })
+        Assert ("$($guiTool.GUI_Config.Show_Support_Phone)" -ceq $expectedPhone) "$($case.Name): the window writes Show_Support_Phone $expectedPhone"
         $saved = Get-Content -LiteralPath (Join-Path $context.State.Build.Output $answersName) -Raw
         Assert ($saved -notmatch '(?i)password|pfx|secret|privatekey|thumbprint') "$($case.Name): the answer file of the window has no password, key or certificate"
         if ($caseIndex -eq 0) {

@@ -28,7 +28,7 @@
 .NOTES
     Name    : Test-DebugMode.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.2.1
+    Version : 1.2.2
 
     History:
     Version  Date        Author  Change
@@ -39,6 +39,7 @@
                                  change of a page and answer of an action in the window
     1.2.1    2026-12-03  fubu2k  Review: a request without an answer is 'none'; a runspace writes into the shared user log, a machine log is
                                  never shared
+    1.2.2    2026-12-04  fubu2k  R4: the runspaces of the window and of the status icon get SelfXPolicy.ps1 before the logger
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -275,8 +276,8 @@ try {
 	Assert-True ((Get-LogText).Contains('Service request STATUS: answer STATUS (7 ms).')) 'a runspace without a log of its own writes its request line into the shared user log'
 	$windowText = [IO.File]::ReadAllText((Join-Path $sources 'Self_X.ps1'))
 	$trayText = [IO.File]::ReadAllText((Join-Path $sources 'SelfX_Tray.ps1'))
-	Assert-True ($windowText -match '\$Global:SelfXClient_Script = \(Get-Content -LiteralPath "\$Current_Folder\\SelfXLog\.ps1" -Raw\) \+') 'the runspaces of the window get the logger'
-	Assert-True ($trayText -match "\`$Global:Tray_Job_Script = \(Get-Content -LiteralPath \(Join-Path \`$Global:Tray_Folder 'SelfXLog\.ps1'\) -Raw\) \+") 'the runspaces of the status icon get the logger'
+	Assert-True ($windowText -match '\$Global:SelfXClient_Script = \(Get-Content -LiteralPath "\$Current_Folder\\SelfXPolicy\.ps1" -Raw\) \+ "`r`n" \+ \(Get-Content -LiteralPath "\$Current_Folder\\SelfXLog\.ps1" -Raw\) \+') 'the runspaces of the window get the policy (R4) and the logger'
+	Assert-True ($trayText -match "\`$Global:Tray_Job_Script = \(Get-Content -LiteralPath \(Join-Path \`$Global:Tray_Folder 'SelfXPolicy\.ps1'\) -Raw\) \+ `"``r``n`" \+ \(Get-Content -LiteralPath \(Join-Path \`$Global:Tray_Folder 'SelfXLog\.ps1'\) -Raw\) \+") 'the runspaces of the status icon get the policy (R4) and the logger'
 	Set-UserSwitch $null
 	[AppDomain]::CurrentDomain.SetData('SelfX.UserLogState', $null)
 }

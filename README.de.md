@@ -116,6 +116,7 @@ Server getestet ist; siehe [Installation](docs/de/Installation.md#windows-server
 | SelfX mit Intune installieren | [Installation](docs/de/Installation.md) |
 | mein Paket mit dem Assistenten bauen | [Paket-Assistent](docs/de/Assistent.md) |
 | Einstellungen, Aktionen, Erscheinungsbild oder Ticket-Zuordnung ändern | [Konfiguration](docs/de/Configuration.md) |
+| Einstellungen per Gruppenrichtlinie oder Intune setzen, ohne neues Paket | [Richtlinien](docs/de/Policies.md) |
 | den Gerätestatus in Intune oder Log Analytics sehen | [Überwachung](docs/de/Monitoring.md) |
 | das Paket mit unserem Zertifikat signieren | [Codesignatur-Zertifikat](docs/de/Zertifikat.md) |
 | Dateien, Vertrauen und Dienst verstehen | [Architektur](docs/de/Architecture.md) |

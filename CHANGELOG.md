@@ -515,6 +515,49 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 ### Installation und Betrieb
 
+- Richtlinien: Eine Gruppenrichtlinie oder Intune kann Einstellungen von SelfX ohne neues Paket setzen. Neue administrative Vorlage
+  `SelfX.admx` mit `en-US` und `de-DE` (Release-Datei `SelfX-Service-<Version>-policy.zip`, auch im Nutzlast-Archiv). Die Werte
+  liegen unter `HKLM\SOFTWARE\Policies\SelfX` (nur Computer) und gelten vor den Konfigurationsdateien: Support-Kontakt und
+  -Zeiten, Telefonnummern an oder aus (neue Einstellung `Show_Support_Phone`, auch in `Tool_Config.xml` und im Paket-Assistenten),
+  Ticket an oder aus und seine Adressen, eine eigene Support-Adresse je Organisation (`Ticket_Org_Mail`, `Ticket_Org_Cc`: je
+  Organisationseinheit eine Gruppenrichtlinie oder je Gerätegruppe ein Intune-Profil; nach einer am Gerät gesetzten Adresse, vor
+  den Zuordnungen aus `Ticket_Config.xml`), die Seiten und Schalter des Fensters, Sprache, Design und Akzent (Pink oder Blau), das
+  Statussymbol, Copilot Chat mit seiner Adresse, das Firmen-Wiki, die Prüfungen von Intune Management Extension, BitLocker und
+  Defender, das Inventar, die Netzwerkmessungen, die Aufbewahrung der Protokolle, die Geräteprotokolle, die SID in den Ereignissen,
+  ausführliche Protokolle der Nutzer an oder aus, der Debug-Modus des Dienstes und eine Liste gesperrter Aktionen. Jeder Wert wird
+  wie der Wert der Datei geprüft; ein ungültiger Wert wird verworfen. Der Schlüssel zählt nur, wenn ausschließlich SYSTEM und
+  Administratoren ihn besitzen oder ändern dürfen (die Prüfung des Vertrauensankers); sonst gilt keine Richtlinie, und der Dienst
+  schreibt das neue Ereignis 4019. Eine Richtlinie fügt nie ein Skript, einen Pfad oder eine Aktion hinzu: Eine gesperrte Aktion
+  blendet das Fenster aus, und der Dienst lehnt sie für jeden Nutzer ab, auch für Administratoren (Logcode `R35`);
+  Terminalserver-Einstellungen gehen nur auf `Off`. Der Debug-Modus einer Richtlinie gilt höchstens 72 Stunden ab dem ersten Mal,
+  an dem der Dienst den Wert sieht (`ProgramData\SelfX\Cache\Policy.debug.txt`). Das Fenster zeigt in den Einstellungen *Einige
+  Einstellungen werden von deiner Organisation verwaltet*. Siehe [Richtlinien](docs/de/Policies.md).
+- Richtlinien, Nacharbeit: Eine Reparatur des Gerätestatus, deren Skript oder Nutzerteil gesperrt ist, wird nicht mehr angeboten
+  (kein Knopf, nicht in *Alle Probleme beheben*, nicht gezählt). Sperrbar sind nur Aktionen des Katalogs; im gelieferten Paket hat
+  keine Reparatur einen Katalogeintrag, `BlockedActions` sperrt also keine davon (eine ganze Prüfung schaltest du mit `Health_IME`,
+  `Health_BitLocker` oder `Health_Defender` ab). IDs in `BlockedActions` werden ohne Groß- und Kleinschreibung verglichen, im
+  Fenster und im Dienst; eine ID, die kein Katalogeintrag trägt, sperrt nichts und steht einmal in den Protokollen. Der Hinweis
+  *Einige Einstellungen werden von deiner Organisation verwaltet* erscheint jetzt bei jedem Wert der Richtlinie (auch Prüfungen,
+  Netzwerk, Adresse der Organisation und Debug-Modus); Sprache, Design, Farbe und Statussymbol bleiben Vorgaben, die Nutzer ändern
+  können. Die *Einstellungen* stehen immer in der Navigation, auch wenn Darstellung, Statussymbol und Info abgeschaltet sind
+  (vorher waren der Schalter *Ausführliche Protokolle* und die Sprache dann nicht erreichbar). Ein Eintrag des ersten Sehens von
+  `DebugUntilUtc`, der da, aber nicht lesbar oder nicht in seiner festen Form ist, hält den Debug-Modus der Richtlinie aus; vorher
+  wurde er ersetzt, und die 72 Stunden begannen neu. Ereignis 4019, das die Drosselung der Sicherheitsereignisse weggelassen hat,
+  wird bei einer späteren Prüfung geschrieben.
+- Richtlinien, zweite Nacharbeit. Geändertes Verhalten: Ist *Designauswahl für Nutzer* (`Show_Theme_Button`) deaktiviert, gelten nur
+  `Tool_Theme` und `Ui_Accent`, im Fenster und im Statussymbol; ein vorher gespeichertes Design oder eine Farbe eines Nutzers wird
+  ignoriert (nicht gelöscht). Geändertes Verhalten: Ist *Seite Gerätestatus* (`Show_Status_Page`) deaktiviert, zeigt auch das
+  Statussymbol keinen Gerätestatus (neutrales Symbol, nur der Name, kein Status im Menü, keine Statusabfrage, keine Benachrichtigungen
+  über Probleme); ein Doppelklick und ein Klick auf eine Benachrichtigung öffnen die Startseite; der Hinweis nach einem Update bleibt.
+  Die vier Zahlenfelder der Vorlage bieten den Wert des Pakets an (90, 7, 60 und 180). Die Hilfetexte sagen, was *Deaktiviert* und
+  *Nicht konfiguriert* bewirken, nennen andere Einstellungen mit ihrem Anzeigenamen, sagen, welche Farben des Pakets bleiben, und
+  beschreiben den Start des Statussymbols richtig. Ein leerer Eintrag des ersten Mals von `DebugUntilUtc` gilt als fehlend: Der
+  Dienst schreibt einen neuen, und die 72 Stunden beginnen dann. Der Dienst liest den Katalog für unbekannte IDs von `BlockedActions`
+  nur nach einer Änderung der Liste oder der Datei neu; die Dateien gemeldeter Zustände liegen auf dem Datenträger, bevor sie
+  umbenannt werden. Eine Prüfung von IME, Defender oder BitLocker, die eine Richtlinie oder `Health_Config.xml` ausschaltet, verschwindet
+  sofort aus Fenster und Statussymbol: Ihre Zeilen fallen auch aus dem gespeicherten Status weg (vorher blieben sie bis zur nächsten
+  vollständigen Prüfung, bis zu 15 Minuten, und zählten als Fehler).
+- Die mitgelieferte Sprache ist `Auto` (die Anzeigesprache von Windows des Nutzers); vorher war es `de`.
 - `Install.ps1` und `Uninstall.ps1` enden jetzt mit einem klaren Exitcode für Intune: 0 für Erfolg, 1618 für einen vorübergehenden Fehler und 1 für
   jeden anderen Fehler. Vorübergehend sind nur ein Ordner, der sich nicht umbenennen lässt, weil eine Datei darin offen ist oder der Zugriff
   verweigert wird (ein fehlender Ordner oder ein vorhandenes Ziel nicht), ein Dienst, der bei der Installation nicht binnen 60 Sekunden stoppt oder nicht verschwindet,
@@ -650,6 +693,12 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 ### Dokumentation
 
+- *Richtlinien*, mehrere Organisationen: warum der Editor eine Support-Adresse zeigt, und Schritt für Schritt je
+  Organisationseinheit eine Gruppenrichtlinie oder je dynamischer Gerätegruppe (Gruppentag) ein Intune-Profil. Der Hilfetext der
+  Microsoft-Ziele der Netzwerkmessungen nennt die vier Ziele.
+- Neue Seite *Richtlinien* (zentraler Speicher im Active Directory, Intune-Import in Schritten mit den Grenzen der Vorschau, mehrere
+  Organisationen, die Werte); die Konfigurationsanleitung zeigt, welche Einstellungen eine Richtlinie setzen kann; die Architektur
+  nennt den Richtlinienschlüssel als einzige Ausnahme von „Konfiguration nur in `Config`“.
 - README, Installation, Konfiguration, Paket-Assistent, Überwachung, Codesignatur-Zertifikat, Architektur und
   Benutzerhandbuch auf Englisch und Deutsch, mit neuen Bildern.
 - Neuer Abschnitt *Mehrere Organisationen* in der Konfigurationsanleitung; neues `CONTRIBUTING`.
@@ -668,6 +717,18 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 ### Bekannte Grenzen
 
+- Richtlinien: mit den automatischen Tests (Testschlüssel unter `HKCU`) auf einem Entwicklungs-PC probiert. Noch nicht auf einem Gerät probiert: eine Gruppenrichtlinie einer Domäne, der Intune-Import von `SelfX.admx` (Vorschau)
+  und die Rechte des Schlüssels, den Intune anlegt, die Liste *Gesperrte Aktionen* über Intune und die Wirkung ohne Neuinstallation in
+  Fenster und Statussymbol. Die Nacharbeit (Reparaturen eines gesperrten Skripts, IDs ohne Groß- und Kleinschreibung, der Hinweis
+  in den Einstellungen, der Eintrag des Debug-Modus, 4019 nach der Drosselung) ist nur mit den automatischen Tests probiert. Ein
+  Schlüssel, der kurz ohne Wert ist, während Windows die Richtlinie neu schreibt, hebt für diesen Moment jede Sperre auf. Die zweite
+  Nacharbeit ist auf einem Entwicklungs-PC mit dem lokalen Gruppenrichtlinien-Editor und in den Schlüssel geschriebenen Werten
+  probiert: die Vorlagen im Editor (Zahlenfelder mit dem Wert des Pakets; einen Wert unter dem Minimum setzt der Editor auf das
+  Minimum), Aktiviert, Deaktiviert und Nicht konfiguriert bei Text, Zahl und Auswahl (Deaktiviert und Nicht konfiguriert schreiben
+  keinen Wert), die Rechte des Schlüssels, gesperrte Aktionen auch für Administratoren (`R35`), unbekannte IDs, der Debug-Modus
+  mit den 72 Stunden und dem leeren, gelöschten und falschen Eintrag, Ereignis 4019 bei einem Schlüssel, den Nutzer ändern können,
+  die Designauswahl aus in Fenster und Statussymbol und das Statussymbol ohne Gerätestatus. Nicht probiert: Intune, eine
+  Gruppenrichtlinie einer Domäne und ein Terminalserver.
 - PowerShell 7 zuerst: mit den automatischen Tests und auf einem Entwicklungs-PC als SYSTEM über eine geplante Aufgabe und als
   Administrator probiert (Installation, Update, Deinstallation, Protokollsammlung), jeweils mit einem echten Neustart von Windows
   PowerShell 5.1 in PowerShell 7. Noch nicht probiert: ein Gerät ohne PowerShell 7, ein beschädigtes PowerShell 7 (die Probe vor

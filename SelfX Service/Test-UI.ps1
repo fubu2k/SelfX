@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.15
+    Version: 3.1.17
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -116,6 +116,12 @@
                                        (IconStatusHead 18, IconBar 15, IconSmall 14) at 100, 150, 200 and 225 %. B67: the re-sync of a maximized
                                        window uses Invoke-SelfXMaximizedResync.
     3.1.15 2026-12-04  fubu2k          R8b-R: the timer of the user actions with the session report: exit code of the missing folder shows Report_Folder_Failed_Text
+    3.1.16 2026-12-04  fubu2k          R4-R: the settings button is always shown; the status cards offer no repair whose script or part of the user
+                                       the policy blocks (blocked scripts taken before the catalog entries are removed); the note of the policy
+                                       uses Test-SelfXPolicyNoteShown and keeps its name for screen readers.
+    3.1.17 2026-12-04  fubu2k          R4-R2: the functions of the status icon get the switch of the design choice (Tray_Show_Theme); the view
+                                       checks follow the shared rule of the device status (Test-SelfXStatusPageShown, Tray_StatusShown); the
+                                       default language of the choice "Automatic" is the display language of Windows (Tool_Language Auto), not German.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -831,8 +837,9 @@ try {
     $Global:FreeSpace_Active = $false
     $choices = @(Get-SelfXLanguageChoices)
     Assert-Equal $choices[0].Culture 'Auto' 'Automatic is the first choice'
-    # The test configuration has no Tool_Language: the default of SelfX is German.
-    $defaultCulture = Get-SelfXLanguageFileCulture -LanguageFolder $languages -Language 'de'
+    # The test configuration has no Tool_Language: the default of SelfX is Auto, the display language of Windows (German on a German PC,
+    # English on the CI runner).
+    $defaultCulture = Get-SelfXLanguageFileCulture -LanguageFolder $languages -Language 'Auto'
     Assert-Equal $choices[0].Text (Get-SelfXString 'Settings_Language_Auto' (($list | Where-Object Culture -eq $defaultCulture).Name)) 'Automatic shows the default language'
     Assert-Equal $choices.Count ($list.Count + 1) 'All languages can be chosen'
     $Nav_Status = [pscustomobject]@{ IsChecked = $true }
@@ -967,14 +974,14 @@ try {
         $script:config['Show_Support_Button'] = 'False'
         Set-SelfXNavButtons
         Assert-Equal $Btn_Help.Visibility 'Collapsed' 'Navigation: Show_Support_Button False hides help and support'
+        # R4-R: the settings are always shown: the switch of detailed logging (and the note of the policy) is always part of them.
         foreach ($themeOn in $true, $false) {
             foreach ($trayOn in $true, $false) {
                 foreach ($aboutOn in $true, $false) {
                     $Show_Theme_Setting = $themeOn; $Show_Tray_Setting = $trayOn
                     $script:config['Show_About_Button'] = "$aboutOn"
                     Set-SelfXNavButtons
-                    $expected = $(if ($themeOn -or $trayOn -or $aboutOn) { 'Visible' } else { 'Collapsed' })
-                    Assert-Equal $Btn_Settings.Visibility $expected "Navigation: settings with appearance $themeOn, status icon $trayOn, information $aboutOn"
+                    Assert-Equal $Btn_Settings.Visibility 'Visible' "Navigation: settings with appearance $themeOn, status icon $trayOn, information $aboutOn"
                 }
             }
         }
@@ -1454,6 +1461,7 @@ try {
     # B32: no host here (no SelfX.exe /tray): the former icon of PowerShell ($Global:Tray) is used.
     $Global:Tray_Shell = $null
     $Global:Tray_Text = ''
+    $Global:Tray_Show_Theme = $true
     $Global:Tray_Config_Accent = 'Pink'
     $script:settings = @{}
     function Get-TrayUserSetting { param($Name, $Default) if ($script:settings.ContainsKey($Name)) { $script:settings[$Name] } else { $Default } }
@@ -1595,7 +1603,13 @@ try {
     Assert-Equal ($tsDelivered.Count -gt 0 -and $tsDelivered.Count -lt $delivered.Count) $true "Environment_Mode TerminalServer: actions of the own session stay ($($tsDelivered.Count) of $($delivered.Count))"
     Assert-Equal ($guiText.Contains('$Global:SelfX_Quick_Actions = @(Select-SelfXEnvironmentActions $Global:SelfX_Quick_Actions $Global:SelfX_Environment.Mode)') -and $guiText.Contains('$Global:SelfX_Detailed_Actions = @(Select-SelfXEnvironmentActions $Global:SelfX_Detailed_Actions $Global:SelfX_Environment.Mode)')) $true 'Environment_Mode: both lists of actions are filtered'
     Assert-Equal ($guiText.IndexOf('Select-SelfXEnvironmentActions $Global:SelfX_Detailed_Actions') -lt $guiText.IndexOf('$Global:SysInfo_SendLogs_Action = ')) $true 'Environment_Mode: "Send logs" is chosen from the filtered actions'
-    Assert-Equal ($guiText.Contains('$Offered = Test-SelfXRemediationOffered') -and $guiText.Contains('Remediation = $Remediation; UserRemediation = $UserRemediation; SettingsPage = $SettingsPage; HasFix = [bool]($Remediation -or $SettingsPage);')) $true 'Environment_Mode: status cards offer only repairs that are offered in the mode (also no part of the user)'
+    Assert-Equal ($guiText.Contains('$Offered = (Test-SelfXRemediationOffered') -and $guiText.Contains('Remediation = $Remediation; UserRemediation = $UserRemediation; SettingsPage = $SettingsPage; HasFix = [bool]($Remediation -or $SettingsPage);')) $true 'Environment_Mode: status cards offer only repairs that are offered in the mode (also no part of the user)'
+    # R4-R: a repair whose script or part of the user the policy blocks is not offered; the blocked scripts are taken before the catalog
+    # entries are removed (afterwards no entry names them); the note of the policy follows every applied value and keeps its name.
+    Assert-Equal ($guiText.Contains('-not (Test-SelfXPolicyRepairBlocked -BlockedScripts $Global:SelfX_PolicyBlockedScripts -Script "$($_.Remediation)" -UserScript "$($_.UserRemediation)")')) $true 'R4-R: status cards offer no repair of a blocked script (script and part of the user)'
+    $blockedAt = $guiText.IndexOf('$Global:SelfX_PolicyBlockedScripts = Get-SelfXPolicyBlockedScripts -Policy $Global:SelfX_Policy -Catalog $List_Issues_XML')
+    Assert-Equal ($blockedAt -gt 0 -and $blockedAt -lt $guiText.IndexOf('$Blocked_Count = Remove-SelfXPolicyBlockedActions')) $true 'R4-R: the blocked scripts are taken before the blocked catalog entries are removed'
+    Assert-Equal ($guiText.Contains('If(Test-SelfXPolicyNoteShown $Global:SelfX_Policy)') -and $guiText.Contains('AutomationProperties.Name="{Binding Text, ElementName=PolicyNoteText}"')) $true 'R4-R: the note of the policy shows for every applied value and keeps its name for screen readers'
     # SettingsPage: the page of the Settings app is checked against the fixed list (also the terminal server rule) and opened as the user.
     Assert-Equal ($guiText.Contains('$Settings_Uri = Get-SelfXSettingsUri "$($_.SettingsPage)"') -and $guiText.Contains('Test-SelfXRemediationOffered -Mode "$($Global:SelfX_Environment.Mode)" -Script $Settings_Uri')) $true 'SettingsPage: the card offers only a page of the fixed list, with the terminal server rule'
     $openSettings = $guiText.Substring($guiText.IndexOf('Function Open-SelfXSettingsPage'))
@@ -1910,11 +1924,11 @@ try {
 
     # --- TerminalServer_Health and the view of the user (19c) ------------------------------------------------------------------
     Assert-Equal ($guiText.Contains('If(-not $Global:SelfX_View.Health) { return $False }') -and $guiText.IndexOf('If(-not $Global:SelfX_View.Health) { return $False }') -lt $guiText.IndexOf('$Global:Health_PS = [PowerShell]::Create()')) $true 'View: the window asks the service for no device status the user may not see'
-    Assert-Equal ($guiText.Contains("-or -not `$Global:SelfX_View.Health) { `$Nav_Status.Visibility = 'Collapsed' }")) $true 'View: the page Device status is hidden'
+    Assert-Equal ($guiText.Contains("If(-not (Test-SelfXStatusPageShown -View `$Global:SelfX_View -ShowStatusPage (Get-SelfXText `"Show_Status_Page`" `"True`"))) { `$Nav_Status.Visibility = 'Collapsed' }")) $true 'View: the page Device status is hidden'
     Assert-Equal ($guiText.Contains('-TerminalServer:$TerminalServer -ServerRows $ServerRows') -and $trayText.Contains('-TerminalServer:$TerminalServer -ServerRows $ServerRows')) $true 'View: window and status icon collect the system information for the view of the user'
     Assert-Equal ($guiText.Contains('.AddArgument([bool]$Global:SelfX_View.TerminalServer).AddArgument([bool]$Global:SelfX_View.ServerRows)') -and $trayText.Contains('.AddArgument([bool]$Global:Tray_View.TerminalServer).AddArgument([bool]$Global:Tray_View.ServerRows)')) $true 'View: the values of the view reach the background collection'
     Assert-Equal ($guiText.Contains('-WindowsBuild $(If($Global:SelfX_View.ServerRows)')) $true 'View: the ticket names the Windows build only with server rows'
-    Assert-Equal ($trayText.Contains('If($Global:Tray_Job -or -not $Global:Tray_View.Health) { return }') -and $trayText.Contains('$Tray_Status_Open, $Tray_Status_Check)) { $Item.Visible = $false }')) $true 'View: the status icon asks for no status and hides the status entries'
+    Assert-Equal ($trayText.Contains('If($Global:Tray_Job -or -not $Global:Tray_StatusShown) { return }') -and $trayText.Contains('$Tray_Status_Open, $Tray_Status_Check)) { $Item.Visible = $false }')) $true 'View: the status icon asks for no status and hides the status entries'
 
     # --- Greeting: always neutral (Greeting_Neutral); no name of the user is read ---------------------------------------------
     Assert-Equal (Test-Path -LiteralPath "$sources\UserName.ps1") $false 'Greeting: UserName.ps1 (first name lookup) is removed'

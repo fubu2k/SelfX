@@ -54,6 +54,7 @@
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
+	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -257,6 +258,8 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Settings_Verbose_Text>تفصیلی لاگنگ (24 گھنٹے)</Settings_Verbose_Text>
 		<Settings_Verbose_Hint>SelfX آپ کی اپنی لاگ فائلوں میں مزید تفصیلات لکھتا ہے۔ آپ کی آئی ٹی سپورٹ آپ سے یہ کرنے کو کہہ سکتی ہے۔ یہ 24 گھنٹے کے بعد خود بند ہو جاتا ہے۔</Settings_Verbose_Hint>
 		<Settings_Verbose_Until>{0} تک آن ہے۔ صرف آپ کی اپنی لاگ فائلوں کو مزید تفصیلات ملتی ہیں۔</Settings_Verbose_Until>
+		<Policy_Managed_Note>کچھ ترتیبات آپ کی تنظیم کے زیرِ انتظام ہیں۔</Policy_Managed_Note>
+		<Policy_Managed_Setting>آپ کی تنظیم کے زیرِ انتظام۔</Policy_Managed_Setting>
 		<Support_Intro_Text>ہمیں آپ کی مدد کر کے خوشی ہوگی۔ آپ ہم سے یوں رابطہ کر سکتے ہیں:</Support_Intro_Text>
 		<Support_Hours_Label>سپورٹ کے اوقات</Support_Hours_Label>
 		<Support_Teams_Label>Teams چیٹ</Support_Teams_Label>

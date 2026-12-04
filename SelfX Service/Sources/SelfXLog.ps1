@@ -50,7 +50,7 @@
     Name    : SelfXLog.ps1
     Package : SelfX Service
     Context : User and System (dot-sourced)
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -75,9 +75,23 @@
                                               created); a failure there is a warning line, logging goes on. Get-SelfXLocalLogFolder -OwnerQuery
                                               (tests only) for the owner check. LocalRoot is resolved from LOCALAPPDATA in the user branch only (the
                                               machine branch no longer evaluates it, also without the variable)
+    3.1.4    2026-12-04  fubu2k               R4: policy of SelfX (SelfXPolicy.ps1, HKLM\SOFTWARE\Policies\SelfX): Log_Retention_Days of the policy before
+                                              Tool_Config.xml; User_Verbose_Log_Allowed = 0 switches the user switch off (the value in HKCU is ignored).
+                                              SelfXPolicy.ps1 is loaded from the folder of this file when it is not loaded yet
 #>
 
 $Script:SelfXLogState = $null
+
+# R4: the policy of SelfX (SelfXPolicy.ps1). Loaded from the folder of this file when the caller has not loaded it (a runspace gets its text
+# before this file). Without it the settings of the file apply.
+if (-not (Get-Command -Name Get-SelfXPolicy -CommandType Function -ErrorAction SilentlyContinue) -and $PSScriptRoot -and
+	(Test-Path -LiteralPath (Join-Path $PSScriptRoot 'SelfXPolicy.ps1') -PathType Leaf)) { . (Join-Path $PSScriptRoot 'SelfXPolicy.ps1') }
+
+# R4: the policy of SelfX, or $null when SelfXPolicy.ps1 is not loaded.
+function Get-SelfXLogPolicy {
+	if (-not (Get-Command -Name Get-SelfXPolicy -CommandType Function -ErrorAction SilentlyContinue)) { return $null }
+	return (Get-SelfXPolicy)
+}
 
 # B39: makes the text of one message safe for one log entry. A line break (CRLF, CR alone or LF) stays one break and the line after it is
 # indented, so a message can never start a line with its own time. Every other control character becomes '?', like in SelfXService.log
@@ -96,8 +110,14 @@ function ConvertTo-SelfXLogText {
 
 # Days to keep log files: Log_Retention_Days of Tool_Config.xml (1-3650), default 90.
 function Get-SelfXLogRetentionDays {
+	# R4: Log_Retention_Days of the policy (checked there) comes before the file.
 	param([string]$ConfigPath = '')
 	$days = 90
+	$policy = Get-SelfXLogPolicy
+	if ($null -ne $policy) {
+		$policyDays = Get-SelfXPolicyValue $policy 'Log_Retention_Days' $null
+		if ($null -ne $policyDays) { return [int]$policyDays }
+	}
 	try {
 		if ($ConfigPath -and (Test-Path -LiteralPath $ConfigPath -PathType Leaf)) {
 			$xml = New-Object System.Xml.XmlDocument
@@ -144,8 +164,10 @@ $Script:SelfXUserVerboseValue = 'VerboseLogUntilUtc'
 
 # R1: the end of the user switch "Detailed logging (24 hours)" as a UTC time, or $null when it is off: no value, not a text in the fixed
 # form, over, or more than 24 hours ahead (one minute more for clock differences). Read with the rights of the user from HKCU.
+# R4: with User_Verbose_Log_Allowed = 0 in the policy the switch is off for every user ($null), whatever HKCU holds.
 function Get-SelfXUserVerboseUntil {
 	param([datetime]$NowUtc = [datetime]::UtcNow, [string]$Key = $Script:SelfXUserVerboseKey)
+	if (-not (Test-SelfXUserVerboseAllowed)) { return $null }
 	try {
 		if (-not (Test-Path -LiteralPath $Key)) { return $null }
 		$item = Get-Item -LiteralPath $Key -ErrorAction Stop
@@ -159,6 +181,13 @@ function Get-SelfXUserVerboseUntil {
 		if ($until -gt $NowUtc.AddHours($Script:SelfXUserVerboseMaxHours).AddMinutes(1)) { return $null }
 		return $until
 	} catch { return $null }
+}
+
+# R4: $false when the policy of SelfX sets User_Verbose_Log_Allowed = 0 (the switch of the user is off and greyed out), otherwise $true.
+function Test-SelfXUserVerboseAllowed {
+	$policy = Get-SelfXLogPolicy
+	if ($null -eq $policy) { return $true }
+	return ((Get-SelfXPolicyValue $policy 'User_Verbose_Log_Allowed' $true) -ne $false)
 }
 
 # R1: true while debug logging is on for this log (see the description at the top). A user log reads the switch again at most every

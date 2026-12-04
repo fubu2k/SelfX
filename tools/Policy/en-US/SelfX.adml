@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SelfX Service - language file of SelfX.admx (English). Must hold every string and presentation of SelfX.admx (Test-Policy.ps1).
+  Version 3.1.1, 2026-12-04: initial version (R4).
+  Version 3.1.2, 2026-12-04: help text of Blocked actions (R4-R): catalogue Ids without case, repairs of the device status, unknown Ids.
+  Version 3.1.3, 2026-12-04: R4-R2: the four number fields offer the value of the package; help texts: disabled or not configured, colors, design choice, device status page, status icon, organization address, display names before value names.
+  Version 3.1.4, 2026-12-04: help text of the Microsoft targets of the network measurements names the four targets.
+-->
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>SelfX Service</displayName>
+  <description>SelfX Service</description>
+  <resources>
+    <stringTable>
+      <string id="SUPPORTED_SelfX_3_1_1">SelfX Service 3.1.1 or later</string>
+      <string id="Cat_SelfX">SelfX Service</string>
+      <string id="Cat_Support">Support</string>
+      <string id="Cat_Ticket">Ticket</string>
+      <string id="Cat_View">Window</string>
+      <string id="Cat_Tray">Status icon</string>
+      <string id="Cat_Copilot">Copilot Chat</string>
+      <string id="Cat_Wiki">Company wiki</string>
+      <string id="Cat_Health">Device status</string>
+      <string id="Cat_Network">Network measurements</string>
+      <string id="Cat_Logs">Logs and diagnostics</string>
+      <string id="Cat_Actions">Actions</string>
+      <string id="Cat_TerminalServer">Terminal server</string>
+      <string id="Support_Hours">Support hours</string>
+      <string id="Support_Hours_Help">Hours of the support in the help window, for example Mon-Fri 08:00-17:00. At most 100 characters. Disabled or not configured: the value of the package applies.</string>
+      <string id="Support_Phone_number">Support phone number</string>
+      <string id="Support_Phone_number_Help">Phone number of the support in the help window. Digits, spaces and + ( ) . / -, 3 to 40 characters. Set it per organization in a policy of its own (with 'Support address of the organization' (Ticket_Org_Mail)). To hide every phone number use 'Show phone numbers in the help window' (Show_Support_Phone). Disabled or not configured: the value of the package applies.</string>
+      <string id="Show_Support_Phone">Show phone numbers in the help window</string>
+      <string id="Show_Support_Phone_Help">Enabled: phone numbers are shown. Disabled: no phone number is shown in the help window (the global one and the one of an assignment). Disabled or not configured: the value of the package applies.</string>
+      <string id="Support_Mail">Support e-mail address</string>
+      <string id="Support_Mail_Help">One shared mailbox of the support (no personal mailbox). With the ticket off it also receives the device logs e-mail. Disabled or not configured: the value of the package applies.</string>
+      <string id="Support_Teams">Support in Teams</string>
+      <string id="Support_Teams_Help">A plain address of a user or shared support account (opens a chat) or a full https Teams link. Disabled or not configured: the value of the package applies.</string>
+      <string id="Support_Website">Support website</string>
+      <string id="Support_Website_Help">Address of the support website or ticket system. https only, at most 2000 characters. Disabled or not configured: the value of the package applies.</string>
+      <string id="Provider_Name">Publisher name</string>
+      <string id="Provider_Name_Help">Shown as 'Provided by ...' in the help and about windows. At most 60 characters. Disabled or not configured: the value of the package applies.</string>
+      <string id="Provider_Url">Publisher website</string>
+      <string id="Provider_Url_Help">Website of the publisher (button next to 'Provided by'). https only. Disabled or not configured: the value of the package applies.</string>
+      <string id="TerminalServer_Support_Mail">Support e-mail on a terminal server</string>
+      <string id="TerminalServer_Support_Mail_Help">Only on Windows Server: one fixed support address; it replaces the support e-mail and the ticket recipient there. Disabled or not configured: the value of the package applies.</string>
+      <string id="Ticket_Enabled">Ticket by e-mail</string>
+      <string id="Ticket_Enabled_Help">Enabled: users can create a ticket by e-mail. Disabled: no ticket. Needs a valid ticket or support address. Disabled or not configured: the value of the package applies.</string>
+      <string id="Ticket_Mail">Ticket recipient</string>
+      <string id="Ticket_Mail_Help">Recipient of the ticket e-mail when no organization address and no assignment applies. One shared mailbox. Disabled or not configured: the value of the package applies.</string>
+      <string id="Ticket_Org_Mail">Support address of the organization</string>
+      <string id="Ticket_Org_Mail_Help">Address of the support of this organization or site. Link one policy per organizational unit (or assign one Intune profile per device group). Works only while the ticket is on ('Ticket by e-mail' (Ticket_Enabled)) and not on a terminal server (there 'Support e-mail on a terminal server' (TerminalServer_Support_Mail) applies). It comes after an address set on the device and before the assignments of Ticket_Config.xml. The help window then shows the phone number and hours of this policy. Disabled or not configured: the value of the package applies.</string>
+      <string id="Ticket_Org_Cc">Copy address of the organization</string>
+      <string id="Ticket_Org_Cc_Help">Optional copy (Cc) of the ticket e-mail for the organization address. Only used together with 'Support address of the organization' (Ticket_Org_Mail), so only while the ticket is on and not on a terminal server. Disabled or not configured: the value of the package applies.</string>
+      <string id="Ticket_Subject_Tag">Marker in the ticket subject</string>
+      <string id="Ticket_Subject_Tag_Help">Marker at the start of the ticket subject. Letters, digits . _ -, at most 20 characters. Disabled or not configured: the value of the package applies.</string>
+      <string id="Tool_Name">Name in the title bar</string>
+      <string id="Tool_Name_Help">Name of the window. At most 60 characters. Disabled or not configured: the value of the package applies.</string>
+      <string id="Tool_Language">Language</string>
+      <string id="Tool_Language_Help">Default language. Auto takes the Windows display language of the user. Users can still choose another language while 'Language setting for users' is on. Disabled or not configured: the value of the package applies.</string>
+      <string id="Tool_Language_Auto">Auto (Windows display language)</string>
+      <string id="Tool_Language_ar">Arabic (ar)</string>
+      <string id="Tool_Language_bn">Bengali (bn)</string>
+      <string id="Tool_Language_de">German (de)</string>
+      <string id="Tool_Language_en">English (en)</string>
+      <string id="Tool_Language_es">Spanish (es)</string>
+      <string id="Tool_Language_fa">Persian (fa)</string>
+      <string id="Tool_Language_fr">French (fr)</string>
+      <string id="Tool_Language_hi">Hindi (hi)</string>
+      <string id="Tool_Language_id">Indonesian (id)</string>
+      <string id="Tool_Language_it">Italian (it)</string>
+      <string id="Tool_Language_ja">Japanese (ja)</string>
+      <string id="Tool_Language_ko">Korean (ko)</string>
+      <string id="Tool_Language_nl">Dutch (nl)</string>
+      <string id="Tool_Language_pl">Polish (pl)</string>
+      <string id="Tool_Language_pt">Portuguese (pt)</string>
+      <string id="Tool_Language_ru">Russian (ru)</string>
+      <string id="Tool_Language_sw">Swahili (sw)</string>
+      <string id="Tool_Language_th">Thai (th)</string>
+      <string id="Tool_Language_tr">Turkish (tr)</string>
+      <string id="Tool_Language_uk">Ukrainian (uk)</string>
+      <string id="Tool_Language_ur">Urdu (ur)</string>
+      <string id="Tool_Language_vi">Vietnamese (vi)</string>
+      <string id="Tool_Language_zh_Hans">Chinese (Simplified) (zh-Hans)</string>
+      <string id="Tool_Language_zh_Hant">Chinese (Traditional) (zh-Hant)</string>
+      <string id="Tool_Theme">Color scheme</string>
+      <string id="Tool_Theme_Help">Default color scheme: Auto (as Windows), Dark or Light. Users can change it while 'Design choice for users' (Show_Theme_Button) is on; when it is off, this color scheme always applies. Disabled or not configured: the value of the package applies.</string>
+      <string id="Tool_Theme_Auto">Auto</string>
+      <string id="Tool_Theme_Dark">Dark</string>
+      <string id="Tool_Theme_Light">Light</string>
+      <string id="Ui_Accent">Accent color</string>
+      <string id="Ui_Accent_Help">Default accent: Pink or Blue, in the window and the status icon. Users can change it while 'Design choice for users' (Show_Theme_Button) is on; when it is off, this accent always applies. A company color ('Company color' (Brand_Accent_Color)) comes before it in the window. Disabled or not configured: the value of the package applies.</string>
+      <string id="Ui_Accent_Pink">Pink</string>
+      <string id="Ui_Accent_Blue">Blue</string>
+      <string id="Brand_Accent_Color">Company color</string>
+      <string id="Brand_Accent_Color_Help">Company color as #RRGGBB for buttons, selections and links of the window. It comes before the accent Pink or Blue in the window; the status icon keeps Pink or Blue. The title bar, the start and repair buttons and the information symbols keep the colors of the package (Brand_TitleBar_Color, Brand_Run_Button_Color, Brand_Info_Button_Color); the buttons and symbols without such a color follow this color, the title bar without it the window background. In a high contrast theme Windows colors apply. Disabled or not configured: the value of the package applies.</string>
+      <string id="Default_Solution_Mode">Start page of troubleshooting</string>
+      <string id="Default_Solution_Mode_Help">Simplified shows the simple solutions; Detailed opens 'Show more solutions' at the start. Disabled or not configured: the value of the package applies.</string>
+      <string id="Default_Solution_Mode_Simplified">Simplified</string>
+      <string id="Default_Solution_Mode_Detailed">Detailed</string>
+      <string id="Disturb_Warning">Hint before disruptive actions</string>
+      <string id="Disturb_Warning_Help">Enabled: before an action that closes programs or restarts the device, SelfX adds a hint when the user seems to be in a meeting or presentation.</string>
+      <string id="Show_Status_Page">Device status page</string>
+      <string id="Show_Status_Page_Help">Enabled or not configured: the page 'Device status' is shown. Disabled: the page is hidden, and the status icon shows no device status: a neutral icon, no status in its menu, no notifications about problems; a double click opens the start page. The status icon follows after the next sign-in.</string>
+      <string id="Show_SystemInfo_Tab">System information page</string>
+      <string id="Show_SystemInfo_Tab_Help">Show the page 'System information'.</string>
+      <string id="Show_SystemInfo_Intune_Actions">Tools on the system information page</string>
+      <string id="Show_SystemInfo_Intune_Actions_Help">Show the tools (Intune, Company Portal, remote support, logs) on the system information page.</string>
+      <string id="Show_Support_Button">Help and support</string>
+      <string id="Show_Support_Button_Help">Show 'Help and support' in the navigation.</string>
+      <string id="Show_Reboot_Warning">Restart notice</string>
+      <string id="Show_Reboot_Warning_Help">Show the notice to restart the device every day.</string>
+      <string id="Show_Computer_Name_MainGUI">Computer name in the window</string>
+      <string id="Show_Computer_Name_MainGUI_Help">Show the computer name in the window.</string>
+      <string id="Show_Computer_Name_title_bar">Computer name in the title bar</string>
+      <string id="Show_Computer_Name_title_bar_Help">Show the computer name in the title bar.</string>
+      <string id="Show_About_Button">Information about SelfX</string>
+      <string id="Show_About_Button_Help">Show the button 'About SelfX Service' in the settings.</string>
+      <string id="Show_Theme_Button">Design choice for users</string>
+      <string id="Show_Theme_Button_Help">Enabled: users can choose the color scheme and the accent. Disabled: always the color scheme and the accent of this policy or the configuration, in the window and the status icon; the choices are hidden and an earlier choice of the user is ignored (not deleted).</string>
+      <string id="Show_Language_Setting">Language setting for users</string>
+      <string id="Show_Language_Setting_Help">Enabled: users can choose the language. Disabled: always the language of this policy or the configuration.</string>
+      <string id="Show_Tray_Icon">Status icon</string>
+      <string id="Show_Tray_Icon_Help">Enabled: the status icon starts at sign-in when the installation created its autostart entry, and otherwise as soon as the user opens SelfX. Disabled: the icon does not start; an icon that is already running ends at sign-out. On a terminal server the setting TerminalServer_Tray of the package decides as well.</string>
+      <string id="Tray_Notifications">Notifications of the status icon</string>
+      <string id="Tray_Notifications_Help">Enabled: a Windows notification when a check changes to Error. Disabled: no notifications.</string>
+      <string id="Tray_Pin_Icon">Status icon always visible</string>
+      <string id="Tray_Pin_Icon_Help">Enabled: the icon is shown next to the clock instead of the hidden icons.</string>
+      <string id="Tray_Poll_Seconds">Refresh of the status icon</string>
+      <string id="Tray_Poll_Seconds_Help">How often the status icon reads the status (15 to 3600 seconds). The package sets 60 seconds. Disabled or not configured: the value of the package applies.</string>
+      <string id="Copilot_Enabled">Copilot Chat</string>
+      <string id="Copilot_Enabled_Help">Enabled: users can hand a description of the problem to Copilot Chat. Disabled: no Copilot Chat. Never on a terminal server.</string>
+      <string id="Copilot_Url">Address of Copilot Chat</string>
+      <string id="Copilot_Url_Help">Address that opens Copilot Chat. https only, no user name or password, at most 500 characters. Use it when Microsoft changes the address. Disabled or not configured: the value of the package applies.</string>
+      <string id="Copilot_Audience">Answers of Copilot Chat for</string>
+      <string id="Copilot_Audience_Help">User = plain language; Admin = technical steps for IT staff. Disabled or not configured: the value of the package applies.</string>
+      <string id="Copilot_Audience_User">User</string>
+      <string id="Copilot_Audience_Admin">Admin</string>
+      <string id="Copilot_Include_AppNames">Names of company apps for Copilot Chat</string>
+      <string id="Copilot_Include_AppNames_Help">Enabled: names of company apps with errors are part of the text. Disabled: the row is kept without details.</string>
+      <string id="Copilot_Clear_Clipboard">Clear the clipboard</string>
+      <string id="Copilot_Clear_Clipboard_Help">Enabled: SelfX empties the clipboard after the set time, when its text is still on it.</string>
+      <string id="Copilot_Clear_Clipboard_Seconds">Time until the clipboard is cleared</string>
+      <string id="Copilot_Clear_Clipboard_Seconds_Help">30 to 600 seconds. The package sets 180 seconds. Disabled or not configured: the value of the package applies.</string>
+      <string id="Wiki_Enabled">Company wiki</string>
+      <string id="Wiki_Enabled_Help">Enabled: a button opens the company wiki. Needs a valid wiki address.</string>
+      <string id="Wiki_Url">Address of the wiki</string>
+      <string id="Wiki_Url_Help">https only, at most 2000 characters. Disabled or not configured: the value of the package applies.</string>
+      <string id="Wiki_Name">Name of the wiki button</string>
+      <string id="Wiki_Name_Help">At most 40 characters. Not configured: the text of the language file. Disabled or not configured: the value of the package applies.</string>
+      <string id="Health_IME">Check of the Intune Management Extension</string>
+      <string id="Health_IME_Help">Enabled: the device status checks the Intune Management Extension. Disabled: no row, no repair, not counted.</string>
+      <string id="Health_BitLocker">Check of BitLocker</string>
+      <string id="Health_BitLocker_Help">Enabled: the device status checks BitLocker. Disabled: no row, no repair, not counted. This hides a security state in SelfX only; Intune compliance is not affected.</string>
+      <string id="Health_Defender">Check of Microsoft Defender</string>
+      <string id="Health_Defender_Help">Enabled: the device status checks Microsoft Defender. Disabled: no row, no repair, not counted. This hides a security state in SelfX only; Intune compliance is not affected.</string>
+      <string id="Health_Inventory">Inventory file</string>
+      <string id="Health_Inventory_Help">Enabled: after every full check the service writes one line to the inventory file for a log collector.</string>
+      <string id="Network_Enabled">Network measurements</string>
+      <string id="Network_Enabled_Help">Enabled: connection check and network measurements on the system information page.</string>
+      <string id="Network_Microsoft">Microsoft targets of the measurements</string>
+      <string id="Network_Microsoft_Help">Enabled: the delivered Microsoft targets are measured (TCP 443): manage.microsoft.com (Intune service), login.microsoftonline.com (Entra ID sign-in), graph.windows.net (Entra ID directory) and enterpriseregistration.windows.net (device registration). Disabled: these four are left out. The own targets stay in the configuration (Network_Test_Config.xml).</string>
+      <string id="Log_Retention_Days">Log retention</string>
+      <string id="Log_Retention_Days_Help">How long logs are kept (1 to 3650 days); older logs are deleted. The package sets 90 days. Disabled or not configured: the value of the package applies.</string>
+      <string id="DeviceLogs_Days">Days of events in the device logs</string>
+      <string id="DeviceLogs_Days_Help">Days of event log history in the device logs (1 to 60 days). The package sets 7 days. Disabled or not configured: the value of the package applies.</string>
+      <string id="DeviceLogs_Compress">Device logs as .zip</string>
+      <string id="DeviceLogs_Compress_Help">Enabled: the report is attached as .zip; disabled: as .txt.</string>
+      <string id="EventLog_CallerSid">SID of the user in the event log</string>
+      <string id="EventLog_CallerSid_Help">Enabled: the events of System actions name the SID of the user who started them. User names are never written.</string>
+      <string id="User_Verbose_Log_Allowed">Detailed logging by users</string>
+      <string id="User_Verbose_Log_Allowed_Help">Enabled or not configured: users can switch on detailed logging of their own logs for 24 hours. Disabled: the switch is greyed out and an earlier choice is ignored.</string>
+      <string id="DebugUntilUtc">Debug mode of the service until</string>
+      <string id="DebugUntilUtc_Help">End of the debug mode as a UTC time in the form yyyy-MM-ddTHH:mm:ssZ, for example 2026-12-06T18:00:00Z. At most 72 hours after the service first sees the value; set a new time to start again. Disabled or not configured: the value of the package applies.</string>
+      <string id="TerminalServer_Health">No device status on a terminal server</string>
+      <string id="TerminalServer_Health_Help">Enabled: on Windows Server nobody gets the device status (Off). A policy can only switch it off. Disabled or not configured: the value of the package applies.</string>
+      <string id="TerminalServer_RemoteHelp">No remote help on a terminal server</string>
+      <string id="TerminalServer_RemoteHelp_Help">Enabled: on Windows Server no remote help is offered (Off). A policy can only switch it off. Disabled or not configured: the value of the package applies.</string>
+      <string id="BlockedActions">Blocked actions</string>
+      <string id="BlockedActions_Help">List of action Ids of the catalogue Issues_List.xml (for example D_Defender_QuickScan), at most 200; case does not matter. A blocked Id blocks its script as a whole: the window hides every entry of it and the service refuses it for every user, also for administrators. A repair of the device status is blocked only when a blocked catalogue entry names the same script; in the delivered package no repair has one. To switch off a check with its repair use 'Check of the Intune Management Extension' (Health_IME), 'Check of BitLocker' (Health_BitLocker) or 'Check of Microsoft Defender' (Health_Defender). An Id that the catalogue does not have blocks nothing. A policy can only block, never add an action.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="Support_Hours">
+        <textBox refId="Support_Hours">
+          <label>Support hours</label>
+        </textBox>
+      </presentation>
+      <presentation id="Support_Phone_number">
+        <textBox refId="Support_Phone_number">
+          <label>Support phone number</label>
+        </textBox>
+      </presentation>
+      <presentation id="Support_Mail">
+        <textBox refId="Support_Mail">
+          <label>Support e-mail address</label>
+        </textBox>
+      </presentation>
+      <presentation id="Support_Teams">
+        <textBox refId="Support_Teams">
+          <label>Support in Teams</label>
+        </textBox>
+      </presentation>
+      <presentation id="Support_Website">
+        <textBox refId="Support_Website">
+          <label>Support website</label>
+        </textBox>
+      </presentation>
+      <presentation id="Provider_Name">
+        <textBox refId="Provider_Name">
+          <label>Publisher name</label>
+        </textBox>
+      </presentation>
+      <presentation id="Provider_Url">
+        <textBox refId="Provider_Url">
+          <label>Publisher website</label>
+        </textBox>
+      </presentation>
+      <presentation id="TerminalServer_Support_Mail">
+        <textBox refId="TerminalServer_Support_Mail">
+          <label>Support e-mail on a terminal server</label>
+        </textBox>
+      </presentation>
+      <presentation id="Ticket_Mail">
+        <textBox refId="Ticket_Mail">
+          <label>Ticket recipient</label>
+        </textBox>
+      </presentation>
+      <presentation id="Ticket_Org_Mail">
+        <textBox refId="Ticket_Org_Mail">
+          <label>Support address of the organization</label>
+        </textBox>
+      </presentation>
+      <presentation id="Ticket_Org_Cc">
+        <textBox refId="Ticket_Org_Cc">
+          <label>Copy address of the organization</label>
+        </textBox>
+      </presentation>
+      <presentation id="Ticket_Subject_Tag">
+        <textBox refId="Ticket_Subject_Tag">
+          <label>Marker in the ticket subject</label>
+        </textBox>
+      </presentation>
+      <presentation id="Tool_Name">
+        <textBox refId="Tool_Name">
+          <label>Name in the title bar</label>
+        </textBox>
+      </presentation>
+      <presentation id="Tool_Language">
+        <dropdownList refId="Tool_Language" noSort="true">Language</dropdownList>
+      </presentation>
+      <presentation id="Tool_Theme">
+        <dropdownList refId="Tool_Theme" noSort="true">Color scheme</dropdownList>
+      </presentation>
+      <presentation id="Ui_Accent">
+        <dropdownList refId="Ui_Accent" noSort="true">Accent color</dropdownList>
+      </presentation>
+      <presentation id="Brand_Accent_Color">
+        <textBox refId="Brand_Accent_Color">
+          <label>Company color</label>
+        </textBox>
+      </presentation>
+      <presentation id="Default_Solution_Mode">
+        <dropdownList refId="Default_Solution_Mode" noSort="true">Start page of troubleshooting</dropdownList>
+      </presentation>
+      <presentation id="Tray_Poll_Seconds">
+        <decimalTextBox refId="Tray_Poll_Seconds" defaultValue="60" spinStep="1">Refresh of the status icon</decimalTextBox>
+      </presentation>
+      <presentation id="Copilot_Url">
+        <textBox refId="Copilot_Url">
+          <label>Address of Copilot Chat</label>
+        </textBox>
+      </presentation>
+      <presentation id="Copilot_Audience">
+        <dropdownList refId="Copilot_Audience" noSort="true">Answers of Copilot Chat for</dropdownList>
+      </presentation>
+      <presentation id="Copilot_Clear_Clipboard_Seconds">
+        <decimalTextBox refId="Copilot_Clear_Clipboard_Seconds" defaultValue="180" spinStep="1">Time until the clipboard is cleared</decimalTextBox>
+      </presentation>
+      <presentation id="Wiki_Url">
+        <textBox refId="Wiki_Url">
+          <label>Address of the wiki</label>
+        </textBox>
+      </presentation>
+      <presentation id="Wiki_Name">
+        <textBox refId="Wiki_Name">
+          <label>Name of the wiki button</label>
+        </textBox>
+      </presentation>
+      <presentation id="Log_Retention_Days">
+        <decimalTextBox refId="Log_Retention_Days" defaultValue="90" spinStep="1">Log retention</decimalTextBox>
+      </presentation>
+      <presentation id="DeviceLogs_Days">
+        <decimalTextBox refId="DeviceLogs_Days" defaultValue="7" spinStep="1">Days of events in the device logs</decimalTextBox>
+      </presentation>
+      <presentation id="DebugUntilUtc">
+        <textBox refId="DebugUntilUtc">
+          <label>Debug mode of the service until</label>
+        </textBox>
+      </presentation>
+      <presentation id="BlockedActions">
+        <listBox refId="BlockedActions">Blocked actions</listBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

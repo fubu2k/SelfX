@@ -25,7 +25,7 @@
     Name    : SelfX_Device_CollectSessionLogs.ps1
     Package : SelfX Service
     Context : User
-    Version : 3.1.1
+    Version : 3.1.2
 
 
     History:
@@ -33,6 +33,8 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-12-04  fubu2k               R8b: initial version (session report of a terminal server)
     3.1.1    2026-12-04  fubu2k               R8b-R: exit code of the missing folder as a constant of SupportReport.ps1; the selection passes the found number; no empty catch, the log names only the type of an exception
+    3.1.2    2026-12-04  fubu2k               R4: Get-SelfXSessionConfigValue: the policy of SelfX (SelfXPolicy.ps1, loaded with SelfXLog.ps1) comes before
+                                              Tool_Config.xml
 #>
 [CmdletBinding()]
 param(
@@ -51,6 +53,8 @@ function Get-SelfXSessionConfigValue {
         $settings.XmlResolver = $null
         $reader = [System.Xml.XmlReader]::Create($ConfigPath, $settings)
         try { $config.Load($reader) } finally { $reader.Dispose() }
+        # R4: the policy of SelfX comes before the file (in memory only).
+        if (Get-Command -Name Get-SelfXPolicy -CommandType Function -ErrorAction SilentlyContinue) { $null = Add-SelfXPolicyToConfig -Document $config -File 'Tool_Config.xml' -Policy (Get-SelfXPolicy) }
         $node = $config.SelectSingleNode("/GUI_Config/$Name")
         if ($node -and -not [string]::IsNullOrWhiteSpace($node.InnerText)) { return $node.InnerText.Trim() }
     } catch { Write-SelfXLog ('Session report: Tool_Config.xml could not be read, the default of {0} is used ({1}).' -f $Name, $_.Exception.GetType().Name) 'Warning' }
