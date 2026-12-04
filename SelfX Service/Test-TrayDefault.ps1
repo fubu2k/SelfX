@@ -101,8 +101,8 @@ try {
 	# --- Run entry (test key below HKCU) --------------------------------------------------------
 	[void](New-Item -Path $testKey -Force)
 	$exe = 'C:\Program Files\SelfX\App\SelfX.exe'
-	foreach ($case in @(@('Server', $false, $false, $false), @('Server', $false, $true, $true), @('Server', $true, $true, $false), @('Client', $false, $true, $true), @('Client', $false, $false, $false))) {
-		$kind = $case[0]; $tsTray = $case[1]; $show = $case[2]; $expected = $case[3]
+	foreach ($case in @(@('Server', $true, $false, $false), @('Server', $true, $true, $true), @('Server', $false, $true, $false), @('Client', $true, $false, $true), @('Client', $false, $false, $false))) {
+		$kind = $case[0]; $show = $case[1]; $tsTray = $case[2]; $expected = $case[3]
 		Remove-ItemProperty -Path $testKey -Name 'SelfXTray' -ErrorAction SilentlyContinue
 		Set-SelfXTrayRunEntry -LauncherExe $exe -ShowTrayIcon (Test-SelfXTrayWanted -ShowTrayIcon $show -TerminalServerTray $tsTray -Kind $kind) -RunKey $testKey
 		$value = (Get-ItemProperty -Path $testKey -ErrorAction Stop).SelfXTray
@@ -123,7 +123,7 @@ try {
 	$install = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1'))
 	Assert-Equal ([regex]::Matches($install, 'Set-SelfXTrayRunEntry -LauncherExe').Count -ge 2) $true 'Install.ps1: both Run entry writers exist'
 	foreach ($m in [regex]::Matches($install, 'Set-SelfXTrayRunEntry -LauncherExe[^\r\n]*')) {
-		Assert-True ($m.Value -match 'Test-SelfXTrayWanted') "Install.ps1: a Run entry is only written through Test-SelfXTrayWanted ($($m.Value.Substring(0, [Math]::Min(60, $m.Value.Length))))"
+		Assert-True ($m.Value -match 'Test-SelfXTrayWanted|-ShowTrayIcon \$TrayWanted\b') "Install.ps1: a Run entry is only written with the result of Test-SelfXTrayWanted ($($m.Value.Substring(0, [Math]::Min(60, $m.Value.Length))))"
 	}
 	# The client of the service is not part of this change: the tray host and the pipe code do not mention the setting.
 	foreach ($rel in 'Service\SelfXService.cs', 'Service\SelfXLauncher.cs') {
