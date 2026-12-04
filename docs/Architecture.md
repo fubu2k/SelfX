@@ -443,11 +443,69 @@ With `Service_Privileges` = `Restricted` the service keeps ten privileges (list 
 restart the network adapters (`MSFT_NetAdapter.Restart` goes through Plug and Play). Right after
 every start the service removes it for good from the token of the new PowerShell process
 (`AdjustTokenPrivileges` with `SE_PRIVILEGE_REMOVED`, then read back), except for an action run of
-`SelfX_Device_AirePlaneMode.ps1`. A process that still has it is ended before it joins the job
-object, and the run fails (event 4012 with the result `PrivilegeError`; `StartError` when PowerShell
-had already ended). Health runs never keep it. In the token of the service the right is present but
+`SelfX_Device_AirePlaneMode.ps1`. The new process joins the job object of its run first; a process that
+still has the right afterwards is ended with that job, and the run fails (event 4012 with the result
+`PrivilegeError`; `StartError` when PowerShell had already ended). Health runs never keep it. In the token of the service the right is present but
 not enabled (attributes 0), and so it is in a new process until the removal; no line of the checked
 script runs that early.
+
+### Job object per run
+
+Every run (`RUN`, `APPRETRY`, `HEALTH`, background check) gets its own job object without a name. The service creates it
+before PowerShell starts; when Windows refuses, nothing starts (`R32`). Right after the start, before anything else, the
+new PowerShell process joins the job; a process that cannot join is ended and the run fails (`R32`, event 4012 with
+`StartError`; `R21` when the stop ended the job first). Every process that the script starts directly (`CreateProcess`,
+also through `Start-Process` or `&`), and every process those start, belongs to the same job. The job allows no
+breakaway (`JOB_OBJECT_LIMIT_BREAKAWAY_OK` and `JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK` are not set): a start with
+`CREATE_BREAKAWAY_FROM_JOB` fails in a run (measured: `ERROR_ACCESS_DENIED`, 5), also through a job of its own below it.
+A tool that needs breakaway therefore cannot start its child in a run. Its only limit is
+`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`: when the service process ends for any reason, Windows ends every process of the
+open jobs.
+
+The service ends the whole job, and so every process of the run, in three cases:
+
+| Case | What the service does | Result and log |
+|---|---|---|
+| Timeout | ends the job | `TIMEOUT <run id>`, event 4012 `Timeout` (unchanged) |
+| PowerShell ended, processes of the run still run | counts again every 50 ms for at most 500 ms (`DescendantSettleMs`, `DescendantSettleStepMs`); ends the job when processes are left after that | result stays the exit code (4011 or 4012 unchanged); log line `[R33] Run <run id> of '<script>': <n> process(es) of the run still ran after PowerShell had ended; the service ended them (job object).`; the end line (or the summary of the background check) ends with `, R33: <n> processes ended)`; in debug mode also the line `Processes ended: <n> (R33, ...)` in the run file |
+| Service stops | ends the jobs of all runs in progress; new runs are refused (`R21`) | answer, result and event as before (`DONE 1 <run id>`, 4012 `ExitCode` 1, because the job ends its processes with exit code 1); log line `[R21] Run <run id> of '<script>' was ended because the service is stopping.` |
+
+The settle time has two effects. A process that ends by itself within 500 ms after PowerShell (for example a short tool
+that the script did not wait for) is neither ended nor reported. When processes are left, the run takes up to 500 ms longer,
+and the slot for the next action stays taken for that time. A run whose first count is 0 does not wait: measured on
+Windows 11 (build 26300, 400 runs of an empty script, 200 idle and 200 with one fully busy core), the job counted 0
+processes right after PowerShell ended in every run.
+
+A service that a script restarts (`Restart-Service`) or a scheduled task belongs to the Service Control Manager or the
+Task Scheduler, not to the job; it keeps running. An own script of the company that leaves a process of its own running
+as SYSTEM after it ends must start it that way; otherwise the service ends it (`R33`). `HealthStatus.ps1` ends a check of
+its own after its time limit itself (with `taskkill`); what is left of it, the job ends at the end of the `HEALTH` run (`R33`).
+
+**Limits.** In the job are the processes that the script starts directly and their descendants. Not in the job are:
+processes that another component starts for the script (`Win32_Process.Create` of WMI, the Task Scheduler, services, COM
+servers outside the process), a process started with another parent process (`PROC_THREAD_ATTRIBUTE_PARENT_PROCESS`), and
+what PowerShell would have started before the join (see below). A process that WMI starts for a script keeps running after
+the run (tested). The job cleans up after the checked scripts of the catalogue; it is no security boundary against code
+that already runs as SYSTEM. Sources: [Job Objects](https://learn.microsoft.com/windows/win32/procthread/job-objects),
+[UpdateProcThreadAttribute](https://learn.microsoft.com/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute),
+[Process Creation Flags](https://learn.microsoft.com/windows/win32/procthread/process-creation-flags).
+
+Windows nests jobs since Windows 8 and Windows Server 2012, so the job also works when the service itself runs in a job,
+as long as that job sets no UI limits (otherwise the join fails and no System action starts, `R32`). A script may use a job
+of its own below it (`Start-Process -Wait` of PowerShell 7 does so; tested). Sources:
+[AssignProcessToJobObject](https://learn.microsoft.com/windows/win32/api/jobapi2/nf-jobapi2-assignprocesstojobobject),
+[Nested Jobs](https://learn.microsoft.com/windows/win32/procthread/nested-jobs),
+[JOBOBJECT_BASIC_LIMIT_INFORMATION](https://learn.microsoft.com/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information).
+
+**Time until the join.** .NET starts the process without `CREATE_SUSPENDED`, so for a short time PowerShell runs outside
+the job. A process that PowerShell started in that time would not be in it. Measured on Windows 11 (build 26300,
+PowerShell 7.6, 20 starts each): the join comes 0.1 to 5.4 ms after the start (the 5.4 ms is the first call); the first
+line of a script runs 240 to 277 ms after the creation of the process. PowerShell starts no process of its own: five runs
+of an empty script in a job that held PowerShell from its creation counted two processes each, PowerShell and the console
+host (`conhost.exe`) that Windows starts for every console program and that ends with it. The gap is therefore about 45
+times shorter than the earliest moment a script could start a process. A start with `PROC_THREAD_ATTRIBUTE_JOB_LIST` would
+close it completely, but it needs an own `CreateProcess` with its own handling of the output pipes instead of
+`System.Diagnostics.Process`; that is not done.
 
 ## Pipe protocol
 
@@ -585,6 +643,8 @@ service stops; a refusal with an event (4002) writes it also when its line is le
 | R29 | `ERROR Installed files are not intact` | trust mode Signature: signature check failed (event 4007) |
 | R30 | `ERROR Installed files are not intact` | files differ from `SelfX.Code.json` / `SelfX.Config.json` (event 4005) |
 | R31 | `ERROR Internal error` | unexpected error while a request was processed (type and cleaned message in the log) |
+| R32 | `ERROR Process control is not available` | the job object of the run could not be created, or PowerShell could not join it (the run does not start or is ended; [Job object per run](#job-object-per-run)) |
+| R33 | as the run (`DONE <code> <run id>`) | no refusal: processes of the run still ran 500 ms after PowerShell had ended and were ended with the job (log line with the run ID, `, R33: <n> processes ended` in the end line) |
 
 `STATUS` answers `UNAVAILABLE TerminalServer` without a code and without a log line: it is the normal state answer on a
 terminal server, and the status icon of every user asks regularly.

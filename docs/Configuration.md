@@ -1502,7 +1502,8 @@ to `HKLM` and changes nothing in `Logs\Runs`. On a terminal server it works the 
 
 **Never in a log, also not in debug mode:** contents of user files, the clipboard, tokens, passwords and the text of a
 rejected request. New fields: a run file holds the run ID, the script, the SID of the caller, elevated or not, start and
-end time (UTC), the result, the time of the checks, the process start, the run time and the output (`out` and `err`,
+end time (UTC), the result, the time of the checks, the process start, the run time, the number of processes that the
+service ended after PowerShell had ended (only when there were any, reason code `R33`) and the output (`out` and `err`,
 every line cleaned like the service log). A trace line holds the kind of request (`PING`, `STATUS`, `HEALTH`, `RUN`,
 `APPRETRY` or `other`), its length, the kind of answer, the reason code and the time.
 

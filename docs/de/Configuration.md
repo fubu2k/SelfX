@@ -1569,7 +1569,8 @@ nach `HKLM` und ändert nichts in `Logs\Runs`. Auf einem Terminalserver gilt das
 
 **Nie im Protokoll, auch nicht im Debug-Modus:** Inhalte von Nutzerdateien, die Zwischenablage, Tokens, Kennwörter und der
 Text einer abgelehnten Anfrage. Neue Felder: Eine Lauf-Datei enthält Vorgangsnummer, Skript, SID des Aufrufers, erhöht oder
-nicht, Start- und Endzeit (UTC), Ergebnis, Dauer der Prüfungen, Prozessstart, Laufzeit und die Ausgabe (`out` und `err`,
+nicht, Start- und Endzeit (UTC), Ergebnis, Dauer der Prüfungen, Prozessstart, Laufzeit, die Zahl der Prozesse, die der
+Dienst nach dem Ende von PowerShell beendet hat (nur wenn es welche gab, Grundcode `R33`), und die Ausgabe (`out` und `err`,
 jede Zeile gesäubert wie im Dienstprotokoll). Eine Trace-Zeile enthält die Art der Anfrage (`PING`, `STATUS`, `HEALTH`,
 `RUN`, `APPRETRY` oder `other`), ihre Länge, die Art der Antwort, den Grundcode und die Dauer.
 
