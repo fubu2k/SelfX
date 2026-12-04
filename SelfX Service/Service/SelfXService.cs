@@ -338,6 +338,8 @@ namespace SelfX
         // R6a: processes started by the script still ran after PowerShell had ended; the service ended them with the job (log only,
         // the result of the run stays the exit code).
         const string ReasonDescendantsEnded = "R33";
+        // R6b (S5): a HEALTH request while a health run is in progress and the one waiting place (MaxWaitingHealthRequests) is taken.
+        const string ReasonHealthWaitingFull = "R34";
 
         /// <summary>How a refusal is logged (Refuse).</summary>
         enum RefusalLog
@@ -386,6 +388,10 @@ namespace SelfX
         // A HEALTH request without a filter is answered from the status cache when a full collection wrote it at most this long ago:
         // repeated requests (several windows, a loop) do not occupy the single run slot.
         const int HealthCacheReuseSeconds = 60;
+        // R6b (S5): HEALTH has its own slot (healthLock) and does not use the run slot of RUN and APPRETRY. While a health run is in progress
+        // at most this many HEALTH requests wait for it (together with the one that runs: one more than this); every other request is BUSY
+        // at once (R34). Without the run slot as a brake, many waiting requests would otherwise hold pipe connections for minutes.
+        const int MaxWaitingHealthRequests = 1;
         // A repair with When="NotOK" starts for a normal user only while a status cache of at most this age lists its row as not OK.
         const int RemediationCacheMaxAgeMinutes = 60;
         // The row of the Intune apps: When="NotOK" counts only its states Error and Pending (AnyHealthRowNotOk).
@@ -559,6 +565,8 @@ namespace SelfX
         int jobFailureForTest;
         // Serializes all health runs, because each of them writes the status cache.
         readonly SemaphoreSlim healthLock = new SemaphoreSlim(1, 1);
+        // R6b (S5): the waiting places of HEALTH requests behind a health run in progress (MaxWaitingHealthRequests).
+        readonly SemaphoreSlim healthWaiting = new SemaphoreSlim(MaxWaitingHealthRequests, MaxWaitingHealthRequests);
         readonly ManualResetEvent stopEvent = new ManualResetEvent(false);
         volatile bool stopping;
         // Defense in depth: ProgramData\SelfX is checked when the service starts and before the daily housekeeping.
@@ -1293,32 +1301,48 @@ namespace SelfX
                     string cached = ReadFreshHealthCache(TimeSpan.FromSeconds(HealthCacheReuseSeconds));
                     if (cached != null) return "HEALTH " + Convert.ToBase64String(Encoding.UTF8.GetBytes(cached));
                 }
-                // Per user, a short pause after each check: one user cannot keep the run slot busy for everybody.
+                // Per user, a short pause after each check.
                 string healthKey = "HEALTH|" + LimitKey(user, callerSid);
                 if (InCooldown(healthKey))
                 {
                     return Refuse(ReasonHealthRateLimit, "BUSY", "Rate limit: HEALTH request from " + user + " refused.", RefusalLog.Rejected);
                 }
-                if (!runLock.Wait(0))
+                // R6b (S5): HEALTH does not take the run slot (runLock) of RUN and APPRETRY. It has its own slot (healthLock), so no
+                // number of HEALTH requests of any users can push a repair out. A repair that is running still keeps HEALTH away (as
+                // before); a repair that starts while a check runs is not refused because of the check. A single-check request has no
+                // cache (the status after a repair must be fresh), so a limit of its own is needed: one run and at most
+                // MaxWaitingHealthRequests waiting request, every other request is BUSY at once (no pipe connection waits for minutes).
+                if (runLock.CurrentCount == 0)
                 {
                     return Refuse(ReasonHealthSlotBusy, "BUSY", "Busy: HEALTH request from " + user + " refused (an action is running).", RefusalLog.Quiet);
                 }
-                try
+                bool healthSlotTaken = healthLock.Wait(0);
+                if (!healthSlotTaken)
                 {
-                    // A running background collection finishes first (at most HealthTimeoutSeconds).
-                    if (!healthLock.Wait(TimeSpan.FromSeconds(HealthTimeoutSeconds + 10)))
+                    // A health run (of a user or the background check) is in progress: wait for it, but only in the one waiting place.
+                    if (!healthWaiting.Wait(0))
                     {
-                        return Refuse(ReasonHealthLockTimeout, "BUSY", "Busy: HEALTH request from " + user + " refused (a health run did not end in time).", RefusalLog.Quiet);
+                        return Refuse(ReasonHealthWaitingFull, "BUSY", "Busy: HEALTH request from " + user + " refused (a health run is in progress and another request already waits).", RefusalLog.Quiet);
                     }
                     try
                     {
-                        return RunScript(healthScript, "HealthStatus.ps1", HealthTimeoutSeconds, user, true, filter);
+                        // A running background collection finishes first (at most HealthTimeoutSeconds).
+                        healthSlotTaken = healthLock.Wait(TimeSpan.FromSeconds(HealthTimeoutSeconds + 10));
                     }
-                    finally { healthLock.Release(); }
+                    finally { healthWaiting.Release(); }
+                    if (!healthSlotTaken)
+                    {
+                        StartCooldown(healthKey, HealthCooldownSeconds);
+                        return Refuse(ReasonHealthLockTimeout, "BUSY", "Busy: HEALTH request from " + user + " refused (a health run did not end in time).", RefusalLog.Quiet);
+                    }
+                }
+                try
+                {
+                    return RunScript(healthScript, "HealthStatus.ps1", HealthTimeoutSeconds, user, true, filter);
                 }
                 finally
                 {
-                    runLock.Release();
+                    healthLock.Release();
                     StartCooldown(healthKey, HealthCooldownSeconds);
                 }
             }
