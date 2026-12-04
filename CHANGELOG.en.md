@@ -350,6 +350,20 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - Tried on one Windows 11 device with one account: the report with and without the debug mode, the report of an elevated
   administrator and the new log lines of the service. Not tried on a device yet: two accounts on one device (also two accounts
   with the same name), `DeviceLogs_Compress` = `False`, a terminal server.
+- Changed behaviour: *Retry app installations* and *Defender quick scan* name nothing of other users any more. The output of the app
+  retry gives only the number of apps; its log gives the app ID, the kind of key (device or user), the state and the error code, no app
+  name and no user object ID. The quick scan gives the number of threats and points to Windows Security; its log gives only the number,
+  no threat name. Errors give only the type of the exception, never its text (a registry path, a file path). Exit
+  codes do not change. The text *Not needed any more* of the app retry is unchanged. Lines that an older version wrote to the script
+  log can still hold names; they stay in the report of the user who started the action (filtered) until `DeviceLogs_Days` has passed.
+- Changed behaviour: the row *Company apps* of the device status names only apps of the device and apps that `Health_Config.xml` names.
+  Every other app of a user account is counted as *App of a user account* with its error code and is no longer offered for the retry
+  of one app (*Fix all problems* still retries all failed apps). Before, the row also named apps of other users. The same applies to
+  the text for Copilot Chat. A key of the Intune cache that SelfX does not recognize, or a cache that cannot be read, now gives a fixed
+  text in the row instead of the key path.
+- Also not tried on a device yet: the app retry with a failed app (also in the cache of a second account), the retry of one app from the status
+  row, the Defender quick scan with a test file in the profile of a second account, the report after these actions, the row *Company apps*
+  with an app of a second account.
 - The service runs only scripts that are listed as system actions in the installed catalogue. Users can never pass
   a path, code or arguments.
 - Before every script start the service checks the rights of the installation and the installed files against the

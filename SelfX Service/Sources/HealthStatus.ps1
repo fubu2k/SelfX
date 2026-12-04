@@ -14,7 +14,7 @@
     -CacheFile (set by the service) also stores the result for the background status cache:
     a full collection replaces the file, a single check replaces only its own rows.
 .NOTES
-    Version: 3.1.7
+    Version: 3.1.8
     History:
     3.1.0  2026-11-27  fubu2k          Health_Config.xml from the configuration folder; own health scripts of the company only from
                                        Config\HealthChecks with an entry in SelfX.Config.json (SelfXPaths.ps1)
@@ -55,6 +55,11 @@
                                        of a Remediation (only Id Compliance, only with Script) offers the repair only when one of its causes is there.
     3.1.7  2026-12-03  fubu2k          B62: When="NotOK" of the row Applications offers the app retry only while the row is Error or Pending (a failed
                                        or stalled app); Unknown (no IME cache, installations running) offers none. Other rows unchanged.
+    3.1.8  2026-12-04  fubu2k          R2-F: the row Applications (it reaches every user) names no app from the key of a user account: Get-SelfXAppReports
+                                       returns Scope (Device = user ID all zeros, otherwise User); the row names a device app and an app that
+                                       Health_Config.xml names (Application Id/Name), every other app of a user account is counted as "App of a user
+                                       account" and is not in Apps (retry list). The exclusion still works by name and ID. Errors of the row: a fixed
+                                       text or the type of the exception, no key path and no user object ID.
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -301,11 +306,15 @@ function Get-SelfXAppReports {
         for ($i = $segments.Count - 1; $i -ge 0; $i--) {
             if ($segments[$i] -match '^([0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})(_\d+)?$') { $id = $Matches[1]; $index = $i; break }
         }
-        if ($index -lt 1) { throw "Cannot identify app in $($key.Name)" }
+        # A fixed text: the key name holds the object ID of a user and must not reach the row that every user sees.
+        if ($index -lt 1) { throw 'The IME cache holds a key that is not an app result.' }
         $name = $values.DisplayName
         if (-not $name) { $name = $report.ApplicationName }
+        # Scope: the key of the device has the user ID 00000000-0000-0000-0000-000000000000; every other user segment is a user account
+        # (also an unusual form or the old layout without a user segment). The row Applications names only device apps.
+        $scope = $(if ($segments[$index - 1] -match '^0{8}(-0{4}){3}-0{12}$') { 'Device' } else { 'User' })
         [pscustomobject]@{
-            Id = $id; Name = "$name"; State = $report.EnforcementState; ErrorCode = $report.ErrorCode
+            Id = $id; Name = "$name"; Scope = $scope; State = $report.EnforcementState; ErrorCode = $report.ErrorCode
             AppKey = 'Registry::' + ($segments[0..$index] -join '\'); UserKey = 'Registry::' + ($segments[0..($index - 1)] -join '\')
         }
     }
@@ -396,6 +405,9 @@ function Get-SelfXImeAppStates {
         if ($mapping.Count) { $name = $mapping[0].GetAttribute('Name') }
         if (-not $name -and $logNames.ContainsKey("$($report.Id)".ToLowerInvariant())) { $name = $logNames["$($report.Id)".ToLowerInvariant()] }
         if (-not $name) { $name = $report.Id }
+        # The row reaches every user and the cache holds the apps of other users (Win32Apps\<user object ID>): only a device app and an app that
+        # Health_Config.xml names are named. The real name is used for the exclusion only (the patterns come from the administrator).
+        $listed = ("$($report.Scope)" -ceq 'Device') -or $mapping.Count -gt 0
         $excluded = $false
         foreach ($entry in $Configuration.SelectNodes('Exclude')) {
             if ($name -like $entry.GetAttribute('Name') -or $report.Id -like $entry.GetAttribute('Name')) { $excluded = $true }
@@ -417,7 +429,7 @@ function Get-SelfXImeAppStates {
             $problem = 'Stalled'
             $text = 'download stalled since ' + (Format-SelfXHealthTime ([datetime]::SpecifyKind($downloads[$key], [DateTimeKind]::Utc)))
         }
-        [pscustomobject]@{ Id = $key; Name = $name; Status = $status; State = $text; Problem = $problem; Code = $code }
+        [pscustomobject]@{ Id = $key; Name = $(if ($listed) { $name } else { 'App of a user account' }); Listed = $listed; Status = $status; State = $text; Problem = $problem; Code = $code }
     }
 }
 
@@ -455,14 +467,20 @@ function Get-SelfXApplicationHealth {
         # The apps a retry of one app can help (failed or download stalled), for the window: ID, name (no control characters, at most
         # 100 characters), problem and, for a failed app, the error code (0x........; tools\Intune\Detect-SelfXHealth.ps1 and the
         # inventory file of the service report it). The service accepts only IDs that its own reading of the IME cache lists (APPRETRY).
-        $apps = @($included | Where-Object { $_.Problem -in @('Failed', 'Stalled') -and $_.Id } | Select-Object -First 20 | ForEach-Object {
+        $apps = @($included | Where-Object { $_.Problem -in @('Failed', 'Stalled') -and $_.Id -and $_.Listed -eq $true } | Select-Object -First 20 | ForEach-Object {
             $appName = ("$($_.Name)" -replace '[\x00-\x1F\x7F]', '').Trim()
             $appCode = $(if ($_.Problem -eq 'Failed' -and "$($_.Code)" -match '^0x[0-9A-F]{8}\z') { "$($_.Code)" } else { '' })
             [pscustomobject]@{ Id = $_.Id; Name = $appName.Substring(0, [Math]::Min(100, $appName.Length)); Problem = $_.Problem; Code = $appCode }
         })
         if ($apps.Count) { $result | Add-Member -NotePropertyName Apps -NotePropertyValue @($apps) }
         $result
-    } catch { New-SelfXHealthResult Applications Unknown $_.Exception.Message }
+    } catch {
+        # Only the fixed texts of this file are shown as they are. Every other text (Windows, the JSON parser) can hold a key path with the object
+        # ID of a user or a part of the cache: the row gives the type of the exception.
+        $known = @('StalledMinutes must be between 30 and 1440.', 'The IME cache holds a key that is not an app result.')
+        $detail = $(if ($known -ccontains "$($_.Exception.Message)") { "$($_.Exception.Message)" } else { "The app results of the local Intune cache could not be read ($($_.Exception.GetType().Name))." })
+        New-SelfXHealthResult Applications Unknown $detail
+    }
 }
 
 # ---- Row "Windows search" (SearchIndex): Windows 11 client only, read only ----------------------------------------------------

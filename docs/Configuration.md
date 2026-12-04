@@ -498,7 +498,7 @@ Set `Sources\Health_Config.xml` before packaging. Users cannot change it.
 | IME | Is the service `IntuneManagementExtension` running? If it is missing or stopped, that is an error. |
 | Defender | Service, antivirus and real-time protection active, signatures at most 7 days old. A third-party antivirus can cause an error here. |
 | Compliance | Intune evaluates compliance in the cloud. With `<Compliance Script="Check-Compliance.ps1" />` SelfX checks the local criteria of a typical policy: registration, BitLocker, Secure Boot, TPM, firewall, Defender and optionally a minimum Windows version. Align `$Require` in the script with your policy. The company portal remains authoritative. |
-| Applications | The Win32 apps from the Intune report. A failed installation shows the error code. An app that is not installed yet and whose download has not continued for `StalledMinutes` (default 120) is an error *download stalled since ...*. Excluded apps are not checked. |
+| Applications | The Win32 apps from the Intune report. A failed installation shows the error code. An app that is not installed yet and whose download has not continued for `StalledMinutes` (default 120) is an error *download stalled since ...*. Excluded apps are not checked. The row reaches every user and the Intune cache also holds the apps of other users, so it names only apps of the device and apps that you name with `<Application Id="..." Name="..."/>`; every other app of a user account is counted as *App of a user account* (with its error code) and is not offered for the retry of one app. |
 | Disks | Each fixed drive is an error if it is 90 % used **or** has less than 20 GB free. Both values are adjustable. |
 | BitLocker | Every system drive and every fixed data drive must be encrypted and protected. Keys are not collected. |
 | Pending restart | Error when Windows requires a restart. The detail names the cause. |
@@ -738,6 +738,10 @@ checks only the affected row again. The result of that check counts, not the exi
   nothing and ends with exit code 3: the window shows *Not needed any more* with "The Intune service is not
   installed on this device.", without a ticket offer.
   `TerminalServer="Hide"`: Intune installs no apps on Windows Server.
+  The cache also holds the apps of other users, and the output and the script log of the action reach the report of the user who
+  started it. The output therefore gives only the number (*Installation retried for N app(s).*), the log gives per app the ID, whether the
+  key is a device key or a user key, the state and the error code; neither holds an app name or a user object ID. An error gives only the type
+  of the exception, never a registry path. Administrators see the app names in the Intune admin center.
 - **Free up space** (`SelfX_Device_FreeSpaceUser.ps1`, then `SelfX_Device_FreeSpace.ps1`): on the row of drive
   `C:` while it is not OK. The user sees one confirmation that lists what is deleted. Then:
   1. As the user: empties the own recycle bin (cannot be undone), deletes the own temporary files, and deletes
@@ -879,6 +883,13 @@ after the 30 seconds a fixed line ends the part; an unfiltered line is never wri
 text, a server name without a domain outside a UNC path, host names on a device without a primary DNS suffix, host names of other domains
 and tenant addresses without `@`, GUIDs (tenant, device), a short secret without a key name in front of it. A value that looks like a hash can
 be removed by mistake.
+
+**Actions that read the whole device.** Two actions run as SYSTEM for every user and read data of all users of the device. Their output and
+script log are part of the report of the user who started them, so they name nothing of other users: *Retry app installations*
+(`SelfX_Apps_RetryInstall.ps1`, see above) and *Defender quick scan* (`SelfX_Defender_QuickScan.ps1`). The quick scan covers the whole device;
+its output says how many threats Defender found and points to Windows Security, and its log holds only the number, never a
+threat name or a file path. Errors of both actions give only the type of the exception. The service log lines of an older version, written
+before this change, can still hold names; they reach the report of the user who started the action, filtered, until `DeviceLogs_Days` has passed.
 
 Folder rights and the place of the report do not change.
 
@@ -1313,7 +1324,7 @@ Limits of the placeholders:
 | `Copilot_Enabled` | `False` (default) or `True`. |
 | `Copilot_Url` | Address that is opened. Default `https://copilot.cloud.microsoft`. Must start with `https://`, must not contain credentials and may have at most 500 characters. |
 | `Copilot_Audience` | `User` (default): simple answers. `Admin`: technical answers for IT staff. |
-| `Copilot_Include_AppNames` | `True` (default): names of faulty company apps may appear in the text. `False`: only without names and error codes. |
+| `Copilot_Include_AppNames` | `True` (default): names of faulty company apps may appear in the text (only apps of the device and apps named in `Health_Config.xml`; apps of user accounts are not named). `False`: only without names and error codes. |
 | `Copilot_Clear_Clipboard` | `False` (default) or `True`: SelfX clears the clipboard later. See below. |
 | `Copilot_Clear_Clipboard_Seconds` | 30 to 600, default 180. |
 | `TerminalServer_Copilot` | Only `Off` (default): Copilot Chat is never offered on Windows Server. Any other value is `Off` and a warning is logged. |
