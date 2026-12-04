@@ -30,6 +30,7 @@
     3.1.0    2026-12-03  fubu2k               R3: not detected while SelfX.UpdateOld exists (static check of the order).
     3.1.0    2026-12-03  fubu2k               R3-R: the check is part of Test-SelfXInstalledPackage and runs in the test folder for every row of the state table
     3.1.1    2026-12-04  fubu2k               P7-R1: Import-SelfXSecurityModule at the start (module path of PowerShell 7)
+    3.1.1    2026-12-04  fubu2k               P7-R9: Detection.ps1 has no function of the restart and starts no pwsh.exe (static)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -363,6 +364,13 @@ try {
 } finally {
 	Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }
+
+# P7-R9: Detection.ps1 stays in Windows PowerShell 5.1 (Intune offers no PowerShell 7 for detection scripts): no function of the restart in
+# PowerShell 7 and no start of pwsh.exe or of another process.
+$detectionAst = [Management.Automation.Language.Parser]::ParseFile($detectionScript, [ref]$null, [ref]$null)
+$restartNames = @('Get-SelfXPowerShell7Restart', 'Start-SelfXPowerShell7', 'Test-SelfXPowerShell7Start', 'New-SelfXPowerShell7StartInfo', 'ConvertTo-SelfXRestartArgument', 'Test-SelfXPowerShell7Signature')
+Assert-Equal @($detectionAst.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $restartNames -contains $node.Name }, $true)).Count 0 'P7-R9: Detection.ps1 has no function of the restart in PowerShell 7'
+Assert-Equal ([IO.File]::ReadAllText($detectionScript) -match '(?i)pwsh|ProcessStartInfo|Diagnostics\.Process\]::Start|Start-Process') $false 'P7-R9: Detection.ps1 starts no pwsh.exe and no other process'
 
 if ($script:errors.Count) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }

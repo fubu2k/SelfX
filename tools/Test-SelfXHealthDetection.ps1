@@ -20,7 +20,7 @@
     Name    : Test-SelfXHealthDetection.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.1
+    Version : 3.1.2
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -28,6 +28,7 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-28  fubu2k               Initial version
     3.1.1    2026-12-03  fubu2k               B54: IME, Defender and BitLocker switched off: the line has no such type, OK and Pending with exit 0
+    3.1.2    2026-12-04  fubu2k               P7-R9: no function of the restart in PowerShell 7 and no start of pwsh.exe (static)
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -54,6 +55,10 @@ $commands = @($ast.FindAll({ param($node) $node -is [Management.Automation.Langu
 $changing = @($commands | Where-Object { $_ -match '^(Set|New|Remove|Move|Copy|Rename|Clear|Start|Stop|Restart|Invoke|Add)-' -and $_ -notin @('New-Object', 'New-SelfXDetectResult', 'Invoke-SelfXHealthDetection') })
 Assert ($changing.Count -eq 0) "no command that changes the device ($($changing -join ', '))"
 Assert (-not ($text -match 'Invoke-Expression|Add-Type|Start-Process')) 'no Invoke-Expression, Add-Type or Start-Process'
+# P7-R9: the detection of Remediations stays in Windows PowerShell 5.1: no function of the restart in PowerShell 7 and no start of pwsh.exe.
+$restartNames = @('Get-SelfXPowerShell7Restart', 'Start-SelfXPowerShell7', 'Test-SelfXPowerShell7Start', 'New-SelfXPowerShell7StartInfo', 'ConvertTo-SelfXRestartArgument', 'Test-SelfXPowerShell7Signature')
+Assert (@($ast.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $restartNames -contains $node.Name }, $true)).Count -eq 0) 'no function of the restart in PowerShell 7 (stays in Windows PowerShell 5.1)'
+Assert (-not ($text -match '(?i)pwsh|ProcessStartInfo|Diagnostics\.Process\]::Start')) 'no start of pwsh.exe and no other process start'
 
 . $Target
 
