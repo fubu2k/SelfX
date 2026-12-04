@@ -52,6 +52,8 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -174,6 +176,17 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 SelfX Service が {1} に収集した {0} のデバイス ログを、ファイルとして添付いたします。
 
 問題の説明:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>{0} のセッションログ</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>こんにちは。
+
+{0} での私のセッションのログを添付します。SelfX Service が {1} に収集したものです。
+
+問題の内容:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>こんにちは。
+
+{0} での私のセッションのログをファイルとして添付します。SelfX Service が {1} に収集したものです。
+
+問題の内容:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>デバイス ログを添付したメールを開きました。問題を説明してメールを送信してください。</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>デバイス ログを添付したメールを開きました。宛先 ({0}) を入力し、問題を説明してメールを送信してください。</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>ログを収集し、メール プログラムを開きました。メールにはまだ添付ファイルがありません。ファイル「{0}」を添付してください。ファイルは {1} にあり、フォルダーは開いた状態でファイルが選択されています。問題を説明して、{2}宛てにメールを送信してください。</Report_Mail_Manual_Text>
@@ -220,6 +233,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Tooltip_RemoteHelp>Remote Helpを開き、サポート担当者が画面を見て支援できるようにします (同意した場合のみ)。</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>デバイス管理のログをサポート用のフォルダーに収集します。</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>デバイスのログをレポートにまとめ、サポート宛てのメールを開きます。従来の Outlook では、レポートが自動的に添付されます。それ以外の場合は、ご自身でファイルを添付してください。「送信」をクリックするまで送信されません。</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>ご自身のセッションのログをレポートにまとめ、サポート宛てのメールを開きます。従来の Outlook ではレポートが自動で添付されます。それ以外の場合は、ファイルを自分で添付します。「送信」をクリックするまで、何も送信されません。</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>設定 (言語、外観、状態アイコン)</Settings_Button_ToolTip>
 		<Settings_Title>設定</Settings_Title>
 		<Settings_Language_Text>言語</Settings_Language_Text>
@@ -675,6 +689,12 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 レポートにはデバイス名とユーザー名が含まれます。その後、サポート宛ての新しいメールが開きます。従来の Outlook では、レポートが自動的に添付されます。別のメール プログラムでは、レポートのフォルダーも開きますので、ファイルはご自身で添付してください。問題を説明して、メールを送信してください。
 
 続行しますか?</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">サポートが問題を調べるには、このサーバーでのあなたのセッションのログが必要です。この操作で収集するのは、ご自身のセッションのデータと、ご自身の SelfX ログだけです。他のユーザーの情報やサーバーのログは読み取りません。サポート宛ての新しいメールが開きます。従来の Outlook ではレポートが自動で添付されます。別のメールソフトでは、レポートのフォルダーが開くので、ファイルを自分で添付してください。自動で送信されることはありません。レポートには、サーバーの名前、セッションに関する情報、ご自身の SelfX ログが含まれます。ユーザー名、アドレス、識別できる機密情報は置き換えられます。</Message>
+			<Message Id="Msg_SendSessionLogs">SelfX がご自身のセッションのログを収集します。時間はかかりません。「ダウンロード」フォルダーに新しいレポートが作成される以外、何も変更されません。
+
+レポートには、サーバーの名前、セッションに関する情報、ご自身の SelfX ログが含まれます。ユーザー名、アドレス、識別できる機密情報は置き換えられます。他のユーザーの情報やサーバーのログは含まれません。準備ができると、サポート宛ての新しいメールが開きます。従来の Outlook ではレポートが自動で添付されます。別のメールソフトでは、レポートのフォルダーも開くので、ファイルを自分で添付してください。問題の内容を書いて、メールを送信してください。
+
+続行しますか?</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -970,6 +990,9 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 			<Action Id="Q_Device_SendLogs">
 				<Name>デバイス ログをサポートに送信</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>セッションのログをサポートに送る</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>この PC のウイルスを調べる (Microsoft Defender クイック スキャン)</Name>
 				<Explanation>ウイルスの疑いがある、不審なファイルを開いた、または Windows セキュリティに警告が表示されています。この操作は Microsoft Defender でクイック スキャンを実行し、最後に脅威が見つかったかどうかをお知らせします。</Explanation>
@@ -1016,6 +1039,9 @@ SelfX がファイルを削除したり変更したりすることはありま�
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>デバイス ログを収集してメールでサポートに送信</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>セッションのログを収集して、サポートにメールで送る</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>パスワードを忘れた、または有効期限が切れた: 自分でリセットする</Name>
@@ -1206,6 +1232,17 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Success>レポート付きのメールが開きました。問題を説明してから送信してください。</Success>
 				<Failure>レポートを作成できませんでした。サポートに連絡して、問題を説明してください。</Failure>
 				<Yes>はい、ログを収集</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>ご自身のセッションのログをレポートにまとめます。その後、サポート宛てのメールを開きます。</What>
+				<Why>ログがあれば、サポートは問題をずっと早く見つけられます。</Why>
+				<Keeps>他のユーザーの情報は読みません。設定も変更しません。メールは私からは送信しません。</Keeps>
+				<Loses>フォルダー内の 14 日より古い SelfX レポートを削除します。それ以外は失われません。</Loses>
+				<Duration>時間はかかりません。</Duration>
+				<Running>セッションのログを収集しています。</Running>
+				<Success>レポート付きのメールが開きました。問題の内容を書いて送信してください。</Success>
+				<Failure>レポートを作成できませんでした。サポートに連絡して、問題の内容を伝えてください。</Failure>
+				<Yes>はい、ログを収集する</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
 				<What>Chrome をすぐに閉じます。その後、標準プロファイルのキャッシュ、Cookie、履歴、保存済みのフォーム データを削除します。</What>
@@ -1612,6 +1649,14 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Keyword>エラーレポートを送る</Keyword>
 				<Keyword>ITにレポートを送る</Keyword>
 				<Keyword>診断データを送る</Keyword>
+				<Keyword>ログファイルを送る</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>セッションログ</Keyword>
+				<Keyword>セッションのログを送る</Keyword>
+				<Keyword>サーバーのログを送る</Keyword>
+				<Keyword>サポートがログを求めている</Keyword>
+				<Keyword>エラーレポートを送る</Keyword>
 				<Keyword>ログファイルを送る</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
@@ -2089,6 +2134,14 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Keyword>ITにログを送る</Keyword>
 				<Keyword>診断レポート</Keyword>
 				<Keyword>サポートがログを求めている</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>セッションログ</Keyword>
+				<Keyword>セッションのログを送る</Keyword>
+				<Keyword>サーバーのログを送る</Keyword>
+				<Keyword>サポートがログを求めている</Keyword>
+				<Keyword>エラーレポートを送る</Keyword>
+				<Keyword>ログファイルを送る</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>パスワードを忘れた</Keyword>

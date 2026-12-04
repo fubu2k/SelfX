@@ -104,7 +104,9 @@ Sicherheitslücken meldest du vertraulich, wie in der [Sicherheitsrichtlinie](SE
 ## Terminalserver (Vorschau)
 
 SelfX läuft auch auf Terminalservern mit Windows Server 2022 und 2025. Dort bietet es nur Aktionen an, die die
-eigene Sitzung betreffen, und es wird ohne Intune installiert. Dieser Modus gilt als Vorschau, bis er auf einem
+eigene Sitzung betreffen, und es wird ohne Intune installiert. Statt der Geräteprotokolle sendet ein Nutzer die
+Protokolle der eigenen Sitzung: ein gefiltertes Paket mit den eigenen SelfX-Protokollen und den Angaben zur Sitzung, ohne
+Daten anderer Nutzer. Dieser Modus gilt als Vorschau, bis er auf einem
 Server getestet ist; siehe [Installation](docs/de/Installation.md#windows-server-terminalserver).
 
 ## Dokumentation

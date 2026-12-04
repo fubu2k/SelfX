@@ -452,12 +452,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   another component starts for the script are not in the job and keep running. A run whose job object cannot be created
   does not start (`R32`, answer *Process control is not available*). The service no longer starts `taskkill`
   (`HealthStatus.ps1` still ends a check over its time limit with it). Details:
-  [Architecture](docs/Architecture.md#job-object-per-run). Not yet tried on a device: the installed service with the Defender
-  quick scan and *Free up space* with a short time limit, normal runs without R33, and the stop of the service during an
-  action.
+  [Architecture](docs/Architecture.md#job-object-per-run). Tried on a device with the installed package, except *Free up
+  space* with a short time limit.
 - The own actions in the device logs report show `R33: <n> processes ended` when the service ended processes of an action
   after PowerShell had ended (from the end line of the service log and from the run file). A run file with this line is
-  taken; without this change it would have been skipped. Not yet tried on a device.
+  taken; without this change it would have been skipped. Tried on a device with the installed package.
 
 ### Installation and operation
 
@@ -498,6 +497,21 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   configuration and one Intune platform script per group tag and per category.
 - **Terminal servers (preview):** Windows Server 2022 and 2025 as a session host. SelfX takes the mode from Windows,
   offers only actions for the own session and can use one fixed support address. Installed without Intune.
+- **Terminal servers: logs of the own session.** The device logs (*Send logs to support* as a system action) stay
+  hidden on a terminal server, and the service refuses them. A new user action *Send the logs of your session to the
+  support* builds a package only from the own account and session: the name of the server, the system information of
+  the session without the other server rows, the own SelfX logs, the SelfX version and the mode. No machine logs, no
+  event logs, nothing of other users, no call to the service. On a terminal server the button and the tile *Send logs
+  to support* open this action and say so in their tooltip. The privacy filter runs over every line, the newest logs
+  first; it replaces user names, addresses and recognizable secrets, keeps the name of the server and works with
+  patterns, so it does not find everything (for example the name of a person in a text). Limits: 1 MB per log, 10 MB
+  in total, the 40 newest files and 30 seconds of filtering for the whole package; on a test PC the 30 seconds were
+  reached after about 1 MB of log text, so the newest logs come complete and older ones are cut. `Notes.txt` in the
+  package names every limit that was reached and every log that was left out (for example a log that changed while it
+  was read). The package is saved in *Downloads › SelfX Reports* like the other reports (retention 14 days) and handed
+  over by e-mail as before; without a usable folder the result says so. The ticket does not carry the package. New
+  optional catalogue element `Environment` (`TerminalServer`): such an entry is never offered on a PC. Texts in all 24
+  languages. New test `Test-SessionLogs.ps1`. Not tried on a terminal server with two sessions.
 - Device status in Intune Remediations (`tools\Intune\Detect-SelfXHealth.ps1`) and an inventory file for Log
   Analytics.
 - The checks Intune service (IME), Defender and BitLocker can be switched off in `Health_Config.xml`

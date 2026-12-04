@@ -52,6 +52,8 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -174,6 +176,17 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 SelfX Service द्वारा {1} को एकत्र किए गए {0} के डिवाइस लॉग मैं एक फ़ाइल के रूप में संलग्न कर रहा/रही हूँ।
 
 समस्या का विवरण:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>{0} के सत्र लॉग</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>नमस्कार,
+
+अटैचमेंट में {0} पर मेरे सत्र के लॉग हैं, जिन्हें SelfX Service ने {1} को इकट्ठा किया।
+
+समस्या का विवरण:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>नमस्कार,
+
+{0} पर मेरे सत्र के लॉग, जिन्हें SelfX Service ने {1} को इकट्ठा किया, मैं फ़ाइल के रूप में जोड़ रहा/रही हूँ।
+
+समस्या का विवरण:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>डिवाइस लॉग संलग्न एक ईमेल खोला गया है। अपनी समस्या का वर्णन करें और ईमेल भेजें।</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>डिवाइस लॉग संलग्न एक ईमेल खोला गया है। प्राप्तकर्ता ({0}) दर्ज करें, अपनी समस्या का वर्णन करें और ईमेल भेजें।</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>मैंने लॉग एकत्र कर लिए हैं और आपका मेल प्रोग्राम खोल दिया है। ईमेल में अभी कोई अटैचमेंट नहीं है: फ़ाइल "{0}" संलग्न करें। यह {1} में है; फ़ोल्डर पहले से खुला है और फ़ाइल चुनी हुई है। अपनी समस्या लिखें और ईमेल {2} को भेजें।</Report_Mail_Manual_Text>
@@ -220,6 +233,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Tooltip_RemoteHelp>Remote Help खोलता है ताकि सहायता कर्मी आपकी स्क्रीन देखकर मदद कर सके – केवल आपकी सहमति से।</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>डिवाइस प्रबंधन लॉग सहायता टीम के लिए एक फ़ोल्डर में एकत्र करता है।</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>आपके डिवाइस के लॉग एक रिपोर्ट में एकत्र करता है और सहायता टीम के लिए एक ईमेल खोलता है। क्लासिक Outlook में रिपोर्ट अपने-आप जुड़ जाती है, नहीं तो फ़ाइल आपको खुद संलग्न करनी होगी। "भेजें" पर क्लिक करने तक कुछ नहीं भेजा जाता।</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>आपके अपने सत्र के लॉग एक रिपोर्ट में इकट्ठा करता है और सहायता टीम के लिए ई-मेल खोलता है। क्लासिक Outlook में रिपोर्ट अपने आप जुड़ जाती है; नहीं तो फ़ाइल आप खुद जोड़ें। जब तक आप "भेजें" पर क्लिक नहीं करते, कुछ नहीं भेजा जाता।</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>सेटिंग्स (भाषा, रूप और स्थिति आइकन)</Settings_Button_ToolTip>
 		<Settings_Title>सेटिंग्स</Settings_Title>
 		<Settings_Language_Text>भाषा</Settings_Language_Text>
@@ -675,6 +689,12 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 रिपोर्ट में आपके डिवाइस का नाम और आपका उपयोगकर्ता नाम होता है। इसके बाद सहायता टीम के लिए एक नया ईमेल खुलेगा। क्लासिक Outlook में रिपोर्ट अपने-आप जुड़ जाती है। किसी दूसरे मेल प्रोग्राम में रिपोर्ट वाला फ़ोल्डर भी खुलेगा: फ़ाइल आप खुद संलग्न करें। अपनी समस्या लिखें और ईमेल भेजें।
 
 क्या आप जारी रखना चाहते हैं?</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">समस्या का विश्लेषण करने के लिए सहायता टीम को इस सर्वर पर आपके सत्र के लॉग चाहिए। यह कार्रवाई केवल आपके अपने सत्र का डेटा और आपके अपने SelfX लॉग इकट्ठा करती है। यह दूसरे उपयोगकर्ताओं का कुछ नहीं पढ़ती और सर्वर के लॉग भी नहीं। सहायता टीम के लिए एक नया ई-मेल खुलता है। क्लासिक Outlook में रिपोर्ट अपने आप जुड़ जाती है। किसी दूसरे मेल प्रोग्राम में रिपोर्ट वाला फ़ोल्डर खुलता है और फ़ाइल आप खुद जोड़ते हैं। कुछ भी अपने आप नहीं भेजा जाता। रिपोर्ट में सर्वर का नाम, आपके सत्र की जानकारी और आपके अपने SelfX लॉग हैं। उपयोगकर्ता नाम, पते और पहचानी जा सकने वाली गोपनीय जानकारी बदल दी जाती हैं।</Message>
+			<Message Id="Msg_SendSessionLogs">SelfX अब आपके अपने सत्र के लॉग इकट्ठा कर रहा है। इसमें थोड़ा समय लगता है। आपके Downloads फ़ोल्डर में नई रिपोर्ट के अलावा कुछ नहीं बदलता।
+
+रिपोर्ट में सर्वर का नाम, आपके सत्र की जानकारी और आपके अपने SelfX लॉग हैं। उपयोगकर्ता नाम, पते और पहचानी जा सकने वाली गोपनीय जानकारी बदल दी जाती हैं। उसमें दूसरे उपयोगकर्ताओं का कुछ नहीं है और सर्वर के लॉग भी नहीं। तैयार होने पर सहायता टीम के लिए एक नया ई-मेल खुलता है। क्लासिक Outlook में रिपोर्ट अपने आप जुड़ जाती है। किसी दूसरे मेल प्रोग्राम में रिपोर्ट वाला फ़ोल्डर भी खुलता है: फ़ाइल खुद जोड़ें। अपनी समस्या बताएँ और ई-मेल भेजें।
+
+क्या आप जारी रखना चाहते हैं?</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -970,6 +990,9 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 			<Action Id="Q_Device_SendLogs">
 				<Name>डिवाइस लॉग सहायता टीम को भेजें</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>अपने सत्र के लॉग सहायता टीम को भेजें</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>इस पीसी में वायरस जाँचें (Microsoft Defender त्वरित स्कैन)</Name>
 				<Explanation>आपको वायरस का संदेह है, कोई संदिग्ध फ़ाइल खोली गई है या Windows सुरक्षा चेतावनी दिखा रही है। यह कार्रवाई Microsoft Defender से त्वरित स्कैन चलाती है और अंत में बताती है कि कोई खतरा मिला या नहीं।</Explanation>
@@ -1016,6 +1039,9 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>डिवाइस लॉग एकत्र करें और ईमेल द्वारा सहायता टीम को भेजें</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>अपने सत्र के लॉग इकट्ठा करें और ई-मेल से सहायता टीम को भेजें</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>पासवर्ड भूल गए या समाप्त हो गया: खुद रीसेट करें</Name>
@@ -1205,6 +1231,17 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Running>मैं आपके डिवाइस के लॉग इकट्ठा कर रहा हूँ।</Running>
 				<Success>रिपोर्ट वाला ईमेल खुल गया है। अपनी समस्या लिखें और भेजें।</Success>
 				<Failure>मैं रिपोर्ट नहीं बना पाया। सपोर्ट से संपर्क करें और अपनी समस्या बताएँ।</Failure>
+				<Yes>हाँ, लॉग इकट्ठा करें</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>मैं आपके अपने सत्र के लॉग एक रिपोर्ट में इकट्ठा करता हूँ। फिर सहायता टीम के लिए ई-मेल खोलता हूँ।</What>
+				<Why>लॉग से सहायता टीम समस्या बहुत जल्दी ढूँढ लेती है।</Why>
+				<Keeps>मैं दूसरे उपयोगकर्ताओं का कुछ नहीं पढ़ता और आपकी सेटिंग नहीं बदलता। ई-मेल मैं खुद नहीं भेजता।</Keeps>
+				<Loses>मैं आपके फ़ोल्डर में 14 दिन से पुरानी SelfX रिपोर्ट हटाता हूँ। और कुछ नहीं खोता।</Loses>
+				<Duration>इसमें थोड़ा समय लगता है।</Duration>
+				<Running>मैं आपके सत्र के लॉग इकट्ठा कर रहा हूँ।</Running>
+				<Success>रिपोर्ट वाला ई-मेल खुल गया है। अपनी समस्या बताएँ और भेज दें।</Success>
+				<Failure>मैं रिपोर्ट नहीं बना सका। सहायता टीम से संपर्क करें और अपनी समस्या बताएँ।</Failure>
 				<Yes>हाँ, लॉग इकट्ठा करें</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
@@ -1612,6 +1649,14 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Keyword>IT को रिपोर्ट भेजें</Keyword>
 				<Keyword>डायग्नोस्टिक डेटा भेजें</Keyword>
 				<Keyword>सपोर्ट से मदद</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>सत्र लॉग</Keyword>
+				<Keyword>सत्र लॉग भेजें</Keyword>
+				<Keyword>सर्वर के लॉग भेजें</Keyword>
+				<Keyword>सहायता को लॉग चाहिए</Keyword>
+				<Keyword>त्रुटि रिपोर्ट भेजें</Keyword>
+				<Keyword>लॉग फ़ाइलें भेजें</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
 				<Keyword>Chrome पुराना पेज दिखा रहा है</Keyword>
@@ -2087,6 +2132,14 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Keyword>IT को लॉग भेजें</Keyword>
 				<Keyword>डायग्नोस्टिक रिपोर्ट</Keyword>
 				<Keyword>सपोर्ट लॉग माँग रहा है</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>सत्र लॉग</Keyword>
+				<Keyword>सत्र लॉग भेजें</Keyword>
+				<Keyword>सर्वर के लॉग भेजें</Keyword>
+				<Keyword>सहायता को लॉग चाहिए</Keyword>
+				<Keyword>त्रुटि रिपोर्ट भेजें</Keyword>
+				<Keyword>लॉग फ़ाइलें भेजें</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>पासवर्ड भूल गया</Keyword>

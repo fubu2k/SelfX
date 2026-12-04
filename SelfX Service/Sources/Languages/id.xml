@@ -52,6 +52,8 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -174,6 +176,17 @@ Deskripsi masalah:</Report_Mail_Body>
 Saya melampirkan log perangkat {0} sebagai file, yang dikumpulkan oleh SelfX Service pada {1}.
 
 Deskripsi masalah:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>Log sesi dari {0}</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>Halo,
+
+Terlampir log sesi saya di {0}, dikumpulkan oleh SelfX Service pada {1}.
+
+Deskripsi masalah:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>Halo,
+
+Log sesi saya di {0}, dikumpulkan oleh SelfX Service pada {1}, saya lampirkan sebagai file.
+
+Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Email dengan log perangkat terlampir telah dibuka. Jelaskan masalah Anda dan kirim email tersebut.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Email dengan log perangkat terlampir telah dibuka. Masukkan penerima ({0}), jelaskan masalah Anda, dan kirim email tersebut.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>Saya telah mengumpulkan log dan membuka program email Anda. Email belum memiliki lampiran: lampirkan file "{0}". File tersebut ada di {1}; folder sudah terbuka dan file sudah dipilih. Jelaskan masalah Anda dan kirim email ke {2}.</Report_Mail_Manual_Text>
@@ -220,6 +233,7 @@ Deskripsi masalah:</Report_Mail_Body_Manual>
 		<Tooltip_RemoteHelp>Membuka Remote Help agar petugas dukungan dapat melihat layar Anda dan membantu – hanya dengan persetujuan Anda.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Mengumpulkan log manajemen perangkat ke dalam folder untuk tim dukungan.</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>Mengumpulkan log perangkat Anda ke dalam laporan dan membuka email ke tim dukungan. Dengan Outlook klasik, laporan dilampirkan otomatis; jika tidak, Anda melampirkan file sendiri. Tidak ada yang dikirim sampai Anda mengklik "Kirim".</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>Mengumpulkan log sesi Anda sendiri dalam satu laporan dan membuka e-mail ke dukungan. Dengan Outlook klasik, laporan dilampirkan otomatis; jika tidak, Anda melampirkan file sendiri. Tidak ada yang dikirim sebelum Anda mengeklik "Kirim".</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>Pengaturan (bahasa, tampilan dan ikon status)</Settings_Button_ToolTip>
 		<Settings_Title>Pengaturan</Settings_Title>
 		<Settings_Language_Text>Bahasa</Settings_Language_Text>
@@ -675,6 +689,12 @@ Lanjutkan?</Message>
 Laporan berisi nama perangkat dan nama pengguna Anda. Setelah itu, email baru ke tim dukungan akan terbuka. Dengan Outlook klasik, laporan dilampirkan otomatis. Dengan program email lain, folder laporan juga akan terbuka: lampirkan file sendiri. Jelaskan masalah Anda lalu kirim email.
 
 Lanjutkan?</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">Dukungan membutuhkan log sesi Anda di server ini untuk menganalisis masalah. Tindakan ini hanya mengumpulkan data sesi Anda sendiri dan log SelfX Anda sendiri. Tindakan ini tidak membaca apa pun dari pengguna lain dan tidak membaca log server. E-mail baru ke dukungan akan terbuka. Dengan Outlook klasik, laporan dilampirkan otomatis. Dengan program e-mail lain, folder berisi laporan terbuka dan Anda melampirkan file sendiri. Tidak ada yang dikirim otomatis. Laporan berisi nama server, informasi tentang sesi Anda, dan log SelfX Anda sendiri. Nama pengguna, alamat, dan rahasia yang dapat dikenali diganti.</Message>
+			<Message Id="Msg_SendSessionLogs">SelfX sekarang mengumpulkan log sesi Anda sendiri. Ini hanya butuh waktu singkat. Selain laporan baru di folder Unduhan Anda, tidak ada yang diubah.
+
+Laporan berisi nama server, informasi tentang sesi Anda, dan log SelfX Anda sendiri. Nama pengguna, alamat, dan rahasia yang dapat dikenali diganti. Laporan tidak berisi apa pun dari pengguna lain dan tidak berisi log server. Setelah siap, e-mail baru ke dukungan akan terbuka. Dengan Outlook klasik, laporan dilampirkan otomatis. Dengan program e-mail lain, folder berisi laporan ikut terbuka: lampirkan file sendiri. Jelaskan masalah Anda dan kirim e-mail.
+
+Ingin melanjutkan?</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -970,6 +990,9 @@ Langkah ini mereset klien OneDrive Anda. Mereset klien OneDrive tidak menyebabka
 			<Action Id="Q_Device_SendLogs">
 				<Name>Kirim log perangkat ke tim dukungan</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>Kirim log sesi Anda ke dukungan</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>Periksa PC ini untuk virus (pemindaian cepat Microsoft Defender)</Name>
 				<Explanation>Anda mencurigai adanya virus, file mencurigakan dibuka, atau Keamanan Windows menampilkan peringatan. Tindakan ini menjalankan pemindaian cepat dengan Microsoft Defender dan memberi tahu Anda di akhir apakah ancaman ditemukan.</Explanation>
@@ -1016,6 +1039,9 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>Kumpulkan log perangkat dan kirim ke tim dukungan melalui email</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>Kumpulkan log sesi Anda dan kirim ke dukungan lewat e-mail</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>Lupa kata sandi atau kedaluwarsa: atur ulang sendiri</Name>
@@ -1205,6 +1231,17 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 				<Running>Saya sedang mengumpulkan log perangkat Anda.</Running>
 				<Success>Email dengan laporan sudah terbuka. Jelaskan masalah Anda lalu kirim.</Success>
 				<Failure>Saya tidak bisa membuat laporan. Hubungi dukungan teknis dan jelaskan masalah Anda.</Failure>
+				<Yes>Ya, kumpulkan log</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>Saya mengumpulkan log sesi Anda sendiri dalam satu laporan. Lalu saya membuka e-mail ke dukungan.</What>
+				<Why>Dengan log, dukungan menemukan masalah jauh lebih cepat.</Why>
+				<Keeps>Saya tidak membaca apa pun dari pengguna lain dan tidak mengubah pengaturan. E-mail tidak saya kirim sendiri.</Keeps>
+				<Loses>Saya menghapus laporan SelfX di folder Anda yang lebih lama dari 14 hari. Tidak ada yang lain yang hilang.</Loses>
+				<Duration>Ini hanya butuh waktu singkat.</Duration>
+				<Running>Saya sedang mengumpulkan log sesi Anda.</Running>
+				<Success>E-mail dengan laporan sudah terbuka. Jelaskan masalah Anda dan kirim.</Success>
+				<Failure>Saya tidak dapat membuat laporan. Hubungi dukungan dan jelaskan masalah Anda.</Failure>
 				<Yes>Ya, kumpulkan log</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
@@ -1613,6 +1650,14 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 				<Keyword>kirim laporan ke IT</Keyword>
 				<Keyword>kirim data diagnostik</Keyword>
 				<Keyword>bantuan dari support</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>log sesi</Keyword>
+				<Keyword>kirim log sesi</Keyword>
+				<Keyword>kirim log dari server</Keyword>
+				<Keyword>dukungan butuh log</Keyword>
+				<Keyword>kirim laporan kesalahan</Keyword>
+				<Keyword>kirim file log</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
 				<Keyword>Chrome menampilkan halaman lama</Keyword>
@@ -2088,6 +2133,14 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 				<Keyword>kirim log ke IT</Keyword>
 				<Keyword>laporan diagnostik</Keyword>
 				<Keyword>support minta log</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>log sesi</Keyword>
+				<Keyword>kirim log sesi</Keyword>
+				<Keyword>kirim log dari server</Keyword>
+				<Keyword>dukungan butuh log</Keyword>
+				<Keyword>kirim laporan kesalahan</Keyword>
+				<Keyword>kirim file log</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>lupa kata sandi</Keyword>

@@ -37,7 +37,7 @@
     Name    : SelfX_Tray.ps1
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
-    Version : 3.1.10
+    Version : 3.1.11
 
     History:
     Version  Date        Author               Change
@@ -97,6 +97,7 @@
                                               service write lines of the level Debug into the log of the status icon while the switch is on
     3.1.10   2026-12-03  fubu2k               R3: no notice "updated" when the version is older than LastSeenVersion (new installation of an older package,
                                               or the version of before put back after a failed update); the version is remembered (Reason Older)
+    3.1.11   2026-12-04  fubu2k               R8b: the menu item "Send logs" on a terminal server opens the session report of the own account (entry with Environment TerminalServer and Post_Action MailSessionReport)
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -954,7 +955,9 @@ $XmlReader = [System.Xml.XmlReader]::Create((Get-SelfXConfigPath -Name 'Issues_L
 Try { $Catalog.Load($XmlReader) } Finally { $XmlReader.Dispose() }
 # Terminal server: only when the action is classified TerminalServer Show (the same rule as the window).
 $Tray_Mode = $Tray_Environment
-If(@($Catalog.SelectNodes("//Action[normalize-space(Post_Action)='MailReport' and normalize-space(Context)='System']") | Where-Object { Test-SelfXShownInEnvironment $Tray_Mode ([string]$_.TerminalServer) }).Count)
+# Also the session report of the own user on a terminal server (Post_Action MailSessionReport, Environment TerminalServer): it takes the place of the System action there.
+If(@($Catalog.SelectNodes("//Action[normalize-space(Post_Action)='MailReport' and normalize-space(Context)='System']") | Where-Object { (Test-SelfXEntryInEnvironment $Tray_Mode ([string]$_.Environment)) -and (Test-SelfXShownInEnvironment $Tray_Mode ([string]$_.TerminalServer)) }).Count -or
+	@($Catalog.SelectNodes("//Action[normalize-space(Post_Action)='MailSessionReport' and normalize-space(Context)='User' and normalize-space(Environment)='TerminalServer']") | Where-Object { (Test-SelfXEntryInEnvironment $Tray_Mode ([string]$_.Environment)) -and (Test-SelfXShownInEnvironment $Tray_Mode ([string]$_.TerminalServer)) }).Count)
 	{
 		[void]$Menu.Items.Add((Get-SelfXString 'SystemInfo_SendLogs_Text'), $null, { Open-SelfX 'SendLogs' })
 	}

@@ -52,6 +52,8 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <SelfX_Language Culture="pl" Name="Polish" NativeName="Polski" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -174,6 +176,17 @@ Opis problemu:</Report_Mail_Body>
 dzienniki urządzenia {0} zebrane przez SelfX Service w dniu {1} przesyłam jako plik.
 
 Opis problemu:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>Dzienniki sesji z {0}</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>Dzień dobry,
+
+w załączniku przesyłam dzienniki mojej sesji na {0}, zebrane przez SelfX Service dnia {1}.
+
+Opis problemu:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>Dzień dobry,
+
+dzienniki mojej sesji na {0}, zebrane przez SelfX Service dnia {1}, dołączam jako plik.
+
+Opis problemu:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Otwarto wiadomość e-mail z dziennikami urządzenia w załączniku. Opisz problem i wyślij wiadomość.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Otwarto wiadomość e-mail z dziennikami urządzenia w załączniku. Wpisz adresata ({0}), opisz problem i wyślij wiadomość.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>Zebrałem dzienniki i otworzyłem Twój program pocztowy. Wiadomość nie ma jeszcze załącznika: dołącz plik „{0}”. Znajduje się w {1}, folder jest już otwarty, a plik zaznaczony. Opisz problem i wyślij wiadomość na adres {2}.</Report_Mail_Manual_Text>
@@ -220,6 +233,7 @@ Opis problemu:</Report_Mail_Body_Manual>
 		<Tooltip_RemoteHelp>Otwiera Remote Help, aby pracownik pomocy technicznej mógł zobaczyć Twój ekran i pomóc – tylko za Twoją zgodą.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Zbiera dzienniki zarządzania urządzeniem w folderze dla pomocy technicznej.</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>Zbiera dzienniki urządzenia w raporcie i otwiera wiadomość e-mail do pomocy technicznej. W klasycznym programie Outlook raport jest dołączany automatycznie, w przeciwnym razie dołączasz plik sam. Nic nie zostanie wysłane, dopóki nie klikniesz „Wyślij”.</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>Zbiera dzienniki Twojej własnej sesji w raporcie i otwiera e-mail do wsparcia. W klasycznym Outlooku raport zostanie dołączony automatycznie; w innym przypadku dołączasz plik samodzielnie. Nic nie zostanie wysłane, dopóki nie klikniesz „Wyślij”.</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>Ustawienia (język, wygląd i ikona stanu)</Settings_Button_ToolTip>
 		<Settings_Title>Ustawienia</Settings_Title>
 		<Settings_Language_Text>Język</Settings_Language_Text>
@@ -675,6 +689,12 @@ Czy chcesz kontynuować?</Message>
 Raport zawiera nazwę urządzenia i nazwę użytkownika. Następnie otworzy się nowa wiadomość e-mail do pomocy technicznej. W klasycznym programie Outlook raport jest dołączany automatycznie. W innym programie pocztowym otworzy się także folder z raportem: plik dołącz sam. Opisz problem i wyślij wiadomość.
 
 Czy chcesz kontynuować?</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">Wsparcie potrzebuje dzienników Twojej sesji na tym serwerze, aby znaleźć problem. Akcja zbiera tylko dane Twojej własnej sesji i Twoje własne dzienniki SelfX. Nie odczytuje niczego od innych użytkowników ani dzienników serwera. Otworzy się nowy e-mail do wsparcia. W klasycznym Outlooku raport zostanie dołączony automatycznie. W innym programie pocztowym otworzy się folder z raportem, a plik dołączasz samodzielnie. Nic nie jest wysyłane automatycznie. Raport zawiera nazwę serwera, informacje o Twojej sesji i Twoje własne dzienniki SelfX. Nazwy użytkowników, adresy i rozpoznawalne dane poufne są zastępowane.</Message>
+			<Message Id="Msg_SendSessionLogs">SelfX zbiera teraz dzienniki Twojej własnej sesji. To potrwa krótko. Poza nowym raportem w folderze Pobrane nic nie zostanie zmienione.
+
+Raport zawiera nazwę serwera, informacje o Twojej sesji i Twoje własne dzienniki SelfX. Nazwy użytkowników, adresy i rozpoznawalne dane poufne są zastępowane. Nie zawiera niczego od innych użytkowników ani dzienników serwera. Gdy będzie gotowy, otworzy się nowy e-mail do wsparcia. W klasycznym Outlooku raport zostanie dołączony automatycznie. W innym programie pocztowym otworzy się też folder z raportem: dołącz plik samodzielnie. Opisz problem i wyślij e-mail.
+
+Czy chcesz kontynuować?</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -970,6 +990,9 @@ Ten krok resetuje klienta OneDrive. Zresetowanie klienta OneDrive nie powoduje u
 			<Action Id="Q_Device_SendLogs">
 				<Name>Wyślij dzienniki urządzenia do pomocy technicznej</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>Wyślij do wsparcia dzienniki swojej sesji</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>Sprawdź ten komputer pod kątem wirusów (szybkie skanowanie Microsoft Defender)</Name>
 				<Explanation>Podejrzewasz wirusa, otwarto podejrzany plik lub Zabezpieczenia Windows wyświetlają ostrzeżenie. Akcja uruchamia szybkie skanowanie programem Microsoft Defender i na końcu informuje, czy znaleziono zagrożenia.</Explanation>
@@ -1016,6 +1039,9 @@ Czy chcesz kontynuować?</Alerte_MSG>
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>Zbierz dzienniki urządzenia i wyślij je e-mailem do pomocy technicznej</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>Zbierz dzienniki swojej sesji i wyślij je do wsparcia e-mailem</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>Zapomniane lub wygasłe hasło: zresetuj je samodzielnie</Name>
@@ -1205,6 +1231,17 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Running>Zbieram dzienniki urządzenia.</Running>
 				<Success>Wiadomość e-mail z raportem została otwarta. Opisz swój problem i wyślij ją.</Success>
 				<Failure>Nie udało się utworzyć raportu. Skontaktuj się ze wsparciem technicznym i opisz swój problem.</Failure>
+				<Yes>Tak, zbierz dzienniki</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>Zbieram dzienniki Twojej własnej sesji w raporcie. Potem otwieram e-mail do wsparcia.</What>
+				<Why>Dzięki dziennikom wsparcie znajdzie problem znacznie szybciej.</Why>
+				<Keeps>Nie czytam niczego od innych użytkowników i nie zmieniam ustawień. E-maila nie wysyłam sam.</Keeps>
+				<Loses>Usuwam raporty SelfX w Twoim folderze starsze niż 14 dni. Nic więcej nie zostanie utracone.</Loses>
+				<Duration>To potrwa krótko.</Duration>
+				<Running>Zbieram dzienniki Twojej sesji.</Running>
+				<Success>E-mail z raportem jest otwarty. Opisz problem i wyślij go.</Success>
+				<Failure>Nie udało mi się utworzyć raportu. Skontaktuj się ze wsparciem i opisz problem.</Failure>
 				<Yes>Tak, zbierz dzienniki</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
@@ -1613,6 +1650,14 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>wyślij raport do IT</Keyword>
 				<Keyword>wyślij dane diagnostyczne</Keyword>
 				<Keyword>pomoc z supportu</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>dzienniki sesji</Keyword>
+				<Keyword>wyślij dzienniki sesji</Keyword>
+				<Keyword>wyślij dzienniki z serwera</Keyword>
+				<Keyword>wsparcie potrzebuje dzienników</Keyword>
+				<Keyword>wyślij raport o błędzie</Keyword>
+				<Keyword>wyślij pliki dziennika</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
 				<Keyword>Chrome pokazuje starą stronę</Keyword>
@@ -2090,6 +2135,14 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>wyślij logi do IT</Keyword>
 				<Keyword>raport diagnostyczny</Keyword>
 				<Keyword>pomoc prosi o logi</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>dzienniki sesji</Keyword>
+				<Keyword>wyślij dzienniki sesji</Keyword>
+				<Keyword>wyślij dzienniki z serwera</Keyword>
+				<Keyword>wsparcie potrzebuje dzienników</Keyword>
+				<Keyword>wyślij raport o błędzie</Keyword>
+				<Keyword>wyślij pliki dziennika</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>nie pamiętam hasła</Keyword>

@@ -102,8 +102,9 @@ Report vulnerabilities privately as described in the [security policy](SECURITY.
 ## Terminal servers (preview)
 
 SelfX also runs on terminal servers with Windows Server 2022 and 2025. There it offers only actions that affect
-the user's own session, and it is installed without Intune. This mode is a preview until it has been tested on a
-server; see
+the user's own session, and it is installed without Intune. Instead of the device logs a user sends the logs of the
+own session: a package with the own SelfX logs and the information of the session, filtered, without anything of other
+users. This mode is a preview until it has been tested on a server; see
 [Installation](docs/Installation.md#windows-server-terminal-server).
 
 ## Documentation

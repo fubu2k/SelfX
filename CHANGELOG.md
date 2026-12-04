@@ -483,12 +483,12 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   den WMI oder eine andere Komponente für das Skript startet, sind nicht im Job und laufen weiter. Ein Lauf, dessen Job-Objekt
   sich nicht anlegen lässt, startet nicht (`R32`, Antwort *Process control is not available*). Der Dienst startet `taskkill`
   nicht mehr (`HealthStatus.ps1` beendet eine Prüfung über ihrem Zeitlimit weiter damit). Details:
-  [Architektur](docs/de/Architecture.md#job-objekt-je-lauf). Noch nicht auf einem Gerät geprüft: der installierte Dienst mit
-  dem Defender-Schnellscan und *Speicher freigeben* mit kurzem Zeitlimit, normale Läufe ohne R33 und das Stoppen des Dienstes
-  während einer Aktion.
+  [Architektur](docs/de/Architecture.md#job-objekt-je-lauf). Mit dem installierten Paket auf einem Gerät geprüft, außer
+  *Speicher freigeben* mit kurzem Zeitlimit.
 - Die eigenen Aktionen im Bericht der Geräteprotokolle zeigen `R33: <n> processes ended`, wenn der Dienst nach dem Ende von
   PowerShell Prozesse einer Aktion beendet hat (aus der Endzeile des Dienstprotokolls und aus der Lauf-Datei). Eine Lauf-Datei mit
-  dieser Zeile wird übernommen; ohne diese Änderung wäre sie übersprungen worden. Noch nicht auf einem Gerät geprüft.
+  dieser Zeile wird übernommen; ohne diese Änderung wäre sie übersprungen worden. Mit dem installierten Paket auf einem Gerät
+  geprüft.
 
 ### Installation und Betrieb
 
@@ -531,6 +531,23 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - **Terminalserver (Vorschau):** Windows Server 2022 und 2025 als Sitzungshost. SelfX übernimmt den Modus von
   Windows, bietet nur Aktionen für die eigene Sitzung an und kann eine feste Support-Adresse nutzen. Installation
   ohne Intune.
+- **Terminalserver: Protokolle der eigenen Sitzung.** Die Geräteprotokolle (*Protokolle an den Support senden* als
+  Systemaktion) bleiben auf einem Terminalserver ausgeblendet, und der Dienst lehnt sie ab. Eine neue Nutzeraktion
+  *Protokolle deiner Sitzung an den Support senden* baut ein Paket nur aus dem eigenen Konto und der eigenen Sitzung: der
+  Name des Servers, die Systeminformationen der Sitzung ohne die übrigen Server-Zeilen, die eigenen SelfX-Protokolle, die
+  SelfX-Version und der Modus. Keine Protokolle der Maschine, keine Ereignisprotokolle, nichts von anderen Nutzern, kein
+  Aufruf des Dienstes. Auf einem Terminalserver öffnen der Knopf und die Kachel *Protokolle an Support senden* diese
+  Aktion und sagen das in ihrem Tooltip. Der Datenschutz-Filter läuft über jede Zeile, die neuesten Protokolle zuerst; er
+  ersetzt Benutzernamen, Adressen und erkennbare Geheimnisse, lässt den Namen des Servers stehen und arbeitet mit
+  Mustern, findet also nicht alles (zum Beispiel den Namen einer Person in einem Text). Grenzen: 1 MB je Protokoll, 10 MB
+  insgesamt, die 40 neuesten Dateien und 30 Sekunden Filterzeit für das ganze Paket; auf einem Test-PC waren die 30
+  Sekunden nach etwa 1 MB Protokolltext erreicht, die neuesten Protokolle kommen also vollständig, ältere gekürzt.
+  `Notes.txt` im Paket nennt jede erreichte Grenze und jedes ausgelassene Protokoll (zum Beispiel eines, das sich beim
+  Lesen geändert hat). Das Paket wird wie die anderen Berichte in *Downloads › SelfX-Berichte* gespeichert (Aufbewahrung
+  14 Tage) und wie bisher per E-Mail übergeben; ohne nutzbaren Ordner sagt das Ergebnis das. Das Ticket trägt das Paket
+  nicht. Neues optionales Katalogelement `Environment` (`TerminalServer`): Ein solcher Eintrag wird auf einem PC nie
+  angeboten. Texte in allen 24 Sprachen. Neuer Test `Test-SessionLogs.ps1`. Nicht auf einem Terminalserver mit zwei
+  Sitzungen geprüft.
 - Gerätestatus in Intune-Remediations (`tools\Intune\Detect-SelfXHealth.ps1`) und eine Inventardatei für Log
   Analytics.
 - Die Prüfungen Intune-Dienst (IME), Defender und BitLocker lassen sich in `Health_Config.xml` abschalten

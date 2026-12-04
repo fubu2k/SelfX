@@ -39,6 +39,12 @@
 	  Post_Action    Optional. MailReport = after a successful System action the GUI attaches the newest report of the user
 	                 (ProgramData\SelfX\Reports\<user SID>) to a new e-mail to Support_Mail (Outlook, otherwise mail app + Explorer).
 	                 The first System action with MailReport is also offered as "Send logs to support" in System information.
+	                 MailSessionReport = only for a User action with Environment TerminalServer: after the script ended successfully the window
+	                 opens the new e-mail to Support_Mail with the newest SessionLogs file of the own folder Downloads\<Report_Folder_Name>.
+	                 On a terminal server this entry takes the place of "Send logs to support"; the System action stays hidden there.
+	  Environment    Optional. TerminalServer = the entry exists only on a terminal server (Windows Server) and the client never offers it. Without
+	                 the element the entry belongs to every mode (then TerminalServer Show/Hide decides). Only a User action should use it
+	                 (Test-Catalog.ps1 checks this). Used by the session report (Q_Device_SendSessionLogs, D_Device_SendSessionLogs).
 	  Plain          Required. Id of the text group in the language file (Catalog/Plain/Group): short plain-language texts for the
 	                 dialog and the result (what happens, why it helps, what stays, what can be lost, how long, progress, success, failure).
 	                 One group per script, so every entry of a script has the same texts. Texts and search words are not in this file:
@@ -62,9 +68,11 @@
 	                                            Msg_Intune_Restart matches the script (Teams always starts again; recycle bin cannot be restored; running installations)
 	  2.4.18   2026-12-02  fubu2k               Q_Network_Restart: the confirmation names the network adapters of the device (cable and Wi-Fi) instead of all adapters
 	  2.4.19   2026-12-03  fubu2k               Msg_SendLogs and Msg_SendLogs_Explanation: the report is attached only by classic Outlook; with another mail program the folder with the report opens and the user attaches the file
+	  2.4.20   2026-12-04  fubu2k               New optional field Environment (TerminalServer), new Post_Action MailSessionReport, new actions Q_/D_Device_SendSessionLogs (session report in the user context, only on a terminal server)
+	  2.4.21   2026-12-04  fubu2k               Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <Actions>
-	<XML_Version>2.4.19</XML_Version>
+	<XML_Version>2.4.21</XML_Version>
 
 	<!-- Shared texts. Actions reference them with Ref="<Id>" so that a text is written and translated only once. -->
 	<Messages>
@@ -106,6 +114,12 @@ Do you want to continue?</Message>
 		<Message Id="Msg_SendLogs">SelfX now collects the logs of your device. This can take several minutes. Apart from the new report, nothing on your device is changed.
 
 The report contains the name of your device and your user name. When it is ready, a new e-mail to the support opens. With classic Outlook the report is attached. With another mail program the folder with the report opens as well: attach the file yourself. Describe your issue and send the e-mail.
+
+Do you want to continue?</Message>
+		<Message Id="Msg_SendSessionLogs_Explanation">The support needs the logs of your session on this server to analyze an issue. This action collects only the data of your own session and your own SelfX logs. It reads nothing of other users and no logs of the server. A new e-mail to the support opens. With classic Outlook the report is attached. With another mail program the folder with the report opens and you attach the file yourself. Nothing is sent automatically. The report contains the name of the server, information about your session and your own SelfX logs. User names, addresses and recognizable secrets are replaced.</Message>
+		<Message Id="Msg_SendSessionLogs">SelfX now collects the logs of your own session. This takes a short time. Apart from the new report in your Downloads folder, nothing is changed.
+
+The report contains the name of the server, information about your session and your own SelfX logs. User names, addresses and recognizable secrets are replaced. It contains nothing of other users and no logs of the server. When it is ready, a new e-mail to the support opens. With classic Outlook the report is attached. With another mail program the folder with the report opens as well: attach the file yourself. Describe your issue and send the e-mail.
 
 Do you want to continue?</Message>
 	</Messages>
@@ -331,6 +345,20 @@ Do you want to continue?</Alerte_MSG>
 			<Category>Device</Category>
 			<Alerte_MSG Ref="Msg_SendLogs"/>
 			<Plain>Device_SendLogs</Plain>
+		</Action>
+
+		<Action Id="Q_Device_SendSessionLogs">
+			<Name>Send the logs of your session to the support</Name>
+			<Buttons>Ok_Cancel</Buttons>
+			<Explanation Ref="Msg_SendSessionLogs_Explanation"/>
+			<Script>SelfX_Device_CollectSessionLogs.ps1</Script>
+			<Context>User</Context>
+			<TerminalServer>Show</TerminalServer>
+			<Environment>TerminalServer</Environment>
+			<Post_Action>MailSessionReport</Post_Action>
+			<Category>Device</Category>
+			<Alerte_MSG Ref="Msg_SendSessionLogs"/>
+			<Plain>Device_SendSessionLogs</Plain>
 		</Action>
 	</Quick_Solution>
 
@@ -997,6 +1025,20 @@ Do you want to continue?</Alerte_MSG>
 			<Category>Device</Category>
 			<Alerte_MSG Ref="Msg_SendLogs"/>
 			<Plain>Device_SendLogs</Plain>
+		</Action>
+
+		<Action Id="D_Device_SendSessionLogs">
+			<Name>Collect the logs of your session and send them to the support by e-mail</Name>
+			<Buttons>Ok_Cancel</Buttons>
+			<Explanation Ref="Msg_SendSessionLogs_Explanation"/>
+			<Script>SelfX_Device_CollectSessionLogs.ps1</Script>
+			<Context>User</Context>
+			<TerminalServer>Show</TerminalServer>
+			<Environment>TerminalServer</Environment>
+			<Post_Action>MailSessionReport</Post_Action>
+			<Category>Device</Category>
+			<Alerte_MSG Ref="Msg_SendSessionLogs"/>
+			<Plain>Device_SendSessionLogs</Plain>
 		</Action>
 
 		<Action Id="D_Account_PasswordReset">

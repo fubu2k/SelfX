@@ -52,6 +52,8 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -174,6 +176,17 @@
 گزارش‌های دستگاه {0} را که توسط SelfX Service در {1} جمع‌آوری شده‌اند، به‌صورت فایل پیوست می‌کنم.
 
 شرح مشکل:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>گزارش‌های نشست از {0}</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>سلام،
+
+گزارش‌های نشست من روی {0} پیوست است؛ SelfX Service آن‌ها را در تاریخ {1} جمع‌آوری کرده است.
+
+شرح مشکل:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>سلام،
+
+گزارش‌های نشست من روی {0} را که SelfX Service در تاریخ {1} جمع‌آوری کرده است، به‌صورت فایل پیوست می‌کنم.
+
+شرح مشکل:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>یک ایمیل با گزارش‌های دستگاه به‌صورت پیوست باز شد. مشکل خود را شرح دهید و ایمیل را ارسال کنید.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>یک ایمیل با گزارش‌های دستگاه به‌صورت پیوست باز شد. گیرنده ({0}) را وارد کنید، مشکل خود را شرح دهید و ایمیل را ارسال کنید.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>گزارش‌ها را جمع‌آوری کردم و برنامه ایمیل شما را باز کردم. ایمیل هنوز پیوستی ندارد: فایل «{0}» را پیوست کنید. این فایل در {1} است؛ پوشه از قبل باز و فایل انتخاب شده است. مشکل خود را شرح دهید و ایمیل را به {2} ارسال کنید.</Report_Mail_Manual_Text>
@@ -220,6 +233,7 @@
 		<Tooltip_RemoteHelp>Remote Help را باز می‌کند تا کارشناس پشتیبانی صفحه شما را ببیند و کمک کند – فقط با رضایت شما.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>گزارش‌های مدیریت دستگاه را برای پشتیبانی در یک پوشه جمع‌آوری می‌کند.</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>گزارش‌های دستگاه شما را در یک گزارش جمع‌آوری می‌کند و ایمیلی به پشتیبانی باز می‌کند. در Outlook کلاسیک گزارش به‌طور خودکار پیوست می‌شود؛ در غیر این صورت خودتان فایل را پیوست کنید. تا وقتی روی «ارسال» کلیک نکنید، چیزی ارسال نمی‌شود.</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>گزارش‌های نشست خودتان را در یک گزارش جمع می‌کند و ایمیلی برای پشتیبانی باز می‌کند. با Outlook کلاسیک گزارش خودکار پیوست می‌شود؛ در غیر این صورت فایل را خودتان پیوست کنید. تا زمانی که روی «ارسال» نزنید چیزی فرستاده نمی‌شود.</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>تنظیمات (زبان، ظاهر و نماد وضعیت)</Settings_Button_ToolTip>
 		<Settings_Title>تنظیمات</Settings_Title>
 		<Settings_Language_Text>زبان</Settings_Language_Text>
@@ -675,6 +689,12 @@
 گزارش شامل نام دستگاه و نام کاربری شماست. سپس یک ایمیل جدید به پشتیبانی باز می‌شود. در Outlook کلاسیک گزارش به‌طور خودکار پیوست می‌شود. با برنامه ایمیل دیگری، علاوه بر این پوشه گزارش هم باز می‌شود: فایل را خودتان پیوست کنید. مشکل خود را شرح دهید و ایمیل را ارسال کنید.
 
 آیا می‌خواهید ادامه دهید؟</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">پشتیبانی برای بررسی مشکل به گزارش‌های نشست شما روی این سرور نیاز دارد. این اقدام فقط داده‌های نشست خودتان و گزارش‌های SelfX خودتان را جمع می‌کند. چیزی از کاربران دیگر و گزارش‌های سرور را نمی‌خواند. یک ایمیل جدید برای پشتیبانی باز می‌شود. با Outlook کلاسیک گزارش خودکار پیوست می‌شود. با برنامهٔ ایمیل دیگر پوشهٔ گزارش باز می‌شود و فایل را خودتان پیوست می‌کنید. چیزی خودکار ارسال نمی‌شود. گزارش شامل نام سرور، اطلاعات نشست شما و گزارش‌های SelfX خودتان است. نام‌های کاربری، نشانی‌ها و اطلاعات محرمانهٔ قابل تشخیص جایگزین می‌شوند.</Message>
+			<Message Id="Msg_SendSessionLogs">SelfX اکنون گزارش‌های نشست خودتان را جمع می‌کند. این کار زمان کوتاهی می‌برد. جز گزارش جدید در پوشهٔ Downloads شما، چیزی تغییر نمی‌کند.
+
+گزارش شامل نام سرور، اطلاعات نشست شما و گزارش‌های SelfX خودتان است. نام‌های کاربری، نشانی‌ها و اطلاعات محرمانهٔ قابل تشخیص جایگزین می‌شوند. چیزی از کاربران دیگر و گزارش‌های سرور در آن نیست. وقتی آماده شد، یک ایمیل جدید برای پشتیبانی باز می‌شود. با Outlook کلاسیک گزارش خودکار پیوست می‌شود. با برنامهٔ ایمیل دیگر پوشهٔ گزارش هم باز می‌شود: فایل را خودتان پیوست کنید. مشکل خود را شرح دهید و ایمیل را بفرستید.
+
+می‌خواهید ادامه دهید؟</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -970,6 +990,9 @@
 			<Action Id="Q_Device_SendLogs">
 				<Name>ارسال گزارش‌های دستگاه به پشتیبانی</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>ارسال گزارش‌های نشست شما به پشتیبانی</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>بررسی ویروس در این رایانه (اسکن سریع Microsoft Defender)</Name>
 				<Explanation>به وجود ویروس مشکوک هستید، فایل مشکوکی باز شده یا «امنیت ویندوز» هشدار نشان می‌دهد. این اقدام یک اسکن سریع با Microsoft Defender اجرا می‌کند و در پایان می‌گوید آیا تهدیدی پیدا شده است.</Explanation>
@@ -1016,6 +1039,9 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>جمع‌آوری گزارش‌های دستگاه و ارسال آن‌ها از طریق ایمیل به پشتیبانی</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>جمع‌آوری گزارش‌های نشست شما و ارسال آن‌ها با ایمیل به پشتیبانی</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>رمز عبور را فراموش کرده‌اید یا منقضی شده: خودتان بازنشانی کنید</Name>
@@ -1206,6 +1232,17 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Success>ایمیل همراه با گزارش باز است. مشکل خود را شرح دهید و آن را ارسال کنید.</Success>
 				<Failure>نتوانستم گزارش را بسازم. با پشتیبانی تماس بگیرید و مشکل خود را شرح دهید.</Failure>
 				<Yes>بله، جمع‌آوری گزارش‌ها</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>من گزارش‌های نشست خودتان را در یک گزارش جمع می‌کنم. سپس ایمیلی برای پشتیبانی باز می‌کنم.</What>
+				<Why>با این گزارش‌ها پشتیبانی مشکل را خیلی سریع‌تر پیدا می‌کند.</Why>
+				<Keeps>چیزی از کاربران دیگر نمی‌خوانم و تنظیمات شما را عوض نمی‌کنم. ایمیل را خودم نمی‌فرستم.</Keeps>
+				<Loses>گزارش‌های SelfX در پوشهٔ شما را که بیش از ۱۴ روز از آن‌ها گذشته پاک می‌کنم. چیز دیگری از بین نمی‌رود.</Loses>
+				<Duration>این کار زمان کوتاهی می‌برد.</Duration>
+				<Running>دارم گزارش‌های نشست شما را جمع می‌کنم.</Running>
+				<Success>ایمیل همراه با گزارش باز است. مشکل خود را شرح دهید و بفرستید.</Success>
+				<Failure>نتوانستم گزارش را بسازم. با پشتیبانی تماس بگیرید و مشکل خود را شرح دهید.</Failure>
+				<Yes>بله، گزارش‌ها را جمع کن</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
 				<What>Chrome را فوراً می‌بندم. سپس کش، کوکی‌ها، تاریخچه و داده‌های فرم ذخیره‌شده را در پروفایل پیش‌فرض حذف می‌کنم.</What>
@@ -1612,6 +1649,14 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Keyword>ارسال گزارش به IT</Keyword>
 				<Keyword>ارسال داده‌های عیب‌یابی</Keyword>
 				<Keyword>کمک از پشتیبانی</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>گزارش‌های نشست</Keyword>
+				<Keyword>ارسال گزارش‌های نشست</Keyword>
+				<Keyword>ارسال گزارش‌های سرور</Keyword>
+				<Keyword>پشتیبانی گزارش لازم دارد</Keyword>
+				<Keyword>ارسال گزارش خطا</Keyword>
+				<Keyword>ارسال فایل‌های گزارش</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
 				<Keyword>Chrome صفحه‌ی قدیمی نشان می‌دهد</Keyword>
@@ -2087,6 +2132,14 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Keyword>ارسال لاگ‌ها به IT</Keyword>
 				<Keyword>گزارش عیب‌یابی</Keyword>
 				<Keyword>پشتیبانی لاگ می‌خواهد</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>گزارش‌های نشست</Keyword>
+				<Keyword>ارسال گزارش‌های نشست</Keyword>
+				<Keyword>ارسال گزارش‌های سرور</Keyword>
+				<Keyword>پشتیبانی گزارش لازم دارد</Keyword>
+				<Keyword>ارسال گزارش خطا</Keyword>
+				<Keyword>ارسال فایل‌های گزارش</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>رمز عبور را فراموش کرده‌ام</Keyword>

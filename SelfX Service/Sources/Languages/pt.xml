@@ -52,6 +52,8 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -174,6 +176,17 @@ Descrição do problema:</Report_Mail_Body>
 Anexo como ficheiro os registos do dispositivo {0}, recolhidos pelo SelfX Service em {1}.
 
 Descrição do problema:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>Registos da sessão de {0}</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>Olá,
+
+em anexo seguem os registos da minha sessão em {0}, recolhidos pelo SelfX Service em {1}.
+
+Descrição do problema:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>Olá,
+
+junto como ficheiro os registos da minha sessão em {0}, recolhidos pelo SelfX Service em {1}.
+
+Descrição do problema:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Foi aberto um e-mail com os registos do dispositivo em anexo. Descreva o problema e envie o e-mail.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Foi aberto um e-mail com os registos do dispositivo em anexo. Introduza o destinatário ({0}), descreva o problema e envie o e-mail.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>Recolhi os registos e abri o seu programa de e-mail. O e-mail ainda não tem anexo: anexe o ficheiro «{0}». Está em {1}; a pasta já está aberta e o ficheiro selecionado. Descreva o problema e envie o e-mail para {2}.</Report_Mail_Manual_Text>
@@ -220,6 +233,7 @@ Descrição do problema:</Report_Mail_Body_Manual>
 		<Tooltip_RemoteHelp>Abrir a Remote Help para que uma pessoa do suporte possa ver o seu ecrã e ajudá-lo – apenas com o seu consentimento.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Recolher os registos de gestão do dispositivo numa pasta para o suporte.</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>Recolhe os registos do seu dispositivo num relatório e abre um e-mail para o suporte. Com o Outlook clássico, o relatório é anexado automaticamente; caso contrário, anexa o ficheiro você mesmo. Nada é enviado até clicar em «Enviar».</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>Reúne os registos da sua própria sessão num relatório e abre um e-mail para o suporte. Com o Outlook clássico, o relatório é anexado automaticamente; caso contrário, anexe o ficheiro você mesmo. Nada é enviado até clicar em «Enviar».</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>Definições (idioma, aspeto e ícone de estado)</Settings_Button_ToolTip>
 		<Settings_Title>Definições</Settings_Title>
 		<Settings_Language_Text>Idioma</Settings_Language_Text>
@@ -675,6 +689,12 @@ Pretende continuar?</Message>
 O relatório contém o nome do seu dispositivo e o seu nome de utilizador. Depois abre-se um novo e-mail para o suporte. Com o Outlook clássico, o relatório é anexado automaticamente. Com outro programa de e-mail, abre-se também a pasta com o relatório: anexe o ficheiro você mesmo. Descreva o problema e envie o e-mail.
 
 Pretende continuar?</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">O suporte precisa dos registos da sua sessão neste servidor para analisar um problema. A ação reúne apenas os dados da sua própria sessão e os seus próprios registos do SelfX. Não lê nada de outros utilizadores nem registos do servidor. Abre-se um novo e-mail para o suporte. Com o Outlook clássico, o relatório é anexado automaticamente. Com outro programa de e-mail, abre-se a pasta com o relatório e anexa o ficheiro você mesmo. Nada é enviado automaticamente. O relatório contém o nome do servidor, dados da sua sessão e os seus próprios registos do SelfX. Nomes de utilizador, endereços e segredos reconhecíveis são substituídos.</Message>
+			<Message Id="Msg_SendSessionLogs">O SelfX reúne agora os registos da sua própria sessão. Demora pouco tempo. Além do novo relatório na sua pasta Transferências, nada é alterado.
+
+O relatório contém o nome do servidor, dados da sua sessão e os seus próprios registos do SelfX. Nomes de utilizador, endereços e segredos reconhecíveis são substituídos. Não contém nada de outros utilizadores nem registos do servidor. Quando estiver pronto, abre-se um novo e-mail para o suporte. Com o Outlook clássico, o relatório é anexado automaticamente. Com outro programa de e-mail, abre-se também a pasta com o relatório: anexe o ficheiro você mesmo. Descreva o problema e envie o e-mail.
+
+Pretende continuar?</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -970,6 +990,9 @@ Este passo repõe o cliente do OneDrive. A reposição do cliente do OneDrive n�
 			<Action Id="Q_Device_SendLogs">
 				<Name>Enviar os registos do dispositivo ao suporte</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>Enviar ao suporte os registos da sua sessão</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>Procurar vírus neste PC (análise rápida do Microsoft Defender)</Name>
 				<Explanation>Suspeita de um vírus, foi aberto um ficheiro suspeito ou a Segurança do Windows mostra um aviso. A ação executa uma análise rápida com o Microsoft Defender e indica-lhe no fim se foram encontradas ameaças.</Explanation>
@@ -1016,6 +1039,9 @@ Pretende continuar?</Alerte_MSG>
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>Recolher os registos do dispositivo e enviá-los ao suporte por e-mail</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>Reunir os registos da sua sessão e enviá-los ao suporte por e-mail</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>Palavra-passe esquecida ou expirada: repô-la você mesmo</Name>
@@ -1206,6 +1232,17 @@ Pretende continuar?</Alerte_MSG>
 				<Success>O email com o relatório está aberto. Descreva o problema e envie-o.</Success>
 				<Failure>Não consegui criar o relatório. Contacte o suporte e descreva o problema.</Failure>
 				<Yes>Sim, recolher registos</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>Reúno os registos da sua própria sessão num relatório. Depois abro um e-mail para o suporte.</What>
+				<Why>Com os registos, o suporte encontra um problema muito mais depressa.</Why>
+				<Keeps>Não leio nada de outros utilizadores nem altero as suas definições. Não envio o e-mail eu mesmo.</Keeps>
+				<Loses>Elimino os relatórios do SelfX na sua pasta com mais de 14 dias. Não se perde mais nada.</Loses>
+				<Duration>Demora pouco tempo.</Duration>
+				<Running>Estou a reunir os registos da sua sessão.</Running>
+				<Success>O e-mail com o relatório está aberto. Descreva o problema e envie-o.</Success>
+				<Failure>Não consegui criar o relatório. Contacte o suporte e descreva o problema.</Failure>
+				<Yes>Sim, reunir registos</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
 				<What>Fecho o Chrome de imediato. Depois elimino a cache, os cookies, o histórico e os dados de formulários guardados no perfil predefinido.</What>
@@ -1608,6 +1645,14 @@ Pretende continuar?</Alerte_MSG>
 				<Keyword>enviar relatório ao TI</Keyword>
 				<Keyword>enviar dados de diagnóstico</Keyword>
 				<Keyword>ajuda do suporte</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>registos de sessão</Keyword>
+				<Keyword>enviar registos de sessão</Keyword>
+				<Keyword>enviar registos do servidor</Keyword>
+				<Keyword>o suporte precisa de registos</Keyword>
+				<Keyword>enviar relatório de erros</Keyword>
+				<Keyword>enviar ficheiros de registo</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
 				<Keyword>Chrome mostra página antiga</Keyword>
@@ -2082,6 +2127,14 @@ Pretende continuar?</Alerte_MSG>
 				<Keyword>enviar registos ao TI</Keyword>
 				<Keyword>relatório de diagnóstico</Keyword>
 				<Keyword>relatório de problema</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>registos de sessão</Keyword>
+				<Keyword>enviar registos de sessão</Keyword>
+				<Keyword>enviar registos do servidor</Keyword>
+				<Keyword>o suporte precisa de registos</Keyword>
+				<Keyword>enviar relatório de erros</Keyword>
+				<Keyword>enviar ficheiros de registo</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>esqueci a palavra-passe</Keyword>

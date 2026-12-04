@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.23
+    Version : 3.1.25
 
     History:
     Version  Date        Author               Change
@@ -295,6 +295,8 @@
                                               status head (IconStatusHead), the hint bar (IconBar) and the button "Help and support" (IconSmall) follow the text size.
                                               B67: a maximized window that does not fit its layout after a change of the scaling gets its own WM_SIZE
                                               (Invoke-SelfXMaximizedResync) and stays maximized
+    3.1.24   2026-12-04  fubu2k               R8b: terminal server: catalogue field Environment (entries for a terminal server only), Post_Action MailSessionReport (session report of the own account: script, mail step Invoke-SelfXSessionReportMail, tooltip), the Send logs button opens it on a terminal server
+    3.1.25   2026-12-04  fubu2k               R8b-R: on a terminal server the tile "Send logs to support" of the system information also gets the tooltip of the session report; exit code of the missing folder of the session report shows Report_Folder_Failed_Text
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -514,6 +516,7 @@ Function Select-SelfXEnvironmentActions
 		param($Actions, [string]$Mode)
 		foreach($Action in $Actions)
 			{
+				If(-not (Test-SelfXEntryInEnvironment $Mode $Action.Environment)) { Write-SelfXLog "Action '$($Action.Id)' is not shown: it belongs to another mode (Environment)."; continue }
 				If(Test-SelfXShownInEnvironment $Mode $Action.TerminalServer) { $Action; continue }
 				Write-SelfXLog "Action '$($Action.Id)' is not shown: it is not classified TerminalServer Show (terminal server)."
 			}
@@ -3230,7 +3233,22 @@ $UserRun_Timer.Add_Tick({
 			$RunFlow = $Global:SelfX_Flows[$Run.FlowKey]
 			$HasNotNeeded = [bool]($RunFlow -and $RunFlow.Plain -and $RunFlow.Plain['NotNeeded'])
 			If($RunFlow -and ($null -ne $Freed)) { $RunFlow.FreedBytes = $Freed; Write-SelfXLog "User action $($Run.Script): $Freed byte(s) freed." }
-			Complete-SelfXFlow -Key $Run.FlowKey -Status (Get-SelfXUserActionStatus -ExitCode $Code -PlainNotNeeded $HasNotNeeded) -ExitCode $Code
+			$Mail_Text = ''
+			$Mail_Report = ''
+			# Session report of a terminal server: after the script ended with 0 the window prepares the e-mail for the file of the own folder.
+			If(($Run.PostAction -ceq 'MailSessionReport') -and ($Code -eq 0))
+				{
+					$Mail = Invoke-SelfXSessionReportMail -Since $Run.Started
+					$Mail_Report = "$($Mail.Status)"
+					$Mail_Text = Get-SelfXReportMailText -Report $Mail
+				}
+			Else
+				{
+					# Session report without a usable folder (its own exit code): the text of B-2; status, ticket and retry stay as for a failure.
+					$Exit_Text_Key = Get-SelfXSessionReportExitTextKey -PostAction $Run.PostAction -ExitCode $Code
+					If($Exit_Text_Key) { $Mail_Text = [string](Get-SelfXString $Exit_Text_Key) }
+				}
+			Complete-SelfXFlow -Key $Run.FlowKey -Status (Get-SelfXUserActionStatus -ExitCode $Code -PlainNotNeeded $HasNotNeeded) -ExitCode $Code -Text $Mail_Text -Report $Mail_Report
 		}
 	If(-not $Global:SelfX_UserRuns.Count) { $UserRun_Timer.Stop() }
 })
@@ -3426,10 +3444,20 @@ Function Start-SelfXFlowRun
 							{
 								# User actions run in their own process and log their result themselves (Logs\Users\<SID>).
 								$Capture = ($Script_Name -ceq $Global:SelfX_DeviceSlowScript)
+								$Post_Action = ([string]$Row.Post_Action).Trim()
+								$Run_Started = [datetime]::Now
 								If($Capture) { $Process = Start-SelfXHiddenPowerShell -Path $Script_Path -WorkingDirectory $Current_Folder -PassThru -CaptureOutput }
+								ElseIf($Post_Action -ceq 'MailSessionReport')
+									{
+										# The session report goes into the folder of the user: the name comes from the language file as Base64 of the UTF-8 text
+										# (only A-Z a-z 0-9 + / =), so no character of it reaches the command line; the script checks it again.
+										$Folder_Name = Get-SelfXReportFolderName (Get-SelfXString 'Report_Folder_Name')
+										$Folder_B64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($Folder_Name))
+										$Process = Start-SelfXHiddenPowerShell -Path $Script_Path -Arguments "-ReportFolderB64 $Folder_B64" -WorkingDirectory $Current_Folder -PassThru
+									}
 								Else { $Process = Start-SelfXHiddenPowerShell -Path $Script_Path -WorkingDirectory $Current_Folder -PassThru }
 								Write-SelfXLog "User action started: $Script_Name (process $($Process.Id))"
-								$Global:SelfX_UserRuns.Add([pscustomobject]@{ Row = $Row; Process = $Process; Name = "$($Row.Name)"; Script = $Script_Name; FlowKey = $Flow.Key; Capture = $Capture })
+								$Global:SelfX_UserRuns.Add([pscustomobject]@{ Row = $Row; Process = $Process; Name = "$($Row.Name)"; Script = $Script_Name; FlowKey = $Flow.Key; Capture = $Capture; PostAction = $Post_Action; Started = $Run_Started })
 								Set-SelfXActionRunning $Row $True
 								$UserRun_Timer.Start()
 							}
@@ -3993,7 +4021,7 @@ Function Run_Remediation($rowObj)
 		$Start = $(Switch($Context) { 'Link' { 'Link' } 'System' { 'System' } Default { 'User' } })
 		$Flow = New-SelfXFlowRecord -Key $Key -Page 'Troubleshooting' -Name "$($rowObj.Name)" -Group "$($rowObj.Plain)".Trim() -Start $Start -Row $rowObj
 		$Script_Name = ([string]$rowObj.Script).Trim()
-		$Flow.Special = $(If(([string]$rowObj.Post_Action).Trim() -eq 'MailReport') { 'MailReport' } ElseIf($Script_Name -eq $Global:SelfX_ScanScript) { 'Scan' } Else { '' })
+		$Flow.Special = $(If(([string]$rowObj.Post_Action).Trim() -in 'MailReport', 'MailSessionReport') { 'MailReport' } ElseIf($Script_Name -eq $Global:SelfX_ScanScript) { 'Scan' } Else { '' })
 		# Disruptive action (<Disruptive>True</Disruptive>): a warning line when the own session looks busy. Only the state of the own session is read.
 		$Disturb_Text = Get-SelfXDisturbWarning -Enabled $Global:SelfX_DisturbWarning -Disruptive (([string]$rowObj.Disruptive).Trim() -eq 'True') -Text (Get-SelfXString 'Disturb_Warning_Text')
 		If($Disturb_Text) { Write-SelfXLog "Action '$($rowObj.Id)': disturbance hint added to the confirmation." }
@@ -4574,6 +4602,34 @@ Function Get-SelfXReportFolderText
 		return [string](Get-SelfXString 'Report_Folder_Fallback_Text')
 	}
 
+# Mail step of the session report of a terminal server (Post_Action MailSessionReport): finds the newest own SessionLogs file in the folder of the
+# user and opens the e-mail for it (Send-SelfXSessionReport, SupportReport.ps1). Nothing is sent. The log names only the status.
+Function Invoke-SelfXSessionReportMail
+	{
+		param([datetime]$Since)
+		$null = Update-SelfXHelpContact
+		$Global:SelfX_ReportFolder = Get-SelfXUserReportFolder
+		If(-not "$($Global:SelfX_ReportFolder.Path)")
+			{
+				Write-SelfXLog "Session report e-mail not prepared: no folder for the report ($($Global:SelfX_ReportFolder.Reason))." Warning
+				return [pscustomobject]@{ Status = 'NoFolder'; Path = $null; Message = ''; UserLogs = 0 }
+			}
+		$Mail_Time = (ConvertTo-SelfXUserTime ([datetime]::UtcNow)).ToString('g')
+		Try
+			{
+				$Result = Send-SelfXSessionReport -Folder "$($Global:SelfX_ReportFolder.Path)" -To $(If(Test-SelfXTicketAddress ("$Report_Mail".Trim())) { "$Report_Mail".Trim() } Else { '' }) `
+					-Subject (Get-SelfXString 'SessionReport_Mail_Subject' $env:COMPUTERNAME) -Body ((Get-SelfXString 'SessionReport_Mail_Body' $env:COMPUTERNAME $Mail_Time) + "`r`n`r`n") `
+					-ManualBody ((Get-SelfXString 'SessionReport_Mail_Body_Manual' $env:COMPUTERNAME $Mail_Time) + "`r`n`r`n") -CutNote ([string](Get-SelfXString 'Mail_Cut_Text')) -Since $Since.AddMinutes(-2)
+			}
+		Catch
+			{
+				Write-SelfXLog "Session report e-mail not prepared ($($_.Exception.GetType().Name))." Warning
+				return [pscustomobject]@{ Status = 'Error'; Path = $null; Message = ''; UserLogs = 0 }
+			}
+		Write-SelfXLog "Session report e-mail prepared: $($Result.Status)."
+		return $Result
+	}
+
 # Text of the MailReport step for the guided run (kind and next steps: Get-SelfXFlowResult -Report). For mailto the text names the file
 # and the folder (the user attaches the file from the Explorer window that is open); the message of a failure is only logged, the text is
 # a sentence of its own without it.
@@ -4641,6 +4697,12 @@ Function Update-SelfXServiceStatus
 # "Send logs to support" runs the first catalog action with Post_Action MailReport (same confirmation and flow)
 $Global:SysInfo_SendLogs_Action = @($Global:SelfX_Detailed_Actions + $Global:SelfX_Quick_Actions |
 	Where-Object { ($_.Post_Action -eq 'MailReport') -and ($_.Context -eq 'System') }) | Select-Object -First 1
+# Terminal server: the System action is hidden there, so the session report of the own user takes its place (Environment TerminalServer; only in that mode).
+If($Global:SysInfo_SendLogs_Action -eq $null)
+	{
+		$Global:SysInfo_SendLogs_Action = @($Global:SelfX_Detailed_Actions + $Global:SelfX_Quick_Actions |
+			Where-Object { ($_.Post_Action -ceq 'MailSessionReport') -and ($_.Context -eq 'User') -and ($_.Environment -ceq 'TerminalServer') -and ($Global:SelfX_Environment.Mode -ceq 'TerminalServer') }) | Select-Object -First 1
+	}
 If($Global:SysInfo_SendLogs_Action -eq $null)
 	{
 		$SysInfo_SendLogs.Visibility = "Collapsed"
@@ -4650,6 +4712,10 @@ Else
 	{
 		$SysInfo_SendLogs.Add_Click({ Run_Remediation -rowObj $Global:SysInfo_SendLogs_Action })
 		$Btn_SendLogs.Add_Click({ Run_Remediation -rowObj $Global:SysInfo_SendLogs_Action })
+		# Terminal server: the tile and the button open the session report of the own user, so both tooltips say so (client: the device report).
+		$SendLogs_Tooltip_Key = Get-SelfXSendLogsTooltipKey -Mode $Global:SelfX_Environment.Mode -Action $Global:SysInfo_SendLogs_Action
+		$SysInfo_SendLogs.ToolTip = Get-SelfXString $SendLogs_Tooltip_Key
+		$Btn_SendLogs.ToolTip = Get-SelfXString $SendLogs_Tooltip_Key
 	}
 
 # Help area of the navigation: with the ticket function the big "open a ticket" button replaces "Send logs to support"

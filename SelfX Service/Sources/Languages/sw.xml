@@ -52,6 +52,8 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -174,6 +176,17 @@ Maelezo ya tatizo:</Report_Mail_Body>
 Naambatisha kumbukumbu za kifaa {0} kama faili, zilizokusanywa na SelfX Service tarehe {1}.
 
 Maelezo ya tatizo:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>Kumbukumbu za kipindi kutoka {0}</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>Habari,
+
+Kumbukumbu za kipindi changu kwenye {0}, zilizokusanywa na SelfX Service tarehe {1}, zimeambatishwa.
+
+Maelezo ya tatizo:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>Habari,
+
+Ninaambatisha kama faili kumbukumbu za kipindi changu kwenye {0}, zilizokusanywa na SelfX Service tarehe {1}.
+
+Maelezo ya tatizo:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Barua pepe yenye kumbukumbu za kifaa zilizoambatishwa imefunguliwa. Eleza tatizo lako na utume barua pepe.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Barua pepe yenye kumbukumbu za kifaa zilizoambatishwa imefunguliwa. Weka mpokeaji ({0}), eleza tatizo lako na utume barua pepe.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>Nimekusanya kumbukumbu na kufungua programu yako ya barua pepe. Barua pepe bado haina kiambatisho: ambatisha faili "{0}". Iko kwenye {1}, folda tayari imefunguliwa na faili imechaguliwa. Eleza tatizo lako kisha utume barua pepe kwa {2}.</Report_Mail_Manual_Text>
@@ -220,6 +233,7 @@ Maelezo ya tatizo:</Report_Mail_Body_Manual>
 		<Tooltip_RemoteHelp>Hufungua Remote Help ili mtu wa usaidizi aone skrini yako na akusaidie – kwa idhini yako tu.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Hukusanya kumbukumbu za usimamizi wa kifaa kwenye folda kwa ajili ya timu ya usaidizi.</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>Hukusanya kumbukumbu za kifaa chako kwenye ripoti na kufungua barua pepe kwa timu ya usaidizi. Kwa Outlook ya kawaida ripoti huambatishwa kiotomatiki; vinginevyo, wewe ambatisha faili mwenyewe. Hakuna kinachotumwa hadi ubofye "Tuma".</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>Hukusanya kumbukumbu za kipindi chako mwenyewe kwenye ripoti na kufungua barua pepe kwa msaada. Kwa Outlook ya kawaida ripoti huambatishwa kiotomatiki; vinginevyo unaambatisha faili mwenyewe. Hakuna kinachotumwa hadi ubofye "Tuma".</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>Mipangilio (lugha, mwonekano na ikoni ya hali)</Settings_Button_ToolTip>
 		<Settings_Title>Mipangilio</Settings_Title>
 		<Settings_Language_Text>Lugha</Settings_Language_Text>
@@ -675,6 +689,12 @@ Ungependa kuendelea?</Message>
 Ripoti ina jina la kifaa chako na jina lako la mtumiaji. Barua pepe mpya kwa timu ya usaidizi itafunguka. Kwa Outlook ya kawaida ripoti huambatishwa kiotomatiki. Kwa programu nyingine ya barua pepe, folda yenye ripoti pia itafunguka: ambatisha faili mwenyewe. Eleza tatizo lako kisha utume barua pepe.
 
 Ungependa kuendelea?</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">Msaada unahitaji kumbukumbu za kipindi chako kwenye seva hii ili kuchambua tatizo. Kitendo hiki hukusanya data ya kipindi chako mwenyewe na kumbukumbu zako za SelfX pekee. Hakisomi chochote cha watumiaji wengine wala kumbukumbu za seva. Barua pepe mpya kwa msaada hufunguka. Kwa Outlook ya kawaida ripoti huambatishwa kiotomatiki. Kwa programu nyingine ya barua pepe, folda yenye ripoti hufunguka na unaambatisha faili mwenyewe. Hakuna kinachotumwa kiotomatiki. Ripoti ina jina la seva, taarifa kuhusu kipindi chako na kumbukumbu zako za SelfX. Majina ya watumiaji, anwani na siri zinazotambulika hubadilishwa.</Message>
+			<Message Id="Msg_SendSessionLogs">SelfX sasa inakusanya kumbukumbu za kipindi chako mwenyewe. Hii huchukua muda mfupi. Isipokuwa ripoti mpya kwenye folda yako ya Vipakuliwa, hakuna kinachobadilishwa.
+
+Ripoti ina jina la seva, taarifa kuhusu kipindi chako na kumbukumbu zako za SelfX. Majina ya watumiaji, anwani na siri zinazotambulika hubadilishwa. Haina chochote cha watumiaji wengine wala kumbukumbu za seva. Ikiwa tayari, barua pepe mpya kwa msaada hufunguka. Kwa Outlook ya kawaida ripoti huambatishwa kiotomatiki. Kwa programu nyingine ya barua pepe, folda yenye ripoti pia hufunguka: ambatisha faili mwenyewe. Eleza tatizo lako na utume barua pepe.
+
+Unataka kuendelea?</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -970,6 +990,9 @@ Hatua hii inaweka upya programu yako ya OneDrive. Kuweka upya programu ya OneDri
 			<Action Id="Q_Device_SendLogs">
 				<Name>Tuma kumbukumbu za kifaa kwa timu ya usaidizi</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>Tuma kumbukumbu za kipindi chako kwa msaada</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>Kagua virusi kwenye PC hii (uchanganuzi wa haraka wa Microsoft Defender)</Name>
 				<Explanation>Unashuku kuna virusi, faili la kutiliwa shaka lilifunguliwa au Usalama wa Windows unaonyesha onyo. Kitendo hiki kinaendesha uchanganuzi wa haraka kwa Microsoft Defender na mwishoni kinakuambia kama vitisho vilipatikana.</Explanation>
@@ -1016,6 +1039,9 @@ Je, unataka kuendelea?</Alerte_MSG>
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>Kusanya kumbukumbu za kifaa na uzitume kwa timu ya usaidizi kwa barua pepe</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>Kusanya kumbukumbu za kipindi chako na uzitume kwa msaada kwa barua pepe</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>Umesahau nenosiri au limeisha muda: libadilishe mwenyewe</Name>
@@ -1204,6 +1230,17 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Duration>Hii inachukua dakika chache.</Duration>
 				<Running>Ninakusanya kumbukumbu za kifaa chako.</Running>
 				<Success>Barua pepe yenye ripoti imefunguliwa. Eleza tatizo lako kisha uitume.</Success>
+				<Failure>Sikuweza kuunda ripoti. Wasiliana na msaada na ueleze tatizo lako.</Failure>
+				<Yes>Ndiyo, kusanya kumbukumbu</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>Ninakusanya kumbukumbu za kipindi chako mwenyewe kwenye ripoti. Kisha ninafungua barua pepe kwa msaada.</What>
+				<Why>Kwa kumbukumbu, msaada hupata tatizo haraka zaidi.</Why>
+				<Keeps>Sisomi chochote cha watumiaji wengine wala kubadilisha mipangilio. Situmi barua pepe mwenyewe.</Keeps>
+				<Loses>Ninafuta ripoti za SelfX kwenye folda yako zilizo za zaidi ya siku 14. Hakuna kingine kinachopotea.</Loses>
+				<Duration>Hii huchukua muda mfupi.</Duration>
+				<Running>Ninakusanya kumbukumbu za kipindi chako.</Running>
+				<Success>Barua pepe yenye ripoti imefunguliwa. Eleza tatizo lako na uitume.</Success>
 				<Failure>Sikuweza kuunda ripoti. Wasiliana na msaada na ueleze tatizo lako.</Failure>
 				<Yes>Ndiyo, kusanya kumbukumbu</Yes>
 			</Group>
@@ -1608,6 +1645,14 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Keyword>tuma ripoti kwa IT</Keyword>
 				<Keyword>tuma data ya uchunguzi</Keyword>
 				<Keyword>msaada kutoka kwa usaidizi</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>kumbukumbu za kipindi</Keyword>
+				<Keyword>tuma kumbukumbu za kipindi</Keyword>
+				<Keyword>tuma kumbukumbu kutoka seva</Keyword>
+				<Keyword>msaada unahitaji kumbukumbu</Keyword>
+				<Keyword>tuma ripoti ya hitilafu</Keyword>
+				<Keyword>tuma faili za kumbukumbu</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
 				<Keyword>Chrome inaonyesha ukurasa wa zamani</Keyword>
@@ -2082,6 +2127,14 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Keyword>tuma kumbukumbu kwa IT</Keyword>
 				<Keyword>ripoti ya uchunguzi</Keyword>
 				<Keyword>msaada unaomba kumbukumbu</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>kumbukumbu za kipindi</Keyword>
+				<Keyword>tuma kumbukumbu za kipindi</Keyword>
+				<Keyword>tuma kumbukumbu kutoka seva</Keyword>
+				<Keyword>msaada unahitaji kumbukumbu</Keyword>
+				<Keyword>tuma ripoti ya hitilafu</Keyword>
+				<Keyword>tuma faili za kumbukumbu</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>nimesahau nenosiri</Keyword>

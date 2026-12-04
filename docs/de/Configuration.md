@@ -179,7 +179,8 @@ Aktion hat eine eindeutige `Id`. Die Übersetzungen werden über diese `Id` zuge
 | `OtherSessions` | Nur bei `System`: `Block` verhindert die Aktion für normale Nutzer, solange ein anderer Nutzer angemeldet ist. Eine aktive und eine getrennte Sitzung zählen beide (beim schnellen Benutzerwechsel ist die Sitzung des anderen Nutzers getrennt, seine Programme laufen weiter). Administratoren sind nicht betroffen. |
 | `TerminalServer` | Pflicht. `Show`: Die Aktion betrifft nur die eigene Sitzung oder das eigene Profil und wird auf einem Terminalserver (Windows Server) angeboten. `Hide`: Sie betrifft das ganze Gerät oder alle Nutzer und wird dort ausgeblendet. Verwende bei allen Einträgen desselben Skripts denselben Wert. |
 | `Disruptive` | Optional. `True` kennzeichnet eine Aktion, die ein Programm schließt, die Netzwerkadapter neu startet oder das Gerät neu startet und damit eine Besprechung beenden kann. Gültig ist nur der Wert `True`. Bei allen Einträgen eines Skripts derselbe Wert (`Test-Catalog.ps1` prüft das). Siehe [Hinweis vor störenden Aktionen](#hinweis-vor-störenden-aktionen). |
-| `Post_Action` | Nur bei `System`: `MailReport` öffnet nach einem erfolgreichen Lauf eine E-Mail an den Support mit dem Bericht. |
+| `Environment` | Optional. `TerminalServer`: Der Eintrag wird nur auf einem Terminalserver (Windows Server) angeboten, nie auf einem PC. Nur bei `User`-Aktionen mit `TerminalServer` = `Show`. Ohne das Element wird der Eintrag in beiden Modi angeboten. Jeder andere Wert wird nie angeboten. |
+| `Post_Action` | `MailReport` (nur bei `System`) öffnet nach einem erfolgreichen Lauf eine E-Mail an den Support mit dem Bericht. `MailSessionReport` (nur bei `User` mit `Environment` = `TerminalServer`) tut das mit dem Sitzungsbericht des eigenen Kontos, siehe [Terminalserver](#terminalserver-windows-server). |
 
 Beispiel:
 
@@ -240,6 +241,28 @@ Auf einem Terminalserver lehnt auch der Dienst jede `System`-Aktion und jede Rep
 `Show` eingestuft ist, auch für Administratoren (Ereignis 4008). Das Ausblenden im Fenster reicht nicht,
 weil das Fenster keine Sicherheitsgrenze ist. Eine Aktion ohne Einstufung gilt als `Hide`.
 
+**Protokolle der eigenen Sitzung.** Die Systemaktion *Geräteprotokolle an den Support senden*
+(`SelfX_Device_CollectLogs.ps1`) bleibt auf einem Terminalserver `Hide` und der Dienst lehnt sie ab. Stattdessen wird
+dort die Nutzeraktion *Die Protokolle deiner Sitzung an den Support senden* (`SelfX_Device_CollectSessionLogs.ps1`,
+`Context` = `User`, `Environment` = `TerminalServer`) angeboten; auf einem PC wird sie nie gezeigt. Sie läuft mit den
+Rechten des Nutzers, ruft den Dienst nicht auf und baut ein Paket (`SessionLogs-<Gerät>-<Zeit>.zip`) nur aus Daten des
+eigenen Kontos und der eigenen Sitzung: die eigenen SelfX-Protokolle (`ProgramData\SelfX\Logs\Users\<SID>`; die
+Protokolle werden je Konto geführt, es sind also alle eigenen Protokolle der letzten `DeviceLogs_Days` Tage;
+`%LOCALAPPDATA%\SelfX\Logs` wird nur gelesen, wenn der eigene Ordner unter `ProgramData` kein Protokoll hat), die
+Systeminformationen der Sitzung (ohne die Zeilen der Klasse Server, auch für einen Administrator), der Name des Servers
+(in `Overview.txt` und im Dateinamen), der Windows-Build, die Sitzungs-ID, die SelfX-Version und der Modus. Sie liest
+keine Protokolle der Maschine, keine Ereignisprotokolle, keine Lauf-Protokolle und nichts von einem anderen Konto. Jedes
+Protokoll wird einmal geöffnet und sein Eigentümer an der geöffneten Datei geprüft; ein Protokoll, das sich nach der
+Auswahl geändert hat, bleibt mit einem Hinweis draußen. Der Datenschutz-Filter läuft über jede Zeile, die neuesten
+Protokolle zuerst; der Name des Servers bleibt, und der Filter hat die
+[Grenzen, die bei den Geräteprotokollen beschrieben sind](#privacy-filter-limits). Grenzen: 1 MB je Protokoll (das Ende
+der Datei), 10 MB insgesamt, die 40 neuesten Dateien und die 30 Sekunden des Filters für das ganze Paket. Auf einem Test-PC waren die 30 Sekunden nach etwa 1 MB Protokolltext erreicht (PowerShell 7 und Windows PowerShell 5.1, 40 Protokolle mit 10 MB): Die neuesten drei oder vier Protokolle kamen vollständig, die älteren gekürzt. Ein
+Protokoll, das die Zeitgrenze kürzt, endet mit einer festen Zeile; `Notes.txt` im Paket sagt, welche Grenze erreicht
+wurde. Das Paket wird wie die anderen Berichte in `Downloads\<Report_Folder_Name>` des Nutzers gespeichert (mit
+`DeviceLogs_Compress` = `False` als `.txt`); eigene Berichte, die älter als 14 Tage sind, werden dort gelöscht.
+SelfX öffnet die E-Mail an den Support; es wird nichts automatisch gesendet. Das Ticket trägt das Paket nicht; der
+Nutzer hängt die Datei an die E-Mail des Berichts.
+
 Die Prüfung anderer angemeldeter Sitzungen (`OtherSessions`, aktiv oder getrennt) gilt in beiden Modi gleich.
 
 **Support-Adresse auf einem Terminalserver.** `TerminalServer_Support_Mail` in `Tool_Config.xml` ist
@@ -297,10 +320,11 @@ Einstufung der mitgelieferten Aktionen:
 | Office-Lizenz zurücksetzen | eigenes Profil (vorher auf deinem Sitzungshost testen) | `Show` |
 | Gruppenrichtlinien aktualisieren (`SelfX_Device_GpUpdate.ps1`) | nur die Richtlinien des angemeldeten Nutzers: Auf Windows Server startet das Skript `gpupdate.exe /target:user /force`, nie den Computer-Teil; auf Windows 11 `gpupdate.exe /force` | `Show` |
 | Kennwort zurücksetzen, Sicherheitsinformationen (Links) | Browser des Nutzers | `Show` |
+| Protokolle deiner Sitzung senden (`SelfX_Device_CollectSessionLogs.ps1`) | eigenes Konto und eigene Sitzung, nur auf einem Terminalserver | `Show` |
 | Kein Ton (`SelfX_Audio_Restore.ps1`) | umgeleiteter Ton einer Remotesitzung, nicht getestet | `Hide` |
 | DNS-Cache leeren (`SelfX_Device_ClearCache.ps1`) | DNS-Cache des ganzen Geräts | `Hide` |
 | Microsoft Store zurücksetzen (`SelfX_Poste_WSReset.ps1`) | Store gibt es auf Servern nicht | `Hide` |
-| Uhrzeit, Netzwerkadapter, Datenträgerprüfung, Intune-Neustart, Defender-Scan, Geräteprotokolle | ganzes Gerät oder alle Nutzer | `Hide` |
+| Uhrzeit, Netzwerkadapter, Datenträgerprüfung, Intune-Neustart, Defender-Scan, Geräteprotokolle (das Paket des Geräts, `SelfX_Device_CollectLogs.ps1`) | ganzes Gerät oder alle Nutzer | `Hide` |
 | Alle Reparaturen des Gerätestatus (Defender, Updates, Neustart, Apps, Speicherplatz freigeben) | ganzes Gerät | `Hide` |
 
 **Konto-Aktionen mit Internetadresse (`Context` = `Link`):** Sie öffnen eine Adresse aus
@@ -918,7 +942,7 @@ UNC-Pfads, Hostnamen der eigenen DNS-Domäne, Bearer-Token, JWT-Form, `password=
 Verbindungszeichenfolgen (`Server`, `Host` und `Database` nur zusammen mit einem weiteren Teil). Der Gerätename bleibt. Jede Zeile ist auf 4000
 Zeichen und 2 Sekunden je Muster begrenzt, alle Zeilen eines Berichts auf 30 Sekunden; eine Zeile, die der Filter nicht verarbeiten kann, wird
 ersetzt, und nach den 30 Sekunden beendet eine feste Zeile den Teil; eine ungefilterte Zeile wird nie geschrieben.
-**Der Filter ist nicht vollständig.** Er ist eine Liste von Mustern, keine Liste erlaubter Wörter. Stehen bleiben: der Name einer Person
+<a id="privacy-filter-limits"></a>**Der Filter ist nicht vollständig.** Er ist eine Liste von Mustern, keine Liste erlaubter Wörter. Stehen bleiben: der Name einer Person
 im Freitext, ein Servername ohne Domäne außerhalb eines UNC-Pfads, Hostnamen auf einem Gerät ohne primäres DNS-Suffix, Hostnamen anderer
 Domänen und Mandanten-Adressen ohne `@`, GUIDs (Mandant, Gerät), ein kurzes Geheimnis ohne Schlüsselnamen davor. Ein Wert, der wie ein Hash
 aussieht, kann fälschlich entfernt werden.
