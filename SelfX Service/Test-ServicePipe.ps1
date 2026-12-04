@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.23
+    Version : 3.1.24
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -183,6 +183,10 @@
                                               locked or not in the fixed form = off and unchanged, deleted = a new 72 hours; 4019 that the rate limit
                                               left out comes once after the window; the limits of a policy text and of the debug record are
                                               constants
+    3.1.24   2026-12-04  fubu2k               R4-R2: an empty record of the first time is a missing one (new record, 72 hours from now); a blank, a
+                                              value without time and a wrong time stay off and unchanged; the catalog for unknown Ids is loaded
+                                              again only after a change of the list or of the file (test counter), a catalog that cannot be read
+                                              is tried again; the record is written to the disk before it is renamed (Flush(true))
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2321,6 +2325,19 @@ try {
 	[IO.File]::WriteAllBytes($r4State, [Text.Encoding]::Latin1.GetBytes('A' + [char]255 + 'A'))
 	$d = & $readDebug $seen
 	Assert-True (-not $d.Active -and $d.Problem -match 'not in the fixed form' -and @([IO.File]::ReadAllBytes($r4State)).Count -eq 3) "R4-R debug: a record that is not UTF-8 = off, the record stays ($($d.Problem))"
+	# R4-R2 (6): an empty record carries nothing: it counts as missing (new record, 72 hours from now). A blank, a value without a time and
+	# a wrong time stay off and the file is not changed.
+	foreach ($bad in @(' ', $value4, ($value4 + "`n" + '2026-13-40T99:00:00Z'))) {
+		[IO.File]::WriteAllText($r4State, $bad)
+		$badBytes = [IO.File]::ReadAllBytes($r4State)
+		$d = & $readDebug $seen
+		Assert-True (-not $d.Active -and $d.Problem -match 'not in the fixed form' -and [Convert]::ToBase64String([IO.File]::ReadAllBytes($r4State)) -ceq [Convert]::ToBase64String($badBytes)) "R4-R2 debug: a record '$($bad -replace "`n", '\n')' not in the fixed form = off, the record stays ($($d.Problem))"
+	}
+	[IO.File]::WriteAllBytes($r4State, [byte[]]@())
+	$emptyAt = $seen.AddHours(5)
+	$d = & $readDebug $emptyAt
+	Assert-True ($d.Active -and [math]::Abs(($d.Until - $emptyAt.AddHours(72)).TotalSeconds) -lt 2 -and (Get-Item -LiteralPath $r4State).Length -gt 0) "R4-R2 debug: an empty record counts as missing: a new record, 72 hours from now ($($d.Until.ToString('o')) $($d.Problem))"
+	Assert-True ($sourceText -match 'stream\.Flush\(true\)' -and $sourceText.IndexOf('stream.Flush(true)') -lt $sourceText.IndexOf('File.Move(temp, path, true)')) 'R4-R2: the record is written to the disk (Flush(true)) before it is renamed'
 	Remove-Item -LiteralPath $r4State -Force
 	$later = $seen.AddHours(30)
 	$d = & $readDebug $later
@@ -2398,6 +2415,30 @@ try {
 	[void]$r4ReportMethod.Invoke($rcService, [object[]]@($r4Read.Invoke($null, [object[]]@([Microsoft.Win32.RegistryHive]::CurrentUser, [string]$r4Key, $r4Writers))))
 	Assert-True (@(& $unknownLines $before).Count -eq 0) 'R4-R: a catalog that cannot be read gives no line and no error'
 	$catalogField.SetValue($rcService, $catalogBefore)
+	# R4-R2 (7): the catalog for unknown Ids is loaded again only when the list or the file (time of the last write and length) changed;
+	# a catalog that cannot be read is tried again at the next report. The line stays once per change.
+	$readsField = [SelfX.SelfXService].GetField('policyCatalogReadsForTest', $instanceFlags)
+	Assert-True ($null -ne $readsField) 'R4-R2: the service has a test counter of the catalog reads of the report'
+	if ($null -ne $readsField) {
+		$report = { [void]$r4ReportMethod.Invoke($rcService, [object[]]@($r4Read.Invoke($null, [object[]]@([Microsoft.Win32.RegistryHive]::CurrentUser, [string]$r4Key, $r4Writers)))) }
+		Reset-R4 -Blocked @('D_NoSuchAction')
+		& $report
+		$readsField.SetValue($rcService, 0)
+		$before = [IO.File]::ReadAllText($rcLog).Length
+		& $report; & $report
+		Assert-True ([int]$readsField.GetValue($rcService) -eq 0 -and @(& $unknownLines $before).Count -eq 0) "R4-R2: two reports without a change read the catalog no more ($([int]$readsField.GetValue($rcService)) reads)"
+		Reset-R4 -Blocked @('D_NoSuchAction', 'D_OtherMissing')
+		& $report; & $report
+		Assert-True ([int]$readsField.GetValue($rcService) -eq 1 -and @(& $unknownLines $before).Count -eq 1) "R4-R2: a changed list reads the catalog once and logs once ($([int]$readsField.GetValue($rcService)) reads)"
+		$catalogFile = [string]$catalogField.GetValue($rcService)
+		(Get-Item -LiteralPath $catalogFile).LastWriteTimeUtc = [datetime]::UtcNow.AddMinutes(-3)
+		& $report; & $report
+		Assert-True ([int]$readsField.GetValue($rcService) -eq 2 -and @(& $unknownLines $before).Count -eq 1) "R4-R2: a changed catalog file is read again once, the line stays once ($([int]$readsField.GetValue($rcService)) reads)"
+		$catalogField.SetValue($rcService, (Join-Path $reasonLogDir 'Missing_Issues_List.xml'))
+		& $report; & $report
+		Assert-True ([int]$readsField.GetValue($rcService) -eq 4) "R4-R2: a catalog that cannot be read is tried again at every report ($([int]$readsField.GetValue($rcService)) reads)"
+		$catalogField.SetValue($rcService, $catalogBefore)
+	}
 } finally {
 	try { $r4Hkcu.DeleteSubKeyTree($r4Root, $false) } catch { Write-Verbose "R4: test key not removed ($($_.Exception.GetType().Name))." }
 	$r4Hkcu.Dispose()

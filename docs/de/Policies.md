@@ -35,17 +35,32 @@ den Konfigurationsdateien des Pakets. Die Seite richtet sich an Administratoren.
 - **Nur Einstellungen.** Eine Richtlinie fügt nie ein Skript, einen Pfad, ein Bild oder eine Aktion hinzu. Sie kann Aktionen nur
   sperren (auch für Administratoren) und Terminalserver-Einstellungen nur ausschalten.
 - **Wann sie gilt.** Das Fenster liest die Richtlinie bei jedem Öffnen, das Statussymbol bei der Anmeldung, der Dienst bei jeder
-  Anfrage und alle 15 Sekunden. Eine Neuinstallation ist nicht nötig. Ausnahme: `Show_Tray_Icon` startet das Statussymbol nur, wenn
-  die Installation den Autostart-Eintrag angelegt hat (`Show_Tray_Icon` des Pakets und auf einem Terminalserver
-  `TerminalServer_Tray`).
+  Anfrage und alle 15 Sekunden. Eine Neuinstallation ist nicht nötig. Das Statussymbol folgt einer Änderung von `Show_Status_Page`
+  oder `Show_Theme_Button` nach der nächsten Anmeldung.
 - **Nutzer sehen es.** Sobald die Richtlinie einen Wert setzt oder eine Aktion sperrt, steht in den *Einstellungen* *Einige
   Einstellungen werden von deiner Organisation verwaltet*. Die *Einstellungen* stehen immer in der Navigation. Ein ausgegrauter
   Schalter zeigt *Von deiner Organisation verwaltet*.
 - **Vorgabe oder fest.** `Tool_Language`, `Tool_Theme`, `Ui_Accent` und `Show_Tray_Icon` sind Vorgaben: Nutzer können Sprache,
-  Design, Farbe und Statussymbol weiter ändern, solange die jeweilige Einstellung angezeigt wird. Wer die Sprache festlegen will,
-  schaltet zusätzlich `Show_Language_Setting` ab. `Show_Theme_Button` deaktiviert blendet Design und Farbe aus, eine vorher
-  gespeicherte Wahl eines Nutzers gilt für ihn aber weiter. `User_Verbose_Log_Allowed` deaktiviert ist fest: Der Schalter ist
-  ausgegraut.
+  Design, Farbe und Statussymbol weiter ändern, solange die jeweilige Einstellung angezeigt wird. Um die Sprache festzulegen, auch
+  `Show_Language_Setting` ausschalten. Um Design und Farbe festzulegen, auch `Show_Theme_Button` ausschalten: Dann gelten nur
+  `Tool_Theme` und `Ui_Accent`, im Fenster und im Statussymbol; eine vorher gespeicherte Wahl eines Nutzers wird ignoriert (nicht
+  gelöscht; sie gilt wieder, wenn die Einstellung eingeschaltet wird). `User_Verbose_Log_Allowed` deaktiviert ist fest: Der Schalter
+  ist ausgegraut.
+- **Aktiviert, deaktiviert, nicht konfiguriert.** Eine Ja/Nein-Einstellung schreibt aktiviert 1 und deaktiviert 0; nicht konfiguriert
+  behält den Wert des Pakets. Eine Text-, Zahl- oder Auswahl-Einstellung schreibt aktiviert ihren Wert; deaktiviert und nicht
+  konfiguriert schreiben keinen Wert, dann gilt der Wert des Pakets (Tests R4-11, R4-13 und R4-25 mit dem lokalen
+  Gruppenrichtlinien-Editor; Intune noch nicht probiert). Die Zahlenfelder bieten den Wert des Pakets an (`Log_Retention_Days` 90,
+  `DeviceLogs_Days` 7, `Tray_Poll_Seconds` 60, `Copilot_Clear_Clipboard_Seconds` 180). `Wiki_Name` nicht konfiguriert zeigt den
+  Text der Sprachdatei.
+- **Statussymbol.** `Show_Tray_Icon` aktiviert: Das Symbol startet bei der Anmeldung, wenn die Installation den Autostart-Eintrag
+  angelegt hat, sonst sobald der Nutzer SelfX öffnet. Deaktiviert: Das Symbol startet nicht; ein schon laufendes Symbol endet mit
+  der Abmeldung. Auf einem Terminalserver entscheidet zusätzlich `TerminalServer_Tray` des Pakets. `Show_Status_Page` deaktiviert
+  nimmt den Gerätestatus auch aus dem Symbol: neutrales Symbol, nur der Name als Text, kein Status im Menü, keine Benachrichtigungen
+  über Probleme; ein Doppelklick öffnet die Startseite. Der Hinweis nach einem Update bleibt.
+- **Farben.** `Brand_Accent_Color` geht im Fenster vor dem Akzent *Pink* oder *Blau*; das Statussymbol bleibt *Pink* oder *Blau*. Die
+  Farben der Titelleiste, der Start- und Reparatur-Schaltflächen und der Info-Symbole (`Brand_TitleBar_Color`,
+  `Brand_Run_Button_Color`, `Brand_Info_Button_Color`) und `Tool_Color` bleiben im Paket; ohne sie folgen Schaltflächen und Symbole
+  der Firmenfarbe und die Titelleiste dem Fensterhintergrund. Ein Kontrastdesign nutzt die Farben von Windows.
 - **Deinstallation.** Die Deinstallation entfernt `HKLM\SOFTWARE\Policies\SelfX` nicht: Der Schlüssel gehört der Gruppenrichtlinie
   bzw. Intune. `ProgramData\SelfX\Cache\Policy.debug.txt` wird mit dem Ordner `Cache` entfernt.
 
@@ -143,8 +158,9 @@ Hinweise:
   `ProgramData\SelfX\Cache\Policy.debug.txt` fest (nur SYSTEM und Administratoren); kann er sie nicht schreiben, bleibt der
   Debug-Modus aus. Neue 72 Stunden beginnen mit einem neuen Wert, wenn ein Administrator die Datei löscht, und mit einer
   Neuinstallation (die Deinstallation leert `Cache`); ein Update behält die Datei. Ist die Datei da, aber nicht lesbar oder nicht in
-  ihrer festen Form, bleibt der Debug-Modus der Richtlinie aus, und das Dienstprotokoll nennt den Grund; zum Neubeginn die Datei
-  löschen.
+  ihrer festen Form, bleibt der Debug-Modus der Richtlinie aus, und `SelfXService.log` nennt den Grund. Steht dort *not in the fixed
+  form*, löscht ein Administrator die Datei für einen Neubeginn. Eine leere Datei gilt als fehlend: Der Dienst schreibt einen neuen
+  Eintrag, und die 72 Stunden beginnen dann.
 
 ## Was eine Richtlinie nie setzt
 

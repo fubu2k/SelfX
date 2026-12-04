@@ -3,6 +3,7 @@
   SelfX Service - language file of SelfX.admx (German). Must hold every string and presentation of SelfX.admx (Test-Policy.ps1).
   Version 3.1.1, 2026-12-04: initial version (R4).
   Version 3.1.2, 2026-12-04: help text of Blocked actions (R4-R): catalogue Ids without case, repairs of the device status, unknown Ids.
+  Version 3.1.3, 2026-12-04: R4-R2: the four number fields offer the value of the package; help texts: disabled or not configured, colors, design choice, device status page, status icon, organization address, display names before value names.
 -->
 <policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <displayName>SelfX Service</displayName>
@@ -23,37 +24,37 @@
       <string id="Cat_Actions">Aktionen</string>
       <string id="Cat_TerminalServer">Terminalserver</string>
       <string id="Support_Hours">Supportzeiten</string>
-      <string id="Support_Hours_Help">Zeiten des Supports im Hilfe-Fenster, zum Beispiel Mo-Fr 08:00-17:00. Höchstens 100 Zeichen.</string>
+      <string id="Support_Hours_Help">Zeiten des Supports im Hilfe-Fenster, zum Beispiel Mo-Fr 08:00-17:00. Höchstens 100 Zeichen. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Support_Phone_number">Telefonnummer des Supports</string>
-      <string id="Support_Phone_number_Help">Telefonnummer des Supports im Hilfe-Fenster. Ziffern, Leerzeichen und + ( ) . / -, 3 bis 40 Zeichen. Je Organisation in einer eigenen Richtlinie setzen (zusammen mit Ticket_Org_Mail).</string>
+      <string id="Support_Phone_number_Help">Telefonnummer des Supports im Hilfe-Fenster. Ziffern, Leerzeichen und + ( ) . / -, 3 bis 40 Zeichen. Je Organisation in einer eigenen Richtlinie setzen (zusammen mit „Support-Adresse der Organisation“ (Ticket_Org_Mail)). Um jede Telefonnummer auszublenden: „Telefonnummern im Hilfe-Fenster anzeigen“ (Show_Support_Phone). Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Show_Support_Phone">Telefonnummern im Hilfe-Fenster anzeigen</string>
-      <string id="Show_Support_Phone_Help">Aktiviert: Telefonnummern werden angezeigt. Deaktiviert: Das Hilfe-Fenster zeigt keine Telefonnummer (weder die allgemeine noch die einer Zuordnung).</string>
+      <string id="Show_Support_Phone_Help">Aktiviert: Telefonnummern werden angezeigt. Deaktiviert: Das Hilfe-Fenster zeigt keine Telefonnummer (weder die allgemeine noch die einer Zuordnung). Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Support_Mail">E-Mail-Adresse des Supports</string>
-      <string id="Support_Mail_Help">Ein Funktionspostfach des Supports (kein persönliches Postfach). Ohne Ticket geht auch die Mail mit den Geräteprotokollen dorthin.</string>
+      <string id="Support_Mail_Help">Ein Funktionspostfach des Supports (kein persönliches Postfach). Ohne Ticket geht auch die Mail mit den Geräteprotokollen dorthin. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Support_Teams">Support in Teams</string>
-      <string id="Support_Teams_Help">Eine Adresse eines Nutzer- oder Support-Kontos (öffnet einen Chat) oder ein vollständiger https-Link zu Teams.</string>
+      <string id="Support_Teams_Help">Eine Adresse eines Nutzer- oder Support-Kontos (öffnet einen Chat) oder ein vollständiger https-Link zu Teams. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Support_Website">Website des Supports</string>
-      <string id="Support_Website_Help">Adresse der Support-Website oder des Ticketsystems. Nur https, höchstens 2000 Zeichen.</string>
+      <string id="Support_Website_Help">Adresse der Support-Website oder des Ticketsystems. Nur https, höchstens 2000 Zeichen. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Provider_Name">Name des Herausgebers</string>
-      <string id="Provider_Name_Help">Erscheint als „Bereitgestellt von ...“ im Hilfe- und Info-Fenster. Höchstens 60 Zeichen.</string>
+      <string id="Provider_Name_Help">Erscheint als „Bereitgestellt von ...“ im Hilfe- und Info-Fenster. Höchstens 60 Zeichen. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Provider_Url">Website des Herausgebers</string>
-      <string id="Provider_Url_Help">Website des Herausgebers (Schaltfläche neben „Bereitgestellt von“). Nur https.</string>
+      <string id="Provider_Url_Help">Website des Herausgebers (Schaltfläche neben „Bereitgestellt von“). Nur https. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="TerminalServer_Support_Mail">Support-Adresse auf einem Terminalserver</string>
-      <string id="TerminalServer_Support_Mail_Help">Nur auf Windows Server: eine feste Support-Adresse; sie ersetzt dort die Support-Adresse und den Empfänger des Tickets.</string>
+      <string id="TerminalServer_Support_Mail_Help">Nur auf Windows Server: eine feste Support-Adresse; sie ersetzt dort die Support-Adresse und den Empfänger des Tickets. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Ticket_Enabled">Ticket per E-Mail</string>
-      <string id="Ticket_Enabled_Help">Aktiviert: Nutzer können ein Ticket per E-Mail erstellen. Deaktiviert: kein Ticket. Braucht eine gültige Ticket- oder Support-Adresse.</string>
+      <string id="Ticket_Enabled_Help">Aktiviert: Nutzer können ein Ticket per E-Mail erstellen. Deaktiviert: kein Ticket. Braucht eine gültige Ticket- oder Support-Adresse. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Ticket_Mail">Empfänger des Tickets</string>
-      <string id="Ticket_Mail_Help">Empfänger der Ticket-Mail, wenn keine Adresse der Organisation und keine Zuordnung gilt. Ein Funktionspostfach.</string>
+      <string id="Ticket_Mail_Help">Empfänger der Ticket-Mail, wenn keine Adresse der Organisation und keine Zuordnung gilt. Ein Funktionspostfach. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Ticket_Org_Mail">Support-Adresse der Organisation</string>
-      <string id="Ticket_Org_Mail_Help">Adresse des Supports dieser Organisation oder dieses Standorts. Je Organisationseinheit eine eigene Richtlinie verknüpfen (oder in Intune je Gerätegruppe ein Profil zuweisen). Sie gilt nach einer am Gerät gesetzten Adresse und vor den Zuordnungen aus Ticket_Config.xml. Das Hilfe-Fenster zeigt dann Telefonnummer und Zeiten aus dieser Richtlinie.</string>
+      <string id="Ticket_Org_Mail_Help">Adresse des Supports dieser Organisation oder dieses Standorts. Je Organisationseinheit eine eigene Richtlinie verknüpfen (oder in Intune je Gerätegruppe ein Profil zuweisen). Wirkt nur bei eingeschaltetem Ticket („Ticket per E-Mail“ (Ticket_Enabled)) und nicht auf einem Terminalserver (dort gilt „Support-Adresse auf einem Terminalserver“ (TerminalServer_Support_Mail)). Sie gilt nach einer am Gerät gesetzten Adresse und vor den Zuordnungen aus Ticket_Config.xml. Das Hilfe-Fenster zeigt dann Telefonnummer und Zeiten aus dieser Richtlinie. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Ticket_Org_Cc">Kopie-Adresse der Organisation</string>
-      <string id="Ticket_Org_Cc_Help">Optionale Kopie (Cc) der Ticket-Mail zur Adresse der Organisation. Gilt nur zusammen mit der Support-Adresse der Organisation.</string>
+      <string id="Ticket_Org_Cc_Help">Optionale Kopie (Cc) der Ticket-Mail zur Adresse der Organisation. Gilt nur zusammen mit „Support-Adresse der Organisation“ (Ticket_Org_Mail), also nur bei eingeschaltetem Ticket und nicht auf einem Terminalserver. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Ticket_Subject_Tag">Kennung im Betreff des Tickets</string>
-      <string id="Ticket_Subject_Tag_Help">Kennung am Anfang des Ticket-Betreffs. Buchstaben, Ziffern . _ -, höchstens 20 Zeichen.</string>
+      <string id="Ticket_Subject_Tag_Help">Kennung am Anfang des Ticket-Betreffs. Buchstaben, Ziffern . _ -, höchstens 20 Zeichen. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Tool_Name">Name in der Titelleiste</string>
-      <string id="Tool_Name_Help">Name des Fensters. Höchstens 60 Zeichen.</string>
+      <string id="Tool_Name_Help">Name des Fensters. Höchstens 60 Zeichen. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Tool_Language">Sprache</string>
-      <string id="Tool_Language_Help">Standardsprache. Auto nimmt die Anzeigesprache von Windows des Nutzers. Nutzer können weiter eine andere Sprache wählen, solange „Sprachauswahl für Nutzer“ an ist.</string>
+      <string id="Tool_Language_Help">Standardsprache. Auto nimmt die Anzeigesprache von Windows des Nutzers. Nutzer können weiter eine andere Sprache wählen, solange „Sprachauswahl für Nutzer“ an ist. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Tool_Language_Auto">Auto (Anzeigesprache von Windows)</string>
       <string id="Tool_Language_ar">Arabisch (ar)</string>
       <string id="Tool_Language_bn">Bengalisch (bn)</string>
@@ -80,24 +81,24 @@
       <string id="Tool_Language_zh_Hans">Chinesisch (vereinfacht) (zh-Hans)</string>
       <string id="Tool_Language_zh_Hant">Chinesisch (traditionell) (zh-Hant)</string>
       <string id="Tool_Theme">Farbschema</string>
-      <string id="Tool_Theme_Help">Standard-Farbschema: Auto (wie Windows), Dunkel oder Hell. Nutzer können es ändern, solange „Designauswahl für Nutzer“ an ist.</string>
+      <string id="Tool_Theme_Help">Standard-Farbschema: Auto (wie Windows), Dunkel oder Hell. Nutzer können es ändern, solange „Designauswahl für Nutzer“ (Show_Theme_Button) an ist; ist sie aus, gilt immer dieses Farbschema. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Tool_Theme_Auto">Auto</string>
       <string id="Tool_Theme_Dark">Dunkel</string>
       <string id="Tool_Theme_Light">Hell</string>
       <string id="Ui_Accent">Akzentfarbe</string>
-      <string id="Ui_Accent_Help">Standard-Akzent: Pink oder Blau. Nutzer können ihn ändern, solange „Designauswahl für Nutzer“ an ist.</string>
+      <string id="Ui_Accent_Help">Standard-Akzent: Pink oder Blau, im Fenster und im Statussymbol. Nutzer können ihn ändern, solange „Designauswahl für Nutzer“ (Show_Theme_Button) an ist; ist sie aus, gilt immer dieser Akzent. Eine Firmenfarbe („Firmenfarbe“ (Brand_Accent_Color)) geht im Fenster vor. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Ui_Accent_Pink">Pink</string>
       <string id="Ui_Accent_Blue">Blau</string>
       <string id="Brand_Accent_Color">Firmenfarbe</string>
-      <string id="Brand_Accent_Color_Help">Firmenfarbe als #RRGGBB für Schaltflächen, Auswahl und Links im Fenster.</string>
+      <string id="Brand_Accent_Color_Help">Firmenfarbe als #RRGGBB für Schaltflächen, Auswahl und Links im Fenster. Sie geht im Fenster vor dem Akzent Pink oder Blau; das Statussymbol bleibt Pink oder Blau. Titelleiste, Start- und Reparatur-Schaltflächen und Info-Symbole behalten die Farben des Pakets (Brand_TitleBar_Color, Brand_Run_Button_Color, Brand_Info_Button_Color); Schaltflächen und Symbole ohne eigene Farbe folgen dieser Farbe, die Titelleiste ohne eigene Farbe dem Fensterhintergrund. In einem Kontrastdesign gelten die Farben von Windows. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Default_Solution_Mode">Startseite der Problemlösung</string>
-      <string id="Default_Solution_Mode_Help">Simplified zeigt die einfachen Lösungen; Detailed öffnet beim Start „Weitere Lösungen anzeigen“.</string>
+      <string id="Default_Solution_Mode_Help">Simplified zeigt die einfachen Lösungen; Detailed öffnet beim Start „Weitere Lösungen anzeigen“. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Default_Solution_Mode_Simplified">Einfach</string>
       <string id="Default_Solution_Mode_Detailed">Ausführlich</string>
       <string id="Disturb_Warning">Hinweis vor störenden Aktionen</string>
       <string id="Disturb_Warning_Help">Aktiviert: Vor einer Aktion, die Programme schließt oder das Gerät neu startet, ergänzt SelfX einen Hinweis, wenn der Nutzer in einer Besprechung oder Präsentation zu sein scheint.</string>
       <string id="Show_Status_Page">Seite Gerätestatus</string>
-      <string id="Show_Status_Page_Help">Seite „Gerätestatus“ anzeigen.</string>
+      <string id="Show_Status_Page_Help">Aktiviert oder nicht konfiguriert: Die Seite „Gerätestatus“ wird angezeigt. Deaktiviert: Die Seite ist ausgeblendet, und das Statussymbol zeigt keinen Gerätestatus: neutrales Symbol, kein Status im Menü, keine Benachrichtigungen über Probleme; ein Doppelklick öffnet die Startseite. Das Statussymbol folgt nach der nächsten Anmeldung.</string>
       <string id="Show_SystemInfo_Tab">Seite Systeminformationen</string>
       <string id="Show_SystemInfo_Tab_Help">Seite „Systeminformationen“ anzeigen.</string>
       <string id="Show_SystemInfo_Intune_Actions">Werkzeuge auf der Seite Systeminformationen</string>
@@ -113,23 +114,23 @@
       <string id="Show_About_Button">Informationen zu SelfX</string>
       <string id="Show_About_Button_Help">Schaltfläche „Über SelfX Service“ in den Einstellungen anzeigen.</string>
       <string id="Show_Theme_Button">Designauswahl für Nutzer</string>
-      <string id="Show_Theme_Button_Help">Aktiviert: Nutzer können Farbschema und Akzent wählen. Deaktiviert: beide Auswahlen sind ausgeblendet.</string>
+      <string id="Show_Theme_Button_Help">Aktiviert: Nutzer können Farbschema und Akzent wählen. Deaktiviert: immer das Farbschema und der Akzent aus dieser Richtlinie oder der Konfiguration, im Fenster und im Statussymbol; die Auswahlen sind ausgeblendet, eine frühere Wahl des Nutzers wird ignoriert (nicht gelöscht).</string>
       <string id="Show_Language_Setting">Sprachauswahl für Nutzer</string>
       <string id="Show_Language_Setting_Help">Aktiviert: Nutzer können die Sprache wählen. Deaktiviert: immer die Sprache aus dieser Richtlinie oder der Konfiguration.</string>
       <string id="Show_Tray_Icon">Statussymbol</string>
-      <string id="Show_Tray_Icon_Help">Aktiviert: Das Statussymbol startet bei der Anmeldung (nur wenn die Installation den Autostart-Eintrag angelegt hat). Deaktiviert: Das Symbol startet nicht.</string>
+      <string id="Show_Tray_Icon_Help">Aktiviert: Das Statussymbol startet bei der Anmeldung, wenn die Installation den Autostart-Eintrag angelegt hat, sonst sobald der Nutzer SelfX öffnet. Deaktiviert: Das Symbol startet nicht; ein schon laufendes Symbol endet mit der Abmeldung. Auf einem Terminalserver entscheidet zusätzlich die Einstellung TerminalServer_Tray des Pakets.</string>
       <string id="Tray_Notifications">Benachrichtigungen des Statussymbols</string>
       <string id="Tray_Notifications_Help">Aktiviert: eine Windows-Benachrichtigung, wenn eine Prüfung auf Fehler wechselt. Deaktiviert: keine Benachrichtigungen.</string>
       <string id="Tray_Pin_Icon">Statussymbol immer sichtbar</string>
       <string id="Tray_Pin_Icon_Help">Aktiviert: Das Symbol steht neben der Uhr statt bei den ausgeblendeten Symbolen.</string>
       <string id="Tray_Poll_Seconds">Aktualisierung des Statussymbols</string>
-      <string id="Tray_Poll_Seconds_Help">Wie oft das Statussymbol den Status liest (15 bis 3600 Sekunden).</string>
+      <string id="Tray_Poll_Seconds_Help">Wie oft das Statussymbol den Status liest (15 bis 3600 Sekunden). Das Paket setzt 60 Sekunden. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Copilot_Enabled">Copilot Chat</string>
       <string id="Copilot_Enabled_Help">Aktiviert: Nutzer können eine Beschreibung des Problems an Copilot Chat übergeben. Deaktiviert: kein Copilot Chat. Nie auf einem Terminalserver.</string>
       <string id="Copilot_Url">Adresse von Copilot Chat</string>
-      <string id="Copilot_Url_Help">Adresse, die Copilot Chat öffnet. Nur https, ohne Nutzername oder Passwort, höchstens 500 Zeichen. Nützlich, wenn Microsoft die Adresse ändert.</string>
+      <string id="Copilot_Url_Help">Adresse, die Copilot Chat öffnet. Nur https, ohne Nutzername oder Passwort, höchstens 500 Zeichen. Nützlich, wenn Microsoft die Adresse ändert. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Copilot_Audience">Antworten von Copilot Chat für</string>
-      <string id="Copilot_Audience_Help">User = einfache Sprache; Admin = technische Schritte für IT-Personal.</string>
+      <string id="Copilot_Audience_Help">User = einfache Sprache; Admin = technische Schritte für IT-Personal. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Copilot_Audience_User">Nutzer</string>
       <string id="Copilot_Audience_Admin">Admin</string>
       <string id="Copilot_Include_AppNames">Namen der Firmen-Apps für Copilot Chat</string>
@@ -137,13 +138,13 @@
       <string id="Copilot_Clear_Clipboard">Zwischenablage leeren</string>
       <string id="Copilot_Clear_Clipboard_Help">Aktiviert: SelfX leert die Zwischenablage nach der eingestellten Zeit, wenn sein Text noch darin steht.</string>
       <string id="Copilot_Clear_Clipboard_Seconds">Zeit bis zum Leeren der Zwischenablage</string>
-      <string id="Copilot_Clear_Clipboard_Seconds_Help">30 bis 600 Sekunden.</string>
+      <string id="Copilot_Clear_Clipboard_Seconds_Help">30 bis 600 Sekunden. Das Paket setzt 180 Sekunden. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Wiki_Enabled">Firmen-Wiki</string>
       <string id="Wiki_Enabled_Help">Aktiviert: Eine Schaltfläche öffnet das Firmen-Wiki. Braucht eine gültige Wiki-Adresse.</string>
       <string id="Wiki_Url">Adresse des Wikis</string>
-      <string id="Wiki_Url_Help">Nur https, höchstens 2000 Zeichen.</string>
+      <string id="Wiki_Url_Help">Nur https, höchstens 2000 Zeichen. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Wiki_Name">Name der Wiki-Schaltfläche</string>
-      <string id="Wiki_Name_Help">Höchstens 40 Zeichen. Leer = Text der Sprachdatei.</string>
+      <string id="Wiki_Name_Help">Höchstens 40 Zeichen. Nicht konfiguriert: der Text der Sprachdatei. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Health_IME">Prüfung der Intune Management Extension</string>
       <string id="Health_IME_Help">Aktiviert: Der Gerätestatus prüft die Intune Management Extension. Deaktiviert: keine Zeile, keine Reparatur, nicht gezählt.</string>
       <string id="Health_BitLocker">Prüfung von BitLocker</string>
@@ -157,9 +158,9 @@
       <string id="Network_Microsoft">Microsoft-Ziele der Messungen</string>
       <string id="Network_Microsoft_Help">Aktiviert: Die mitgelieferten Microsoft-Ziele werden gemessen. Eigene Ziele bleiben in der Konfiguration.</string>
       <string id="Log_Retention_Days">Aufbewahrung der Protokolle</string>
-      <string id="Log_Retention_Days_Help">Wie lange Protokolle aufbewahrt werden (1 bis 3650 Tage).</string>
+      <string id="Log_Retention_Days_Help">Wie lange Protokolle aufbewahrt werden (1 bis 3650 Tage); ältere Protokolle werden gelöscht. Das Paket setzt 90 Tage. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="DeviceLogs_Days">Tage mit Ereignissen in den Geräteprotokollen</string>
-      <string id="DeviceLogs_Days_Help">1 bis 60 Tage.</string>
+      <string id="DeviceLogs_Days_Help">Tage mit Ereignissen in den Geräteprotokollen (1 bis 60 Tage). Das Paket setzt 7 Tage. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="DeviceLogs_Compress">Geräteprotokolle als .zip</string>
       <string id="DeviceLogs_Compress_Help">Aktiviert: Der Bericht wird als .zip angehängt; deaktiviert: als .txt.</string>
       <string id="EventLog_CallerSid">SID des Nutzers im Ereignisprotokoll</string>
@@ -167,13 +168,13 @@
       <string id="User_Verbose_Log_Allowed">Ausführliche Protokolle durch Nutzer</string>
       <string id="User_Verbose_Log_Allowed_Help">Aktiviert oder nicht konfiguriert: Nutzer können ausführliche Protokolle ihrer eigenen Logs für 24 Stunden einschalten. Deaktiviert: Der Schalter ist ausgegraut, eine frühere Wahl wird ignoriert.</string>
       <string id="DebugUntilUtc">Debug-Modus des Dienstes bis</string>
-      <string id="DebugUntilUtc_Help">Ende des Debug-Modus als UTC-Zeit in der Form yyyy-MM-ddTHH:mm:ssZ, zum Beispiel 2026-12-06T18:00:00Z. Höchstens 72 Stunden, nachdem der Dienst den Wert zum ersten Mal sieht; für einen neuen Zeitraum eine neue Zeit setzen.</string>
+      <string id="DebugUntilUtc_Help">Ende des Debug-Modus als UTC-Zeit in der Form yyyy-MM-ddTHH:mm:ssZ, zum Beispiel 2026-12-06T18:00:00Z. Höchstens 72 Stunden, nachdem der Dienst den Wert zum ersten Mal sieht; für einen neuen Zeitraum eine neue Zeit setzen. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="TerminalServer_Health">Kein Gerätestatus auf einem Terminalserver</string>
-      <string id="TerminalServer_Health_Help">Aktiviert: Auf Windows Server bekommt niemand den Gerätestatus (Off). Eine Richtlinie kann ihn nur ausschalten.</string>
+      <string id="TerminalServer_Health_Help">Aktiviert: Auf Windows Server bekommt niemand den Gerätestatus (Off). Eine Richtlinie kann ihn nur ausschalten. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="TerminalServer_RemoteHelp">Keine Fernhilfe auf einem Terminalserver</string>
-      <string id="TerminalServer_RemoteHelp_Help">Aktiviert: Auf Windows Server wird keine Fernhilfe angeboten (Off). Eine Richtlinie kann sie nur ausschalten.</string>
+      <string id="TerminalServer_RemoteHelp_Help">Aktiviert: Auf Windows Server wird keine Fernhilfe angeboten (Off). Eine Richtlinie kann sie nur ausschalten. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="BlockedActions">Gesperrte Aktionen</string>
-      <string id="BlockedActions_Help">Liste von Aktions-IDs aus dem Katalog Issues_List.xml (zum Beispiel D_Defender_QuickScan), höchstens 200; Groß- und Kleinschreibung spielt keine Rolle. Eine gesperrte ID sperrt ihr Skript als Ganzes: Das Fenster blendet jeden Eintrag davon aus, und der Dienst lehnt es für jeden Nutzer ab, auch für Administratoren. Eine Reparatur des Gerätestatus ist nur gesperrt, wenn ein gesperrter Katalogeintrag dasselbe Skript nennt; im gelieferten Paket hat keine Reparatur einen. Eine Prüfung samt Reparatur schaltest du mit Health_IME, Health_BitLocker oder Health_Defender ab. Eine ID, die der Katalog nicht hat, sperrt nichts. Eine Richtlinie kann nur sperren, nie eine Aktion hinzufügen.</string>
+      <string id="BlockedActions_Help">Liste von Aktions-IDs aus dem Katalog Issues_List.xml (zum Beispiel D_Defender_QuickScan), höchstens 200; Groß- und Kleinschreibung spielt keine Rolle. Eine gesperrte ID sperrt ihr Skript als Ganzes: Das Fenster blendet jeden Eintrag davon aus, und der Dienst lehnt es für jeden Nutzer ab, auch für Administratoren. Eine Reparatur des Gerätestatus ist nur gesperrt, wenn ein gesperrter Katalogeintrag dasselbe Skript nennt; im gelieferten Paket hat keine Reparatur einen. Eine Prüfung samt Reparatur wird mit „Prüfung der Intune Management Extension“ (Health_IME), „Prüfung von BitLocker“ (Health_BitLocker) oder „Prüfung von Microsoft Defender“ (Health_Defender) abgeschaltet. Eine ID, die der Katalog nicht hat, sperrt nichts. Eine Richtlinie kann nur sperren, nie eine Aktion hinzufügen.</string>
     </stringTable>
     <presentationTable>
       <presentation id="Support_Hours">
@@ -259,7 +260,7 @@
         <dropdownList refId="Default_Solution_Mode" noSort="true">Startseite der Problemlösung</dropdownList>
       </presentation>
       <presentation id="Tray_Poll_Seconds">
-        <decimalTextBox refId="Tray_Poll_Seconds" spinStep="1">Aktualisierung des Statussymbols</decimalTextBox>
+        <decimalTextBox refId="Tray_Poll_Seconds" defaultValue="60" spinStep="1">Aktualisierung des Statussymbols</decimalTextBox>
       </presentation>
       <presentation id="Copilot_Url">
         <textBox refId="Copilot_Url">
@@ -270,7 +271,7 @@
         <dropdownList refId="Copilot_Audience" noSort="true">Antworten von Copilot Chat für</dropdownList>
       </presentation>
       <presentation id="Copilot_Clear_Clipboard_Seconds">
-        <decimalTextBox refId="Copilot_Clear_Clipboard_Seconds" spinStep="1">Zeit bis zum Leeren der Zwischenablage</decimalTextBox>
+        <decimalTextBox refId="Copilot_Clear_Clipboard_Seconds" defaultValue="180" spinStep="1">Zeit bis zum Leeren der Zwischenablage</decimalTextBox>
       </presentation>
       <presentation id="Wiki_Url">
         <textBox refId="Wiki_Url">
@@ -283,10 +284,10 @@
         </textBox>
       </presentation>
       <presentation id="Log_Retention_Days">
-        <decimalTextBox refId="Log_Retention_Days" spinStep="1">Aufbewahrung der Protokolle</decimalTextBox>
+        <decimalTextBox refId="Log_Retention_Days" defaultValue="90" spinStep="1">Aufbewahrung der Protokolle</decimalTextBox>
       </presentation>
       <presentation id="DeviceLogs_Days">
-        <decimalTextBox refId="DeviceLogs_Days" spinStep="1">Tage mit Ereignissen in den Geräteprotokollen</decimalTextBox>
+        <decimalTextBox refId="DeviceLogs_Days" defaultValue="7" spinStep="1">Tage mit Ereignissen in den Geräteprotokollen</decimalTextBox>
       </presentation>
       <presentation id="DebugUntilUtc">
         <textBox refId="DebugUntilUtc">

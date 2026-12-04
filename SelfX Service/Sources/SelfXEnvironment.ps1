@@ -18,7 +18,7 @@
     Name    : SelfXEnvironment.ps1
     Package : SelfX Service
     Context : User (window, status icon) and System (health collection)
-    Version : 3.1.4
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -37,6 +37,8 @@
     3.1.4    2026-12-04  fubu2k               R5b-R: fail closed for an unexpected mode text: only the exact mode Client gets the client rule in
                                               Test-SelfXShownInEnvironment, ConvertTo-SelfXHealthAccess, Test-SelfXTrayAllowedInMode, Get-SelfXUserLogOrder
                                               and Test-SelfXRemediationOffered; any other text, empty or no mode is treated as TerminalServer
+    3.1.5    2026-12-04  fubu2k               R4-R2: Test-SelfXStatusPageShown (one rule for the window and the status icon: device status only when the
+                                              view allows it and Show_Status_Page is True) and Get-SelfXStatusOpenPage (page of a click on the icon)
 #>
 
 function ConvertTo-SelfXEnvironmentMode {
@@ -149,6 +151,24 @@ function Get-SelfXViewScope {
 		ServerRows     = (-not $terminalServer) -or $IsAdmin
 		Health         = ($HealthAccess -ceq 'Everyone') -or ($HealthAccess -ceq 'AdminOnly' -and $IsAdmin)
 	}
+}
+
+function Test-SelfXStatusPageShown {
+	# $true when the device status is shown: the view allows it (Health of Get-SelfXViewScope) and Show_Status_Page is True (case
+	# ignored; empty = not set = True). The window hides the page Device status, the status icon shows no status, no status menu lines
+	# and no notifications about problems, and asks the service for no status.
+	param([object]$View, [AllowNull()][AllowEmptyString()][string]$ShowStatusPage)
+	if ($null -eq $View -or -not [bool]$View.Health) { return $false }
+	$value = "$ShowStatusPage".Trim()
+	return (-not $value) -or ($value -ieq 'True')
+}
+
+function Get-SelfXStatusOpenPage {
+	# Page that a double click or a click on a notification of the status icon opens: Status with the device status, else '' (the
+	# start page of the window).
+	param([bool]$StatusShown)
+	if ($StatusShown) { return 'Status' }
+	return ''
 }
 
 # Pages of the Settings app that a repair may open (Remediation Settings in Health_Config.xml). Fixed list in the code: the

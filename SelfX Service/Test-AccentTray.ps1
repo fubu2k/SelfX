@@ -23,7 +23,7 @@
     Name    : Test-AccentTray.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.3
+    Version : 3.1.4
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -39,6 +39,8 @@
                                               against the title bar background; decision by the resolved icon path; redraw on a change of the design
     3.1.3    2026-12-03  fubu2k               B68: high contrast mode: icon and text of the title bar in the caption text color of Windows (active and inactive),
                                               at least 3:1 (icon) and 4.5:1 (text) for the colors of the four contrast themes; redraw on activation
+    3.1.4    2026-12-04  fubu2k               R4-R2: with Show_Theme_Button False only Tool_Theme and Ui_Accent count (policy before file), the choice of the
+                                              user in HKCU is not read (window and status icon, one switch, read before its first use)
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Drawing, System.Windows.Forms
@@ -170,6 +172,30 @@ try {
     Assert-True ("$($choice.Name)/$($choice.ConfigState)" -eq 'Blue/Invalid') 'Invalid Ui_Accent is reported also when the user has chosen'
     $choice = Resolve-SelfXAccentChoice -UserValue 'Pink; Remove-Item' -ConfigValue $null
     Assert-True ("$($choice.Name)/$($choice.Source)" -eq 'Pink/Default') 'Command-like value of the user and no Ui_Accent: default Pink'
+
+    # R4-R2 (2): with Show_Theme_Button False the choice of the user does not count (as the language with Show_Language_Setting False).
+    $hasThemeChoice = [bool](Get-Command Resolve-SelfXThemeChoice -ErrorAction SilentlyContinue)
+    $hasAllow = (Get-Command Resolve-SelfXAccentChoice).Parameters.ContainsKey('AllowUserChoice')
+    Assert-True ($hasThemeChoice -and $hasAllow) 'R4-R2: Resolve-SelfXThemeChoice exists and Resolve-SelfXAccentChoice has AllowUserChoice'
+    if ($hasThemeChoice -and $hasAllow) {
+        Assert-True ((Resolve-SelfXThemeChoice -UserValue 'Dark' -ConfigValue 'Light' -AllowUserChoice $false) -ceq 'Light') 'R4-R2: user Dark, Tool_Theme Light, switch off = Light'
+        Assert-True ((Resolve-SelfXThemeChoice -UserValue 'Dark' -ConfigValue 'Light' -AllowUserChoice $true) -ceq 'Dark') 'R4-R2: user Dark, Tool_Theme Light, switch on = Dark'
+        Assert-True ((Resolve-SelfXThemeChoice -UserValue $null -ConfigValue 'Light' -AllowUserChoice $true) -ceq 'Light' -and (Resolve-SelfXThemeChoice -UserValue '' -ConfigValue '' -AllowUserChoice $false) -ceq 'Auto') 'R4-R2: without a choice of the user Tool_Theme, without both Auto'
+        Assert-True ((Resolve-SelfXThemeChoice -UserValue 'dark' -ConfigValue 'Purple' -AllowUserChoice $false) -ceq 'Auto' -and (Resolve-SelfXThemeChoice -UserValue 'Light; calc' -ConfigValue 'Dark' -AllowUserChoice $true) -ceq 'Dark') 'R4-R2: an invalid theme counts as not set'
+        $choice = Resolve-SelfXAccentChoice -UserValue 'Pink' -ConfigValue 'Blue' -AllowUserChoice $false
+        Assert-True ("$($choice.Name)/$($choice.Source)" -eq 'Blue/Config') 'R4-R2: user Pink, Ui_Accent Blue, switch off = Blue'
+        $choice = Resolve-SelfXAccentChoice -UserValue 'Pink' -ConfigValue 'Blue' -AllowUserChoice $true
+        Assert-True ("$($choice.Name)/$($choice.Source)" -eq 'Pink/User') 'R4-R2: user Pink, Ui_Accent Blue, switch on = Pink'
+        $choice = Resolve-SelfXAccentChoice -UserValue 'Blue' -ConfigValue '' -AllowUserChoice $false
+        Assert-True ("$($choice.Name)/$($choice.Source)" -eq 'Pink/Default') 'R4-R2: switch off and no Ui_Accent = Pink'
+    }
+    # The window and the status icon read the switch once, before the first use, and read HKCU only while it is on (nothing is written).
+    $guiAll = [IO.File]::ReadAllText((Join-Path $sources 'Self_X.ps1'))
+    $trayAll = [IO.File]::ReadAllText((Join-Path $sources 'SelfX_Tray.ps1'))
+    $switchAt = $guiAll.IndexOf('$Show_Theme_Setting = (Get-SelfXText "Show_Theme_Button" "True") -eq ''True''')
+    Assert-True ($switchAt -gt 0 -and ([regex]::Matches($guiAll, '\$Show_Theme_Setting = ')).Count -eq 1 -and $switchAt -lt $guiAll.IndexOf('$Global:SelfX_AccentChoice = Resolve-SelfXAccentChoice')) 'R4-R2: the window reads Show_Theme_Button once, before the first choice of theme or accent'
+    Assert-True ($guiAll.Contains('Resolve-SelfXAccentChoice -UserValue $(If($Show_Theme_Setting) { Get-SelfXUserSetting ''Accent'' '''' } Else { '''' }) -ConfigValue (Get-SelfXText ''Ui_Accent'' '''') -AllowUserChoice $Show_Theme_Setting') -and $guiAll.Contains('Resolve-SelfXThemeChoice -UserValue $(If($Show_Theme_Setting) { Get-SelfXUserSetting ''Theme'' '''' } Else { '''' }) -ConfigValue (Get-SelfXText "Tool_Theme" "Auto") -AllowUserChoice $Show_Theme_Setting') -and $guiAll -notmatch 'Set-SelfXTheme \(Get-SelfXUserSetting ''Theme''') 'R4-R2: the window reads Theme and Accent of HKCU only with the switch on'
+    Assert-True ($trayAll.Contains('$Global:Tray_Show_Theme = (Get-TrayConfig ''Show_Theme_Button'' ''True'') -eq ''True''') -and ([regex]::Matches($trayAll, 'Resolve-SelfXAccentChoice -UserValue \$\(If\(\$Global:Tray_Show_Theme\) \{ Get-TrayUserSetting ''Accent'' '''' \} Else \{ '''' \}\) -ConfigValue \$Global:Tray_Config_Accent -AllowUserChoice \$Global:Tray_Show_Theme')).Count -eq 2) 'R4-R2: the status icon reads Accent of HKCU only with the switch on (start and every drawing)'
 
     # --- Window accent: Brand_Accent_Color, Tool_Color, accent ----------------------------------------
     $w = Get-SelfXWindowAccent -BrandColor '#E20074' -ToolColor 'Teal' -AccentName 'Blue'
@@ -305,6 +331,7 @@ try {
     $Global:Tray_Base_Icon = $null
     $Global:Tray_Base_Path = $null
     $Global:Tray_Base_Cache = @{}
+    $Global:Tray_Show_Theme = $true
     $Global:Tray_Config_Accent = 'Pink'
     Assert-True ((Get-TrayAccentName) -eq 'Pink') 'Status icon: Ui_Accent Pink without a choice of the user'
     $script:userSettings['Accent'] = 'Blue'
@@ -319,6 +346,12 @@ try {
     Assert-True ((Get-TrayAccentName) -eq 'Pink') 'Status icon: invalid Ui_Accent gives Pink'
     $Global:Tray_Config_Accent = ''
     Assert-True ((Get-TrayAccentName) -eq 'Pink') 'Status icon: missing Ui_Accent gives Pink'
+    # R4-R2: with the design choice off the icon takes Ui_Accent only, the choice of the user is not read.
+    $Global:Tray_Config_Accent = 'Pink'; $script:userSettings['Accent'] = 'Blue'; $Global:Tray_Show_Theme = $false
+    Assert-True ((Get-TrayAccentName) -eq 'Pink') 'R4-R2: status icon with Show_Theme_Button False: Ui_Accent Pink wins over the choice Blue of the user'
+    $Global:Tray_Show_Theme = $true
+    Assert-True ((Get-TrayAccentName) -eq 'Blue') 'R4-R2: status icon with Show_Theme_Button True: the choice Blue of the user wins again'
+    $script:userSettings.Remove('Accent')
     foreach ($state in 'OK', 'Warning', 'Error', 'Unknown', 'None') {
         $icon = New-TrayIcon $state
         Assert-True ($icon -is [System.Drawing.Icon] -and $Global:Tray_State -eq $state) "Status icon $state is drawn and remembered for a redraw"

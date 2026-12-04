@@ -544,6 +544,17 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   `DebugUntilUtc`, der da, aber nicht lesbar oder nicht in seiner festen Form ist, hält den Debug-Modus der Richtlinie aus; vorher
   wurde er ersetzt, und die 72 Stunden begannen neu. Ereignis 4019, das die Drosselung der Sicherheitsereignisse weggelassen hat,
   wird bei einer späteren Prüfung geschrieben.
+- Richtlinien, zweite Nacharbeit. Geändertes Verhalten: Ist *Designauswahl für Nutzer* (`Show_Theme_Button`) deaktiviert, gelten nur
+  `Tool_Theme` und `Ui_Accent`, im Fenster und im Statussymbol; ein vorher gespeichertes Design oder eine Farbe eines Nutzers wird
+  ignoriert (nicht gelöscht). Geändertes Verhalten: Ist *Seite Gerätestatus* (`Show_Status_Page`) deaktiviert, zeigt auch das
+  Statussymbol keinen Gerätestatus (neutrales Symbol, nur der Name, kein Status im Menü, keine Statusabfrage, keine Benachrichtigungen
+  über Probleme); ein Doppelklick und ein Klick auf eine Benachrichtigung öffnen die Startseite; der Hinweis nach einem Update bleibt.
+  Die vier Zahlenfelder der Vorlage bieten den Wert des Pakets an (90, 7, 60 und 180). Die Hilfetexte sagen, was *Deaktiviert* und
+  *Nicht konfiguriert* bewirken, nennen andere Einstellungen mit ihrem Anzeigenamen, sagen, welche Farben des Pakets bleiben, und
+  beschreiben den Start des Statussymbols richtig. Ein leerer Eintrag des ersten Mals von `DebugUntilUtc` gilt als fehlend: Der
+  Dienst schreibt einen neuen, und die 72 Stunden beginnen dann. Der Dienst liest den Katalog für unbekannte IDs von `BlockedActions`
+  nur nach einer Änderung der Liste oder der Datei neu; die Dateien gemeldeter Zustände liegen auf dem Datenträger, bevor sie
+  umbenannt werden.
 - Die mitgelieferte Sprache ist `Auto` (die Anzeigesprache von Windows des Nutzers); vorher war es `de`.
 - `Install.ps1` und `Uninstall.ps1` enden jetzt mit einem klaren Exitcode für Intune: 0 für Erfolg, 1618 für einen vorübergehenden Fehler und 1 für
   jeden anderen Fehler. Vorübergehend sind nur ein Ordner, der sich nicht umbenennen lässt, weil eine Datei darin offen ist oder der Zugriff
@@ -705,7 +716,9 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   und die Rechte des Schlüssels, den Intune anlegt, die Liste *Gesperrte Aktionen* über Intune und die Wirkung ohne Neuinstallation in
   Fenster und Statussymbol. Die Nacharbeit (Reparaturen eines gesperrten Skripts, IDs ohne Groß- und Kleinschreibung, der Hinweis
   in den Einstellungen, der Eintrag des Debug-Modus, 4019 nach der Drosselung) ist nur mit den automatischen Tests probiert. Ein
-  Schlüssel, der kurz ohne Wert ist, während Windows die Richtlinie neu schreibt, hebt für diesen Moment jede Sperre auf.
+  Schlüssel, der kurz ohne Wert ist, während Windows die Richtlinie neu schreibt, hebt für diesen Moment jede Sperre auf. Die zweite
+  Nacharbeit (Designauswahl, Statussymbol ohne Gerätestatus, Zahlenfelder, leerer Eintrag) ist nicht mit Intune, nicht mit einer
+  Gruppenrichtlinie einer Domäne und nicht auf einem Terminalserver probiert.
 - PowerShell 7 zuerst: mit den automatischen Tests und auf einem Entwicklungs-PC als SYSTEM über eine geplante Aufgabe und als
   Administrator probiert (Installation, Update, Deinstallation, Protokollsammlung), jeweils mit einem echten Neustart von Windows
   PowerShell 5.1 in PowerShell 7. Noch nicht probiert: ein Gerät ohne PowerShell 7, ein beschädigtes PowerShell 7 (die Probe vor

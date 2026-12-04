@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.29
+    Version : 3.1.30
 
     History:
     Version  Date        Author               Change
@@ -309,6 +309,9 @@
                                               that no catalog entry carries is logged; the note "managed by your organization" shows for every
                                               applied value of the policy (Test-SelfXPolicyNoteShown); the settings button is always shown (the
                                               switch of detailed logging is always part of the settings)
+    3.1.30   2026-12-04  fubu2k               R4-R2: with the design choice off (Show_Theme_Button = False) only Tool_Theme and Ui_Accent count, the choice
+                                              of the user is neither read nor deleted (Resolve-SelfXThemeChoice); the page Device status follows the
+                                              shared rule of window and status icon (Test-SelfXStatusPageShown)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -2022,8 +2025,10 @@ $XamlMainWindow.SelectNodes("//*[@Name]") | ForEach-Object {
 #******************************************************************************
 # Accent of the window: Brand_Accent_Color, else Tool_Color, else the accent Pink or Blue (choice of the user in SelfX > Settings, else
 # Ui_Accent of Tool_Config.xml, else Pink). The colors of Pink and Blue come from SelfX_Styles.xaml (Branding.ps1, fixed path in the code
-# folder). Without that file the former default color Cyan is used.
-$Global:SelfX_AccentChoice = Resolve-SelfXAccentChoice -UserValue (Get-SelfXUserSetting 'Accent' '') -ConfigValue (Get-SelfXText 'Ui_Accent' '')
+# folder). Without that file the former default color Cyan is used. With the design choice off (Show_Theme_Button = False, also by
+# policy) only Tool_Theme and Ui_Accent count: the choice of the user is neither read nor deleted. The switch is read once, here.
+$Show_Theme_Setting = (Get-SelfXText "Show_Theme_Button" "True") -eq 'True'
+$Global:SelfX_AccentChoice = Resolve-SelfXAccentChoice -UserValue $(If($Show_Theme_Setting) { Get-SelfXUserSetting 'Accent' '' } Else { '' }) -ConfigValue (Get-SelfXText 'Ui_Accent' '') -AllowUserChoice $Show_Theme_Setting
 If($Global:SelfX_AccentChoice.ConfigState -eq 'Invalid') { Write-SelfXLog 'Ui_Accent in Tool_Config.xml is neither Pink nor Blue: Pink is used.' Warning }
 ElseIf($Global:SelfX_AccentChoice.ConfigState -eq 'Missing') { Write-SelfXLog 'Ui_Accent is not set in Tool_Config.xml: Pink is used.' }
 Function Update-SelfXWindowAccent
@@ -2245,7 +2250,7 @@ Function Update-SelfXAutoTheme
 		If($Global:SelfX_ThemeChoice -ne 'Auto') { return }
 		If((Get-SelfXSystemTheme) -ne $Global:SelfX_CurrentTheme) { Set-SelfXTheme 'Auto' }
 	}
-Set-SelfXTheme (Get-SelfXUserSetting 'Theme' (Get-SelfXText "Tool_Theme" "Auto"))
+Set-SelfXTheme (Resolve-SelfXThemeChoice -UserValue $(If($Show_Theme_Setting) { Get-SelfXUserSetting 'Theme' '' } Else { '' }) -ConfigValue (Get-SelfXText "Tool_Theme" "Auto") -AllowUserChoice $Show_Theme_Setting)
 # Animations of the window (turning symbols) only when Windows has animation effects on and no high contrast theme; otherwise a resting
 # clock (style BusyGlyph, it follows a change while the window is open).
 Write-SelfXLog "Display: text size $Global:SelfX_TextScale %, high contrast $Global:SelfX_HighContrast, animations $([bool]([System.Windows.SystemParameters]::ClientAreaAnimation -and -not [System.Windows.SystemParameters]::HighContrast))."
@@ -6338,7 +6343,6 @@ Function Set-SelfXProviderView
 #******************************************************************************
 # Settings dialog: language, theme and tray icon of the user
 #******************************************************************************
-$Show_Theme_Setting = (Get-SelfXText "Show_Theme_Button" "True") -eq 'True'
 # R5b (T2): on a terminal server the status icon is offered (and started) only with TerminalServer_Tray = On.
 $Show_Tray_Setting = ((Get-SelfXText "Show_Tray_Icon" "True") -eq 'True') -and (Test-SelfXTrayAllowedInMode $Global:SelfX_Environment.Mode (Get-SelfXText "TerminalServer_Tray" ""))
 # The user can switch the notifications off only when the administrator allows them (Tray_Notifications).
@@ -6765,7 +6769,8 @@ $Form.Add_PreviewKeyDown({
 #******************************************************************************
 # Navigation, adaptive layout and window
 #******************************************************************************
-If(((Get-SelfXText "Show_Status_Page" "True") -ne 'True') -or -not $Global:SelfX_View.Health) { $Nav_Status.Visibility = 'Collapsed' }
+# One rule for the window and the status icon (SelfXEnvironment.ps1): without the page the icon shows no device status either.
+If(-not (Test-SelfXStatusPageShown -View $Global:SelfX_View -ShowStatusPage (Get-SelfXText "Show_Status_Page" "True"))) { $Nav_Status.Visibility = 'Collapsed' }
 If((Get-SelfXText "Show_SystemInfo_Tab" "True") -ne 'True') { $Nav_Info.Visibility = 'Collapsed' }
 
 Function Show-SelfXPage

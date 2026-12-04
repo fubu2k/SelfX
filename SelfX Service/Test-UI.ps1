@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.16
+    Version: 3.1.17
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -119,6 +119,8 @@
     3.1.16 2026-12-04  fubu2k          R4-R: the settings button is always shown; the status cards offer no repair whose script or part of the user
                                        the policy blocks (blocked scripts taken before the catalog entries are removed); the note of the policy
                                        uses Test-SelfXPolicyNoteShown and keeps its name for screen readers.
+    3.1.17 2026-12-04  fubu2k          R4-R2: the functions of the status icon get the switch of the design choice (Tray_Show_Theme); the view
+                                       checks follow the shared rule of the device status (Test-SelfXStatusPageShown, Tray_StatusShown).
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1457,6 +1459,7 @@ try {
     # B32: no host here (no SelfX.exe /tray): the former icon of PowerShell ($Global:Tray) is used.
     $Global:Tray_Shell = $null
     $Global:Tray_Text = ''
+    $Global:Tray_Show_Theme = $true
     $Global:Tray_Config_Accent = 'Pink'
     $script:settings = @{}
     function Get-TrayUserSetting { param($Name, $Default) if ($script:settings.ContainsKey($Name)) { $script:settings[$Name] } else { $Default } }
@@ -1919,11 +1922,11 @@ try {
 
     # --- TerminalServer_Health and the view of the user (19c) ------------------------------------------------------------------
     Assert-Equal ($guiText.Contains('If(-not $Global:SelfX_View.Health) { return $False }') -and $guiText.IndexOf('If(-not $Global:SelfX_View.Health) { return $False }') -lt $guiText.IndexOf('$Global:Health_PS = [PowerShell]::Create()')) $true 'View: the window asks the service for no device status the user may not see'
-    Assert-Equal ($guiText.Contains("-or -not `$Global:SelfX_View.Health) { `$Nav_Status.Visibility = 'Collapsed' }")) $true 'View: the page Device status is hidden'
+    Assert-Equal ($guiText.Contains("If(-not (Test-SelfXStatusPageShown -View `$Global:SelfX_View -ShowStatusPage (Get-SelfXText `"Show_Status_Page`" `"True`"))) { `$Nav_Status.Visibility = 'Collapsed' }")) $true 'View: the page Device status is hidden'
     Assert-Equal ($guiText.Contains('-TerminalServer:$TerminalServer -ServerRows $ServerRows') -and $trayText.Contains('-TerminalServer:$TerminalServer -ServerRows $ServerRows')) $true 'View: window and status icon collect the system information for the view of the user'
     Assert-Equal ($guiText.Contains('.AddArgument([bool]$Global:SelfX_View.TerminalServer).AddArgument([bool]$Global:SelfX_View.ServerRows)') -and $trayText.Contains('.AddArgument([bool]$Global:Tray_View.TerminalServer).AddArgument([bool]$Global:Tray_View.ServerRows)')) $true 'View: the values of the view reach the background collection'
     Assert-Equal ($guiText.Contains('-WindowsBuild $(If($Global:SelfX_View.ServerRows)')) $true 'View: the ticket names the Windows build only with server rows'
-    Assert-Equal ($trayText.Contains('If($Global:Tray_Job -or -not $Global:Tray_View.Health) { return }') -and $trayText.Contains('$Tray_Status_Open, $Tray_Status_Check)) { $Item.Visible = $false }')) $true 'View: the status icon asks for no status and hides the status entries'
+    Assert-Equal ($trayText.Contains('If($Global:Tray_Job -or -not $Global:Tray_StatusShown) { return }') -and $trayText.Contains('$Tray_Status_Open, $Tray_Status_Check)) { $Item.Visible = $false }')) $true 'View: the status icon asks for no status and hides the status entries'
 
     # --- Greeting: always neutral (Greeting_Neutral); no name of the user is read ---------------------------------------------
     Assert-Equal (Test-Path -LiteralPath "$sources\UserName.ps1") $false 'Greeting: UserName.ps1 (first name lookup) is removed'

@@ -285,6 +285,10 @@ Notes:
                                               event log) is tried again at the next report; SecurityEvent returns whether the entry was written;
                                               the limits of a text value and of the record are constants (MaxPolicyServiceTextLength,
                                               MaxPolicyDebugRecordBytes)
+    3.1.1    2026-12-04  fubu2k               R4-R2: an empty record of the first time of DebugUntilUtc counts as missing (a new record "now"); the
+                                              report of unknown Ids reads the catalog again only after a change of the list or of the file (time of
+                                              the last write and length), a catalog that cannot be read is tried again; a file of reported states is
+                                              written to the disk (Flush(true)) before it is renamed
 */
 
 using System;
@@ -3061,6 +3065,13 @@ namespace SelfX
         string policyUnknownIdsLogged;
         // At most this many unknown Ids are named in one log line ("and <n> more").
         const int MaxPolicyUnknownIdsLogged = 10;
+        // R4-R2: the report runs every 15 s; the catalog is read again only when the list or the file changed. The last result belongs to
+        // the key (joined list, time of the last write and length of the file); IsBlockedByPolicy never uses it.
+        readonly object policyCatalogLock = new object();
+        string policyCatalogKey;
+        string policyCatalogUnknown;
+        // Number of catalog reads of the report (Test-ServicePipe.ps1 only; never read by the service).
+        int policyCatalogReadsForTest;
 
         /// <summary>The values of the policy that the service uses (ReadPolicy).</summary>
         sealed class PolicySnapshot
@@ -3183,7 +3194,8 @@ namespace SelfX
         /// stays once), the values that are not used once per change (one log line, names and reasons only), and (R4-R6) the Ids of
         /// BlockedActions that no entry of the installed catalog carries, once per change of that set (one log line, at most
         /// MaxPolicyUnknownIdsLogged Ids; the Ids match the Id pattern, so they can be logged). The catalog is read only when the list is not
-        /// empty; a catalog that cannot be read gives no line and no error. Called by RefreshDebugModeOnce (start, requests, every 15 s).
+        /// empty, and again only after the list or the file changed (GetPolicyUnknownIds); a catalog that cannot be read gives no line and
+        /// no error and is tried again at the next report. Called by RefreshDebugModeOnce (start, requests, every 15 s).
         /// Takes policyReportLock only for the comparison; log lines and events are written after it is released.
         /// </summary>
         void ReportPolicy(PolicySnapshot policy)
@@ -3219,8 +3231,43 @@ namespace SelfX
         /// </summary>
         string GetPolicyUnknownIds(PolicySnapshot policy)
         {
+            string key = GetPolicyCatalogKey(policy);
+            lock (policyCatalogLock)
+            {
+                if (key != null && key == policyCatalogKey) return policyCatalogUnknown;
+            }
+            Interlocked.Increment(ref policyCatalogReadsForTest);
             XmlDocument catalog = LoadCatalogForPolicy();
-            if (catalog == null) return null;
+            if (catalog == null)
+            {
+                // Not kept: the next report tries again.
+                lock (policyCatalogLock) { policyCatalogKey = null; policyCatalogUnknown = null; }
+                return null;
+            }
+            string result = FindPolicyUnknownIds(policy, catalog);
+            lock (policyCatalogLock) { policyCatalogKey = key; policyCatalogUnknown = result; }
+            return result;
+        }
+
+        /// <summary>
+        /// Key of the last result of GetPolicyUnknownIds: the joined list and the time of the last write and the length of the catalog, both
+        /// from one read of the file attributes (FileInfo). Null when the file cannot be read; then nothing is kept.
+        /// </summary>
+        string GetPolicyCatalogKey(PolicySnapshot policy)
+        {
+            try
+            {
+                FileInfo file = new FileInfo(catalogPath);
+                if (!file.Exists) return null;
+                return string.Join("\n", policy.Blocked) + "|" + file.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture) + "|" +
+                    file.Length.ToString(CultureInfo.InvariantCulture);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Security.SecurityException) { return null; }
+        }
+
+        /// <summary>The Ids of the list that no Action of the catalog carries (compared without case), joined as for GetPolicyUnknownIds.</summary>
+        static string FindPolicyUnknownIds(PolicySnapshot policy, XmlDocument catalog)
+        {
             HashSet<string> known = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (XmlNode node in catalog.SelectNodes("//Action"))
             {
@@ -3337,8 +3384,8 @@ namespace SelfX
         /// <summary>State of Cache\Policy.debug.txt (ReadPolicyDebugState).</summary>
         enum PolicyDebugRecord { Missing, Present, Unreadable, Malformed }
 
-        /// <summary>Reads Cache\Policy.debug.txt once through one handle. Missing: no file. Unreadable: the data folder is not safe, a link or a
-        /// folder is in its place, or opening or reading fails. Malformed: empty, more than MaxPolicyDebugRecordBytes bytes or not valid UTF-8. Present: the text. No
+        /// <summary>Reads Cache\Policy.debug.txt once through one handle. Missing: no file or an empty file. Unreadable: the data folder is not safe, a link or a
+        /// folder is in its place, or opening or reading fails. Malformed: more than MaxPolicyDebugRecordBytes bytes or not valid UTF-8. Present: the text. No
         /// age limit: the record must outlive a restart of the service.</summary>
         PolicyDebugRecord ReadPolicyDebugState(string path, out string text)
         {
@@ -3350,7 +3397,10 @@ namespace SelfX
                 if (!File.Exists(path)) return PolicyDebugRecord.Missing;
                 using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
                 {
-                    if (stream.Length == 0 || stream.Length > MaxPolicyDebugRecordBytes) return PolicyDebugRecord.Malformed;
+                    // R4-R2: an empty file carries nothing (for example a write that stopped before its data reached the disk): it counts as
+                    // missing, so the value gets a new record "now". Everything else that is not in the fixed form stays Malformed.
+                    if (stream.Length == 0) return PolicyDebugRecord.Missing;
+                    if (stream.Length > MaxPolicyDebugRecordBytes) return PolicyDebugRecord.Malformed;
                     byte[] bytes = new byte[stream.Length];
                     stream.ReadExactly(bytes, 0, bytes.Length);
                     text = new UTF8Encoding(false, true).GetString(bytes);
@@ -6099,7 +6149,12 @@ namespace SelfX
                     Log(name + ", its temporary file or its folder is a link or a folder; " + what + " is not written.");
                     return;
                 }
-                File.WriteAllBytes(temp, bytes);
+                // The data reaches the disk before the rename: after a power loss the file is the old one or the new one, never empty.
+                using (FileStream stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush(true);
+                }
                 File.Move(temp, path, true);
             }
             catch (Exception ex)

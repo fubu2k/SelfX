@@ -12,13 +12,15 @@
 .NOTES
     Name    : Test-TrayDefault.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.1.0
+    Version : 1.2.0
 
     History:
     Version  Date        Author  Change
     -------  ----------  ------  ------------------------------------------------------------
     1.0.0    2026-12-04  fubu2k  R5b: first version
     1.1.0    2026-12-04  fubu2k  R5b-R: fail closed for an unexpected mode text (empty, client, no mode, unknown)
+    1.2.0    2026-12-04  fubu2k  R4-R2: Show_Status_Page False in the status icon like "no device status" (one rule with the window, Client and
+                                 terminal server, the page that a double click and a notification open, no status query, no notification)
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -141,6 +143,27 @@ try {
 	if (Test-Path -LiteralPath $testKey) { Remove-Item -LiteralPath $testKey -Recurse -Force -ErrorAction SilentlyContinue }
 	try { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue } catch { }
 }
+# R4-R2 (3): the device status is shown only when the view allows it (TerminalServer_Health) and Show_Status_Page is True. One rule for
+# the window and the status icon (Test-SelfXStatusPageShown); without it the icon opens the start page and asks for no status.
+$hasStatusRule = [bool](Get-Command Test-SelfXStatusPageShown -ErrorAction SilentlyContinue)
+Assert-True $hasStatusRule 'R4-R2: Test-SelfXStatusPageShown exists'
+if ($hasStatusRule) {
+	$client = Get-SelfXViewScope -Mode 'Client' -HealthAccess 'Everyone' -IsAdmin $false
+	$tsOff = Get-SelfXViewScope -Mode 'TerminalServer' -HealthAccess (ConvertTo-SelfXHealthAccess 'TerminalServer' 'Off') -IsAdmin $true
+	$tsAdmin = Get-SelfXViewScope -Mode 'TerminalServer' -HealthAccess (ConvertTo-SelfXHealthAccess 'TerminalServer' 'AdminOnly') -IsAdmin $true
+	foreach ($case in @(@($client, 'True', $true), @($client, 'False', $false), @($client, 'false', $false), @($client, '', $true), @($tsOff, 'True', $false), @($tsOff, 'False', $false), @($tsAdmin, 'True', $true), @($tsAdmin, 'False', $false))) {
+		Assert-Equal (Test-SelfXStatusPageShown -View $case[0] -ShowStatusPage $case[1]) $case[2] "R4-R2: status shown with health $($case[0].Health) and Show_Status_Page '$($case[1])'"
+	}
+	Assert-Equal (Get-SelfXStatusOpenPage -StatusShown $true) 'Status' 'R4-R2: with the device status a click opens the page Status'
+	Assert-Equal (Get-SelfXStatusOpenPage -StatusShown $false) '' 'R4-R2: without the device status a click opens the start page'
+}
+$trayAll = [IO.File]::ReadAllText((Join-Path $sources 'SelfX_Tray.ps1'))
+$guiAll = [IO.File]::ReadAllText((Join-Path $sources 'Self_X.ps1'))
+Assert-True ($trayAll.Contains('$Global:Tray_StatusShown = Test-SelfXStatusPageShown -View $Global:Tray_View -ShowStatusPage (Get-TrayConfig ''Show_Status_Page'' ''True'')') -and $guiAll.Contains('If(-not (Test-SelfXStatusPageShown -View $Global:SelfX_View -ShowStatusPage (Get-SelfXText "Show_Status_Page" "True"))) { $Nav_Status.Visibility = ''Collapsed'' }')) 'R4-R2: the window and the status icon use the same rule for the device status'
+Assert-True (-not ($trayAll -match '\$Global:Tray_View\.Health') -and ([regex]::Matches($trayAll, 'Open-SelfX ''Status''')).Count -eq 0 -and ([regex]::Matches($trayAll, 'Open-SelfX \$Global:Tray_OpenPage')).Count -ge 4) 'R4-R2: the status icon decides with Tray_StatusShown only and opens the page of Get-SelfXStatusOpenPage (double click, notification, menu)'
+Assert-True ($trayAll.Contains('If($Global:Tray_Job -or -not $Global:Tray_StatusShown) { return }')) 'R4-R2: without the device status the icon asks for no status (and so shows no notification about problems)'
+Assert-True ($guiAll.Contains('If(($Name -eq ''Status'') -and ($Nav_Status.Visibility -ne ''Visible'')) { $Name = ''Troubleshooting'' }')) 'R4-R2: the window shows the start page for -Page Status while the page is hidden'
+
 if ($script:errors.Count -gt 0) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }
 	Write-Output "$($script:errors.Count) of $($script:checks) checks failed."

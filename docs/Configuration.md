@@ -76,11 +76,11 @@ and changing the settings does not change the version.
 | `TerminalServer_Health` | `Off` | Only on Windows Server (mode `TerminalServer`, see [Terminal server](#terminal-server-windows-server)): who gets the device status. `Off`: nobody. `AdminOnly`: only administrators who started SelfX with elevated rights. Any other value counts as `Off`. | only `Off` |
 | `TerminalServer_RemoteHelp` | `Off` | Only on Windows Server (mode `TerminalServer`): remote help (the tile in the tools and the row in the help window). `Off`: neither is shown. `On`: both, as on Windows 11, when `Show_SystemInfo_Intune_Actions` is `True` and Remote Help or Quick Assist is installed on the server. Any other value counts as `Off` and writes a warning in the log. No effect on Windows 11. See [Remote support](#remote-support-remote-help-or-quick-assist). | only `Off` |
 | `Tool_Theme` | `Auto` | Default color scheme: `Auto` (follows Windows), `Dark` or `Light`. | yes |
-| `Ui_Accent` | `Pink` | Accent of SelfX: `Pink` or `Blue`. It colors the window when `Brand_Accent_Color` and `Tool_Color` are empty, and always the status icon and (with the delivered `Brand_Icon`) the icon of the window. Each user can choose *Pink* or *Blue* under *Settings* (shown with `Show_Theme_Button`); that choice wins. Any other or a missing value counts as `Pink` (one line in the log). The package wizard sets it on the page *Branding*. See [Branding](#branding). | yes |
-| `Show_Theme_Button` | `True` | Users can choose the design and the color (*Pink* or *Blue*) themselves. `False` hides both choices; a choice saved before stays in effect. | yes |
+| `Ui_Accent` | `Pink` | Accent of SelfX: `Pink` or `Blue`. It colors the window when `Brand_Accent_Color` and `Tool_Color` are empty, and always the status icon and (with the delivered `Brand_Icon`) the icon of the window. Each user can choose *Pink* or *Blue* under *Settings* (shown with `Show_Theme_Button`); that choice wins while `Show_Theme_Button` is `True`. Any other or a missing value counts as `Pink` (one line in the log). The package wizard sets it on the page *Branding*. See [Branding](#branding). | yes |
+| `Show_Theme_Button` | `True` | Users can choose the design and the color (*Pink* or *Blue*) themselves. `False` hides both choices; then only `Tool_Theme` and `Ui_Accent` apply, in the window and the status icon, and a choice saved before is ignored (not deleted). | yes |
 | `Disturb_Warning` | `True` | Before an action that closes Teams or Office programs, restarts the network adapters or restarts the device, SelfX adds the hint *You appear to be in a meeting or presentation* to the confirmation when Windows reports presentation settings, a full-screen program or quiet time for the own session of the user. See [Hint before disruptive actions](#hint-before-disruptive-actions). `False`: no hint. | yes |
 | `Default_Solution_Mode` | `Simplified` | Start page of troubleshooting: `Simplified` shows the simple solutions, `Detailed` opens *Show more solutions* at the start. The search always finds all solutions. | yes |
-| `Show_Status_Page` | `True` | Show the *Device status* page. | yes |
+| `Show_Status_Page` | `True` | Show the *Device status* page. `False` also takes the device status from the status icon: a neutral icon, no status in its menu, no notifications about problems; a double click opens the start page. | yes |
 | `Show_SystemInfo_Tab` | `True` | Show the *System information* page. | yes |
 | `Show_Support_Button` | `True` | Show the help button (?) with your contacts. | yes |
 | `Show_Support_Phone` | `True` | Show phone numbers in the help window (the global one and the one of an assignment). `False` hides them. | yes |
@@ -460,7 +460,7 @@ Only one window runs per user.
 - A three-step hint under the title: "Select problem – Confirm – Done".
 - Status marks with a symbol, not only with color.
 - A light and a dark design. `Tool_Theme` sets the default. With `Show_Theme_Button` = `True`, every
-  user can choose *Automatic*, *Dark* or *Light*.
+  user can choose *Automatic*, *Dark* or *Light*; with `False` only `Tool_Theme` applies.
 - Two accents, *Pink* (default) and *Blue*. `Ui_Accent` sets the default, every user can choose under *Settings*. With *Blue* the
   dark design uses night blue areas. A company color (`Brand_Accent_Color`, `Tool_Color`) keeps coloring the window; the choice of
   the user then colors only the status icon and the window icon.

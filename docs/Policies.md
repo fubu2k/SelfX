@@ -35,14 +35,29 @@ configuration files of the package. It is written for administrators.
 - **Only settings.** A policy never adds a script, a path, a picture or an action. It can only block actions (also for
   administrators) and only switch a terminal server setting off.
 - **When it applies.** The window reads the policy each time it opens, the status icon at sign-in, the service with every request
-  and every 15 seconds. No new installation is needed. Exceptions: `Show_Tray_Icon` starts the status icon only when the
-  installation created its autostart entry (`Show_Tray_Icon` of the package and, on a terminal server, `TerminalServer_Tray`).
+  and every 15 seconds. No new installation is needed. The status icon follows a change of `Show_Status_Page` or
+  `Show_Theme_Button` after the next sign-in.
 - **Users see it.** As soon as the policy sets a value or blocks an action, *Settings* says *Some settings are managed by your
   organization*. *Settings* are always shown in the navigation. A greyed-out switch says *Managed by your organization*.
 - **Default or fixed.** `Tool_Language`, `Tool_Theme`, `Ui_Accent` and `Show_Tray_Icon` are defaults: users can still change
   language, design, color and the status icon while that setting is shown. To fix the language, also switch off
-  `Show_Language_Setting`. `Show_Theme_Button` disabled hides design and color, but a choice that a user saved before stays in
-  effect for that user. `User_Verbose_Log_Allowed` disabled is fixed: the switch is greyed out.
+  `Show_Language_Setting`. To fix design and color, also switch off `Show_Theme_Button`: then only `Tool_Theme` and `Ui_Accent`
+  apply, in the window and the status icon; a choice that a user saved before is ignored (it is not deleted and applies again when
+  the setting is switched on). `User_Verbose_Log_Allowed` disabled is fixed: the switch is greyed out.
+- **Enabled, disabled, not configured.** A yes/no setting writes 1 when enabled and 0 when disabled; not configured keeps the value
+  of the package. A text, number or choice setting writes its value when enabled; disabled and not configured write no value, so the
+  value of the package applies (tests R4-11, R4-13 and R4-25 with the local group policy editor; Intune not yet tried). The number
+  fields offer the value of the package (`Log_Retention_Days` 90, `DeviceLogs_Days` 7, `Tray_Poll_Seconds` 60,
+  `Copilot_Clear_Clipboard_Seconds` 180). `Wiki_Name` not configured shows the text of the language file.
+- **Status icon.** `Show_Tray_Icon` enabled: the icon starts at sign-in when the installation created its autostart entry, and
+  otherwise as soon as the user opens SelfX. Disabled: the icon does not start; an icon that is already running ends at sign-out.
+  On a terminal server `TerminalServer_Tray` of the package decides as well. `Show_Status_Page` disabled also takes the device
+  status from the icon: a neutral icon, only the name as text, no status in its menu, no notifications about problems; a double
+  click opens the start page. The notice after an update stays.
+- **Colors.** `Brand_Accent_Color` comes before the accent *Pink* or *Blue* in the window; the status icon keeps *Pink* or *Blue*.
+  The colors of the title bar, of the start and repair buttons and of the information symbols (`Brand_TitleBar_Color`,
+  `Brand_Run_Button_Color`, `Brand_Info_Button_Color`) and `Tool_Color` stay in the package; without them the buttons and symbols
+  follow the company color and the title bar the window background. A high contrast theme uses the colors of Windows.
 - **Uninstall.** The uninstallation does not remove `HKLM\SOFTWARE\Policies\SelfX`: the key belongs to the group policy or to
   Intune. `ProgramData\SelfX\Cache\Policy.debug.txt` goes with the folder `Cache`.
 
@@ -136,8 +151,9 @@ Notes:
   again. Set a new time to start again. The service keeps that time in `ProgramData\SelfX\Cache\Policy.debug.txt` (SYSTEM and
   administrators only); when it cannot write it, debug mode stays off. A new 72 hours start with a new value, when an administrator
   deletes the file, and with a new installation (the uninstallation empties `Cache`); an update keeps the file. When the file
-  exists but cannot be read, or is not in its fixed form, debug mode of the policy stays off and the service log says why; delete
-  the file to start again.
+  exists but cannot be read, or is not in its fixed form, debug mode of the policy stays off and `SelfXService.log` says why. When it
+  says *not in the fixed form*, an administrator deletes the file to start again. An empty file counts as missing: the service writes
+  a new record and the 72 hours start then.
 
 ## What a policy never sets
 

@@ -16,7 +16,7 @@
     Name    : Test-Policy.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -27,6 +27,10 @@
                                               IME, "Fix all problems"), the note of the policy for every applied value, the organization
                                               address only with the ticket on, a key owned by the current account (owner set, shown), a key
                                               below HKCU\Software\<test>\Policies\SelfX is never read without parameters
+    3.1.3    2026-12-04  fubu2k               R4-R2: every number field of both ADML has defaultValue = the value of the delivered Tool_Config.xml,
+                                              inside the range of the ADMX, the same in both languages; text fields and lists have no default;
+                                              a help text names another policy by its display name before the value name; every help text of a
+                                              text, number or choice field says that disabled or not configured keeps the value of the package
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -401,6 +405,53 @@ foreach ($language in 'en-US', 'de-DE') {
 	$refIds = @($adml.SelectNodes('//p:presentationTable/p:presentation/*', $nsl) | ForEach-Object { $_.GetAttribute('refId') } | Sort-Object)
 	Assert-True (($refIds -join ',') -ceq ($elementIds -join ',')) "ADML $($language): every element of the ADMX has one field"
 	Assert-True ([IO.File]::ReadAllText($admlPath) -cnotmatch '(?i)<\s*comboBox') "ADML $($language): no combo box"
+}
+# R4-R2 (1): number fields. Without defaultValue the editor offers 1 (schema default), which is a valid log retention of one day.
+# Every decimalTextBox has defaultValue = the value of the delivered Tool_Config.xml, inside the range of the decimal element of the
+# ADMX, the same in both languages. Text fields and lists have no default on purpose: a required field is filled in deliberately.
+$admlDefaults = @{}
+foreach ($language in 'en-US', 'de-DE') {
+	$admlDoc = Read-TestXml (Join-Path $policyFolder "$language\SelfX.adml")
+	$nsd = New-Object System.Xml.XmlNamespaceManager($admlDoc.NameTable)
+	$nsd.AddNamespace('p', 'http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions')
+	foreach ($box in @($admlDoc.SelectNodes('//p:decimalTextBox', $nsd))) {
+		$ref = $box.GetAttribute('refId')
+		$decimal = $admx.SelectSingleNode("//p:elements/p:decimal[@id='$ref']", $ns)
+		$fileValue = "$($tool.SelectSingleNode("/GUI_Config/$ref").InnerText)".Trim()
+		$default = $box.GetAttribute('defaultValue')
+		$admlDefaults["$language|$ref"] = $default
+		Assert-True ($box.HasAttribute('defaultValue') -and $default -ceq $fileValue -and $null -ne $decimal -and [int64]$default -ge [int64]$decimal.GetAttribute('minValue') -and [int64]$default -le [int64]$decimal.GetAttribute('maxValue')) "ADML $($language): $ref offers the value of the package ($fileValue) when it is enabled (got '$default')"
+	}
+	Assert-True (@($admlDoc.SelectNodes('//p:textBox/p:defaultValue | //p:dropdownList[@defaultItem]', $nsd)).Count -eq 0) "ADML $($language): text fields and lists have no default (a required field is filled in deliberately)"
+}
+foreach ($ref in @($admlDefaults.Keys | ForEach-Object { ($_ -split '\|')[1] } | Sort-Object -Unique)) {
+	Assert-True ($admlDefaults["en-US|$ref"] -ceq $admlDefaults["de-DE|$ref"]) "ADML: $ref has the same default in en-US and de-DE"
+}
+Assert-True ($admlDefaults.Count -eq 8) "ADML: four number fields in each language ($($admlDefaults.Count))"
+# R4-R2 (5): a help text names another policy by its display name (as the editor shows it), the value name may follow in brackets; a
+# help text of a text, number or choice field says that disabled or not configured keeps the value of the package.
+$policyNames = @($names) + 'BlockedActions'
+$tailText = @{ 'en-US' = 'Disabled or not configured: the value of the package applies.'; 'de-DE' = 'Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.' }
+foreach ($language in 'en-US', 'de-DE') {
+	$admlDoc = Read-TestXml (Join-Path $policyFolder "$language\SelfX.adml")
+	$nsd = New-Object System.Xml.XmlNamespaceManager($admlDoc.NameTable)
+	$nsd.AddNamespace('p', 'http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions')
+	$display = @{}
+	foreach ($string in @($admlDoc.SelectNodes('//p:stringTable/p:string', $nsd))) { $display[$string.GetAttribute('id')] = $string.InnerText }
+	$bare = New-Object System.Collections.Generic.List[string]
+	foreach ($id in @($display.Keys | Where-Object { $_ -like '*_Help' })) {
+		$text = $display[$id]
+		foreach ($name in $policyNames) {
+			foreach ($match in [regex]::Matches($text, '(?<![A-Za-z0-9_])' + [regex]::Escape($name) + '(?![A-Za-z0-9_])')) {
+				$before = $text.Substring(0, $match.Index)
+				$shown = [regex]::Escape($display[$name])
+				if ($before -cnotmatch ($shown + "['\u201C] \($")) { $bare.Add("$id names $name") }
+			}
+		}
+	}
+	Assert-True ($bare.Count -eq 0) "ADML $($language): a help text names another policy by its display name before the value name ($($bare -join '; '))"
+	$missingTail = @($definitions | Where-Object { $_.Kind -ne 'Bool' } | ForEach-Object { $_.Name } | Where-Object { -not $display["$($_)_Help"].Contains($tailText[$language]) })
+	Assert-True ($missingTail.Count -eq 0) "ADML $($language): every text, number and choice field says what disabled or not configured does ($($missingTail -join ', '))"
 }
 Assert-True ((Get-Item -LiteralPath $admxPath).Length -lt 1MB -and (Get-Item -LiteralPath (Join-Path $policyFolder 'en-US\SelfX.adml')).Length -lt 1MB) 'ADMX: below the limit of 1 MB of the Intune import'
 

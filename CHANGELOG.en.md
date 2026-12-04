@@ -508,6 +508,16 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   language could not be reached then). The record of the first time of `DebugUntilUtc` that exists but cannot be read, or is not
   in its fixed form, keeps the debug mode of the policy off; before, it was replaced and the 72 hours started again. Event 4019
   that the rate limit of the security events left out is written at a later check.
+- Policies, second follow-up. Changed behaviour: with *Design choice for users* (`Show_Theme_Button`) disabled, only `Tool_Theme`
+  and `Ui_Accent` apply, in the window and the status icon; a design or color that a user saved before is ignored (not deleted).
+  Changed behaviour: with *Device status page* (`Show_Status_Page`) disabled, the status icon shows no device status either
+  (neutral icon, only the name, no status in its menu, no status query, no notifications about problems); a double click and a
+  click on a notification open the start page; the notice after an update stays. The four number fields of the template offer the
+  value of the package (90, 7, 60 and 180). The help texts say what *Disabled* and *Not configured* do, name other settings by
+  their display name, say which package colors stay, and describe the start of the status icon correctly. An empty record of the
+  first time of `DebugUntilUtc` counts as missing: the service writes a new one and the 72 hours start then. The service reads the
+  catalogue for unknown Ids of `BlockedActions` again only after a change of the list or of the file; the files of reported states
+  reach the disk before they are renamed.
 - The delivered language is `Auto` (the Windows display language of the user); before it was `de`.
 - `Install.ps1` and `Uninstall.ps1` now end with a clear exit code for Intune: 0 for success, 1618 for a transient failure and 1 for every
   other failure. Transient are only a folder that cannot be renamed because a file in it is open or the access is refused (a missing
@@ -659,7 +669,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   list *Blocked actions* through Intune, and the effect without a new installation in the window and the status icon. The
   follow-up (repairs of a blocked script, Ids without case, the note in the settings, the record of the debug mode, 4019 after the
   rate limit) is tried with the automatic tests only. A key with no value for a moment, while Windows writes the policy again,
-  lifts every block for that moment.
+  lifts every block for that moment. The second follow-up (design choice, status icon without device status, number fields, empty
+  record) is not tried with Intune, with a group policy of a domain or on a terminal server.
 - PowerShell 7 first: tried with the automatic tests and on a development PC as SYSTEM through a scheduled task and as an
   administrator (installation, update, uninstallation, log collection), each with a real restart from Windows PowerShell 5.1
   into PowerShell 7. Not yet tried: a device without PowerShell 7, a broken PowerShell 7 (the probe before the restart), the
