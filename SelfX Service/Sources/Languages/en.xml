@@ -52,6 +52,7 @@
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -176,6 +177,17 @@ Description of the issue:</Report_Mail_Body>
 I am adding the device logs of {0} as a file, collected by SelfX Service on {1}.
 
 Description of the issue:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>Session logs from {0}</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>Hello,
+
+Please find attached the logs of my session on {0}, collected by SelfX Service on {1}.
+
+Description of the issue:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>Hello,
+
+I am adding the logs of my session on {0} as a file, collected by SelfX Service on {1}.
+
+Description of the issue:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>An e-mail with the device logs attached has been opened. Describe your issue and send the e-mail.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>An e-mail with the device logs attached has been opened. Enter the recipient ({0}), describe your issue and send the e-mail.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>I collected the logs and opened your mail program. The e-mail has no attachment yet: attach the file "{0}". It is in {1}; the folder is already open with the file selected. Describe your issue and send the e-mail to {2}.</Report_Mail_Manual_Text>
@@ -222,6 +234,7 @@ Description of the issue:</Report_Mail_Body_Manual>
 		<Tooltip_RemoteHelp>Opens Remote Help so that a support person can see your screen and help you – only with your consent.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Collects the device management logs into a folder for the support team.</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>Collects the logs of your device into a report and opens an e-mail to the support team. With classic Outlook the report is attached for you; otherwise you attach the file yourself. Nothing is sent until you click "Send".</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>Collects the logs of your own session into a report and opens an e-mail to the support team. With classic Outlook the report is attached for you; otherwise you attach the file yourself. Nothing is sent until you click "Send".</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>Settings (language, appearance and status icon)</Settings_Button_ToolTip>
 		<Settings_Title>Settings</Settings_Title>
 		<Settings_Language_Text>Language</Settings_Language_Text>
@@ -861,6 +874,17 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Failure>I could not create the report. Contact the support and describe your problem.</Failure>
 				<Yes>Yes, collect logs</Yes>
 			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>I collect the logs of your own session in a report. Then I open an e-mail to the support.</What>
+				<Why>The support finds a problem much faster with the logs.</Why>
+				<Keeps>I read nothing of other users and change none of your settings. I do not send the e-mail myself.</Keeps>
+				<Loses>I delete SelfX reports in your folder that are older than 14 days. Nothing else is lost.</Loses>
+				<Duration>This takes a short time.</Duration>
+				<Running>I am collecting the logs of your session.</Running>
+				<Success>The e-mail with the report is open. Describe your problem and send it.</Success>
+				<Failure>I could not create the report. Contact the support and describe your problem.</Failure>
+				<Yes>Yes, collect logs</Yes>
+			</Group>
 			<Group Id="Chrome_Cache">
 				<What>I close Chrome at once. Then I delete cache, cookies, history and saved form data in the default profile.</What>
 				<Why>Old browser data often causes errors on websites.</Why>
@@ -1280,6 +1304,14 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>send report to IT</Keyword>
 				<Keyword>send diagnostic data</Keyword>
 				<Keyword>help from support</Keyword>
+				<Keyword>send log files</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>session logs</Keyword>
+				<Keyword>send session logs</Keyword>
+				<Keyword>send logs from the server</Keyword>
+				<Keyword>support needs logs</Keyword>
+				<Keyword>send error report</Keyword>
 				<Keyword>send log files</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
@@ -1776,6 +1808,14 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>support asks for logs</Keyword>
 				<Keyword>problem report</Keyword>
 				<Keyword>log files to support</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>session logs</Keyword>
+				<Keyword>send session logs</Keyword>
+				<Keyword>send logs from the server</Keyword>
+				<Keyword>support needs logs</Keyword>
+				<Keyword>send error report</Keyword>
+				<Keyword>send log files</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>forgot password</Keyword>

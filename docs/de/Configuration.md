@@ -179,7 +179,8 @@ Aktion hat eine eindeutige `Id`. Die Übersetzungen werden über diese `Id` zuge
 | `OtherSessions` | Nur bei `System`: `Block` verhindert die Aktion für normale Nutzer, solange ein anderer Nutzer angemeldet ist. Eine aktive und eine getrennte Sitzung zählen beide (beim schnellen Benutzerwechsel ist die Sitzung des anderen Nutzers getrennt, seine Programme laufen weiter). Administratoren sind nicht betroffen. |
 | `TerminalServer` | Pflicht. `Show`: Die Aktion betrifft nur die eigene Sitzung oder das eigene Profil und wird auf einem Terminalserver (Windows Server) angeboten. `Hide`: Sie betrifft das ganze Gerät oder alle Nutzer und wird dort ausgeblendet. Verwende bei allen Einträgen desselben Skripts denselben Wert. |
 | `Disruptive` | Optional. `True` kennzeichnet eine Aktion, die ein Programm schließt, die Netzwerkadapter neu startet oder das Gerät neu startet und damit eine Besprechung beenden kann. Gültig ist nur der Wert `True`. Bei allen Einträgen eines Skripts derselbe Wert (`Test-Catalog.ps1` prüft das). Siehe [Hinweis vor störenden Aktionen](#hinweis-vor-störenden-aktionen). |
-| `Post_Action` | Nur bei `System`: `MailReport` öffnet nach einem erfolgreichen Lauf eine E-Mail an den Support mit dem Bericht. |
+| `Environment` | Optional. `TerminalServer`: Der Eintrag wird nur auf einem Terminalserver (Windows Server) angeboten, nie auf einem PC. Nur bei `User`-Aktionen mit `TerminalServer` = `Show`. Ohne das Element wird der Eintrag in beiden Modi angeboten. Jeder andere Wert wird nie angeboten. |
+| `Post_Action` | `MailReport` (nur bei `System`) öffnet nach einem erfolgreichen Lauf eine E-Mail an den Support mit dem Bericht. `MailSessionReport` (nur bei `User` mit `Environment` = `TerminalServer`) tut das mit dem Sitzungsbericht des eigenen Kontos, siehe [Terminalserver](#terminalserver-windows-server). |
 
 Beispiel:
 
@@ -239,6 +240,20 @@ kann auf Windows Server keine Apps installieren; siehe
 Auf einem Terminalserver lehnt auch der Dienst jede `System`-Aktion und jede Reparatur ab, die nicht als
 `Show` eingestuft ist, auch für Administratoren (Ereignis 4008). Das Ausblenden im Fenster reicht nicht,
 weil das Fenster keine Sicherheitsgrenze ist. Eine Aktion ohne Einstufung gilt als `Hide`.
+
+**Protokolle der eigenen Sitzung.** Die Systemaktion *Geräteprotokolle an den Support senden*
+(`SelfX_Device_CollectLogs.ps1`) bleibt auf einem Terminalserver `Hide` und der Dienst lehnt sie ab. Stattdessen wird
+dort die Nutzeraktion *Die Protokolle deiner Sitzung an den Support senden* (`SelfX_Device_CollectSessionLogs.ps1`,
+`Context` = `User`, `Environment` = `TerminalServer`) angeboten; auf einem PC wird sie nie gezeigt. Sie läuft mit den
+Rechten des Nutzers, ruft den Dienst nicht auf und baut ein Paket (`SessionLogs-<Gerät>-<Zeit>.zip`) nur aus Daten des
+eigenen Kontos und der eigenen Sitzung: die eigenen SelfX-Protokolle (`ProgramData\SelfX\Logs\Users\<SID>`; die
+Protokolle werden je Konto geführt, es sind also alle eigenen Protokolle der letzten `DeviceLogs_Days` Tage), die
+Systeminformationen der Sitzung (ohne die Zeilen der Klasse Server, auch für einen Administrator), die SelfX-Version und
+der Modus. Sie liest keine Protokolle der Maschine, keine Ereignisprotokolle, keine Lauf-Protokolle und nichts von einem
+anderen Konto. Der Datenschutz-Filter läuft über jede Zeile. Grenzen: 1 MB je Protokoll (das Ende der Datei), 10 MB
+insgesamt, 40 Dateien. Das Paket wird wie die anderen Berichte in `Downloads\<Report_Folder_Name>` des Nutzers
+gespeichert (mit `DeviceLogs_Compress` = `False` als `.txt`); eigene Berichte, die älter als 14 Tage sind, werden dort
+gelöscht. SelfX öffnet die E-Mail an den Support; es wird nichts automatisch gesendet.
 
 Die Prüfung anderer angemeldeter Sitzungen (`OtherSessions`, aktiv oder getrennt) gilt in beiden Modi gleich.
 

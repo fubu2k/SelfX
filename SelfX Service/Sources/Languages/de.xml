@@ -54,6 +54,7 @@
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -178,6 +179,17 @@ Beschreibung des Problems:</Report_Mail_Body>
 die Geräteprotokolle von {0}, gesammelt mit SelfX Service am {1}, hänge ich als Datei an.
 
 Beschreibung des Problems:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>Sitzungsprotokolle von {0}</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>Hallo,
+
+im Anhang sind die Protokolle meiner Sitzung auf {0}, gesammelt mit SelfX Service am {1}.
+
+Beschreibung des Problems:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>Hallo,
+
+die Protokolle meiner Sitzung auf {0}, gesammelt mit SelfX Service am {1}, hänge ich als Datei an.
+
+Beschreibung des Problems:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Eine neue E-Mail mit den Protokollen im Anhang ist geöffnet. Beschreibe dein Problem und sende die E-Mail ab.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Eine neue E-Mail mit den Protokollen im Anhang ist geöffnet. Trage als Empfänger „{0}“ ein, beschreibe dein Problem und sende die E-Mail ab.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>Ich habe die Protokolle gesammelt und dein Mailprogramm geöffnet. Die E-Mail hat noch keinen Anhang: Hänge die Datei „{0}“ an. Sie liegt in {1}, der Ordner ist schon geöffnet und die Datei markiert. Beschreibe dein Problem und sende die E-Mail an {2}.</Report_Mail_Manual_Text>
@@ -224,6 +236,7 @@ Beschreibung des Problems:</Report_Mail_Body_Manual>
 		<Tooltip_RemoteHelp>Öffnet Remote Help. Eine Person vom Support kann dann deinen Bildschirm sehen und dir helfen. Das geht nur mit deiner Zustimmung.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Sammelt die Protokolle der Geräteverwaltung (MDM) in einem Ordner. Der Support kann sie auswerten.</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>Sammelt die Protokolle deines Geräts in einem Bericht und öffnet eine E-Mail an den Support. Mit dem klassischen Outlook hängt der Bericht gleich an, sonst hängst du die Datei selbst an. Gesendet wird erst, wenn du auf „Senden“ klickst.</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>Sammelt die Protokolle deiner eigenen Sitzung in einem Bericht und öffnet eine E-Mail an den Support. Mit dem klassischen Outlook hängt der Bericht gleich an, sonst hängst du die Datei selbst an. Gesendet wird erst, wenn du auf „Senden“ klickst.</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>Einstellungen: Sprache, Darstellung und Statussymbol</Settings_Button_ToolTip>
 		<Settings_Title>Einstellungen</Settings_Title>
 		<Settings_Language_Text>Sprache</Settings_Language_Text>
@@ -730,6 +743,12 @@ Möchtest du fortfahren?</Message>
 Der Bericht enthält den Namen deines Geräts und deinen Benutzernamen. Danach öffnet sich eine neue E-Mail an den Support. Mit dem klassischen Outlook hängt der Bericht gleich an. Mit einem anderen Mailprogramm öffnet sich zusätzlich der Ordner mit dem Bericht: Hänge die Datei dann selbst an. Beschreibe dein Problem und sende die E-Mail ab.
 
 Möchtest du fortfahren?</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">Der Support braucht die Protokolle deiner Sitzung auf diesem Server, um ein Problem zu finden. Die Aktion sammelt nur die Daten deiner eigenen Sitzung und deine eigenen SelfX-Protokolle. Sie liest nichts von anderen Nutzern und keine Protokolle des Servers. Eine neue E-Mail an den Support öffnet sich. Mit dem klassischen Outlook hängt der Bericht gleich an. Mit einem anderen Mailprogramm öffnet sich der Ordner mit dem Bericht, und du hängst die Datei selbst an. Es wird nichts automatisch gesendet.</Message>
+			<Message Id="Msg_SendSessionLogs">SelfX sammelt jetzt die Protokolle deiner eigenen Sitzung. Das dauert nur kurz. Außer dem neuen Bericht in deinem Ordner „Downloads“ wird nichts verändert.
+
+Der Bericht enthält Angaben zu deiner Sitzung und deine eigenen SelfX-Protokolle. Namen, Adressen und Geheimnisse werden ersetzt. Er enthält nichts von anderen Nutzern und keine Protokolle des Servers. Wenn er fertig ist, öffnet sich eine neue E-Mail an den Support. Mit dem klassischen Outlook hängt der Bericht gleich an. Mit einem anderen Mailprogramm öffnet sich außerdem der Ordner mit dem Bericht: Hänge die Datei selbst an. Beschreibe dein Problem und sende die E-Mail ab.
+
+Möchtest du fortfahren?</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -1054,6 +1073,9 @@ Das Zurücksetzen baut die lokalen Synchronisierungsdaten neu auf. Es gehen kein
 			<Action Id="Q_Device_SendLogs">
 				<Name>Protokolle deines Geräts an den Support senden</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>Protokolle deiner Sitzung an den Support senden</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>Diesen PC auf Viren prüfen (Microsoft Defender Schnellscan)</Name>
 				<Explanation>Du vermutest einen Virus, eine verdächtige Datei wurde geöffnet oder die Windows-Sicherheit zeigt eine Warnung. Die Aktion führt einen Schnellscan mit Microsoft Defender aus und sagt dir am Ende, ob Bedrohungen gefunden wurden.</Explanation>
@@ -1079,6 +1101,9 @@ Möchtest du fortfahren?</Alerte_MSG>
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>Protokolle deines Geräts sammeln und per E-Mail an den Support senden</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>Protokolle deiner Sitzung sammeln und per E-Mail an den Support senden</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>Passwort vergessen oder abgelaufen: selbst zurücksetzen</Name>
@@ -1267,6 +1292,17 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Loses>Berichte von SelfX, die älter als 14 Tage sind, lösche ich. Sonst geht nichts verloren.</Loses>
 				<Duration>Das dauert einige Minuten.</Duration>
 				<Running>Ich sammle die Protokolle deines Geräts.</Running>
+				<Success>Die E-Mail mit dem Bericht ist geöffnet. Beschreibe dein Problem und sende sie ab.</Success>
+				<Failure>Ich konnte den Bericht nicht erstellen. Wende dich an den Support und beschreibe dein Problem.</Failure>
+				<Yes>Ja, Protokolle sammeln</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>Ich sammle die Protokolle deiner eigenen Sitzung in einem Bericht. Dann öffne ich eine E-Mail an den Support.</What>
+				<Why>Mit den Protokollen findet der Support ein Problem viel schneller.</Why>
+				<Keeps>Ich lese nichts von anderen Nutzern und ändere keine Einstellungen. Die E-Mail sende ich nicht selbst.</Keeps>
+				<Loses>Ich lösche SelfX-Berichte in deinem Ordner, die älter als 14 Tage sind. Sonst geht nichts verloren.</Loses>
+				<Duration>Das dauert nur kurz.</Duration>
+				<Running>Ich sammle die Protokolle deiner Sitzung.</Running>
 				<Success>Die E-Mail mit dem Bericht ist geöffnet. Beschreibe dein Problem und sende sie ab.</Success>
 				<Failure>Ich konnte den Bericht nicht erstellen. Wende dich an den Support und beschreibe dein Problem.</Failure>
 				<Yes>Ja, Protokolle sammeln</Yes>
@@ -1695,6 +1731,14 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>Diagnosedaten senden</Keyword>
 				<Keyword>Hilfe vom Support</Keyword>
 				<Keyword>Logdateien senden</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>Sitzungsprotokolle</Keyword>
+				<Keyword>Protokolle der Sitzung senden</Keyword>
+				<Keyword>Protokolle vom Server senden</Keyword>
+				<Keyword>Support braucht Protokolle</Keyword>
+				<Keyword>Fehlerbericht senden</Keyword>
+				<Keyword>Protokolldateien senden</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
 				<Keyword>Chrome zeigt alte Seite</Keyword>
@@ -2191,6 +2235,14 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>Support fragt nach Logs</Keyword>
 				<Keyword>Problembericht</Keyword>
 				<Keyword>Logdateien an Support</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>Sitzungsprotokolle</Keyword>
+				<Keyword>Protokolle der Sitzung senden</Keyword>
+				<Keyword>Protokolle vom Server senden</Keyword>
+				<Keyword>Support braucht Protokolle</Keyword>
+				<Keyword>Fehlerbericht senden</Keyword>
+				<Keyword>Protokolldateien senden</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>Passwort vergessen</Keyword>

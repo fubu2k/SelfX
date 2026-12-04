@@ -52,6 +52,7 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -174,6 +175,17 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 {1} کو SelfX Service کے ذریعے جمع کیے گئے {0} کے ڈیوائس لاگز میں فائل کے طور پر منسلک کر رہا ہوں۔
 
 مسئلے کی تفصیل:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>{0} سے سیشن لاگز</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>السلام علیکم،
+
+{0} پر میرے سیشن کے لاگز منسلک ہیں، جو SelfX Service نے {1} کو جمع کیے۔
+
+مسئلے کی تفصیل:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>السلام علیکم،
+
+{0} پر میرے سیشن کے لاگز، جو SelfX Service نے {1} کو جمع کیے، میں فائل کی صورت میں منسلک کر رہا ہوں۔
+
+مسئلے کی تفصیل:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>ڈیوائس لاگز کے ساتھ ایک ای میل کھول دی گئی ہے۔ اپنا مسئلہ بیان کریں اور ای میل بھیجیں۔</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>ڈیوائس لاگز کے ساتھ ایک ای میل کھول دی گئی ہے۔ وصول کنندہ ({0}) درج کریں، اپنا مسئلہ بیان کریں اور ای میل بھیجیں۔</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>میں نے لاگز جمع کر لیے ہیں اور آپ کا میل پروگرام کھول دیا ہے۔ ای میل میں ابھی کوئی منسلکہ نہیں ہے: فائل "{0}" منسلک کریں۔ یہ {1} میں ہے؛ فولڈر پہلے سے کھلا ہے اور فائل منتخب ہے۔ اپنا مسئلہ بیان کریں اور ای میل {2} کو بھیجیں۔</Report_Mail_Manual_Text>
@@ -220,6 +232,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Tooltip_RemoteHelp>Remote Help کھولتا ہے تاکہ سپورٹ کا فرد آپ کی اسکرین دیکھ کر مدد کر سکے – صرف آپ کی اجازت سے۔</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>ڈیوائس مینجمنٹ کے لاگز سپورٹ ٹیم کے لیے ایک فولڈر میں جمع کرتا ہے۔</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>آپ کی ڈیوائس کے لاگز ایک رپورٹ میں جمع کرتا ہے اور سپورٹ ٹیم کے لیے ای میل کھولتا ہے۔ کلاسک Outlook میں رپورٹ خودبخود منسلک ہو جاتی ہے، ورنہ فائل آپ خود منسلک کریں۔ "بھیجیں" پر کلک کرنے تک کچھ نہیں بھیجا جاتا۔</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>آپ کے اپنے سیشن کے لاگز کو ایک رپورٹ میں جمع کرتا ہے اور سپورٹ کے نام ای میل کھولتا ہے۔ کلاسک Outlook میں رپورٹ خود بخود منسلک ہو جاتی ہے؛ ورنہ فائل آپ خود منسلک کریں۔ جب تک آپ "بھیجیں" پر کلک نہ کریں کچھ نہیں بھیجا جاتا۔</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>ترتیبات (زبان، ظاہری شکل اور حالت کا آئیکن)</Settings_Button_ToolTip>
 		<Settings_Title>ترتیبات</Settings_Title>
 		<Settings_Language_Text>زبان</Settings_Language_Text>
@@ -665,6 +678,12 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 رپورٹ میں آپ کی ڈیوائس کا نام اور آپ کا صارف نام شامل ہے۔ اس کے بعد سپورٹ ٹیم کے لیے ایک نئی ای میل کھل جائے گی۔ کلاسک Outlook میں رپورٹ خودبخود منسلک ہو جاتی ہے۔ کسی دوسرے میل پروگرام میں رپورٹ والا فولڈر بھی کھل جائے گا: فائل خود منسلک کریں۔ اپنا مسئلہ بیان کریں اور ای میل بھیجیں۔
 
 کیا آپ جاری رکھنا چاہتے ہیں؟</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">مسئلہ تلاش کرنے کے لیے سپورٹ کو اس سرور پر آپ کے سیشن کے لاگز درکار ہیں۔ یہ عمل صرف آپ کے اپنے سیشن کا ڈیٹا اور آپ کے اپنے SelfX لاگز جمع کرتا ہے۔ یہ دوسرے صارفین کا کچھ نہیں پڑھتا اور سرور کے لاگز بھی نہیں۔ سپورٹ کے نام ایک نئی ای میل کھلتی ہے۔ کلاسک Outlook میں رپورٹ خود بخود منسلک ہو جاتی ہے۔ کسی اور میل پروگرام میں رپورٹ والا فولڈر کھلتا ہے اور فائل آپ خود منسلک کرتے ہیں۔ کچھ بھی خود بخود نہیں بھیجا جاتا۔</Message>
+			<Message Id="Msg_SendSessionLogs">SelfX اب آپ کے اپنے سیشن کے لاگز جمع کر رہا ہے۔ اس میں تھوڑا وقت لگتا ہے۔ آپ کے Downloads فولڈر میں نئی رپورٹ کے علاوہ کچھ نہیں بدلتا۔
+
+رپورٹ میں آپ کے سیشن کی معلومات اور آپ کے اپنے SelfX لاگز شامل ہیں۔ نام، پتے اور رازدارانہ معلومات بدل دی جاتی ہیں۔ اس میں دوسرے صارفین کا کچھ نہیں اور سرور کے لاگز بھی نہیں۔ تیار ہونے پر سپورٹ کے نام ایک نئی ای میل کھلتی ہے۔ کلاسک Outlook میں رپورٹ خود بخود منسلک ہو جاتی ہے۔ کسی اور میل پروگرام میں رپورٹ والا فولڈر بھی کھلتا ہے: فائل خود منسلک کریں۔ اپنا مسئلہ بیان کریں اور ای میل بھیجیں۔
+
+کیا آپ جاری رکھنا چاہتے ہیں؟</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -956,6 +975,9 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 			<Action Id="Q_Device_SendLogs">
 				<Name>ڈیوائس لاگز سپورٹ ٹیم کو بھیجیں</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>اپنے سیشن کے لاگز سپورٹ کو بھیجیں</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>اس پی سی میں وائرس چیک کریں (Microsoft Defender فوری اسکین)</Name>
 				<Explanation>آپ کو وائرس کا شبہ ہے، کوئی مشکوک فائل کھولی گئی یا Windows سکیورٹی انتباہ دکھا رہی ہے۔ یہ عمل Microsoft Defender کے ساتھ فوری اسکین چلاتا ہے اور آخر میں بتاتا ہے کہ کوئی خطرہ ملا یا نہیں۔</Explanation>
@@ -1002,6 +1024,9 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>ڈیوائس لاگز جمع کریں اور ای میل کے ذریعے سپورٹ ٹیم کو بھیجیں</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>اپنے سیشن کے لاگز جمع کریں اور ای میل سے سپورٹ کو بھیجیں</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>پاس ورڈ بھول گئے یا میعاد ختم ہو گئی: خود ری سیٹ کریں</Name>
@@ -1192,6 +1217,17 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Success>رپورٹ والی ای میل کھل گئی ہے۔ اپنا مسئلہ لکھیں اور اسے بھیج دیں۔</Success>
 				<Failure>میں رپورٹ نہیں بنا سکا۔ سپورٹ سے رابطہ کریں اور اپنا مسئلہ بیان کریں۔</Failure>
 				<Yes>ہاں، لاگز جمع کریں</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>میں آپ کے اپنے سیشن کے لاگز ایک رپورٹ میں جمع کرتا ہوں۔ پھر سپورٹ کے نام ای میل کھولتا ہوں۔</What>
+				<Why>لاگز کے ساتھ سپورٹ مسئلہ بہت جلد ڈھونڈ لیتی ہے۔</Why>
+				<Keeps>میں دوسرے صارفین کا کچھ نہیں پڑھتا اور آپ کی سیٹنگز نہیں بدلتا۔ ای میل میں خود نہیں بھیجتا۔</Keeps>
+				<Loses>میں آپ کے فولڈر میں 14 دن سے پرانی SelfX رپورٹس حذف کرتا ہوں۔ اور کچھ ضائع نہیں ہوتا۔</Loses>
+				<Duration>اس میں تھوڑا وقت لگتا ہے۔</Duration>
+				<Running>میں آپ کے سیشن کے لاگز جمع کر رہا ہوں۔</Running>
+				<Success>رپورٹ کے ساتھ ای میل کھل گئی ہے۔ اپنا مسئلہ بیان کریں اور بھیج دیں۔</Success>
+				<Failure>میں رپورٹ نہیں بنا سکا۔ سپورٹ سے رابطہ کریں اور اپنا مسئلہ بیان کریں۔</Failure>
+				<Yes>جی ہاں، لاگز جمع کریں</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
 				<What>میں Chrome فوراً بند کرتا ہوں۔ پھر ڈیفالٹ پروفائل میں کیش، کُکیز، ہسٹری اور محفوظ شدہ فارم ڈیٹا حذف کرتا ہوں۔</What>
@@ -1598,6 +1634,14 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Keyword>IT کو رپورٹ بھیجیں</Keyword>
 				<Keyword>تشخیصی ڈیٹا بھیجیں</Keyword>
 				<Keyword>سپورٹ سے مدد</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>سیشن لاگز</Keyword>
+				<Keyword>سیشن لاگز بھیجیں</Keyword>
+				<Keyword>سرور کے لاگز بھیجیں</Keyword>
+				<Keyword>سپورٹ کو لاگز چاہئیں</Keyword>
+				<Keyword>خرابی کی رپورٹ بھیجیں</Keyword>
+				<Keyword>لاگ فائلیں بھیجیں</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
 				<Keyword>Chrome پرانا صفحہ دکھا رہا ہے</Keyword>
@@ -2074,6 +2118,14 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Keyword>IT کو لاگز بھیجیں</Keyword>
 				<Keyword>تشخیصی رپورٹ</Keyword>
 				<Keyword>سپورٹ لاگ فائلیں</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>سیشن لاگز</Keyword>
+				<Keyword>سیشن لاگز بھیجیں</Keyword>
+				<Keyword>سرور کے لاگز بھیجیں</Keyword>
+				<Keyword>سپورٹ کو لاگز چاہئیں</Keyword>
+				<Keyword>خرابی کی رپورٹ بھیجیں</Keyword>
+				<Keyword>لاگ فائلیں بھیجیں</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>پاس ورڈ بھول گیا</Keyword>

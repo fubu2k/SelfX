@@ -31,7 +31,7 @@
     Name    : SupportReport.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user)
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -47,6 +47,8 @@
     3.1.2    2026-12-03  fubu2k               B-2-R: ConvertTo-SelfXMailtoLink tries the whole text with the note before it takes lines away; the former folder
                                               %LOCALAPPDATA%\SelfX\Reports is cleaned like the folder of the user (Clear-SelfXLegacyReportFolder);
                                               comment on the second copy of the address pattern
+    3.1.3    2026-12-04  fubu2k               R8b: Send-SelfXReportMail (mail step taken out of Send-SelfXSupportReport, behaviour unchanged), Get-SelfXLatestSessionReport and
+                                              Send-SelfXSessionReport for the session report of a terminal server; Remove-SelfXOldReportFiles also removes SessionLogs-* files
 #>
 
 function ConvertTo-SelfXMailtoLink {
@@ -222,7 +224,8 @@ function Resolve-SelfXUserReportFolder {
 
 function Remove-SelfXOldReportFiles {
     # Deletes the own SelfX files of the folder that are older than Days: ticket files (TicketInfo-<device>-<time>.txt) and copies of
-    # the device logs report (DeviceLogs-<device>-<time>.zip or .txt). Never other files, folders, links or files of another owner;
+    # the device logs report (DeviceLogs-<device>-<time>.zip or .txt) and the session report of a terminal server (SessionLogs-<device>-<time>.zip
+    # or .txt, SessionReport.ps1). Never other files, folders, links or files of another owner;
     # nothing when the folder itself is a junction or a link. Returns the number of deleted files.
     param([Parameter(Mandatory = $true)][string]$Folder, [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value), [int]$Days = 14, [datetime]$Now = [datetime]::Now)
     if ($Days -lt 1) { $Days = 1 }
@@ -231,7 +234,7 @@ function Remove-SelfXOldReportFiles {
     $limit = $Now.AddDays(-$Days)
     $deleted = 0
     foreach ($file in $info.GetFiles()) {
-        if ($file.Name -notmatch '^(TicketInfo-[A-Za-z0-9-]{1,63}-\d{8}-\d{6}\.txt|DeviceLogs-[A-Za-z0-9-]{1,63}-\d{8}-\d{6}\.(zip|txt))\z') { continue }
+        if ($file.Name -notmatch '^(TicketInfo-[A-Za-z0-9-]{1,63}-\d{8}-\d{6}\.txt|DeviceLogs-[A-Za-z0-9-]{1,63}-\d{8}-\d{6}\.(zip|txt)|SessionLogs-[A-Za-z0-9-]{1,63}-\d{8}-\d{6}\.(zip|txt))\z') { continue }
         if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
         if ($file.LastWriteTime -ge $limit) { continue }
         $owner = ''
@@ -508,20 +511,87 @@ function Send-SelfXSupportReport {
     $userLogs = 0
     try { $userLogs = Add-SelfXUserLogsToReport -Report $copy -UsersRoot $UsersRoot -Days (ConvertTo-SelfXLogDays $Days) } catch { $userLogs = 0 }
 
+    $mail = Send-SelfXReportMail -File $copy -To $To -Subject $Subject -Body $Body -ManualBody $ManualBody -CutNote $CutNote
+    $mail.UserLogs = $userLogs
+    return $mail
+}
+
+function Send-SelfXReportMail {
+    <#
+    .SYNOPSIS
+        Opens a new e-mail for a report file that lies in the folder of the user: classic Outlook (file attached), then outlook.exe /a,
+        then the default mail program with the file selected in Explorer. Returns Status (Outlook, OutlookCommandLine, Manual or Error),
+        Path (the file), Message and UserLogs (always 0 here). Nothing is sent. Used by the device logs report (Send-SelfXSupportReport)
+        and the session report of a terminal server (Send-SelfXSessionReport).
+    #>
+    param(
+        [Parameter(Mandatory = $true)][string]$File,
+        [string]$To,
+        [string]$Subject,
+        [string]$Body,
+        [string]$ManualBody = '',
+        [string]$CutNote = ''
+    )
     $errors = @()
     try {
-        New-SelfXOutlookMail -To $To -Subject $Subject -Body $Body -Attachment $copy
-        return [pscustomobject]@{ Status = 'Outlook'; Path = $copy; Message = ''; UserLogs = $userLogs }
+        New-SelfXOutlookMail -To $To -Subject $Subject -Body $Body -Attachment $File
+        return [pscustomobject]@{ Status = 'Outlook'; Path = $File; Message = ''; UserLogs = 0 }
     } catch { $errors += "Outlook: $($_.Exception.Message)" }
     try {
-        Start-SelfXOutlookCommandLine -Attachment $copy
-        return [pscustomobject]@{ Status = 'OutlookCommandLine'; Path = $copy; Message = ($errors -join ' / '); UserLogs = $userLogs }
+        Start-SelfXOutlookCommandLine -Attachment $File
+        return [pscustomobject]@{ Status = 'OutlookCommandLine'; Path = $File; Message = ($errors -join ' / '); UserLogs = 0 }
     } catch { $errors += "outlook.exe: $($_.Exception.Message)" }
     try {
-        Start-SelfXManualMail -To $To -Subject $Subject -Body $(if ($ManualBody) { $ManualBody } else { $Body }) -Attachment $copy -CutNote $CutNote
-        return [pscustomobject]@{ Status = 'Manual'; Path = $copy; Message = ($errors -join ' / '); UserLogs = $userLogs }
+        Start-SelfXManualMail -To $To -Subject $Subject -Body $(if ($ManualBody) { $ManualBody } else { $Body }) -Attachment $File -CutNote $CutNote
+        return [pscustomobject]@{ Status = 'Manual'; Path = $File; Message = ($errors -join ' / '); UserLogs = 0 }
     } catch {
         $errors += "Explorer: $($_.Exception.Message)"
-        return [pscustomobject]@{ Status = 'Error'; Path = $copy; Message = ($errors -join ' / '); UserLogs = $userLogs }
+        return [pscustomobject]@{ Status = 'Error'; Path = $File; Message = ($errors -join ' / '); UserLogs = 0 }
     }
+}
+
+function Get-SelfXLatestSessionReport {
+    <#
+    .SYNOPSIS
+        The newest session report (SessionLogs-<device>-<time>.zip or .txt) in the own folder, or $null. Only a file with the exact
+        name pattern, no link, owned by Sid, not older than Since (so a file of an earlier run is never taken for the new one).
+    #>
+    param(
+        [Parameter(Mandatory = $true)][string]$Folder,
+        [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value),
+        [datetime]$Since = [datetime]::MinValue
+    )
+    $info = New-Object IO.DirectoryInfo $Folder
+    if (-not $info.Exists -or ($info.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $null }
+    foreach ($file in @($info.GetFiles() | Sort-Object LastWriteTime -Descending)) {
+        if ($file.Name -notmatch '^SessionLogs-[A-Za-z0-9-]{1,63}-\d{8}-\d{6}\.(zip|txt)\z') { continue }
+        if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+        if ($file.LastWriteTime -lt $Since) { continue }
+        $owner = ''
+        try { $owner = Get-SelfXItemOwnerSid -Path $file.FullName } catch { $owner = '' }
+        if ($owner -ne $Sid) { continue }
+        return $file
+    }
+    return $null
+}
+
+function Send-SelfXSessionReport {
+    <#
+    .SYNOPSIS
+        Terminal server: opens a new e-mail for the session report that the action Q_/D_Device_SendSessionLogs wrote into the folder of the
+        user. Returns the same result as Send-SelfXSupportReport (Status Outlook, OutlookCommandLine, Manual, NotFound or Error). The file is
+        not copied and nothing is added: it is the package of the own session (SessionReport.ps1) and stays where it is.
+    #>
+    param(
+        [Parameter(Mandatory = $true)][string]$Folder,
+        [string]$To,
+        [string]$Subject,
+        [string]$Body,
+        [string]$ManualBody = '',
+        [string]$CutNote = '',
+        [datetime]$Since = [datetime]::MinValue
+    )
+    $report = Get-SelfXLatestSessionReport -Folder $Folder -Since $Since
+    if (-not $report) { return [pscustomobject]@{ Status = 'NotFound'; Path = $null; Message = 'The session report was not found.'; UserLogs = 0 } }
+    return (Send-SelfXReportMail -File $report.FullName -To $To -Subject $Subject -Body $Body -ManualBody $ManualBody -CutNote $CutNote)
 }

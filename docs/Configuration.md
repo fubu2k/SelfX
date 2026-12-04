@@ -174,7 +174,8 @@ has a unique `Id`. The translations are linked through this `Id`.
 | `OtherSessions` | Only for `System`: `Block` prevents the action for normal users while another user is signed in. An active and a disconnected session both count (with fast user switching the session of the other user is disconnected, its programs keep running). Administrators are not affected. |
 | `TerminalServer` | Required. `Show`: the action only affects the own session or profile and is offered on a terminal server (Windows Server). `Hide`: it affects the whole device or all users and is hidden there. Use the same value on every entry of the same script. |
 | `Disruptive` | Optional. `True` marks an action that closes a program, restarts the network adapters or restarts the device and can therefore end a meeting. Only the value `True` is valid. Use the same value on every entry of a script (`Test-Catalog.ps1` checks this). See [Hint before disruptive actions](#hint-before-disruptive-actions). |
-| `Post_Action` | Only for `System`: `MailReport` opens an e-mail to support with the report after a successful run. |
+| `Environment` | Optional. `TerminalServer`: the entry is offered only on a terminal server (Windows Server), never on a PC. Only for `User` actions with `TerminalServer` = `Show`. Without the element the entry is offered in both modes. Any other value is never offered. |
+| `Post_Action` | `MailReport` (only for `System`) opens an e-mail to support with the report after a successful run. `MailSessionReport` (only for `User` with `Environment` = `TerminalServer`) does the same with the session report of the own account, see [Terminal server](#terminal-server-windows-server). |
 
 Example:
 
@@ -232,6 +233,19 @@ a terminal server. An `Environment_Mode` element from an earlier build in `Tool_
 On a terminal server the service also refuses every `System` action and repair that is not classified
 `Show`, also for administrators (event 4008). Hiding them in the window is not enough, because the
 window is not a security boundary. An action without a classification counts as `Hide`.
+
+**Logs of the own session.** The system action *Send the device logs to the support* (`SelfX_Device_CollectLogs.ps1`)
+stays `Hide` on a terminal server and the service refuses it. Instead the user action *Send the logs of your session to
+the support* (`SelfX_Device_CollectSessionLogs.ps1`, `Context` = `User`, `Environment` = `TerminalServer`) is offered
+there; on a PC it is never shown. It runs with the rights of the user, does not call the service and builds one package
+(`SessionLogs-<device>-<time>.zip`) from the data of the own account and session only: the own SelfX logs
+(`ProgramData\SelfX\Logs\Users\<SID>`; the logs are kept per account, so these are all own logs of the last
+`DeviceLogs_Days` days), the system information of the session (without the rows of the class Server, also for an
+administrator), the SelfX version and the mode. It reads no logs of the machine, no event logs, no run logs and nothing
+of another account. The privacy filter runs over every line. Limits: 1 MB per log (the end of the file), 10 MB in
+total, 40 files. The package is saved like the other reports in `Downloads\<Report_Folder_Name>` of the user (with
+`DeviceLogs_Compress` = `False` as `.txt`); own reports older than 14 days are deleted there. SelfX opens the e-mail
+to support; nothing is sent automatically.
 
 The check of other signed-in sessions (`OtherSessions`, active or disconnected) works the same in both modes.
 

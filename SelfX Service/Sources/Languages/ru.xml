@@ -52,6 +52,7 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 -->
 <SelfX_Language Culture="ru" Name="Russian" NativeName="Русский" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -174,6 +175,17 @@
 Вкладываю журналы устройства {0}, собранные SelfX Service {1}, в виде файла.
 
 Описание проблемы:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>Журналы сеанса с {0}</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>Здравствуйте!
+
+Во вложении журналы моего сеанса на {0}, собранные SelfX Service {1}.
+
+Описание проблемы:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>Здравствуйте!
+
+Журналы моего сеанса на {0}, собранные SelfX Service {1}, прикладываю отдельным файлом.
+
+Описание проблемы:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Открыто письмо с журналами устройства во вложении. Опишите проблему и отправьте письмо.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Открыто письмо с журналами устройства во вложении. Укажите получателя ({0}), опишите проблему и отправьте письмо.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>Я собрал журналы и открыл вашу почтовую программу. В письме пока нет вложения: приложите файл «{0}». Он находится в {1}, папка уже открыта и файл выбран. Опишите проблему и отправьте письмо на адрес {2}.</Report_Mail_Manual_Text>
@@ -220,6 +232,7 @@
 		<Tooltip_RemoteHelp>Открывает Remote Help, чтобы сотрудник поддержки мог видеть ваш экран и помочь – только с вашего согласия.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Собирает журналы управления устройством в папку для поддержки.</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>Собирает журналы устройства в отчёт и открывает письмо в службу поддержки. В классическом Outlook отчёт прикрепляется автоматически, иначе файл вы прикрепляете сами. Ничего не отправляется, пока вы не нажмёте «Отправить».</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>Собирает журналы вашего собственного сеанса в отчёт и открывает письмо в службу поддержки. В классическом Outlook отчёт прикрепляется автоматически, иначе вы прикрепляете файл сами. Ничего не отправляется, пока вы не нажмёте «Отправить».</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>Параметры (язык, оформление и значок состояния)</Settings_Button_ToolTip>
 		<Settings_Title>Параметры</Settings_Title>
 		<Settings_Language_Text>Язык</Settings_Language_Text>
@@ -675,6 +688,12 @@
 Отчёт содержит имя вашего устройства и имя пользователя. Затем откроется новое письмо в службу поддержки. В классическом Outlook отчёт прикрепляется автоматически. В другой почтовой программе также откроется папка с отчётом: файл прикрепите сами. Опишите проблему и отправьте письмо.
 
 Продолжить?</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">Службе поддержки нужны журналы вашего сеанса на этом сервере, чтобы найти проблему. Действие собирает только данные вашего собственного сеанса и ваши собственные журналы SelfX. Оно не читает ничего у других пользователей и не берёт журналы сервера. Откроется новое письмо в службу поддержки. В классическом Outlook отчёт прикрепляется автоматически. В другой почтовой программе откроется папка с отчётом, и файл вы прикрепляете сами. Ничего не отправляется автоматически.</Message>
+			<Message Id="Msg_SendSessionLogs">SelfX сейчас собирает журналы вашего собственного сеанса. Это займёт немного времени. Кроме нового отчёта в папке «Загрузки», ничего не меняется.
+
+Отчёт содержит сведения о вашем сеансе и ваши собственные журналы SelfX. Имена, адреса и секретные данные заменяются. В нём нет ничего от других пользователей и нет журналов сервера. Когда отчёт будет готов, откроется новое письмо в службу поддержки. В классическом Outlook отчёт прикрепляется автоматически. В другой почтовой программе откроется ещё и папка с отчётом: прикрепите файл сами. Опишите проблему и отправьте письмо.
+
+Продолжить?</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -970,6 +989,9 @@
 			<Action Id="Q_Device_SendLogs">
 				<Name>Отправить журналы устройства в службу поддержки</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>Отправить в поддержку журналы вашего сеанса</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>Проверить этот ПК на вирусы (быстрая проверка Microsoft Defender)</Name>
 				<Explanation>Вы подозреваете вирус, был открыт подозрительный файл или «Безопасность Windows» показывает предупреждение. Действие запускает быструю проверку Microsoft Defender и в конце сообщает, найдены ли угрозы.</Explanation>
@@ -1016,6 +1038,9 @@ SelfX не удаляет и не изменяет файлы. Если Defender
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>Собрать журналы устройства и отправить их в службу поддержки по электронной почте</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>Собрать журналы вашего сеанса и отправить их в поддержку по электронной почте</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>Пароль забыт или истёк: сбросьте его самостоятельно</Name>
@@ -1205,6 +1230,17 @@ SelfX не удаляет и не изменяет файлы. Если Defender
 				<Running>Я собираю журналы вашего устройства.</Running>
 				<Success>Письмо с отчётом открыто. Опишите вашу проблему и отправьте его.</Success>
 				<Failure>Я не смог создать отчёт. Обратитесь в службу поддержки и опишите вашу проблему.</Failure>
+				<Yes>Да, собрать журналы</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>Я собираю журналы вашего собственного сеанса в отчёт. Затем открываю письмо в службу поддержки.</What>
+				<Why>С журналами поддержка находит проблему гораздо быстрее.</Why>
+				<Keeps>Я ничего не читаю у других пользователей и не меняю настройки. Письмо я не отправляю сам.</Keeps>
+				<Loses>Я удаляю отчёты SelfX в вашей папке старше 14 дней. Больше ничего не теряется.</Loses>
+				<Duration>Это займёт немного времени.</Duration>
+				<Running>Я собираю журналы вашего сеанса.</Running>
+				<Success>Письмо с отчётом открыто. Опишите проблему и отправьте его.</Success>
+				<Failure>Мне не удалось создать отчёт. Обратитесь в поддержку и опишите проблему.</Failure>
 				<Yes>Да, собрать журналы</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
@@ -1608,6 +1644,14 @@ SelfX не удаляет и не изменяет файлы. Если Defender
 				<Keyword>отправить отчёт в ИТ</Keyword>
 				<Keyword>отправить диагностические данные</Keyword>
 				<Keyword>помощь поддержки</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>журналы сеанса</Keyword>
+				<Keyword>отправить журналы сеанса</Keyword>
+				<Keyword>отправить журналы с сервера</Keyword>
+				<Keyword>поддержке нужны журналы</Keyword>
+				<Keyword>отправить отчёт об ошибке</Keyword>
+				<Keyword>отправить файлы журналов</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
 				<Keyword>Chrome показывает старую страницу</Keyword>
@@ -2082,6 +2126,14 @@ SelfX не удаляет и не изменяет файлы. Если Defender
 				<Keyword>отправить журналы в ИТ</Keyword>
 				<Keyword>диагностический отчёт</Keyword>
 				<Keyword>поддержка просит журналы</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>журналы сеанса</Keyword>
+				<Keyword>отправить журналы сеанса</Keyword>
+				<Keyword>отправить журналы с сервера</Keyword>
+				<Keyword>поддержке нужны журналы</Keyword>
+				<Keyword>отправить отчёт об ошибке</Keyword>
+				<Keyword>отправить файлы журналов</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>забыл пароль</Keyword>

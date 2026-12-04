@@ -52,6 +52,7 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -174,6 +175,17 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니다.
 
 문제 설명:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>{0}의 세션 로그</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>안녕하세요.
+
+{0}에서의 제 세션 로그를 첨부합니다. SelfX Service가 {1}에 수집한 로그입니다.
+
+문제 설명:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>안녕하세요.
+
+{0}에서의 제 세션 로그를 파일로 첨부합니다. SelfX Service가 {1}에 수집한 로그입니다.
+
+문제 설명:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>장치 로그가 첨부된 전자 메일이 열렸습니다. 문제를 설명하고 전자 메일을 보내세요.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>장치 로그가 첨부된 전자 메일이 열렸습니다. 받는 사람({0})을 입력하고 문제를 설명한 후 전자 메일을 보내세요.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>로그를 수집하고 메일 프로그램을 열었습니다. 이메일에 아직 첨부 파일이 없습니다. 파일 "{0}"을(를) 첨부하세요. 파일은 {1}에 있으며, 폴더는 이미 열려 있고 파일이 선택되어 있습니다. 문제를 설명하고 {2}(으)로 이메일을 보내세요.</Report_Mail_Manual_Text>
@@ -220,6 +232,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<Tooltip_RemoteHelp>지원 담당자가 화면을 보고 도울 수 있도록 Remote Help을 엽니다(동의한 경우에만).</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>장치 관리 로그를 지원팀용 폴더에 수집합니다.</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>장치의 로그를 보고서로 수집하고 지원팀에 보낼 이메일을 엽니다. 기존 Outlook에서는 보고서가 자동으로 첨부되며, 그렇지 않으면 직접 파일을 첨부해야 합니다. "보내기"를 클릭하기 전까지는 아무것도 전송되지 않습니다.</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>본인 세션의 로그를 보고서로 모아 지원팀에 보낼 이메일을 엽니다. 클래식 Outlook에서는 보고서가 자동으로 첨부되고, 그렇지 않으면 파일을 직접 첨부합니다. "보내기"를 클릭하기 전에는 아무것도 전송되지 않습니다.</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>설정(언어, 모양 및 상태 아이콘)</Settings_Button_ToolTip>
 		<Settings_Title>설정</Settings_Title>
 		<Settings_Language_Text>언어</Settings_Language_Text>
@@ -675,6 +688,12 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 보고서에는 장치 이름과 사용자 이름이 들어 있습니다. 그다음 지원팀에 보낼 새 이메일이 열립니다. 기존 Outlook에서는 보고서가 자동으로 첨부됩니다. 다른 메일 프로그램에서는 보고서 폴더도 열리므로 파일을 직접 첨부하세요. 문제를 설명하고 이메일을 보내세요.
 
 계속하시겠습니까?</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">지원팀이 문제를 분석하려면 이 서버에서의 본인 세션 로그가 필요합니다. 이 작업은 본인 세션의 데이터와 본인의 SelfX 로그만 수집합니다. 다른 사용자의 정보나 서버의 로그는 읽지 않습니다. 지원팀에 보낼 새 이메일이 열립니다. 클래식 Outlook에서는 보고서가 자동으로 첨부됩니다. 다른 메일 프로그램에서는 보고서가 있는 폴더가 열리며, 파일을 직접 첨부합니다. 자동으로 전송되는 것은 없습니다.</Message>
+			<Message Id="Msg_SendSessionLogs">SelfX가 지금 본인 세션의 로그를 수집합니다. 시간이 오래 걸리지 않습니다. 다운로드 폴더에 새 보고서가 만들어지는 것 외에는 아무것도 변경되지 않습니다.
+
+보고서에는 본인 세션에 대한 정보와 본인의 SelfX 로그가 들어 있습니다. 이름, 주소, 비밀 정보는 대체됩니다. 다른 사용자의 정보와 서버의 로그는 들어 있지 않습니다. 준비되면 지원팀에 보낼 새 이메일이 열립니다. 클래식 Outlook에서는 보고서가 자동으로 첨부됩니다. 다른 메일 프로그램에서는 보고서가 있는 폴더도 열리므로 파일을 직접 첨부하세요. 문제를 설명하고 이메일을 보내세요.
+
+계속하시겠습니까?</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -970,6 +989,9 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 			<Action Id="Q_Device_SendLogs">
 				<Name>장치 로그를 지원팀에 보내기</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>내 세션의 로그를 지원팀에 보내기</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>이 PC에서 바이러스 검사 (Microsoft Defender 빠른 검사)</Name>
 				<Explanation>바이러스가 의심되거나, 의심스러운 파일을 열었거나, Windows 보안에 경고가 표시됩니다. 이 작업은 Microsoft Defender로 빠른 검사를 실행하고 마지막에 위협이 발견되었는지 알려 줍니다.</Explanation>
@@ -1016,6 +1038,9 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>장치 로그를 수집하여 전자 메일로 지원팀에 보내기</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>내 세션의 로그를 수집하여 지원팀에 이메일로 보내기</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>비밀번호를 잊었거나 만료됨: 직접 재설정</Name>
@@ -1205,6 +1230,17 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 				<Running>장치의 로그를 모으고 있습니다.</Running>
 				<Success>보고서가 첨부된 이메일이 열렸습니다. 문제를 설명한 후 보내세요.</Success>
 				<Failure>보고서를 만들지 못했습니다. 지원 팀에 문의하여 문제를 설명하세요.</Failure>
+				<Yes>예, 로그 수집</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>본인 세션의 로그를 보고서로 모읍니다. 그다음 지원팀에 보낼 이메일을 엽니다.</What>
+				<Why>로그가 있으면 지원팀이 문제를 훨씬 빨리 찾습니다.</Why>
+				<Keeps>다른 사용자의 정보는 읽지 않고 설정도 바꾸지 않습니다. 이메일은 제가 보내지 않습니다.</Keeps>
+				<Loses>폴더에 있는 14일이 지난 SelfX 보고서를 삭제합니다. 그 외에는 잃는 것이 없습니다.</Loses>
+				<Duration>시간이 오래 걸리지 않습니다.</Duration>
+				<Running>세션의 로그를 수집하고 있습니다.</Running>
+				<Success>보고서가 첨부된 이메일이 열렸습니다. 문제를 설명하고 보내세요.</Success>
+				<Failure>보고서를 만들지 못했습니다. 지원팀에 연락해 문제를 설명해 주세요.</Failure>
 				<Yes>예, 로그 수집</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
@@ -1613,6 +1649,14 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 				<Keyword>IT에 보고서 보내기</Keyword>
 				<Keyword>진단 데이터 보내기</Keyword>
 				<Keyword>지원팀의 도움</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>세션 로그</Keyword>
+				<Keyword>세션 로그 보내기</Keyword>
+				<Keyword>서버 로그 보내기</Keyword>
+				<Keyword>지원팀이 로그를 요청</Keyword>
+				<Keyword>오류 보고서 보내기</Keyword>
+				<Keyword>로그 파일 보내기</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
 				<Keyword>Chrome에 오래된 페이지가 표시됨</Keyword>
@@ -2089,6 +2133,14 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 				<Keyword>IT에 로그 보내기</Keyword>
 				<Keyword>진단 보고서</Keyword>
 				<Keyword>지원팀이 로그를 요청함</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>세션 로그</Keyword>
+				<Keyword>세션 로그 보내기</Keyword>
+				<Keyword>서버 로그 보내기</Keyword>
+				<Keyword>지원팀이 로그를 요청</Keyword>
+				<Keyword>오류 보고서 보내기</Keyword>
+				<Keyword>로그 파일 보내기</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>암호를 잊음</Keyword>

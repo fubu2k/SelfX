@@ -52,6 +52,7 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -174,6 +175,17 @@ Descrizione del problema:</Report_Mail_Body>
 allego come file i log del dispositivo {0}, raccolti da SelfX Service il {1}.
 
 Descrizione del problema:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>Log di sessione di {0}</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>Buongiorno,
+
+in allegato trova i log della mia sessione su {0}, raccolti da SelfX Service il {1}.
+
+Descrizione del problema:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>Buongiorno,
+
+allego come file i log della mia sessione su {0}, raccolti da SelfX Service il {1}.
+
+Descrizione del problema:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>È stata aperta un'e-mail con i log del dispositivo in allegato. Descrivere il problema e inviare l'e-mail.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>È stata aperta un'e-mail con i log del dispositivo in allegato. Inserire il destinatario ({0}), descrivere il problema e inviare l'e-mail.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>Ho raccolto i log e aperto il programma di posta. L’e-mail non ha ancora allegati: alleghi il file «{0}». Si trova in {1}, la cartella è già aperta e il file è selezionato. Descriva il problema e invii l’e-mail a {2}.</Report_Mail_Manual_Text>
@@ -220,6 +232,7 @@ Descrizione del problema:</Report_Mail_Body_Manual>
 		<Tooltip_RemoteHelp>Apre Remote Help affinché una persona del supporto possa vedere lo schermo e aiutare – solo con il consenso dell’utente.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Raccoglie i log di gestione del dispositivo in una cartella per il supporto.</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>Raccoglie i log del dispositivo in un report e apre un’e-mail al supporto. Con Outlook classico il report viene allegato automaticamente, altrimenti allega Lei il file. Non viene inviato nulla finché non fa clic su «Invia».</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>Raccoglie i log della sua sessione in un rapporto e apre un’e-mail per il supporto. Con Outlook classico il rapporto viene allegato automaticamente; altrimenti allega lei il file. Non viene inviato nulla finché non fa clic su «Invia».</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>Impostazioni (lingua, aspetto e icona di stato)</Settings_Button_ToolTip>
 		<Settings_Title>Impostazioni</Settings_Title>
 		<Settings_Language_Text>Lingua</Settings_Language_Text>
@@ -675,6 +688,12 @@ Continuare?</Message>
 Il report contiene il nome del dispositivo e il nome utente. Poi si apre una nuova e-mail al supporto. Con Outlook classico il report viene allegato automaticamente. Con un altro programma di posta si apre anche la cartella con il report: alleghi Lei il file. Descriva il problema e invii l’e-mail.
 
 Continuare?</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">Il supporto ha bisogno dei log della sua sessione su questo server per analizzare un problema. L’azione raccoglie solo i dati della sua sessione e i suoi log di SelfX. Non legge nulla di altri utenti né log del server. Si apre una nuova e-mail per il supporto. Con Outlook classico il rapporto viene allegato automaticamente. Con un altro programma di posta si apre la cartella con il rapporto e lei allega il file. Non viene inviato nulla automaticamente.</Message>
+			<Message Id="Msg_SendSessionLogs">SelfX raccoglie ora i log della sua sessione. Ci vuole poco tempo. A parte il nuovo rapporto nella sua cartella Download, non viene modificato nulla.
+
+Il rapporto contiene informazioni sulla sua sessione e i suoi log di SelfX. Nomi, indirizzi e segreti vengono sostituiti. Non contiene nulla di altri utenti né log del server. Quando è pronto, si apre una nuova e-mail per il supporto. Con Outlook classico il rapporto viene allegato automaticamente. Con un altro programma di posta si apre anche la cartella con il rapporto: allegi lei il file. Descriva il problema e invii l’e-mail.
+
+Vuole continuare?</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -970,6 +989,9 @@ Questo passaggio reimposta il client OneDrive. Il ripristino del client OneDrive
 			<Action Id="Q_Device_SendLogs">
 				<Name>Invii i log del dispositivo al supporto</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>Invia al supporto i log della sua sessione</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>Cercare virus su questo PC (scansione rapida di Microsoft Defender)</Name>
 				<Explanation>Sospetta un virus, è stato aperto un file sospetto o Sicurezza di Windows mostra un avviso. L’azione esegue una scansione rapida con Microsoft Defender e alla fine le indica se sono state trovate minacce.</Explanation>
@@ -1016,6 +1038,9 @@ Desidera continuare?</Alerte_MSG>
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>Raccolga i log del dispositivo e li invii al supporto via e-mail</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>Raccolga i log della sua sessione e li invii al supporto via e-mail</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>Password dimenticata o scaduta: reimpostarla da soli</Name>
@@ -1206,6 +1231,17 @@ Continuare?</Alerte_MSG>
 				<Success>L'email con il rapporto è aperta. Descriva il problema e la invii.</Success>
 				<Failure>Non sono riuscito a creare il rapporto. Si rivolga al supporto e descriva il problema.</Failure>
 				<Yes>Sì, raccolga i log</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>Raccolgo i log della sua sessione in un rapporto. Poi apro un’e-mail per il supporto.</What>
+				<Why>Con i log il supporto trova un problema molto più in fretta.</Why>
+				<Keeps>Non leggo nulla di altri utenti e non cambio le sue impostazioni. Non invio io l’e-mail.</Keeps>
+				<Loses>Elimino i rapporti SelfX nella sua cartella più vecchi di 14 giorni. Non si perde altro.</Loses>
+				<Duration>Ci vuole poco tempo.</Duration>
+				<Running>Sto raccogliendo i log della sua sessione.</Running>
+				<Success>L’e-mail con il rapporto è aperta. Descriva il problema e la invii.</Success>
+				<Failure>Non sono riuscito a creare il rapporto. Contatti il supporto e descriva il problema.</Failure>
+				<Yes>Sì, raccogli i log</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
 				<What>Chiudo subito Chrome. Poi elimino cache, cookie, cronologia e dati dei moduli salvati nel profilo predefinito.</What>
@@ -1613,6 +1649,14 @@ Continuare?</Alerte_MSG>
 				<Keyword>inviare il rapporto all’IT</Keyword>
 				<Keyword>inviare dati diagnostici</Keyword>
 				<Keyword>aiuto dal supporto</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>log di sessione</Keyword>
+				<Keyword>invia i log di sessione</Keyword>
+				<Keyword>invia i log del server</Keyword>
+				<Keyword>il supporto chiede i log</Keyword>
+				<Keyword>invia rapporto errori</Keyword>
+				<Keyword>invia file di log</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
 				<Keyword>Chrome mostra una pagina vecchia</Keyword>
@@ -2089,6 +2133,14 @@ Continuare?</Alerte_MSG>
 				<Keyword>inviare i log all’IT</Keyword>
 				<Keyword>rapporto diagnostico</Keyword>
 				<Keyword>il supporto chiede i log</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>log di sessione</Keyword>
+				<Keyword>invia i log di sessione</Keyword>
+				<Keyword>invia i log del server</Keyword>
+				<Keyword>il supporto chiede i log</Keyword>
+				<Keyword>invia rapporto errori</Keyword>
+				<Keyword>invia file di log</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>password dimenticata</Keyword>

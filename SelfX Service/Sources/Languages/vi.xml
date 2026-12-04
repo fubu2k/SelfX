@@ -52,6 +52,7 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -174,6 +175,17 @@ Mô tả sự cố:</Report_Mail_Body>
 Tôi đính kèm nhật ký thiết bị của {0} dưới dạng tệp, được SelfX Service thu thập vào {1}.
 
 Mô tả sự cố:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>Nhật ký phiên của {0}</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>Xin chào,
+
+Đính kèm là nhật ký phiên làm việc của tôi trên {0}, do SelfX Service thu thập vào {1}.
+
+Mô tả sự cố:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>Xin chào,
+
+Tôi đính kèm dưới dạng tệp nhật ký phiên làm việc của tôi trên {0}, do SelfX Service thu thập vào {1}.
+
+Mô tả sự cố:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Một email có đính kèm nhật ký thiết bị đã được mở. Hãy mô tả sự cố của bạn và gửi email.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Một email có đính kèm nhật ký thiết bị đã được mở. Hãy nhập người nhận ({0}), mô tả sự cố của bạn và gửi email.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>Tôi đã thu thập nhật ký và mở chương trình thư của bạn. Thư chưa có tệp đính kèm: hãy đính kèm tệp "{0}". Tệp nằm trong {1}; thư mục đã mở sẵn và tệp đã được chọn. Hãy mô tả sự cố và gửi thư đến {2}.</Report_Mail_Manual_Text>
@@ -220,6 +232,7 @@ Mô tả sự cố:</Report_Mail_Body_Manual>
 		<Tooltip_RemoteHelp>Mở Remote Help để nhân viên hỗ trợ có thể xem màn hình và giúp bạn – chỉ khi bạn đồng ý.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Thu thập nhật ký quản lý thiết bị vào một thư mục cho bộ phận hỗ trợ.</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>Thu thập nhật ký của thiết bị thành một báo cáo và mở thư gửi bộ phận hỗ trợ. Với Outlook cổ điển, báo cáo được đính kèm tự động; nếu không, bạn tự đính kèm tệp. Sẽ không có gì được gửi cho đến khi bạn nhấn "Gửi".</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>Thu thập nhật ký phiên của chính bạn vào một báo cáo và mở e-mail gửi bộ phận hỗ trợ. Với Outlook cổ điển, báo cáo được đính kèm tự động; nếu không, bạn tự đính kèm tệp. Không có gì được gửi cho đến khi bạn nhấp "Gửi".</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>Cài đặt (ngôn ngữ, giao diện và biểu tượng trạng thái)</Settings_Button_ToolTip>
 		<Settings_Title>Cài đặt</Settings_Title>
 		<Settings_Language_Text>Ngôn ngữ</Settings_Language_Text>
@@ -675,6 +688,12 @@ Bạn có muốn tiếp tục không?</Message>
 Báo cáo chứa tên thiết bị và tên người dùng của bạn. Sau đó, một thư mới gửi bộ phận hỗ trợ sẽ mở ra. Với Outlook cổ điển, báo cáo được đính kèm tự động. Với chương trình thư khác, thư mục chứa báo cáo cũng sẽ mở: hãy tự đính kèm tệp. Hãy mô tả sự cố và gửi thư.
 
 Bạn có muốn tiếp tục không?</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">Bộ phận hỗ trợ cần nhật ký phiên của bạn trên máy chủ này để phân tích sự cố. Hành động này chỉ thu thập dữ liệu của phiên của chính bạn và nhật ký SelfX của chính bạn. Nó không đọc gì của người dùng khác và không đọc nhật ký của máy chủ. Một e-mail mới gửi bộ phận hỗ trợ sẽ mở ra. Với Outlook cổ điển, báo cáo được đính kèm tự động. Với chương trình thư khác, thư mục chứa báo cáo sẽ mở ra và bạn tự đính kèm tệp. Không có gì được gửi tự động.</Message>
+			<Message Id="Msg_SendSessionLogs">SelfX bây giờ thu thập nhật ký phiên của chính bạn. Việc này chỉ mất ít thời gian. Ngoài báo cáo mới trong thư mục Downloads của bạn, không có gì bị thay đổi.
+
+Báo cáo chứa thông tin về phiên của bạn và nhật ký SelfX của chính bạn. Tên, địa chỉ và thông tin bí mật được thay thế. Báo cáo không chứa gì của người dùng khác và không chứa nhật ký của máy chủ. Khi báo cáo sẵn sàng, một e-mail mới gửi bộ phận hỗ trợ sẽ mở ra. Với Outlook cổ điển, báo cáo được đính kèm tự động. Với chương trình thư khác, thư mục chứa báo cáo cũng mở ra: hãy tự đính kèm tệp. Mô tả sự cố của bạn và gửi e-mail.
+
+Bạn có muốn tiếp tục không?</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -970,6 +989,9 @@ Bước này sẽ đặt lại ứng dụng OneDrive. Việc đặt lại không
 			<Action Id="Q_Device_SendLogs">
 				<Name>Gửi nhật ký thiết bị cho bộ phận hỗ trợ</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>Gửi nhật ký phiên của bạn cho bộ phận hỗ trợ</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>Kiểm tra vi-rút trên PC này (quét nhanh Microsoft Defender)</Name>
 				<Explanation>Bạn nghi ngờ có vi-rút, một tệp đáng ngờ đã được mở hoặc Bảo mật Windows hiển thị cảnh báo. Hành động này chạy quét nhanh bằng Microsoft Defender và cho bạn biết ở cuối liệu có phát hiện mối đe dọa hay không.</Explanation>
@@ -1016,6 +1038,9 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>Thu thập nhật ký thiết bị và gửi cho bộ phận hỗ trợ qua email</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>Thu thập nhật ký phiên của bạn và gửi cho bộ phận hỗ trợ qua e-mail</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>Quên mật khẩu hoặc mật khẩu hết hạn: tự đặt lại</Name>
@@ -1205,6 +1230,17 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Running>Tôi đang thu thập nhật ký của thiết bị.</Running>
 				<Success>Email kèm báo cáo đã mở. Hãy mô tả vấn đề của bạn rồi gửi đi.</Success>
 				<Failure>Tôi không thể tạo báo cáo. Hãy liên hệ bộ phận hỗ trợ và mô tả vấn đề của bạn.</Failure>
+				<Yes>Có, thu thập nhật ký</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>Tôi thu thập nhật ký phiên của chính bạn vào một báo cáo. Sau đó tôi mở e-mail gửi bộ phận hỗ trợ.</What>
+				<Why>Có nhật ký, bộ phận hỗ trợ tìm ra sự cố nhanh hơn nhiều.</Why>
+				<Keeps>Tôi không đọc gì của người dùng khác và không đổi cài đặt nào. Tôi không tự gửi e-mail.</Keeps>
+				<Loses>Tôi xóa các báo cáo SelfX trong thư mục của bạn cũ hơn 14 ngày. Không mất gì khác.</Loses>
+				<Duration>Việc này chỉ mất ít thời gian.</Duration>
+				<Running>Tôi đang thu thập nhật ký phiên của bạn.</Running>
+				<Success>E-mail kèm báo cáo đã mở. Hãy mô tả sự cố và gửi đi.</Success>
+				<Failure>Tôi không thể tạo báo cáo. Hãy liên hệ bộ phận hỗ trợ và mô tả sự cố.</Failure>
 				<Yes>Có, thu thập nhật ký</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
@@ -1612,6 +1648,14 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Keyword>gửi báo cáo cho IT</Keyword>
 				<Keyword>gửi dữ liệu chẩn đoán</Keyword>
 				<Keyword>trợ giúp từ bộ phận hỗ trợ</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>nhật ký phiên</Keyword>
+				<Keyword>gửi nhật ký phiên</Keyword>
+				<Keyword>gửi nhật ký từ máy chủ</Keyword>
+				<Keyword>hỗ trợ cần nhật ký</Keyword>
+				<Keyword>gửi báo cáo lỗi</Keyword>
+				<Keyword>gửi tệp nhật ký</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
 				<Keyword>Chrome hiển thị trang cũ</Keyword>
@@ -2088,6 +2132,14 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Keyword>gửi nhật ký cho IT</Keyword>
 				<Keyword>báo cáo chẩn đoán</Keyword>
 				<Keyword>tệp nhật ký gửi hỗ trợ</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>nhật ký phiên</Keyword>
+				<Keyword>gửi nhật ký phiên</Keyword>
+				<Keyword>gửi nhật ký từ máy chủ</Keyword>
+				<Keyword>hỗ trợ cần nhật ký</Keyword>
+				<Keyword>gửi báo cáo lỗi</Keyword>
+				<Keyword>gửi tệp nhật ký</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>quên mật khẩu</Keyword>

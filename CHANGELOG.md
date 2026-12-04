@@ -496,6 +496,16 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - **Terminalserver (Vorschau):** Windows Server 2022 und 2025 als Sitzungshost. SelfX übernimmt den Modus von
   Windows, bietet nur Aktionen für die eigene Sitzung an und kann eine feste Support-Adresse nutzen. Installation
   ohne Intune.
+- **Terminalserver: Protokolle der eigenen Sitzung.** *Protokolle an den Support senden* bleibt auf einem Terminalserver
+  ausgeblendet (der Dienst lehnt die Systemaktion ab). Eine neue Nutzeraktion *Die Protokolle deiner Sitzung an den
+  Support senden* baut ein Paket nur aus dem eigenen Konto und der eigenen Sitzung: die eigenen SelfX-Protokolle, die
+  Systeminformationen der Sitzung ohne Server-Zeilen, die SelfX-Version und der Modus. Keine Protokolle der Maschine,
+  keine Ereignisprotokolle, nichts von anderen Nutzern, kein Aufruf des Dienstes. Der Datenschutz-Filter läuft über jede
+  Zeile; Grenzen sind 1 MB je Protokoll, 10 MB insgesamt und 40 Dateien. Das Paket wird wie die anderen Berichte in
+  *Downloads › SelfX-Berichte* gespeichert (Aufbewahrung 14 Tage) und wie bisher per E-Mail übergeben. Neues optionales
+  Katalogelement `Environment` (`TerminalServer`): Ein solcher Eintrag wird auf einem PC nie angeboten. Texte in allen 24
+  Sprachen. Neuer Test `Test-SessionLogs.ps1`. Nicht auf einem Terminalserver mit zwei Sitzungen geprüft; siehe die
+  manuelle Testanleitung.
 - Gerätestatus in Intune-Remediations (`tools\Intune\Detect-SelfXHealth.ps1`) und eine Inventardatei für Log
   Analytics.
 - Die Prüfungen Intune-Dienst (IME), Defender und BitLocker lassen sich in `Health_Config.xml` abschalten

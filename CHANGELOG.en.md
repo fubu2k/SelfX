@@ -465,6 +465,14 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   configuration and one Intune platform script per group tag and per category.
 - **Terminal servers (preview):** Windows Server 2022 and 2025 as a session host. SelfX takes the mode from Windows,
   offers only actions for the own session and can use one fixed support address. Installed without Intune.
+- **Terminal servers: logs of the own session.** *Send logs to support* stays hidden on a terminal server (the service
+  refuses the system action). A new user action *Send the logs of your session to the support* builds a package only
+  from the own account and session: the own SelfX logs, the system information of the session without server rows, the
+  SelfX version and the mode. No machine logs, no event logs, nothing of other users, no call to the service. The privacy
+  filter runs over every line; limits are 1 MB per log, 10 MB in total and 40 files. The package is saved in
+  *Downloads › SelfX Reports* like the other reports (retention 14 days) and handed over by e-mail as before. New optional
+  catalogue element `Environment` (`TerminalServer`): such an entry is never offered on a PC. Texts in all 24 languages.
+  New test `Test-SessionLogs.ps1`. Not tried on a terminal server with two sessions; see the manual test guide.
 - Device status in Intune Remediations (`tools\Intune\Detect-SelfXHealth.ps1`) and an inventory file for Log
   Analytics.
 - The checks Intune service (IME), Defender and BitLocker can be switched off in `Health_Config.xml`

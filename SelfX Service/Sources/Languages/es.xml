@@ -52,6 +52,7 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -174,6 +175,17 @@ Descripción del problema:</Report_Mail_Body>
 Adjunto como archivo los registros del dispositivo {0}, recopilados por SelfX Service el {1}.
 
 Descripción del problema:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>Registros de sesión de {0}</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>Hola:
+
+Adjunto los registros de mi sesión en {0}, recopilados por SelfX Service el {1}.
+
+Descripción del problema:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>Hola:
+
+Adjunto como archivo los registros de mi sesión en {0}, recopilados por SelfX Service el {1}.
+
+Descripción del problema:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Se ha abierto un correo electrónico con los registros del dispositivo adjuntos. Describa el problema y envíe el correo.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Se ha abierto un correo electrónico con los registros del dispositivo adjuntos. Indique el destinatario ({0}), describa el problema y envíe el correo.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>He recopilado los registros y he abierto su programa de correo. El correo todavía no tiene adjunto: adjunte el archivo «{0}». Está en {1}, la carpeta ya está abierta y el archivo seleccionado. Describa el problema y envíe el correo a {2}.</Report_Mail_Manual_Text>
@@ -220,6 +232,7 @@ Descripción del problema:</Report_Mail_Body_Manual>
 		<Tooltip_RemoteHelp>Abra Remote Help para que una persona de soporte pueda ver su pantalla y ayudarle, solo con su consentimiento.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Recopile los registros de administración del dispositivo en una carpeta para el soporte.</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>Recopila los registros de su dispositivo en un informe y abre un correo al soporte. Con el Outlook clásico, el informe se adjunta automáticamente; si no, usted mismo debe adjuntar el archivo. No se envía nada hasta que haga clic en «Enviar».</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>Reúne los registros de su propia sesión en un informe y abre un correo al soporte. Con Outlook clásico el informe se adjunta solo; si no, adjunte el archivo usted mismo. No se envía nada hasta que haga clic en «Enviar».</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>Configuración (idioma, apariencia e icono de estado)</Settings_Button_ToolTip>
 		<Settings_Title>Configuración</Settings_Title>
 		<Settings_Language_Text>Idioma</Settings_Language_Text>
@@ -675,6 +688,12 @@ Si el problema persiste, póngase en contacto con el equipo de soporte.
 El informe contiene el nombre de su dispositivo y su nombre de usuario. Después se abrirá un correo nuevo al soporte. Con el Outlook clásico, el informe se adjunta automáticamente. Con otro programa de correo, además se abre la carpeta con el informe: adjunte usted el archivo. Describa el problema y envíe el correo.
 
 ¿Quiere continuar?</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">El soporte necesita los registros de su sesión en este servidor para analizar un problema. La acción reúne solo los datos de su propia sesión y sus propios registros de SelfX. No lee nada de otros usuarios ni registros del servidor. Se abre un correo nuevo al soporte. Con Outlook clásico el informe se adjunta solo. Con otro programa de correo se abre la carpeta con el informe y usted adjunta el archivo. No se envía nada automáticamente.</Message>
+			<Message Id="Msg_SendSessionLogs">SelfX reúne ahora los registros de su propia sesión. Solo tarda un momento. Aparte del nuevo informe en su carpeta Descargas, no se cambia nada.
+
+El informe contiene datos de su sesión y sus propios registros de SelfX. Los nombres, las direcciones y los secretos se sustituyen. No contiene nada de otros usuarios ni registros del servidor. Cuando está listo, se abre un correo nuevo al soporte. Con Outlook clásico el informe se adjunta solo. Con otro programa de correo se abre también la carpeta con el informe: adjunte el archivo usted mismo. Describa su problema y envíe el correo.
+
+¿Desea continuar?</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -970,6 +989,9 @@ Este paso restablece el cliente de OneDrive. Restablecer el cliente de OneDrive 
 			<Action Id="Q_Device_SendLogs">
 				<Name>Enviar los registros del dispositivo al soporte</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>Enviar al soporte los registros de su sesión</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>Buscar virus en este PC (análisis rápido de Microsoft Defender)</Name>
 				<Explanation>Sospecha que hay un virus, se abrió un archivo sospechoso o Seguridad de Windows muestra una advertencia. La acción ejecuta un análisis rápido con Microsoft Defender y al final le indica si se encontraron amenazas.</Explanation>
@@ -1016,6 +1038,9 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>Recopilar los registros del dispositivo y enviarlos al soporte por correo electrónico</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>Reunir los registros de su sesión y enviarlos al soporte por correo</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>Contraseña olvidada o caducada: restablézcala usted mismo</Name>
@@ -1206,6 +1231,17 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 				<Success>El correo con el informe está abierto. Describa su problema y envíelo.</Success>
 				<Failure>No pude crear el informe. Póngase en contacto con el soporte y describa su problema.</Failure>
 				<Yes>Sí, recopilar registros</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>Reúno los registros de su propia sesión en un informe. Después abro un correo para el soporte.</What>
+				<Why>Con los registros, el soporte encuentra un problema mucho más rápido.</Why>
+				<Keeps>No leo nada de otros usuarios ni cambio sus ajustes. No envío el correo yo mismo.</Keeps>
+				<Loses>Borro los informes de SelfX de su carpeta con más de 14 días. No se pierde nada más.</Loses>
+				<Duration>Solo tarda un momento.</Duration>
+				<Running>Estoy reuniendo los registros de su sesión.</Running>
+				<Success>El correo con el informe está abierto. Describa su problema y envíelo.</Success>
+				<Failure>No he podido crear el informe. Póngase en contacto con el soporte y describa su problema.</Failure>
+				<Yes>Sí, reunir registros</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
 				<What>Cierro Chrome de inmediato. Después borro la caché, las cookies, el historial y los datos de formularios guardados del perfil predeterminado.</What>
@@ -1612,6 +1648,14 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 				<Keyword>enviar informe a TI</Keyword>
 				<Keyword>enviar datos de diagnóstico</Keyword>
 				<Keyword>ayuda del soporte</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>registros de sesión</Keyword>
+				<Keyword>enviar registros de sesión</Keyword>
+				<Keyword>enviar registros del servidor</Keyword>
+				<Keyword>el soporte necesita registros</Keyword>
+				<Keyword>enviar informe de error</Keyword>
+				<Keyword>enviar archivos de registro</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
 				<Keyword>Chrome muestra una página antigua</Keyword>
@@ -2087,6 +2131,14 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 				<Keyword>enviar registros a TI</Keyword>
 				<Keyword>informe de diagnóstico</Keyword>
 				<Keyword>el soporte pide registros</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>registros de sesión</Keyword>
+				<Keyword>enviar registros de sesión</Keyword>
+				<Keyword>enviar registros del servidor</Keyword>
+				<Keyword>el soporte necesita registros</Keyword>
+				<Keyword>enviar informe de error</Keyword>
+				<Keyword>enviar archivos de registro</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>olvidé la contraseña</Keyword>

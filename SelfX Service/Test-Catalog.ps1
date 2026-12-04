@@ -20,6 +20,9 @@
         the same on every entry of a script (Environment_Mode TerminalServer); negative examples prove the rule.
       - the optional element Disruptive of an action is exactly True, only on an action with a script, and the same on every entry
         of a script (hint before disruptive actions); negative examples prove the rule.
+      - the optional element Environment is exactly TerminalServer, only on a user action with a script, the same on every entry of a script;
+        Post_Action MailSessionReport only with it; Client never offers such an entry; the session report entries are User, Show and
+        Environment TerminalServer, the system actions Send device logs stay System and Hide; negative examples prove the rule.
 
     Nothing is executed and nothing is changed: the files are only read and parsed.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-Catalog.ps1
@@ -42,6 +45,7 @@
     3.1.0    2026-11-27  fubu2k               Required classification TerminalServer (Show or Hide) on every action and remediation, the same
                                               for every entry of a script, with negative examples
     3.1.0    2026-11-28  fubu2k               Optional element Disruptive: exactly True, only with a script, the same for every entry of a script (negative examples)
+    3.1.0    2026-12-04  fubu2k               R8b: optional element Environment (TerminalServer), Post_Action MailSessionReport, session report entries and script (negative examples)
     3.1.0    2026-11-28  fubu2k               Classification of Office licence reset, OneDrive reset and group policy update (Show) and of No sound (Hide) checked by name;
                                               what a terminal server offers is decided by Test-SelfXShownInEnvironment (the rule of the window)
     3.1.0    2026-11-28  fubu2k               OtherSessions the same on every remediation and System action of a script (the service applies the
@@ -319,6 +323,87 @@ $disruptiveExamples = [ordered]@{
 foreach ($name in $disruptiveExamples.Keys) {
 	$found = @(Get-DisruptiveProblems ([xml]"<Actions><Quick_Solution>$($disruptiveExamples[$name][0])</Quick_Solution></Actions>"))
 	Assert-True ($found.Count -eq $disruptiveExamples[$name][1]) "Disruptive rule: $name gives $($disruptiveExamples[$name][1]) problem(s) (found $($found.Count): $($found -join '; '))"
+}
+
+# Environment (an entry that exists only in one mode, R8b) is optional. When it is there it is exactly TerminalServer (one element), only on
+# an action with Context User and a script, and the same on every entry of that script. Post_Action MailSessionReport belongs only to
+# such an entry (the window opens the e-mail for a file in the own folder; a System action must never carry it).
+function Get-EnvironmentProblems {
+	param([xml]$Catalog)
+	$problems = New-Object System.Collections.Generic.List[string]
+	$byScript = @{}
+	foreach ($action in @($Catalog.SelectNodes('//Action'))) {
+		$id = $action.GetAttribute('Id')
+		$nodes = @($action.SelectNodes('Environment'))
+		$value = if ($nodes.Count -eq 1) { "$($nodes[0].InnerText)" } else { '' }
+		$scriptKey = "$($action.Script)".Trim().ToLowerInvariant()
+		$postAction = "$($action.Post_Action)".Trim()
+		if ($nodes.Count -gt 1 -or ($nodes.Count -eq 1 -and $value -cne 'TerminalServer')) {
+			$problems.Add("Action $id has at most one Environment and it is exactly TerminalServer (found $($nodes.Count) element(s), '$value')")
+			continue
+		}
+		if ($nodes.Count -eq 1 -and (-not $scriptKey -or "$($action.Context)".Trim() -cne 'User')) {
+			$problems.Add("Action $id uses Environment only with Context User and a script")
+			continue
+		}
+		if ($postAction -ceq 'MailSessionReport' -and ($nodes.Count -ne 1 -or "$($action.Context)".Trim() -cne 'User')) {
+			$problems.Add("Action $id uses Post_Action MailSessionReport only with Context User and Environment TerminalServer")
+		}
+		if (-not $scriptKey) { continue }
+		if (-not $byScript.ContainsKey($scriptKey)) { $byScript[$scriptKey] = New-Object System.Collections.Generic.List[string] }
+		$byScript[$scriptKey].Add($(if ($nodes.Count -eq 1) { 'TerminalServer' } else { '' }))
+	}
+	foreach ($scriptKey in $byScript.Keys) {
+		if (@($byScript[$scriptKey] | Sort-Object -Unique).Count -ne 1) { $problems.Add("All entries of $scriptKey have the same Environment value") }
+	}
+	return $problems.ToArray()
+}
+$environmentProblems = @(Get-EnvironmentProblems $catalog)
+Assert-True ($environmentProblems.Count -eq 0) ("Environment is TerminalServer or absent, only on user actions, the same for every entry of a script" + $(if ($environmentProblems.Count) { ": $($environmentProblems -join '; ')" } else { '' }))
+$environmentExamples = [ordered]@{
+	'a valid example'                       = @('<Action Id="A"><Script>A.ps1</Script><Context>User</Context><Environment>TerminalServer</Environment><Post_Action>MailSessionReport</Post_Action></Action><Action Id="A2"><Script>a.ps1</Script><Context>User</Context><Environment>TerminalServer</Environment></Action><Action Id="B"><Script>B.ps1</Script><Context>User</Context></Action>', 0)
+	'Client as value'                       = @('<Action Id="A"><Script>A.ps1</Script><Context>User</Context><Environment>Client</Environment></Action>', 1)
+	'lower case'                            = @('<Action Id="A"><Script>A.ps1</Script><Context>User</Context><Environment>terminalserver</Environment></Action>', 1)
+	'empty'                                 = @('<Action Id="A"><Script>A.ps1</Script><Context>User</Context><Environment></Environment></Action>', 1)
+	'two elements'                          = @('<Action Id="A"><Script>A.ps1</Script><Context>User</Context><Environment>TerminalServer</Environment><Environment>TerminalServer</Environment></Action>', 1)
+	'a System action'                       = @('<Action Id="A"><Script>A.ps1</Script><Context>System</Context><Environment>TerminalServer</Environment></Action>', 1)
+	'a link action'                         = @('<Action Id="L"><Link>Link_X</Link><Context>Link</Context><Environment>TerminalServer</Environment></Action>', 1)
+	'on one entry of a script only'         = @('<Action Id="A"><Script>A.ps1</Script><Context>User</Context><Environment>TerminalServer</Environment></Action><Action Id="A2"><Script>a.ps1</Script><Context>User</Context></Action>', 1)
+	'MailSessionReport without Environment' = @('<Action Id="A"><Script>A.ps1</Script><Context>User</Context><Post_Action>MailSessionReport</Post_Action></Action>', 1)
+	'MailSessionReport on a System action'  = @('<Action Id="A"><Script>A.ps1</Script><Context>System</Context><Post_Action>MailSessionReport</Post_Action></Action>', 1)
+}
+foreach ($name in $environmentExamples.Keys) {
+	$found = @(Get-EnvironmentProblems ([xml]"<Actions><Quick_Solution>$($environmentExamples[$name][0])</Quick_Solution></Actions>"))
+	Assert-True ($found.Count -eq $environmentExamples[$name][1]) "Environment rule: $name gives $($environmentExamples[$name][1]) problem(s) (found $($found.Count): $($found -join '; '))"
+}
+# The rule of the window and the status icon: an entry with Environment TerminalServer is offered only in the mode TerminalServer; Client never offers it.
+Assert-True (Test-SelfXEntryInEnvironment 'TerminalServer' 'TerminalServer') 'Environment TerminalServer is offered on a terminal server'
+Assert-True (-not (Test-SelfXEntryInEnvironment 'Client' 'TerminalServer')) 'Environment TerminalServer is never offered on Windows 11 (Client)'
+Assert-True ((Test-SelfXEntryInEnvironment 'Client' '') -and (Test-SelfXEntryInEnvironment 'TerminalServer' '')) 'An entry without Environment belongs to every mode'
+Assert-True (-not (Test-SelfXEntryInEnvironment 'TerminalServer' 'Client') -and -not (Test-SelfXEntryInEnvironment 'TerminalServer' 'terminalserver') -and -not (Test-SelfXEntryInEnvironment 'Client' 'Other')) 'Any other Environment value is never offered (fail closed)'
+
+# The session report of a terminal server (R8b): user context only; the system action "Send the device logs" stays hidden there.
+foreach ($sessionId in 'Q_Device_SendSessionLogs', 'D_Device_SendSessionLogs') {
+	$entry = $catalog.SelectSingleNode("//Action[@Id='$sessionId']")
+	Assert-True ($null -ne $entry) "$sessionId exists in the catalogue"
+	if (-not $entry) { continue }
+	Assert-True ("$($entry.Script)".Trim() -ceq 'SelfX_Device_CollectSessionLogs.ps1') "$sessionId runs SelfX_Device_CollectSessionLogs.ps1"
+	Assert-True ("$($entry.Context)".Trim() -ceq 'User') "$sessionId runs as the user (no service, no SYSTEM)"
+	Assert-True ("$($entry.TerminalServer)".Trim() -ceq 'Show') "$sessionId is classified TerminalServer Show"
+	Assert-True ("$($entry.Environment)".Trim() -ceq 'TerminalServer') "$sessionId has Environment TerminalServer (never offered on Windows 11)"
+	Assert-True ("$($entry.Post_Action)".Trim() -ceq 'MailSessionReport') "$sessionId has Post_Action MailSessionReport"
+	Assert-True ("$($entry.Plain)".Trim() -ceq 'Device_SendSessionLogs') "$sessionId uses the text group Device_SendSessionLogs"
+	Assert-True ("$($entry.TimeoutSeconds)".Trim() -eq '' -and "$($entry.OtherSessions)".Trim() -eq '') "$sessionId has no TimeoutSeconds and no OtherSessions (only System actions use them)"
+}
+foreach ($systemId in 'Q_Device_SendLogs', 'D_Device_SendLogs') {
+	$entry = $catalog.SelectSingleNode("//Action[@Id='$systemId']")
+	Assert-True ($null -ne $entry -and "$($entry.Context)".Trim() -ceq 'System' -and "$($entry.TerminalServer)".Trim() -ceq 'Hide' -and "$($entry.Post_Action)".Trim() -ceq 'MailReport' -and "$($entry.Environment)".Trim() -eq '') "$systemId stays a System action, hidden on a terminal server, without Environment"
+}
+Assert-True (@($catalog.SelectNodes('//Action[Context="System"][Environment]')).Count -eq 0) 'No System action has an Environment element'
+$sessionInfo = Get-ScriptInfo 'SelfX_Device_CollectSessionLogs.ps1'
+Assert-True ($null -ne $sessionInfo) 'SelfX_Device_CollectSessionLogs.ps1 exists'
+if ($sessionInfo) {
+	Assert-True ($sessionInfo.HeaderContext -ceq 'User' -and $sessionInfo.ParseErrors -eq 0 -and $sessionInfo.MandatoryParameters.Count -eq 0) 'The session report script declares Context User, parses and has no mandatory parameter'
 }
 
 # --- Switches of the built-in checks (Health_Config.xml) ------------------------------------------

@@ -52,6 +52,7 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -174,6 +175,17 @@
 أرفق سجلات الجهاز {0} كملف، وقد جمعها SelfX Service في {1}.
 
 وصف المشكلة:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>سجلات الجلسة من {0}</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>مرحبًا،
+
+مرفقة سجلات جلستي على {0}، وقد جمعها SelfX Service بتاريخ {1}.
+
+وصف المشكلة:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>مرحبًا،
+
+أرفق كملف سجلات جلستي على {0}، وقد جمعها SelfX Service بتاريخ {1}.
+
+وصف المشكلة:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>تم فتح رسالة بريد إلكتروني مرفق بها سجلات الجهاز. صف مشكلتك وأرسل الرسالة.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>تم فتح رسالة بريد إلكتروني مرفق بها سجلات الجهاز. أدخل المستلم ({0})، وصف مشكلتك، وأرسل الرسالة.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>جمعت السجلات وفتحت برنامج البريد لديك. الرسالة لا تحتوي على مرفق بعد: أرفق الملف «{0}». يوجد في {1}، والمجلد مفتوح والملف محدد. صف مشكلتك وأرسل الرسالة إلى {2}.</Report_Mail_Manual_Text>
@@ -220,6 +232,7 @@
 		<Tooltip_RemoteHelp>يفتح Remote Help حتى يتمكن موظف الدعم من رؤية شاشتك ومساعدتك – بموافقتك فقط.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>يجمع سجلات إدارة الجهاز في مجلد لفريق الدعم.</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>يجمع سجلات جهازك في تقرير ويفتح رسالة بريد إلكتروني إلى الدعم. مع Outlook الكلاسيكي يُرفق التقرير تلقائيًا، وإلا فعليك إرفاق الملف بنفسك. لا يتم الإرسال إلا بعد أن تنقر على «إرسال».</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>يجمع سجلات جلستك الخاصة في تقرير ويفتح رسالة بريد إلكتروني إلى الدعم. مع Outlook الكلاسيكي يُرفق التقرير تلقائيًا؛ وإلا فأرفق الملف بنفسك. لا يُرسل شيء حتى تنقر على «إرسال».</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>الإعدادات (اللغة والمظهر وأيقونة الحالة)</Settings_Button_ToolTip>
 		<Settings_Title>الإعدادات</Settings_Title>
 		<Settings_Language_Text>اللغة</Settings_Language_Text>
@@ -675,6 +688,12 @@
 يحتوي التقرير على اسم جهازك واسم المستخدم لديك. بعد ذلك تُفتح رسالة بريد إلكتروني جديدة إلى الدعم. مع Outlook الكلاسيكي يُرفق التقرير تلقائيًا. مع برنامج بريد آخر يُفتح أيضًا مجلد التقرير، فأرفق الملف بنفسك. صف مشكلتك وأرسل الرسالة.
 
 هل تريد المتابعة؟</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">يحتاج الدعم إلى سجلات جلستك على هذا الخادم لتحليل المشكلة. يجمع هذا الإجراء بيانات جلستك الخاصة وسجلات SelfX الخاصة بك فقط. ولا يقرأ أي شيء من المستخدمين الآخرين ولا سجلات الخادم. تُفتح رسالة بريد إلكتروني جديدة إلى الدعم. مع Outlook الكلاسيكي يُرفق التقرير تلقائيًا. ومع برنامج بريد آخر يُفتح مجلد التقرير وترفق الملف بنفسك. لا يُرسل شيء تلقائيًا.</Message>
+			<Message Id="Msg_SendSessionLogs">يجمع SelfX الآن سجلات جلستك الخاصة. يستغرق ذلك وقتًا قصيرًا. باستثناء التقرير الجديد في مجلد التنزيلات، لا يتغير أي شيء.
+
+يحتوي التقرير على معلومات عن جلستك وعلى سجلات SelfX الخاصة بك. تُستبدل الأسماء والعناوين والأسرار. ولا يحتوي على أي شيء من المستخدمين الآخرين ولا على سجلات الخادم. عندما يصبح جاهزًا تُفتح رسالة بريد إلكتروني جديدة إلى الدعم. مع Outlook الكلاسيكي يُرفق التقرير تلقائيًا. ومع برنامج بريد آخر يُفتح مجلد التقرير أيضًا: أرفق الملف بنفسك. صف مشكلتك وأرسل الرسالة.
+
+هل تريد المتابعة؟</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -970,6 +989,9 @@
 			<Action Id="Q_Device_SendLogs">
 				<Name>إرسال سجلات الجهاز إلى فريق الدعم</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>إرسال سجلات جلستك إلى الدعم</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>افحص هذا الكمبيوتر بحثًا عن الفيروسات (فحص سريع بواسطة Microsoft Defender)</Name>
 				<Explanation>تشتبه بوجود فيروس، أو تم فتح ملف مشبوه، أو يعرض «أمن Windows» تحذيرًا. يشغّل هذا الإجراء فحصًا سريعًا باستخدام Microsoft Defender ويخبرك في النهاية ما إذا تم العثور على تهديدات.</Explanation>
@@ -1016,6 +1038,9 @@
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>جمع سجلات الجهاز وإرسالها إلى فريق الدعم عبر البريد الإلكتروني</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>جمع سجلات جلستك وإرسالها إلى الدعم بالبريد الإلكتروني</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>نسيت كلمة المرور أو انتهت صلاحيتها: أعد تعيينها بنفسك</Name>
@@ -1205,6 +1230,17 @@
 				<Running>أجمع سجلات جهازك.</Running>
 				<Success>البريد الإلكتروني مع التقرير مفتوح. صف مشكلتك وأرسله.</Success>
 				<Failure>لم أتمكن من إنشاء التقرير. اتصل بالدعم وصف مشكلتك.</Failure>
+				<Yes>نعم، اجمع السجلات</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>أجمع سجلات جلستك الخاصة في تقرير. ثم أفتح رسالة بريد إلكتروني إلى الدعم.</What>
+				<Why>بفضل السجلات يجد الدعم المشكلة بسرعة أكبر بكثير.</Why>
+				<Keeps>لا أقرأ أي شيء من المستخدمين الآخرين ولا أغيّر إعداداتك. ولا أرسل الرسالة بنفسي.</Keeps>
+				<Loses>أحذف تقارير SelfX في مجلدك التي مضى عليها أكثر من 14 يومًا. ولا يضيع شيء آخر.</Loses>
+				<Duration>يستغرق ذلك وقتًا قصيرًا.</Duration>
+				<Running>أجمع سجلات جلستك.</Running>
+				<Success>رسالة البريد الإلكتروني مع التقرير مفتوحة. صف مشكلتك وأرسلها.</Success>
+				<Failure>لم أتمكن من إنشاء التقرير. تواصل مع الدعم وصف مشكلتك.</Failure>
 				<Yes>نعم، اجمع السجلات</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
@@ -1612,6 +1648,14 @@
 				<Keyword>أرسل التقرير إلى تقنية المعلومات</Keyword>
 				<Keyword>أرسل بيانات التشخيص</Keyword>
 				<Keyword>مساعدة من الدعم</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>سجلات الجلسة</Keyword>
+				<Keyword>إرسال سجلات الجلسة</Keyword>
+				<Keyword>إرسال سجلات الخادم</Keyword>
+				<Keyword>الدعم يحتاج سجلات</Keyword>
+				<Keyword>إرسال تقرير الأخطاء</Keyword>
+				<Keyword>إرسال ملفات السجل</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
 				<Keyword>Chrome يعرض صفحة قديمة</Keyword>
@@ -2087,6 +2131,14 @@
 				<Keyword>أرسل السجلات إلى تقنية المعلومات</Keyword>
 				<Keyword>تقرير تشخيصي</Keyword>
 				<Keyword>الدعم يطلب السجلات</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>سجلات الجلسة</Keyword>
+				<Keyword>إرسال سجلات الجلسة</Keyword>
+				<Keyword>إرسال سجلات الخادم</Keyword>
+				<Keyword>الدعم يحتاج سجلات</Keyword>
+				<Keyword>إرسال تقرير الأخطاء</Keyword>
+				<Keyword>إرسال ملفات السجل</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>نسيت كلمة المرور</Keyword>

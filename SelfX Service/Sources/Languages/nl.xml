@@ -52,6 +52,7 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -174,6 +175,17 @@ Beschrijving van het probleem:</Report_Mail_Body>
 Ik voeg de apparaatlogboeken van {0} als bestand toe, verzameld door SelfX Service op {1}.
 
 Beschrijving van het probleem:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>Sessielogboeken van {0}</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>Hallo,
+
+in de bijlage vindt u de logboeken van mijn sessie op {0}, verzameld door SelfX Service op {1}.
+
+Beschrijving van het probleem:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>Hallo,
+
+de logboeken van mijn sessie op {0}, verzameld door SelfX Service op {1}, voeg ik als bestand toe.
+
+Beschrijving van het probleem:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Er is een e-mail geopend met de apparaatlogboeken als bijlage. Beschrijf uw probleem en verstuur de e-mail.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Er is een e-mail geopend met de apparaatlogboeken als bijlage. Vul de ontvanger in ({0}), beschrijf uw probleem en verstuur de e-mail.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>Ik heb de logboeken verzameld en uw e-mailprogramma geopend. De e-mail heeft nog geen bijlage: voeg het bestand "{0}" toe. Het staat in {1}; de map is al geopend en het bestand is geselecteerd. Beschrijf uw probleem en verstuur de e-mail naar {2}.</Report_Mail_Manual_Text>
@@ -220,6 +232,7 @@ Beschrijving van het probleem:</Report_Mail_Body_Manual>
 		<Tooltip_RemoteHelp>Opent Remote Help zodat een supportmedewerker uw scherm kan zien en u kan helpen – alleen met uw toestemming.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Verzamelt de logboeken van apparaatbeheer in een map voor de support.</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>Verzamelt de logboeken van uw apparaat in een rapport en opent een e-mail aan de support. Met de klassieke Outlook wordt het rapport automatisch bijgevoegd; anders voegt u het bestand zelf toe. Er wordt niets verzonden voordat u op "Verzenden" klikt.</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>Verzamelt de logboeken van uw eigen sessie in een rapport en opent een e-mail aan de support. Met klassiek Outlook wordt het rapport automatisch bijgevoegd; anders voegt u het bestand zelf toe. Er wordt niets verzonden voordat u op ‘Verzenden’ klikt.</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>Instellingen (taal, weergave en statuspictogram)</Settings_Button_ToolTip>
 		<Settings_Title>Instellingen</Settings_Title>
 		<Settings_Language_Text>Taal</Settings_Language_Text>
@@ -675,6 +688,12 @@ Wilt u doorgaan?</Message>
 Het rapport bevat de naam van uw apparaat en uw gebruikersnaam. Daarna wordt een nieuwe e-mail aan de support geopend. Met de klassieke Outlook wordt het rapport automatisch bijgevoegd. Met een ander e-mailprogramma wordt ook de map met het rapport geopend: voeg het bestand zelf toe. Beschrijf uw probleem en verstuur de e-mail.
 
 Wilt u doorgaan?</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">De support heeft de logboeken van uw sessie op deze server nodig om een probleem te vinden. De actie verzamelt alleen gegevens van uw eigen sessie en uw eigen SelfX-logboeken. Ze leest niets van andere gebruikers en geen logboeken van de server. Er opent een nieuwe e-mail aan de support. Met klassiek Outlook wordt het rapport automatisch bijgevoegd. Met een ander e-mailprogramma opent de map met het rapport en voegt u het bestand zelf toe. Er wordt niets automatisch verzonden.</Message>
+			<Message Id="Msg_SendSessionLogs">SelfX verzamelt nu de logboeken van uw eigen sessie. Dat duurt maar even. Behalve het nieuwe rapport in uw map Downloads wordt niets gewijzigd.
+
+Het rapport bevat gegevens over uw sessie en uw eigen SelfX-logboeken. Namen, adressen en geheimen worden vervangen. Het bevat niets van andere gebruikers en geen logboeken van de server. Als het klaar is, opent een nieuwe e-mail aan de support. Met klassiek Outlook wordt het rapport automatisch bijgevoegd. Met een ander e-mailprogramma opent ook de map met het rapport: voeg het bestand zelf toe. Beschrijf uw probleem en verzend de e-mail.
+
+Wilt u doorgaan?</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -970,6 +989,9 @@ In deze stap wordt de OneDrive-client opnieuw ingesteld. Het opnieuw instellen v
 			<Action Id="Q_Device_SendLogs">
 				<Name>Apparaatlogboeken naar de support sturen</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>Logboeken van uw sessie naar de support sturen</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>Deze pc op virussen controleren (snelle scan van Microsoft Defender)</Name>
 				<Explanation>U vermoedt een virus, er is een verdacht bestand geopend of Windows-beveiliging toont een waarschuwing. De actie voert een snelle scan uit met Microsoft Defender en meldt aan het einde of er bedreigingen zijn gevonden.</Explanation>
@@ -1016,6 +1038,9 @@ Wilt u doorgaan?</Alerte_MSG>
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>Apparaatlogboeken verzamelen en per e-mail naar de support sturen</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>Logboeken van uw sessie verzamelen en per e-mail naar de support sturen</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>Wachtwoord vergeten of verlopen: zelf opnieuw instellen</Name>
@@ -1204,6 +1229,17 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Duration>Dit duurt enkele minuten.</Duration>
 				<Running>Ik verzamel de logboeken van uw apparaat.</Running>
 				<Success>De e-mail met het rapport is geopend. Beschrijf uw probleem en verstuur de e-mail.</Success>
+				<Failure>Ik kon het rapport niet maken. Neem contact op met de support en beschrijf uw probleem.</Failure>
+				<Yes>Ja, logboeken verzamelen</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>Ik verzamel de logboeken van uw eigen sessie in een rapport. Daarna open ik een e-mail aan de support.</What>
+				<Why>Met de logboeken vindt de support een probleem veel sneller.</Why>
+				<Keeps>Ik lees niets van andere gebruikers en wijzig uw instellingen niet. De e-mail verstuur ik niet zelf.</Keeps>
+				<Loses>Ik verwijder SelfX-rapporten in uw map die ouder zijn dan 14 dagen. Er gaat niets anders verloren.</Loses>
+				<Duration>Dat duurt maar even.</Duration>
+				<Running>Ik verzamel de logboeken van uw sessie.</Running>
+				<Success>De e-mail met het rapport is geopend. Beschrijf uw probleem en verzend hem.</Success>
 				<Failure>Ik kon het rapport niet maken. Neem contact op met de support en beschrijf uw probleem.</Failure>
 				<Yes>Ja, logboeken verzamelen</Yes>
 			</Group>
@@ -1613,6 +1649,14 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Keyword>rapport naar IT sturen</Keyword>
 				<Keyword>diagnosegegevens versturen</Keyword>
 				<Keyword>hulp van support</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>sessielogboeken</Keyword>
+				<Keyword>sessielogboeken versturen</Keyword>
+				<Keyword>logboeken van de server versturen</Keyword>
+				<Keyword>support heeft logboeken nodig</Keyword>
+				<Keyword>foutrapport versturen</Keyword>
+				<Keyword>logbestanden versturen</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
 				<Keyword>Chrome toont oude pagina</Keyword>
@@ -2090,6 +2134,14 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Keyword>logs naar IT sturen</Keyword>
 				<Keyword>diagnoserapport</Keyword>
 				<Keyword>support vraagt om logs</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>sessielogboeken</Keyword>
+				<Keyword>sessielogboeken versturen</Keyword>
+				<Keyword>logboeken van de server versturen</Keyword>
+				<Keyword>support heeft logboeken nodig</Keyword>
+				<Keyword>foutrapport versturen</Keyword>
+				<Keyword>logbestanden versturen</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>wachtwoord vergeten</Keyword>

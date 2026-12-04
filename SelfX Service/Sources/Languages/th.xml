@@ -52,6 +52,7 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -174,6 +175,17 @@
 ฉันกำลังแนบบันทึกอุปกรณ์ของ {0} เป็นไฟล์ ซึ่ง SelfX Service รวบรวมเมื่อ {1}
 
 คำอธิบายปัญหา:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>บันทึกเซสชันจาก {0}</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>สวัสดี
+
+แนบบันทึกของเซสชันของฉันบน {0} ซึ่ง SelfX Service รวบรวมไว้เมื่อ {1}
+
+คำอธิบายปัญหา:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>สวัสดี
+
+ฉันแนบบันทึกของเซสชันของฉันบน {0} เป็นไฟล์ ซึ่ง SelfX Service รวบรวมไว้เมื่อ {1}
+
+คำอธิบายปัญหา:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>เปิดอีเมลที่แนบบันทึกอุปกรณ์แล้ว โปรดอธิบายปัญหาของคุณแล้วส่งอีเมล</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>เปิดอีเมลที่แนบบันทึกอุปกรณ์แล้ว โปรดป้อนผู้รับ ({0}) อธิบายปัญหาของคุณ แล้วส่งอีเมล</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>ฉันรวบรวมบันทึกแล้วและเปิดโปรแกรมอีเมลของคุณ อีเมลยังไม่มีไฟล์แนบ โปรดแนบไฟล์ "{0}" ไฟล์อยู่ใน {1} โฟลเดอร์เปิดอยู่แล้วและเลือกไฟล์ไว้แล้ว โปรดอธิบายปัญหาของคุณแล้วส่งอีเมลไปที่ {2}</Report_Mail_Manual_Text>
@@ -220,6 +232,7 @@
 		<Tooltip_RemoteHelp>เปิดRemote Helpเพื่อให้เจ้าหน้าที่สนับสนุนเห็นหน้าจอและช่วยเหลือคุณ – เฉพาะเมื่อคุณยินยอม</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>รวบรวมบันทึกการจัดการอุปกรณ์ไว้ในโฟลเดอร์สำหรับฝ่ายสนับสนุน</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>รวบรวมบันทึกของอุปกรณ์เป็นรายงานและเปิดอีเมลถึงฝ่ายสนับสนุน ใน Outlook แบบคลาสสิก รายงานจะถูกแนบให้อัตโนมัติ มิฉะนั้นคุณแนบไฟล์เอง จะไม่มีการส่งจนกว่าคุณจะคลิก "ส่ง"</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>รวบรวมบันทึกของเซสชันของคุณเองไว้ในรายงาน แล้วเปิดอีเมลถึงฝ่ายสนับสนุน หากใช้ Outlook แบบคลาสสิก รายงานจะถูกแนบให้อัตโนมัติ มิฉะนั้นคุณต้องแนบไฟล์เอง จะไม่มีการส่งอะไรจนกว่าคุณจะคลิก "ส่ง"</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>การตั้งค่า (ภาษา ลักษณะและไอคอนสถานะ)</Settings_Button_ToolTip>
 		<Settings_Title>การตั้งค่า</Settings_Title>
 		<Settings_Language_Text>ภาษา</Settings_Language_Text>
@@ -675,6 +688,12 @@
 รายงานมีชื่ออุปกรณ์และชื่อผู้ใช้ของคุณ หลังจากนั้นอีเมลใหม่ถึงฝ่ายสนับสนุนจะเปิดขึ้น ใน Outlook แบบคลาสสิก รายงานจะถูกแนบให้อัตโนมัติ ในโปรแกรมอีเมลอื่น โฟลเดอร์รายงานจะเปิดขึ้นด้วย โปรดแนบไฟล์เอง อธิบายปัญหาของคุณแล้วส่งอีเมล
 
 คุณต้องการดำเนินการต่อหรือไม่</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">ฝ่ายสนับสนุนต้องการบันทึกของเซสชันของคุณบนเซิร์ฟเวอร์นี้เพื่อวิเคราะห์ปัญหา การดำเนินการนี้รวบรวมเฉพาะข้อมูลของเซสชันของคุณเองและบันทึก SelfX ของคุณเองเท่านั้น จะไม่อ่านข้อมูลของผู้ใช้อื่นและไม่อ่านบันทึกของเซิร์ฟเวอร์ อีเมลฉบับใหม่ถึงฝ่ายสนับสนุนจะเปิดขึ้น หากใช้ Outlook แบบคลาสสิก รายงานจะถูกแนบให้อัตโนมัติ หากใช้โปรแกรมอีเมลอื่น โฟลเดอร์ที่มีรายงานจะเปิดขึ้นและคุณต้องแนบไฟล์เอง จะไม่มีการส่งอะไรโดยอัตโนมัติ</Message>
+			<Message Id="Msg_SendSessionLogs">SelfX กำลังรวบรวมบันทึกของเซสชันของคุณเอง ใช้เวลาไม่นาน นอกจากรายงานใหม่ในโฟลเดอร์ ดาวน์โหลด ของคุณแล้ว จะไม่มีการเปลี่ยนแปลงอื่น
+
+รายงานมีข้อมูลเกี่ยวกับเซสชันของคุณและบันทึก SelfX ของคุณเอง ชื่อ ที่อยู่ และข้อมูลลับจะถูกแทนที่ รายงานไม่มีข้อมูลของผู้ใช้อื่นและไม่มีบันทึกของเซิร์ฟเวอร์ เมื่อพร้อม อีเมลฉบับใหม่ถึงฝ่ายสนับสนุนจะเปิดขึ้น หากใช้ Outlook แบบคลาสสิก รายงานจะถูกแนบให้อัตโนมัติ หากใช้โปรแกรมอีเมลอื่น โฟลเดอร์ที่มีรายงานจะเปิดขึ้นด้วย: โปรดแนบไฟล์เอง อธิบายปัญหาของคุณแล้วส่งอีเมล
+
+ต้องการดำเนินการต่อหรือไม่</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -970,6 +989,9 @@
 			<Action Id="Q_Device_SendLogs">
 				<Name>ส่งบันทึกอุปกรณ์ไปยังฝ่ายสนับสนุน</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>ส่งบันทึกเซสชันของคุณให้ฝ่ายสนับสนุน</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>ตรวจหาไวรัสในพีซีเครื่องนี้ (การสแกนด่วนของ Microsoft Defender)</Name>
 				<Explanation>คุณสงสัยว่ามีไวรัส มีการเปิดไฟล์ที่น่าสงสัย หรือความปลอดภัยของ Windows แสดงคำเตือน การดำเนินการนี้จะสแกนด่วนด้วย Microsoft Defender และแจ้งให้คุณทราบเมื่อเสร็จว่าพบภัยคุกคามหรือไม่</Explanation>
@@ -1016,6 +1038,9 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>รวบรวมบันทึกอุปกรณ์และส่งไปยังฝ่ายสนับสนุนทางอีเมล</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>รวบรวมบันทึกเซสชันของคุณแล้วส่งให้ฝ่ายสนับสนุนทางอีเมล</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>ลืมรหัสผ่านหรือหมดอายุ: รีเซ็ตด้วยตนเอง</Name>
@@ -1204,6 +1229,17 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Duration>ใช้เวลาไม่กี่นาที</Duration>
 				<Running>ฉันกำลังรวบรวมล็อกของอุปกรณ์ของคุณ</Running>
 				<Success>อีเมลพร้อมรายงานเปิดอยู่แล้ว อธิบายปัญหาของคุณแล้วส่งไป</Success>
+				<Failure>ฉันสร้างรายงานไม่ได้ โปรดติดต่อฝ่ายสนับสนุนและอธิบายปัญหาของคุณ</Failure>
+				<Yes>ใช่ รวบรวมบันทึก</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>ฉันรวบรวมบันทึกของเซสชันของคุณเองไว้ในรายงาน จากนั้นฉันเปิดอีเมลถึงฝ่ายสนับสนุน</What>
+				<Why>เมื่อมีบันทึก ฝ่ายสนับสนุนจะพบปัญหาได้เร็วขึ้นมาก</Why>
+				<Keeps>ฉันไม่อ่านข้อมูลของผู้ใช้อื่นและไม่เปลี่ยนการตั้งค่าใด ๆ ฉันไม่ส่งอีเมลเอง</Keeps>
+				<Loses>ฉันลบรายงาน SelfX ในโฟลเดอร์ของคุณที่เก่ากว่า 14 วัน ไม่มีอย่างอื่นสูญหาย</Loses>
+				<Duration>ใช้เวลาไม่นาน</Duration>
+				<Running>ฉันกำลังรวบรวมบันทึกของเซสชันของคุณ</Running>
+				<Success>อีเมลที่มีรายงานเปิดอยู่แล้ว อธิบายปัญหาของคุณแล้วส่งได้เลย</Success>
 				<Failure>ฉันสร้างรายงานไม่ได้ โปรดติดต่อฝ่ายสนับสนุนและอธิบายปัญหาของคุณ</Failure>
 				<Yes>ใช่ รวบรวมบันทึก</Yes>
 			</Group>
@@ -1608,6 +1644,14 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Keyword>ส่งรายงานให้ฝ่าย IT</Keyword>
 				<Keyword>ส่งข้อมูลการวินิจฉัย</Keyword>
 				<Keyword>ความช่วยเหลือจากฝ่ายสนับสนุน</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>บันทึกเซสชัน</Keyword>
+				<Keyword>ส่งบันทึกเซสชัน</Keyword>
+				<Keyword>ส่งบันทึกจากเซิร์ฟเวอร์</Keyword>
+				<Keyword>ฝ่ายสนับสนุนต้องการบันทึก</Keyword>
+				<Keyword>ส่งรายงานข้อผิดพลาด</Keyword>
+				<Keyword>ส่งไฟล์บันทึก</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
 				<Keyword>Chrome แสดงหน้าเก่า</Keyword>
@@ -2082,6 +2126,14 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Keyword>ส่งบันทึกให้ IT</Keyword>
 				<Keyword>รายงานการวินิจฉัย</Keyword>
 				<Keyword>ฝ่ายสนับสนุนขอบันทึก</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>บันทึกเซสชัน</Keyword>
+				<Keyword>ส่งบันทึกเซสชัน</Keyword>
+				<Keyword>ส่งบันทึกจากเซิร์ฟเวอร์</Keyword>
+				<Keyword>ฝ่ายสนับสนุนต้องการบันทึก</Keyword>
+				<Keyword>ส่งรายงานข้อผิดพลาด</Keyword>
+				<Keyword>ส่งไฟล์บันทึก</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>ลืมรหัสผ่าน</Keyword>

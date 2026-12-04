@@ -275,6 +275,18 @@ SelfX comes to the front first.
    report also contains the SelfX logs, so that support can see what you have already tried.
 3. Describe your problem and send the e-mail. The result in SelfX shows a run ID. If support asks for it, tell them.
 
+**Send the logs of your session (terminal server):** On a terminal server several people work at the same time, so
+**Send logs to support** (same places) does not collect the logs of the server. SelfX builds a report from your own
+data only: your own SelfX logs, the system information of your session, the SelfX version and the mode. There is
+nothing of other users, no logs of the server and no event logs in it.
+
+1. Confirm. This takes a moment. Nothing on the server is changed except the new report in *Downloads › SelfX
+   Reports*.
+2. Then an e-mail to support opens. With classic Outlook the report (a `.zip` file) is already attached. With another
+   mail program the folder opens with the report selected: attach it to the e-mail.
+3. Describe your problem and send the e-mail. Names, addresses and secrets in the report are replaced before it is
+   saved. SelfX deletes its own reports in that folder after 14 days.
+
 The report contains your device name, your user name and logs. Only you and administrators can read it on the
 device. Send it only to your support team.
 

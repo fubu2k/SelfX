@@ -52,6 +52,7 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -174,6 +175,17 @@
 Додаю журнали пристрою {0}, зібрані SelfX Service {1}, як файл.
 
 Опис проблеми:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>Журнали сеансу з {0}</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>Доброго дня!
+
+У вкладенні журнали мого сеансу на {0}, зібрані SelfX Service {1}.
+
+Опис проблеми:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>Доброго дня!
+
+Журнали мого сеансу на {0}, зібрані SelfX Service {1}, додаю окремим файлом.
+
+Опис проблеми:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Відкрито лист із журналами пристрою у вкладенні. Опишіть проблему та надішліть лист.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Відкрито лист із журналами пристрою у вкладенні. Вкажіть одержувача ({0}), опишіть проблему та надішліть лист.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>Я зібрав журнали та відкрив вашу поштову програму. У листі ще немає вкладення: додайте файл «{0}». Він у {1}; папка вже відкрита, а файл вибраний. Опишіть проблему та надішліть лист на адресу {2}.</Report_Mail_Manual_Text>
@@ -220,6 +232,7 @@
 		<Tooltip_RemoteHelp>Відкриває Remote Help, щоб працівник підтримки міг бачити ваш екран і допомогти – лише з вашої згоди.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Збирає журнали керування пристроєм у папку для підтримки.</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>Збирає журнали пристрою у звіт і відкриває лист до служби підтримки. У класичному Outlook звіт додається автоматично, інакше файл ви додаєте самі. Нічого не надсилається, доки ви не натиснете «Надіслати».</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>Збирає журнали вашого власного сеансу у звіт і відкриває лист до служби підтримки. У класичному Outlook звіт додається автоматично, інакше ви додаєте файл самі. Нічого не надсилається, доки ви не натиснете «Надіслати».</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>Параметри (мова, вигляд і значок стану)</Settings_Button_ToolTip>
 		<Settings_Title>Параметри</Settings_Title>
 		<Settings_Language_Text>Мова</Settings_Language_Text>
@@ -675,6 +688,12 @@
 Звіт містить ім’я вашого пристрою та ваше ім’я користувача. Потім відкриється новий лист до служби підтримки. У класичному Outlook звіт додається автоматично. В іншій поштовій програмі також відкриється папка зі звітом: файл додайте самі. Опишіть проблему та надішліть лист.
 
 Продовжити?</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">Службі підтримки потрібні журнали вашого сеансу на цьому сервері, щоб знайти проблему. Дія збирає лише дані вашого власного сеансу та ваші власні журнали SelfX. Вона нічого не читає в інших користувачів і не бере журнали сервера. Відкриється новий лист до служби підтримки. У класичному Outlook звіт додається автоматично. В іншій поштовій програмі відкриється папка зі звітом, а файл ви додаєте самі. Нічого не надсилається автоматично.</Message>
+			<Message Id="Msg_SendSessionLogs">SelfX зараз збирає журнали вашого власного сеансу. Це займе небагато часу. Окрім нового звіту в папці «Завантаження», нічого не змінюється.
+
+Звіт містить відомості про ваш сеанс і ваші власні журнали SelfX. Імена, адреси та секретні дані замінюються. У ньому немає нічого від інших користувачів і немає журналів сервера. Коли звіт буде готовий, відкриється новий лист до служби підтримки. У класичному Outlook звіт додається автоматично. В іншій поштовій програмі відкриється ще й папка зі звітом: додайте файл самі. Опишіть проблему та надішліть лист.
+
+Продовжити?</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -970,6 +989,9 @@
 			<Action Id="Q_Device_SendLogs">
 				<Name>Надіслати журнали пристрою до служби підтримки</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>Надіслати до підтримки журнали вашого сеансу</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>Перевірити цей ПК на віруси (швидка перевірка Microsoft Defender)</Name>
 				<Explanation>Ви підозрюєте вірус, було відкрито підозрілий файл або «Безпека Windows» показує попередження. Дія запускає швидку перевірку Microsoft Defender і наприкінці повідомляє, чи знайдено загрози.</Explanation>
@@ -1016,6 +1038,9 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>Зібрати журнали пристрою та надіслати їх до служби підтримки електронною поштою</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>Зібрати журнали вашого сеансу й надіслати їх до підтримки електронною поштою</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>Пароль забуто або термін його дії минув: скиньте його самостійно</Name>
@@ -1205,6 +1230,17 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Running>Я збираю журнали вашого пристрою.</Running>
 				<Success>Лист зі звітом відкрито. Опишіть вашу проблему і надішліть його.</Success>
 				<Failure>Я не зміг створити звіт. Зверніться до служби підтримки і опишіть вашу проблему.</Failure>
+				<Yes>Так, зібрати журнали</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>Я збираю журнали вашого власного сеансу у звіт. Потім відкриваю лист до служби підтримки.</What>
+				<Why>З журналами підтримка знаходить проблему значно швидше.</Why>
+				<Keeps>Я нічого не читаю в інших користувачів і не змінюю налаштування. Лист я не надсилаю сам.</Keeps>
+				<Loses>Я видаляю звіти SelfX у вашій папці, старші за 14 днів. Більше нічого не втрачається.</Loses>
+				<Duration>Це займе небагато часу.</Duration>
+				<Running>Я збираю журнали вашого сеансу.</Running>
+				<Success>Лист зі звітом відкрито. Опишіть проблему та надішліть його.</Success>
+				<Failure>Мені не вдалося створити звіт. Зверніться до підтримки й опишіть проблему.</Failure>
 				<Yes>Так, зібрати журнали</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
@@ -1612,6 +1648,14 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Keyword>надіслати звіт в ІТ</Keyword>
 				<Keyword>надіслати діагностичні дані</Keyword>
 				<Keyword>журнали для підтримки</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>журнали сеансу</Keyword>
+				<Keyword>надіслати журнали сеансу</Keyword>
+				<Keyword>надіслати журнали із сервера</Keyword>
+				<Keyword>підтримці потрібні журнали</Keyword>
+				<Keyword>надіслати звіт про помилку</Keyword>
+				<Keyword>надіслати файли журналів</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
 				<Keyword>Chrome показує стару сторінку</Keyword>
@@ -2088,6 +2132,14 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Keyword>надіслати журнали в ІТ</Keyword>
 				<Keyword>діагностичний звіт</Keyword>
 				<Keyword>файли журналів для підтримки</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>журнали сеансу</Keyword>
+				<Keyword>надіслати журнали сеансу</Keyword>
+				<Keyword>надіслати журнали із сервера</Keyword>
+				<Keyword>підтримці потрібні журнали</Keyword>
+				<Keyword>надіслати звіт про помилку</Keyword>
+				<Keyword>надіслати файли журналів</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>забув пароль</Keyword>
