@@ -360,8 +360,9 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - Ereignis 4013 meldet bekannte Fehler nach einem Neustart des Dienstes nicht mehr erneut. Nach jeder Prüfung hält der Dienst die gemeldeten Zeilen in
   `ProgramData\SelfX\Cache\Health.reported.json` fest (Art, Name und Status) und übernimmt die Datei beim nächsten Start, wenn sie höchstens 24 Stunden
   alt ist; gemeldet werden nur Zeilen, die sich seitdem geändert haben. Ein Fehler, der nie gemeldet wurde (der Dienst endete zwischen Prüfung und
-  Ereignis, oder die Drosselung hat das Ereignis ausgelassen), wird nach dem Neustart weiter gemeldet. Ereignis 4014 bleibt, wie es war: Eine
-  fehlgeschlagene Intune-App wird nach jedem Start erneut gemeldet. Die Hintergrundprüfung schreibt nach dem Start einmal eine
+  Ereignis, oder die Drosselung hat das Ereignis ausgelassen), wird nach dem Neustart weiter gemeldet. Ereignis 4014 arbeitet genauso: Der
+  Dienst hält den letzten Zustand je Intune-App in `ProgramData\SelfX\Cache\Apps.reported.json` fest (nur App-ID und Zustand), eine weiter
+  fehlgeschlagene App wird nach einem Neustart nicht erneut gemeldet, und eine App, deren Ereignis ausgelassen wurde, meldet die nächste Prüfung. Die Hintergrundprüfung schreibt nach dem Start einmal eine
   Zeile, wenn sie noch nicht läuft, weil der Status-Cache jünger als das Intervall ist (nach dem ersten Lauf der Hintergrundprüfung nicht mehr;
   `StartDelaySeconds` ist der früheste Zeitpunkt der ersten Prüfung, fällig ist sie ein Intervall nach dem letzten Ergebnis, das Verhalten ist unverändert
   und jetzt in `Health_Config.xml` und der Konfigurationsanleitung beschrieben), mit dem Zeitpunkt der nächsten Prüfung. Nicht auf einem Gerät ausprobiert.

@@ -581,7 +581,7 @@ Anfrage, die auf den Prüfplatz gewartet hat und bei ihrem Zug eine laufende Rep
 Reparatur, die während einer Prüfung startet, wird nicht aufgehalten und läuft neben ihr, jede mit eigenem Job-Objekt. Eine Prüfung mitten in
 einer Reparatur kann deshalb kurz einen Stand von vor der Reparatur zeigen; das Fenster fragt die Zeile nach der Reparatur neu ab. Die
 Prüfungen selbst laufen weiter nacheinander (`healthLock`, auch die Hintergrundprüfung), der Status-Cache `Health.json`,
-`Health.reported.json` und die Inventardatei haben also immer nur einen Schreiber.
+`Health.reported.json`, `Apps.reported.json` und die Inventardatei haben also immer nur einen Schreiber.
 
 **Vorgangsnummer.** Jeder Lauf (`RUN`, `APPRETRY`, `HEALTH`, Hintergrundprüfung) bekommt eine Vorgangsnummer: 8 Zeichen
 aus dem Alphabet `23456789ABCDEFGHJKMNPQRSTVWXYZ` (ohne 0, 1, I, L, O, U, die man leicht verwechselt), gezogen aus dem
