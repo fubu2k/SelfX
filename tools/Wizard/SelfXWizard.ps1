@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.2.1
+    Version : 3.2.2
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -125,6 +125,8 @@
                                               (Test-WizardAnswersFileName, strict name); Get-WizardPayloadVersion for the save dialog of the window
     3.2.1    2026-12-04  fubu2k               R5b-R: question TerminalServerTray (Off or On, only for WindowsServer, default Off) writes
                                               TerminalServer_Tray; Windows11 writes nothing
+    3.2.2    2026-12-04  fubu2k               R6b, R6b-R5: the step Program of the guide of the full package and of the configuration package names the
+                                              return codes (guide.s2d: 1618 retry, a required app again within about 24 hours, where the reason is)
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })

@@ -216,12 +216,22 @@ Block jedes Skripts; die Ausgabe des Builds und die Anleitung des Paketassistent
 | 1618 | Vorübergehender Fehler, ein neuer Versuch ist sinnvoll | Wiederholen (3 Versuche, 5 Minuten Abstand) | ein Ordner, den eine laufende Aktion offen hält, ein Dienst, der nicht stoppt oder nicht verschwindet, Dateien, die andere Programme bei der Deinstallation noch halten |
 | 1 | Jeder andere Fehler | Fehler | ungültiges Paket, falsche Signatur oder falscher Hash, Windows älter als 25H2, unsichere Rechte eines Ordners, ein Rückweg, der nicht fertig wurde, kein Administratorrecht, ein relatives `-InstallFolder` |
 
-Ein Sicherheits- oder Prüffehler ist nie vorübergehend: Er endet mit 1 und wird nie wiederholt. Lass die Rückgabecodes der App auf den
-Intune-Standardwerten und prüfe einmal auf der Seite **Rückgabecodes**, dass 1618 den Typ Wiederholen hat und 1 nicht in der Liste steht
-(ein nicht gelisteter Code gilt als Fehler). Microsoft beschreibt die Codetypen (Fehler, Harter Neustart, Weicher Neustart, Wiederholen, Erfolg) in
-[Add and assign Win32 apps to Microsoft Intune](https://learn.microsoft.com/en-us/intune/intune-service/apps/apps-win32-add), Schritt Programm; die Seite
-nennt die Standardzahlen nicht, sieh sie in deinem Mandanten nach. Der Grund jedes Fehlers steht in der letzten Zeile von
-`%ProgramData%\SelfX\Logs\Install.log` (`Uninstall.log`).
+Ein Sicherheits- oder Prüffehler ist nie vorübergehend: Er endet mit 1, und Intune behandelt 1 nicht als *Wiederholen*. Eine App mit der
+Zuweisung *Erforderlich* bietet Intune innerhalb von etwa 24 Stunden erneut an, wenn die Erkennung sie als nicht installiert meldet; ein
+neuer Versuch kommt also, aber nicht sofort ([Add, assign, and monitor a Win32 app](https://learn.microsoft.com/intune/app-management/deployment/add-win32),
+Schritt Erkennungsregeln). Lass die Rückgabecodes der App auf den Intune-Standardwerten und prüfe einmal auf der Seite **Rückgabecodes**,
+dass 1618 den Typ Wiederholen hat und 1 nicht in der Liste steht (ein nicht gelisteter Code gilt als Fehler). Microsoft beschreibt die
+Codetypen (Fehler, Harter Neustart, Weicher Neustart, Wiederholen, Erfolg) auf derselben Seite, Schritt Programm; die Seite nennt die
+Standardzahlen nicht, sieh sie in deinem Mandanten nach. Ein Rückweg, der im selben Lauf scheitert, endet mit 1. Setzt ein späterer Lauf
+ein unterbrochenes Update fort und sein Rückweg scheitert an einem Ordner oder Dienst in Benutzung, endet er mit 1618, und der nächste
+Versuch setzt den Rückweg fort.
+
+Wo der Grund steht: Für einen Fehler nach dem Start des Protokolls in der letzten Zeile von `%ProgramData%\SelfX\Logs\Install.log`
+(`Uninstall.log`). Die Prüfungen davor (Signatur, Hash, Dateilisten, Windows-Version, unsichere Rechte, `-InstallFolder`) schreiben kein
+Log; ihr Text ist die Ausgabe des Befehls. Intune hält den Installationsversuch und seinen Exitcode in `AppWorkload.log` der Intune
+Management Extension fest (`%ProgramData%\Microsoft\IntuneManagementExtension\Logs`, siehe
+[Troubleshoot Win32 app issues](https://learn.microsoft.com/intune/app-management/deployment/troubleshoot-win32)); zum Lesen des Texts
+einer Prüfung den Installationsbefehl in einer Konsole mit erhöhten Rechten ausführen.
 
 ### 3.2 PowerShell 7 als eigene Win32-App
 
@@ -1070,7 +1080,8 @@ einmal auf einem Testgerät.
 
 | Meldung oder Lage | Bedeutung und Lösung |
 |---|---|
-| Installation endet mit Exitcode 1 | Den Grund nennt die letzte Zeile von `Install.log`. Die bisherige Installation bleibt unverändert oder kommt zurück, wenn das Update nach dem Tausch scheiterte (`The update failed, the version of before was put back and runs again: …`). |
+| Installation endet mit Exitcode 1618 | Vorübergehend: Ein Ordner von SelfX ist in Benutzung (eine Datei darin ist offen, zum Beispiel ein Skript einer laufenden Aktion oder eine `SelfX.exe`, die noch läuft), der Dienst stoppt nicht oder bleibt registriert, oder Dateien bleiben bei der Deinstallation in Benutzung. Nichts wurde geändert, oder die Version von vorher läuft wieder. Intune versucht es drei Mal im Abstand von fünf Minuten erneut. Bleibt es dabei: das Programm schließen, das die Datei hält (die Meldung nennt den Ordner), oder das Gerät neu starten. Hat der Lauf ein unterbrochenes Update fortgesetzt, schließt der nächste Versuch dessen Rückweg ab. |
+| Installation endet mit Exitcode 1 | Für einen Fehler nach dem Start des Protokolls nennt die letzte Zeile von `Install.log` den Grund; die Prüfungen davor (Signatur, Hash, Dateilisten, Windows-Version, Rechte, `-InstallFolder`) schreiben kein Log, zum Lesen ihres Texts den Installationsbefehl in einer Konsole mit erhöhten Rechten ausführen. Die bisherige Installation bleibt unverändert oder kommt zurück, wenn das Update nach dem Tausch scheiterte (`The update failed, the version of before was put back and runs again: …`). |
 | `The update failed (…) and the way back did not finish (…)` | Selten: Auch der Rückweg scheiterte (zum Beispiel ein Dienst, den Windows zum Löschen markiert hält, oder eine Datei, die ein anderes Programm sperrt). Die Meldung sagt, ob die Dateien von vorher schon wieder im Installationsordner liegen oder noch in `%ProgramFiles%\SelfX.UpdateOld`. Das Paket erneut ausführen (Intune macht das von selbst, die Erkennung meldet „nicht installiert“); es schließt zuerst den Rückweg ab. Bleibt der Dienst zum Löschen markiert, vorher die Dienste-Konsole schließen oder das Gerät neu starten. |
 | `Work folders of an interrupted update found: …` in `Install.log` | Ein früherer Lauf stoppte mittendrin (Strom weg, beendete Aufgabe). `RolledBack`: Erst kam die Version von vorher zurück, dann wurde das Paket installiert. `Completed`: Der frühere Lauf war vollständig, nur die Arbeitsordner wurden entfernt. `Discarded`: Ein Arbeitsordner, den der Installer nicht angelegt hat, wurde entfernt, ohne ihn zu benutzen. Nichts zu tun. |
 | `Trust mode Signature: … have no valid signature of an allowed signer` | Ein Programm oder Skript des Pakets ist nicht signiert, wurde nach dem Signieren geändert, ist von einem Zertifikat signiert, das nicht in `-TrustedSigner` steht, oder seine Zertifikatskette ist auf dem Gerät nicht vertrauenswürdig (Grund in Klammern: `NotSigned`, `HashMismatch`, `SignerNotAllowed`, `NotTrusted`). Diese Meldung steht nicht in `Install.log`: zum Lesen den Installationsbefehl in einer Konsole mit erhöhten Rechten ausführen. |

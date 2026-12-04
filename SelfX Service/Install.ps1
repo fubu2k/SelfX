@@ -81,7 +81,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.11
+    Version : 3.1.12
 
     History:
     Version  Date        Author               Change
@@ -182,6 +182,9 @@
     3.1.11   2026-12-04  fubu2k               E2 (R6b): exit codes for Intune as named constants: 0 success, 1618 transient failure (folder in use, service does not stop or
                                               disappear; Intune "Retry"), 1 every other failure; a refused package, signature, hash, Windows version, unsafe rights and a failed
                                               way back are never transient
+    3.1.12   2026-12-04  fubu2k               R6b-R8: Move-SelfXFolderWithRetry registers a transient failure only for a folder in use (Test-SelfXFolderInUse:
+                                              access denied, sharing or lock violation), not for a missing folder or a target that exists; R6b-R5,
+                                              R6b-R10: the comment of the exit code block names the interrupted update and the unhandled exception
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -471,9 +474,12 @@ function ConvertTo-SelfXRestartArgument {
 # SELFX-EXITCODES-BEGIN (E2, R6b: the same block in Install.ps1 and Uninstall.ps1 and in tools\SelfXPackage.Common.ps1; a test compares them)
 # Exit codes of the package for Intune (Win32 app, return codes): 0 = success; 1618 = transient failure, a new try makes sense (Intune
 # default type "Retry": 3 tries, 5 minutes apart); every other failure ends with 1 (Intune type "Failed"). Only the places that call
-# Register-SelfXTransientFailure are transient (a folder in use, a service that does not stop or does not disappear, files that stay in
-# use at the uninstallation). A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a failed
-# way back and everything not named here is permanent: the default is 1, never 1618.
+# Register-SelfXTransientFailure are transient: a folder that cannot be renamed because a file in it is open or the access is refused (not
+# a missing folder, not a target that exists), a service that does not stop or does not disappear, files that stay in use at the
+# uninstallation. A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a service that sc.exe
+# cannot delete, a way back that fails in the same run and everything not named here is permanent: the default is 1, never 1618. When the
+# continuation of an interrupted update stops at a folder or a service in use, the run ends with 1618 and the next try continues it. An
+# unhandled exception before the Try block ends through PowerShell with 1 (the same value as SelfXExitFailed).
 $script:SelfXExitSuccess = 0
 $script:SelfXExitFailed = 1
 $script:SelfXExitRetry = 1618
@@ -2078,6 +2084,19 @@ function Reset-SelfXConfigFolderRights {
 	If($LASTEXITCODE -ne 0) { throw "icacls /reset failed for '$Path' (exit code $LASTEXITCODE)." }
 }
 
+function Test-SelfXFolderInUse {
+	# R6b-R8: true when the rename of a folder failed because a file in it is open or the access was refused, so that a new try can work:
+	# UnauthorizedAccessException, or an IOException with the Win32 code 5 (access denied; [IO.Directory]::Move gives it for a folder with an
+	# open file), 32 (sharing violation) or 33 (lock violation). A missing folder (DirectoryNotFoundException), a target that exists (183)
+	# and every other failure are not in use.
+	param([Exception]$Exception)
+	While(($Exception -is [System.Management.Automation.MethodInvocationException]) -and $Exception.InnerException) { $Exception = $Exception.InnerException }
+	If($Exception -is [UnauthorizedAccessException]) { return $true }
+	If(($Exception -is [IO.DirectoryNotFoundException]) -or ($Exception -is [IO.FileNotFoundException])) { return $false }
+	If($Exception -is [IO.IOException]) { return (@(5, 32, 33) -contains ($Exception.HResult -band 0xFFFF)) }
+	return $false
+}
+
 function Move-SelfXFolderWithRetry {
 	# Renames a folder. A folder that holds a file which is open (a script of a running action) cannot be renamed: the rename is tried
 	# again (Attempts x DelaySeconds), then it throws and nothing has moved.
@@ -2092,7 +2111,13 @@ function Move-SelfXFolderWithRetry {
 		Try { [IO.Directory]::Move($From, $To); return }
 		Catch
 		{
-			If($Attempt -ge $Attempts) { Register-SelfXTransientFailure; throw "The folder '$From' is in use and cannot be exchanged (a SelfX action may be running): $($_.Exception.Message)" }
+			If($Attempt -ge $Attempts)
+			{
+				# R6b-R8: transient (1618) only when a file in the folder is open or the access is refused; a missing folder, a target that
+				# exists and every other failure stay permanent (1). Every failure is tried again above.
+				If(Test-SelfXFolderInUse -Exception $_.Exception) { Register-SelfXTransientFailure }
+				throw "The folder '$From' is in use and cannot be exchanged (a SelfX action may be running), or it cannot be moved: $($_.Exception.Message)"
+			}
 			Start-Sleep -Seconds $DelaySeconds
 		}
 	}

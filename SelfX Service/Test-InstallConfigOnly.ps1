@@ -17,7 +17,7 @@
     Name    : Test-InstallConfigOnly.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.4
+    Version : 3.1.5
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -32,6 +32,8 @@
     3.1.2    2026-12-03  fubu2k               R3-R: with UpdateDone next to UpdateOld the configuration package runs
     3.1.3    2026-12-04  fubu2k               P7: loads Get-SelfXFileSha256 (SHA256 through .NET instead of Get-FileHash)
     3.1.4    2026-12-04  fubu2k               P7-R1: checksums through Get-SelfXFileSha256 and Import-SelfXSecurityModule at the start (module path of PowerShell 7)
+    3.1.5    2026-12-04  fubu2k               R6b, R6b-R4: a folder of Config in use sets the transient flag; the code too old, a changed file of the list, a
+                                              wrong signature, a missing or invalid anchor and a configuration refused after the exchange do not (exit code 1)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -46,7 +48,9 @@ $tokens = $null
 $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Install.ps1'), [ref]$tokens, [ref]$parseErrors)
 Assert-Equal @($parseErrors).Count 0 'Install.ps1 parses'
-$names = 'Register-SelfXTransientFailure', 'Get-SelfXFailureExitCode', 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Get-SelfXPackageToolVersion', 'ConvertTo-SelfXTrustedSignerList', 'Test-SelfXFileSignature', 'Test-SelfXPackageCatalog',
+# R6b-R4: the exit code block of Install.ps1 (constants and functions); the flag is cleared before every case (Invoke-Config).
+. ([scriptblock]::Create([regex]::Match([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1')), '(?s)# SELFX-EXITCODES-BEGIN.*?# SELFX-EXITCODES-END').Value))
+$names = 'Test-SelfXFolderInUse', 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Get-SelfXPackageToolVersion', 'ConvertTo-SelfXTrustedSignerList', 'Test-SelfXFileSignature', 'Test-SelfXPackageCatalog',
 	'ConvertTo-SelfXCodeVersion', 'Get-SelfXConfigMinCodeVersion', 'Test-SelfXConfigPackageLayout', 'Test-SelfXConfigFolder', 'Test-SelfXUnsignedPackageFile', 'Test-SelfXConfigPackageSignatures',
 	'Test-SelfXConfigListsMatch', 'Read-SelfXXmlFile', 'Get-SelfXInstallTimeSettings', 'Compare-SelfXInstallTimeSettings', 'Get-SelfXInstalledDeleteHelper',
 	'Move-SelfXFolderWithRetry', 'Restore-SelfXInterruptedConfig', 'Install-SelfXConfigFolder', 'Invoke-SelfXConfigOnly', 'Get-SelfXUpdateWorkFolder'
@@ -107,6 +111,7 @@ function Reset-Fixture([string]$InstalledVersion = '3.1.0') {
 }
 $hashAnchor = [pscustomobject]@{ Mode = 'Hash'; Signers = @() }
 function Invoke-Config($Anchor = $hashAnchor) {
+	$script:SelfXTransientFailure = $false
 	try { $null = Invoke-SelfXConfigOnly -PackageFolder $package -InstallFolder $install -Anchor $Anchor -Attempts 2 -DelaySeconds 0 6>$null; return 'accepted' }
 	catch { return 'refused: ' + $_.Exception.Message }
 }
@@ -140,6 +145,7 @@ try {
 	Reset-Fixture '3.1.0'
 	Write-ConfigFolder (Join-Path $package 'Config') @{ 'Tool_Config.xml' = (New-ToolConfig); 'Issues_List.xml' = '<Issues version="new" />' } -MinCode '3.2.0'
 	Assert-Equal (Invoke-Config) 'refused: This configuration needs code version 3.2.0 or newer; installed is 3.1.0. Install the full package first. Nothing was changed.' 'Code too old: refused'
+	Assert-Equal (Get-SelfXFailureExitCode) 1 'R6b-R4: MinCodeVersion too new: not transient (exit code 1)'
 	Test-NothingChanged 'Code too old'
 	Reset-Fixture '3.2.0'
 	Write-ConfigFolder (Join-Path $package 'Config') @{ 'Tool_Config.xml' = (New-ToolConfig); 'Issues_List.xml' = '<Issues version="new" />' } -MinCode '3.1.0'
@@ -199,6 +205,7 @@ try {
 	Reset-Fixture
 	[IO.File]::WriteAllText((Join-Path $package 'Config\Issues_List.xml'), '<Issues version="manipulated" />')
 	Assert-Equal ((Invoke-Config) -like 'refused: Issues_List.xml does not match its SHA256*') $true 'Changed file (hash differs): refused'
+	Assert-Equal (Get-SelfXFailureExitCode) 1 'R6b-R4: a changed file of the list: not transient (exit code 1)'
 	Test-NothingChanged 'Changed file'
 	Reset-Fixture
 	[IO.File]::WriteAllText((Join-Path $package 'Config\unlisted.xml'), '<x />')
@@ -229,6 +236,7 @@ try {
 	Reset-Fixture
 	$signatureAnchor = [pscustomobject]@{ Mode = 'Signature'; Signers = @('A' * 40) }
 	Assert-Equal ((Invoke-Config $signatureAnchor) -like 'refused: Trust mode Signature: * of * scripts of the package have no valid signature*') $true 'Unsigned package on a device in the mode Signature: refused'
+	Assert-Equal (Get-SelfXFailureExitCode) 1 'R6b-R4: a wrong signature: not transient (exit code 1)'
 	Test-NothingChanged 'Unsigned package in mode Signature'
 	# Detection.ps1 at the top needs no embedded signature (it is neither run nor installed): only Install.ps1 is counted and named.
 	[IO.File]::WriteAllText((Join-Path $package 'Detection.ps1'), '# detection')
@@ -241,7 +249,9 @@ try {
 	Reset-Fixture
 	Assert-Equal ((Invoke-Config ([pscustomobject]@{ Mode = 'Signature'; Signers = @() })) -like 'refused: -TrustedSigner is empty*') $true 'Mode Signature with an empty signer list: refused (never "allow all")'
 	Assert-Equal ((Invoke-Config $null) -like 'refused: -ConfigOnly needs an installed SelfX with a trust anchor*') $true 'No trust anchor: refused'
+	Assert-Equal (Get-SelfXFailureExitCode) 1 'R6b-R4: no trust anchor: not transient (exit code 1)'
 	Assert-Equal ((Invoke-Config ([pscustomobject]@{ Mode = 'Other'; Signers = @() })) -like 'refused: The trust anchor of the device has no valid mode*') $true 'Unknown mode in the anchor: refused'
+	Assert-Equal (Get-SelfXFailureExitCode) 1 'R6b-R4: an invalid trust anchor: not transient (exit code 1)'
 
 	# ---- settings that only the full package applies
 	foreach ($case in @(
@@ -297,12 +307,13 @@ try {
 	$lock = [IO.File]::Open((Join-Path $install 'Config\Issues_List.xml'), 'Open', 'Read', 'None')
 	try { $result = Invoke-Config } finally { $lock.Dispose() }
 	Assert-Equal ($result -like 'refused: The folder*is in use and cannot be exchanged*') $true 'A script of Config is open: the exchange is refused after the retries'
-	Assert-Equal $script:SelfXTransientFailure $true 'A script of Config is open: the failure counts as transient (exit code 1618)'
+	Assert-Equal (Get-SelfXFailureExitCode) 1618 'A script of Config is open: the failure counts as transient (exit code 1618)'
 	Test-NothingChanged 'Folder in use'
 	Reset-Fixture
 	$script:FailReset = $true
 	try { $result = Invoke-Config } finally { $script:FailReset = $false }
 	Assert-Equal ($result -like 'refused: reset of the rights failed*') $true 'Failure after the exchange: reported'
+	Assert-Equal (Get-SelfXFailureExitCode) 1 'R6b-R4: the new configuration refused after the exchange (old one back): not transient (exit code 1)'
 	Test-NothingChanged 'Failure after the exchange'
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $install 'Config\Branding\old.png')) $true 'Failure after the exchange: the old configuration is back'
 

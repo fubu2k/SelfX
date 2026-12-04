@@ -57,7 +57,7 @@
     Name    : New-SelfXIntuneWin.ps1
     Package : SelfX (repository tool, not installed)
     Context : Packaging, run by the administrator; no administrator rights needed
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -80,6 +80,7 @@
     3.1.0    2026-11-29  fubu2k               Service\SelfXAssist.cs and Assist\SelfX.Assist.exe removed from the checks (on-premises AI interface removed)
     3.1.0    2026-11-29  fubu2k               Service\SelfXWinRT.cs and WinRT\SelfXWinRT.dll removed from the checks; licence texts into App\Licenses
                                               (Add-SelfXLicenseFolder)
+    3.1.1    2026-12-04  fubu2k               R6b: the output names the return codes for the app in Intune (0 success, 1618 retry, every other code failed)
 #>
 
 [CmdletBinding()]

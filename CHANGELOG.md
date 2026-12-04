@@ -509,12 +509,17 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 ### Installation und Betrieb
 
 - `Install.ps1` und `Uninstall.ps1` enden jetzt mit einem klaren Exitcode für Intune: 0 für Erfolg, 1618 für einen vorübergehenden Fehler und 1 für
-  jeden anderen Fehler. Vorübergehend sind nur ein Ordner, den eine laufende Aktion offen hält, ein Dienst, der nicht stoppt oder nicht
-  verschwindet, und Dateien oder ein Dienst, die andere Programme bei der Deinstallation noch halten. Intune behandelt 1618 als *Wiederholen*
-  (drei Versuche im Abstand von fünf Minuten). Ein abgelehntes Paket, eine falsche Signatur oder ein falscher Hash, ein nicht unterstütztes
-  Windows, unsichere Rechte eines Ordners und ein Rückweg, der nicht fertig wurde, sind nie vorübergehend. Fehlt PowerShell 7, bleibt die Installation in
-  Windows PowerShell 5.1 mit Exitcode 0. Die Ausgabe des Builds, die Anleitung des Paketassistenten und die Installationsanleitung nennen die Codes. Nicht auf
-  einem Gerät ausprobiert: der erneute Versuch in Intune nach einem gesperrten Ordner.
+  jeden anderen Fehler. Vorübergehend sind nur ein Ordner, der sich nicht umbenennen lässt, weil eine Datei darin offen ist oder der Zugriff
+  verweigert wird (ein fehlender Ordner oder ein vorhandenes Ziel nicht), ein Dienst, der bei der Installation nicht stoppt oder nicht verschwindet,
+  und Dateien, die andere Programme bei der Deinstallation noch halten. Intune behandelt 1618 als *Wiederholen* (drei Versuche im Abstand von fünf
+  Minuten). Ein abgelehntes Paket, eine falsche Signatur oder ein falscher Hash, ein nicht unterstütztes Windows, unsichere Rechte eines Ordners, ein
+  Dienst, den `sc.exe` bei der Deinstallation nicht löschen kann, und ein Rückweg, der im selben Lauf scheitert, sind nie vorübergehend; eine
+  erforderliche App, die mit 1 scheiterte, bietet Intune innerhalb von etwa 24 Stunden erneut an. Setzt ein späterer Lauf ein unterbrochenes Update
+  fort und sein Rückweg scheitert an einem Ordner oder Dienst in Benutzung, endet er mit 1618, und der nächste Versuch setzt fort. Fehlt PowerShell 7,
+  bleibt die Installation in Windows PowerShell 5.1 mit Exitcode 0. Die Ausgabe des Builds, die Anleitung des Paketassistenten und die
+  Installationsanleitung nennen die Codes; die Anleitung sagt auch, wo der Grund eines Fehlers steht (die Prüfungen vor dem Start des Protokolls
+  schreiben kein Log). Nicht auf einem Gerät ausprobiert: der erneute Versuch in Intune nach einem gesperrten Ordner, ein Update und eine
+  Deinstallation mit offener Datei.
 
 - **PowerShell 7 zuerst.** `Install.ps1`, `Uninstall.ps1` und `Collect-DeviceLogs.ps1` werden weiter mit Windows PowerShell 5.1
   gestartet, laufen aber in PowerShell 7 weiter, wenn es da ist: einmal, am festen Pfad `%ProgramFiles%\PowerShell\7\pwsh.exe`,

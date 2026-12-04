@@ -5,7 +5,7 @@
 	Neue Sprache: Datei nach Wizard.<Kultur>.xml kopieren (fr, pt-BR ...), Culture und Name setzen, Texte uebersetzen.
 	Id-Attribute nicht aendern. Platzhalter wie {0} und {1} behalten. Fehlende Texte kommen aus Wizard.en.xml.
 -->
-<Wizard_Language Culture="de" Name="Deutsch" Version="1.25.0">
+<Wizard_Language Culture="de" Name="Deutsch" Version="1.25.1">
 	<T Id="title">SelfX-Paketassistent</T>
 	<T Id="intro">Der Assistent stellt einige Fragen, schreibt deine Einstellungen in eine Kopie des Pakets und baut das Intune-Paket. Deine Dateien im Repository werden nicht verändert. Mit Enter übernimmst du den Wert in Klammern. Zu jeder Frage gibt es eine Empfehlung.</T>
 	<T Id="rec">Empfehlung: </T>
@@ -165,7 +165,7 @@
 	<T Id="guide.s2">2. Programm: Installationsbefehl: {0}</T>
 	<T Id="guide.s2b">   Deinstallationsbefehl: {0}</T>
 	<T Id="guide.s2c">   Installationsverhalten: System. Neustartverhalten: keine bestimmte Aktion.</T>
-	<T Id="guide.s2d">   Rückgabecodes: 0 = Erfolg, 1618 = Wiederholen (Intune versucht es bis zu dreimal im Abstand von 5 Minuten erneut; bei einem vorübergehenden Fehler wie einem Ordner oder Dienst in Benutzung), jeder andere Code = Fehler. Das sind die Intune-Standardwerte; prüfe unter Rückgabecodes, dass 1618 vom Typ Wiederholen ist. Das Protokoll ist Install.log in ProgramData\SelfX\Logs.</T>
+	<T Id="guide.s2d">   Rückgabecodes: 0 = Erfolg, 1618 = Wiederholen (Intune versucht es bis zu dreimal im Abstand von 5 Minuten erneut; bei einem vorübergehenden Fehler wie einem Ordner oder Dienst in Benutzung), jeder andere Code = Fehler. Das sind die Intune-Standardwerte; prüfe unter Rückgabecodes, dass 1618 vom Typ Wiederholen ist. Eine erforderliche App, die mit einem anderen Code scheiterte, bietet Intune innerhalb von etwa 24 Stunden erneut an. Den Grund eines Fehlers nennt Install.log in ProgramData\SelfX\Logs; die Prüfungen vor dem Start des Protokolls (Signatur, Hash, Windows-Version) schreiben keins, zum Lesen den Installationsbefehl in einer Konsole mit erhöhten Rechten ausführen.</T>
 	<T Id="guide.s3">3. Anforderungen: 64 Bit, Windows 11 25H2 (Build 26200 oder neuer). Bietet das Portal 25H2 nicht an, lege eine Skript-Voraussetzung an: Ganzzahl, größer oder gleich 26200, Skript: [int](Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name CurrentBuildNumber)</T>
 	<T Id="guide.s4">4. Erkennungsregel: Benutzerdefiniertes Skript. Lade {0} hoch (nicht die Datei im Repository). Skript als 32-Bit-Prozess ausführen: Nein. Skriptsignaturprüfung erzwingen: Nein.</T>
 	<T Id="guide.s5">5. Abhängigkeit: PowerShell 7.6 (LTS, MSI von Microsoft, für alle Nutzer; keine MSIX- oder Store-Variante) als eigene Win32-App, Automatisch installieren: Ja. Install.ps1 startet sich dann in PowerShell 7 neu; ohne PowerShell 7 läuft die Installation in Windows PowerShell 5.1 weiter. So installierst du es: docs\de\Installation.md, Voraussetzungen und Kapitel 3.2; um pwsh.exe direkt zu starten, siehe Kapitel 3.1, Option: pwsh.exe direkt.</T>

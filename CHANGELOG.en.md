@@ -476,12 +476,16 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 ### Installation and operation
 
 - `Install.ps1` and `Uninstall.ps1` now end with a clear exit code for Intune: 0 for success, 1618 for a transient failure and 1 for every
-  other failure. Transient are only a folder that a running action holds open, a service that does not stop or does not
-  disappear, and files or a service that other programs still hold at the uninstallation. Intune treats 1618 as *Retry* (three tries,
-  five minutes apart). A refused package, a wrong signature or hash, an unsupported Windows, unsafe rights of a folder and a way back that
-  did not finish are never transient. A missing PowerShell 7 still leaves the installation in Windows PowerShell 5.1 with exit code 0.
-  The build output, the guide of the package wizard and the installation guide name the codes. Not tried on a device: the retry in Intune after a
-  locked folder.
+  other failure. Transient are only a folder that cannot be renamed because a file in it is open or the access is refused (a missing
+  folder or a target that exists is not), a service that does not stop or does not disappear at the installation, and files that
+  other programs still hold at the uninstallation. Intune treats 1618 as *Retry* (three tries, five minutes apart). A refused package,
+  a wrong signature or hash, an unsupported Windows, unsafe rights of a folder, a service that `sc.exe` cannot delete at the
+  uninstallation and a way back that fails in the same run are never transient; Intune offers a required app that failed with 1 again
+  within about 24 hours. When a later run continues an interrupted update and its way back stops at a folder or the service in use, it
+  ends with 1618 and the next try continues. A missing PowerShell 7 still leaves the installation in Windows PowerShell 5.1 with exit
+  code 0. The build output, the guide of the package wizard and the installation guide name the codes; the guide also says where the
+  reason of a failure is (the checks before the log starts write no log). Not tried on a device: the retry in Intune after a locked
+  folder, an update and an uninstallation with an open file.
 
 - **PowerShell 7 first.** `Install.ps1`, `Uninstall.ps1` and `Collect-DeviceLogs.ps1` are still started with Windows
   PowerShell 5.1, but go on in PowerShell 7 when it is there: once, at the fixed path `%ProgramFiles%\PowerShell\7\pwsh.exe`,
