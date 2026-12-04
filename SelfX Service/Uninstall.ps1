@@ -32,7 +32,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.7
+    Version : 3.1.8
 
     History:
     Version  Date        Author               Change
@@ -70,6 +70,8 @@
                                               Windows folder after the change of the working folder)
     3.1.7    2026-12-04  fubu2k               P7-N2: Test-SelfXSignerSubject (same functions as Install.ps1): a subject of the signer with a quotation
                                               mark is refused
+    3.1.8    2026-12-04  fubu2k               E2 (R6b): exit codes as named constants (same block as Install.ps1): 0 success; 1618 (Intune "Retry") when files or the service
+                                              are still in use after the retries; 1 for a relative path and a missing administrator right
 #>
 
 [CmdletBinding()]
@@ -383,6 +385,20 @@ function ConvertTo-SelfXRestartArgument {
 	return [pscustomobject]@{ Arguments = ($Parts -join ' '); Reason = '' }
 }
 
+# SELFX-EXITCODES-BEGIN (E2, R6b: the same block in Install.ps1 and Uninstall.ps1 and in tools\SelfXPackage.Common.ps1; a test compares them)
+# Exit codes of the package for Intune (Win32 app, return codes): 0 = success; 1618 = transient failure, a new try makes sense (Intune
+# default type "Retry": 3 tries, 5 minutes apart); every other failure ends with 1 (Intune type "Failed"). Only the places that call
+# Register-SelfXTransientFailure are transient (a folder in use, a service that does not stop or does not disappear, files that stay in
+# use at the uninstallation). A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a failed
+# way back and everything not named here is permanent: the default is 1, never 1618.
+$script:SelfXExitSuccess = 0
+$script:SelfXExitFailed = 1
+$script:SelfXExitRetry = 1618
+$script:SelfXTransientFailure = $false
+function Register-SelfXTransientFailure { $script:SelfXTransientFailure = $true }
+function Get-SelfXFailureExitCode { If($script:SelfXTransientFailure) { return $script:SelfXExitRetry } Else { return $script:SelfXExitFailed } }
+# SELFX-EXITCODES-END
+
 function Get-SelfXPowerShell7Restart {
 	# P7 (same text in the three scripts): decides whether this run continues in PowerShell 7. Only Windows PowerShell 5.1 (edition Desktop)
 	# starts PowerShell 7; PowerShell 7 itself never does (its edition is Core), so a second start or a loop cannot happen and no caller can
@@ -664,12 +680,13 @@ If(Get-Service -Name $ServiceName -ErrorAction SilentlyContinue)
 	ElseIf(@(0, 1060) -notcontains $LASTEXITCODE) { $ServiceLeft = $true; Write-Output "Service '$ServiceName' could not be deleted (sc.exe exit code $LASTEXITCODE)." }
 }
 
-$ExitCode = 0
+$ExitCode = $script:SelfXExitSuccess
 If(($RemainingFiles.Count -gt 0) -or $ServiceLeft)
 {
 	If($RemainingFiles.Count -gt 0) { Write-Output "Files in use: $(($RemainingFiles | Select-Object -ExpandProperty FullName) -join ', ')" }
 	Write-Output 'SelfX could not be removed completely.'
-	$ExitCode = 1
+	# Files or the service that other programs still hold: a new try later can succeed (E2).
+	$ExitCode = $script:SelfXExitRetry
 }
 Else { Write-Output 'SelfX removed.' }
 If($Transcript) { Stop-Transcript | Out-Null }

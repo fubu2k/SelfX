@@ -167,6 +167,7 @@
 	<T Id="guide.s2">2. Program: install command: {0}</T>
 	<T Id="guide.s2b">   Uninstall command: {0}</T>
 	<T Id="guide.s2c">   Install behavior: System. Device restart behavior: no specific action.</T>
+	<T Id="guide.s2d">   Return codes: 0 = success, 1618 = retry (Intune tries again up to 3 times, 5 minutes apart; for a transient failure such as a folder or service in use), every other code = failed. These are the Intune defaults; under Return codes check that 1618 is of the type Retry. The log is Install.log in ProgramData\SelfX\Logs.</T>
 	<T Id="guide.s3">3. Requirements: 64-bit, Windows 11 25H2 (build 26200 or newer). If the portal does not offer 25H2, add a script requirement: integer, greater than or equal to 26200, script: [int](Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name CurrentBuildNumber)</T>
 	<T Id="guide.s4">4. Detection rule: custom script. Upload {0} (not the file in the repository). Run script as 32-bit process: No. Enforce script signature check: No.</T>
 	<T Id="guide.s5">5. Dependency: PowerShell 7.6 (LTS, MSI of Microsoft, machine-wide; no MSIX or Store version) as its own Win32 app, Automatically install: Yes. Install.ps1 then starts itself in PowerShell 7; without it the installation goes on in Windows PowerShell 5.1. How to install it: docs\Installation.md, Requirements and chapter 3.2; to start pwsh.exe directly instead, see chapter 3.1, Option: pwsh.exe directly.</T>

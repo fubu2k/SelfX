@@ -37,7 +37,7 @@
     Name    : SelfXPackage.Common.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.1
+    Version : 3.1.2
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -80,6 +80,7 @@
     3.1.1    2026-12-01  fubu2k               Licence text Licenses/THIRD-PARTY-NOTICES.txt from the root of the repository (list, root files, payload archive)
     3.1.1    2026-12-02  fubu2k               Invoke-SelfXWindowsPowerShell: child process of Windows PowerShell 5.1 without PSModulePath (B7)
     3.1.1    2026-12-03  fubu2k               Code files SelfXPrivacy.ps1 and SelfXOwnRuns.ps1 (privacy filter and own actions of the device logs report)
+    3.1.2    2026-12-04  fubu2k               E2 (R6b): the exit code block of Install.ps1 and Uninstall.ps1 (0 success, 1618 retry, 1 failed); a test compares the three copies
 #>
 
 # Names (relative to the installation folder, '/' as separator) of the settings files.
@@ -202,6 +203,20 @@ function Test-SelfXListPlacement {
     if ($List -eq 'Code') { return (-not $isConfigFile) }
     return (Test-SelfXConfigName $Name)
 }
+
+# SELFX-EXITCODES-BEGIN (E2, R6b: the same block in Install.ps1 and Uninstall.ps1 and in tools\SelfXPackage.Common.ps1; a test compares them)
+# Exit codes of the package for Intune (Win32 app, return codes): 0 = success; 1618 = transient failure, a new try makes sense (Intune
+# default type "Retry": 3 tries, 5 minutes apart); every other failure ends with 1 (Intune type "Failed"). Only the places that call
+# Register-SelfXTransientFailure are transient (a folder in use, a service that does not stop or does not disappear, files that stay in
+# use at the uninstallation). A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a failed
+# way back and everything not named here is permanent: the default is 1, never 1618.
+$script:SelfXExitSuccess = 0
+$script:SelfXExitFailed = 1
+$script:SelfXExitRetry = 1618
+$script:SelfXTransientFailure = $false
+function Register-SelfXTransientFailure { $script:SelfXTransientFailure = $true }
+function Get-SelfXFailureExitCode { If($script:SelfXTransientFailure) { return $script:SelfXExitRetry } Else { return $script:SelfXExitFailed } }
+# SELFX-EXITCODES-END
 
 function Get-SelfXFileClass {
     # Returns 'Code' or 'Config' for a file name relative to the installation folder, or throws for a file that no rule knows.

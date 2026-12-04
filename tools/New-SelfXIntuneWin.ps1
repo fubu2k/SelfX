@@ -229,6 +229,7 @@ try {
                 $detectionTarget = Join-Path $OutputFolder ('SelfX-{0}-{1}.Detection.ps1' -f $name, $version)
                 $digests = New-SelfXDetectionScript -Stage $stage -Target $detectionTarget
                 Write-Host "Service: $detectionTarget contains the digest of SelfX.Code.json ($($digests.Code)) and of SelfX.Config.json ($($digests.Config)). Upload this file as the detection script to Intune."
+                Write-Host ('Service: return codes for the app in Intune: 0 = success, {0} = retry (transient failure, for example a folder or service in use; Intune type Retry), every other code = failed (Intune default).' -f $script:SelfXExitRetry)
             }
             $file = Get-Item -LiteralPath $target
             $results.Add([pscustomobject]@{

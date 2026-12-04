@@ -963,7 +963,7 @@ function Get-SelfXIntuneGuideSteps {
         $configInstall = "$ps .\Install.ps1 -ConfigOnly"
         $noUninstall = '%SystemRoot%\sysnative\WindowsPowerShell\v1.0\powershell.exe -NoProfile -Command exit 0'
         & $add 'app' @((Get-WText 'guide.c1' @($PackageFile, "SelfX Configuration - $org", $org))) @((& $copy 'gui.copy.name' "SelfX Configuration - $org"), (& $copy 'gui.copy.package' (& $inOutput $PackageFile)))
-        & $add 'program' @((Get-WText 'guide.c2' @($configInstall)), (Get-WText 'guide.c2b' @($noUninstall)), (Get-WText 'guide.s2c')) @((& $copy 'gui.copy.install' $configInstall), (& $copy 'gui.copy.uninstall' $noUninstall))
+        & $add 'program' @((Get-WText 'guide.c2' @($configInstall)), (Get-WText 'guide.c2b' @($noUninstall)), (Get-WText 'guide.s2c'), (Get-WText 'guide.s2d')) @((& $copy 'gui.copy.install' $configInstall), (& $copy 'gui.copy.uninstall' $noUninstall))
         & $add 'requirements' @((Get-WText 'guide.c3')) @((& $copy 'gui.copy.requirement' $script:SelfXRequirementScript))
         & $add 'detection' @((Get-WText 'guide.c4' @($DetectionFile))) @((& $copy 'gui.copy.detection' (& $inOutput $DetectionFile)))
         & $add 'dependency' @((Get-WText 'guide.c5' @($Version)))
@@ -981,7 +981,7 @@ function Get-SelfXIntuneGuideSteps {
     }
 
     & $add 'app' @((Get-WText 'guide.s1' @($PackageFile, "SelfX Service - $org", $org))) @((& $copy 'gui.copy.name' "SelfX Service - $org"), (& $copy 'gui.copy.package' (& $inOutput $PackageFile)))
-    & $add 'program' @((Get-WText 'guide.s2' @($installCommand)), (Get-WText 'guide.s2b' @($uninstallCommand)), (Get-WText 'guide.s2c')) @((& $copy 'gui.copy.install' $installCommand), (& $copy 'gui.copy.uninstall' $uninstallCommand))
+    & $add 'program' @((Get-WText 'guide.s2' @($installCommand)), (Get-WText 'guide.s2b' @($uninstallCommand)), (Get-WText 'guide.s2c'), (Get-WText 'guide.s2d')) @((& $copy 'gui.copy.install' $installCommand), (& $copy 'gui.copy.uninstall' $uninstallCommand))
     & $add 'requirements' @((Get-WText 'guide.s3')) @((& $copy 'gui.copy.requirement' $script:SelfXRequirementScript))
     & $add 'detection' @((Get-WText 'guide.s4' @($DetectionFile))) @((& $copy 'gui.copy.detection' (& $inOutput $DetectionFile)))
     & $add 'dependency' @((Get-WText 'guide.s5'))
