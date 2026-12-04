@@ -81,7 +81,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.9
+    Version : 3.1.10
 
     History:
     Version  Date        Author               Change
@@ -176,6 +176,9 @@
                                               scripts); a subject with a quotation mark is refused, the run then stays in Windows PowerShell 5.1
     3.1.9    2026-12-04  fubu2k               R5b (from main): on Windows Server the Run entry of the status icon only with TerminalServer_Tray = On (default Off; Test-SelfXTrayWanted,
                                               parameter WindowsKind of Install-SelfXRegistration and Restore-SelfXService); an update removes the entry of before on a server
+    3.1.10   2026-12-04  fubu2k               P7-N3: stops before any change when -InstallFolder is a root, the Windows folder or a folder below it,
+                                              Program Files, Program Files (x86), ProgramData, a path that GetFullPath changes, a device path, or a folder
+                                              with other content than SelfX (Test-SelfXInstallFolderTarget, same text in Uninstall.ps1)
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -315,6 +318,48 @@ function Test-SelfXPowerShell7 {
 		}
 	}
 	return [pscustomobject]@{ Ready = $true; Version = $Found; Reason = '' }
+}
+
+function Test-SelfXInstallFolderTarget {
+	# P7-N3 (same text in Install.ps1 and Uninstall.ps1): '' when InstallFolder may be the install folder of SelfX; otherwise the reason.
+	# Install.ps1 moves everything in that folder aside during an update, deletes it at the end and sets the rights of the folder;
+	# Uninstall.ps1 deletes the folder. A wrong value must stop both before any change. The value must be a full path that GetFullPath
+	# leaves as it is (no '.' or '..' segment, no '/', no doubled '\', no device path \\?\ or \\.\); it must not be a drive or share root,
+	# the Windows folder or a folder below it, Program Files, Program Files (x86) or ProgramData. A folder that exists and is not empty
+	# must hold SelfX (App\SelfXService.exe or Config\Tool_Config.xml, or SelfXService.exe or Tool_Config.xml of a version before 3.1.0),
+	# have a work folder of an update next to it, or be the folder that Apps & Features names (RegisteredFolder). Only reads.
+	param(
+		[Parameter(Mandatory = $true)][AllowEmptyString()][string]$InstallFolder,
+		[AllowEmptyString()][string]$RegisteredFolder = ''
+	)
+	If($InstallFolder -match '^\\\\[?.]\\') { return 'it is a device path (\\?\ or \\.\)' }
+	If($InstallFolder -notmatch '^([A-Za-z]:\\|\\\\[^\\])') { return 'it is not a full path' }
+	Try { $Full = [System.IO.Path]::GetFullPath($InstallFolder).TrimEnd('\') }
+	Catch { return "it is not a valid path ($($_.Exception.GetType().Name))" }
+	If(-not [string]::Equals($InstallFolder.TrimEnd('\'), $Full, [StringComparison]::OrdinalIgnoreCase)) { return "it is not a plain full path (it stands for $Full)" }
+	If([string]::Equals("$([System.IO.Path]::GetPathRoot($Full))".TrimEnd('\'), $Full, [StringComparison]::OrdinalIgnoreCase)) { return 'it is a drive or share root' }
+	$Windows = [Environment]::GetFolderPath('Windows').TrimEnd('\')
+	If($Windows -and ([string]::Equals($Windows, $Full, [StringComparison]::OrdinalIgnoreCase) -or $Full.StartsWith($Windows + '\', [StringComparison]::OrdinalIgnoreCase))) { return 'it is the Windows folder or a folder below it' }
+	ForEach($Name in @('ProgramFiles', 'ProgramFilesX86', 'CommonApplicationData'))
+	{
+		$Protected = [Environment]::GetFolderPath($Name).TrimEnd('\')
+		If($Protected -and [string]::Equals($Protected, $Full, [StringComparison]::OrdinalIgnoreCase)) { return "it is a protected folder ($Protected)" }
+	}
+	If(Test-Path -LiteralPath $Full -PathType Leaf) { return 'it is a file, not a folder' }
+	If(-not (Test-Path -LiteralPath $Full -PathType Container)) { return '' }
+	If($RegisteredFolder -and [string]::Equals($RegisteredFolder.TrimEnd('\'), $Full, [StringComparison]::OrdinalIgnoreCase)) { return '' }
+	ForEach($Mark in @('App\SelfXService.exe', 'Config\Tool_Config.xml', 'SelfXService.exe', 'Tool_Config.xml'))
+	{
+		If(Test-Path -LiteralPath (Join-Path $Full $Mark) -PathType Leaf) { return '' }
+	}
+	ForEach($Suffix in @('.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed', '.ConfigStage', '.ConfigOld'))
+	{
+		If(Test-Path -LiteralPath ($Full + $Suffix)) { return '' }
+	}
+	Try { $Entries = @(Get-ChildItem -LiteralPath $Full -Force -ErrorAction Stop | Select-Object -First 1) }
+	Catch { return "its content cannot be read ($($_.Exception.GetType().Name))" }
+	If($Entries.Count -eq 0) { return '' }
+	return 'the folder exists and holds no installation of SelfX (no App\SelfXService.exe, no Config\Tool_Config.xml, not named in Apps & Features)'
 }
 
 function Import-SelfXSecurityModule {
@@ -2658,6 +2703,10 @@ function Start-SelfXTrayInSession {
 # P7-R14: -InstallFolder must be a full path (drive letter and backslash, or a UNC path). A relative path would depend on the working
 # folder of the caller, which differs between Windows PowerShell 5.1, PowerShell 7 and the .NET calls of this script.
 If($InstallFolder -notmatch '^([A-Za-z]:\\|\\\\[^\\])') { throw "-InstallFolder must be a full path, for example C:\Program Files\SelfX ('$InstallFolder' is not one)." }
+# P7-N3: the target of -InstallFolder is checked before anything else too (Test-SelfXInstallFolderTarget): an update moves everything in
+# that folder aside, deletes it at the end and sets the rights of the folder. Only reads (also the folder that Apps & Features names).
+$InstallFolderProblem = Test-SelfXInstallFolderTarget -InstallFolder $InstallFolder -RegisteredFolder "$((Get-ItemProperty -LiteralPath $UninstallKey -Name InstallLocation -ErrorAction SilentlyContinue).InstallLocation)"
+If($InstallFolderProblem) { throw "-InstallFolder '$InstallFolder' cannot be used: $InstallFolderProblem." }
 If([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'Run Install.ps1 in a 64-bit PowerShell (use %SystemRoot%\sysnative\WindowsPowerShell\v1.0\powershell.exe from 32-bit agents).' }
 Import-SelfXSecurityModule
 $PowerShellRun = Get-SelfXPowerShell7Restart -ScriptPath $PSCommandPath -Bound $PSBoundParameters -Allowed @{ InstallFolder = 'Path'; TrustedSigner = 'TextList'; AllowHashMode = 'Switch'; ConfigOnly = 'Switch' }
