@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.16
+    Version : 3.1.17
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -155,6 +155,9 @@
     3.1.16   2026-12-04  fubu2k               R6b-R3: B-15 with a real single check: HEALTH Custom <unknown name> answers Collection/Unknown (copy of the
                                               sources, no log), the full check of the same user within the pause is BUSY with R05 and after it not;
                                               C17: the repair of Applications (Error, Pending) is not BUSY while a HEALTH request of another user waits
+    3.1.17   2026-12-04  fubu2k               R6b-R6: IsBackgroundCheckDue (one second before, exactly at, after the interval, no result); the line "not due yet"
+                                              once after the start with the time of the last change of the status cache, not again after the first
+                                              background run (replaces the text search)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -3469,6 +3472,40 @@ finally {
 }
 Remove-Item -LiteralPath $b15Root -Recurse -Force -ErrorAction SilentlyContinue
 
+# R6b-R6: the line "Background health check not due yet" only until the first background run of this service process. Before R6b-R6 its
+# text carried the time of the last result and changed after every run, so it came back after each run and the line "Background health
+# checks active" came back with it. The decision "due or not" is a function of its own (IsBackgroundCheckDue).
+$dueMethod = [SelfX.SelfXService].GetMethod('IsBackgroundCheckDue', $staticFlags)
+$noteMethod = [SelfX.SelfXService].GetMethod('NoteBackgroundNotDue', $instanceFlags)
+$runStartedField = [SelfX.SelfXService].GetField('backgroundRunStarted', $instanceFlags)
+Assert-True ($null -ne $dueMethod -and $null -ne $noteMethod -and $null -ne $runStartedField) 'R6b-R6: the service has IsBackgroundCheckDue, NoteBackgroundNotDue and backgroundRunStarted'
+if ($null -ne $dueMethod -and $null -ne $noteMethod -and $null -ne $runStartedField) {
+	$t0 = [datetime]::new(2030, 1, 1, 12, 0, 0, [DateTimeKind]::Utc)
+	foreach ($case in @(
+		@($t0, $t0.AddMinutes(14).AddSeconds(59), 15, $false, 'one second before the interval'),
+		@($t0, $t0.AddMinutes(15), 15, $true, 'exactly one interval after the last result'),
+		@($t0, $t0.AddDays(1), 15, $true, 'a day later'),
+		@([datetime]::MinValue, $t0, 15, $true, 'without any result'))) {
+		Assert-True (([bool]$dueMethod.Invoke($null, [object[]]@($case[0], $case[1], [int]$case[2]))) -eq $case[3]) "R6b-R6: due = $($case[3]) $($case[4])"
+	}
+	function Get-NotDueLines { if (-not (Test-Path -LiteralPath $whenLog)) { return @() }; return @([IO.File]::ReadAllLines($whenLog) | Where-Object { $_ -match 'Background health check not due yet' }) }
+	$runStartedField.SetValue($whenService, $false)
+	$notDueBefore = @(Get-NotDueLines).Count
+	[void]$noteMethod.Invoke($whenService, [object[]]@($t0, 15))
+	$notDue = @(Get-NotDueLines)
+	Assert-True ($notDue.Count -eq $notDueBefore + 1 -and $notDue[-1] -match '2030-01-01 12:00:00 UTC' -and $notDue[-1] -match '2030-01-01 12:15:00 UTC') "R6b-R6: after the start the line names the last change of the status cache and the next check ($($notDue[-1]))"
+	Assert-True ($notDue[-1] -notmatch 'last result') 'R6b-R6: the line does not call the time "last result" (a check of a user also writes the status cache)'
+	[void]$noteMethod.Invoke($whenService, [object[]]@($t0, 15))
+	Assert-True (@(Get-NotDueLines).Count -eq $notDueBefore + 1) 'R6b-R6: the same line is not written again every minute'
+	# The background loop sets backgroundRunStarted when a run begins; then a newer status cache writes no further line.
+	$runStartedField.SetValue($whenService, $true)
+	[void]$noteMethod.Invoke($whenService, [object[]]@($t0.AddMinutes(20), 15))
+	Assert-True (@(Get-NotDueLines).Count -eq $notDueBefore + 1) 'R6b-R6: after the first background run the line is not written again'
+	$runStartedField.SetValue($whenService, $false)
+}
+Assert-True ($sourceText -match 'lastBackgroundAttempt = DateTime\.UtcNow;\s*backgroundRunStarted = true;') 'R6b-R6: the background loop marks its first run where it starts it'
+Assert-True ($sourceText -match 'if \(!IsBackgroundCheckDue\(last, DateTime\.UtcNow, settings\.IntervalMinutes\)\)\s*\{[^}]*NoteBackgroundNotDue\(last, settings\.IntervalMinutes\);') 'R6b-R6: the background loop uses IsBackgroundCheckDue and NoteBackgroundNotDue'
+
 # --- N5 (pass 2): an unexpected exception while a request is processed gets the fixed answer, not a timeout ---
 Assert-True ($sourceText -match 'response = "ERROR Internal error";') 'N5: the service answers an unexpected exception with the fixed text ERROR Internal error'
 Assert-True ($sourceText -notmatch 'ERROR Internal error"\s*\+') 'N5: the fixed answer carries no exception details'
@@ -4035,7 +4072,6 @@ finally { [IO.Directory]::Delete($seedReported); Remove-Item -LiteralPath $linkT
 $seedRows.Clear(); Remove-SeedFile $seedReported; Remove-SeedFile $seedCache; Clear-TestEvents
 Assert-True ($sourceText -match 'VerifyDataFolder\(\);[\s\S]{0,400}SeedReportedHealthRows\(\);[\s\S]{0,200}listener = new Thread\(ListenLoop\)') 'R6b-R2: the table is seeded at the start, before the listener and the first run'
 Assert-True ($sourceText -notmatch 'TimeSpan\.FromDays\(3650\)') 'R6b-R2: no status file is read without an age limit'
-Assert-True ($sourceText.Contains('Background health check not due yet: last result ')) 'R6b: the background check says why it does not run yet (once, LogBackgroundNote)'
 
 if ($script:errors.Count -gt 0) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }

@@ -340,7 +340,9 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   is at most 24 hours old, so only rows that changed since then are reported. An error that was never reported (the service stopped between
   the check and the event, or the rate limit left the event out) is still reported after the restart. Event 4014 is unchanged: a failed
   Intune app is reported again after every start. The background check now writes a line once after a start
-  when it does not run yet because the status cache is younger than the interval, with the time of the next check. Not tried on a device.
+  when it does not run yet because the status cache is younger than the interval, with the time of the next check; after the first
+  background run of the service the line is not written again. `StartDelaySeconds` is the earliest time of the first check, which is due
+  one interval after the last result (unchanged behaviour, now described in `Health_Config.xml` and the configuration guide). Not tried on a device.
 
 - A `HEALTH` request no longer takes the slot of `RUN`. Before, repeated `HEALTH <Id>` requests of several users could keep
   the slot busy so that a repair of another user got `BUSY`. `HEALTH` now has its own slot; one request may wait for a

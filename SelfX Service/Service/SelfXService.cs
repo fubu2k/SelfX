@@ -261,6 +261,9 @@ Notes:
                                               start only when at most HealthReportedMaxAgeHours (24) old; a row whose event was not written (rate
                                               limit, event log) counts as not reported. WriteEventRecord and EmitEvent return whether the entry was
                                               written
+    3.1.1    2026-12-04  fubu2k               R6b-R6: the line "Background health check not due yet" only until the first background run of the process
+                                              (backgroundRunStarted), with the time of the last change of the status cache; IsBackgroundCheckDue and
+                                              NoteBackgroundNotDue for the test. The interval and StartDelaySeconds work as before
 */
 
 using System;
@@ -666,6 +669,8 @@ namespace SelfX
         DateTime lastBackgroundAttempt = DateTime.MinValue;
         DateTime lastHousekeeping = DateTime.MinValue;
         string lastBackgroundNote = "";
+        // R6b-R6: true once a background run has begun in this service process; the line "not due yet" is written only before that.
+        volatile bool backgroundRunStarted;
         Thread listener;
         Thread background;
 
@@ -4007,6 +4012,25 @@ namespace SelfX
             Log(note);
         }
 
+        /// <summary>R6b-R6: the background check is due one interval after the last write of the status cache or the last background start.</summary>
+        static bool IsBackgroundCheckDue(DateTime last, DateTime now, int intervalMinutes)
+        {
+            return now - last >= TimeSpan.FromMinutes(intervalMinutes);
+        }
+
+        /// <summary>
+        /// R6b-R6: says once after the start of the service why the background check does not run yet, with the time of the next check. Only
+        /// until the first background run of this service process; afterwards the interval is normal and the line is not written again.
+        /// "last" is the last change of the status cache (also written by a check of a user) or the last background start.
+        /// </summary>
+        void NoteBackgroundNotDue(DateTime last, int intervalMinutes)
+        {
+            if (backgroundRunStarted) return;
+            LogBackgroundNote("Background health check not due yet: status cache last written " + last.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) +
+                " UTC (by any check), next check at the earliest " + last.AddMinutes(intervalMinutes).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) +
+                " UTC (every " + intervalMinutes + " minutes).");
+        }
+
         /// <summary>
         /// Run the full health collection at the configured interval while the device is idle enough.
         /// </summary>
@@ -4061,11 +4085,11 @@ namespace SelfX
                             DateTime written = File.GetLastWriteTimeUtc(cacheFile);
                             if (written > last) last = written;
                         }
-                        if (DateTime.UtcNow - last < TimeSpan.FromMinutes(settings.IntervalMinutes))
+                        if (!IsBackgroundCheckDue(last, DateTime.UtcNow, settings.IntervalMinutes))
                         {
-                            // R6b: say once why nothing runs after a start (the status cache is younger than the interval). The text only
-                            // changes when a run has happened, so the note is not repeated every minute.
-                            LogBackgroundNote("Background health check not due yet: last result " + last.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " UTC, next check at the earliest " + last.AddMinutes(settings.IntervalMinutes).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " UTC (every " + settings.IntervalMinutes + " minutes).");
+                            // R6b: say once why nothing runs after a start (the status cache is younger than the interval); R6b-R6: only until
+                            // the first background run of this process.
+                            NoteBackgroundNotDue(last, settings.IntervalMinutes);
                         }
                         else
                         {
@@ -4080,6 +4104,7 @@ namespace SelfX
                                 try
                                 {
                                     lastBackgroundAttempt = DateTime.UtcNow;
+                                    backgroundRunStarted = true;
                                     string healthScript = Path.Combine(installRoot, "HealthStatus.ps1");
                                     if (File.Exists(healthScript))
                                     {
