@@ -292,7 +292,8 @@ try {
 		if ($rel -ne 'Sources\Scripts_to_run\Collect-DeviceLogs.ps1') { Assert-True ($code -notmatch '(?i)ProfileList|ProfileImagePath') "$rel (SYSTEM): does not read profile paths" }
 	}
 	$intuneCode = @(& $commentless (Join-Path $sources 'Scripts_to_run\Collect-DeviceLogs.ps1'))
-	$pathLines = @($intuneCode | Where-Object { $_ -match '\$path\b' })
+	# Case sensitive: the variable is $path (lower case); $Path is the parameter of other helpers of the script.
+	$pathLines = @($intuneCode | Where-Object { $_ -cmatch '\$path\b' })
 	Assert-True ($pathLines.Count -gt 0) 'Collect-DeviceLogs (SYSTEM): the lines with the profile path are found'
 	foreach ($line in $pathLines) {
 		$allowed = ($line -match '^\s*\$path = \[string\]\(Get-ItemProperty -LiteralPath \$key\.PSPath[^)]*\)\.ProfileImagePath\s*$') -or
@@ -301,7 +302,7 @@ try {
 			($line -match '^\s*''[^'']*'' -f \$key\.PSChildName, \$path, \$created, ')
 		Assert-True $allowed "Collect-DeviceLogs (SYSTEM): the profile path is only read from ProfileList, cut to its last part or asked for the creation time of the root ($($line.Trim()))"
 	}
-	Assert-True (($intuneCode -join "`n") -notmatch '(?i)(Get-ChildItem|Get-Content|Join-Path|ReadAll\w*|Copy-Item|Remove-Item)[^\r\n]*\$path\b') 'Collect-DeviceLogs (SYSTEM): never reads, copies or deletes below the profile path'
+	Assert-True (($intuneCode -join "`n") -notmatch '(?i)(Get-ChildItem|Get-Content|Join-Path|ReadAll\w*|Copy-Item|Remove-Item)[^\r\n]*(?-i)\$path\b') 'Collect-DeviceLogs (SYSTEM): never reads, copies or deletes below the profile path'
 	$collect = Join-Path $sources 'Scripts_to_run\SelfX_Device_CollectLogs.ps1'
 	$collectCode = (& $commentless $collect) -join "`n"
 	Assert-True ($collectCode -notmatch '(?i)LOCALAPPDATA|LocalApplicationData') 'CollectLogs (SYSTEM): does not use the local application data folder'
