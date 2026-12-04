@@ -343,6 +343,12 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Service and security
 
+- The source of the service is now the folder `Service\SelfXService`: one class in several files, split by task (pipe, requests,
+  rules, file check, trust, script start, job, events, housekeeping, debug mode, policies), plus `SafeTree.cs`, `SelfXTrust.cs` and
+  `Program.cs`. The service does the same as before: the same types, methods, constants and limits; a comparison of the built
+  programs found the same code in every method (only the order of independent assignments of the static fields differs). `SelfX.Binaries.json` lists every file of the folder. `Install.ps1`, the package
+  build and the package wizard refuse a package with a changed, missing or additional file in that folder, a sub folder, another file
+  or a link there. Not tried on a device: installation and update with a package built this way (the checks ran in the tests).
 - Event 4013 no longer reports known errors again after each restart of the service. After every check the service records the rows that it
   reported in `ProgramData\SelfX\Cache\Health.reported.json` (type, name and status only) and takes that file over at its next start when it
   is at most 24 hours old, so only rows that changed since then are reported. An error that was never reported (the service stopped between

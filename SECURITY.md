@@ -22,7 +22,7 @@ einen Pull Request in `main`. Die Versionshinweise nennen den Befund, sobald ein
 
 Im Geltungsbereich, mit Vorrang:
 
-- **SelfX Service**: `SelfXService.cs` und sein Pipe-Protokoll, der Aktionskatalog (`Issues_List.xml`,
+- **SelfX Service**: der Dienst (`Service\SelfXService`) und sein Pipe-Protokoll, der Aktionskatalog (`Issues_List.xml`,
   `Health_Config.xml`), jedes Skript, das mit `Context : System` läuft, `Install.ps1`, `Uninstall.ps1`,
   `Detection.ps1`, Datei- und Ordnerrechte unter `%ProgramFiles%\SelfX` und `%ProgramData%\SelfX`.
 - Die Werkzeuge zum Bauen und Paketieren in `tools` (zum Beispiel `Build-SelfXBinaries.ps1`,

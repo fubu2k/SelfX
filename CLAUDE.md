@@ -48,7 +48,7 @@ Filesystem MCP server. Present but **never** to be used for this repository: `ho
 |---|---|---|
 | Any change to `Issues_List.xml`, `Health_Config.xml` or a script in `Scripts_to_run` / `HealthChecks` | `Windows-MCP` PowerShell | Run `Test-Catalog.ps1`, `Test-Scripts.ps1`, `Test-LanguageFiles.ps1`, `Test-FileManifest.ps1` before you report the change as done. |
 | Any change to a `.ps1` | `Windows-MCP` PowerShell | Run the tests of section 5 and PSScriptAnalyzer with `.github\PSScriptAnalyzerSettings.psd1`. |
-| Any change to `Service\*.cs` | `Windows-MCP` PowerShell, `microsoft-docs:microsoft-code-reference` | Verify every Windows / .NET API against the documentation first; then `tools\Build-SelfXBinaries.ps1`, `Test-ServicePipe.ps1`, `Test-SafeDelete.ps1`, `Test-InstallBinaries.ps1`. |
+| Any change to `Service\*.cs` or `Service\SelfXService\*.cs` | `Windows-MCP` PowerShell, `microsoft-docs:microsoft-code-reference` | Verify every Windows / .NET API against the documentation first; then `tools\Build-SelfXBinaries.ps1`, `Test-ServicePipe.ps1`, `Test-SafeDelete.ps1`, `Test-InstallBinaries.ps1`. |
 | Question about .NET 10, named pipes, ACLs, signatures, AppLocker, WDAC, ASR, Intune, Autopilot | `Microsoft Learn` | Look it up; do not answer from memory. Name the source in the pull request when a design decision rests on it. |
 | New or updated package, third-party DLL or binary, SDK, library or interface of another vendor | `Microsoft Learn`, `Windows-MCP` PowerShell | Licence check of section 3.5 **before** the code uses it; result in the pull request. |
 | Change to the pipe protocol, the trust check, `Install.ps1`, `Uninstall.ps1`, file or registry rights | `claude-security:claude-security` on the diff (or `:threat-model`) | In addition to the tests, before the pull request. |
@@ -81,7 +81,7 @@ OneDrive, Outlook, Intune, Windows Update, network) and send device logs to the 
 | Part | Technology | Runs as |
 |---|---|---|
 | Window `Sources\Self_X.ps1`, status icon `Sources\SelfX_Tray.ps1` | PowerShell 7 + plain WPF, no third-party assemblies | signed-in user |
-| Service `Service\SelfXService.cs` (`SelfXService.exe`) | C# / .NET 10, self-contained | LocalSystem |
+| Service `Service\SelfXService\*.cs` (`SelfXService.exe`; one partial class `SelfX.SelfXService` in `SelfXService.cs` and `SelfXService.<task>.cs`, plus `SafeTree.cs`, `SelfXTrust.cs`, `Program.cs`) | C# / .NET 10, self-contained | LocalSystem |
 | Starter `Service\SelfXLauncher.cs` (`SelfX.exe`), `SelfXSessionStarter.cs`, `SelfXAudio.cs`, `SelfXDisturb.cs`, `SelfXNative.cs`, `SelfXSearch.cs` | C# / .NET 10 (session starter: netstandard2.0) | user / installer |
 | Action and check scripts `Sources\Scripts_to_run`, `Sources\HealthChecks` | PowerShell 7 | user or SYSTEM, per catalogue |
 | `Install.ps1`, `Uninstall.ps1`, `Scripts_to_run\Collect-DeviceLogs.ps1` | **PowerShell 7 first**: started with Windows PowerShell 5.1 (Intune, Autopilot, by hand), each restarts itself once in the checked PowerShell 7 (`Get-SelfXPowerShell7Restart`, `Start-SelfXPowerShell7`, same text in all three, fixed path and command line, signer Microsoft Corporation under a fixed Microsoft root, a probe `-Version` just before, working folder System32, exit code passed back) and stays in 5.1 only without a usable PowerShell 7 (a 32-bit PowerShell never restarts: `Install.ps1` stops there, the other two stay in 5.1). Must stay **Windows PowerShell 5.1** compatible while that fallback exists; no `Get-FileHash` (use `Get-SelfXFileSha256`), `Microsoft.PowerShell.Security` only through `Import-SelfXSecurityModule`, no `*-EventLog` cmdlet | SYSTEM (Collect-DeviceLogs also user) |
@@ -106,7 +106,7 @@ code (`R01` ...) in its log line only. Answers that a window or the status icon 
 
 | Path | Contents |
 |---|---|
-| `SelfX Service\` | The package: `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Version.txt`, 56 `Test-*.ps1`, `Service\` (C# sources, `Service\Projects\` with the project files and `packages.lock.json`), `Sources\` |
+| `SelfX Service\` | The package: `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Version.txt`, 56 `Test-*.ps1`, `Service\` (C# sources: one file per program, the service in its folder `Service\SelfXService\`; `Service\Projects\` with the project files and `packages.lock.json`), `Sources\` |
 | `SelfX Service\Sources\` | Window, helpers (`SelfX*.ps1`, `Localization.ps1`, `SelfXPaths.ps1`), catalogue `Issues_List.xml`, `Health_Config.xml`, `Tool_Config.xml`, `Ticket_Config.xml`, `Network_Test_Config.xml`, `Languages\` (24 files), `Branding\`, `Scripts_to_run\` (36), `HealthChecks\` |
 | `SelfX Service\Bin\` | Not in Git. Output of `tools\Build-SelfXBinaries.ps1` with `SelfX.Binaries.json` and the licence texts in `Bin\Licenses` (the package installs them into `App\Licenses`) |
 | `tools\` | Administrative templates (`Policy\SelfX.admx`, `Policy\en-US\SelfX.adml`, `Policy\de-DE\SelfX.adml`, see `docs\Policies.md`), build (`Build-SelfXBinaries.ps1`), packaging (`New-SelfXIntuneWin.ps1`, `SelfXPackage.Common.ps1`), wizard (console `New-SelfXPackage.ps1`, window `Start-SelfXPackageWizard.cmd`, `Wizard\`), package source check (`SelfXNuGet.Common.ps1`), release (`SelfXRelease.Common.ps1`), signing (`SelfXSigning.ps1`), AppLocker / WDAC / SBOM / ASR tools, monitoring (`Intune\Detect-SelfXHealth.ps1`, `Intune\SelfX-Inventory-DCR.json`, see `docs\Monitoring.md`), and their tests |
@@ -155,7 +155,7 @@ file a user can write and every environment variable as hostile.
   or without a list entry is an error (fail closed), never a default.
 
 **3.2 Pipe and sessions.** Keep these limits; a change needs a test in `Test-ServicePipe.ps1` and a reason in the
-pull request. They are constants in `SelfXService.cs`:
+pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
 
 | Limit | Value |
 |---|---|
@@ -309,7 +309,9 @@ A new health check or remediation: the same, with `Health_Config.xml` instead of
 - The version is the one line of `SelfX Service\Version.txt`. `$ExpectedVersion` in `Detection.ps1` must be the
   same value (the packaging script stops otherwise), with a history line in `Detection.ps1`. Without both,
   Intune does not roll out the update. `Tool_Config.xml` does not carry the version.
-- Changed files get a new version and a history line in their own header.
+- Changed files get a new version and a history line in their own header. The part files of the service
+  (`Service\SelfXService\SelfXService.<task>.cs`) have no version of their own: a change to one of them gets its history line in
+  `SelfXService.cs`.
 - Release: tag `v<Version.txt>` on `main`; `release.yml` runs the CI tests for the tagged commit, builds programs,
   `.intunewin`, payload archive, SBOM, the archive of the administrative templates (`-policy.zip`) and `SHA256SUMS.txt`, takes the notes from the section of the version in
   `CHANGELOG.en.md` and **publishes** the release (a draft only with the repository variable `RELEASE_DRAFT=true`).
@@ -400,7 +402,10 @@ Rules for tests:
   `-LiteralPath`, explicit error handling, no silent `catch {}`). Files that must run in Windows PowerShell 5.1
   use no PowerShell 7 syntax (`Test-Compat51.ps1` checks this); a script with non-ASCII characters needs a UTF-8
   byte order mark. Style rules of PSScriptAnalyzer are deliberately not enforced; do not reformat files.
-- **C#:** one source file per program, no new project or package without need, constants for every limit,
+- **C#:** one source per program, a file or a folder: the file `Service\<name>.cs`, or, when one file grows too large, the folder
+  `Service\<name>\` with one partial class split by task (now only the service, `Service\SelfXService\`). Every `.cs` file of that
+  folder is built into the program and listed in `SelfX.Binaries.json`; the folder holds nothing else (`Install.ps1` refuses a sub
+  folder, a link or another file there). No new project or package without need, constants for every limit,
   comments say why.
 - **Scope:** change as little as possible. No drive-by refactoring, no new framework, no telemetry.
 - **Screenshots** in `docs\images` show sample data only. Do not replace them unless asked.

@@ -29,7 +29,7 @@
       App\     the code files of Sources (names unchanged), the licence texts in App\Licenses (Add-SelfXLicenseFolder: the texts of
                Bin\Licenses written by the build, LICENSE.md, NOTICE.md, NOTICE.en.md and THIRD-PARTY-NOTICES.txt of the repository) and SelfX.Code.json
       Config\  the configuration files of Sources (names unchanged) and SelfX.Config.json
-      Bin\, Service\*.cs, Install.ps1, Uninstall.ps1, Detection.ps1 stay at the top of the package. Install.ps1 installs App\, the
+      Bin\, Service\*.cs, Service\SelfXService\*.cs, Install.ps1, Uninstall.ps1, Detection.ps1 stay at the top of the package. Install.ps1 installs App\, the
       programs and libraries of Bin and Uninstall.ps1 into %ProgramFiles%\SelfX\App and Config\ into %ProgramFiles%\SelfX\Config.
     The names in both lists are relative to their own folder (App or Config), so they are the same as before.
 
@@ -37,7 +37,7 @@
     Name    : SelfXPackage.Common.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.5
+    Version : 3.1.6
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -86,7 +86,24 @@
     3.1.5    2026-12-05  fubu2k               Licence texts in every package: Test-SelfXPayloadFolder refuses a payload without one of the licence texts of
                                               $script:SelfXLicenseFileNames in App\SelfX.Code.json; Convert-SelfXPackageToConfigOnly moves App\Licenses to
                                               Licenses at the top of the configuration package (exactly the listed texts, fail closed)
+    3.1.6    2026-12-05  fubu2k               R7: sources of a program ($script:SelfXProgramSources): a file Service/<name>.cs or the folder Service/SelfXService
+                                              (all .cs files in it, Get-SelfXProgramSourceFiles); Assert-SelfXProgramSources compares them with
+                                              Bin\SelfX.Binaries.json (also a listed source of the folder that is missing); Test-SelfXPayloadFolder uses it and
+                                              takes the required programs from the same list
 #>
+
+# R7: the programs of Bin and their sources (relative to the package folder, '/' as separator). A source is a file Service/<name>.cs or
+# a folder Service/<name>: then every .cs file directly in that folder is built into the program (the service is one partial class in
+# several files). Same list as $Expected in Test-SelfXPrebuiltBinaries of Install.ps1 and $Programs of tools\Build-SelfXBinaries.ps1.
+$script:SelfXProgramSources = [ordered]@{
+    'SelfXService.exe'         = 'Service/SelfXService'
+    'SelfX.exe'                = 'Service/SelfXLauncher.cs'
+    'SelfXSessionStarter.dll'  = 'Service/SelfXSessionStarter.cs'
+    'Audio/SelfXAudio.dll'     = 'Service/SelfXAudio.cs'
+    'Disturb/SelfXDisturb.dll' = 'Service/SelfXDisturb.cs'
+    'Native/SelfXNative.dll'   = 'Service/SelfXNative.cs'
+    'Search/SelfXSearch.dll'   = 'Service/SelfXSearch.cs'
+}
 
 # Names (relative to the installation folder, '/' as separator) of the settings files.
 $script:SelfXConfigFileNames = @('Health_Config.xml', 'Issues_List.xml', 'Network_Test_Config.xml', 'Ticket_Config.xml', 'Tool_Config.xml')
@@ -618,6 +635,51 @@ function Copy-SelfXPayloadPackage {
     }
 }
 
+function Get-SelfXProgramSourceFiles {
+    # R7: the source files of one program, relative to the package folder with '/', sorted by ordinal name. A source file
+    # Service/<name>.cs is the only source; a source folder Service/<name> means every .cs file directly in it (the folder holds nothing
+    # else: a sub folder, a link or another file stops, so the files that are hashed are the files that the project builds). Throws when
+    # the file or the folder is missing or the folder is empty. Same rule as Get-SelfXProgramSourceFiles in Install.ps1.
+    param([Parameter(Mandatory = $true)][string]$PackageFolder, [Parameter(Mandatory = $true)][string]$Source)
+    $path = Join-Path $PackageFolder ($Source.Replace('/', '\'))
+    if ($Source -cmatch '^Service/[A-Za-z0-9_]+\.cs$') {
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Source $Source is missing in the package." }
+        return , @($Source)
+    }
+    if ($Source -cnotmatch '^Service/[A-Za-z0-9_]+$') { throw "Unsupported source '$Source'." }
+    if (-not (Test-Path -LiteralPath $path -PathType Container)) { throw "Source folder $Source is missing in the package." }
+    if ((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Source folder $Source is a link." }
+    $names = New-Object System.Collections.Generic.List[string]
+    foreach ($item in @(Get-ChildItem -LiteralPath $path -Force)) {
+        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $item.PSIsContainer -or $item.Name -cnotmatch '^[A-Za-z0-9_.-]+\.cs$') {
+            throw "Source folder $Source holds '$($item.Name)', which is no source file."
+        }
+        $names.Add("$Source/$($item.Name)")
+    }
+    if ($names.Count -eq 0) { throw "Source folder $Source is empty in the package." }
+    $sorted = $names.ToArray()
+    [Array]::Sort($sorted, [StringComparer]::Ordinal)
+    return , $sorted
+}
+
+function Assert-SelfXProgramSources {
+    # R7: every source of every program ($script:SelfXProgramSources) is in the package and has the SHA256 that Bin\SelfX.Binaries.json
+    # lists, and the manifest lists no source of a source folder that the package does not have. The same rule as Test-SelfXPrebuiltBinaries
+    # in Install.ps1, which would otherwise refuse the package on every device. Throws at the first problem.
+    param([Parameter(Mandatory = $true)][string]$PackageFolder, [Parameter(Mandatory = $true)]$Manifest)
+    foreach ($binary in $script:SelfXProgramSources.Keys) {
+        $source = $script:SelfXProgramSources[$binary]
+        $files = Get-SelfXProgramSourceFiles -PackageFolder $PackageFolder -Source $source
+        foreach ($file in $files) {
+            $hash = (Get-FileHash -LiteralPath (Join-Path $PackageFolder ($file.Replace('/', '\'))) -Algorithm SHA256).Hash
+            if ($hash -ne "$($Manifest.Sources.$file)".ToUpperInvariant()) { throw "Bin was not built from the current $file. Run tools\Build-SelfXBinaries.ps1 again." }
+        }
+        foreach ($listed in @($Manifest.Sources.PSObject.Properties.Name | Where-Object { $_.StartsWith($source + '/', [StringComparison]::Ordinal) })) {
+            if ($files -cnotcontains $listed) { throw "Bin was built from the source $listed, which is missing. Run tools\Build-SelfXBinaries.ps1 again." }
+        }
+    }
+}
+
 function Test-SelfXPayloadFolder {
     # Checks a package folder (a copy of the payload) before anything is changed: it is not signed yet, App\SelfX.Code.json lists exactly
     # the files of the class Code with their SHA256, Bin\SelfX.Binaries.json matches the sources in Service and the programs in Bin, and
@@ -661,12 +723,16 @@ function Test-SelfXPayloadFolder {
     try { $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json } catch { throw 'Bin\SelfX.Binaries.json is not valid JSON.' }
     if ("$($manifest.ManifestVersion)" -ne '3' -or $null -eq $manifest.Sources -or $null -eq $manifest.Binaries) { throw 'Bin\SelfX.Binaries.json has an unknown format.' }
     foreach ($property in @($manifest.Sources.PSObject.Properties)) {
-        if ($property.Name -notmatch '^Service/[A-Za-z0-9._-]+\.cs$') { throw "Bin\SelfX.Binaries.json lists an unexpected source '$($property.Name)'." }
+        if ($property.Name -notmatch '^Service/([A-Za-z0-9_]+/)?[A-Za-z0-9._-]+\.cs$') { throw "Bin\SelfX.Binaries.json lists an unexpected source '$($property.Name)'." }
         $path = Join-Path $Package $property.Name.Replace('/', '\')
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "The source $($property.Name) is missing in the payload." }
         if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne "$($property.Value)".ToUpperInvariant()) { throw "The source $($property.Name) does not match Bin\SelfX.Binaries.json." }
     }
-    foreach ($required in 'SelfXService.exe', 'SelfX.exe', 'SelfXSessionStarter.dll', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Search/SelfXSearch.dll') {
+    # R7: every source of every program is in the payload and listed (a source of the folder Service/SelfXService that the manifest does
+    # not list, or that the payload does not have, would make Install.ps1 refuse the package).
+    try { Assert-SelfXProgramSources -PackageFolder $Package -Manifest $manifest } catch { throw "The payload does not match Bin\SelfX.Binaries.json: $($_.Exception.Message)" }
+    # The programs of $script:SelfXProgramSources (the same seven names as before) must be listed.
+    foreach ($required in $script:SelfXProgramSources.Keys) {
         if ($null -eq $manifest.Binaries.PSObject.Properties[$required]) { throw "Bin\SelfX.Binaries.json does not list $required." }
     }
     foreach ($property in @($manifest.Binaries.PSObject.Properties)) {

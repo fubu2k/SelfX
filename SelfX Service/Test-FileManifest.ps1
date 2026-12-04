@@ -22,7 +22,7 @@
     Name    : Test-FileManifest.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.3
+    Version : 3.1.4
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -55,6 +55,7 @@
     3.1.1    2026-12-01  fubu2k               THIRD-PARTY-NOTICES.txt is a licence text of the package (App\Licenses): list, root files; a missing file stops the build.
     3.1.2    2026-12-04  fubu2k               P7: loads Get-SelfXFileSha256 (SHA256 through .NET instead of Get-FileHash)
     3.1.3    2026-12-04  fubu2k               P7-R1: checksums through Get-SelfXFileSha256 and Import-SelfXSecurityModule at the start (module path of PowerShell 7)
+    3.1.4    2026-12-05  fubu2k               R7: the checks of the service source read all files of Service\SelfXService (partial files)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -291,7 +292,8 @@ try {
 	Assert-Equal (Test-SelfXListPlacement -Name 'Texts/x.ps1' -List 'Code') $false 'placement: nothing below Texts may be in the code list'
 	Assert-Equal (Test-SelfXListPlacement -Name 'Texts/x.ps1' -List 'Config') $false 'placement: only <culture>.xml may be below Texts in the configuration list'
 	# The service has the same rule: the names of the settings files and the two patterns are the same text.
-	$serviceText = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXService.cs') -Raw
+	# R7: the service is one partial class in all .cs files of Service\SelfXService.
+	$serviceText = (@(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXService') -Filter '*.cs' -File | Sort-Object Name | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }) -join "`n")
 	$serviceNames = [regex]::Match($serviceText, 'ConfigFileNames = \{([^}]*)\}').Groups[1].Value
 	Assert-Equal (([regex]::Matches($serviceNames, '"([^"]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object) -join ',') (($script:SelfXConfigFileNames | Sort-Object) -join ',') 'service: the settings files are the same as in the generator'
 	Assert-Equal $serviceText.Contains('^(Scripts_to_run|HealthChecks)/[A-Za-z0-9._-]+\.ps1\z') $true 'service: same pattern for own scripts'
@@ -342,7 +344,9 @@ try {
 		Assert-Equal ($null -eq $manifest.Files.$name -and $null -eq $configManifest.Files.$name) $true "removed AI interface: no list contains $name"
 	}
 	Assert-Equal (@($manifest.Files.PSObject.Properties.Name) | Where-Object { $_ -like 'Assist/*' }).Count 0 'removed AI interface: nothing below Assist/ in the code list'
-	foreach ($file in 'Install.ps1', 'Uninstall.ps1', 'Service\SelfXService.cs') {
+	$serviceParts = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXService') -Filter '*.cs' -File | ForEach-Object { 'Service\SelfXService\' + $_.Name })
+	Assert-Equal ($serviceParts.Count -gt 1 -and $serviceParts -contains 'Service\SelfXService\SelfXService.cs') $true 'R7: the parts of the service are found'
+	foreach ($file in @('Install.ps1', 'Uninstall.ps1') + $serviceParts) {
 		$text = [IO.File]::ReadAllText((Join-Path $PSScriptRoot $file))
 		$end = if ($file -like '*.cs') { $text.IndexOf('*/') } else { $text.IndexOf('#>') }
 		$body = $text.Substring([Math]::Max(0, $end))
@@ -706,7 +710,7 @@ try {
 
 	# The service file check covers every file type (an unlisted .exe, .dll, .json or .config in the install folder is refused):
 	# there is no list of checked extensions any more (behaviour tested in Test-ServicePipe.ps1).
-	$serviceSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXService.cs') -Raw
+	$serviceSource = (@(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXService') -Filter '*.cs' -File | Sort-Object Name | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }) -join "`n")
 	Assert-Equal ($serviceSource -match 'CheckedExtensions') $false 'service: the file check has no extension filter'
 	Assert-Equal ($serviceSource -match '"not listed: "') $true 'service: the file check reports unlisted files'
 

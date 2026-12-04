@@ -3,7 +3,7 @@
     Tests the limits of the service pipe with the real service code (deadlines and connection limits).
 
 .DESCRIPTION
-    Compiles Service\SelfXService.cs in memory and starts only its pipe listener in this process, under a test
+    Builds the service (all files of Service\SelfXService) and starts only its pipe listener in this process, under a test
     pipe name of its own ("SelfX.Test.<guid>"). Nothing is installed, no service is registered, no action of the catalog and no
     health check is run (the background checks start after 120 seconds; the test stops the listener before). The event log
     checks start three small scripts of their own (exit 0, exit 3, a timeout) from a temporary folder through the start path of
@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.24
+    Version : 3.1.25
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -187,6 +187,8 @@
                                               value without time and a wrong time stay off and unchanged; the catalog for unknown Ids is loaded
                                               again only after a change of the list or of the file (test counter), a catalog that cannot be read
                                               is tried again; the record is written to the disk before it is renamed (Flush(true))
+    3.1.25   2026-12-05  fubu2k               R7: the service is the folder Service\SelfXService (partial files); it is built from its project as
+                                              before, and the static checks read all its files together (Get-SelfXServiceSourceText)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -211,7 +213,14 @@ function Add-SelfXServiceType {
 	[void][Reflection.Assembly]::LoadFrom((Join-Path $output 'SelfXService.dll'))
 }
 
-$source = Join-Path $PSScriptRoot 'Service\SelfXService.cs'
+# R7: the service is one partial class in all .cs files of this folder. The project file is found from the folder (same depth as the
+# single file before); the static checks below read all files together, so no check misses a part.
+$source = Join-Path $PSScriptRoot 'Service\SelfXService'
+function Get-SelfXServiceSourceText {
+	$parts = @(Get-ChildItem -LiteralPath $source -Filter '*.cs' -File | Sort-Object Name)
+	if ($parts.Count -lt 2 -or -not ($parts.Name -contains 'SelfXService.cs')) { throw "The sources of the service were not found in $source." }
+	return (@($parts | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }) -join "`n")
+}
 Add-SelfXServiceType -Path $source
 
 # --- PowerShell 7 must not be replaceable by normal users: the service checks the rights before every start ---
@@ -477,7 +486,7 @@ Assert-True ($null -ne $configRootMethod) 'Layout: the service has GetConfigRoot
 Assert-True ($null -ne $configFileMethod) 'Layout: the service has GetConfigFilePath'
 Assert-True ($null -ne $layoutMethod) 'Layout: the service has VerifyInstalledLayout'
 Assert-True ($null -ne $resolveMethod) 'Layout: the service has ResolveScriptPath'
-$serviceText = [IO.File]::ReadAllText($source)
+$serviceText = Get-SelfXServiceSourceText
 Assert-True ($serviceText -notmatch 'Path\.Combine\(installRoot, "(Tool_Config|Issues_List|Health_Config|Ticket_Config|Network_Test_Config)\.xml"\)') 'Layout: no settings file is built from the code folder any more'
 Assert-True ($serviceText.Contains('ResolveScriptPath(installRoot, configRoot, "Scripts_to_run", scriptName)')) 'Layout: RUN resolves the script through ResolveScriptPath'
 if ($configRootMethod -and $configFileMethod -and $layoutMethod -and $resolveMethod) {
@@ -1084,7 +1093,7 @@ function Invoke-TestRequest([string]$Request, [int]$TimeoutMs = 5000) {
 }
 
 # --- N5: the OtherSessions check needs no SeTcbPrivilege (no WTSQueryUserToken); it fails closed on bad input ---
-$sourceText = [IO.File]::ReadAllText($source)
+$sourceText = Get-SelfXServiceSourceText
 Assert-True ($sourceText -notmatch 'static\s+extern\s+bool\s+WTSQueryUserToken') 'N5: the service does not import WTSQueryUserToken (no SeTcbPrivilege needed)'
 $countMethod = [SelfX.SelfXService].GetMethod('CountOtherUserSessions', [Reflection.BindingFlags]'NonPublic,Static')
 Assert-True ($null -ne $countMethod) 'N5: the service has the session check'
@@ -1128,7 +1137,7 @@ Assert-True ($sourceText -match 'session\.State != WtsActive && session\.State !
 # of a test instance is set through the field terminalServerForTest (the CI runs on Windows Server, a developer PC on Windows 11). Every
 # case ends before a script could start: a refusal, "Script not found" (the script file does not exist: the request passed the
 # TerminalServer check) or "OtherSessions" (unknown caller session, fail closed).
-$sourceText = [IO.File]::ReadAllText($source)
+$sourceText = Get-SelfXServiceSourceText
 $instanceFlags = [Reflection.BindingFlags]'NonPublic,Instance'
 $staticFlags = [Reflection.BindingFlags]'NonPublic,Static'
 $productMethod = [SelfX.SelfXService].GetMethod('IsSessionHostProduct', $staticFlags)
@@ -1343,7 +1352,7 @@ Assert-True ((Invoke-WhenRequest 'RUN W_Apps.ps1') -ceq 'ERROR NotNeeded') 'When
 Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Apps.ps1' $true)) 'When: Applications Unknown: an elevated administrator is not restricted'
 Set-WhenCache '[{"Id":"Applications","Name":"","Status":"Error"}]'
 Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Apps.ps1')) 'When: Applications Error (failed or stalled app): allowed'
-$whenSource = [IO.File]::ReadAllText($source)
+$whenSource = Get-SelfXServiceSourceText
 Assert-True ($whenSource -match '!callerIsAdmin && !IsRemediationNeeded\(scriptName\)') 'When: the check applies to normal users only'
 # HEALTH without a filter: a cache of the last minute is the answer; an older one is not used.
 $cacheJson = '[{"Id":"Disk","Name":"C:","Status":"OK","Detail":"x"}]'

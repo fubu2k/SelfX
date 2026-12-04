@@ -21,7 +21,7 @@ request. The release notes name the finding once a fixed version is available.
 
 In scope, with priority:
 
-- **SelfX Service**: `SelfXService.cs` and its named pipe protocol, the action catalogue (`Issues_List.xml`,
+- **SelfX Service**: the service (`Service\SelfXService`) and its named pipe protocol, the action catalogue (`Issues_List.xml`,
   `Health_Config.xml`), every script that runs with `Context : System`, `Install.ps1`, `Uninstall.ps1`,
   `Detection.ps1`, file and folder permissions under `%ProgramFiles%\SelfX` and `%ProgramData%\SelfX`.
 - The build and packaging tools in `tools` (for example `Build-SelfXBinaries.ps1`, `New-SelfXIntuneWin.ps1` and

@@ -17,7 +17,8 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.43.0
+    Version : 1.44.0
+    History : 1.44.0 (2026-12-05, fubu2k) R7: the fake payload lists every part of the service (folder Service\SelfXService) in SelfX.Binaries.json; a changed part and a part that the manifest does not list are refused
     History : 1.43.0 (2026-12-05, fubu2k) licence texts in every package: the full package has the nine licence texts in App\Licenses, the configuration package has them in Licenses at the top (same content as the payload) and Install.ps1 -ConfigOnly knows the same names; a payload without a licence text (file and list entry removed) is refused; Convert-SelfXPackageToConfigOnly refuses a missing, an unexpected or a sub folder entry in App\Licenses and a folder Licenses at the top
     History : 1.42.0 (2026-12-04, fubu2k) R4-R: question ShowSupportPhone (yes/no, default yes, always asked, writes Show_Support_Phone; an answer file without it keeps True, no writes False and keeps the phone number, another value stops the build; texts in en and de; page Support after SupportPhone); the summary in the console and in the window says that a policy comes before the answers (en and de)
     History : 1.41.0 (2026-12-04, fubu2k) R6b-R5: the step Program of the guide of the full package and of the configuration package holds the line of the return codes (guide.s2d) in de and en, and the text names 1618 and the 24 hours
@@ -142,7 +143,7 @@ function New-FakePayload {
         [IO.File]::WriteAllText((Join-Path $licenceBin $licence), "licence $licence")
         $licences[$licence] = (Get-FileHash -LiteralPath (Join-Path $licenceBin $licence) -Algorithm SHA256).Hash
     }
-    $programs = [ordered]@{ 'SelfXService.exe' = 'Service/SelfXService.cs'; 'SelfX.exe' = 'Service/SelfXLauncher.cs'; 'SelfXSessionStarter.dll' = 'Service/SelfXSessionStarter.cs'; 'Audio/SelfXAudio.dll' = 'Service/SelfXAudio.cs'; 'Disturb/SelfXDisturb.dll' = 'Service/SelfXDisturb.cs'; 'Native/SelfXNative.dll' = 'Service/SelfXNative.cs'; 'Search/SelfXSearch.dll' = 'Service/SelfXSearch.cs' }
+    $programs = [ordered]@{ 'SelfXService.exe' = 'Service/SelfXService'; 'SelfX.exe' = 'Service/SelfXLauncher.cs'; 'SelfXSessionStarter.dll' = 'Service/SelfXSessionStarter.cs'; 'Audio/SelfXAudio.dll' = 'Service/SelfXAudio.cs'; 'Disturb/SelfXDisturb.dll' = 'Service/SelfXDisturb.cs'; 'Native/SelfXNative.dll' = 'Service/SelfXNative.cs'; 'Search/SelfXSearch.dll' = 'Service/SelfXSearch.cs' }
     $sources = [ordered]@{}; $binaries = [ordered]@{}
     foreach ($name in $programs.Keys) {
         $path = Join-Path $bin $name.Replace('/', '\')
@@ -150,7 +151,8 @@ function New-FakePayload {
         if ($RealPrograms) { Copy-Item -LiteralPath $(if ($name -like '*.exe') { Join-Path $env:SystemRoot 'System32\whoami.exe' } else { Join-Path $env:SystemRoot 'System32\version.dll' }) -Destination $path; Remove-PeSignature -Path $path }
         else { [IO.File]::WriteAllText($path, "binary $name") }
         $binaries[$name] = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
-        $sources[$programs[$name]] = (Get-FileHash -LiteralPath (Join-Path $repo $programs[$name].Replace('/', '\')) -Algorithm SHA256).Hash
+        # R7: the source of the service is the folder Service/SelfXService (every .cs file in it, Get-SelfXProgramSourceFiles).
+        foreach ($sourceFile in (Get-SelfXProgramSourceFiles -PackageFolder $repo -Source $programs[$name])) { $sources[$sourceFile] = (Get-FileHash -LiteralPath (Join-Path $repo $sourceFile.Replace('/', '\')) -Algorithm SHA256).Hash }
     }
     $manifest = [ordered]@{ ManifestVersion = 3; ToolVersion = 'test'; BuiltUtc = ''; Sources = $sources; Binaries = $binaries; Licenses = $licences }
     [IO.File]::WriteAllText((Join-Path $bin 'SelfX.Binaries.json'), ($manifest | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
@@ -1500,8 +1502,12 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     $thrown = $null; try { Invoke-SelfXPackageBuild -Answers $buildAnswers -PayloadFolder $binChanged -OutputFolder $newOut -ToolPath $dummyTool } catch { $thrown = $_.Exception.Message }
     Assert ($thrown -match 'SelfXService\.exe') 'a changed program in Bin is refused'
     $sourceChanged = New-FakePayload -Folder (Join-Path $work 'srcchanged')
-    Add-Content -LiteralPath (Join-Path $sourceChanged 'Service\SelfXService.cs') -Value '// changed'
+    Add-Content -LiteralPath (Join-Path $sourceChanged 'Service\SelfXService\SelfXService.Pipe.cs') -Value '// changed'
     Assert-Throws { Invoke-SelfXPackageBuild -Answers $buildAnswers -PayloadFolder $sourceChanged -OutputFolder $newOut -ToolPath $dummyTool } 'a changed source is refused'
+    # R7: a part of the service that Bin\SelfX.Binaries.json does not list (the program was not built from it) is refused as well.
+    $sourceAdded = New-FakePayload -Folder (Join-Path $work 'srcadded')
+    [IO.File]::WriteAllText((Join-Path $sourceAdded 'Service\SelfXService\SelfXService.Extra.cs'), '// extra part')
+    Assert-Throws { Invoke-SelfXPackageBuild -Answers $buildAnswers -PayloadFolder $sourceAdded -OutputFolder $newOut -ToolPath $dummyTool } 'R7: a part of the service that the manifest does not list is refused'
     $oldLayout = New-FakePayload -Folder (Join-Path $work 'old')
     New-Item -ItemType Directory -Path (Join-Path $oldLayout 'Sources') | Out-Null
     Assert-Throws { Invoke-SelfXPackageBuild -Answers $buildAnswers -PayloadFolder $oldLayout -OutputFolder $newOut -ToolPath $dummyTool } 'the old layout (Sources) is refused'

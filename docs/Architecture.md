@@ -162,7 +162,7 @@ The 101 files of `Sources` are: 30 + 5 + 1 + 24 + 1 + 3 + 1 + 36 from the rows a
 | `Install.ps1` | no | Code, not listed, **open** (item 1) |
 | `Detection.ps1` | no (uploaded to Intune separately) | Code template, not listed, **open** (item 1) |
 | `README.md`, `README.en.md` | no | not code, not listed, **open** (item 1) |
-| `Service\SelfXService.cs`, `SelfXLauncher.cs`, `SelfXSessionStarter.cs`, `SelfXAudio.cs`, `SelfXDisturb.cs`, `SelfXNative.cs`, `SelfXSearch.cs` | no | Code (sources of the programs), not listed, **open** (item 1) |
+| `Service\SelfXService\*.cs`, `Service\SelfXLauncher.cs`, `SelfXSessionStarter.cs`, `SelfXAudio.cs`, `SelfXDisturb.cs`, `SelfXNative.cs`, `SelfXSearch.cs` | no | Code (sources of the programs), not listed, **open** (item 1) |
 | `Bin\SelfXSessionStarter.dll` | no (loaded by `Install.ps1` only) | Code, not listed, **open** (item 1) |
 | `Bin\SelfX.Binaries.json` | no | build record of the programs, not listed, **open** (item 1) |
 | `SelfX.Code.json`, `SelfX.Config.json` | yes (written at build) | the two lists themselves; they list every other installed file, not themselves |
@@ -219,7 +219,9 @@ of the project has to be added to `$script:SelfXCodeFileNames`, otherwise the te
 - The service reads both lists and checks them before every start.
 - `Detection.ps1` receives two values from the wizard: the code version and the digest of the
   configuration list. A new logo changes only the second value.
-- `SelfX.Binaries.json` stays. It binds the programs to the C# sources they were built from.
+- `SelfX.Binaries.json` stays. It binds the programs to the C# sources they were built from: for the service every `.cs` file
+  of the folder `Service\SelfXService` (one class in several files). `Install.ps1` refuses a package with a changed, missing or
+  additional file in that folder, a sub folder or a link there.
 - The version of the code is `ToolVersion` in `SelfX.Code.json`. The build fills it from the file
   `SelfX Service\Version.txt` (one line). `Detection.ps1`, `Install.ps1`, the window, the release
   workflow and the package build read the version from there; `Tool_Config.xml` does not carry it
@@ -379,7 +381,7 @@ device.
 PowerShell 5.1 and in PowerShell 7, only defines functions and is not part of the package (nothing of it is installed on
 a device). `Install.ps1` has its own copy of the check (`Test-SelfXFileSignature`, `Test-SelfXPackageCatalog`;
 `Test-InstallBinaries.ps1` checks that both answer alike). The service checks signatures with the functions of Windows directly
-(`WinVerifyTrust`, class `SelfXTrust` in `SelfXService.cs`), because it checks open handles and must not ask the network.
+(`WinVerifyTrust`, class `SelfXTrust` in `Service\SelfXService\SelfXTrust.cs`), because it checks open handles and must not ask the network.
 
 | Function | Purpose |
 |---|---|
@@ -856,7 +858,7 @@ Package                                   Device (%ProgramFiles%\SelfX)
   as before. `Install.ps1` puts the programs and libraries of `Bin` and `Uninstall.ps1` into `App`.
 - **One resolver.** PowerShell: `Sources\SelfXPaths.ps1` (`Get-SelfXConfigPath`, `Get-SelfXImagePath`,
   `Resolve-SelfXScriptPath`); the service: `GetConfigRoot`, `GetConfigFilePath` and `ResolveScriptPath`
-  in `SelfXService.cs`. The configuration folder is `Config` next to the code folder when the code
+  in `Service\SelfXService\SelfXService.FileCheck.cs`. The configuration folder is `Config` next to the code folder when the code
   folder is named `App`; otherwise (the folder `Sources` of the repository) it is the code folder
   itself. No environment variable, registry value or request takes part in this decision.
 - The service loads the catalog, `Health_Config.xml` and `Tool_Config.xml` only from `Config` and

@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.16
+    Version : 3.1.17
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -110,6 +110,8 @@
                                               interrupted way back that stops at a folder in use = 1618 and the next try finishes it
     3.1.16   2026-12-04  fubu2k               R6b-R12: Stop-SelfXService stops without waiting and waits a limited time; a service that hangs in
                                               its stop ends with 1618; the service mocks know -NoWait and a delayed stop
+    3.1.17   2026-12-05  fubu2k               R7: the fake packages hold the source of the service as the folder Service\SelfXService (two parts);
+                                              a changed, missing or extra part, a sub folder, another file, a link and an empty folder are refused
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -124,7 +126,7 @@ $tokens = $null
 $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Install.ps1'), [ref]$tokens, [ref]$parseErrors)
 Assert-Equal @($parseErrors).Count 0 'Install.ps1 parses'
-foreach ($name in 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'Start-SelfXPowerShell7', 'Test-SelfXPrebuiltBinaries', 'Test-SelfXPowerShell7', 'Get-SelfXWindowsInfo', 'Test-SelfXWindowsSupport', 'Invoke-SelfXSafeDelete', 'Initialize-SelfXDataFolder', 'Get-SelfXServicePrivileges', 'Set-SelfXServicePrivileges') {
+foreach ($name in 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'Start-SelfXPowerShell7', 'Get-SelfXProgramSourceFiles', 'Test-SelfXPrebuiltBinaries', 'Test-SelfXPowerShell7', 'Get-SelfXWindowsInfo', 'Test-SelfXWindowsSupport', 'Invoke-SelfXSafeDelete', 'Initialize-SelfXDataFolder', 'Get-SelfXServicePrivileges', 'Set-SelfXServicePrivileges') {
 	$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 	Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
 	if (-not $definition) { $script:errors | ForEach-Object { Write-Output "FAIL: $_" }; exit 1 }
@@ -262,7 +264,7 @@ $root = Join-Path ([IO.Path]::GetTempPath()) ('SelfXInstallBinariesTest_' + [gui
 $package = Join-Path $root 'package'
 $bin = Join-Path $package 'Bin'
 $files = [ordered]@{
-	'SelfXService.exe'        = 'Service/SelfXService.cs'
+	'SelfXService.exe'        = 'Service/SelfXService'
 	'SelfX.exe'               = 'Service/SelfXLauncher.cs'
 	'SelfXSessionStarter.dll' = 'Service/SelfXSessionStarter.cs'
 	'Audio/SelfXAudio.dll'    = 'Service/SelfXAudio.cs'
@@ -278,12 +280,17 @@ function Reset-Package {
 	$sources = [ordered]@{}
 	$binaries = [ordered]@{}
 	foreach ($name in $files.Keys) {
-		$sourcePath = Join-Path $package ($files[$name].Replace('/', '\'))
-		[IO.File]::WriteAllText($sourcePath, "// source of $name")
+		# R7: a source folder (the service) holds two parts, like the partial files of SelfXService.
+		$sourceFiles = if ($files[$name].EndsWith('.cs')) { @($files[$name]) } else { @("$($files[$name])/SelfXService.cs", "$($files[$name])/SelfXService.Pipe.cs") }
+		foreach ($sourceFile in $sourceFiles) {
+			$sourcePath = Join-Path $package ($sourceFile.Replace('/', '\'))
+			New-Item -ItemType Directory -Path (Split-Path -Parent $sourcePath) -Force | Out-Null
+			[IO.File]::WriteAllText($sourcePath, "// source $sourceFile of $name")
+			$sources[$sourceFile] = (Get-SelfXFileSha256 -LiteralPath $sourcePath)
+		}
 		$binaryPath = Join-Path $bin $name.Replace('/', '\')
 		New-Item -ItemType Directory -Path (Split-Path -Parent $binaryPath) -Force | Out-Null
 		[IO.File]::WriteAllText($binaryPath, "binary $name")
-		$sources[$files[$name]] = (Get-SelfXFileSha256 -LiteralPath $sourcePath)
 		$binaries[$name] = (Get-SelfXFileSha256 -LiteralPath $binaryPath)
 	}
 	$manifest = [ordered]@{ ManifestVersion = 3; ToolVersion = 'test'; BuiltUtc = ''; Sources = $sources; Binaries = $binaries }
@@ -326,7 +333,7 @@ param([string]$InstallScript, [string]$Package, [string]$Probe)
 $ErrorActionPreference = 'Stop'
 $tokens = $null; $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile($InstallScript, [ref]$tokens, [ref]$parseErrors)
-foreach ($name in 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-SelfXPrebuiltBinaries', 'Test-SelfXPowerShell7', 'Test-SelfXWorkFolderSafe') {
+foreach ($name in 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Get-SelfXProgramSourceFiles', 'Test-SelfXPrebuiltBinaries', 'Test-SelfXPowerShell7', 'Test-SelfXWorkFolderSafe') {
 	$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 	. ([scriptblock]::Create($definition.Extent.Text))
 }
@@ -1104,8 +1111,61 @@ foreach ($name in [IO.File]::ReadAllLines($Names)) {
 	Assert-Equal ((Test-Accepted) -like 'refused*SHA256*') $true 'Changed program is refused'
 
 	Reset-Package
-	[IO.File]::WriteAllText((Join-Path $package 'Service\SelfXService.cs'), '// changed source')
+	[IO.File]::WriteAllText((Join-Path $package 'Service\SelfXService\SelfXService.cs'), '// changed source')
 	Assert-Equal ((Test-Accepted) -like 'refused*not built from*') $true 'Program built from other sources is refused'
+
+	# --- R7: the source of the service is the folder Service\SelfXService; every .cs file in it counts, and nothing else may be there ---
+	Reset-Package
+	[IO.File]::WriteAllText((Join-Path $package 'Service\SelfXService\SelfXService.Pipe.cs'), '// changed part')
+	Assert-Equal ((Test-Accepted) -like 'refused*SelfXService.exe was not built from the Service/SelfXService/SelfXService.Pipe.cs*') $true 'R7: a changed part of the service is refused'
+	Reset-Package
+	[IO.File]::WriteAllText((Join-Path $package 'Service\SelfXService\SelfXService.Extra.cs'), '// extra part')
+	Assert-Equal ((Test-Accepted) -like 'refused*Service/SelfXService/SelfXService.Extra.cs*') $true 'R7: a part that the manifest does not list is refused'
+	Reset-Package
+	Remove-Item -LiteralPath (Join-Path $package 'Service\SelfXService\SelfXService.Pipe.cs')
+	Assert-Equal ((Test-Accepted) -like 'refused*Service/SelfXService/SelfXService.Pipe.cs is missing*') $true 'R7: a listed part that the package does not have is refused'
+	Reset-Package
+	New-Item -ItemType Directory -Path (Join-Path $package 'Service\SelfXService\More') | Out-Null
+	Assert-Equal ((Test-Accepted) -like "refused*holds 'More', which is no source file*") $true 'R7: a sub folder in the source folder is refused'
+	Reset-Package
+	[IO.File]::WriteAllText((Join-Path $package 'Service\SelfXService\notes.txt'), 'text')
+	Assert-Equal ((Test-Accepted) -like "refused*holds 'notes.txt', which is no source file*") $true 'R7: another file in the source folder is refused'
+	Reset-Package
+	[IO.File]::WriteAllText((Join-Path $package 'Service\SelfXService\Upper.CS'), '// upper case extension')
+	Assert-Equal ((Test-Accepted) -like "refused*holds 'Upper.CS'*") $true 'R7: a .CS file (that the project would also build) is refused, not skipped'
+	Reset-Package
+	Get-ChildItem -LiteralPath (Join-Path $package 'Service\SelfXService') -File | Remove-Item -Force
+	Assert-Equal ((Test-Accepted) -like 'refused*Source folder Service/SelfXService is empty*') $true 'R7: an empty source folder is refused'
+	Reset-Package
+	Remove-Item -LiteralPath (Join-Path $package 'Service\SelfXService') -Recurse -Force
+	Assert-Equal ((Test-Accepted) -like 'refused*Source folder Service/SelfXService is missing*') $true 'R7: a missing source folder is refused'
+	Reset-Package
+	[IO.File]::WriteAllText((Join-Path $package 'Service\SelfXService.cs'), '// the old single file')
+	Remove-Item -LiteralPath (Join-Path $package 'Service\SelfXService') -Recurse -Force
+	Assert-Equal ((Test-Accepted) -like 'refused*Source folder Service/SelfXService is missing*') $true 'R7: the old single file Service\SelfXService.cs does not replace the folder'
+	# A junction in place of the source folder, pointing to a copy with the same files: refused, the check follows no link.
+	Reset-Package
+	$linkTarget = Join-Path $root 'linked-sources'
+	if (Test-Path -LiteralPath $linkTarget) { Remove-Item -LiteralPath $linkTarget -Recurse -Force }
+	Move-Item -LiteralPath (Join-Path $package 'Service\SelfXService') -Destination $linkTarget
+	New-Item -ItemType Junction -Path (Join-Path $package 'Service\SelfXService') -Target $linkTarget | Out-Null
+	Assert-Equal ((Test-Accepted) -like 'refused*Source folder Service/SelfXService is a link*') $true 'R7: a junction in place of the source folder is refused'
+	[IO.Directory]::Delete((Join-Path $package 'Service\SelfXService'))
+	Remove-Item -LiteralPath $linkTarget -Recurse -Force
+	# The manifest must list the parts: a manifest of the old layout (one entry Service/SelfXService.cs) is refused.
+	Reset-Package
+	$manifestPath = Join-Path $bin 'SelfX.Binaries.json'
+	$oldLayout = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+	$oldSources = [ordered]@{ 'Service/SelfXService.cs' = $oldLayout.Sources.'Service/SelfXService/SelfXService.cs' }
+	foreach ($property in $oldLayout.Sources.PSObject.Properties) { if (-not $property.Name.StartsWith('Service/SelfXService/')) { $oldSources[$property.Name] = $property.Value } }
+	$oldLayout.Sources = [pscustomobject]$oldSources
+	[IO.File]::WriteAllText($manifestPath, ($oldLayout | ConvertTo-Json -Depth 4))
+	Assert-Equal ((Test-Accepted) -like 'refused*not built from*') $true 'R7: a manifest that lists the service as one file is refused'
+	# The rule of Install.ps1 and of tools\SelfXPackage.Common.ps1 is the same text.
+	$commonText = [IO.File]::ReadAllText((Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\SelfXPackage.Common.ps1'))
+	foreach ($pattern in "'^Service/[A-Za-z0-9_]+\.cs$'", "'^Service/[A-Za-z0-9_]+$'", "'^[A-Za-z0-9_.-]+\.cs$'") {
+		Assert-Equal ($installText.Contains($pattern) -and $commonText.Contains($pattern)) $true "R7: Install.ps1 and SelfXPackage.Common.ps1 use the same pattern $pattern"
+	}
 
 	Reset-Package
 	[IO.File]::WriteAllText((Join-Path $bin 'SelfX.Binaries.json'), '{ "ManifestVersion": 4, "Sources": {}, "Binaries": {} }')
@@ -2419,10 +2479,10 @@ else {
 				[IO.File]::WriteAllText($path, "content of $name")
 			}
 		}
-		New-Item -ItemType Directory -Path (Join-Path $signedPackage 'Service') -Force | Out-Null
+		New-Item -ItemType Directory -Path (Join-Path $signedPackage 'Service\SelfXService') -Force | Out-Null
 		[IO.File]::WriteAllText((Join-Path $signedPackage 'Install.ps1'), "# installer`r`n")
 		[IO.File]::WriteAllText((Join-Path $signedPackage 'Detection.ps1'), "# detection`r`n")
-		[IO.File]::WriteAllText((Join-Path $signedPackage 'Service\SelfXService.cs'), '// source')
+		[IO.File]::WriteAllText((Join-Path $signedPackage 'Service\SelfXService\SelfXService.cs'), '// source')
 		foreach ($file in @(Get-ChildItem -LiteralPath $signedPackage -Recurse -File -Force | Where-Object { $_.Extension -in '.exe', '.dll', '.ps1' })) { Set-FakeSignature $file.FullName $Signer }
 		New-FakeCatalog (Join-Path $signedPackage 'Config') $configCatalog $Signer
 		New-FakeCatalog $signedPackage $codeCatalog $Signer -Skip @('Config')
@@ -2557,7 +2617,7 @@ else {
 	New-SignedPackage
 	Set-FakeSignature $codeCatalog $signerB
 	Assert-Equal ((Test-Signed) -match 'SelfX\.Code\.cat.*CatalogSignature:SignerNotAllowed') $true 'code catalog of another signer: refused'
-	foreach ($name in 'App\SelfX.Code.json', 'App\Languages\de.xml', 'App\logo.png', 'Bin\SelfX.Binaries.json', 'Service\SelfXService.cs') {
+	foreach ($name in 'App\SelfX.Code.json', 'App\Languages\de.xml', 'App\logo.png', 'Bin\SelfX.Binaries.json', 'Service\SelfXService\SelfXService.cs') {
 		New-SignedPackage
 		Add-Content -LiteralPath (Join-Path $signedPackage $name) -Value ' '
 		$answer = Test-Signed
@@ -2884,13 +2944,13 @@ else {
 			$realCatalogs = Join-Path $root 'real\catalogs'
 			function New-RealPackage($Certificate) {
 				foreach ($folder in $real, $realCatalogs) { if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force } }
-				New-Item -ItemType Directory -Path (Join-Path $real 'App\Languages'), (Join-Path $real 'App\Scripts_to_run'), (Join-Path $real 'Bin'), (Join-Path $real 'Service'), $realCatalogs -Force | Out-Null
+				New-Item -ItemType Directory -Path (Join-Path $real 'App\Languages'), (Join-Path $real 'App\Scripts_to_run'), (Join-Path $real 'Bin'), (Join-Path $real 'Service\SelfXService'), $realCatalogs -Force | Out-Null
 				$scripts = @('Install.ps1', 'Uninstall.ps1', 'App\Self_X.ps1', 'App\Scripts_to_run\SelfX_Device_Restart.ps1') | ForEach-Object { Join-Path $real $_ }
 				foreach ($scriptFile in $scripts) { [IO.File]::WriteAllText($scriptFile, "Write-Output 'SelfX install test'`r`n", (New-Object System.Text.UTF8Encoding($false))) }
 				[IO.File]::WriteAllText((Join-Path $real 'App\SelfX.Code.json'), '{ "ManifestVersion": 1, "ToolVersion": "3.1.0", "Files": {} }')
 				[IO.File]::WriteAllText((Join-Path $real 'App\Languages\de.xml'), '<Language />')
 				[IO.File]::WriteAllText((Join-Path $real 'Bin\SelfX.Binaries.json'), '{}')
-				[IO.File]::WriteAllText((Join-Path $real 'Service\SelfXService.cs'), '// source')
+				[IO.File]::WriteAllText((Join-Path $real 'Service\SelfXService\SelfXService.cs'), '// source')
 				$null = Set-SelfXCodeSignature -Path $scripts -Certificate $Certificate
 				# Detection.ps1 at the top stays unsigned (the one exception); the catalog of the code covers it.
 				[IO.File]::WriteAllText((Join-Path $real 'Detection.ps1'), "Write-Output 'detection'`r`n", (New-Object System.Text.UTF8Encoding($false)))
