@@ -14,7 +14,7 @@
     Name    : Test-OwnRuns.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.1
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -27,6 +27,9 @@
                                               empty run file output falls back to the logs; problem lines cut to 80 before they are filtered
     3.1.1    2026-12-03  fubu2k               R2-R review: CR-1 output at the start of the newer log never added to the last run of the older one;
                                               CR-2 an empty or invalid ExcludeRunId keeps the refusals
+    3.1.2    2026-12-04  fubu2k               R6a-R: an end line with ", R33: <n> processes ended" after the times is assigned with its run ID and result
+    3.1.3    2026-12-04  fubu2k               R33 in the report: number from the end line and from the run file head line "Processes ended" (such a run file
+                                              is taken), shown at the action line and the run file; another form of the head line gives no number
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -249,6 +252,30 @@ Assert-Equal $eventsSidB[0].StartTime '' 'SID: a broken start line gives no star
 Assert-Equal $eventsSidB[1].RunId 'QRSTVWXY' 'SID: a name with "(timeout .., run <id>)" does not give its run ID; the last one of the service counts'
 Assert-Equal (@(Get-SelfXOwnServiceEvents -LogRoot $sidLog -Sid '-').Count) 0 'SID: the marker - is no user'
 Assert-Equal (@(Get-SelfXOwnServiceEvents -LogRoot $sidLog -Sid $sidB.ToLowerInvariant()).Count) 0 'SID: a SID in small letters is no user'
+# R6a-R: the end line of the service names R33 with the number of ended processes inside its brackets, after the times. The line is still
+# assigned with its result and run ID.
+$r33Log = New-LogRoot 'R33EndLine'
+$r33Lines = @(
+	"$(Stamp 30)  Start 'SelfX_Device_SyncTime.ps1' for $sidA requested by $nameA (timeout 120 s, run $idA1).",
+	"$(Stamp 29)  End 'SelfX_Device_SyncTime.ps1' for $sidA requested by $nameA`: DONE 0 after 3 s (run $idA1, file check 4 ms, process start 5 ms, run time 3000 ms, R33: 2 processes ended)."
+) -join "`r`n"
+[IO.File]::WriteAllText((Join-Path $r33Log 'SelfXService.log'), $r33Lines + "`r`n", $utf8)
+$r33Events = @(Get-SelfXOwnServiceEvents -LogRoot $r33Log -Sid $sidA)
+Assert-Equal (($r33Events | ForEach-Object { "$($_.Kind):$($_.RunId):$($_.Result):$($_.ExitCode)" }) -join ';') "Run:$($idA1):DONE 0:0" 'R33: an end line with ", R33: <n> processes ended" is assigned with its run ID and result'
+Assert-Equal $r33Events[0].ProcessesEnded 2 'R33: the number of ended processes is read from the end line'
+$r33Report = Get-SelfXOwnRunsReport -Sid $sidA -LogRoot $r33Log -Context (New-SelfXPrivacyContext -OwnSid $sidA)
+Assert-Equal ($r33Report.Section.Contains("SelfX_Device_SyncTime.ps1  DONE 0  run $idA1  R33: 2 processes ended")) $true 'R33: the section shows the number of ended processes at the action line'
+# A run file with the head line "Processes ended" (debug mode) is taken (it was skipped as an unknown head line before) and shows the number.
+$r33Runs = Join-Path $r33Log 'Runs'
+$null = New-Item -ItemType Directory -Path $r33Runs
+$null = New-RunFile -Id $idA2 -Sid $sidA -Folder $r33Runs -Header "Processes ended: 3 (R33, process(es) of the run still running after PowerShell ended)`r`n" -Output @('r33 output')
+$r33Files = @(Get-SelfXOwnRunFiles -RunsRoot $r33Runs -Sid $sidA)
+Assert-Equal (($r33Files | ForEach-Object { "$($_.RunId):$($_.ProcessesEnded):$($_.Output -join '|')" }) -join ';') "$($idA2):3:r33 output" 'R33: a run file with the head line "Processes ended" is taken with its number and output'
+$r33Report = Get-SelfXOwnRunsReport -Sid $sidA -LogRoot $r33Log -Context (New-SelfXPrivacyContext -OwnSid $sidA)
+Assert-Equal ($r33Report.Section -match ("--- run " + $idA2 + "  SelfX_Device_SyncTime\.ps1  DONE 0  started [^\r\n]* UTC  R33: 3 processes ended")) $true 'R33: the section shows the number of ended processes at the run file'
+Assert-Equal (@(Get-SelfXOwnRunFiles -RunsRoot $runs -Sid $sidA | Where-Object { $_.ProcessesEnded -ne 0 }).Count) 0 'R33: a run file without the head line has no ended processes'
+$null = New-RunFile -Id 'KMNPQRST' -Sid $sidA -Folder $r33Runs -Header "Processes ended: many`r`n"
+Assert-Equal (@(Get-SelfXOwnRunFiles -RunsRoot $r33Runs -Sid $sidA | Where-Object { $_.RunId -eq 'KMNPQRST' })[0].ProcessesEnded) 0 'R33: a head line "Processes ended" in another form gives no number'
 
 # A service log over 2 MB: the cut falls inside the output block of a foreign run; no line of it is assigned.
 $cutLog = New-LogRoot 'CutLog'

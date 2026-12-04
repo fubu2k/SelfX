@@ -438,6 +438,24 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   service. Not yet tried on a device: the switch as a normal user and on a terminal server, the end after 24 hours in an open
   window.
 - The status message of the window and the tray (error text of the status job) replaces U+0080 to U+009F like the other control characters. Before, all of them passed except U+0085. Plain text is unchanged.
+- Processes that a System action starts directly no longer outlive its run. Every run (action, app retry, health check,
+  background check) has its own job object; processes that a script starts directly (and their descendants) belong to it,
+  and a start with `CREATE_BREAKAWAY_FROM_JOB` fails in it. At a timeout and when the service stops, the service ends the
+  job and with it every process of the run, also one whose parent has already ended (before, `taskkill` found only
+  processes below a living parent). Changed behaviour: processes of the run that still run 500 ms after PowerShell ended are
+  ended; the log line has the reason code `R33` and the run ID, the end line ends with `, R33: <n> processes ended`, the
+  result stays the exit code. A process that ends by itself within the 500 ms is not reported; with a rest the run takes up
+  to 500 ms longer. A run that the stop ends gets the log line `[R21] Run <run id> ... was ended because the service is
+  stopping.` (answer and event unchanged). A service that a script restarts, a scheduled task and a process that WMI or
+  another component starts for the script are not in the job and keep running. A run whose job object cannot be created
+  does not start (`R32`, answer *Process control is not available*). The service no longer starts `taskkill`
+  (`HealthStatus.ps1` still ends a check over its time limit with it). Details:
+  [Architecture](docs/Architecture.md#job-object-per-run). Not yet tried on a device: the installed service with the Defender
+  quick scan and *Free up space* with a short time limit, normal runs without R33, and the stop of the service during an
+  action.
+- The own actions in the device logs report show `R33: <n> processes ended` when the service ended processes of an action
+  after PowerShell had ended (from the end line of the service log and from the run file). A run file with this line is
+  taken; without this change it would have been skipped. Not yet tried on a device.
 
 ### Installation and operation
 

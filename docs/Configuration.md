@@ -874,7 +874,8 @@ that the service read from the pipe client (`SELFX_CALLER_SID`); a request canno
   each, 1 MB per file). The assignment comes from the content that the service wrote, never from a file name; a file
   whose name and content disagree, a link or a file of another user, of a background run or of a status check is skipped. Without the debug
   mode there are no run files: the section then holds the end lines and refusals of the own actions from `SelfXService.log` (time, script,
-  result, run ID, reason code of a refusal; at most 30) and the lines of the script logs that carry one of these run IDs. The service writes
+  result, run ID, reason code of a refusal; at most 30) and the lines of the script logs that carry one of these run IDs. When the service
+  ended processes of an action after PowerShell had ended, its line (or its run file) shows `R33: <n> processes ended`. The service writes
   the SID of the caller into these lines, before the account name (`for <SID>`, `from <SID>`); the collector compares only this SID. Lines
   without a SID, written by a service before this version, are never assigned; a fixed line in the section says so. A run ID is used only when
   the service assigned it to this user. `Logs` and `Logs\Runs` are read only when they are folders (no link) that only SYSTEM and
@@ -1516,7 +1517,8 @@ to `HKLM` and changes nothing in `Logs\Runs`. On a terminal server it works the 
 
 **Never in a log, also not in debug mode:** contents of user files, the clipboard, tokens, passwords and the text of a
 rejected request. New fields: a run file holds the run ID, the script, the SID of the caller, elevated or not, start and
-end time (UTC), the result, the time of the checks, the process start, the run time and the output (`out` and `err`,
+end time (UTC), the result, the time of the checks, the process start, the run time, the number of processes that the
+service ended after PowerShell had ended (only when there were any, reason code `R33`) and the output (`out` and `err`,
 every line cleaned like the service log). A trace line holds the kind of request (`PING`, `STATUS`, `HEALTH`, `RUN`,
 `APPRETRY` or `other`), its length, the kind of answer, the reason code and the time.
 

@@ -467,6 +467,25 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   selbst und schaltet nie den Dienst. Noch nicht auf einem Gerät geprüft: der Schalter als normaler Nutzer und auf einem
   Terminalserver, das Ende nach 24 Stunden in einem offenen Fenster.
 - Die Statusmeldung des Fensters und des Tray-Symbols (Fehlertext des Statusjobs) ersetzt U+0080 bis U+009F wie die übrigen Steuerzeichen. Vorher ging alles außer U+0085 durch. Normaler Text bleibt unverändert.
+- Prozesse, die eine System-Aktion direkt startet, überleben ihren Lauf nicht mehr. Jeder Lauf (Aktion, erneute
+  App-Installation, Prüfung, Hintergrundprüfung) hat ein eigenes Job-Objekt; Prozesse, die ein Skript direkt startet (und ihre
+  Nachfahren), gehören dazu, und ein Start mit `CREATE_BREAKAWAY_FROM_JOB` scheitert darin. Bei einer Zeitüberschreitung und
+  beim Stoppen des Dienstes beendet der Dienst den Job und damit jeden Prozess des Laufs, auch einen, dessen Elternprozess
+  schon beendet ist (vorher fand `taskkill` nur Prozesse unter einem noch laufenden Elternprozess). Geändertes Verhalten:
+  Prozesse des Laufs, die 500 ms nach dem Ende von PowerShell noch laufen, werden beendet; die Logzeile hat den Grundcode
+  `R33` und die Vorgangsnummer, die Endzeile endet mit `, R33: <n> processes ended`, das Ergebnis bleibt der Exitcode. Ein
+  Prozess, der innerhalb der 500 ms von selbst endet, wird nicht gemeldet; mit Rest dauert der Lauf bis zu 500 ms länger. Ein
+  Lauf, den der Stopp beendet, bekommt die Logzeile `[R21] Run <Vorgangsnummer> ... was ended because the service is
+  stopping.` (Antwort und Ereignis unverändert). Ein Dienst, den ein Skript neu startet, eine geplante Aufgabe und ein Prozess,
+  den WMI oder eine andere Komponente für das Skript startet, sind nicht im Job und laufen weiter. Ein Lauf, dessen Job-Objekt
+  sich nicht anlegen lässt, startet nicht (`R32`, Antwort *Process control is not available*). Der Dienst startet `taskkill`
+  nicht mehr (`HealthStatus.ps1` beendet eine Prüfung über ihrem Zeitlimit weiter damit). Details:
+  [Architektur](docs/de/Architecture.md#job-objekt-je-lauf). Noch nicht auf einem Gerät geprüft: der installierte Dienst mit
+  dem Defender-Schnellscan und *Speicher freigeben* mit kurzem Zeitlimit, normale Läufe ohne R33 und das Stoppen des Dienstes
+  während einer Aktion.
+- Die eigenen Aktionen im Bericht der Geräteprotokolle zeigen `R33: <n> processes ended`, wenn der Dienst nach dem Ende von
+  PowerShell Prozesse einer Aktion beendet hat (aus der Endzeile des Dienstprotokolls und aus der Lauf-Datei). Eine Lauf-Datei mit
+  dieser Zeile wird übernommen; ohne diese Änderung wäre sie übersprungen worden. Noch nicht auf einem Gerät geprüft.
 
 ### Installation und Betrieb
 

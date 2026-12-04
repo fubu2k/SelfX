@@ -912,7 +912,8 @@ Der Nutzer ist der, den der Dienst am Pipe-Client gelesen hat (`SELFX_CALLER_SID
   eine Datei, deren Name und Inhalt nicht zusammenpassen, ein Link oder eine Datei eines anderen Nutzers, eines Hintergrundlaufs oder einer
   Statusprüfung wird übersprungen. Ohne Debug-Modus gibt es keine Lauf-Dateien: Der Abschnitt enthält dann die End- und Ablehnungszeilen der
   eigenen Aktionen aus `SelfXService.log` (Zeit, Skript, Ergebnis, Vorgangsnummer, Grundcode einer Ablehnung; höchstens 30) und die Zeilen der
-  Skriptprotokolle mit einer dieser Vorgangsnummern. Der Dienst schreibt die SID des Aufrufers vor dem Kontonamen in diese Zeilen (`for <SID>`,
+  Skriptprotokolle mit einer dieser Vorgangsnummern. Hat der Dienst nach dem Ende von PowerShell Prozesse einer Aktion beendet, zeigt ihre
+  Zeile (oder ihre Lauf-Datei) `R33: <n> processes ended`. Der Dienst schreibt die SID des Aufrufers vor dem Kontonamen in diese Zeilen (`for <SID>`,
   `from <SID>`); das Sammelskript vergleicht nur diese SID. Zeilen ohne SID, geschrieben von einem Dienst vor dieser Version, werden nie
   zugeordnet; eine feste Zeile im Abschnitt sagt das. Eine Vorgangsnummer wird nur verwendet, wenn der Dienst sie diesem Nutzer zugewiesen hat.
   `Logs` und `Logs\Runs` werden nur gelesen, wenn sie Ordner (kein Link) sind, die nur SYSTEM und Administratoren besitzen und ändern dürfen;
@@ -1584,7 +1585,8 @@ nach `HKLM` und ändert nichts in `Logs\Runs`. Auf einem Terminalserver gilt das
 
 **Nie im Protokoll, auch nicht im Debug-Modus:** Inhalte von Nutzerdateien, die Zwischenablage, Tokens, Kennwörter und der
 Text einer abgelehnten Anfrage. Neue Felder: Eine Lauf-Datei enthält Vorgangsnummer, Skript, SID des Aufrufers, erhöht oder
-nicht, Start- und Endzeit (UTC), Ergebnis, Dauer der Prüfungen, Prozessstart, Laufzeit und die Ausgabe (`out` und `err`,
+nicht, Start- und Endzeit (UTC), Ergebnis, Dauer der Prüfungen, Prozessstart, Laufzeit, die Zahl der Prozesse, die der
+Dienst nach dem Ende von PowerShell beendet hat (nur wenn es welche gab, Grundcode `R33`), und die Ausgabe (`out` und `err`,
 jede Zeile gesäubert wie im Dienstprotokoll). Eine Trace-Zeile enthält die Art der Anfrage (`PING`, `STATUS`, `HEALTH`,
 `RUN`, `APPRETRY` oder `other`), ihre Länge, die Art der Antwort, den Grundcode und die Dauer.
 
