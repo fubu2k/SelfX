@@ -513,6 +513,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   and a section on Citrix Profile Management and FSLogix with the statements of the vendor documentation. Not tested on a session host: there
   are no measured values from a session host, no published application, no Citrix Profile Management and no FSLogix session; the question of the
   wizard and the housekeeping of the other place were not tried on a session host either.
+- `tools\New-SelfXDefaultIcon.ps1` and its test load `PresentationFramework`: without it, reading `SelfX_Styles.xaml` failed whenever no
+  other part of the process had loaded the assembly, and the tool ended with an error.
 - Device status in Intune Remediations (`tools\Intune\Detect-SelfXHealth.ps1`) and an inventory file for Log
   Analytics.
 - The checks Intune service (IME), Defender and BitLocker can be switched off in `Health_Config.xml`

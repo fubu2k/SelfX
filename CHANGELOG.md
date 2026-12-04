@@ -548,6 +548,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   und ein Abschnitt zu Citrix Profile Management und FSLogix mit den Aussagen der Herstellerdokumentation. Nicht auf einem Sitzungshost getestet: Es gibt
   keine Messwerte von einem Sitzungshost, keine veröffentlichte Anwendung, kein Citrix Profile Management und keine FSLogix-Sitzung; auch die Frage des
   Assistenten und das Aufräumen des anderen Orts wurden nicht auf einem Sitzungshost probiert.
+- `tools\New-SelfXDefaultIcon.ps1` und sein Test laden `PresentationFramework`: Ohne die Assembly scheiterte das Lesen von `SelfX_Styles.xaml`,
+  wenn kein anderer Teil des Prozesses sie geladen hatte, und das Werkzeug endete mit einem Fehler.
 - Gerätestatus in Intune-Remediations (`tools\Intune\Detect-SelfXHealth.ps1`) und eine Inventardatei für Log
   Analytics.
 - Die Prüfungen Intune-Dienst (IME), Defender und BitLocker lassen sich in `Health_Config.xml` abschalten
