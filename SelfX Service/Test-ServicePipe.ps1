@@ -181,7 +181,8 @@
                                               IME (SelfX_Intune_RestartService.ps1) is refused with R35 while D_Intune_Sync is blocked, also for an
                                               administrator; an unknown Id is logged once per change; the record of the first time of DebugUntilUtc:
                                               locked or not in the fixed form = off and unchanged, deleted = a new 72 hours; 4019 that the rate limit
-                                              left out comes once after the window
+                                              left out comes once after the window; the limits of a policy text and of the debug record are
+                                              constants
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2261,6 +2262,7 @@ try {
 	Assert-True ((@($serviceNames | Sort-Object) -join ',') -ceq (@($scriptNames | Sort-Object) -join ',')) "R4: the values of the service are the values with Service = `$true in SelfXPolicy.ps1 ($($serviceNames -join ','))"
 	Assert-True ($sourceText.Contains('const string PolicyKeyPath = @"SOFTWARE\Policies\SelfX";') -and $sourceText.Contains('ReadPolicy(RegistryHive.LocalMachine, PolicyKeyPath, TrustAnchorWriterSids)') -and ([regex]::Matches($sourceText, 'IsKeyProtected\((key|blocked), writerSids, out problem\)')).Count -eq 4) 'R4: the service reads only HKLM\SOFTWARE\Policies\SelfX with the writers and the rights check of the trust anchor (key and BlockedActions)'
 	Assert-True ($sourceText.Contains('const int EventPolicyUnsafe = 4019;') -and -not [bool]$r1OperationalForR4.Invoke($null, [object[]]@(4019)) -and $sourceText.Contains('(4001-4008, 4018, 4019)')) 'R4: event 4019 has the rate limit of the security events (and the comment names it)'
+	Assert-True ($sourceText.Contains('const int MaxPolicyServiceTextLength = 100;') -and $sourceText.Contains('text.Length > MaxPolicyServiceTextLength)') -and $sourceText.Contains('const int MaxPolicyDebugRecordBytes = 200;') -and $sourceText.Contains('stream.Length > MaxPolicyDebugRecordBytes)') -and -not $sourceText.Contains('text.Length > 100)') -and -not $sourceText.Contains('stream.Length > 200)')) 'R4-R: the limits of a policy text and of the debug record are constants'
 	Assert-True ($sourceText.Contains('bool SecurityEvent(int id, EventLogEntryType type, string message)') -and $sourceText.Contains('return WriteEventRecord(id, type, new string[] { message });')) 'R4-R: SecurityEvent returns whether the entry was written'
 	Assert-True ($sourceText -cnotmatch 'policyKeyForTest\s*=[^=]') 'R4: only a test sets the test key of the policy'
 

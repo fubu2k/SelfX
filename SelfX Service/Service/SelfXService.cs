@@ -282,7 +282,9 @@ Notes:
                                               of the installed catalog carries are logged once per change (ReportPolicy, at most 10 Ids); a record of
                                               the first time of DebugUntilUtc that exists but cannot be read, or is not in the fixed form, keeps the
                                               debug mode of the policy off (it is no longer replaced by "now"); 4019 that was not written (rate limit,
-                                              event log) is tried again at the next report; SecurityEvent returns whether the entry was written
+                                              event log) is tried again at the next report; SecurityEvent returns whether the entry was written;
+                                              the limits of a text value and of the record are constants (MaxPolicyServiceTextLength,
+                                              MaxPolicyDebugRecordBytes)
 */
 
 using System;
@@ -3031,6 +3033,11 @@ namespace SelfX
         const string PolicyKeyPath = @"SOFTWARE\Policies\SelfX";
         const string PolicyBlockedKeyName = "BlockedActions";
         const int MaxPolicyBlockedActions = 200;
+        // The text values the service reads are short by their form: TerminalServer_Health (Off) and DebugUntilUtc (20 characters). A longer
+        // value is not one of them, so it is refused before any parsing.
+        const int MaxPolicyServiceTextLength = 100;
+        // The record of the first time of DebugUntilUtc is "value\ntime" (two times of 20 characters); a larger file is not a record.
+        const int MaxPolicyDebugRecordBytes = 200;
         // Event of the log SelfX: the policy key or BlockedActions is not protected (one field; a security event like 4018).
         const int EventPolicyUnsafe = 4019;
         static readonly Regex PolicyActionIdPattern = new Regex(@"^[A-Za-z0-9_-]{1,64}\z", RegexOptions.CultureInvariant);
@@ -3147,7 +3154,7 @@ namespace SelfX
             return true;
         }
 
-        /// <summary>A REG_SZ value of the policy (trimmed, without control characters, at most 100 characters); false without a problem when it is not set.</summary>
+        /// <summary>A REG_SZ value of the policy (trimmed, without control characters, at most MaxPolicyServiceTextLength characters); false without a problem when it is not set.</summary>
         static bool TryReadPolicyText(RegistryKey key, string name, List<string> problems, out string value)
         {
             value = null;
@@ -3156,7 +3163,7 @@ namespace SelfX
             string text = raw as string;
             if (key.GetValueKind(name) != RegistryValueKind.String || text == null) { problems.Add(name + ": not a text (REG_SZ)"); return false; }
             text = text.Trim();
-            if (text.Length == 0 || text.Length > 100) { problems.Add(name + ": empty or too long"); return false; }
+            if (text.Length == 0 || text.Length > MaxPolicyServiceTextLength) { problems.Add(name + ": empty or too long"); return false; }
             foreach (char c in text) { if (char.IsControl(c)) { problems.Add(name + ": contains control characters"); return false; } }
             value = text;
             return true;
@@ -3331,7 +3338,7 @@ namespace SelfX
         enum PolicyDebugRecord { Missing, Present, Unreadable, Malformed }
 
         /// <summary>Reads Cache\Policy.debug.txt once through one handle. Missing: no file. Unreadable: the data folder is not safe, a link or a
-        /// folder is in its place, or opening or reading fails. Malformed: empty, more than 200 bytes or not valid UTF-8. Present: the text. No
+        /// folder is in its place, or opening or reading fails. Malformed: empty, more than MaxPolicyDebugRecordBytes bytes or not valid UTF-8. Present: the text. No
         /// age limit: the record must outlive a restart of the service.</summary>
         PolicyDebugRecord ReadPolicyDebugState(string path, out string text)
         {
@@ -3343,7 +3350,7 @@ namespace SelfX
                 if (!File.Exists(path)) return PolicyDebugRecord.Missing;
                 using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
                 {
-                    if (stream.Length == 0 || stream.Length > 200) return PolicyDebugRecord.Malformed;
+                    if (stream.Length == 0 || stream.Length > MaxPolicyDebugRecordBytes) return PolicyDebugRecord.Malformed;
                     byte[] bytes = new byte[stream.Length];
                     stream.ReadExactly(bytes, 0, bytes.Length);
                     text = new UTF8Encoding(false, true).GetString(bytes);

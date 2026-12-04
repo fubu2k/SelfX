@@ -226,8 +226,10 @@ pull request. They are constants in `SelfXService.cs`:
   (`IsKeyProtected` in the service, `Get-SelfXPolicyKeyProblem` in `Sources\SelfXPolicy.ps1`); otherwise no policy applies (event 4019).
   The fixed list of values is `$Script:SelfXPolicyDefinitions` in `SelfXPolicy.ps1`; the ADMX, both ADML files and the names the
   service reads (`PolicyServiceValueNames`) must match it (`Test-Policy.ps1`, `Test-ServicePipe.ps1`). A policy value never names a
-  script, a path, a picture, code or a catalogue entry; it can only block actions (`BlockedActions`, refused for every caller, `R35`)
-  and set terminal server settings only to `Off`. A new value needs a check of its own, the ADMX, both ADML files and the docs.
+  script, a path, a picture or code, and never adds a catalogue entry. It can only block actions and set terminal server settings
+  only to `Off`. `BlockedActions` holds Ids of catalogue entries (compared without case); a blocked Id blocks its script for every
+  caller (`R35`) and the window offers no repair of the device status with that script. A new value needs a check of its own, the
+  ADMX, both ADML files and the docs.
 - No `Invoke-Expression`, no string-built command lines, no plain-text passwords (the PSScriptAnalyzer rules in
   `.github\PSScriptAnalyzerSettings.psd1` fail the CI). Start processes with an argument list. The one exception is the
   restart in PowerShell 7 from Windows PowerShell 5.1 (`ConvertTo-SelfXRestartArgument`, `Get-SelfXPowerShell7Restart`), because
