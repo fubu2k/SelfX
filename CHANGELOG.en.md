@@ -450,12 +450,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   another component starts for the script are not in the job and keep running. A run whose job object cannot be created
   does not start (`R32`, answer *Process control is not available*). The service no longer starts `taskkill`
   (`HealthStatus.ps1` still ends a check over its time limit with it). Details:
-  [Architecture](docs/Architecture.md#job-object-per-run). Not yet tried on a device: the installed service with the Defender
-  quick scan and *Free up space* with a short time limit, normal runs without R33, and the stop of the service during an
-  action.
+  [Architecture](docs/Architecture.md#job-object-per-run). Tried on a device with the installed package, except *Free up
+  space* with a short time limit.
 - The own actions in the device logs report show `R33: <n> processes ended` when the service ended processes of an action
   after PowerShell had ended (from the end line of the service log and from the run file). A run file with this line is
-  taken; without this change it would have been skipped. Not yet tried on a device.
+  taken; without this change it would have been skipped. Tried on a device with the installed package.
 
 ### Installation and operation
 
