@@ -269,6 +269,18 @@ try {
 	New-Item -ItemType Junction -Path $junctionLocal -Target $localOk | Out-Null
 	Assert-Equal @(Get-SelfXSessionLocalLogFiles -Folder $junctionLocal -Sid $sid).Count 0 'links: a junction as the local folder gives nothing'
 	[IO.Directory]::Delete($junctionLocal)
+	# R5b-R (R8): the folder SelfX above Logs is a junction: the reader refuses the profile folder, like the writer (SelfXLog.ps1).
+	$parentLinkBase = New-TestFolder (Join-Path $temp 'ParentLinkProfile')
+	$parentLinkTarget = New-TestFolder (Join-Path $temp 'ParentLinkTarget')
+	$parentLinkLogs = New-TestFolder (Join-Path $parentLinkTarget 'Logs')
+	New-TestFile (Join-Path $parentLinkLogs 'Local.log') 'local log through a link'
+	$parentLinkSelfX = Join-Path $parentLinkBase 'SelfX'
+	New-Item -ItemType Junction -Path $parentLinkSelfX -Target $parentLinkTarget | Out-Null
+	try {
+		Assert-Equal @(Get-SelfXSessionLocalLogFiles -Folder (Join-Path $parentLinkSelfX 'Logs') -Sid $sid).Count 0 'links: SelfX above the local folder is a junction: nothing is read'
+		$parentLinkSelection = @((Get-SelfXSessionLogSelection -UsersRoot (Join-Path $temp 'Nothing') -LocalRoot (Join-Path $parentLinkSelfX 'Logs') -Sid $sid -Mode TerminalServer).Files)
+		Assert-Equal (@($parentLinkSelection | Where-Object { $_.Entry -like '*Local*' }).Count) 0 'selection (terminal server): SelfX as a junction gives no entry of the profile folder'
+	} finally { [IO.Directory]::Delete($parentLinkSelfX) }
 
 	# A symbolic file link in the own folder is skipped, when the account may create one.
 	$linkTarget = Join-Path $otherFolder 'Self_X-2026-12-04.log'

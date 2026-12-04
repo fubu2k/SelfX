@@ -667,6 +667,21 @@ try {
     Assert-Equal ($text.StartsWith('report') -and $text.Contains('SelfX logs of the user') -and $text.Contains("----- SelfX-Logs\User\SelfX_$logDay.log -----`r`nmy gui log")) $true 'Text copy: user log appended as last section'
     Assert-Equal ($text.Contains('other user') -or $text.Contains('old user log') -or $text.Contains('not a log')) $false 'Text copy: no other users, no old logs, no other files'
     Assert-Equal (Add-SelfXUserLogsToReport -Report $copyTxt -UsersRoot (Join-Path $temp 'NoSuchFolder') -LocalRoot $noLocal -Mode Client -Sid $me -Days 7) 0 'Nothing to add: copy unchanged'
+    # R5b-R (R8): SelfX above the profile folder is a junction: no entry of the profile folder (the same check as the writer).
+    $parentLinkTarget = Join-Path $temp 'ParentLinkTarget'
+    [void][IO.Directory]::CreateDirectory((Join-Path $parentLinkTarget 'Logs'))
+    $parentLinkLog = Join-Path $parentLinkTarget "Logs\SelfX_$logDay.log"
+    [IO.File]::WriteAllText($parentLinkLog, 'log through a link')
+    Set-TestOwner $parentLinkLog
+    $parentLinkSelfX = Join-Path $temp 'ParentLinkProfile\SelfX'
+    [void][IO.Directory]::CreateDirectory((Split-Path -Parent $parentLinkSelfX))
+    New-Item -ItemType Junction -Path $parentLinkSelfX -Value $parentLinkTarget | Out-Null
+    try {
+        Assert-Equal @(Get-SelfXUserLogFiles -Folder (Join-Path $parentLinkSelfX 'Logs') -EntryFolder Local -Sid $me -Days 7).Count 0 'User logs: SelfX above the profile folder is a junction: nothing is read'
+        $copyLink = Join-Path $temp 'CopyLink.txt'
+        [IO.File]::WriteAllText($copyLink, 'report')
+        Assert-Equal (Add-SelfXUserLogsToReport -Report $copyLink -UsersRoot (Join-Path $temp 'NoSuchFolder') -LocalRoot (Join-Path $parentLinkSelfX 'Logs') -Mode TerminalServer -Sid $me -Days 7) 0 'User logs (terminal server): SelfX as a junction adds nothing'
+    } finally { [IO.Directory]::Delete($parentLinkSelfX) }
 
     # end to end: Send-SelfXSupportReport adds the logs to the COPY only; the System report stays untouched
     $script:classicOutlook = $true

@@ -56,6 +56,12 @@ try {
 		Assert-Equal (Test-SelfXTrayAllowedInMode 'Client' $value) $true "client, value '$value': unchanged, always allowed"
 	}
 	Assert-Equal (Test-SelfXTrayAllowedInMode 'TerminalServer' $null) $false 'terminal server, no value: off'
+	# R5b-R (R4): only the exact mode Client gets the client rule; any other text, empty or no mode counts as the terminal server (fail closed).
+	Assert-Equal (Test-SelfXTrayAllowedInMode '' 'Off') $false 'empty mode is not the client (fail closed)'
+	Assert-Equal (Test-SelfXTrayAllowedInMode 'client' 'Off') $false 'wrong spelling of the mode is not the client (fail closed)'
+	Assert-Equal (Test-SelfXTrayAllowedInMode $null 'Off') $false 'no mode is not the client (fail closed)'
+	Assert-Equal (Test-SelfXTrayAllowedInMode 'Unknown' '') $false 'an unknown mode text without a value: off (fail closed)'
+	Assert-Equal (Test-SelfXTrayAllowedInMode 'client' 'On') $true 'an unknown mode text follows the terminal server rule: On allows the icon'
 
 	# The mode value comes from ConvertTo-SelfXEnvironmentMode (only Client or TerminalServer; unknown product types are TerminalServer).
 	# The mode of the mocked product type reaches the rule.

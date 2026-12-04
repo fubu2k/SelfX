@@ -432,6 +432,22 @@ Assert-Throws { Test-WizardNetworkTargets -Targets @([pscustomobject]@{ Label = 
     Assert ((Get-WizardToolConfigValues -A @{ TargetOS = 'WindowsServer'; TerminalServerRemoteHelp = 'On' }).TerminalServer_RemoteHelp -eq 'On') 'TerminalServerRemoteHelp: On is written'
     Assert ((Get-WizardToolConfigValues -A @{ TargetOS = 'WindowsServer' }).TerminalServer_RemoteHelp -eq 'Off' -and (Get-WizardToolConfigValues -A @{ TargetOS = 'WindowsServer'; TerminalServerRemoteHelp = 'Off' }).TerminalServer_RemoteHelp -eq 'Off') 'TerminalServerRemoteHelp: WindowsServer without the answer or with Off writes Off'
     Assert (-not (Get-WizardToolConfigValues -A @{ TargetOS = 'Windows11'; TerminalServerRemoteHelp = 'On' }).Contains('TerminalServer_RemoteHelp')) 'TerminalServerRemoteHelp: Windows11 writes nothing (the delivered Off stays)'
+    # R5b-R (R3): the status icon on a terminal server (TerminalServer_Tray), the same pattern as TerminalServerRemoteHelp.
+    $trayQuestion = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'TerminalServerTray' })
+    Assert ($trayQuestion.Count -eq 1) 'TerminalServerTray: one question'
+    if ($trayQuestion.Count -eq 1) {
+        Assert ($trayQuestion[0].Kind -eq 'choice' -and $trayQuestion[0].Default -eq 'Off' -and (($trayQuestion[0].Choices -join ',') -ceq 'Off,On') -and $trayQuestion[0].File -eq 'Tool_Config.xml' -and ((@($trayQuestion[0].Settings) -join ',') -ceq 'TerminalServer_Tray') -and ((& $trayQuestion[0].When @{ TargetOS = 'WindowsServer' }) -eq $true) -and ((& $trayQuestion[0].When @{ TargetOS = 'Windows11' }) -eq $false) -and ((& $trayQuestion[0].When @{}) -eq $false)) 'TerminalServerTray: Off or On, default Off, writes TerminalServer_Tray, asked only for WindowsServer'
+        foreach ($badTray in 'Yes', 'True', 'AdminOnly', '1', 'On;calc') { Assert-Throws { ConvertTo-WizardValue -Kind 'choice' -Value $badTray -Choices $trayQuestion[0].Choices } "TerminalServerTray: the value '$badTray' is refused" }
+    }
+    Assert ((Get-WizardToolConfigValues -A @{ TargetOS = 'WindowsServer'; TerminalServerTray = 'On' }).TerminalServer_Tray -ceq 'On') 'TerminalServerTray: WindowsServer with On writes On'
+    Assert ((Get-WizardToolConfigValues -A @{ TargetOS = 'WindowsServer' }).TerminalServer_Tray -ceq 'Off' -and (Get-WizardToolConfigValues -A @{ TargetOS = 'WindowsServer'; TerminalServerTray = 'Off' }).TerminalServer_Tray -ceq 'Off') 'TerminalServerTray: WindowsServer without the answer or with Off writes Off'
+    Assert ((Get-WizardToolConfigValues -A @{ TargetOS = 'WindowsServer'; TerminalServerTray = 'Yes' }).TerminalServer_Tray -ceq 'Off') 'TerminalServerTray: another value in an answer file is written as Off'
+    Assert (-not (Get-WizardToolConfigValues -A @{ TargetOS = 'Windows11'; TerminalServerTray = 'On' }).Contains('TerminalServer_Tray')) 'TerminalServerTray: Windows11 writes nothing (the delivered Off stays)'
+    foreach ($cultureName in 'en', 'de') {
+        $trayTexts = Read-WizardTextFile -Path (Join-Path $WizardFolder "Wizard.$cultureName.xml")
+        foreach ($suffix in 'ask', 'rec', 'label', 'help.for', 'help.where', 'help.example', 'help.empty') { Assert ($trayTexts.ContainsKey("TerminalServerTray.$suffix") -and $trayTexts["TerminalServerTray.$suffix"]) "${cultureName}: text TerminalServerTray.$suffix" }
+    }
+    Assert ([IO.File]::ReadAllText((Join-Path $WizardFolder 'SelfXWizardGui.ps1')) -match "Id = 'basics'; Questions = @\([^)]*'TerminalServerRemoteHelp', 'TerminalServerTray'") 'TerminalServerTray: on the page Basics after TerminalServerRemoteHelp'
     $disturbQuestion = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'DisturbWarning' })
     Assert ($disturbQuestion.Count -eq 1 -and $disturbQuestion[0].Kind -eq 'bool' -and $disturbQuestion[0].Default -eq $true -and $null -eq $disturbQuestion[0].When) 'DisturbWarning: one yes/no question, default yes, always asked'
     Assert ((Get-WizardToolConfigValues -A @{ DisturbWarning = $false }).Disturb_Warning -eq $false -and (Get-WizardToolConfigValues -A @{ DisturbWarning = $true }).Disturb_Warning -eq $true) 'DisturbWarning: the answer is written as Disturb_Warning'

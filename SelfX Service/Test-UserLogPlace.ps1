@@ -68,6 +68,11 @@ try {
 	}
 	Assert-Equal ((Get-SelfXUserLogOrder -Mode Client) -join '|') 'Users|Local' 'order: explicit Client'
 	Assert-Equal ((Get-SelfXUserLogOrder -Mode TerminalServer) -join '|') 'Local|Users' 'order: explicit TerminalServer'
+	# R5b-R (R4): a mode text that is set but is not exactly Client is the terminal server (fail closed); an empty one reads Windows.
+	Assert-Equal ((Get-SelfXUserLogOrder -Mode 'client') -join '|') 'Local|Users' 'order: a wrong spelling of the mode is the terminal server (fail closed)'
+	Assert-Equal ((Get-SelfXUserLogOrder -Mode 'Unknown') -join '|') 'Local|Users' 'order: an unknown mode text is the terminal server (fail closed)'
+	$script:productType = 'WinNT'
+	Assert-Equal ((Get-SelfXUserLogOrder -Mode '') -join '|') 'Users|Local' 'order: an empty mode reads the mode from Windows (client)'
 
 	# --- Get-SelfXLocalLogFolder ----------------------------------------------------------------
 	$root = Join-Path $temp 'P1\SelfX\Logs'
@@ -78,6 +83,15 @@ try {
 	$ownerSid = (Get-Acl -LiteralPath $root).GetOwner([Security.Principal.SecurityIdentifier]).Value
 	Assert-Equal (Get-SelfXLocalLogFolder -Root $root -Sid 'S-1-5-21-1-2-3-9999') $(if ($ownerSid -in @('S-1-5-32-544', 'S-1-5-18')) { $root } else { $null }) 'local folder: an owner that is neither the user nor an administrator is rejected'
 	Assert-Equal (Get-SelfXLocalLogFolder -Root $root -Sid $ownerSid) $root 'local folder: the owner is accepted'
+	# R5b-R (R6): the owner query is injected, so the refusal runs on an elevated runner too (there a new folder belongs to the administrators).
+	Assert-Equal (Get-SelfXLocalLogFolder -Root $root -Sid $me -OwnerQuery { param($Path) 'S-1-5-21-1-2-3-9999' }) $null 'local folder (owner query): another account as owner is rejected'
+	foreach ($allowed in $me, 'S-1-5-32-544', 'S-1-5-18') {
+		$ownerValue = $allowed
+		$ownerQuery = { param($Path) $ownerValue }.GetNewClosure()
+		Assert-Equal (Get-SelfXLocalLogFolder -Root $root -Sid $me -OwnerQuery $ownerQuery) $root "local folder (owner query): the owner $allowed is accepted"
+	}
+	Assert-Equal (Get-SelfXLocalLogFolder -Root $root -Sid $me -OwnerQuery { param($Path) throw 'no owner' }) $null 'local folder (owner query): a failing query rejects the folder (fail closed)'
+	Assert-Equal (Get-SelfXLocalLogFolder -Root $root -Sid $me -OwnerQuery { param($Path) '' }) $null 'local folder (owner query): an empty owner is rejected'
 	# A link in the place of the folder, and a link in the place of its parent.
 	$target = Join-Path $temp 'Target'
 	[void][IO.Directory]::CreateDirectory((Join-Path $target 'Logs'))
@@ -164,6 +178,91 @@ try {
 	Assert-Equal (Test-Path -LiteralPath $old) $false 'housekeeping: an old log in the profile folder is removed'
 	Assert-Equal (Test-Path -LiteralPath $recent) $true 'housekeeping: a recent log stays'
 	Assert-Equal (Test-Path -LiteralPath $other) $true 'housekeeping: a file that is no log stays'
+
+	# --- R5b-R (R5): housekeeping of the other place of the order ------------------------------
+	function New-OldLog([string]$Folder, [string]$Name, [int]$AgeDays) {
+		$file = Join-Path $Folder $Name
+		[IO.File]::WriteAllText($file, 'x')
+		if ($AgeDays) { (Get-Item -LiteralPath $file).LastWriteTime = (Get-Date).AddDays(-$AgeDays) }
+		return $file
+	}
+	# Terminal server: the log goes to the profile; an old log left in Logs\Users\<SID> (before the update) is removed, a recent one stays.
+	$script:productType = 'ServerNT'
+	$oData = Join-Path $temp 'Data-Other'
+	$oUser = Join-Path $oData "Logs\Users\$me"
+	[void][IO.Directory]::CreateDirectory($oUser)
+	Set-TestOwner $oUser
+	$oOld = New-OldLog $oUser 'Old.log' 400
+	$oNew = New-OldLog $oUser 'New.log' 0
+	$oLocal = Join-Path $temp 'Other\SelfX\Logs'
+	Initialize-SelfXLog -Component 'UserLogPlace' -DataRoot $oData -ConfigPath (Join-Path $temp 'none.xml') -Mode User -LocalRoot $oLocal
+	Assert-Equal $Script:SelfXLogState.Folder $oLocal 'other place (terminal server): the log goes to the profile folder'
+	Assert-Equal (Test-Path -LiteralPath $oOld) $false 'other place (terminal server): an old log in Logs\Users\<SID> is removed'
+	Assert-Equal (Test-Path -LiteralPath $oNew) $true 'other place (terminal server): a recent log in Logs\Users\<SID> stays'
+	# Client: the log goes to Logs\Users\<SID>; an old log left in the profile folder is removed.
+	$script:productType = 'WinNT'
+	$cData = Join-Path $temp 'Data-OtherClient'
+	$cUser = Join-Path $cData "Logs\Users\$me"
+	[void][IO.Directory]::CreateDirectory($cUser)
+	Set-TestOwner $cUser
+	$cLocal = Join-Path $temp 'OtherClient\SelfX\Logs'
+	[void][IO.Directory]::CreateDirectory($cLocal)
+	$cOld = New-OldLog $cLocal 'Old.log' 400
+	$cNew = New-OldLog $cLocal 'New.log' 0
+	Initialize-SelfXLog -Component 'UserLogPlace' -DataRoot $cData -ConfigPath (Join-Path $temp 'none.xml') -Mode User -LocalRoot $cLocal
+	Assert-Equal $Script:SelfXLogState.Folder $cUser 'other place (client): the log goes to Logs\Users\<SID>'
+	Assert-Equal (Test-Path -LiteralPath $cOld) $false 'other place (client): an old log in the profile folder is removed'
+	Assert-Equal (Test-Path -LiteralPath $cNew) $true 'other place (client): a recent log in the profile folder stays'
+	# The other place is missing: it is not created (terminal server: no Logs\Users\<SID>; client: no profile folder).
+	$script:productType = 'ServerNT'
+	$mData = Join-Path $temp 'Data-OtherMissing'
+	[void][IO.Directory]::CreateDirectory((Join-Path $mData 'Logs\Users'))
+	Initialize-SelfXLog -Component 'UserLogPlace' -DataRoot $mData -ConfigPath (Join-Path $temp 'none.xml') -Mode User -LocalRoot (Join-Path $temp 'OtherMissing\SelfX\Logs')
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $mData "Logs\Users\$me")) $false 'other place (terminal server): a missing Logs\Users\<SID> is not created'
+	$script:productType = 'WinNT'
+	$mcData = Join-Path $temp 'Data-OtherMissingClient'
+	$mcUser = Join-Path $mcData "Logs\Users\$me"
+	[void][IO.Directory]::CreateDirectory($mcUser)
+	Set-TestOwner $mcUser
+	$mcLocal = Join-Path $temp 'OtherMissingClient\SelfX\Logs'
+	Initialize-SelfXLog -Component 'UserLogPlace' -DataRoot $mcData -ConfigPath (Join-Path $temp 'none.xml') -Mode User -LocalRoot $mcLocal
+	Assert-Equal (Test-Path -LiteralPath (Split-Path -Parent $mcLocal)) $false 'other place (client): a missing profile folder is not created'
+	# The other place is a junction: nothing is removed in its target.
+	$script:productType = 'ServerNT'
+	$jData = Join-Path $temp 'Data-OtherLink'
+	[void][IO.Directory]::CreateDirectory((Join-Path $jData 'Logs\Users'))
+	$jTarget = Join-Path $temp 'OtherLinkTarget'
+	[void][IO.Directory]::CreateDirectory($jTarget)
+	$jOld = New-OldLog $jTarget 'Old.log' 400
+	New-TestJunction (Join-Path $jData "Logs\Users\$me") $jTarget
+	Initialize-SelfXLog -Component 'UserLogPlace' -DataRoot $jData -ConfigPath (Join-Path $temp 'none.xml') -Mode User -LocalRoot (Join-Path $temp 'OtherLink\SelfX\Logs')
+	Assert-Equal (Test-Path -LiteralPath $jOld) $true 'other place: a junction as Logs\Users\<SID> is not followed, nothing removed in its target'
+	$script:productType = 'WinNT'
+	$jcLocalParent = Join-Path $temp 'OtherLinkClient'
+	[void][IO.Directory]::CreateDirectory($jcLocalParent)
+	$jcTarget = Join-Path $temp 'OtherLinkClientTarget'
+	[void][IO.Directory]::CreateDirectory((Join-Path $jcTarget 'Logs'))
+	$jcOld = New-OldLog (Join-Path $jcTarget 'Logs') 'Old.log' 400
+	New-TestJunction (Join-Path $jcLocalParent 'SelfX') $jcTarget
+	$jcData = Join-Path $temp 'Data-OtherLinkClient'
+	$jcUser = Join-Path $jcData "Logs\Users\$me"
+	[void][IO.Directory]::CreateDirectory($jcUser)
+	Set-TestOwner $jcUser
+	Initialize-SelfXLog -Component 'UserLogPlace' -DataRoot $jcData -ConfigPath (Join-Path $temp 'none.xml') -Mode User -LocalRoot (Join-Path $jcLocalParent 'SelfX\Logs')
+	Assert-Equal (Test-Path -LiteralPath $jcOld) $true 'other place: a junction as SelfX of the profile folder is not followed, nothing removed in its target'
+	# The machine branch touches neither user place.
+	$sData = Join-Path $temp 'Data-OtherSystem'
+	$sUser = Join-Path $sData "Logs\Users\$me"
+	[void][IO.Directory]::CreateDirectory($sUser)
+	$sUserOld = New-OldLog $sUser 'Old.log' 400
+	$sLocal = Join-Path $temp 'OtherSystem\SelfX\Logs'
+	[void][IO.Directory]::CreateDirectory($sLocal)
+	$sLocalOld = New-OldLog $sLocal 'Old.log' 400
+	foreach ($type in 'WinNT', 'ServerNT') {
+		$script:productType = $type
+		Initialize-SelfXLog -Component 'UserLogPlace' -DataRoot $sData -ConfigPath (Join-Path $temp 'none.xml') -Mode System -LocalRoot $sLocal
+		Assert-Equal ((Test-Path -LiteralPath $sUserOld) -and (Test-Path -LiteralPath $sLocalOld)) $true "other place (system, $type): neither user place is touched"
+	}
 
 	# --- Static: no SYSTEM part reads or follows a path in the profile --------------------------
 	$commentless = {
