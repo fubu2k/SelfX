@@ -45,7 +45,7 @@ Intune and check it. It is written for administrators. You do not need programmi
 |---|---|
 | Windows 11 25H2 (build 26200) or newer, 64-bit, or Windows Server 2022 or 2025 with Desktop Experience (build 20348 or newer) | On older versions, on Server Core, on a domain controller and on Windows Enterprise multi-session the installer stops before it changes anything. On Windows Server SelfX works as on a terminal server. |
 | PowerShell 7.6 (LTS) as **MSI**, machine-wide | Path `%ProgramFiles%\PowerShell\7\pwsh.exe`. How to install it: see the box below. The Store version (MSIX) does not work. |
-| Windows PowerShell 5.1 | Part of Windows. SelfX uses it only for `Install.ps1`, `Uninstall.ps1`, `Detection.ps1` and `Collect-DeviceLogs.ps1`. |
+| Windows PowerShell 5.1 | Part of Windows. Intune starts `Install.ps1` and `Uninstall.ps1` with it; they go on in PowerShell 7 as soon as it is there and stay in 5.1 only without it ([Which PowerShell runs the installation](#which-powershell-runs-the-installation)). `Detection.ps1` runs in it. |
 | .NET | **Not needed.** The service and the starter bring everything with them. |
 
 > [!IMPORTANT]
@@ -233,7 +233,7 @@ Autopilot installs apps in any order and must never fail because of SelfX. There
 | Situation on the device | Installer | Service |
 |---|---|---|
 | Windows older than 25H2 | Stops before any change, exit code 1. An existing installation stays unchanged. | not affected |
-| PowerShell 7 is missing or older than the minimum version ([3.2](#32-powershell-7-as-its-own-win32-app)) | **Warning** in the installation log, the installation continues. | starts no script and reports the reason |
+| PowerShell 7 is missing or older than the minimum version ([3.2](#32-powershell-7-as-its-own-win32-app)) | **Warning** in the installation log, the installation continues in Windows PowerShell 5.1. | starts no script and reports the reason |
 | The folder `%ProgramFiles%\PowerShell\7` or `pwsh.exe` can be changed by normal users | Stops before any change, exit code 1. | starts nothing |
 
 ### 3.5 Assignment
@@ -677,6 +677,29 @@ code 1 and the existing installation stays unchanged. Then:
 6. If `Show_Tray_Icon` = `True` (default), it creates the autostart `SelfXTray`. As SYSTEM the
    installer starts the status icon in every active user session with the normal rights of the
    user. With a manual installation it appears at the next sign-in.
+
+### Which PowerShell runs the installation
+
+Intune starts `Install.ps1` and `Uninstall.ps1` with Windows PowerShell 5.1 (`powershell.exe`). Before they change anything,
+both look for PowerShell 7:
+
+- **PowerShell 7 is there and safe:** the script starts itself once more in `%ProgramFiles%\PowerShell\7\pwsh.exe` and ends
+  with its exit code. Intune sees the result of the run in PowerShell 7. Used only when the file is at this fixed path, has at
+  least the minimum version, can be changed only by SYSTEM, administrators and TrustedInstaller, is no link, and is signed by
+  Microsoft. The new process gets a fixed command line (`-NoProfile -NonInteractive -ExecutionPolicy Bypass -File` with the
+  own path and the parameters of the call) and only the module folders of PowerShell 7 and of Windows.
+- **PowerShell 7 is missing or too old:** the run stays in Windows PowerShell 5.1 with a warning. Autopilot keeps working.
+- **PowerShell 7 can be changed by normal users:** the run stays in 5.1, and `Install.ps1` stops before any change (as
+  before, see [3.4](#34-autopilot-and-the-status-page-esp)).
+
+`Install.log` and `Uninstall.log` say in one line which PowerShell ran and why, for example
+`This run uses PowerShell 7.6.6 (started by Windows PowerShell 5.1 after the check of PowerShell 7).`,
+or the warning `Windows PowerShell 5.1…: PowerShell 7 is not used: … This run stays in Windows PowerShell 5.1.`
+
+Starting `Install.ps1` by hand from a PowerShell 7 window (as an administrator) also works now: Windows PowerShell 5.1
+started through `Start-Process` or `cmd.exe` inherits the module folders of PowerShell 7, and SelfX loads the modules it
+needs from the folder of Windows PowerShell itself. `Collect-DeviceLogs.ps1` does the same when it is started by hand in
+Windows PowerShell 5.1 (for example with Shift+F10 during the ESP); the report names the PowerShell of the run.
 
 ### Update with a way back
 

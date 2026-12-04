@@ -358,7 +358,14 @@ function Get-SelfXPowerShell7Restart {
 		[string]$Executable = (Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'PowerShell\7\pwsh.exe')
 	)
 	$Version = "$($PSVersionTable.PSVersion)"
-	If($Edition -ne 'Desktop') { return [pscustomobject]@{ Restart = $false; Executable = ''; Arguments = ''; Line = "This run uses PowerShell $Version." } }
+	If($Edition -ne 'Desktop')
+	{
+		# Only for the log line (nothing is decided with it): a start by Windows PowerShell 5.1 of System32 is the restart of P7.
+		$Parent = ''
+		Try { $Parent = "$((Get-Process -Id $PID -ErrorAction Stop).Parent.Path)" } Catch { $Parent = '' }
+		$Why = $(If($Parent -ieq (Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe')) { ' (started by Windows PowerShell 5.1 after the check of PowerShell 7)' } Else { '' })
+		return [pscustomobject]@{ Restart = $false; Executable = ''; Arguments = ''; Line = "This run uses PowerShell $Version$Why." }
+	}
 	$Stay = 'This run stays in Windows PowerShell 5.1.'
 	Try { $Check = Test-SelfXPowerShell7 -Executable $Executable }
 	Catch { return [pscustomobject]@{ Restart = $false; Executable = ''; Arguments = ''; Line = "PowerShell 7 is not used: $($_.Exception.Message) $Stay" } }
