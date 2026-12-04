@@ -217,7 +217,7 @@ jobs:
           # Limit per test script. Test-ServicePipe.ps1 needs 2.5 to 4 minutes on a hosted runner and more with every new case;
           # 10 minutes leave room for a slow runner. The job limit (timeout-minutes) stays the outer bound.
           $limitSeconds = 600
-          Write-Output "Part $part of 3: $($tests.Count) of $($all.Count) test scripts.
+          Write-Output "Part $part of 3: $($tests.Count) of $($all.Count) test scripts."
           foreach ($test in $tests) {
             Write-Output "::group::$($test.Name)"
             $outFile = Join-Path $env:RUNNER_TEMP "pwsh7-$($test.BaseName).out.txt"
