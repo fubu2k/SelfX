@@ -685,7 +685,9 @@ Der Nutzerteil (Fenster, Statussymbol, Skripte des Nutzers) schreibt sein Protok
 Maschinenprotokolle. `Get-SelfXUserLogOrder` (`Sources\SelfXEnvironment.ps1`) entscheidet an einer einzigen Stelle: Modus `Client` = `ProgramData\SelfX\Logs\Users\<SID>`, dann
 `%LOCALAPPDATA%\SelfX\Logs`; Modus `TerminalServer` = umgekehrt. `Get-SelfXLocalLogFolder` (`SelfXLog.ps1`) nutzt den Profilordner nur, wenn weder `SelfX` noch `Logs` ein Link ist
 und der Besitzer der Nutzer, die Administratoren oder SYSTEM sind. Die Berichte (`SupportReport.ps1`, `SessionReport.ps1`) lesen die Orte in derselben Reihenfolge, den zweiten
-nur, wenn der erste im Zeitraum kein Protokoll hat, mit den Rechten des Nutzers. Der Maschinenzweig von `SelfXLog.ps1`, `Install.ps1`, `Uninstall.ps1`, der Dienst und die Systemskripte
+nur, wenn der erste im Zeitraum kein Protokoll hat, mit den Rechten des Nutzers; sie lehnen den Profilordner ab, wenn `SelfX` oder `Logs` ein Link ist, wie der Schreiber.
+Ein Nutzerprozess räumt auch den anderen Ort der Reihenfolge auf (`Invoke-SelfXLogOtherPlaceHousekeeping`, gleiche Aufbewahrung, nur ein vorhandener Ordner, der die
+Prüfungen besteht, nichts wird angelegt). Ein unerwarteter Text des Modus zählt als `TerminalServer` (fail closed). Der Maschinenzweig von `SelfXLog.ps1`, `Install.ps1`, `Uninstall.ps1`, der Dienst und die Systemskripte
 lesen, schreiben und löschen nie in einem Profil; `Test-UserLogPlace.ps1` prüft das im Code. Einzelheiten und Profillösungen: [Konfiguration](Configuration.md#terminal-server-log-place).
 
 ## Oberfläche

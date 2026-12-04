@@ -275,10 +275,12 @@ Der Installer setzt keinen Run-Eintrag `SelfXTray`, das Fenster bietet die Einst
 andere Text (`Yes`, `1`) zählt als `Off`; `On` wird ohne Beachtung der Groß- und Kleinschreibung gelesen. `Install.ps1` setzt die Einstellung um:
 Nach einer Änderung das Paket neu installieren; ein reines Konfigurationspaket (`-ConfigOnly`), das sie ändert, bricht mit einem Fehler ab und ändert nichts. Lässt sich der Modus nicht aus Windows lesen,
 arbeitet SelfX wie auf einem Terminalserver, das Symbol bleibt also aus. Auf einem PC (Modus `Client`) ändert sich nichts. Nach einem
-Update von einer früheren Version wird der Run-Eintrag eines Terminalservers entfernt, außer `TerminalServer_Tray` = `On`; offene Sitzungen behalten
-ihr Symbol bis zur Abmeldung. Der Paket-Assistent fragt die Einstellung noch nicht ab: `Tool_Config.xml` im Paketordner bearbeiten.
+Update von einer früheren Version wird der Run-Eintrag eines Terminalservers entfernt, außer `TerminalServer_Tray` = `On`. Ein Update beendet
+laufende Symbole in allen Sitzungen; auf einem Terminalserver ohne `TerminalServer_Tray` = `On` starten sie nicht wieder. Der Paket-Assistent
+fragt die Einstellung in einem Paket für Windows Server ab (*Statussymbol auf dem Terminalserver*, `Off` oder `On`); `Tool_Config.xml` nicht in
+einem fertigen Paketordner ändern, denn `Install.ps1` bricht bei jeder Datei ab, die von der Dateiliste abweicht.
 Die Speicherwerte oben (45 MB je Nutzer) stammen vom Entwicklungs-PC. Werte von einem Sitzungshost mit mehreren Nutzern wurden nicht gemessen:
-Der Servertest dieses Schritts wurde nicht ausgeführt.
+nicht auf einem Sitzungshost getestet.
 
 <a id="terminal-server-log-place"></a>
 **Ort des Nutzerprotokolls.** Fenster, Statussymbol und Aktionen des Nutzers schreiben ihr Protokoll in einen Ordner des Nutzers. Welcher, hängt vom Modus ab:
@@ -294,12 +296,13 @@ zweiten Ort nur, wenn der erste im Zeitraum kein Protokoll hat. SelfX nutzt `%LO
 Junction oder symbolischer Link an der Stelle von `SelfX` oder `Logs` wird abgelehnt) und dem Nutzer, den Administratoren oder SYSTEM gehört; die Rechte des Profils
 halten andere Nutzer fern. Sonst gilt der andere Ort, und ist keiner brauchbar, wird nicht protokolliert. Der Dienst und jedes Skript
 als SYSTEM lesen, schreiben und löschen dort nie: `Install.ps1`, `Uninstall.ps1` und `SelfXService.exe` fassen `%LOCALAPPDATA%`
-eines Nutzers nicht an (`Uninstall.ps1` lässt den Ordner stehen, wie bisher). Der Nutzer löscht alte Dateien in diesem Ordner beim Start von SelfX (`Log_Retention_Days`).
-Bekannte Grenze: Protokolle, die eine frühere Version nach `Logs\Users\<SID>` geschrieben hat, bleiben nach einem Update dort. Ein Bericht zeigt sie nicht mehr,
-sobald der Profilordner ein Protokoll hat, und keine Nutzersitzung räumt sie auf; `Uninstall.ps1 -RemoveLogs` löscht sie.
+eines Nutzers nicht an (`Uninstall.ps1` lässt den Ordner stehen, wie bisher). Beim Start von SelfX löscht der Nutzer alte Dateien (`Log_Retention_Days`) im genutzten
+Ordner und auch am anderen Ort der Tabelle, zum Beispiel Protokolle, die eine frühere Version vor einem Update auf einem Terminalserver nach `Logs\Users\<SID>`
+geschrieben hat. Der andere Ort wird nur aufgeräumt, wenn es ihn gibt und er dieselben Prüfungen wie beim Schreiben besteht; SelfX legt dort nichts an und folgt
+keinem Link. `Uninstall.ps1 -RemoveLogs` löscht `Logs\Users` wie bisher.
 
 <a id="terminal-server-published"></a>
-**Veröffentlichte Anwendungen (SelfX.exe als Anwendung).** Nicht getestet: Der Servertest (R5a) lief nicht, daher ist hier nichts in einer Citrix- oder
+**Veröffentlichte Anwendungen (SelfX.exe als Anwendung).** Nicht auf einem Sitzungshost getestet, daher ist hier nichts in einer Citrix- oder
 RDS-Sitzung bestätigt. Aus dem Code: den installierten Starter `%ProgramFiles%\SelfX\App\SelfX.exe` ohne Parameter veröffentlichen; er startet das Fenster
 (`/tray` ist das Statussymbol). SelfX auf jedem Sitzungshost installieren, der die Anwendung anbietet, mit `Install.ps1` (Dateiprüfung und Dienst brauchen
 die Installation). Mit dem Standard `TerminalServer_Tray` = `Off` zeigt eine veröffentlichte Anwendung nur das Fenster und kein Statussymbol. Vor dem
@@ -313,7 +316,7 @@ Was die Hersteller dokumentieren (geprüft am 04.12.2026, Quellen unten):
 
 - *Citrix Profile Management, dateibasiertes Profil.* Standardmäßig werden alle Ordner des Profils synchronisiert, und die Standard-Ausschlussliste
   enthält `AppData\Local\SelfX` nicht (sie schließt einzelne Ordner unter `AppData\Local` aus, zum Beispiel `Packages` und `Microsoft\Outlook`, sowie `AppData\LocalLow`).
-  Dann ist nichts nötig. Citrix schreibt, dass die Einstellungen der Gruppenrichtlinienvorlagen (`.admx`) diese Standardwerte nicht mitbringen; man trägt sie selbst ein.
+  Dann ist nichts nötig. Citrix schreibt, dass die Einstellungen der Gruppenrichtlinienvorlagen (`.admx`) diese Standardwerte nicht mitbringen; man trägt sie selbst ein oder schaltet die Richtlinie *Enable Default Exclusion List - directories* ein, die die Standardliste der Ordner ohne Handeintrag setzt.
   Schließt eure Richtlinie `AppData\Local` oder `AppData\Local\SelfX` aus, bleiben die Protokolle auf dem Host und gehen verloren, wenn ein nicht dauerhafter Host zurückgesetzt wird. Dann
   den Pfad `AppData\Local\SelfX\Logs` in die Einschlussliste *Directories to synchronize* eintragen (Richtlinienbereich *File system > Synchronization*; Pfade relativ zum Profil;
   Citrix beschreibt sie als Weg, Unterordner eines ausgeschlossenen Ordners wieder einzuschließen). Citrix dokumentiert die Standardlisten nur für die dateibasierte Lösung; für die
@@ -325,7 +328,7 @@ Was die Hersteller dokumentieren (geprüft am 04.12.2026, Quellen unten):
   Berichte sind zum sofortigen Versand gedacht, und SelfX löscht dort eigene Berichte, die älter als 14 Tage sind.
 
 Quellen: Citrix, *Default inclusions and exclusions* und *Include and exclude items* (Profile Management, docs.citrix.com/en-us/profile-management/current-release/configure/include-and-exclude-items);
-Citrix, *Synchronization policy settings* (docs.citrix.com, Richtlinienreferenz von Profile Management); Microsoft Learn, *Types of containers* (learn.microsoft.com/fslogix/concepts-container-types)
+Citrix, *Synchronization policy settings* und *Exclusions policy settings* (docs.citrix.com, Citrix Virtual Apps and Desktops, Richtlinienreferenz von Profile Management); Microsoft Learn, *Types of containers* (learn.microsoft.com/fslogix/concepts-container-types)
 und *Custom profile redirections.xml* (learn.microsoft.com/fslogix/concepts-redirections-xml). Nicht auf einem Sitzungshost getestet: siehe die manuelle Testanleitung im Pull Request.
 
 **Support-Adresse auf einem Terminalserver.** `TerminalServer_Support_Mail` in `Tool_Config.xml` ist
@@ -973,7 +976,10 @@ fehlt bewusst, weil er Namen, Pfade und Adressen enthalten kann.
 
 **SelfX-Protokolle im Bericht:** Der Dienst fügt als SYSTEM die Protokolle aus
 `%ProgramData%\SelfX\Logs` hinzu (nur für Administratoren, ohne Nutzerordner). SelfX fügt im
-Fenster die Protokolle des eigenen Nutzers hinzu. Die Nutzerordner werden nie als SYSTEM
+Fenster die Protokolle des eigenen Nutzers hinzu. Auf einem PC stammen sie aus `Logs\Users\<SID>`; seit 3.1.1 nimmt SelfX, wenn
+dieser Ordner im Zeitraum kein Protokoll hat, stattdessen die eigenen Protokolle aus `%LOCALAPPDATA%\SelfX\Logs` (der Rückfall des
+Protokolls, siehe [Ort des Nutzerprotokolls](#terminal-server-log-place)), mit denselben Prüfungen: kein Link, nur Dateien des Nutzers,
+gefiltert wie der Rest. Die Nutzerordner werden nie als SYSTEM
 gelesen. Ein Nutzer könnte sie sonst über Verknüpfungen auf geschützte Dateien umlenken.
 
 **Eigene Aktionen eines normalen Nutzers.** Das Sammelskript (SYSTEM) fügt dem Bericht eines normalen Nutzers zwei Teile hinzu.

@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.2.0
+    Version : 3.2.1
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -123,6 +123,8 @@
     3.2.0    2026-12-03  fubu2k               W1: the answer file of a run is selfx-answers-<version>.json (Get-WizardAnswersFileName, result AnswersFile);
                                               an output folder with selfx-answers.json or selfx-answers-<version>.json is an earlier result
                                               (Test-WizardAnswersFileName, strict name); Get-WizardPayloadVersion for the save dialog of the window
+    3.2.1    2026-12-04  fubu2k               R5b-R: question TerminalServerTray (Off or On, only for WindowsServer, default Off) writes
+                                              TerminalServer_Tray; Windows11 writes nothing
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -1062,6 +1064,7 @@ function Get-WizardQuestions {
     & $add @{ Id = 'TargetOS'; Kind = 'choice'; Choices = @('Windows11', 'WindowsServer'); Default = 'Windows11'; File = 'BuildOnly'; Settings = @(); Doc = 'terminal-server' }
     & $add @{ Id = 'TerminalServerHealth'; Kind = 'choice'; Choices = @('Off', 'AdminOnly'); When = { param($a) $a.TargetOS -eq 'WindowsServer' }; Default = 'Off'; File = 'Tool_Config.xml'; Settings = @('TerminalServer_Health'); Doc = 'terminal-server' }
     & $add @{ Id = 'TerminalServerRemoteHelp'; Kind = 'choice'; Choices = @('Off', 'On'); When = { param($a) $a.TargetOS -eq 'WindowsServer' }; Default = 'Off'; File = 'Tool_Config.xml'; Settings = @('TerminalServer_RemoteHelp'); Doc = 'terminal-server' }
+    & $add @{ Id = 'TerminalServerTray'; Kind = 'choice'; Choices = @('Off', 'On'); When = { param($a) $a.TargetOS -eq 'WindowsServer' }; Default = 'Off'; File = 'Tool_Config.xml'; Settings = @('TerminalServer_Tray'); Doc = 'terminal-server' }
     & $add @{ Id = 'ProviderName'; Kind = 'text'; Max = 60; Default = ''; File = 'Tool_Config.xml'; Settings = @('Provider_Name', 'Provider_Url'); Doc = 'important-settings' }
     & $add @{ Id = 'ProviderUrl'; Kind = 'url'; When = { param($a) "$($a.ProviderName)" -ne '' }; Default = ''; File = 'Tool_Config.xml'; Settings = @('Provider_Url'); Doc = 'important-settings' }
     & $add @{ Section = 'support'; Id = 'SupportMail'; Kind = 'mail'; Default = ''; File = 'Tool_Config.xml'; Settings = @('Support_Mail'); Doc = 'help-window' }
@@ -1554,6 +1557,8 @@ function Get-WizardToolConfigValues {
         $values['TerminalServer_Health'] = $(if ($A.TerminalServerHealth -eq 'AdminOnly') { 'AdminOnly' } else { 'Off' })
         # Remote help (tile and row of the help window) on the terminal server: only On or Off.
         $values['TerminalServer_RemoteHelp'] = $(if ($A.TerminalServerRemoteHelp -eq 'On') { 'On' } else { 'Off' })
+        # The status icon on the terminal server: only On or Off (any other value of an answer file is Off). Show_Tray_Icon must stay True too.
+        $values['TerminalServer_Tray'] = $(if ($A.TerminalServerTray -eq 'On') { 'On' } else { 'Off' })
         # The fixed support address of the terminal server (ticket, support e-mail, help window; no ticket routing there).
         $values['TerminalServer_Support_Mail'] = $A.TerminalServerSupportMail
     }

@@ -296,7 +296,7 @@ mit Configuration Manager:
 
 1. Baue das Paket mit dem Assistenten und beantworte *Für welches Windows ist das Paket?* mit
    `WindowsServer`. Der Assistent fragt dann, wer den Gerätestatus bekommt (`TerminalServer_Health`),
-   ob die Fernhilfe erscheint (`TerminalServer_RemoteHelp`)
+   ob die Fernhilfe erscheint (`TerminalServer_RemoteHelp`), ob das Statussymbol startet (`TerminalServer_Tray`)
    und schreibt statt der Intune-Anleitung die Anleitung `SelfX-Server-Guide.<Sprache>.txt`. Eine Datei
    `.intunewin` wird dafür nicht gebaut und `IntuneWinAppUtil.exe` wird nicht gebraucht.
 2. Installiere PowerShell 7 (MSI, für alle Nutzer; Mindestversion in [3.2](#32-powershell-7-als-eigene-win32-app)) auf dem Server.
@@ -714,7 +714,9 @@ einem Fehler zurückkommt und wann ein zweiter Lauf nötig ist, steht unten. Die
 Phasen zurück. Zuerst wird jeder neue Eintrag aus dem Installationsordner genommen; dann wird aus `SelfX.Update.json`
 `SelfX.Undo.json`. Danach kommen die Dateien von vorher zurück, dann ihr Vertrauensanker, ihre Version in Apps & Features und ihr
 Dienst; das Statussymbol startet wieder. Die Installation endet mit Exitcode 1, den Grund nennt `Install.log`, und das Statussymbol
-zeigt keinen Hinweis „aktualisiert“.
+zeigt keinen Hinweis „aktualisiert“. Auf einem Terminalserver folgt der Autostart des Statussymbols der Regel des laufenden Installers:
+Eine `Tool_Config.xml` von vorher ohne `TerminalServer_Tray` zählt als `Off`, die Version von vorher läuft dort also ohne Statussymbol
+(siehe [Statussymbol auf dem Terminalserver](Configuration.md#terminal-server-tray)).
 
 - Scheitert auch das Anlegen des Dienstes von vorher (zum Beispiel ein Dienst, den Windows „zum Löschen markiert“ hält), sind die
   Dateien von vorher schon zurück. `SelfX.UpdateOld` bleibt mit `SelfX.Undo.json`; der nächste Lauf wiederholt nur das Anmelden.

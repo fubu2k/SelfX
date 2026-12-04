@@ -57,6 +57,8 @@
     3.1.8    2026-12-03  fubu2k               C13: status message test for the C1 control characters (U+0080 to U+009F) and plain ASCII check of SystemInfo.ps1
     3.1.9    2026-12-04  fubu2k               R2-F: the row Applications names no app of a user account (Scope of the reader, label, retry list, exclusion by name and ID);
                                               a key that is not an app and a malformed cache give a fixed text, no key path and no user object ID
+    3.1.10   2026-12-04  fubu2k               R5b-R: an unexpected, empty or missing mode follows the terminal server rule in
+                                              Test-SelfXShownInEnvironment, Test-SelfXRemediationOffered and ConvertTo-SelfXHealthAccess
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility

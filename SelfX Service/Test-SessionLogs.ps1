@@ -15,7 +15,7 @@
     Name    : Test-SessionLogs.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -26,6 +26,7 @@
                                               file changed after the selection (owner at the handle), no empty catch, Base64 name of all 24 languages,
                                               Device line of the overview; the .. path out of the own folder is built as one child path
     3.1.2    2026-12-04  fubu2k               R5b: the places of the user log by mode (mock of the product type): terminal server = profile folder first, client = Logs\Users first; a link as the profile folder
+    3.1.3    2026-12-04  fubu2k               R5b-R: SelfX above the profile folder is a junction: no entry of the profile folder
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0

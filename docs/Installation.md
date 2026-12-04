@@ -285,7 +285,7 @@ enrolled in Intune; production servers cannot. Install SelfX by hand or with Con
 
 1. Build the package with the assistant and answer *For which Windows is this package?* with
    `WindowsServer`. The assistant then asks who gets the device status (`TerminalServer_Health`), whether remote help is
-   shown (`TerminalServer_RemoteHelp`) and
+   shown (`TerminalServer_RemoteHelp`), whether the status icon starts (`TerminalServer_Tray`) and
    writes the instructions `SelfX-Server-Guide.<language>.txt` instead of the Intune guide. No
    `.intunewin` file is built for it and `IntuneWinAppUtil.exe` is not needed.
 2. Install PowerShell 7 (MSI, machine-wide; minimum version in [3.2](#32-powershell-7-as-its-own-win32-app)) on the server.
@@ -683,6 +683,9 @@ failure, and when a second run is needed, is listed below. The order:
 First every new entry is taken out of the install folder; then `SelfX.Update.json` becomes `SelfX.Undo.json`. Then the files of
 before come back, then its trust anchor, its version in Apps & features and its service; the status icon starts again. The
 installation ends with exit code 1, the reason is in `Install.log`, and the status icon shows no "updated" notice.
+On a terminal server the autostart of the status icon follows the rule of the running installer: a `Tool_Config.xml` of before
+without `TerminalServer_Tray` counts as `Off`, so the version of before runs there without the status icon (see
+[Status icon on a terminal server](Configuration.md#terminal-server-tray)).
 
 - When registering the service of before fails too (for example a service that Windows keeps "marked for deletion"), the files
   of before are already back. `SelfX.UpdateOld` stays with `SelfX.Undo.json`; the next run repeats only the registration.

@@ -12,12 +12,17 @@
 .NOTES
     Name    : Test-UserLogPlace.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.0.0
+    Version : 1.1.0
 
     History:
     Version  Date        Author  Change
     -------  ----------  ------  ------------------------------------------------------------
     1.0.0    2026-12-04  fubu2k  R5b: first version
+    1.1.0    2026-12-04  fubu2k  R5b-R: the test account owns the user folders it needs (elevated runner); fail closed for an
+                                 unexpected mode text; owner query injected (-OwnerQuery: foreign, own, administrators, SYSTEM,
+                                 failing, empty); housekeeping of the other place (terminal server, client, missing, junction,
+                                 machine branch); the static SYSTEM list adds HealthStatus.ps1, Collect-DeviceLogs.ps1 and
+                                 HealthChecks, a missing file is an error
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -271,13 +276,32 @@ try {
 		$text = [regex]::Replace($text, '(?s)<#.*?#>|/\*.*?\*/', '')
 		return @($text -split '\r?\n' | Where-Object { $_.TrimStart() -notmatch '^(#|//)' })
 	}
-	foreach ($rel in 'Install.ps1', 'Uninstall.ps1', 'Service\SelfXService.cs', 'Sources\SelfXService.ps1') {
+	# R5b-R (R7): every part that runs as SYSTEM. A file of the list that is missing is an error, never skipped.
+	$systemFiles = @('Install.ps1', 'Uninstall.ps1', 'Service\SelfXService.cs', 'Sources\HealthStatus.ps1', 'Sources\Scripts_to_run\Collect-DeviceLogs.ps1')
+	$healthChecks = @(Get-ChildItem -LiteralPath (Join-Path $sources 'HealthChecks') -Filter '*.ps1' -File)
+	Assert-True ($healthChecks.Count -gt 0) 'static: the check scripts of HealthChecks are found'
+	$systemFiles += @($healthChecks | ForEach-Object { 'Sources\HealthChecks\' + $_.Name })
+	foreach ($rel in $systemFiles) {
 		$path = Join-Path $PSScriptRoot $rel
-		if (-not (Test-Path -LiteralPath $path)) { continue }
+		Assert-True (Test-Path -LiteralPath $path -PathType Leaf) "static: $rel exists"
+		if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { continue }
 		$code = (& $commentless $path) -join "`n"
 		Assert-True ($code -notmatch '(?i)LOCALAPPDATA|LocalApplicationData|SpecialFolder\.Local') "$rel (SYSTEM): does not use the local application data folder"
-		Assert-True ($code -notmatch '(?i)ProfileList|ProfileImagePath') "$rel (SYSTEM): does not read profile paths"
+		# Collect-DeviceLogs.ps1 (Intune, before R5b) reads ProfileList: the last part of the path for its name filter and the creation time of the
+		# profile root for the list of loaded profiles. It reads nothing below the root, which a user cannot replace. Checked line by line below.
+		if ($rel -ne 'Sources\Scripts_to_run\Collect-DeviceLogs.ps1') { Assert-True ($code -notmatch '(?i)ProfileList|ProfileImagePath') "$rel (SYSTEM): does not read profile paths" }
 	}
+	$intuneCode = @(& $commentless (Join-Path $sources 'Scripts_to_run\Collect-DeviceLogs.ps1'))
+	$pathLines = @($intuneCode | Where-Object { $_ -match '\$path\b' })
+	Assert-True ($pathLines.Count -gt 0) 'Collect-DeviceLogs (SYSTEM): the lines with the profile path are found'
+	foreach ($line in $pathLines) {
+		$allowed = ($line -match '^\s*\$path = \[string\]\(Get-ItemProperty -LiteralPath \$key\.PSPath[^)]*\)\.ProfileImagePath\s*$') -or
+			($line -match '^\s*\$leaf = if \(\$path\) \{ Split-Path -Leaf \$path \} else \{ '''' \}\s*$') -or
+			($line -match '^\s*if \(\$path -and \(Test-Path -LiteralPath \$path [^)]*\)\) \{ \$created = \(Get-Item -LiteralPath \$path -Force [^)]*\)\.CreationTime\.ToString\(''[^'']+''\) \}\s*$') -or
+			($line -match '^\s*''[^'']*'' -f \$key\.PSChildName, \$path, \$created, ')
+		Assert-True $allowed "Collect-DeviceLogs (SYSTEM): the profile path is only read from ProfileList, cut to its last part or asked for the creation time of the root ($($line.Trim()))"
+	}
+	Assert-True (($intuneCode -join "`n") -notmatch '(?i)(Get-ChildItem|Get-Content|Join-Path|ReadAll\w*|Copy-Item|Remove-Item)[^\r\n]*\$path\b') 'Collect-DeviceLogs (SYSTEM): never reads, copies or deletes below the profile path'
 	$collect = Join-Path $sources 'Scripts_to_run\SelfX_Device_CollectLogs.ps1'
 	$collectCode = (& $commentless $collect) -join "`n"
 	Assert-True ($collectCode -notmatch '(?i)LOCALAPPDATA|LocalApplicationData') 'CollectLogs (SYSTEM): does not use the local application data folder'

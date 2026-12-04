@@ -32,7 +32,7 @@
     Name    : SessionReport.ps1
     Package : SelfX Service
     Context : User (own process of the action)
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -43,6 +43,7 @@
                                               (owner, attributes in PowerShell 7), a file that changed after the selection is skipped with a note;
                                               no empty catch block (the type of the exception goes to the log)
     3.1.2    2026-12-04  fubu2k               R5b: the selection takes the places of the user log in the order of the mode (Get-SelfXUserLogPlaces; Mode only for tests)
+    3.1.3    2026-12-04  fubu2k               R5b-R: the folder in the profile is refused when SelfX above Logs is a link, as by the writer (SelfXLog.ps1)
 #>
 
 $Script:SelfXSessionMaxLogBytes = 1MB
@@ -143,6 +144,8 @@ function Get-SelfXSessionLocalLogFiles {
     $files = New-Object System.Collections.Generic.List[object]
     $info = New-Object IO.DirectoryInfo $Folder
     if (-not $info.Exists -or ($info.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $files }
+    # R5b-R: SelfX above Logs must not be a link either, the same check as the writer (Get-SelfXLocalLogFolder in SelfXLog.ps1).
+    if (-not $info.Parent -or ($info.Parent.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $files }
     $limit = (Get-Date).AddDays(-$Days)
     foreach ($file in @($info.GetFiles() | Sort-Object Name)) {
         if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }

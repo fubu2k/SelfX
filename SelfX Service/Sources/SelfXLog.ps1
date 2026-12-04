@@ -50,7 +50,7 @@
     Name    : SelfXLog.ps1
     Package : SelfX Service
     Context : User and System (dot-sourced)
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -69,6 +69,11 @@
     3.1.2    2026-12-04  fubu2k               R5b: on a terminal server the user log goes to %LOCALAPPDATA%\SelfX\Logs first (Get-SelfXUserLogOrder,
                                               Get-SelfXLocalLogFolder: no link in SelfX or Logs, owner checked); on a client Users stays first. A
                                               fallback in the profile that is a link is refused (before it was used without a check)
+    3.1.3    2026-12-04  fubu2k               R5b-R: a user process also cleans the other place of the order (old logs left in Logs\Users\<SID>
+                                              after an update on a terminal server, or an old fallback in the profile on a client) with the same
+                                              retention, only when that place exists and passes the checks of the writer (-NoCreate: nothing is
+                                              created); a failure there is a warning line, logging goes on. Get-SelfXLocalLogFolder -OwnerQuery
+                                              (tests only) for the owner check
 #>
 
 $Script:SelfXLogState = $null
@@ -177,13 +182,17 @@ function Set-SelfXVerbosePreference {
 	Set-Variable -Name VerbosePreference -Value $value -Scope 1
 }
 
-# Returns the user log folder Logs\Users\<SID> when it can be used safely, otherwise $null.
+# Returns the user log folder Logs\Users\<SID> when it can be used safely, otherwise $null. NoCreate: a missing folder is not created
+# (R5b-R, housekeeping of the other place), the result is then $null.
 function Get-SelfXUserLogFolder {
-	param([string]$UsersFolder, [string]$Sid)
+	param([string]$UsersFolder, [string]$Sid, [switch]$NoCreate)
 	try {
 		if (-not (Test-Path -LiteralPath $UsersFolder -PathType Container)) { return $null }
 		$folder = Join-Path $UsersFolder $Sid
-		if (-not (Test-Path -LiteralPath $folder -PathType Container)) { [void][IO.Directory]::CreateDirectory($folder) }
+		if (-not (Test-Path -LiteralPath $folder -PathType Container)) {
+			if ($NoCreate) { return $null }
+			[void][IO.Directory]::CreateDirectory($folder)
+		}
 		$item = Get-Item -LiteralPath $folder -Force
 		if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $null }
 		# Another account could have created a folder with this name in advance: never write into it.
@@ -197,17 +206,22 @@ function Get-SelfXUserLogFolder {
 # SelfX and Logs are created when they are missing. A folder that is a link (junction or symbolic link) or no folder is never used, and
 # neither is one owned by an account other than the user (Sid), the administrators or SYSTEM: the profile is protected against other
 # users by the rights Windows gives it, and a folder an administrator created for the user is still the user's.
+# NoCreate (R5b-R, housekeeping of the other place): a missing SelfX or Logs is not created, the result is then $null. OwnerQuery is for the
+# tests only (a scriptblock that gets the path and returns the owner SID); without it the owner comes from Get-Acl. A query that fails or
+# returns nothing rejects the folder.
 function Get-SelfXLocalLogFolder {
-	param([string]$Root = (Join-Path $env:LOCALAPPDATA 'SelfX\Logs'), [string]$Sid)
+	param([string]$Root = (Join-Path $env:LOCALAPPDATA 'SelfX\Logs'), [string]$Sid, [switch]$NoCreate, [scriptblock]$OwnerQuery = $null)
 	try {
 		foreach ($path in @((Split-Path -Parent $Root), $Root)) {
 			if (Test-Path -LiteralPath $path) {
 				$item = Get-Item -LiteralPath $path -Force
 				if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $null }
-			} else { [void][IO.Directory]::CreateDirectory($path) }
+			} elseif ($NoCreate) { return $null }
+			else { [void][IO.Directory]::CreateDirectory($path) }
 		}
-		$owner = (Get-Acl -LiteralPath $Root).GetOwner([Security.Principal.SecurityIdentifier]).Value
-		if ($owner -notin @($Sid, 'S-1-5-32-544', 'S-1-5-18')) { return $null }
+		if ($OwnerQuery) { $owner = [string](& $OwnerQuery $Root) }
+		else { $owner = (Get-Acl -LiteralPath $Root).GetOwner([Security.Principal.SecurityIdentifier]).Value }
+		if (-not $owner -or $owner -notin @($Sid, 'S-1-5-32-544', 'S-1-5-18')) { return $null }
 		return $Root
 	} catch { return $null }
 }
@@ -219,6 +233,25 @@ function Get-SelfXLogPlaceOrder {
 		if (-not (Get-Command -Name Get-SelfXUserLogOrder -CommandType Function -ErrorAction SilentlyContinue) -and $PSScriptRoot) { . (Join-Path $PSScriptRoot 'SelfXEnvironment.ps1') }
 		return @(Get-SelfXUserLogOrder)
 	} catch { return @('Users', 'Local') }
+}
+
+# R5b-R: cleans the place of the order that the writer did not choose (Users = Logs\Users\<SID>, Local = the profile folder) with the same
+# retention. Logs stay there after an update on a terminal server (the log moved to the profile) or from an old fallback on a client. Only a
+# place that exists and passes the checks of the writer is cleaned; nothing is created, no link is followed. User process only: the caller
+# calls it in the user branch. A failure is a warning line with the type of the exception (no path); logging goes on.
+function Invoke-SelfXLogOtherPlaceHousekeeping {
+	param([string[]]$Order, [string]$Chosen, [string]$UsersFolder, [string]$LocalRoot, [string]$Sid, [int]$RetentionDays)
+	try {
+		foreach ($place in @($Order)) {
+			if ($place -ceq $Chosen) { continue }
+			if ($place -ceq 'Users') { $other = Get-SelfXUserLogFolder -UsersFolder $UsersFolder -Sid $Sid -NoCreate }
+			elseif ($place -ceq 'Local') { $other = Get-SelfXLocalLogFolder -Root $LocalRoot -Sid $Sid -NoCreate }
+			else { continue }
+			if ($other) { [void](Invoke-SelfXLogHousekeeping -Folder $other -RetentionDays $RetentionDays) }
+		}
+	} catch {
+		Write-SelfXLog ('Housekeeping of the other place of the user log failed ({0}).' -f $_.Exception.GetType().Name) 'Warning'
+	}
 }
 
 # Deletes *.log / *.old files older than RetentionDays in one folder (not recursive), at most once a day.
@@ -278,15 +311,18 @@ function Initialize-SelfXLog {
 		$system = $(if ($Mode -eq 'Auto') { Test-SelfXLogElevated } else { $Mode -eq 'System' })
 		$folder = $null
 		$userFolder = $false
+		$order = @()
+		$chosen = ''
 		if ($system) {
 			[void][IO.Directory]::CreateDirectory($logs)
 			$folder = $logs
 		} else {
 			# R5b: the first usable place of the order of the mode (terminal server: the profile first; client: Logs\Users first).
-			foreach ($place in (Get-SelfXLogPlaceOrder)) {
+			$order = @(Get-SelfXLogPlaceOrder)
+			foreach ($place in $order) {
 				if ($place -ceq 'Users') { $folder = Get-SelfXUserLogFolder -UsersFolder (Join-Path $logs 'Users') -Sid $sid }
 				else { $folder = Get-SelfXLocalLogFolder -Root $LocalRoot -Sid $sid }
-				if ($folder) { break }
+				if ($folder) { $chosen = $place; break }
 			}
 			# No usable place: no logging (the state stays empty), never a place that failed the checks.
 			if (-not $folder) { return }
@@ -306,8 +342,11 @@ function Initialize-SelfXLog {
 		# into this log (Write-SelfXServiceDebug). Only a user log is shared in the process, never a log of the machine folder.
 		if ($userFolder) { [AppDomain]::CurrentDomain.SetData('SelfX.UserLogState', $Script:SelfXLogState) }
 		$retention = Get-SelfXLogRetentionDays -ConfigPath $ConfigPath
-		# The SYSTEM log folder is cleaned by the SelfX service; users clean only their own folder.
-		if ($userFolder) { [void](Invoke-SelfXLogHousekeeping -Folder $folder -RetentionDays $retention) }
+		# The SYSTEM log folder is cleaned by the SelfX service; users clean only their own folders.
+		if ($userFolder) {
+			[void](Invoke-SelfXLogHousekeeping -Folder $folder -RetentionDays $retention)
+			Invoke-SelfXLogOtherPlaceHousekeeping -Order $order -Chosen $chosen -UsersFolder (Join-Path $logs 'Users') -LocalRoot $LocalRoot -Sid $sid -RetentionDays $retention
+		}
 		$caller = ''
 		if ($env:SELFX_CALLER_SID) { $caller = " for $($env:SELFX_CALLER_SID)" }
 		Write-SelfXLog ("Start {0} as {1}{2} (PowerShell {3})." -f $name, $identity.Name, $caller, $PSVersionTable.PSVersion)

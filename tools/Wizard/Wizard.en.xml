@@ -7,7 +7,7 @@
 	language file is taken from Wizard.en.xml. Test-SelfXPackageWizard.ps1 checks that every file uses known Ids and
 	the same placeholders.
 -->
-<Wizard_Language Culture="en" Name="English" Version="1.24.0">
+<Wizard_Language Culture="en" Name="English" Version="1.25.0">
 	<T Id="title">SelfX package wizard</T>
 	<T Id="intro">This wizard asks a few questions, writes your settings into a copy of the package and builds the Intune package. Your repository files are not changed. Press Enter to accept the value in brackets. Every question has a recommendation.</T>
 	<T Id="rec">Recommendation: </T>
@@ -35,11 +35,13 @@
 	<T Id="ToolName.ask">Name of the tool in the title bar and the shortcuts</T>
 	<T Id="ToolName.rec">Keep SelfX Service. Users find it faster when the name is the same everywhere.</T>
 	<T Id="TargetOS.ask">For which Windows is this package? Windows11 (PCs and notebooks, installed with Intune) or WindowsServer (Windows Server 2022 or 2025 as a terminal server, installed without Intune)</T>
-	<T Id="TargetOS.rec">Windows11 for PCs and notebooks. WindowsServer for terminal servers: there SelfX hides actions and repairs that affect the whole server or all users, and the service refuses them. SelfX takes this from Windows itself; the answer chooses the instructions at the end (Intune cannot install apps on Windows Server) and the questions about the device status and remote help.</T>
+	<T Id="TargetOS.rec">Windows11 for PCs and notebooks. WindowsServer for terminal servers: there SelfX hides actions and repairs that affect the whole server or all users, and the service refuses them. SelfX takes this from Windows itself; the answer chooses the instructions at the end (Intune cannot install apps on Windows Server) and the questions about the device status, remote help and the status icon.</T>
 	<T Id="TerminalServerHealth.ask">Device status on the terminal server: Off (nobody) or AdminOnly (only administrators who started SelfX with elevated rights)</T>
 	<T Id="TerminalServerHealth.rec">Off. On a terminal server the device status shows the server (updates, Defender, restart), not the place of work of the user, and users could not fix it. Choose AdminOnly when your administrators want to use it.</T>
 	<T Id="TerminalServerRemoteHelp.ask">Remote help on the terminal server: Off (not shown) or On (Remote Help or Quick Assist, as on Windows 11)</T>
 	<T Id="TerminalServerRemoteHelp.rec">Off. The support person would see the session of the user on a server for many users. Choose On when your support helps users on the terminal server with Remote Help or Quick Assist and one of them is installed there.</T>
+	<T Id="TerminalServerTray.ask">Status icon on the terminal server: Off (no icon) or On (an icon next to the clock in every session)</T>
+	<T Id="TerminalServerTray.rec">Off. Every session would run its own icon, and that needs memory on a server for many users. Users still open SelfX from the Start menu. Choose On when your users should see the icon.</T>
 	<T Id="ProviderName.ask">Publisher shown in SelfX as "Provided by ..." (empty = hide)</T>
 	<T Id="ProviderName.rec">The name of your company or IT service, for example Contoso IT. Up to 60 characters. It appears in the help and about windows.</T>
 	<T Id="ProviderUrl.ask">Website of the publisher (empty = none)</T>
@@ -448,6 +450,10 @@
 	<T Id="TerminalServerRemoteHelp.help.where">With On, both appear only while the tools on the System information page stay on, and only when Remote Help or Quick Assist is installed on the server. Otherwise nothing is shown.</T>
 	<T Id="TerminalServerRemoteHelp.help.example">On if your support helps users on the terminal server with Remote Help or Quick Assist.</T>
 	<T Id="TerminalServerRemoteHelp.help.empty">The default is Off: no tile and no row.</T>
+	<T Id="TerminalServerTray.help.for">Shows or hides the status icon of SelfX on a terminal server. The icon starts when a user signs in.</T>
+	<T Id="TerminalServerTray.help.where">With On, the icon starts in every session, as on Windows 11. The setting Show_Tray_Icon must stay True as well; the icon needs both. It takes effect when SelfX is installed or updated, not with a configuration package alone.</T>
+	<T Id="TerminalServerTray.help.example">On if your users are used to the icon on their PC and should find SelfX there.</T>
+	<T Id="TerminalServerTray.help.empty">The default is Off: no icon on the terminal server. The SelfX window works as before.</T>
 	<T Id="ProviderName.help.for">The name of the company or IT service that provides this package. SelfX shows it as "Provided by ...".</T>
 	<T Id="ProviderName.help.where">Every user sees it in the help window and in the about window of SelfX. Up to 60 characters.</T>
 	<T Id="ProviderName.help.example">Contoso IT</T>
@@ -726,6 +732,7 @@
 	<T Id="TargetOS.label">Target system</T>
 	<T Id="TerminalServerHealth.label">Terminal server: device status</T>
 	<T Id="TerminalServerRemoteHelp.label">Terminal server: remote help</T>
+	<T Id="TerminalServerTray.label">Terminal server: status icon</T>
 	<T Id="ProviderName.label">Provider name</T>
 	<T Id="ProviderUrl.label">Provider address</T>
 	<T Id="SupportMail.label">Support e-mail</T>

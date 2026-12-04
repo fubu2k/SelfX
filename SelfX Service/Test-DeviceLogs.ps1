@@ -32,6 +32,7 @@
                                        SelfXEnvironment.ps1, missing file).
     3.1.4  2026-12-04  fubu2k          R8b: the session report of a terminal server (Q_/D_Device_SendSessionLogs) is the other action with a Post_Action
     3.1.5  2026-12-04  fubu2k          R5b: Add-SelfXUserLogsToReport with a fixed mode and a LocalRoot that does not exist (the host may have logs in the profile)
+    3.1.6  2026-12-04  fubu2k          R5b-R: SelfX above the profile folder is a junction: the report adds nothing from it
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility

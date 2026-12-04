@@ -17,7 +17,8 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.39.0
+    Version : 1.40.0
+    History : 1.40.0 (2026-12-04, fubu2k) R5b-R: question TerminalServerTray (Off or On, default Off, only for WindowsServer, writes TerminalServer_Tray; Windows11 writes nothing; another value is refused or written as Off; texts in en and de; page Basics)
     History : 1.39.0 (2026-12-03, fubu2k) W1: the answer file of a run is selfx-answers-<version>.json (result AnswersFile, console run, round trip); an output folder with selfx-answers.json (before W1) or selfx-answers-<version>.json is an earlier result and is replaced; names with other characters, a path part or another extension are not (Test-WizardAnswersFileName); Get-WizardPayloadVersion (repository, payload, invalid)
     History : 1.38.0 (2026-12-03, fubu2k) B54 review: a missing switch element and the answer no adds the element (after Inventory, else first child, indentation, rest byte for byte); Inventory is never added; HealthIme default by TargetOS (console, answer file, explicit answer); loop variable not $switch
     History : 1.37.0 (2026-12-03, fubu2k) B54: questions HealthIme, HealthDefender, HealthBitLocker (yes/no, default yes), Set-SelfXHealthEnabled (only the attribute, missing element, two elements, DTD), package with the checks off and an answer file without the answers

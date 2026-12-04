@@ -655,7 +655,9 @@ The user part (window, status icon, scripts of the user) writes its log in the p
 on a PC. `Get-SelfXUserLogOrder` (`Sources\SelfXEnvironment.ps1`) is the one place that decides: mode `Client` = `ProgramData\SelfX\Logs\Users\<SID>`, then
 `%LOCALAPPDATA%\SelfX\Logs`; mode `TerminalServer` = the other way round. `Get-SelfXLocalLogFolder` (`SelfXLog.ps1`) uses the profile folder only when
 neither `SelfX` nor `Logs` is a link and the owner is the user, the administrators or SYSTEM. The reports (`SupportReport.ps1`, `SessionReport.ps1`) read the places
-in the same order, the second only when the first has no log of the period, with the rights of the user. The machine branch of `SelfXLog.ps1`, `Install.ps1`,
+in the same order, the second only when the first has no log of the period, with the rights of the user; they refuse the profile folder when `SelfX` or
+`Logs` is a link, as the writer does. A user process also cleans the other place of the order (`Invoke-SelfXLogOtherPlaceHousekeeping`, same retention, only an
+existing folder that passes the checks, nothing created). An unexpected mode text counts as `TerminalServer` (fail closed). The machine branch of `SelfXLog.ps1`, `Install.ps1`,
 `Uninstall.ps1`, the service and the system scripts never read, write or delete in a profile; `Test-UserLogPlace.ps1` checks this in the code. Details and profile
 solutions: [Configuration](Configuration.md#terminal-server-log-place).
 

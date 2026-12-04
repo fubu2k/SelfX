@@ -12,12 +12,13 @@
 .NOTES
     Name    : Test-TrayDefault.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.0.0
+    Version : 1.1.0
 
     History:
     Version  Date        Author  Change
     -------  ----------  ------  ------------------------------------------------------------
     1.0.0    2026-12-04  fubu2k  R5b: first version
+    1.1.0    2026-12-04  fubu2k  R5b-R: fail closed for an unexpected mode text (empty, client, no mode, unknown)
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]

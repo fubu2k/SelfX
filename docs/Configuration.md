@@ -265,10 +265,12 @@ ends at once when somebody starts it by hand. Reason: the icon is one more proce
 text (`Yes`, `1`) counts as `Off`; `On` is read without regard to case. The setting is applied by `Install.ps1`: after a change install the package
 again; a configuration-only package (`-ConfigOnly`) that changes it stops with an error and changes nothing. If the
 mode cannot be read from Windows, SelfX works as on a terminal server, so the icon stays off. On a PC (mode `Client`) nothing changes. After an
-update from an earlier version the Run entry of a terminal server is removed unless `TerminalServer_Tray` = `On`; sessions that
-are open keep their icon until they sign out. The package wizard does not ask for the setting yet: edit `Tool_Config.xml` in the package folder.
+update from an earlier version the Run entry of a terminal server is removed unless `TerminalServer_Tray` = `On`. An update ends
+the running icons in all sessions; on a terminal server without `TerminalServer_Tray` = `On` they do not start again. The package
+wizard asks for the setting in a package for Windows Server (*Status icon on the terminal server*, `Off` or `On`); do not edit
+`Tool_Config.xml` in a finished package folder, because `Install.ps1` stops on any file that differs from the file list.
 The memory values above (45 MB per user) come from the development PC. Values from a session host with several users were not
-measured: the server test of this step was not run.
+measured: not tested on a session host.
 
 <a id="terminal-server-log-place"></a>
 **Place of the user log.** The window, the status icon and the actions of the user write their log to a folder of the user. Which one depends on the mode:
@@ -284,12 +286,13 @@ second place only when the first has no log of the period. SelfX uses `%LOCALAPP
 junction or symbolic link in the place of `SelfX` or `Logs` is rejected) and belongs to the user, the administrators or SYSTEM; the rights of the profile
 keep other users out. Otherwise the other place is used, and when neither is usable nothing is logged. The service and every script
 as SYSTEM never read, write or delete there: `Install.ps1`, `Uninstall.ps1` and `SelfXService.exe` do not touch `%LOCALAPPDATA%`
-of a user (`Uninstall.ps1` leaves it, as before). The user deletes old files in this folder at the start of SelfX (`Log_Retention_Days`).
-Known limit: after an update, logs that an earlier version wrote to `Logs\Users\<SID>` stay there. A report no longer shows them
-once the profile folder has a log, and no user session cleans them; `Uninstall.ps1 -RemoveLogs` deletes them.
+of a user (`Uninstall.ps1` leaves it, as before). At the start of SelfX the user deletes old files (`Log_Retention_Days`) in the folder
+that is used and also at the other place of the table, for example logs that an earlier version wrote to `Logs\Users\<SID>` before an
+update on a terminal server. The other place is cleaned only when it exists and passes the same checks as for writing; SelfX creates
+nothing there and follows no link. `Uninstall.ps1 -RemoveLogs` deletes `Logs\Users` as before.
 
 <a id="terminal-server-published"></a>
-**Published applications (SelfX.exe as an application).** Not tested: the server test (R5a) was not run, so nothing here is
+**Published applications (SelfX.exe as an application).** Not tested on a session host, so nothing here is
 confirmed in a Citrix or RDS session. From the code: publish the installed launcher `%ProgramFiles%\SelfX\App\SelfX.exe` without a parameter;
 it starts the window (`/tray` is the status icon). Install SelfX on every session host that offers the application, with `Install.ps1` (the file check
 and the service need the installation). With the default `TerminalServer_Tray` = `Off` a published application shows only the window and no
@@ -304,7 +307,7 @@ What the vendors document (checked on 2026-12-04, see the sources below):
 - *Citrix Profile Management, file-based profile.* By default all folders of the profile are synchronized, and the default exclusion
   list does not contain `AppData\Local\SelfX` (it excludes single folders below `AppData\Local`, for example `Packages`, `Microsoft\Outlook`, and `AppData\LocalLow`).
   Nothing is needed then. Citrix says that the settings of the Group Policy templates (`.admx`) carry none of these defaults; you add
-  them yourself. If your policy excludes `AppData\Local` or `AppData\Local\SelfX`, the logs stay on the host and are lost when a non-persistent host is reset. Then
+  them yourself, or you turn on the policy *Enable Default Exclusion List - directories*, which sets the default list of folders without typing it in. If your policy excludes `AppData\Local` or `AppData\Local\SelfX`, the logs stay on the host and are lost when a non-persistent host is reset. Then
   add the path `AppData\Local\SelfX\Logs` to the inclusion list *Directories to synchronize* (policy section *File system > Synchronization*; paths relative to the profile,
   Citrix describes it as the way to include subfolders of an excluded folder). Citrix documents the default lists for the file-based solution only; for the container-based
   solution of Citrix read its own pages and check the exclusion policies of your setup.
@@ -315,7 +318,7 @@ What the vendors document (checked on 2026-12-04, see the sources below):
   Reports are meant to be sent at once, and SelfX deletes its own reports older than 14 days there.
 
 Sources: Citrix, *Default inclusions and exclusions* and *Include and exclude items* (Profile Management, docs.citrix.com/en-us/profile-management/current-release/configure/include-and-exclude-items);
-Citrix, *Synchronization policy settings* (docs.citrix.com, policy reference of Profile Management); Microsoft Learn, *Types of containers* (learn.microsoft.com/fslogix/concepts-container-types)
+Citrix, *Synchronization policy settings* and *Exclusions policy settings* (docs.citrix.com, Citrix Virtual Apps and Desktops, policy reference of Profile Management); Microsoft Learn, *Types of containers* (learn.microsoft.com/fslogix/concepts-container-types)
 and *Custom profile redirections.xml* (learn.microsoft.com/fslogix/concepts-redirections-xml). Not tested on a session host: see the manual test in the pull request.
 
 **Support address on a terminal server.** `TerminalServer_Support_Mail` in `Tool_Config.xml` is one
@@ -934,6 +937,9 @@ names, paths and addresses.
 
 **SelfX logs in the report:** The service adds, as SYSTEM, the logs from `%ProgramData%\SelfX\Logs`
 (only for administrators, without user folders). SelfX adds the logs of the signed-in user in the window.
+On a PC these come from `Logs\Users\<SID>`; since 3.1.1, when that folder has no log of the period, SelfX takes the user's own logs
+from `%LOCALAPPDATA%\SelfX\Logs` instead (the fallback of the log, see [Place of the user log](#terminal-server-log-place)), with the
+same checks: no link, only files of the user, filtered like the rest.
 User folders are never read as SYSTEM. Otherwise a user could redirect reads to protected files through
 links.
 

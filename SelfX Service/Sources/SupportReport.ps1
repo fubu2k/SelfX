@@ -31,7 +31,7 @@
     Name    : SupportReport.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user)
-    Version : 3.1.5
+    Version : 3.1.6
 
 
     History:
@@ -53,6 +53,7 @@
     3.1.4    2026-12-04  fubu2k               R8b-R: Get-SelfXUserLogFiles returns LastWriteTime of the listing; exit code of the missing folder of the session report and its text (Get-SelfXSessionReportExitTextKey)
     3.1.5    2026-12-04  fubu2k               R5b: the user logs of the report come from the places of the mode (Get-SelfXUserLogPlaces: terminal server profile first,
                                               client Logs\Users first; the second only when the first has no log); Get-SelfXUserLogFiles reads a given folder
+    3.1.6    2026-12-04  fubu2k               R5b-R: the folder in the profile is refused when SelfX above Logs is a link, as by the writer (SelfXLog.ps1)
 #>
 
 function ConvertTo-SelfXMailtoLink {
@@ -360,9 +361,13 @@ function Get-SelfXUserLogFiles {
         [ValidateSet('User', 'Local')][string]$EntryFolder = 'User'
     )
     $files = New-Object System.Collections.Generic.List[object]
+    # PowerShell names are not case sensitive: $folder below replaces $Folder, so the kind of folder is kept first.
+    $profileFolder = [bool]$Folder
     $folder = $(if ($Folder) { $Folder } else { Join-Path $UsersRoot $Sid })
     if (-not (Test-Path -LiteralPath $folder -PathType Container)) { return $files }
     if ((Get-Item -LiteralPath $folder -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { return $files }
+    # R5b-R: the folder in the profile (SelfX\Logs) is refused when SelfX is a link, the same check as the writer (Get-SelfXLocalLogFolder).
+    if ($profileFolder -and (([IO.File]::GetAttributes((Split-Path -Parent $folder))) -band [IO.FileAttributes]::ReparsePoint)) { return $files }
     $limit = (Get-Date).AddDays(-$Days)
     foreach ($file in @(Get-ChildItem -LiteralPath $folder -File -Force -ErrorAction SilentlyContinue | Sort-Object Name)) {
         if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
