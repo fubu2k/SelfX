@@ -299,16 +299,18 @@ Menü des SelfX-Symbols auf **Protokolle an Support senden**. Die Bestätigung �
 
 **Die Protokolle deiner Sitzung senden (Terminalserver):** Auf einem Terminalserver arbeiten mehrere Personen
 gleichzeitig. Deshalb sammelt **Protokolle an Support senden** (dieselben Stellen) dort nicht die Protokolle des
-Servers. SelfX baut einen Bericht nur aus deinen eigenen Daten: deine eigenen SelfX-Protokolle, die
-Systeminformationen deiner Sitzung, die SelfX-Version und der Modus. Daten anderer Nutzer, Protokolle des Servers und
-Ereignisprotokolle sind nicht darin.
+Servers. SelfX baut einen Bericht nur aus deinen eigenen Daten: der Name des Servers, die
+Systeminformationen deiner Sitzung, deine eigenen SelfX-Protokolle, die SelfX-Version und der Modus. Daten anderer
+Nutzer, weitere Angaben zum Server und Ereignisprotokolle sind nicht darin.
 
 1. Bestätige. Das dauert einen Moment. Auf dem Server wird nichts verändert außer dem neuen Bericht in
    *Downloads › SelfX-Berichte*.
 2. Danach öffnet sich eine E-Mail an den Support. Mit dem klassischen Outlook hängt der Bericht (eine `.zip`-Datei)
    schon an. Mit einem anderen Mailprogramm öffnet sich der Ordner mit markiertem Bericht: Hänge ihn an die E-Mail an.
-3. Beschreibe dein Problem und sende die E-Mail ab. Namen, Adressen und Geheimnisse im Bericht werden ersetzt, bevor
-   er gespeichert wird. SelfX löscht seine eigenen Berichte in diesem Ordner nach 14 Tagen.
+3. Beschreibe dein Problem und sende die E-Mail ab. Benutzernamen, Adressen und erkennbare Geheimnisse im Bericht werden
+   ersetzt, bevor er gespeichert wird; der Name des Servers bleibt. Der Filter arbeitet mit Mustern und findet nicht
+   alles, zum Beispiel den Namen einer Person in einem Text ([Grenzen des Filters](Configuration.md#privacy-filter-limits)).
+   SelfX löscht seine eigenen Berichte in diesem Ordner nach 14 Tagen.
 
 Der Bericht enthält Gerätename, Benutzername und Protokolle. Nur du und Administratoren können ihn auf
 dem Gerät lesen. Sende ihn nur an dein Support-Team.

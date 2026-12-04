@@ -483,14 +483,21 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   configuration and one Intune platform script per group tag and per category.
 - **Terminal servers (preview):** Windows Server 2022 and 2025 as a session host. SelfX takes the mode from Windows,
   offers only actions for the own session and can use one fixed support address. Installed without Intune.
-- **Terminal servers: logs of the own session.** *Send logs to support* stays hidden on a terminal server (the service
-  refuses the system action). A new user action *Send the logs of your session to the support* builds a package only
-  from the own account and session: the own SelfX logs, the system information of the session without server rows, the
-  SelfX version and the mode. No machine logs, no event logs, nothing of other users, no call to the service. The privacy
-  filter runs over every line; limits are 1 MB per log, 10 MB in total and 40 files. The package is saved in
-  *Downloads › SelfX Reports* like the other reports (retention 14 days) and handed over by e-mail as before. New optional
-  catalogue element `Environment` (`TerminalServer`): such an entry is never offered on a PC. Texts in all 24 languages.
-  New test `Test-SessionLogs.ps1`. Not tried on a terminal server with two sessions; see the manual test guide.
+- **Terminal servers: logs of the own session.** The device logs (*Send logs to support* as a system action) stay
+  hidden on a terminal server, and the service refuses them. A new user action *Send the logs of your session to the
+  support* builds a package only from the own account and session: the name of the server, the system information of
+  the session without the other server rows, the own SelfX logs, the SelfX version and the mode. No machine logs, no
+  event logs, nothing of other users, no call to the service. On a terminal server the button and the tile *Send logs
+  to support* open this action and say so in their tooltip. The privacy filter runs over every line, the newest logs
+  first; it replaces user names, addresses and recognizable secrets, keeps the name of the server and works with
+  patterns, so it does not find everything (for example the name of a person in a text). Limits: 1 MB per log, 10 MB
+  in total, the 40 newest files and 30 seconds of filtering for the whole package; on a test PC the 30 seconds were
+  reached after about 1 MB of log text, so the newest logs come complete and older ones are cut. `Notes.txt` in the
+  package names every limit that was reached and every log that was left out (for example a log that changed while it
+  was read). The package is saved in *Downloads › SelfX Reports* like the other reports (retention 14 days) and handed
+  over by e-mail as before; without a usable folder the result says so. The ticket does not carry the package. New
+  optional catalogue element `Environment` (`TerminalServer`): such an entry is never offered on a PC. Texts in all 24
+  languages. New test `Test-SessionLogs.ps1`. Not tried on a terminal server with two sessions.
 - Device status in Intune Remediations (`tools\Intune\Detect-SelfXHealth.ps1`) and an inventory file for Log
   Analytics.
 - The checks Intune service (IME), Defender and BitLocker can be switched off in `Health_Config.xml`
