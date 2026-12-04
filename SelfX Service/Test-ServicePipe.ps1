@@ -3775,12 +3775,12 @@ if ($null -ne $seedMethod) {
 	$seedRows.Clear(); Clear-TestEvents
 	Assert-True ([int]$seedMethod.Invoke($evService, @()) -eq 2) 'R6b: two rows are taken over from the status cache'
 	$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
-	Assert-True ((Get-TestEvents 4013).Count -eq 0) 'R6b: after a restart a known error is not reported again (no 4013)'
+	Assert-True (@(Get-TestEvents 4013).Count -eq 0) 'R6b: after a restart a known error is not reported again (no 4013)'
 	Assert-True ([int]$seedMethod.Invoke($evService, @()) -eq 0) 'R6b: rows that are known are not seeded a second time'
 	$changedJson = '[{"Id":"Services","Name":"Spooler","Status":"Error","Detail":"x"},{"Id":"Disk","Name":"C:","Status":"Error","Detail":"z"}]'
 	$null = $reportChanges.Invoke($evService, [object[]]@($changedJson))
 	$seedEvents = @(Get-TestEvents 4013)
-	Assert-True ($seedEvents.Count -eq 1 -and [string]$seedEvents[0][2][1] -ceq 'Disk' -and [string]$seedEvents[0][2][3] -ceq 'OK') 'R6b: a row that changed to Error since the cache is reported with its previous status'
+	Assert-True (@($seedEvents).Count -eq 1 -and [string]$seedEvents[0][2][1] -ceq 'Disk' -and [string]$seedEvents[0][2][3] -ceq 'OK') 'R6b: a row that changed to Error since the cache is reported with its previous status'
 	# Negative: nothing is seeded from a corrupt, empty, missing or unsafe cache; the run then reports its errors as before.
 	foreach ($bad in @('{not json', '', '[]')) {
 		[IO.File]::WriteAllText($seedCache, $bad, (New-Object Text.UTF8Encoding($false)))
@@ -3797,7 +3797,7 @@ if ($null -ne $seedMethod) {
 	$evClock.SetValue($evService, [Nullable[datetime]][datetime]::new(2031, 1, 1, 0, 0, 0, [DateTimeKind]::Utc))
 	$seedRows.Clear(); Clear-TestEvents
 	$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
-	Assert-True ((Get-TestEvents 4013).Count -eq 1) "R6b: without a seed the first run reports the known error (as before; got $((Get-TestEvents 4013).Count) events, $($seedRows.Count) rows, $($evList.Count) events in all)"
+	Assert-True (@(Get-TestEvents 4013).Count -eq 1) "R6b: without a seed the first run reports the known error (as before; got $(@(Get-TestEvents 4013).Count) events, $($seedRows.Count) rows, $($evList.Count) events in all)"
 	$seedRows.Clear(); Remove-Item -LiteralPath $seedCache -Force -ErrorAction SilentlyContinue; Clear-TestEvents
 }
 Assert-True ($sourceText -match 'VerifyDataFolder\(\);[\s\S]{0,400}SeedHealthRowsFromCache\(\);[\s\S]{0,200}listener = new Thread\(ListenLoop\)') 'R6b: the table is seeded at the start, before the listener and the first run'
