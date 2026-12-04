@@ -1,0 +1,146 @@
+<#
+.SYNOPSIS
+    Test of the default of the status icon on a terminal server (R5b, T2): off unless TerminalServer_Tray = On; the client is unchanged.
+
+.DESCRIPTION
+    Checks the rule in the three places that start or offer the status icon: Install.ps1 (Run entry "SelfXTray", Test-SelfXTrayWanted),
+    the status icon script (exits at the start) and the window (setting and automatic start). The mode comes from Windows: the product type is
+    mocked (WinNT = client, ServerNT / LanmanNT / empty = terminal server). Negative cases: wrong spelling, empty value, unknown product type
+    (fail closed = terminal server = icon off), Show_Tray_Icon = False (off whatever the other values say). The Run entry is written only
+    below a test key in HKCU; nothing else on the device is changed. Context: user (development PC, CI).
+
+.NOTES
+    Name    : Test-TrayDefault.ps1
+    Package : SelfX Service (build and test only; not shipped)
+    Version : 1.0.0
+
+    History:
+    Version  Date        Author  Change
+    -------  ----------  ------  ------------------------------------------------------------
+    1.0.0    2026-12-04  fubu2k  R5b: first version
+#>
+$ErrorActionPreference = 'Stop'
+$script:errors = New-Object System.Collections.Generic.List[string]
+$script:checks = 0
+function Assert-Equal($Actual, $Expected, $Message) {
+	$script:checks++
+	if ($Actual -cne $Expected) { $script:errors.Add("$Message (expected '$Expected', got '$Actual')") }
+}
+function Assert-True($Condition, $Message) { Assert-Equal ([bool]$Condition) $true $Message }
+
+$sources = Join-Path $PSScriptRoot 'Sources'
+. (Join-Path $sources 'SelfXEnvironment.ps1')
+$script:productType = 'WinNT'
+function Get-SelfXWindowsProductType { $script:productType }
+
+# Only the functions of Install.ps1, never the rest.
+$tokens = $null
+$parseErrors = $null
+$ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Install.ps1'), [ref]$tokens, [ref]$parseErrors)
+Assert-Equal @($parseErrors).Count 0 'Install.ps1 parses'
+foreach ($name in 'Test-SelfXTrayWanted', 'Set-SelfXTrayRunEntry', 'Get-SelfXInstallTimeSettings', 'Compare-SelfXInstallTimeSettings', 'Read-SelfXXmlFile') {
+	$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
+	Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
+	if (-not $definition) { $script:errors | ForEach-Object { Write-Output "FAIL: $_" }; exit 1 }
+	. ([scriptblock]::Create($definition.Extent.Text))
+}
+
+$temp = Join-Path ([IO.Path]::GetTempPath()) ('SelfX-TrayDefault-' + [guid]::NewGuid().ToString('N'))
+[void][IO.Directory]::CreateDirectory($temp)
+$testKey = 'HKCU:\Software\SelfXTrayDefaultTest-' + [guid]::NewGuid().ToString('N')
+try {
+	# --- Test-SelfXTrayAllowedInMode (window and status icon) ------------------------------------
+	foreach ($value in '', 'Off', 'On', 'on', ' On ', 'Yes', 'True', '1', 'OnX', 'Of') {
+		$expectedTs = ("$value".Trim() -ieq 'On')
+		Assert-Equal (Test-SelfXTrayAllowedInMode 'TerminalServer' $value) $expectedTs "terminal server, value '$value'"
+		Assert-Equal (Test-SelfXTrayAllowedInMode 'Client' $value) $true "client, value '$value': unchanged, always allowed"
+	}
+	Assert-Equal (Test-SelfXTrayAllowedInMode 'TerminalServer' $null) $false 'terminal server, no value: off'
+	Assert-Equal (Test-SelfXTrayAllowedInMode '' 'Off') $false 'empty mode is not the client (fail closed)'
+	Assert-Equal (Test-SelfXTrayAllowedInMode 'client' 'Off') $false 'wrong spelling of the mode is not the client (fail closed)'
+	Assert-Equal (Test-SelfXTrayAllowedInMode $null 'Off') $false 'no mode is not the client (fail closed)'
+
+	# The mode of the mocked product type reaches the rule.
+	foreach ($case in @(@('WinNT', '', $true), @('WinNT', 'Off', $true), @('ServerNT', '', $false), @('ServerNT', 'Off', $false), @('ServerNT', 'On', $true), @('LanmanNT', 'Off', $false), @('LanmanNT', 'On', $true), @('', 'Off', $false), @('', 'On', $true), @('Unknown', 'Off', $false))) {
+		$script:productType = $case[0]
+		Assert-Equal (Test-SelfXTrayAllowedInMode (Get-SelfXEnvironmentMode).Mode $case[1]) $case[2] "product type '$($case[0])', TerminalServer_Tray '$($case[1])'"
+	}
+
+	# --- Install.ps1 and the shared rule give the same answer ------------------------------------
+	foreach ($show in $true, $false) {
+		foreach ($value in '', 'Off', 'On', 'on', 'Yes') {
+			foreach ($case in @(@('Client', 'Client'), @('Server', 'TerminalServer'))) {
+				$tsTray = [bool]("$value".Trim() -ieq 'On')
+				$installer = Test-SelfXTrayWanted -ShowTrayIcon $show -TerminalServerTray $tsTray -Kind $case[0]
+				$shared = $show -and (Test-SelfXTrayAllowedInMode $case[1] $value)
+				Assert-Equal $installer $shared "installer and shared rule agree (Show_Tray_Icon $show, TerminalServer_Tray '$value', $($case[0]))"
+			}
+		}
+	}
+	Assert-Equal (Test-SelfXTrayWanted -ShowTrayIcon $true -TerminalServerTray $false -Kind 'Server') $false 'installer: server, default -> no Run entry'
+	Assert-Equal (Test-SelfXTrayWanted -ShowTrayIcon $true -TerminalServerTray $true -Kind 'Server') $true 'installer: server, On -> Run entry'
+	Assert-Equal (Test-SelfXTrayWanted -ShowTrayIcon $false -TerminalServerTray $true -Kind 'Server') $false 'installer: Show_Tray_Icon False wins over On'
+	Assert-Equal (Test-SelfXTrayWanted -ShowTrayIcon $true -TerminalServerTray $false -Kind 'Client') $true 'installer: client unchanged'
+	Assert-Equal (Test-SelfXTrayWanted -ShowTrayIcon $true -TerminalServerTray $false -Kind '') $false 'installer: unknown kind counts as server (fail closed)'
+	Assert-Equal (Test-SelfXTrayWanted -ShowTrayIcon $true -TerminalServerTray $false -Kind 'client') $false 'installer: wrong spelling of the kind counts as server (fail closed)'
+
+	# --- Tool_Config.xml: default Off, parsing --------------------------------------------------
+	$shipped = Read-SelfXXmlFile -Path (Join-Path $sources 'Tool_Config.xml')
+	Assert-Equal "$($shipped.GUI_Config.TerminalServer_Tray)".Trim() 'Off' 'Tool_Config.xml: TerminalServer_Tray is Off by default'
+	Assert-Equal ((Get-SelfXInstallTimeSettings -ToolConfig $shipped).TerminalServer_Tray) $false 'settings: default Off -> $false'
+	function New-Config([string]$Fragment) { $xml = New-Object System.Xml.XmlDocument; $xml.LoadXml("<GUI_Config>$Fragment</GUI_Config>"); return $xml }
+	Assert-Equal ((Get-SelfXInstallTimeSettings -ToolConfig (New-Config '')).TerminalServer_Tray) $false 'settings: element missing -> $false'
+	Assert-Equal ((Get-SelfXInstallTimeSettings -ToolConfig (New-Config '<TerminalServer_Tray>On</TerminalServer_Tray>')).TerminalServer_Tray) $true 'settings: On -> $true'
+	Assert-Equal ((Get-SelfXInstallTimeSettings -ToolConfig (New-Config '<TerminalServer_Tray> on </TerminalServer_Tray>')).TerminalServer_Tray) $true 'settings: " on " -> $true'
+	Assert-Equal ((Get-SelfXInstallTimeSettings -ToolConfig (New-Config '<TerminalServer_Tray>Yes</TerminalServer_Tray>')).TerminalServer_Tray) $false 'settings: Yes -> $false'
+	Assert-Equal ((Get-SelfXInstallTimeSettings -ToolConfig (New-Config '<TerminalServer_Tray></TerminalServer_Tray>')).TerminalServer_Tray) $false 'settings: empty -> $false'
+	# A change of the setting counts as an install-time change (a configuration-only update must not apply it silently).
+	$offFile = Join-Path $temp 'Off.xml'; $onFile = Join-Path $temp 'On.xml'
+	[IO.File]::WriteAllText($offFile, '<GUI_Config><TerminalServer_Tray>Off</TerminalServer_Tray></GUI_Config>')
+	[IO.File]::WriteAllText($onFile, '<GUI_Config><TerminalServer_Tray>On</TerminalServer_Tray></GUI_Config>')
+	Assert-Equal ((@(Compare-SelfXInstallTimeSettings -InstalledFile $offFile -PackageFile $onFile)) -join ',') 'TerminalServer_Tray' 'configuration-only update: the change is reported as an install-time setting'
+	Assert-Equal @(Compare-SelfXInstallTimeSettings -InstalledFile $offFile -PackageFile $offFile).Count 0 'configuration-only update: no change, no difference'
+
+	# --- Run entry (test key below HKCU) --------------------------------------------------------
+	[void](New-Item -Path $testKey -Force)
+	$exe = 'C:\Program Files\SelfX\App\SelfX.exe'
+	foreach ($case in @(@('Server', $false, $false, $false), @('Server', $false, $true, $true), @('Server', $true, $true, $false), @('Client', $false, $true, $true), @('Client', $false, $false, $false))) {
+		$kind = $case[0]; $tsTray = $case[1]; $show = $case[2]; $expected = $case[3]
+		Remove-ItemProperty -Path $testKey -Name 'SelfXTray' -ErrorAction SilentlyContinue
+		Set-SelfXTrayRunEntry -LauncherExe $exe -ShowTrayIcon (Test-SelfXTrayWanted -ShowTrayIcon $show -TerminalServerTray $tsTray -Kind $kind) -RunKey $testKey
+		$value = (Get-ItemProperty -Path $testKey -ErrorAction Stop).SelfXTray
+		Assert-Equal ($null -ne $value) $expected "Run entry ($kind, TerminalServer_Tray $tsTray, Show_Tray_Icon $show)"
+		if ($expected) { Assert-Equal $value "`"$exe`" /tray" "Run entry value ($kind): the launcher with /tray" }
+	}
+	# An entry of an earlier version is removed when the icon is off.
+	Set-ItemProperty -Path $testKey -Name 'SelfXTray' -Value 'old'
+	Set-SelfXTrayRunEntry -LauncherExe $exe -ShowTrayIcon (Test-SelfXTrayWanted -ShowTrayIcon $true -TerminalServerTray $false -Kind 'Server') -RunKey $testKey
+	Assert-Equal ($null -eq (Get-ItemProperty -Path $testKey).SelfXTray) $true 'server update without the setting: the old Run entry is removed'
+
+	# --- The three places use the one rule -------------------------------------------------------
+	$tray = [IO.File]::ReadAllText((Join-Path $sources 'SelfX_Tray.ps1'))
+	Assert-True ($tray -match "Test-SelfXTrayAllowedInMode\s+\(Get-SelfXEnvironmentMode\)\.Mode\s+\(Get-TrayConfig\s+'TerminalServer_Tray'") 'SelfX_Tray.ps1: the start checks the rule'
+	Assert-True ($tray.IndexOf('Test-SelfXTrayAllowedInMode') -lt $tray.IndexOf('Add-Type -AssemblyName System.Windows.Forms')) 'SelfX_Tray.ps1: the check comes before the icon is created'
+	$window = [IO.File]::ReadAllText((Join-Path $sources 'Self_X.ps1'))
+	Assert-True ($window -match '\$Show_Tray_Setting\s*=.*Test-SelfXTrayAllowedInMode \$Global:SelfX_Environment\.Mode \(Get-SelfXText "TerminalServer_Tray"') 'Self_X.ps1: the window offers and starts the icon only by the rule'
+	$install = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1'))
+	Assert-Equal ([regex]::Matches($install, 'Set-SelfXTrayRunEntry -LauncherExe').Count -ge 2) $true 'Install.ps1: both Run entry writers exist'
+	foreach ($m in [regex]::Matches($install, 'Set-SelfXTrayRunEntry -LauncherExe[^\r\n]*')) {
+		Assert-True ($m.Value -match 'Test-SelfXTrayWanted') "Install.ps1: a Run entry is only written through Test-SelfXTrayWanted ($($m.Value.Substring(0, [Math]::Min(60, $m.Value.Length))))"
+	}
+	# The client of the service is not part of this change: the tray host and the pipe code do not mention the setting.
+	foreach ($rel in 'Service\SelfXService.cs', 'Service\SelfXLauncher.cs') {
+		$p = Join-Path $PSScriptRoot $rel
+		if (Test-Path -LiteralPath $p) { Assert-True (-not [IO.File]::ReadAllText($p).Contains('TerminalServer_Tray')) "$rel does not know the setting (the client and the pipe are unchanged)" }
+	}
+} finally {
+	if (Test-Path -LiteralPath $testKey) { Remove-Item -LiteralPath $testKey -Recurse -Force -ErrorAction SilentlyContinue }
+	try { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue } catch { }
+}
+if ($script:errors.Count -gt 0) {
+	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }
+	Write-Output "$($script:errors.Count) of $($script:checks) checks failed."
+	exit 1
+}
+Write-Output "All $($script:checks) checks passed."
+exit 0

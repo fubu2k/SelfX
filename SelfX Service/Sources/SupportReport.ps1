@@ -31,7 +31,7 @@
     Name    : SupportReport.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user)
-    Version : 3.1.4
+    Version : 3.1.5
 
 
     History:
@@ -51,6 +51,8 @@
     3.1.3    2026-12-04  fubu2k               R8b: Send-SelfXReportMail (mail step taken out of Send-SelfXSupportReport, behaviour unchanged), Get-SelfXLatestSessionReport and
                                               Send-SelfXSessionReport for the session report of a terminal server; Remove-SelfXOldReportFiles also removes SessionLogs-* files
     3.1.4    2026-12-04  fubu2k               R8b-R: Get-SelfXUserLogFiles returns LastWriteTime of the listing; exit code of the missing folder of the session report and its text (Get-SelfXSessionReportExitTextKey)
+    3.1.5    2026-12-04  fubu2k               R5b: the user logs of the report come from the places of the mode (Get-SelfXUserLogPlaces: terminal server profile first,
+                                              client Logs\Users first; the second only when the first has no log); Get-SelfXUserLogFiles reads a given folder
 #>
 
 function ConvertTo-SelfXMailtoLink {
@@ -334,8 +336,18 @@ function Get-SelfXSessionReportExitTextKey {
     return ''
 }
 
+function Get-SelfXUserLogPlaces {
+    # R5b: the places of the user log in the order of the mode: 'Local' (%LOCALAPPDATA%\SelfX\Logs) and 'Users' (ProgramData\SelfX\Logs\Users\<SID>).
+    # The one reader-side function; the order itself is Get-SelfXUserLogOrder (SelfXEnvironment.ps1, also used by the writer in SelfXLog.ps1).
+    # Without that file the order of a client is used (Users, then Local).
+    param([string]$Mode = '')
+    if (Get-Command -Name Get-SelfXUserLogOrder -CommandType Function -ErrorAction SilentlyContinue) { return @(Get-SelfXUserLogOrder -Mode $Mode) }
+    return @('Users', 'Local')
+}
+
 function Get-SelfXUserLogFiles {
-    # The own logs of the signed-in user: Logs\Users\<own SID>, files *.log of the last Days days.
+    # The own logs of the signed-in user: Logs\Users\<own SID>, files *.log of the last Days days. R5b: with Folder (the folder in the
+    # profile, %LOCALAPPDATA%\SelfX\Logs) the files of that folder, listed under SelfX-Logs\<EntryFolder>; the same checks.
     # Runs with the rights of the user, so it can only list what this user can read anyway. Nothing of
     # another user is returned: only the folder of the own SID is used. A junction as folder, links and
     # files that another account owns (for example planted in a folder that account created in advance)
@@ -343,10 +355,12 @@ function Get-SelfXUserLogFiles {
     param(
         [string]$UsersRoot = (Join-Path $env:ProgramData 'SelfX\Logs\Users'),
         [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value),
-        [int]$Days = 7
+        [int]$Days = 7,
+        [string]$Folder = '',
+        [ValidateSet('User', 'Local')][string]$EntryFolder = 'User'
     )
     $files = New-Object System.Collections.Generic.List[object]
-    $folder = Join-Path $UsersRoot $Sid
+    $folder = $(if ($Folder) { $Folder } else { Join-Path $UsersRoot $Sid })
     if (-not (Test-Path -LiteralPath $folder -PathType Container)) { return $files }
     if ((Get-Item -LiteralPath $folder -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { return $files }
     $limit = (Get-Date).AddDays(-$Days)
@@ -366,7 +380,7 @@ function Get-SelfXUserLogFiles {
             $owner = $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value
         } catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Support report: the owner of a user log could not be read, the file is skipped ({0}).') -f $_.Exception.GetType().Name) 'Warning' } }
         if ($owner -ne $Sid) { continue }
-        $files.Add([pscustomobject]@{ Path = $file.FullName; Entry = "SelfX-Logs\User\$($file.Name)"; LastWriteTime = $file.LastWriteTime })
+        $files.Add([pscustomobject]@{ Path = $file.FullName; Entry = "SelfX-Logs\$EntryFolder\$($file.Name)"; LastWriteTime = $file.LastWriteTime })
     }
     return $files
 }
@@ -395,9 +409,17 @@ function Add-SelfXUserLogsToReport {
         [Parameter(Mandatory = $true)][string]$Report,
         [string]$UsersRoot = (Join-Path $env:ProgramData 'SelfX\Logs\Users'),
         [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value),
-        [int]$Days = 7
+        [int]$Days = 7,
+        [string]$LocalRoot = (Join-Path $env:LOCALAPPDATA 'SelfX\Logs'),
+        [string]$Mode = ''
     )
-    $logs = @(Get-SelfXUserLogFiles -UsersRoot $UsersRoot -Sid $Sid -Days $Days)
+    # R5b: the places in the order of the mode (Get-SelfXUserLogPlaces); the second place only when the first has no log.
+    $logs = @()
+    foreach ($place in (Get-SelfXUserLogPlaces -Mode $Mode)) {
+        if ($place -ceq 'Users') { $logs = @(Get-SelfXUserLogFiles -UsersRoot $UsersRoot -Sid $Sid -Days $Days) }
+        else { $logs = @(Get-SelfXUserLogFiles -Folder $LocalRoot -EntryFolder Local -Sid $Sid -Days $Days) }
+        if ($logs.Count) { break }
+    }
     if (-not $logs.Count) { return 0 }
     $added = 0
     $total = 0L
@@ -420,7 +442,7 @@ function Add-SelfXUserLogsToReport {
         } finally { $archive.Dispose() }
     } else {
         $section = [Text.StringBuilder]::new()
-        [void]$section.AppendLine().AppendLine('=' * 100).AppendLine('SelfX logs of the user (ProgramData\SelfX\Logs\Users\<SID>)').AppendLine('=' * 100)
+        [void]$section.AppendLine().AppendLine('=' * 100).AppendLine('SelfX logs of the user (own log folder)').AppendLine('=' * 100)
         foreach ($log in $logs) {
             if ($total -ge $totalLimit) { [void]$section.AppendLine('[limit of 30 MB reached, further user logs not added]'); break }
             try {

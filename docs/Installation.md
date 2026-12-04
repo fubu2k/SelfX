@@ -651,7 +651,9 @@ code 1 and the existing installation stays unchanged. Then:
    it: pin the new one again (hint for administrators).
 6. If `Show_Tray_Icon` = `True` (default), it creates the autostart `SelfXTray`. As SYSTEM the
    installer starts the status icon in every active user session with the normal rights of the
-   user. With a manual installation it appears at the next sign-in.
+   user. With a manual installation it appears at the next sign-in. On Windows Server (mode `TerminalServer`) this
+   needs `TerminalServer_Tray` = `On` as well (default `Off`): without it there is no autostart and an old one is removed
+   ([Configuration](Configuration.md#terminal-server-tray)).
 
 ### Update with a way back
 
@@ -736,7 +738,7 @@ folders `App` and `Config` instead of `Sources`; build it with `tools\New-SelfXI
 | Installation | `%ProgramData%\SelfX\Logs\Install.log` | administrators, SYSTEM |
 | Service | `%ProgramData%\SelfX\Logs\SelfXService.log` (rotates at 5 MB to `.old`) | administrators, SYSTEM |
 | Scripts | `%ProgramData%\SelfX\Logs` (one file per script and day) | administrators, SYSTEM |
-| Window, status icon, user actions | `%ProgramData%\SelfX\Logs\Users\<SID>` | each user only their own folder |
+| Window, status icon, user actions | `%ProgramData%\SelfX\Logs\Users\<SID>` (on a terminal server `%LOCALAPPDATA%\SelfX\Logs`, see [Configuration](Configuration.md#terminal-server-log-place)) | each user only their own folder |
 
 `SelfXService.log` has one entry per line, starting with date and time. Below the end line of an
 action follows the output of the script (standard output and errors, at most 20,000 characters),

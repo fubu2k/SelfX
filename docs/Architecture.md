@@ -649,6 +649,17 @@ service stops; a refusal with an event (4002) writes it also when its line is le
 `STATUS` answers `UNAVAILABLE TerminalServer` without a code and without a log line: it is the normal state answer on a
 terminal server, and the status icon of every user asks regularly.
 
+### Place of the user log
+
+The user part (window, status icon, scripts of the user) writes its log in the profile of the user on a terminal server and next to the machine logs
+on a PC. `Get-SelfXUserLogOrder` (`Sources\SelfXEnvironment.ps1`) is the one place that decides: mode `Client` = `ProgramData\SelfX\Logs\Users\<SID>`, then
+`%LOCALAPPDATA%\SelfX\Logs`; mode `TerminalServer` = the other way round. `Get-SelfXLocalLogFolder` (`SelfXLog.ps1`) uses the profile folder only when
+neither `SelfX` nor `Logs` is a link and the owner is the user, the administrators or SYSTEM. The reports (`SupportReport.ps1`, `SessionReport.ps1`) read the places
+in the same order, the second only when the first has no log of the period, with the rights of the user. The machine branch of `SelfXLog.ps1`, `Install.ps1`,
+`Uninstall.ps1`, the service and the system scripts never read, write or delete in a profile; `Test-UserLogPlace.ps1` checks this in the code. Details and profile
+solutions: [Configuration](Configuration.md#terminal-server-log-place).
+
+
 ## User interface
 
 The window `Sources\Self_X.ps1` and the status icon `Sources\SelfX_Tray.ps1` run as the signed-in user in `pwsh.exe`, started by

@@ -681,7 +681,9 @@ und die bisherige Installation bleibt unverändert. Danach:
 6. Ist `Show_Tray_Icon` = `True` (Standard), legt es den Autostart `SelfXTray` an. Als
    SYSTEM startet der Installer das Statussymbol in jeder aktiven Nutzersitzung mit den
    normalen Rechten des Nutzers. Bei manueller Installation erscheint es bei der nächsten
-   Anmeldung.
+   Anmeldung. Auf Windows Server (Modus `TerminalServer`) braucht es dazu auch `TerminalServer_Tray` = `On`
+   (Standard `Off`): ohne das gibt es keinen Autostart, und ein alter wird entfernt
+   ([Konfiguration](Configuration.md#terminal-server-tray)).
 
 ### Update mit Rückweg
 
@@ -771,7 +773,7 @@ Drittanbieter-Hinweisen und der Microsoft .NET Library License, `System.ServiceP
 | Installation | `%ProgramData%\SelfX\Logs\Install.log` | Administratoren, SYSTEM |
 | Dienst | `%ProgramData%\SelfX\Logs\SelfXService.log` (rotiert bei 5 MB nach `.old`) | Administratoren, SYSTEM |
 | Skripte | `%ProgramData%\SelfX\Logs` (eine Datei pro Skript und Tag) | Administratoren, SYSTEM |
-| Fenster, Statussymbol, Nutzeraktionen | `%ProgramData%\SelfX\Logs\Users\<SID>` | jeder Nutzer nur den eigenen Ordner |
+| Fenster, Statussymbol, Nutzeraktionen | `%ProgramData%\SelfX\Logs\Users\<SID>` (auf dem Terminalserver `%LOCALAPPDATA%\SelfX\Logs`, siehe [Konfiguration](Configuration.md#terminal-server-log-place)) | jeder Nutzer nur den eigenen Ordner |
 
 `SelfXService.log` hat einen Eintrag pro Zeile, vorne Datum und Uhrzeit. Unter der Endzeile einer
 Aktion steht die Ausgabe des Skripts (Standardausgabe und Fehler, höchstens 20.000 Zeichen), eine

@@ -18,7 +18,7 @@
     Name    : SelfXEnvironment.ps1
     Package : SelfX Service
     Context : User (window, status icon) and System (health collection)
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -32,6 +32,8 @@
                                               fixed list of pages (Get-SelfXSettingsUri), classified under the key ms-settings:<page>
     3.1.1    2026-12-04  fubu2k               R8b: Test-SelfXEntryInEnvironment (catalogue element Environment; an entry for a terminal server is never offered on a client)
     3.1.2    2026-12-04  fubu2k               R8b-R: Get-SelfXSendLogsTooltipKey (tooltip of "Send logs to support" on a terminal server)
+    3.1.3    2026-12-04  fubu2k               R5b: Test-SelfXTrayAllowedInMode (TerminalServer_Tray: the status icon is off on a terminal server unless it is On),
+                                              Get-SelfXUserLogOrder (where the user log goes: Local first on a terminal server, Users first on a client)
 #>
 
 function ConvertTo-SelfXEnvironmentMode {
@@ -98,6 +100,26 @@ function ConvertTo-SelfXHealthAccess {
 	if ($Mode -cne 'TerminalServer') { return 'Everyone' }
 	if ("$Value".Trim() -ieq 'AdminOnly') { return 'AdminOnly' }
 	return 'Off'
+}
+
+function Test-SelfXTrayAllowedInMode {
+	# R5b (T2): may the status icon run? Always with Client. With TerminalServer only when TerminalServer_Tray is exactly On (case is
+	# ignored); empty, missing or any other value = no. Show_Tray_Icon is checked by the caller, as before. The same rule as Install.ps1
+	# (Test-SelfXTrayWanted), which cannot load this file.
+	param([string]$Mode, [AllowNull()][AllowEmptyString()][string]$Value)
+	if ($Mode -cne 'TerminalServer') { return $true }
+	return ("$Value".Trim() -ieq 'On')
+}
+
+function Get-SelfXUserLogOrder {
+	# R5b (T6): the places of the user log, in the order they are tried by the writer (SelfXLog.ps1) and read by the reports: 'Local' =
+	# %LOCALAPPDATA%\SelfX\Logs of the user, 'Users' = ProgramData\SelfX\Logs\Users\<SID>. On a terminal server the log goes to the profile
+	# (Local first; Users is only the fallback), so a profile solution takes it along. On a client Users is first and Local the fallback,
+	# as before. The one place that decides the order; Mode comes from Windows when it is not given.
+	param([string]$Mode = '')
+	if (-not $Mode) { $Mode = [string](Get-SelfXEnvironmentMode).Mode }
+	if ($Mode -ceq 'TerminalServer') { return @('Local', 'Users') }
+	return @('Users', 'Local')
 }
 
 function Test-SelfXElevatedAdministrator {

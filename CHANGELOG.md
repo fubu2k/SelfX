@@ -532,6 +532,16 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   nicht. Neues optionales Katalogelement `Environment` (`TerminalServer`): Ein solcher Eintrag wird auf einem PC nie
   angeboten. Texte in allen 24 Sprachen. Neuer Test `Test-SessionLogs.ps1`. Nicht auf einem Terminalserver mit zwei
   Sitzungen geprüft.
+- **Terminalserver: Statussymbol standardmäßig aus, Nutzerprotokoll im Profil (geändertes Verhalten).** Auf Windows Server startet das
+  Statussymbol nicht mehr von selbst: kein Run-Eintrag `SelfXTray`, kein automatischer Start aus dem Fenster, und `SelfX_Tray.ps1` beendet sich sofort. Die neue
+  Einstellung `TerminalServer_Tray` = `On` in `Tool_Config.xml` bringt das Symbol wie bisher zurück; der PC bleibt unverändert. Nach einem Update wird der Run-Eintrag
+  eines Terminalservers entfernt, außer die Einstellung ist `On`. Ebenfalls auf dem Terminalserver geht das Nutzerprotokoll (Fenster, Statussymbol, Aktionen des
+  Nutzers) nach `%LOCALAPPDATA%\SelfX\Logs` des Nutzers, damit Citrix Profile Management und FSLogix es mitnehmen können; auf einem PC bleibt es in
+  `ProgramData\SelfX\Logs\Users\<SID>`. Eine Funktion legt die Reihenfolge für den Schreiber und beide Berichte fest; ein Link an der Stelle des
+  Ordners wird abgelehnt, und SYSTEM liest oder löscht nie im Profil. Protokolle einer früheren Version bleiben in `Logs\Users\<SID>`. Neue Tests
+  `Test-TrayDefault.ps1` und `Test-UserLogPlace.ps1`. Dokumentation (Deutsch und Englisch): die Einstellung, der Logort, veröffentlichte Anwendungen
+  und ein Abschnitt zu Citrix Profile Management und FSLogix mit den Aussagen der Herstellerdokumentation. Nicht auf einem Gerät geprüft: Der Servertest
+  (R5a) lief nicht, also gibt es keine Messwerte von einem Sitzungshost, keine veröffentlichte Anwendung, kein Citrix Profile Management und keine FSLogix-Sitzung.
 - Gerätestatus in Intune-Remediations (`tools\Intune\Detect-SelfXHealth.ps1`) und eine Inventardatei für Log
   Analytics.
 - Die Prüfungen Intune-Dienst (IME), Defender und BitLocker lassen sich in `Health_Config.xml` abschalten

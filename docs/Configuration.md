@@ -96,6 +96,7 @@ and changing the settings does not change the version.
 | `Service_FileCheck` | `Enforce` | `Enforce`: the service starts nothing if files do not match. `Audit`: the service only reports it. See the [installation guide](Installation.md#the-file-lists-selfxcodejson-and-selfxconfigjson). |
 | `Service_Privileges` | `Restricted` | Limits the rights of the service. `Default` only for troubleshooting. See the [installation guide](Installation.md#service-privileges). |
 | `Show_Tray_Icon` | `True` | Show the status icon next to the clock. See [Status icon](#status-icon). |
+| `TerminalServer_Tray` | `Off` | Only on Windows Server (mode `TerminalServer`): `On` starts the status icon in every session, `Off` (default) does not. On a PC the setting has no effect. See [Status icon on a terminal server](#terminal-server-tray). |
 | `Ticket_Enabled` | `False` | Switch on ticket by e-mail. See [Ticket by e-mail](#ticket-by-e-mail). |
 | `Copilot_Enabled` | `False` | Switch on Copilot Chat. See [Copilot Chat](#copilot-chat). |
 | `Wiki_Enabled` | `False` | Switch on the company wiki button. See [Company wiki](#company-wiki). |
@@ -239,8 +240,8 @@ stays `Hide` on a terminal server and the service refuses it. Instead the user a
 the support* (`SelfX_Device_CollectSessionLogs.ps1`, `Context` = `User`, `Environment` = `TerminalServer`) is offered
 there; on a PC it is never shown. It runs with the rights of the user, does not call the service and builds one package
 (`SessionLogs-<device>-<time>.zip`) from the data of the own account and session only: the own SelfX logs
-(`ProgramData\SelfX\Logs\Users\<SID>`; the logs are kept per account, so these are all own logs of the last
-`DeviceLogs_Days` days; `%LOCALAPPDATA%\SelfX\Logs` is read only when the own folder in `ProgramData` has no log),
+(on a terminal server the folder `%LOCALAPPDATA%\SelfX\Logs` of the user; `ProgramData\SelfX\Logs\Users\<SID>` is read only when that
+folder has no log; all own logs of the last `DeviceLogs_Days` days; see [Place of the user log](#terminal-server-log-place)),
 the system information of the session (without the rows of the class Server, also for an administrator), the name of
 the server (in `Overview.txt` and in the file name), the Windows build, the session ID, the SelfX version and the mode.
 It reads no logs of the machine, no event logs, no run logs and nothing of another account. Each log is opened once and
@@ -254,6 +255,68 @@ own reports older than 14 days are deleted there. SelfX opens the e-mail to supp
 The ticket does not carry the package; the user attaches the file to the e-mail of the report.
 
 The check of other signed-in sessions (`OtherSessions`, active or disconnected) works the same in both modes.
+
+<a id="terminal-server-tray"></a>
+**Status icon on a terminal server (`TerminalServer_Tray`).** Since 3.1.1 the status icon is **off** on Windows Server by default:
+the installer sets no Run entry `SelfXTray`, the window offers no setting for it and does not start it, and `SelfX_Tray.ps1`
+ends at once when somebody starts it by hand. Reason: the icon is one more process in every session. With
+`TerminalServer_Tray` = `On` in `Tool_Config.xml` (and `Show_Tray_Icon` = `True`) it behaves as before: the Run entry starts
+`SelfX.exe /tray` at sign-in, the notice after an update stays. `Off`, an empty value, a missing element or any other
+text (`Yes`, `1`) counts as `Off`; `On` is read without regard to case. The setting is applied by `Install.ps1`: after a change install the package
+again; a configuration-only package (`-ConfigOnly`) that changes it stops with an error and changes nothing. If the
+mode cannot be read from Windows, SelfX works as on a terminal server, so the icon stays off. On a PC (mode `Client`) nothing changes. After an
+update from an earlier version the Run entry of a terminal server is removed unless `TerminalServer_Tray` = `On`; sessions that
+are open keep their icon until they sign out. The package wizard does not ask for the setting yet: edit `Tool_Config.xml` in the package folder.
+The memory values above (45 MB per user) come from the development PC. Values from a session host with several users were not
+measured: the server test of this step was not run.
+
+<a id="terminal-server-log-place"></a>
+**Place of the user log.** The window, the status icon and the actions of the user write their log to a folder of the user. Which one depends on the mode:
+
+| Mode | First place | Fallback |
+|---|---|---|
+| `Client` (PC) | `%ProgramData%\SelfX\Logs\Users\<SID>` | `%LOCALAPPDATA%\SelfX\Logs` |
+| `TerminalServer` | `%LOCALAPPDATA%\SelfX\Logs` | `%ProgramData%\SelfX\Logs\Users\<SID>` |
+
+On a terminal server the log lies in the profile, so a profile solution takes it along (see below). One function decides the order
+(`Get-SelfXUserLogOrder`); the writer, the report of the logs of the session and the report of the device logs use it. A report reads the
+second place only when the first has no log of the period. SelfX uses `%LOCALAPPDATA%\SelfX\Logs` only when it is a real folder (a
+junction or symbolic link in the place of `SelfX` or `Logs` is rejected) and belongs to the user, the administrators or SYSTEM; the rights of the profile
+keep other users out. Otherwise the other place is used, and when neither is usable nothing is logged. The service and every script
+as SYSTEM never read, write or delete there: `Install.ps1`, `Uninstall.ps1` and `SelfXService.exe` do not touch `%LOCALAPPDATA%`
+of a user (`Uninstall.ps1` leaves it, as before). The user deletes old files in this folder at the start of SelfX (`Log_Retention_Days`).
+Known limit: after an update, logs that an earlier version wrote to `Logs\Users\<SID>` stay there. A report no longer shows them
+once the profile folder has a log, and no user session cleans them; `Uninstall.ps1 -RemoveLogs` deletes them.
+
+<a id="terminal-server-published"></a>
+**Published applications (SelfX.exe as an application).** Not tested: the server test (R5a) was not run, so nothing here is
+confirmed in a Citrix or RDS session. From the code: publish the installed launcher `%ProgramFiles%\SelfX\App\SelfX.exe` without a parameter;
+it starts the window (`/tray` is the status icon). Install SelfX on every session host that offers the application, with `Install.ps1` (the file check
+and the service need the installation). With the default `TerminalServer_Tray` = `Off` a published application shows only the window and no
+status icon. Check on a test host before you roll it out: that the window opens, that system actions work through the service, where the log goes
+(`%LOCALAPPDATA%\SelfX\Logs` of the user) and what the profile solution does with it.
+
+<a id="terminal-server-profiles"></a>
+**Profile solutions (Citrix Profile Management, FSLogix).** SelfX does not synchronize anything itself. The log folder
+`AppData\Local\SelfX\Logs` and the report folder `Downloads\<Report_Folder_Name>` (for example `SelfX-Berichte`) lie in the profile.
+What the vendors document (checked on 2026-12-04, see the sources below):
+
+- *Citrix Profile Management, file-based profile.* By default all folders of the profile are synchronized, and the default exclusion
+  list does not contain `AppData\Local\SelfX` (it excludes single folders below `AppData\Local`, for example `Packages`, `Microsoft\Outlook`, and `AppData\LocalLow`).
+  Nothing is needed then. Citrix says that the settings of the Group Policy templates (`.admx`) carry none of these defaults; you add
+  them yourself. If your policy excludes `AppData\Local` or `AppData\Local\SelfX`, the logs stay on the host and are lost when a non-persistent host is reset. Then
+  add the path `AppData\Local\SelfX\Logs` to the inclusion list *Directories to synchronize* (policy section *File system > Synchronization*; paths relative to the profile,
+  Citrix describes it as the way to include subfolders of an excluded folder). Citrix documents the default lists for the file-based solution only; for the container-based
+  solution of Citrix read its own pages and check the exclusion policies of your setup.
+- *FSLogix profile container.* The container holds nearly all files and folders of the profile; the paths that FSLogix redirects or deletes at sign-out are listed by Microsoft and do not
+  contain `AppData\Local\SelfX`. So the container takes the log folder along without any setting. Do not exclude the folder in `redirections.xml`. The same page says
+  that the container can leave out well-known folders: the value 8 of `ExcludeCommonFolders` excludes the *Downloads* folder, and then `Downloads\SelfX-Berichte` is not kept either.
+- *Reports.* The folder `Downloads\<Report_Folder_Name>` is an ordinary folder of the profile; folder redirection or an exclusion of *Downloads* in your profile solution moves or drops it.
+  Reports are meant to be sent at once, and SelfX deletes its own reports older than 14 days there.
+
+Sources: Citrix, *Default inclusions and exclusions* and *Include and exclude items* (Profile Management, docs.citrix.com/en-us/profile-management/current-release/configure/include-and-exclude-items);
+Citrix, *Synchronization policy settings* (docs.citrix.com, policy reference of Profile Management); Microsoft Learn, *Types of containers* (learn.microsoft.com/fslogix/concepts-container-types)
+and *Custom profile redirections.xml* (learn.microsoft.com/fslogix/concepts-redirections-xml). Not tested on a session host: see the manual test in the pull request.
 
 **Support address on a terminal server.** `TerminalServer_Support_Mail` in `Tool_Config.xml` is one
 fixed e-mail address of the team that supports the terminal server. On Windows Server it is the support
@@ -286,7 +349,7 @@ not the place of work of the user. `TerminalServer_Health` decides who gets it:
 
 Memory: the status icon runs in every user session. It loads WPF to draw the icon; measured on the development PC
 it needs about 45 MB more private memory per signed-in user (37 MB with WinForms only, 82 MB with WPF and a drawn
-icon). With `Show_Tray_Icon` = `False` no status icon starts.
+icon). With `Show_Tray_Icon` = `False` no status icon starts. On a terminal server it does not start by default either: see the next block.
 
 Normal users see in *System information*, in the ticket and in the text for Copilot only rows about their
 account and session: user, UPN, time zone, proxy, network drives, Citrix Workspace and the time of the
@@ -474,6 +537,7 @@ taskbar button stays pink, because Windows shows the icon of the program for it,
 | Setting in `Tool_Config.xml` | Default | Meaning |
 |---|---|---|
 | `Show_Tray_Icon` | `True` | The icon starts at every sign-in. `False` removes this start. |
+| `TerminalServer_Tray` | `Off` | Windows Server only: the icon starts only with `On`. Both settings must allow it. See [Status icon on a terminal server](#terminal-server-tray). |
 | `Tray_Notifications` | `True` | Notification on an error. `False` switches them off for everyone. |
 | `Tray_Poll_Seconds` | `60` | How often the icon reads the cache (15 to 3600). It runs no check itself. |
 | `Tray_Pin_Icon` | `True` | Windows 11 hides new icons in the overflow (arrow). `True` keeps the icon permanently next to the clock (the entry *SelfX Service*, found by the fixed GUID of the icon). A user can switch this off with `HKCU\Software\SelfX\TrayPin = 0`. |
@@ -1388,7 +1452,8 @@ Each line has the local time of the device:
 | Folder | Content | Readable by |
 |---|---|---|
 | `Logs` | Scripts as SYSTEM, `SelfXService.log`, `Install.log`, `Uninstall.log` | SYSTEM and administrators |
-| `Logs\Users\<SID>` | Scripts of the user: window, status icon, user actions | the user, SYSTEM and administrators |
+| `Logs\Users\<SID>` | Scripts of the user: window, status icon, user actions (on a PC; on a terminal server only as a fallback) | the user, SYSTEM and administrators |
+| `%LOCALAPPDATA%\SelfX\Logs` | The same logs of the user on a terminal server (fallback on a PC); see [Place of the user log](#terminal-server-log-place) | the user and administrators (rights of the profile); SYSTEM never reads there |
 | `Logs\Runs` | Run files of the [debug mode](#debug-mode) (only while an administrator switched it on) | SYSTEM and administrators |
 
 The window logs its start, every action and every message shown. The result of every action and language

@@ -10,7 +10,7 @@
     Module autoloading is disabled and SystemRoot points to a non-existent folder.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DeviceLogs.ps1
 .NOTES
-    Version: 3.1.4
+    Version: 3.1.5
     History:
     3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
                                        Support_Mail); an address that is not one plain address is not used.
@@ -31,6 +31,7 @@
     3.1.3  2026-12-04  fubu2k          F1: the mode field of the problem report is the Mode text of Get-SelfXEnvironmentMode (stubs, the real
                                        SelfXEnvironment.ps1, missing file).
     3.1.4  2026-12-04  fubu2k          R8b: the session report of a terminal server (Q_/D_Device_SendSessionLogs) is the other action with a Post_Action
+    3.1.5  2026-12-04  fubu2k          R5b: Add-SelfXUserLogsToReport with a fixed mode and a LocalRoot that does not exist (the host may have logs in the profile)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -532,6 +533,9 @@ try {
 
     # The other Send-SelfXSupportReport tests must not read the real ProgramData of the test machine.
     $PSDefaultParameterValues['Send-SelfXSupportReport:UsersRoot'] = (Join-Path $temp 'NoUserLogs')
+    # R5b: the user logs of the report also come from %LOCALAPPDATA%\SelfX\Logs (order by mode): fixed to the client order and a folder that does not exist.
+    $PSDefaultParameterValues['Add-SelfXUserLogsToReport:LocalRoot'] = (Join-Path $temp 'NoLocalLogs')
+    $PSDefaultParameterValues['Add-SelfXUserLogsToReport:Mode'] = 'Client'
 
     # --- Report lookup and copy (SupportReport.ps1)----------------------------------------------
     Assert-Equal (Get-SelfXReportFolder -Root 'C:\R') ('C:\R\' + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value) 'Report folder of the current user'
@@ -643,7 +647,9 @@ try {
     $copyZip = Join-Path $temp 'Copy.zip'
     $archive = [IO.Compression.ZipFile]::Open($copyZip, [IO.Compression.ZipArchiveMode]::Create)
     try { [void]$archive.CreateEntry('Report.txt') } finally { $archive.Dispose() }
-    Assert-Equal (Add-SelfXUserLogsToReport -Report $copyZip -UsersRoot $usersRoot -Sid $me -Days 7) 1 'Zip copy: one user log added'
+    # R5b: the report also looks into %LOCALAPPDATA%\SelfX\Logs of the user; the test points it to a folder that does not exist (the host may have logs there).
+    $noLocal = Join-Path $temp 'NoLocalLogs'
+    Assert-Equal (Add-SelfXUserLogsToReport -Report $copyZip -UsersRoot $usersRoot -LocalRoot $noLocal -Mode Client -Sid $me -Days 7) 1 'Zip copy: one user log added'
     $zip = [IO.Compression.ZipFile]::OpenRead($copyZip)
     try {
         $names = @($zip.Entries | ForEach-Object { $_.FullName })
@@ -656,11 +662,11 @@ try {
     # text copy: appended as a last section
     $copyTxt = Join-Path $temp 'Copy.txt'
     [IO.File]::WriteAllText($copyTxt, 'report')
-    Assert-Equal (Add-SelfXUserLogsToReport -Report $copyTxt -UsersRoot $usersRoot -Sid $me -Days 7) 1 'Text copy: one user log added'
+    Assert-Equal (Add-SelfXUserLogsToReport -Report $copyTxt -UsersRoot $usersRoot -LocalRoot $noLocal -Mode Client -Sid $me -Days 7) 1 'Text copy: one user log added'
     $text = [IO.File]::ReadAllText($copyTxt)
     Assert-Equal ($text.StartsWith('report') -and $text.Contains('SelfX logs of the user') -and $text.Contains("----- SelfX-Logs\User\SelfX_$logDay.log -----`r`nmy gui log")) $true 'Text copy: user log appended as last section'
     Assert-Equal ($text.Contains('other user') -or $text.Contains('old user log') -or $text.Contains('not a log')) $false 'Text copy: no other users, no old logs, no other files'
-    Assert-Equal (Add-SelfXUserLogsToReport -Report $copyTxt -UsersRoot (Join-Path $temp 'NoSuchFolder') -Sid $me -Days 7) 0 'Nothing to add: copy unchanged'
+    Assert-Equal (Add-SelfXUserLogsToReport -Report $copyTxt -UsersRoot (Join-Path $temp 'NoSuchFolder') -LocalRoot $noLocal -Mode Client -Sid $me -Days 7) 0 'Nothing to add: copy unchanged'
 
     # end to end: Send-SelfXSupportReport adds the logs to the COPY only; the System report stays untouched
     $script:classicOutlook = $true

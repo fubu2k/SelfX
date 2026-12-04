@@ -37,7 +37,7 @@
     Name    : SelfX_Tray.ps1
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
-    Version : 3.1.11
+    Version : 3.1.12
 
     History:
     Version  Date        Author               Change
@@ -98,6 +98,7 @@
     3.1.10   2026-12-03  fubu2k               R3: no notice "updated" when the version is older than LastSeenVersion (new installation of an older package,
                                               or the version of before put back after a failed update); the version is remembered (Reason Older)
     3.1.11   2026-12-04  fubu2k               R8b: the menu item "Send logs" on a terminal server opens the session report of the own account (entry with Environment TerminalServer and Post_Action MailSessionReport)
+    3.1.12   2026-12-04  fubu2k               R5b: on a terminal server the icon exits at the start unless TerminalServer_Tray = On (Test-SelfXTrayAllowedInMode)
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -145,6 +146,9 @@ Function Get-TrayConfig($Name, $Default)
 		return "$Value".Trim()
 	}
 If((Get-TrayConfig 'Show_Tray_Icon' 'True') -ne 'True') { exit }
+# R5b (T2): on a terminal server the icon runs only with TerminalServer_Tray = On (the Run entry is not set otherwise; this also stops a start by hand).
+. (Join-Path $Global:Tray_Folder 'SelfXEnvironment.ps1')
+If(-not (Test-SelfXTrayAllowedInMode (Get-SelfXEnvironmentMode).Mode (Get-TrayConfig 'TerminalServer_Tray' ''))) { exit }
 If([int](Get-TrayUserSetting 'TrayIcon' 1) -eq 0) { exit }
 
 # Only one icon per user session

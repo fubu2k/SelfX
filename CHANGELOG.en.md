@@ -497,6 +497,16 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   over by e-mail as before; without a usable folder the result says so. The ticket does not carry the package. New
   optional catalogue element `Environment` (`TerminalServer`): such an entry is never offered on a PC. Texts in all 24
   languages. New test `Test-SessionLogs.ps1`. Not tried on a terminal server with two sessions.
+- **Terminal servers: status icon off by default, user log in the profile (changed behaviour).** On Windows Server the status icon
+  no longer starts by default: no Run entry `SelfXTray`, no automatic start from the window, and `SelfX_Tray.ps1` ends at once. The new
+  setting `TerminalServer_Tray` = `On` in `Tool_Config.xml` brings the icon back as before; the PC is unchanged. After an update the Run entry
+  of a terminal server is removed unless the setting is `On`. Also on a terminal server the user log (window, status icon, actions of the
+  user) goes to `%LOCALAPPDATA%\SelfX\Logs` of the user, so Citrix Profile Management and FSLogix can take it along; on a PC it stays in
+  `ProgramData\SelfX\Logs\Users\<SID>`. One function decides the order for the writer and for both reports; a link in the place of the
+  folder is rejected, and SYSTEM never reads or deletes in the profile. Logs of an earlier version stay in `Logs\Users\<SID>`. New tests
+  `Test-TrayDefault.ps1` and `Test-UserLogPlace.ps1`. Documentation (English and German): the setting, the log place, published applications
+  and a section on Citrix Profile Management and FSLogix with the statements of the vendor documentation. Not tried on a device: the server
+  test (R5a) was not run, so there are no measured values from a session host, no published application, no Citrix Profile Management and no FSLogix session.
 - Device status in Intune Remediations (`tools\Intune\Detect-SelfXHealth.ps1`) and an inventory file for Log
   Analytics.
 - The checks Intune service (IME), Defender and BitLocker can be switched off in `Health_Config.xml`

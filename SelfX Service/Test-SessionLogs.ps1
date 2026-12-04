@@ -15,7 +15,7 @@
     Name    : Test-SessionLogs.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -25,6 +25,7 @@
     3.1.1    2026-12-04  fubu2k               R8b-R: tooltip, file limit with the found number, filter budget (newest first), exit code of the missing folder,
                                               file changed after the selection (owner at the handle), no empty catch, Base64 name of all 24 languages,
                                               Device line of the overview; the .. path out of the own folder is built as one child path
+    3.1.2    2026-12-04  fubu2k               R5b: the places of the user log by mode (mock of the product type): terminal server = profile folder first, client = Logs\Users first; a link as the profile folder
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -46,6 +47,9 @@ $sources = Join-Path $PSScriptRoot 'Sources'
 $collectPath = Join-Path $sources 'Scripts_to_run\SelfX_Device_CollectSessionLogs.ps1'
 . (Join-Path $sources 'SelfXPrivacy.ps1')
 . (Join-Path $sources 'SelfXEnvironment.ps1')
+# R5b: the mode comes from Windows; the test sets the product type (WinNT = client, ServerNT = terminal server) and never reads the real one.
+$script:productType = 'WinNT'
+function Get-SelfXWindowsProductType { $script:productType }
 . (Join-Path $sources 'SupportReport.ps1')
 . (Join-Path $sources 'SessionReport.ps1')
 . $collectPath   # dot-sourcing only defines the functions
@@ -231,6 +235,27 @@ try {
 	Assert-Equal (($fallback | ForEach-Object { $_.Entry }) -join '|') 'SelfX-Logs\Local\Local.log' 'selection: the local folder is used when the own folder has none'
 	$noFallback = @((Get-SelfXSessionLogSelection -UsersRoot $usersRoot -LocalRoot $localOk -Sid $sid).Files)
 	Assert-Equal (@($noFallback | Where-Object { $_.Entry -like '*Local*' }).Count) 0 'selection: the local folder is not added when the own folder has logs'
+
+	# R5b (T6): the places in the order of the mode. Terminal server: the folder in the profile first, Logs\Users only when it has none.
+	$noLocal = Join-Path $temp 'NoLocalAtAll'
+	foreach ($type in 'ServerNT', 'LanmanNT', '') {
+		$script:productType = $type
+		$tsBoth = @((Get-SelfXSessionLogSelection -UsersRoot $usersRoot -LocalRoot $localOk -Sid $sid).Files)
+		Assert-Equal (($tsBoth | ForEach-Object { $_.Entry }) -join '|') 'SelfX-Logs\Local\Local.log' "selection (product type '$type'): the profile folder first, Logs\Users is not added when it has logs"
+		$tsUsers = @((Get-SelfXSessionLogSelection -UsersRoot $usersRoot -LocalRoot $noLocal -Sid $sid).Files)
+		Assert-Equal (@($tsUsers | Where-Object { $_.Entry -like 'SelfX-Logs\User\*' }).Count -gt 0 -and @($tsUsers | Where-Object { $_.Entry -like '*Local*' }).Count -eq 0) $true "selection (product type '$type'): Logs\Users is used when the profile folder has none"
+	}
+	$script:productType = 'ServerNT'
+	$tsJunction = Join-Path $temp 'LocalJunctionTs'
+	New-Item -ItemType Junction -Path $tsJunction -Target $localOk | Out-Null
+	$tsViaLink = @((Get-SelfXSessionLogSelection -UsersRoot $usersRoot -LocalRoot $tsJunction -Sid $sid).Files)
+	Assert-Equal (@($tsViaLink | Where-Object { $_.Entry -like '*Local*' }).Count) 0 'selection (terminal server): a junction as the profile folder is not read; Logs\Users is used'
+	[IO.Directory]::Delete($tsJunction)
+	$tsClientMode = @((Get-SelfXSessionLogSelection -UsersRoot $usersRoot -LocalRoot $localOk -Sid $sid -Mode Client).Files)
+	Assert-Equal (@($tsClientMode | Where-Object { $_.Entry -like '*Local*' }).Count) 0 'selection: an explicit Mode Client wins over the product type'
+	$script:productType = 'WinNT'
+	$clientBoth = @((Get-SelfXSessionLogSelection -UsersRoot $usersRoot -LocalRoot $localOk -Sid $sid).Files)
+	Assert-Equal (@($clientBoth | Where-Object { $_.Entry -like '*Local*' }).Count) 0 'selection (client): Logs\Users first, as before'
 
 	# A junction as the own folder gives nothing (the target is not read).
 	$junctionUsers = New-TestFolder (Join-Path $temp 'UsersJunction')
