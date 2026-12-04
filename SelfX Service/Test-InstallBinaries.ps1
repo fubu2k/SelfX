@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.13
+    Version : 3.1.14
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -101,6 +101,9 @@
     3.1.12   2026-12-04  fubu2k               P7-N2: Test-SelfXSignerSubject (made-up subject with lines CN and O inside a value, comma in quotation marks,
                                               two CN, missing O, other spelling, CR LF and LF, real pwsh.exe); it is one of the shared functions
     3.1.13   2026-12-04  fubu2k               R5b (from main): Restore-SelfXService on Windows Server: the Run entry only with TerminalServer_Tray = On (Test-SelfXTrayWanted); Windows 11 unchanged
+    3.1.14   2026-12-04  fubu2k               P7-N3: Test-SelfXInstallFolderTarget (refused roots, Windows folder, Program Files, ProgramData, paths that
+                                              GetFullPath changes, device paths, folders with other content; accepted marks, work folders, the folder of
+                                              Apps & Features); same text in Install.ps1 and Uninstall.ps1, before the working folder and the restart
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -125,7 +128,7 @@ foreach ($name in 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-Sel
 # it loads Microsoft.PowerShell.Security from $PSHOME first; checksums of this test use Get-SelfXFileSha256.
 Import-SelfXSecurityModule
 # P7-R: functions added by the review fixes. A missing one is a failure of this test, not a stop (red proof before the fix).
-foreach ($name in 'New-SelfXPowerShell7StartInfo', 'Test-SelfXPowerShell7Start', 'Get-SelfXRestartParentId', 'Test-SelfXSignerSubject') {
+foreach ($name in 'New-SelfXPowerShell7StartInfo', 'Test-SelfXPowerShell7Start', 'Get-SelfXRestartParentId', 'Test-SelfXSignerSubject', 'Test-SelfXInstallFolderTarget') {
 	$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 	Assert-Equal ($null -ne $definition) $true "P7-R: Install.ps1 defines $name"
 	if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
@@ -757,6 +760,117 @@ exit 5
 				}
 				$null = & $edition[1] -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $checkPath 2>&1
 				Assert-Equal $LASTEXITCODE 4 "P7-R14: $source ($($edition[0])) goes on with the default install folder"
+			}
+		}
+	}
+	# P7-N3: Install.ps1 and Uninstall.ps1 check the target of -InstallFolder before anything else (Test-SelfXInstallFolderTarget, the same
+	# text in both). Both move or delete everything in that folder: a root, the Windows folder, Program Files, ProgramData, a path that
+	# GetFullPath changes, a device path or a folder with other content than SelfX must stop them.
+	$targetCheck = {
+		param([string]$Folder, [string]$Registered = '')
+		if (Get-Command -Name Test-SelfXInstallFolderTarget -CommandType Function -ErrorAction SilentlyContinue) { Test-SelfXInstallFolderTarget -InstallFolder $Folder -RegisteredFolder $Registered } else { '<function missing>' }
+	}
+	$n3Root = Join-Path $root 'p7n3'
+	New-Item -ItemType Directory -Path $n3Root -Force | Out-Null
+	Invoke-P7RCase 'P7-N3 target of -InstallFolder (refused paths)' {
+		$windows = [Environment]::GetFolderPath('Windows')
+		$programFiles = [Environment]::GetFolderPath('ProgramFiles')
+		foreach ($case in @(
+			@([IO.Path]::GetPathRoot($windows), 'root'),
+			@('\\server\share', 'root'),
+			@('\\server\share\', 'root'),
+			@($windows, 'Windows folder'),
+			@((Join-Path $windows 'Temp\SelfX'), 'Windows folder'),
+			@($programFiles, 'protected folder'),
+			@(($programFiles + '\'), 'protected folder'),
+			@([Environment]::GetFolderPath('ProgramFilesX86'), 'protected folder'),
+			@([Environment]::GetFolderPath('CommonApplicationData'), 'protected folder'),
+			@((Join-Path $programFiles 'SelfX\..'), 'full path'),
+			@((Join-Path $programFiles '.\SelfX'), 'full path'),
+			@((Join-Path $programFiles 'SelfX\Sub\..\..'), 'full path'),
+			@(((Join-Path $programFiles 'SelfX') -replace '\\', '/'), 'full path'),
+			@(($programFiles + '\\SelfX'), 'full path'),
+			@('\\?\C:\SelfX', 'device path'),
+			@('\\.\C:\SelfX', 'device path'),
+			@('SelfX', 'full path'))) {
+			$result = & $targetCheck $case[0]
+			Assert-Equal ($result -like "*$($case[1])*") $true "P7-N3: '$($case[0])' is refused ($($case[1])): $result"
+		}
+	}
+	Invoke-P7RCase 'P7-N3 target of -InstallFolder (folder content)' {
+		Assert-Equal (& $targetCheck (Join-Path $n3Root 'missing\SelfX')) '' 'P7-N3: a folder that does not exist yet is accepted (new installation)'
+		$empty = Join-Path $n3Root 'empty'
+		New-Item -ItemType Directory -Path $empty -Force | Out-Null
+		Assert-Equal (& $targetCheck $empty) '' 'P7-N3: an empty folder is accepted'
+		Assert-Equal (& $targetCheck ($empty + '\')) '' 'P7-N3: a trailing backslash is accepted'
+		$other = Join-Path $n3Root 'other'
+		New-Item -ItemType Directory -Path $other -Force | Out-Null
+		Set-Content -LiteralPath (Join-Path $other 'data.txt') -Value 'x'
+		Assert-Equal ((& $targetCheck $other) -like '*holds no installation of SelfX*') $true 'P7-N3: a folder with other content is refused'
+		Assert-Equal (& $targetCheck $other $other) '' 'P7-N3: the folder that Apps & Features names is accepted'
+		Assert-Equal (& $targetCheck $other ($other + '\')) '' 'P7-N3: the named folder with a trailing backslash is accepted'
+		Assert-Equal ((& $targetCheck $other (Join-Path $n3Root 'else')) -like '*holds no installation of SelfX*') $true 'P7-N3: another named folder does not help'
+		foreach ($mark in 'App\SelfXService.exe', 'Config\Tool_Config.xml', 'SelfXService.exe', 'Tool_Config.xml') {
+			$folder = Join-Path $n3Root ('mark-' + ($mark -replace '[\\.]', '-'))
+			New-Item -ItemType Directory -Path (Split-Path -Parent (Join-Path $folder $mark)) -Force | Out-Null
+			Set-Content -LiteralPath (Join-Path $folder $mark) -Value 'x'
+			Set-Content -LiteralPath (Join-Path $folder 'data.txt') -Value 'x'
+			Assert-Equal (& $targetCheck $folder) '' "P7-N3: a folder with $mark is accepted"
+		}
+		$markFolder = Join-Path $n3Root 'mark-is-folder'
+		New-Item -ItemType Directory -Path (Join-Path $markFolder 'App\SelfXService.exe') -Force | Out-Null
+		Assert-Equal ((& $targetCheck $markFolder) -like '*holds no installation of SelfX*') $true 'P7-N3: App\SelfXService.exe as a folder is no mark'
+		foreach ($suffix in '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed', '.ConfigStage', '.ConfigOld') {
+			$folder = Join-Path $n3Root ('work' + $suffix.Replace('.', '-'))
+			New-Item -ItemType Directory -Path $folder -Force | Out-Null
+			Set-Content -LiteralPath (Join-Path $folder 'data.txt') -Value 'x'
+			New-Item -ItemType Directory -Path ($folder + $suffix) -Force | Out-Null
+			Assert-Equal (& $targetCheck $folder) '' "P7-N3: a folder with the work folder $suffix next to it is accepted (interrupted update)"
+		}
+		$file = Join-Path $n3Root 'a-file'
+		Set-Content -LiteralPath $file -Value 'x'
+		Assert-Equal ((& $targetCheck $file) -like '*not a folder*') $true 'P7-N3: a file is refused'
+	}
+	Invoke-P7RCase 'P7-N3 static' {
+		$n3Texts = foreach ($file in @((Join-Path $PSScriptRoot 'Install.ps1'), (Join-Path $PSScriptRoot 'Uninstall.ps1'))) {
+			$found = $p7Trees[$file].Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Test-SelfXInstallFolderTarget' }, $true)
+			if ($found) { (($found.Extent.Text -split "`r?`n") | ForEach-Object { $_.Trim() }) -join "`n" } else { '' }
+			$top = @($p7Trees[$file].EndBlock.Statements | Where-Object { $_ -isnot [Management.Automation.Language.FunctionDefinitionAst] })
+			$fullPath = -1; $target = -1; $first = -1
+			for ($i = 0; $i -lt $top.Count; $i++) {
+				if ($fullPath -lt 0 -and $top[$i].Extent.Text -match '^If\(\$InstallFolder -notmatch ') { $fullPath = $i }
+				if ($target -lt 0 -and $top[$i].Extent.Text -match 'Test-SelfXInstallFolderTarget') { $target = $i }
+				if ($first -lt 0 -and $top[$i].Extent.Text -match 'Set-Location|CurrentDirectory|Import-SelfXSecurityModule|Get-SelfXPowerShell7Restart|Is64BitProcess|IsAdmin') { $first = $i }
+			}
+			Assert-Equal ($fullPath -ge 0 -and $target -gt $fullPath -and $target -lt $first) $true "P7-N3: $(Split-Path -Leaf $file) checks the target after the full path and before the working folder, the restart and the other checks (statements $fullPath, $target, $first)"
+		}
+		Assert-Equal (@($n3Texts | Where-Object { $_ }).Count) 2 'P7-N3: Test-SelfXInstallFolderTarget is defined in Install.ps1 and Uninstall.ps1'
+		Assert-Equal (@($n3Texts | Select-Object -Unique).Count) 1 'P7-N3: Test-SelfXInstallFolderTarget is the same text in both scripts'
+	}
+	# The check as a script of its own (parameters, the key of Apps & Features, the function and the statements of the check, copied from the
+	# syntax tree), in both editions: a folder with other content stops the script with exit code 1 and keeps its content.
+	Invoke-P7RCase 'P7-N3 behaviour' {
+		$ErrorActionPreference = 'Continue'
+		$selfxFolder = Join-Path $n3Root 'mark-App-SelfXService-exe'
+		foreach ($source in 'Install.ps1', 'Uninstall.ps1') {
+			$tree = $p7Trees[(Join-Path $PSScriptRoot $source)]
+			$function = $tree.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Test-SelfXInstallFolderTarget' }, $true)
+			$statements = @($tree.EndBlock.Statements | Where-Object { $_ -isnot [Management.Automation.Language.FunctionDefinitionAst] -and ($_.Extent.Text -match '^\$UninstallKey = ' -or $_.Extent.Text -match 'InstallFolderProblem') } | ForEach-Object { $_.Extent.Text })
+			Assert-Equal ($null -ne $function -and $statements.Count -ge 3) $true "P7-N3: $source has the function, the key and the statements of the check ($($statements.Count))"
+			$checkPath = Join-Path $n3Root ('n3-' + [IO.Path]::GetFileNameWithoutExtension($source) + '.ps1')
+			$functionText = $(if ($function) { $function.Extent.Text } else { '' })
+			[IO.File]::WriteAllText($checkPath, ($tree.ParamBlock.Extent.Text + "`r`n" + $functionText + "`r`n" + ($statements -join "`r`n") + "`r`nexit 4`r`n"), (New-Object System.Text.UTF8Encoding($true)))
+			$editions = @()
+			if (Test-Path -LiteralPath $realPwsh -PathType Leaf) { $editions += , @('pwsh', $realPwsh) }
+			if (Test-Path -LiteralPath $windowsPowerShell -PathType Leaf) { $editions += , @('5.1', $windowsPowerShell) }
+			foreach ($edition in $editions) {
+				$null = & $edition[1] -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $checkPath -InstallFolder (Join-Path $n3Root 'other') 2>&1
+				Assert-Equal $LASTEXITCODE 1 "P7-N3: $source ($($edition[0])) stops on a folder with other content"
+				Assert-Equal (Test-Path -LiteralPath (Join-Path $n3Root 'other\data.txt')) $true "P7-N3: $source ($($edition[0])) keeps the content of that folder"
+				$null = & $edition[1] -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $checkPath -InstallFolder $selfxFolder 2>&1
+				Assert-Equal $LASTEXITCODE 4 "P7-N3: $source ($($edition[0])) goes on with a folder that holds SelfX"
+				$null = & $edition[1] -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $checkPath -InstallFolder ([Environment]::GetFolderPath('Windows')) 2>&1
+				Assert-Equal $LASTEXITCODE 1 "P7-N3: $source ($($edition[0])) stops on the Windows folder"
 			}
 		}
 	}

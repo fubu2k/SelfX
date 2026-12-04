@@ -839,7 +839,11 @@ Vertrauensanker des Geräts.
 
 Die Arbeitsordner liegen neben dem Installationsordner. Wird mit `-InstallFolder` ein anderer Ordner gewählt, darf der Ordner darüber
 für normale Nutzer nicht beschreibbar sein. `-InstallFolder` muss ein vollständiger Pfad sein (Laufwerksbuchstabe und Backslash oder ein
-UNC-Pfad); bei allem anderen brechen `Install.ps1` und `Uninstall.ps1` ab. Der Löschcode folgt keiner Junction: Eine Junction im Installationsordner wandert mit dem
+UNC-Pfad); bei allem anderen brechen `Install.ps1` und `Uninstall.ps1` ab. Beide brechen außerdem vor jeder Änderung ab, wenn der Ordner
+eine Laufwerks- oder Freigabewurzel ist, der Windows-Ordner oder ein Ordner darunter, Programme, Programme (x86) oder ProgramData, wenn der
+Pfad `.`- oder `..`-Abschnitte, `/` oder einen Gerätepräfix (`\\?\`, `\\.\`) enthält, oder wenn der Ordner schon mit anderem Inhalt als SelfX
+existiert. Angenommen wird ein Ordner, der noch nicht existiert, leer ist, SelfX enthält, einen Arbeitsordner eines Updates neben sich hat
+oder unter „Apps & Features“ genannt ist. Einen Ordner mit anderem Inhalt vorher leeren. Der Löschcode folgt keiner Junction: Eine Junction im Installationsordner wandert mit dem
 Rest und wird als Verweis entfernt, ihr Ziel bleibt. Ein Link, der schon vor dem Update im Installationsordner lag, macht
 `SelfX.UpdateOld` unsicher: Nach einem abgebrochenen Update wird dieser Ordner verworfen, die Version von vorher kommt also nicht
 zurück (eine solche Installation lehnt der Dienst ohnehin ab).

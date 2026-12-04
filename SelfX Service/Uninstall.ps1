@@ -32,7 +32,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.8
+    Version : 3.1.9
 
     History:
     Version  Date        Author               Change
@@ -70,7 +70,10 @@
                                               Windows folder after the change of the working folder)
     3.1.7    2026-12-04  fubu2k               P7-N2: Test-SelfXSignerSubject (same functions as Install.ps1): a subject of the signer with a quotation
                                               mark is refused
-    3.1.8    2026-12-04  fubu2k               E2 (R6b): exit codes as named constants (same block as Install.ps1): 0 success; 1618 (Intune "Retry") when files or the service
+    3.1.8    2026-12-04  fubu2k               P7-N3: stops with exit code 1 before any change when -InstallFolder is a root, the Windows folder or a folder
+                                              below it, Program Files, Program Files (x86), ProgramData, a path that GetFullPath changes, a device path, or a
+                                              folder with other content than SelfX (Test-SelfXInstallFolderTarget, same text in Install.ps1)
+    3.1.9    2026-12-04  fubu2k               E2 (R6b): exit codes as named constants (same block as Install.ps1): 0 success; 1618 (Intune "Retry") when files or the service
                                               are still in use after the retries; 1 for a relative path and a missing administrator right
 #>
 
@@ -280,6 +283,48 @@ function Test-SelfXPowerShell7 {
 		}
 	}
 	return [pscustomobject]@{ Ready = $true; Version = $Found; Reason = '' }
+}
+
+function Test-SelfXInstallFolderTarget {
+	# P7-N3 (same text in Install.ps1 and Uninstall.ps1): '' when InstallFolder may be the install folder of SelfX; otherwise the reason.
+	# Install.ps1 moves everything in that folder aside during an update, deletes it at the end and sets the rights of the folder;
+	# Uninstall.ps1 deletes the folder. A wrong value must stop both before any change. The value must be a full path that GetFullPath
+	# leaves as it is (no '.' or '..' segment, no '/', no doubled '\', no device path \\?\ or \\.\); it must not be a drive or share root,
+	# the Windows folder or a folder below it, Program Files, Program Files (x86) or ProgramData. A folder that exists and is not empty
+	# must hold SelfX (App\SelfXService.exe or Config\Tool_Config.xml, or SelfXService.exe or Tool_Config.xml of a version before 3.1.0),
+	# have a work folder of an update next to it, or be the folder that Apps & Features names (RegisteredFolder). Only reads.
+	param(
+		[Parameter(Mandatory = $true)][AllowEmptyString()][string]$InstallFolder,
+		[AllowEmptyString()][string]$RegisteredFolder = ''
+	)
+	If($InstallFolder -match '^\\\\[?.]\\') { return 'it is a device path (\\?\ or \\.\)' }
+	If($InstallFolder -notmatch '^([A-Za-z]:\\|\\\\[^\\])') { return 'it is not a full path' }
+	Try { $Full = [System.IO.Path]::GetFullPath($InstallFolder).TrimEnd('\') }
+	Catch { return "it is not a valid path ($($_.Exception.GetType().Name))" }
+	If(-not [string]::Equals($InstallFolder.TrimEnd('\'), $Full, [StringComparison]::OrdinalIgnoreCase)) { return "it is not a plain full path (it stands for $Full)" }
+	If([string]::Equals("$([System.IO.Path]::GetPathRoot($Full))".TrimEnd('\'), $Full, [StringComparison]::OrdinalIgnoreCase)) { return 'it is a drive or share root' }
+	$Windows = [Environment]::GetFolderPath('Windows').TrimEnd('\')
+	If($Windows -and ([string]::Equals($Windows, $Full, [StringComparison]::OrdinalIgnoreCase) -or $Full.StartsWith($Windows + '\', [StringComparison]::OrdinalIgnoreCase))) { return 'it is the Windows folder or a folder below it' }
+	ForEach($Name in @('ProgramFiles', 'ProgramFilesX86', 'CommonApplicationData'))
+	{
+		$Protected = [Environment]::GetFolderPath($Name).TrimEnd('\')
+		If($Protected -and [string]::Equals($Protected, $Full, [StringComparison]::OrdinalIgnoreCase)) { return "it is a protected folder ($Protected)" }
+	}
+	If(Test-Path -LiteralPath $Full -PathType Leaf) { return 'it is a file, not a folder' }
+	If(-not (Test-Path -LiteralPath $Full -PathType Container)) { return '' }
+	If($RegisteredFolder -and [string]::Equals($RegisteredFolder.TrimEnd('\'), $Full, [StringComparison]::OrdinalIgnoreCase)) { return '' }
+	ForEach($Mark in @('App\SelfXService.exe', 'Config\Tool_Config.xml', 'SelfXService.exe', 'Tool_Config.xml'))
+	{
+		If(Test-Path -LiteralPath (Join-Path $Full $Mark) -PathType Leaf) { return '' }
+	}
+	ForEach($Suffix in @('.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed', '.ConfigStage', '.ConfigOld'))
+	{
+		If(Test-Path -LiteralPath ($Full + $Suffix)) { return '' }
+	}
+	Try { $Entries = @(Get-ChildItem -LiteralPath $Full -Force -ErrorAction Stop | Select-Object -First 1) }
+	Catch { return "its content cannot be read ($($_.Exception.GetType().Name))" }
+	If($Entries.Count -eq 0) { return '' }
+	return 'the folder exists and holds no installation of SelfX (no App\SelfXService.exe, no Config\Tool_Config.xml, not named in Apps & Features)'
 }
 
 function Import-SelfXSecurityModule {
@@ -525,6 +570,10 @@ function Start-SelfXPowerShell7 {
 # P7-R14: -InstallFolder must be a full path (drive letter and backslash, or a UNC path), checked before anything else. A relative path
 # would be resolved against the working folder, which is the Windows folder from the next lines on: the delete would run there.
 If($InstallFolder -notmatch '^([A-Za-z]:\\|\\\\[^\\])') { Write-Output "-InstallFolder must be a full path, for example C:\Program Files\SelfX ('$InstallFolder' is not one)."; exit 1 }
+# P7-N3: the target of -InstallFolder is checked before anything else too (Test-SelfXInstallFolderTarget): the folder is deleted below.
+# Only reads (also the folder that Apps & Features names).
+$InstallFolderProblem = Test-SelfXInstallFolderTarget -InstallFolder $InstallFolder -RegisteredFolder "$((Get-ItemProperty -LiteralPath $UninstallKey -Name InstallLocation -ErrorAction SilentlyContinue).InstallLocation)"
+If($InstallFolderProblem) { Write-Output "-InstallFolder '$InstallFolder' cannot be used: $InstallFolderProblem. Nothing was changed."; exit 1 }
 $WindowsFolder = [Environment]::GetFolderPath('Windows')
 Set-Location -LiteralPath $WindowsFolder
 [Environment]::CurrentDirectory = $WindowsFolder

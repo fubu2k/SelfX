@@ -16,13 +16,14 @@
     Name    : Test-ExitCodes.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.0
+    Version : 3.1.1
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-12-04  fubu2k               E2 (R6b): first version.
+    3.1.1    2026-12-04  fubu2k               Merge of main (P7-N3): Uninstall.ps1 has a third exit 1 (wrong target of -InstallFolder)
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -77,7 +78,7 @@ Assert-Equal ($InstallText -match '\$ExitCode = Get-SelfXFailureExitCode') $true
 Assert-Equal ($InstallText -match '\$ConfigOnlyExit = Get-SelfXFailureExitCode') $true 'Install.ps1: -ConfigOnly uses Get-SelfXFailureExitCode'
 Assert-Equal ($InstallText -match '\$ExitCode = \$script:SelfXExitSuccess') $true 'Install.ps1: success uses the constant'
 Assert-Equal ($UninstallText -match '\$ExitCode = \$script:SelfXExitRetry') $true 'Uninstall.ps1: files or service still in use give the retry code'
-Assert-Equal ([regex]::Matches($UninstallText, '(?m)^[^#\r\n]*exit 1\b').Count) 2 'Uninstall.ps1: a relative path and a missing administrator right stay exit 1'
+Assert-Equal ([regex]::Matches($UninstallText, '(?m)^[^#\r\n]*exit 1\b').Count) 3 'Uninstall.ps1: a relative path, a wrong target of -InstallFolder (P7-N3) and a missing administrator right stay exit 1'
 
 # Dynamic: the functions of Install.ps1.
 $Tokens = $null; $ParseErrors = $null

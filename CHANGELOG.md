@@ -532,6 +532,11 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Standard bleibt `powershell.exe`.
 - `Install.ps1` und `Uninstall.ps1` brechen ab, wenn `-InstallFolder` kein vollständiger Pfad ist (zum Beispiel `.` oder `SelfX`).
   Vorher las `Uninstall.ps1` einen solchen Pfad im Windows-Ordner und löschte dort.
+- `Install.ps1` und `Uninstall.ps1` brechen außerdem vor jeder Änderung ab, wenn `-InstallFolder` eine Laufwerks- oder Freigabewurzel,
+  den Windows-Ordner oder einen Ordner darunter, Programme, Programme (x86), ProgramData, einen Pfad mit `.`- oder `..`-Abschnitten, `/`
+  oder Gerätepräfix oder einen vorhandenen Ordner mit anderem Inhalt als SelfX nennt. Vorher löschte die Deinstallation einen solchen
+  Ordner, und ein Update verschob seinen ganzen Inhalt und löschte ihn. Angenommen wird ein Ordner, der nicht existiert, leer ist, SelfX
+  enthält, einen Arbeitsordner eines Updates neben sich hat oder unter „Apps & Features“ genannt ist.
 
 - **Update mit Rückweg.** Ein Update kopiert und prüft die neue Version zuerst neben der installierten; erst dann stoppt der
   Dienst, und die Dateien werden durch Umbenennen getauscht. Scheitert ein späterer Schritt, kommt die Version von vorher mit ihrem
