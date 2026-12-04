@@ -42,8 +42,8 @@ Description:
     (listed in Health_Config.xml, same checks as RUN: TerminalServer, OtherSessions, pause, run slot) and hands the ID that
     it read itself to the script in SELFX_APP_ID. The ID is never used as a path or an argument.
     HEALTH accepts no arguments and invokes only the installed HealthStatus.ps1 collector,
-    returning bounded JSON as UTF-8/base64. It shares the repair lock and has a 240-second
-    limit. Optional checks are configured in the administrator-protected Health_Config.xml.
+    returning bounded JSON as UTF-8/base64. It has its own slot (not the repair lock; a running repair refuses it, R6b) and a
+    240-second limit. Optional checks are configured in the administrator-protected Health_Config.xml.
     Every health run also updates the status cache ProgramData\SelfX\Cache\Health.json
     (readable by SYSTEM and administrators only). With <Inventory Enabled="true"> in Health_Config.xml (default off) every full
     health run also appends one JSON line with a fixed schema (SchemaVersion, time, mode, status per check type, failed apps with

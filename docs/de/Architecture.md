@@ -702,6 +702,7 @@ eine eigene Grenze, danach 4099).
 | R31 | `ERROR Internal error` | unerwarteter Fehler bei der Bearbeitung einer Anfrage (Typ und gesäuberte Meldung im Log) |
 | R32 | `ERROR Process control is not available` | das Job-Objekt des Laufs ließ sich nicht anlegen, oder PowerShell kam nicht hinein (der Lauf startet nicht oder wird beendet; [Job-Objekt je Lauf](#job-objekt-je-lauf)) |
 | R33 | wie der Lauf (`DONE <Code> <Vorgangsnummer>`) | keine Ablehnung: Prozesse des Laufs liefen 500 ms nach dem Ende von PowerShell noch und wurden mit dem Job beendet (Logzeile mit der Vorgangsnummer, `, R33: <n> processes ended` in der Endzeile) |
+| R34 | `BUSY` | eine `HEALTH`-Anfrage, während eine Gesundheitsprüfung läuft und der eine Warteplatz (`MaxWaitingHealthRequests` = 1) belegt ist |
 
 `STATUS` antwortet `UNAVAILABLE TerminalServer` ohne Code und ohne Logzeile: Das ist die normale Zustandsantwort auf einem
 Terminalserver, und das Status-Symbol jedes Nutzers fragt regelmäßig.

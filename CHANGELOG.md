@@ -357,6 +357,13 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 ### Dienst und Sicherheit
 
+- Eine `HEALTH`-Anfrage belegt nicht mehr den Platz von `RUN`. Vorher konnten wiederholte `HEALTH <Id>`-Anfragen mehrerer
+  Nutzer den Platz so lange besetzen, dass eine Reparatur eines anderen Nutzers `BUSY` bekam. `HEALTH` hat jetzt einen
+  eigenen Platz; eine Anfrage darf auf eine laufende Prüfung warten, jede weitere bekommt sofort `BUSY` (Logcode `R34`,
+  Grenze `MaxWaitingHealthRequests`). Eine laufende Reparatur hält `HEALTH` weiterhin fern. Ein gefiltertes `HEALTH` kommt
+  nie aus dem Cache, der Status nach einer Reparatur bleibt also frisch. Nicht mit zwei angemeldeten Nutzern auf einem Gerät
+  ausprobiert.
+
 - Der Bericht eines normalen Nutzers enthält jetzt die eigenen Aktionen des Nutzers (`Own-Actions.txt`) und einen Problembericht
   (`SelfX-Problembericht.md`). Eine Aktion gehört einem Nutzer nur über die SID, die der Dienst geschrieben hat: im Kopf einer Lauf-Datei
   des Debug-Modus oder in Start-, End- und Ablehnungszeile von `SelfXService.log`. Andere Nutzer, Hintergrundläufe und Statusprüfungen

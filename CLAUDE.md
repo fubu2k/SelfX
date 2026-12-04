@@ -165,6 +165,7 @@ pull request. They are constants in `SelfXService.cs`:
 | Request length | 512 characters |
 | Pause per user after a check / before the same action again | 3 s / 15 s |
 | System actions at the same time | 1 (others get *busy*) |
+| Health runs at the same time / waiting `HEALTH` requests | 1 / 1 (`MaxWaitingHealthRequests`; more get *busy*, R34). `HEALTH` does not use the slot of `RUN` and is refused (R06) while a repair runs |
 | Script timeout | default 900 s, maximum 7200 s; health 240 s |
 | Rejected requests in the log | 20 per minute; log text cleaned and shortened to 600 characters |
 

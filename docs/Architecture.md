@@ -670,6 +670,7 @@ service stops; a refusal with an event (4002) writes it also when its line is le
 | R31 | `ERROR Internal error` | unexpected error while a request was processed (type and cleaned message in the log) |
 | R32 | `ERROR Process control is not available` | the job object of the run could not be created, or PowerShell could not join it (the run does not start or is ended; [Job object per run](#job-object-per-run)) |
 | R33 | as the run (`DONE <code> <run id>`) | no refusal: processes of the run still ran 500 ms after PowerShell had ended and were ended with the job (log line with the run ID, `, R33: <n> processes ended` in the end line) |
+| R34 | `BUSY` | a `HEALTH` request while a health run is in progress and the one waiting place (`MaxWaitingHealthRequests` = 1) is taken |
 
 `STATUS` answers `UNAVAILABLE TerminalServer` without a code and without a log line: it is the normal state answer on a
 terminal server, and the status icon of every user asks regularly.
