@@ -22,7 +22,7 @@
     Name    : Test-FileManifest.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.1
+    Version : 3.1.2
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -50,6 +50,7 @@
                                               is in NOTICE.en.md; App\Licenses holds the required texts.
     3.1.1    2026-12-01  fubu2k               App\Licenses also holds the Microsoft .NET Library License (dotnet-library.LICENSE.txt); the
                                               text in tools\Licenses and in a built Bin is that licence; both notice files name it.
+    3.1.2    2026-12-04  fubu2k               P7: loads Get-SelfXFileSha256 (SHA256 through .NET instead of Get-FileHash)
     3.1.1    2026-12-01  fubu2k               THIRD-PARTY-NOTICES.txt in the root ends with exactly that licence text; both notice files
                                               link it and LICENSE.md.
     3.1.1    2026-12-01  fubu2k               THIRD-PARTY-NOTICES.txt is a licence text of the package (App\Licenses): list, root files; a missing file stops the build.
@@ -86,7 +87,7 @@ function Get-FunctionText($Path, $Name) {
 . (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\SelfXPackage.Common.ps1')
 # The placement rule of the generator keeps its own name; Install.ps1 has a copy of the same rule under the same name.
 ${function:Common_Test-SelfXListPlacement} = ${function:Test-SelfXListPlacement}
-foreach ($name in 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Test-SelfXFileManifest', 'Get-SelfXPackageToolVersion', 'Test-SelfXInstalledFiles', 'Resolve-SelfXInstalledImage') {
+foreach ($name in 'Get-SelfXFileSha256', 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Test-SelfXFileManifest', 'Get-SelfXPackageToolVersion', 'Test-SelfXInstalledFiles', 'Resolve-SelfXInstalledImage') {
 	. ([scriptblock]::Create((Get-FunctionText (Join-Path $PSScriptRoot 'Install.ps1') $name)))
 }
 
