@@ -342,7 +342,9 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   Intune app is reported again after every start. The background check now writes a line once after a start
   when it does not run yet because the status cache is younger than the interval, with the time of the next check; after the first
   background run of the service the line is not written again. `StartDelaySeconds` is the earliest time of the first check, which is due
-  one interval after the last result (unchanged behaviour, now described in `Health_Config.xml` and the configuration guide). Not tried on a device.
+  one interval after the last full check (now described in `Health_Config.xml` and the configuration guide). A single check of one row by a user
+  no longer delays the background check: the interval counts from the last background check or full check of a user, and after the start of
+  the service from the time of the last status. Not tried on a device.
 
 - A `HEALTH` request no longer takes the slot of `RUN`. Before, repeated `HEALTH <Id>` requests of several users could keep
   the slot busy so that a repair of another user got `BUSY`. `HEALTH` now has its own slot; one request may wait for a

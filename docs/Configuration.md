@@ -742,7 +742,7 @@ the element `Background` of `Health_Config.xml`:
 | `IntervalMinutes` | `15` | Time between two checks (5 to 1440). |
 | `PauseOnBattery` | `true` | No checks while on battery. |
 | `MaxCpuPercent` | `75` | If the load is higher, the check is postponed by 2 minutes (10 to 100; 100 = no limit). |
-| `StartDelaySeconds` | `120` | Waiting time after the service starts, so that sign-in is not slowed down (0 to 3600). This is the earliest time of the first check; it is due only one interval after the last result (the last change of the status cache, also by a check of a user), so after a restart the first check can come later. The service log then says once *Background health check not due yet* with the time of the next check. |
+| `StartDelaySeconds` | `120` | Waiting time after the service starts, so that sign-in is not slowed down (0 to 3600). This is the earliest time of the first check; it is due only one interval after the last full check (a background check or a full check of a user; after the start of the service the time of the last status), so after a restart the first check can come later. A single check of one row does not count and does not delay the background check. The service log then says once *Background health check not due yet* with the time of the next check. |
 
 **Inventory file (optional):** With `<Inventory Enabled="true" />` the service appends one JSON line to
 `%ProgramData%\SelfX\Inventory\SelfX.Inventory.json` after every full check: status per check type and failed
