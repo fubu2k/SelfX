@@ -22,6 +22,9 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.1    2026-12-04  fubu2k               New (R8b): whitelist of read sources, other SID / machine logs / Runs / service log / Reports not in the
                                               package, no pipe request, filter over the package, limits, CreateNew, cleanup, links, Base64 name
+    3.1.1    2026-12-04  fubu2k               R8b-R: tooltip, file limit with the found number, filter budget (newest first), exit code of the missing folder,
+                                              file changed after the selection (owner at the handle), no empty catch, Base64 name of all 24 languages,
+                                              Device line of the overview; the .. path out of the own folder is built as one child path
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -261,7 +264,7 @@ try {
 	Assert-Equal (@(Get-SelfXSessionReadLog).Count) 1 'read: the read is registered'
 	Clear-SelfXSessionReadLog
 	Assert-Throws { Read-SelfXSessionLog -Path (Join-Path $otherFolder 'Self_X-2026-12-04.log') -AllowedRoots @($ownFolder) } 'read: the log of another SID is refused'
-	Assert-Throws { Read-SelfXSessionLog -Path (Join-Path $ownFolder '..\' + $otherSid + '\Self_X-2026-12-04.log') -AllowedRoots @($ownFolder) } 'read: a path with .. out of the own folder is refused'
+	Assert-Throws { Read-SelfXSessionLog -Path (Join-Path $ownFolder ('..\' + $otherSid + '\Self_X-2026-12-04.log')) -AllowedRoots @($ownFolder) } 'read: a path with .. out of the own folder is refused'
 	Assert-Throws { Read-SelfXSessionLog -Path (Join-Path $logsRoot 'SelfXService.log') -AllowedRoots @($ownFolder) } 'read: the service log is refused'
 	Assert-Throws { Read-SelfXSessionLog -Path (Join-Path $runsFolder 'run-1.log') -AllowedRoots @($ownFolder) } 'read: a run log is refused'
 	Assert-Throws { Read-SelfXSessionLog -Path '\\server\share\Self_X.log' -AllowedRoots @($ownFolder) } 'read: a UNC path is refused'
