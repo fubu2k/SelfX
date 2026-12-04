@@ -214,6 +214,9 @@ jobs:
             $tests = @(for ($i = 0; $i -lt $rest.Count; $i++) { if ($i % 2 -eq ($part - 2)) { $rest[$i] } })
           }
           if ($tests.Count -eq 0) { throw "Part $part has no tests." }
+          # Limit per test script. Test-ServicePipe.ps1 needs 2.5 to 4 minutes on a hosted runner and more with every new case;
+          # 10 minutes leave room for a slow runner. The job limit (timeout-minutes) stays the outer bound.
+          $limitSeconds = 600
           Write-Output "Part $part of 3: $($tests.Count) of $($all.Count) test scripts."
           foreach ($test in $tests) {
             Write-Output "::group::$($test.Name)"
@@ -223,13 +226,14 @@ jobs:
               -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$($test.FullName)`"" `
               -RedirectStandardOutput $outFile -RedirectStandardError $errFile
             $null = $process.Handle
-            if (-not $process.WaitForExit(300000)) {
+            if (-not $process.WaitForExit($limitSeconds * 1000)) {
               & taskkill.exe /PID $process.Id /T /F | Out-Null
               $code = 124
             } else { $process.WaitForExit(); $code = $process.ExitCode }
             Get-Content -LiteralPath $outFile, $errFile -ErrorAction SilentlyContinue | Select-Object -Last 60 | Write-Output
+            if ($code -eq 124) { Write-Output "$($test.Name) was stopped after $limitSeconds seconds (time limit of the CI step, exit code 124)." }
             Write-Output '::endgroup::'
-            if ($code -eq 0) { $rows.Add("| $($test.Name) | passed |") } else { $failed++; $rows.Add("| $($test.Name) | FAILED (exit code $code) |") }
+            if ($code -eq 0) { $rows.Add("| $($test.Name) | passed |") } elseif ($code -eq 124) { $failed++; $rows.Add("| $($test.Name) | FAILED (stopped after $limitSeconds s) |") } else { $failed++; $rows.Add("| $($test.Name) | FAILED (exit code $code) |") }
           }
           $summary = @("### Tests in PowerShell $($PSVersionTable.PSVersion), part $part of 3", '', '| Test | Result |', '| --- | --- |') + $rows
           $summary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
