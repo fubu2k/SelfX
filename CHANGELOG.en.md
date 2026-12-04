@@ -517,7 +517,9 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   their display name, say which package colors stay, and describe the start of the status icon correctly. An empty record of the
   first time of `DebugUntilUtc` counts as missing: the service writes a new one and the 72 hours start then. The service reads the
   catalogue for unknown Ids of `BlockedActions` again only after a change of the list or of the file; the files of reported states
-  reach the disk before they are renamed.
+  reach the disk before they are renamed. A check of IME, Defender or BitLocker that a policy or `Health_Config.xml` switches off
+  leaves the window and the status icon at once: its rows are dropped from the stored status too (before, they stayed until the next
+  full check, up to 15 minutes, and were counted as errors).
 - The delivered language is `Auto` (the Windows display language of the user); before it was `de`.
 - `Install.ps1` and `Uninstall.ps1` now end with a clear exit code for Intune: 0 for success, 1618 for a transient failure and 1 for every
   other failure. Transient are only a folder that cannot be renamed because a file in it is open or the access is refused (a missing

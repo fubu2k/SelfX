@@ -24,7 +24,7 @@
     Name    : SystemInfo.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1, run in a background runspace)
-    Version : 3.1.7
+    Version : 3.1.8
 
     History:
     Version  Date        Author               Change
@@ -55,6 +55,9 @@
     3.1.6    2026-12-03  fubu2k               C13: control characters U+0080 to U+009F in the status message are replaced like the other control characters (ConvertTo-SelfXStatusMessage)
     3.1.7    2026-12-04  fubu2k               R4: Read-SelfXNetworkTestConfig: Network_Enabled and Network_Microsoft of the policy of SelfX come before the file
                                               (when SelfXPolicy.ps1 is loaded; the runspaces get its text)
+    3.1.8    2026-12-04  fubu2k               R4-R2: Get-SelfXHealthSwitchedOff (IME, Defender, BitLocker switched off by the policy or Health_Config.xml);
+                                              Get-SelfXStatusData -SwitchedOff drops their rows from the status cache, so a check switched off since the
+                                              last full check is neither shown nor counted
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -694,7 +697,8 @@ function Get-SelfXStatusData {
     #   Cached = status cache of the background checks (STATUS, immediate), Full = all checks now (HEALTH),
     #   Single = one check now. Returns Mode, Ok, Items (status rows), CollectedAt, IntervalMinutes,
     #   State, Id, Name and Message (error text when Ok is false).
-    param([ValidateSet('Cached', 'Full', 'Single')][string]$Mode, [string]$Id = '', [string]$Name = '', [hashtable]$Text = @{})
+    # SwitchedOff (Get-SelfXHealthSwitchedOff): checks that are switched off; their rows are dropped, also from an older status cache.
+    param([ValidateSet('Cached', 'Full', 'Single')][string]$Mode, [string]$Id = '', [string]$Name = '', [hashtable]$Text = @{}, [string[]]$SwitchedOff = @())
     Set-SelfXInfoText $Text
     $data = [pscustomobject]@{ Mode = $Mode; Ok = $true; Items = @(); CollectedAt = $null; IntervalMinutes = 0; State = ''; Id = $Id; Name = $Name; Message = '' }
     try {
@@ -704,7 +708,8 @@ function Get-SelfXStatusData {
                 $data.CollectedAt = $status.CollectedAt
                 $data.IntervalMinutes = $status.IntervalMinutes
                 $data.State = $status.State
-                if (@($status.Results).Count) { $data.Items = @(ConvertTo-SelfXHealthInfo -Results @($status.Results)) }
+                $cached = @(Remove-SelfXSwitchedOffHealthRows -Results @($status.Results) -SwitchedOff $SwitchedOff)
+                if ($cached.Count) { $data.Items = @(ConvertTo-SelfXHealthInfo -Results $cached) }
             }
             'Full' {
                 $data.Items = @(ConvertTo-SelfXHealthInfo -Results @(Get-SelfXServiceHealthReport))
@@ -720,6 +725,45 @@ function Get-SelfXStatusData {
         $data.Message = ConvertTo-SelfXStatusMessage $_.Exception.Message
     }
     return $data
+}
+
+function Get-SelfXHealthSwitchedOff {
+    # The checks IME, Defender and BitLocker that are switched off: element <IME|Defender|BitLocker Enabled="false" /> of
+    # Health_Config.xml, with the policy of SelfX before the file (Add-SelfXPolicyToConfig, when SelfXPolicy.ps1 is loaded). Same rule as
+    # HealthStatus.ps1 (Test-SelfXHealthSwitchOn): only exactly one element with exactly "false" is off; a missing, doubled or other value
+    # is on. A file that cannot be read gives an empty list (every row stays, as before). Read without DTD.
+    param([Parameter(Mandatory = $true)][string]$Path, [object]$Policy = $null)
+    $doc = New-Object Xml.XmlDocument
+    $doc.XmlResolver = $null
+    $reader = $null
+    try {
+        $settings = New-Object Xml.XmlReaderSettings
+        $settings.DtdProcessing = [Xml.DtdProcessing]::Prohibit
+        $settings.XmlResolver = $null
+        $reader = [Xml.XmlReader]::Create($Path, $settings)
+        $doc.Load($reader)
+    } catch {
+        return @()
+    } finally {
+        if ($reader) { $reader.Dispose() }
+    }
+    if ($null -eq $doc.DocumentElement -or $doc.DocumentElement.LocalName -ne 'HealthConfig') { return @() }
+    if ($null -ne $Policy -and (Get-Command -Name Add-SelfXPolicyToConfig -CommandType Function -ErrorAction SilentlyContinue)) {
+        $null = Add-SelfXPolicyToConfig -Document $doc -File 'Health_Config.xml' -Policy $Policy
+    }
+    $off = New-Object System.Collections.Generic.List[string]
+    foreach ($id in 'IME', 'Defender', 'BitLocker') {
+        $nodes = @($doc.SelectNodes("/HealthConfig/$id"))
+        if ($nodes.Count -eq 1 -and $nodes[0].GetAttribute('Enabled') -ceq 'false') { $off.Add($id) }
+    }
+    return $off.ToArray()
+}
+
+function Remove-SelfXSwitchedOffHealthRows {
+    # Drops the rows of the switched-off checks (Id IME, Defender or BitLocker) from status rows; every other row stays.
+    param([object[]]$Results, [string[]]$SwitchedOff = @())
+    $off = @($SwitchedOff | Where-Object { $_ -cin @('IME', 'Defender', 'BitLocker') })
+    return @(@($Results) | Where-Object { $_ -and -not ("$($_.Id)" -cin $off) })
 }
 
 function Get-SelfXSystemInfoCachePath {

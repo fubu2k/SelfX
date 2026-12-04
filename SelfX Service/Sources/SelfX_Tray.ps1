@@ -105,7 +105,8 @@
     3.1.15   2026-12-04  fubu2k               R4-R2: Show_Status_Page = False acts like no device status (Test-SelfXStatusPageShown, the rule of the
                                               window): neutral icon, no status lines, no status query, no notification about problems; a click opens
                                               the start page (Get-SelfXStatusOpenPage); the notice after an update stays. With Show_Theme_Button = False
-                                              only Ui_Accent counts, the accent of the user is not read
+                                              only Ui_Accent counts, the accent of the user is not read; rows of switched-off checks are dropped from the
+                                              status cache (Get-SelfXHealthSwitchedOff)
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -231,6 +232,9 @@ $Global:Tray_View = Get-SelfXViewScope -Mode $Tray_Environment -HealthAccess (Co
 # about problems; a click opens the start page. The notice after an update stays.
 $Global:Tray_StatusShown = Test-SelfXStatusPageShown -View $Global:Tray_View -ShowStatusPage (Get-TrayConfig 'Show_Status_Page' 'True')
 $Global:Tray_OpenPage = Get-SelfXStatusOpenPage -StatusShown $Global:Tray_StatusShown
+# R4-R2: checks switched off by the policy or Health_Config.xml are dropped from the status cache (the rule of the window): an older cache
+# does not color the icon or count them.
+$Global:Tray_HealthSwitchedOff = @(Get-SelfXHealthSwitchedOff -Path (Get-SelfXConfigPath -Name 'Health_Config.xml' -CodeRoot $Global:Tray_Folder) -Policy $Global:Tray_Policy)
 # Windows notifications about new problems: allowed by the administrator (Tray_Notifications) and switched on by
 # the user (HKCU TrayNotifications, SelfX > Settings or the menu of the icon). Read at every use, so a change in
 # SelfX applies at once.
@@ -840,7 +844,7 @@ Function Start-TrayStatusJob
 		If($Global:Tray_Job -or -not $Global:Tray_StatusShown) { return }
 		$Global:Tray_Job_Mode = $Mode
 		$Global:Tray_PS = [PowerShell]::Create()
-		[void]$Global:Tray_PS.AddScript($Global:Tray_Job_Script).AddStatement().AddCommand('Get-SelfXStatusData').AddParameter('Mode', $Mode).AddParameter('Text', $Global:Tray_Texts)
+		[void]$Global:Tray_PS.AddScript($Global:Tray_Job_Script).AddStatement().AddCommand('Get-SelfXStatusData').AddParameter('Mode', $Mode).AddParameter('Text', $Global:Tray_Texts).AddParameter('SwitchedOff', [string[]]$Global:Tray_HealthSwitchedOff)
 		$Global:Tray_Job = $Global:Tray_PS.BeginInvoke()
 	}
 

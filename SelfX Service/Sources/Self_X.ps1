@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.30
+    Version : 3.1.31
 
     History:
     Version  Date        Author               Change
@@ -312,6 +312,8 @@
     3.1.30   2026-12-04  fubu2k               R4-R2: with the design choice off (Show_Theme_Button = False) only Tool_Theme and Ui_Accent count, the choice
                                               of the user is neither read nor deleted (Resolve-SelfXThemeChoice); the page Device status follows the
                                               shared rule of window and status icon (Test-SelfXStatusPageShown)
+    3.1.31   2026-12-04  fubu2k               R4-R2: rows of checks switched off by the policy or Health_Config.xml are dropped from the status cache
+                                              (Get-SelfXHealthSwitchedOff, Get-SelfXStatusData -SwitchedOff): not shown and not counted before the next full check
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -558,6 +560,10 @@ $Global:SelfX_Detailed_Actions = @(Select-SelfXEnvironmentActions $Global:SelfX_
 # Repairs of the device status: with TerminalServer only those classified TerminalServer="Show" in Health_Config.xml. The health
 # collection clears the others too; this second check also covers a status cache written before the mode was changed.
 $Global:SelfX_RemediationClassification = Get-SelfXRemediationClassification -HealthConfigPath (Get-SelfXConfigPath -Name 'Health_Config.xml' -CodeRoot $Current_Folder)
+# R4-R2: checks switched off by the policy or Health_Config.xml (IME, Defender, BitLocker). Their rows are dropped from the status cache, which
+# may still hold them from the last full check before the switch (SystemInfo.ps1, Get-SelfXHealthSwitchedOff).
+$Global:SelfX_HealthSwitchedOff = @(Get-SelfXHealthSwitchedOff -Path (Get-SelfXConfigPath -Name 'Health_Config.xml' -CodeRoot $Current_Folder) -Policy $Global:SelfX_Policy)
+If($Global:SelfX_HealthSwitchedOff.Count) { Write-SelfXLog "Device status: switched-off checks are not shown, also not from the status cache: $($Global:SelfX_HealthSwitchedOff -join ', ')." }
 # R4-R: one line per start with the number of repairs that the policy blocks (script names of the installed catalog only).
 $Policy_BlockedRepairs = @(@($Global:SelfX_PolicyBlockedScripts) | Where-Object { $Global:SelfX_RemediationClassification.ContainsKey("$_".ToLowerInvariant()) } | Sort-Object)
 If($Policy_BlockedRepairs.Count -gt 0) { Write-SelfXLog "Policy: $($Policy_BlockedRepairs.Count) repair(s) of the device status are not offered (blocked script): $($Policy_BlockedRepairs -join ', ')." }
@@ -4808,7 +4814,7 @@ Function Start-SelfXHealthJob
 		$Global:Health_Busy = $True
 		$Global:Health_Job = $Mode
 		$Global:Health_PS = [PowerShell]::Create()
-		[void]$Global:Health_PS.AddScript($Global:SysInfo_Script).AddStatement().AddCommand('Get-SelfXStatusData').AddParameter('Mode', $Mode).AddParameter('Id', $Id).AddParameter('Name', $Name).AddParameter('Text', $Global:SysInfo_Texts)
+		[void]$Global:Health_PS.AddScript($Global:SysInfo_Script).AddStatement().AddCommand('Get-SelfXStatusData').AddParameter('Mode', $Mode).AddParameter('Id', $Id).AddParameter('Name', $Name).AddParameter('Text', $Global:SysInfo_Texts).AddParameter('SwitchedOff', [string[]]$Global:SelfX_HealthSwitchedOff)
 		$Global:Health_Handle = $Global:Health_PS.BeginInvoke()
 		$Health_Timer.Start()
 		Update-SelfXStatusView

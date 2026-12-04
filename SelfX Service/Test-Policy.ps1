@@ -16,7 +16,7 @@
     Name    : Test-Policy.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -31,6 +31,8 @@
                                               inside the range of the ADMX, the same in both languages; text fields and lists have no default;
                                               a help text names another policy by its display name before the value name; every help text of a
                                               text, number or choice field says that disabled or not configured keeps the value of the package
+    3.1.4    2026-12-04  fubu2k               R4-R2: a check switched off by the policy or Health_Config.xml is dropped from the status cache in the
+                                              window and the status icon (Get-SelfXHealthSwitchedOff, Remove-SelfXSwitchedOffHealthRows)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -453,6 +455,40 @@ foreach ($language in 'en-US', 'de-DE') {
 	$missingTail = @($definitions | Where-Object { $_.Kind -ne 'Bool' } | ForEach-Object { $_.Name } | Where-Object { -not $display["$($_)_Help"].Contains($tailText[$language]) })
 	Assert-True ($missingTail.Count -eq 0) "ADML $($language): every text, number and choice field says what disabled or not configured does ($($missingTail -join ', '))"
 }
+# R4-R2 (BitLocker on the device): a check switched off by the policy or Health_Config.xml leaves the status cache at once, in the window and
+# in the status icon; the rule is that of HealthStatus.ps1 (only exactly one element with exactly "false" is off).
+. (Join-Path $sources 'SystemInfo.ps1')
+$hasSwitch = [bool](Get-Command Get-SelfXHealthSwitchedOff -ErrorAction SilentlyContinue) -and [bool](Get-Command Remove-SelfXSwitchedOffHealthRows -ErrorAction SilentlyContinue)
+Assert-True $hasSwitch 'R4-R2: Get-SelfXHealthSwitchedOff and Remove-SelfXSwitchedOffHealthRows exist'
+if ($hasSwitch) {
+	$switchRoot = Join-Path ([IO.Path]::GetTempPath()) ('SelfXPolicySwitch-' + [guid]::NewGuid().ToString('N'))
+	New-Item -ItemType Directory -Path $switchRoot | Out-Null
+	try {
+		$switchFile = Join-Path $switchRoot 'Health_Config.xml'
+		$writeHealth = { param([string]$Body) [IO.File]::WriteAllText($switchFile, "<HealthConfig>$Body<Applications /></HealthConfig>") }
+		& $writeHealth ''
+		Assert-True (@(Get-SelfXHealthSwitchedOff -Path $switchFile).Count -eq 0) 'R4-R2: nothing switched off without elements'
+		Assert-True ((@(Get-SelfXHealthSwitchedOff -Path $switchFile -Policy (New-TestPolicy @{ Health_BitLocker = $false })) -join ',') -ceq 'BitLocker') 'R4-R2: the policy switches BitLocker off'
+		Assert-True ((@(Get-SelfXHealthSwitchedOff -Path $switchFile -Policy (New-TestPolicy @{ Health_IME = $false; Health_Defender = $false })) -join ',') -ceq 'IME,Defender') 'R4-R2: the policy switches IME and Defender off'
+		& $writeHealth '<BitLocker Enabled="false" /><Defender Enabled="False" /><IME Enabled="false" /><IME Enabled="false" />'
+		Assert-True ((@(Get-SelfXHealthSwitchedOff -Path $switchFile) -join ',') -ceq 'BitLocker') 'R4-R2: the file switches off with exactly "false" only; a doubled element stays on'
+		Assert-True (@(Get-SelfXHealthSwitchedOff -Path $switchFile -Policy (New-TestPolicy @{ Health_BitLocker = $true })).Count -eq 0) 'R4-R2: the policy switches a check on again before the file'
+		[IO.File]::WriteAllText($switchFile, '<?xml version="1.0"?><!DOCTYPE HealthConfig [<!ENTITY x "y">]><HealthConfig><BitLocker Enabled="false" /></HealthConfig>')
+		Assert-True (@(Get-SelfXHealthSwitchedOff -Path $switchFile).Count -eq 0) 'R4-R2: a file with a DTD is not read (every row stays)'
+		Assert-True (@(Get-SelfXHealthSwitchedOff -Path (Join-Path $switchRoot 'Missing.xml')).Count -eq 0) 'R4-R2: a missing file switches nothing off'
+		$rows = @([pscustomobject]@{ Id = 'BitLocker'; Name = 'C:' }, [pscustomobject]@{ Id = 'BitLocker'; Name = 'D:' }, [pscustomobject]@{ Id = 'IME'; Name = '' }, [pscustomobject]@{ Id = 'Disk'; Name = 'C:' }, [pscustomobject]@{ Id = 'Custom'; Name = 'BitLocker' })
+		Assert-True ((@(Remove-SelfXSwitchedOffHealthRows -Results $rows -SwitchedOff @('BitLocker')) | ForEach-Object { $_.Id }) -join ',' -ceq 'IME,Disk,Custom') 'R4-R2: only the rows of the switched-off check are dropped'
+		Assert-True (@(Remove-SelfXSwitchedOffHealthRows -Results $rows -SwitchedOff @('Disk', 'Custom', 'bitlocker')).Count -eq 5) 'R4-R2: no other check and no other spelling can be dropped'
+	} finally {
+		Remove-Item -LiteralPath $switchRoot -Recurse -Force -ErrorAction SilentlyContinue
+	}
+}
+$guiText = [IO.File]::ReadAllText((Join-Path $sources 'Self_X.ps1'))
+$trayText = [IO.File]::ReadAllText((Join-Path $sources 'SelfX_Tray.ps1'))
+$infoText = [IO.File]::ReadAllText((Join-Path $sources 'SystemInfo.ps1'))
+Assert-True ($guiText.Contains(".AddParameter('SwitchedOff', [string[]]`$Global:SelfX_HealthSwitchedOff)") -and $trayText.Contains(".AddParameter('SwitchedOff', [string[]]`$Global:Tray_HealthSwitchedOff)")) 'R4-R2: window and status icon pass the switched-off checks to the status job'
+Assert-True ($infoText.Contains('Remove-SelfXSwitchedOffHealthRows -Results @($status.Results) -SwitchedOff $SwitchedOff')) 'R4-R2: the rows of the status cache are filtered before they are shown or counted'
+
 Assert-True ((Get-Item -LiteralPath $admxPath).Length -lt 1MB -and (Get-Item -LiteralPath (Join-Path $policyFolder 'en-US\SelfX.adml')).Length -lt 1MB) 'ADMX: below the limit of 1 MB of the Intune import'
 
 if ($script:errors.Count) {

@@ -554,7 +554,9 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   beschreiben den Start des Statussymbols richtig. Ein leerer Eintrag des ersten Mals von `DebugUntilUtc` gilt als fehlend: Der
   Dienst schreibt einen neuen, und die 72 Stunden beginnen dann. Der Dienst liest den Katalog für unbekannte IDs von `BlockedActions`
   nur nach einer Änderung der Liste oder der Datei neu; die Dateien gemeldeter Zustände liegen auf dem Datenträger, bevor sie
-  umbenannt werden.
+  umbenannt werden. Eine Prüfung von IME, Defender oder BitLocker, die eine Richtlinie oder `Health_Config.xml` ausschaltet, verschwindet
+  sofort aus Fenster und Statussymbol: Ihre Zeilen fallen auch aus dem gespeicherten Status weg (vorher blieben sie bis zur nächsten
+  vollständigen Prüfung, bis zu 15 Minuten, und zählten als Fehler).
 - Die mitgelieferte Sprache ist `Auto` (die Anzeigesprache von Windows des Nutzers); vorher war es `de`.
 - `Install.ps1` und `Uninstall.ps1` enden jetzt mit einem klaren Exitcode für Intune: 0 für Erfolg, 1618 für einen vorübergehenden Fehler und 1 für
   jeden anderen Fehler. Vorübergehend sind nur ein Ordner, der sich nicht umbenennen lässt, weil eine Datei darin offen ist oder der Zugriff
