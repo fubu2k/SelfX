@@ -268,6 +268,10 @@ Notes:
                                               refused with R06 when a repair started while it waited
     3.1.1    2026-12-04  fubu2k               Background check: the interval counts from the last full check (background run, full HEALTH request,
                                               the status cache at the start of the service); a single check of a user no longer delays it
+    3.1.1    2026-12-04  fubu2k               4014 after a restart: the last state per app is kept in Cache\Apps.reported.json (Id, State; the same
+                                              rules as Health.reported.json) and taken over at the start, so an app that is still failed is not
+                                              reported again; an app whose event was not written (rate limit, event log) counts as not reported;
+                                              an app ID that the IME cache no longer lists is forgotten (the limit of 200 counts only listed apps)
 */
 
 using System;
@@ -563,6 +567,8 @@ namespace SelfX
         readonly string cacheFile;
         // R6b-R2: the status of the health rows as reported with event 4013 (Cache\Health.reported.json, written by the service only).
         readonly string healthReportedFile;
+        // The last state per Intune app as used for event 4014 (Cache\Apps.reported.json, written by the service only).
+        readonly string appsReportedFile;
         // Inventory file for a log collector (Health_Config.xml, element Inventory; default off): one JSON line per full health run.
         readonly string inventoryFile;
         readonly object inventoryLock = new object();
@@ -665,9 +671,11 @@ namespace SelfX
         readonly object healthRowLock = new object();
         const int MaxHealthRowsTracked = 200;
         // R6b-R2: the file of the reported row status is taken over at the start only when it was written at most this long ago; an older
-        // file (the service did not run a check for a day) is ignored and the first run reports its errors again.
+        // file (the service did not run a check for a day) is ignored and the first run reports its errors again. The same limit holds
+        // for Apps.reported.json (event 4014).
         const int HealthReportedMaxAgeHours = 24;
         const string HealthReportedFileName = "Health.reported.json";
+        const string AppsReportedFileName = "Apps.reported.json";
         volatile string backgroundState = "Active";
         volatile int backgroundInterval = 15;
         DateTime lastBackgroundAttempt = DateTime.MinValue;
@@ -731,6 +739,7 @@ namespace SelfX
             string dataRoot = Path.GetDirectoryName(logDirectory.TrimEnd('\\'));
             cacheFile = Path.Combine(Path.Combine(string.IsNullOrEmpty(dataRoot) ? logDirectory : dataRoot, "Cache"), "Health.json");
             healthReportedFile = Path.Combine(Path.GetDirectoryName(cacheFile), HealthReportedFileName);
+            appsReportedFile = Path.Combine(Path.GetDirectoryName(cacheFile), AppsReportedFileName);
             inventoryFile = Path.Combine(Path.Combine(string.IsNullOrEmpty(dataRoot) ? logDirectory : dataRoot, "Inventory"), "SelfX.Inventory.json");
         }
 
@@ -774,6 +783,8 @@ namespace SelfX
             }
             // R6b-R2: before any request or check, so the first health run after a restart does not report again what was reported (4013).
             SeedReportedHealthRows();
+            // The same for the apps of event 4014.
+            SeedReportedAppStates();
             listener = new Thread(ListenLoop);
             listener.IsBackground = true;
             listener.Name = "SelfXPipeListener";
@@ -1718,7 +1729,9 @@ namespace SelfX
         /// The apps that changed to failed since the last reading of this service process, as {app ID, error code, previous state}.
         /// Per app ID a failed entry wins over the others (an app can have entries of several users or revisions). An app seen for the
         /// first time as failed counts as a change (previous state "-"), so the state after a restart is reported once. An entry with an
-        /// ID that is not a GUID or without a valid error code is not reported. At most MaxAppsTracked apps are remembered.
+        /// ID that is not a GUID or without a valid error code is not reported. At most MaxAppsTracked apps are remembered; an app ID that
+        /// the reading no longer lists is forgotten first, so the limit counts only apps of the IME cache (the table is kept across a
+        /// restart in Apps.reported.json and would otherwise fill up with apps that were removed or superseded).
         /// </summary>
         static List<string[]> FindAppFailureChanges(List<AppState> apps, Dictionary<string, int> lastState)
         {
@@ -1732,6 +1745,9 @@ namespace SelfX
                 if (!current.TryGetValue(app.Id, out known)) { current[app.Id] = app; order.Add(app.Id); }
                 else if (IsFailedAppState(app.State) && !IsFailedAppState(known.State)) current[app.Id] = app;
             }
+            List<string> gone = new List<string>();
+            foreach (string known in lastState.Keys) { if (!current.ContainsKey(known)) gone.Add(known); }
+            foreach (string known in gone) lastState.Remove(known);
             foreach (string id in order)
             {
                 AppState app = current[id];
@@ -1764,9 +1780,113 @@ namespace SelfX
             lock (appStateLock) { changes = FindAppFailureChanges(apps, appStates); }
             foreach (string[] change in changes)
             {
-                WriteEventRecord(EventAppInstallFailed, EventLogEntryType.Warning, new string[] {
+                bool written = WriteEventRecord(EventAppInstallFailed, EventLogEntryType.Warning, new string[] {
                     "An Intune app installation failed (local cache of the Intune Management Extension).", change[0], change[1], change[2] });
+                if (written) continue;
+                // Not reported (rate limit, event log not available): back to the previous state, so the next run reports it.
+                lock (appStateLock)
+                {
+                    int previous;
+                    if (change[2] == EventNoValue) appStates.Remove(change[0]);
+                    else if (int.TryParse(change[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out previous)) appStates[change[0]] = previous;
+                }
             }
+            WriteReportedAppStates();
+        }
+
+        /// <summary>
+        /// Takes the last state per app from Apps.reported.json, the file in which this service recorded the states it used for event
+        /// 4014, so a restart does not report an app that is still failed again. The same rules as SeedReportedHealthRows: only when the
+        /// data folder passed the safety check, only while no app is known yet, only from a file of at most HealthReportedMaxAgeHours; a
+        /// missing, old, future, oversized, empty, invalid or linked file seeds nothing (the first run then reports failed apps as before).
+        /// Returns the number of apps taken over.
+        /// </summary>
+        int SeedReportedAppStates()
+        {
+            try
+            {
+                lock (appStateLock) { if (appStates.Count > 0) return 0; }
+                string text = ReadReportedFile(appsReportedFile);
+                if (text == null) return 0;
+                Dictionary<string, int> states = ParseReportedAppStates(text);
+                if (states == null)
+                {
+                    Log("Apps.reported.json is not valid; failed apps are reported again by the first run.");
+                    return 0;
+                }
+                lock (appStateLock)
+                {
+                    if (appStates.Count > 0) return 0;
+                    foreach (KeyValuePair<string, int> state in states) appStates[state.Key] = state.Value;
+                    return appStates.Count;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log("The reported state of the apps could not be read for event 4014 (" + ex.GetType().Name + "); failed apps are reported again by the first run.");
+                return 0;
+            }
+        }
+
+        /// <summary>
+        /// The content of Apps.reported.json as app ID and state, or null when anything in it is not as the service writes it (not an
+        /// array, an entry that is not {Id, State}, an ID that is not an app ID, a state that is not a whole number, a second entry of
+        /// one ID, more than MaxAppsTracked entries): the whole file is then not used.
+        /// </summary>
+        static Dictionary<string, int> ParseReportedAppStates(string text)
+        {
+            try
+            {
+                using (JsonDocument document = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 4 }))
+                {
+                    if (document.RootElement.ValueKind != JsonValueKind.Array) return null;
+                    Dictionary<string, int> states = new Dictionary<string, int>(StringComparer.Ordinal);
+                    foreach (JsonElement item in document.RootElement.EnumerateArray())
+                    {
+                        JsonElement id;
+                        JsonElement state;
+                        int number;
+                        if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("Id", out id) || id.ValueKind != JsonValueKind.String ||
+                            !item.TryGetProperty("State", out state) || state.ValueKind != JsonValueKind.Number || !state.TryGetInt32(out number)) return null;
+                        string value = id.GetString();
+                        if (value == null || !AppIdPattern.IsMatch(value) || states.ContainsKey(value) || states.Count >= MaxAppsTracked) return null;
+                        states[value] = number;
+                    }
+                    return states;
+                }
+            }
+            catch (JsonException) { return null; }
+        }
+
+        /// <summary>The states as a JSON array of {Id, State}, sorted by ID (nothing else: no error code, no name).</summary>
+        static byte[] BuildReportedAppStates(Dictionary<string, int> states)
+        {
+            List<string> keys = new List<string>(states.Keys);
+            keys.Sort(StringComparer.Ordinal);
+            using (MemoryStream buffer = new MemoryStream())
+            {
+                using (Utf8JsonWriter writer = new Utf8JsonWriter(buffer))
+                {
+                    writer.WriteStartArray();
+                    foreach (string key in keys)
+                    {
+                        writer.WriteStartObject();
+                        writer.WriteString("Id", key);
+                        writer.WriteNumber("State", states[key]);
+                        writer.WriteEndObject();
+                    }
+                    writer.WriteEndArray();
+                }
+                return buffer.ToArray();
+            }
+        }
+
+        /// <summary>Writes the states of the apps (event 4014) to Apps.reported.json with the rules of WriteReportedFile.</summary>
+        void WriteReportedAppStates()
+        {
+            byte[] bytes;
+            lock (appStateLock) { bytes = BuildReportedAppStates(appStates); }
+            WriteReportedFile(appsReportedFile, bytes, "Apps.reported.json", "the reported state of the apps (event 4014)");
         }
 
         /// <summary>Who gets the device status (HEALTH, STATUS) and whether the background checks run.</summary>
@@ -5503,9 +5623,17 @@ namespace SelfX
         /// through one handle: the age and the length are those of the bytes that are read.</summary>
         string ReadReportedHealthRows()
         {
+            return ReadReportedFile(healthReportedFile);
+        }
+
+        /// <summary>The text of a file of reported states (Health.reported.json, Apps.reported.json) when it may be used, null otherwise:
+        /// only while the data folder is safe, never through a link or a folder, at most HealthReportedMaxAgeHours old and not from the
+        /// future, not empty, at most MaxCacheLength bytes, valid UTF-8. Read once through one handle.</summary>
+        string ReadReportedFile(string path)
+        {
             if (!dataFolderSafe) return null;
-            if (IsLinkOrFolder(healthReportedFile) || !File.Exists(healthReportedFile)) return null;
-            using (FileStream stream = new FileStream(healthReportedFile, FileMode.Open, FileAccess.Read, FileShare.Read))
+            if (IsLinkOrFolder(path) || !File.Exists(path)) return null;
+            using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 TimeSpan age = DateTime.UtcNow - File.GetLastWriteTimeUtc(stream.SafeFileHandle);
                 if (age < TimeSpan.Zero || age > TimeSpan.FromHours(HealthReportedMaxAgeHours)) return null;
@@ -5548,30 +5676,39 @@ namespace SelfX
         /// </summary>
         void WriteReportedHealthRows()
         {
+            byte[] bytes;
+            lock (healthRowLock) { bytes = BuildReportedHealthRows(healthRowStatus); }
+            WriteReportedFile(healthReportedFile, bytes, "Health.reported.json", "the reported status of the health rows (event 4013)");
+        }
+
+        /// <summary>
+        /// Writes a file of reported states: only while the data folder is safe, through a temporary file and a rename, never through a
+        /// link or into a linked folder, at most MaxCacheLength bytes. A failure is a log line; the run itself is not affected.
+        /// </summary>
+        void WriteReportedFile(string path, byte[] bytes, string name, string what)
+        {
             if (!dataFolderSafe) return;
-            string temp = healthReportedFile + ".tmp";
+            string temp = path + ".tmp";
             try
             {
-                byte[] bytes;
-                lock (healthRowLock) { bytes = BuildReportedHealthRows(healthRowStatus); }
                 if (bytes.Length > MaxCacheLength)
                 {
-                    Log("The reported status of the health rows is larger than " + MaxCacheLength + " bytes; Health.reported.json is not written.");
+                    Log(name + " would be larger than " + MaxCacheLength + " bytes; " + what + " is not written.");
                     return;
                 }
-                string folder = Path.GetDirectoryName(healthReportedFile);
+                string folder = Path.GetDirectoryName(path);
                 Directory.CreateDirectory(folder);
-                if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0 || IsLinkOrFolder(healthReportedFile) || IsLinkOrFolder(temp))
+                if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0 || IsLinkOrFolder(path) || IsLinkOrFolder(temp))
                 {
-                    Log("Health.reported.json, its temporary file or its folder is a link or a folder; the reported status of the health rows is not written.");
+                    Log(name + ", its temporary file or its folder is a link or a folder; " + what + " is not written.");
                     return;
                 }
                 File.WriteAllBytes(temp, bytes);
-                File.Move(temp, healthReportedFile, true);
+                File.Move(temp, path, true);
             }
             catch (Exception ex)
             {
-                Log("The reported status of the health rows (event 4013) was not written (" + ex.GetType().Name + ").");
+                Log(name + ": " + what + " was not written (" + ex.GetType().Name + ").");
                 try { if (!IsLinkOrFolder(temp) && File.Exists(temp)) File.Delete(temp); }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }

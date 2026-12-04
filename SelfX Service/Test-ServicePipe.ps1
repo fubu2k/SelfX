@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.20
+    Version : 3.1.21
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -164,6 +164,11 @@
                                               and the entry of the user are free afterwards
     3.1.20   2026-12-04  fubu2k               Background check: GetLastFullCheck (cases), the loop reads the status cache once before the loop, a single
                                               check does not count as a full check, a full run does
+    3.1.21   2026-12-04  fubu2k               Event 4014 after a restart: Apps.reported.json (Id and State only), rate limited apps come with the next
+                                              run, a still failed app is not reported again after a restart; negative cases (corrupt, empty, too
+                                              large, not an array, wrong ID, state as text or not whole, an ID twice, more than 200 apps, old, future,
+                                              unsafe data folder, link); apps that the cache no longer lists are forgotten (200 old apps
+                                              in the file do not block a new one)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -3453,6 +3458,116 @@ try {
 	[void]$reportApps.Invoke($evService, @())
 	$suppressed = @(Get-TestEvents 4099 | Where-Object { [string]$_[2][1] -ceq '4014' })
 	Assert-True ($suppressed.Count -eq 1 -and [string]$suppressed[0][2][2] -ceq '5') 'Event 4014: 4099 reports the 5 left-out entries of the minute before'
+
+	# --- Event 4014 after a restart: the service records the last state per app in Cache\Apps.reported.json (Id, State) and takes it
+	# over at the start (the same rules as Health.reported.json), so an app that is still failed is not reported again. ---
+	$appsField = [SelfX.SelfXService].GetField('appsReportedFile', $instanceFlags)
+	$appsSeed = [SelfX.SelfXService].GetMethod('SeedReportedAppStates', $instanceFlags)
+	$appStatesTable = [SelfX.SelfXService].GetField('appStates', $instanceFlags).GetValue($evService)
+	$appsSafe = [SelfX.SelfXService].GetField('dataFolderSafe', $instanceFlags)
+	$appsCache = [string][SelfX.SelfXService].GetField('cacheFile', $instanceFlags).GetValue($evService)
+	$appsReported = if ($null -ne $appsField) { [string]$appsField.GetValue($evService) } else { Join-Path (Split-Path -Parent $appsCache) 'Apps.reported.json' }
+	# A restart of the service: the table of the apps is empty, then the service seeds it as at its start.
+	function Invoke-AppRestart { $appStatesTable.Clear(); if ($null -eq $appsSeed) { return 0 }; return [int]$appsSeed.Invoke($evService, @()) }
+	# One health run in its own window of the event limit; returns the 4014 entries of the run.
+	function Invoke-AppReport { $script:evNow = $script:evNow.AddHours(1); $evClock.SetValue($evService, [Nullable[datetime]]$script:evNow); Clear-TestEvents; [void]$reportApps.Invoke($evService, @()); return ,@(Get-TestEvents 4014) }
+	function Get-AppIds($Events) { return @($Events | ForEach-Object { [string]$_[2][1] }) }
+	$appsWasSafe = $appsSafe.GetValue($evService)
+	$appsSafe.SetValue($evService, $true)
+	New-Item -ItemType Directory -Path (Split-Path -Parent $appsCache) -Force | Out-Null
+	$appsUtf8 = New-Object Text.UTF8Encoding($false)
+	try {
+		Assert-True ($null -ne $appsSeed) '4014 restart: the service has SeedReportedAppStates'
+		Assert-True ($appsReported -like '*\Cache\Apps.reported.json') "4014 restart: the file is Cache\Apps.reported.json next to the status cache ($appsReported)"
+		# 1. Rate limit: of the 28 failed apps 20 are written; the other 8 do not count as reported and come with the next run.
+		if (Test-Path -LiteralPath $appsReported) { Remove-Item -LiteralPath $appsReported -Force }
+		$null = Invoke-AppRestart
+		$firstRun = Invoke-AppReport
+		$secondRun = Invoke-AppReport
+		$overlap = @(Get-AppIds $secondRun | Where-Object { (Get-AppIds $firstRun) -contains $_ })
+		Assert-True ($firstRun.Count -eq 20 -and $secondRun.Count -eq 8 -and $overlap.Count -eq 0) "4014 restart: an app left out by the rate limit is reported by the next run, no app twice ($($firstRun.Count) + $($secondRun.Count), $($overlap.Count) twice)"
+		# 2. The file holds Id and State of every app, nothing else (no user key, no error code).
+		$appsText = if (Test-Path -LiteralPath $appsReported -PathType Leaf) { [IO.File]::ReadAllText($appsReported) } else { '' }
+		$appRows = @(if ($appsText) { $appsText | ConvertFrom-Json })
+		Assert-True ($appRows.Count -eq 29 -and (@($appRows | ForEach-Object { @($_.PSObject.Properties.Name) -join ',' } | Sort-Object -Unique) -join ';') -ceq 'Id,State') "4014 restart: a run writes Apps.reported.json with Id and State of every app ($($appRows.Count) apps)"
+		Assert-True (@($appRows | Where-Object { $_.Id -ceq $failedId -and $_.State -eq 5000 }).Count -eq 1 -and $appsText -notmatch [regex]::Escape($userId) -and $appsText -notmatch 'ErrorCode') "4014 restart: the failed app is recorded with its state; no user key, no error code ($appsText)"
+		Assert-True (-not (Test-Path -LiteralPath ($appsReported + '.tmp'))) '4014 restart: no temporary file is left'
+		# 3. Restart: an app that is still failed is not reported again; an app that fails after the restart is reported with its state before.
+		Assert-True ((Invoke-AppRestart) -eq 29) '4014 restart: the states of all apps are taken over at the start'
+		$afterRestart = Invoke-AppReport
+		Assert-True ($afterRestart.Count -eq 0) "4014 restart: after a restart an app that is still failed is not reported again (got $($afterRestart.Count))"
+		Assert-True (($null -eq $appsSeed) -or [int]$appsSeed.Invoke($evService, @()) -eq 0) '4014 restart: apps that are known are not seeded a second time'
+		$lateId = '55555555-6666-4777-8888-999999999999'
+		Set-TestApp $userId "$($lateId)_1" '{"EnforcementState":2000,"ErrorCode":0}'
+		$null = Invoke-AppReport
+		$null = Invoke-AppRestart
+		Set-TestApp $userId "$($lateId)_1" '{"EnforcementState":5000,"ErrorCode":1603}'
+		$late = Invoke-AppReport
+		Assert-True ($late.Count -eq 1 -and [string]$late[0][2][1] -ceq $lateId -and [string]$late[0][2][3] -ceq '2000') "4014 restart: an app that fails after the restart is reported once with its state before the restart ($($late.Count))"
+		# Apps that the IME cache no longer lists are forgotten: a file at the limit of 200 apps (the apps of the cache and apps of earlier
+		# days) does not keep a new app from being reported, and the next file holds only the apps of the cache.
+		$cacheEntries = @([IO.File]::ReadAllText($appsReported) | ConvertFrom-Json | ForEach-Object { '{"Id":"' + $_.Id + '","State":' + $_.State + '}' })
+		$staleIds = @(1..(200 - $cacheEntries.Count) | ForEach-Object { '{0:x8}-cccc-4ccc-8ccc-cccccccccccc' -f $_ })
+		[IO.File]::WriteAllText($appsReported, ('[' + ((@($cacheEntries) + @($staleIds | ForEach-Object { '{"Id":"' + $_ + '","State":5000}' })) -join ',') + ']'), $appsUtf8)
+		Assert-True ((Invoke-AppRestart) -eq 200) "4014 restart: a file with the apps of the cache and $($staleIds.Count) apps of earlier days (200, the limit) is taken over"
+		$newId = '66666666-7777-4888-8999-aaaaaaaaaaaa'
+		Set-TestApp $userId "$($newId)_1" '{"EnforcementState":5000,"ErrorCode":1603}'
+		$afterStale = Invoke-AppReport
+		Assert-True ($afterStale.Count -eq 1 -and @(Get-AppIds $afterStale) -contains $newId) "4014 restart: a new failed app is reported although the file was at the limit with apps that the cache no longer lists ($($afterStale.Count) entries)"
+		$prunedText = if (Test-Path -LiteralPath $appsReported -PathType Leaf) { [IO.File]::ReadAllText($appsReported) } else { '' }
+		Assert-True ($prunedText -notmatch 'cccc-4ccc' -and $prunedText.Contains($newId)) '4014 restart: apps that the cache no longer lists are not written again'
+		Remove-Item -LiteralPath "HKCU:\$appKeyName\$userId\$($newId)_1" -Recurse -Force
+		# 4. Negative: missing, old, future, corrupt, empty or oversized file, an entry that is not as the service writes it, an unsafe data
+		# folder and a link in place of the file seed nothing; the first run then reports the failed apps again.
+		$goodText = if (Test-Path -LiteralPath $appsReported -PathType Leaf) { [IO.File]::ReadAllText($appsReported) } else { '[]' }
+		$maxAppsCache = [int]([SelfX.SelfXService].GetField('MaxCacheLength', $staticFlags).GetValue($null))
+		$appsBad = @(
+			@('{not json', 'corrupt'), @('', 'empty'), (@(('[' + (' ' * $maxAppsCache) + ']'), 'oversized')), @('{"Id":"x"}', 'not an array'),
+			@('[{"Id":"..\\x","State":5000}]', 'not an app ID'), @('[{"Id":"' + $failedId + '","State":"5000"}]', 'state as text'),
+			@('[{"Id":"' + $failedId + '","State":5000},{"Id":"' + $failedId + '","State":1000}]', 'one ID twice'),
+			@('[{"Id":"' + $failedId + '","State":5000.5}]', 'state not whole'))
+		foreach ($bad in $appsBad) {
+			[IO.File]::WriteAllText($appsReported, $bad[0], $appsUtf8)
+			Assert-True ((Invoke-AppRestart) -eq 0) "4014 restart: a file that is $($bad[1]) seeds nothing"
+		}
+		$tooMany = '[' + ((1..201 | ForEach-Object { '{"Id":"' + ('{0:x8}-bbbb-4bbb-8bbb-bbbbbbbbbbbb' -f $_) + '","State":1000}' }) -join ',') + ']'
+		[IO.File]::WriteAllText($appsReported, $tooMany, $appsUtf8)
+		Assert-True ((Invoke-AppRestart) -eq 0) '4014 restart: a file with more than 200 apps seeds nothing'
+		Remove-Item -LiteralPath $appsReported -Force
+		Assert-True ((Invoke-AppRestart) -eq 0) '4014 restart: without the file nothing is seeded'
+		Assert-True ((Invoke-AppReport).Count -gt 0) '4014 restart: without the file the first run reports the failed apps again'
+		[IO.File]::WriteAllText($appsReported, $goodText, $appsUtf8)
+		[IO.File]::SetLastWriteTimeUtc($appsReported, [datetime]::UtcNow.AddHours(-25))
+		Assert-True ((Invoke-AppRestart) -eq 0) '4014 restart: a file of 25 hours is not taken over'
+		[IO.File]::WriteAllText($appsReported, $goodText, $appsUtf8)
+		[IO.File]::SetLastWriteTimeUtc($appsReported, [datetime]::UtcNow.AddHours(2))
+		Assert-True ((Invoke-AppRestart) -eq 0) '4014 restart: a file with a time in the future is not taken over'
+		[IO.File]::WriteAllText($appsReported, $goodText, $appsUtf8)
+		$appsSafe.SetValue($evService, $false)
+		try {
+			Assert-True ((Invoke-AppRestart) -eq 0) '4014 restart: a data folder that failed the safety check seeds nothing'
+			Remove-Item -LiteralPath $appsReported -Force
+			$null = Invoke-AppReport
+			Assert-True (-not (Test-Path -LiteralPath $appsReported)) '4014 restart: with an unsafe data folder no file is written'
+		}
+		finally { $appsSafe.SetValue($evService, $true) }
+		$appsLinkTarget = Join-Path (Split-Path -Parent $appsCache) ('AppsTarget-' + [guid]::NewGuid().ToString('N'))
+		New-Item -ItemType Directory -Path $appsLinkTarget -Force | Out-Null
+		$null = New-Item -ItemType Junction -Path $appsReported -Target $appsLinkTarget
+		try {
+			Assert-True ((Invoke-AppRestart) -eq 0) '4014 restart: a link in place of the file seeds nothing'
+			Assert-True ((Invoke-AppReport).Count -gt 0) '4014 restart: with a link in place of the file the first run reports the failed apps'
+			Assert-True (@(Get-ChildItem -LiteralPath $appsLinkTarget -Force).Count -eq 0 -and ((Get-Item -LiteralPath $appsReported -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) '4014 restart: nothing is written through a link in place of the file'
+		}
+		finally { [IO.Directory]::Delete($appsReported); Remove-Item -LiteralPath $appsLinkTarget -Recurse -Force -ErrorAction SilentlyContinue }
+		Assert-True ($sourceText -match 'SeedReportedHealthRows\(\);[\s\S]{0,200}SeedReportedAppStates\(\);[\s\S]{0,100}listener = new Thread\(ListenLoop\)') '4014 restart: the apps are seeded at the start, before the listener and the first run'
+	}
+	finally {
+		$appStatesTable.Clear()
+		if (Test-Path -LiteralPath $appsReported -PathType Leaf) { Remove-Item -LiteralPath $appsReported -Force }
+		$appsSafe.SetValue($evService, $appsWasSafe)
+		Clear-TestEvents
+	}
 }
 finally {
 	Remove-Item -LiteralPath ('HKCU:\' + ($appKeyName -replace '\\Win32Apps$', '')) -Recurse -Force -ErrorAction SilentlyContinue
