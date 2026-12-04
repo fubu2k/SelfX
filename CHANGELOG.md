@@ -367,9 +367,10 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - Geändertes Verhalten: *Protokolle an den Support senden* gibt einem erhöhten Administrator auch `SelfXService.log.2.old`, `.3.old`, die
   Lauf-Dateien aus `Logs\Runs` (ungefiltert, innerhalb der 30 MB) und den Problembericht des eigenen Kontos. `Logs` und `Logs\Runs` werden
   nur gelesen, wenn nur SYSTEM und Administratoren sie ändern können. Der Problembericht nimmt die SelfX-Version aus `SelfX.Code.json` und
-  nennt die Regel, nach der die Aktion gewählt wurde.
-- Noch nicht auf einem Gerät geprüft: zwei Konten auf einem Gerät (auch zwei Konten mit gleichem Namen), der Bericht mit und ohne
-  Debug-Modus, der Bericht als Administrator, die neuen Logzeilen des Dienstes, ein Terminalserver.
+  nennt die Regel, nach der die Aktion gewählt wurde. Sein Feld „Mode“ zeigt jetzt `Client` oder `TerminalServer`; vorher stand dort immer `unknown`.
+- Auf einem Gerät mit Windows 11 und einem Konto geprüft: der Bericht mit und ohne Debug-Modus, der Bericht eines erhöhten
+  Administrators und die neuen Logzeilen des Dienstes. Noch nicht auf einem Gerät geprüft: zwei Konten auf einem Gerät (auch zwei
+  Konten mit gleichem Namen), `DeviceLogs_Compress` = `False`, ein Terminalserver.
 - Der Dienst startet nur Skripte, die im installierten Katalog als Systemaktion stehen. Nutzer können nie einen
   Pfad, Code oder Argumente übergeben.
 - Vor jedem Skriptstart prüft der Dienst die Rechte der Installation und die installierten Dateien gegen die
