@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.10
+    Version: 3.1.11
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -59,6 +59,8 @@
                                               a key that is not an app and a malformed cache give a fixed text, no key path and no user object ID
     3.1.10   2026-12-04  fubu2k               R5b-R: an unexpected, empty or missing mode follows the terminal server rule in
                                               Test-SelfXShownInEnvironment, Test-SelfXRemediationOffered and ConvertTo-SelfXHealthAccess
+    3.1.11   2026-12-05  fubu2k               V1: row "VLAN ID" of the System information (adapters that are up, sorted, no row without a tag or when the
+                                              adapters cannot be read, terminal server only with the rows of the class Server)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility

@@ -11,7 +11,7 @@
     Name    : Test-CopilotFacts.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -23,6 +23,8 @@
     3.1.1    2026-12-02  fubu2k               Windows name from product type and build, status rows without "C::", texts of step 1 and the explanation (B29, B28, B49)
     3.1.1    2026-12-02  fubu2k               Windows name from Win32_OperatingSystem.Caption (ConvertTo-SelfXWindowsName of SystemInfo.ps1), one source, no
                                               ProductName; detail texts of the status rows are passed on as the check writes them (A4-R)
+    3.1.2    2026-12-05  fubu2k               V1: the text for Copilot Chat carries no VLAN ID (network facts without one, a fact VlanId set from
+                                              outside writes nothing; client, terminal server user and administrator)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0

@@ -36,7 +36,6 @@
       Apps             array of @{ Name='...'; Code='0x87D1041C' }   (the name is left out with -IncludeAppNames:$false)
       Connection       array of 'LAN', 'Wi-Fi', 'Mobile', 'VPN'      Internet   $true / $false
       Proxy            'None', 'Manual' or 'Script'
-      VlanId           array of integers 1 to 4094 (VLAN IDs of the adapters that are up; only the numbers reach the prompt)
       Targets          array of @{ DnsMs=12; ConnectMs=30; Lost=0; Samples=3 }   (shown as "Target 1", "Target 2", ...)
       Actions          array of @{ Id='D_Teams_SoundCuts'; Result='Success|Failed'; ExitCode=0 }   (last 5)
     Context (hashtable, optional): ComputerName, UserName, DomainName (text or array of texts) of this device;
@@ -47,7 +46,7 @@
     Name    : CopilotPrompt.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user), functions only
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -65,6 +64,7 @@
                                               only ASCII digits (other digits made the cleaning fail). IPv6 with a port without brackets becomes <ip>:<port>
     3.1.2    2026-12-03  fubu2k               R2: the IPv4, IPv6 and secret rules moved unchanged to SelfXPrivacy.ps1 (one basis with the report filter); this file loads it
     3.1.3    2026-12-05  fubu2k               V1: fact VlanId in the line "Network:" ("VLAN 10"): only integers from 1 to 4094 pass, at most 8, sorted; nothing else is taken
+    3.1.4    2026-12-05  fubu2k               V1: no VLAN ID in the text for Copilot Chat; it is not passed to a cloud service (the changes of 3.1.3 are taken back)
 #>
 
 # The shared rules (IPv4, IPv6, secrets, long tokens) of the report filter; the same folder, so the window and the tests find it.
@@ -372,13 +372,6 @@ function Get-SelfXCopilotDataLines {
 	$connections = @(@($Facts.Connection) | ForEach-Object { $allowedConnections["$_".ToLowerInvariant()] } | Where-Object { $_ } | Select-Object -Unique)
 	$network = New-Object System.Collections.Generic.List[string]
 	if ($connections.Count) { $network.Add($connections -join ' + ') }
-	# VLAN IDs (V1): numbers only. Every value is checked as a whole number of one to four digits from 1 to 4094; anything else is dropped.
-	$vlans = New-Object System.Collections.Generic.List[int]
-	foreach ($value in @($Facts.VlanId)) {
-		$id = 0
-		if ("$value" -cmatch '^[0-9]{1,4}\z' -and [int]::TryParse("$value", [ref]$id) -and $id -ge 1 -and $id -le 4094 -and -not $vlans.Contains($id)) { $vlans.Add($id) }
-	}
-	if ($vlans.Count) { $network.Add('VLAN ' + ((@($vlans | Sort-Object | Select-Object -First 8)) -join ', ')) }
 	if ($Facts.Internet -is [bool]) { $network.Add($(if ($Facts.Internet) { 'internet reachable' } else { 'internet not reachable' })) }
 	$proxyKinds = @{ none = 'none'; manual = 'manual'; script = 'script' }
 	$proxy = $proxyKinds["$($Facts.Proxy)".ToLowerInvariant()]

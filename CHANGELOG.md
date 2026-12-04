@@ -153,10 +153,13 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Dienstlog, im Skriptlog, in den Ereignissen 4010 bis 4012 und im Log des Fensters führt (mit PowerShell-Beispielen).
 - Die *Systeminformationen* zeigen in der Gruppe *Netzwerk* die Zeile *VLAN-ID*, wenn ein aktiver Netzwerkadapter ein
   VLAN-Tag trägt (1 bis 4094; mehrere Tags werden aufgelistet). Ohne Tag oder wenn die Adapter nicht gelesen werden
-  können, gibt es keine Zeile. Der Wert wird ohne Administratorrechte aus der Adapterliste gelesen. Die Zeile gehört
-  zu den Geräteinformationen im Ticket, und der Text für Copilot Chat nennt die Zahl in seiner Netzwerkzeile. Auf einem
-  Terminalserver folgt die Zeile den übrigen Serverzeilen: Nur Administratoren mit erhöhten Rechten sehen sie. Nicht auf
-  einem Gerät ausprobiert: ein Adapter mit echtem VLAN-Tag.
+  können, gibt es keine Zeile. Der Wert kommt aus der VLAN-ID des Netzwerkadapters, die ein normaler Nutzer lesen kann;
+  es erscheint nur ein Tag, das Windows selbst setzt. Ein VLAN, das der Switch-Port, 802.1X oder ein WLAN zuweist, ist
+  auf dem PC nicht sichtbar und ergibt keine Zeile; ein Tag, das ein Treiber nur in einer eigenen Einstellung hält,
+  womöglich auch nicht. Die Zeile gehört zu den Geräteinformationen im Ticket. Der Text für Copilot Chat enthält die
+  VLAN-ID nicht. Auf einem Terminalserver folgt die Zeile den übrigen Serverzeilen: Nur Administratoren mit erhöhten
+  Rechten sehen sie. Nicht auf einem Gerät ausprobiert: ein Adapter mit echtem VLAN-Tag (Hyper-V, Treibereinstellung,
+  Teaming) und ein Terminalserver.
 - Der Text für Copilot Chat nennt Windows mit Edition so wie die *Systeminformationen* (zum Beispiel
   „Windows 11 Pro“, auch dort, wo die Registry noch „Windows 10“ sagt), lässt Versionsnummern und
   Laufwerksbuchstaben stehen und ersetzt nur echte IPv4- und IPv6-Adressen, auch neben einem Doppelpunkt

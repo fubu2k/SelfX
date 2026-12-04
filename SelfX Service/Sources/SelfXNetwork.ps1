@@ -16,8 +16,12 @@
       - PhysicalMediaType   = text of NdisPhysicalMedium (0 Unspecified, 1 Wireless LAN, 8 Wireless WAN, 9 Native 802.11,
                               10 BlueTooth, 14 802.3)
       - MediaType           = text of NdisMedium (0 802.3, 16 Native 802.11, 19 IP)
-      - VlanID              = VLAN tag of the adapter (MSFT_NetAdapter.VlanID, uint16): a number from 1 to 4094, otherwise $null
-                              (0 = no tag, null or a value outside the range = not usable)
+      - VlanID              = VLAN tag of the adapter (MSFT_NetAdapter.VlanID, uint16, "the Virtual LAN Identifier set on the
+                              network adapter"): a number from 1 to 4094, otherwise $null (0 = no tag, null or a value outside the
+                              range = not usable). Measured on Windows 11 build 26300: the class and this field are read by a normal
+                              user without an access error; an adapter without a tag gives null. How a tag that a driver keeps in an
+                              advanced property of its own reaches this field is not documented and was not measured: such a tag can
+                              give no row. A VLAN that the switch port, 802.1X or a Wi-Fi network assigns is not visible on the PC.
     Hidden adapters (removed hardware) are left out, as Get-NetAdapter does by default.
     Reading needs no administrator rights. Restart-SelfXNetAdapter needs them and SeLoadDriverPrivilege: the CIM method disables and
     enables the device through Plug and Play, which refuses the caller without that privilege ("access denied"). The service keeps
@@ -28,7 +32,7 @@
     Name    : SelfXNetwork.ps1
     Package : SelfX Service
     Context : User (read) and System (restart), dot-sourced
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -39,6 +43,7 @@
                                               again, or, without required adapters, when the first one is up
     3.1.2    2026-12-05  fubu2k               V1: ConvertTo-SelfXNetAdapter carries VlanID (MSFT_NetAdapter, read without administrator rights); Get-SelfXVlanIds
                                               returns the VLAN IDs 1 to 4094 of the adapters that are up (pure function)
+    3.1.3    2026-12-05  fubu2k               V1: the header names what was measured for VlanID and its limits (comment only)
 #>
 
 $Script:SelfXNetworkNamespace = 'root\StandardCimv2'

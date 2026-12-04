@@ -360,7 +360,10 @@ icon). With `Show_Tray_Icon` = `False` no status icon starts. On a terminal serv
 Normal users see in *System information*, in the ticket and in the text for Copilot only rows about their
 account and session: user, UPN, time zone, proxy, network drives, Citrix Workspace and the time of the
 collection. Rows about the server (name, hardware, Windows, management, addresses, connection check) are
-shown to elevated administrators only; the VLAN ID row (shown when an active adapter carries a VLAN tag) belongs to them. LAN, Wi-Fi, mobile and VPN are not shown on a terminal server.
+shown to elevated administrators only. Among them is the row *VLAN ID* of *System information* and the
+ticket; it appears when an active adapter carries a VLAN tag that Windows itself sets. A VLAN that the switch
+port, 802.1X or a Wi-Fi network assigns is not visible on the PC and gives no row. The text for Copilot never
+contains a VLAN ID. LAN, Wi-Fi, mobile and VPN are not shown on a terminal server.
 SelfX reads these values with the rights of the user, so hiding them keeps the view clear; it is not a
 security boundary.
 
@@ -1402,7 +1405,8 @@ drives (percent used, GB free), the device status and the type of network connec
 VPN) as well as the type of proxy.
 
 **What the text does not contain:** device name, user name, domain, e-mail addresses, IP and MAC addresses,
-serial numbers, logs. If such data appears in the description, SelfX replaces it with placeholders (for
+serial numbers, logs, the VLAN ID (it is shown in *System information* and in the ticket, not in the text for
+Copilot). If such data appears in the description, SelfX replaces it with placeholders (for
 example `<email>`). Detection is not complete. Therefore the user sees the text before copying. The text is
 limited to 6000 characters.
 

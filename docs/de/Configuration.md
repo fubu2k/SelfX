@@ -375,7 +375,10 @@ Entwicklungs-PC braucht es rund 45 MB mehr privaten Speicher je angemeldetem Nut
 Normale Nutzer sehen in den *Systeminformationen*, im Ticket und im Text für Copilot nur Zeilen zu ihrem
 Konto und ihrer Sitzung: Nutzer, UPN, Zeitzone, Proxy, Netzlaufwerke, Citrix Workspace und den Zeitpunkt
 der Erfassung. Zeilen zum Server (Name, Hardware, Windows, Verwaltung, Adressen, Verbindungstest) sehen
-nur Administratoren mit erhöhten Rechten; dazu gehört die Zeile VLAN-ID (sie erscheint, wenn ein aktiver Adapter ein VLAN-Tag trägt). LAN, WLAN, Mobilfunk und VPN werden auf einem Terminalserver
+nur Administratoren mit erhöhten Rechten. Dazu gehört die Zeile *VLAN-ID* der *Systeminformationen* und
+des Tickets; sie erscheint, wenn ein aktiver Adapter ein VLAN-Tag trägt, das Windows selbst setzt. Ein VLAN,
+das der Switch-Port, 802.1X oder ein WLAN zuweist, ist auf dem PC nicht sichtbar und ergibt keine Zeile. Der
+Text für Copilot enthält nie eine VLAN-ID. LAN, WLAN, Mobilfunk und VPN werden auf einem Terminalserver
 nicht angezeigt. SelfX liest diese Werte mit den Rechten des Nutzers; das Ausblenden hält die Ansicht
 übersichtlich und ist keine Sicherheitsgrenze.
 
@@ -1461,7 +1464,8 @@ letzten Neustart, Laufwerke (belegt in Prozent, frei in GB), der Gerätestatus u
 Netzwerkverbindung (LAN, WLAN, Mobilfunk, VPN) sowie die Art des Proxys.
 
 **Was nicht im Text steht:** Gerätename, Nutzername, Domäne, E-Mail-Adressen, IP- und
-MAC-Adressen, Seriennummern, Protokolle. Taucht so etwas in der Beschreibung auf, ersetzt SelfX
+MAC-Adressen, Seriennummern, Protokolle, die VLAN-ID (sie steht in den *Systeminformationen* und im
+Ticket, nicht im Text für Copilot). Taucht so etwas in der Beschreibung auf, ersetzt SelfX
 es durch Platzhalter (zum Beispiel `<email>`). Die Erkennung ist nicht vollständig. Deshalb
 sieht der Nutzer den Text vor dem Kopieren. Der Text ist auf 6000 Zeichen begrenzt.
 

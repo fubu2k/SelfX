@@ -141,9 +141,12 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   service log, the script log, the events 4010 to 4012 and the log of the window (with PowerShell examples).
 - *System information* shows the row *VLAN ID* in the *Network* group when an active network adapter carries a VLAN tag
   (1 to 4094; several tags are listed). Without a tag, or when the adapters cannot be read, there is no row. The value
-  is read from the adapter list without administrator rights. The row is part of the device information in the ticket
-  and the text for Copilot Chat names the number in its network line. On a terminal server the row follows the other
-  server rows: only elevated administrators see it. Not tried on a device: an adapter with a real VLAN tag.
+  comes from the VLAN ID of the network adapter, which a normal user can read; only a tag that Windows itself sets
+  appears. A VLAN that the switch port, 802.1X or a Wi-Fi network assigns is not visible on the PC and gives no row,
+  and a tag that a driver keeps only in a setting of its own may give none either. The row is part of the device
+  information in the ticket. The text for Copilot Chat does not contain the VLAN ID. On a terminal server the row
+  follows the other server rows: only elevated administrators see it. Not tried on a device: an adapter with a real
+  VLAN tag (Hyper-V, a driver setting, teaming) and a terminal server.
 - The text for Copilot Chat names Windows with its edition the same way as *System information* (for example
   "Windows 11 Pro", also where the registry still says "Windows 10"), keeps version numbers and drive letters, and
   replaces only real IPv4 and IPv6 addresses, also next to a colon ("fe80::1:" becomes "<ip>:"). On a PC without a

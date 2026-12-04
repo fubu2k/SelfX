@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.17
+    Version: 3.1.18
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -122,6 +122,8 @@
     3.1.17 2026-12-04  fubu2k          R4-R2: the functions of the status icon get the switch of the design choice (Tray_Show_Theme); the view
                                        checks follow the shared rule of the device status (Test-SelfXStatusPageShown, Tray_StatusShown); the
                                        default language of the choice "Automatic" is the display language of Windows (Tool_Language Auto), not German.
+    3.1.18 2026-12-05  fubu2k          V1: VlanID of the CIM adapter (ConvertTo-SelfXVlanId, Get-SelfXVlanIds): 1 to 4094 only, adapters that are up,
+                                       sorted without duplicates; unusable values give no tag.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
