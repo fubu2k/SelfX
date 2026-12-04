@@ -93,7 +93,9 @@ The result is in the package under *Device status*, column *Pre-remediation dete
   `HKLM\SOFTWARE\SelfX\Diagnostics` can be changed by a normal account. A SIEM rule on 4018 finds a manipulated key;
   4016 on many devices at once means a debug script was assigned too widely.
 - Policy key not protected (see [Policies](Policies.md)): 4019 when another account than SYSTEM and Administrators may change
-  `HKLM\SOFTWARE\Policies\SelfX`; no policy applies then. A SIEM rule on 4019 finds a manipulated key.
+  `HKLM\SOFTWARE\Policies\SelfX`; no policy applies then, also no blocked action (blocked actions are allowed again, as
+  without a policy). A SIEM rule on 4019 finds a manipulated key. The service writes 4019 again when the rate limit of the
+  security events left it out.
 - Many rejected requests in a short time (4002) are rate limited: after 10 entries in 10 minutes the service writes
   4099 with the event ID and the number left out, about 15 seconds after the window has ended and also when the
   service stops. Every rejected request counts, also one whose line `SelfXService.log` leaves out (that log keeps

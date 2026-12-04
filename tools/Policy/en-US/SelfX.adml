@@ -2,6 +2,7 @@
 <!--
   SelfX Service - language file of SelfX.admx (English). Must hold every string and presentation of SelfX.admx (Test-Policy.ps1).
   Version 3.1.1, 2026-12-04: initial version (R4).
+  Version 3.1.2, 2026-12-04: help text of Blocked actions (R4-R): catalogue Ids without case, repairs of the device status, unknown Ids.
 -->
 <policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <displayName>SelfX Service</displayName>
@@ -172,7 +173,7 @@
       <string id="TerminalServer_RemoteHelp">No remote help on a terminal server</string>
       <string id="TerminalServer_RemoteHelp_Help">Enabled: on Windows Server no remote help is offered (Off). A policy can only switch it off.</string>
       <string id="BlockedActions">Blocked actions</string>
-      <string id="BlockedActions_Help">List of action Ids of Issues_List.xml (for example D_Defender_QuickScan), at most 200. A blocked Id blocks its script as a whole: the window hides every entry of it and the service refuses it for every user, also for administrators. A policy can only block, never add an action.</string>
+      <string id="BlockedActions_Help">List of action Ids of the catalogue Issues_List.xml (for example D_Defender_QuickScan), at most 200; case does not matter. A blocked Id blocks its script as a whole: the window hides every entry of it and the service refuses it for every user, also for administrators. A repair of the device status is blocked only when a blocked catalogue entry names the same script; in the delivered package no repair has one. To switch off a check with its repair use Health_IME, Health_BitLocker or Health_Defender. An Id that the catalogue does not have blocks nothing. A policy can only block, never add an action.</string>
     </stringTable>
     <presentationTable>
       <presentation id="Support_Hours">

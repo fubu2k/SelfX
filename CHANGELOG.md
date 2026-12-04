@@ -532,6 +532,18 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Terminalserver-Einstellungen gehen nur auf `Off`. Der Debug-Modus einer Richtlinie gilt höchstens 72 Stunden ab dem ersten Mal,
   an dem der Dienst den Wert sieht (`ProgramData\SelfX\Cache\Policy.debug.txt`). Das Fenster zeigt in den Einstellungen *Einige
   Einstellungen werden von deiner Organisation verwaltet*. Siehe [Richtlinien](docs/de/Policies.md).
+- Richtlinien, Nacharbeit: Eine Reparatur des Gerätestatus, deren Skript oder Nutzerteil gesperrt ist, wird nicht mehr angeboten
+  (kein Knopf, nicht in *Alle Probleme beheben*, nicht gezählt). Sperrbar sind nur Aktionen des Katalogs; im gelieferten Paket hat
+  keine Reparatur einen Katalogeintrag, `BlockedActions` sperrt also keine davon (eine ganze Prüfung schaltest du mit `Health_IME`,
+  `Health_BitLocker` oder `Health_Defender` ab). IDs in `BlockedActions` werden ohne Groß- und Kleinschreibung verglichen, im
+  Fenster und im Dienst; eine ID, die kein Katalogeintrag trägt, sperrt nichts und steht einmal in den Protokollen. Der Hinweis
+  *Einige Einstellungen werden von deiner Organisation verwaltet* erscheint jetzt bei jedem Wert der Richtlinie (auch Prüfungen,
+  Netzwerk, Adresse der Organisation und Debug-Modus); Sprache, Design, Farbe und Statussymbol bleiben Vorgaben, die Nutzer ändern
+  können. Die *Einstellungen* stehen immer in der Navigation, auch wenn Darstellung, Statussymbol und Info abgeschaltet sind
+  (vorher waren der Schalter *Ausführliche Protokolle* und die Sprache dann nicht erreichbar). Ein Eintrag des ersten Sehens von
+  `DebugUntilUtc`, der da, aber nicht lesbar oder nicht in seiner festen Form ist, hält den Debug-Modus der Richtlinie aus; vorher
+  wurde er ersetzt, und die 72 Stunden begannen neu. Ereignis 4019, das die Drosselung der Sicherheitsereignisse weggelassen hat,
+  wird bei einer späteren Prüfung geschrieben.
 - Die mitgelieferte Sprache ist `Auto` (die Anzeigesprache von Windows des Nutzers); vorher war es `de`.
 - `Install.ps1` und `Uninstall.ps1` enden jetzt mit einem klaren Exitcode für Intune: 0 für Erfolg, 1618 für einen vorübergehenden Fehler und 1 für
   jeden anderen Fehler. Vorübergehend sind nur ein Ordner, der sich nicht umbenennen lässt, weil eine Datei darin offen ist oder der Zugriff
@@ -691,7 +703,9 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 - Richtlinien: mit den automatischen Tests (Testschlüssel unter `HKCU`) auf einem Entwicklungs-PC probiert. Noch nicht auf einem Gerät probiert: eine Gruppenrichtlinie einer Domäne, der Intune-Import von `SelfX.admx` (Vorschau)
   und die Rechte des Schlüssels, den Intune anlegt, die Liste *Gesperrte Aktionen* über Intune und die Wirkung ohne Neuinstallation in
-  Fenster und Statussymbol.
+  Fenster und Statussymbol. Die Nacharbeit (Reparaturen eines gesperrten Skripts, IDs ohne Groß- und Kleinschreibung, der Hinweis
+  in den Einstellungen, der Eintrag des Debug-Modus, 4019 nach der Drosselung) ist nur mit den automatischen Tests probiert. Ein
+  Schlüssel, der kurz ohne Wert ist, während Windows die Richtlinie neu schreibt, hebt für diesen Moment jede Sperre auf.
 - PowerShell 7 zuerst: mit den automatischen Tests und auf einem Entwicklungs-PC als SYSTEM über eine geplante Aufgabe und als
   Administrator probiert (Installation, Update, Deinstallation, Protokollsammlung), jeweils mit einem echten Neustart von Windows
   PowerShell 5.1 in PowerShell 7. Noch nicht probiert: ein Gerät ohne PowerShell 7, ein beschädigtes PowerShell 7 (die Probe vor

@@ -2,6 +2,7 @@
 <!--
   SelfX Service - language file of SelfX.admx (German). Must hold every string and presentation of SelfX.admx (Test-Policy.ps1).
   Version 3.1.1, 2026-12-04: initial version (R4).
+  Version 3.1.2, 2026-12-04: help text of Blocked actions (R4-R): catalogue Ids without case, repairs of the device status, unknown Ids.
 -->
 <policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <displayName>SelfX Service</displayName>
@@ -172,7 +173,7 @@
       <string id="TerminalServer_RemoteHelp">Keine Fernhilfe auf einem Terminalserver</string>
       <string id="TerminalServer_RemoteHelp_Help">Aktiviert: Auf Windows Server wird keine Fernhilfe angeboten (Off). Eine Richtlinie kann sie nur ausschalten.</string>
       <string id="BlockedActions">Gesperrte Aktionen</string>
-      <string id="BlockedActions_Help">Liste von Aktions-IDs aus Issues_List.xml (zum Beispiel D_Defender_QuickScan), höchstens 200. Eine gesperrte ID sperrt ihr Skript als Ganzes: Das Fenster blendet jeden Eintrag davon aus, und der Dienst lehnt es für jeden Nutzer ab, auch für Administratoren. Eine Richtlinie kann nur sperren, nie eine Aktion hinzufügen.</string>
+      <string id="BlockedActions_Help">Liste von Aktions-IDs aus dem Katalog Issues_List.xml (zum Beispiel D_Defender_QuickScan), höchstens 200; Groß- und Kleinschreibung spielt keine Rolle. Eine gesperrte ID sperrt ihr Skript als Ganzes: Das Fenster blendet jeden Eintrag davon aus, und der Dienst lehnt es für jeden Nutzer ab, auch für Administratoren. Eine Reparatur des Gerätestatus ist nur gesperrt, wenn ein gesperrter Katalogeintrag dasselbe Skript nennt; im gelieferten Paket hat keine Reparatur einen. Eine Prüfung samt Reparatur schaltest du mit Health_IME, Health_BitLocker oder Health_Defender ab. Eine ID, die der Katalog nicht hat, sperrt nichts. Eine Richtlinie kann nur sperren, nie eine Aktion hinzufügen.</string>
     </stringTable>
     <presentationTable>
       <presentation id="Support_Hours">

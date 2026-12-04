@@ -912,7 +912,7 @@ request(s) ...`) about 15 seconds after that minute at the latest and when the s
 | 4016 | Information | Debug mode of the service is on: an administrator set `DebugUntilUtc` in `HKLM\SOFTWARE\SelfX\Diagnostics` (see [Debug mode](Configuration.md#debug-mode)). Written again when the end time changes. |
 | 4017 | Information | Debug mode of the service is off. |
 | 4018 | Warning | The key `HKLM\SOFTWARE\SelfX\Diagnostics` can be changed by an account other than SYSTEM and Administrators (or such an account owns it); debug mode stays off. Written once until the key is protected again. |
-| 4019 | Warning | The policy key `HKLM\SOFTWARE\Policies\SelfX` (or its sub key `BlockedActions`) can be changed by an account other than SYSTEM and Administrators (or such an account owns it); no policy applies ([Policies](Policies.md)). Written once until the key is protected again. |
+| 4019 | Warning | The policy key `HKLM\SOFTWARE\Policies\SelfX` (or its sub key `BlockedActions`) can be changed by an account other than SYSTEM and Administrators (or such an account owns it); no policy applies, also no blocked action ([Policies](Policies.md)). Written once until the key is protected again; when the rate limit left it out, it is written at the next check. |
 | 4099 | Warning | Further events of one ID were not written (rate limit). Written about 15 seconds after the window has ended, and when the service stops for every count that is still open (at a shutdown of Windows not guaranteed). |
 
 #### Fields for a SIEM

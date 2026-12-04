@@ -16,12 +16,17 @@
     Name    : Test-Policy.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.1    2026-12-04  fubu2k               New (R4): policies of SelfX and the ADMX template
+    3.1.2    2026-12-04  fubu2k               R4-R: Ids without case (doubled entries, catalogue, no two catalogue Ids that differ only in case),
+                                              Ids that no catalogue entry carries, no repair of a blocked script (Q_Intune_Restart and the row
+                                              IME, "Fix all problems"), the note of the policy for every applied value, the organization
+                                              address only with the ticket on, a key owned by the current account (owner set, shown), a key
+                                              below HKCU\Software\<test>\Policies\SelfX is never read without parameters
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -36,6 +41,8 @@ $policyFolder = Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\Policy'
 . (Join-Path $sources 'SelfXPolicy.ps1')
 . (Join-Path $sources 'TicketMail.ps1')
 . (Join-Path $sources 'TicketSend.ps1')
+. (Join-Path $sources 'SelfXEnvironment.ps1')
+. (Join-Path $sources 'SelfXFlow.ps1')
 
 function Read-TestXml([string]$Path) {
 	$settings = New-Object System.Xml.XmlReaderSettings
@@ -153,7 +160,7 @@ try {
 		Ticket_Enabled = @(1, 'DWord'); Ticket_Org_Mail = @('it-site1@example.com', 'String'); Support_Hours = @('Mon-Fri 08:00-17:00', 'String'); Tray_Poll_Seconds = @(60, 'DWord')
 		Ui_Accent = @('blue', 'String'); Show_Support_Phone = @(0, 'DWord'); Health_BitLocker = @(0, 'DWord'); Network_Enabled = @(1, 'DWord')
 		Copilot_Url = @('http://insecure.example.com', 'String'); Tool_Language = @(5, 'DWord'); Service_FileCheck = @('Audit', 'String'); Brand_Logo = @('C:\x.png', 'String')
-	} -Blocked @('D_Defender_QuickScan', 'Not an Id', 'D_Defender_QuickScan')
+	} -Blocked @('D_Defender_QuickScan', 'Not an Id', 'D_Defender_QuickScan', 'd_defender_quickscan')
 	$policy = Read-TestPolicy
 	Assert-True ($policy.State -ceq 'Applied') "read: a protected key is applied ($($policy.State))"
 	Assert-True ($policy.Values['Ticket_Enabled'] -eq $true -and $policy.Values['Ticket_Org_Mail'] -ceq 'it-site1@example.com' -and $policy.Values['Tray_Poll_Seconds'] -eq 60 -and $policy.Values['Ui_Accent'] -ceq 'Blue' -and $policy.Values['Show_Support_Phone'] -eq $false) 'read: valid values with their checked form'
@@ -161,7 +168,7 @@ try {
 	Assert-True (-not $policy.Values.ContainsKey('Service_FileCheck') -and -not $policy.Values.ContainsKey('Brand_Logo')) 'read: a value outside the list is never used (Service_FileCheck, Brand_Logo)'
 	Assert-True (@($policy.Problems | Where-Object { $_ -match '^Service_FileCheck is not a value of SelfX' }).Count -eq 1 -and @($policy.Problems | Where-Object { $_ -match '^Copilot_Url is ignored' }).Count -eq 1) "read: dropped values are named once ($(@($policy.Problems) -join ' / '))"
 	Assert-True (-not ((@($policy.Problems) -join ' ').Contains('insecure') -or (@($policy.Problems) -join ' ').Contains('Audit') -or (@($policy.Problems) -join ' ').Contains('x.png'))) 'read: a problem never names the value'
-	Assert-True ((@($policy.Blocked) -join ',') -ceq 'D_Defender_QuickScan') "read: BlockedActions once each, an entry that is not an Id is dropped ($(@($policy.Blocked) -join ','))"
+	Assert-True ((@($policy.Blocked) -join ',') -ceq 'D_Defender_QuickScan') "read: BlockedActions once each (also in another case: the first written form stays), an entry that is not an Id is dropped ($(@($policy.Blocked) -join ','))"
 	Reset-TestKey -Blocked @(1..205 | ForEach-Object { "Id_$_" })
 	$policy = Read-TestPolicy
 	Assert-True (@($policy.Blocked).Count -eq 200 -and @($policy.Problems | Where-Object { $_ -match 'more than 200' }).Count -eq 1) 'read: at most 200 blocked actions'
@@ -175,9 +182,27 @@ try {
 	Set-TestRights -Path "$keyPath\BlockedActions" -Extra @{ 'S-1-5-32-545' = 'SetValue' }
 	$policy = Read-TestPolicy
 	Assert-True ($policy.State -ceq 'Unsafe' -and $policy.Values.Count -eq 0) 'read: an unprotected BlockedActions = no policy at all'
+	# R4-R: the owner is set to the current account on purpose. Without it the elevated CI runner would create the key owned by the
+	# Administrators and the case would pass through the rule of the current account instead of the owner. The owner is shown.
 	Reset-TestKey -Values @{ Ticket_Enabled = @(1, 'DWord') }
+	$ownerKey = $hkcu.OpenSubKey($keyPath, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [System.Security.AccessControl.RegistryRights]'TakeOwnership, ReadKey')
+	try {
+		$ownerSecurity = New-Object System.Security.AccessControl.RegistrySecurity
+		$ownerSecurity.SetOwner((New-Object System.Security.Principal.SecurityIdentifier($currentSid)))
+		$ownerKey.SetAccessControl($ownerSecurity)
+	} finally { $ownerKey.Dispose() }
+	$ownerKey = $hkcu.OpenSubKey($keyPath, $false)
+	try { $ownerShown = $ownerKey.GetAccessControl([System.Security.AccessControl.AccessControlSections]::Owner).GetOwner([System.Security.Principal.SecurityIdentifier]).Value } finally { $ownerKey.Dispose() }
+	Write-Output "info: owner of the test key of the owner case: $ownerShown (current account: $currentSid)"
 	$policy = Read-TestPolicy -Writers ([string[]]@('S-1-5-18', 'S-1-5-32-544'))
-	Assert-True ($policy.State -ceq 'Unsafe') 'read: a key owned by a normal account = no policy'
+	Assert-True ($ownerShown -ceq $currentSid -and $policy.State -ceq 'Unsafe' -and (@($policy.Problems) -join ' ') -match 'not owned by SYSTEM or Administrators') "read: a key owned by a normal account = no policy, because of the owner ($ownerShown; $(@($policy.Problems) -join ' / '))"
+	# R4-R (10c): a key HKCU\Software\<test>\Policies\SelfX is never read: Get-SelfXPolicy without parameters reads HKLM only.
+	$hkcuPolicy = "$root\Policies\SelfX"
+	$marker = 'HKCU-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
+	$fake = $hkcu.CreateSubKey($hkcuPolicy)
+	try { $fake.SetValue('Support_Hours', $marker, [Microsoft.Win32.RegistryValueKind]::String) } finally { $fake.Dispose() }
+	$machine = Get-SelfXPolicy
+	Assert-True (-not ($machine.Values.ContainsKey('Support_Hours') -and "$($machine.Values['Support_Hours'])" -ceq $marker)) "read: a policy below HKCU is never read without parameters (state $($machine.State))"
 } finally {
 	try { $hkcu.DeleteSubKeyTree($root, $false) } catch { Write-Verbose "Test key not removed ($($_.Exception.GetType().Name))." }
 	$hkcu.Dispose()
@@ -216,6 +241,60 @@ Assert-True ($quickScanEntries -ge 1 -and @($catalog.SelectNodes("//Action[norma
 Assert-True ($null -eq $catalog.SelectSingleNode("//Action[@Id='$($linkAction.GetAttribute('Id'))']") -and $removed -eq ($quickScanEntries + 1) -and @($catalog.SelectNodes('//Action')).Count -eq ($countBefore - $removed)) "blocked: a link action is removed by its Id, an unknown Id removes nothing ($removed removed)"
 $catalog2 = Read-TestXml (Join-Path $sources 'Issues_List.xml')
 Assert-True ((Remove-SelfXPolicyBlockedActions -Policy (New-SelfXPolicyResult) -Catalog $catalog2) -eq 0) 'blocked: without a policy nothing is removed'
+# R4-R (6): Ids without case. Precondition: no two Ids of the catalogue differ only in case.
+$catalogIds = @((Read-TestXml (Join-Path $sources 'Issues_List.xml')).SelectNodes('//Action') | ForEach-Object { $_.GetAttribute('Id') } | Where-Object { $_ })
+Assert-True (@($catalogIds | ForEach-Object { $_.ToUpperInvariant() } | Sort-Object -Unique).Count -eq @($catalogIds | Sort-Object -Unique -CaseSensitive).Count) 'blocked: no two Ids of Issues_List.xml differ only in case'
+$catalog3 = Read-TestXml (Join-Path $sources 'Issues_List.xml')
+$removedLower = Remove-SelfXPolicyBlockedActions -Policy (New-TestPolicy -Blocked @('d_defender_quickscan')) -Catalog $catalog3
+Assert-True ($removedLower -eq $quickScanEntries -and @($catalog3.SelectNodes("//Action[normalize-space(Script)='SelfX_Defender_QuickScan.ps1']")).Count -eq 0) "blocked: an Id in another case blocks the entry ($removedLower removed)"
+$catalog4 = Read-TestXml (Join-Path $sources 'Issues_List.xml')
+$unknownIds = @(if (Get-Command Get-SelfXPolicyUnknownIds -ErrorAction SilentlyContinue) { Get-SelfXPolicyUnknownIds -Policy (New-TestPolicy -Blocked @('D_NoSuchAction', 'd_defender_quickscan')) -Catalog $catalog4 } else { 'function missing' })
+Assert-True (($unknownIds -join ',') -ceq 'D_NoSuchAction') "blocked: an Id that no catalogue entry carries is named, an Id in another case is known ($($unknownIds -join ','))"
+Assert-True ((@(if (Get-Command Get-SelfXPolicyUnknownIds -ErrorAction SilentlyContinue) { Get-SelfXPolicyUnknownIds -Policy (New-SelfXPolicyResult) -Catalog $catalog4 } else { 'x' })).Count -eq 0) 'blocked: without a policy no Id is unknown'
+
+# R4-R (1): no repair of the device status whose script is blocked. Q_Intune_Restart (and D_Intune_Sync) name SelfX_Intune_RestartService.ps1,
+# the repair of the row IME when a company adds it to Health_Config.xml (the delivered file has it as an example in a comment only; no
+# active repair of the delivered file has a catalogue entry). The blocked scripts are taken from the catalogue before its entries are removed.
+$imeScript = 'SelfX_Intune_RestartService.ps1'
+$catalogIme = Read-TestXml (Join-Path $sources 'Issues_List.xml')
+Assert-True ("$($catalogIme.SelectSingleNode("//Action[@Id='Q_Intune_Restart']/Script").InnerText)".Trim() -ceq $imeScript -and "$($catalogIme.SelectSingleNode("//Action[@Id='D_Intune_Sync']/Script").InnerText)".Trim() -ceq $imeScript) 'repair: Q_Intune_Restart and D_Intune_Sync name the script of the repair IME'
+$activeRepairs = @((Read-TestXml (Join-Path $sources 'Health_Config.xml')).SelectNodes('//Remediations/Remediation') | ForEach-Object { $_.GetAttribute('Script'); $_.GetAttribute('UserScript') } | Where-Object { $_ })
+Assert-True (@($activeRepairs | Where-Object { $catalogIme.SelectSingleNode("//Action[normalize-space(Script)='$_']") }).Count -eq 0) "repair: no active repair of the delivered Health_Config.xml has a catalogue entry, so none is blocked through BlockedActions there (docs/Policies.md says so; $($activeRepairs.Count) scripts)"
+$hasRepairCheck = [bool](Get-Command Test-SelfXPolicyRepairBlocked -ErrorAction SilentlyContinue)
+function Get-TestStatusCards($Policy) {
+	# The model of the status cards: the rule of Update-SelfXStatusView (offered in the mode and not blocked by the policy).
+	$catalogForCards = Read-TestXml (Join-Path $sources 'Issues_List.xml')
+	$blockedScripts = Get-SelfXPolicyBlockedScripts -Policy $Policy -Catalog $catalogForCards
+	$null = Remove-SelfXPolicyBlockedActions -Policy $Policy -Catalog $catalogForCards
+	foreach ($row in @(@{ Id = 'IME'; Script = $imeScript }, @{ Id = 'Defender'; Script = 'SelfX_Defender_UpdateSignature.ps1' })) {
+		$offered = (Test-SelfXRemediationOffered -Mode 'Client' -Script $row.Script -Classification @{}) -and
+			-not ($hasRepairCheck -and (Test-SelfXPolicyRepairBlocked -BlockedScripts $blockedScripts -Script $row.Script -UserScript ''))
+		$remediation = $(if ($offered) { $row.Script } else { '' })
+		[pscustomobject]@{ Property = $row.Id; HealthId = $row.Id; HealthName = $row.Id; Status = 'Error'; Remediation = $remediation; UserRemediation = ''; SettingsPage = ''; HasFix = [bool]$remediation; FixBlocked = ''; FixBlockedText = '' }
+	}
+}
+$cards = @(Get-TestStatusCards (New-TestPolicy -Blocked @('Q_Intune_Restart')))
+$fixAll = Get-SelfXFixAllConfirm -Cards $cards -Plain @{} -RestartScript 'SelfX_Device_Restart.ps1' -SearchIndexScript 'SelfX_Search_ResetIndex.ps1'
+Assert-True ($imeScript -ceq 'SelfX_Intune_RestartService.ps1' -and $hasRepairCheck -and -not $cards[0].HasFix -and $cards[1].HasFix) "repair: Q_Intune_Restart blocked = the row IME has no repair, the other row keeps it ($($cards[0].HasFix)/$($cards[1].HasFix))"
+Assert-True ($fixAll.Count -eq 1 -and (@($fixAll.Cards | ForEach-Object { $_.HealthId }) -join ',') -ceq 'Defender') "repair: ""Fix all problems"" leaves out the blocked repair and counts only the others ($($fixAll.Count))"
+$cards = @(Get-TestStatusCards (New-TestPolicy -Blocked @('d_intune_sync')))
+Assert-True (-not $cards[0].HasFix) 'repair: D_Intune_Sync in another case blocks the same repair'
+$cards = @(Get-TestStatusCards (New-SelfXPolicyResult))
+Assert-True ($cards[0].HasFix -and $cards[1].HasFix) 'repair: without a policy every repair is offered'
+$cards = @(Get-TestStatusCards ([pscustomobject]@{ State = 'Unsafe'; Values = @{}; Blocked = @('Q_Intune_Restart'); Problems = @() }))
+Assert-True ($cards[0].HasFix -and $cards[1].HasFix) 'repair: an unprotected policy blocks no repair'
+if ($hasRepairCheck) {
+	$set = Get-SelfXPolicyBlockedScripts -Policy (New-TestPolicy -Blocked @('Q_Intune_Restart')) -Catalog (Read-TestXml (Join-Path $sources 'Issues_List.xml'))
+	Assert-True ((Test-SelfXPolicyRepairBlocked -BlockedScripts $set -Script 'Other.ps1' -UserScript 'selfx_intune_restartservice.ps1') -and -not (Test-SelfXPolicyRepairBlocked -BlockedScripts $set -Script 'Other.ps1' -UserScript '')) 'repair: a blocked part of the user blocks the repair too'
+} else { Assert-True $false 'repair: Test-SelfXPolicyRepairBlocked exists' }
+
+# R4-R (3): the note "managed by your organization" for every applied value and BlockedActions; never for an unprotected policy.
+$hasNote = [bool](Get-Command Test-SelfXPolicyNoteShown -ErrorAction SilentlyContinue)
+foreach ($case in @(@{ Health_BitLocker = $false }, @{ Ticket_Org_Mail = 'site@example.com' }, @{ Network_Enabled = $false }, @{ DebugUntilUtc = '2026-12-06T18:00:00Z' })) {
+	Assert-True ($hasNote -and (Test-SelfXPolicyNoteShown (New-TestPolicy $case))) "note: shown with only $(@($case.Keys) -join ',')"
+}
+Assert-True ($hasNote -and (Test-SelfXPolicyNoteShown (New-TestPolicy -Blocked @('D_Defender_QuickScan')))) 'note: shown with only BlockedActions'
+Assert-True ($hasNote -and -not (Test-SelfXPolicyNoteShown ([pscustomobject]@{ State = 'Unsafe'; Values = @{ Health_BitLocker = $false }; Blocked = @(); Problems = @() })) -and -not (Test-SelfXPolicyNoteShown (New-SelfXPolicyResult))) 'note: not shown without a policy or with an unprotected policy'
 
 # --- Organization address of the ticket ---------------------------------------------------------------------------------------
 $device = [pscustomobject]@{ GroupTag = 'DE-IT1-BER'; Category = ''; OU = ''; Mail = ''; Cc = ''; OrgMail = 'site@example.com'; OrgCc = 'cc@example.com' }
@@ -235,6 +314,11 @@ $tsContact = Get-SelfXSupportContact -Mode TerminalServer -SupportMail 'support@
 $tsHelp = Get-SelfXHelpContact -Contact $tsContact -TicketAvailable $true -Routing $null -DeviceValues $device -Phone '' -Hours ''
 Assert-True ($tsHelp.Mail -ceq 'ts@example.com') 'ticket: on a terminal server the fixed address stays (no routing, no organization address)'
 Assert-True ((ConvertTo-SelfXTicketAssignmentText -Unit '' -Source 'Policy') -ceq 'Policy') 'ticket: the assignment text of the organization address is Policy'
+# R4-R (8c): the organization address applies only with the ticket on; with the ticket off Support_Mail applies.
+$orgDevice = [pscustomobject]@{ GroupTag = ''; Category = ''; OU = ''; Mail = ''; Cc = ''; OrgMail = 'site@example.com'; OrgCc = '' }
+$onTarget = Get-SelfXResponsibleTarget -Contact $contact -TicketAvailable $true -Routing $null -DeviceValues $orgDevice
+$offTarget = Get-SelfXResponsibleTarget -Contact $contact -TicketAvailable $false -Routing $null -DeviceValues $orgDevice
+Assert-True ($onTarget.To -ceq 'site@example.com' -and $onTarget.Source -ceq 'Policy' -and $offTarget.To -ceq 'support@example.com' -and $offTarget.Source -ceq 'Default') "ticket: Ticket_Org_Mail applies with the ticket on, Support_Mail with the ticket off ($($onTarget.To)/$($offTarget.To))"
 $values = Get-SelfXTicketDeviceValues -SupportKey 'HKCU:\Software\SelfXPolicyTestMissing' -PolicyKey 'HKCU:\Software\SelfXPolicyTestMissing' -SelfXPolicy (New-TestPolicy @{ Ticket_Org_Mail = 'site@example.com'; Ticket_Org_Cc = 'bad address' })
 Assert-True ($values.OrgMail -ceq 'site@example.com' -and $values.OrgCc -ceq '') 'ticket: the device values take the organization address of the policy, a bad Cc is dropped'
 

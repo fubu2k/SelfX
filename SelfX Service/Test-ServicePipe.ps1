@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.22
+    Version : 3.1.23
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -176,6 +176,12 @@
                                               DebugUntilUtc of the policy: on, the 72-hour limit from the first time seen (also when the key is written
                                               again), off without the record, event 4019 once; the list of the service equals Service = $true of
                                               SelfXPolicy.ps1; reason codes R01 to R35; HealthStatus.ps1 needs SelfXPolicy.ps1 in its folder
+    3.1.23   2026-12-04  fubu2k               R4-R: one table of key rights through IsKeyProtected and Get-SelfXPolicyKeyProblem (same result, the
+                                              expected one); Ids without case (doubled entry, R35 for d_defender_quickscan); the repair of the row
+                                              IME (SelfX_Intune_RestartService.ps1) is refused with R35 while D_Intune_Sync is blocked, also for an
+                                              administrator; an unknown Id is logged once per change; the record of the first time of DebugUntilUtc:
+                                              locked or not in the fixed form = off and unchanged, deleted = a new 72 hours; 4019 that the rate limit
+                                              left out comes once after the window
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2097,10 +2103,10 @@ try {
 	$r4 = $r4Read.Invoke($null, [object[]]@([Microsoft.Win32.RegistryHive]::CurrentUser, [string]($r4Root + '\Missing'), $r4Writers))
 	Assert-True (-not [bool]$r4.GetType().GetField('Unsafe').GetValue($r4) -and $r4.GetType().GetField('Blocked').GetValue($r4).Count -eq 0) 'R4 policy: no key = no policy, no problem'
 	$debugText = [datetime]::UtcNow.AddHours(2).ToString($r4Format, [Globalization.CultureInfo]::InvariantCulture)
-	Reset-R4 -Values @{ Log_Retention_Days = @(30, 'DWord'); EventLog_CallerSid = @(1, 'DWord'); Health_Inventory = @(0, 'DWord'); TerminalServer_Health = @('off', 'String'); DebugUntilUtc = @($debugText, 'String'); Unknown_Value = @('x', 'String') } -Blocked @('D_Defender_QuickScan', 'D_Defender_QuickScan', 'Bad Id!')
+	Reset-R4 -Values @{ Log_Retention_Days = @(30, 'DWord'); EventLog_CallerSid = @(1, 'DWord'); Health_Inventory = @(0, 'DWord'); TerminalServer_Health = @('off', 'String'); DebugUntilUtc = @($debugText, 'String'); Unknown_Value = @('x', 'String') } -Blocked @('D_Defender_QuickScan', 'D_Defender_QuickScan', 'Bad Id!', 'd_defender_quickscan')
 	$r4 = Read-R4
 	Assert-True (-not $r4.Unsafe -and $r4.Days -eq 30 -and $r4.CallerSid -eq 1 -and $r4.Inventory -eq 0 -and $r4.TsOff -and $r4.Debug -ceq $debugText) "R4 policy: valid values are read (days $($r4.Days), SID $($r4.CallerSid), inventory $($r4.Inventory), TS off $($r4.TsOff), debug '$($r4.Debug)')"
-	Assert-True ((@($r4.Blocked) -join ',') -ceq 'D_Defender_QuickScan' -and @($r4.Problems | Where-Object { $_ -match 'not an action Id' }).Count -eq 1) "R4 policy: BlockedActions without a doubled entry, an entry that is not an Id is not used ($(@($r4.Blocked) -join ','); $(@($r4.Problems) -join ' / '))"
+	Assert-True ((@($r4.Blocked) -join ',') -ceq 'D_Defender_QuickScan' -and @($r4.Problems | Where-Object { $_ -match 'not an action Id' }).Count -eq 1) "R4 policy: BlockedActions without a doubled entry (also in another case), an entry that is not an Id is not used ($(@($r4.Blocked) -join ','); $(@($r4.Problems) -join ' / '))"
 	Assert-True (@($r4.Problems | Where-Object { $_ -match 'Unknown_Value' }).Count -eq 0) 'R4 policy: a value that the service does not read is ignored without a problem in the service (the window logs it)'
 	$invalid = [ordered]@{
 		'days 0'                 = @{ Log_Retention_Days = @(0, 'DWord') }
@@ -2136,7 +2142,63 @@ try {
 	Assert-True ($r4.Unsafe -and $r4.Days -eq 0 -and @($r4.Blocked).Count -eq 0 -and $r4.Problem -match '^BlockedActions: the key can be changed by S-1-5-32-545') "R4 policy: an unprotected BlockedActions = no policy at all ($($r4.Problem))"
 	Reset-R4 -Values @{ Log_Retention_Days = @(30, 'DWord') }
 	$r4 = Read-R4 -Writers ([string[]]@('S-1-5-18', 'S-1-5-32-544'))
-	Assert-True ($r4.Unsafe -and $r4.Days -eq 0) 'R4 policy: a key owned by a normal account is unsafe'
+	Assert-True ($r4.Unsafe -and $r4.Days -eq 0) 'R4 policy: a key that the current account owns or may change is unsafe without it among the writers'
+
+	# R4-R (9): one table of key rights, each case through both versions of the rule (IsKeyProtected in the service, Get-SelfXPolicyKeyProblem
+	# in SelfXPolicy.ps1): the same result, and the expected one. The current account is a writer (it builds the keys), except in the owner
+	# case: there the owner is set to the current account (allowed without elevation, the same on the elevated CI runner) and the writers
+	# are SYSTEM and Administrators only, so the owner decides on both.
+	. (Join-Path $PSScriptRoot 'Sources\SelfXPolicy.ps1')
+	$r4Protected = [SelfX.SelfXService].GetMethod('IsKeyProtected', $staticFlags)
+	$r4RightsKey = "$r4Root\Rights"
+	$fullRights = [System.Security.AccessControl.RegistryRights]::FullControl
+	$rightsCases = @(
+		@{ Name = 'SYSTEM, Administrators, test account; Users read'; Extra = @(); Expected = $true }
+		@{ Name = 'Users SetValue'; Extra = @(, @('S-1-5-32-545', [System.Security.AccessControl.RegistryRights]::SetValue, 'Allow', 'None', 'None')); Expected = $false }
+		@{ Name = 'Authenticated Users FullControl'; Extra = @(, @('S-1-5-11', $fullRights, 'Allow', 'None', 'None')); Expected = $false }
+		@{ Name = 'Everyone CreateSubKey'; Extra = @(, @('S-1-1-0', [System.Security.AccessControl.RegistryRights]::CreateSubKey, 'Allow', 'None', 'None')); Expected = $false }
+		@{ Name = 'Users TakeOwnership'; Extra = @(, @('S-1-5-32-545', [System.Security.AccessControl.RegistryRights]::TakeOwnership, 'Allow', 'None', 'None')); Expected = $false }
+		@{ Name = 'Users ChangePermissions'; Extra = @(, @('S-1-5-32-545', [System.Security.AccessControl.RegistryRights]::ChangePermissions, 'Allow', 'None', 'None')); Expected = $false }
+		@{ Name = 'Users Delete'; Extra = @(, @('S-1-5-32-545', [System.Security.AccessControl.RegistryRights]::Delete, 'Allow', 'None', 'None')); Expected = $false }
+		@{ Name = 'Users CreateLink'; Extra = @(, @('S-1-5-32-545', [System.Security.AccessControl.RegistryRights]::CreateLink, 'Allow', 'None', 'None')); Expected = $false }
+		@{ Name = 'CREATOR OWNER FullControl, inherit only'; Extra = @(, @('S-1-3-0', $fullRights, 'Allow', 'ContainerInherit', 'InheritOnly')); Expected = $false }
+		@{ Name = 'Users raw 0x40000000 (generic write)'; Extra = @(, @('S-1-5-32-545', [Enum]::ToObject([System.Security.AccessControl.RegistryRights], 0x40000000), 'Allow', 'None', 'None')); Expected = $false }
+		@{ Name = 'Users raw 0x10000000 (generic all)'; Extra = @(, @('S-1-5-32-545', [Enum]::ToObject([System.Security.AccessControl.RegistryRights], 0x10000000), 'Allow', 'None', 'None')); Expected = $false }
+		# Deny for S-1-5-32-546 (Guests): a Deny for Users would lock out the test account itself (it is a member of Users).
+		@{ Name = 'Deny Guests FullControl next to clean rules'; Extra = @(, @('S-1-5-32-546', $fullRights, 'Deny', 'None', 'None')); Expected = $true }
+		@{ Name = 'Users ReadKey only'; Extra = @(, @('S-1-5-32-545', [System.Security.AccessControl.RegistryRights]::ReadKey, 'Allow', 'None', 'None')); Expected = $true }
+		@{ Name = 'owned by the test account (not a writer)'; Extra = @(); Expected = $false; Owner = $true }
+	)
+	foreach ($case in $rightsCases) {
+		try { $r4Hkcu.DeleteSubKeyTree($r4RightsKey, $false) } catch { Write-Verbose "R4 rights: no key to remove ($($_.Exception.GetType().Name))." }
+		$caseKey = $r4Hkcu.CreateSubKey($r4RightsKey)
+		$caseKey.Dispose()
+		$security = New-Object System.Security.AccessControl.RegistrySecurity
+		$security.SetAccessRuleProtection($true, $false)
+		foreach ($sid in 'S-1-5-18', 'S-1-5-32-544', $currentSid) {
+			$security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier($sid)), $fullRights, 'ContainerInherit', 'None', 'Allow')))
+		}
+		$security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-545')), [System.Security.AccessControl.RegistryRights]::ReadKey, 'ContainerInherit', 'None', 'Allow')))
+		foreach ($rule in $case.Extra) {
+			$security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier($rule[0])), $rule[1], [System.Security.AccessControl.InheritanceFlags]$rule[3], [System.Security.AccessControl.PropagationFlags]$rule[4], [System.Security.AccessControl.AccessControlType]$rule[2])))
+		}
+		if ($case.Owner) { $security.SetOwner((New-Object System.Security.Principal.SecurityIdentifier($currentSid))) }
+		$caseKey = $r4Hkcu.OpenSubKey($r4RightsKey, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [System.Security.AccessControl.RegistryRights]'ChangePermissions, TakeOwnership, ReadKey')
+		try { $caseKey.SetAccessControl($security) } finally { $caseKey.Dispose() }
+		$caseWriters = $(if ($case.Owner) { [string[]]@('S-1-5-18', 'S-1-5-32-544') } else { $r4Writers })
+		$caseKey = $r4Hkcu.OpenSubKey($r4RightsKey, $false)
+		try {
+			$args3 = [object[]]@($caseKey, [string[]]$caseWriters, $null)
+			$serviceOk = [bool]$r4Protected.Invoke($null, $args3)
+			$serviceReason = [string]$args3[2]
+			$scriptReason = Get-SelfXPolicyKeyProblem -Key $caseKey -WriterSids ([string[]]$caseWriters)
+			$owner = $caseKey.GetAccessControl([System.Security.AccessControl.AccessControlSections]::Owner).GetOwner([System.Security.Principal.SecurityIdentifier]).Value
+		} finally { $caseKey.Dispose() }
+		$scriptOk = -not $scriptReason
+		$sameKind = ($serviceOk -and $scriptOk) -or (($serviceReason -match 'owned by') -and ($scriptReason -match 'owned by')) -or (($serviceReason -match 'changed by (S-[0-9-]+)$') -and $scriptReason.EndsWith('changed by ' + $Matches[1]))
+		Assert-True ($serviceOk -eq $case.Expected -and $scriptOk -eq $case.Expected -and $sameKind) "R4 rights: $($case.Name): service $serviceOk, script $scriptOk, expected $($case.Expected) (owner $owner; '$serviceReason' / '$scriptReason')"
+	}
+	try { $r4Hkcu.DeleteSubKeyTree($r4RightsKey, $false) } catch { Write-Verbose "R4 rights: key not removed ($($_.Exception.GetType().Name))." }
 
 	# c) A blocked script: refused for a normal user and for an elevated administrator with R35 and the answer of a script that is not
 	# allowed; an unblocked script goes on to its next check; the app retry is refused too; an unprotected key blocks nothing.
@@ -2150,6 +2212,21 @@ try {
 		$added = @(($text.Substring([Math]::Min($before, $text.Length)) -split "`r`n") | Where-Object { $_ -ne '' })
 		Assert-True ($answer -ceq 'ERROR Action is not allowed' -and $added.Count -eq 1 -and $added[0] -match '\[R35\] .*blocked by the policy') "R4: a blocked script is refused with R35 (administrator: $admin; got '$answer', $($added -join ' | '))"
 	}
+	# R4-R (6): an Id in another case blocks the same (ordinal, without case).
+	Reset-R4 -Blocked @('d_defender_quickscan')
+	$answer = [string]$processMethod.Invoke($rcService, [object[]]@('RUN SelfX_Defender_QuickScan.ps1', 'TEST\user', 'S-1-5-21-1-2-3-1001', $true, [long]-1))
+	Assert-True ($answer -ceq 'ERROR Action is not allowed') "R4-R: d_defender_quickscan blocks D_Defender_QuickScan (administrator; got '$answer')"
+	# R4-R (1): the repair of the row IME (Health_Config.xml) is SelfX_Intune_RestartService.ps1; blocked through D_Intune_Sync it is refused
+	# with R35 on the way of a repair too (RUN of the script), also for an administrator.
+	Reset-R4 -Blocked @('D_Intune_Sync')
+	foreach ($admin in $false, $true) {
+		$before = if (Test-Path -LiteralPath $rcLog) { [IO.File]::ReadAllText($rcLog).Length } else { 0 }
+		$answer = [string]$processMethod.Invoke($rcService, [object[]]@('RUN SelfX_Intune_RestartService.ps1', 'TEST\user', 'S-1-5-21-1-2-3-1001', $admin, [long]-1))
+		$text = [IO.File]::ReadAllText($rcLog)
+		$added = @(($text.Substring([Math]::Min($before, $text.Length)) -split "`r`n") | Where-Object { $_ -ne '' })
+		Assert-True ($answer -ceq 'ERROR Action is not allowed' -and $added.Count -eq 1 -and $added[0] -match '\[R35\] ') "R4-R: the repair of the row IME is refused with R35 while D_Intune_Sync is blocked (administrator: $admin; got '$answer')"
+	}
+	Reset-R4 -Blocked @('D_Defender_QuickScan')
 	# A normal user (never an administrator here: the script would start): the next check refuses as in the list above (R16).
 	$answer = [string]$processMethod.Invoke($rcService, [object[]]@('RUN SelfX_Search_ResetIndex.ps1', 'TEST\user', 'S-1-5-21-1-2-3-1001', $false, [long]-1))
 	Assert-True ($answer -ceq 'ERROR OtherSessions') "R4: a script that the policy does not block goes on to its next check (got '$answer')"
@@ -2183,7 +2260,8 @@ try {
 	$scriptNames = @($Script:SelfXPolicyDefinitions | Where-Object { $_.Service } | ForEach-Object { $_.Name })
 	Assert-True ((@($serviceNames | Sort-Object) -join ',') -ceq (@($scriptNames | Sort-Object) -join ',')) "R4: the values of the service are the values with Service = `$true in SelfXPolicy.ps1 ($($serviceNames -join ','))"
 	Assert-True ($sourceText.Contains('const string PolicyKeyPath = @"SOFTWARE\Policies\SelfX";') -and $sourceText.Contains('ReadPolicy(RegistryHive.LocalMachine, PolicyKeyPath, TrustAnchorWriterSids)') -and ([regex]::Matches($sourceText, 'IsKeyProtected\((key|blocked), writerSids, out problem\)')).Count -eq 4) 'R4: the service reads only HKLM\SOFTWARE\Policies\SelfX with the writers and the rights check of the trust anchor (key and BlockedActions)'
-	Assert-True ($sourceText.Contains('const int EventPolicyUnsafe = 4019;') -and -not [bool]$r1OperationalForR4.Invoke($null, [object[]]@(4019))) 'R4: event 4019 has the rate limit of the security events'
+	Assert-True ($sourceText.Contains('const int EventPolicyUnsafe = 4019;') -and -not [bool]$r1OperationalForR4.Invoke($null, [object[]]@(4019)) -and $sourceText.Contains('(4001-4008, 4018, 4019)')) 'R4: event 4019 has the rate limit of the security events (and the comment names it)'
+	Assert-True ($sourceText.Contains('bool SecurityEvent(int id, EventLogEntryType type, string message)') -and $sourceText.Contains('return WriteEventRecord(id, type, new string[] { message });')) 'R4-R: SecurityEvent returns whether the entry was written'
 	Assert-True ($sourceText -cnotmatch 'policyKeyForTest\s*=[^=]') 'R4: only a test sets the test key of the policy'
 
 	# f) DebugUntilUtc of the policy: the 72 hours count from the first time the service saw the value (record in the cache), not from a
@@ -2219,7 +2297,35 @@ try {
 	Remove-Item -LiteralPath $r4State -Force
 	$safeField.SetValue($rcService, $false)
 	$d = & $readDebug $seen
-	Assert-True (-not $d.Active -and $d.Problem -match 'cannot be stored') "R4 debug: without a safe data folder the record cannot be written and it is off ($($d.Problem))"
+	Assert-True (-not $d.Active -and $d.Problem -match 'cannot be read|cannot be stored') "R4 debug: without a safe data folder the record is neither read nor written and it is off ($($d.Problem))"
+	$safeField.SetValue($rcService, $true)
+	# R4-R (4): a record that exists but cannot be read keeps the debug mode of the policy off and is not replaced; a record that is not in
+	# the fixed form too; a deleted record starts a new 72 hours (documented), and the same reading again keeps that end.
+	$value4 = $seen.AddHours(200).ToString($r4Format, [Globalization.CultureInfo]::InvariantCulture)
+	Reset-R4 -Values @{ DebugUntilUtc = @($value4, 'String') }
+	$record4 = $value4 + "`n" + $seen.AddHours(-10).ToString($r4Format, [Globalization.CultureInfo]::InvariantCulture)
+	[IO.File]::WriteAllText($r4State, $record4)
+	$lock = [IO.File]::Open($r4State, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+	try { $d = & $readDebug $seen } finally { $lock.Dispose() }
+	Assert-True (-not $d.Active -and $d.Problem -match 'cannot be read' -and [IO.File]::ReadAllText($r4State) -ceq $record4) "R4-R debug: a record locked while it is read = off, the record stays ($($d.Problem))"
+	$d = & $readDebug $seen
+	Assert-True ($d.Active -and [math]::Abs(($d.Until - $seen.AddHours(62)).TotalSeconds) -lt 2) "R4-R debug: once readable again the old first time applies ($($d.Until.ToString('o')) $($d.Problem))"
+	foreach ($bad in @(('x' * 250), ($value4 + "`n" + 'yesterday'), ($value4 + "`n" + "`n"), [string]::new([char]0xFFFD, 3))) {
+		[IO.File]::WriteAllText($r4State, $bad)
+		$badBytes = [IO.File]::ReadAllBytes($r4State)
+		$d = & $readDebug $seen
+		Assert-True (-not $d.Active -and $d.Problem -match 'not in the fixed form|cannot be read' -and [Convert]::ToBase64String([IO.File]::ReadAllBytes($r4State)) -ceq [Convert]::ToBase64String($badBytes)) "R4-R debug: a record not in the fixed form = off, the record stays ($($d.Problem))"
+	}
+	[IO.File]::WriteAllBytes($r4State, [Text.Encoding]::Latin1.GetBytes('A' + [char]255 + 'A'))
+	$d = & $readDebug $seen
+	Assert-True (-not $d.Active -and $d.Problem -match 'not in the fixed form' -and @([IO.File]::ReadAllBytes($r4State)).Count -eq 3) "R4-R debug: a record that is not UTF-8 = off, the record stays ($($d.Problem))"
+	Remove-Item -LiteralPath $r4State -Force
+	$later = $seen.AddHours(30)
+	$d = & $readDebug $later
+	Assert-True ($d.Active -and [math]::Abs(($d.Until - $later.AddHours(72)).TotalSeconds) -lt 2 -and (Test-Path -LiteralPath $r4State)) "R4-R debug: a deleted record starts a new 72 hours from now ($($d.Until.ToString('o')))"
+	$d = & $readDebug $later.AddHours(1)
+	Assert-True ($d.Active -and [math]::Abs(($d.Until - $later.AddHours(72)).TotalSeconds) -lt 2) 'R4-R debug: the same reading again keeps that end'
+	Remove-Item -LiteralPath $r4State -Force
 	$safeField.SetValue($rcService, $safeBefore)
 	# Event 4019 once for an unprotected key (two reports), and again only after it was protected in between.
 	Reset-R4 -Values @{ Log_Retention_Days = @(30, 'DWord') }
@@ -2232,6 +2338,64 @@ try {
 	[void]$r4ReportMethod.Invoke($rcService, [object[]]@($r4Read.Invoke($null, [object[]]@([Microsoft.Win32.RegistryHive]::CurrentUser, [string]$r4Key, $r4Writers))))
 	[void]$r4ReportMethod.Invoke($rcService, [object[]]@($unsafeSnapshot))
 	Assert-True (@(@($rcEvents.ToArray()) | Where-Object { [int]$_[0] -eq 4019 }).Count -eq 2) 'R4: after the key was protected in between, an unprotected key writes 4019 again'
+
+	# R4-R (7): a 4019 that the rate limit left out is not counted as reported: after the window exactly one 4019 comes, although the key
+	# was not protected in between. The log line stays once.
+	Set-R4Rights
+	$protectedSnapshot = $r4Read.Invoke($null, [object[]]@([Microsoft.Win32.RegistryHive]::CurrentUser, [string]$r4Key, $r4Writers))
+	[void]$r4ReportMethod.Invoke($rcService, [object[]]@($protectedSnapshot))
+	$r4Clock = [SelfX.SelfXService].GetField('eventClockForTest', $instanceFlags)
+	$r4Now = [datetime]::UtcNow.AddDays(3)
+	$r4Clock.SetValue($rcService, [Nullable[datetime]]$r4Now)
+	$r4Limit = [int][SelfX.SelfXService].GetField('MaxSecurityEventsPerWindow', $staticFlags).GetValue($null)
+	$r4Window = [timespan][SelfX.SelfXService].GetField('SecurityEventWindow', $staticFlags).GetValue($null)
+	$r4Write = [SelfX.SelfXService].GetMethod('WriteEventRecord', $instanceFlags)
+	for ($i = 0; $i -lt $r4Limit + 1; $i++) { [void]$r4Write.Invoke($rcService, [object[]]@(4019, [System.Diagnostics.EventLogEntryType]::Warning, [string[]]@('fill'))) }
+	$rcEvents.Clear()
+	$before = if (Test-Path -LiteralPath $rcLog) { [IO.File]::ReadAllText($rcLog).Length } else { 0 }
+	[void]$r4ReportMethod.Invoke($rcService, [object[]]@($unsafeSnapshot))
+	[void]$r4ReportMethod.Invoke($rcService, [object[]]@($unsafeSnapshot))
+	Assert-True (@(@($rcEvents.ToArray()) | Where-Object { [int]$_[0] -eq 4019 }).Count -eq 0) 'R4-R: while the rate limit is full no 4019 is written'
+	$r4Clock.SetValue($rcService, [Nullable[datetime]]$r4Now.Add($r4Window).AddSeconds(1))
+	[void]$r4ReportMethod.Invoke($rcService, [object[]]@($unsafeSnapshot))
+	[void]$r4ReportMethod.Invoke($rcService, [object[]]@($unsafeSnapshot))
+	$text = [IO.File]::ReadAllText($rcLog)
+	$unsafeLines = @(($text.Substring([Math]::Min($before, $text.Length)) -split "`r`n") | Where-Object { $_ -match 'policy key .* is not used' })
+	Assert-True (@(@($rcEvents.ToArray()) | Where-Object { [int]$_[0] -eq 4019 }).Count -eq 1 -and $unsafeLines.Count -eq 1) "R4-R: after the window exactly one 4019 comes without the key being protected in between; the log line once ($($unsafeLines.Count))"
+	$r4Clock.SetValue($rcService, $null)
+	[void]$r4ReportMethod.Invoke($rcService, [object[]]@($protectedSnapshot))
+
+	# R4-R (6): an Id that no entry of the catalog carries is logged once per change of the set, not at every reading; it goes away with the
+	# entry. The test catalog is the shipped one.
+	$unknownLines = {
+		param([long]$From)
+		$t = [IO.File]::ReadAllText($rcLog)
+		@(($t.Substring([Math]::Min($From, $t.Length)) -split "`r`n") | Where-Object { $_ -match 'no entry of the catalog carries' })
+	}
+	Reset-R4 -Blocked @('D_NoSuchAction', 'd_defender_quickscan')
+	$before = [IO.File]::ReadAllText($rcLog).Length
+	$snapshotUnknown = $r4Read.Invoke($null, [object[]]@([Microsoft.Win32.RegistryHive]::CurrentUser, [string]$r4Key, $r4Writers))
+	[void]$r4ReportMethod.Invoke($rcService, [object[]]@($snapshotUnknown)); [void]$r4ReportMethod.Invoke($rcService, [object[]]@($snapshotUnknown))
+	$lines = @(& $unknownLines $before)
+	Assert-True ($lines.Count -eq 1 -and $lines[0] -match ': D_NoSuchAction\.$') "R4-R: an unknown Id is logged once, an Id in another case counts as known ($($lines -join ' | '))"
+	Reset-R4 -Blocked @(1..12 | ForEach-Object { "D_None_$_" })
+	$before = [IO.File]::ReadAllText($rcLog).Length
+	[void]$r4ReportMethod.Invoke($rcService, [object[]]@($r4Read.Invoke($null, [object[]]@([Microsoft.Win32.RegistryHive]::CurrentUser, [string]$r4Key, $r4Writers))))
+	$lines = @(& $unknownLines $before)
+	Assert-True ($lines.Count -eq 1 -and $lines[0] -match 'D_None_10 and 2 more\.$' -and $lines[0] -notmatch 'D_None_11') "R4-R: at most 10 unknown Ids are named ($($lines -join ' | '))"
+	Reset-R4 -Blocked @('D_Defender_QuickScan')
+	$before = [IO.File]::ReadAllText($rcLog).Length
+	$snapshotKnown = $r4Read.Invoke($null, [object[]]@([Microsoft.Win32.RegistryHive]::CurrentUser, [string]$r4Key, $r4Writers))
+	[void]$r4ReportMethod.Invoke($rcService, [object[]]@($snapshotKnown)); [void]$r4ReportMethod.Invoke($rcService, [object[]]@($snapshotKnown))
+	Assert-True (@(& $unknownLines $before).Count -eq 0) 'R4-R: after the Id left the list no line about unknown Ids comes'
+	Reset-R4 -Blocked @('D_NoSuchAction')
+	$catalogField = [SelfX.SelfXService].GetField('catalogPath', $instanceFlags)
+	$catalogBefore = $catalogField.GetValue($rcService)
+	$catalogField.SetValue($rcService, (Join-Path $reasonLogDir 'Missing_Issues_List.xml'))
+	$before = [IO.File]::ReadAllText($rcLog).Length
+	[void]$r4ReportMethod.Invoke($rcService, [object[]]@($r4Read.Invoke($null, [object[]]@([Microsoft.Win32.RegistryHive]::CurrentUser, [string]$r4Key, $r4Writers))))
+	Assert-True (@(& $unknownLines $before).Count -eq 0) 'R4-R: a catalog that cannot be read gives no line and no error'
+	$catalogField.SetValue($rcService, $catalogBefore)
 } finally {
 	try { $r4Hkcu.DeleteSubKeyTree($r4Root, $false) } catch { Write-Verbose "R4: test key not removed ($($_.Exception.GetType().Name))." }
 	$r4Hkcu.Dispose()

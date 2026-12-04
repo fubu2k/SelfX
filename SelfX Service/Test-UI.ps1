@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.15
+    Version: 3.1.16
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -116,6 +116,9 @@
                                        (IconStatusHead 18, IconBar 15, IconSmall 14) at 100, 150, 200 and 225 %. B67: the re-sync of a maximized
                                        window uses Invoke-SelfXMaximizedResync.
     3.1.15 2026-12-04  fubu2k          R8b-R: the timer of the user actions with the session report: exit code of the missing folder shows Report_Folder_Failed_Text
+    3.1.16 2026-12-04  fubu2k          R4-R: the settings button is always shown; the status cards offer no repair whose script or part of the user
+                                       the policy blocks (blocked scripts taken before the catalog entries are removed); the note of the policy
+                                       uses Test-SelfXPolicyNoteShown and keeps its name for screen readers.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -967,14 +970,14 @@ try {
         $script:config['Show_Support_Button'] = 'False'
         Set-SelfXNavButtons
         Assert-Equal $Btn_Help.Visibility 'Collapsed' 'Navigation: Show_Support_Button False hides help and support'
+        # R4-R: the settings are always shown: the switch of detailed logging (and the note of the policy) is always part of them.
         foreach ($themeOn in $true, $false) {
             foreach ($trayOn in $true, $false) {
                 foreach ($aboutOn in $true, $false) {
                     $Show_Theme_Setting = $themeOn; $Show_Tray_Setting = $trayOn
                     $script:config['Show_About_Button'] = "$aboutOn"
                     Set-SelfXNavButtons
-                    $expected = $(if ($themeOn -or $trayOn -or $aboutOn) { 'Visible' } else { 'Collapsed' })
-                    Assert-Equal $Btn_Settings.Visibility $expected "Navigation: settings with appearance $themeOn, status icon $trayOn, information $aboutOn"
+                    Assert-Equal $Btn_Settings.Visibility 'Visible' "Navigation: settings with appearance $themeOn, status icon $trayOn, information $aboutOn"
                 }
             }
         }
@@ -1595,7 +1598,13 @@ try {
     Assert-Equal ($tsDelivered.Count -gt 0 -and $tsDelivered.Count -lt $delivered.Count) $true "Environment_Mode TerminalServer: actions of the own session stay ($($tsDelivered.Count) of $($delivered.Count))"
     Assert-Equal ($guiText.Contains('$Global:SelfX_Quick_Actions = @(Select-SelfXEnvironmentActions $Global:SelfX_Quick_Actions $Global:SelfX_Environment.Mode)') -and $guiText.Contains('$Global:SelfX_Detailed_Actions = @(Select-SelfXEnvironmentActions $Global:SelfX_Detailed_Actions $Global:SelfX_Environment.Mode)')) $true 'Environment_Mode: both lists of actions are filtered'
     Assert-Equal ($guiText.IndexOf('Select-SelfXEnvironmentActions $Global:SelfX_Detailed_Actions') -lt $guiText.IndexOf('$Global:SysInfo_SendLogs_Action = ')) $true 'Environment_Mode: "Send logs" is chosen from the filtered actions'
-    Assert-Equal ($guiText.Contains('$Offered = Test-SelfXRemediationOffered') -and $guiText.Contains('Remediation = $Remediation; UserRemediation = $UserRemediation; SettingsPage = $SettingsPage; HasFix = [bool]($Remediation -or $SettingsPage);')) $true 'Environment_Mode: status cards offer only repairs that are offered in the mode (also no part of the user)'
+    Assert-Equal ($guiText.Contains('$Offered = (Test-SelfXRemediationOffered') -and $guiText.Contains('Remediation = $Remediation; UserRemediation = $UserRemediation; SettingsPage = $SettingsPage; HasFix = [bool]($Remediation -or $SettingsPage);')) $true 'Environment_Mode: status cards offer only repairs that are offered in the mode (also no part of the user)'
+    # R4-R: a repair whose script or part of the user the policy blocks is not offered; the blocked scripts are taken before the catalog
+    # entries are removed (afterwards no entry names them); the note of the policy follows every applied value and keeps its name.
+    Assert-Equal ($guiText.Contains('-not (Test-SelfXPolicyRepairBlocked -BlockedScripts $Global:SelfX_PolicyBlockedScripts -Script "$($_.Remediation)" -UserScript "$($_.UserRemediation)")')) $true 'R4-R: status cards offer no repair of a blocked script (script and part of the user)'
+    $blockedAt = $guiText.IndexOf('$Global:SelfX_PolicyBlockedScripts = Get-SelfXPolicyBlockedScripts -Policy $Global:SelfX_Policy -Catalog $List_Issues_XML')
+    Assert-Equal ($blockedAt -gt 0 -and $blockedAt -lt $guiText.IndexOf('$Blocked_Count = Remove-SelfXPolicyBlockedActions')) $true 'R4-R: the blocked scripts are taken before the blocked catalog entries are removed'
+    Assert-Equal ($guiText.Contains('If(Test-SelfXPolicyNoteShown $Global:SelfX_Policy)') -and $guiText.Contains('AutomationProperties.Name="{Binding Text, ElementName=PolicyNoteText}"')) $true 'R4-R: the note of the policy shows for every applied value and keeps its name for screen readers'
     # SettingsPage: the page of the Settings app is checked against the fixed list (also the terminal server rule) and opened as the user.
     Assert-Equal ($guiText.Contains('$Settings_Uri = Get-SelfXSettingsUri "$($_.SettingsPage)"') -and $guiText.Contains('Test-SelfXRemediationOffered -Mode "$($Global:SelfX_Environment.Mode)" -Script $Settings_Uri')) $true 'SettingsPage: the card offers only a page of the fixed list, with the terminal server rule'
     $openSettings = $guiText.Substring($guiText.IndexOf('Function Open-SelfXSettingsPage'))

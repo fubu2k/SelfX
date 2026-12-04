@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.28
+    Version : 3.1.29
 
     History:
     Version  Date        Author               Change
@@ -304,6 +304,11 @@
                                               scripts (BlockedActions) are removed from the catalog in memory; Show_Support_Phone hides every phone
                                               number of the help window; User_Verbose_Log_Allowed = 0 greys out the switch of detailed logging;
                                               the settings name the settings managed by the organization (PolicyNote)
+    3.1.29   2026-12-04  fubu2k               R4-R: a repair of the device status whose script or part of the user is blocked by the policy is not
+                                              offered (no button, not in "Fix all problems", not counted); Ids of BlockedActions without case; an Id
+                                              that no catalog entry carries is logged; the note "managed by your organization" shows for every
+                                              applied value of the policy (Test-SelfXPolicyNoteShown); the settings button is always shown (the
+                                              switch of detailed logging is always part of the settings)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -486,6 +491,11 @@ Try { $List_Issues_XML.Load($XmlReader) } Finally { $XmlReader.Dispose() }
 # R4: actions blocked by the policy (BlockedActions). A blocked Id blocks its script as a whole: every entry of the script (and the
 # blocked entry itself, also a link) is removed from the catalog in memory, so no list, search or tile offers it. The service refuses the
 # script as well, also for administrators; the window is no security boundary.
+# R4-R: the blocked scripts are taken BEFORE the entries are removed (afterwards the catalog no longer names them): the device status
+# offers no repair with one of them (Test-SelfXPolicyRepairBlocked). Ids that no entry carries block nothing; one line names them.
+$Global:SelfX_PolicyBlockedScripts = Get-SelfXPolicyBlockedScripts -Policy $Global:SelfX_Policy -Catalog $List_Issues_XML
+$Policy_UnknownIds = @(Get-SelfXPolicyUnknownIds -Policy $Global:SelfX_Policy -Catalog $List_Issues_XML)
+If($Policy_UnknownIds.Count -gt 0) { Write-SelfXLog ("Policy: BlockedActions names $($Policy_UnknownIds.Count) Id(s) that no catalog entry carries; they block nothing: " + (@($Policy_UnknownIds | Select-Object -First 10) -join ', ') + $(If($Policy_UnknownIds.Count -gt 10) { " and $($Policy_UnknownIds.Count - 10) more" } Else { '' }) + '.') 'Warning' }
 $Blocked_Count = Remove-SelfXPolicyBlockedActions -Policy $Global:SelfX_Policy -Catalog $List_Issues_XML
 If($Blocked_Count -gt 0) { Write-SelfXLog "Policy: $Blocked_Count catalog entries of blocked actions are not shown." }
 $Global:SelfX_Quick_Actions = @(Get-SelfXLocalizedActions -Catalog $List_Issues_XML -Section 'Quick_Solution')
@@ -545,6 +555,9 @@ $Global:SelfX_Detailed_Actions = @(Select-SelfXEnvironmentActions $Global:SelfX_
 # Repairs of the device status: with TerminalServer only those classified TerminalServer="Show" in Health_Config.xml. The health
 # collection clears the others too; this second check also covers a status cache written before the mode was changed.
 $Global:SelfX_RemediationClassification = Get-SelfXRemediationClassification -HealthConfigPath (Get-SelfXConfigPath -Name 'Health_Config.xml' -CodeRoot $Current_Folder)
+# R4-R: one line per start with the number of repairs that the policy blocks (script names of the installed catalog only).
+$Policy_BlockedRepairs = @(@($Global:SelfX_PolicyBlockedScripts) | Where-Object { $Global:SelfX_RemediationClassification.ContainsKey("$_".ToLowerInvariant()) } | Sort-Object)
+If($Policy_BlockedRepairs.Count -gt 0) { Write-SelfXLog "Policy: $($Policy_BlockedRepairs.Count) repair(s) of the device status are not offered (blocked script): $($Policy_BlockedRepairs -join ', ')." }
 # Mode TerminalServer: the device status and the server rows describe the server, not the place of work of the user.
 # TerminalServer_Health (Off or AdminOnly) decides about the device status; normal users see only rows of the class User. The service
 # checks the device status on its own (HEALTH, STATUS); the rest is collected with the rights of the user, so hiding it keeps the view
@@ -5123,7 +5136,9 @@ Function Update-SelfXStatusView
 		$Index = 0
 		$Cards = @($Global:Health_Items | ForEach-Object {
 			# Terminal server: a repair that is not classified Show has no button (and its part of the user is not offered).
-			$Offered = Test-SelfXRemediationOffered -Mode "$($Global:SelfX_Environment.Mode)" -Script "$($_.Remediation)" -Classification $Global:SelfX_RemediationClassification
+			# R4-R: neither has a repair whose script or part of the user the policy blocks (the service would refuse it with R35).
+			$Offered = (Test-SelfXRemediationOffered -Mode "$($Global:SelfX_Environment.Mode)" -Script "$($_.Remediation)" -Classification $Global:SelfX_RemediationClassification) -and
+				-not (Test-SelfXPolicyRepairBlocked -BlockedScripts $Global:SelfX_PolicyBlockedScripts -Script "$($_.Remediation)" -UserScript "$($_.UserRemediation)")
 			$Remediation = $(If($Offered) { "$($_.Remediation)" } Else { '' })
 			$UserRemediation = $(If($Offered) { "$($_.UserRemediation)" } Else { '' })
 			# Repair that only opens a page of the Settings app: only a page of the fixed list (Get-SelfXSettingsUri), same terminal server rule.
@@ -6600,8 +6615,9 @@ Function Show-SelfXSettingsDialog
 		$Verbose = $Dialog.FindName('VerboseSwitch')
 		$Dialog.FindName('VerboseLabel').Text = Get-SelfXString 'Settings_Verbose_Text'
 		# R4: settings of the policy (HKLM\SOFTWARE\Policies\SelfX): one note at the top of the settings ("Some settings are managed by your
-		# organization"). The note is read out with its text (AutomationProperties.Name of the border).
-		If(@($Global:SelfX_PolicyManaged).Count -gt 0 -or @($Global:SelfX_Policy.Blocked).Count -gt 0 -or -not (Test-SelfXUserVerboseAllowed))
+		# organization") for every applied value of the policy and BlockedActions (R4-R: also Health_*, Network_*, Ticket_Org_*, DebugUntilUtc).
+		# The note is read out with its text (AutomationProperties.Name of the border).
+		If(Test-SelfXPolicyNoteShown $Global:SelfX_Policy)
 			{
 				$Dialog.FindName('PolicyNoteText').Text = Get-SelfXString 'Policy_Managed_Note'
 				$Dialog.FindName('PolicyNote').Visibility = 'Visible'
@@ -6657,7 +6673,8 @@ Function Show-SelfXAboutDialog
 	}
 
 # Help and settings at the bottom of the navigation: texts, names for screen readers and visibility. The information about SelfX is a
-# button in the settings; the settings are shown when they have at least one part (appearance, status icon or information).
+# button in the settings. R4-R: the settings are always shown: the switch of detailed logging (and the note of the policy) is always part
+# of them, also when appearance, status icon and information are switched off.
 Function Set-SelfXNavButtons
 	{
 		$NavTextHelp.Text = Get-SelfXString 'Nav_Help_Text'
@@ -6668,7 +6685,7 @@ Function Set-SelfXNavButtons
 		[System.Windows.Automation.AutomationProperties]::SetName($Btn_Settings, $NavTextSettings.Text)
 		$Btn_Help.Visibility = $(If((Get-SelfXText "Show_Support_Button" "True") -eq 'True') { 'Visible' } Else { 'Collapsed' })
 		$Global:SelfX_Show_About = (Get-SelfXText "Show_About_Button" "True") -eq 'True'
-		$Btn_Settings.Visibility = $(If($Show_Theme_Setting -or $Show_Tray_Setting -or $Global:SelfX_Show_About) { 'Visible' } Else { 'Collapsed' })
+		$Btn_Settings.Visibility = 'Visible'
 	}
 $Btn_Help.Add_Click({ Show-SelfXHelpDialog })
 $Btn_Settings.Add_Click({ Show-SelfXSettingsDialog })

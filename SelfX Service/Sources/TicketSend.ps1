@@ -22,7 +22,7 @@
     Name    : TicketSend.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user)
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -53,6 +53,8 @@
                                               HKLM\SOFTWARE\Policies\SelfX, Get-SelfXPolicy): after the address set by hand for the device and
                                               before the assignments of Ticket_Config.xml (Source Policy); the help window then shows the phone
                                               and hours of the configuration (policy before file)
+    3.1.4    2026-12-04  fubu2k               R4-R: the comment of Get-SelfXResponsibleTarget names the address of the organization from the
+                                              policy in the order (only with the ticket on)
 #>
 
 function Get-SelfXTicketDeviceValues {
@@ -156,8 +158,9 @@ function Get-SelfXTicketTarget {
 
 function Get-SelfXResponsibleTarget {
     # The one place that names the responsible support address of this device, for the help window and for the ticket (both show and use
-    # the same value). Order with the ticket on: 1. the address set by hand for the device in the registry, 2. the matching assignment of
-    # Ticket_Config.xml, 3. Ticket_Mail (empty = Support_Mail, see Get-SelfXSupportContact). With the ticket off: Support_Mail.
+    # the same value). Order with the ticket on: 1. the address set by hand for the device in the registry, 2. the address of the
+    # organization from the policy (Ticket_Org_Mail, Ticket_Org_Cc), 3. the matching assignment of Ticket_Config.xml, 4. Ticket_Mail
+    # (empty = Support_Mail, see Get-SelfXSupportContact). With the ticket off: Support_Mail (the policy address is not used).
     # Without routing (terminal server, Contact.UseRouting is not $true) the registry and Ticket_Config.xml are not read at all.
     # An address of the device or of an assignment that is not one plain address is never used: then the default recipient applies (the
     # group tag and the category of the device stay for the ticket text).

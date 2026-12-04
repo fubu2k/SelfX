@@ -27,13 +27,17 @@
     Name    : SelfXPolicy.ps1
     Package : SelfX Service
     Context : User and System, dot-sourced
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.1    2026-12-04  fubu2k               Initial version (R4): fixed list of policy values, protected key, checks, overlay of
                                               Tool_Config.xml, Health_Config.xml and Network_Test_Config.xml, blocked actions
+    3.1.2    2026-12-04  fubu2k               R4-R: Ids of BlockedActions are compared without case (ordinal, also doubled entries);
+                                              Get-SelfXPolicyUnknownIds (Ids that no catalogue entry carries), Test-SelfXPolicyRepairBlocked
+                                              (no repair of the device status whose script is blocked), Test-SelfXPolicyNoteShown (the note
+                                              "managed by your organization" for every applied value and BlockedActions)
 #>
 
 # The key of the policies (64-bit view of HKLM) and its sub key with the blocked actions.
@@ -253,6 +257,8 @@ function Get-SelfXPolicy {
 		if ($problem) { $result.State = 'Unsafe'; $result.Problems = @("HKLM\$SubKey is not used: $problem.") ; return $result }
 		$blockedKey = $key.OpenSubKey($Script:SelfXPolicyBlockedKeyName, $false)
 		$blocked = New-Object System.Collections.Generic.List[string]
+		# Ids without case (ordinal): D_Defender_QuickScan and d_defender_quickscan are one entry (the first written form stays).
+		$blockedSeen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
 		if ($null -ne $blockedKey) {
 			try {
 				$problem = Get-SelfXPolicyKeyProblem -Key $blockedKey -WriterSids $WriterSids
@@ -262,7 +268,7 @@ function Get-SelfXPolicy {
 					$id = "$($blockedKey.GetValue($valueName, '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames))".Trim()
 					if ($id -cnotmatch $Script:SelfXPolicyActionIdPattern) { $problems.Add('BlockedActions: an entry is not an action Id and is ignored.'); continue }
 					if ($blocked.Count -ge $Script:SelfXPolicyMaxBlocked) { $problems.Add("BlockedActions: more than $($Script:SelfXPolicyMaxBlocked) entries; the rest is ignored."); break }
-					if (-not $blocked.Contains($id)) { $blocked.Add($id) }
+					if ($blockedSeen.Add($id)) { $blocked.Add($id) }
 				}
 			} finally { $blockedKey.Dispose() }
 		}
@@ -355,41 +361,80 @@ function Add-SelfXPolicyToConfig {
 	return $applied.ToArray()
 }
 
+function Get-SelfXPolicyBlockedIdSet {
+	# The blocked action Ids of an applied policy as a set without case (ordinal); empty without a policy.
+	param($Policy)
+	$ids = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+	if ($null -eq $Policy -or $Policy.State -ne 'Applied') { return ,$ids }
+	foreach ($id in @($Policy.Blocked)) { if ("$id") { [void]$ids.Add("$id") } }
+	return ,$ids
+}
+
 function Get-SelfXPolicyBlockedScripts {
-	# The scripts of the blocked action Ids (lower case): every script that a blocked catalogue entry names. A script is blocked as a whole,
-	# so the window hides every entry of it and the service refuses it (also for administrators).
+	# The scripts of the blocked action Ids (any case): every script that a blocked catalogue entry names. A script is blocked as a whole,
+	# so the window hides every entry of it, offers no repair of the device status with it, and the service refuses it (also for
+	# administrators). Ids are compared without case (ordinal), the same as in the service.
 	param($Policy, [System.Xml.XmlDocument]$Catalog)
 	$scripts = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
-	if ($null -eq $Policy -or $Policy.State -ne 'Applied' -or $null -eq $Catalog) { return ,$scripts }
-	foreach ($id in @($Policy.Blocked)) {
-		foreach ($action in @($Catalog.SelectNodes('//Action'))) {
-			if ($action.GetAttribute('Id') -cne $id) { continue }
-			$scriptNode = $action.SelectSingleNode('Script')
-			if ($null -eq $scriptNode) { continue }
-			$script = "$($scriptNode.InnerText)".Trim()
-			if ($script) { [void]$scripts.Add($script) }
-		}
+	$ids = Get-SelfXPolicyBlockedIdSet $Policy
+	if ($ids.Count -eq 0 -or $null -eq $Catalog) { return ,$scripts }
+	foreach ($action in @($Catalog.SelectNodes('//Action'))) {
+		if (-not $ids.Contains($action.GetAttribute('Id'))) { continue }
+		$scriptNode = $action.SelectSingleNode('Script')
+		if ($null -eq $scriptNode) { continue }
+		$script = "$($scriptNode.InnerText)".Trim()
+		if ($script) { [void]$scripts.Add($script) }
 	}
 	return ,$scripts
 }
 
-function Remove-SelfXPolicyBlockedActions {
-	# Removes from a loaded catalogue (in memory only) every entry that the policy blocks: an entry whose Id is in BlockedActions and every
-	# entry of a script that a blocked entry names (Get-SelfXPolicyBlockedScripts). Returns the number of removed entries. The window and
-	# the status icon use it; the service refuses blocked scripts itself.
+function Get-SelfXPolicyUnknownIds {
+	# The Ids of BlockedActions that no entry of the catalogue carries (compared without case), in the order of the policy. Such an Id
+	# blocks nothing; the window and the service log it. Empty without a policy or a catalogue.
 	param($Policy, [System.Xml.XmlDocument]$Catalog)
-	if ($null -eq $Policy -or $Policy.State -ne 'Applied' -or @($Policy.Blocked).Count -eq 0 -or $null -eq $Catalog) { return 0 }
+	if ($null -eq $Policy -or $Policy.State -ne 'Applied' -or $null -eq $Catalog) { return @() }
+	$known = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+	foreach ($action in @($Catalog.SelectNodes('//Action'))) { [void]$known.Add($action.GetAttribute('Id')) }
+	return @(@($Policy.Blocked) | Where-Object { "$_" -and -not $known.Contains("$_") })
+}
+
+function Remove-SelfXPolicyBlockedActions {
+	# Removes from a loaded catalogue (in memory only) every entry that the policy blocks: an entry whose Id is in BlockedActions (any
+	# case) and every entry of a script that a blocked entry names (Get-SelfXPolicyBlockedScripts). Returns the number of removed entries.
+	# The window and the status icon use it; the service refuses blocked scripts itself.
+	param($Policy, [System.Xml.XmlDocument]$Catalog)
+	$ids = Get-SelfXPolicyBlockedIdSet $Policy
+	if ($ids.Count -eq 0 -or $null -eq $Catalog) { return 0 }
 	$scripts = Get-SelfXPolicyBlockedScripts -Policy $Policy -Catalog $Catalog
 	$removed = 0
 	foreach ($action in @($Catalog.SelectNodes('//Action'))) {
 		$scriptNode = $action.SelectSingleNode('Script')
 		$script = $(if ($null -ne $scriptNode) { "$($scriptNode.InnerText)".Trim() } else { '' })
-		if (($script -and $scripts.Contains($script)) -or (@($Policy.Blocked) -ccontains $action.GetAttribute('Id'))) {
+		if (($script -and $scripts.Contains($script)) -or $ids.Contains($action.GetAttribute('Id'))) {
 			[void]$action.ParentNode.RemoveChild($action)
 			$removed++
 		}
 	}
 	return $removed
+}
+
+function Test-SelfXPolicyRepairBlocked {
+	# $true when a repair of the device status must not be offered: its script (Script) or its part of the user (UserScript) is a
+	# blocked script (Get-SelfXPolicyBlockedScripts, taken from the catalogue before blocked entries are removed). Without blocked
+	# scripts nothing is blocked. The service refuses the script anyway (R35); this only keeps the window from offering it.
+	param($BlockedScripts, [string]$Script, [string]$UserScript)
+	if ($null -eq $BlockedScripts -or $BlockedScripts.Count -eq 0) { return $false }
+	foreach ($name in @("$Script".Trim(), "$UserScript".Trim())) {
+		if ($name -and $BlockedScripts.Contains($name)) { return $true }
+	}
+	return $false
+}
+
+function Test-SelfXPolicyNoteShown {
+	# $true when the settings show the note "Some settings are managed by your organization": the policy is applied and sets at least
+	# one value of the list or blocks an action (Get-SelfXPolicyManagedNames). An unprotected or unreadable policy shows nothing.
+	param($Policy)
+	return (@(Get-SelfXPolicyManagedNames $Policy).Count -gt 0)
 }
 
 function Write-SelfXPolicyLog {

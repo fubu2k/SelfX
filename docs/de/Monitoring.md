@@ -94,8 +94,9 @@ Das Ergebnis steht im Paket unter *Gerätestatus*, Spalte *Erkennungsausgabe vor
   den Schlüssel `HKLM\SOFTWARE\SelfX\Diagnostics` ändern darf. Eine SIEM-Regel auf 4018 findet einen manipulierten Schlüssel;
   4016 auf vielen Geräten zugleich heißt, dass ein Debug-Skript zu breit zugewiesen wurde.
 - Richtlinienschlüssel nicht geschützt (siehe [Richtlinien](Policies.md)): 4019, wenn ein anderes Konto als SYSTEM und
-  Administratoren `HKLM\SOFTWARE\Policies\SelfX` ändern darf; dann gilt keine Richtlinie. Eine SIEM-Regel auf 4019 findet einen
-  manipulierten Schlüssel.
+  Administratoren `HKLM\SOFTWARE\Policies\SelfX` ändern darf; dann gilt keine Richtlinie, auch keine Sperre (gesperrte Aktionen
+  sind wieder erlaubt wie ohne Richtlinie). Eine SIEM-Regel auf 4019 findet einen manipulierten Schlüssel. Hat die Drosselung der
+  Sicherheitsereignisse 4019 weggelassen, schreibt der Dienst es später erneut.
 - Viele abgelehnte Anfragen in kurzer Zeit (4002) werden begrenzt: Nach 10 Einträgen in 10 Minuten schreibt der Dienst
   4099 mit der Ereignis-ID und der Zahl der ausgelassenen, etwa 15 Sekunden nach dem Ende des Zeitfensters und
   auch beim Stoppen des Dienstes. Jede abgelehnte Anfrage zählt, auch eine, deren Zeile `SelfXService.log` auslässt

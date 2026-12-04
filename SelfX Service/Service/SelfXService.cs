@@ -278,6 +278,11 @@ Notes:
                                               script are refused for every caller, also for administrators, R35), Log_Retention_Days,
                                               EventLog_CallerSid, Health_Inventory, TerminalServer_Health (only Off) and DebugUntilUtc (debug mode
                                               with the 72-hour limit counted from the first time the service saw the value, Cache\Policy.debug.txt)
+    3.1.1    2026-12-04  fubu2k               R4-R: Ids of BlockedActions are compared without case (ordinal, also doubled entries); Ids that no entry
+                                              of the installed catalog carries are logged once per change (ReportPolicy, at most 10 Ids); a record of
+                                              the first time of DebugUntilUtc that exists but cannot be read, or is not in the fixed form, keeps the
+                                              debug mode of the policy off (it is no longer replaced by "now"); 4019 that was not written (rate limit,
+                                              event log) is tried again at the next report; SecurityEvent returns whether the entry was written
 */
 
 using System;
@@ -1568,7 +1573,8 @@ namespace SelfX
             {
                 return Refuse(ReasonNotSystemAction, "ERROR Action is not allowed", "Rejected app retry from " + user + ": '" + AppRetryScript + "' is not a System action or remediation.", RefusalLog.Rejected);
             }
-            // R4: the app retry is refused while the policy blocks its script (as RUN).
+            // R4: the app retry is refused while the policy blocks its script (as RUN). This works as soon as a catalog entry names the
+            // script; the delivered catalog has none, so there the app retry cannot be blocked through BlockedActions.
             if (IsBlockedByPolicy(AppRetryScript, ReadCurrentPolicy()))
             {
                 return Refuse(ReasonPolicyBlocked, "ERROR Action is not allowed", "App retry from " + user + " refused: the action is blocked by the policy (BlockedActions).", RefusalLog.Rejected);
@@ -3041,7 +3047,13 @@ namespace SelfX
         string policyDebugStateFileForTest;
         readonly object policyReportLock = new object();
         bool policyUnsafeReported;
+        // R4-R7: 4019 was written for the current unprotected state (false again when the event log or its rate limit left it out).
+        bool policyUnsafeEventWritten;
         string policyProblemsLogged;
+        // R4-R6: the Ids of BlockedActions that no entry of the installed catalog carries, as last logged (null = none).
+        string policyUnknownIdsLogged;
+        // At most this many unknown Ids are named in one log line ("and <n> more").
+        const int MaxPolicyUnknownIdsLogged = 10;
 
         /// <summary>The values of the policy that the service uses (ReadPolicy).</summary>
         sealed class PolicySnapshot
@@ -3091,7 +3103,8 @@ namespace SelfX
                                 string id = ((blocked.GetValue(name, "", RegistryValueOptions.DoNotExpandEnvironmentNames) as string) ?? "").Trim();
                                 if (!PolicyActionIdPattern.IsMatch(id)) { policy.Problems.Add(PolicyBlockedKeyName + ": an entry is not an action Id"); continue; }
                                 if (policy.Blocked.Count >= MaxPolicyBlockedActions) { policy.Problems.Add(PolicyBlockedKeyName + ": more than " + MaxPolicyBlockedActions + " entries, the rest is not used"); break; }
-                                if (!policy.Blocked.Contains(id)) policy.Blocked.Add(id);
+                                // Ids without case (ordinal), as the window: D_X and d_x are one entry (the first written form stays).
+                                if (!policy.Blocked.Exists(b => string.Equals(b, id, StringComparison.OrdinalIgnoreCase))) policy.Blocked.Add(id);
                             }
                         }
                     }
@@ -3158,47 +3171,94 @@ namespace SelfX
         }
 
         /// <summary>
-        /// Reports the state of the policy: an unprotected key once (log line and event 4019, again only after it was protected in between),
-        /// the values that are not used once per change (one log line, names and reasons only). Called by RefreshDebugModeOnce (start,
-        /// requests, every 15 s). Takes policyReportLock only for the comparison; log lines and events are written after it is released.
+        /// Reports the state of the policy: an unprotected key once (log line and event 4019, again only after it was protected in between;
+        /// R4-R7: a 4019 that was not written, because of the rate limit or the event log, is tried again at the next report, the log line
+        /// stays once), the values that are not used once per change (one log line, names and reasons only), and (R4-R6) the Ids of
+        /// BlockedActions that no entry of the installed catalog carries, once per change of that set (one log line, at most
+        /// MaxPolicyUnknownIdsLogged Ids; the Ids match the Id pattern, so they can be logged). The catalog is read only when the list is not
+        /// empty; a catalog that cannot be read gives no line and no error. Called by RefreshDebugModeOnce (start, requests, every 15 s).
+        /// Takes policyReportLock only for the comparison; log lines and events are written after it is released.
         /// </summary>
         void ReportPolicy(PolicySnapshot policy)
         {
-            bool reportUnsafe = false, protectedAgain = false;
+            bool reportUnsafe = false, writeUnsafeEvent = false, protectedAgain = false;
             string problems = null;
+            string unknown = (!policy.Unsafe && policy.Blocked.Count > 0) ? GetPolicyUnknownIds(policy) : null;
+            bool reportUnknown = false;
             lock (policyReportLock)
             {
                 if (policy.Unsafe && !policyUnsafeReported) { policyUnsafeReported = true; reportUnsafe = true; }
-                else if (!policy.Unsafe && policyUnsafeReported) { policyUnsafeReported = false; protectedAgain = true; }
+                else if (!policy.Unsafe && policyUnsafeReported) { policyUnsafeReported = false; policyUnsafeEventWritten = false; protectedAgain = true; }
+                if (policy.Unsafe && !policyUnsafeEventWritten) { policyUnsafeEventWritten = true; writeUnsafeEvent = true; }
                 string joined = policy.Problems.Count == 0 ? null : string.Join("; ", policy.Problems);
                 if (joined != policyProblemsLogged) { policyProblemsLogged = joined; problems = joined; }
+                if (unknown != policyUnknownIdsLogged) { policyUnknownIdsLogged = unknown; reportUnknown = unknown != null; }
             }
-            if (reportUnsafe)
+            if (reportUnsafe) Log("The policy key HKLM\\" + PolicyKeyPath + " is not used (" + policy.Problem + "); no policy applies.");
+            if (writeUnsafeEvent &&
+                !SecurityEvent(EventPolicyUnsafe, EventLogEntryType.Warning, "The SelfX policy key HKLM\\" + PolicyKeyPath + " can be changed by an account other than SYSTEM or Administrators; no policy applies. See the SelfX log."))
             {
-                Log("The policy key HKLM\\" + PolicyKeyPath + " is not used (" + policy.Problem + "); no policy applies.");
-                SecurityEvent(EventPolicyUnsafe, EventLogEntryType.Warning, "The SelfX policy key HKLM\\" + PolicyKeyPath + " can be changed by an account other than SYSTEM or Administrators; no policy applies. See the SelfX log.");
+                // Not written: the next report tries again (only while the key is still unprotected).
+                lock (policyReportLock) { policyUnsafeEventWritten = false; }
             }
             if (protectedAgain) Log("The policy key HKLM\\" + PolicyKeyPath + " is protected again.");
             if (problems != null) Log("Policy: values not used: " + problems + ".");
+            if (reportUnknown) Log("Policy: BlockedActions names Ids that no entry of the catalog carries (they block nothing): " + unknown + ".");
         }
 
         /// <summary>
-        /// True when the policy blocks the script: an entry of the installed catalog whose Id is in BlockedActions names it. A script is
-        /// blocked as a whole (every entry of it); an unprotected policy blocks nothing (no policy applies). The catalog is read without DTD.
+        /// The Ids of BlockedActions that no entry of the installed catalog carries (compared without case), joined for the log, at most
+        /// MaxPolicyUnknownIdsLogged and then "and n more"; null when there is none or the catalog cannot be read.
         /// </summary>
-        bool IsBlockedByPolicy(string scriptName, PolicySnapshot policy)
+        string GetPolicyUnknownIds(PolicySnapshot policy)
         {
-            if (policy.Unsafe || policy.Blocked.Count == 0) return false;
+            XmlDocument catalog = LoadCatalogForPolicy();
+            if (catalog == null) return null;
+            HashSet<string> known = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (XmlNode node in catalog.SelectNodes("//Action"))
+            {
+                XmlElement action = node as XmlElement;
+                if (action != null) known.Add(action.GetAttribute("Id"));
+            }
+            List<string> unknown = policy.Blocked.FindAll(id => !known.Contains(id));
+            if (unknown.Count == 0) return null;
+            string shown = string.Join(", ", unknown.GetRange(0, Math.Min(unknown.Count, MaxPolicyUnknownIdsLogged)));
+            return unknown.Count > MaxPolicyUnknownIdsLogged ? shown + " and " + (unknown.Count - MaxPolicyUnknownIdsLogged) + " more" : shown;
+        }
+
+        /// <summary>The installed catalog (Issues_List.xml) without DTD, or null when it cannot be read (only for the report of unknown Ids).</summary>
+        XmlDocument LoadCatalogForPolicy()
+        {
+            try { return LoadPolicyCatalog(); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is XmlException || ex is System.Security.SecurityException) { return null; }
+        }
+
+        /// <summary>The installed catalog (Issues_List.xml), read once without DTD.</summary>
+        XmlDocument LoadPolicyCatalog()
+        {
             XmlReaderSettings settings = new XmlReaderSettings();
             settings.DtdProcessing = DtdProcessing.Prohibit;
             settings.XmlResolver = null;
             XmlDocument catalog = new XmlDocument();
             catalog.XmlResolver = null;
             using (XmlReader reader = XmlReader.Create(catalogPath, settings)) { catalog.Load(reader); }
+            return catalog;
+        }
+
+        /// <summary>
+        /// True when the policy blocks the script: an entry of the installed catalog whose Id is in BlockedActions (compared without case,
+        /// ordinal) names it. A script is blocked as a whole (every entry of it); an unprotected policy blocks nothing (no policy applies).
+        /// The catalog is read without DTD.
+        /// </summary>
+        bool IsBlockedByPolicy(string scriptName, PolicySnapshot policy)
+        {
+            if (policy.Unsafe || policy.Blocked.Count == 0) return false;
+            HashSet<string> blocked = new HashSet<string>(policy.Blocked, StringComparer.OrdinalIgnoreCase);
+            XmlDocument catalog = LoadPolicyCatalog();
             foreach (XmlNode node in catalog.SelectNodes("//Action"))
             {
                 XmlElement action = node as XmlElement;
-                if (action == null || !policy.Blocked.Contains(action.GetAttribute("Id"))) continue;
+                if (action == null || !blocked.Contains(action.GetAttribute("Id"))) continue;
                 XmlNode script = action.SelectSingleNode("Script");
                 if (script != null && string.Equals(script.InnerText.Trim(), scriptName, StringComparison.OrdinalIgnoreCase)) return true;
             }
@@ -3229,20 +3289,29 @@ namespace SelfX
         }
 
         /// <summary>
-        /// The first time the service saw the value (Cache\Policy.debug.txt). A record of another value is replaced by "now". Returns null and
-        /// the time, or the problem (data folder not safe, record not written, first time in the future).
+        /// The first time the service saw the value (Cache\Policy.debug.txt). No record, or a record of another value: a new record with "now".
+        /// A record that exists but cannot be read (data folder not safe, a link or a folder in its place, an error while it is opened or
+        /// read) or that is not in the fixed form (too long, not UTF-8, not "value\ntime") is never replaced: the debug mode of the policy
+        /// stays off with a problem until an administrator deletes the file. Returns null and the time, or the problem.
         /// </summary>
         string GetPolicyDebugFirstSeen(string value, DateTime nowUtc, out DateTime firstSeen)
         {
             firstSeen = DateTime.MinValue;
             string path = policyDebugStateFileForTest ?? Path.Combine(Path.GetDirectoryName(cacheFile), PolicyDebugStateFileName);
-            string stored = ReadPolicyDebugState(path);
-            if (stored != null)
+            string stored;
+            PolicyDebugRecord state = ReadPolicyDebugState(path, out stored);
+            if (state == PolicyDebugRecord.Unreadable) return "the first time of the value cannot be read";
+            if (state == PolicyDebugRecord.Malformed) return "the record of the first time of the value is not in the fixed form";
+            if (state == PolicyDebugRecord.Present)
             {
                 string[] parts = stored.Split('\n');
                 DateTime seen;
-                if (parts.Length == 2 && parts[0] == value && DateTime.TryParseExact(parts[1], DebugUntilFormat, CultureInfo.InvariantCulture,
+                if (parts.Length != 2 || parts[0].Length == 0 || !DateTime.TryParseExact(parts[1], DebugUntilFormat, CultureInfo.InvariantCulture,
                     DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out seen))
+                {
+                    return "the record of the first time of the value is not in the fixed form";
+                }
+                if (parts[0] == value)
                 {
                     if (seen > nowUtc + MaxDebugChangeAhead) return "the first time of the value is in the future";
                     firstSeen = seen;
@@ -3251,31 +3320,41 @@ namespace SelfX
             }
             string record = value + "\n" + nowUtc.ToString(DebugUntilFormat, CultureInfo.InvariantCulture);
             WriteReportedFile(path, new UTF8Encoding(false).GetBytes(record), PolicyDebugStateFileName, "the first time of " + DebugUntilValueName + " of the policy");
-            if (ReadPolicyDebugState(path) != record) return "the first time of the value cannot be stored";
+            string written;
+            if (ReadPolicyDebugState(path, out written) != PolicyDebugRecord.Present || written != record) return "the first time of the value cannot be stored";
             firstSeen = DateTime.ParseExact(nowUtc.ToString(DebugUntilFormat, CultureInfo.InvariantCulture), DebugUntilFormat, CultureInfo.InvariantCulture,
                 DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
             return null;
         }
 
-        /// <summary>The text of Cache\Policy.debug.txt, or null: only while the data folder is safe, never through a link or a folder, at most 200
-        /// bytes, valid UTF-8, read once through one handle. No age limit: the record must outlive a restart of the service.</summary>
-        string ReadPolicyDebugState(string path)
+        /// <summary>State of Cache\Policy.debug.txt (ReadPolicyDebugState).</summary>
+        enum PolicyDebugRecord { Missing, Present, Unreadable, Malformed }
+
+        /// <summary>Reads Cache\Policy.debug.txt once through one handle. Missing: no file. Unreadable: the data folder is not safe, a link or a
+        /// folder is in its place, or opening or reading fails. Malformed: empty, more than 200 bytes or not valid UTF-8. Present: the text. No
+        /// age limit: the record must outlive a restart of the service.</summary>
+        PolicyDebugRecord ReadPolicyDebugState(string path, out string text)
         {
+            text = null;
             try
             {
-                if (!dataFolderSafe) return null;
-                if (IsLinkOrFolder(path) || !File.Exists(path)) return null;
+                if (!dataFolderSafe) return PolicyDebugRecord.Unreadable;
+                if (IsLinkOrFolder(path)) return PolicyDebugRecord.Unreadable;
+                if (!File.Exists(path)) return PolicyDebugRecord.Missing;
                 using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
                 {
-                    if (stream.Length == 0 || stream.Length > 200) return null;
+                    if (stream.Length == 0 || stream.Length > 200) return PolicyDebugRecord.Malformed;
                     byte[] bytes = new byte[stream.Length];
                     stream.ReadExactly(bytes, 0, bytes.Length);
-                    return new UTF8Encoding(false, true).GetString(bytes);
+                    text = new UTF8Encoding(false, true).GetString(bytes);
+                    return PolicyDebugRecord.Present;
                 }
             }
-            catch (IOException) { return null; }
-            catch (UnauthorizedAccessException) { return null; }
-            catch (DecoderFallbackException) { return null; }
+            catch (FileNotFoundException) { return PolicyDebugRecord.Missing; }
+            catch (DirectoryNotFoundException) { return PolicyDebugRecord.Missing; }
+            catch (DecoderFallbackException) { return PolicyDebugRecord.Malformed; }
+            catch (IOException) { return PolicyDebugRecord.Unreadable; }
+            catch (UnauthorizedAccessException) { return PolicyDebugRecord.Unreadable; }
         }
 
         // --- Trust mode (docs\Architecture.md). Install.ps1 writes the anchor; the service only reads it. ---
@@ -5595,15 +5674,16 @@ namespace SelfX
         }
 
         /// <summary>
-        /// Write a security-relevant event (4001-4008) to the log SelfX: one field, a fixed text. See WriteEventRecord.
+        /// Write a security-relevant event (4001-4008, 4018, 4019) to the log SelfX: one field, a fixed text. Returns true only when the
+        /// entry was written (see WriteEventRecord).
         /// </summary>
-        void SecurityEvent(int id, EventLogEntryType type, string message)
+        bool SecurityEvent(int id, EventLogEntryType type, string message)
         {
-            WriteEventRecord(id, type, new string[] { message });
+            return WriteEventRecord(id, type, new string[] { message });
         }
 
         /// <summary>True for the operational events 4010-4014 and (R1) 4016-4017 (own rate limit), false for the security events
-        /// (4001-4008, 4018).</summary>
+        /// (4001-4008, 4018, 4019).</summary>
         static bool IsOperationalEvent(int id)
         {
             return (id >= EventActionStarted && id <= EventAppInstallFailed) || id == EventDebugOn || id == EventDebugOff;
