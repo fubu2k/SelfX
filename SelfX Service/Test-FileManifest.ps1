@@ -50,10 +50,10 @@
                                               is in NOTICE.en.md; App\Licenses holds the required texts.
     3.1.1    2026-12-01  fubu2k               App\Licenses also holds the Microsoft .NET Library License (dotnet-library.LICENSE.txt); the
                                               text in tools\Licenses and in a built Bin is that licence; both notice files name it.
-    3.1.2    2026-12-04  fubu2k               P7: loads Get-SelfXFileSha256 (SHA256 through .NET instead of Get-FileHash)
     3.1.1    2026-12-01  fubu2k               THIRD-PARTY-NOTICES.txt in the root ends with exactly that licence text; both notice files
                                               link it and LICENSE.md.
     3.1.1    2026-12-01  fubu2k               THIRD-PARTY-NOTICES.txt is a licence text of the package (App\Licenses): list, root files; a missing file stops the build.
+    3.1.2    2026-12-04  fubu2k               P7: loads Get-SelfXFileSha256 (SHA256 through .NET instead of Get-FileHash)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
