@@ -73,7 +73,8 @@
                                               after an update on a terminal server, or an old fallback in the profile on a client) with the same
                                               retention, only when that place exists and passes the checks of the writer (-NoCreate: nothing is
                                               created); a failure there is a warning line, logging goes on. Get-SelfXLocalLogFolder -OwnerQuery
-                                              (tests only) for the owner check
+                                              (tests only) for the owner check. LocalRoot is resolved from LOCALAPPDATA in the user branch only (the
+                                              machine branch no longer evaluates it, also without the variable)
 #>
 
 $Script:SelfXLogState = $null
@@ -287,7 +288,7 @@ function Invoke-SelfXLogHousekeeping {
 .PARAMETER Mode
     Auto (default) = by account. User / System force the folder (tests).
 .PARAMETER LocalRoot
-    %LOCALAPPDATA%\SelfX\Logs (tests use a temporary folder).
+    %LOCALAPPDATA%\SelfX\Logs (tests use a temporary folder). Empty = taken from LOCALAPPDATA, in the user branch only.
 #>
 function Initialize-SelfXLog {
 	param(
@@ -295,7 +296,7 @@ function Initialize-SelfXLog {
 		[string]$DataRoot = (Join-Path $env:ProgramData 'SelfX'),
 		[string]$ConfigPath = '',
 		[ValidateSet('Auto', 'User', 'System')][string]$Mode = 'Auto',
-		[string]$LocalRoot = (Join-Path $env:LOCALAPPDATA 'SelfX\Logs')
+		[string]$LocalRoot = ''
 	)
 	$Script:SelfXLogState = $null
 	try {
@@ -318,6 +319,8 @@ function Initialize-SelfXLog {
 			$folder = $logs
 		} else {
 			# R5b: the first usable place of the order of the mode (terminal server: the profile first; client: Logs\Users first).
+			# The profile folder comes from LOCALAPPDATA here only, never in the machine branch; without the variable it is not usable.
+			if (-not $LocalRoot -and $env:LOCALAPPDATA) { $LocalRoot = Join-Path $env:LOCALAPPDATA 'SelfX\Logs' }
 			$order = @(Get-SelfXLogPlaceOrder)
 			foreach ($place in $order) {
 				if ($place -ceq 'Users') { $folder = Get-SelfXUserLogFolder -UsersFolder (Join-Path $logs 'Users') -Sid $sid }

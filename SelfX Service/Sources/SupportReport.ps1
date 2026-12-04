@@ -53,7 +53,9 @@
     3.1.4    2026-12-04  fubu2k               R8b-R: Get-SelfXUserLogFiles returns LastWriteTime of the listing; exit code of the missing folder of the session report and its text (Get-SelfXSessionReportExitTextKey)
     3.1.5    2026-12-04  fubu2k               R5b: the user logs of the report come from the places of the mode (Get-SelfXUserLogPlaces: terminal server profile first,
                                               client Logs\Users first; the second only when the first has no log); Get-SelfXUserLogFiles reads a given folder
-    3.1.6    2026-12-04  fubu2k               R5b-R: the folder in the profile is refused when SelfX above Logs is a link, as by the writer (SelfXLog.ps1)
+    3.1.6    2026-12-04  fubu2k               R5b-R: the folder in the profile is refused when SelfX above Logs is a link, as by the writer (SelfXLog.ps1);
+                                              Send-SelfXSupportReport -Mode (the window passes its mode: the background runspace has no
+                                              SelfXEnvironment.ps1); without Get-SelfXUserLogOrder only the exact mode Client reads Logs\Users first
 #>
 
 function ConvertTo-SelfXMailtoLink {
@@ -340,10 +342,12 @@ function Get-SelfXSessionReportExitTextKey {
 function Get-SelfXUserLogPlaces {
     # R5b: the places of the user log in the order of the mode: 'Local' (%LOCALAPPDATA%\SelfX\Logs) and 'Users' (ProgramData\SelfX\Logs\Users\<SID>).
     # The one reader-side function; the order itself is Get-SelfXUserLogOrder (SelfXEnvironment.ps1, also used by the writer in SelfXLog.ps1).
-    # Without that file the order of a client is used (Users, then Local).
+    # Without that file (the background runspace of the window gets SupportReport.ps1 only) the mode given by the caller decides: only the exact
+    # mode Client reads Logs\Users first; any other or no mode reads the profile first (fail closed, the same rule as Get-SelfXUserLogOrder).
     param([string]$Mode = '')
     if (Get-Command -Name Get-SelfXUserLogOrder -CommandType Function -ErrorAction SilentlyContinue) { return @(Get-SelfXUserLogOrder -Mode $Mode) }
-    return @('Users', 'Local')
+    if ($Mode -ceq 'Client') { return @('Users', 'Local') }
+    return @('Local', 'Users')
 }
 
 function Get-SelfXUserLogFiles {
@@ -530,7 +534,8 @@ function Send-SelfXSupportReport {
         Days is DeviceLogs_Days of Tool_Config.xml (1-60, otherwise 7). UsersRoot is only for tests.
         Body is the text for Outlook (the report is attached there); ManualBody the text for mailto (the user attaches the file;
         empty = Body); CutNote the note when the mailto text is too long ({0} = name of the file). Destination is the folder of the
-        user (Resolve-SelfXUserReportFolder).
+        user (Resolve-SelfXUserReportFolder). Mode is the mode of the window (Client or TerminalServer); it decides the order of the places
+        of the user logs (Get-SelfXUserLogPlaces). Empty = the order of Get-SelfXUserLogOrder, or the profile first without it.
     #>
     param(
         [string]$To,
@@ -541,7 +546,8 @@ function Send-SelfXSupportReport {
         [string]$ReportFolder = (Get-SelfXReportFolder),
         [string]$Destination = (Join-Path $env:LOCALAPPDATA 'SelfX\Reports'),
         $Days = 7,
-        [string]$UsersRoot = (Join-Path $env:ProgramData 'SelfX\Logs\Users')
+        [string]$UsersRoot = (Join-Path $env:ProgramData 'SelfX\Logs\Users'),
+        [string]$Mode = ''
     )
     $report = Get-SelfXLatestReport -Folder $ReportFolder
     if (-not $report) { return [pscustomobject]@{ Status = 'NotFound'; Path = $null; Message = $ReportFolder; UserLogs = 0 } }
@@ -553,7 +559,9 @@ function Send-SelfXSupportReport {
 
     # The own user logs are added to the copy with the rights of the user. A problem never stops the e-mail.
     $userLogs = 0
-    try { $userLogs = Add-SelfXUserLogsToReport -Report $copy -UsersRoot $UsersRoot -Days (ConvertTo-SelfXLogDays $Days) } catch { $userLogs = 0 }
+    $placeArgs = @{}
+    if ($Mode) { $placeArgs['Mode'] = $Mode }
+    try { $userLogs = Add-SelfXUserLogsToReport -Report $copy -UsersRoot $UsersRoot -Days (ConvertTo-SelfXLogDays $Days) @placeArgs } catch { $userLogs = 0 }
 
     $mail = Send-SelfXReportMail -File $copy -To $To -Subject $Subject -Body $Body -ManualBody $ManualBody -CutNote $CutNote
     $mail.UserLogs = $userLogs

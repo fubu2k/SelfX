@@ -22,7 +22,7 @@
                                  unexpected mode text; owner query injected (-OwnerQuery: foreign, own, administrators, SYSTEM,
                                  failing, empty); housekeeping of the other place (terminal server, client, missing, junction,
                                  machine branch); the static SYSTEM list adds HealthStatus.ps1, Collect-DeviceLogs.ps1 and
-                                 HealthChecks, a missing file is an error
+                                 HealthChecks, a missing file is an error; machine and user branch without LOCALAPPDATA
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -168,6 +168,22 @@ try {
 		Assert-Equal $Script:SelfXLogState.Folder (Join-Path $sysData 'Logs') "system ($type): the log goes to ProgramData\SelfX\Logs"
 		Assert-Equal (Test-Path -LiteralPath (Split-Path -Parent (Split-Path -Parent $sysLocal))) $false "system ($type): the profile folder is neither read nor created"
 	}
+
+	# R5b-R: without LOCALAPPDATA the machine branch still logs (the profile folder is resolved in the user branch only), and the user
+	# branch of a client skips the profile folder.
+	$savedLocalAppData = $env:LOCALAPPDATA
+	try {
+		$env:LOCALAPPDATA = $null
+		$nlData = Join-Path $temp 'Data-NoLocalAppData'
+		Initialize-SelfXLog -Component 'UserLogPlace' -DataRoot $nlData -ConfigPath (Join-Path $temp 'none.xml') -Mode System
+		Assert-Equal ([bool]$Script:SelfXLogState -and $Script:SelfXLogState.Folder -eq (Join-Path $nlData 'Logs')) $true 'machine branch without LOCALAPPDATA: the log goes to ProgramData\SelfX\Logs'
+		$script:productType = 'WinNT'
+		$nlUser = Join-Path $nlData "Logs\Users\$me"
+		[void][IO.Directory]::CreateDirectory($nlUser)
+		Set-TestOwner $nlUser
+		Initialize-SelfXLog -Component 'UserLogPlace' -DataRoot $nlData -ConfigPath (Join-Path $temp 'none.xml') -Mode User
+		Assert-Equal ([bool]$Script:SelfXLogState -and $Script:SelfXLogState.Folder -eq $nlUser) $true 'user branch (client) without LOCALAPPDATA: the log goes to Logs\Users\<SID>'
+	} finally { $env:LOCALAPPDATA = $savedLocalAppData }
 
 	# --- Housekeeping of the new place ----------------------------------------------------------
 	$script:productType = 'ServerNT'

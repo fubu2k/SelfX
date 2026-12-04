@@ -10,7 +10,7 @@
     Module autoloading is disabled and SystemRoot points to a non-existent folder.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DeviceLogs.ps1
 .NOTES
-    Version: 3.1.5
+    Version: 3.1.6
     History:
     3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
                                        Support_Mail); an address that is not one plain address is not used.
@@ -32,7 +32,8 @@
                                        SelfXEnvironment.ps1, missing file).
     3.1.4  2026-12-04  fubu2k          R8b: the session report of a terminal server (Q_/D_Device_SendSessionLogs) is the other action with a Post_Action
     3.1.5  2026-12-04  fubu2k          R5b: Add-SelfXUserLogsToReport with a fixed mode and a LocalRoot that does not exist (the host may have logs in the profile)
-    3.1.6  2026-12-04  fubu2k          R5b-R: SelfX above the profile folder is a junction: the report adds nothing from it
+    3.1.6  2026-12-04  fubu2k          R5b-R: SelfX above the profile folder is a junction: the report adds nothing from it; the order of the
+                                       places without SelfXEnvironment.ps1 (background runspace) comes from the mode of the caller, fail closed
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -683,6 +684,20 @@ try {
         [IO.File]::WriteAllText($copyLink, 'report')
         Assert-Equal (Add-SelfXUserLogsToReport -Report $copyLink -UsersRoot (Join-Path $temp 'NoSuchFolder') -LocalRoot (Join-Path $parentLinkSelfX 'Logs') -Mode TerminalServer -Sid $me -Days 7) 0 'User logs (terminal server): SelfX as a junction adds nothing'
     } finally { [IO.Directory]::Delete($parentLinkSelfX) }
+    # R5b-R: the background runspace of the window has SupportReport.ps1 but not SelfXEnvironment.ps1. Then the mode given by the caller decides
+    # the order of the places; only the exact mode Client reads Logs\Users first (fail closed).
+    $savedOrder = $null
+    if (Test-Path -LiteralPath 'Function:\Get-SelfXUserLogOrder') { $savedOrder = ${function:Get-SelfXUserLogOrder}; Remove-Item -LiteralPath 'Function:\Get-SelfXUserLogOrder' }
+    try {
+        Assert-Equal ((Get-SelfXUserLogPlaces -Mode 'Client') -join '|') 'Users|Local' 'User logs without SelfXEnvironment.ps1: mode Client reads Logs\Users first'
+        Assert-Equal ((Get-SelfXUserLogPlaces -Mode 'TerminalServer') -join '|') 'Local|Users' 'User logs without SelfXEnvironment.ps1: mode TerminalServer reads the profile first'
+        Assert-Equal ((Get-SelfXUserLogPlaces -Mode '') -join '|') 'Local|Users' 'User logs without SelfXEnvironment.ps1: no mode reads the profile first (fail closed)'
+        Assert-Equal ((Get-SelfXUserLogPlaces -Mode 'client') -join '|') 'Local|Users' 'User logs without SelfXEnvironment.ps1: another spelling is not the client (fail closed)'
+    } finally { if ($savedOrder) { Set-Item -Path 'Function:script:Get-SelfXUserLogOrder' -Value $savedOrder } }
+    $windowText = [IO.File]::ReadAllText((Join-Path $sources 'Self_X.ps1'))
+    Assert-Equal ($windowText -match 'Mode\s+= "\$\(\$Global:SelfX_Environment\.Mode\)"') $true 'Device report: the window passes its mode to the background runspace'
+    $reportText = [IO.File]::ReadAllText((Join-Path $sources 'SupportReport.ps1'))
+    Assert-Equal ($reportText -match 'Add-SelfXUserLogsToReport -Report \$copy [^\r\n]*@placeArgs') $true 'Device report: Send-SelfXSupportReport passes the mode on'
 
     # end to end: Send-SelfXSupportReport adds the logs to the COPY only; the System report stays untouched
     $script:classicOutlook = $true
