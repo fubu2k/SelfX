@@ -15,7 +15,7 @@
       SHA256SUMS.txt                             SHA-256 of all other files
 
     The payload archive (New-SelfXPayloadArchive) is the package folder exactly as it is packed into the .intunewin (Install.ps1,
-    Uninstall.ps1, Detection.ps1, Bin\, App\ with SelfX.Code.json, Config\ with SelfX.Config.json and the default configuration,
+    Uninstall.ps1, Detection.ps1, Bin\, App\ with SelfX.Code.json and the licence texts in App\Licenses, Config\ with SelfX.Config.json and the default configuration,
     Service\*.cs) plus tools\ (the package assistant and the scripts it calls), LICENSE.md, NOTICE.md, NOTICE.en.md and THIRD-PARTY-NOTICES.txt. The set of
     tool files is a fixed list in this file; a new file of the assistant has to be added here, the test fails until it is. The archive
     is reproducible: entries in ordinal order of their names, a fixed time stamp, names with '/'. A link, a name outside the allowed
@@ -32,7 +32,7 @@
     Name    : SelfXRelease.Common.ps1
     Package : tools
     Context : Build machine / CI (any user; not installed, not shipped)
-    Version : 3.1.4
+    Version : 3.1.5
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -45,6 +45,8 @@
     3.1.4    2026-12-04  fubu2k               R4: release file SelfX-Service-<version>-policy.zip with the administrative templates of tools\Policy
                                               (New-SelfXPolicyArchive, Get-SelfXPolicyArchiveProblems: exactly the three files); tools\Policy also in the
                                               payload archive; the notes name the file
+    3.1.5    2026-12-05  fubu2k               The nine licence texts in App/Licenses are required files of the payload archive ($script:SelfXPayloadLicenseFiles):
+                                              the build stops and the check of an archive reports a missing one
 #>
 
 # A release version: <major>.<minor>.<patch> (the release workflow checks the tag against Version.txt with the same rule).
@@ -70,13 +72,20 @@ $script:SelfXPayloadToolFolders = @('tools/Wizard', 'tools/Intune', 'tools/Polic
 $script:SelfXPolicyArchiveFiles = @('SelfX.admx', 'de-DE/SelfX.adml', 'en-US/SelfX.adml')
 # Files of the repository root.
 $script:SelfXPayloadRootFiles = @('LICENSE.md', 'NOTICE.md', 'NOTICE.en.md', 'THIRD-PARTY-NOTICES.txt')
+# The licence texts that the package installs (App/Licenses; the same names as $script:SelfXLicenseFileNames in SelfXPackage.Common.ps1,
+# Test-SelfXRelease.ps1 compares both lists). The package wizard builds no package from a payload without them.
+$script:SelfXPayloadLicenseFiles = @(
+    'App/Licenses/LICENSE.md', 'App/Licenses/NOTICE.en.md', 'App/Licenses/NOTICE.md', 'App/Licenses/THIRD-PARTY-NOTICES.txt',
+    'App/Licenses/System.Diagnostics.EventLog.LICENSE.txt', 'App/Licenses/System.ServiceProcess.ServiceController.LICENSE.txt',
+    'App/Licenses/dotnet-runtime.LICENSE.TXT', 'App/Licenses/dotnet-runtime.THIRD-PARTY-NOTICES.TXT', 'App/Licenses/dotnet-library.LICENSE.txt'
+)
 # Files that must be in the payload besides the tool files and the root files.
 $script:SelfXPayloadRequired = @(
     'Install.ps1', 'Uninstall.ps1', 'Detection.ps1', 'Bin/SelfX.Binaries.json', 'Bin/SelfXService.exe', 'Bin/SelfX.exe',
     'App/SelfX.Code.json', 'Config/SelfX.Config.json', 'Config/Tool_Config.xml', 'Config/Issues_List.xml',
     'tools/Wizard/SelfXWizard.ps1', 'tools/Wizard/Wizard.de.xml', 'tools/Wizard/Wizard.en.xml',
     'tools/Intune/Detect-SelfXHealth.ps1', 'tools/Intune/SelfX-Inventory-DCR.json'
-)
+) + $script:SelfXPayloadLicenseFiles
 # The names at the top of the archive: the package folder as it is packed, tools and the files of the root.
 $script:SelfXPayloadTopLevel = @(
     'Install.ps1', 'Uninstall.ps1', 'Detection.ps1', 'README.md', 'README.en.md', 'Bin', 'App', 'Config', 'Service', 'tools',

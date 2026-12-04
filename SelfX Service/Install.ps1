@@ -44,7 +44,7 @@
     users (S-1-5-32-545) can read. A device whose anchor says Signature is installed in the mode Hash only with the explicit
     switch -AllowHashMode (protection against a downgrade); -AllowHashMode together with -TrustedSigner is an error.
     Parameters are bound by name only.
-    Mode -ConfigOnly (package of the assistant that holds only Install.ps1, Config and Detection.ps1): replaces the folder Config of an existing
+    Mode -ConfigOnly (package of the assistant that holds only Install.ps1, Config, Detection.ps1 and the licence texts in Licenses): replaces the folder Config of an existing
     installation and nothing else; the service, the programs, the shortcuts and the trust anchor are not touched and nothing is
     restarted (the service reads its settings anew at every use; an open SelfX window keeps its texts until it is closed). The
     trust mode is the one of the anchor on the device: -TrustedSigner and -AllowHashMode are errors. Mode Signature: Install.ps1
@@ -81,7 +81,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.13
+    Version : 3.1.14
 
     History:
     Version  Date        Author               Change
@@ -187,6 +187,9 @@
                                               R6b-R10: the comment of the exit code block names the interrupted update and the unhandled exception
     3.1.13   2026-12-04  fubu2k               R6b-R12: Stop-SelfXService sends the stop without waiting and waits at most 60 s for the state Stopped;
                                               a service that does not stop by then ends the run with 1618 instead of holding it without a limit
+    3.1.14   2026-12-05  fubu2k               -ConfigOnly: the package may hold the folder Licenses at the top (the licence texts that the configuration
+                                              package of the wizard carries); only files with the fixed names of the licence texts, no sub folder; it is
+                                              neither run nor installed
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -1859,10 +1862,16 @@ function Get-SelfXConfigMinCodeVersion {
 
 function Test-SelfXConfigPackageLayout {
 	# The package of -ConfigOnly holds Install.ps1, the folder Config and, optionally, the file Detection.ps1 (the package wizard keeps it
-	# in the configuration package; it is neither run nor installed: only Config is copied), and nothing else, and no link anywhere. A
-	# full package (App, Bin, Service, Uninstall.ps1) is refused: it would silently leave the code of the device unchanged. Throws;
-	# nothing is changed.
+	# in the configuration package; it is neither run nor installed: only Config is copied) and the folder Licenses (the licence texts of
+	# SelfX and of the third-party code that the package wizard puts into the configuration package; only files with the fixed names
+	# below, no sub folder; they are neither run nor installed), and nothing else, and no link anywhere. A full package (App, Bin,
+	# Service, Uninstall.ps1) is refused: it would silently leave the code of the device unchanged. Throws; nothing is changed.
 	param([Parameter(Mandatory = $true)][string]$PackageFolder)
+	# The names of the licence texts ($script:SelfXLicenseFileNames in tools\SelfXPackage.Common.ps1; Test-SelfXPackageWizard.ps1 compares both lists).
+	$LicenceNames = @(
+		'LICENSE.md', 'NOTICE.en.md', 'NOTICE.md', 'THIRD-PARTY-NOTICES.txt', 'System.Diagnostics.EventLog.LICENSE.txt',
+		'System.ServiceProcess.ServiceController.LICENSE.txt', 'dotnet-runtime.LICENSE.TXT', 'dotnet-runtime.THIRD-PARTY-NOTICES.TXT', 'dotnet-library.LICENSE.txt'
+	)
 	$Root = (Get-Item -LiteralPath $PackageFolder -Force).FullName.TrimEnd('\')
 	ForEach($Item in @(Get-ChildItem -LiteralPath $Root -Recurse -Force))
 	{
@@ -1873,8 +1882,16 @@ function Test-SelfXConfigPackageLayout {
 		If(($Item.Name -ieq 'Install.ps1') -and -not $Item.PSIsContainer) { continue }
 		If(($Item.Name -ieq 'Config') -and $Item.PSIsContainer) { continue }
 		If(($Item.Name -ieq 'Detection.ps1') -and -not $Item.PSIsContainer) { continue }
+		If(($Item.Name -ieq 'Licenses') -and $Item.PSIsContainer)
+		{
+			ForEach($Licence in @(Get-ChildItem -LiteralPath $Item.FullName -Force))
+			{
+				If($Licence.PSIsContainer -or ($LicenceNames -notcontains $Licence.Name)) { throw "-ConfigOnly: the folder Licenses of the package holds the unexpected entry '$($Licence.Name)' (only the licence texts of SelfX are allowed). Nothing was changed." }
+			}
+			continue
+		}
 		If(@('App', 'Bin', 'Service', 'Uninstall.ps1') -contains $Item.Name) { throw "-ConfigOnly: the package holds '$($Item.Name)': it is a full package. Install it without -ConfigOnly. Nothing was changed." }
-		throw "-ConfigOnly: the package holds the unexpected entry '$($Item.Name)' (only Install.ps1, Detection.ps1 and Config are allowed). Nothing was changed."
+		throw "-ConfigOnly: the package holds the unexpected entry '$($Item.Name)' (only Install.ps1, Detection.ps1, Config and Licenses are allowed). Nothing was changed."
 	}
 	If(-not (Test-Path -LiteralPath (Join-Path $Root 'Config') -PathType Container)) { throw '-ConfigOnly: the folder Config is missing in the package. Nothing was changed.' }
 }
@@ -2218,7 +2235,7 @@ function Install-SelfXConfigFolder {
 function Invoke-SelfXConfigOnly {
 	# The whole mode -ConfigOnly after the anchor was read. Anchor: the object of Get-SelfXTrustAnchor (Mode Hash or Signature and
 	# Signers), already checked for safe rights by the caller. All checks come before the first change:
-	#  - the package is Install.ps1 + Config; mode Signature: the signatures (signers of the anchor); mode Hash: no catalog;
+	#  - the package is Install.ps1 + Config (+ Detection.ps1 and the licence texts in Licenses); mode Signature: the signatures (signers of the anchor); mode Hash: no catalog;
 	#  - Config\SelfX.Config.json lists exactly the files of Config;
 	#  - MinCodeVersion is not newer than the installed code (App\SelfX.Code.json);
 	#  - the install-time settings of Tool_Config.xml are the installed ones.

@@ -833,7 +833,8 @@ the icon starts at the next sign-in and shows the notice then.
 `NOTICE.en.md`, `NOTICE.md`, `THIRD-PARTY-NOTICES.txt`) and of the third-party code inside `SelfXService.exe` and `SelfX.exe` (.NET runtime with its
 third-party notices and the Microsoft .NET Library License, `System.ServiceProcess.ServiceController`,
 `System.Diagnostics.EventLog`). They are code files, listed in
-`SelfX.Code.json`, and are part of the `.intunewin`. The package has no third-party DLL and no Windows SDK projection.
+`SelfX.Code.json`, and are part of the `.intunewin`. The configuration package carries the same texts in its folder `Licenses`;
+`Install.ps1 -ConfigOnly` does not install them (the texts of the full package stay on the device). The package has no third-party DLL and no Windows SDK projection.
 
 **Package layout.** The package has the
 folders `App` and `Config` instead of `Sources`; build it with `tools\New-SelfXIntuneWin.ps1`

@@ -17,7 +17,7 @@
     Name    : Test-InstallConfigOnly.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.5
+    Version : 3.1.6
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -34,6 +34,9 @@
     3.1.4    2026-12-04  fubu2k               P7-R1: checksums through Get-SelfXFileSha256 and Import-SelfXSecurityModule at the start (module path of PowerShell 7)
     3.1.5    2026-12-04  fubu2k               R6b, R6b-R4: a folder of Config in use sets the transient flag; the code too old, a changed file of the list, a
                                               wrong signature, a missing or invalid anchor and a configuration refused after the exchange do not (exit code 1)
+    3.1.6    2026-12-05  fubu2k               Layout of -ConfigOnly: the folder Licenses with the licence texts is accepted and not installed; an unknown file,
+                                              a script, a sub folder or a link in Licenses, a file named Licenses and a Licenses below Config are refused;
+                                              the signature check of -ConfigOnly does not count the licence texts
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -115,6 +118,14 @@ function Invoke-Config($Anchor = $hashAnchor) {
 	try { $null = Invoke-SelfXConfigOnly -PackageFolder $package -InstallFolder $install -Anchor $Anchor -Attempts 2 -DelaySeconds 0 6>$null; return 'accepted' }
 	catch { return 'refused: ' + $_.Exception.Message }
 }
+# The licence texts that the configuration package of the wizard carries in Licenses (the names of Test-SelfXConfigPackageLayout).
+$licenceNames = @('LICENSE.md', 'NOTICE.en.md', 'NOTICE.md', 'THIRD-PARTY-NOTICES.txt', 'System.Diagnostics.EventLog.LICENSE.txt',
+	'System.ServiceProcess.ServiceController.LICENSE.txt', 'dotnet-runtime.LICENSE.TXT', 'dotnet-runtime.THIRD-PARTY-NOTICES.TXT', 'dotnet-library.LICENSE.txt')
+function Write-LicenceFolder([string[]]$Names) {
+	$folder = Join-Path $package 'Licenses'
+	New-Item -ItemType Directory -Path $folder -Force | Out-Null
+	foreach ($name in $Names) { [IO.File]::WriteAllText((Join-Path $folder $name), "licence text $name") }
+}
 function Get-InstalledText([string]$Name) { [IO.File]::ReadAllText((Join-Path $install ('Config\' + $Name))) }
 function Test-NothingChanged([string]$Message) {
 	Assert-Equal (Get-InstalledText 'Issues_List.xml') '<Issues version="old" />' "${Message}: Config is unchanged"
@@ -189,6 +200,52 @@ try {
 		[IO.File]::WriteAllText((Join-Path $package $name), '# x')
 		Assert-Equal ((Invoke-Config) -like "refused: -ConfigOnly: the package holds the unexpected entry '$name'*") $true "A file with a similar name ($name): refused"
 	}
+	# Licenses at the top: the licence texts that the configuration package of the wizard carries (Convert-SelfXPackageToConfigOnly);
+	# they are neither run nor installed.
+	Reset-Fixture
+	[IO.File]::WriteAllText((Join-Path $package 'Detection.ps1'), '# detection script of the configuration package')
+	Write-LicenceFolder $licenceNames
+	Assert-Equal (Invoke-Config) 'accepted' 'Package of the wizard with Licenses (the nine licence texts): accepted'
+	Assert-Equal (Get-InstalledText 'Issues_List.xml') '<Issues version="new" />' 'Package with Licenses: the new configuration is installed'
+	Assert-Equal (@(Get-ChildItem -LiteralPath $install -Force | ForEach-Object { $_.Name } | Sort-Object) -join ',') 'App,Config' 'Package with Licenses: the install folder holds App and Config only (Licenses is not installed)'
+	Assert-Equal @(Get-ChildItem -LiteralPath $install -Recurse -Force -Filter 'THIRD-PARTY-NOTICES.txt').Count 0 'Package with Licenses: -ConfigOnly copies no licence text into the installation'
+	Reset-Fixture
+	Write-LicenceFolder @('LICENSE.md', 'third-party-notices.TXT')
+	Assert-Equal (Invoke-Config) 'accepted' 'Licenses with a part of the texts, names in another case: accepted (Windows compares file names without case)'
+	Reset-Fixture
+	Write-LicenceFolder @()
+	Assert-Equal (Invoke-Config) 'accepted' 'An empty folder Licenses: accepted (nothing in it is run or installed)'
+	foreach ($name in 'evil.ps1', 'LICENSE.md.ps1', 'LICENSE.txt', 'NOTICE.de.md', 'Install.ps1', 'SelfX.Config.json') {
+		Reset-Fixture
+		Write-LicenceFolder @('LICENSE.md', $name)
+		Assert-Equal ((Invoke-Config) -like "refused: -ConfigOnly: the folder Licenses of the package holds the unexpected entry '$name'*") $true "A file with another name in Licenses ($name): refused"
+		Test-NothingChanged "Unexpected file $name in Licenses"
+	}
+	Reset-Fixture
+	Write-LicenceFolder @('LICENSE.md')
+	New-Item -ItemType Directory -Path (Join-Path $package 'Licenses\LICENSE.md.d') | Out-Null
+	Assert-Equal ((Invoke-Config) -like "refused: -ConfigOnly: the folder Licenses of the package holds the unexpected entry 'LICENSE.md.d'*") $true 'A sub folder in Licenses: refused'
+	Reset-Fixture
+	Write-LicenceFolder @()
+	New-Item -ItemType Directory -Path (Join-Path $package 'Licenses\NOTICE.md') | Out-Null
+	Assert-Equal ((Invoke-Config) -like "refused: -ConfigOnly: the folder Licenses of the package holds the unexpected entry 'NOTICE.md'*") $true 'A folder with the name of a licence text in Licenses: refused'
+	Reset-Fixture
+	[IO.File]::WriteAllText((Join-Path $package 'Licenses'), 'not a folder')
+	Assert-Equal ((Invoke-Config) -like "refused: -ConfigOnly: the package holds the unexpected entry 'Licenses'*") $true 'A file named Licenses: refused'
+	Reset-Fixture
+	Write-LicenceFolder @('LICENSE.md')
+	$licenceOutside = Join-Path $script:Root 'licence-outside'
+	New-Item -ItemType Directory -Path $licenceOutside | Out-Null
+	& cmd.exe /c mklink /J ('"' + (Join-Path $package 'Licenses\linked') + '"') ('"' + $licenceOutside + '"') | Out-Null
+	Assert-Equal ((Invoke-Config) -like 'refused: -ConfigOnly: the package contains a link*') $true 'A junction in Licenses: refused'
+	Test-NothingChanged 'Junction in Licenses'
+	[IO.Directory]::Delete((Join-Path $package 'Licenses\linked'))
+	# Licenses belongs to the top of the package only: below Config it is a file of the configuration and must be listed.
+	Reset-Fixture
+	New-Item -ItemType Directory -Path (Join-Path $package 'Config\Licenses') | Out-Null
+	[IO.File]::WriteAllText((Join-Path $package 'Config\Licenses\LICENSE.md'), 'licence')
+	Assert-Equal ((Invoke-Config) -like 'refused: Config/Licenses/LICENSE.md in the package is not listed in SelfX.Config.json*') $true 'Licenses below Config (not listed): refused'
+	Test-NothingChanged 'Licenses below Config'
 	Reset-Fixture
 	Remove-Item -LiteralPath (Join-Path $package 'Config') -Recurse -Force
 	Assert-Equal ((Invoke-Config) -like 'refused: -ConfigOnly: the folder Config is missing*') $true 'No Config folder: refused'
@@ -242,6 +299,11 @@ try {
 	[IO.File]::WriteAllText((Join-Path $package 'Detection.ps1'), '# detection')
 	try { $null = Test-SelfXConfigPackageSignatures -PackageFolder $package -AllowedThumbprint @('A' * 40); $answer = 'accepted' } catch { $answer = "refused: $($_.Exception.Message)" }
 	Assert-Equal ($answer -like 'refused: Trust mode Signature: 1 of 1 scripts*Install.ps1 (NotSigned)*' -and $answer -notlike '*Detection.ps1*') $true "Signature check of -ConfigOnly: Detection.ps1 at the top is not checked, Install.ps1 is ($answer)"
+	# The licence texts in Licenses are text files, not scripts: they are not counted (only Install.ps1 is).
+	Write-LicenceFolder $licenceNames
+	try { $null = Test-SelfXConfigPackageSignatures -PackageFolder $package -AllowedThumbprint @('A' * 40); $answer = 'accepted' } catch { $answer = "refused: $($_.Exception.Message)" }
+	Assert-Equal ($answer -like 'refused: Trust mode Signature: 1 of 1 scripts*Install.ps1 (NotSigned)*' -and $answer -notlike '*Licenses*') $true "Signature check of -ConfigOnly: the licence texts are not counted as scripts ($answer)"
+	Remove-Item -LiteralPath (Join-Path $package 'Licenses') -Recurse -Force
 	New-Item -ItemType Directory -Path (Join-Path $package 'Config\Sub') -Force | Out-Null
 	[IO.File]::WriteAllText((Join-Path $package 'Config\Sub\Detection.ps1'), '# not at the top')
 	try { $null = Test-SelfXConfigPackageSignatures -PackageFolder $package -AllowedThumbprint @('A' * 40); $answer = 'accepted' } catch { $answer = "refused: $($_.Exception.Message)" }
