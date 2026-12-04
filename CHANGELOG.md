@@ -717,8 +717,13 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Fenster und Statussymbol. Die Nacharbeit (Reparaturen eines gesperrten Skripts, IDs ohne Groß- und Kleinschreibung, der Hinweis
   in den Einstellungen, der Eintrag des Debug-Modus, 4019 nach der Drosselung) ist nur mit den automatischen Tests probiert. Ein
   Schlüssel, der kurz ohne Wert ist, während Windows die Richtlinie neu schreibt, hebt für diesen Moment jede Sperre auf. Die zweite
-  Nacharbeit (Designauswahl, Statussymbol ohne Gerätestatus, Zahlenfelder, leerer Eintrag) ist nicht mit Intune, nicht mit einer
-  Gruppenrichtlinie einer Domäne und nicht auf einem Terminalserver probiert.
+  Nacharbeit ist auf einem Entwicklungs-PC mit dem lokalen Gruppenrichtlinien-Editor und in den Schlüssel geschriebenen Werten
+  probiert: die Vorlagen im Editor (Zahlenfelder mit dem Wert des Pakets; einen Wert unter dem Minimum setzt der Editor auf das
+  Minimum), Aktiviert, Deaktiviert und Nicht konfiguriert bei Text, Zahl und Auswahl (Deaktiviert und Nicht konfiguriert schreiben
+  keinen Wert), die Rechte des Schlüssels, gesperrte Aktionen auch für Administratoren (`R35`), unbekannte IDs, der Debug-Modus
+  mit den 72 Stunden und dem leeren, gelöschten und falschen Eintrag, Ereignis 4019 bei einem Schlüssel, den Nutzer ändern können,
+  die Designauswahl aus in Fenster und Statussymbol und das Statussymbol ohne Gerätestatus. Nicht probiert: Intune, eine
+  Gruppenrichtlinie einer Domäne und ein Terminalserver.
 - PowerShell 7 zuerst: mit den automatischen Tests und auf einem Entwicklungs-PC als SYSTEM über eine geplante Aufgabe und als
   Administrator probiert (Installation, Update, Deinstallation, Protokollsammlung), jeweils mit einem echten Neustart von Windows
   PowerShell 5.1 in PowerShell 7. Noch nicht probiert: ein Gerät ohne PowerShell 7, ein beschädigtes PowerShell 7 (die Probe vor

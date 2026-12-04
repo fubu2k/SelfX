@@ -669,8 +669,13 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   list *Blocked actions* through Intune, and the effect without a new installation in the window and the status icon. The
   follow-up (repairs of a blocked script, Ids without case, the note in the settings, the record of the debug mode, 4019 after the
   rate limit) is tried with the automatic tests only. A key with no value for a moment, while Windows writes the policy again,
-  lifts every block for that moment. The second follow-up (design choice, status icon without device status, number fields, empty
-  record) is not tried with Intune, with a group policy of a domain or on a terminal server.
+  lifts every block for that moment. The second follow-up was tried on a development PC with the local group policy editor and
+  values written to the key: the templates in the editor (number fields with the value of the package; a value below the minimum
+  is set to the minimum by the editor), enabled, disabled and not configured for a text, a number and a choice (disabled and not
+  configured write no value), the rights of the key, blocked actions also for administrators (`R35`), unknown Ids, the debug mode
+  with the 72 hours and the empty, deleted and wrong record, event 4019 for a key that users can change, the design choice off in
+  the window and the status icon, and the status icon without the device status. Not tried: Intune, a group policy of a domain and
+  a terminal server.
 - PowerShell 7 first: tried with the automatic tests and on a development PC as SYSTEM through a scheduled task and as an
   administrator (installation, update, uninstallation, log collection), each with a real restart from Windows PowerShell 5.1
   into PowerShell 7. Not yet tried: a device without PowerShell 7, a broken PowerShell 7 (the probe before the restart), the
