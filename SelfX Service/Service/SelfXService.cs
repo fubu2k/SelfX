@@ -264,6 +264,8 @@ Notes:
     3.1.1    2026-12-04  fubu2k               R6b-R6: the line "Background health check not due yet" only until the first background run of the process
                                               (backgroundRunStarted), with the time of the last change of the status cache; IsBackgroundCheckDue and
                                               NoteBackgroundNotDue for the test. The interval and StartDelaySeconds work as before
+    3.1.1    2026-12-04  fubu2k               R6b-R (code review): a HEALTH request that waited for the health slot checks the run slot again and is
+                                              refused with R06 when a repair started while it waited
 */
 
 using System;
@@ -1399,6 +1401,14 @@ namespace SelfX
                             StartCooldown(healthKey, HealthCooldownSeconds);
                             return Refuse(ReasonHealthLockTimeout, "BUSY", "Busy: HEALTH request from " + user + " refused (a health run did not end in time).", RefusalLog.Quiet);
                         }
+                    }
+                    // A request that waited for the slot checks again: a repair may have started meanwhile (RUN does not wait for the
+                    // health slot). A running repair keeps HEALTH away (R06), also after the wait.
+                    if (runLock.CurrentCount == 0)
+                    {
+                        healthLock.Release();
+                        StartCooldown(healthKey, HealthCooldownSeconds);
+                        return Refuse(ReasonHealthSlotBusy, "BUSY", "Busy: HEALTH request from " + user + " refused (an action started while the request waited).", RefusalLog.Quiet);
                     }
                     try
                     {

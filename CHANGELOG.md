@@ -372,7 +372,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Grenze `MaxWaitingHealthRequests`). Eine laufende Reparatur hält `HEALTH` weiterhin fern. Ein gefiltertes `HEALTH` kommt
   nie aus dem Cache, der Status nach einer Reparatur bleibt also frisch. Jeder Nutzer hat höchstens eine `HEALTH`-Anfrage in Arbeit
   (laufend oder wartend, Grenze `MaxHealthRequestsPerUser`); eine weitere Anfrage desselben Nutzers bekommt sofort `BUSY` (Logcode
-  `R05`, Ereignis 4002), ein Konto kann also nicht die laufende Prüfung und den Warteplatz zugleich halten. Nicht mit zwei
+  `R05`, Ereignis 4002), ein Konto kann also nicht die laufende Prüfung und den Warteplatz zugleich halten. Eine Anfrage, die gewartet hat,
+  wird abgelehnt (`R06`), wenn während ihrer Wartezeit eine Reparatur gestartet ist. Nicht mit zwei
   angemeldeten Nutzern auf einem Gerät ausprobiert.
 
 - Der Bericht eines normalen Nutzers enthält jetzt die eigenen Aktionen des Nutzers (`Own-Actions.txt`) und einen Problembericht

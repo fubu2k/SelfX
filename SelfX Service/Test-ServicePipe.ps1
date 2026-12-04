@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.18
+    Version : 3.1.19
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -160,6 +160,8 @@
                                               background run (replaces the text search)
     3.1.18   2026-12-04  fubu2k               R6b-R9: HEALTH and RUN at the same time with real processes: a five-second health run in its slot, a repair of
                                               another user in the run slot ends with DONE 0, both jobs listed at the same time, both slots free, cache valid
+    3.1.19   2026-12-04  fubu2k               R6b-R (code review): a HEALTH request that waits is refused with R06 when a repair starts during the wait; slots
+                                              and the entry of the user are free afterwards
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1457,6 +1459,8 @@ try {
 	Start-Sleep -Milliseconds 1500
 	Assert-True (-not $waitA.Handle.IsCompleted) 'R6b-R1: the first request of user A waits for the health run in progress'
 	Assert-True ((Get-HealthInProgress) -eq 1) "R6b-R1: the waiting request of user A is counted ($(Get-HealthInProgress))"
+	# The rate limit of logged refusals (20 a minute) must not hide the line that this case reads.
+	[SelfX.SelfXService].GetField('rejectedInWindow', $instanceFlags).SetValue($whenService, 0)
 	$logFrom = Get-WhenLogLength
 	$perUserEvents.Clear()
 	$secondA = Start-AsyncWhenRequest 'HEALTH Defender' 'TEST\userA' $userA
@@ -1525,6 +1529,33 @@ $afterException = [string]$processMethod.Invoke($whenService, [object[]]@('HEALT
 Assert-True ($afterException -cne 'BUSY') "R6b-R1: after an exception the same user gets HEALTH again (got '$afterException')"
 Assert-True ($healthLockWhen.CurrentCount -eq 1 -and $runLockWhen.CurrentCount -eq 1) 'R6b-R1: after all cases both slots are free'
 [SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($whenService, $null)
+
+# Code review of R6b-R: a HEALTH request that waited for the health slot checks again whether a repair started meanwhile. Before the fix
+# the check of the run slot (R06) came only before the wait, so a request that waited could start while a repair ran.
+$userW = 'S-1-5-21-1-2-3-3501'
+$null = $healthLockWhen.Wait(0)
+$waitW = $null
+$repairTaken = $false
+$answerW = $null
+try {
+	$waitW = Start-AsyncWhenRequest 'HEALTH Disk' 'TEST\userW' $userW
+	Start-Sleep -Milliseconds 1500
+	Assert-True (-not $waitW.Handle.IsCompleted) 'R6b-R review: the request of user W waits for the health run in progress'
+	# A repair starts while the request waits (the test takes the run slot as the RUN branch does).
+	$repairTaken = $runLockWhen.Wait(0)
+	# The rate limit of logged refusals (20 a minute) must not hide the line that this case reads.
+	[SelfX.SelfXService].GetField('rejectedInWindow', $instanceFlags).SetValue($whenService, 0)
+	$logFrom = Get-WhenLogLength
+	[void]$healthLockWhen.Release()
+	$answerW = Wait-AsyncAnswer $waitW 30000
+	$added = Get-WhenLogAdded $logFrom
+	Assert-True ($answerW -ceq 'BUSY' -and $added -match '\[R06\] ') "R6b-R review: a waiting HEALTH request is refused with R06 when a repair started while it waited (got '$answerW')"
+}
+finally {
+	if ($repairTaken) { [void]$runLockWhen.Release() }
+	Stop-AsyncRequest $waitW
+}
+Assert-True ($healthLockWhen.CurrentCount -eq 1 -and $runLockWhen.CurrentCount -eq 1 -and (Get-HealthInProgress) -eq 0) 'R6b-R review: after the refusal the health slot, the run slot and the entry of the user are free'
 
 # --- TerminalServer_Health: HEALTH and STATUS in the mode TerminalServer (Off = nobody, AdminOnly = elevated administrators) ---------
 $accessMethod = [SelfX.SelfXService].GetMethod('GetHealthAccess', $staticFlags)
@@ -1950,7 +1981,7 @@ Assert-True ($definitionStart -gt 0 -and $definitionEnd -gt $definitionStart -an
 Assert-True ($processText -cnotmatch 'return "(ERROR|BUSY|UNAVAILABLE)') 'Reason codes: no answer ERROR, BUSY or UNAVAILABLE without Refuse'
 Assert-True (([regex]::Matches($processText, 'return HealthUnavailableResponse;')).Count -eq 1 -and $processText.Contains('if (!IsHealthAllowed(callerIsAdmin)) return HealthUnavailableResponse;')) 'Reason codes: only STATUS answers UNAVAILABLE without a code'
 $refusals = @([regex]::Matches($processText, 'Refuse\((?<code>[^,]+), (?<answer>"[^"]*"|HealthUnavailableResponse)'))
-Assert-True ($refusals.Count -eq 27) "Reason codes: 27 refusals in ProcessRequest and ProcessAppRetry (R6b-R1: a second refusal with R05; got $($refusals.Count))"
+Assert-True ($refusals.Count -eq 28) "Reason codes: 28 refusals in ProcessRequest and ProcessAppRetry (R6b-R1: a second refusal with R05; review: a second R06 after the wait; got $($refusals.Count))"
 Assert-True (@($refusals | Where-Object { $_.Groups['code'].Value -cnotmatch '^(Reason\w+|others < 0 \? ReasonSessionsUnreadable : ReasonOtherUserSignedIn)$' }).Count -eq 0) 'Reason codes: every Refuse names a code constant'
 # The answers to the client are the answers of protocol 1.2.0 (older windows keep working).
 $oldAnswers = @('"ERROR Empty request"', 'HealthUnavailableResponse', '"ERROR Health collector not installed"', '"ERROR Invalid health check name"', '"BUSY"', '"ERROR Invalid health request"',
@@ -3447,6 +3478,8 @@ $b15User = 'S-1-5-21-1-2-3-3301'
 Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"OK"}]' 5
 $b15Single = [string]$processMethod.Invoke($whenService, [object[]]@(('HEALTH Custom ' + $unknownName), 'TEST\b15', $b15User, $false, [long]-1))
 Assert-True ($b15Single -cne 'BUSY' -and $b15Single -cne 'ERROR Invalid health request') "R6b-R3 (B-15): HEALTH Custom with an unknown name passes the pattern and the slots (got '$b15Single')"
+# The rate limit of logged refusals (20 a minute) must not hide the line that this case reads.
+[SelfX.SelfXService].GetField('rejectedInWindow', $instanceFlags).SetValue($whenService, 0)
 $logFrom = Get-WhenLogLength
 $b15Within = [string]$processMethod.Invoke($whenService, [object[]]@('HEALTH', 'TEST\b15', $b15User, $false, [long]-1))
 $added = Get-WhenLogAdded $logFrom
