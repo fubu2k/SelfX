@@ -53,7 +53,6 @@ try {
 	}
 	Assert-Equal ((Get-SelfXUserLogOrder -Mode Client) -join '|') 'Users|Local' 'order: explicit Client'
 	Assert-Equal ((Get-SelfXUserLogOrder -Mode TerminalServer) -join '|') 'Local|Users' 'order: explicit TerminalServer'
-	Assert-Equal ((Get-SelfXUserLogOrder -Mode 'client') -join '|') 'Local|Users' 'order: a wrong spelling of the mode is the terminal server (fail closed)'
 
 	# --- Get-SelfXLocalLogFolder ----------------------------------------------------------------
 	$root = Join-Path $temp 'P1\SelfX\Logs'

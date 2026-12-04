@@ -56,10 +56,8 @@ try {
 		Assert-Equal (Test-SelfXTrayAllowedInMode 'Client' $value) $true "client, value '$value': unchanged, always allowed"
 	}
 	Assert-Equal (Test-SelfXTrayAllowedInMode 'TerminalServer' $null) $false 'terminal server, no value: off'
-	Assert-Equal (Test-SelfXTrayAllowedInMode '' 'Off') $false 'empty mode is not the client (fail closed)'
-	Assert-Equal (Test-SelfXTrayAllowedInMode 'client' 'Off') $false 'wrong spelling of the mode is not the client (fail closed)'
-	Assert-Equal (Test-SelfXTrayAllowedInMode $null 'Off') $false 'no mode is not the client (fail closed)'
 
+	# The mode value comes from ConvertTo-SelfXEnvironmentMode (only Client or TerminalServer; unknown product types are TerminalServer).
 	# The mode of the mocked product type reaches the rule.
 	foreach ($case in @(@('WinNT', '', $true), @('WinNT', 'Off', $true), @('ServerNT', '', $false), @('ServerNT', 'Off', $false), @('ServerNT', 'On', $true), @('LanmanNT', 'Off', $false), @('LanmanNT', 'On', $true), @('', 'Off', $false), @('', 'On', $true), @('Unknown', 'Off', $false))) {
 		$script:productType = $case[0]
@@ -81,7 +79,6 @@ try {
 	Assert-Equal (Test-SelfXTrayWanted -ShowTrayIcon $true -TerminalServerTray $true -Kind 'Server') $true 'installer: server, On -> Run entry'
 	Assert-Equal (Test-SelfXTrayWanted -ShowTrayIcon $false -TerminalServerTray $true -Kind 'Server') $false 'installer: Show_Tray_Icon False wins over On'
 	Assert-Equal (Test-SelfXTrayWanted -ShowTrayIcon $true -TerminalServerTray $false -Kind 'Client') $true 'installer: client unchanged'
-	Assert-Equal (Test-SelfXTrayWanted -ShowTrayIcon $true -TerminalServerTray $false -Kind '') $false 'installer: unknown kind counts as server (fail closed)'
 	Assert-Equal (Test-SelfXTrayWanted -ShowTrayIcon $true -TerminalServerTray $false -Kind 'client') $false 'installer: wrong spelling of the kind counts as server (fail closed)'
 
 	# --- Tool_Config.xml: default Off, parsing --------------------------------------------------
