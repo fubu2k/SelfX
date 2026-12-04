@@ -466,6 +466,14 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Installation and operation
 
+- `Install.ps1` and `Uninstall.ps1` now end with a clear exit code for Intune: 0 for success, 1618 for a transient failure and 1 for every
+  other failure. Transient are only a folder that a running action holds open, a service that does not stop or does not
+  disappear, and files or a service that other programs still hold at the uninstallation. Intune treats 1618 as *Retry* (three tries,
+  five minutes apart). A refused package, a wrong signature or hash, an unsupported Windows, unsafe rights of a folder and a way back that
+  did not finish are never transient. A missing PowerShell 7 still leaves the installation in Windows PowerShell 5.1 with exit code 0.
+  The build output, the guide of the package wizard and the installation guide name the codes. Not tried on a device: the retry in Intune after a
+  locked folder.
+
 - **PowerShell 7 first.** `Install.ps1`, `Uninstall.ps1` and `Collect-DeviceLogs.ps1` are still started with Windows
   PowerShell 5.1, but go on in PowerShell 7 when it is there: once, at the fixed path `%ProgramFiles%\PowerShell\7\pwsh.exe`,
   only when it has the minimum version, safe rights, no link and a valid signature of the signer Microsoft Corporation under one
