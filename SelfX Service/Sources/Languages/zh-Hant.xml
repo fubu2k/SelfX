@@ -53,6 +53,7 @@
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -688,10 +689,10 @@
 報告包含您的裝置名稱和使用者名稱。之後將開啟一封寄給支援人員的新電子郵件。使用傳統版 Outlook 時，報告會自動附加。使用其他郵件程式時，還會開啟存放報告的資料夾：請您自行附加檔案。請描述您的問題並傳送郵件。
 
 是否要繼續？</Message>
-			<Message Id="Msg_SendSessionLogs_Explanation">支援團隊需要您在此伺服器上的工作階段記錄來分析問題。此動作只會收集您自己工作階段的資料和您自己的 SelfX 記錄，不會讀取其他使用者的任何內容，也不會讀取伺服器的記錄。系統會開啟一封寄給支援團隊的新郵件。使用傳統版 Outlook 時，報告會自動附上。使用其他郵件程式時，會開啟報告所在的資料夾，由您自行附加檔案。不會自動傳送任何內容。</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">支援團隊需要您在此伺服器上的工作階段記錄來分析問題。此動作只會收集您自己工作階段的資料和您自己的 SelfX 記錄，不會讀取其他使用者的任何內容，也不會讀取伺服器的記錄。系統會開啟一封寄給支援團隊的新郵件。使用傳統版 Outlook 時，報告會自動附上。使用其他郵件程式時，會開啟報告所在的資料夾，由您自行附加檔案。不會自動傳送任何內容。報告包含伺服器的名稱、您的工作階段資訊和您自己的 SelfX 記錄。使用者名稱、位址和可辨識的機密資訊會被取代。</Message>
 			<Message Id="Msg_SendSessionLogs">SelfX 現在收集您自己工作階段的記錄。這只需要很短的時間。除了在「下載」資料夾中產生新報告外，不會變更任何內容。
 
-報告包含您的工作階段資訊和您自己的 SelfX 記錄。姓名、位址和機密資訊會被取代。報告不包含其他使用者的任何內容，也不包含伺服器的記錄。準備好後，系統會開啟一封寄給支援團隊的新郵件。使用傳統版 Outlook 時，報告會自動附上。使用其他郵件程式時，報告所在的資料夾也會開啟：請自行附加檔案。請描述您的問題並傳送郵件。
+報告包含伺服器的名稱、您的工作階段資訊和您自己的 SelfX 記錄。使用者名稱、位址和可辨識的機密資訊會被取代。報告不包含其他使用者的任何內容，也不包含伺服器的記錄。準備好後，系統會開啟一封寄給支援團隊的新郵件。使用傳統版 Outlook 時，報告會自動附上。使用其他郵件程式時，報告所在的資料夾也會開啟：請自行附加檔案。請描述您的問題並傳送郵件。
 
 要繼續嗎？</Message>
 		</Messages>

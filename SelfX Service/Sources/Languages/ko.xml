@@ -53,6 +53,7 @@
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -688,10 +689,10 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 보고서에는 장치 이름과 사용자 이름이 들어 있습니다. 그다음 지원팀에 보낼 새 이메일이 열립니다. 기존 Outlook에서는 보고서가 자동으로 첨부됩니다. 다른 메일 프로그램에서는 보고서 폴더도 열리므로 파일을 직접 첨부하세요. 문제를 설명하고 이메일을 보내세요.
 
 계속하시겠습니까?</Message>
-			<Message Id="Msg_SendSessionLogs_Explanation">지원팀이 문제를 분석하려면 이 서버에서의 본인 세션 로그가 필요합니다. 이 작업은 본인 세션의 데이터와 본인의 SelfX 로그만 수집합니다. 다른 사용자의 정보나 서버의 로그는 읽지 않습니다. 지원팀에 보낼 새 이메일이 열립니다. 클래식 Outlook에서는 보고서가 자동으로 첨부됩니다. 다른 메일 프로그램에서는 보고서가 있는 폴더가 열리며, 파일을 직접 첨부합니다. 자동으로 전송되는 것은 없습니다.</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">지원팀이 문제를 분석하려면 이 서버에서의 본인 세션 로그가 필요합니다. 이 작업은 본인 세션의 데이터와 본인의 SelfX 로그만 수집합니다. 다른 사용자의 정보나 서버의 로그는 읽지 않습니다. 지원팀에 보낼 새 이메일이 열립니다. 클래식 Outlook에서는 보고서가 자동으로 첨부됩니다. 다른 메일 프로그램에서는 보고서가 있는 폴더가 열리며, 파일을 직접 첨부합니다. 자동으로 전송되는 것은 없습니다. 보고서에는 서버 이름, 본인 세션에 대한 정보와 본인의 SelfX 로그가 들어 있습니다. 사용자 이름, 주소, 알아볼 수 있는 비밀 정보는 대체됩니다.</Message>
 			<Message Id="Msg_SendSessionLogs">SelfX가 지금 본인 세션의 로그를 수집합니다. 시간이 오래 걸리지 않습니다. 다운로드 폴더에 새 보고서가 만들어지는 것 외에는 아무것도 변경되지 않습니다.
 
-보고서에는 본인 세션에 대한 정보와 본인의 SelfX 로그가 들어 있습니다. 이름, 주소, 비밀 정보는 대체됩니다. 다른 사용자의 정보와 서버의 로그는 들어 있지 않습니다. 준비되면 지원팀에 보낼 새 이메일이 열립니다. 클래식 Outlook에서는 보고서가 자동으로 첨부됩니다. 다른 메일 프로그램에서는 보고서가 있는 폴더도 열리므로 파일을 직접 첨부하세요. 문제를 설명하고 이메일을 보내세요.
+보고서에는 서버 이름, 본인 세션에 대한 정보와 본인의 SelfX 로그가 들어 있습니다. 사용자 이름, 주소, 알아볼 수 있는 비밀 정보는 대체됩니다. 다른 사용자의 정보와 서버의 로그는 들어 있지 않습니다. 준비되면 지원팀에 보낼 새 이메일이 열립니다. 클래식 Outlook에서는 보고서가 자동으로 첨부됩니다. 다른 메일 프로그램에서는 보고서가 있는 폴더도 열리므로 파일을 직접 첨부하세요. 문제를 설명하고 이메일을 보내세요.
 
 계속하시겠습니까?</Message>
 		</Messages>

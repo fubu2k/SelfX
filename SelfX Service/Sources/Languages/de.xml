@@ -55,6 +55,7 @@
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -743,10 +744,10 @@ Möchtest du fortfahren?</Message>
 Der Bericht enthält den Namen deines Geräts und deinen Benutzernamen. Danach öffnet sich eine neue E-Mail an den Support. Mit dem klassischen Outlook hängt der Bericht gleich an. Mit einem anderen Mailprogramm öffnet sich zusätzlich der Ordner mit dem Bericht: Hänge die Datei dann selbst an. Beschreibe dein Problem und sende die E-Mail ab.
 
 Möchtest du fortfahren?</Message>
-			<Message Id="Msg_SendSessionLogs_Explanation">Der Support braucht die Protokolle deiner Sitzung auf diesem Server, um ein Problem zu finden. Die Aktion sammelt nur die Daten deiner eigenen Sitzung und deine eigenen SelfX-Protokolle. Sie liest nichts von anderen Nutzern und keine Protokolle des Servers. Eine neue E-Mail an den Support öffnet sich. Mit dem klassischen Outlook hängt der Bericht gleich an. Mit einem anderen Mailprogramm öffnet sich der Ordner mit dem Bericht, und du hängst die Datei selbst an. Es wird nichts automatisch gesendet.</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">Der Support braucht die Protokolle deiner Sitzung auf diesem Server, um ein Problem zu finden. Die Aktion sammelt nur die Daten deiner eigenen Sitzung und deine eigenen SelfX-Protokolle. Sie liest nichts von anderen Nutzern und keine Protokolle des Servers. Eine neue E-Mail an den Support öffnet sich. Mit dem klassischen Outlook hängt der Bericht gleich an. Mit einem anderen Mailprogramm öffnet sich der Ordner mit dem Bericht, und du hängst die Datei selbst an. Es wird nichts automatisch gesendet. Der Bericht enthält den Namen des Servers, Angaben zu deiner Sitzung und deine eigenen SelfX-Protokolle. Benutzernamen, Adressen und erkennbare Geheimnisse werden ersetzt.</Message>
 			<Message Id="Msg_SendSessionLogs">SelfX sammelt jetzt die Protokolle deiner eigenen Sitzung. Das dauert nur kurz. Außer dem neuen Bericht in deinem Ordner „Downloads“ wird nichts verändert.
 
-Der Bericht enthält Angaben zu deiner Sitzung und deine eigenen SelfX-Protokolle. Namen, Adressen und Geheimnisse werden ersetzt. Er enthält nichts von anderen Nutzern und keine Protokolle des Servers. Wenn er fertig ist, öffnet sich eine neue E-Mail an den Support. Mit dem klassischen Outlook hängt der Bericht gleich an. Mit einem anderen Mailprogramm öffnet sich außerdem der Ordner mit dem Bericht: Hänge die Datei selbst an. Beschreibe dein Problem und sende die E-Mail ab.
+Der Bericht enthält den Namen des Servers, Angaben zu deiner Sitzung und deine eigenen SelfX-Protokolle. Benutzernamen, Adressen und erkennbare Geheimnisse werden ersetzt. Er enthält nichts von anderen Nutzern und keine Protokolle des Servers. Wenn er fertig ist, öffnet sich eine neue E-Mail an den Support. Mit dem klassischen Outlook hängt der Bericht gleich an. Mit einem anderen Mailprogramm öffnet sich außerdem der Ordner mit dem Bericht: Hänge die Datei selbst an. Beschreibe dein Problem und sende die E-Mail ab.
 
 Möchtest du fortfahren?</Message>
 		</Messages>

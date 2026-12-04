@@ -14,7 +14,8 @@
     opens a new e-mail for the file (Post_Action MailSessionReport); nothing is sent automatically.
     DeviceLogs_Days of Tool_Config.xml (1-60, default 7) sets how many days of the own logs are read.
     Logs to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1).
-    Exit 0 = package written; 1 = the package could not be written; 4 = no usable folder for the package.
+    Exit 0 = package written; 1 = the package could not be written; 4 = no usable folder for the package ($Script:SelfXSessionNoFolderExitCode
+    of SupportReport.ps1; the window shows Report_Folder_Failed_Text for it).
 
 .PARAMETER ReportFolderB64
     Name of the folder in Downloads as Base64 of the UTF-8 text (only A-Z a-z 0-9 + / =). The window takes it from the language file
@@ -24,12 +25,14 @@
     Name    : SelfX_Device_CollectSessionLogs.ps1
     Package : SelfX Service
     Context : User
-    Version : 3.1.0
+    Version : 3.1.1
+
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-12-04  fubu2k               R8b: initial version (session report of a terminal server)
+    3.1.1    2026-12-04  fubu2k               R8b-R: exit code of the missing folder as a constant of SupportReport.ps1; the selection passes the found number; no empty catch, the log names only the type of an exception
 #>
 [CmdletBinding()]
 param(
@@ -50,7 +53,7 @@ function Get-SelfXSessionConfigValue {
         try { $config.Load($reader) } finally { $reader.Dispose() }
         $node = $config.SelectSingleNode("/GUI_Config/$Name")
         if ($node -and -not [string]::IsNullOrWhiteSpace($node.InnerText)) { return $node.InnerText.Trim() }
-    } catch { }
+    } catch { Write-SelfXLog ('Session report: Tool_Config.xml could not be read, the default of {0} is used ({1}).' -f $Name, $_.Exception.GetType().Name) 'Warning' }
     return $Default
 }
 
@@ -88,7 +91,7 @@ function Invoke-SelfXSessionLogs {
             if (-not "$($resolved.Path)") {
                 Write-SelfXLog "Session report: no usable folder for the package ($($resolved.Reason))." 'Error'
                 Write-Output 'No usable folder for the package.'
-                return 4
+                return $Script:SelfXSessionNoFolderExitCode
             }
             $ReportFolder = "$($resolved.Path)"
         }
@@ -107,10 +110,11 @@ function Invoke-SelfXSessionLogs {
             $items = @(Get-SelfXSystemInfo -TerminalServer -ServerRows $false)
         } catch { Write-SelfXLog "Session report: the system information could not be collected ($($_.Exception.GetType().Name))." 'Warning' }
 
-        $logs = @(Get-SelfXSessionLogSelection -UsersRoot $UsersRoot -LocalRoot $LocalRoot -Sid $sid -Days $days)
+        $selection = Get-SelfXSessionLogSelection -UsersRoot $UsersRoot -LocalRoot $LocalRoot -Sid $sid -Days $days
         $context = New-SelfXSessionPrivacyContext -Sid $sid
         $roots = @((Join-Path $UsersRoot $sid), $LocalRoot)
-        $report = New-SelfXSessionReport -Folder $ReportFolder -Facts $facts -InfoItems $items -LogFiles $logs -Context $context -AllowedRoots $roots -Compress $compress
+        $report = New-SelfXSessionReport -Folder $ReportFolder -Facts $facts -InfoItems $items -LogFiles @($selection.Files) -FoundLogs $selection.Found `
+            -Context $context -AllowedRoots $roots -Sid $sid -Compress $compress
         Write-SelfXLog ('Session report written: {0} log(s), {1} KB of log text, {2} note(s).' -f $report.Logs, [Math]::Round($report.Bytes / 1KB), @($report.Notes).Count)
         Write-Output ('Report: {0}' -f (Split-Path -Leaf $report.Path))
         return 0
@@ -137,7 +141,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         }
         $exitCode = [int](Invoke-SelfXSessionLogs -CodeRoot $CodeRoot -ReportFolderB64 $ReportFolderB64 | Select-Object -Last 1)
     } catch {
-        Write-SelfXLog "Session report failed: $($_.Exception.Message)" 'Error'
+        Write-SelfXLog "Session report failed: $($_.Exception.GetType().Name)" 'Error'
     }
     Write-SelfXLog "Finished with exit code $exitCode." $(if ($exitCode) { 'Error' } else { 'Info' })
     exit $exitCode

@@ -37,7 +37,8 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.24
+    Version : 3.1.25
+
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -295,6 +296,7 @@
                                               B67: a maximized window that does not fit its layout after a change of the scaling gets its own WM_SIZE
                                               (Invoke-SelfXMaximizedResync) and stays maximized
     3.1.24   2026-12-04  fubu2k               R8b: terminal server: catalogue field Environment (entries for a terminal server only), Post_Action MailSessionReport (session report of the own account: script, mail step Invoke-SelfXSessionReportMail, tooltip), the Send logs button opens it on a terminal server
+    3.1.25   2026-12-04  fubu2k               R8b-R: on a terminal server the tile "Send logs to support" of the system information also gets the tooltip of the session report; exit code of the missing folder of the session report shows Report_Folder_Failed_Text
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -3240,6 +3242,12 @@ $UserRun_Timer.Add_Tick({
 					$Mail_Report = "$($Mail.Status)"
 					$Mail_Text = Get-SelfXReportMailText -Report $Mail
 				}
+			Else
+				{
+					# Session report without a usable folder (its own exit code): the text of B-2; status, ticket and retry stay as for a failure.
+					$Exit_Text_Key = Get-SelfXSessionReportExitTextKey -PostAction $Run.PostAction -ExitCode $Code
+					If($Exit_Text_Key) { $Mail_Text = [string](Get-SelfXString $Exit_Text_Key) }
+				}
 			Complete-SelfXFlow -Key $Run.FlowKey -Status (Get-SelfXUserActionStatus -ExitCode $Code -PlainNotNeeded $HasNotNeeded) -ExitCode $Code -Text $Mail_Text -Report $Mail_Report
 		}
 	If(-not $Global:SelfX_UserRuns.Count) { $UserRun_Timer.Stop() }
@@ -4704,8 +4712,10 @@ Else
 	{
 		$SysInfo_SendLogs.Add_Click({ Run_Remediation -rowObj $Global:SysInfo_SendLogs_Action })
 		$Btn_SendLogs.Add_Click({ Run_Remediation -rowObj $Global:SysInfo_SendLogs_Action })
-		# Terminal server: the button opens the session report of the own user, so the tooltip says so.
-		If(([string]$Global:SysInfo_SendLogs_Action.Post_Action).Trim() -ceq 'MailSessionReport') { $Btn_SendLogs.ToolTip = Get-SelfXString 'Tooltip_SendSessionLogs' }
+		# Terminal server: the tile and the button open the session report of the own user, so both tooltips say so (client: the device report).
+		$SendLogs_Tooltip_Key = Get-SelfXSendLogsTooltipKey -Mode $Global:SelfX_Environment.Mode -Action $Global:SysInfo_SendLogs_Action
+		$SysInfo_SendLogs.ToolTip = Get-SelfXString $SendLogs_Tooltip_Key
+		$Btn_SendLogs.ToolTip = Get-SelfXString $SendLogs_Tooltip_Key
 	}
 
 # Help area of the navigation: with the ticket function the big "open a ticket" button replaces "Send logs to support"

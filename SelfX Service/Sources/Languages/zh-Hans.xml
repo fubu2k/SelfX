@@ -53,6 +53,7 @@
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -688,10 +689,10 @@
 报告包含您的设备名称和用户名。之后将打开一封发给支持人员的新电子邮件。使用经典版 Outlook 时，报告会自动附加。使用其他邮件程序时，还会打开存放报告的文件夹：请您自行附加文件。请描述您的问题并发送邮件。
 
 是否要继续？</Message>
-			<Message Id="Msg_SendSessionLogs_Explanation">支持团队需要您在此服务器上的会话日志来分析问题。此操作只收集您自己会话的数据和您自己的 SelfX 日志，不会读取其他用户的任何内容，也不会读取服务器的日志。将打开一封发给支持团队的新邮件。使用经典版 Outlook 时，报告会自动附上。使用其他邮件程序时，会打开报告所在的文件夹，由您自行附加文件。不会自动发送任何内容。</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">支持团队需要您在此服务器上的会话日志来分析问题。此操作只收集您自己会话的数据和您自己的 SelfX 日志，不会读取其他用户的任何内容，也不会读取服务器的日志。将打开一封发给支持团队的新邮件。使用经典版 Outlook 时，报告会自动附上。使用其他邮件程序时，会打开报告所在的文件夹，由您自行附加文件。不会自动发送任何内容。报告包含服务器的名称、您的会话信息和您自己的 SelfX 日志。用户名、地址和可识别的机密信息会被替换。</Message>
 			<Message Id="Msg_SendSessionLogs">SelfX 现在收集您自己会话的日志。这只需很短时间。除了在“下载”文件夹中生成新报告外，不会更改任何内容。
 
-报告包含您的会话信息和您自己的 SelfX 日志。姓名、地址和机密信息会被替换。报告不包含其他用户的任何内容，也不包含服务器的日志。准备好后，将打开一封发给支持团队的新邮件。使用经典版 Outlook 时，报告会自动附上。使用其他邮件程序时，报告所在的文件夹也会打开：请自行附加文件。请描述您的问题并发送邮件。
+报告包含服务器的名称、您的会话信息和您自己的 SelfX 日志。用户名、地址和可识别的机密信息会被替换。报告不包含其他用户的任何内容，也不包含服务器的日志。准备好后，将打开一封发给支持团队的新邮件。使用经典版 Outlook 时，报告会自动附上。使用其他邮件程序时，报告所在的文件夹也会打开：请自行附加文件。请描述您的问题并发送邮件。
 
 要继续吗？</Message>
 		</Messages>

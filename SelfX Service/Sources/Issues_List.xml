@@ -69,9 +69,10 @@
 	  2.4.18   2026-12-02  fubu2k               Q_Network_Restart: the confirmation names the network adapters of the device (cable and Wi-Fi) instead of all adapters
 	  2.4.19   2026-12-03  fubu2k               Msg_SendLogs and Msg_SendLogs_Explanation: the report is attached only by classic Outlook; with another mail program the folder with the report opens and the user attaches the file
 	  2.4.20   2026-12-04  fubu2k               New optional field Environment (TerminalServer), new Post_Action MailSessionReport, new actions Q_/D_Device_SendSessionLogs (session report in the user context, only on a terminal server)
+	  2.4.21   2026-12-04  fubu2k               Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <Actions>
-	<XML_Version>2.4.20</XML_Version>
+	<XML_Version>2.4.21</XML_Version>
 
 	<!-- Shared texts. Actions reference them with Ref="<Id>" so that a text is written and translated only once. -->
 	<Messages>
@@ -115,10 +116,10 @@ Do you want to continue?</Message>
 The report contains the name of your device and your user name. When it is ready, a new e-mail to the support opens. With classic Outlook the report is attached. With another mail program the folder with the report opens as well: attach the file yourself. Describe your issue and send the e-mail.
 
 Do you want to continue?</Message>
-		<Message Id="Msg_SendSessionLogs_Explanation">The support needs the logs of your session on this server to analyze an issue. This action collects only the data of your own session and your own SelfX logs. It reads nothing of other users and no logs of the server. A new e-mail to the support opens. With classic Outlook the report is attached. With another mail program the folder with the report opens and you attach the file yourself. Nothing is sent automatically.</Message>
+		<Message Id="Msg_SendSessionLogs_Explanation">The support needs the logs of your session on this server to analyze an issue. This action collects only the data of your own session and your own SelfX logs. It reads nothing of other users and no logs of the server. A new e-mail to the support opens. With classic Outlook the report is attached. With another mail program the folder with the report opens and you attach the file yourself. Nothing is sent automatically. The report contains the name of the server, information about your session and your own SelfX logs. User names, addresses and recognizable secrets are replaced.</Message>
 		<Message Id="Msg_SendSessionLogs">SelfX now collects the logs of your own session. This takes a short time. Apart from the new report in your Downloads folder, nothing is changed.
 
-The report contains information about your session and your own SelfX logs. Names, addresses and secrets are replaced. It contains nothing of other users and no logs of the server. When it is ready, a new e-mail to the support opens. With classic Outlook the report is attached. With another mail program the folder with the report opens as well: attach the file yourself. Describe your issue and send the e-mail.
+The report contains the name of the server, information about your session and your own SelfX logs. User names, addresses and recognizable secrets are replaced. It contains nothing of other users and no logs of the server. When it is ready, a new e-mail to the support opens. With classic Outlook the report is attached. With another mail program the folder with the report opens as well: attach the file yourself. Describe your issue and send the e-mail.
 
 Do you want to continue?</Message>
 	</Messages>
@@ -358,7 +359,8 @@ Do you want to continue?</Alerte_MSG>
 			<Category>Device</Category>
 			<Alerte_MSG Ref="Msg_SendSessionLogs"/>
 			<Plain>Device_SendSessionLogs</Plain>
-		</Action>	</Quick_Solution>
+		</Action>
+	</Quick_Solution>
 
 	<Detailed_Solution>
 		<Action Id="D_Chrome_Cache">
@@ -1038,6 +1040,7 @@ Do you want to continue?</Alerte_MSG>
 			<Alerte_MSG Ref="Msg_SendSessionLogs"/>
 			<Plain>Device_SendSessionLogs</Plain>
 		</Action>
+
 		<Action Id="D_Account_PasswordReset">
 			<Name>Forgot or expired password: reset it yourself</Name>
 			<Buttons>Ok_Cancel</Buttons>

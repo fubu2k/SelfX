@@ -54,7 +54,9 @@ $script:pipeCalled = $false
 function Get-SelfXSystemInfo {
 	param([switch]$TerminalServer, $ServerRows, [switch]$Verbose2)
 	$script:infoCalls.Add(("TerminalServer={0};ServerRows={1}" -f [bool]$TerminalServer, $ServerRows))
-	return @([pscustomobject]@{ Name = 'Network'; Value = 'address 10.1.2.3 token Bearer abcdefgh12345678' }, [pscustomobject]@{ Name = 'Disk'; Value = 'C: 120 GB free' })
+	$rows = @([pscustomobject]@{ Name = 'Network'; Value = 'address 10.1.2.3 token Bearer abcdefgh12345678' }, [pscustomobject]@{ Name = 'Disk'; Value = 'C: 120 GB free' })
+	if ($ServerRows -ne $false) { $rows += [pscustomobject]@{ Name = 'Server hardware'; Value = 'ServerRowMark' } }
+	return $rows
 }
 function ConvertTo-SelfXSystemInfoText { param($Items) return (($Items | ForEach-Object { "$($_.Name): $($_.Value)" }) -join "`r`n") }
 function Send-SelfXServiceRequest { $script:pipeCalled = $true; throw 'The service must not be called.' }
@@ -210,11 +212,11 @@ try {
 	Assert-Equal (Get-SelfXSessionConfigValue -ConfigPath (Join-Path $codeRoot 'missing.xml') -Name 'DeviceLogs_Days' -Default '7') '7' 'config: a missing file gives the default'
 
 	# --- the selection: own folder, names, age, owner, links ---------------------------------------------------------------------------
-	$selection = @(Get-SelfXSessionLogSelection -UsersRoot $usersRoot -LocalRoot $localRoot -Sid $sid)
+	$selection = @((Get-SelfXSessionLogSelection -UsersRoot $usersRoot -LocalRoot $localRoot -Sid $sid).Files)
 	Assert-Equal (($selection | ForEach-Object { Split-Path -Leaf $_.Path }) -join '|') 'Self_X-2026-12-04.log|Tray-2026-12-04.log' 'selection: only own, plain, recent .log files'
-	$foreignOwner = @(Get-SelfXSessionLogSelection -UsersRoot $usersRoot -LocalRoot $localRoot -Sid $otherSid)
+	$foreignOwner = @((Get-SelfXSessionLogSelection -UsersRoot $usersRoot -LocalRoot $localRoot -Sid $otherSid).Files)
 	Assert-Equal $foreignOwner.Count 0 'selection: files that the own SID does not own are not added (owner check)'
-	$missingSid = @(Get-SelfXSessionLogSelection -UsersRoot $usersRoot -LocalRoot $localRoot -Sid 'S-1-5-21-9-9-9-9')
+	$missingSid = @((Get-SelfXSessionLogSelection -UsersRoot $usersRoot -LocalRoot $localRoot -Sid 'S-1-5-21-9-9-9-9').Files)
 	Assert-Equal $missingSid.Count 0 'selection: no folder of the SID gives nothing'
 
 	# Fallback: the local folder only when the own folder in ProgramData has no log.
@@ -222,16 +224,16 @@ try {
 	$null = New-TestFolder (Join-Path $usersEmpty $sid)
 	$localOk = New-TestFolder (Join-Path $temp 'LocalOk')
 	New-TestFile (Join-Path $localOk 'Local.log') 'local line'
-	$fallback = @(Get-SelfXSessionLogSelection -UsersRoot $usersEmpty -LocalRoot $localOk -Sid $sid)
+	$fallback = @((Get-SelfXSessionLogSelection -UsersRoot $usersEmpty -LocalRoot $localOk -Sid $sid).Files)
 	Assert-Equal (($fallback | ForEach-Object { $_.Entry }) -join '|') 'SelfX-Logs\Local\Local.log' 'selection: the local folder is used when the own folder has none'
-	$noFallback = @(Get-SelfXSessionLogSelection -UsersRoot $usersRoot -LocalRoot $localOk -Sid $sid)
+	$noFallback = @((Get-SelfXSessionLogSelection -UsersRoot $usersRoot -LocalRoot $localOk -Sid $sid).Files)
 	Assert-Equal (@($noFallback | Where-Object { $_.Entry -like '*Local*' }).Count) 0 'selection: the local folder is not added when the own folder has logs'
 
 	# A junction as the own folder gives nothing (the target is not read).
 	$junctionUsers = New-TestFolder (Join-Path $temp 'UsersJunction')
 	$junction = Join-Path $junctionUsers $sid
 	New-Item -ItemType Junction -Path $junction -Target $otherFolder | Out-Null
-	$viaJunction = @(Get-SelfXSessionLogSelection -UsersRoot $junctionUsers -LocalRoot (Join-Path $temp 'Nothing') -Sid $sid)
+	$viaJunction = @((Get-SelfXSessionLogSelection -UsersRoot $junctionUsers -LocalRoot (Join-Path $temp 'Nothing') -Sid $sid).Files)
 	Assert-Equal $viaJunction.Count 0 'links: a junction as the folder of the SID gives nothing'
 	[IO.Directory]::Delete($junction)
 	# A junction as the local folder gives nothing.
@@ -246,7 +248,7 @@ try {
 	$linkCreated = $false
 	try { New-Item -ItemType SymbolicLink -Path $linkPath -Target $linkTarget -ErrorAction Stop | Out-Null; $linkCreated = $true } catch { $script:skipped++ }
 	if ($linkCreated) {
-		$withLink = @(Get-SelfXSessionLogSelection -UsersRoot $usersRoot -LocalRoot $localRoot -Sid $sid)
+		$withLink = @((Get-SelfXSessionLogSelection -UsersRoot $usersRoot -LocalRoot $localRoot -Sid $sid).Files)
 		Assert-Equal (@($withLink | Where-Object { (Split-Path -Leaf $_.Path) -eq 'Link.log' }).Count) 0 'links: a symbolic file link is not added'
 		Assert-Throws { Read-SelfXSessionLog -Path $linkPath -AllowedRoots @($ownFolder) } 'links: a symbolic file link is not read'
 		Remove-Item -LiteralPath $linkPath -Force
@@ -281,7 +283,7 @@ try {
 		$line = 'line of text without anything to filter '
 		$big = (1..200 | ForEach-Object { "$line$_" }) -join "`r`n"   # about 8 KB
 		for ($i = 1; $i -le 8; $i++) { New-TestFile (Join-Path $limitOwn ("Log{0:00}.log" -f $i)) $big $i }
-		$limitSel = @(Get-SelfXSessionLogSelection -UsersRoot $limitUsers -LocalRoot $localRoot -Sid $sid)
+		$limitSel = @((Get-SelfXSessionLogSelection -UsersRoot $limitUsers -LocalRoot $localRoot -Sid $sid).Files)
 		Assert-Equal $limitSel.Count 5 'limit: at most the agreed number of files is selected'
 		Assert-Equal (($limitSel | ForEach-Object { Split-Path -Leaf $_.Path }) -join '|') 'Log01.log|Log02.log|Log03.log|Log04.log|Log05.log' 'limit: the newest files are chosen, sorted by name'
 		$tail = Read-SelfXSessionLog -Path $limitSel[0].Path -AllowedRoots @($limitOwn)
@@ -368,6 +370,144 @@ try {
 	$paramAttr = (Get-Command $collectPath).Parameters['ReportFolderB64'].Attributes | Where-Object { $_ -is [System.Management.Automation.ValidatePatternAttribute] }
 	Assert-Equal ($null -ne $paramAttr) $true 'name: the parameter of the script has a validation pattern'
 	Assert-Throws { & $collectPath -ReportFolderB64 'a b; calc' } 'name: a parameter with a space or a semicolon is refused before anything runs'
+
+	# --- R8b-R: review fixes ----------------------------------------------------------------------------------------------------------------
+	function Invoke-Guarded([scriptblock]$Action) { try { return (& $Action) } catch { return ('<error: ' + $_.Exception.GetType().Name + '>') } }
+	$guiText = [IO.File]::ReadAllText((Join-Path $sources 'Self_X.ps1'))
+
+	# 2c: tooltip of the tile and of the button. TerminalServer with the session action -> both the session text; Client -> both the device text.
+	$sessionAction = [pscustomobject]@{ Post_Action = 'MailSessionReport'; Context = 'User'; Environment = 'TerminalServer' }
+	$deviceAction = [pscustomobject]@{ Post_Action = 'MailReport'; Context = 'System'; Environment = '' }
+	Assert-Equal (Invoke-Guarded { Get-SelfXSendLogsTooltipKey -Mode 'TerminalServer' -Action $sessionAction }) 'Tooltip_SendSessionLogs' 'tooltip: terminal server with the session action'
+	Assert-Equal (Invoke-Guarded { Get-SelfXSendLogsTooltipKey -Mode 'Client' -Action $deviceAction }) 'Tooltip_SendLogs' 'tooltip: client with the device action'
+	Assert-Equal (Invoke-Guarded { Get-SelfXSendLogsTooltipKey -Mode 'Client' -Action $sessionAction }) 'Tooltip_SendLogs' 'tooltip: a session action on a client never gets the session text'
+	Assert-Equal (Invoke-Guarded { Get-SelfXSendLogsTooltipKey -Mode 'TerminalServer' -Action $null }) 'Tooltip_SendLogs' 'tooltip: no action gives the device text'
+	Assert-Equal ($guiText -match '\$SysInfo_SendLogs\.ToolTip\s*=\s*Get-SelfXString\s+\$SendLogs_Tooltip_Key') $true 'tooltip: the tile of the system information uses the chosen text'
+	Assert-Equal ($guiText -match '\$Btn_SendLogs\.ToolTip\s*=\s*Get-SelfXString\s+\$SendLogs_Tooltip_Key') $true 'tooltip: the button of the navigation uses the chosen text'
+	Assert-Equal ($guiText -match '\$SendLogs_Tooltip_Key\s*=\s*Get-SelfXSendLogsTooltipKey\s+-Mode\s+\$Global:SelfX_Environment\.Mode\s+-Action\s+\$Global:SysInfo_SendLogs_Action') $true 'tooltip: the text is chosen from the mode and the action'
+
+	# 3c: the note on the file limit, selection and report together (MaxFiles 5, 8 logs).
+	$oldFiles2 = $Script:SelfXSessionMaxFiles
+	try {
+		$Script:SelfXSessionMaxFiles = 5
+		$capUsers = New-TestFolder (Join-Path $temp 'UsersCap')
+		$capOwn = New-TestFolder (Join-Path $capUsers $sid)
+		for ($i = 1; $i -le 8; $i++) { New-TestFile (Join-Path $capOwn ("Cap{0:00}.log" -f $i)) "cap line $i" $i }
+		$capOut = New-TestFolder (Join-Path $temp 'OutCap')
+		$capNotes = Invoke-Guarded {
+			$sel = Get-SelfXSessionLogSelection -UsersRoot $capUsers -LocalRoot $localRoot -Sid $sid -Days 30
+			$rep = New-SelfXSessionReport -Folder $capOut -Facts (Get-SelfXSessionFacts -CodeRoot $codeRoot) -LogFiles $sel.Files -FoundLogs $sel.Found -Context (New-SelfXSessionPrivacyContext -Sid $sid) -AllowedRoots @($capOwn) -Sid $sid
+			(Read-ZipTexts $rep.Path)['SelfX-Session\Notes.txt']
+		}
+		Assert-Equal ("$capNotes".Contains('[limit of 5 log files reached: 8 found, the 5 newest added]')) $true 'file limit: Notes.txt names the found and the added number'
+		Assert-Equal (Invoke-Guarded { (Get-SelfXSessionLogSelection -UsersRoot $capUsers -LocalRoot $localRoot -Sid $sid -Days 30).Found }) 8 'file limit: the selection returns the number of found logs'
+	} finally { $Script:SelfXSessionMaxFiles = $oldFiles2 }
+
+	# 4c: time budget of the filter: the newest log first, a note, no original secret.
+	$budUsers = New-TestFolder (Join-Path $temp 'UsersBudget')
+	$budOwn = New-TestFolder (Join-Path $budUsers $sid)
+	New-TestFile (Join-Path $budOwn 'A-old.log') 'old password=oldsecret1 end' 3
+	New-TestFile (Join-Path $budOwn 'Z-new.log') 'new password=newsecret2 end'
+	$budOut = New-TestFolder (Join-Path $temp 'OutBudget')
+	Clear-SelfXSessionReadLog
+	$budResult = Invoke-Guarded {
+		$ctx = New-SelfXSessionPrivacyContext -Sid $sid
+		$ctx.BudgetSeconds = 0.000001
+		$sel = Get-SelfXSessionLogSelection -UsersRoot $budUsers -LocalRoot $localRoot -Sid $sid
+		$rep = New-SelfXSessionReport -Folder $budOut -Facts (Get-SelfXSessionFacts -CodeRoot $codeRoot) -LogFiles $sel.Files -FoundLogs $sel.Found -Context $ctx -AllowedRoots @($budOwn) -Sid $sid
+		Read-ZipTexts $rep.Path
+	}
+	$budLogs = @(Get-SelfXSessionReadLog | Where-Object { $_ -like 'Log:*' })
+	Assert-Equal ($(if ($budLogs.Count) { Split-Path -Leaf $budLogs[0] } else { '' })) 'Z-new.log' 'budget: the newest log is filtered first'
+	$budAll = $(if ($budResult -is [System.Collections.IDictionary]) { Get-AllText $budResult } else { "$budResult" })
+	Assert-Equal ($budAll.Contains('[time limit of the privacy filter reached: 2 logs are cut or missing]')) $true 'budget: Notes.txt says how many logs are cut'
+	Assert-Equal ($budAll -match 'oldsecret1|newsecret2') $false 'budget: no original secret is in the package'
+	if ($budResult -is [System.Collections.IDictionary]) {
+		Assert-Equal ((@($budResult.Keys | Where-Object { $_ -like 'SelfX-Logs*' }) -join '|')) 'SelfX-Logs\User\A-old.log|SelfX-Logs\User\Z-new.log' 'budget: the entries stay sorted by name'
+	} else { Assert-Equal $budResult 'a zip' 'budget: the package was written' }
+
+	# 5c: exit code 4 of the session action shows the text of the missing folder; other codes and actions stay as they are.
+	Assert-Equal (Invoke-Guarded { $Script:SelfXSessionNoFolderExitCode }) 4 'exit 4: the code is one named constant'
+	Assert-Equal (Invoke-Guarded { Get-SelfXSessionReportExitTextKey -PostAction 'MailSessionReport' -ExitCode 4 }) 'Report_Folder_Failed_Text' 'exit 4: the session action shows Report_Folder_Failed_Text'
+	Assert-Equal (Invoke-Guarded { Get-SelfXSessionReportExitTextKey -PostAction 'MailSessionReport' -ExitCode 1 }) '' 'exit 1: the failure text of the group stays'
+	Assert-Equal (Invoke-Guarded { Get-SelfXSessionReportExitTextKey -PostAction '' -ExitCode 4 }) '' 'exit 4 of another user action: unchanged'
+	Assert-Equal (Invoke-Guarded { Get-SelfXSessionReportExitTextKey -PostAction 'MailReport' -ExitCode 4 }) '' 'exit 4 of the device report: unchanged'
+	$collectText = [IO.File]::ReadAllText($collectPath)
+	Assert-Equal ($collectText -match 'return \$Script:SelfXSessionNoFolderExitCode') $true 'exit 4: the script returns the constant'
+	Assert-Equal ($collectText -match 'return 4\b') $false 'exit 4: the script has no literal 4'
+	Assert-Equal ($guiText -match 'Get-SelfXSessionReportExitTextKey -PostAction \$Run\.PostAction -ExitCode \$Code') $true 'exit 4: the window asks for the text of the code'
+
+	# 6c: a file that changes between the selection and the reading.
+	$tocUsers = New-TestFolder (Join-Path $temp 'UsersToctou')
+	$tocOwn = New-TestFolder (Join-Path $tocUsers $sid)
+	New-TestFile (Join-Path $tocOwn 'Keep.log') 'keep line'
+	New-TestFile (Join-Path $tocOwn 'Gone.log') 'gone line'
+	New-TestFile (Join-Path $tocOwn 'Foreign.log') 'TOCTOUMARK-foreign'
+	$tocSel = Invoke-Guarded { Get-SelfXSessionLogSelection -UsersRoot $tocUsers -LocalRoot $localRoot -Sid $sid }
+	Remove-Item -LiteralPath (Join-Path $tocOwn 'Gone.log') -Force
+	# The owner cannot be changed in the test: the owner read at the open handle is mocked for one file.
+	$script:foreignPath = (Join-Path $tocOwn 'Foreign.log')
+	$ownerMockSet = $false
+	if (Get-Command Get-SelfXStreamOwnerSid -ErrorAction SilentlyContinue) {
+		$script:realStreamOwner = ${function:Get-SelfXStreamOwnerSid}
+		function Get-SelfXStreamOwnerSid { param($Stream) if ($Stream.Name -eq $script:foreignPath) { return $otherSid } return (& $script:realStreamOwner -Stream $Stream) }
+		$ownerMockSet = $true
+	}
+	$tocOut = New-TestFolder (Join-Path $temp 'OutToctou')
+	$tocTexts = Invoke-Guarded {
+		$rep = New-SelfXSessionReport -Folder $tocOut -Facts (Get-SelfXSessionFacts -CodeRoot $codeRoot) -LogFiles $tocSel.Files -FoundLogs $tocSel.Found -Context (New-SelfXSessionPrivacyContext -Sid $sid) -AllowedRoots @($tocOwn) -Sid $sid
+		Read-ZipTexts $rep.Path
+	}
+	if ($ownerMockSet) { ${function:Get-SelfXStreamOwnerSid} = $script:realStreamOwner }
+	$tocAll = $(if ($tocTexts -is [System.Collections.IDictionary]) { Get-AllText $tocTexts } else { "$tocTexts" })
+	Assert-Equal ($tocTexts -is [System.Collections.IDictionary]) $true 'toctou: the package is written although a file changed'
+	Assert-Equal ($tocAll.Contains('keep line')) $true 'toctou: the unchanged log is in the package'
+	Assert-Equal ($tocAll -match '\[a log was not added: [A-Za-z]+Exception\]') $true 'toctou: a deleted log gives a note with the type of the reason'
+	Assert-Equal ($tocAll.Contains('TOCTOUMARK-foreign')) $false 'toctou: a log that another account owns at the open handle is not in the package'
+	Assert-Equal ($tocAll.Contains('[a log was not added: owner]')) $true 'toctou: the foreign owner gives a note'
+	$tocLinkMade = $false
+	$tocLink = Join-Path $tocOwn 'Keep.log'
+	$tocSel2 = Invoke-Guarded { Get-SelfXSessionLogSelection -UsersRoot $tocUsers -LocalRoot $localRoot -Sid $sid }
+	Remove-Item -LiteralPath $tocLink -Force
+	try { New-Item -ItemType SymbolicLink -Path $tocLink -Target (Join-Path $otherFolder 'Self_X-2026-12-04.log') -ErrorAction Stop | Out-Null; $tocLinkMade = $true } catch { $script:skipped++ }
+	if ($tocLinkMade) {
+		$tocOut2 = New-TestFolder (Join-Path $temp 'OutToctou2')
+		$tocTexts2 = Invoke-Guarded {
+			$rep = New-SelfXSessionReport -Folder $tocOut2 -Facts (Get-SelfXSessionFacts -CodeRoot $codeRoot) -LogFiles $tocSel2.Files -FoundLogs $tocSel2.Found -Context (New-SelfXSessionPrivacyContext -Sid $sid) -AllowedRoots @($tocOwn) -Sid $sid
+			Read-ZipTexts $rep.Path
+		}
+		Assert-Equal ($(if ($tocTexts2 -is [System.Collections.IDictionary]) { Get-AllText $tocTexts2 } else { "$tocTexts2" }) -match 'OTHERMARK') $false 'toctou: a link put in place after the selection is not in the package'
+		Remove-Item -LiteralPath $tocLink -Force
+	}
+	Assert-Equal ([IO.File]::ReadAllText((Join-Path $sources 'SessionReport.ps1')) -match '\]::GetAttributes\(\$') $true 'handle: the attributes are read at the open handle where .NET offers it'
+
+	# 7: no empty catch block in the two files.
+	foreach ($file in @($collectPath, (Join-Path $sources 'SessionReport.ps1'))) {
+		$tokens = $null; $parseErrors = $null
+		$ast = [System.Management.Automation.Language.Parser]::ParseFile($file, [ref]$tokens, [ref]$parseErrors)
+		$empty = @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CatchClauseAst] -and -not $n.Body.Statements.Count }, $true))
+		Assert-Equal $empty.Count 0 "catch: $(Split-Path -Leaf $file) has no empty catch block"
+	}
+	Assert-Equal ($collectText -match '\$_\.Exception\.Message') $false 'catch: the script never logs the message of an exception'
+
+	# 8: the argument of the window: every Report_Folder_Name of the 24 language files gives a valid Base64 text that round-trips.
+	foreach ($langFile in Get-ChildItem -LiteralPath (Join-Path $sources 'Languages') -Filter '*.xml') {
+		$langXml = New-Object System.Xml.XmlDocument
+		$langXml.XmlResolver = $null
+		$langXml.Load($langFile.FullName)
+		$folderNode = $langXml.SelectSingleNode('/SelfX_Language/UI/Report_Folder_Name')
+		$rawName = $(if ($folderNode) { $folderNode.InnerText } else { '' })
+		$checkedName = Get-SelfXReportFolderName $rawName
+		$b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($checkedName))
+		Assert-Equal ($b64 -cmatch '^[A-Za-z0-9+/]{1,400}={0,2}\z') $true "argument: the folder name of $($langFile.BaseName) fits the pattern"
+		Assert-Equal (ConvertFrom-SelfXFolderNameBase64 $b64) $checkedName "argument: the folder name of $($langFile.BaseName) round-trips"
+	}
+	Assert-Equal ($guiText -match '\$Folder_B64 = \[Convert\]::ToBase64String\(\[Text\.Encoding\]::UTF8\.GetBytes\(\$Folder_Name\)\)') $true 'argument: the window builds the value as Base64 of UTF-8'
+
+	# 1d: the overview names the device and holds no row of the class Server.
+	$ovText = $texts['SelfX-Session\Overview.txt']
+	Assert-Equal ($ovText -match '(?m)^Device\s+:') $true 'overview: the line Device is in Overview.txt'
+	Assert-Equal ($ovText.Contains('ServerRowMark')) $false 'overview: no row of the class Server is in Overview.txt'
 
 	# --- the client stays as it is --------------------------------------------------------------------------------------------------------
 	Assert-Equal (Test-SelfXEntryInEnvironment -Mode 'Client' -Environment 'TerminalServer') $false 'client: an entry for a terminal server is never offered'

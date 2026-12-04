@@ -53,6 +53,7 @@
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -688,10 +689,10 @@ Bạn có muốn tiếp tục không?</Message>
 Báo cáo chứa tên thiết bị và tên người dùng của bạn. Sau đó, một thư mới gửi bộ phận hỗ trợ sẽ mở ra. Với Outlook cổ điển, báo cáo được đính kèm tự động. Với chương trình thư khác, thư mục chứa báo cáo cũng sẽ mở: hãy tự đính kèm tệp. Hãy mô tả sự cố và gửi thư.
 
 Bạn có muốn tiếp tục không?</Message>
-			<Message Id="Msg_SendSessionLogs_Explanation">Bộ phận hỗ trợ cần nhật ký phiên của bạn trên máy chủ này để phân tích sự cố. Hành động này chỉ thu thập dữ liệu của phiên của chính bạn và nhật ký SelfX của chính bạn. Nó không đọc gì của người dùng khác và không đọc nhật ký của máy chủ. Một e-mail mới gửi bộ phận hỗ trợ sẽ mở ra. Với Outlook cổ điển, báo cáo được đính kèm tự động. Với chương trình thư khác, thư mục chứa báo cáo sẽ mở ra và bạn tự đính kèm tệp. Không có gì được gửi tự động.</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">Bộ phận hỗ trợ cần nhật ký phiên của bạn trên máy chủ này để phân tích sự cố. Hành động này chỉ thu thập dữ liệu của phiên của chính bạn và nhật ký SelfX của chính bạn. Nó không đọc gì của người dùng khác và không đọc nhật ký của máy chủ. Một e-mail mới gửi bộ phận hỗ trợ sẽ mở ra. Với Outlook cổ điển, báo cáo được đính kèm tự động. Với chương trình thư khác, thư mục chứa báo cáo sẽ mở ra và bạn tự đính kèm tệp. Không có gì được gửi tự động. Báo cáo chứa tên máy chủ, thông tin về phiên của bạn và nhật ký SelfX của chính bạn. Tên người dùng, địa chỉ và thông tin bí mật nhận ra được sẽ được thay thế.</Message>
 			<Message Id="Msg_SendSessionLogs">SelfX bây giờ thu thập nhật ký phiên của chính bạn. Việc này chỉ mất ít thời gian. Ngoài báo cáo mới trong thư mục Downloads của bạn, không có gì bị thay đổi.
 
-Báo cáo chứa thông tin về phiên của bạn và nhật ký SelfX của chính bạn. Tên, địa chỉ và thông tin bí mật được thay thế. Báo cáo không chứa gì của người dùng khác và không chứa nhật ký của máy chủ. Khi báo cáo sẵn sàng, một e-mail mới gửi bộ phận hỗ trợ sẽ mở ra. Với Outlook cổ điển, báo cáo được đính kèm tự động. Với chương trình thư khác, thư mục chứa báo cáo cũng mở ra: hãy tự đính kèm tệp. Mô tả sự cố của bạn và gửi e-mail.
+Báo cáo chứa tên máy chủ, thông tin về phiên của bạn và nhật ký SelfX của chính bạn. Tên người dùng, địa chỉ và thông tin bí mật nhận ra được sẽ được thay thế. Báo cáo không chứa gì của người dùng khác và không chứa nhật ký của máy chủ. Khi báo cáo sẵn sàng, một e-mail mới gửi bộ phận hỗ trợ sẽ mở ra. Với Outlook cổ điển, báo cáo được đính kèm tự động. Với chương trình thư khác, thư mục chứa báo cáo cũng mở ra: hãy tự đính kèm tệp. Mô tả sự cố của bạn và gửi e-mail.
 
 Bạn có muốn tiếp tục không?</Message>
 		</Messages>

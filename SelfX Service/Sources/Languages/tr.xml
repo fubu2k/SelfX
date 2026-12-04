@@ -53,6 +53,7 @@
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -688,10 +689,10 @@ Devam etmek istiyor musunuz?</Message>
 Rapor cihazınızın adını ve kullanıcı adınızı içerir. Ardından destek ekibine yeni bir e-posta açılır. Klasik Outlook'ta rapor otomatik eklenir. Başka bir e-posta programında rapor klasörü de açılır: dosyayı siz ekleyin. Sorununuzu açıklayın ve e-postayı gönderin.
 
 Devam etmek istiyor musunuz?</Message>
-			<Message Id="Msg_SendSessionLogs_Explanation">Destek, bir sorunu bulmak için bu sunucudaki oturumunuzun günlüklerine ihtiyaç duyar. Eylem yalnızca kendi oturumunuzun verilerini ve kendi SelfX günlüklerinizi toplar. Diğer kullanıcılardan hiçbir şey okumaz ve sunucunun günlüklerini almaz. Desteğe yeni bir e-posta açılır. Klasik Outlook ile rapor otomatik eklenir. Başka bir posta programıyla rapor klasörü açılır ve dosyayı kendiniz eklersiniz. Hiçbir şey otomatik olarak gönderilmez.</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">Destek, bir sorunu bulmak için bu sunucudaki oturumunuzun günlüklerine ihtiyaç duyar. Eylem yalnızca kendi oturumunuzun verilerini ve kendi SelfX günlüklerinizi toplar. Diğer kullanıcılardan hiçbir şey okumaz ve sunucunun günlüklerini almaz. Desteğe yeni bir e-posta açılır. Klasik Outlook ile rapor otomatik eklenir. Başka bir posta programıyla rapor klasörü açılır ve dosyayı kendiniz eklersiniz. Hiçbir şey otomatik olarak gönderilmez. Rapor, sunucunun adını, oturumunuza ait bilgileri ve kendi SelfX günlüklerinizi içerir. Kullanıcı adları, adresler ve tanınabilen gizli bilgiler değiştirilir.</Message>
 			<Message Id="Msg_SendSessionLogs">SelfX şimdi kendi oturumunuzun günlüklerini topluyor. Bu kısa sürer. İndirilenler klasörünüzdeki yeni rapor dışında hiçbir şey değişmez.
 
-Rapor, oturumunuza ait bilgileri ve kendi SelfX günlüklerinizi içerir. Adlar, adresler ve gizli bilgiler değiştirilir. Diğer kullanıcılardan hiçbir şey ve sunucu günlükleri içermez. Hazır olduğunda desteğe yeni bir e-posta açılır. Klasik Outlook ile rapor otomatik eklenir. Başka bir posta programıyla rapor klasörü de açılır: dosyayı kendiniz ekleyin. Sorununuzu açıklayın ve e-postayı gönderin.
+Rapor, sunucunun adını, oturumunuza ait bilgileri ve kendi SelfX günlüklerinizi içerir. Kullanıcı adları, adresler ve tanınabilen gizli bilgiler değiştirilir. Diğer kullanıcılardan hiçbir şey ve sunucu günlükleri içermez. Hazır olduğunda desteğe yeni bir e-posta açılır. Klasik Outlook ile rapor otomatik eklenir. Başka bir posta programıyla rapor klasörü de açılır: dosyayı kendiniz ekleyin. Sorununuzu açıklayın ve e-postayı gönderin.
 
 Devam etmek istiyor musunuz?</Message>
 		</Messages>

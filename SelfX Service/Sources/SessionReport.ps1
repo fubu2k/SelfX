@@ -8,19 +8,21 @@
     script runs as its own process with the rights of the signed-in user; the service is not called).
 
     What the package holds, and nothing else:
-      - SelfX version (SelfX.Code.json), mode of SelfX, Windows build, device name, session ID, time
+      - SelfX version (SelfX.Code.json), mode of SelfX, Windows build, device name (the name of the server), session ID, time
       - the system information of the session (Get-SelfXSystemInfo -TerminalServer -ServerRows $false: the same rows as the page
         "System information" shows a normal user on a terminal server; never the rows of the class Server)
       - the own SelfX logs of the account: ProgramData\SelfX\Logs\Users\<own SID> (files *.log of the last days, no link, owned by the
-        own SID) and, only when that folder is not usable, %LOCALAPPDATA%\SelfX\Logs. The logs are kept per account, not per session
+        own SID) and, only when that folder has no log, %LOCALAPPDATA%\SelfX\Logs. The logs are kept per account, not per session
         (SelfXLog.ps1 has no session ID), so this is every log of the own account.
     What it never reads: logs of the machine, Logs\Runs, SelfXService.log, Reports\<SID>, the folder of another SID, event logs,
     another profile, the service (no pipe request), the problem report and the own actions of the service.
 
     Every source goes through Read-SelfXSessionLog or is registered with Add-SelfXSessionRead, so the list of read sources
-    (Get-SelfXSessionReadLog) can be checked against a whitelist (Test-SessionLogs.ps1). The privacy filter of SelfXPrivacy.ps1
-    (R2) runs over every line of the package, with one time budget for the whole package. Limits: 1 MB per log (the end of the file),
-    10 MB in total (after filtering), at most 40 log files.
+    (Get-SelfXSessionReadLog) can be checked against a whitelist (Test-SessionLogs.ps1). A log is opened once: the checks of the owner
+    (and, in PowerShell 7, of the attributes) are made at the open handle and the text is read from the same stream, so a file that is
+    exchanged after the selection is skipped. The privacy filter of SelfXPrivacy.ps1 (R2) runs over every line of the package, with one
+    time budget for the whole package; the newest logs are filtered first. Limits: 1 MB per log (the end of the file), 10 MB in total
+    (after filtering), at most 40 log files (the newest). Notes.txt in the package says when a limit was reached.
 
     The package is written to the folder of the user (Downloads\<Report_Folder_Name>, Resolve-SelfXUserReportFolder) as
     SessionLogs-<device>-<yyyyMMdd-HHmmss>.zip (or .txt), with CreateNew: an existing file or a link is never overwritten or followed.
@@ -29,22 +31,35 @@
     Name    : SessionReport.ps1
     Package : SelfX Service
     Context : User (own process of the action)
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-12-04  fubu2k               R8b: initial version (session report of a terminal server)
+    3.1.1    2026-12-04  fubu2k               R8b-R: the selection returns the found number (note on the file limit); the newest logs are filtered first,
+                                              a note when the time budget of the filter was reached; a log is opened once and checked at the handle
+                                              (owner, attributes in PowerShell 7), a file that changed after the selection is skipped with a note;
+                                              no empty catch block (the type of the exception goes to the log)
 #>
 
 $Script:SelfXSessionMaxLogBytes = 1MB
 $Script:SelfXSessionMaxTotalBytes = 10MB
 $Script:SelfXSessionMaxFiles = 40
 $Script:SelfXSessionRead = New-Object System.Collections.Generic.List[string]
+# Fixed reasons of a log that is not added (shown in Notes.txt); any other failure shows the type of the exception only.
+$Script:SelfXSessionSkipReasons = @('outside', 'notfile', 'link', 'owner')
 
 function Clear-SelfXSessionReadLog { $Script:SelfXSessionRead.Clear() }
 
 function Get-SelfXSessionReadLog { return [string[]]@($Script:SelfXSessionRead.ToArray()) }
+
+function Write-SelfXSessionWarning {
+    # One fixed line to the log of the user (Write-SelfXLog of SelfXLog.ps1, loaded by the script; tests use a stub). Callers pass only
+    # fixed text and the type of an exception, never its message or a path.
+    param([Parameter(Mandatory = $true)][string]$Text)
+    if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog $Text 'Warning' }
+}
 
 function Add-SelfXSessionRead {
     # Registers one source that the package reads. Kind: Log (full path), Version (full path), Config (full path), Registry
@@ -60,25 +75,63 @@ function Test-SelfXSessionPathInside {
     try {
         $full = [IO.Path]::GetFullPath($Path)
         $base = [IO.Path]::GetFullPath($Root).TrimEnd('\') + '\'
-    } catch { return $false }
+    } catch {
+        Write-SelfXSessionWarning ('Session report: a path could not be normalized ({0}).' -f $_.Exception.GetType().Name)
+        return $false
+    }
     return $full.StartsWith($base, [StringComparison]::OrdinalIgnoreCase)
 }
 
+function New-SelfXSessionSkip {
+    # Exception with one of the fixed reasons; New-SelfXSessionReport writes the reason into Notes.txt.
+    param([Parameter(Mandatory = $true)][ValidateSet('outside', 'notfile', 'link', 'owner')][string]$Reason)
+    return (New-Object Security.SecurityException $Reason)
+}
+
+function Get-SelfXStreamOwnerSid {
+    # Owner of the file behind an open stream, read at the handle (not again by the path). .NET Framework 4.8 (Windows PowerShell 5.1):
+    # FileStream.GetAccessControl(); .NET 10 (PowerShell 7): FileSystemAclExtensions.GetAccessControl(FileStream).
+    param([Parameter(Mandatory = $true)][IO.FileStream]$Stream)
+    if ($PSVersionTable.PSEdition -eq 'Core') { $acl = [IO.FileSystemAclExtensions]::GetAccessControl($Stream) } else { $acl = $Stream.GetAccessControl() }
+    return $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value
+}
+
 function Read-SelfXSessionLog {
-    # The one function that reads a log of the package: the path must be below one of the allowed roots, a file and no link. At most
-    # the last MaxBytes bytes. The read is registered (Get-SelfXSessionReadLog).
+    # The one function that reads a log of the package. The path must be below one of the allowed roots and is no folder and no link
+    # (checked by the path before the file is opened). The file is then opened once (shared read, as Read-SelfXUserLogText); at the open
+    # handle the owner must be Sid and, where .NET offers it (PowerShell 7), the attributes must show a plain file. The last MaxBytes
+    # bytes are read from the same stream. A refused file throws a SecurityException with a fixed reason; the read is registered
+    # (Get-SelfXSessionReadLog) only when every check passed.
     param(
         [Parameter(Mandatory = $true)][string]$Path,
         [Parameter(Mandatory = $true)][string[]]$AllowedRoots,
+        [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value),
         [long]$MaxBytes = $Script:SelfXSessionMaxLogBytes
     )
     $inside = $false
     foreach ($root in $AllowedRoots) { if (Test-SelfXSessionPathInside -Path $Path -Root $root) { $inside = $true; break } }
-    if (-not $inside) { throw 'The log is outside the allowed folders.' }
+    if (-not $inside) { throw (New-SelfXSessionSkip 'outside') }
     $item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
-    if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'The log is not a plain file.' }
-    Add-SelfXSessionRead -Kind Log -Detail $item.FullName
-    return (Read-SelfXUserLogText -Path $item.FullName -MaxBytes $MaxBytes)
+    if ($item.PSIsContainer) { throw (New-SelfXSessionSkip 'notfile') }
+    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw (New-SelfXSessionSkip 'link') }
+    $stream = [IO.FileStream]::new($item.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
+    try {
+        if ($PSVersionTable.PSEdition -eq 'Core') {
+            # .NET 7 and newer: the attributes of the opened object (File.GetAttributes(SafeFileHandle)); .NET Framework has no such call.
+            $attributes = [IO.File]::GetAttributes($stream.SafeFileHandle)
+            if ($attributes -band ([IO.FileAttributes]::Directory -bor [IO.FileAttributes]::ReparsePoint)) { throw (New-SelfXSessionSkip 'link') }
+        }
+        if ((Get-SelfXStreamOwnerSid -Stream $stream) -ne $Sid) { throw (New-SelfXSessionSkip 'owner') }
+        Add-SelfXSessionRead -Kind Log -Detail $item.FullName
+        $start = [Math]::Max(0, $stream.Length - $MaxBytes)
+        [void]$stream.Seek($start, [IO.SeekOrigin]::Begin)
+        $buffer = New-Object byte[] ($stream.Length - $start)
+        $read = 0
+        while ($read -lt $buffer.Length) { $n = $stream.Read($buffer, $read, $buffer.Length - $read); if ($n -le 0) { break }; $read += $n }
+        $text = [Text.Encoding]::UTF8.GetString($buffer, 0, $read).TrimStart([char]0xFEFF)
+        if ($start -gt 0) { $text = "[... only the last $([Math]::Round($MaxBytes / 1MB)) MB of this file ...]`r`n" + $text }
+        return $text
+    } finally { $stream.Dispose() }
 }
 
 function Get-SelfXSessionLocalLogFiles {
@@ -93,16 +146,20 @@ function Get-SelfXSessionLocalLogFiles {
         if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
         if ($file.Name -notlike '*.log' -or $file.LastWriteTime -lt $limit) { continue }
         $owner = ''
-        try { $owner = Get-SelfXItemOwnerSid -Path $file.FullName } catch { $owner = '' }
+        try { $owner = Get-SelfXItemOwnerSid -Path $file.FullName } catch {
+            Write-SelfXSessionWarning ('Session report: the owner of a local log could not be read, the file is skipped ({0}).' -f $_.Exception.GetType().Name)
+            $owner = ''
+        }
         if ($owner -ne $Sid) { continue }
-        $files.Add([pscustomobject]@{ Path = $file.FullName; Entry = "SelfX-Logs\Local\$($file.Name)" })
+        $files.Add([pscustomobject]@{ Path = $file.FullName; Entry = "SelfX-Logs\Local\$($file.Name)"; LastWriteTime = $file.LastWriteTime })
     }
     return $files
 }
 
 function Get-SelfXSessionLogSelection {
-    # The logs of the package: first the own folder in ProgramData, the local folder only when it has none. At most MaxFiles files, the
-    # newest first; the entries are sorted by name again. Returns objects with Path and Entry.
+    # The logs of the package: first the own folder in ProgramData, the local folder only when it has none. Returns Files (at most
+    # MaxFiles, the newest, sorted by Entry) and Found (the number of usable logs before the limit). The time of a file comes from the
+    # first listing (no second look by the path).
     param(
         [Parameter(Mandatory = $true)][string]$UsersRoot,
         [Parameter(Mandatory = $true)][string]$LocalRoot,
@@ -114,8 +171,8 @@ function Get-SelfXSessionLogSelection {
     if (-not $files.Count) { $files = @(Get-SelfXSessionLocalLogFiles -Folder $LocalRoot -Sid $Sid -Days $Days) }
     # Only plain names of log files become entries of the package.
     $files = @($files | Where-Object { (Split-Path -Leaf $_.Path) -cmatch '^[A-Za-z0-9_. -]{1,120}\.log\z' })
-    $newest = @($files | Sort-Object { (Get-Item -LiteralPath $_.Path -Force).LastWriteTime } -Descending | Select-Object -First $MaxFiles)
-    return @($newest | Sort-Object Entry)
+    $newest = @($files | Sort-Object -Property @{ Expression = { $_.LastWriteTime }; Descending = $true }, @{ Expression = { $_.Entry }; Descending = $false } | Select-Object -First $MaxFiles)
+    return [pscustomobject]@{ Files = @($newest | Sort-Object Entry); Found = $files.Count }
 }
 
 function Get-SelfXSessionVersion {
@@ -129,7 +186,7 @@ function Get-SelfXSessionVersion {
             $version = "$((Get-Content -LiteralPath $listPath -Raw -ErrorAction Stop | ConvertFrom-Json).ToolVersion)".Trim()
             if ($version -cmatch '^[0-9A-Za-z.\-]{1,30}\z') { return $version }
         }
-    } catch { }
+    } catch { Write-SelfXSessionWarning ('Session report: the version could not be read ({0}).' -f $_.Exception.GetType().Name) }
     return 'unknown'
 }
 
@@ -140,13 +197,15 @@ function Get-SelfXSessionFacts {
     try {
         Add-SelfXSessionRead -Kind Registry -Detail 'HKLM:\SYSTEM\CurrentControlSet\Control\ProductOptions\ProductType'
         $facts.Mode = [string](Get-SelfXEnvironmentMode).Mode
-    } catch { }
+    } catch { Write-SelfXSessionWarning ('Session report: the mode could not be read ({0}).' -f $_.Exception.GetType().Name) }
     try {
         Add-SelfXSessionRead -Kind Registry -Detail 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
         $key = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop
         $facts.WindowsBuild = '{0}.{1}' -f $key.CurrentBuild, $key.UBR
-    } catch { }
-    try { $facts.SessionId = [string][Diagnostics.Process]::GetCurrentProcess().SessionId } catch { }
+    } catch { Write-SelfXSessionWarning ('Session report: the Windows build could not be read ({0}).' -f $_.Exception.GetType().Name) }
+    try { $facts.SessionId = [string][Diagnostics.Process]::GetCurrentProcess().SessionId } catch {
+        Write-SelfXSessionWarning ('Session report: the session ID could not be read ({0}).' -f $_.Exception.GetType().Name)
+    }
     return [pscustomobject]$facts
 }
 
@@ -163,7 +222,9 @@ function New-SelfXSessionPrivacyContext {
     if ($env:USERPROFILE) { $profileNames = @(Split-Path -Leaf $env:USERPROFILE) }
     $computers = @($env:COMPUTERNAME, [Net.Dns]::GetHostName()) | Where-Object { $_ }
     $dnsDomain = ''
-    try { $dnsDomain = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().DomainName } catch { }
+    try { $dnsDomain = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().DomainName } catch {
+        Write-SelfXSessionWarning ('Session report: the DNS domain could not be read ({0}).' -f $_.Exception.GetType().Name)
+    }
     return (New-SelfXPrivacyContext -OwnSid $Sid -AccountNames @($account, $namePart) -ComputerNames $computers `
         -ProfileNames ($profileNames + @($namePart)) -DomainNames @($domainPart, $env:USERDOMAIN) -DnsDomains @($dnsDomain))
 }
@@ -194,15 +255,19 @@ function Get-SelfXSessionOverviewText {
 
 function New-SelfXSessionReport {
     # Writes the package into Folder as a new file SessionLogs-<device>-<yyyyMMdd-HHmmss>.zip (Compress) or .txt and returns Path, Logs
-    # (number of logs added), Bytes (filtered log bytes) and Notes (fixed lines about limits). A file that already exists or a link is
-    # never overwritten (CreateNew); a partly written file is deleted when the writing fails. Throws on failure.
+    # (number of logs added), Bytes (filtered log bytes) and Notes (fixed lines about limits and skipped logs). The logs go through the
+    # filter newest first (LastWriteTime of the selection); in the package they are sorted by name. FoundLogs is the number of logs the
+    # selection found (for the note on the file limit). A file that already exists or a link is never overwritten (CreateNew); a partly
+    # written file is deleted when the writing fails. Throws on failure.
     param(
         [Parameter(Mandatory = $true)][string]$Folder,
         [Parameter(Mandatory = $true)]$Facts,
         [object[]]$InfoItems = @(),
         [object[]]$LogFiles = @(),
+        [int]$FoundLogs = -1,
         [Parameter(Mandatory = $true)]$Context,
         [Parameter(Mandatory = $true)][string[]]$AllowedRoots,
+        [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value),
         [bool]$Compress = $true,
         [datetime]$Now = [datetime]::Now
     )
@@ -215,17 +280,25 @@ function New-SelfXSessionReport {
     $notes = New-Object System.Collections.Generic.List[string]
     $overview = Get-SelfXSessionOverviewText -Facts $Facts -InfoItems $InfoItems -Context $Context
 
-    # The filtered texts of the logs, within the total limit; the count and the limit are checked after filtering.
+    # The filtered texts of the logs, newest first, within the total limit; the count and the limit are checked after filtering.
+    $found = $(if ($FoundLogs -ge 0) { $FoundLogs } else { @($LogFiles).Count })
+    $ordered = @($LogFiles | Sort-Object -Property @{ Expression = { $_.LastWriteTime }; Descending = $true }, @{ Expression = { $_.Entry }; Descending = $false } | Select-Object -First $Script:SelfXSessionMaxFiles)
     $entries = New-Object System.Collections.Generic.List[object]
     $total = 0L
-    foreach ($log in @($LogFiles | Select-Object -First $Script:SelfXSessionMaxFiles)) {
+    $cut = 0
+    foreach ($log in $ordered) {
         if ($total -ge $Script:SelfXSessionMaxTotalBytes) { $notes.Add('[limit of 10 MB reached, further logs not added]'); break }
         try {
-            $text = ConvertTo-SelfXSessionText -Text (Read-SelfXSessionLog -Path $log.Path -AllowedRoots $AllowedRoots) -Context $Context
+            $raw = Read-SelfXSessionLog -Path $log.Path -AllowedRoots $AllowedRoots -Sid $Sid
         } catch {
-            $notes.Add(("[a log was not added: {0}]" -f $_.Exception.GetType().Name))
+            $reason = $_.Exception.GetType().Name
+            if (($_.Exception -is [Security.SecurityException]) -and ($Script:SelfXSessionSkipReasons -ccontains $_.Exception.Message)) { $reason = $_.Exception.Message }
+            $notes.Add(("[a log was not added: {0}]" -f $reason))
             continue
         }
+        $text = ConvertTo-SelfXSessionText -Text $raw -Context $Context
+        # Fail closed: the filter cuts the text at its time budget, nothing goes into the package unfiltered.
+        if ($Context.Spent) { $cut++ }
         $bytes = $utf8.GetBytes($text)
         if (($total + $bytes.Length) -gt $Script:SelfXSessionMaxTotalBytes) {
             $notes.Add('[limit of 10 MB reached, further logs not added]')
@@ -234,7 +307,9 @@ function New-SelfXSessionReport {
         $total += $bytes.Length
         $entries.Add([pscustomobject]@{ Entry = $log.Entry; Text = $text; Bytes = $bytes })
     }
-    if (@($LogFiles).Count -gt $Script:SelfXSessionMaxFiles) { $notes.Add(('[limit of {0} log files reached, older logs not added]' -f $Script:SelfXSessionMaxFiles)) }
+    if ($found -gt $Script:SelfXSessionMaxFiles) { $notes.Add(('[limit of {0} log files reached: {1} found, the {0} newest added]' -f $Script:SelfXSessionMaxFiles, $found)) }
+    if ($cut) { $notes.Add(('[time limit of the privacy filter reached: {0} logs are cut or missing]' -f $cut)) }
+    $sorted = @($entries | Sort-Object Entry)
 
     $stream = $null
     $done = $false
@@ -254,14 +329,14 @@ function New-SelfXSessionReport {
                     try { $out.Write($Bytes, 0, $Bytes.Length) } finally { $out.Dispose() }
                 }
                 & $add 'SelfX-Session\Overview.txt' $utf8.GetBytes($overview)
-                foreach ($entry in $entries) { & $add $entry.Entry $entry.Bytes }
+                foreach ($entry in $sorted) { & $add $entry.Entry $entry.Bytes }
                 if ($notes.Count) { & $add 'SelfX-Session\Notes.txt' $utf8.GetBytes(($notes -join "`r`n")) }
             } finally { $archive.Dispose() }
         } else {
             $writer = New-Object IO.StreamWriter($stream, $utf8)
             try {
                 $writer.WriteLine($overview)
-                foreach ($entry in $entries) {
+                foreach ($entry in $sorted) {
                     $writer.WriteLine()
                     $writer.WriteLine(('=' * 100))
                     $writer.WriteLine($entry.Entry)
@@ -274,7 +349,9 @@ function New-SelfXSessionReport {
         $done = $true
     } finally {
         if ($stream) { $stream.Dispose() }
-        if ($created -and -not $done) { try { [IO.File]::Delete($path) } catch { } }
+        if ($created -and -not $done) {
+            try { [IO.File]::Delete($path) } catch { Write-SelfXSessionWarning ('Session report: the partial file could not be deleted ({0}).' -f $_.Exception.GetType().Name) }
+        }
     }
     return [pscustomobject]@{ Path = $path; Logs = $entries.Count; Bytes = $total; Notes = @($notes.ToArray()) }
 }

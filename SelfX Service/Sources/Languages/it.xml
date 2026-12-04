@@ -53,6 +53,7 @@
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -688,10 +689,10 @@ Continuare?</Message>
 Il report contiene il nome del dispositivo e il nome utente. Poi si apre una nuova e-mail al supporto. Con Outlook classico il report viene allegato automaticamente. Con un altro programma di posta si apre anche la cartella con il report: alleghi Lei il file. Descriva il problema e invii l’e-mail.
 
 Continuare?</Message>
-			<Message Id="Msg_SendSessionLogs_Explanation">Il supporto ha bisogno dei log della sua sessione su questo server per analizzare un problema. L’azione raccoglie solo i dati della sua sessione e i suoi log di SelfX. Non legge nulla di altri utenti né log del server. Si apre una nuova e-mail per il supporto. Con Outlook classico il rapporto viene allegato automaticamente. Con un altro programma di posta si apre la cartella con il rapporto e lei allega il file. Non viene inviato nulla automaticamente.</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">Il supporto ha bisogno dei log della sua sessione su questo server per analizzare un problema. L’azione raccoglie solo i dati della sua sessione e i suoi log di SelfX. Non legge nulla di altri utenti né log del server. Si apre una nuova e-mail per il supporto. Con Outlook classico il rapporto viene allegato automaticamente. Con un altro programma di posta si apre la cartella con il rapporto e lei allega il file. Non viene inviato nulla automaticamente. Il rapporto contiene il nome del server, informazioni sulla sua sessione e i suoi log di SelfX. Nomi utente, indirizzi e segreti riconoscibili vengono sostituiti.</Message>
 			<Message Id="Msg_SendSessionLogs">SelfX raccoglie ora i log della sua sessione. Ci vuole poco tempo. A parte il nuovo rapporto nella sua cartella Download, non viene modificato nulla.
 
-Il rapporto contiene informazioni sulla sua sessione e i suoi log di SelfX. Nomi, indirizzi e segreti vengono sostituiti. Non contiene nulla di altri utenti né log del server. Quando è pronto, si apre una nuova e-mail per il supporto. Con Outlook classico il rapporto viene allegato automaticamente. Con un altro programma di posta si apre anche la cartella con il rapporto: allegi lei il file. Descriva il problema e invii l’e-mail.
+Il rapporto contiene il nome del server, informazioni sulla sua sessione e i suoi log di SelfX. Nomi utente, indirizzi e segreti riconoscibili vengono sostituiti. Non contiene nulla di altri utenti né log del server. Quando è pronto, si apre una nuova e-mail per il supporto. Con Outlook classico il rapporto viene allegato automaticamente. Con un altro programma di posta si apre anche la cartella con il rapporto: allegi lei il file. Descriva il problema e invii l’e-mail.
 
 Vuole continuare?</Message>
 		</Messages>

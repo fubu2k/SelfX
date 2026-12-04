@@ -10,7 +10,7 @@
     Module autoloading is disabled and SystemRoot points to a non-existent folder.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DeviceLogs.ps1
 .NOTES
-    Version: 3.1.3
+    Version: 3.1.4
     History:
     3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
                                        Support_Mail); an address that is not one plain address is not used.
@@ -30,6 +30,7 @@
                                        in an elevated run too; Send logs without a folder (NoFolder); the message bar shows <path> instead of a path.
     3.1.3  2026-12-04  fubu2k          F1: the mode field of the problem report is the Mode text of Get-SelfXEnvironmentMode (stubs, the real
                                        SelfXEnvironment.ps1, missing file).
+    3.1.4  2026-12-04  fubu2k          R8b: the session report of a terminal server (Q_/D_Device_SendSessionLogs) is the other action with a Post_Action
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility

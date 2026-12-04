@@ -31,7 +31,8 @@
     Name    : SupportReport.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user)
-    Version : 3.1.3
+    Version : 3.1.4
+
 
     History:
     Version  Date        Author               Change
@@ -49,6 +50,7 @@
                                               comment on the second copy of the address pattern
     3.1.3    2026-12-04  fubu2k               R8b: Send-SelfXReportMail (mail step taken out of Send-SelfXSupportReport, behaviour unchanged), Get-SelfXLatestSessionReport and
                                               Send-SelfXSessionReport for the session report of a terminal server; Remove-SelfXOldReportFiles also removes SessionLogs-* files
+    3.1.4    2026-12-04  fubu2k               R8b-R: Get-SelfXUserLogFiles returns LastWriteTime of the listing; exit code of the missing folder of the session report and its text (Get-SelfXSessionReportExitTextKey)
 #>
 
 function ConvertTo-SelfXMailtoLink {
@@ -317,6 +319,18 @@ function ConvertTo-SelfXLogDays {
     return 7
 }
 
+# Exit code of the session report (SelfX_Device_CollectSessionLogs.ps1) when no folder of the user can hold the file. The script returns
+# it and the window shows Report_Folder_Failed_Text for it (Get-SelfXSessionReportExitTextKey); both load this file.
+$Script:SelfXSessionNoFolderExitCode = 4
+
+function Get-SelfXSessionReportExitTextKey {
+    # Text key of the window for the end of a user action without the mail step: Report_Folder_Failed_Text for the session report with
+    # the exit code of the missing folder, otherwise '' (the texts of the action stay).
+    param([string]$PostAction, $ExitCode = $null)
+    if (([string]$PostAction).Trim() -ceq 'MailSessionReport' -and "$ExitCode" -ceq "$Script:SelfXSessionNoFolderExitCode") { return 'Report_Folder_Failed_Text' }
+    return ''
+}
+
 function Get-SelfXUserLogFiles {
     # The own logs of the signed-in user: Logs\Users\<own SID>, files *.log of the last Days days.
     # Runs with the rights of the user, so it can only list what this user can read anyway. Nothing of
@@ -349,7 +363,7 @@ function Get-SelfXUserLogFiles {
             $owner = $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value
         } catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Support report: the owner of a user log could not be read, the file is skipped ({0}).') -f $_.Exception.GetType().Name) 'Warning' } }
         if ($owner -ne $Sid) { continue }
-        $files.Add([pscustomobject]@{ Path = $file.FullName; Entry = "SelfX-Logs\User\$($file.Name)" })
+        $files.Add([pscustomobject]@{ Path = $file.FullName; Entry = "SelfX-Logs\User\$($file.Name)"; LastWriteTime = $file.LastWriteTime })
     }
     return $files
 }

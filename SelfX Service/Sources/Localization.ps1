@@ -36,6 +36,7 @@
     Package : SelfX Service
     Context : GUI helper (dot-sourced by Self_X.ps1 as the signed-in user)
     Version : 3.1.2
+
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------

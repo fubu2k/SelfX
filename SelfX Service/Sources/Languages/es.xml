@@ -53,6 +53,7 @@
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -688,10 +689,10 @@ Si el problema persiste, póngase en contacto con el equipo de soporte.
 El informe contiene el nombre de su dispositivo y su nombre de usuario. Después se abrirá un correo nuevo al soporte. Con el Outlook clásico, el informe se adjunta automáticamente. Con otro programa de correo, además se abre la carpeta con el informe: adjunte usted el archivo. Describa el problema y envíe el correo.
 
 ¿Quiere continuar?</Message>
-			<Message Id="Msg_SendSessionLogs_Explanation">El soporte necesita los registros de su sesión en este servidor para analizar un problema. La acción reúne solo los datos de su propia sesión y sus propios registros de SelfX. No lee nada de otros usuarios ni registros del servidor. Se abre un correo nuevo al soporte. Con Outlook clásico el informe se adjunta solo. Con otro programa de correo se abre la carpeta con el informe y usted adjunta el archivo. No se envía nada automáticamente.</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">El soporte necesita los registros de su sesión en este servidor para analizar un problema. La acción reúne solo los datos de su propia sesión y sus propios registros de SelfX. No lee nada de otros usuarios ni registros del servidor. Se abre un correo nuevo al soporte. Con Outlook clásico el informe se adjunta solo. Con otro programa de correo se abre la carpeta con el informe y usted adjunta el archivo. No se envía nada automáticamente. El informe contiene el nombre del servidor, datos de su sesión y sus propios registros de SelfX. Los nombres de usuario, las direcciones y los secretos reconocibles se sustituyen.</Message>
 			<Message Id="Msg_SendSessionLogs">SelfX reúne ahora los registros de su propia sesión. Solo tarda un momento. Aparte del nuevo informe en su carpeta Descargas, no se cambia nada.
 
-El informe contiene datos de su sesión y sus propios registros de SelfX. Los nombres, las direcciones y los secretos se sustituyen. No contiene nada de otros usuarios ni registros del servidor. Cuando está listo, se abre un correo nuevo al soporte. Con Outlook clásico el informe se adjunta solo. Con otro programa de correo se abre también la carpeta con el informe: adjunte el archivo usted mismo. Describa su problema y envíe el correo.
+El informe contiene el nombre del servidor, datos de su sesión y sus propios registros de SelfX. Los nombres de usuario, las direcciones y los secretos reconocibles se sustituyen. No contiene nada de otros usuarios ni registros del servidor. Cuando está listo, se abre un correo nuevo al soporte. Con Outlook clásico el informe se adjunta solo. Con otro programa de correo se abre también la carpeta con el informe: adjunte el archivo usted mismo. Describa su problema y envíe el correo.
 
 ¿Desea continuar?</Message>
 		</Messages>

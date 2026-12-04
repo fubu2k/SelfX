@@ -38,6 +38,7 @@
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
     Version : 3.1.11
+
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------

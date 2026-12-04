@@ -53,6 +53,7 @@
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -688,10 +689,10 @@ Voulez-vous continuer ?</Message>
 Le rapport contient le nom de votre appareil et votre nom d’utilisateur. Ensuite, un nouvel e-mail au support s’ouvre. Avec l’Outlook classique, le rapport est joint automatiquement. Avec un autre programme de messagerie, le dossier du rapport s’ouvre aussi : joignez vous-même le fichier. Décrivez votre problème et envoyez l’e-mail.
 
 Voulez-vous continuer ?</Message>
-			<Message Id="Msg_SendSessionLogs_Explanation">Le support a besoin des journaux de votre session sur ce serveur pour trouver un problème. L’action rassemble uniquement les données de votre propre session et vos propres journaux SelfX. Elle ne lit rien des autres utilisateurs ni aucun journal du serveur. Un nouvel e-mail au support s’ouvre. Avec l’Outlook classique, le rapport est joint automatiquement. Avec un autre programme de messagerie, le dossier du rapport s’ouvre et vous joignez le fichier vous-même. Rien n’est envoyé automatiquement.</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">Le support a besoin des journaux de votre session sur ce serveur pour trouver un problème. L’action rassemble uniquement les données de votre propre session et vos propres journaux SelfX. Elle ne lit rien des autres utilisateurs ni aucun journal du serveur. Un nouvel e-mail au support s’ouvre. Avec l’Outlook classique, le rapport est joint automatiquement. Avec un autre programme de messagerie, le dossier du rapport s’ouvre et vous joignez le fichier vous-même. Rien n’est envoyé automatiquement. Le rapport contient le nom du serveur, des informations sur votre session et vos propres journaux SelfX. Les noms d’utilisateur, les adresses et les secrets reconnaissables sont remplacés.</Message>
 			<Message Id="Msg_SendSessionLogs">SelfX collecte maintenant les journaux de votre propre session. Cela ne prend que peu de temps. Hormis le nouveau rapport dans votre dossier Téléchargements, rien n’est modifié.
 
-Le rapport contient des informations sur votre session et vos propres journaux SelfX. Les noms, adresses et secrets sont remplacés. Il ne contient rien des autres utilisateurs ni aucun journal du serveur. Ensuite, un nouvel e-mail au support s’ouvre. Avec l’Outlook classique, le rapport est joint automatiquement. Avec un autre programme de messagerie, le dossier du rapport s’ouvre aussi : joignez vous-même le fichier. Décrivez votre problème et envoyez l’e-mail.
+Le rapport contient le nom du serveur, des informations sur votre session et vos propres journaux SelfX. Les noms d’utilisateur, les adresses et les secrets reconnaissables sont remplacés. Il ne contient rien des autres utilisateurs ni aucun journal du serveur. Ensuite, un nouvel e-mail au support s’ouvre. Avec l’Outlook classique, le rapport est joint automatiquement. Avec un autre programme de messagerie, le dossier du rapport s’ouvre aussi : joignez vous-même le fichier. Décrivez votre problème et envoyez l’e-mail.
 
 Voulez-vous continuer ?</Message>
 		</Messages>
