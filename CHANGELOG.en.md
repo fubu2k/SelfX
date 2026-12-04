@@ -346,9 +346,24 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - Changed behaviour: *Send logs to support* gives an elevated administrator also `SelfXService.log.2.old`, `.3.old`, the run
   files of `Logs\Runs` (unfiltered, within the 30 MB) and the problem report of the own account. `Logs` and `Logs\Runs` are read
   only when only SYSTEM and administrators can change them. The problem report takes the SelfX version from `SelfX.Code.json`
-  and names the rule that chose the action.
-- Not tried on a device yet: two accounts on one device (also two accounts with the same name), the report with and without
-  the debug mode, the report as administrator, the new log lines of the service, a terminal server.
+  and names the rule that chose the action. Its field "Mode" now shows `Client` or `TerminalServer`; it always showed `unknown` before.
+- Tried on one Windows 11 device with one account: the report with and without the debug mode, the report of an elevated
+  administrator and the new log lines of the service. Not tried on a device yet: two accounts on one device (also two accounts
+  with the same name), `DeviceLogs_Compress` = `False`, a terminal server.
+- Changed behaviour: *Retry app installations* and *Defender quick scan* name nothing of other users any more. The output of the app
+  retry gives only the number of apps; its log gives the app ID, the kind of key (device or user), the state and the error code, no app
+  name and no user object ID. The quick scan gives the number of threats and points to Windows Security; its log gives only the number,
+  no threat name. Errors give only the type of the exception, never its text (a registry path, a file path). Exit
+  codes do not change. The text *Not needed any more* of the app retry is unchanged. Lines that an older version wrote to the script
+  log can still hold names; they stay in the report of the user who started the action (filtered) until `DeviceLogs_Days` has passed.
+- Changed behaviour: the row *Company apps* of the device status names only apps of the device and apps that `Health_Config.xml` names.
+  Every other app of a user account is counted as *App of a user account* with its error code and is no longer offered for the retry
+  of one app (*Fix all problems* still retries all failed apps). Before, the row also named apps of other users. The same applies to
+  the text for Copilot Chat. A key of the Intune cache that SelfX does not recognize, or a cache that cannot be read, now gives a fixed
+  text in the row instead of the key path.
+- Also not tried on a device yet: the app retry with a failed app (also in the cache of a second account), the retry of one app from the status
+  row, the Defender quick scan with a test file in the profile of a second account, the report after these actions, the row *Company apps*
+  with an app of a second account.
 - The service runs only scripts that are listed as system actions in the installed catalogue. Users can never pass
   a path, code or arguments.
 - Before every script start the service checks the rights of the installation and the installed files against the
@@ -444,6 +459,21 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Installation and operation
 
+- **Update with a way back.** An update copies and checks the new version next to the installed one first; only then the service
+  stops and the files are exchanged by renames. When a later step fails, the version of before comes back with its service and
+  status icon, and the installation ends with exit code 1. A run that stopped in the middle (power loss) is undone or finished by
+  the next run; while it is unfinished, the detection reports "not installed". The path of `SelfX.exe` stays the same, so the
+  taskbar entry of the status icon and "always show" stay. The service stays registered when its path is the same and it runs as
+  LocalSystem in its own process; another account or type registers it anew. A way back that stops (for example at the service) is
+  continued by the next run without taking the old files for new ones; a state file that cannot be read never counts as "no
+  installation". The update counts as complete once the protected folder `SelfX.UpdateDone` exists. After an interrupted update the
+  package is compared with the trust mode the device goes back to. Every check that changes nothing runs before
+  `%ProgramData%\SelfX` is prepared. A configuration package is refused while an update did not finish. Uninstall removes the work
+  folders.
+- The status icon shows no "updated" notice when the installed version is older than the one the user saw last (an older
+  package, or the version of before after a failed update).
+- The configuration package resets the rights of the folder `Config` only, no longer of everything below it.
+
 - The detection check of the package test suite is reported as skipped on a device with SelfX installed; the other checks run. Without installation the check stays active.
 
 - The service and the starter are .NET 10 programs (self-contained). They are built once with
@@ -498,6 +528,10 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Known limits
 
+- Update from a version before 3.1.0 that fails after the exchange: the files come back, but the installer does not register
+  their service again; a service that is still registered for that program is started.
+- Update with a way back: tried with the automatic tests; not yet tried on a device (update with an open window and status icon,
+  a locked file, an update ended in the middle), not with Autopilot / ESP and not on Windows Server.
 - Terminal server mode is a preview until it has been tested on a server.
 - The taskbar button of the window shows the pink default icon, also with the accent *Blue*: Windows takes the icon of the
   program (relaunch icon) for the button, not the icon of the window. Title bar and Alt+Tab follow the accent.

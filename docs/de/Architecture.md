@@ -832,5 +832,16 @@ Paket                                     Gerät (%ProgramFiles%\SelfX)
 - Bilder in `Tool_Config.xml`: `Branding\...` liegt in `Config`, ein anderer relativer Wert ist ein
   Standardbild in `App`, ein vollständiger Pfad wird unverändert verwendet.
 - **Umstellung.** Eine Installation in einem älteren Aufbau (alles direkt in
-  `%ProgramFiles%\SelfX`) entfernt das Update vollständig, bevor `App` und `Config` kopiert werden;
+  `%ProgramFiles%\SelfX`) räumt das Update vollständig aus, bevor das neue `App` und `Config` hineinwandern;
   einen Mischzustand gibt es nicht. `Uninstall.ps1` entfernt beide Aufbauten.
+- **Update mit Rückweg.** `Install.ps1` baut und prüft das neue `App` und `Config` in `%ProgramFiles%\SelfX.UpdateStage`,
+  während die alte Version läuft, stoppt dann den Dienst und tauscht den Inhalt des Installationsordners durch Umbenennen (der
+  alte Inhalt kommt nach `SelfX.UpdateOld`, mit `SelfX.Update.json`: Aufbau, Vertrauensanker und Version in Apps & Features von
+  vorher, vor dem ersten Verschieben auf die Platte gebracht). Der Dienst bleibt angemeldet, wenn sein Pfad gleich ist und er
+  als LocalSystem in einem eigenen Prozess läuft. Ein Fehler stellt alten Inhalt, Anker und Dienst in zwei Phasen wieder her
+  (aus `SelfX.Update.json` wird `SelfX.Undo.json`, sobald jeder neue Eintrag draußen ist; ein späterer Lauf hält die alten
+  Dateien so nie für neue). Das Update ist vollständig, sobald der leere geschützte Ordner `SelfX.UpdateDone` existiert. Die
+  Arbeitsordner liegen neben dem Installationsordner (der Dienst lehnt darin alles außer `App` und `Config` ab), haben feste
+  Namen und geschützte Rechte ab dem Anlegen; ein Arbeitsordner, der ein Link ist, nicht SYSTEM oder Administratoren gehört oder
+  für andere beschreibbar ist, wird nie benutzt. Darin läuft nichts: Der Dienst startet nur aus `%ProgramFiles%\SelfX\App` und
+  `Config`. Einzelheiten: [Installation](Installation.md#update-mit-rückweg).

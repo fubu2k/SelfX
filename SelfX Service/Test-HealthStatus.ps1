@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.8
+    Version: 3.1.9
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -55,6 +55,8 @@
     3.1.6    2026-12-03  fubu2k               B23: the repair of the compliance row only for a cause of its area (Causes, SELFX-CAUSES line, Advice); review: no advice with the status Error, the three cause id lists are compared from the files, button text 'Update virus signatures'
     3.1.7    2026-12-03  fubu2k               B62: row Applications with When="NotOK": the app retry only for a failed or stalled app (Error), none on Unknown (no IME cache, installation running); When="Always" unchanged
     3.1.8    2026-12-03  fubu2k               C13: status message test for the C1 control characters (U+0080 to U+009F) and plain ASCII check of SystemInfo.ps1
+    3.1.9    2026-12-04  fubu2k               R2-F: the row Applications names no app of a user account (Scope of the reader, label, retry list, exclusion by name and ID);
+                                              a key that is not an app and a malformed cache give a fixed text, no key path and no user object ID
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -110,7 +112,8 @@ function Get-Service { param($Name, $ErrorAction) if ($script:serviceMissing) { 
 function Get-CimInstance { param($ClassName, $Filter, $ErrorAction) $script:disks }
 function Get-SelfXDefenderStatus { if ($script:defenderMissing) { throw 'Mock access denied' }; $script:defender }
 function Get-SelfXBitLockerVolumes { $script:volumes }
-function Get-SelfXAppReports { $script:reports }
+# Like the real reader, every report has a Scope: Device (key of the device, user ID all zeros) or User (key of a user account). Older mocks without it are device apps.
+function Get-SelfXAppReports { foreach ($report in @($script:reports)) { if ($report -and -not $report.PSObject.Properties['Scope']) { $report | Add-Member -NotePropertyName Scope -NotePropertyValue 'Device' }; $report } }
 $script:downloads = @{}
 function Get-SelfXAppDownloads { $script:downloads }
 function Get-SelfXPendingRebootMarkers { if ($script:rebootFails) { throw 'Mock registry denied' }; $script:rebootMarkers }
@@ -402,6 +405,34 @@ try {
     Assert-Equal "$(@($roundTrip[0].Apps).Count)|$($roundTrip[0].Apps[0].Id)" "20|00000001-aaaa-4aaa-8aaa-aaaaaaaaaaaa" 'Stalled: the list passes the JSON of the service and the check of the client'
     $script:reports = @()
 
+    # R2-F: apps from the keys of user accounts are never named in the row (the row reaches every user, and the keys of other users are in the same
+    # cache). Device apps are named; an app that an administrator names in Health_Config.xml (Application Id/Name) is named; the exclusion still
+    # works by name and by ID. The retry list of the window holds only apps that the row names.
+    $scopeDevice = 'cccccccc-0000-4000-8000-000000000001'; $scopeUser = 'dddddddd-0000-4000-8000-000000000002'; $scopeMapped = 'eeeeeeee-0000-4000-8000-000000000003'
+    $script:downloads = @{}
+    $script:reports = @(
+        [pscustomobject]@{ Id = $scopeDevice; Name = 'SecretDeviceApp'; State = 5000; ErrorCode = -2016345060; Scope = 'Device' },
+        [pscustomobject]@{ Id = $scopeUser; Name = 'SecretUserApp'; State = 5000; ErrorCode = -2016345060; Scope = 'User' },
+        [pscustomobject]@{ Id = $scopeMapped; Name = 'SecretMappedApp'; State = 5000; ErrorCode = -2016345060; Scope = 'User' })
+    [xml]$scopeConfig = "<Applications><Application Id=`"$scopeMapped`" Name=`"Company tool`"/></Applications>"
+    $row = Get-SelfXApplicationHealth $scopeConfig.DocumentElement
+    Assert-Equal "$($row.Status)|$($row.Detail -match 'SecretDeviceApp')" 'Error|True' "Apps: a device app is named ($($row.Detail))"
+    Assert-Equal ($row.Detail -notmatch 'Secret(User|Mapped)App') $true "Apps: no name from a key of a user account in the row ($($row.Detail))"
+    Assert-Equal ($row.Detail -match 'Company tool') $true "Apps: an app that Health_Config.xml names keeps that name ($($row.Detail))"
+    Assert-Equal ($row.Detail -match '3 of 3 app\(s\) could not be installed: .*App of a user account') $true "Apps: an app of a user account is counted with a fixed label ($($row.Detail))"
+    Assert-Equal (@($row.Apps | ForEach-Object { $_.Id }) -join ',') "$scopeDevice,$scopeMapped" "Apps: the retry list holds only apps that the row names ($(@($row.Apps | ForEach-Object { $_.Id }) -join ','))"
+    Assert-Equal ((ConvertTo-Json -InputObject @($row) -Depth 4 -Compress) -notmatch 'SecretUserApp|dddddddd') $true 'Apps: the row (JSON of the service) holds no name and no ID of an app of a user account'
+    [xml]$scopeExclude = '<Applications><Exclude Name="SecretUser*"/></Applications>'
+    $row = Get-SelfXApplicationHealth $scopeExclude.DocumentElement
+    Assert-Equal ($row.Detail -match '2 of 2 app\(s\)') $true "Apps: the exclusion by name still works for an app of a user account ($($row.Detail))"
+    [xml]$scopeExcludeId = "<Applications><Exclude Name=`"$scopeUser`"/></Applications>"
+    $row = Get-SelfXApplicationHealth $scopeExcludeId.DocumentElement
+    Assert-Equal ($row.Detail -match '2 of 2 app\(s\)') $true "Apps: the exclusion by ID still works ($($row.Detail))"
+    $script:reports = @([pscustomobject]@{ Id = $scopeUser; Name = 'SecretUserApp'; State = 2000; Scope = 'User' })
+    $row = Get-SelfXApplicationHealth $scopeConfig.DocumentElement
+    Assert-Equal ($row.Detail -notmatch 'SecretUserApp') $true "Apps: an app of a user account that is not installed yet is not named ($($row.Detail))"
+    $script:reports = @()
+
     # The reader of the download folder: only <app id>_<revision>.bin, the newest write time per app, no other files.
     $downloadFolder = Join-Path $temp 'Incoming'
     [void][IO.Directory]::CreateDirectory($downloadFolder)
@@ -422,7 +453,7 @@ try {
         function Get-ChildItem { param($LiteralPath, [switch]$Recurse, $ErrorAction)
             [pscustomobject]@{
                 PSPath='MockRegistry'
-                Name='HKLM\SOFTWARE\Microsoft\IntuneManagementExtension\Win32Apps\user\11111111-1111-1111-1111-111111111111\Reporting'
+                Name = $(if ($script:imeKeyName) { $script:imeKeyName } else { 'HKLM\SOFTWARE\Microsoft\IntuneManagementExtension\Win32Apps\user\11111111-1111-1111-1111-111111111111\Reporting' })
             }
         }
         function Get-ItemProperty { param($LiteralPath, $ErrorAction)
@@ -439,6 +470,25 @@ try {
         Assert-Equal $read[0].Name 'Test application' 'IME cache parser name'
         $script:cacheMessage = 'invalid JSON'
         Assert-Equal (Get-SelfXApplicationHealth $apps.DocumentElement).Status Unknown 'Malformed IME cache is explicit unknown'
+        # R2-F: the scope of a report comes from the key of the user ID: all zeros = device, any other = user account (also an unusual form).
+        $script:cacheMessage = '{"EnforcementState":5000}'
+        $imeBase = 'HKLM\SOFTWARE\Microsoft\IntuneManagementExtension\Win32Apps'
+        foreach ($case in @(@("$imeBase\00000000-0000-0000-0000-000000000000\11111111-1111-1111-1111-111111111111_1", 'Device'),
+                @("$imeBase\57f4b2f0-0ef4-4927-ab53-d91d54f4a5fd\11111111-1111-1111-1111-111111111111_1", 'User'),
+                @("$imeBase\user\11111111-1111-1111-1111-111111111111\Reporting", 'User'),
+                @("$imeBase\11111111-1111-1111-1111-111111111111_1", 'User'))) {
+            $script:imeKeyName = $case[0]
+            Assert-Equal "$(@(Get-SelfXAppReports)[0].Scope)" $case[1] "IME cache parser scope: $($case[0] -replace '^.*Win32Apps\\', '') = $($case[1])"
+        }
+        # A key that is not an app result: the row says so in a fixed text, without the key path and without the user ID.
+        $script:imeKeyName = "$imeBase\{57f4b2f0-0ef4-4927-ab53-d91d54f4a5fd}\NotAnApp"
+        $row = Get-SelfXApplicationHealth $apps.DocumentElement
+        Assert-Equal "$($row.Status)" 'Unknown' 'Unknown cache key: the row is Unknown'
+        Assert-Equal ($row.Detail -notmatch 'HKLM|HKEY_|Win32Apps|NotAnApp|57f4b2f0') $true "Unknown cache key: no key path and no user ID in the row ($($row.Detail))"
+        $script:imeKeyName = $null
+        $script:cacheMessage = 'invalid JSON'
+        $row = Get-SelfXApplicationHealth $apps.DocumentElement
+        Assert-Equal ($row.Detail -notmatch 'JSON|invalid|Unexpected') $true "Malformed IME cache: the row holds no text of the parser ($($row.Detail))"
     }
 
     # The shipped configuration uses the packaged local compliance criteria check.

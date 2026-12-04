@@ -484,7 +484,9 @@ vom Symbol geschrieben). Ist die installierte Version eine andere, zeigt es einm
 wurde aktualisiert. Öffne es bei Bedarf erneut.*, etwa 25 Sekunden nach dem Start, und öffnet das Fenster nie von
 selbst. Beim ersten Start ohne gespeicherten Wert (Neuinstallation für einen Nutzer, der SelfX nie benutzt hat, oder erster
 Start einer Version, die diesen Wert kennt) zeigt es nichts. Die Deinstallation lässt die Einstellungen der Nutzer stehen,
-nach einer Deinstallation und einer Neuinstallation einer anderen Version kommt der Hinweis also. Bei `Tray_Notifications` =
+nach einer Deinstallation und einer Neuinstallation einer neueren Version kommt der Hinweis also. Eine ältere Version als die
+gespeicherte (ein älteres Paket oder die Version von vorher, die ein gescheitertes Update zurückgeholt hat) ist kein Update:
+kein Hinweis, die Version wird gemerkt. Verglichen wird als Zahl; ein Wert mit anderen Zeichen gilt als andere Version. Bei `Tray_Notifications` =
 `False` oder wenn der Nutzer Benachrichtigungen ausgeschaltet hat, zeigt es ebenfalls nichts; die Version wird in beiden
 Fällen gemerkt. Bei ausgeblendetem Symbol (`TrayIcon` = `0`) beendet sich das Symbol sofort und merkt sich nichts, der Hinweis
 kommt dann verspätet, wenn der Nutzer das Symbol wieder einblendet. Der Wert entscheidet nur über diese eine Benachrichtigung. Der Text ist
@@ -514,7 +516,7 @@ Stelle `Sources\Health_Config.xml` vor dem Paketieren ein. Nutzer können sie ni
 | IME | Läuft der Dienst `IntuneManagementExtension`? Fehlt er oder ist er gestoppt, ist das ein Fehler. |
 | Defender | Dienst, Virenschutz und Echtzeitschutz aktiv, Signaturen höchstens 7 Tage alt. Ein Drittanbieter-Virenschutz kann hier einen Fehler auslösen. |
 | Compliance | Intune bewertet Compliance in der Cloud. Mit `<Compliance Script="Check-Compliance.ps1" />` prüft SelfX die lokalen Kriterien einer typischen Richtlinie: Registrierung, BitLocker, Secure Boot, TPM, Firewall, Defender und optional eine Mindestversion von Windows. Gleiche `$Require` im Skript mit deiner Richtlinie ab. Maßgeblich bleibt das Unternehmensportal. |
-| Anwendungen | Die Win32-Apps aus dem Intune-Bericht. Eine Installation mit Fehler zeigt den Fehlercode. Eine App, die noch nicht installiert ist und deren Download seit `StalledMinutes` (Standard 120) nicht weitergeht, ist ein Fehler *download stalled since ...* (hängt seit ...). Bei eigenen Prüfungen für Apps gilt: Ausgeschlossene Apps werden nicht geprüft. |
+| Anwendungen | Die Win32-Apps aus dem Intune-Bericht. Eine Installation mit Fehler zeigt den Fehlercode. Eine App, die noch nicht installiert ist und deren Download seit `StalledMinutes` (Standard 120) nicht weitergeht, ist ein Fehler *download stalled since ...* (hängt seit ...). Bei eigenen Prüfungen für Apps gilt: Ausgeschlossene Apps werden nicht geprüft. Die Zeile erreicht jeden Nutzer, und der Intune-Cache enthält auch die Apps anderer Nutzer. Sie nennt deshalb nur Apps des Geräts und Apps, die du mit `<Application Id="..." Name="..."/>` benennst; jede andere App eines Nutzerkontos wird als *App of a user account* (mit ihrem Fehlercode) gezählt und nicht für den Neuversuch einer einzelnen App angeboten. |
 | Datenträger | Je festes Laufwerk ein Fehler, wenn es zu 90 % belegt ist **oder** weniger als 20 GB frei sind. Beides ist einstellbar. |
 | BitLocker | Jedes Systemlaufwerk und jedes feste Datenlaufwerk muss verschlüsselt und geschützt sein. Schlüssel werden nicht erfasst. |
 | Neustart ausstehend | Fehler, wenn Windows einen Neustart verlangt. Die Ursache steht im Detail. |
@@ -767,6 +769,10 @@ erneut. Das Ergebnis dieser Prüfung zählt, nicht der Exitcode des Skripts.
   Exit-Code 3: Das Fenster zeigt *Nicht mehr nötig* mit „Der Intune-Dienst ist auf diesem Gerät nicht
   installiert.“, ohne Ticket-Angebot. `TerminalServer="Hide"`: Intune installiert auf Windows Server
   keine Apps.
+  Der Cache enthält auch die Apps anderer Nutzer, und Ausgabe und Skriptprotokoll der Aktion landen im Bericht des Nutzers, der sie
+  gestartet hat. Die Ausgabe nennt deshalb nur die Anzahl (*Installation retried for N app(s).*); das Protokoll nennt je App die ID, ob der
+  Schlüssel ein Geräte- oder ein Nutzerschlüssel ist, den Zustand und den Fehlercode. Weder ein App-Name noch eine Nutzer-Objekt-ID steht
+  darin. Ein Fehler nennt nur den Typ der Ausnahme, nie einen Registrypfad. Die App-Namen sieht ein Administrator im Intune Admin Center.
 - **Speicherplatz freigeben** (`SelfX_Device_FreeSpaceUser.ps1`, danach `SelfX_Device_FreeSpace.ps1`): in der
   Zeile von Laufwerk `C:`, solange sie nicht in Ordnung ist. Der Nutzer sieht eine Bestätigung, die
   aufzählt, was gelöscht wird. Dann:
@@ -916,6 +922,15 @@ ersetzt, und nach den 30 Sekunden beendet eine feste Zeile den Teil; eine ungefi
 im Freitext, ein Servername ohne Domäne außerhalb eines UNC-Pfads, Hostnamen auf einem Gerät ohne primäres DNS-Suffix, Hostnamen anderer
 Domänen und Mandanten-Adressen ohne `@`, GUIDs (Mandant, Gerät), ein kurzes Geheimnis ohne Schlüsselnamen davor. Ein Wert, der wie ein Hash
 aussieht, kann fälschlich entfernt werden.
+
+**Aktionen, die das ganze Gerät lesen.** Zwei Aktionen laufen als SYSTEM für jeden Nutzer und lesen Daten aller Nutzer des Geräts. Ihre
+Ausgabe und ihr Skriptprotokoll gehören zum Bericht des Nutzers, der sie gestartet hat; sie nennen deshalb nichts von anderen Nutzern:
+*App-Installationen erneut versuchen* (`SelfX_Apps_RetryInstall.ps1`, siehe oben) und *Defender-Schnellscan*
+(`SelfX_Defender_QuickScan.ps1`). Der Schnellscan prüft das ganze Gerät; seine Ausgabe sagt, wie viele Bedrohungen Defender gefunden hat, und
+verweist auf die Windows-Sicherheit, sein Protokoll nennt nur die Anzahl, nie einen Bedrohungsnamen oder einen
+Dateipfad. Fehler beider Aktionen nennen nur den Typ der Ausnahme. Protokollzeilen einer älteren Version, die vor dieser Änderung geschrieben
+wurden, können noch Namen enthalten; sie erscheinen gefiltert im Bericht des Nutzers, der die Aktion gestartet hat, bis `DeviceLogs_Days`
+vergangen ist.
 
 Ordnerrechte und Ablageort des Berichts ändern sich nicht.
 
@@ -1367,7 +1382,7 @@ Grenzen der Platzhalter:
 | `Copilot_Enabled` | `False` (Standard) oder `True`. |
 | `Copilot_Url` | Adresse, die geöffnet wird. Standard `https://copilot.cloud.microsoft`. Muss mit `https://` beginnen, darf keine Zugangsdaten enthalten und höchstens 500 Zeichen haben. |
 | `Copilot_Audience` | `User` (Standard): einfache Antworten. `Admin`: technische Antworten für IT-Personal. |
-| `Copilot_Include_AppNames` | `True` (Standard): Namen fehlerhafter Firmen-Apps dürfen im Text stehen. `False`: nur ohne Namen und Fehlercodes. |
+| `Copilot_Include_AppNames` | `True` (Standard): Namen fehlerhafter Firmen-Apps dürfen im Text stehen (nur Apps des Geräts und Apps, die in `Health_Config.xml` benannt sind; Apps von Nutzerkonten werden nicht genannt). `False`: nur ohne Namen und Fehlercodes. |
 | `Copilot_Clear_Clipboard` | `False` (Standard) oder `True`: SelfX leert die Zwischenablage später. Siehe unten. |
 | `Copilot_Clear_Clipboard_Seconds` | 30 bis 600, Standard 180. |
 | `TerminalServer_Copilot` | Nur `Off` (Standard): Auf Windows Server wird Copilot Chat nie angeboten. Jeder andere Wert gilt als `Off`, und SelfX schreibt eine Warnung ins Protokoll. |

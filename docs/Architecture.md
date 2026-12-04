@@ -796,5 +796,15 @@ Package                                   Device (%ProgramFiles%\SelfX)
 - Images in `Tool_Config.xml`: `Branding\...` is in `Config`, another relative value is a default
   image in `App`, a full path is used as it is.
 - **Migration.** An installation in an older layout (everything directly in
-  `%ProgramFiles%\SelfX`) is removed completely by the update before `App` and `Config` are copied;
+  `%ProgramFiles%\SelfX`) is moved out completely by the update before the new `App` and `Config` are moved in;
   there is no mixed state. `Uninstall.ps1` removes both layouts.
+- **Update with a way back.** `Install.ps1` builds and checks the new `App` and `Config` in `%ProgramFiles%\SelfX.UpdateStage`
+  while the old version runs, then stops the service and exchanges the content of the install folder by renames (the old content
+  goes to `SelfX.UpdateOld`, with `SelfX.Update.json`: layout, trust anchor and version in Apps & features of before, flushed
+  before the first move). The service stays registered when its path is the same and it runs as LocalSystem in its own process.
+  A failure puts the old content, the anchor and the service back in two phases (`SelfX.Update.json` becomes `SelfX.Undo.json`
+  once every new entry is out, so a later run never takes the old files for new ones). The update is complete when the empty
+  protected folder `SelfX.UpdateDone` exists. The work folders are next to the install folder (the service refuses anything
+  besides `App` and `Config` inside it), have fixed names and protected rights from the moment they are created; a work folder
+  that is a link, not owned by SYSTEM or administrators, or writable by others is never used. Nothing in them runs: the service
+  starts only from `%ProgramFiles%\SelfX\App` and `Config`. Details: [Installation](Installation.md#update-with-a-way-back).
