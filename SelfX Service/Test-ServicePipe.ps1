@@ -3794,10 +3794,10 @@ if ($null -ne $seedMethod) {
 	Assert-True ([int]$seedMethod.Invoke($evService, @()) -eq 0) 'R6b: a data folder that failed the safety check seeds nothing'
 	$seedSafe.SetValue($evService, $true)
 	# A new window of the event limit (the clock of this service is fixed by the test), so the limit of 4013 does not hide the event.
-	$evClock.SetValue($evService, [Nullable[datetime]]$evNow.AddHours(6))
+	$evClock.SetValue($evService, [Nullable[datetime]][datetime]::new(2031, 1, 1, 0, 0, 0, [DateTimeKind]::Utc))
 	$seedRows.Clear(); Clear-TestEvents
 	$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
-	Assert-True ((Get-TestEvents 4013).Count -eq 1) 'R6b: without a seed the first run reports the known error (as before)'
+	Assert-True ((Get-TestEvents 4013).Count -eq 1) "R6b: without a seed the first run reports the known error (as before; got $((Get-TestEvents 4013).Count) events, $($seedRows.Count) rows, $($evList.Count) events in all)"
 	$seedRows.Clear(); Remove-Item -LiteralPath $seedCache -Force -ErrorAction SilentlyContinue; Clear-TestEvents
 }
 Assert-True ($sourceText -match 'VerifyDataFolder\(\);[\s\S]{0,400}SeedHealthRowsFromCache\(\);[\s\S]{0,200}listener = new Thread\(ListenLoop\)') 'R6b: the table is seeded at the start, before the listener and the first run'
