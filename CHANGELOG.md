@@ -515,7 +515,7 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 - `Install.ps1` und `Uninstall.ps1` enden jetzt mit einem klaren Exitcode für Intune: 0 für Erfolg, 1618 für einen vorübergehenden Fehler und 1 für
   jeden anderen Fehler. Vorübergehend sind nur ein Ordner, der sich nicht umbenennen lässt, weil eine Datei darin offen ist oder der Zugriff
-  verweigert wird (ein fehlender Ordner oder ein vorhandenes Ziel nicht), ein Dienst, der bei der Installation nicht stoppt oder nicht verschwindet,
+  verweigert wird (ein fehlender Ordner oder ein vorhandenes Ziel nicht), ein Dienst, der bei der Installation nicht binnen 60 Sekunden stoppt oder nicht verschwindet,
   und Dateien, die andere Programme bei der Deinstallation noch halten. Intune behandelt 1618 als *Wiederholen* (drei Versuche im Abstand von fünf
   Minuten). Ein abgelehntes Paket, eine falsche Signatur oder ein falscher Hash, ein nicht unterstütztes Windows, unsichere Rechte eines Ordners, ein
   Dienst, den `sc.exe` bei der Deinstallation nicht löschen kann, und ein Rückweg, der im selben Lauf scheitert, sind nie vorübergehend; eine

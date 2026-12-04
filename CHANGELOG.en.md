@@ -481,7 +481,7 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 - `Install.ps1` and `Uninstall.ps1` now end with a clear exit code for Intune: 0 for success, 1618 for a transient failure and 1 for every
   other failure. Transient are only a folder that cannot be renamed because a file in it is open or the access is refused (a missing
-  folder or a target that exists is not), a service that does not stop or does not disappear at the installation, and files that
+  folder or a target that exists is not), a service that does not stop within 60 seconds or does not disappear at the installation, and files that
   other programs still hold at the uninstallation. Intune treats 1618 as *Retry* (three tries, five minutes apart). A refused package,
   a wrong signature or hash, an unsupported Windows, unsafe rights of a folder, a service that `sc.exe` cannot delete at the
   uninstallation and a way back that fails in the same run are never transient; Intune offers a required app that failed with 1 again
