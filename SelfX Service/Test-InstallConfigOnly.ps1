@@ -17,7 +17,7 @@
     Name    : Test-InstallConfigOnly.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.0
+    Version : 3.1.2
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -27,6 +27,9 @@
     3.1.0    2026-11-28  fubu2k               Signature check of -ConfigOnly: Detection.ps1 at the top is not checked, a Detection.ps1 below Config is
     3.1.0    2026-11-28  fubu2k               Layout of -ConfigOnly: the package of the wizard with Detection.ps1 is accepted, Detection.ps1 is not installed;
                                               a folder named Detection.ps1 and files with similar names are refused
+    3.1.1    2026-12-03  fubu2k               R3: refused while an update did not finish (InstallFolder.UpdateOld); Reset-SelfXConfigFolderRights without /T and /C;
+                                              Uninstall.ps1 removes the work folders of an interrupted update
+    3.1.2    2026-12-03  fubu2k               R3-R: with UpdateDone next to UpdateOld the configuration package runs
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -44,7 +47,7 @@ Assert-Equal @($parseErrors).Count 0 'Install.ps1 parses'
 $names = 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Get-SelfXPackageToolVersion', 'ConvertTo-SelfXTrustedSignerList', 'Test-SelfXFileSignature', 'Test-SelfXPackageCatalog',
 	'ConvertTo-SelfXCodeVersion', 'Get-SelfXConfigMinCodeVersion', 'Test-SelfXConfigPackageLayout', 'Test-SelfXConfigFolder', 'Test-SelfXUnsignedPackageFile', 'Test-SelfXConfigPackageSignatures',
 	'Test-SelfXConfigListsMatch', 'Read-SelfXXmlFile', 'Get-SelfXInstallTimeSettings', 'Compare-SelfXInstallTimeSettings', 'Get-SelfXInstalledDeleteHelper',
-	'Move-SelfXFolderWithRetry', 'Restore-SelfXInterruptedConfig', 'Install-SelfXConfigFolder', 'Invoke-SelfXConfigOnly'
+	'Move-SelfXFolderWithRetry', 'Restore-SelfXInterruptedConfig', 'Install-SelfXConfigFolder', 'Invoke-SelfXConfigOnly', 'Get-SelfXUpdateWorkFolder'
 foreach ($name in $names) {
 	$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 	Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
@@ -297,6 +300,21 @@ try {
 	Test-NothingChanged 'Failure after the exchange'
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $install 'Config\Branding\old.png')) $true 'Failure after the exchange: the old configuration is back'
 
+	# ---- R3: an update that did not finish (InstallFolder.UpdateOld) is finished or undone only by the full package
+	Reset-Fixture
+	New-Item -ItemType Directory -Path ($install + '.UpdateOld') | Out-Null
+	Assert-Equal (Invoke-Config) 'refused: An update of SelfX did not finish on this device. Install the full package first. Nothing was changed.' 'R3: an unfinished update: refused'
+	Test-NothingChanged 'Unfinished update'
+	# R3-R6: with the mark of a complete update (UpdateDone) the update counts as finished: the configuration package runs.
+	New-Item -ItemType Directory -Path ($install + '.UpdateDone') | Out-Null
+	Assert-Equal (Invoke-Config) 'accepted' 'R3-R6: UpdateOld with UpdateDone: the configuration package runs'
+	Remove-Item -LiteralPath ($install + '.UpdateOld'), ($install + '.UpdateDone') -Recurse -Force
+	# ---- the reset of the rights of Config never uses /T (it would follow a junction below Config as SYSTEM) nor /C (errors would be hidden)
+	$resetText = ($ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Reset-SelfXConfigFolderRights' }, $true).Extent.Text -split "`r?`n" | Where-Object { $_ -notmatch '^\s*#' }) -join ' '
+	Assert-Equal ($resetText -match '(?i)\s/T\b') $false 'Reset-SelfXConfigFolderRights: no /T'
+	Assert-Equal ($resetText -match '(?i)\s/C\b') $false 'Reset-SelfXConfigFolderRights: no /C'
+	Assert-Equal ($resetText.Contains('/reset /Q')) $true 'Reset-SelfXConfigFolderRights: /reset of the folder Config only'
+
 	# ---- main flow of Install.ps1 (static)
 	$installText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1'))
 	Assert-Equal $installText.Contains('[switch]$ConfigOnly') $true 'Install.ps1 has the switch -ConfigOnly'
@@ -308,6 +326,7 @@ try {
 	Assert-Equal ($installText.IndexOf('If($ConfigOnly)') -lt $installText.IndexOf('$TrustMode = Resolve-SelfXTrustMode')) $true 'The -ConfigOnly branch comes before the trust mode of the full installation'
 	$uninstallText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Uninstall.ps1'))
 	Assert-Equal ($uninstallText.Contains('.ConfigStage') -and $uninstallText.Contains('.ConfigOld')) $true 'Uninstall.ps1 removes the work folders of an interrupted -ConfigOnly'
+	foreach ($suffix in '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed') { Assert-Equal $uninstallText.Contains("'$suffix'") $true "R3: Uninstall.ps1 removes the work folder $suffix of an interrupted update" }
 }
 finally {
 	if (Test-Path -LiteralPath $script:Root) { Remove-Item -LiteralPath $script:Root -Recurse -Force -ErrorAction SilentlyContinue }

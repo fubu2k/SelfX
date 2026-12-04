@@ -32,7 +32,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.1
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -58,6 +58,9 @@
     3.1.1    2026-12-03  fubu2k               B32 review: the processes are chosen by Select-SelfXUninstallProcess; SelfX.exe also by its program file
                                               (App\SelfX.exe or SelfX.exe of the old layout, whole path, without case)
     3.1.1    2026-12-03  fubu2k               R1-R: removes HKLM\SOFTWARE\SelfX\Diagnostics (key of the debug mode, created by Install.ps1)
+    3.1.2    2026-12-03  fubu2k               R3: also removes the work folders of an interrupted update (InstallFolder.UpdateStage, .UpdateOld, .UpdateDone,
+                                              .UpdateFailed) with the delete helper (no link is followed)
+    3.1.3    2026-12-03  fubu2k               R3-R: the removal of the work folders is the function Remove-SelfXInstallWorkFolder (tested)
 #>
 
 [CmdletBinding()]
@@ -153,6 +156,19 @@ function Remove-SelfXTreeSafe
 	If(($LASTEXITCODE -eq 0) -and (@($output | Where-Object { $_ -eq 'SELFX-SAFEDELETE-OK' }).Count -eq 1)) { return $true }
 	Write-Output "Not deleted completely: $Path ($($output -join ' | '))"
 	return $false
+}
+
+# Removes the work folders that Install.ps1 can leave next to the install folder (-ConfigOnly: .ConfigStage, .ConfigOld, .ConfigStage.Failed;
+# update with a way back: .UpdateStage, .UpdateOld, .UpdateDone, .UpdateFailed) with the delete helper: a folder, a file, a junction or a
+# link at their place is removed, a link is never followed. Returns the paths that were found.
+function Remove-SelfXInstallWorkFolder
+{
+	param([Parameter(Mandatory = $true)][string]$InstallFolder, [Parameter(Mandatory = $true)][string]$SafeDeleteExe)
+	ForEach($Suffix in @('.ConfigStage', '.ConfigOld', '.ConfigStage.Failed', '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed'))
+	{
+		$WorkFolder = $InstallFolder.TrimEnd('\') + $Suffix
+		If(Test-Path -LiteralPath $WorkFolder) { $null = Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $WorkFolder; $WorkFolder }
+	}
 }
 
 # Name of the log in which an event source is registered, '' when it is not registered (same as in Install.ps1).
@@ -302,12 +318,8 @@ ForEach($Folder in $DataFolders)
 {
 	If(-not (Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $Folder)) { $DataFoldersSafe = $false }
 }
-# Work folders of an interrupted configuration update (Install.ps1 -ConfigOnly) lie next to the install folder.
-ForEach($Suffix in @('.ConfigStage', '.ConfigOld', '.ConfigStage.Failed'))
-{
-	$WorkFolder = $InstallFolder.TrimEnd('\') + $Suffix
-	If(Test-Path -LiteralPath $WorkFolder) { $null = Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $WorkFolder }
-}
+# Work folders of an interrupted configuration update (Install.ps1 -ConfigOnly) and of an interrupted update (R3) lie next to the install folder.
+$null = @(Remove-SelfXInstallWorkFolder -InstallFolder $InstallFolder -SafeDeleteExe $SafeDeleteExe)
 
 # Other programs (e.g. an Explorer window) can still lock the folder or single files, so removal is retried
 # for up to 90 seconds.

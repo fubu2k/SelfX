@@ -71,7 +71,7 @@
     Name    : SelfX_Device_CollectLogs.ps1
     Package : SelfX Service
     Context : System
-    Version : 2.9.1
+    Version : 2.9.2
 
     History:
     Version  Date        Author               Change
@@ -81,6 +81,7 @@
     2.9.1    2026-12-03  fubu2k               R2-R: own actions assigned by the SID in the service log (no account name); version of the problem report from
                                               ToolVersion of SelfX.Code.json; administrators get SelfXService.log.2.old and .3.old, the run files of Logs\Runs
                                               and the problem report of the own account; a fixed line when the helper files cannot be loaded
+    2.9.2    2026-12-04  fubu2k               The mode field of the problem report is the Mode text of Get-SelfXEnvironmentMode (it was always unknown)
 #>
 
 [CmdletBinding()]
@@ -262,7 +263,7 @@ function Get-SelfXProblemReportFacts {
     } catch { }
     try {
         . (Join-Path $CodeRoot 'SelfXEnvironment.ps1')
-        $facts.Mode = Get-SelfXEnvironmentMode
+        $facts.Mode = [string](Get-SelfXEnvironmentMode).Mode
     } catch { }
     try { $facts.TrustMode = [string](Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\SelfX\Trust' -Name Mode -ErrorAction Stop).Mode } catch { }
     return $facts

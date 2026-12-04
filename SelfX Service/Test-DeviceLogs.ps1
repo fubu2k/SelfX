@@ -10,7 +10,7 @@
     Module autoloading is disabled and SystemRoot points to a non-existent folder.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DeviceLogs.ps1
 .NOTES
-    Version: 3.1.2
+    Version: 3.1.3
     History:
     3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
                                        Support_Mail); an address that is not one plain address is not used.
@@ -28,6 +28,8 @@
                                        whole for a normal user with the logs of two users (zip and text).
     3.1.2  2026-12-03  fubu2k          B-2-R: the copies whose age is checked get the own SID as owner (Set-TestOwner), so the test passes
                                        in an elevated run too; Send logs without a folder (NoFolder); the message bar shows <path> instead of a path.
+    3.1.3  2026-12-04  fubu2k          F1: the mode field of the problem report is the Mode text of Get-SelfXEnvironmentMode (stubs, the real
+                                       SelfXEnvironment.ps1, missing file).
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -181,6 +183,17 @@ try {
     Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Version 'unknown' 'Problem report: a SelfX.Code.json over 1 MB gives unknown'
     Remove-Item -LiteralPath $codeList -Force
     Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Version 'unknown' 'Problem report: a missing SelfX.Code.json gives unknown'
+    # F1: the mode field is the Mode text of Get-SelfXEnvironmentMode (an object with Mode and Valid), never the object itself.
+    $environmentFile = Join-Path $codeRoot 'SelfXEnvironment.ps1'
+    Set-Content -LiteralPath $environmentFile -Value 'function Get-SelfXEnvironmentMode { return [pscustomobject]@{ Mode = ''TerminalServer''; Valid = $true } }'
+    Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Mode 'TerminalServer' 'Problem report: the mode is the Mode text of Get-SelfXEnvironmentMode'
+    Set-Content -LiteralPath $environmentFile -Value 'function Get-SelfXEnvironmentMode { return [pscustomobject]@{ Mode = ''Client''; Valid = $true } }'
+    Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Mode 'Client' 'Problem report: the mode Client is taken'
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Sources\SelfXEnvironment.ps1') -Destination $environmentFile -Force
+    $realMode = (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Mode
+    Assert-Equal ($realMode -ceq 'Client' -or $realMode -ceq 'TerminalServer') $true "Problem report: the real SelfXEnvironment.ps1 gives Client or TerminalServer (got '$realMode')"
+    Remove-Item -LiteralPath $environmentFile -Force
+    Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Mode 'unknown' 'Problem report: a missing SelfXEnvironment.ps1 gives unknown'
     $env:SystemRoot = 'Z:\SelfX-Nonexistent-Test-Windows'
     Set-Content -LiteralPath $collector -Value '# mock collector, never started'
     $config = Join-Path $temp 'Tool_Config.xml'

@@ -7,7 +7,7 @@
     install SelfX) and runs it against a fake package in a temporary folder. Nothing is built or installed.
     Checked: a complete, matching Bin is accepted; a missing Bin folder, a missing file, a changed file, a changed
     source, a broken or missing manifest, an unknown manifest format and the manifest format of the old
-    on-device compiler (version 1) are refused. The copy step (Clear-SelfXInstallFolder, Copy-SelfXPayload, Test-SelfXInstalledFiles)
+    on-device compiler (version 1) are refused. The copy step (Copy-SelfXPayload, Test-SelfXInstalledFiles)
     is run against a package in the layout App/Config and an install folder in the old layout (update 3.0.2 -> 3.1.0).
     Trust mode Signature: the functions for -TrustedSigner, the mode and the downgrade check, the signatures and the two signed
     catalogs of the package and the trust anchor are taken out of Install.ps1. Part 1 replaces Get-AuthenticodeSignature and
@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.4
+    Version : 3.1.7
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -63,6 +63,21 @@
                                               and sub keys removed, unsafe and inherited rights repaired, a clean key untouched, a failed check stops
     3.1.4    2026-12-03  fubu2k               R1-R review: a repair of unsafe rights, of inherited rights or of the owner deletes DebugUntilUtc; the stop
                                               comes after the rights were written
+    3.1.5    2026-12-03  fubu2k               R3: update with a way back (Invoke-SelfXPayloadExchange): order of the steps (service stops only after the
+                                              stage was checked), failures while copying, at the rights, at the check of the installed files and at the
+                                              service (the version of before comes back with its service), a locked file, a new installation, the old
+                                              layout, a junction; left-over, junction, file and unprotected work folders; every state of an interrupted run
+                                              (undone or finished); SelfX.Update.json; the path of SelfX.exe stays. Clear-SelfXInstallFolder is gone.
+    3.1.6    2026-12-03  fubu2k               R3-R: way back in two phases (SelfX.Undo.json; a failure in RestoreService or a stop between the moves back keeps
+                                              the version of before), state file written with flush and read as unreadable/valid (limit 64 KB, one byte over),
+                                              unreadable state with content, the real steps with replaced Windows commands (service kept with the same path,
+                                              registered anew for another path or Restricted -> Default, a service that stays registered, Revert and
+                                              RestoreService twice, layout before 3.1.0, Tool_Config.xml unreadable, tray restart truth table), mark UpdateDone,
+                                              missing states (Failed rest, Done with Old, Old writable for users, link below Old, Done as junction), a junction
+                                              below a work folder is not entered, trust mode after an interrupted update, checks before the data folder
+    3.1.7    2026-12-03  fubu2k               R3-R2: a way back with UpdateDone beside it that fails (red before the fix), account and type of a kept service,
+                                              Restore-SelfXInterruptedUpdate inside the Try of the status icon, Done as a file or with inherited rights, Z10
+                                              as the start state, clean-up after a complete update that cannot remove UpdateOld (Done stays)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -140,13 +155,23 @@ if ($eventDefinition) {
 }
 $installText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1'))
 $eventAt = $installText.IndexOf('"Windows event log: " + (Initialize-SelfXEventLog)')
-Assert-Equal ($eventAt -gt $installText.IndexOf("& (Join-Path ([Environment]::SystemDirectory) 'sc.exe') delete `$ServiceName") -and $eventAt -lt $installText.IndexOf('New-Service -Name $ServiceName')) $true 'Event log: Install.ps1 prepares the log after the old service is removed and before the new one is registered'
+# R3-R5: the service is stopped (it stays registered when its path is the same); an event source is a registry entry of the log and needs
+# no unregistered service. The log is prepared before the service is set up (Install-SelfXRegistration).
+Assert-Equal ($eventAt -gt 0 -and $eventAt -lt $installText.IndexOf('	Set-SelfXServiceRegistration -Name $ServiceName -DisplayName $ServiceDisplayName -ServiceExe $ServiceExe')) $true 'Event log: Install.ps1 prepares the log after the old service is removed and before the new one is registered'
 # SYSTEM starts the tools of Windows by their full path, never through a search of PATH.
 Assert-Equal ([regex]::IsMatch($installText, '(?m)^[^#\r\n]*&\s*(sc|icacls)\.exe\b')) $false 'Install.ps1 starts sc.exe and icacls.exe with their full path'
 # Every SelfX process (windows and status icons keep App\Native\SelfXNative.dll loaded; a check or action of the service can keep a library
 # of an older version open) is ended before the payload is replaced, after the service was stopped.
-$closeAt = $installText.IndexOf('$SelfXProcesses = @(Select-SelfXProcess -InstallFolder $InstallFolder -OwnId $PID')
-Assert-Equal ($closeAt -gt $installText.IndexOf('Stop-Service -Name $ServiceName -Force') -and $closeAt -lt $installText.IndexOf('Clear-SelfXInstallFolder -InstallFolder $InstallFolder')) $true 'Install.ps1 ends every SelfX process after stopping the service and before the install folder is emptied'
+# R3: in the exchange the service stops and the processes end only after the new version was staged and checked, and before the
+# content of the install folder is moved; rights, the check of the installed files and the service follow (Invoke-SelfXPayloadExchange).
+$exchangeText = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Invoke-SelfXPayloadExchange' }, $true).Extent.Text
+$position = -1
+foreach ($step in @('Copy-SelfXPayload -PackageFolder $PackageFolder -InstallFolder $Work.Stage', 'Test-SelfXInstalledFiles -InstallFolder $Work.Stage', '& $Steps.StopService', '& $Steps.StopProcesses', 'Move-SelfXFolderContent -From $Work.Root -To $Work.Old', 'Set-SelfXInstallFolderRights -InstallFolder $Work.Root', '$Count = Test-SelfXInstalledFiles -InstallFolder $Work.Root', 'Test-SelfXInstalledLists -InstallFolder $Work.Root', '& $Steps.Apply', 'New-SelfXProtectedFolder -Path $Work.Done')) {
+	$found = $exchangeText.IndexOf($step, [StringComparison]::Ordinal)
+	Assert-Equal ($found -gt $position) $true "R3: Invoke-SelfXPayloadExchange runs '$step' after the step before it"
+	if ($found -gt $position) { $position = $found }
+}
+Assert-Equal ($installText.Contains('StopProcesses = { $script:SelfXProcessesStopped = $true; Stop-SelfXInstallProcess -InstallFolder $InstallFolder }')) $true 'Install.ps1 ends every SelfX process in the step StopProcesses of the exchange'
 $selectDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Select-SelfXProcess' }, $true)
 Assert-Equal ($null -ne $selectDefinition) $true 'Install.ps1 defines Select-SelfXProcess'
 . ([scriptblock]::Create($selectDefinition.Extent.Text))
@@ -595,7 +620,7 @@ else {
 	# --- Layout App/Config (3.1.0): update from an installation in the old layout, update in the new layout, no mixed state ---
 	# The functions of the copy step are taken out of Install.ps1; the package is built like tools\New-SelfXIntuneWin.ps1 does it.
 	. (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\SelfXPackage.Common.ps1')
-	foreach ($name in 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Test-SelfXFileManifest', 'Get-SelfXPackageToolVersion', 'Test-SelfXInstalledFiles', 'Clear-SelfXInstallFolder', 'Copy-SelfXPayload') {
+	foreach ($name in 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Test-SelfXFileManifest', 'Get-SelfXPackageToolVersion', 'Test-SelfXInstalledFiles', 'Copy-SelfXPayload') {
 		$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 		Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
 		if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
@@ -632,11 +657,12 @@ else {
 		}
 	}
 	function Get-TopEntries { return ((@(Get-ChildItem -LiteralPath $device -Force | ForEach-Object { $_.Name }) | Sort-Object) -join ',') }
+	# Empties the install folder of the test before a copy (the update itself is tested below with Invoke-SelfXPayloadExchange).
+	function Clear-TestDevice { New-Item -ItemType Directory -Path $device -Force | Out-Null; foreach ($item in @(Get-ChildItem -LiteralPath $device -Force)) { Remove-Item -LiteralPath $item.FullName -Recurse -Force } }
 
 	# Update 3.0.2 -> 3.1.0: the old layout is removed completely, the new one is complete and checked.
 	New-OldLayout
-	Clear-SelfXInstallFolder -InstallFolder $device -Attempts 1 -DelaySeconds 0
-	Assert-Equal @(Get-ChildItem -LiteralPath $device -Recurse -Force).Count 0 'old layout: the install folder is empty after the cleanup'
+	Clear-TestDevice
 	Copy-SelfXPayload -PackageFolder $layoutPackage -InstallFolder $device
 	Assert-Equal (Get-TopEntries) 'App,Config' 'old layout -> new: the install folder holds only App and Config'
 	try { $installedCount = Test-SelfXInstalledFiles -InstallFolder $device } catch { $installedCount = "refused: $($_.Exception.Message)" }
@@ -648,36 +674,19 @@ else {
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $device $name)) $false "old layout -> new: $name does not exist"
 	}
 	# Update of a 3.1.0 build with App\WinRT (Windows SDK projection) in the new layout: the folder is gone after the update.
-	Clear-SelfXInstallFolder -InstallFolder $device -Attempts 1 -DelaySeconds 0
+	Clear-TestDevice
 	Copy-SelfXPayload -PackageFolder $layoutPackage -InstallFolder $device
 	New-Item -ItemType Directory -Path (Join-Path $device 'App\WinRT') -Force | Out-Null
 	foreach ($old in 'SelfXWinRT.dll', 'Microsoft.Windows.SDK.NET.dll', 'WinRT.Runtime.dll') { [IO.File]::WriteAllText((Join-Path $device "App\WinRT\$old"), "old $old") }
 	try { Test-SelfXInstalledFiles -InstallFolder $device | Out-Null; $withWinRT = 'accepted' } catch { $withWinRT = $_.Exception.Message }
 	Assert-Equal ($withWinRT -match 'WinRT/') $true "an installation with App\WinRT does not match the new lists ($withWinRT)"
-	Clear-SelfXInstallFolder -InstallFolder $device -Attempts 1 -DelaySeconds 0
+	Clear-TestDevice
 	Copy-SelfXPayload -PackageFolder $layoutPackage -InstallFolder $device
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $device 'App\WinRT')) $false 'update from a build with App\WinRT: App\WinRT\Microsoft.Windows.SDK.NET.dll and the folder are gone'
 	try { $installedCount = Test-SelfXInstalledFiles -InstallFolder $device } catch { $installedCount = "refused: $($_.Exception.Message)" }
 	Assert-Equal $installedCount $packageCount 'update from a build with App\WinRT: the installed folders match both lists'
-	# The cleanup never follows a junction (Remove-Item -Recurse -Force in Windows PowerShell 5.1 and PowerShell 7): a junction in the
-	# install folder (nested and at the top) is removed as a link, the folder it points to and its files stay.
-	$outside = Join-Path $layoutRoot 'outside'
-	New-Item -ItemType Directory -Path $outside -Force | Out-Null
-	[IO.File]::WriteAllText((Join-Path $outside 'keep.txt'), 'keep')
-	$junctions = @((Join-Path $device 'App\WinRT'), (Join-Path $device 'Linked'))
-	$made = 0
-	foreach ($junction in $junctions) {
-		$null = & (Join-Path ([Environment]::SystemDirectory) 'cmd.exe') /c mklink /J "$junction" "$outside" 2>&1
-		if ((Test-Path -LiteralPath $junction) -and ((Get-Item -LiteralPath $junction -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) { $made++ }
-	}
-	if ($made -eq $junctions.Count) {
-		Clear-SelfXInstallFolder -InstallFolder $device -Attempts 1 -DelaySeconds 0
-		Assert-Equal (Test-Path -LiteralPath (Join-Path $outside 'keep.txt') -PathType Leaf) $true "junction ($($PSVersionTable.PSEdition)): the cleanup does not follow it, the target file stays"
-		Assert-Equal @(Get-ChildItem -LiteralPath $device -Recurse -Force).Count 0 "junction ($($PSVersionTable.PSEdition)): the junctions themselves are removed"
-	} else { Write-Output 'SKIP junction test (mklink /J did not create the junctions)' }
-	Remove-Item -LiteralPath $outside -Recurse -Force
 	# Update 3.1.0 -> 3.1.0 (new layout over new layout).
-	Clear-SelfXInstallFolder -InstallFolder $device -Attempts 1 -DelaySeconds 0
+	Clear-TestDevice
 	Copy-SelfXPayload -PackageFolder $layoutPackage -InstallFolder $device
 	try { $installedCount = Test-SelfXInstalledFiles -InstallFolder $device } catch { $installedCount = "refused: $($_.Exception.Message)" }
 	Assert-Equal $installedCount $packageCount 'new layout -> new: the installed folders match both lists'
@@ -687,18 +696,661 @@ else {
 	try { Test-SelfXInstalledFiles -InstallFolder $device | Out-Null; $mixed = 'accepted' } catch { $mixed = $_.Exception.Message }
 	Assert-Equal ($mixed -match 'left over from an older installation') $true "mixed state: files of the old layout next to App and Config are refused ($mixed)"
 	# An empty folder of the old layout that is still in use (working directory) is allowed.
-	Clear-SelfXInstallFolder -InstallFolder $device -Attempts 1 -DelaySeconds 0
+	Clear-TestDevice
 	New-Item -ItemType Directory -Path (Join-Path $device 'Scripts_to_run') -Force | Out-Null
 	Copy-SelfXPayload -PackageFolder $layoutPackage -InstallFolder $device
 	try { $installedCount = Test-SelfXInstalledFiles -InstallFolder $device } catch { $installedCount = "refused: $($_.Exception.Message)" }
 	Assert-Equal $installedCount $packageCount 'empty folder of the old layout: accepted'
-	# A locked file of the old layout stops the installation before the copy.
+	# --- R3: update with a way back (Invoke-SelfXPayloadExchange, Undo-SelfXPayloadExchange, Restore-SelfXInterruptedUpdate) ---
+	# The service, the processes, the anchor and Apps & Features are replaced by steps of this test that write into a list; the rights and
+	# the delete helper by functions that work inside the temporary folder. Nothing on the device is changed.
+	foreach ($name in 'Get-SelfXUpdateWorkFolder', 'New-SelfXProtectedFolder', 'Test-SelfXWorkFolderSafe', 'Remove-SelfXWorkFolder', 'Move-SelfXFolderWithRetry', 'Move-SelfXFolderContent', 'ConvertTo-SelfXTrustedSignerList', 'Read-SelfXUpdateState', 'Test-SelfXNewRootEntry', 'Undo-SelfXPayloadExchange', 'Restore-SelfXInterruptedUpdate', 'Invoke-SelfXPayloadExchange', 'Write-SelfXUpdateState', 'Get-SelfXInstallLayout', 'Get-SelfXInterruptedTrustMode', 'Get-SelfXUndoFailureText', 'Resolve-SelfXTrustMode') {
+		$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
+		Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
+		if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
+	}
+	$meSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+	# Without administrator rights the test account needs its own rule in the protected work folders (parameters for the tests only).
+	$PSDefaultParameterValues['New-SelfXProtectedFolder:FullControlSids'] = @('S-1-5-18', 'S-1-5-32-544', $meSid)
+	$PSDefaultParameterValues['Test-SelfXWorkFolderSafe:OwnerSids'] = @('S-1-5-18', 'S-1-5-32-544', $meSid)
+	$PSDefaultParameterValues['Test-SelfXWorkFolderSafe:WriterSids'] = @('S-1-5-18', 'S-1-5-32-544', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464', $meSid)
+	# R3-R: the limits are constants at the top of Install.ps1; the tests use the same values.
+	$limits = @{}
+	foreach ($constant in 'UpdateStateMaxBytes', 'ServiceDeleteWaitSeconds', 'UpdateMoveAttempts', 'UpdateMoveDelaySeconds') { if ($installText -match "(?m)^\`$$constant = (\d+)") { $limits[$constant] = [long]$Matches[1] } }
+	Assert-Equal $limits.Count 4 'R3-R: Install.ps1 defines the four limits of the update as constants'
+	Assert-Equal "$($limits['UpdateStateMaxBytes'])/$($limits['ServiceDeleteWaitSeconds'])/$($limits['UpdateMoveAttempts'])/$($limits['UpdateMoveDelaySeconds'])" '65536/30/10/2' 'R3-R: the limits are 64 KB, 30 s, 10 tries, 2 s'
+	$maxBytes = $limits['UpdateStateMaxBytes']
+	function Invoke-Restore { return Restore-SelfXInterruptedUpdate -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $steps -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 3>$null 6>$null }
+	function Set-SelfXInstallFolderRights { param([string]$InstallFolder) $script:x.Add('Rights'); if ($script:fail -eq 'Rights') { throw 'icacls /reset failed (test)' } }
+	function Invoke-SelfXSafeDelete {
+		param([string]$Exe, [string[]]$Arguments)
+		$Target = ($Arguments[0] -replace '^/removetree:', '')
+		if ($Target -notlike "$root*") { throw "test: delete outside the temporary folder: $Target" }
+		if ($script:deleteFails -and ($Target -eq $script:deleteFails)) { return }
+		if (Test-Path -LiteralPath $Target) { Remove-Item -LiteralPath $Target -Recurse -Force }
+	}
+	$work = Get-SelfXUpdateWorkFolder -InstallFolder $device
+	$script:deleteFails = ''
+	$script:x = New-Object System.Collections.Generic.List[string]
+	$script:fail = ''
+	$script:service = 'None'
+	function Get-DeviceVersion { $list = Join-Path $device 'App\SelfX.Code.json'; if (Test-Path -LiteralPath $list) { return "$((Get-Content -LiteralPath $list -Raw | ConvertFrom-Json).ToolVersion)" } return '' }
+	$steps = @{
+		StopService = { $script:x.Add("StopService stage=$(Test-Path -LiteralPath (Join-Path $work.Stage 'App\SelfX.exe'))"); if ($script:service -ne 'None') { $script:service = 'Stopped' } }
+		StopProcesses = { $script:x.Add('StopProcesses'); $staged = Join-Path $work.Stage 'App\SelfX.exe'; if (($script:fail -eq 'Verify') -and (Test-Path -LiteralPath $staged)) { [IO.File]::AppendAllText($staged, 'changed') } }
+		StartService = { $script:x.Add('StartService'); if ($script:service -eq 'Stopped') { $script:service = 'Running' } }
+		Apply = { $script:x.Add("Apply $(Get-DeviceVersion)"); if ($script:fail -eq 'Service') { throw 'New-Service failed (test)' }; $script:service = 'Running'; "applied" }
+		Revert = { param($Saved) $script:x.Add("Revert $($Saved.Mode) $($Saved.DisplayVersion)") }
+		RestoreService = { param($Saved) $script:x.Add("RestoreService $($Saved.Layout) $(Get-DeviceVersion)"); if ($script:failRestore) { throw 'New-Service failed again (test)' }; $script:service = $(if ($Saved.Layout -ne 'None') { 'Running' } else { 'None' }) }
+		ServiceStatus = { switch ($script:service) { 'Running' { 'Running' } 'None' { 'not registered' } default { 'Stopped' } } }
+	}
+	$savedOld = [pscustomobject]@{ Layout = 'Current'; Mode = 'Hash'; Signers = @(); DisplayVersion = '3.0.9' }
+	function New-Device {
+		# An installation of the version 3.0.9 in the layout App/Config with a running service.
+		foreach ($path in @($device, $work.Stage, $work.Old, $work.Done, $work.Failed)) { if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force } }
+		New-Item -ItemType Directory -Path (Join-Path $device 'App'), (Join-Path $device 'Config') -Force | Out-Null
+		[IO.File]::WriteAllText((Join-Path $device 'App\SelfX.Code.json'), '{"ManifestVersion":1,"ToolVersion":"3.0.9","Files":{}}')
+		[IO.File]::WriteAllText((Join-Path $device 'App\SelfX.exe'), 'old starter')
+		[IO.File]::WriteAllText((Join-Path $device 'Config\Tool_Config.xml'), '<GUI_Config />')
+		$script:service = 'Running'; $script:fail = ''; $script:x.Clear()
+	}
+	function Invoke-Update([object]$Saved = $savedOld) {
+		try { $n = Invoke-SelfXPayloadExchange -PackageFolder $layoutPackage -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $steps -Saved $Saved -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 6>$null 3>$null; return "installed $n" }
+		catch { return "refused: $($_.Exception.Message)" }
+	}
+	function Get-WorkLeft { return (@(@($work.Stage, $work.Old, $work.Done, $work.Failed) | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { Split-Path -Leaf $_ }) -join ',') }
+
+	# Update: the new version is staged and checked before the service stops; the path of SelfX.exe stays the same.
+	New-Device
+	$launcherBefore = Join-Path $device 'App\SelfX.exe'
+	Assert-Equal (Invoke-Update) "installed $packageCount" 'R3 update: installed and checked'
+	Assert-Equal (Get-DeviceVersion) '3.1.0' 'R3 update: the new version is in the install folder'
+	Assert-Equal (Get-TopEntries) 'App,Config' 'R3 update: the install folder holds App and Config only'
+	Assert-Equal (Test-Path -LiteralPath $launcherBefore -PathType Leaf) $true 'R3 update: SelfX.exe has the same path as before (taskbar entry of the status icon)'
+	Assert-Equal ([IO.File]::ReadAllText($launcherBefore)) 'binary SelfX.exe' 'R3 update: SelfX.exe at that path is the new one'
+	Assert-Equal ($script:x -join ';') 'StopService stage=True;StopProcesses;Rights;Apply 3.1.0' 'R3 update: the service stops only after the new version was staged; rights and service follow the exchange'
+	Assert-Equal (Get-WorkLeft) '' 'R3 update: no work folder is left'
+	Assert-Equal $script:service 'Running' 'R3 update: the service runs'
+	Assert-Equal (Invoke-Update) "installed $packageCount" 'R3 update: the same package can be installed again'
+
+	# A failure while copying or checking the stage: the installed version is not touched, the service never stops.
+	New-Device
+	Rename-Item -LiteralPath (Join-Path $layoutBin 'SelfX.exe') -NewName 'SelfX.exe.away'
+	try { $result = Invoke-Update } finally { Rename-Item -LiteralPath (Join-Path $layoutBin 'SelfX.exe.away') -NewName 'SelfX.exe' }
+	Assert-Equal ($result -like 'refused: The new version was refused before the installed one was touched:*') $true "R3 copy failure: refused before the installation was touched ($result)"
+	Assert-Equal (Get-DeviceVersion) '3.0.9' 'R3 copy failure: the old version stays'
+	Assert-Equal ($script:x -join ';') '' 'R3 copy failure: the service was not stopped, no process was ended'
+	Assert-Equal (Get-WorkLeft) '' 'R3 copy failure: the stage folder is removed'
+	Assert-Equal $script:service 'Running' 'R3 copy failure: the service keeps running'
+
+	# Failures after the exchange: rights, check of the installed files (a file changed between check and move), service. The old version comes back.
+	foreach ($case in @('Rights', 'Verify', 'Service')) {
+		New-Device
+		$script:fail = $case
+		$result = Invoke-Update
+		Assert-Equal ($result -like 'refused: The update failed, the version of before was put back and runs again:*') $true "R3 failure ($case): the version of before was put back ($result)"
+		Assert-Equal (Get-DeviceVersion) '3.0.9' "R3 failure ($case): the old version is in the install folder"
+		Assert-Equal ([IO.File]::ReadAllText((Join-Path $device 'App\SelfX.exe'))) 'old starter' "R3 failure ($case): the old SelfX.exe is back at its path"
+		Assert-Equal (Get-TopEntries) 'App,Config' "R3 failure ($case): the install folder holds App and Config only"
+		Assert-Equal (Get-WorkLeft) '' "R3 failure ($case): no work folder is left"
+		Assert-Equal ($script:x -contains 'Revert Hash 3.0.9') $true "R3 failure ($case): anchor and Apps & Features of before are written back"
+		Assert-Equal ($script:x -contains 'RestoreService Current 3.0.9') $true "R3 failure ($case): the service of the old version is registered and started"
+		Assert-Equal $script:service 'Running' "R3 failure ($case): the service runs"
+	}
+
+	# A locked file in the old App (a SelfX.exe that still runs): the old folder cannot be moved, the old version stays and runs.
+	New-Device
+	$lock = [IO.File]::Open((Join-Path $device 'App\SelfX.exe'), 'Open', 'Read', 'None')
+	try { $result = Invoke-Update } finally { $lock.Dispose() }
+	Assert-Equal ($result -like 'refused: The update failed, the version of before was put back*') $true "R3 locked file: refused, the old version is put back ($result)"
+	Assert-Equal (Get-DeviceVersion) '3.0.9' 'R3 locked file: the old version is in the install folder'
+	Assert-Equal (Get-TopEntries) 'App,Config' 'R3 locked file: App and Config are both there'
+	Assert-Equal (Get-WorkLeft) '' 'R3 locked file: no work folder is left'
+	Assert-Equal $script:service 'Running' 'R3 locked file: the service runs'
+
+	# A new installation without a version before: a failure leaves nothing installed (and no service).
+	foreach ($path in @($device, $work.Stage, $work.Old, $work.Done, $work.Failed)) { if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force } }
+	$script:service = 'None'; $script:x.Clear(); $script:fail = 'Service'
+	$savedNone = [pscustomobject]@{ Layout = 'None'; Mode = ''; Signers = @(); DisplayVersion = '' }
+	$result = Invoke-Update $savedNone
+	Assert-Equal ($result -like 'refused: The update failed, there was no installation before; nothing is installed:*') $true "R3 new installation, failure: nothing installed ($result)"
+	Assert-Equal @(Get-ChildItem -LiteralPath $device -Force).Count 0 'R3 new installation, failure: the install folder is empty'
+	Assert-Equal ($script:x -contains 'RestoreService None ') $true 'R3 new installation, failure: no service is registered'
+	Assert-Equal (Get-WorkLeft) '' 'R3 new installation, failure: no work folder is left'
+	$script:fail = ''; $script:x.Clear()
+	Assert-Equal (Invoke-Update $savedNone) "installed $packageCount" 'R3 new installation: installed'
+	Assert-Equal ($script:x -join ';') 'StopService stage=True;StopProcesses;Rights;Apply 3.1.0' 'R3 new installation: same steps'
+
+	# Update from an installation in the old layout (everything directly in the install folder): all of it is moved out, then removed.
 	New-OldLayout
-	$lock = [IO.File]::Open((Join-Path $device 'Scripts_to_run\SelfX_Device_Restart.ps1'), 'Open', 'Read', 'None')
-	try {
-		try { Clear-SelfXInstallFolder -InstallFolder $device -Attempts 1 -DelaySeconds 0; $locked = 'accepted' } catch { $locked = $_.Exception.Message }
-		Assert-Equal ($locked -match 'are in use and cannot be replaced') $true "locked file: the cleanup stops ($locked)"
-	} finally { $lock.Dispose() }
+	$script:service = 'Running'; $script:x.Clear()
+	Assert-Equal (Invoke-Update) "installed $packageCount" 'R3 old layout -> new: installed'
+	Assert-Equal (Get-TopEntries) 'App,Config' 'R3 old layout -> new: only App and Config'
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $device 'App\WinRT')) $false 'R3 old layout -> new: no WinRT folder'
+	# The old layout comes back completely after a failure.
+	New-OldLayout
+	$script:service = 'Running'; $script:x.Clear(); $script:fail = 'Service'
+	Assert-Equal ((Invoke-Update) -like 'refused: The update failed, the version of before was put back*') $true 'R3 old layout, failure: refused'
+	Assert-Equal ([IO.File]::ReadAllText((Join-Path $device 'Scripts_to_run\Own_Old.ps1'))) 'old Scripts_to_run\Own_Old.ps1' 'R3 old layout, failure: the old files are back'
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $device 'App')) $false 'R3 old layout, failure: no new App is left'
+	$script:fail = ''
+
+	# A junction in the install folder is moved with the rest and removed as a link: the folder it points to stays.
+	New-Device
+	$outside = Join-Path $layoutRoot 'outside'
+	New-Item -ItemType Directory -Path $outside -Force | Out-Null
+	[IO.File]::WriteAllText((Join-Path $outside 'keep.txt'), 'keep')
+	$linked = Join-Path $device 'Linked'
+	$null = & (Join-Path ([Environment]::SystemDirectory) 'cmd.exe') /c mklink /J "$linked" "$outside" 2>&1
+	if ((Test-Path -LiteralPath $linked) -and ((Get-Item -LiteralPath $linked -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+		Assert-Equal (Invoke-Update) "installed $packageCount" "R3 junction in the install folder ($($PSVersionTable.PSEdition)): installed"
+		Assert-Equal (Test-Path -LiteralPath (Join-Path $outside 'keep.txt') -PathType Leaf) $true "R3 junction in the install folder ($($PSVersionTable.PSEdition)): not followed, the target file stays"
+		Assert-Equal (Get-TopEntries) 'App,Config' 'R3 junction in the install folder: removed with the old content'
+	} else { Write-Output 'SKIP junction test (mklink /J did not create the junction)' }
+
+	# Work folders that are there before the run: a plain folder, a junction, a file; a stage folder is never used.
+	foreach ($kind in @('Folder', 'Junction', 'File')) {
+		New-Device
+		switch ($kind) {
+			'Folder' { New-Item -ItemType Directory -Path $work.Stage | Out-Null; [IO.File]::WriteAllText((Join-Path $work.Stage 'planted.ps1'), 'planted') }
+			'Junction' { $null = & (Join-Path ([Environment]::SystemDirectory) 'cmd.exe') /c mklink /J "$($work.Stage)" "$outside" 2>&1 }
+			'File' { [IO.File]::WriteAllText($work.Stage, 'planted') }
+		}
+		Assert-Equal (Restore-SelfXInterruptedUpdate -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $steps -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 3>$null 6>$null) 'Clean' "R3 stage left over ($kind): removed, nothing to put back"
+		Assert-Equal (Test-Path -LiteralPath $work.Stage) $false "R3 stage left over ($kind): gone"
+		Assert-Equal (Test-Path -LiteralPath (Join-Path $outside 'keep.txt') -PathType Leaf) $true "R3 stage left over ($kind): a junction is not followed"
+		Assert-Equal (Invoke-Update) "installed $packageCount" "R3 stage left over ($kind): the update runs afterwards"
+	}
+	# Invoke-SelfXPayloadExchange itself never uses a work folder that is there (Restore-SelfXInterruptedUpdate must run first).
+	New-Device
+	New-Item -ItemType Directory -Path $work.Stage | Out-Null
+	Assert-Equal ((Invoke-Update) -like "refused: The work folder '*SelfX.UpdateStage' is left over*") $true 'R3: a left-over stage folder is never used by the exchange'
+	Assert-Equal (Get-DeviceVersion) '3.0.9' 'R3: left-over stage folder: nothing changed'
+	# A folder that is not protected (inherited rights, as a user or a script could leave it) is not safe; a protected one is.
+	Remove-Item -LiteralPath $work.Stage -Recurse -Force
+	New-Item -ItemType Directory -Path $work.Stage | Out-Null
+	Assert-Equal (Test-SelfXWorkFolderSafe -Path $work.Stage) 'its rights are inherited' 'R3: a work folder with inherited rights is not safe'
+	Remove-Item -LiteralPath $work.Stage -Recurse -Force
+	New-SelfXProtectedFolder -Path $work.Stage
+	Assert-Equal (Test-SelfXWorkFolderSafe -Path $work.Stage) '' 'R3: a new protected work folder is safe'
+	$rules = @((Get-Acl -LiteralPath $work.Stage).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]))
+	Assert-Equal ((Get-Acl -LiteralPath $work.Stage).AreAccessRulesProtected) $true 'R3: the work folder does not inherit rights'
+	Assert-Equal (@($rules | Where-Object { $_.IdentityReference.Value -eq 'S-1-5-32-545' -and ($_.FileSystemRights -band [Security.AccessControl.FileSystemRights]::WriteData) }).Count) 0 'R3: users cannot write to the work folder'
+	Assert-Equal ((@($rules | ForEach-Object { $_.IdentityReference.Value }) | Sort-Object -Unique) -join ',') ((@('S-1-5-18', 'S-1-5-32-544', 'S-1-5-32-545', $meSid) | Sort-Object -Unique) -join ',') 'R3: the work folder has the rules of SYSTEM, Administrators and Users only (and the test account)'
+	Assert-Equal (Test-SelfXWorkFolderSafe -Path $work.Stage -OwnerSids @('S-1-5-99-1')) "its owner is $((Get-Acl -LiteralPath $work.Stage).GetOwner([Security.Principal.SecurityIdentifier]).Value)" 'R3: a work folder of another owner is not safe'
+	$refusal = try { New-SelfXProtectedFolder -Path $work.Stage; 'created' } catch { $_.Exception.Message }
+	Assert-Equal ($refusal -like '*already exists.') $true 'R3: an existing work folder is never taken over'
+	Remove-Item -LiteralPath $work.Stage -Recurse -Force
+
+	# Interrupted runs (power loss): each state of the work folders is undone or finished at the next start.
+	function New-Interrupted([string]$State) {
+		# Stage (new version, checked) and Old (version of before) as Invoke-SelfXPayloadExchange leaves them at that point.
+		New-Device
+		New-SelfXProtectedFolder -Path $work.Stage
+		Copy-SelfXPayload -PackageFolder $layoutPackage -InstallFolder $work.Stage
+		if ($State -eq 'Staged') { return }
+		New-SelfXProtectedFolder -Path $work.Old
+		Write-SelfXUpdateState -Path (Join-Path $work.Old 'SelfX.Update.json') -State $savedOld
+		Move-SelfXFolderWithRetry -From (Join-Path $device 'App') -To (Join-Path $work.Old 'App') -Attempts 1 -DelaySeconds 0
+		if ($State -eq 'OneMoved') { return }
+		Move-SelfXFolderWithRetry -From (Join-Path $device 'Config') -To (Join-Path $work.Old 'Config') -Attempts 1 -DelaySeconds 0
+		Move-SelfXFolderWithRetry -From (Join-Path $work.Stage 'App') -To (Join-Path $device 'App') -Attempts 1 -DelaySeconds 0
+		if ($State -eq 'HalfIn') { return }
+		Move-SelfXFolderWithRetry -From (Join-Path $work.Stage 'Config') -To (Join-Path $device 'Config') -Attempts 1 -DelaySeconds 0
+		if ($State -eq 'AllIn') { return }
+		New-SelfXProtectedFolder -Path $work.Done
+	}
+	foreach ($case in @(@('Staged', 'Clean', '3.0.9'), @('OneMoved', 'RolledBack', '3.0.9'), @('HalfIn', 'RolledBack', '3.0.9'), @('AllIn', 'RolledBack', '3.0.9'), @('Committed', 'Completed', '3.1.0'))) {
+		New-Interrupted $case[0]
+		$script:x.Clear()
+		$state = Restore-SelfXInterruptedUpdate -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $steps -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 3>$null 6>$null
+		Assert-Equal $state $case[1] "R3 interrupted ($($case[0])): $($case[1])"
+		Assert-Equal (Get-DeviceVersion) $case[2] "R3 interrupted ($($case[0])): version $($case[2]) in the install folder"
+		Assert-Equal (Get-TopEntries) 'App,Config' "R3 interrupted ($($case[0])): App and Config are both there"
+		Assert-Equal (Get-WorkLeft) '' "R3 interrupted ($($case[0])): no work folder is left"
+		if ($case[1] -eq 'RolledBack') {
+			Assert-Equal (($script:x -join ';') -replace 'stage=\w+', 'stage') 'StopService stage;StopProcesses;Revert Hash 3.0.9;RestoreService Current 3.0.9' "R3 interrupted ($($case[0])): service stopped, anchor and service of before back"
+			Assert-Equal ([IO.File]::ReadAllText((Join-Path $device 'Config\Tool_Config.xml'))) '<GUI_Config />' "R3 interrupted ($($case[0])): the old Config is back"
+		}
+		Assert-Equal (Invoke-Update) "installed $packageCount" "R3 interrupted ($($case[0])): the next update installs"
+	}
+	# R3-R1: a way back that fails at the service (the files are back already), then the next run: the version of before must stay.
+	New-Device
+	$script:fail = 'Service'; $script:failRestore = $true
+	$first = Invoke-Update
+	$script:fail = ''; $script:failRestore = $false
+	Assert-Equal ($first -like 'refused:*') $true "R3-R1: the way back fails at the service ($first)"
+	$state = Restore-SelfXInterruptedUpdate -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $steps -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 3>$null 6>$null
+	Assert-Equal (Get-DeviceVersion) '3.0.9' "R3-R1: after a way back that failed at the service, the next run keeps version 3.0.9 ($state)"
+	Assert-Equal $(if (Test-Path -LiteralPath (Join-Path $device 'App\SelfX.exe')) { [IO.File]::ReadAllText((Join-Path $device 'App\SelfX.exe')) } else { 'missing' }) 'old starter' 'R3-R1: after a way back that failed at the service, the old SelfX.exe stays'
+	# R3-R1: a way back that stopped after the first move back (App back, Config still in Old), then the next run.
+	New-Interrupted 'AllIn'
+	New-SelfXProtectedFolder -Path $work.Failed
+	foreach ($name in 'App', 'Config') { Move-SelfXFolderWithRetry -From (Join-Path $device $name) -To (Join-Path $work.Failed $name) -Attempts 1 -DelaySeconds 0 }
+	# The way back marks its phase before the first entry comes back (SelfX.Undo.json).
+	[IO.File]::Move((Join-Path $work.Old 'SelfX.Update.json'), (Join-Path $work.Old 'SelfX.Undo.json'))
+	Move-SelfXFolderWithRetry -From (Join-Path $work.Old 'App') -To (Join-Path $device 'App') -Attempts 1 -DelaySeconds 0
+	$state = Restore-SelfXInterruptedUpdate -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $steps -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 3>$null 6>$null
+	Assert-Equal ((Test-Path -LiteralPath (Join-Path $device 'App\SelfX.exe')) -and (Test-Path -LiteralPath (Join-Path $device 'Config\Tool_Config.xml'))) $true "R3-R1: after a stop between the moves back, App and Config of the version of before are both there ($state)"
+	Assert-Equal (Get-DeviceVersion) '3.0.9' 'R3-R1: after a stop between the moves back, the version is 3.0.9'
+	Assert-Equal (Get-WorkLeft) '' 'R3-R1: after a stop between the moves back, no work folder is left (nothing of the version of before in Failed)'
+	# R3-N4: a way back that runs with a safe Done beside it (Done was created, then the check after creating it failed) and then fails at the
+	# service: the next run must not take Done for a complete update.
+	New-Interrupted 'Committed'
+	$script:failRestore = $true
+	$undo = try { $null = Undo-SelfXPayloadExchange -Work $work -SafeDeleteExe 'helper.exe' -Steps $steps -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 3>$null 6>$null; 'finished' } catch { 'failed' }
+	$script:failRestore = $false
+	Assert-Equal $undo 'failed' 'R3-N4: the way back with Done beside it fails at the service'
+	$script:x.Clear()
+	$state = Invoke-Restore
+	Assert-Equal $state 'RolledBack' 'R3-N4: after a way back with Done beside it that failed, the next run finishes the way back (not Completed)'
+	Assert-Equal (Get-DeviceVersion) '3.0.9' 'R3-N4: after a way back with Done beside it that failed, version 3.0.9 is in the install folder'
+	Assert-Equal (Get-WorkLeft) '' 'R3-N4: after the second run no work folder is left'
+	# R3-R2 review: the clean-up after a complete update stops at the first work folder it cannot remove, so Done stays while Old is there
+	# (Old without Done would make the next run take the new version out again).
+	New-Device
+	$script:deleteFails = $work.Old
+	$cleanup = Invoke-Update
+	$script:deleteFails = ''
+	Assert-Equal "$cleanup|$(Test-Path -LiteralPath $work.Old)|$(Test-Path -LiteralPath $work.Done)" "installed $packageCount|True|True" 'R3-R2 review: Old cannot be removed after a complete update: installed, Done stays beside Old'
+	$script:x.Clear()
+	Assert-Equal "$(Invoke-Restore)|$(Get-DeviceVersion)|$(Get-WorkLeft)|$($script:x.Count)" 'Completed|3.1.0||0' 'R3-R2 review: the next run finishes the clean-up (Completed), the new version stays, the service is not touched'
+	# Interrupted before the first move of a new installation (Old empty): nothing comes back, nothing is installed.
+	foreach ($path in @($device, $work.Stage, $work.Old, $work.Done, $work.Failed)) { if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force } }
+	New-Item -ItemType Directory -Path $device | Out-Null
+	New-SelfXProtectedFolder -Path $work.Stage
+	Copy-SelfXPayload -PackageFolder $layoutPackage -InstallFolder $work.Stage
+	New-SelfXProtectedFolder -Path $work.Old
+	[IO.File]::WriteAllText((Join-Path $work.Old 'SelfX.Update.json'), ($savedNone | ConvertTo-Json))
+	Move-SelfXFolderWithRetry -From (Join-Path $work.Stage 'App') -To (Join-Path $device 'App') -Attempts 1 -DelaySeconds 0
+	$script:x.Clear()
+	Assert-Equal (Restore-SelfXInterruptedUpdate -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $steps -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 3>$null 6>$null) 'RolledBack' 'R3 interrupted new installation: undone'
+	Assert-Equal @(Get-ChildItem -LiteralPath $device -Force).Count 0 'R3 interrupted new installation: the half new App is taken out'
+	Assert-Equal ($script:x -contains 'RestoreService None ') $true 'R3 interrupted new installation: no service'
+	# Old that is not safe (inherited rights, or a junction at its place) is never used: it is removed, the install folder stays as it is.
+	foreach ($kind in @('Inherited', 'Junction')) {
+		New-Device
+		if ($kind -eq 'Inherited') { New-Item -ItemType Directory -Path (Join-Path $work.Old 'App') -Force | Out-Null; [IO.File]::WriteAllText((Join-Path $work.Old 'App\SelfX.exe'), 'planted') }
+		else { $null = & (Join-Path ([Environment]::SystemDirectory) 'cmd.exe') /c mklink /J "$($work.Old)" "$outside" 2>&1 }
+		$script:x.Clear()
+		Assert-Equal (Restore-SelfXInterruptedUpdate -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $steps -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 3>$null 6>$null) 'Discarded' "R3 unsafe Old ($kind): not used"
+		Assert-Equal ([IO.File]::ReadAllText((Join-Path $device 'App\SelfX.exe'))) 'old starter' "R3 unsafe Old ($kind): nothing of it is moved into the install folder"
+		Assert-Equal (Get-WorkLeft) '' "R3 unsafe Old ($kind): removed"
+		Assert-Equal ($script:x.Count) 0 "R3 unsafe Old ($kind): the service is not touched"
+		Assert-Equal (Test-Path -LiteralPath (Join-Path $outside 'keep.txt') -PathType Leaf) $true "R3 unsafe Old ($kind): a junction is not followed"
+	}
+	# R3-R2: the state file is read with the rules of the installation; anything else is "unreadable" (never "no installation").
+	$stateFolder = Join-Path $layoutRoot 'state'
+	New-Item -ItemType Directory -Path $stateFolder -Force | Out-Null
+	$signer = 'A' * 40
+	foreach ($case in @(
+			@(('{"Layout":"Current","Mode":"Signature","Signers":["' + $signer + '"],"DisplayVersion":"3.0.9"}'), ('True|Current|Signature|' + $signer + '|3.0.9')),
+			@('{"Layout":"None","Mode":"","Signers":[],"DisplayVersion":""}', 'True|None|||'),
+			@('{"Layout":"Old","Mode":"Hash","Signers":[],"DisplayVersion":""}', 'True|Old|Hash||'),
+			@('{"Layout":"Current","Mode":"Signature","Signers":["bad"],"DisplayVersion":"3.0.9"}', 'False||||'),
+			@('{"Layout":"Current","Mode":"Admin","DisplayVersion":"3.0.9"}', 'False||||'),
+			@('{"Layout":"Current","Mode":"Hash","DisplayVersion":"3.0.9 | x"}', 'False||||'),
+			@('{"Layout":"Other","Mode":"Hash","DisplayVersion":"3.0.9"}', 'False||||'),
+			@('{"Installed":true,"Mode":"Hash","DisplayVersion":"3.0.9"}', 'False||||'),
+			@('not json', 'False||||'),
+			@('', 'False||||'))) {
+		Remove-Item -Path (Join-Path $stateFolder '*') -Force -ErrorAction SilentlyContinue
+		[IO.File]::WriteAllText((Join-Path $stateFolder 'SelfX.Update.json'), $case[0])
+		$read = Read-SelfXUpdateState -Folder $stateFolder -MaxBytes $maxBytes
+		Assert-Equal "$($read.Readable)|$($read.Layout)|$($read.Mode)|$(@($read.Signers) -join ',')|$($read.DisplayVersion)" $case[1] "R3-R2: state file '$($case[0])' is read as $($case[1])"
+	}
+	Remove-Item -Path (Join-Path $stateFolder '*') -Force
+	Assert-Equal (Read-SelfXUpdateState -Folder $stateFolder -MaxBytes $maxBytes).Readable $false 'R3-R2: a missing state file is unreadable'
+	Write-SelfXUpdateState -Path (Join-Path $stateFolder 'SelfX.Update.json') -State $savedOld
+	$written = Read-SelfXUpdateState -Folder $stateFolder -MaxBytes $maxBytes
+	Assert-Equal "$($written.Readable)|$($written.Layout)|$($written.Mode)|$($written.DisplayVersion)" 'True|Current|Hash|3.0.9' 'R3-R2: Write-SelfXUpdateState writes what Read-SelfXUpdateState reads'
+	$refusal = try { Write-SelfXUpdateState -Path (Join-Path $stateFolder 'SelfX.Update.json') -State $savedNone; 'written' } catch { 'refused' }
+	Assert-Equal $refusal 'refused' 'R3-R2: an existing state file is never overwritten'
+	[IO.File]::WriteAllText((Join-Path $stateFolder 'SelfX.Undo.json'), '{"Layout":"None","Mode":"","Signers":[],"DisplayVersion":""}')
+	Assert-Equal (Read-SelfXUpdateState -Folder $stateFolder -MaxBytes $maxBytes).Layout 'None' 'R3-R1: SelfX.Undo.json is read before SelfX.Update.json'
+	Remove-Item -Path (Join-Path $stateFolder '*') -Force
+	$bigText = '{"Layout":"Current","Mode":"Hash","Signers":[],"DisplayVersion":"3.0.9"}'
+	[IO.File]::WriteAllText((Join-Path $stateFolder 'SelfX.Update.json'), $bigText + (' ' * ($maxBytes - $bigText.Length)))
+	Assert-Equal (Read-SelfXUpdateState -Folder $stateFolder -MaxBytes $maxBytes).Readable $true 'R3-R10: a state file of exactly the limit is read'
+	[IO.File]::WriteAllText((Join-Path $stateFolder 'SelfX.Update.json'), $bigText + (' ' * ($maxBytes - $bigText.Length + 1)))
+	Assert-Equal (Read-SelfXUpdateState -Folder $stateFolder -MaxBytes $maxBytes).Readable $false 'R3-R10: a state file one byte over the limit is unreadable'
+	Remove-Item -LiteralPath $stateFolder -Recurse -Force
+
+	# R3-R1: a way back that fails in RestoreService leaves Old with SelfX.Undo.json (no Stage); the message says that the files are back.
+	New-Device
+	$script:fail = 'Service'; $script:failRestore = $true
+	$first = Invoke-Update
+	$script:fail = ''; $script:failRestore = $false
+	Assert-Equal ($first -like '*the files of the version of before are back in the install folder*') $true "R3-R1: the message says the files are back ($first)"
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $work.Old 'SelfX.Undo.json')) $true 'R3-R1: SelfX.Undo.json marks the phase'
+	Assert-Equal (Test-Path -LiteralPath $work.Stage) $false 'R3-R1: Stage is removed also when the way back fails'
+	Assert-Equal (Get-DeviceVersion) '3.0.9' 'R3-R1: the files of before are in the install folder'
+	$script:x.Clear()
+	Assert-Equal (Invoke-Restore) 'RolledBack' 'R3-R1: the next run finishes the way back'
+	Assert-Equal (($script:x -join ';') -replace 'stage=\w+', 'stage') 'StopService stage;StopProcesses;Revert Hash 3.0.9;RestoreService Current 3.0.9' 'R3-R1: the next run repeats only Revert and RestoreService'
+	Assert-Equal (Get-WorkLeft) '' 'R3-R1: after the second run no work folder is left'
+	# A way back that fails already in phase 1 (an entry cannot be moved): Old keeps SelfX.Update.json and Stage stays for the next run.
+	New-Device
+	$script:fail = 'Service'
+	$lockedNew = $null
+	$stepsLock = $steps.Clone()
+	$stepsLock.StopProcesses = { $script:x.Add('StopProcesses'); if ((Test-Path -LiteralPath (Join-Path $work.Old 'App')) -and -not $script:lockedNew) { $script:lockedNew = [IO.File]::Open((Join-Path $device 'App\SelfX.exe'), 'Open', 'Read', 'None') } }
+	$script:lockedNew = $null
+	try { $locked = try { $n = Invoke-SelfXPayloadExchange -PackageFolder $layoutPackage -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $stepsLock -Saved $savedOld -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 6>$null 3>$null; "installed $n" } catch { $_.Exception.Message } }
+	finally { if ($script:lockedNew) { $script:lockedNew.Dispose() }; $script:fail = '' }
+	Assert-Equal ($locked -like "*the version of before is kept in '*SelfX.UpdateOld'*") $true "R3-R1: a way back stopped in phase 1 says where the version of before is ($locked)"
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $work.Old 'SelfX.Update.json')) $true 'R3-R1: phase 1 not finished: SelfX.Update.json stays'
+	Assert-Equal (Test-Path -LiteralPath $work.Stage) $true 'R3-R1: phase 1 not finished: Stage stays for the next run'
+	$script:x.Clear()
+	Assert-Equal (Invoke-Restore) 'RolledBack' 'R3-R1: the next run puts the version of before back'
+	Assert-Equal (Get-DeviceVersion) '3.0.9' 'R3-R1: after phase 1 was repeated the version is 3.0.9'
+	Assert-Equal (Get-WorkLeft) '' 'R3-R1: after phase 1 was repeated no work folder is left'
+
+	# R3-R2: Old with the content of before and a state file that is empty, missing or no JSON: the files come back, the steps get "unreadable".
+	$stepsSpy = $steps.Clone()
+	$stepsSpy.Revert = { param($Saved) $script:x.Add("Revert readable=$($Saved.Readable)") }
+	$stepsSpy.RestoreService = { param($Saved) $script:x.Add("RestoreService readable=$($Saved.Readable) $(Get-DeviceVersion)") }
+	foreach ($kind in @('Empty', 'Missing', 'NotJson')) {
+		New-Interrupted 'AllIn'
+		Remove-Item -LiteralPath (Join-Path $work.Old 'SelfX.Update.json') -Force
+		if ($kind -eq 'Empty') { [IO.File]::WriteAllText((Join-Path $work.Old 'SelfX.Update.json'), '') }
+		if ($kind -eq 'NotJson') { [IO.File]::WriteAllText((Join-Path $work.Old 'SelfX.Update.json'), 'not json') }
+		$script:x.Clear()
+		$state = Restore-SelfXInterruptedUpdate -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $stepsSpy -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 3>$null 6>$null
+		Assert-Equal $state 'RolledBack' "R3-R2 state file ${kind}: put back"
+		Assert-Equal (Get-DeviceVersion) '3.0.9' "R3-R2 state file ${kind}: the files of before are back"
+		Assert-Equal (($script:x -join ';') -replace 'stage=\w+', 'stage') 'StopService stage;StopProcesses;Revert readable=False;RestoreService readable=False 3.0.9' "R3-R2 state file ${kind}: Revert and RestoreService get an unreadable state (they decide from the files)"
+		Assert-Equal (Get-WorkLeft) '' "R3-R2 state file ${kind}: no work folder is left"
+	}
+
+	# R3-R9 / R3-R16: states that were missing: Failed as a rest, Done and Old together, Old writable for users, a link below Old, Done as a junction.
+	New-Device
+	New-SelfXProtectedFolder -Path $work.Failed
+	[IO.File]::WriteAllText((Join-Path $work.Failed 'left.txt'), 'left')
+	Assert-Equal (Invoke-Restore) 'Clean' 'R3-R9: Failed as a rest: removed'
+	Assert-Equal (Get-WorkLeft) '' 'R3-R9: Failed as a rest: no work folder is left'
+	New-Interrupted 'Committed'
+	$script:x.Clear()
+	Assert-Equal (Invoke-Restore) 'Completed' 'R3-R6: Done and Old together: the new version counts'
+	Assert-Equal (Get-DeviceVersion) '3.1.0' 'R3-R6: Done and Old together: the new version stays'
+	Assert-Equal $script:x.Count 0 'R3-R6: Done and Old together: no way back, the service is not touched'
+	Assert-Equal (Get-WorkLeft) '' 'R3-R6: Done and Old together: Old, Stage and Done are removed'
+	foreach ($kind in @('UsersWrite', 'LinkBelow')) {
+		New-Device
+		New-SelfXProtectedFolder -Path $work.Old
+		New-Item -ItemType Directory -Path (Join-Path $work.Old 'App') | Out-Null
+		[IO.File]::WriteAllText((Join-Path $work.Old 'App\SelfX.exe'), 'planted')
+		if ($kind -eq 'UsersWrite') { $null = & (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $work.Old /grant '*S-1-5-32-545:(OI)(CI)M' }
+		else { $null = & (Join-Path ([Environment]::SystemDirectory) 'cmd.exe') /c mklink /J "$(Join-Path $work.Old 'App\Linked')" "$outside" 2>&1 }
+		$script:x.Clear()
+		Assert-Equal (Invoke-Restore) 'Discarded' "R3-R9 Old ($kind): not used"
+		Assert-Equal ([IO.File]::ReadAllText((Join-Path $device 'App\SelfX.exe'))) 'old starter' "R3-R9 Old ($kind): nothing of it is moved into the install folder"
+		Assert-Equal (Get-WorkLeft) '' "R3-R9 Old ($kind): removed"
+		Assert-Equal (Test-Path -LiteralPath (Join-Path $outside 'keep.txt') -PathType Leaf) $true "R3-R9 Old ($kind): a junction below it is not followed"
+	}
+	foreach ($withOld in @($false, $true)) {
+		if ($withOld) { New-Interrupted 'AllIn' } else { New-Device }
+		$null = & (Join-Path ([Environment]::SystemDirectory) 'cmd.exe') /c mklink /J "$($work.Done)" "$outside" 2>&1
+		$script:x.Clear()
+		$expected = $(if ($withOld) { 'RolledBack' } else { 'Clean' })
+		Assert-Equal (Invoke-Restore) $expected "R3-R6: Done as a junction (Old: $withOld) is no mark: $expected"
+		Assert-Equal (Get-DeviceVersion) '3.0.9' "R3-R6: Done as a junction (Old: $withOld): the version of before is installed"
+		Assert-Equal (Test-Path -LiteralPath (Join-Path $outside 'keep.txt') -PathType Leaf) $true "R3-R6: Done as a junction (Old: $withOld): not followed"
+		Assert-Equal (Get-WorkLeft) '' "R3-R6: Done as a junction (Old: $withOld): no work folder is left"
+	}
+	# Z4: Done as a file or with inherited rights (no Old) is no mark either: removed, nothing else happens.
+	foreach ($kind in @('File', 'Inherited')) {
+		New-Device
+		if ($kind -eq 'File') { [IO.File]::WriteAllText($work.Done, 'planted') } else { New-Item -ItemType Directory -Path $work.Done | Out-Null }
+		$script:x.Clear()
+		Assert-Equal (Invoke-Restore) 'Clean' "Z4: Done as $kind without Old is no mark: Clean"
+		Assert-Equal "$(Get-DeviceVersion)|$(Get-WorkLeft)|$($script:x.Count)" '3.0.9||0' "Z4: Done as ${kind}: removed, the installation and the service are not touched"
+	}
+	# Z10 as the start state: Old with the content of before and an empty SelfX.Undo.json (phase 1 was finished with a missing state file).
+	New-Interrupted 'AllIn'
+	New-SelfXProtectedFolder -Path $work.Failed
+	foreach ($name in 'App', 'Config') { Move-SelfXFolderWithRetry -From (Join-Path $device $name) -To (Join-Path $work.Failed $name) -Attempts 1 -DelaySeconds 0 }
+	Remove-Item -LiteralPath (Join-Path $work.Old 'SelfX.Update.json') -Force
+	[IO.File]::WriteAllText((Join-Path $work.Old 'SelfX.Undo.json'), '')
+	$script:x.Clear()
+	$state = Restore-SelfXInterruptedUpdate -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $stepsSpy -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 3>$null 6>$null
+	Assert-Equal "$state|$(Get-DeviceVersion)|$(Get-WorkLeft)" 'RolledBack|3.0.9|' 'Z10: Old with an empty SelfX.Undo.json: the rest comes back, no work folder is left'
+	Assert-Equal (($script:x -join ';') -replace 'stage=\w+', 'stage') 'StopService stage;StopProcesses;Revert readable=False;RestoreService readable=False 3.0.9' 'Z10: Revert and RestoreService get an unreadable state'
+	# R3-R16: a junction below a work folder is reported without reading anything behind it (the target cannot be listed by the test account).
+	$denied = Join-Path $layoutRoot 'denied'
+	New-Item -ItemType Directory -Path $denied -Force | Out-Null
+	foreach ($i in 1..50) { [IO.File]::WriteAllText((Join-Path $denied "f$i.txt"), 'x') }
+	$null = & (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $denied /deny "*$($meSid):(RD)"
+	New-SelfXProtectedFolder -Path $work.Stage
+	New-Item -ItemType Directory -Path (Join-Path $work.Stage 'App') | Out-Null
+	$null = & (Join-Path ([Environment]::SystemDirectory) 'cmd.exe') /c mklink /J "$(Join-Path $work.Stage 'App\Behind')" "$denied" 2>&1
+	$reason = try { Test-SelfXWorkFolderSafe -Path $work.Stage } catch { "error: $($_.Exception.Message)" }
+	Assert-Equal $reason 'App\Behind in it is a junction or a link' "R3-R16 ($($PSVersionTable.PSEdition)): a junction below the work folder is reported, nothing behind it is read"
+	Remove-Item -LiteralPath $work.Stage -Recurse -Force
+	$null = & (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $denied /remove:d "*$meSid"
+	Remove-Item -LiteralPath $denied -Recurse -Force
+
+	# R3-R7: after an interrupted update the trust mode of the state of before is compared with the package (read only).
+	foreach ($case in @(@('Hash', 'Signature', 'Hash'), @('Signature', 'Signature', 'refused'), @('Unreadable', 'Signature', 'refused'))) {
+		New-Interrupted 'AllIn'
+		Remove-Item -LiteralPath (Join-Path $work.Old 'SelfX.Update.json') -Force
+		if ($case[0] -eq 'Unreadable') { [IO.File]::WriteAllText((Join-Path $work.Old 'SelfX.Update.json'), 'not json') }
+		else { Write-SelfXUpdateState -Path (Join-Path $work.Old 'SelfX.Update.json') -State ([pscustomobject]@{ Layout = 'Current'; Mode = $case[0]; Signers = $(if ($case[0] -eq 'Signature') { @($signer) } else { @() }); DisplayVersion = '3.0.9' }) }
+		# The anchor of the device is the one of the interrupted run ($case[1]); the package comes without -TrustedSigner and without -AllowHashMode.
+		$interrupted = Get-SelfXInterruptedTrustMode -InstallFolder $device -MaxBytes $maxBytes
+		$installedMode = $(if ($null -ne $interrupted) { $interrupted.Mode } else { $case[1] })
+		$mode = try { Resolve-SelfXTrustMode -InstalledMode $installedMode -SignatureRequested $false -AllowHashMode $false } catch { 'refused' }
+		Assert-Equal $mode $case[2] "R3-R7: state of before $($case[0]), anchor $($case[1]), package without -TrustedSigner: $($case[2])"
+		$null = Invoke-Restore
+	}
+	New-Interrupted 'Committed'
+	Assert-Equal ($null -eq (Get-SelfXInterruptedTrustMode -InstallFolder $device -MaxBytes $maxBytes)) $true 'R3-R7: with Done the anchor of the device counts'
+	$null = Invoke-Restore
+
+	# --- R3-R4: the real steps (Install-SelfXRegistration, Restore-SelfXRegistration, Restore-SelfXService, Set-SelfXServiceRegistration,
+	# Remove-SelfXService, Start-SelfXServiceOfPath, Test-SelfXTrayRestart). The commands of Windows are replaced by functions of this test:
+	# the service is a table in memory, the registry is a test key below HKCU, the shortcuts go into the temporary folder. Nothing on the device.
+	foreach ($name in 'Invoke-SelfXServiceTool', 'Get-SelfXServiceStatus', 'Stop-SelfXService', 'Remove-SelfXService', 'Set-SelfXServiceRegistration', 'Start-SelfXServiceOfPath', 'Set-SelfXTrayRunEntry', 'Install-SelfXRegistration', 'Restore-SelfXRegistration', 'Restore-SelfXService', 'Test-SelfXTrayRestart', 'Get-SelfXInstallTimeSettings', 'Read-SelfXXmlFile', 'Resolve-SelfXInstalledImage', 'Remove-SelfXOwnShortcut', 'Remove-SelfXLegacyShortcut') {
+		$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
+		Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
+		if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
+	}
+	$svc = @{}
+	function Reset-Svc([string]$Path = '', [string]$Status = 'Running') { $script:svc = @{ Exists = ($Path -ne ''); Path = $Path; Status = $Status; Stays = $false; PrivList = $false; Account = 'LocalSystem'; Type = 16; NewFails = $false; StartFails = $false; Log = (New-Object System.Collections.Generic.List[string]) } }
+	function Get-Service { [CmdletBinding()] param([string]$Name) if ($script:svc.Exists) { return [pscustomobject]@{ Name = $Name; Status = $script:svc.Status } } }
+	function Stop-Service { [CmdletBinding()] param([string]$Name, [switch]$Force) $script:svc.Log.Add('Stop'); $script:svc.Status = 'Stopped' }
+	function Start-Service { [CmdletBinding()] param([string]$Name) $script:svc.Log.Add('Start'); if ($script:svc.StartFails) { throw 'Start-Service failed (test)' }; $script:svc.Status = 'Running' }
+	function Set-Service { [CmdletBinding()] param([string]$Name, [string]$DisplayName, [string]$StartupType) $script:svc.Log.Add("Set $DisplayName $StartupType") }
+	function New-Service { [CmdletBinding()] param([string]$Name, [string]$DisplayName, [string]$BinaryPathName, [string]$StartupType) $script:svc.Log.Add("New $BinaryPathName"); if ($script:svc.NewFails -or $script:svc.Exists) { throw 'New-Service failed (test)' }; $script:svc.Exists = $true; $script:svc.Path = $BinaryPathName; $script:svc.Status = 'Stopped'; $script:svc.PrivList = $false; $script:svc.Account = 'LocalSystem'; $script:svc.Type = 16; [pscustomobject]@{ Name = $Name } }
+	function Invoke-SelfXServiceTool { param([string[]]$Arguments) $script:svc.Log.Add("sc $($Arguments[0])"); if ($Arguments[0] -eq 'delete' -and -not $script:svc.Stays) { $script:svc.Exists = $false; $script:svc.Path = '' }; return [pscustomobject]@{ ExitCode = 0; Output = '' } }
+	function Get-SelfXServiceConfig { param([string]$Name) if ($script:svc.Exists) { return [pscustomobject]@{ Path = $script:svc.Path; Account = $script:svc.Account; Type = $script:svc.Type } } return $null }
+	function Test-SelfXServicePrivilegeList { param([string]$Name) return [bool]$script:svc.PrivList }
+	function Set-SelfXServicePrivileges { param([string]$Name, [string]$Mode) $script:svc.Log.Add("Privileges $Mode"); if ($Mode -eq 'Restricted') { $script:svc.PrivList = $true }; return $Mode }
+	function Start-Sleep { [CmdletBinding()] param([int]$Seconds) }
+	function Initialize-SelfXEventLog { $script:svc.Log.Add('EventLog'); return 'ok' }
+	function Set-SelfXTrustAnchor { param([string]$Mode, [string[]]$Signers) $script:svc.Log.Add("Anchor $Mode") }
+	function Set-SelfXDiagnosticsKey { $script:svc.Log.Add('Diagnostics'); return 'unchanged' }
+	$testKey = 'HKCU:\Software\SelfXTestR3R'
+	$uninstallTest = "$testKey\Uninstall"
+	$runTest = "$testKey\Run"
+	function Reset-Keys { if (Test-Path -LiteralPath $testKey) { Remove-Item -LiteralPath $testKey -Recurse -Force }; New-Item -Path $runTest -Force | Out-Null }
+	$shortcutFolder = Join-Path $layoutRoot 'shortcuts'
+	New-Item -ItemType Directory -Path $shortcutFolder -Force | Out-Null
+	$exe = Join-Path $device 'App\SelfXService.exe'
+	$quoted = '"' + $exe + '"'
+	function Get-Log { return ($script:svc.Log -join ';') }
+
+	# Set-SelfXServiceRegistration: same path (case ignored) keeps the service; another path deletes, checks and registers; a service that stays
+	# registered after the delete stops the step; Default after Restricted registers anew (the privilege list cannot be removed otherwise).
+	Reset-Svc $quoted.ToUpperInvariant()
+	$null = Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Restricted' -WaitSeconds 1 3>$null
+	Assert-Equal (Get-Log) 'Stop;Set SelfX Service Automatic;sc description;sc failure;Privileges Restricted;Start' 'R3-R5: same path: the service stays registered (no delete, no New-Service)'
+	Reset-Svc '"C:\Program Files\SelfX\SelfXService.exe"'
+	$null = Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Restricted' -WaitSeconds 1 3>$null
+	Assert-Equal (Get-Log) "Stop;sc delete;New $quoted;sc description;sc failure;Privileges Restricted;Start" 'R3-R5: another path: deleted, checked, registered anew'
+	Reset-Svc ''
+	$null = Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Restricted' -WaitSeconds 1 3>$null
+	Assert-Equal (Get-Log) "New $quoted;sc description;sc failure;Privileges Restricted;Start" 'R3-R5: no service: registered'
+	Reset-Svc '"C:\Other\SelfXService.exe"'; $script:svc.Stays = $true
+	$refusal = try { $null = Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Restricted' -WaitSeconds 2 3>$null; 'done' } catch { $_.Exception.Message }
+	Assert-Equal ($refusal -like 'The service SelfXService is still registered 2 seconds after it was deleted*') $true "R3-R10: a service that stays registered after the wait stops the step ($refusal)"
+	Reset-Svc $quoted; $script:svc.PrivList = $true
+	$null = Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Default' -WaitSeconds 1 3>$null
+	Assert-Equal (Get-Log) "Stop;sc delete;New $quoted;sc description;sc failure;Privileges Default;Start" 'R3-R5: Restricted -> Default: registered anew (the privilege list is gone)'
+	Reset-Svc $quoted; $script:svc.PrivList = $false
+	$null = Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Default' -WaitSeconds 1 3>$null
+	Assert-Equal ((Get-Log) -like 'Stop;Set SelfX Service Automatic;*') $true 'R3-R5: Default without a privilege list: kept'
+	# R3-N2: a kept service must run as LocalSystem in its own process; another account, another type or a value that cannot be read
+	# registers it anew (fail closed), and the log line names the reason without the name of the account.
+	foreach ($case in @(@('LocalSystem', 16, 'kept'), @('localsystem', 16, 'kept'), @('.\svcuser', 16, 'another account'), @('NT AUTHORITY\NetworkService', 16, 'another account'), @('', 16, 'another account'), @('LocalSystem', 32, 'another type'), @('LocalSystem', 272, 'another type'), @('LocalSystem', -1, 'another type'))) {
+		Reset-Svc $quoted; $script:svc.Account = $case[0]; $script:svc.Type = $case[1]
+		$lines = @(Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Restricted' -WaitSeconds 1 3>$null)
+		if ($case[2] -eq 'kept') {
+			Assert-Equal (Get-Log) 'Stop;Set SelfX Service Automatic;sc description;sc failure;Privileges Restricted;Start' "R3-N2: account '$($case[0])', type $($case[1]): kept"
+		}
+		else {
+			Assert-Equal (Get-Log) "Stop;sc delete;New $quoted;sc description;sc failure;Privileges Restricted;Start" "R3-N2: account '$($case[0])', type $($case[1]): registered anew"
+			Assert-Equal ($lines -contains "Service SelfXService registered ($($case[2]))." ) $true "R3-N2: account '$($case[0])', type $($case[1]): the log line says $($case[2])"
+			Assert-Equal "$($script:svc.Account)|$($script:svc.Type)" 'LocalSystem|16' "R3-N2: account '$($case[0])', type $($case[1]): LocalSystem, own process afterwards"
+			if ($case[0] -ne '') { Assert-Equal (@($lines | Where-Object { "$_" -like "*$($case[0])*" -and $case[0] -ne 'LocalSystem' }).Count) 0 "R3-N2: account '$($case[0])': the log line does not name the account" }
+		}
+	}
+
+	# Restore-SelfXRegistration (Revert): readable state writes the anchor and the version; Layout None removes the entry; unreadable changes nothing. Twice.
+	foreach ($round in 1, 2) {
+		Reset-Keys; New-Item -Path $uninstallTest -Force | Out-Null; Set-ItemProperty -Path $uninstallTest -Name DisplayVersion -Value '3.1.0'
+		Reset-Svc $quoted
+		$null = Restore-SelfXRegistration -Saved ([pscustomobject]@{ Readable = $true; Layout = 'Current'; Mode = 'Hash'; Signers = @(); DisplayVersion = '3.0.9' }) -UninstallKey $uninstallTest
+		$null = Restore-SelfXRegistration -Saved ([pscustomobject]@{ Readable = $true; Layout = 'Current'; Mode = 'Hash'; Signers = @(); DisplayVersion = '3.0.9' }) -UninstallKey $uninstallTest
+		Assert-Equal "$(Get-Log)|$((Get-ItemProperty -Path $uninstallTest).DisplayVersion)" 'Anchor Hash;Anchor Hash|3.0.9' "R3-R4 Revert, round ${round}: anchor and version of before, twice without harm"
+		Reset-Svc $quoted
+		$null = Restore-SelfXRegistration -Saved ([pscustomobject]@{ Readable = $false; Layout = ''; Mode = ''; Signers = @(); DisplayVersion = '' }) -UninstallKey $uninstallTest 3>$null
+		Assert-Equal "$(Get-Log)|$(Test-Path -LiteralPath $uninstallTest)" '|True' "R3-R2 Revert, round ${round}: unreadable state: no anchor written, the entry in Apps & Features is kept"
+		$null = Restore-SelfXRegistration -Saved ([pscustomobject]@{ Readable = $true; Layout = 'None'; Mode = ''; Signers = @(); DisplayVersion = '' }) -UninstallKey $uninstallTest
+		$null = Restore-SelfXRegistration -Saved ([pscustomobject]@{ Readable = $true; Layout = 'None'; Mode = ''; Signers = @(); DisplayVersion = '' }) -UninstallKey $uninstallTest
+		Assert-Equal (Test-Path -LiteralPath $uninstallTest) $false "R3-R4 Revert, round ${round}: no installation before: the entry is removed, twice without harm"
+	}
+
+	# Restore-SelfXService (RestoreService), each twice.
+	$readCurrent = [pscustomobject]@{ Readable = $true; Layout = 'Current'; Mode = 'Hash'; Signers = @(); DisplayVersion = '3.0.9' }
+	$readNone = [pscustomobject]@{ Readable = $true; Layout = 'None'; Mode = ''; Signers = @(); DisplayVersion = '' }
+	$readOld = [pscustomobject]@{ Readable = $true; Layout = 'Old'; Mode = 'Hash'; Signers = @(); DisplayVersion = '' }
+	$unreadable = [pscustomobject]@{ Readable = $false; Layout = ''; Mode = ''; Signers = @(); DisplayVersion = '' }
+	function Invoke-RestoreService($Saved) { return "$(Restore-SelfXService -Saved $Saved -ServiceName 'SelfXService' -ServiceDisplayName 'SelfX Service' -InstallFolder $device -WaitSeconds 1 -RunKey $runTest 3>$null)" }
+	New-Device
+	[IO.File]::WriteAllText($exe, 'old service')
+	[IO.File]::WriteAllText((Join-Path $device 'Config\Tool_Config.xml'), '<GUI_Config><Show_Tray_Icon>False</Show_Tray_Icon><Service_Privileges>Default</Service_Privileges></GUI_Config>')
+	foreach ($case in @(@('Current', $readCurrent), @('unreadable state, App\SelfXService.exe there', $unreadable))) {
+		Reset-Keys; Set-ItemProperty -Path $runTest -Name 'SelfXTray' -Value 'x'
+		Reset-Svc ''
+		$null = Invoke-RestoreService $case[1]; $null = Invoke-RestoreService $case[1]
+		Assert-Equal "$($script:svc.Exists)|$($script:svc.Path)|$($script:svc.Status)" "True|$quoted|Running" "R3-R4 RestoreService ($($case[0])): the service of App is registered and runs (twice without harm)"
+		Assert-Equal ((Get-Log) -like '*Privileges Default*') $true "R3-R4 RestoreService ($($case[0])): the privileges come from Tool_Config.xml of before"
+		Assert-Equal ([bool](Get-ItemProperty -Path $runTest -Name 'SelfXTray' -ErrorAction SilentlyContinue)) $false "R3-R4 RestoreService ($($case[0])): Show_Tray_Icon of before (False) is applied"
+	}
+	[IO.File]::WriteAllText((Join-Path $device 'Config\Tool_Config.xml'), '<GUI_Config><broken')
+	Reset-Keys; Set-ItemProperty -Path $runTest -Name 'SelfXTray' -Value 'x'
+	Reset-Svc $quoted 'Stopped'
+	$null = Invoke-RestoreService $readCurrent
+	Assert-Equal "$($script:svc.Status)|$((Get-Log) -like '*Privileges Restricted*')|$([bool](Get-ItemProperty -Path $runTest -Name 'SelfXTray' -ErrorAction SilentlyContinue))" 'Running|True|True' 'R3-R4 RestoreService (Tool_Config.xml unreadable): Restricted, the service runs, the Run entry is not changed'
+	Reset-Keys; Set-ItemProperty -Path $runTest -Name 'SelfXTray' -Value 'x'
+	Reset-Svc $quoted
+	$null = Invoke-RestoreService $readNone; $null = Invoke-RestoreService $readNone
+	Assert-Equal "$($script:svc.Exists)|$([bool](Get-ItemProperty -Path $runTest -Name 'SelfXTray' -ErrorAction SilentlyContinue))" 'False|False' 'R3-R4 RestoreService (no installation before): no service, no Run entry (twice without harm)'
+	# Without App\SelfXService.exe (a version before 3.1.0, or an unreadable state): the registration is never changed; started only when its program exists.
+	Remove-Item -LiteralPath $exe -Force
+	$oldExe = Join-Path $device 'SelfXService.exe'
+	[IO.File]::WriteAllText($oldExe, 'old layout service')
+	foreach ($case in @(@('Old', $readOld), @('unreadable', $unreadable), @('Current without SelfXService.exe', $readCurrent))) {
+		Reset-Svc ('"' + $oldExe + '"') 'Stopped'
+		$line = Invoke-RestoreService $case[1]; $null = Invoke-RestoreService $case[1]
+		Assert-Equal "$($script:svc.Exists)|$($script:svc.Path)|$($script:svc.Status)|$((Get-Log) -match 'New|delete|Set ')" ("True|`"$oldExe`"|Running|False") "R3-R3 RestoreService ($($case[0])): the registered service of before is started, never deleted or changed ($line)"
+		Reset-Svc '"C:\Missing\SelfXService.exe"' 'Stopped'
+		$null = Invoke-RestoreService $case[1]
+		Assert-Equal "$($script:svc.Exists)|$($script:svc.Status)" 'True|Stopped' "R3-R3 RestoreService ($($case[0])): a service whose program is missing is not started and not deleted"
+	}
+	Remove-Item -LiteralPath $oldExe -Force
+
+	# Test-SelfXTrayRestart: all 16 combinations.
+	foreach ($bits in 0..15) {
+		$e = [bool]($bits -band 1); $p = [bool]($bits -band 2); $l = [bool]($bits -band 4); $r = [bool]($bits -band 8)
+		Assert-Equal (Test-SelfXTrayRestart -Exchanged $e -ProcessesStopped $p -LauncherPresent $l -RunEntryPresent $r) (($e -or $p) -and $l -and $r) "R3-R4 tray restart: exchanged=$e stopped=$p launcher=$l run=$r"
+	}
+
+	# The cases of the exchange once more with the real steps (only the commands of Windows replaced).
+	$installToolConfig = Read-SelfXXmlFile -Path (Join-Path $layoutPackage 'Config\Tool_Config.xml')
+	$realSteps = @{
+		StopService = { Stop-SelfXService -Name 'SelfXService' }
+		StopProcesses = { $script:x.Add('StopProcesses'); $staged = Join-Path $work.Stage 'App\SelfX.exe'; if (($script:fail -eq 'Verify') -and (Test-Path -LiteralPath $staged)) { [IO.File]::AppendAllText($staged, 'changed') } }
+		StartService = { If(Get-Service -Name 'SelfXService' -ErrorAction SilentlyContinue) { Start-Service -Name 'SelfXService' } }
+		Apply = { Install-SelfXRegistration -ServiceName 'SelfXService' -ServiceDisplayName 'SelfX Service' -InstallFolder $device -TrustMode 'Hash' -ToolVersion '3.1.0' -ToolConfig $installToolConfig -UninstallKey $uninstallTest -PowerShellExe 'powershell.exe' -LegacyShortcutName ('SelfX (Self ' + 'fix)') -WaitSeconds 1 -RunKey $runTest -DesktopFolder $shortcutFolder -StartMenuFolder $shortcutFolder }
+		Revert = { param($Saved) Restore-SelfXRegistration -Saved $Saved -UninstallKey $uninstallTest }
+		RestoreService = { param($Saved) Restore-SelfXService -Saved $Saved -ServiceName 'SelfXService' -ServiceDisplayName 'SelfX Service' -InstallFolder $device -WaitSeconds 1 -RunKey $runTest }
+		ServiceStatus = { Get-SelfXServiceStatus -Name 'SelfXService' }
+	}
+	function Invoke-RealUpdate([object]$Saved = $savedOld) {
+		try { $n = Invoke-SelfXPayloadExchange -PackageFolder $layoutPackage -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $realSteps -Saved $Saved -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 6>$null 3>$null; return "installed $n" }
+		catch { return "refused: $($_.Exception.Message)" }
+	}
+	function New-RealDevice { New-Device; [IO.File]::WriteAllText($exe, 'old service'); Reset-Keys; New-Item -Path $uninstallTest -Force | Out-Null; Set-ItemProperty -Path $uninstallTest -Name DisplayVersion -Value '3.0.9'; Reset-Svc $quoted }
+	New-RealDevice
+	Assert-Equal (Invoke-RealUpdate) "installed $packageCount" 'R3-R4 real steps: update installed'
+	Assert-Equal "$($script:svc.Path)|$($script:svc.Status)|$((Get-ItemProperty -Path $uninstallTest).DisplayVersion)|$((Get-Log) -match 'New ')" "$quoted|Running|3.1.0|False" 'R3-R4 real steps: the service is kept (same path) and runs, Apps & Features says 3.1.0'
+	Assert-Equal ((Get-Log) -like 'Stop;EventLog;Anchor Hash;Diagnostics;Set SelfX Service Automatic;*;Start') $true "R3-R4 real steps: order of Apply: event log, anchor, debug key, service ($(Get-Log))"
+	foreach ($case in @('Rights', 'Verify', 'Service')) {
+		New-RealDevice
+		$script:fail = $case
+		if ($case -eq 'Service') { $script:svc.StartFails = $true }
+		$result = Invoke-RealUpdate
+		$script:fail = ''; $script:svc.StartFails = $false
+		if ($case -eq 'Service') {
+			# The service does not start (also not the one of before): the files are back, the message says that the service is stopped.
+			Assert-Equal ($result -like '*the way back did not finish*the files of the version of before are back in the install folder*') $true "R3-R4 real steps, failure ($case): the way back stops at the service, the message says the files are back ($result)"
+			$null = Restore-SelfXInterruptedUpdate -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $realSteps -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 3>$null 6>$null
+		}
+		else { Assert-Equal ($result -like 'refused: The update failed, the version of before was put back and runs again:*') $true "R3-R4 real steps, failure ($case): the version of before runs again ($result)" }
+		Assert-Equal (Get-DeviceVersion) '3.0.9' "R3-R4 real steps, failure ($case): version 3.0.9"
+		Assert-Equal "$($script:svc.Exists)|$($script:svc.Path)|$($script:svc.Status)" "True|$quoted|Running" "R3-R4 real steps, failure ($case): the service of before is registered with its path and runs"
+		Assert-Equal ((Get-ItemProperty -Path $uninstallTest).DisplayVersion) '3.0.9' "R3-R4 real steps, failure ($case): Apps & Features says 3.0.9"
+		Assert-Equal (Get-WorkLeft) '' "R3-R4 real steps, failure ($case): no work folder is left"
+	}
+	New-RealDevice
+	$lock = [IO.File]::Open((Join-Path $device 'App\SelfX.exe'), 'Open', 'Read', 'None')
+	try { $result = Invoke-RealUpdate } finally { $lock.Dispose() }
+	Assert-Equal "$($result -like 'refused: The update failed, the version of before was put back and runs again*')|$(Get-DeviceVersion)|$($script:svc.Status)" 'True|3.0.9|Running' "R3-R4 real steps, locked file: the version of before runs ($result)"
+	# New installation, failure: nothing installed, no service, no entry.
+	foreach ($path in @($device, $work.Stage, $work.Old, $work.Done, $work.Failed)) { if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force } }
+	Reset-Keys; Reset-Svc ''
+	$script:svc.StartFails = $true
+	$result = Invoke-RealUpdate $savedNone
+	$script:svc.StartFails = $false
+	Assert-Equal "$($result -like 'refused: The update failed, there was no installation before; nothing is installed:*')|$($script:svc.Exists)|$(Test-Path -LiteralPath $uninstallTest)|$(@(Get-ChildItem -LiteralPath $device -Force).Count)" 'True|False|False|0' "R3-R4 real steps, new installation fails: nothing installed, no service, no entry ($result)"
+	# R3-R3: update from the layout before 3.1.0 (service registered for InstallFolder\SelfXService.exe), failure after the exchange.
+	foreach ($case in @(@('Rights', 'Running'), @('Service', 'not registered'))) {
+		New-OldLayout
+		Reset-Keys; Reset-Svc ('"' + (Join-Path $device 'SelfXService.exe') + '"')
+		$script:fail = $case[0]
+		if ($case[0] -eq 'Service') { $script:svc.NewFails = $true }
+		$result = Invoke-RealUpdate ([pscustomobject]@{ Layout = 'Old'; Mode = ''; Signers = @(); DisplayVersion = '' })
+		$script:fail = ''; $script:svc.NewFails = $false
+		Assert-Equal ($result -like "refused: The update failed, the files of the version before 3.1.0 were put back, its service is $($case[1]):*") $true "R3-R3 old layout, failure ($($case[0])): the message says what holds ($result)"
+		Assert-Equal ([IO.File]::ReadAllText((Join-Path $device 'Scripts_to_run\Own_Old.ps1'))) 'old Scripts_to_run\Own_Old.ps1' "R3-R3 old layout, failure ($($case[0])): the files are back"
+		Assert-Equal (Get-WorkLeft) '' "R3-R3 old layout, failure ($($case[0])): no work folder is left"
+	}
+	# Junction in the install folder with the real steps: moved and removed as a link.
+	New-RealDevice
+	$null = & (Join-Path ([Environment]::SystemDirectory) 'cmd.exe') /c mklink /J "$(Join-Path $device 'Linked')" "$outside" 2>&1
+	Assert-Equal "$(Invoke-RealUpdate)|$(Test-Path -LiteralPath (Join-Path $outside 'keep.txt') -PathType Leaf)|$(Get-TopEntries)" "installed $packageCount|True|App,Config" 'R3-R4 real steps, junction in the install folder: not followed, removed with the old content'
+	if (Test-Path -LiteralPath $testKey) { Remove-Item -LiteralPath $testKey -Recurse -Force }
+	Remove-Item -LiteralPath $shortcutFolder -Recurse -Force -ErrorAction SilentlyContinue
+	Remove-Item -Path Function:\Get-Service, Function:\Stop-Service, Function:\Start-Service, Function:\Set-Service, Function:\New-Service, Function:\Start-Sleep, Function:\Invoke-SelfXServiceTool, Function:\Get-SelfXServiceConfig, Function:\Test-SelfXServicePrivilegeList, Function:\Initialize-SelfXEventLog, Function:\Set-SelfXTrustAnchor, Function:\Set-SelfXDiagnosticsKey, Function:\Set-SelfXServicePrivileges
+
+	if (Test-Path -LiteralPath $work.Old) { Remove-Item -LiteralPath $work.Old -Force -Recurse -ErrorAction SilentlyContinue }
+	Remove-Item -LiteralPath $outside -Recurse -Force
+	$PSDefaultParameterValues.Remove('New-SelfXProtectedFolder:FullControlSids')
+	$PSDefaultParameterValues.Remove('Test-SelfXWorkFolderSafe:OwnerSids')
+	$PSDefaultParameterValues.Remove('Test-SelfXWorkFolderSafe:WriterSids')
+	Remove-Item -Path Function:\Set-SelfXInstallFolderRights, Function:\Invoke-SelfXSafeDelete
 	# A package in the old layout (Sources, lists at the top) is refused before anything is changed.
 	$oldPackage = Join-Path $layoutRoot 'oldpackage'
 	New-Item -ItemType Directory -Path (Join-Path $oldPackage 'Sources') -Force | Out-Null
@@ -707,7 +1359,7 @@ else {
 	Assert-Equal ($old -match 'old layout') $true "old package layout: refused ($old)"
 	# The main part of Install.ps1 uses the layout: service, starter, shortcut, uninstall entry and status icon point into App.
 	$installText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1'))
-	foreach ($expected in @('$ServiceExe = Join-Path $AppFolder ''SelfXService.exe''', '$LauncherExe = Join-Path $AppFolder ''SelfX.exe''', '$Shortcut.WorkingDirectory = $AppFolder', '$AppFolder\Uninstall.ps1', 'Clear-SelfXInstallFolder -InstallFolder $InstallFolder', 'Copy-SelfXPayload -PackageFolder $PackageFolder -InstallFolder $InstallFolder', '$InstalledFiles = Test-SelfXInstalledFiles -InstallFolder $InstallFolder')) {
+	foreach ($expected in @('$ServiceExe = Join-Path $AppFolder ''SelfXService.exe''', '$LauncherExe = Join-Path $AppFolder ''SelfX.exe''', '$Shortcut.WorkingDirectory = $AppFolder', '$AppFolder\Uninstall.ps1', 'Invoke-SelfXPayloadExchange -PackageFolder $PackageFolder -InstallFolder $InstallFolder', 'Copy-SelfXPayload -PackageFolder $PackageFolder -InstallFolder $Work.Stage', '$Count = Test-SelfXInstalledFiles -InstallFolder $Work.Root')) {
 		Assert-Equal $installText.Contains($expected) $true "Install.ps1 contains: $expected"
 	}
 	Assert-Equal ($installText -match '\[xml\]\(Get-Content') $false 'Install.ps1 reads no XML with [xml] (DTD processing is prohibited explicitly)'
@@ -1039,11 +1691,11 @@ else {
 	Assert-Equal ($answer -match 'package is signed' -and $answer -match '-TrustedSigner') $true "mode Hash: a signed package without -TrustedSigner is refused with a hint ($answer)"
 	Assert-Equal (Get-Refusal { Test-SelfXFileManifest -PackageFolder $signedPackage -SignedPackage:$false }) $answer 'mode Hash: -SignedPackage:$false is the same as no switch'
 	if (Test-Path -LiteralPath $device) { Remove-Item -LiteralPath $device -Recurse -Force }
-	Clear-SelfXInstallFolder -InstallFolder $device -Attempts 1 -DelaySeconds 0
+	Clear-TestDevice
 	Copy-SelfXPayload -PackageFolder $signedPackage -InstallFolder $device
 	Assert-Equal @(Get-ChildItem -LiteralPath $device -Recurse -File -Force -Filter '*.cat').Count 0 'mode Hash: the copy step installs no catalog'
 	if (Test-Path -LiteralPath $device) { Remove-Item -LiteralPath $device -Recurse -Force }
-	Clear-SelfXInstallFolder -InstallFolder $device -Attempts 1 -DelaySeconds 0
+	Clear-TestDevice
 	Copy-SelfXPayload -PackageFolder $signedPackage -InstallFolder $device -SignedPackage
 	Assert-Equal (Get-TopEntries) 'App,Config' 'signed package: the install folder holds only App and Config'
 	Assert-Equal ((@(Get-ChildItem -LiteralPath $device -Recurse -File -Force -Filter '*.cat' | ForEach-Object { $_.FullName.Substring($device.Length + 1) }) | Sort-Object) -join ',') 'App\SelfX.Code.cat,Config\SelfX.Config.cat' 'signed package: both catalogs are installed next to their lists, nowhere else'
@@ -1212,7 +1864,7 @@ else {
 	Assert-Equal (Set-SelfXDiagnosticsKey @diagWrite) 'repaired' 'diagnostics: the real check is back'
 	# Called once, right after the trust anchor and before the service is registered; never in the path -ConfigOnly.
 	$callAt = $installText.IndexOf('(Set-SelfXDiagnosticsKey)')
-	Assert-Equal (([regex]::Matches($installText, 'Set-SelfXDiagnosticsKey\)')).Count -eq 1 -and $callAt -gt $installText.IndexOf('Set-SelfXTrustAnchor -Mode $TrustMode -Signers $AllowedSigners') -and $callAt -lt $installText.IndexOf('New-Service -Name $ServiceName')) $true 'diagnostics: Install.ps1 creates the key once, after the anchor and before the service is registered'
+	Assert-Equal (([regex]::Matches($installText, 'Set-SelfXDiagnosticsKey\)')).Count -eq 1 -and $callAt -gt $installText.IndexOf('Set-SelfXTrustAnchor -Mode $TrustMode -Signers $AllowedSigners') -and $callAt -lt $installText.IndexOf('	Set-SelfXServiceRegistration -Name $ServiceName -DisplayName $ServiceDisplayName -ServiceExe $ServiceExe')) $true 'diagnostics: Install.ps1 creates the key once, after the anchor and before the service is registered'
 	$configOnlyFunction = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Invoke-SelfXConfigOnly' }, $true)
 	Assert-Equal ($null -ne $configOnlyFunction -and -not $configOnlyFunction.Extent.Text.Contains('Diagnostics')) $true 'diagnostics: the path -ConfigOnly does not touch the key'
 
@@ -1223,19 +1875,33 @@ else {
 	Assert-Equal $parameters['AllowHashMode'] 'SwitchParameter' 'Install.ps1 has the switch -AllowHashMode'
 	Assert-Equal $installText.Contains('[CmdletBinding(PositionalBinding = $false)]') $true 'Install.ps1 binds parameters by name only'
 	$order = @(
+		'$InterruptedTrust = Get-SelfXInterruptedTrustMode -InstallFolder $InstallFolder',
 		'$TrustMode = Resolve-SelfXTrustMode',
 		'$VerifiedSignatures = Test-SelfXPackageSignatures -PackageFolder $PackageFolder',
+		'$VerifiedBinaryHashes = Test-SelfXPrebuiltBinaries',
+		'$CheckedFiles = Test-SelfXFileManifest -PackageFolder $PackageFolder',
+		'$ToolVersion = Get-SelfXPackageToolVersion -PackageFolder $PackageFolder',
+		'$ToolConfig = Read-SelfXXmlFile -Path $ToolConfigFile',
+		'$PowerShell7 = Test-SelfXPowerShell7',
 		'Initialize-SelfXDataFolder -Path $DataFolder',
 		'Start-Transcript',
-		'Stop-Service -Name $ServiceName',
-		'Clear-SelfXInstallFolder -InstallFolder $InstallFolder',
-		'Copy-SelfXPayload -PackageFolder $PackageFolder -InstallFolder $InstallFolder -SignedPackage:($TrustMode -eq ''Signature'')',
-		'Set-SelfXInstallFolderRights -InstallFolder $InstallFolder',
-		'$InstalledFiles = Test-SelfXInstalledFiles -InstallFolder $InstallFolder -SignedPackage:($TrustMode -eq ''Signature'')',
-		'Test-SelfXInstalledLists -InstallFolder $InstallFolder -Verified $VerifiedSignatures',
-		'Set-SelfXTrustAnchor -Mode $TrustMode -Signers $AllowedSigners',
-		'New-Service -Name $ServiceName'
+		'Restore-SelfXInterruptedUpdate -InstallFolder $InstallFolder -SafeDeleteExe $PackageDeleteHelper',
+		'Invoke-SelfXPayloadExchange -PackageFolder $PackageFolder -InstallFolder $InstallFolder -SafeDeleteExe $PackageDeleteHelper -Steps $Steps -Saved $Saved -SignedPackage:($TrustMode -eq ''Signature'') -Verified $VerifiedSignatures'
 	)
+	# R3-R8: nothing is changed below %ProgramData% before every check that needs no change has passed: a package without SelfX.Code.json stops
+	# before Initialize-SelfXDataFolder (above: order), and the check itself returns nothing for such a package (here, in the temporary folder).
+	$noListPackage = Join-Path $root 'nolist'
+	New-Item -ItemType Directory -Path (Join-Path $noListPackage 'App'), (Join-Path $noListPackage 'Config') -Force | Out-Null
+	$noList = try { Test-SelfXFileManifest -PackageFolder $noListPackage } catch { 'refused' }
+	Assert-Equal "$($null -eq $noList -or $noList -eq 'refused')|$(Test-Path -LiteralPath (Join-Path $noListPackage 'ProgramData'))" 'True|False' 'R3-R8: a package without SelfX.Code.json is refused by the check before the data folder; nothing is created'
+	# Inside Install-SelfXRegistration: event log and anchor before the service (the service reads the anchor when it starts).
+	$applyText = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Install-SelfXRegistration' }, $true).Extent.Text
+	$position = -1
+	foreach ($step in @('"Windows event log: " + (Initialize-SelfXEventLog)', 'Set-SelfXTrustAnchor -Mode $TrustMode -Signers $AllowedSigners', '(Set-SelfXDiagnosticsKey)', 'Set-SelfXServiceRegistration -Name $ServiceName', 'Set-SelfXTrayRunEntry -LauncherExe $LauncherExe')) {
+		$found = $applyText.IndexOf($step, [StringComparison]::Ordinal)
+		Assert-Equal ($found -gt $position) $true "Install-SelfXRegistration: '$step' comes after the step before it"
+		if ($found -gt $position) { $position = $found }
+	}
 	# The mode -ConfigOnly has its own branch before the full installation (Test-InstallConfigOnly.ps1 checks it): the order is that of the full flow.
 	$fullFlowText = $installText.Substring($installText.IndexOf('exit $ConfigOnlyExit', [StringComparison]::Ordinal))
 	$position = -1
@@ -1244,6 +1910,15 @@ else {
 		Assert-Equal ($found -gt $position) $true "Install.ps1: '$step' comes after the step before it (mode and signatures before any change, anchor before the service)"
 		if ($found -gt $position) { $position = $found }
 	}
+	# R3-N3: the run that finishes an interrupted update ends SelfX processes; it stands inside the Try whose Finally starts the status icon again.
+	$restoreCalls = @($ast.FindAll({ param($node) $node -is [Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Restore-SelfXInterruptedUpdate' }, $true))
+	$insideTray = $false
+	foreach ($call in $restoreCalls) {
+		for ($parent = $call.Parent; $null -ne $parent; $parent = $parent.Parent) {
+			if (($parent -is [Management.Automation.Language.TryStatementAst]) -and $parent.Finally -and $parent.Finally.Extent.Text.Contains('Start-SelfXTrayInSession') -and ($call.Extent.StartOffset -ge $parent.Body.Extent.StartOffset) -and ($call.Extent.EndOffset -le $parent.Body.Extent.EndOffset)) { $insideTray = $true }
+		}
+	}
+	Assert-Equal "$($restoreCalls.Count)|$insideTray" '1|True' 'R3-N3: Restore-SelfXInterruptedUpdate is called once, inside the Try whose Finally starts the status icon again'
 	Assert-Equal $installText.Contains('$SignatureRequested = $PSBoundParameters.ContainsKey(''TrustedSigner'')') $true 'Install.ps1: a given but empty -TrustedSigner is not the mode Hash'
 	Assert-Equal $installText.Contains('Test-SelfXFileManifest -PackageFolder $PackageFolder -SignedPackage:($TrustMode -eq ''Signature'')') $true 'Install.ps1: the lists are checked in both modes'
 	Assert-Equal ($installText -match '(?i)BUILTIN\\|NT AUTHORITY|Administratoren|''Everyone''|''Jeder''') $false 'Install.ps1 names accounts by SID only'

@@ -367,9 +367,25 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - Geändertes Verhalten: *Protokolle an den Support senden* gibt einem erhöhten Administrator auch `SelfXService.log.2.old`, `.3.old`, die
   Lauf-Dateien aus `Logs\Runs` (ungefiltert, innerhalb der 30 MB) und den Problembericht des eigenen Kontos. `Logs` und `Logs\Runs` werden
   nur gelesen, wenn nur SYSTEM und Administratoren sie ändern können. Der Problembericht nimmt die SelfX-Version aus `SelfX.Code.json` und
-  nennt die Regel, nach der die Aktion gewählt wurde.
-- Noch nicht auf einem Gerät geprüft: zwei Konten auf einem Gerät (auch zwei Konten mit gleichem Namen), der Bericht mit und ohne
-  Debug-Modus, der Bericht als Administrator, die neuen Logzeilen des Dienstes, ein Terminalserver.
+  nennt die Regel, nach der die Aktion gewählt wurde. Sein Feld „Mode“ zeigt jetzt `Client` oder `TerminalServer`; vorher stand dort immer `unknown`.
+- Auf einem Gerät mit Windows 11 und einem Konto geprüft: der Bericht mit und ohne Debug-Modus, der Bericht eines erhöhten
+  Administrators und die neuen Logzeilen des Dienstes. Noch nicht auf einem Gerät geprüft: zwei Konten auf einem Gerät (auch zwei
+  Konten mit gleichem Namen), `DeviceLogs_Compress` = `False`, ein Terminalserver.
+- Geändertes Verhalten: *App-Installationen erneut versuchen* und *Defender-Schnellscan* nennen nichts mehr von anderen Nutzern. Die
+  Ausgabe der App-Wiederholung nennt nur die Anzahl der Apps; ihr Protokoll nennt die App-ID, die Art des Schlüssels (Gerät oder Nutzer),
+  den Zustand und den Fehlercode, keinen App-Namen und keine Nutzer-Objekt-ID. Der Schnellscan nennt die Anzahl der Bedrohungen und
+  verweist auf die Windows-Sicherheit; sein Protokoll nennt nur die Anzahl, keinen Bedrohungsnamen. Fehler
+  nennen nur den Typ der Ausnahme, nie ihren Text (einen Registrypfad, einen Dateipfad). Die Exitcodes ändern sich nicht. Der Text
+  *Nicht mehr nötig* der App-Wiederholung bleibt gleich. Zeilen, die eine ältere Version ins Skriptprotokoll geschrieben hat, können noch
+  Namen enthalten; sie bleiben (gefiltert) im Bericht des Nutzers, der die Aktion gestartet hat, bis `DeviceLogs_Days` vergangen ist.
+- Geändertes Verhalten: Die Zeile *Firmen-Apps* des Gerätestatus nennt nur Apps des Geräts und Apps, die `Health_Config.xml` benennt.
+  Jede andere App eines Nutzerkontos wird als *App of a user account* mit ihrem Fehlercode gezählt und wird nicht mehr für den Neuversuch
+  einer einzelnen App angeboten (*Alle Probleme beheben* versucht weiterhin alle fehlgeschlagenen Apps). Vorher nannte die Zeile auch Apps
+  anderer Nutzer. Dasselbe gilt für den Text für Copilot Chat. Ein Schlüssel des Intune-Caches, den SelfX nicht erkennt, oder ein Cache,
+  der nicht gelesen werden kann, ergibt jetzt einen festen Text in der Zeile statt des Schlüsselpfads.
+- Zusätzlich noch nicht auf einem Gerät geprüft: die App-Wiederholung mit einer fehlgeschlagenen App (auch im Cache eines zweiten Kontos),
+  der Neuversuch einer App aus der Statuszeile, der Defender-Schnellscan mit einer Testdatei im Profil eines zweiten Kontos, der Bericht
+  nach diesen Aktionen, die Zeile *Firmen-Apps* mit einer App eines zweiten Kontos.
 - Der Dienst startet nur Skripte, die im installierten Katalog als Systemaktion stehen. Nutzer können nie einen
   Pfad, Code oder Argumente übergeben.
 - Vor jedem Skriptstart prüft der Dienst die Rechte der Installation und die installierten Dateien gegen die
@@ -470,6 +486,21 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 ### Installation und Betrieb
 
+- **Update mit Rückweg.** Ein Update kopiert und prüft die neue Version zuerst neben der installierten; erst dann stoppt der
+  Dienst, und die Dateien werden durch Umbenennen getauscht. Scheitert ein späterer Schritt, kommt die Version von vorher mit ihrem
+  Dienst und Statussymbol zurück, und die Installation endet mit Exitcode 1. Ein Lauf, der mittendrin stoppte (Strom weg), wird
+  beim nächsten Lauf zurückgenommen oder fertiggestellt; solange er nicht fertig ist, meldet die Erkennung „nicht installiert“. Der
+  Pfad von `SelfX.exe` bleibt gleich, damit bleiben der Taskleisten-Eintrag des Statussymbols und „immer anzeigen“. Der Dienst
+  bleibt angemeldet, wenn sein Pfad gleich ist und er als LocalSystem in einem eigenen Prozess läuft; ein anderes Konto oder ein
+  anderer Typ legt ihn neu an. Ein Rückweg, der stoppt (zum Beispiel am Dienst), setzt der nächste Lauf fort, ohne die alten
+  Dateien für neue zu halten; eine nicht lesbare Zustandsdatei gilt nie als „keine Installation“. Das Update gilt als vollständig,
+  sobald der geschützte Ordner `SelfX.UpdateDone` existiert. Nach einem abgebrochenen Update wird das Paket mit dem Vertrauensmodus
+  verglichen, zu dem das Gerät zurückkehrt. Jede Prüfung, die nichts ändert, läuft, bevor `%ProgramData%\SelfX` vorbereitet wird.
+  Ein Konfigurationspaket wird abgelehnt, solange ein Update nicht fertig ist. Die Deinstallation entfernt die Arbeitsordner.
+- Das Statussymbol zeigt keinen Hinweis „aktualisiert“, wenn die installierte Version älter ist als die, die der Nutzer zuletzt
+  gesehen hat (ein älteres Paket oder die Version von vorher nach einem gescheiterten Update).
+- Das Konfigurationspaket setzt die Rechte nur noch für den Ordner `Config` zurück, nicht mehr für alles darunter.
+
 - Die Erkennungsprüfung der Paket-Testsuite wird auf einem Gerät mit installiertem SelfX als übersprungen gemeldet; die übrigen Prüfungen laufen weiter. Ohne Installation bleibt die Prüfung aktiv.
 
 - Dienst und Starter sind .NET-10-Programme (eigenständig). Sie werden einmal mit `tools\Build-SelfXBinaries.ps1`
@@ -530,6 +561,10 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 ### Bekannte Grenzen
 
+- Update von einer Version vor 3.1.0, das nach dem Tausch scheitert: Die Dateien kommen zurück, ihren Dienst meldet der Installer
+  aber nicht wieder an; ein Dienst, der für dieses Programm noch angemeldet ist, wird gestartet.
+- Update mit Rückweg: mit den automatischen Tests geprüft; auf einem Gerät noch nicht ausprobiert (Update bei offenem Fenster und
+  Statussymbol, gesperrte Datei, mittendrin beendetes Update), nicht mit Autopilot / ESP und nicht auf Windows Server.
 - Der Terminalserver-Modus ist eine Vorschau, bis er auf einem Server getestet ist.
 - Der Taskleistenknopf des Fensters zeigt das pinke Standardsymbol, auch beim Akzent *Blau*: Windows nimmt für den Knopf das Symbol
   des Programms (Relaunch-Symbol), nicht das Symbol des Fensters. Titelleiste und Alt+Tab folgen dem Akzent.
