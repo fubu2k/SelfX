@@ -609,10 +609,11 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 ### Bekannte Grenzen
 
-- PowerShell 7 zuerst: mit den automatischen Tests und mit einem echten Neustart von Windows PowerShell 5.1 in PowerShell 7 auf
-  einem Entwicklungs-PC probiert; noch nicht auf einem Gerät als SYSTEM über Intune, nicht mit Autopilot / ESP und nicht auf
-  Windows Server. Welche PowerShell Intune für Erkennungsskripte nutzt, wurde auf keinem Gerät gesehen (Microsoft Learn nennt
-  nur die Wahl 32 oder 64 Bit).
+- PowerShell 7 zuerst: mit den automatischen Tests und auf einem Entwicklungs-PC als SYSTEM über eine geplante Aufgabe und als
+  Administrator probiert (Installation, Update, Deinstallation, Protokollsammlung), jeweils mit einem echten Neustart von Windows
+  PowerShell 5.1 in PowerShell 7. Noch nicht probiert: ein Gerät ohne PowerShell 7, ein beschädigtes PowerShell 7 (die Probe vor
+  dem Neustart), der Installationsbefehl, der `pwsh.exe` direkt startet, Intune, Autopilot / ESP und Windows Server. Welche
+  PowerShell Intune für Erkennungsskripte nutzt, wurde auf keinem Gerät gesehen (Microsoft Learn nennt nur die Wahl 32 oder 64 Bit).
 - Das PowerShell 7, das Microsoft mit der nächsten Windows-Version mitliefern will, ist ein MSIX-Paket; SelfX nutzt es nicht
   (Stand Dezember 2026).
 

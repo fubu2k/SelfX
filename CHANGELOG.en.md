@@ -568,10 +568,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Known limits
 
-- PowerShell 7 first: tried with the automatic tests and with a real restart from Windows PowerShell 5.1 into PowerShell 7 on a
-  development PC; not yet tried on a device as SYSTEM through Intune, not with Autopilot / ESP and not on Windows Server.
-  Which PowerShell Intune uses for detection scripts was not seen on a device (Microsoft Learn names only the choice of 32 or
-  64 bit).
+- PowerShell 7 first: tried with the automatic tests and on a development PC as SYSTEM through a scheduled task and as an
+  administrator (installation, update, uninstallation, log collection), each with a real restart from Windows PowerShell 5.1
+  into PowerShell 7. Not yet tried: a device without PowerShell 7, a broken PowerShell 7 (the probe before the restart), the
+  install command that starts `pwsh.exe` directly, Intune, Autopilot / ESP and Windows Server. Which PowerShell Intune uses
+  for detection scripts was not seen on a device (Microsoft Learn names only the choice of 32 or 64 bit).
 - The PowerShell 7 that Microsoft plans to ship with the next Windows version is an MSIX package; SelfX does not use it (state
   of December 2026).
 

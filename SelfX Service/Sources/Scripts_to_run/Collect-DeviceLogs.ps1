@@ -109,6 +109,8 @@
                                        its exit code; Microsoft.PowerShell.Security loaded from $PSHOME; the report names the PowerShell of the run.
     1.3.9    fubu2k                    P7-R: probe of pwsh.exe before the restart, signer Microsoft Corporation, start in System32, -OutputPath
                                        only as a full path, no restart from a 32-bit PowerShell (same functions as Install.ps1).
+    1.3.10   fubu2k                    P7-N2: Test-SelfXSignerSubject (same functions as Install.ps1): a subject of the signer with a quotation
+                                       mark is refused.
 #>
 
 [CmdletBinding()]
@@ -199,15 +201,32 @@ function Import-SelfXSecurityModule {
     Import-Module -Name (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1') -ErrorAction Stop
 }
 
+function Test-SelfXSignerSubject {
+    # P7-N2 (same text in the three scripts): '' when the subject of a signer certificate, as Decode(UseNewLines) gives it, has exactly one
+    # line CN=<SignerName> and exactly one line O=<SignerName> (compared exactly, with case); otherwise the reason. Windows puts a value with a
+    # comma, plus sign, equals sign, quotation mark or line break in quotation marks, but a line break stays inside the value, so such a value
+    # can hold lines that look like fields. A subject with a quotation mark is therefore refused as a whole; the subject of PowerShell 7 has none.
+    param(
+        [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Subject,
+        [Parameter(Mandatory = $true)][string]$SignerName
+    )
+    If($Subject.Contains([string][char]34)) { return 'its signer name cannot be read safely' }
+    $Fields = @(($Subject -split "`r?`n") | Where-Object { $_ })
+    $Names = @($Fields | Where-Object { $_.StartsWith('CN=', [StringComparison]::Ordinal) })
+    $Organizations = @($Fields | Where-Object { $_.StartsWith('O=', [StringComparison]::Ordinal) })
+    If($Names.Count -ne 1 -or $Organizations.Count -ne 1 -or $Names[0] -cne "CN=$SignerName" -or $Organizations[0] -cne "O=$SignerName") { return "its signer is not $SignerName" }
+    return ''
+}
+
 function Test-SelfXPowerShell7Signature {
     # P7 (same text in the three scripts): '' when the file has a valid Authenticode signature, its chain ends in one of the fixed
     # Microsoft roots (Microsoft Root Certificate Authority 2011 and 2010, by thumbprint) and its signer certificate names Microsoft
     # Corporation as name (CN) and as organization (O); otherwise the reason. Windows checks the signature (Get-AuthenticodeSignature); the
     # chain is built again only to read its root (no lookup of revocation lists). Name and organization come from the parsed fields of the
-    # subject, one line per field (Windows puts a value with a comma, plus sign, equals sign or line break in quotation marks, so no other
-    # field can make up such a line), compared exactly, never by a text search in the whole subject.
-    # To maintain: when Microsoft signs PowerShell 7 with another signer or under another root, this check fails and the run stays in
-    # Windows PowerShell 5.1 with a warning line until RootThumbprint and SignerName are updated.
+    # subject, one line per field (Test-SelfXSignerSubject), compared exactly, never by a text search in the whole subject. A subject with a
+    # value in quotation marks is refused, because such a value can hold separators and line breaks that look like other fields.
+    # To maintain: when Microsoft signs PowerShell 7 with another signer, under another root or with a subject that needs quotation marks,
+    # this check fails and the run stays in Windows PowerShell 5.1 with a warning line until RootThumbprint, SignerName or this rule are updated.
     param(
         [Parameter(Mandatory = $true)][string]$Path,
         [string[]]$RootThumbprint = @('8F43288AD272F3103B6FB1428485EA3014C0BCFE', '3B1EFD3A66EA28B16697394703A72CA340A05BD5'),
@@ -228,14 +247,13 @@ function Test-SelfXPowerShell7Signature {
     }
     Finally { $Chain.Dispose() }
     $Certificate = $Signature.SignerCertificate
-    $Fields = @(($Certificate.SubjectName.Decode([System.Security.Cryptography.X509Certificates.X500DistinguishedNameFlags]::UseNewLines) -split "`r?`n") | Where-Object { $_ })
-    $Names = @($Fields | Where-Object { $_.StartsWith('CN=', [StringComparison]::Ordinal) })
-    $Organizations = @($Fields | Where-Object { $_.StartsWith('O=', [StringComparison]::Ordinal) })
-    If($Names.Count -ne 1 -or $Organizations.Count -ne 1 -or $Names[0] -cne "CN=$SignerName" -or $Organizations[0] -cne "O=$SignerName")
+    $SubjectReason = Test-SelfXSignerSubject -Subject $Certificate.SubjectName.Decode([System.Security.Cryptography.X509Certificates.X500DistinguishedNameFlags]::UseNewLines) -SignerName $SignerName
+    If($SubjectReason -eq "its signer is not $SignerName")
     {
         $Found = "$($Certificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false))" -replace '[\x00-\x1F]', ' '
         return "its signer is '$Found', not $SignerName (root $Root)"
     }
+    If($SubjectReason) { return "$SubjectReason (root $Root)" }
     return ''
 }
 
@@ -408,7 +426,7 @@ if ($PowerShellRun.Restart) {
 }
 if ($PSVersionTable.PSEdition -eq 'Desktop') { Write-Warning $PowerShellRun.Line }
 
-$ScriptVersion = '1.3.9'
+$ScriptVersion = '1.3.10'
 if ($UserView) {
     try { $null = [Security.Principal.SecurityIdentifier]::new("$CallerSid") } catch { Write-Error 'The user view needs a valid -CallerSid.'; exit 2 }
     # Only the SID of a user account (local/domain S-1-5-21-..., Entra ID S-1-12-1-...), never a group or a well-known SID.

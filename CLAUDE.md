@@ -220,7 +220,11 @@ pull request. They are constants in `SelfXService.cs`:
   rights of the trust anchor (`Set-SelfXDiagnosticsKey`), removed by `Uninstall.ps1`, only read by the service (`IsKeyProtected`,
   the same check as for the anchor). An unprotected key keeps the debug mode off (event 4018).
 - No `Invoke-Expression`, no string-built command lines, no plain-text passwords (the PSScriptAnalyzer rules in
-  `.github\PSScriptAnalyzerSettings.psd1` fail the CI). Start processes with an argument list. Passwords stay
+  `.github\PSScriptAnalyzerSettings.psd1` fail the CI). Start processes with an argument list. The one exception is the
+  restart in PowerShell 7 from Windows PowerShell 5.1 (`ConvertTo-SelfXRestartArgument`, `Get-SelfXPowerShell7Restart`), because
+  .NET Framework has no `ArgumentList`: fixed text, parameter names only from a fixed list per script, every value in quotation
+  marks, values with a quotation mark, a control character, a leading `-` or a trailing `\` are not passed, paths only as full
+  paths. New code does not use this exception; wherever an argument list is possible, it stays mandatory. Passwords stay
   `SecureString` and never reach a log, an output or an error message.
 - Logs and error messages: no tokens, no passwords, no contents of other users. Log text that comes from a
   request is cleaned first.
