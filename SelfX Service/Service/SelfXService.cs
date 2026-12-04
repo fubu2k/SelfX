@@ -249,6 +249,11 @@ Notes:
                                               ended"; the text says "process(es) of the run"; a run that the stop ends has an R21 line; the test
                                               switch has a third value (stop between start and join); comments on the limits of the job. The
                                               service does not start taskkill (HealthStatus.ps1 still does for a check over its time limit)
+    3.1.1    2026-12-04  fubu2k               R6b (S5): HEALTH has its own slot (healthLock) and one waiting place (MaxWaitingHealthRequests = 1,
+                                              more get BUSY with R34) and no longer takes the run slot of RUN and APPRETRY; a running repair still
+                                              refuses HEALTH (R06). Log line when the background check is not due yet
+    3.1.1    2026-12-04  fubu2k               R6b-R1: one HEALTH request per user in progress, running or waiting (MaxHealthRequestsPerUser = 1);
+                                              every further request of that user is BUSY at once with R05 and event 4002, as within the pause
 */
 
 using System;
@@ -392,6 +397,10 @@ namespace SelfX
         // at most this many HEALTH requests wait for it (together with the one that runs: one more than this); every other request is BUSY
         // at once (R34). Without the run slot as a brake, many waiting requests would otherwise hold pipe connections for minutes.
         const int MaxWaitingHealthRequests = 1;
+        // R6b-R1: at most this many HEALTH requests of one user are in progress (running or waiting) at a time; every further request of that
+        // user is BUSY at once (R05). Without it one account could hold the run and the waiting place without a gap (the pause per user
+        // starts only at the end of a run) and every other user would get BUSY (R34). Counted under limitLock in healthRequestsPerUser.
+        const int MaxHealthRequestsPerUser = 1;
         // A repair with When="NotOK" starts for a normal user only while a status cache of at most this age lists its row as not OK.
         const int RemediationCacheMaxAgeMinutes = 60;
         // The row of the Intune apps: When="NotOK" counts only its states Error and Pending (AnyHealthRowNotOk).
@@ -399,6 +408,7 @@ namespace SelfX
         readonly object limitLock = new object();
         readonly Dictionary<string, int> connectionsPerUser = new Dictionary<string, int>();
         readonly Dictionary<string, DateTime> cooldowns = new Dictionary<string, DateTime>();
+        readonly Dictionary<string, int> healthRequestsPerUser = new Dictionary<string, int>(StringComparer.Ordinal);
         int activeConnections;
 
         // Grace period after CancelIoEx until the cancelled operation has completed; afterwards the handle is closed.
@@ -1073,6 +1083,31 @@ namespace SelfX
             }
         }
 
+        /// <summary>R6b-R1: counts a HEALTH request of a user as in progress; false when the user already has MaxHealthRequestsPerUser.</summary>
+        bool EnterHealthRequest(string key)
+        {
+            lock (limitLock)
+            {
+                int count;
+                healthRequestsPerUser.TryGetValue(key, out count);
+                if (count >= MaxHealthRequestsPerUser) return false;
+                healthRequestsPerUser[key] = count + 1;
+                return true;
+            }
+        }
+
+        /// <summary>R6b-R1: ends a HEALTH request of a user that EnterHealthRequest counted (always in a finally block).</summary>
+        void LeaveHealthRequest(string key)
+        {
+            lock (limitLock)
+            {
+                int count;
+                if (!healthRequestsPerUser.TryGetValue(key, out count)) return;
+                if (count <= 1) healthRequestsPerUser.Remove(key);
+                else healthRequestsPerUser[key] = count - 1;
+            }
+        }
+
         bool InCooldown(string key)
         {
             lock (limitLock)
@@ -1309,43 +1344,56 @@ namespace SelfX
                 {
                     return Refuse(ReasonHealthRateLimit, "BUSY", "Rate limit: HEALTH request from " + user + " refused.", RefusalLog.Rejected);
                 }
-                // R6b (S5): HEALTH does not take the run slot (runLock) of RUN and APPRETRY. It has its own slot (healthLock), so no
-                // number of HEALTH requests of any users can push a repair out. A repair that is running still keeps HEALTH away (as
-                // before); a repair that starts while a check runs is not refused because of the check. A single-check request has no
-                // cache (the status after a repair must be fresh), so a limit of its own is needed: one run and at most
-                // MaxWaitingHealthRequests waiting request, every other request is BUSY at once (no pipe connection waits for minutes).
-                if (runLock.CurrentCount == 0)
+                // R6b-R1: one HEALTH request per user in progress (running or waiting). A further request of the same user is refused like a
+                // request within the pause (R05, event 4002): it is the same misuse (one account keeps the check busy) and has the same limit.
+                if (!EnterHealthRequest(healthKey))
                 {
-                    return Refuse(ReasonHealthSlotBusy, "BUSY", "Busy: HEALTH request from " + user + " refused (an action is running).", RefusalLog.Quiet);
-                }
-                bool healthSlotTaken = healthLock.Wait(0);
-                if (!healthSlotTaken)
-                {
-                    // A health run (of a user or the background check) is in progress: wait for it, but only in the one waiting place.
-                    if (!healthWaiting.Wait(0))
-                    {
-                        return Refuse(ReasonHealthWaitingFull, "BUSY", "Busy: HEALTH request from " + user + " refused (a health run is in progress and another request already waits).", RefusalLog.Quiet);
-                    }
-                    try
-                    {
-                        // A running background collection finishes first (at most HealthTimeoutSeconds).
-                        healthSlotTaken = healthLock.Wait(TimeSpan.FromSeconds(HealthTimeoutSeconds + 10));
-                    }
-                    finally { healthWaiting.Release(); }
-                    if (!healthSlotTaken)
-                    {
-                        StartCooldown(healthKey, HealthCooldownSeconds);
-                        return Refuse(ReasonHealthLockTimeout, "BUSY", "Busy: HEALTH request from " + user + " refused (a health run did not end in time).", RefusalLog.Quiet);
-                    }
+                    return Refuse(ReasonHealthRateLimit, "BUSY", "Rate limit: HEALTH request from " + user + " refused (another HEALTH request of this user is in progress).", RefusalLog.Rejected);
                 }
                 try
                 {
-                    return RunScript(healthScript, "HealthStatus.ps1", HealthTimeoutSeconds, user, true, filter);
+                    // R6b (S5): HEALTH does not take the run slot (runLock) of RUN and APPRETRY. It has its own slot (healthLock), so no
+                    // number of HEALTH requests of any users can push a repair out. A repair that is running still keeps HEALTH away (as
+                    // before); a repair that starts while a check runs is not refused because of the check. A single-check request has no
+                    // cache (the status after a repair must be fresh), so a limit of its own is needed: one run and at most
+                    // MaxWaitingHealthRequests waiting request, every other request is BUSY at once (no pipe connection waits for minutes).
+                    if (runLock.CurrentCount == 0)
+                    {
+                        return Refuse(ReasonHealthSlotBusy, "BUSY", "Busy: HEALTH request from " + user + " refused (an action is running).", RefusalLog.Quiet);
+                    }
+                    bool healthSlotTaken = healthLock.Wait(0);
+                    if (!healthSlotTaken)
+                    {
+                        // A health run (of a user or the background check) is in progress: wait for it, but only in the one waiting place.
+                        if (!healthWaiting.Wait(0))
+                        {
+                            return Refuse(ReasonHealthWaitingFull, "BUSY", "Busy: HEALTH request from " + user + " refused (a health run is in progress and another request already waits).", RefusalLog.Quiet);
+                        }
+                        try
+                        {
+                            // A running background collection finishes first (at most HealthTimeoutSeconds).
+                            healthSlotTaken = healthLock.Wait(TimeSpan.FromSeconds(HealthTimeoutSeconds + 10));
+                        }
+                        finally { healthWaiting.Release(); }
+                        if (!healthSlotTaken)
+                        {
+                            StartCooldown(healthKey, HealthCooldownSeconds);
+                            return Refuse(ReasonHealthLockTimeout, "BUSY", "Busy: HEALTH request from " + user + " refused (a health run did not end in time).", RefusalLog.Quiet);
+                        }
+                    }
+                    try
+                    {
+                        return RunScript(healthScript, "HealthStatus.ps1", HealthTimeoutSeconds, user, true, filter);
+                    }
+                    finally
+                    {
+                        healthLock.Release();
+                        StartCooldown(healthKey, HealthCooldownSeconds);
+                    }
                 }
                 finally
                 {
-                    healthLock.Release();
-                    StartCooldown(healthKey, HealthCooldownSeconds);
+                    LeaveHealthRequest(healthKey);
                 }
             }
             if (request.StartsWith("HEALTH", StringComparison.Ordinal))

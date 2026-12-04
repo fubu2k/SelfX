@@ -674,7 +674,7 @@ eine eigene Grenze, danach 4099).
 | R02 | `UNAVAILABLE TerminalServer` | `HEALTH`, während der Gerätestatus auf einem Terminalserver aus ist (gedrosselt, Ereignis 4002) |
 | R03 | `ERROR Health collector not installed` | `HealthStatus.ps1` fehlt (gedrosselt) |
 | R04 | `ERROR Invalid health check name` | Name einer Einzelprüfung ist kein gültiges base64 (gedrosselt) |
-| R05 | `BUSY` | `HEALTH` erneut innerhalb der Pause von 3 s (gedrosselt, Ereignis 4002) |
+| R05 | `BUSY` | `HEALTH` erneut innerhalb der Pause von 3 s oder während eine andere `HEALTH`-Anfrage desselben Nutzers läuft oder wartet (`MaxHealthRequestsPerUser` = 1) (gedrosselt, Ereignis 4002) |
 | R06 | `BUSY` | `HEALTH`, während eine Aktion läuft (gedrosselt) |
 | R07 | `BUSY` | `HEALTH`, während ein Statuslauf nicht rechtzeitig endete (gedrosselt) |
 | R08 | `ERROR Invalid health request` | Anfrage beginnt mit `HEALTH`, hat aber die falsche Form (gedrosselt) |

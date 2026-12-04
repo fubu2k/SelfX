@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.13
+    Version : 3.1.14
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -145,6 +145,9 @@
     3.1.13   2026-12-04  fubu2k               R6b (B-15, Block 2): a single check of an unknown row is not BUSY; event 4013 does not report known errors again after a restart
                                               (SeedHealthRowsFromCache: seeded from the status cache, no seed for a missing, corrupt or unsafe cache); the background check says once why it
                                               does not run yet.
+    3.1.14   2026-12-04  fubu2k               R6b-R1: one HEALTH request per user in progress: a second request of the same user while the first runs or waits
+                                              is BUSY at once with R05 and event 4002, a request of another user gets the waiting place, the entry ends after the
+                                              run and after an exception
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1406,6 +1409,111 @@ $step2 = [string]$processMethod.Invoke($whenService, [object[]]@('HEALTH Disk', 
 $step3 = [string]$processMethod.Invoke($whenService, [object[]]@('RUN W_Cat.ps1', $sequenceUser, $sequenceSid, $false, [long]-1))
 Assert-True ($step1 -cne 'BUSY' -and $step2 -cne 'BUSY' -and $step3 -cne 'BUSY') "R6b (B-4): repair, check of the row, next repair of one user: no step is BUSY ($step1 / $step2 / $step3)"
 
+# R6b-R1: one HEALTH request in progress per user. Before the change the pause of a user started only at the end of a run, so a second
+# request of the same user during the first one took the waiting place: one account could hold the run and the waiting place without a
+# gap, and every other user got BUSY (R34). Now every further HEALTH request of a user who has one running or waiting is BUSY at once with
+# the code R05 (and event 4002, as every refusal with R05). A request answered from the cache does not count.
+$perUserField = [SelfX.SelfXService].GetField('MaxHealthRequestsPerUser', $staticFlags)
+$perUser = if ($null -ne $perUserField) { [int]$perUserField.GetValue($null) } else { -1 }
+Assert-True ($perUser -eq 1) "R6b-R1: at most one HEALTH request of a user is in progress (MaxHealthRequestsPerUser = 1, got $perUser)"
+$enterHealthMethod = [SelfX.SelfXService].GetMethod('EnterHealthRequest', $instanceFlags)
+$leaveHealthMethod = [SelfX.SelfXService].GetMethod('LeaveHealthRequest', $instanceFlags)
+$perUserTable = [SelfX.SelfXService].GetField('healthRequestsPerUser', $instanceFlags)
+function Get-HealthInProgress { if ($null -eq $perUserTable) { return -1 }; return [int]$perUserTable.GetValue($whenService).Count }
+function Wait-AsyncAnswer($Async, [int]$Milliseconds) {
+	if (-not $Async.Handle.AsyncWaitHandle.WaitOne($Milliseconds)) { return $null }
+	try { return [string](@($Async.Shell.EndInvoke($Async.Handle)) | Select-Object -Last 1) } catch { return 'EXCEPTION ' + $_.Exception.InnerException.GetType().Name }
+}
+function Stop-AsyncRequest($Async) {
+	if ($null -eq $Async) { return }
+	if (-not $Async.Handle.AsyncWaitHandle.WaitOne(30000)) { $script:errors.Add('R6b-R1: a waiting HEALTH request did not end after the slot was released'); $Async.Shell.Stop() }
+	$Async.Shell.Dispose()
+}
+function Get-WhenLogLength { if (Test-Path -LiteralPath $whenLog) { return [IO.File]::ReadAllText($whenLog).Length } else { return 0 } }
+function Get-WhenLogAdded([int]$From) { if (Test-Path -LiteralPath $whenLog) { return [IO.File]::ReadAllText($whenLog).Substring($From) } else { return '' } }
+$userA = 'S-1-5-21-1-2-3-3201'
+$userB = 'S-1-5-21-1-2-3-3202'
+$perUserEvents = [System.Collections.Generic.List[object[]]]::new()
+[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($whenService, $perUserEvents)
+# Case 1: a health run is in progress (the test holds healthLock); the first request of user A waits. A second request of A is BUSY at
+# once with R05 (before the change it was BUSY with R34, because the request of A held the waiting place).
+$null = $healthLockWhen.Wait(0)
+$waitA = $null
+$secondA = $null
+try {
+	$waitA = Start-AsyncWhenRequest 'HEALTH Disk' 'TEST\userA' $userA
+	Start-Sleep -Milliseconds 1500
+	Assert-True (-not $waitA.Handle.IsCompleted) 'R6b-R1: the first request of user A waits for the health run in progress'
+	Assert-True ((Get-HealthInProgress) -eq 1) "R6b-R1: the waiting request of user A is counted ($(Get-HealthInProgress))"
+	$logFrom = Get-WhenLogLength
+	$perUserEvents.Clear()
+	$secondA = Start-AsyncWhenRequest 'HEALTH Defender' 'TEST\userA' $userA
+	$secondAnswer = Wait-AsyncAnswer $secondA 3000
+	$added = Get-WhenLogAdded $logFrom
+	Assert-True ($secondAnswer -ceq 'BUSY') "R6b-R1: a second HEALTH request of user A while the first waits is BUSY at once (got '$secondAnswer')"
+	Assert-True ($added -match '\[R05\] ' -and $added -notmatch '\[R34\] ') "R6b-R1: the second request of user A is refused with R05, not R34 (log: '$($added.Trim())')"
+	Assert-True (@($perUserEvents | Where-Object { [int]$_[0] -eq 4002 }).Count -eq 1) "R6b-R1: the refusal of the second request writes the security event 4002 ($($perUserEvents.Count) event(s))"
+	Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Always.ps1')) 'R6b-R1: a RUN of another user is not BUSY while user A has a request in progress'
+}
+finally {
+	[void]$healthLockWhen.Release()
+	Stop-AsyncRequest $waitA
+	Stop-AsyncRequest $secondA
+}
+Assert-True ((Get-HealthInProgress) -eq 0) "R6b-R1: after the request of user A ended its entry is gone ($(Get-HealthInProgress))"
+Start-Sleep -Milliseconds (($pauseSeconds + 1) * 1000)
+$againA = [string]$processMethod.Invoke($whenService, [object[]]@('HEALTH Disk', 'TEST\userA', $userA, $false, [long]-1))
+Assert-True ($againA -cne 'BUSY') "R6b-R1: after the pause user A gets HEALTH again (got '$againA')"
+# Case 2: the request of user C runs (the test holds healthLock and counts C as in progress, as ProcessRequest does). A second request of C
+# is BUSY at once; the request of user B gets the waiting place. Before the change the second request of C took the waiting place.
+# (User C, because user A is in its pause after the request above.)
+$userC = 'S-1-5-21-1-2-3-3204'
+$null = $healthLockWhen.Wait(0)
+$aMarked = $false
+$secondA = $null
+$waitB = $null
+try {
+	if ($null -ne $enterHealthMethod) { $aMarked = [bool]$enterHealthMethod.Invoke($whenService, [object[]]@('HEALTH|' + $userC)) }
+	$secondA = Start-AsyncWhenRequest 'HEALTH Disk' 'TEST\userC' $userC
+	$secondAnswer = Wait-AsyncAnswer $secondA 3000
+	Assert-True ($secondAnswer -ceq 'BUSY') "R6b-R1: a second HEALTH request of user C while C's check runs is BUSY at once (got '$secondAnswer')"
+	$waitB = Start-AsyncWhenRequest 'HEALTH Disk' 'TEST\userB' $userB
+	Start-Sleep -Milliseconds 1500
+	Assert-True (-not $waitB.Handle.IsCompleted) 'R6b-R1: the request of user B gets the waiting place while user C has a check running'
+	Assert-True ($runLockWhen.CurrentCount -eq 1) 'R6b-R1: the run slot stays free'
+}
+finally {
+	if ($aMarked) { [void]$leaveHealthMethod.Invoke($whenService, [object[]]@('HEALTH|' + $userC)) }
+	[void]$healthLockWhen.Release()
+	$answerB = if ($null -ne $waitB) { Wait-AsyncAnswer $waitB 30000 } else { $null }
+	Stop-AsyncRequest $waitB
+	Stop-AsyncRequest $secondA
+}
+Assert-True ($null -ne $answerB -and $answerB -cne 'BUSY') "R6b-R1: the waiting request of user B is answered after the run (got '$answerB')"
+Assert-True ((Get-HealthInProgress) -eq 0) "R6b-R1: after both requests no entry is left ($(Get-HealthInProgress))"
+# Case 3: an exception while a request is in progress (here: the waiting place cannot be used) also frees the entry of the user.
+$userE = 'S-1-5-21-1-2-3-3203'
+$waitingField = [SelfX.SelfXService].GetField('healthWaiting', $instanceFlags)
+$realWaiting = $waitingField.GetValue($whenService)
+$brokenWaiting = [System.Threading.SemaphoreSlim]::new(1, 1)
+$brokenWaiting.Dispose()
+$null = $healthLockWhen.Wait(0)
+$exceptionSeen = $false
+try {
+	$waitingField.SetValue($whenService, $brokenWaiting)
+	try { [void]$processMethod.Invoke($whenService, [object[]]@('HEALTH Disk', 'TEST\userE', $userE, $false, [long]-1)) } catch { $exceptionSeen = $true }
+}
+finally {
+	$waitingField.SetValue($whenService, $realWaiting)
+	[void]$healthLockWhen.Release()
+}
+Assert-True $exceptionSeen 'R6b-R1: the test request ended with an exception (unusable waiting place)'
+Assert-True ((Get-HealthInProgress) -eq 0) "R6b-R1: after an exception the entry of the user is gone ($(Get-HealthInProgress))"
+$afterException = [string]$processMethod.Invoke($whenService, [object[]]@('HEALTH Disk', 'TEST\userE', $userE, $false, [long]-1))
+Assert-True ($afterException -cne 'BUSY') "R6b-R1: after an exception the same user gets HEALTH again (got '$afterException')"
+Assert-True ($healthLockWhen.CurrentCount -eq 1 -and $runLockWhen.CurrentCount -eq 1) 'R6b-R1: after all cases both slots are free'
+[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($whenService, $null)
+
 # --- TerminalServer_Health: HEALTH and STATUS in the mode TerminalServer (Off = nobody, AdminOnly = elevated administrators) ---------
 $accessMethod = [SelfX.SelfXService].GetMethod('GetHealthAccess', $staticFlags)
 Assert-True ($null -ne $accessMethod) 'TerminalServer_Health: the service has the access check'
@@ -1830,7 +1938,7 @@ Assert-True ($definitionStart -gt 0 -and $definitionEnd -gt $definitionStart -an
 Assert-True ($processText -cnotmatch 'return "(ERROR|BUSY|UNAVAILABLE)') 'Reason codes: no answer ERROR, BUSY or UNAVAILABLE without Refuse'
 Assert-True (([regex]::Matches($processText, 'return HealthUnavailableResponse;')).Count -eq 1 -and $processText.Contains('if (!IsHealthAllowed(callerIsAdmin)) return HealthUnavailableResponse;')) 'Reason codes: only STATUS answers UNAVAILABLE without a code'
 $refusals = @([regex]::Matches($processText, 'Refuse\((?<code>[^,]+), (?<answer>"[^"]*"|HealthUnavailableResponse)'))
-Assert-True ($refusals.Count -eq 26) "Reason codes: 26 refusals in ProcessRequest and ProcessAppRetry (got $($refusals.Count))"
+Assert-True ($refusals.Count -eq 27) "Reason codes: 27 refusals in ProcessRequest and ProcessAppRetry (R6b-R1: a second refusal with R05; got $($refusals.Count))"
 Assert-True (@($refusals | Where-Object { $_.Groups['code'].Value -cnotmatch '^(Reason\w+|others < 0 \? ReasonSessionsUnreadable : ReasonOtherUserSignedIn)$' }).Count -eq 0) 'Reason codes: every Refuse names a code constant'
 # The answers to the client are the answers of protocol 1.2.0 (older windows keep working).
 $oldAnswers = @('"ERROR Empty request"', 'HealthUnavailableResponse', '"ERROR Health collector not installed"', '"ERROR Invalid health check name"', '"BUSY"', '"ERROR Invalid health request"',

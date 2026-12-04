@@ -642,7 +642,7 @@ service stops; a refusal with an event (4002) writes it also when its line is le
 | R02 | `UNAVAILABLE TerminalServer` | `HEALTH` while the device status is off on a terminal server (limited, event 4002) |
 | R03 | `ERROR Health collector not installed` | `HealthStatus.ps1` missing (limited) |
 | R04 | `ERROR Invalid health check name` | name of a single check is no valid base64 (limited) |
-| R05 | `BUSY` | `HEALTH` again within the pause of 3 s (limited, event 4002) |
+| R05 | `BUSY` | `HEALTH` again within the pause of 3 s, or while another `HEALTH` request of the same user runs or waits (`MaxHealthRequestsPerUser` = 1) (limited, event 4002) |
 | R06 | `BUSY` | `HEALTH` while an action runs (limited) |
 | R07 | `BUSY` | `HEALTH` while a health run did not end in time (limited) |
 | R08 | `ERROR Invalid health request` | request starts with `HEALTH` but has the wrong form (limited) |

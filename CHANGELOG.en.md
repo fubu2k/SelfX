@@ -343,7 +343,9 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   the slot busy so that a repair of another user got `BUSY`. `HEALTH` now has its own slot; one request may wait for a
   health run in progress, every further one gets `BUSY` at once (log code `R34`, limit `MaxWaitingHealthRequests`). A
   running repair still keeps `HEALTH` away. A filtered `HEALTH` is never taken from the cache, so the status after a repair
-  stays fresh. Not tried on a device with two signed-in users.
+  stays fresh. Each user has at most one `HEALTH` request in progress (running or waiting, limit `MaxHealthRequestsPerUser`); a
+  further request of the same user gets `BUSY` at once (log code `R05`, event 4002), so one account cannot hold the running check
+  and the waiting place together. Not tried on a device with two signed-in users.
 
 - The report of a normal user now holds the user's own actions (`Own-Actions.txt`) and a problem report
   (`SelfX-Problembericht.md`). An action belongs to a user only by the SID that the service wrote: in the head of a run file of
