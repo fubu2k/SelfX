@@ -818,7 +818,8 @@ der Installer das Paket mit dem Vertrauensmodus aus der Zustandsdatei, also dem 
 Vertrauensanker des Geräts.
 
 Die Arbeitsordner liegen neben dem Installationsordner. Wird mit `-InstallFolder` ein anderer Ordner gewählt, darf der Ordner darüber
-für normale Nutzer nicht beschreibbar sein. Der Löschcode folgt keiner Junction: Eine Junction im Installationsordner wandert mit dem
+für normale Nutzer nicht beschreibbar sein. `-InstallFolder` muss ein vollständiger Pfad sein (Laufwerksbuchstabe und Backslash oder ein
+UNC-Pfad); bei allem anderen brechen `Install.ps1` und `Uninstall.ps1` ab. Der Löschcode folgt keiner Junction: Eine Junction im Installationsordner wandert mit dem
 Rest und wird als Verweis entfernt, ihr Ziel bleibt. Ein Link, der schon vor dem Update im Installationsordner lag, macht
 `SelfX.UpdateOld` unsicher: Nach einem abgebrochenen Update wird dieser Ordner verworfen, die Version von vorher kommt also nicht
 zurück (eine solche Installation lehnt der Dienst ohnehin ab).

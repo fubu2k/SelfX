@@ -81,7 +81,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.6
+    Version : 3.1.7
 
     History:
     Version  Date        Author               Change
@@ -171,6 +171,7 @@
                                               signer Microsoft Corporation besides the root; PowerShell 7 starts in System32 (New-SelfXPowerShell7StartInfo) and
                                               -InstallFolder is passed only as a full path; the 64-bit check comes before the restart (a 32-bit PowerShell never
                                               starts PowerShell 7); the waiting Windows PowerShell 5.1 of the restart is not ended (Get-SelfXRestartParentId)
+    3.1.7    2026-12-04  fubu2k               P7-R14: stops when -InstallFolder is not a full path (drive letter and backslash, or a UNC path)
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -2613,6 +2614,9 @@ function Start-SelfXTrayInSession {
 # on itself only when PowerShell 7 is missing, too old or not safe to use (Autopilot without PowerShell 7 keeps working; an unsafe
 # PowerShell 7 stops below in Test-SelfXPowerShell7 as before). Nothing has been changed on the device at this point. P7-R: the check for a 64-bit PowerShell comes first (a 32-bit
 # PowerShell would look for PowerShell 7 in the folder of 32-bit programs).
+# P7-R14: -InstallFolder must be a full path (drive letter and backslash, or a UNC path). A relative path would depend on the working
+# folder of the caller, which differs between Windows PowerShell 5.1, PowerShell 7 and the .NET calls of this script.
+If($InstallFolder -notmatch '^([A-Za-z]:\\|\\\\[^\\])') { throw "-InstallFolder must be a full path, for example C:\Program Files\SelfX ('$InstallFolder' is not one)." }
 If([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'Run Install.ps1 in a 64-bit PowerShell (use %SystemRoot%\sysnative\WindowsPowerShell\v1.0\powershell.exe from 32-bit agents).' }
 Import-SelfXSecurityModule
 $PowerShellRun = Get-SelfXPowerShell7Restart -ScriptPath $PSCommandPath -Bound $PSBoundParameters -Allowed @{ InstallFolder = 'Path'; TrustedSigner = 'TextList'; AllowHashMode = 'Switch'; ConfigOnly = 'Switch' }

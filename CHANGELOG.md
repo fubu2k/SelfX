@@ -511,6 +511,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   wenn das Paket unterhalb des Installationsordners liegt.
 - Neue Option in der Anleitung: Der Installationsbefehl kann `pwsh.exe` direkt starten (mit PowerShell 7 als Abhängigkeit);
   Standard bleibt `powershell.exe`.
+- `Install.ps1` und `Uninstall.ps1` brechen ab, wenn `-InstallFolder` kein vollständiger Pfad ist (zum Beispiel `.` oder `SelfX`).
+  Vorher las `Uninstall.ps1` einen solchen Pfad im Windows-Ordner und löschte dort.
 
 - **Update mit Rückweg.** Ein Update kopiert und prüft die neue Version zuerst neben der installierten; erst dann stoppt der
   Dienst, und die Dateien werden durch Umbenennen getauscht. Scheitert ein späterer Schritt, kommt die Version von vorher mit ihrem

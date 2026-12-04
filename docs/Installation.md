@@ -783,7 +783,8 @@ again. A configuration package (`-ConfigOnly`) is refused in that state. After a
 package with the trust mode in the state file, the mode it goes back to; otherwise the trust anchor of the device counts.
 
 The work folders lie next to the install folder. With `-InstallFolder` set to another folder, the folder above it must not be
-writable for normal users. Delete code follows no junction: a junction in the install folder is moved with the rest and removed
+writable for normal users. `-InstallFolder` must be a full path (drive letter and backslash, or a UNC path); `Install.ps1` and
+`Uninstall.ps1` stop on anything else. Delete code follows no junction: a junction in the install folder is moved with the rest and removed
 as a link, its target stays. A link that was in the install folder before the update makes `SelfX.UpdateOld` unsafe: after an
 interrupted update that folder is discarded, so the version of before does not come back (the service refuses such an installation
 anyway).

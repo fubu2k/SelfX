@@ -32,7 +32,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.5
+    Version : 3.1.6
 
     History:
     Version  Date        Author               Change
@@ -66,6 +66,8 @@
     3.1.5    2026-12-04  fubu2k               P7-R: leaves the install folder before the restart (the waiting Windows PowerShell 5.1 does not keep it open);
                                               probe of pwsh.exe, signer Microsoft Corporation, start in System32, -InstallFolder only as a full path, no restart
                                               from a 32-bit PowerShell (same functions as Install.ps1)
+    3.1.6    2026-12-04  fubu2k               P7-R14: stops with exit code 1 when -InstallFolder is not a full path (a relative path would be resolved in the
+                                              Windows folder after the change of the working folder)
 #>
 
 [CmdletBinding()]
@@ -486,6 +488,9 @@ function Start-SelfXPowerShell7 {
 # its exit code; without a usable PowerShell 7 it goes on itself with a warning. Nothing has been changed on the device at this point.
 # This script may run from the install folder, which is deleted below. P7-R: it leaves the folder before the restart, so the waiting Windows
 # PowerShell 5.1 does not keep it open while PowerShell 7 deletes it (these lines change nothing on the device).
+# P7-R14: -InstallFolder must be a full path (drive letter and backslash, or a UNC path), checked before anything else. A relative path
+# would be resolved against the working folder, which is the Windows folder from the next lines on: the delete would run there.
+If($InstallFolder -notmatch '^([A-Za-z]:\\|\\\\[^\\])') { Write-Output "-InstallFolder must be a full path, for example C:\Program Files\SelfX ('$InstallFolder' is not one)."; exit 1 }
 $WindowsFolder = [Environment]::GetFolderPath('Windows')
 Set-Location -LiteralPath $WindowsFolder
 [Environment]::CurrentDirectory = $WindowsFolder

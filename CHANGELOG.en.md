@@ -479,6 +479,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   lies below the install folder.
 - New option in the guide: the install command can start `pwsh.exe` directly (with PowerShell 7 as a dependency); the default
   stays `powershell.exe`.
+- `Install.ps1` and `Uninstall.ps1` stop when `-InstallFolder` is not a full path (for example `.` or `SelfX`). Before,
+  `Uninstall.ps1` read such a path in the Windows folder and deleted there.
 
 - **Update with a way back.** An update copies and checks the new version next to the installed one first; only then the service
   stops and the files are exchanged by renames. When a later step fails, the version of before comes back with its service and
