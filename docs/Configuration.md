@@ -174,7 +174,8 @@ has a unique `Id`. The translations are linked through this `Id`.
 | `OtherSessions` | Only for `System`: `Block` prevents the action for normal users while another user is signed in. An active and a disconnected session both count (with fast user switching the session of the other user is disconnected, its programs keep running). Administrators are not affected. |
 | `TerminalServer` | Required. `Show`: the action only affects the own session or profile and is offered on a terminal server (Windows Server). `Hide`: it affects the whole device or all users and is hidden there. Use the same value on every entry of the same script. |
 | `Disruptive` | Optional. `True` marks an action that closes a program, restarts the network adapters or restarts the device and can therefore end a meeting. Only the value `True` is valid. Use the same value on every entry of a script (`Test-Catalog.ps1` checks this). See [Hint before disruptive actions](#hint-before-disruptive-actions). |
-| `Post_Action` | Only for `System`: `MailReport` opens an e-mail to support with the report after a successful run. |
+| `Environment` | Optional. `TerminalServer`: the entry is offered only on a terminal server (Windows Server), never on a PC. Only for `User` actions with `TerminalServer` = `Show`. Without the element the entry is offered in both modes. Any other value is never offered. |
+| `Post_Action` | `MailReport` (only for `System`) opens an e-mail to support with the report after a successful run. `MailSessionReport` (only for `User` with `Environment` = `TerminalServer`) does the same with the session report of the own account, see [Terminal server](#terminal-server-windows-server). |
 
 Example:
 
@@ -233,6 +234,25 @@ On a terminal server the service also refuses every `System` action and repair t
 `Show`, also for administrators (event 4008). Hiding them in the window is not enough, because the
 window is not a security boundary. An action without a classification counts as `Hide`.
 
+**Logs of the own session.** The system action *Send the device logs to the support* (`SelfX_Device_CollectLogs.ps1`)
+stays `Hide` on a terminal server and the service refuses it. Instead the user action *Send the logs of your session to
+the support* (`SelfX_Device_CollectSessionLogs.ps1`, `Context` = `User`, `Environment` = `TerminalServer`) is offered
+there; on a PC it is never shown. It runs with the rights of the user, does not call the service and builds one package
+(`SessionLogs-<device>-<time>.zip`) from the data of the own account and session only: the own SelfX logs
+(`ProgramData\SelfX\Logs\Users\<SID>`; the logs are kept per account, so these are all own logs of the last
+`DeviceLogs_Days` days; `%LOCALAPPDATA%\SelfX\Logs` is read only when the own folder in `ProgramData` has no log),
+the system information of the session (without the rows of the class Server, also for an administrator), the name of
+the server (in `Overview.txt` and in the file name), the Windows build, the session ID, the SelfX version and the mode.
+It reads no logs of the machine, no event logs, no run logs and nothing of another account. Each log is opened once and
+its owner is checked at the open file; a log that changed after the selection is left out with a note.
+The privacy filter runs over every line, the newest logs first; the name of the server stays, and the filter has the
+[limits described for the device logs](#privacy-filter-limits). Limits: 1 MB per log (the end of the file), 10 MB in
+total, the 40 newest files, and the 30 seconds of the filter for the whole package. On a test PC the 30 seconds were reached after about 1 MB of log text (PowerShell 7 and Windows PowerShell 5.1, 40 logs with 10 MB): the newest three or four logs came complete, the older ones were cut. A log that the time limit
+cuts ends with a fixed line; `Notes.txt` in the package says which limit was reached. The package is saved like the
+other reports in `Downloads\<Report_Folder_Name>` of the user (with `DeviceLogs_Compress` = `False` as `.txt`);
+own reports older than 14 days are deleted there. SelfX opens the e-mail to support; nothing is sent automatically.
+The ticket does not carry the package; the user attaches the file to the e-mail of the report.
+
 The check of other signed-in sessions (`OtherSessions`, active or disconnected) works the same in both modes.
 
 **Support address on a terminal server.** `TerminalServer_Support_Mail` in `Tool_Config.xml` is one
@@ -285,10 +305,11 @@ Classification of the bundled actions:
 | Office licence reset | own profile (test it on your session host first) | `Show` |
 | Group policy update (`SelfX_Device_GpUpdate.ps1`) | policies of the signed-in user only: on Windows Server the script runs `gpupdate.exe /target:user /force`, never the computer part; on Windows 11 `gpupdate.exe /force` | `Show` |
 | Password reset, security info (links) | browser of the user | `Show` |
+| Send the logs of your session (`SelfX_Device_CollectSessionLogs.ps1`) | own account and session, only on a terminal server | `Show` |
 | No sound (`SelfX_Audio_Restore.ps1`) | redirected audio of a remote session, not tested | `Hide` |
 | Clear DNS cache (`SelfX_Device_ClearCache.ps1`) | DNS cache of the whole device | `Hide` |
 | Microsoft Store reset (`SelfX_Poste_WSReset.ps1`) | Store is not available on servers | `Hide` |
-| Time sync, network adapters, disk check, Intune restart, Defender scan, device logs | whole device or all users | `Hide` |
+| Time sync, network adapters, disk check, Intune restart, Defender scan, device logs (the package of the device, `SelfX_Device_CollectLogs.ps1`) | whole device or all users | `Hide` |
 | All repairs of the device status (Defender, updates, restart, apps, free up space) | whole device | `Hide` |
 
 
@@ -880,7 +901,7 @@ addresses, the server of a UNC path, host names of the own DNS domain, Bearer to
 space) and connection strings (`Server`, `Host` and `Database` only together with another part). The device name stays. Each line is limited
 to 4000 characters and 2 seconds per pattern, all lines of one report to 30 seconds; a line that the filter cannot process is replaced, and
 after the 30 seconds a fixed line ends the part; an unfiltered line is never written.
-**The filter is not complete.** It is a list of patterns, not of allowed words. These stay in the text: the name of a person in free
+<a id="privacy-filter-limits"></a>**The filter is not complete.** It is a list of patterns, not of allowed words. These stay in the text: the name of a person in free
 text, a server name without a domain outside a UNC path, host names on a device without a primary DNS suffix, host names of other domains
 and tenant addresses without `@`, GUIDs (tenant, device), a short secret without a key name in front of it. A value that looks like a hash can
 be removed by mistake.

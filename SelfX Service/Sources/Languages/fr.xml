@@ -52,6 +52,8 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -174,6 +176,17 @@ Description du problème :</Report_Mail_Body>
 Je joins sous forme de fichier les journaux de l’appareil {0}, collectés par SelfX Service le {1}.
 
 Description du problème :</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>Journaux de session de {0}</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>Bonjour,
+
+Vous trouverez en pièce jointe les journaux de ma session sur {0}, collectés par SelfX Service le {1}.
+
+Description du problème :</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>Bonjour,
+
+Je joins sous forme de fichier les journaux de ma session sur {0}, collectés par SelfX Service le {1}.
+
+Description du problème :</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Un e-mail contenant les journaux de l’appareil en pièce jointe a été ouvert. Décrivez votre problème et envoyez l’e-mail.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Un e-mail contenant les journaux de l’appareil en pièce jointe a été ouvert. Saisissez le destinataire ({0}), décrivez votre problème et envoyez l’e-mail.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>J’ai collecté les journaux et ouvert votre programme de messagerie. L’e-mail ne contient pas encore de pièce jointe : joignez le fichier « {0} ». Il se trouve dans {1} ; le dossier est déjà ouvert et le fichier sélectionné. Décrivez votre problème et envoyez l’e-mail à {2}.</Report_Mail_Manual_Text>
@@ -220,6 +233,7 @@ Description du problème :</Report_Mail_Body_Manual>
 		<Tooltip_RemoteHelp>Ouvrez l’Remote Help afin qu’une personne du support puisse voir votre écran et vous aider – uniquement avec votre accord.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Collectez les journaux de gestion de l’appareil dans un dossier pour le support.</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>Rassemble les journaux de votre appareil dans un rapport et ouvre un e-mail au support. Avec l’Outlook classique, le rapport est joint automatiquement ; sinon, vous joignez le fichier vous-même. Rien n’est envoyé avant que vous cliquiez sur « Envoyer ».</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>Rassemble les journaux de votre propre session dans un rapport et ouvre un e-mail au support. Avec l’Outlook classique, le rapport est joint automatiquement ; sinon, vous joignez le fichier vous-même. Rien n’est envoyé avant que vous cliquiez sur « Envoyer ».</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>Paramètres (langue, apparence et icône d’état)</Settings_Button_ToolTip>
 		<Settings_Title>Paramètres</Settings_Title>
 		<Settings_Language_Text>Langue</Settings_Language_Text>
@@ -675,6 +689,12 @@ Voulez-vous continuer ?</Message>
 Le rapport contient le nom de votre appareil et votre nom d’utilisateur. Ensuite, un nouvel e-mail au support s’ouvre. Avec l’Outlook classique, le rapport est joint automatiquement. Avec un autre programme de messagerie, le dossier du rapport s’ouvre aussi : joignez vous-même le fichier. Décrivez votre problème et envoyez l’e-mail.
 
 Voulez-vous continuer ?</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">Le support a besoin des journaux de votre session sur ce serveur pour trouver un problème. L’action rassemble uniquement les données de votre propre session et vos propres journaux SelfX. Elle ne lit rien des autres utilisateurs ni aucun journal du serveur. Un nouvel e-mail au support s’ouvre. Avec l’Outlook classique, le rapport est joint automatiquement. Avec un autre programme de messagerie, le dossier du rapport s’ouvre et vous joignez le fichier vous-même. Rien n’est envoyé automatiquement. Le rapport contient le nom du serveur, des informations sur votre session et vos propres journaux SelfX. Les noms d’utilisateur, les adresses et les secrets reconnaissables sont remplacés.</Message>
+			<Message Id="Msg_SendSessionLogs">SelfX collecte maintenant les journaux de votre propre session. Cela ne prend que peu de temps. Hormis le nouveau rapport dans votre dossier Téléchargements, rien n’est modifié.
+
+Le rapport contient le nom du serveur, des informations sur votre session et vos propres journaux SelfX. Les noms d’utilisateur, les adresses et les secrets reconnaissables sont remplacés. Il ne contient rien des autres utilisateurs ni aucun journal du serveur. Ensuite, un nouvel e-mail au support s’ouvre. Avec l’Outlook classique, le rapport est joint automatiquement. Avec un autre programme de messagerie, le dossier du rapport s’ouvre aussi : joignez vous-même le fichier. Décrivez votre problème et envoyez l’e-mail.
+
+Voulez-vous continuer ?</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -970,6 +990,9 @@ Cette étape réinitialise votre client OneDrive. La réinitialisation du client
 			<Action Id="Q_Device_SendLogs">
 				<Name>Envoyer les journaux de l’appareil au support</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>Envoyer les journaux de votre session au support</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>Rechercher des virus sur ce PC (analyse rapide Microsoft Defender)</Name>
 				<Explanation>Vous soupçonnez un virus, un fichier suspect a été ouvert ou Sécurité Windows affiche un avertissement. L’action lance une analyse rapide avec Microsoft Defender et vous indique à la fin si des menaces ont été trouvées.</Explanation>
@@ -1016,6 +1039,9 @@ Voulez-vous continuer ?</Alerte_MSG>
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>Collecter les journaux de l’appareil et les envoyer au support par e-mail</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>Rassembler les journaux de votre session et les envoyer au support par e-mail</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>Mot de passe oublié ou expiré : le réinitialiser vous-même</Name>
@@ -1203,6 +1229,17 @@ Voulez-vous continuer ?</Alerte_MSG>
 				<Loses>Je supprime les rapports SelfX de plus de 14 jours. Rien d’autre n’est perdu.</Loses>
 				<Duration>Cela prend quelques minutes.</Duration>
 				<Running>Je rassemble les journaux de votre appareil.</Running>
+				<Success>L’e-mail avec le rapport est ouvert. Décrivez votre problème et envoyez-le.</Success>
+				<Failure>Je n’ai pas pu créer le rapport. Contactez le support et décrivez votre problème.</Failure>
+				<Yes>Oui, collecter les journaux</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>Je rassemble les journaux de votre propre session dans un rapport. Ensuite, j’ouvre un e-mail destiné au support.</What>
+				<Why>Le support trouve beaucoup plus vite un problème grâce aux journaux.</Why>
+				<Keeps>Je ne lis rien des autres utilisateurs et ne modifie aucun réglage. Je n’envoie pas l’e-mail moi-même.</Keeps>
+				<Loses>Je supprime les rapports SelfX de votre dossier de plus de 14 jours. Rien d’autre n’est perdu.</Loses>
+				<Duration>Cela ne prend que peu de temps.</Duration>
+				<Running>Je rassemble les journaux de votre session.</Running>
 				<Success>L’e-mail avec le rapport est ouvert. Décrivez votre problème et envoyez-le.</Success>
 				<Failure>Je n’ai pas pu créer le rapport. Contactez le support et décrivez votre problème.</Failure>
 				<Yes>Oui, collecter les journaux</Yes>
@@ -1611,6 +1648,14 @@ Voulez-vous continuer ?</Alerte_MSG>
 				<Keyword>envoyer un rapport au service informatique</Keyword>
 				<Keyword>envoyer les données de diagnostic</Keyword>
 				<Keyword>aide du support</Keyword>
+				<Keyword>envoyer les fichiers journaux</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>journaux de session</Keyword>
+				<Keyword>envoyer les journaux de session</Keyword>
+				<Keyword>envoyer les journaux du serveur</Keyword>
+				<Keyword>le support a besoin des journaux</Keyword>
+				<Keyword>envoyer un rapport d’erreur</Keyword>
 				<Keyword>envoyer les fichiers journaux</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
@@ -2087,6 +2132,14 @@ Voulez-vous continuer ?</Alerte_MSG>
 				<Keyword>envoyer les journaux au service informatique</Keyword>
 				<Keyword>rapport de diagnostic</Keyword>
 				<Keyword>le support demande des journaux</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>journaux de session</Keyword>
+				<Keyword>envoyer les journaux de session</Keyword>
+				<Keyword>envoyer les journaux du serveur</Keyword>
+				<Keyword>le support a besoin des journaux</Keyword>
+				<Keyword>envoyer un rapport d’erreur</Keyword>
+				<Keyword>envoyer les fichiers journaux</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>mot de passe oublié</Keyword>

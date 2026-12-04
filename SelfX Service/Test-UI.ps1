@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.14
+    Version: 3.1.15
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -115,6 +115,7 @@
     3.1.14 2026-12-03  fubu2k          B69: the symbols of the status head, the hint bar and the button "Help and support" follow the text size
                                        (IconStatusHead 18, IconBar 15, IconSmall 14) at 100, 150, 200 and 225 %. B67: the re-sync of a maximized
                                        window uses Invoke-SelfXMaximizedResync.
+    3.1.15 2026-12-04  fubu2k          R8b-R: the timer of the user actions with the session report: exit code of the missing folder shows Report_Folder_Failed_Text
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1290,7 +1291,10 @@ try {
     $script:timerStopped = $false
     # Guided run (26c-3): the result of a user action goes into its row (Complete-SelfXFlow), not into the message bar.
     $script:completed = New-Object System.Collections.Generic.List[string]
-    function Complete-SelfXFlow { param($Key, $Status, $ExitCode) $script:completed.Add("$Key/$Status/$ExitCode") }
+    function Complete-SelfXFlow { param($Key, $Status, $ExitCode, $Text = '', $Report = '') $script:completed.Add("$Key/$Status/$ExitCode"); $script:completedText = $Text }
+    # The exit code of the missing folder of the session report (SupportReport.ps1).
+    $supportAst = Get-ScriptAst "$sources\SupportReport.ps1"
+    foreach ($fn in 'Get-SelfXSessionNoFolderExitCode', 'Get-SelfXSessionReportExitTextKey') { . ([scriptblock]::Create((Get-FunctionText $supportAst $fn))) }
     . "$sources\SelfXFlow.ps1"
     $Global:SelfX_Flows = @{ 'A:D_Citrix_Test' = [pscustomobject]@{ Plain = @{ NotNeeded = 'Not installed.' } }; 'A:D_Other_Test' = [pscustomobject]@{ Plain = @{} } }
     $UserRun_Timer = New-Object PSObject
@@ -1321,6 +1325,16 @@ try {
     $Global:SelfX_UserRuns.Add([pscustomobject]@{ Row = $rowD; Process = (New-FakeProcess $true 3); Name = 'Other'; Script = 'd.ps1'; FlowKey = 'A:D_Other_Test' })
     & $userTick
     Assert-Equal "$($script:completed[-2])|$($script:completed[-1])" 'A:D_Citrix_Test/NotNeeded/3|A:D_Other_Test/Failed/3' 'Exit code 3: not needed with a NotNeeded text, otherwise a failure'
+    # R8b-R: the session report with the exit code of the missing folder shows Report_Folder_Failed_Text and stays a failure; exit 1 of the
+    # same action and exit 4 of another user action keep the texts of their group.
+    $folderText = [string](Get-SelfXString 'Report_Folder_Failed_Text')
+    foreach ($case in @(@('D_Session4_Test', 'MailSessionReport', 4, $folderText), @('D_Session1_Test', 'MailSessionReport', 1, ''), @('D_Plain4_Test', '', 4, ''))) {
+        $Global:SelfX_Flows["A:$($case[0])"] = [pscustomobject]@{ Plain = @{} }
+        $script:completedText = '<none>'
+        $Global:SelfX_UserRuns.Add([pscustomobject]@{ Row = [pscustomobject]@{ Name = $case[0]; Running = $true; Id = $case[0] }; Process = (New-FakeProcess $true $case[2]); Name = $case[0]; Script = 'x.ps1'; FlowKey = "A:$($case[0])"; PostAction = $case[1]; Started = [datetime]::Now })
+        & $userTick
+        Assert-Equal "$($script:completed[-1])|$script:completedText" "A:$($case[0])/Failed/$($case[2])|$($case[3])" "R8b-R: $($case[0]) (Post_Action '$($case[1])', exit $($case[2])) gives the expected text"
+    }
 
     # --- Window: no empty catch, IsDefault only on the allowed buttons (step 26c-3) ---------------
     $emptyCatch = @($gui.FindAll({ param($n) $n -is [System.Management.Automation.Language.CatchClauseAst] -and $n.Body.Statements.Count -eq 0 }, $true))

@@ -111,7 +111,7 @@ $script:SelfXCodeFileNames = @(
     'Scripts_to_run/SelfX_Citrix_RestartWorkspace.ps1', 'Scripts_to_run/SelfX_Defender_QuickScan.ps1',
     'Scripts_to_run/SelfX_Defender_UpdateSignature.ps1', 'Scripts_to_run/SelfX_Device_AirePlaneMode.ps1',
     'Scripts_to_run/SelfX_Device_BringWindowsBack.ps1', 'Scripts_to_run/SelfX_Device_ClearCache.ps1',
-    'Scripts_to_run/SelfX_Device_CollectLogs.ps1', 'Scripts_to_run/SelfX_Device_DeviceSlow.ps1',
+    'Scripts_to_run/SelfX_Device_CollectLogs.ps1', 'Scripts_to_run/SelfX_Device_CollectSessionLogs.ps1', 'Scripts_to_run/SelfX_Device_DeviceSlow.ps1',
     'Scripts_to_run/SelfX_Device_FreeSpace.ps1', 'Scripts_to_run/SelfX_Device_FreeSpaceUser.ps1',
     'Scripts_to_run/SelfX_Device_GpUpdate.ps1', 'Scripts_to_run/SelfX_Device_Restart.ps1',
     'Scripts_to_run/SelfX_Device_SyncTime.ps1', 'Scripts_to_run/SelfX_Excel_NewInstance.ps1',
@@ -125,7 +125,7 @@ $script:SelfXCodeFileNames = @(
     'Scripts_to_run/SelfX_Word_Reboot.ps1', 'Search/SelfXSearch.dll', 'SelfX.exe', 'SelfXAudio.ps1', 'SelfXDefender.ps1',
     'SelfXDeviceSecurity.ps1', 'SelfXDisturb.ps1', 'SelfXEnvironment.ps1', 'SelfXFlow.ps1', 'SelfXLog.ps1', 'SelfXNative.ps1', 'SelfXNetwork.ps1', 'SelfXOffice.ps1', 'SelfXOwnRuns.ps1', 'SelfXPaths.ps1', 'SelfXPrivacy.ps1', 'SelfXSearch.ps1', 'SelfXService.exe',
     'SelfXServiceClient.ps1', 'SelfXWindows.ps1', 'SelfX_Styles.xaml', 'SelfX_Tray.ps1', 'Self_X.ps1',
-    'SupportLinks.ps1', 'SupportReport.ps1', 'SystemInfo.ps1', 'TicketMail.ps1', 'TicketSend.ps1', 'Uninstall.ps1',
+    'SessionReport.ps1', 'SupportLinks.ps1', 'SupportReport.ps1', 'SystemInfo.ps1', 'TicketMail.ps1', 'TicketSend.ps1', 'Uninstall.ps1',
     'icon_systray.ico', 'logo.png'
 ) + $script:SelfXLicenseFileNames
 

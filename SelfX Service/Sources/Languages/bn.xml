@@ -52,6 +52,8 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -174,6 +176,17 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0}-এর ডিভাইস লগ একটি ফাইল হিসেবে সংযুক্ত করছি।
 
 সমস্যার বিবরণ:</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>{0} থেকে সেশন লগ</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>নমস্কার,
+
+{0}-এ আমার সেশনের লগ সংযুক্ত করা হলো, যা SelfX Service {1} তারিখে সংগ্রহ করেছে।
+
+সমস্যার বিবরণ:</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>নমস্কার,
+
+{0}-এ আমার সেশনের লগ, যা SelfX Service {1} তারিখে সংগ্রহ করেছে, আমি ফাইল হিসেবে যুক্ত করছি।
+
+সমস্যার বিবরণ:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>ডিভাইস লগ সংযুক্ত একটি ইমেল খোলা হয়েছে। আপনার সমস্যা বর্ণনা করুন এবং ইমেলটি পাঠান।</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>ডিভাইস লগ সংযুক্ত একটি ইমেল খোলা হয়েছে। প্রাপক ({0}) লিখুন, আপনার সমস্যা বর্ণনা করুন এবং ইমেলটি পাঠান।</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>আমি লগ সংগ্রহ করেছি এবং আপনার মেল প্রোগ্রাম খুলেছি। ইমেলে এখনও কোনো সংযুক্তি নেই: ফাইল "{0}" সংযুক্ত করুন। ফাইলটি {1}-এ আছে, ফোল্ডারটি খোলা এবং ফাইলটি নির্বাচিত। আপনার সমস্যা বর্ণনা করে ইমেলটি {2}-এ পাঠান।</Report_Mail_Manual_Text>
@@ -220,6 +233,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Tooltip_RemoteHelp>Remote Help খোলে যাতে সহায়তাকর্মী আপনার স্ক্রিন দেখে সাহায্য করতে পারেন – শুধু আপনার সম্মতিতে।</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>ডিভাইস ব্যবস্থাপনার লগ সহায়তা দলের জন্য একটি ফোল্ডারে সংগ্রহ করে।</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>আপনার ডিভাইসের লগ একটি প্রতিবেদনে সংগ্রহ করে সহায়তা দলের কাছে একটি ইমেল খোলে। ক্লাসিক Outlook-এ প্রতিবেদনটি স্বয়ংক্রিয়ভাবে সংযুক্ত হয়, অন্যথায় ফাইলটি নিজে সংযুক্ত করতে হবে। "পাঠান"-এ ক্লিক করার আগে কিছু পাঠানো হয় না।</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>আপনার নিজের সেশনের লগ একটি রিপোর্টে সংগ্রহ করে এবং সাপোর্টের জন্য একটি ই-মেইল খোলে। ক্লাসিক Outlook-এ রিপোর্ট নিজে থেকেই যুক্ত হয়; না হলে ফাইলটি আপনি নিজে যুক্ত করুন। আপনি "পাঠান"-এ ক্লিক না করা পর্যন্ত কিছুই পাঠানো হয় না।</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>সেটিংস (ভাষা, চেহারা ও অবস্থা আইকন)</Settings_Button_ToolTip>
 		<Settings_Title>সেটিংস</Settings_Title>
 		<Settings_Language_Text>ভাষা</Settings_Language_Text>
@@ -675,6 +689,12 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 প্রতিবেদনে আপনার ডিভাইসের নাম এবং আপনার ব্যবহারকারীর নাম থাকে। এরপর সহায়তা দলের কাছে একটি নতুন ইমেল খুলবে। ক্লাসিক Outlook-এ প্রতিবেদনটি স্বয়ংক্রিয়ভাবে সংযুক্ত হয়। অন্য মেল প্রোগ্রামে প্রতিবেদনের ফোল্ডারও খোলে, তখন ফাইলটি নিজে সংযুক্ত করুন। আপনার সমস্যা বর্ণনা করে ইমেলটি পাঠান।
 
 আপনি কি চালিয়ে যেতে চান?</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">সমস্যা বিশ্লেষণের জন্য সাপোর্টের এই সার্ভারে আপনার সেশনের লগ দরকার। এই কাজটি শুধু আপনার নিজের সেশনের তথ্য এবং আপনার নিজের SelfX লগ সংগ্রহ করে। এটি অন্য ব্যবহারকারীদের কিছুই পড়ে না এবং সার্ভারের লগও নয়। সাপোর্টের জন্য একটি নতুন ই-মেইল খোলে। ক্লাসিক Outlook-এ রিপোর্ট নিজে থেকেই যুক্ত হয়। অন্য মেইল প্রোগ্রামে রিপোর্টের ফোল্ডার খোলে এবং ফাইলটি আপনি নিজে যুক্ত করেন। কিছুই নিজে থেকে পাঠানো হয় না। রিপোর্টে সার্ভারের নাম, আপনার সেশনের তথ্য এবং আপনার নিজের SelfX লগ থাকে। ব্যবহারকারীর নাম, ঠিকানা ও চেনা যায় এমন গোপন তথ্য বদলে দেওয়া হয়।</Message>
+			<Message Id="Msg_SendSessionLogs">SelfX এখন আপনার নিজের সেশনের লগ সংগ্রহ করছে। এতে অল্প সময় লাগে। আপনার Downloads ফোল্ডারে নতুন রিপোর্ট ছাড়া কিছুই বদলায় না।
+
+রিপোর্টে সার্ভারের নাম, আপনার সেশনের তথ্য এবং আপনার নিজের SelfX লগ থাকে। ব্যবহারকারীর নাম, ঠিকানা ও চেনা যায় এমন গোপন তথ্য বদলে দেওয়া হয়। এতে অন্য ব্যবহারকারীদের কিছুই নেই এবং সার্ভারের লগও নেই। তৈরি হলে সাপোর্টের জন্য একটি নতুন ই-মেইল খোলে। ক্লাসিক Outlook-এ রিপোর্ট নিজে থেকেই যুক্ত হয়। অন্য মেইল প্রোগ্রামে রিপোর্টের ফোল্ডারও খোলে: ফাইলটি নিজে যুক্ত করুন। আপনার সমস্যার বিবরণ দিন এবং ই-মেইল পাঠান।
+
+আপনি কি চালিয়ে যেতে চান?</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -970,6 +990,9 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 			<Action Id="Q_Device_SendLogs">
 				<Name>ডিভাইস লগ সহায়তা দলের কাছে পাঠান</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>আপনার সেশনের লগ সাপোর্টে পাঠান</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>এই পিসিতে ভাইরাস পরীক্ষা করুন (Microsoft Defender দ্রুত স্ক্যান)</Name>
 				<Explanation>আপনি ভাইরাসের সন্দেহ করছেন, কোনো সন্দেহজনক ফাইল খোলা হয়েছে বা Windows নিরাপত্তা সতর্কতা দেখাচ্ছে। এই কাজটি Microsoft Defender দিয়ে দ্রুত স্ক্যান চালায় এবং শেষে জানায় কোনো হুমকি পাওয়া গেছে কি না।</Explanation>
@@ -1016,6 +1039,9 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>ডিভাইস লগ সংগ্রহ করুন এবং ইমেলের মাধ্যমে সহায়তা দলের কাছে পাঠান</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>আপনার সেশনের লগ সংগ্রহ করে ই-মেইলে সাপোর্টে পাঠান</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>পাসওয়ার্ড ভুলে গেছেন বা মেয়াদ শেষ: নিজে রিসেট করুন</Name>
@@ -1205,6 +1231,17 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Running>আমি আপনার ডিভাইসের লগ সংগ্রহ করছি।</Running>
 				<Success>প্রতিবেদনসহ ইমেলটি খোলা আছে। আপনার সমস্যাটি বর্ণনা করে পাঠান।</Success>
 				<Failure>আমি প্রতিবেদন তৈরি করতে পারিনি। সাপোর্টের সঙ্গে যোগাযোগ করুন এবং আপনার সমস্যাটি বর্ণনা করুন।</Failure>
+				<Yes>হ্যাঁ, লগ সংগ্রহ করুন</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>আমি আপনার নিজের সেশনের লগ একটি রিপোর্টে সংগ্রহ করি। তারপর সাপোর্টের জন্য একটি ই-মেইল খুলি।</What>
+				<Why>লগ থাকলে সাপোর্ট সমস্যা অনেক দ্রুত খুঁজে পায়।</Why>
+				<Keeps>আমি অন্য ব্যবহারকারীদের কিছুই পড়ি না এবং আপনার সেটিংস বদলাই না। ই-মেইল আমি নিজে পাঠাই না।</Keeps>
+				<Loses>আপনার ফোল্ডারে ১৪ দিনের পুরোনো SelfX রিপোর্ট আমি মুছে দিই। আর কিছুই হারায় না।</Loses>
+				<Duration>এতে অল্প সময় লাগে।</Duration>
+				<Running>আমি আপনার সেশনের লগ সংগ্রহ করছি।</Running>
+				<Success>রিপোর্টসহ ই-মেইল খোলা হয়েছে। আপনার সমস্যার বিবরণ দিন এবং পাঠান।</Success>
+				<Failure>আমি রিপোর্ট তৈরি করতে পারিনি। সাপোর্টের সাথে যোগাযোগ করুন এবং আপনার সমস্যার বিবরণ দিন।</Failure>
 				<Yes>হ্যাঁ, লগ সংগ্রহ করুন</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
@@ -1612,6 +1649,14 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Keyword>IT কে রিপোর্ট পাঠান</Keyword>
 				<Keyword>ডায়াগনস্টিক ডেটা পাঠান</Keyword>
 				<Keyword>সাপোর্টের সাহায্য</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>সেশন লগ</Keyword>
+				<Keyword>সেশন লগ পাঠান</Keyword>
+				<Keyword>সার্ভারের লগ পাঠান</Keyword>
+				<Keyword>সাপোর্টের লগ দরকার</Keyword>
+				<Keyword>ত্রুটির রিপোর্ট পাঠান</Keyword>
+				<Keyword>লগ ফাইল পাঠান</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
 				<Keyword>Chrome পুরোনো পেজ দেখাচ্ছে</Keyword>
@@ -2087,6 +2132,14 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Keyword>IT কে লগ পাঠান</Keyword>
 				<Keyword>ডায়াগনস্টিক রিপোর্ট</Keyword>
 				<Keyword>সাপোর্ট লগ চাইছে</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>সেশন লগ</Keyword>
+				<Keyword>সেশন লগ পাঠান</Keyword>
+				<Keyword>সার্ভারের লগ পাঠান</Keyword>
+				<Keyword>সাপোর্টের লগ দরকার</Keyword>
+				<Keyword>ত্রুটির রিপোর্ট পাঠান</Keyword>
+				<Keyword>লগ ফাইল পাঠান</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>পাসওয়ার্ড ভুলে গেছি</Keyword>

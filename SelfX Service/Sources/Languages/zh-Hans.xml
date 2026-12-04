@@ -52,6 +52,8 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
+	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
+	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -174,6 +176,17 @@
 我将 SelfX Service 于 {1} 收集的 {0} 的设备日志作为文件附上。
 
 问题描述：</Report_Mail_Body_Manual>
+		<SessionReport_Mail_Subject>{0} 的会话日志</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Body>您好，
+
+附件是我在 {0} 上的会话日志，由 SelfX Service 于 {1} 收集。
+
+问题描述：</SessionReport_Mail_Body>
+		<SessionReport_Mail_Body_Manual>您好，
+
+我将我在 {0} 上的会话日志以文件形式附上，由 SelfX Service 于 {1} 收集。
+
+问题描述：</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>已打开一封附有设备日志的电子邮件。请描述您的问题并发送电子邮件。</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>已打开一封附有设备日志的电子邮件。请输入收件人 ({0})，描述您的问题并发送电子邮件。</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>我已收集日志并打开了您的邮件程序。邮件中还没有附件：请附加文件“{0}”。该文件位于 {1}，文件夹已打开，文件已选中。请描述您的问题，并将邮件发送至 {2}。</Report_Mail_Manual_Text>
@@ -220,6 +233,7 @@
 		<Tooltip_RemoteHelp>打开Remote Help，以便支持人员查看您的屏幕并提供帮助 – 仅在您同意时。</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>将设备管理日志收集到一个文件夹中，供支持人员使用。</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>将设备的日志收集到一份报告中，并打开一封发给支持人员的电子邮件。使用经典版 Outlook 时，报告会自动附加；否则请您自行附加文件。点击“发送”之前不会发送任何内容。</Tooltip_SendLogs>
+		<Tooltip_SendSessionLogs>将您自己会话的日志收集到一份报告中，并打开发给支持团队的电子邮件。使用经典版 Outlook 时，报告会自动附上；否则请自行附加文件。在您点击“发送”之前，不会发送任何内容。</Tooltip_SendSessionLogs>
 		<Settings_Button_ToolTip>设置(语言、外观和状态图标)</Settings_Button_ToolTip>
 		<Settings_Title>设置</Settings_Title>
 		<Settings_Language_Text>语言</Settings_Language_Text>
@@ -675,6 +689,12 @@
 报告包含您的设备名称和用户名。之后将打开一封发给支持人员的新电子邮件。使用经典版 Outlook 时，报告会自动附加。使用其他邮件程序时，还会打开存放报告的文件夹：请您自行附加文件。请描述您的问题并发送邮件。
 
 是否要继续？</Message>
+			<Message Id="Msg_SendSessionLogs_Explanation">支持团队需要您在此服务器上的会话日志来分析问题。此操作只收集您自己会话的数据和您自己的 SelfX 日志，不会读取其他用户的任何内容，也不会读取服务器的日志。将打开一封发给支持团队的新邮件。使用经典版 Outlook 时，报告会自动附上。使用其他邮件程序时，会打开报告所在的文件夹，由您自行附加文件。不会自动发送任何内容。报告包含服务器的名称、您的会话信息和您自己的 SelfX 日志。用户名、地址和可识别的机密信息会被替换。</Message>
+			<Message Id="Msg_SendSessionLogs">SelfX 现在收集您自己会话的日志。这只需很短时间。除了在“下载”文件夹中生成新报告外，不会更改任何内容。
+
+报告包含服务器的名称、您的会话信息和您自己的 SelfX 日志。用户名、地址和可识别的机密信息会被替换。报告不包含其他用户的任何内容，也不包含服务器的日志。准备好后，将打开一封发给支持团队的新邮件。使用经典版 Outlook 时，报告会自动附上。使用其他邮件程序时，报告所在的文件夹也会打开：请自行附加文件。请描述您的问题并发送邮件。
+
+要继续吗？</Message>
 		</Messages>
 		<Actions>
 			<Action Id="Q_Teams">
@@ -970,6 +990,9 @@
 			<Action Id="Q_Device_SendLogs">
 				<Name>将设备日志发送给支持人员</Name>
 			</Action>
+			<Action Id="Q_Device_SendSessionLogs">
+				<Name>将您的会话日志发送给支持团队</Name>
+			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>检查此电脑是否有病毒（Microsoft Defender 快速扫描）</Name>
 				<Explanation>您怀疑有病毒、打开过可疑文件，或 Windows 安全中心显示了警告。此操作使用 Microsoft Defender 运行快速扫描，并在结束时告诉您是否发现威胁。</Explanation>
@@ -1016,6 +1039,9 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 			</Action>
 			<Action Id="D_Device_SendLogs">
 				<Name>收集设备日志并通过电子邮件发送给支持人员</Name>
+			</Action>
+			<Action Id="D_Device_SendSessionLogs">
+				<Name>收集您的会话日志并通过电子邮件发送给支持团队</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>忘记密码或密码已过期：自行重置</Name>
@@ -1205,6 +1231,17 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Running>我正在收集您设备的日志。</Running>
 				<Success>包含报告的电子邮件已打开。请描述您的问题，然后发送。</Success>
 				<Failure>我无法创建报告。请联系支持人员并描述您的问题。</Failure>
+				<Yes>是，收集日志</Yes>
+			</Group>
+			<Group Id="Device_SendSessionLogs">
+				<What>我将您自己会话的日志收集到一份报告中，然后打开发给支持团队的电子邮件。</What>
+				<Why>有了日志，支持团队能更快地找到问题。</Why>
+				<Keeps>我不会读取其他用户的任何内容，也不会更改您的设置。邮件不会由我发送。</Keeps>
+				<Loses>我会删除您文件夹中超过 14 天的 SelfX 报告。其他内容不会丢失。</Loses>
+				<Duration>这只需很短时间。</Duration>
+				<Running>我正在收集您会话的日志。</Running>
+				<Success>带有报告的电子邮件已打开。请描述您的问题并发送。</Success>
+				<Failure>我无法创建报告。请联系支持团队并描述您的问题。</Failure>
 				<Yes>是，收集日志</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
@@ -1612,6 +1649,14 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Keyword>把报告发给 IT</Keyword>
 				<Keyword>发送诊断数据</Keyword>
 				<Keyword>向支持求助</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendSessionLogs">
+				<Keyword>会话日志</Keyword>
+				<Keyword>发送会话日志</Keyword>
+				<Keyword>发送服务器日志</Keyword>
+				<Keyword>支持需要日志</Keyword>
+				<Keyword>发送错误报告</Keyword>
+				<Keyword>发送日志文件</Keyword>
 			</Entry>
 			<Entry Id="D_Chrome_Cache">
 				<Keyword>Chrome 显示旧页面</Keyword>
@@ -2088,6 +2133,14 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Keyword>把日志发给 IT</Keyword>
 				<Keyword>诊断报告</Keyword>
 				<Keyword>日志文件发给支持</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendSessionLogs">
+				<Keyword>会话日志</Keyword>
+				<Keyword>发送会话日志</Keyword>
+				<Keyword>发送服务器日志</Keyword>
+				<Keyword>支持需要日志</Keyword>
+				<Keyword>发送错误报告</Keyword>
+				<Keyword>发送日志文件</Keyword>
 			</Entry>
 			<Entry Id="D_Account_PasswordReset">
 				<Keyword>忘记密码</Keyword>

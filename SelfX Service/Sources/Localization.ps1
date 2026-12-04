@@ -35,7 +35,7 @@
     Name    : Localization.ps1
     Package : SelfX Service
     Context : GUI helper (dot-sourced by Self_X.ps1 as the signed-in user)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -51,6 +51,7 @@
     3.1.0    2026-11-30  fubu2k               Get-SelfXLocalizedActions passes the catalogue field Plain on (explanation of a solution in its row)
     3.1.1    2026-12-03  fubu2k               B18: Get-SelfXString formats whenever there is at least one argument; a single argument 0 or '' no longer
                                               leaves "{0}" in the text (the check no longer filters the array with -ne $null)
+    3.1.2    2026-12-04  fubu2k               R8b: the catalogue object carries the field Environment
 #>
 
 $Script:SelfX_Language = $null
@@ -822,6 +823,7 @@ Function Get-SelfXLocalizedActions
 				Context     = ([string]$Action.Context).Trim()
 				Requires    = ([string]$Action.Requires).Trim()
 				TerminalServer = ([string]$Action.TerminalServer).Trim()
+				Environment = ([string]$Action.Environment).Trim()
 				Disruptive  = ([string]$Action.Disruptive).Trim()
 				Post_Action = ([string]$Action.Post_Action).Trim()
 				Plain       = ([string]$Action.Plain).Trim()

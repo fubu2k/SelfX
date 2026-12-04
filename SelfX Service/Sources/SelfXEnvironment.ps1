@@ -18,7 +18,7 @@
     Name    : SelfXEnvironment.ps1
     Package : SelfX Service
     Context : User (window, status icon) and System (health collection)
-    Version : 3.1.0
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -30,6 +30,8 @@
                                               Tool_Config.xml is no longer read
     3.1.0    2026-11-29  fubu2k               Repairs that only open a fixed page of the Settings app (Remediation Settings in Health_Config.xml):
                                               fixed list of pages (Get-SelfXSettingsUri), classified under the key ms-settings:<page>
+    3.1.1    2026-12-04  fubu2k               R8b: Test-SelfXEntryInEnvironment (catalogue element Environment; an entry for a terminal server is never offered on a client)
+    3.1.2    2026-12-04  fubu2k               R8b-R: Get-SelfXSendLogsTooltipKey (tooltip of "Send logs to support" on a terminal server)
 #>
 
 function ConvertTo-SelfXEnvironmentMode {
@@ -70,6 +72,23 @@ function Test-SelfXShownInEnvironment {
 	param([string]$Mode, [AllowNull()][AllowEmptyString()][string]$Classification)
 	if ($Mode -cne 'TerminalServer') { return $true }
 	return ("$Classification".Trim() -ceq 'Show')
+}
+
+function Get-SelfXSendLogsTooltipKey {
+    # Tooltip of "Send logs to support" (tile of the system information and button of the navigation): the text of the session report
+    # only on a terminal server with the user action of the own session, otherwise the text of the device report.
+    param([string]$Mode, $Action)
+    if (($Mode -ceq 'TerminalServer') -and $Action -and (([string]$Action.Post_Action).Trim() -ceq 'MailSessionReport')) { return 'Tooltip_SendSessionLogs' }
+    return 'Tooltip_SendLogs'
+}
+
+function Test-SelfXEntryInEnvironment {
+	# $true when an entry with this Environment element is offered in the mode. No element = every mode. TerminalServer (exact, case
+	# sensitive) = only the mode TerminalServer; any other value is never offered (fail closed). Client never offers an entry with an Environment.
+	param([string]$Mode, [AllowNull()][AllowEmptyString()][string]$Environment)
+	$value = "$Environment".Trim()
+	if (-not $value) { return $true }
+	return ($value -ceq 'TerminalServer' -and $Mode -ceq 'TerminalServer')
 }
 
 function ConvertTo-SelfXHealthAccess {
