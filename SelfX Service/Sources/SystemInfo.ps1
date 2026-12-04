@@ -24,7 +24,7 @@
     Name    : SystemInfo.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1, run in a background runspace)
-    Version : 3.1.6
+    Version : 3.1.7
 
     History:
     Version  Date        Author               Change
@@ -53,6 +53,8 @@
                                               causes that the repair "load virus signatures" cannot fix; row, Causes and Remediation are read only
     3.1.5    2026-12-03  fubu2k               B23 review: Get-SelfXComplianceAdvice gives a text for the status Pending only; with Error (check script crashed or timed out) nothing was checked
     3.1.6    2026-12-03  fubu2k               C13: control characters U+0080 to U+009F in the status message are replaced like the other control characters (ConvertTo-SelfXStatusMessage)
+    3.1.7    2026-12-04  fubu2k               R4: Read-SelfXNetworkTestConfig: Network_Enabled and Network_Microsoft of the policy of SelfX come before the file
+                                              (when SelfXPolicy.ps1 is loaded; the runspaces get its text)
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -948,6 +950,10 @@ function Read-SelfXNetworkTestConfig {
 		return $result
 	} finally {
 		if ($reader) { $reader.Dispose() }
+	}
+	# R4: the policy of SelfX comes before the file (Network_Enabled, Network_Microsoft; in memory only). Its text is part of the runspace.
+	if (Get-Command -Name Get-SelfXPolicy -CommandType Function -ErrorAction SilentlyContinue) {
+		$null = Add-SelfXPolicyToConfig -Document $doc -File 'Network_Test_Config.xml' -Policy (Get-SelfXPolicy)
 	}
 	$node = $doc.SelectSingleNode('/Network_Test_Config/Settings')
 	if (-not $node) { $result.Errors = @('Settings element is missing.'); return $result }

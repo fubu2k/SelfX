@@ -54,6 +54,7 @@
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
+	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -257,6 +258,8 @@
 		<Settings_Verbose_Text>تسجيل مفصّل (24 ساعة)</Settings_Verbose_Text>
 		<Settings_Verbose_Hint>يكتب SelfX مزيدًا من التفاصيل في ملفات السجل الخاصة بك. قد يطلب منك فريق دعم تقنية المعلومات ذلك. يتوقف تلقائيًا بعد 24 ساعة.</Settings_Verbose_Hint>
 		<Settings_Verbose_Until>مفعّل حتى {0}. ملفات السجل الخاصة بك فقط تحصل على مزيد من التفاصيل.</Settings_Verbose_Until>
+		<Policy_Managed_Note>تدير مؤسستك بعض الإعدادات.</Policy_Managed_Note>
+		<Policy_Managed_Setting>تديره مؤسستك.</Policy_Managed_Setting>
 		<Support_Intro_Text>يسعدنا مساعدتك. يمكنك التواصل معنا كما يلي:</Support_Intro_Text>
 		<Support_Hours_Label>ساعات الدعم</Support_Hours_Label>
 		<Support_Teams_Label>دردشة Teams</Support_Teams_Label>

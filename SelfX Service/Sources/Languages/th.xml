@@ -54,6 +54,7 @@
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
+	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -257,6 +258,8 @@
 		<Settings_Verbose_Text>บันทึกแบบละเอียด (24 ชั่วโมง)</Settings_Verbose_Text>
 		<Settings_Verbose_Hint>SelfX จะเขียนรายละเอียดเพิ่มเติมลงในไฟล์บันทึกของคุณเอง ฝ่ายสนับสนุนไอทีของคุณอาจขอให้คุณทำเช่นนี้ ระบบจะปิดเองหลังจาก 24 ชั่วโมง</Settings_Verbose_Hint>
 		<Settings_Verbose_Until>เปิดอยู่จนถึง {0} เฉพาะไฟล์บันทึกของคุณเองเท่านั้นที่ได้รับรายละเอียดเพิ่มเติม</Settings_Verbose_Until>
+		<Policy_Managed_Note>การตั้งค่าบางอย่างได้รับการจัดการโดยองค์กรของคุณ</Policy_Managed_Note>
+		<Policy_Managed_Setting>จัดการโดยองค์กรของคุณ</Policy_Managed_Setting>
 		<Support_Intro_Text>เรายินดีช่วยเหลือคุณ คุณสามารถติดต่อเราได้ดังนี้:</Support_Intro_Text>
 		<Support_Hours_Label>เวลาให้บริการ</Support_Hours_Label>
 		<Support_Teams_Label>แชท Teams</Support_Teams_Label>

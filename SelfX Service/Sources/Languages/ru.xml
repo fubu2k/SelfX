@@ -54,6 +54,7 @@
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
+	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 -->
 <SelfX_Language Culture="ru" Name="Russian" NativeName="Русский" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -257,6 +258,8 @@
 		<Settings_Verbose_Text>Подробное ведение журнала (24 часа)</Settings_Verbose_Text>
 		<Settings_Verbose_Hint>SelfX записывает больше подробностей в ваши собственные файлы журнала. Ваша служба ИТ-поддержки может попросить вас об этом. Через 24 часа это отключится само.</Settings_Verbose_Hint>
 		<Settings_Verbose_Until>Включено до {0}. Больше подробностей получают только ваши собственные файлы журнала.</Settings_Verbose_Until>
+		<Policy_Managed_Note>Некоторые параметры управляются вашей организацией.</Policy_Managed_Note>
+		<Policy_Managed_Setting>Управляется вашей организацией.</Policy_Managed_Setting>
 		<Support_Intro_Text>Мы рады помочь. Связаться с нами можно так:</Support_Intro_Text>
 		<Support_Hours_Label>Часы работы поддержки</Support_Hours_Label>
 		<Support_Teams_Label>Чат в Teams</Support_Teams_Label>

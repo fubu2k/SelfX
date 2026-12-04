@@ -22,7 +22,7 @@
     Name    : TicketSend.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user)
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -49,6 +49,10 @@
                                               -DeviceInfoText removed
     3.1.2    2026-12-03  fubu2k               B-2-R: mailto shortens the description by whole lines (-Ticket); the former folder %LOCALAPPDATA%\SelfX\Reports
                                               is cleaned too (-LegacyFolder, Clear-SelfXLegacyReportFolder)
+    3.1.3    2026-12-04  fubu2k               R4: address of the organization from the policy (Ticket_Org_Mail, Ticket_Org_Cc of
+                                              HKLM\SOFTWARE\Policies\SelfX, Get-SelfXPolicy): after the address set by hand for the device and
+                                              before the assignments of Ticket_Config.xml (Source Policy); the help window then shows the phone
+                                              and hours of the configuration (policy before file)
 #>
 
 function Get-SelfXTicketDeviceValues {
@@ -57,13 +61,24 @@ function Get-SelfXTicketDeviceValues {
     # TicketMail and TicketCc only when an administrator sets an address for this device by hand; only administrators can write
     # there) and the OU of the computer account (Distinguished-Name of the Group Policy state, hybrid devices). Invalid values become
     # empty; an address must be exactly one plain address.
+    # R4: OrgMail and OrgCc are Ticket_Org_Mail and Ticket_Org_Cc of the policy of SelfX (SelfXPolicy.ps1; checked there, only from the
+    # protected key HKLM\SOFTWARE\Policies\SelfX). SelfXPolicy is the result of Get-SelfXPolicy; without it the policy is read here when
+    # SelfXPolicy.ps1 is loaded, otherwise there is no address of the organization.
     param(
         [string]$SupportKey = 'HKLM:\SOFTWARE\SelfX\Support',
-        [string]$PolicyKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\State\Machine'
+        [string]$PolicyKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\State\Machine',
+        $SelfXPolicy = $null
     )
     $support = Get-ItemProperty -LiteralPath $SupportKey -ErrorAction SilentlyContinue
     $policy = Get-ItemProperty -LiteralPath $PolicyKey -ErrorAction SilentlyContinue
-    $groupTag = ''; $category = ''; $ou = ''; $mail = ''; $cc = ''
+    $groupTag = ''; $category = ''; $ou = ''; $mail = ''; $cc = ''; $orgMail = ''; $orgCc = ''
+    if ($null -eq $SelfXPolicy -and (Get-Command -Name Get-SelfXPolicy -CommandType Function -ErrorAction SilentlyContinue)) { $SelfXPolicy = Get-SelfXPolicy }
+    if ($null -ne $SelfXPolicy -and $SelfXPolicy.State -ceq 'Applied') {
+        $orgValue = "$($SelfXPolicy.Values['Ticket_Org_Mail'])".Trim()
+        $orgCcValue = "$($SelfXPolicy.Values['Ticket_Org_Cc'])".Trim()
+        if (Test-SelfXTicketAddress $orgValue) { $orgMail = $orgValue }
+        if ($orgMail -and (Test-SelfXTicketAddress $orgCcValue)) { $orgCc = $orgCcValue }
+    }
     if ($support) {
         $groupTag = ConvertTo-SelfXTicketDeviceValue $support.GroupTag 'GroupTag'
         $category = ConvertTo-SelfXTicketDeviceValue $support.Category 'Category'
@@ -77,7 +92,7 @@ function Get-SelfXTicketDeviceValues {
         # OU part of the distinguished name (without the computer name; an escaped comma in the name is part of the name)
         $ou = ConvertTo-SelfXTicketDeviceValue (Get-SelfXOuFromDistinguishedName $distinguishedName) 'OU'
     }
-    return [pscustomobject]@{ GroupTag = $groupTag; Category = $category; OU = $ou; Mail = $mail; Cc = $cc }
+    return [pscustomobject]@{ GroupTag = $groupTag; Category = $category; OU = $ou; Mail = $mail; Cc = $cc; OrgMail = $orgMail; OrgCc = $orgCc }
 }
 
 function Get-SelfXSupportContact {
@@ -110,8 +125,9 @@ function Get-SelfXSupportContact {
 
 function Get-SelfXTicketTarget {
     # Recipient, Cc and assignment for this device (Unit = Id of the support contact, Source = how it was found): 1. the address set by hand for this device in the registry (TicketMail,
-    # TicketCc; then without Phone and Hours of a unit), 2. the matching assignment of Ticket_Config.xml (a rule with category
-    # first), 3. DefaultMail.
+    # TicketCc; then without Phone and Hours of a unit), 2. the address of the organization from the policy (Ticket_Org_Mail,
+    # Ticket_Org_Cc; Source Policy, without Phone and Hours of a unit), 3. the matching assignment of Ticket_Config.xml (a rule with
+    # category first), 4. DefaultMail.
     param(
         [Parameter(Mandatory = $true)][string]$DefaultMail,
         $Config,
@@ -122,6 +138,10 @@ function Get-SelfXTicketTarget {
     }
     if ($DeviceValues.Mail) {
         $target.To = $DeviceValues.Mail; $target.Cc = $DeviceValues.Cc; $target.Source = 'Registry'
+        return $target
+    }
+    if ("$($DeviceValues.OrgMail)") {
+        $target.To = "$($DeviceValues.OrgMail)"; $target.Cc = "$($DeviceValues.OrgCc)"; $target.Source = 'Policy'
         return $target
     }
     if ($Config) {
@@ -159,12 +179,12 @@ function Get-SelfXResponsibleTarget {
         if ($null -eq $DeviceValues) { $DeviceValues = Get-SelfXTicketDeviceValues }
         $target = Get-SelfXTicketTarget -DefaultMail $ticket -Config $Routing -DeviceValues $DeviceValues
         if ($target.Source -cne 'Default' -and -not (Test-SelfXTicketAddress "$($target.To)")) {
-            $noAddress = [pscustomobject]@{ GroupTag = "$($DeviceValues.GroupTag)"; Category = "$($DeviceValues.Category)"; OU = ''; Mail = ''; Cc = '' }
+            $noAddress = [pscustomobject]@{ GroupTag = "$($DeviceValues.GroupTag)"; Category = "$($DeviceValues.Category)"; OU = ''; Mail = ''; Cc = ''; OrgMail = ''; OrgCc = '' }
             $target = Get-SelfXTicketTarget -DefaultMail $ticket -Config $null -DeviceValues $noAddress
         }
         return $target
     }
-    $none = [pscustomobject]@{ GroupTag = ''; Category = ''; OU = ''; Mail = ''; Cc = '' }
+    $none = [pscustomobject]@{ GroupTag = ''; Category = ''; OU = ''; Mail = ''; Cc = ''; OrgMail = ''; OrgCc = '' }
     return Get-SelfXTicketTarget -DefaultMail $ticket -Config $null -DeviceValues $none
 }
 
@@ -207,8 +227,12 @@ function Get-SelfXHelpContact {
     $result.Organization = $true
     $result.Unit = "$($target.Unit)"
     $result.Source = "$($target.Source)"
-    $result.Phone = "$($target.Phone)"
-    $result.Hours = "$($target.Hours)"
+    # R4: the address of the organization from the policy keeps the phone and hours of the configuration (the policy sets them per
+    # organization too); an assignment and the address of the device use their own (empty = not shown).
+    if ($target.Source -cne 'Policy') {
+        $result.Phone = "$($target.Phone)"
+        $result.Hours = "$($target.Hours)"
+    }
     if ($support -and $support -ine $target.To) { $result.SelfXMail = $support }
     return $result
 }

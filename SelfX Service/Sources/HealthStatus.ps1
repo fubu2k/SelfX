@@ -14,7 +14,7 @@
     -CacheFile (set by the service) also stores the result for the background status cache:
     a full collection replaces the file, a single check replaces only its own rows.
 .NOTES
-    Version: 3.1.8
+    Version: 3.1.9
     History:
     3.1.0  2026-11-27  fubu2k          Health_Config.xml from the configuration folder; own health scripts of the company only from
                                        Config\HealthChecks with an entry in SelfX.Config.json (SelfXPaths.ps1)
@@ -60,6 +60,8 @@
                                        Health_Config.xml names (Application Id/Name), every other app of a user account is counted as "App of a user
                                        account" and is not in Apps (retry list). The exclusion still works by name and ID. Errors of the row: a fixed
                                        text or the type of the exception, no key path and no user object ID.
+    3.1.9  2026-12-04  fubu2k          R4: policy of SelfX (HKLM\SOFTWARE\Policies\SelfX, SelfXPolicy.ps1): Health_IME, Health_BitLocker, Health_Defender
+                                       and Health_Inventory come before Health_Config.xml (written into the loaded document in memory only)
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -114,6 +116,8 @@ function Get-SelfXDiskHealth {
 
 # Paths of the configuration (Health_Config.xml) and of the health scripts (App\HealthChecks, Config\HealthChecks).
 . (Join-Path $PSScriptRoot 'SelfXPaths.ps1')
+# R4: policies of SelfX (the switches of the checks; read only from the protected key HKLM\SOFTWARE\Policies\SelfX).
+. (Join-Path $PSScriptRoot 'SelfXPolicy.ps1')
 # The mode of Windows (Client or TerminalServer) and the TerminalServer classification of the repairs.
 . (Join-Path $PSScriptRoot 'SelfXEnvironment.ps1')
 
@@ -788,6 +792,8 @@ function Read-SelfXHealthConfig {
     Try { $config.Load($XmlReader) } Finally { $XmlReader.Dispose() }
     if ($config.DocumentElement.LocalName -ne 'HealthConfig') { throw 'Invalid Health_Config.xml root.' }
     if (-not $config.SelectSingleNode('/HealthConfig/Applications')) { throw 'Applications configuration is missing.' }
+    # R4: the switches of the policy come before the file (IME, BitLocker, Defender, Inventory; in memory only).
+    $null = Add-SelfXPolicyToConfig -Document $config -File 'Health_Config.xml' -Policy (Get-SelfXPolicy)
     # The comma keeps the document as one object (PowerShell would enumerate its child nodes).
     return , $config
 }

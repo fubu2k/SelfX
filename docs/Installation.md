@@ -912,6 +912,7 @@ request(s) ...`) about 15 seconds after that minute at the latest and when the s
 | 4016 | Information | Debug mode of the service is on: an administrator set `DebugUntilUtc` in `HKLM\SOFTWARE\SelfX\Diagnostics` (see [Debug mode](Configuration.md#debug-mode)). Written again when the end time changes. |
 | 4017 | Information | Debug mode of the service is off. |
 | 4018 | Warning | The key `HKLM\SOFTWARE\SelfX\Diagnostics` can be changed by an account other than SYSTEM and Administrators (or such an account owns it); debug mode stays off. Written once until the key is protected again. |
+| 4019 | Warning | The policy key `HKLM\SOFTWARE\Policies\SelfX` (or its sub key `BlockedActions`) can be changed by an account other than SYSTEM and Administrators (or such an account owns it); no policy applies ([Policies](Policies.md)). Written once until the key is protected again. |
 | 4099 | Warning | Further events of one ID were not written (rate limit). Written about 15 seconds after the window has ended, and when the service stops for every count that is still open (at a shutdown of Windows not guaranteed). |
 
 #### Fields for a SIEM
@@ -933,6 +934,7 @@ a fixed English text; the order of the fields does not change: a new field is on
 | 4016 | fixed text | end time in UTC (`yyyy-MM-ddTHH:mm:ssZ`) | cut to 72 hours: `True` / `False` | - | - | - | - |
 | 4017 | fixed text | reason: `Expired`, `Removed`, `Invalid` or `Unsafe` | - | - | - | - | - |
 | 4018 | fixed text | - | - | - | - | - | - |
+| 4019 | fixed text | - | - | - | - | - | - |
 | 4099 | fixed text | event ID that was limited (for example `4002`) | number of entries left out in that window | - | - | - | - |
 
 The run ID (8 characters such as `K7M2QX4P`) is the same value as in the start and end line of `SelfXService.log`, in

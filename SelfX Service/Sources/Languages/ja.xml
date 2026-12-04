@@ -54,6 +54,7 @@
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
+	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -257,6 +258,8 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Settings_Verbose_Text>詳細ログ (24 時間)</Settings_Verbose_Text>
 		<Settings_Verbose_Hint>SelfX はご自身のログ ファイルにより詳しい情報を書き込みます。IT サポートからお願いされる場合があります。24 時間後に自動的にオフになります。</Settings_Verbose_Hint>
 		<Settings_Verbose_Until>{0} までオン。より詳しい情報が書き込まれるのはご自身のログ ファイルだけです。</Settings_Verbose_Until>
+		<Policy_Managed_Note>一部の設定はご利用の組織によって管理されています。</Policy_Managed_Note>
+		<Policy_Managed_Setting>ご利用の組織によって管理されています。</Policy_Managed_Setting>
 		<Support_Intro_Text>喜んでお手伝いします。連絡先は次のとおりです:</Support_Intro_Text>
 		<Support_Hours_Label>サポート時間</Support_Hours_Label>
 		<Support_Teams_Label>Teams チャット</Support_Teams_Label>

@@ -5,7 +5,7 @@
 	Neue Sprache: Datei nach Wizard.<Kultur>.xml kopieren (fr, pt-BR ...), Culture und Name setzen, Texte uebersetzen.
 	Id-Attribute nicht aendern. Platzhalter wie {0} und {1} behalten. Fehlende Texte kommen aus Wizard.en.xml.
 -->
-<Wizard_Language Culture="de" Name="Deutsch" Version="1.25.1">
+<Wizard_Language Culture="de" Name="Deutsch" Version="1.26.0">
 	<T Id="title">SelfX-Paketassistent</T>
 	<T Id="intro">Der Assistent stellt einige Fragen, schreibt deine Einstellungen in eine Kopie des Pakets und baut das Intune-Paket. Deine Dateien im Repository werden nicht verändert. Mit Enter übernimmst du den Wert in Klammern. Zu jeder Frage gibt es eine Empfehlung.</T>
 	<T Id="rec">Empfehlung: </T>
@@ -50,6 +50,8 @@
 	<T Id="TerminalServerSupportMail.rec">Die Adresse des Teams, das den Terminalserver betreut. Auf Windows Server ersetzt sie die Support-E-Mail und den Empfänger des Tickets, und die Zuordnungen der Ticket-Zuordnung werden nicht genutzt (sie beschreiben Geräte einer Person). Der Computername des Servers bleibt im Ticket.</T>
 	<T Id="SupportPhone.ask">Telefonnummer des Supports (leer = ausblenden)</T>
 	<T Id="SupportPhone.rec">Trage eine Nummer nur ein, wenn sie in den Servicezeiten besetzt ist.</T>
+	<T Id="ShowSupportPhone.ask">Telefonnummern im Hilfe-Fenster anzeigen?</T>
+	<T Id="ShowSupportPhone.rec">Ja, wenn jemand ans Telefon geht. Nein blendet jede Telefonnummer aus, auch die einer Zuordnung.</T>
 	<T Id="SupportHours.ask">Servicezeiten (leer = ausblenden)</T>
 	<T Id="SupportHours.rec">Zum Beispiel Mo.-Fr. 08:00-17:00.</T>
 	<T Id="SupportWebsite.ask">Support-Webseite oder Ticketportal (https://, leer = ausblenden)</T>
@@ -143,7 +145,7 @@
 	<T Id="Output.rec">Der Ordner enthält Paket, Erkennungsskript, Intune-Skripte und Anleitung. Nicht einchecken.</T>
 	<T Id="summary.header">Zusammenfassung deiner Angaben</T>
 	<T Id="summary.ask">Paket mit diesen Einstellungen erstellen?</T>
-	<T Id="summary.rec">Ja, wenn die Zusammenfassung stimmt. Es wird nichts installiert oder gesendet; das Paket wird nur gebaut.</T>
+	<T Id="summary.rec">Ja, wenn die Zusammenfassung stimmt. Es wird nichts installiert oder gesendet; das Paket wird nur gebaut. Eine Richtlinie (Gruppenrichtlinie oder Intune, docs\de\Policies.md) gilt auf dem Gerät vor diesen Antworten.</T>
 	<T Id="step.config">Einstellungen werden in eine Kopie des Pakets geschrieben ...</T>
 	<T Id="step.bin">Programme werden gebaut ...</T>
 	<T Id="step.pack">Intune-Paket wird erstellt ...</T>
@@ -239,7 +241,7 @@
 	<T Id="gui.page.more">Weitere Einstellungen</T>
 	<T Id="gui.page.more.intro">Copilot Chat, Firmen-Wiki, Verhalten auf dem Gerät und Regeln für AppLocker und App Control. Lass die empfohlenen Werte stehen, wenn du nichts Bestimmtes brauchst.</T>
 	<T Id="gui.page.summary">Zusammenfassung</T>
-	<T Id="gui.page.summary.intro">Prüfe deine Antworten und den Ausgabeordner, bevor du baust. Es wird nichts installiert und nichts gesendet.</T>
+	<T Id="gui.page.summary.intro">Prüfe deine Antworten und den Ausgabeordner, bevor du baust. Es wird nichts installiert und nichts gesendet. Eine Richtlinie (Gruppenrichtlinie oder Intune) gilt auf dem Gerät vor diesen Antworten.</T>
 	<T Id="gui.page.build">Intune-Paket bauen</T>
 	<T Id="gui.page.build.intro">Das Paket entsteht in einem Arbeitsordner und ersetzt den Ausgabeordner erst, wenn alle Schritte geklappt haben. Lass das Fenster bis zum Ende offen.</T>
 	<T Id="gui.page.result">Ergebnis</T>
@@ -473,6 +475,10 @@
 	<T Id="SupportPhone.help.where">Im Hilfe-Fenster. Erlaubt sind Ziffern, Leerzeichen und + ( ) . / - , 3 bis 30 Zeichen.</T>
 	<T Id="SupportPhone.help.example">+49 555 0100</T>
 	<T Id="SupportPhone.help.empty">Es erscheint keine Telefonzeile. Trage eine Nummer nur ein, wenn zu den Support-Zeiten jemand abhebt.</T>
+	<T Id="ShowSupportPhone.help.for">Bestimmt, ob das Hilfe-Fenster überhaupt Telefonnummern zeigt.</T>
+	<T Id="ShowSupportPhone.help.where">Im Hilfe-Fenster: die Telefonnummer des Supports und die einer Zuordnung. Eine Gruppenrichtlinie oder Intune (Show_Support_Phone) kann das später ohne neues Paket umstellen.</T>
+	<T Id="ShowSupportPhone.help.example">Ja für eine Support-Hotline. Nein, wenn dein Support nur per Ticket und E-Mail arbeitet.</T>
+	<T Id="ShowSupportPhone.help.empty">Das ist ein Ja/Nein-Schalter. Standard ist Ja (Show_Support_Phone=True). Auch eine Antwortdatei ohne diese Antwort behält Ja.</T>
 	<T Id="SupportHours.help.for">Die Zeiten, zu denen dein Support erreichbar ist.</T>
 	<T Id="SupportHours.help.where">Im Hilfe-Fenster. Bis zu 60 Zeichen. Eine Zuordnung kann eigene Zeiten haben. Passende Geräte zeigen dann diese.</T>
 	<T Id="SupportHours.help.example">Mo-Fr 08:00-17:00</T>
@@ -737,6 +743,7 @@
 	<T Id="SupportMail.label">Support-E-Mail</T>
 	<T Id="TerminalServerSupportMail.label">Terminalserver: Support-Mail</T>
 	<T Id="SupportPhone.label">Support-Telefon</T>
+	<T Id="ShowSupportPhone.label">Telefonnummern anzeigen</T>
 	<T Id="SupportHours.label">Support-Zeiten</T>
 	<T Id="SupportWebsite.label">Support-Webseite</T>
 	<T Id="SupportTeams.label">Support in Teams</T>

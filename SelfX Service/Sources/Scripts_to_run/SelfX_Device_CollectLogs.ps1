@@ -71,7 +71,7 @@
     Name    : SelfX_Device_CollectLogs.ps1
     Package : SelfX Service
     Context : System
-    Version : 2.9.2
+    Version : 2.9.3
 
     History:
     Version  Date        Author               Change
@@ -82,6 +82,8 @@
                                               ToolVersion of SelfX.Code.json; administrators get SelfXService.log.2.old and .3.old, the run files of Logs\Runs
                                               and the problem report of the own account; a fixed line when the helper files cannot be loaded
     2.9.2    2026-12-04  fubu2k               The mode field of the problem report is the Mode text of Get-SelfXEnvironmentMode (it was always unknown)
+    2.9.3    2026-12-04  fubu2k               R4: Get-ConfigValue: the policy of SelfX (SelfXPolicy.ps1, loaded with SelfXLog.ps1) comes before Tool_Config.xml
+                                              (DeviceLogs_Days, DeviceLogs_Compress, Log_Retention_Days)
 #>
 
 [CmdletBinding()]
@@ -127,6 +129,8 @@ function Get-ConfigValue {
         $XmlSettings.XmlResolver = $null
         $XmlReader = [System.Xml.XmlReader]::Create($ConfigPath, $XmlSettings)
         Try { $config.Load($XmlReader) } Finally { $XmlReader.Dispose() }
+        # R4: the policy of SelfX comes before the file (in memory only).
+        if (Get-Command -Name Get-SelfXPolicy -CommandType Function -ErrorAction SilentlyContinue) { $null = Add-SelfXPolicyToConfig -Document $config -File 'Tool_Config.xml' -Policy (Get-SelfXPolicy) }
         $node = $config.SelectSingleNode("/GUI_Config/$Name")
         if ($node -and -not [string]::IsNullOrWhiteSpace($node.InnerText)) { return $node.InnerText.Trim() }
     } catch { }

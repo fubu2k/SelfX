@@ -54,6 +54,7 @@
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
+	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -257,6 +258,8 @@ Descrizione del problema:</SessionReport_Mail_Body_Manual>
 		<Settings_Verbose_Text>Registrazione dettagliata (24 ore)</Settings_Verbose_Text>
 		<Settings_Verbose_Hint>SelfX scrive più dettagli nei Suoi file di log. Il Suo supporto IT potrebbe chiederLe di farlo. Si disattiva da sola dopo 24 ore.</Settings_Verbose_Hint>
 		<Settings_Verbose_Until>Attiva fino al {0}. Solo i Suoi file di log ricevono più dettagli.</Settings_Verbose_Until>
+		<Policy_Managed_Note>Alcune impostazioni sono gestite dalla Sua organizzazione.</Policy_Managed_Note>
+		<Policy_Managed_Setting>Gestito dalla Sua organizzazione.</Policy_Managed_Setting>
 		<Support_Intro_Text>Siamo lieti di aiutarLa. Può contattarci così:</Support_Intro_Text>
 		<Support_Hours_Label>Orari del supporto</Support_Hours_Label>
 		<Support_Teams_Label>Chat di Teams</Support_Teams_Label>

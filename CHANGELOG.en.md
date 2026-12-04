@@ -481,6 +481,23 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Installation and operation
 
+- Policies: a group policy or Intune can set settings of SelfX without a new package. New administrative template
+  `SelfX.admx` with `en-US` and `de-DE` (release file `SelfX-Service-<version>-policy.zip`, also in the payload archive). The
+  values are below `HKLM\SOFTWARE\Policies\SelfX` (computer only) and come before the configuration files: support contact and
+  hours, the phone numbers on or off (new setting `Show_Support_Phone`, also in `Tool_Config.xml` and the package wizard), ticket
+  on or off and its addresses, an own support address per organization (`Ticket_Org_Mail`, `Ticket_Org_Cc`: one group policy per
+  organizational unit or one Intune profile per device group; after an address set on the device, before the assignments of
+  `Ticket_Config.xml`), the pages and switches of the window, language, design and accent (Pink or Blue), the status icon, Copilot
+  Chat with its address, the company wiki, the checks of the Intune Management Extension, BitLocker and Defender, the inventory, the
+  network measurements, the log retention, the device logs, the SID in the events, detailed logging of the users on or off, the
+  debug mode of the service and a list of blocked actions. Each value is checked like the value of the file; an invalid value is
+  dropped. The key counts only when SYSTEM and Administrators are the only accounts that own it or may change it (the check of the
+  trust anchor); otherwise no policy applies and the service writes the new event 4019. A policy never adds a script, a path or
+  an action: a blocked action is hidden in the window and refused by the service for every user, also for administrators (log
+  code `R35`); terminal server settings can only be set to `Off`. The debug mode of a policy lasts at most 72 hours from the first
+  time the service sees the value (`ProgramData\SelfX\Cache\Policy.debug.txt`). The window shows *Some settings are managed by
+  your organization* in the settings. See [Policies](docs/Policies.md).
+- The delivered language is `Auto` (the Windows display language of the user); before it was `de`.
 - `Install.ps1` and `Uninstall.ps1` now end with a clear exit code for Intune: 0 for success, 1618 for a transient failure and 1 for every
   other failure. Transient are only a folder that cannot be renamed because a file in it is open or the access is refused (a missing
   folder or a target that exists is not), a service that does not stop within 60 seconds or does not disappear at the installation, and files that
@@ -608,6 +625,9 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Documentation
 
+- New page *Policies* (Active Directory central store, Intune import in steps with the limits of the preview, several
+  organizations, the values); the configuration guide shows which settings a policy can set; the architecture names the policy
+  key as the one exception to "configuration only in `Config`".
 - README, installation, configuration, package wizard, monitoring, code signing certificate, architecture and user
   manual in English and German, with new screenshots.
 - New section *Multiple organizations* in the configuration guide; new `CONTRIBUTING`.
@@ -624,6 +644,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Known limits
 
+- Policies: tried with the automatic tests (test key below `HKCU`) on a development PC. Not yet tried on a device: a group policy of a domain, the Intune import of `SelfX.admx` (preview) and the rights of the key that Intune creates, the
+  list *Blocked actions* through Intune, and the effect without a new installation in the window and the status icon.
 - PowerShell 7 first: tried with the automatic tests and on a development PC as SYSTEM through a scheduled task and as an
   administrator (installation, update, uninstallation, log collection), each with a real restart from Windows PowerShell 5.1
   into PowerShell 7. Not yet tried: a device without PowerShell 7, a broken PowerShell 7 (the probe before the restart), the

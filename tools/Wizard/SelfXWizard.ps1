@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.2.2
+    Version : 3.2.3
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -127,6 +127,8 @@
                                               TerminalServer_Tray; Windows11 writes nothing
     3.2.2    2026-12-04  fubu2k               R6b, R6b-R5: the step Program of the guide of the full package and of the configuration package names the
                                               return codes (guide.s2d: 1618 retry, a required app again within about 24 hours, where the reason is)
+    3.2.3    2026-12-04  fubu2k               R4: question ShowSupportPhone (phone numbers in the help window, default yes) writes Show_Support_Phone; an answer
+                                              file without it keeps yes. The summary says that policies (group policy or Intune) come before the answers
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -1072,6 +1074,7 @@ function Get-WizardQuestions {
     & $add @{ Section = 'support'; Id = 'SupportMail'; Kind = 'mail'; Default = ''; File = 'Tool_Config.xml'; Settings = @('Support_Mail'); Doc = 'help-window' }
     & $add @{ Id = 'TerminalServerSupportMail'; Kind = 'mail'; Required = $true; When = { param($a) $a.TargetOS -eq 'WindowsServer' }; Default = { param($a) $a.SupportMail }; DefaultFrom = 'SupportMail'; File = 'Tool_Config.xml'; Settings = @('TerminalServer_Support_Mail'); Doc = 'terminal-server' }
     & $add @{ Id = 'SupportPhone'; Kind = 'phone'; Default = ''; File = 'Tool_Config.xml'; Settings = @('Support_Phone_number'); Doc = 'help-window' }
+    & $add @{ Id = 'ShowSupportPhone'; Kind = 'bool'; Default = $true; File = 'Tool_Config.xml'; Settings = @('Show_Support_Phone'); Doc = 'help-window' }
     & $add @{ Id = 'SupportHours'; Kind = 'text'; Max = 60; Default = ''; File = 'Tool_Config.xml'; Settings = @('Support_Hours'); Doc = 'help-window' }
     & $add @{ Id = 'SupportWebsite'; Kind = 'url'; Default = ''; File = 'Tool_Config.xml'; Settings = @('Support_Website'); Doc = 'help-window' }
     & $add @{ Id = 'SupportTeams'; Kind = 'teams'; Default = ''; File = 'Tool_Config.xml'; Settings = @('Support_Teams'); Doc = 'help-window' }
@@ -1548,6 +1551,8 @@ function Get-WizardToolConfigValues {
         Provider_Url                = $(if ("$($A.ProviderName)" -ne '') { "$($A.ProviderUrl)" } else { '' })
         Support_Mail                = $A.SupportMail
         Support_Phone_number        = $A.SupportPhone
+        # R4: phone numbers in the help window; an answer file without it keeps the default True.
+        Show_Support_Phone          = $(if ($null -eq $A.ShowSupportPhone) { $true } else { [bool]$A.ShowSupportPhone })
         Support_Hours               = $A.SupportHours
         Support_Website             = $A.SupportWebsite
         Support_Teams               = $A.SupportTeams

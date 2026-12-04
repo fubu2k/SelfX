@@ -11,6 +11,7 @@
       SelfX-Service-<version>.Detection.ps1      its detection script (with the digests)
       SelfX-Service-<version>-payload.zip        programs, code and default configuration of the package plus the package tools
       SelfX-Service-<version>.sbom.cdx.json      bill of materials
+      SelfX-Service-<version>-policy.zip         administrative templates (SelfX.admx, en-US\SelfX.adml, de-DE\SelfX.adml) for group policy and Intune
       SHA256SUMS.txt                             SHA-256 of all other files
 
     The payload archive (New-SelfXPayloadArchive) is the package folder exactly as it is packed into the .intunewin (Install.ps1,
@@ -31,7 +32,7 @@
     Name    : SelfXRelease.Common.ps1
     Package : tools
     Context : Build machine / CI (any user; not installed, not shipped)
-    Version : 3.1.3
+    Version : 3.1.4
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -41,6 +42,9 @@
     3.1.1    2026-11-27  fubu2k               tools\Start-SelfXPackageWizard.cmd (window of the package wizard) in the payload archive
     3.1.2    2026-11-28  fubu2k               tools\Intune (detection script of Intune Remediations, sample data collection rule) in the payload archive
     3.1.3    2026-12-01  fubu2k               THIRD-PARTY-NOTICES.txt (root of the repository) in the payload archive
+    3.1.4    2026-12-04  fubu2k               R4: release file SelfX-Service-<version>-policy.zip with the administrative templates of tools\Policy
+                                              (New-SelfXPolicyArchive, Get-SelfXPolicyArchiveProblems: exactly the three files); tools\Policy also in the
+                                              payload archive; the notes name the file
 #>
 
 # A release version: <major>.<minor>.<patch> (the release workflow checks the tag against Version.txt with the same rule).
@@ -61,7 +65,9 @@ $script:SelfXPayloadToolFiles = @(
     'tools/SelfXSigning.ps1', 'tools/Start-SelfXPackageWizard.cmd'
 )
 # Every file below these folders of the repository is part of the payload.
-$script:SelfXPayloadToolFolders = @('tools/Wizard', 'tools/Intune')
+$script:SelfXPayloadToolFolders = @('tools/Wizard', 'tools/Intune', 'tools/Policy')
+# R4: the files of the release file with the administrative templates (folder tools\Policy, names inside the archive).
+$script:SelfXPolicyArchiveFiles = @('SelfX.admx', 'de-DE/SelfX.adml', 'en-US/SelfX.adml')
 # Files of the repository root.
 $script:SelfXPayloadRootFiles = @('LICENSE.md', 'NOTICE.md', 'NOTICE.en.md', 'THIRD-PARTY-NOTICES.txt')
 # Files that must be in the payload besides the tool files and the root files.
@@ -78,7 +84,7 @@ $script:SelfXPayloadTopLevel = @(
 )
 
 function Get-SelfXReleaseFileNames {
-    # The five files of a release (all in one folder). Throws for a version that is not <major>.<minor>.<patch>.
+    # The six files of a release (all in one folder). Throws for a version that is not <major>.<minor>.<patch>.
     param([Parameter(Mandatory = $true)][AllowEmptyString()][string]$Version)
     if ($Version -notmatch $script:SelfXReleaseVersionPattern) { throw "Invalid version '$Version' (expected <major>.<minor>.<patch>)." }
     return [ordered]@{
@@ -86,6 +92,7 @@ function Get-SelfXReleaseFileNames {
         Detection = "SelfX-Service-$Version.Detection.ps1"
         Payload   = "SelfX-Service-$Version-payload.zip"
         Sbom      = "SelfX-Service-$Version.sbom.cdx.json"
+        Policy    = "SelfX-Service-$Version-policy.zip"
         Checksums = 'SHA256SUMS.txt'
     }
 }
@@ -150,6 +157,7 @@ function New-SelfXReleaseNotes {
 | `{DETECTION}` | Detection script for that package. Upload this file to Intune, not the copy in the repository. |
 | `{PAYLOAD}` | Programs, code and default configuration of the package plus the package tools (`tools\Wizard` and the scripts of the assistant), to configure and package SelfX for your own company. |
 | `{SBOM}` | Software bill of materials (CycloneDX 1.5). |
+| `{POLICY}` | Administrative templates (`SelfX.admx`, `en-US\SelfX.adml`, `de-DE\SelfX.adml`) for group policy and the ADMX import of Intune (docs/Policies.md). |
 | `{CHECKSUMS}` | SHA-256 of all other files in this list. |
 
 Check the files before you use them. Download all files into one folder and run this in PowerShell in that folder:
@@ -173,7 +181,7 @@ The release workflow published this release only after all tests of the CI had p
     }
     $block = $block.Replace('{ATTESTATION}', $attestation)
     $block = $block.Replace('{PACKAGE}', $names.Package).Replace('{DETECTION}', $names.Detection).Replace('{PAYLOAD}', $names.Payload)
-    $block = $block.Replace('{SBOM}', $names.Sbom).Replace('{CHECKSUMS}', $names.Checksums).Replace('{REPOSITORY}', $Repository)
+    $block = $block.Replace('{SBOM}', $names.Sbom).Replace('{POLICY}', $names.Policy).Replace('{CHECKSUMS}', $names.Checksums).Replace('{REPOSITORY}', $Repository)
     $notes = $section + "`n`n" + ($block -replace '\r?\n', "`n").TrimEnd() + "`n"
     if ($notes.Length -gt $script:SelfXReleaseNotesLimit) { throw "The release notes have $($notes.Length) characters; GitHub allows at most 125000." }
     return $notes
@@ -265,6 +273,63 @@ function New-SelfXPayloadArchive {
         throw
     }
     return $entries.Count
+}
+
+function New-SelfXPolicyArchive {
+    # R4: writes the release file with the administrative templates (Target, replaces an existing file): exactly the files of
+    # SelfXPolicyArchiveFiles from tools\Policy of the repository, in ordinal order, with the fixed time stamp of the payload. A missing
+    # file or a link stops it (fail closed). Written next to Target and renamed at the end.
+    param(
+        [Parameter(Mandatory = $true)][string]$RepositoryRoot,
+        [Parameter(Mandatory = $true)][string]$Target
+    )
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    $names = @($script:SelfXPolicyArchiveFiles)
+    [Array]::Sort($names, [StringComparer]::Ordinal)
+    $entries = foreach ($name in $names) {
+        $path = [IO.Path]::Combine($RepositoryRoot, 'tools', 'Policy', $name.Replace('/', [string][IO.Path]::DirectorySeparatorChar))
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "The file 'tools/Policy/$name' of the repository is missing." }
+        if ((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "A link is not allowed: tools/Policy/$name" }
+        [pscustomobject]@{ Name = $name; Path = $path }
+    }
+    $targetFull = [IO.Path]::GetFullPath($Target)
+    $temp = $targetFull + '.tmp'
+    try {
+        $stream = [IO.File]::Open($temp, [IO.FileMode]::Create, [IO.FileAccess]::Write, [IO.FileShare]::None)
+        $zip = New-Object System.IO.Compression.ZipArchive($stream, [IO.Compression.ZipArchiveMode]::Create, $false)
+        try {
+            foreach ($entry in $entries) {
+                $zipEntry = $zip.CreateEntry($entry.Name, [IO.Compression.CompressionLevel]::Optimal)
+                $zipEntry.LastWriteTime = $script:SelfXPayloadTime
+                $out = $zipEntry.Open()
+                try {
+                    $in = [IO.File]::OpenRead($entry.Path)
+                    try { $in.CopyTo($out) } finally { $in.Dispose() }
+                } finally { $out.Dispose() }
+            }
+        } finally { $zip.Dispose() }
+        Move-Item -LiteralPath $temp -Destination $targetFull -Force
+    } catch {
+        Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue
+        throw
+    }
+    return @($entries).Count
+}
+
+function Get-SelfXPolicyArchiveProblems {
+    # R4: checks the release file with the administrative templates: exactly the files of SelfXPolicyArchiveFiles, no folder entry, no
+    # other name. Returns the list of problems (empty = fine).
+    param([Parameter(Mandatory = $true)][string]$Path)
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    $problems = New-Object System.Collections.Generic.List[string]
+    try { $zip = [IO.Compression.ZipFile]::OpenRead($Path) }
+    catch { return @("The archive of the administrative templates cannot be read: $($_.Exception.Message)") }
+    try {
+        $names = @($zip.Entries | ForEach-Object { $_.FullName })
+        foreach ($name in $names) { if ($name -cnotin $script:SelfXPolicyArchiveFiles) { $problems.Add("Not an administrative template: '$name'.") } }
+        foreach ($name in $script:SelfXPolicyArchiveFiles) { if (@($names | Where-Object { $_ -ceq $name }).Count -ne 1) { $problems.Add("Missing or twice: '$name'.") } }
+    } finally { $zip.Dispose() }
+    return $problems.ToArray()
 }
 
 function Get-SelfXPayloadArchiveProblems {

@@ -54,6 +54,7 @@
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
+	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -257,6 +258,8 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<Settings_Verbose_Text>Journalisation détaillée (24 heures)</Settings_Verbose_Text>
 		<Settings_Verbose_Hint>SelfX écrit davantage de détails dans vos propres fichiers journaux. Votre support informatique peut vous le demander. Elle se désactive d’elle-même après 24 heures.</Settings_Verbose_Hint>
 		<Settings_Verbose_Until>Activée jusqu’au {0}. Seuls vos propres fichiers journaux reçoivent plus de détails.</Settings_Verbose_Until>
+		<Policy_Managed_Note>Certains paramètres sont gérés par votre organisation.</Policy_Managed_Note>
+		<Policy_Managed_Setting>Géré par votre organisation.</Policy_Managed_Setting>
 		<Support_Intro_Text>Nous sommes heureux de vous aider. Vous pouvez nous joindre ainsi :</Support_Intro_Text>
 		<Support_Hours_Label>Horaires du support</Support_Hours_Label>
 		<Support_Teams_Label>Chat Teams</Support_Teams_Label>

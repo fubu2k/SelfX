@@ -67,6 +67,26 @@ Rules (**Target**):
 Consequence: changing the logo, an address or the catalog changes only configuration files. The
 code list stays byte-identical, and so do the AppLocker and App Control rules that are based on it.
 
+<a id="exception-policies"></a>
+### Exception: policies
+
+The rule "configuration is only in `Config`" has one named exception: the policy key `HKLM\SOFTWARE\Policies\SelfX`,
+written by a group policy or Intune ([Policies](Policies.md)). It comes before the files. Why this is safe:
+
+- **Values are data.** The key holds only settings of a fixed list (`$Script:SelfXPolicyDefinitions` in
+  `Sources\SelfXPolicy.ps1`, the same list as `tools\Policy\SelfX.admx`). Each value is checked like the value of the file;
+  an invalid or unknown value is dropped. A policy never names a script, a path, a picture, code or a catalogue entry. It can only
+  block actions (also for administrators, `R35`) and set a terminal server setting only to `Off`.
+- **Same protection as the trust anchor.** The service, the window and the status icon use the key only when SYSTEM and
+  Administrators are the only accounts that own it or may change it (`IsKeyProtected` in the service, `Get-SelfXPolicyKeyProblem`
+  in PowerShell); the sub key `BlockedActions` too. Otherwise no policy applies and the service writes event 4019.
+- **What the service reads.** `BlockedActions`, `Log_Retention_Days`, `EventLog_CallerSid`, `Health_Inventory`,
+  `TerminalServer_Health` (only `Off`) and `DebugUntilUtc` (72 hours from the first time it sees the value,
+  `Cache\Policy.debug.txt`). The window and the status icon write the other values into the loaded configuration document, in
+  memory only; the files on the disk stay as the package delivered them.
+- **No new path for a normal user.** Writing the key needs administrator rights, which is outside the protection of SelfX
+  anyway ([The limit](#the-limit-local-administrator)).
+
 ## Assignment of every file
 
 The tables show the package **SelfX Service** as it is built today by
@@ -611,7 +631,8 @@ after the last change of the key; a last change more than 5 minutes in the futur
 `SELFX_DEBUG` = `1` for every start except the background check (after the removal of the inherited `SELFX_*` values), writes
 a run file per action into `%ProgramData%\SelfX\Logs\Runs` (SYSTEM and administrators only, the rights of `Logs`), a trace
 line per pipe request into `SelfXService.log` and keeps that log larger. Events: 4016 (on), 4017 (off), 4018 (key not
-protected). No request switches the debug mode and nothing that is allowed depends on it. `Write-SelfXLog` writes the level
+protected). A policy can switch it on too (`DebugUntilUtc` in `HKLM\SOFTWARE\Policies\SelfX`; 72 hours from the first time
+the service sees the value; event 4019 when the policy key is not protected). No request switches the debug mode and nothing that is allowed depends on it. `Write-SelfXLog` writes the level
 `Debug` in the machine folder only with `SELFX_DEBUG` = `1`; in a user log only while the user switch in `HKCU`
 (`VerboseLogUntilUtc`, at most 24 hours) is on, which never reaches the service. Details:
 [Configuration](Configuration.md#debug-mode).
@@ -679,6 +700,7 @@ service stops; a refusal with an event (4002) writes it also when its line is le
 | R32 | `ERROR Process control is not available` | the job object of the run could not be created, or PowerShell could not join it (the run does not start or is ended; [Job object per run](#job-object-per-run)) |
 | R33 | as the run (`DONE <code> <run id>`) | no refusal: processes of the run still ran 500 ms after PowerShell had ended and were ended with the job (log line with the run ID, `, R33: <n> processes ended` in the end line) |
 | R34 | `BUSY` | a `HEALTH` request while a health run is in progress and the one waiting place (`MaxWaitingHealthRequests` = 1) is taken |
+| R35 | `ERROR Action is not allowed` | `RUN` or `APPRETRY` of a script that the policy blocks (`BlockedActions` in `HKLM\SOFTWARE\Policies\SelfX`); for every caller, also for elevated administrators ([Policies](Policies.md)) |
 
 `STATUS` answers `UNAVAILABLE TerminalServer` without a code and without a log line: it is the normal state answer on a
 terminal server, and the status icon of every user asks regularly.

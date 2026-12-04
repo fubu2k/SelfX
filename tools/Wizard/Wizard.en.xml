@@ -7,7 +7,7 @@
 	language file is taken from Wizard.en.xml. Test-SelfXPackageWizard.ps1 checks that every file uses known Ids and
 	the same placeholders.
 -->
-<Wizard_Language Culture="en" Name="English" Version="1.25.1">
+<Wizard_Language Culture="en" Name="English" Version="1.26.0">
 	<T Id="title">SelfX package wizard</T>
 	<T Id="intro">This wizard asks a few questions, writes your settings into a copy of the package and builds the Intune package. Your repository files are not changed. Press Enter to accept the value in brackets. Every question has a recommendation.</T>
 	<T Id="rec">Recommendation: </T>
@@ -52,6 +52,8 @@
 	<T Id="TerminalServerSupportMail.rec">The address of the team that supports the terminal server. On Windows Server it replaces the support e-mail and the ticket recipient, and the assignments of the ticket routing are not used (they describe devices of one person). The computer name of the server stays in the ticket.</T>
 	<T Id="SupportPhone.ask">Support phone number (empty = hide)</T>
 	<T Id="SupportPhone.rec">Enter a number only if somebody answers it during the support hours.</T>
+	<T Id="ShowSupportPhone.ask">Show phone numbers in the help window?</T>
+	<T Id="ShowSupportPhone.rec">Yes, if somebody answers the phone. No hides every phone number, also the one of an assignment.</T>
 	<T Id="SupportHours.ask">Support hours (empty = hide)</T>
 	<T Id="SupportHours.rec">For example Mon-Fri 08:00-17:00.</T>
 	<T Id="SupportWebsite.ask">Support website or ticket portal (https://, empty = hide)</T>
@@ -145,7 +147,7 @@
 	<T Id="Output.rec">The folder receives the package, the detection script, the scripts for Intune and the instructions. Do not commit it.</T>
 	<T Id="summary.header">Summary of your answers</T>
 	<T Id="summary.ask">Create the package with these settings?</T>
-	<T Id="summary.rec">Yes, if the summary is correct. Nothing is installed or sent; the package is only built.</T>
+	<T Id="summary.rec">Yes, if the summary is correct. Nothing is installed or sent; the package is only built. A policy (group policy or Intune, docs\Policies.md) comes before these answers on the device.</T>
 	<T Id="step.config">Writing the settings into a copy of the package ...</T>
 	<T Id="step.bin">Building the programs ...</T>
 	<T Id="step.pack">Creating the Intune package ...</T>
@@ -241,7 +243,7 @@
 	<T Id="gui.page.more">Further settings</T>
 	<T Id="gui.page.more.intro">Copilot Chat, company wiki, behavior on the device and rules for AppLocker and App Control. Leave the recommended values as they are unless you need something specific.</T>
 	<T Id="gui.page.summary">Summary</T>
-	<T Id="gui.page.summary.intro">Check your answers and the output folder before you build. Nothing is installed and nothing is sent.</T>
+	<T Id="gui.page.summary.intro">Check your answers and the output folder before you build. Nothing is installed and nothing is sent. A policy (group policy or Intune) comes before these answers on the device.</T>
 	<T Id="gui.page.build">Build the Intune package</T>
 	<T Id="gui.page.build.intro">The package is built in a work folder and replaces the output folder only when every step worked. Keep the window open until it ends.</T>
 	<T Id="gui.page.result">Result</T>
@@ -475,6 +477,10 @@
 	<T Id="SupportPhone.help.where">In the help window. Allowed are digits, spaces and + ( ) . / - , 3 to 30 characters.</T>
 	<T Id="SupportPhone.help.example">+1 555 0100</T>
 	<T Id="SupportPhone.help.empty">No phone row is shown. Enter a number only if somebody answers it during the support hours.</T>
+	<T Id="ShowSupportPhone.help.for">Decides whether the help window shows phone numbers at all.</T>
+	<T Id="ShowSupportPhone.help.where">In the help window: the support phone number and the phone number of an assignment. A group policy or Intune (Show_Support_Phone) can switch it later without a new package.</T>
+	<T Id="ShowSupportPhone.help.example">Yes for a support hotline. No if your support works only by ticket and e-mail.</T>
+	<T Id="ShowSupportPhone.help.empty">It is a yes/no switch. The default is yes (Show_Support_Phone=True). An answer file without this answer also keeps yes.</T>
 	<T Id="SupportHours.help.for">The times when your support can be reached.</T>
 	<T Id="SupportHours.help.where">In the help window. Up to 60 characters. An assignment can have its own hours; matching devices show those instead.</T>
 	<T Id="SupportHours.help.example">Mon-Fri 08:00-17:00</T>
@@ -739,6 +745,7 @@
 	<T Id="SupportMail.label">Support e-mail</T>
 	<T Id="TerminalServerSupportMail.label">Terminal server: support mail</T>
 	<T Id="SupportPhone.label">Support phone</T>
+	<T Id="ShowSupportPhone.label">Show phone numbers</T>
 	<T Id="SupportHours.label">Support hours</T>
 	<T Id="SupportWebsite.label">Support website</T>
 	<T Id="SupportTeams.label">Support in Teams</T>

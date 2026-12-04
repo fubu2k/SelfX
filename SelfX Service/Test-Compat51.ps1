@@ -23,6 +23,7 @@
     3.1.0    2026-11-28  fubu2k               Also tools\Intune\Detect-SelfXHealth.ps1
     3.1.1    2026-12-03  fubu2k               Also Sources\SelfXPrivacy.ps1 and Sources\SelfXOwnRuns.ps1 (R2)
     3.1.1    2026-12-03  fubu2k               R2-R: the last line names SelfXPrivacy.ps1 and SelfXOwnRuns.ps1
+    3.1.1    2026-12-04  fubu2k               R4: also Sources\SelfXPolicy.ps1 (loaded by SelfXLog.ps1, also by scripts that run in Windows PowerShell 5.1)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -34,7 +35,7 @@ function Assert-Equal($Actual, $Expected, $Message) {
 }
 
 $package = $PSScriptRoot
-$files = @('Install.ps1', 'Uninstall.ps1', 'Detection.ps1', 'Sources\Scripts_to_run\Collect-DeviceLogs.ps1', 'Sources\SelfXPaths.ps1', 'Sources\SelfXPrivacy.ps1', 'Sources\SelfXOwnRuns.ps1', '..\tools\Intune\Detect-SelfXHealth.ps1')
+$files = @('Install.ps1', 'Uninstall.ps1', 'Detection.ps1', 'Sources\Scripts_to_run\Collect-DeviceLogs.ps1', 'Sources\SelfXPaths.ps1', 'Sources\SelfXPolicy.ps1', 'Sources\SelfXPrivacy.ps1', 'Sources\SelfXOwnRuns.ps1', '..\tools\Intune\Detect-SelfXHealth.ps1')
 Write-Output "Parser of PowerShell $($PSVersionTable.PSVersion) ($($PSVersionTable.PSEdition))"
 foreach ($file in $files) {
 	$path = Join-Path $package $file
@@ -56,5 +57,5 @@ if ($script:errors.Count) {
 	Write-Output "FAILED: $($script:errors.Count) of $script:checks checks."
 	exit 1
 }
-Write-Output "PASS: $script:checks checks. The scripts of Intune and Autopilot, SelfXPaths.ps1, SelfXPrivacy.ps1, SelfXOwnRuns.ps1 and Detect-SelfXHealth.ps1 parse in Windows PowerShell 5.1."
+Write-Output "PASS: $script:checks checks. The scripts of Intune and Autopilot, SelfXPaths.ps1, SelfXPolicy.ps1, SelfXPrivacy.ps1, SelfXOwnRuns.ps1 and Detect-SelfXHealth.ps1 parse in Windows PowerShell 5.1."
 exit 0

@@ -54,6 +54,7 @@
 	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
+	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -257,6 +258,8 @@
 		<Settings_Verbose_Text>详细日志记录（24 小时）</Settings_Verbose_Text>
 		<Settings_Verbose_Hint>SelfX 会在您自己的日志文件中写入更多详细信息。您的 IT 支持人员可能会请您这样做。24 小时后会自动关闭。</Settings_Verbose_Hint>
 		<Settings_Verbose_Until>开启至 {0}。只有您自己的日志文件会记录更多详细信息。</Settings_Verbose_Until>
+		<Policy_Managed_Note>部分设置由您的组织管理。</Policy_Managed_Note>
+		<Policy_Managed_Setting>由您的组织管理。</Policy_Managed_Setting>
 		<Support_Intro_Text>我们很乐意为您提供帮助。您可以通过以下方式联系我们:</Support_Intro_Text>
 		<Support_Hours_Label>支持时间</Support_Hours_Label>
 		<Support_Teams_Label>Teams 聊天</Support_Teams_Label>

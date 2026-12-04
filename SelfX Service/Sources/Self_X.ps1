@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.27
+    Version : 3.1.28
 
     History:
     Version  Date        Author               Change
@@ -300,6 +300,10 @@
     3.1.26   2026-12-04  fubu2k               R5b: on a terminal server the status icon setting is shown, and the icon started, only with TerminalServer_Tray = On (Test-SelfXTrayAllowedInMode)
     3.1.27   2026-12-04  fubu2k               R5b-R: the device report gets the mode of the window (SelfXMail Mode): its background runspace has no
                                               SelfXEnvironment.ps1, so the order of the places of the user logs comes from the window
+    3.1.28   2026-12-04  fubu2k               R4: policy of SelfX (HKLM\SOFTWARE\Policies\SelfX, SelfXPolicy.ps1) before Tool_Config.xml; actions of blocked
+                                              scripts (BlockedActions) are removed from the catalog in memory; Show_Support_Phone hides every phone
+                                              number of the help window; User_Verbose_Log_Allowed = 0 greys out the switch of detailed logging;
+                                              the settings name the settings managed by the organization (PolicyNote)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -400,10 +404,12 @@ $Global:SelfX_Dpi = Initialize-SelfXDpi
 # SelfX Service runs fully offline: catalog and scripts are installed locally and never downloaded.
 # Client and helper scripts are also passed as text to background runspaces (no execution policy check there).
 # The runspaces of the requests get the logger too: their lines of the level Debug go into the log of this window (R1 user switch).
-$Global:SelfXClient_Script = (Get-Content -LiteralPath "$Current_Folder\SelfXLog.ps1" -Raw) + "`r`n" + (Get-Content -LiteralPath "$Current_Folder\SelfXServiceClient.ps1" -Raw)
+$Global:SelfXClient_Script = (Get-Content -LiteralPath "$Current_Folder\SelfXPolicy.ps1" -Raw) + "`r`n" + (Get-Content -LiteralPath "$Current_Folder\SelfXLog.ps1" -Raw) + "`r`n" + (Get-Content -LiteralPath "$Current_Folder\SelfXServiceClient.ps1" -Raw)
 $Global:SelfXSupportReport_Script = Get-Content -LiteralPath "$Current_Folder\SupportReport.ps1" -Raw
 # Paths of the configuration (folder Config next to App), the images and the own scripts of the company
 . "$Current_Folder\SelfXPaths.ps1"
+# R4: policies of SelfX (HKLM\SOFTWARE\Policies\SelfX): the fixed list of values, checked; nothing runs when the file is loaded
+. "$Current_Folder\SelfXPolicy.ps1"
 . "$Current_Folder\SelfXEnvironment.ps1"
 . "$Current_Folder\SelfXDisturb.ps1"
 # Guided run of a solution: confirmation, phases and result (pure functions, nothing runs when the file is loaded)
@@ -440,6 +446,11 @@ $XmlSettings.XmlResolver = $null
 $XmlReader = [System.Xml.XmlReader]::Create((Get-SelfXConfigPath -Name 'Tool_Config.xml' -CodeRoot $Current_Folder), $XmlSettings)
 Try { $Config_XML.Load($XmlReader) } Finally { $XmlReader.Dispose() }
 $GUI_Config = $Config_XML.GUI_Config
+# R4: the policy of SelfX comes before Tool_Config.xml. Its checked values are written into the loaded document (in memory only), so
+# every setting below reads the policy first; a value that is not valid was dropped and the file applies. Read once per start.
+$Global:SelfX_Policy = Get-SelfXPolicy
+$Global:SelfX_PolicyManaged = @(Add-SelfXPolicyToConfig -Document $Config_XML -File 'Tool_Config.xml' -Policy $Global:SelfX_Policy)
+Write-SelfXPolicyLog $Global:SelfX_Policy
 
 # Returns a setting of Tool_Config.xml, or Default when it is missing or empty
 Function Get-SelfXText($Name, $Default)
@@ -455,11 +466,11 @@ Function Get-SelfXConfigValue
 		return (Get-SelfXText $Name $Default)
 	}
 
-# Language: choice of the user (SelfX > Settings), else Tool_Language (default de; Auto = Windows display language), German as base language, English as fallback for missing texts
+# Language: choice of the user (SelfX > Settings), else Tool_Language (default Auto = Windows display language), German as base language, English as fallback for missing texts
 $Show_Language_Setting = (Get-SelfXText "Show_Language_Setting" "True") -eq 'True'
 # Bundled language files (App\Languages) first, then own language files of the company (Config\Languages).
 $Global:SelfX_LanguageFolder = Get-SelfXLanguageFolders -CodeRoot $Current_Folder
-$Global:SelfX_Language_Setting = Resolve-SelfXLanguageSetting -ConfigLanguage (Get-SelfXText "Tool_Language" "de") `
+$Global:SelfX_Language_Setting = Resolve-SelfXLanguageSetting -ConfigLanguage (Get-SelfXText "Tool_Language" "Auto") `
 	-UserLanguage ([string](Get-SelfXUserSetting 'Language' '')) -AllowUserChoice $Show_Language_Setting -LanguageFolder $Global:SelfX_LanguageFolder
 # Optional text overrides of the company (Config\Texts\<culture>.xml) replace single texts of the bundled language file.
 $SelfX_UI_Language = Initialize-SelfXLanguage -LanguageFolder $Global:SelfX_LanguageFolder -Language $Global:SelfX_Language_Setting -TextOverrideFolder (Get-SelfXTextOverrideFolder -CodeRoot $Current_Folder)
@@ -472,6 +483,11 @@ $XmlSettings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
 $XmlSettings.XmlResolver = $null
 $XmlReader = [System.Xml.XmlReader]::Create((Get-SelfXConfigPath -Name 'Issues_List.xml' -CodeRoot $Current_Folder), $XmlSettings)
 Try { $List_Issues_XML.Load($XmlReader) } Finally { $XmlReader.Dispose() }
+# R4: actions blocked by the policy (BlockedActions). A blocked Id blocks its script as a whole: every entry of the script (and the
+# blocked entry itself, also a link) is removed from the catalog in memory, so no list, search or tile offers it. The service refuses the
+# script as well, also for administrators; the window is no security boundary.
+$Blocked_Count = Remove-SelfXPolicyBlockedActions -Policy $Global:SelfX_Policy -Catalog $List_Issues_XML
+If($Blocked_Count -gt 0) { Write-SelfXLog "Policy: $Blocked_Count catalog entries of blocked actions are not shown." }
 $Global:SelfX_Quick_Actions = @(Get-SelfXLocalizedActions -Catalog $List_Issues_XML -Section 'Quick_Solution')
 $Global:SelfX_Detailed_Actions = @(Get-SelfXLocalizedActions -Catalog $List_Issues_XML -Section 'Detailed_Solution')
 # Link actions (Context Link) open an https address from Tool_Config.xml (key Link_<Name>). An action whose setting is empty,
@@ -566,6 +582,8 @@ $Tool_Name = Get-SelfXText "Tool_Name" "SelfX Service"
 # Hint before a disruptive action when the own session looks busy (presentation, full screen, quiet time); only a text, nothing is blocked.
 $Global:SelfX_DisturbWarning = (Get-SelfXText "Disturb_Warning" "True") -ne 'False'
 $Support_Phone_number = Get-SelfXText "Support_Phone_number" ""
+# Show_Support_Phone = False hides every phone number of the help window (the global one and the one of an assignment).
+$Global:SelfX_ShowSupportPhone = (Get-SelfXText "Show_Support_Phone" "True") -ne 'False'
 # Support e-mail and ticket recipient only from the configuration (TicketSend.ps1, Get-SelfXSupportContact): Ticket_Mail empty =
 # Support_Mail. On a terminal server TerminalServer_Support_Mail replaces both (also in the help window) and the ticket routing is not used.
 $Global:SelfX_Support = Get-SelfXSupportContact -Mode $Global:SelfX_Environment.Mode -SupportMail (Get-SelfXText "Support_Mail" "") -TicketMail (Get-SelfXText "Ticket_Mail" "") -TerminalServerMail (Get-SelfXText "TerminalServer_Support_Mail" "")
@@ -608,6 +626,7 @@ Function Update-SelfXHelpContact
 		$Changed = ($null -eq $Previous) -or ("$($Previous.Source)|$($Previous.Unit)|$($Previous.Mail)" -cne "$($Contact.Source)|$($Contact.Unit)|$($Contact.Mail)")
 		If($Changed -and $Contact.Organization) { Write-SelfXLog "Help window: assignment of the device: $(ConvertTo-SelfXTicketAssignmentText -Unit $Contact.Unit -Source $Contact.Source)." }
 		ElseIf($Changed -and $null -ne $Previous) { Write-SelfXLog "Help window: no assignment of the device any more, default recipient." }
+		If($Global:SelfX_ShowSupportPhone -eq $False -and $Contact.PSObject.Properties['Phone']) { $Contact.Phone = '' }
 		$Global:SelfX_HelpContact = $Contact
 		# Recipient of the device logs e-mail: the same address as the ticket (with the ticket off Support_Mail).
 		$Script:Report_Mail = $Contact.ReportMail
@@ -6348,7 +6367,7 @@ Function Set-SelfXTrayEnabled
 # Entries of the language list: "Automatic (<default language>)" first, then all languages by name.
 Function Get-SelfXLanguageChoices
 	{
-		$Default_Setting = Resolve-SelfXLanguageSetting -ConfigLanguage (Get-SelfXText "Tool_Language" "de") -UserLanguage '' -LanguageFolder $Global:SelfX_LanguageFolder
+		$Default_Setting = Resolve-SelfXLanguageSetting -ConfigLanguage (Get-SelfXText "Tool_Language" "Auto") -UserLanguage '' -LanguageFolder $Global:SelfX_LanguageFolder
 		$Default_Culture = Get-SelfXLanguageFileCulture -LanguageFolder $Global:SelfX_LanguageFolder -Language $Default_Setting
 		$Languages = @(Get-SelfXLanguageList -LanguageFolder $Global:SelfX_LanguageFolder)
 		$Default_Name = $Default_Culture
@@ -6375,7 +6394,7 @@ Function Set-SelfXUserLanguage
 		param([string]$Culture)
 		Set-SelfXUserSetting 'Language' $Culture
 		Write-SelfXLog "Language chosen by the user: $Culture"
-		$Setting = Resolve-SelfXLanguageSetting -ConfigLanguage (Get-SelfXText "Tool_Language" "de") -UserLanguage $Culture `
+		$Setting = Resolve-SelfXLanguageSetting -ConfigLanguage (Get-SelfXText "Tool_Language" "Auto") -UserLanguage $Culture `
 			-AllowUserChoice $Show_Language_Setting -LanguageFolder $Global:SelfX_LanguageFolder
 		# Without a running status icon the signal does not exist: it uses the new language at its next start.
 		Try { $Signal = [System.Threading.EventWaitHandle]::OpenExisting('Local\SelfX.Tray.Command'); [void]$Signal.Set(); $Signal.Dispose() }
@@ -6409,12 +6428,26 @@ Function Update-SelfXVerboseHint
 		If(-not $Dialog) { return }
 		$Until = Get-SelfXUserVerboseUntil
 		$Dialog.FindName('VerboseSwitch').IsChecked = ($null -ne $Until)
+		# R4: User_Verbose_Log_Allowed = 0 in the policy: the switch stays off and greyed out, the hint says why.
+		If(-not (Test-SelfXUserVerboseAllowed))
+			{
+				$Dialog.FindName('VerboseSwitch').IsEnabled = $False
+				$Dialog.FindName('VerboseHint').Text = Get-SelfXString 'Policy_Managed_Setting'
+				return
+			}
 		$Dialog.FindName('VerboseHint').Text = $(If($Until) { Get-SelfXString 'Settings_Verbose_Until' ($Until.ToLocalTime().ToString('g')) } Else { Get-SelfXString 'Settings_Verbose_Hint' })
 	}
 
 Function Show-SelfXSettingsDialog
 	{
 		$Dialog = New-SelfXDialog -Title (Get-SelfXString 'Settings_Title') -ContentXaml @'
+      <Border Name="PolicyNote" Visibility="Collapsed" Margin="0,0,0,16" Padding="12,8" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}"
+              BorderBrush="{DynamicResource Stroke}" BorderThickness="1" AutomationProperties.Name="{Binding Text, ElementName=PolicyNoteText}">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Style="{StaticResource Glyph}" Text="&#xE72E;" FontSize="15" Margin="0,0,8,0" VerticalAlignment="Top" Foreground="{DynamicResource AccentText}"/>
+          <TextBlock Name="PolicyNoteText" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Border>
       <StackPanel Name="LanguagePanel" Margin="0,0,0,16">
         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
           <TextBlock Style="{StaticResource Glyph}" Text="&#xE774;" FontSize="15" Margin="0,0,8,0" Foreground="{DynamicResource AccentText}"/>
@@ -6566,6 +6599,13 @@ Function Show-SelfXSettingsDialog
 		# of the service). Also on a terminal server, with the same rules.
 		$Verbose = $Dialog.FindName('VerboseSwitch')
 		$Dialog.FindName('VerboseLabel').Text = Get-SelfXString 'Settings_Verbose_Text'
+		# R4: settings of the policy (HKLM\SOFTWARE\Policies\SelfX): one note at the top of the settings ("Some settings are managed by your
+		# organization"). The note is read out with its text (AutomationProperties.Name of the border).
+		If(@($Global:SelfX_PolicyManaged).Count -gt 0 -or @($Global:SelfX_Policy.Blocked).Count -gt 0 -or -not (Test-SelfXUserVerboseAllowed))
+			{
+				$Dialog.FindName('PolicyNoteText').Text = Get-SelfXString 'Policy_Managed_Note'
+				$Dialog.FindName('PolicyNote').Visibility = 'Visible'
+			}
 		$Verbose.IsChecked = ($null -ne (Get-SelfXUserVerboseUntil))
 		Update-SelfXVerboseHint -Dialog $Dialog
 		$Verbose.Add_Click({

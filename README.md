@@ -114,6 +114,7 @@ users. This mode is a preview until it has been tested on a server; see
 | install SelfX with Intune | [Installation](docs/Installation.md) |
 | build my package with the wizard | [Package wizard](docs/Guided-Setup.md) |
 | change settings, actions, branding or ticket routing | [Configuration](docs/Configuration.md) |
+| set settings with group policy or Intune, without a new package | [Policies](docs/Policies.md) |
 | show the device status in Intune or Log Analytics | [Monitoring](docs/Monitoring.md) |
 | sign the package with our certificate | [Code signing certificate](docs/Certificate-Guide.md) |
 | understand files, trust and the service | [Architecture](docs/Architecture.md) |

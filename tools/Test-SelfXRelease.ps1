@@ -25,7 +25,7 @@
     Name    : Test-SelfXRelease.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.13
+    Version : 3.1.14
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -47,6 +47,9 @@
     3.1.11   2026-12-01  fubu2k               The real CHANGELOG.en.md is read for its section 3.1.1 (the sections 3.0.x are gone)
     3.1.12   2026-12-01  fubu2k               THIRD-PARTY-NOTICES.txt of the repository root is in the payload archive; a payload without it is refused
     3.1.13   2026-12-04  fubu2k               R6b: the Windows PowerShell 5.1 set of service-ci.yml has fifteen tests (Test-ExitCodes.ps1)
+    3.1.14   2026-12-04  fubu2k               R4: six release files (SelfX-Service-<version>-policy.zip); the archive of the administrative templates holds
+                                              exactly SelfX.admx, de-DE/SelfX.adml and en-US/SelfX.adml of the repository, a missing file stops the
+                                              build, an extra or a missing entry is found; tools/Policy is in the payload archive
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -142,7 +145,7 @@ Assert ($commonText -notmatch '(?i)\b(Invoke-Expression|iex|Start-Process|Invoke
 # ---------------------------------------------------------------- file names
 Write-Host 'Release file names'
 $names = Get-SelfXReleaseFileNames -Version '3.1.0'
-Assert (($names.Values -join '|') -eq 'SelfX-Service-3.1.0.intunewin|SelfX-Service-3.1.0.Detection.ps1|SelfX-Service-3.1.0-payload.zip|SelfX-Service-3.1.0.sbom.cdx.json|SHA256SUMS.txt') 'the five files are named after the version'
+Assert (($names.Values -join '|') -eq 'SelfX-Service-3.1.0.intunewin|SelfX-Service-3.1.0.Detection.ps1|SelfX-Service-3.1.0-payload.zip|SelfX-Service-3.1.0.sbom.cdx.json|SelfX-Service-3.1.0-policy.zip|SHA256SUMS.txt') 'the six files are named after the version'
 foreach ($bad in '', '3.1', 'v3.1.0', '3.1.0-rc1', '3.1.0 ', '3.1.0; x', '..\3.1.0', '3.1.0.0') {
     Assert (Test-Throws { Get-SelfXReleaseFileNames -Version $bad } 'Invalid version') "version '$bad' is refused"
 }
@@ -342,6 +345,24 @@ Assert ($entryCount -eq $zipNames.Count) 'the function returns the number of ent
 Assert (@(Get-SelfXPayloadArchiveProblems -Path $archive).Count -eq 0) 'the archive passes its own check'
 $sorted = @($zipNames); [Array]::Sort($sorted, [StringComparer]::Ordinal)
 Assert (($sorted -join '|') -eq ($zipNames -join '|')) 'the entries are in ordinal order'
+Assert (@($zipNames | Where-Object { $_ -in 'tools/Policy/SelfX.admx', 'tools/Policy/en-US/SelfX.adml', 'tools/Policy/de-DE/SelfX.adml' }).Count -eq 3) 'R4: the payload archive has the administrative templates (tools/Policy)'
+# R4: the release file with the administrative templates.
+$policyArchive = Join-Path $work 'policy.zip'
+$policyCount = New-SelfXPolicyArchive -RepositoryRoot $RepositoryRoot -Target $policyArchive
+$policyNames = Get-ZipNames -Path $policyArchive
+Assert ($policyCount -eq 3 -and ($policyNames -join '|') -ceq 'SelfX.admx|de-DE/SelfX.adml|en-US/SelfX.adml') "R4: the archive of the templates holds exactly the three files in ordinal order ($($policyNames -join ', '))"
+Assert (@(Get-SelfXPolicyArchiveProblems -Path $policyArchive).Count -eq 0) 'R4: the archive of the templates passes its own check'
+$policyCopy = Join-Path $work 'policy2.zip'
+$null = New-SelfXPolicyArchive -RepositoryRoot $RepositoryRoot -Target $policyCopy
+Assert ((Get-Sha256 $policyCopy) -eq (Get-Sha256 $policyArchive)) 'R4: the archive of the templates is reproducible'
+Assert (Test-Throws { New-SelfXPolicyArchive -RepositoryRoot (Join-Path $work 'no-repo') -Target (Join-Path $work 'p1.zip') } "tools/Policy/SelfX.admx' of the repository is missing") 'R4: a missing template stops the build'
+Assert (-not (Test-Path -LiteralPath (Join-Path $work 'p1.zip')) -and -not (Test-Path -LiteralPath (Join-Path $work 'p1.zip.tmp'))) 'R4: a failed build leaves no archive of the templates'
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+$policyBad = Join-Path $work 'policy-bad.zip'
+$badZip = [IO.Compression.ZipFile]::Open($policyBad, [IO.Compression.ZipArchiveMode]::Create)
+try { foreach ($badEntry in 'SelfX.admx', 'en-US/SelfX.adml', 'extra.ps1') { $w = New-Object IO.StreamWriter(($badZip.CreateEntry($badEntry)).Open()); try { $w.Write('x') } finally { $w.Dispose() } } } finally { $badZip.Dispose() }
+$badProblems = @(Get-SelfXPolicyArchiveProblems -Path $policyBad)
+Assert (@($badProblems | Where-Object { $_ -match "Not an administrative template: 'extra.ps1'" }).Count -eq 1 -and @($badProblems | Where-Object { $_ -match "Missing or twice: 'de-DE/SelfX.adml'" }).Count -eq 1) "R4: an extra and a missing entry of the templates are found ($($badProblems -join ' / '))"
 Assert (@($zipNames | Where-Object { $_.Contains('\') -or $_.StartsWith('/') -or $_.EndsWith('/') -or $_ -match '\.\.' }).Count -eq 0) "the names use '/', are relative and have no folder entries"
 foreach ($name in 'Install.ps1', 'Uninstall.ps1', 'Detection.ps1', 'Bin/SelfXService.exe', 'Bin/Native/SelfXNative.dll', 'App/SelfX.Code.json', 'Config/SelfX.Config.json', 'Config/Branding/logo.png', 'Service/SelfXService.cs', 'LICENSE.md', 'NOTICE.md', 'NOTICE.en.md', 'THIRD-PARTY-NOTICES.txt', 'tools/Wizard/SelfXWizard.ps1', 'tools/Wizard/Wizard.de.xml', 'tools/Wizard/Wizard.en.xml') {
     Assert ($name -in $zipNames) "the archive has $name"

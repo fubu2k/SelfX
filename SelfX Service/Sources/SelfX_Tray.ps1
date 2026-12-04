@@ -37,7 +37,7 @@
     Name    : SelfX_Tray.ps1
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
-    Version : 3.1.13
+    Version : 3.1.14
 
     History:
     Version  Date        Author               Change
@@ -100,6 +100,8 @@
     3.1.11   2026-12-04  fubu2k               R8b: the menu item "Send logs" on a terminal server opens the session report of the own account (entry with Environment TerminalServer and Post_Action MailSessionReport)
     3.1.12   2026-12-04  fubu2k               R5b: on a terminal server the icon exits at the start unless TerminalServer_Tray = On (Test-SelfXTrayAllowedInMode)
     3.1.13   2026-12-04  fubu2k               R5b-R: SelfXEnvironment.ps1 is loaded once, before the check of the mode
+    3.1.14   2026-12-04  fubu2k               R4: policy of SelfX (HKLM\SOFTWARE\Policies\SelfX, SelfXPolicy.ps1) before Tool_Config.xml, read once at the start;
+                                              blocked actions are removed from the catalog in memory; the background job gets SelfXPolicy.ps1 too
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -111,6 +113,8 @@ Set-Location -LiteralPath $env:SystemRoot
 [Environment]::CurrentDirectory = $env:SystemRoot
 # Paths of the configuration (folder Config next to App) and of the images
 . (Join-Path $Global:Tray_Folder 'SelfXPaths.ps1')
+# R4: policies of SelfX (HKLM\SOFTWARE\Policies\SelfX); nothing runs when the file is loaded
+. (Join-Path $Global:Tray_Folder 'SelfXPolicy.ps1')
 $Global:Tray_Config_File = Get-SelfXConfigPath -Name 'Tool_Config.xml' -CodeRoot $Global:Tray_Folder
 
 Function Get-TrayUserSetting
@@ -139,6 +143,9 @@ $XmlSettings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
 $XmlSettings.XmlResolver = $null
 $XmlReader = [System.Xml.XmlReader]::Create($Global:Tray_Config_File, $XmlSettings)
 Try { $Config.Load($XmlReader) } Finally { $XmlReader.Dispose() }
+# R4: the policy of SelfX comes before Tool_Config.xml (written into the loaded document in memory only). Read once at the start of the icon.
+$Global:Tray_Policy = Get-SelfXPolicy
+$null = Add-SelfXPolicyToConfig -Document $Config -File 'Tool_Config.xml' -Policy $Global:Tray_Policy
 $GUI_Config = $Config.GUI_Config
 Function Get-TrayConfig($Name, $Default)
 	{
@@ -201,14 +208,14 @@ Write-SelfXLog "DPI awareness of the status icon thread: $($Global:Tray_Dpi.Befo
 # Same language as SelfX: choice of the user (SelfX > Settings) or Tool_Language / Windows display language.
 Function Get-TrayLanguageSetting
 	{
-		return (Resolve-SelfXLanguageSetting -ConfigLanguage (Get-TrayConfig 'Tool_Language' 'de') -UserLanguage ([string](Get-TrayUserSetting 'Language' '')) `
+		return (Resolve-SelfXLanguageSetting -ConfigLanguage (Get-TrayConfig 'Tool_Language' 'Auto') -UserLanguage ([string](Get-TrayUserSetting 'Language' '')) `
 			-AllowUserChoice ((Get-TrayConfig 'Show_Language_Setting' 'True') -eq 'True') -LanguageFolder (Get-SelfXLanguageFolders -CodeRoot $Global:Tray_Folder))
 	}
 $Global:Tray_Language_Setting = Get-TrayLanguageSetting
 $Language = Initialize-SelfXLanguage -LanguageFolder (Get-SelfXLanguageFolders -CodeRoot $Global:Tray_Folder) -Language $Global:Tray_Language_Setting -TextOverrideFolder (Get-SelfXTextOverrideFolder -CodeRoot $Global:Tray_Folder)
 $Global:Tray_Texts = Get-SelfXSystemInfoTexts
 # The logger comes first: the lines of the level Debug of the requests go into the log of the status icon (R1 user switch).
-$Global:Tray_Job_Script = (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXLog.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXServiceClient.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXNetwork.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SystemInfo.ps1') -Raw)
+$Global:Tray_Job_Script = (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXPolicy.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXLog.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXServiceClient.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXNetwork.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SystemInfo.ps1') -Raw)
 $Global:Tray_Tool_Name = Get-TrayConfig 'Tool_Name' 'SelfX Service'
 $Global:Tray_Notify = (Get-TrayConfig 'Tray_Notifications' 'True') -eq 'True'
 # Mode TerminalServer (from Windows): device status only as TerminalServer_Health allows (the service checks it again); normal users see
@@ -958,6 +965,8 @@ $XmlSettings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
 $XmlSettings.XmlResolver = $null
 $XmlReader = [System.Xml.XmlReader]::Create((Get-SelfXConfigPath -Name 'Issues_List.xml' -CodeRoot $Global:Tray_Folder), $XmlSettings)
 Try { $Catalog.Load($XmlReader) } Finally { $XmlReader.Dispose() }
+# R4: actions blocked by the policy are not offered (the service refuses them too).
+$null = Remove-SelfXPolicyBlockedActions -Policy $Global:Tray_Policy -Catalog $Catalog
 # Terminal server: only when the action is classified TerminalServer Show (the same rule as the window).
 $Tray_Mode = $Tray_Environment
 # Also the session report of the own user on a terminal server (Post_Action MailSessionReport, Environment TerminalServer): it takes the place of the System action there.
