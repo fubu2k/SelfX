@@ -508,7 +508,7 @@ Write-Host '.github\workflows\service-ci.yml'
 $ci = [IO.File]::ReadAllText((Join-Path $RepositoryRoot '.github/workflows/service-ci.yml'))
 Assert ($ci -match '(?m)^  workflow_call:\s*$') 'the CI workflow can be called by the release workflow'
 Assert ([regex]::Matches($ci, 'Test-SelfXRelease\.ps1').Count -eq 2) 'this test runs in Windows PowerShell 5.1 and in PowerShell 7'
-Assert ($ci -match "Count -ne 14") 'the count of the Windows PowerShell 5.1 tests is 14'
+Assert ($ci -match "Count -ne 15") 'the count of the Windows PowerShell 5.1 tests is 15'
 Assert ($ci -notmatch 'Test-DiagnosticPayload|Test-SelfXAssistSchemas|SelfX\.Assist|Bin\\Assist') 'no test or step of the removed on-premises AI interface'
 Assert ($ci -match 'Save-Module PSScriptAnalyzer -RequiredVersion 1\.23\.0' -and $ci -match 'Get-AuthenticodeSignature' -and $ci -notmatch 'Install-Module PSScriptAnalyzer') 'PSScriptAnalyzer is loaded only with a valid Microsoft signature'
 
