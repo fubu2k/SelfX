@@ -455,6 +455,21 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 ### Installation und Betrieb
 
+- **Update mit Rückweg.** Ein Update kopiert und prüft die neue Version zuerst neben der installierten; erst dann stoppt der
+  Dienst, und die Dateien werden durch Umbenennen getauscht. Scheitert ein späterer Schritt, kommt die Version von vorher mit ihrem
+  Dienst und Statussymbol zurück, und die Installation endet mit Exitcode 1. Ein Lauf, der mittendrin stoppte (Strom weg), wird
+  beim nächsten Lauf zurückgenommen oder fertiggestellt; solange er nicht fertig ist, meldet die Erkennung „nicht installiert“. Der
+  Pfad von `SelfX.exe` bleibt gleich, damit bleiben der Taskleisten-Eintrag des Statussymbols und „immer anzeigen“. Der Dienst
+  bleibt angemeldet, wenn sein Pfad gleich ist und er als LocalSystem in einem eigenen Prozess läuft; ein anderes Konto oder ein
+  anderer Typ legt ihn neu an. Ein Rückweg, der stoppt (zum Beispiel am Dienst), setzt der nächste Lauf fort, ohne die alten
+  Dateien für neue zu halten; eine nicht lesbare Zustandsdatei gilt nie als „keine Installation“. Das Update gilt als vollständig,
+  sobald der geschützte Ordner `SelfX.UpdateDone` existiert. Nach einem abgebrochenen Update wird das Paket mit dem Vertrauensmodus
+  verglichen, zu dem das Gerät zurückkehrt. Jede Prüfung, die nichts ändert, läuft, bevor `%ProgramData%\SelfX` vorbereitet wird.
+  Ein Konfigurationspaket wird abgelehnt, solange ein Update nicht fertig ist. Die Deinstallation entfernt die Arbeitsordner.
+- Das Statussymbol zeigt keinen Hinweis „aktualisiert“, wenn die installierte Version älter ist als die, die der Nutzer zuletzt
+  gesehen hat (ein älteres Paket oder die Version von vorher nach einem gescheiterten Update).
+- Das Konfigurationspaket setzt die Rechte nur noch für den Ordner `Config` zurück, nicht mehr für alles darunter.
+
 - Die Erkennungsprüfung der Paket-Testsuite wird auf einem Gerät mit installiertem SelfX als übersprungen gemeldet; die übrigen Prüfungen laufen weiter. Ohne Installation bleibt die Prüfung aktiv.
 
 - Dienst und Starter sind .NET-10-Programme (eigenständig). Sie werden einmal mit `tools\Build-SelfXBinaries.ps1`
@@ -515,6 +530,10 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 ### Bekannte Grenzen
 
+- Update von einer Version vor 3.1.0, das nach dem Tausch scheitert: Die Dateien kommen zurück, ihren Dienst meldet der Installer
+  aber nicht wieder an; ein Dienst, der für dieses Programm noch angemeldet ist, wird gestartet.
+- Update mit Rückweg: mit den automatischen Tests geprüft; auf einem Gerät noch nicht ausprobiert (Update bei offenem Fenster und
+  Statussymbol, gesperrte Datei, mittendrin beendetes Update), nicht mit Autopilot / ESP und nicht auf Windows Server.
 - Der Terminalserver-Modus ist eine Vorschau, bis er auf einem Server getestet ist.
 - Der Taskleistenknopf des Fensters zeigt das pinke Standardsymbol, auch beim Akzent *Blau*: Windows nimmt für den Knopf das Symbol
   des Programms (Relaunch-Symbol), nicht das Symbol des Fensters. Titelleiste und Alt+Tab folgen dem Akzent.

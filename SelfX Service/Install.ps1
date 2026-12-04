@@ -7,12 +7,19 @@
     Requires Windows 11 25H2 (build 26200) or newer, or Windows Server 2022 or 2025 with Desktop Experience (build 20348 or newer;
     there SelfX works as on a terminal server). On older builds, on Server Core, on a domain controller and on Windows Enterprise
     multi-session it stops before anything is changed.
-    Stops and deletes an existing SelfXService, closes open SelfX windows and status icons of all users (they keep
-    App\Native\SelfXNative.dll loaded), deletes the entire content of InstallFolder
-    (default ProgramFiles\SelfX; the folder itself is kept because an open SelfX window or
-    status icon may use it as working directory, locked files are retried for 20 seconds),
-    copies App (code) and Config (configuration) of the package into InstallFolder\App and InstallFolder\Config, puts
-    Uninstall.ps1 into App, and installs the service SelfXService.exe and the console-less
+    Update with a way back (R3): after every check of the package, App (code) and Config (configuration) are copied into the work folder
+    InstallFolder.UpdateStage next to the install folder (rights SYSTEM and administrators full control, users read and execute from the
+    moment it is created) and checked there while the installed version keeps running. Only then the service is stopped, open SelfX windows
+    and status icons of all users are closed (they keep App\Native\SelfXNative.dll and SelfX.exe loaded), the content of InstallFolder
+    (default ProgramFiles\SelfX; the folder itself is kept, so the paths of SelfXService.exe and SelfX.exe do not change) is moved into
+    InstallFolder.UpdateOld and the new App and Config are moved in (renames on the same volume, locked entries are retried for 20 seconds).
+    The service stays registered when its path is the same. The update is complete when the empty protected folder InstallFolder.UpdateDone
+    exists. A failure before that puts the version of before back (files, trust anchor, version in Apps & Features, service, status icon; a
+    version before 3.1.0 gets its files back, its service only when it is still registered with an existing program) and ends with exit
+    code 1. A run that stopped in the middle (power loss) is finished (UpdateDone) or undone (UpdateOld, with the phase of the way back in
+    SelfX.Update.json / SelfX.Undo.json) at the next start; a work folder that is a junction, a link or not protected is never used and is
+    removed with the delete helper.
+    The package's App and Config end up in InstallFolder\App and InstallFolder\Config, with Uninstall.ps1 in App; Install.ps1 installs the service SelfXService.exe and the console-less
     starter SelfX.exe (SelfXLauncher.cs) used by the shortcuts and the status icon. Both are .NET 10
     programs (self-contained: no .NET runtime is needed on the device) that are built centrally by
     tools\Build-SelfXBinaries.ps1 into the folder Bin of the package (installed into App). Before anything on the device is
@@ -58,12 +65,11 @@
     (logs of the SelfX window, the status icon and the user actions, SelfXLog.ps1). Creates configured public desktop/Start Menu shortcuts (and removes the shortcut of the old default name) and the
     HKLM Apps & Features entry, using Brand_Icon when a valid .ico exists. When Show_Tray_Icon
     is True in Tool_Config.xml, the HKLM Run entry "SelfXTray" starts the status icon
-    (SelfX_Tray.ps1) at every sign-in for all users; otherwise the entry is removed. Running
-    status icons are closed before the files are replaced. When the installer runs as SYSTEM,
+    (SelfX_Tray.ps1) at every sign-in for all users; otherwise the entry is removed. When the installer runs as SYSTEM,
     the new status icon is then started right away in every active user session with the
     (not elevated) rights of the signed-in user (SelfXSessionStarter.dll from Bin, loaded from the package);
     in other contexts it appears at the next sign-in. A failed start is logged and does not
-    fail the installation. Open SelfX windows are not closed. Reinstallation
+    fail the installation. Reinstallation
     removes local customizations in InstallFolder and interrupts service actions. No Windows
     restart is requested. Exits 0 on success or 1 for caught installation failures; initial
     privilege, edition and bitness checks throw before the installation try block.
@@ -72,7 +78,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.1
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -133,6 +139,27 @@
     3.1.1    2026-12-03  fubu2k               R1-R: creates HKLM\SOFTWARE\SelfX\Diagnostics with the rights of the trust anchor and checks it
                                               (Set-SelfXDiagnosticsKey, Test-SelfXDiagnosticsKeyState); DebugUntilUtc stays; a clean key is not touched
     3.1.1    2026-12-03  fubu2k               R1-R review: a repair of an unsafe or inherited owner or rights also deletes DebugUntilUtc
+    3.1.2    2026-12-03  fubu2k               R3: update with a way back: the new App and Config are copied and checked in InstallFolder.UpdateStage
+                                              before the service is stopped, exchanged by renames (old content in InstallFolder.UpdateOld), and a
+                                              failure puts the version of before back with its anchor, service and status icon
+                                              (Invoke-SelfXPayloadExchange, Undo-SelfXPayloadExchange); an interrupted run is finished or undone at the
+                                              next start (Restore-SelfXInterruptedUpdate); the service is stopped instead of deleted until the files
+                                              are exchanged; Clear-SelfXInstallFolder removed. -ConfigOnly: Reset-SelfXConfigFolderRights resets only
+                                              the folder Config (no /T, no /C); a configuration package is refused while an update is unfinished
+    3.1.3    2026-12-03  fubu2k               R3-R: the way back keeps its phase (SelfX.Update.json is renamed to SelfX.Undo.json once every new entry is out;
+                                              then only the rest comes back, Revert and RestoreService can run again); the state file is flushed before the
+                                              first move and an unreadable one never counts as "no installation"; the service stays registered when its path
+                                              is the same (Set-SelfXServiceRegistration; deleted only for another path or the change to Service_Privileges =
+                                              Default) and a deleted service that stays registered stops with a message; the update is complete when the
+                                              protected folder UpdateDone exists; the layout of before is kept in the state file and a version before 3.1.0
+                                              is put back without registering its service; the steps are named functions (Install-SelfXRegistration,
+                                              Restore-SelfXRegistration, Restore-SelfXService, Test-SelfXTrayRestart); after an interrupted update the trust
+                                              mode of the state of before is compared with the package; every check that changes nothing comes before the
+                                              data folder; limits as constants; Test-SelfXWorkFolderSafe never enters a junction
+    3.1.4    2026-12-03  fubu2k               R3-R2: the way back removes UpdateDone first; a kept service must also run as LocalSystem in its own process
+                                              (Get-SelfXServiceConfig; another account, another type or an unreadable value registers it anew); the run that
+                                              finishes an interrupted update stands inside the Try whose Finally starts the status icon again; the clean-up
+                                              after a complete update stops at the first work folder it cannot remove (UpdateDone stays while UpdateOld is there)
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -162,6 +189,11 @@ $DataFolder = Join-Path $env:ProgramData 'SelfX'
 $LogFolder = Join-Path $DataFolder 'Logs'
 $UninstallKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\SelfX'
 $PowerShellExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+# R3: limits of the update with a way back (Invoke-SelfXPayloadExchange, Restore-SelfXInterruptedUpdate).
+$UpdateStateMaxBytes = 65536          # largest state file SelfX.Update.json / SelfX.Undo.json that is read
+$ServiceDeleteWaitSeconds = 30        # wait for Windows to remove a deleted service
+$UpdateMoveAttempts = 10              # tries of one rename (a file held by another program)
+$UpdateMoveDelaySeconds = 2           # pause between the tries
 
 function Get-SelfXWindowsInfo {
 	# Facts of the running Windows from the registry (not from [Environment]::OSVersion, which an application manifest can falsify).
@@ -586,27 +618,388 @@ function Select-SelfXProcess {
 	}
 }
 
-function Clear-SelfXInstallFolder {
-	# Deletes the whole content of the install folder, so that no old script survives an update. This also removes an installation
-	# in the old layout (scripts, configuration and programs directly in the install folder) completely; Test-SelfXInstalledFiles
-	# refuses any file that is left next to App and Config afterwards (no mixed state). The folder itself is kept: Windows refuses
-	# to delete a folder that is the working directory of a running process (e.g. an open SelfX window or status icon of an older
-	# version), which made the update fail with exit code 1. Remaining empty folders do not matter, only files do; locked files are
-	# retried (Attempts x DelaySeconds), then the installation stops.
+function Get-SelfXUpdateWorkFolder {
+	# R3: the work folders of an update. They lie next to the install folder (same volume, so a move is a rename; not in it: the service
+	# refuses to start a script when the install folder holds more than App and Config; never below %TEMP% or %ProgramData%). Fixed names:
+	#   Stage  : the new App and Config, copied and checked here while the old installation still runs
+	#   Old    : the former content of the install folder while it is exchanged, with the state to go back to (SelfX.Update.json; renamed
+	#            to SelfX.Undo.json as soon as every new entry was taken out of the install folder on the way back)
+	#   Done   : the mark of a complete update: an empty protected folder; while it exists the new version counts
+	#   Failed : the refused new content while the old one is put back
+	param([Parameter(Mandatory = $true)][string]$InstallFolder)
+	$Root = [IO.Path]::GetFullPath($InstallFolder).TrimEnd('\')
+	Return [pscustomobject]@{ Root = $Root; Stage = $Root + '.UpdateStage'; Old = $Root + '.UpdateOld'; Done = $Root + '.UpdateDone'; Failed = $Root + '.UpdateFailed' }
+}
+
+function New-SelfXProtectedFolder {
+	# R3: creates a work folder with its rights from the first moment: SYSTEM (S-1-5-18) and Administrators (S-1-5-32-544) full control,
+	# users (S-1-5-32-545) read and execute, not inherited, by SID. A name that is already taken (folder, file, junction or link) is never
+	# used: the call throws, the caller removes it first with the delete helper. Afterwards the folder is checked (Test-SelfXWorkFolderSafe).
+	# FullControlSids is a parameter for the tests only (a test without administrator rights adds its own account).
+	param([Parameter(Mandatory = $true)][string]$Path, [string[]]$FullControlSids = @('S-1-5-18', 'S-1-5-32-544'))
+	If(Test-Path -LiteralPath $Path) { throw "The work folder '$Path' already exists." }
+	$Security = New-Object System.Security.AccessControl.DirectorySecurity
+	$Security.SetAccessRuleProtection($true, $false)
+	$Inherit = [System.Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit'
+	$None = [System.Security.AccessControl.PropagationFlags]::None
+	$Rules = @()
+	ForEach($Sid in $FullControlSids) { $Rules += ,@($Sid, 'FullControl') }
+	$Rules += ,@('S-1-5-32-545', 'ReadAndExecute')
+	ForEach($Rule in $Rules)
+	{
+		$Identity = New-Object System.Security.Principal.SecurityIdentifier($Rule[0])
+		$Security.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($Identity, [System.Security.AccessControl.FileSystemRights]$Rule[1], $Inherit, $None, 'Allow')))
+	}
+	# Windows PowerShell 5.1 (.NET Framework): Directory.CreateDirectory(path, security); PowerShell 7 (.NET): FileSystemAclExtensions.Create.
+	# Both create the folder with this security descriptor in one call (no moment with inherited rights).
+	If('System.IO.FileSystemAclExtensions' -as [type]) { [System.IO.FileSystemAclExtensions]::Create((New-Object System.IO.DirectoryInfo($Path)), $Security) }
+	Else { [void][IO.Directory]::CreateDirectory($Path, $Security) }
+	$Problem = Test-SelfXWorkFolderSafe -Path $Path -OwnerSids $FullControlSids -WriterSids @($FullControlSids + 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
+	If($Problem) { throw "The work folder '$Path' is not safe after it was created: $Problem." }
+}
+
+function Test-SelfXWorkFolderSafe {
+	# R3: may a work folder be used? Returns '' when it is a plain folder (no junction or link at its place or anywhere below it), its owner
+	# is SYSTEM or Administrators, its rights are not inherited and only SYSTEM, Administrators and TrustedInstaller may write to it;
+	# otherwise the reason. A folder that is not safe is never used and never followed: the caller removes it with the delete helper.
+	# The walk below the folder is done by hand and never enters a junction or a link: the entry is reported, nothing behind it is read.
+	param(
+		[Parameter(Mandatory = $true)][string]$Path,
+		[string[]]$OwnerSids = @('S-1-5-18', 'S-1-5-32-544'),
+		[string[]]$WriterSids = @('S-1-5-18', 'S-1-5-32-544', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
+	)
+	$Item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+	If($null -eq $Item) { return 'it does not exist' }
+	If($Item.Attributes -band [IO.FileAttributes]::ReparsePoint) { return 'it is a junction or a link' }
+	If(-not $Item.PSIsContainer) { return 'it is a file' }
+	$Acl = Get-Acl -LiteralPath $Item.FullName
+	$Owner = $Acl.GetOwner([System.Security.Principal.SecurityIdentifier]).Value
+	If($OwnerSids -notcontains $Owner) { return "its owner is $Owner" }
+	If(-not $Acl.AreAccessRulesProtected) { return 'its rights are inherited' }
+	$Write = [System.Security.AccessControl.FileSystemRights]'WriteData, AppendData, WriteExtendedAttributes, WriteAttributes, Delete, DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
+	ForEach($Rule in @($Acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])))
+	{
+		If($Rule.AccessControlType -ne 'Allow') { continue }
+		If(($Rule.FileSystemRights -band $Write) -and ($WriterSids -notcontains $Rule.IdentityReference.Value)) { return "$($Rule.IdentityReference.Value) may write to it" }
+	}
+	$Pending = New-Object System.Collections.Generic.Stack[string]
+	$Pending.Push($Item.FullName)
+	While($Pending.Count -gt 0)
+	{
+		$Folder = $Pending.Pop()
+		ForEach($Child in @(Get-ChildItem -LiteralPath $Folder -Force -ErrorAction Stop))
+		{
+			If($Child.Attributes -band [IO.FileAttributes]::ReparsePoint) { return "$($Child.FullName.Substring($Item.FullName.Length + 1)) in it is a junction or a link" }
+			If($Child.PSIsContainer) { $Pending.Push($Child.FullName) }
+		}
+	}
+	return ''
+}
+
+function Remove-SelfXWorkFolder {
+	# R3: removes a work folder (or a file, junction or link at its place) with the delete helper (no link is followed). Throws when it
+	# is still there afterwards.
+	param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][string]$SafeDeleteExe)
+	If(-not (Test-Path -LiteralPath $Path)) { return }
+	Invoke-SelfXSafeDelete -Exe $SafeDeleteExe -Arguments @("/removetree:$Path")
+	If(Test-Path -LiteralPath $Path) { throw "The work folder '$Path' could not be removed." }
+}
+
+function Move-SelfXFolderContent {
+	# R3: moves every entry of one folder into another (rename on the same volume; files and folders), each with the retry of
+	# Move-SelfXFolderWithRetry. Names in Exclude stay where they are. Returns the names that were moved. A failure throws; the entries
+	# moved before it are already at the new place (the caller goes back).
+	param(
+		[Parameter(Mandatory = $true)][string]$From,
+		[Parameter(Mandatory = $true)][string]$To,
+		[string[]]$Exclude = @(),
+		[Parameter(Mandatory = $true)][int]$Attempts,
+		[Parameter(Mandatory = $true)][int]$DelaySeconds
+	)
+	ForEach($Item in @(Get-ChildItem -LiteralPath $From -Force | Sort-Object Name))
+	{
+		If($Exclude -contains $Item.Name) { continue }
+		Move-SelfXFolderWithRetry -From $Item.FullName -To (Join-Path $To $Item.Name) -Attempts $Attempts -DelaySeconds $DelaySeconds
+		$Item.Name
+	}
+}
+
+function Get-SelfXInstallLayout {
+	# R3: the layout of the installation in the install folder: 'Current' (App\SelfXService.exe), 'Old' (SelfXService.exe directly in the
+	# install folder, versions before 3.1.0) or 'None'.
+	param([Parameter(Mandatory = $true)][string]$InstallFolder)
+	If(Test-Path -LiteralPath (Join-Path $InstallFolder 'App\SelfXService.exe') -PathType Leaf) { return 'Current' }
+	If(Test-Path -LiteralPath (Join-Path $InstallFolder 'SelfXService.exe') -PathType Leaf) { return 'Old' }
+	return 'None'
+}
+
+function Write-SelfXUpdateState {
+	# R3: writes the state to go back to (Layout, Mode, Signers, DisplayVersion) as a new file and flushes it to the disk before the call
+	# returns, so the file is complete before the first entry of the install folder is moved. An existing file is never overwritten.
+	param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)]$State)
+	$Text = [ordered]@{ Layout = "$($State.Layout)"; Mode = "$($State.Mode)"; Signers = @($State.Signers | ForEach-Object { "$_" }); DisplayVersion = "$($State.DisplayVersion)" } | ConvertTo-Json -Depth 3
+	$Bytes = (New-Object System.Text.UTF8Encoding($false)).GetBytes($Text)
+	$Stream = New-Object System.IO.FileStream($Path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+	Try { $Stream.Write($Bytes, 0, $Bytes.Length); $Stream.Flush($true) } Finally { $Stream.Dispose() }
+}
+
+function Read-SelfXUpdateState {
+	# R3: reads the state of before from the folder Old: SelfX.Undo.json when it exists (the way back already took every new entry out),
+	# otherwise SelfX.Update.json. Both with the same rules as at installation. Returns Readable = $false when the file is missing, empty,
+	# larger than MaxBytes, no JSON, or a field breaks its rule; then the caller does not decide anything from it (fail closed: the anchor
+	# that is there stays, Apps & Features and the autostart are kept).
+	param([Parameter(Mandatory = $true)][string]$Folder, [Parameter(Mandatory = $true)][long]$MaxBytes)
+	$Unreadable = [pscustomobject]@{ Readable = $false; Layout = ''; Mode = ''; Signers = @(); DisplayVersion = '' }
+	$Path = Join-Path $Folder 'SelfX.Undo.json'
+	If(-not (Test-Path -LiteralPath $Path)) { $Path = Join-Path $Folder 'SelfX.Update.json' }
+	$Item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+	If($null -eq $Item -or $Item.PSIsContainer -or ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $Item.Length -eq 0 -or $Item.Length -gt $MaxBytes) { return $Unreadable }
+	Try { $Data = [IO.File]::ReadAllText($Item.FullName) | ConvertFrom-Json } Catch { return $Unreadable }
+	If($null -eq $Data) { return $Unreadable }
+	$Layout = "$($Data.Layout)"
+	If(@('Current', 'Old', 'None') -cnotcontains $Layout) { return $Unreadable }
+	$Mode = "$($Data.Mode)"
+	If(@('', 'Hash', 'Signature') -cnotcontains $Mode) { return $Unreadable }
+	$Signers = @()
+	If($Mode -ceq 'Signature') { Try { $Signers = @(ConvertTo-SelfXTrustedSignerList -TrustedSigner @($Data.Signers | ForEach-Object { "$_" })) } Catch { return $Unreadable } }
+	$Version = "$($Data.DisplayVersion)"
+	If(($Version -ne '') -and ($Version -notmatch '^[0-9A-Za-z.\-]{1,30}\z')) { return $Unreadable }
+	Return [pscustomobject]@{ Readable = $true; Layout = $Layout; Mode = $Mode; Signers = $Signers; DisplayVersion = $Version }
+}
+
+function Test-SelfXNewRootEntry {
+	# R3: is an entry of the install folder part of the new version (to be taken out when going back)? Yes when Old holds an entry of the
+	# same name (the old one was moved out, so this one came in), or when it is App or Config and Stage exists without it (it was moved
+	# in from there; also on a new installation, where Old is empty). An entry that was never moved out (the move stopped at a locked file)
+	# stays where it is. Only used before SelfX.Undo.json exists: after that every new entry is already in Failed.
+	param([Parameter(Mandatory = $true)]$Work, [Parameter(Mandatory = $true)][string]$Name)
+	If(Test-Path -LiteralPath (Join-Path $Work.Old $Name)) { return $true }
+	If((@('App', 'Config') -contains $Name) -and (Test-Path -LiteralPath $Work.Stage -PathType Container) -and -not (Test-Path -LiteralPath (Join-Path $Work.Stage $Name))) { return $true }
+	return $false
+}
+
+function Undo-SelfXPayloadExchange {
+	# R3: puts the former installation back, in two phases that a later run can continue:
+	#  Phase 1 (only while SelfX.Undo.json does not exist): the service and every SelfX process are stopped, the new entries of the install
+	#          folder go to Failed (Test-SelfXNewRootEntry), then SelfX.Update.json is renamed to SelfX.Undo.json in one step (an empty,
+	#          flushed SelfX.Undo.json when the file is missing).
+	#  Phase 2: Failed is deleted, what is still in Old comes back (the two state files stay), Stage is deleted, then the anchor and Apps &
+	#          Features of before (Steps.Revert) and the service of before (Steps.RestoreService); both steps can run again without harm.
+	#          Old is removed at the end. When a step fails, Old with SelfX.Undo.json stays and the next run repeats only phase 2.
+	# Returns the state of before (Read-SelfXUpdateState).
+	param(
+		[Parameter(Mandatory = $true)]$Work,
+		[Parameter(Mandatory = $true)][string]$SafeDeleteExe,
+		[Parameter(Mandatory = $true)][hashtable]$Steps,
+		[Parameter(Mandatory = $true)][int]$Attempts,
+		[Parameter(Mandatory = $true)][int]$DelaySeconds,
+		[Parameter(Mandatory = $true)][long]$MaxBytes
+	)
+	$StateFiles = @('SelfX.Update.json', 'SelfX.Undo.json')
+	$UpdateFile = Join-Path $Work.Old 'SelfX.Update.json'
+	$UndoFile = Join-Path $Work.Old 'SelfX.Undo.json'
+	# R3-N4: Done can exist here (created, then its check failed). It goes first, so a way back that stops is never taken for a complete update.
+	Remove-SelfXWorkFolder -Path $Work.Done -SafeDeleteExe $SafeDeleteExe
+	& $Steps.StopService | ForEach-Object { Write-Host "$_" }
+	& $Steps.StopProcesses | ForEach-Object { Write-Host "$_" }
+	If(-not (Test-Path -LiteralPath $Work.Root)) { New-Item -ItemType Directory -Path $Work.Root | Out-Null }
+	If(-not (Test-Path -LiteralPath $UndoFile))
+	{
+		# Phase 1: take every new entry out of the install folder.
+		Remove-SelfXWorkFolder -Path $Work.Failed -SafeDeleteExe $SafeDeleteExe
+		New-SelfXProtectedFolder -Path $Work.Failed
+		$Keep = @(Get-ChildItem -LiteralPath $Work.Root -Force | ForEach-Object { $_.Name } | Where-Object { -not (Test-SelfXNewRootEntry -Work $Work -Name $_) })
+		$null = @(Move-SelfXFolderContent -From $Work.Root -To $Work.Failed -Exclude $Keep -Attempts $Attempts -DelaySeconds $DelaySeconds)
+		If(Test-Path -LiteralPath $UpdateFile) { [IO.File]::Move($UpdateFile, $UndoFile) }
+		Else
+		{
+			$Stream = New-Object System.IO.FileStream($UndoFile, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+			Try { $Stream.Flush($true) } Finally { $Stream.Dispose() }
+		}
+	}
+	# Phase 2: bring back what is still in Old, then the registration of before.
+	Remove-SelfXWorkFolder -Path $Work.Failed -SafeDeleteExe $SafeDeleteExe
+	$null = @(Move-SelfXFolderContent -From $Work.Old -To $Work.Root -Exclude $StateFiles -Attempts $Attempts -DelaySeconds $DelaySeconds)
+	Remove-SelfXWorkFolder -Path $Work.Stage -SafeDeleteExe $SafeDeleteExe
+	$Saved = Read-SelfXUpdateState -Folder $Work.Old -MaxBytes $MaxBytes
+	If(-not $Saved.Readable) { Write-Warning 'The state of before could not be read: the trust anchor is not written back, Apps & Features and the autostart of the status icon are kept, and SelfXService.exe of the install folder decides about the service.' }
+	& $Steps.Revert $Saved | ForEach-Object { Write-Host "$_" }
+	& $Steps.RestoreService $Saved | ForEach-Object { Write-Host "$_" }
+	Try { Remove-SelfXWorkFolder -Path $Work.Old -SafeDeleteExe $SafeDeleteExe } Catch { Write-Warning $_.Exception.Message }
+	Return $Saved
+}
+
+function Restore-SelfXInterruptedUpdate {
+	# R3: the work folders of a run that stopped (power loss, task ended) are found before anything else and give one clear state (the
+	# table in docs\Installation.md, "Update with a way back"):
+	#   Done exists and is safe        -> the update was complete: Old (without going back), Stage, Failed and then Done are deleted
+	#   Done exists and is not safe    -> it is no mark: it is removed (link-safe), then the rules below apply
+	#   Old exists and is not safe     -> it is never used: it is removed (link-safe); the install folder stays as it is
+	#   Old exists and is safe         -> the version of before is put back (Undo-SelfXPayloadExchange, phase 1 or only phase 2)
+	#   Stage, Failed                  -> deleted
+	# Returns 'Clean', 'Completed', 'RolledBack' or 'Discarded'. A failure throws (nothing new is installed then).
 	param(
 		[Parameter(Mandatory = $true)][string]$InstallFolder,
-		[int]$Attempts = 10,
-		[int]$DelaySeconds = 2
+		[Parameter(Mandatory = $true)][string]$SafeDeleteExe,
+		[Parameter(Mandatory = $true)][hashtable]$Steps,
+		[Parameter(Mandatory = $true)][int]$Attempts,
+		[Parameter(Mandatory = $true)][int]$DelaySeconds,
+		[Parameter(Mandatory = $true)][long]$MaxBytes
 	)
-	New-Item -ItemType Directory -Path $InstallFolder -Force | Out-Null
-	For($Attempt = 1; $Attempt -le $Attempts; $Attempt++)
+	$Work = Get-SelfXUpdateWorkFolder -InstallFolder $InstallFolder
+	If(Test-Path -LiteralPath $Work.Done)
 	{
-		ForEach($Item in @(Get-ChildItem -LiteralPath $InstallFolder -Force)) { Remove-Item -LiteralPath $Item.FullName -Recurse -Force -ErrorAction SilentlyContinue }
-		If(@(Get-ChildItem -LiteralPath $InstallFolder -Recurse -Force -File).Count -eq 0) { break }
-		Start-Sleep -Seconds $DelaySeconds
+		$Problem = Test-SelfXWorkFolderSafe -Path $Work.Done
+		If(-not $Problem)
+		{
+			ForEach($Left in @($Work.Old, $Work.Stage, $Work.Failed, $Work.Done)) { Remove-SelfXWorkFolder -Path $Left -SafeDeleteExe $SafeDeleteExe }
+			Return 'Completed'
+		}
+		Write-Warning "The work folder '$($Work.Done)' is no mark of a complete update ($Problem); it is removed."
+		Remove-SelfXWorkFolder -Path $Work.Done -SafeDeleteExe $SafeDeleteExe
 	}
-	$Locked = @(Get-ChildItem -LiteralPath $InstallFolder -Recurse -Force -File | Select-Object -ExpandProperty FullName)
-	If($Locked.Count -gt 0) { throw "Files in '$InstallFolder' are in use and cannot be replaced: $($Locked -join ', ')" }
+	$State = 'Clean'
+	If(Test-Path -LiteralPath $Work.Old)
+	{
+		$Problem = Test-SelfXWorkFolderSafe -Path $Work.Old
+		If($Problem)
+		{
+			Write-Warning "The work folder '$($Work.Old)' of an interrupted update is not used ($Problem); it is removed."
+			Remove-SelfXWorkFolder -Path $Work.Old -SafeDeleteExe $SafeDeleteExe
+			$State = 'Discarded'
+		}
+		Else
+		{
+			$null = Undo-SelfXPayloadExchange -Work $Work -SafeDeleteExe $SafeDeleteExe -Steps $Steps -Attempts $Attempts -DelaySeconds $DelaySeconds -MaxBytes $MaxBytes
+			$State = 'RolledBack'
+		}
+	}
+	ForEach($Left in @($Work.Stage, $Work.Failed)) { Remove-SelfXWorkFolder -Path $Left -SafeDeleteExe $SafeDeleteExe }
+	Return $State
+}
+
+function Get-SelfXInterruptedTrustMode {
+	# R3: read only, before any change. When a safe Old without Done holds a readable state, the next run goes back to that state, so its
+	# trust mode is the one to compare the package with (Resolve-SelfXTrustMode). Returns $null in every other case (the anchor of the
+	# device counts), else an object with Mode ('' when there was no installation before).
+	param([Parameter(Mandatory = $true)][string]$InstallFolder, [Parameter(Mandatory = $true)][long]$MaxBytes)
+	$Work = Get-SelfXUpdateWorkFolder -InstallFolder $InstallFolder
+	If((Test-Path -LiteralPath $Work.Done) -or -not (Test-Path -LiteralPath $Work.Old)) { return $null }
+	If(Test-SelfXWorkFolderSafe -Path $Work.Old) { return $null }
+	$Saved = Read-SelfXUpdateState -Folder $Work.Old -MaxBytes $MaxBytes
+	If(-not $Saved.Readable) { return $null }
+	Return [pscustomobject]@{ Mode = $Saved.Mode }
+}
+
+function Get-SelfXUndoFailureText {
+	# R3: what a failed way back left, in plain words: whether the files of before are already back in the install folder.
+	param([Parameter(Mandatory = $true)]$Work)
+	$Back = (Test-Path -LiteralPath (Join-Path $Work.Old 'SelfX.Undo.json')) -and (@(Get-ChildItem -LiteralPath $Work.Old -Force | Where-Object { @('SelfX.Update.json', 'SelfX.Undo.json') -notcontains $_.Name }).Count -eq 0)
+	If($Back) { return 'the files of the version of before are back in the install folder, but its registration is not complete; run the package again to finish the way back' }
+	return "the version of before is kept in '$($Work.Old)'; run the package again to put it back"
+}
+
+function Invoke-SelfXPayloadExchange {
+	# R3: installs the checked package with a way back. Before the first step the package was checked completely (Bin, lists,
+	# signatures, Windows, Tool_Config.xml). Steps (each before the next):
+	#  1. Stage: a new protected folder next to the install folder; App and Config of the package are copied into it and checked
+	#     (Test-SelfXInstalledFiles, in the mode Signature also the lists and catalogs). The old installation and its service keep running.
+	#  2. The service is stopped (Steps.StopService) and every SelfX process is ended (Steps.StopProcesses): they keep files of App open.
+	#  3. Old: a new protected folder with SelfX.Update.json (Saved: layout, anchor and Apps & Features of before, flushed to the disk), then
+	#     the whole content of the install folder is moved into it (renames) and App and Config of Stage are moved in. The install folder
+	#     itself stays (it may be the working folder of another process), so the paths of SelfXService.exe and SelfX.exe do not change.
+	#  4. Rights of the install folder, App and Config (Set-SelfXInstallFolderRights), the installed files are checked again, then
+	#     Steps.Apply (event log, trust anchor, debug key, service, shortcuts, Apps & Features, Run entry).
+	#  5. Done: the empty protected folder Done is created; from this moment the new version counts. Then Old, Stage, Failed and Done are
+	#     deleted (a failure there is a warning; the next run finishes it).
+	# A failure in 2 to 5 (also when Done cannot be created) puts the former installation back (Undo-SelfXPayloadExchange) and throws; a
+	# failure in 1 changes nothing (the service is started again only when it was stopped). Returns the number of installed files.
+	param(
+		[Parameter(Mandatory = $true)][string]$PackageFolder,
+		[Parameter(Mandatory = $true)][string]$InstallFolder,
+		[Parameter(Mandatory = $true)][string]$SafeDeleteExe,
+		[Parameter(Mandatory = $true)][hashtable]$Steps,
+		[Parameter(Mandatory = $true)]$Saved,
+		[switch]$SignedPackage,
+		$Verified,
+		[Parameter(Mandatory = $true)][int]$Attempts,
+		[Parameter(Mandatory = $true)][int]$DelaySeconds,
+		[Parameter(Mandatory = $true)][long]$MaxBytes
+	)
+	$Work = Get-SelfXUpdateWorkFolder -InstallFolder $InstallFolder
+	ForEach($Name in @('StopService', 'StopProcesses', 'StartService', 'Apply', 'Revert', 'RestoreService', 'ServiceStatus')) { If(-not ($Steps[$Name] -is [scriptblock])) { throw "The step $Name is missing." } }
+	ForEach($Left in @($Work.Stage, $Work.Failed, $Work.Done, $Work.Old))
+	{
+		If(Test-Path -LiteralPath $Left) { throw "The work folder '$Left' is left over; it must be handled before (Restore-SelfXInterruptedUpdate)." }
+	}
+	# 1. stage
+	New-SelfXProtectedFolder -Path $Work.Stage
+	$Count = 0
+	Try
+	{
+		Copy-SelfXPayload -PackageFolder $PackageFolder -InstallFolder $Work.Stage -SignedPackage:$SignedPackage
+		$null = Test-SelfXInstalledFiles -InstallFolder $Work.Stage -SignedPackage:$SignedPackage
+		If($SignedPackage) { Test-SelfXInstalledLists -InstallFolder $Work.Stage -Verified $Verified }
+	}
+	Catch
+	{
+		$Failure = $_
+		Try { Remove-SelfXWorkFolder -Path $Work.Stage -SafeDeleteExe $SafeDeleteExe } Catch { Write-Warning $_.Exception.Message }
+		throw "The new version was refused before the installed one was touched: $($Failure.Exception.Message)"
+	}
+	# 2. to 5. exchange; from the first move on a failure goes back
+	$Exchanged = $false
+	Try
+	{
+		& $Steps.StopService | ForEach-Object { Write-Host "$_" }
+		& $Steps.StopProcesses | ForEach-Object { Write-Host "$_" }
+		New-SelfXProtectedFolder -Path $Work.Old
+		Write-SelfXUpdateState -Path (Join-Path $Work.Old 'SelfX.Update.json') -State $Saved
+		If(-not (Test-Path -LiteralPath $Work.Root)) { New-Item -ItemType Directory -Path $Work.Root | Out-Null }
+		$Exchanged = $true
+		$null = @(Move-SelfXFolderContent -From $Work.Root -To $Work.Old -Exclude @() -Attempts $Attempts -DelaySeconds $DelaySeconds)
+		ForEach($Name in @('App', 'Config')) { Move-SelfXFolderWithRetry -From (Join-Path $Work.Stage $Name) -To (Join-Path $Work.Root $Name) -Attempts $Attempts -DelaySeconds $DelaySeconds }
+		Set-SelfXInstallFolderRights -InstallFolder $Work.Root
+		$Count = Test-SelfXInstalledFiles -InstallFolder $Work.Root -SignedPackage:$SignedPackage
+		If($SignedPackage) { Test-SelfXInstalledLists -InstallFolder $Work.Root -Verified $Verified }
+		& $Steps.Apply | ForEach-Object { Write-Host "$_" }
+		New-SelfXProtectedFolder -Path $Work.Done
+	}
+	Catch
+	{
+		$Failure = $_
+		If(-not $Exchanged)
+		{
+			# Nothing of the installation was moved: the service of before is started again.
+			Try { If(Test-Path -LiteralPath $Work.Old) { Remove-SelfXWorkFolder -Path $Work.Old -SafeDeleteExe $SafeDeleteExe } } Catch { Write-Warning $_.Exception.Message }
+			Try { & $Steps.StartService | ForEach-Object { Write-Host "$_" } } Catch { Write-Warning "The service of before could not be started again: $($_.Exception.Message)" }
+			Try { Remove-SelfXWorkFolder -Path $Work.Stage -SafeDeleteExe $SafeDeleteExe } Catch { Write-Warning $_.Exception.Message }
+			throw "The update stopped before the installed version was touched: $($Failure.Exception.Message)"
+		}
+		Try { $Back = Undo-SelfXPayloadExchange -Work $Work -SafeDeleteExe $SafeDeleteExe -Steps $Steps -Attempts $Attempts -DelaySeconds $DelaySeconds -MaxBytes $MaxBytes }
+		Catch
+		{
+			$UndoFailure = $_
+			# Stage is needed by the next run only while the new entries are not all taken out (before SelfX.Undo.json exists).
+			If(Test-Path -LiteralPath (Join-Path $Work.Old 'SelfX.Undo.json')) { Try { Remove-SelfXWorkFolder -Path $Work.Stage -SafeDeleteExe $SafeDeleteExe } Catch { Write-Warning $_.Exception.Message } }
+			throw "The update failed ($($Failure.Exception.Message)) and the way back did not finish ($($UndoFailure.Exception.Message)): $(Get-SelfXUndoFailureText -Work $Work)."
+		}
+		$Service = "$(& $Steps.ServiceStatus)"
+		$What = $(
+			If(-not $Back.Readable) { "the files of the version of before were put back (the state of before could not be read, the trust anchor was not written back), its service is $Service" }
+			ElseIf($Back.Layout -ceq 'None') { 'there was no installation before; nothing is installed' }
+			ElseIf($Back.Layout -ceq 'Old') { "the files of the version before 3.1.0 were put back, its service is $Service" }
+			ElseIf($Service -ceq 'Running') { 'the version of before was put back and runs again' }
+			Else { "the version of before was put back, but its service is $Service" }
+		)
+		throw "The update failed, $($What): $($Failure.Exception.Message)"
+	}
+	# Done exists: the new version counts. The clean-up can fail without harm (the next run finishes it): it stops at the first work folder
+	# it cannot remove, so Done is removed only after Old, Stage and Failed are gone (Old without Done would be taken for an update that did
+	# not finish).
+	Try { ForEach($Left in @($Work.Old, $Work.Stage, $Work.Failed, $Work.Done)) { Remove-SelfXWorkFolder -Path $Left -SafeDeleteExe $SafeDeleteExe } }
+	Catch { Write-Warning "The update is installed; the work folders could not be removed yet (the next run of the package removes them): $($_.Exception.Message)" }
+	Return $Count
 }
 
 function Copy-SelfXPayload {
@@ -1339,9 +1732,11 @@ function Initialize-SelfXUserLogFolder {
 
 function Reset-SelfXConfigFolderRights {
 	# After the folder has been moved into the install folder: its rights are the inherited ones again, exactly as after a full
-	# installation (Config inherits from the install folder).
+	# installation (Config inherits from the install folder). Only the folder itself (no /T, no /C): /T would follow a junction below it
+	# and reset rights outside the install folder as SYSTEM; the files and folders below inherit from it (Set-SelfXInstallFolderRights does
+	# the same for App and Config).
 	param([Parameter(Mandatory = $true)][string]$Path)
-	& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $Path /reset /T /C /Q | Out-Null
+	& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $Path /reset /Q | Out-Null
 	If($LASTEXITCODE -ne 0) { throw "icacls /reset failed for '$Path' (exit code $LASTEXITCODE)." }
 }
 
@@ -1471,6 +1866,9 @@ function Invoke-SelfXConfigOnly {
 		[int]$DelaySeconds = 2
 	)
 	If($null -eq $Anchor) { throw '-ConfigOnly needs an installed SelfX with a trust anchor (HKLM\SOFTWARE\SelfX\Trust). Install the full package first. Nothing was changed.' }
+	# R3: an update that stopped in the middle is finished or undone only by the full package.
+	$UpdateWork = Get-SelfXUpdateWorkFolder -InstallFolder $InstallFolder
+	If((Test-Path -LiteralPath $UpdateWork.Old) -and -not (Test-Path -LiteralPath $UpdateWork.Done)) { throw 'An update of SelfX did not finish on this device. Install the full package first. Nothing was changed.' }
 	Restore-SelfXInterruptedConfig -InstallFolder $InstallFolder -Attempts $Attempts -DelaySeconds $DelaySeconds
 	$SignedPackage = ($Anchor.Mode -ceq 'Signature')
 	If(-not $SignedPackage -and ($Anchor.Mode -cne 'Hash')) { throw 'The trust anchor of the device has no valid mode. Install the full package again. Nothing was changed.' }
@@ -1618,6 +2016,311 @@ function Initialize-SelfXDataFolder {
 	If($LASTEXITCODE -ne 0) { throw "icacls failed for '$Path' (exit code $LASTEXITCODE)." }
 }
 
+function Invoke-SelfXServiceTool {
+	# sc.exe with the full path of System32 (no search through PATH as SYSTEM). Returns the exit code and the output; the caller decides.
+	# One place, so the tests can replace it.
+	param([Parameter(Mandatory = $true)][string[]]$Arguments)
+	$Output = @(& (Join-Path ([Environment]::SystemDirectory) 'sc.exe') @Arguments 2>&1 | ForEach-Object { "$_" })
+	$ExitCode = $LASTEXITCODE
+	Return [pscustomobject]@{ ExitCode = $ExitCode; Output = ($Output -join ' ') }
+}
+
+function Get-SelfXServiceConfig {
+	# R3-R2: binary path, logon account and type of a registered service, or $null when it is not registered. Path and account as the service
+	# control manager stores them (Win32_Service.PathName and StartName = lpBinaryPathName and lpServiceStartName of QUERY_SERVICE_CONFIG; no
+	# name resolution, the same text in every language of Windows). The type is the number in the value Type of the service key
+	# (SERVICE_WIN32_OWN_PROCESS = 0x10; Win32_Service.ServiceType also shows 0x110 as "Own Process"). A value that cannot be read is '' or -1,
+	# so the caller registers the service anew.
+	param([Parameter(Mandatory = $true)][string]$Name)
+	$Service = @(Get-CimInstance -ClassName Win32_Service -Filter "Name = '$Name'" -ErrorAction SilentlyContinue)
+	If($Service.Count -ne 1) { return $null }
+	$Type = -1
+	$Key = Get-Item -LiteralPath "HKLM:\SYSTEM\CurrentControlSet\Services\$Name" -ErrorAction SilentlyContinue
+	If($Key) { $Value = $Key.GetValue('Type', $null); If($Value -is [int]) { $Type = $Value } }
+	Return [pscustomobject]@{ Path = "$($Service[0].PathName)"; Account = "$($Service[0].StartName)"; Type = $Type }
+}
+
+function Test-SelfXServicePrivilegeList {
+	# R3-R: does the service carry a list of required privileges (value RequiredPrivileges of its key, written by sc.exe privs)? Windows
+	# documents no call that removes the list again (SERVICE_REQUIRED_PRIVILEGES_INFO), so a change to Service_Privileges = Default
+	# registers the service anew.
+	param([Parameter(Mandatory = $true)][string]$Name)
+	$Key = Get-Item -LiteralPath "HKLM:\SYSTEM\CurrentControlSet\Services\$Name" -ErrorAction SilentlyContinue
+	Return ($null -ne $Key) -and (@($Key.GetValueNames()) -contains 'RequiredPrivileges')
+}
+
+function Get-SelfXServiceStatus {
+	# R3-R: 'Running', 'Stopped' (any other state) or 'not registered', for the messages of the way back.
+	param([Parameter(Mandatory = $true)][string]$Name)
+	$Service = Get-Service -Name $Name -ErrorAction SilentlyContinue
+	If(-not $Service) { return 'not registered' }
+	If("$($Service.Status)" -eq 'Running') { return 'Running' }
+	return 'Stopped'
+}
+
+function Stop-SelfXService {
+	# R3: stops the service (it stays registered, so it can be started again on the way back). Nothing happens when it is not there.
+	param([Parameter(Mandatory = $true)][string]$Name)
+	$Service = Get-Service -Name $Name -ErrorAction SilentlyContinue
+	If($Service -and ("$($Service.Status)" -ne 'Stopped')) { Stop-Service -Name $Name -Force }
+}
+
+function Remove-SelfXService {
+	# Stops and deletes the service and waits until Windows has removed it (at most WaitSeconds). A service that is still registered then
+	# (for example marked for deletion while a program holds a handle to it) stops the step with a clear message.
+	param([Parameter(Mandatory = $true)][string]$Name, [Parameter(Mandatory = $true)][int]$WaitSeconds)
+	If(-not (Get-Service -Name $Name -ErrorAction SilentlyContinue)) { return }
+	Stop-SelfXService -Name $Name
+	$Result = Invoke-SelfXServiceTool -Arguments @('delete', $Name)
+	If($Result.ExitCode -ne 0) { Write-Warning "sc.exe delete returned $($Result.ExitCode): $($Result.Output)" }
+	For($i = 0; ($i -lt $WaitSeconds) -and (Get-Service -Name $Name -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
+	If(Get-Service -Name $Name -ErrorAction SilentlyContinue) { throw "The service $Name is still registered $WaitSeconds seconds after it was deleted (it may be marked for deletion while a program holds it). Close the Services console and other tools, or restart the device, then run the package again." }
+}
+
+function Set-SelfXServiceRegistration {
+	# R3-R: the service of the install folder, registered and started. A service that exists, points to exactly "<ServiceExe>" (whole
+	# value, case ignored), runs as LocalSystem in its own process stays registered: it is stopped, display name and automatic start are set
+	# again. Otherwise (not registered, another path, another account, another type, a value that cannot be read, or the change to
+	# Service_Privileges = Default while a privilege list is set) it is deleted, checked to be gone, and registered anew (New-Service:
+	# LocalSystem, own process). Then description, restart after a failure and privileges, and the service is started. A failed description or
+	# restart setting is a warning only (the service works without them). Can run twice without harm.
+	param(
+		[Parameter(Mandatory = $true)][string]$Name,
+		[Parameter(Mandatory = $true)][string]$DisplayName,
+		[Parameter(Mandatory = $true)][string]$ServiceExe,
+		[Parameter(Mandatory = $true)][ValidateSet('Restricted', 'Default')][string]$PrivilegeMode,
+		[Parameter(Mandatory = $true)][int]$WaitSeconds
+	)
+	$Expected = '"' + $ServiceExe + '"'
+	$Current = Get-SelfXServiceConfig -Name $Name
+	$Reason = $(
+		If($null -eq $Current) { 'not registered' }
+		ElseIf($Current.Path -ine $Expected) { 'another path' }
+		ElseIf($Current.Account -ine 'LocalSystem') { 'another account' }
+		ElseIf($Current.Type -ne 0x10) { 'another type' }
+		ElseIf(($PrivilegeMode -eq 'Default') -and (Test-SelfXServicePrivilegeList -Name $Name)) { 'a privilege list for Default' }
+		Else { '' }
+	)
+	If($Reason)
+	{
+		If($null -ne $Current) { Remove-SelfXService -Name $Name -WaitSeconds $WaitSeconds }
+		New-Service -Name $Name -DisplayName $DisplayName -BinaryPathName $Expected -StartupType Automatic | Out-Null
+		"Service $Name registered ($Reason)."
+	}
+	Else
+	{
+		Stop-SelfXService -Name $Name
+		Set-Service -Name $Name -DisplayName $DisplayName -StartupType Automatic
+		"Service $Name kept (same path)."
+	}
+	$Result = Invoke-SelfXServiceTool -Arguments @('description', $Name, 'Runs the SelfX Service actions that need administrator rights. Only scripts listed with Context System in the local SelfX catalog are accepted.')
+	If($Result.ExitCode -ne 0) { Write-Warning "sc.exe description failed (exit code $($Result.ExitCode)): the service has no description." }
+	$Result = Invoke-SelfXServiceTool -Arguments @('failure', $Name, 'reset=', '86400', 'actions=', 'restart/60000/restart/60000/restart/300000')
+	If($Result.ExitCode -ne 0) { Write-Warning "sc.exe failure failed (exit code $($Result.ExitCode)): Windows does not restart the service after a failure." }
+	"Service privileges: " + (Set-SelfXServicePrivileges -Name $Name -Mode $PrivilegeMode)
+	Start-Service -Name $Name
+}
+
+function Start-SelfXServiceOfPath {
+	# R3-R: starts a registered service only when its binary path points to a file that exists; it is never deleted or changed. Used on the
+	# way back to a layout this installer does not register (before 3.1.0) or when the state of before is unknown. Returns a line.
+	param([Parameter(Mandatory = $true)][string]$Name)
+	$Config = Get-SelfXServiceConfig -Name $Name
+	If($null -eq $Config) { return "Service ${Name}: not registered; nothing to start." }
+	$Current = $Config.Path
+	$Program = $(If($Current -match '^"([^"]+)"') { $Matches[1] } Else { ($Current -split ' ', 2)[0] })
+	If(-not (Test-Path -LiteralPath $Program -PathType Leaf)) { return "Service ${Name}: its program '$Program' does not exist; it is not started (install the package again)." }
+	Start-Service -Name $Name
+	return "Service ${Name} started ($Program)."
+}
+
+function Stop-SelfXInstallProcess {
+	# Ends every SelfX process of all users and of the service: windows and status icons (SelfX.exe /tray and its PowerShell) keep
+	# App\Native\SelfXNative.dll and SelfX.exe loaded, and a check or action that the service started (PowerShell as SYSTEM, a child process
+	# that Stop-Service does not end) can keep a file of App open. Windows does not move or delete a folder with a loaded or open file, so
+	# the exchange would stop. The status icon is started again at the end. Returns one line per ended process.
+	param([Parameter(Mandatory = $true)][string]$InstallFolder)
+	$SelfXProcesses = @(Select-SelfXProcess -InstallFolder $InstallFolder -OwnId $PID -Processes @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'pwsh.exe' OR Name = 'SelfX.exe'" -ErrorAction SilentlyContinue))
+	ForEach($Process in $SelfXProcesses)
+	{
+		Stop-Process -Id $Process.ProcessId -Force -ErrorAction SilentlyContinue
+		"Closed SelfX process $($Process.ProcessId) ($($Process.Name))."
+	}
+	# The loaded libraries are released when the processes have ended.
+	If($SelfXProcesses.Count -gt 0) { Start-Sleep -Seconds 2 }
+}
+
+function Set-SelfXTrayRunEntry {
+	# The Run entry "SelfXTray" (status icon for every user at sign-in) when Show_Tray_Icon is not False, otherwise none. RunKey is a
+	# parameter for the tests only.
+	param([Parameter(Mandatory = $true)][string]$LauncherExe, [Parameter(Mandatory = $true)][bool]$ShowTrayIcon, [string]$RunKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run')
+	If($ShowTrayIcon) { Set-ItemProperty -Path $RunKey -Name 'SelfXTray' -Value "`"$LauncherExe`" /tray" }
+	Else { Remove-ItemProperty -Path $RunKey -Name 'SelfXTray' -ErrorAction SilentlyContinue }
+}
+
+function Install-SelfXRegistration {
+	# R3-R (step Apply of the exchange): everything outside the install folder that belongs to the new version: event log, trust anchor, debug
+	# key, service, shortcuts, Apps & Features and the Run entry of the status icon. Runs after the files were exchanged and checked.
+	# UninstallKey, RunKey and ShortcutFolders are parameters (the tests use a key below HKCU and a temporary folder).
+	param(
+		[Parameter(Mandatory = $true)][string]$ServiceName,
+		[Parameter(Mandatory = $true)][string]$ServiceDisplayName,
+		[Parameter(Mandatory = $true)][string]$InstallFolder,
+		[Parameter(Mandatory = $true)][ValidateSet('Hash', 'Signature')][string]$TrustMode,
+		[string[]]$AllowedSigners = @(),
+		[Parameter(Mandatory = $true)][string]$ToolVersion,
+		[Parameter(Mandatory = $true)][System.Xml.XmlDocument]$ToolConfig,
+		[Parameter(Mandatory = $true)][string]$UninstallKey,
+		[Parameter(Mandatory = $true)][string]$PowerShellExe,
+		[Parameter(Mandatory = $true)][string]$LegacyShortcutName,
+		[Parameter(Mandatory = $true)][int]$WaitSeconds,
+		[string]$RunKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run',
+		[string]$DesktopFolder = (Join-Path $env:PUBLIC 'Desktop'),
+		[string]$StartMenuFolder = (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs')
+	)
+	$AppFolder = Join-Path $InstallFolder 'App'
+	$ConfigFolder = Join-Path $InstallFolder 'Config'
+	$ServiceExe = Join-Path $AppFolder 'SelfXService.exe'
+	$LauncherExe = Join-Path $AppFolder 'SelfX.exe'
+	$Settings = Get-SelfXInstallTimeSettings -ToolConfig $ToolConfig
+	If("$($ToolConfig.GUI_Config.Service_Privileges)".Trim() -and ("$($ToolConfig.GUI_Config.Service_Privileges)".Trim() -notin @('Restricted', 'Default'))) { Write-Warning "Service_Privileges '$("$($ToolConfig.GUI_Config.Service_Privileges)".Trim())' is not valid (Restricted or Default); using Restricted." }
+	# The service is stopped here (not deleted): an event source is a registry entry of the event log and needs no unregistered service.
+	"Windows event log: " + (Initialize-SelfXEventLog)
+	# The trust anchor, before the service starts (the service reads it).
+	Set-SelfXTrustAnchor -Mode $TrustMode -Signers $AllowedSigners
+	"Trust anchor written: HKLM\SOFTWARE\SelfX\Trust, Mode = $TrustMode."
+	# R1: the key of the debug mode, protected like the anchor (the service reads it only then). A value DebugUntilUtc stays.
+	"Diagnostics key HKLM\SOFTWARE\SelfX\Diagnostics: " + (Set-SelfXDiagnosticsKey) + "."
+	Set-SelfXServiceRegistration -Name $ServiceName -DisplayName $ServiceDisplayName -ServiceExe $ServiceExe -PrivilegeMode $Settings.Service_Privileges -WaitSeconds $WaitSeconds
+	# Shortcuts for all users: SelfX.exe starts Self_X.ps1 without a console window.
+	$ShortcutTargets = @()
+	If($Settings.Shortcut_Desktop) { $ShortcutTargets += $DesktopFolder }
+	If($Settings.Shortcut_StartMenu) { $ShortcutTargets += $StartMenuFolder }
+	# Retain the fallback icon unless the configured branding is an existing ICO file. Branding\... in Config, a default icon in App, a
+	# rooted value as it is (same rule as SelfXPaths.ps1).
+	$ShortcutIcon = Join-Path $AppFolder 'Repair.ico'
+	$BrandIcon = Resolve-SelfXInstalledImage -Value $Settings.Brand_Icon -AppFolder $AppFolder -ConfigFolder $ConfigFolder
+	If($BrandIcon -and ($BrandIcon -like '*.ico') -and (Test-Path -LiteralPath $BrandIcon -PathType Leaf)) { $ShortcutIcon = $BrandIcon }
+	If($ShortcutTargets.Count -gt 0)
+	{
+		$Shell = New-Object -ComObject WScript.Shell
+		Try
+		{
+			ForEach($Folder in $ShortcutTargets)
+			{
+				$Shortcut = $Shell.CreateShortcut((Join-Path $Folder "$($Settings.Shortcut_Name).lnk"))
+				$Shortcut.TargetPath = $LauncherExe
+				$Shortcut.Arguments = ''
+				$Shortcut.WorkingDirectory = $AppFolder
+				$Shortcut.IconLocation = $ShortcutIcon
+				$Shortcut.Save()
+			}
+		}
+		Finally { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($Shell) }
+	}
+	# An update from a version that created the shortcut under the old default name: remove that shortcut at both places where this script
+	# creates shortcuts (whatever the settings say now). Only a shortcut of SelfX is removed, and never one under a name the company set.
+	Remove-SelfXLegacyShortcut -ShortcutName $Settings.Shortcut_Name -LegacyName $LegacyShortcutName -LauncherPath @($LauncherExe, (Join-Path $InstallFolder 'SelfX.exe')) -Folder @($DesktopFolder, $StartMenuFolder)
+	# Entry in Apps & Features
+	New-Item -Path $UninstallKey -Force | Out-Null
+	Set-ItemProperty -Path $UninstallKey -Name DisplayName -Value 'SelfX Service'
+	Set-ItemProperty -Path $UninstallKey -Name DisplayVersion -Value $ToolVersion
+	Set-ItemProperty -Path $UninstallKey -Name Publisher -Value 'SelfX'
+	Set-ItemProperty -Path $UninstallKey -Name InstallLocation -Value $InstallFolder
+	Set-ItemProperty -Path $UninstallKey -Name DisplayIcon -Value $ShortcutIcon
+	Set-ItemProperty -Path $UninstallKey -Name UninstallString -Value "`"$PowerShellExe`" -NoProfile -ExecutionPolicy Bypass -File `"$AppFolder\Uninstall.ps1`""
+	Set-ItemProperty -Path $UninstallKey -Name NoModify -Value 1 -Type DWord
+	Set-ItemProperty -Path $UninstallKey -Name NoRepair -Value 1 -Type DWord
+	# Status icon for every user at sign-in (each user can hide it in SelfX > Settings).
+	Set-SelfXTrayRunEntry -LauncherExe $LauncherExe -ShowTrayIcon $Settings.Show_Tray_Icon -RunKey $RunKey
+}
+
+function Restore-SelfXRegistration {
+	# R3-R (step Revert of the way back): the trust anchor and the version in Apps & Features of the version that came back. With a state that
+	# could not be read nothing is written or deleted (the anchor that is there stays: fail closed). Without an installation before (Layout
+	# None) the entry in Apps & Features is removed. Can run twice without harm. UninstallKey is a parameter (tests: a key below HKCU).
+	param([Parameter(Mandatory = $true)]$Saved, [Parameter(Mandatory = $true)][string]$UninstallKey)
+	If(-not $Saved.Readable)
+	{
+		Write-Warning 'The state of before could not be read: the trust anchor is not written back, Apps & Features is kept.'
+		return
+	}
+	If($Saved.Mode) { Set-SelfXTrustAnchor -Mode $Saved.Mode -Signers @($Saved.Signers); "Trust anchor of before written back: Mode = $($Saved.Mode)." }
+	If($Saved.Layout -ceq 'None') { Remove-Item -Path $UninstallKey -Recurse -Force -ErrorAction SilentlyContinue; return }
+	If($Saved.DisplayVersion -and (Test-Path -LiteralPath $UninstallKey)) { Set-ItemProperty -Path $UninstallKey -Name DisplayVersion -Value $Saved.DisplayVersion }
+}
+
+function Restore-SelfXService {
+	# R3-R (step RestoreService of the way back): the service of the version that came back.
+	#   Layout Current, or state unreadable and App\SelfXService.exe there: registered (kept when its path is the same) with its own
+	#     Service_Privileges and Show_Tray_Icon from Config\Tool_Config.xml (unreadable file: Restricted, Run entry unchanged) and started.
+	#   Layout Old (before 3.1.0), or state unreadable without App\SelfXService.exe: the registration is not touched; the service is started
+	#     only when its path points to a file that exists.
+	#   Layout None: no service and no Run entry.
+	# Can run twice without harm. RunKey is a parameter for the tests only.
+	param(
+		[Parameter(Mandatory = $true)]$Saved,
+		[Parameter(Mandatory = $true)][string]$ServiceName,
+		[Parameter(Mandatory = $true)][string]$ServiceDisplayName,
+		[Parameter(Mandatory = $true)][string]$InstallFolder,
+		[Parameter(Mandatory = $true)][int]$WaitSeconds,
+		[string]$RunKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
+	)
+	$ServiceExe = Join-Path $InstallFolder 'App\SelfXService.exe'
+	$LauncherExe = Join-Path $InstallFolder 'App\SelfX.exe'
+	$HasCurrent = Test-Path -LiteralPath $ServiceExe -PathType Leaf
+	If($Saved.Readable -and ($Saved.Layout -ceq 'None'))
+	{
+		Remove-SelfXService -Name $ServiceName -WaitSeconds $WaitSeconds
+		Remove-ItemProperty -Path $RunKey -Name 'SelfXTray' -ErrorAction SilentlyContinue
+		return 'No installation before: no service.'
+	}
+	If(($Saved.Readable -and ($Saved.Layout -ceq 'Current') -and $HasCurrent) -or (-not $Saved.Readable -and $HasCurrent))
+	{
+		$Settings = $null
+		Try { $Settings = Get-SelfXInstallTimeSettings -ToolConfig (Read-SelfXXmlFile -Path (Join-Path $InstallFolder 'Config\Tool_Config.xml')) }
+		Catch { Write-Warning "Tool_Config.xml of the version of before could not be read ($($_.Exception.Message)): the service gets the privileges Restricted, the autostart of the status icon is not changed." }
+		$Mode = $(If($Settings) { $Settings.Service_Privileges } Else { 'Restricted' })
+		Set-SelfXServiceRegistration -Name $ServiceName -DisplayName $ServiceDisplayName -ServiceExe $ServiceExe -PrivilegeMode $Mode -WaitSeconds $WaitSeconds
+		If($Settings) { Set-SelfXTrayRunEntry -LauncherExe $LauncherExe -ShowTrayIcon $Settings.Show_Tray_Icon -RunKey $RunKey }
+		return "Service of the version of before: $(Get-SelfXServiceStatus -Name $ServiceName)."
+	}
+	If($Saved.Readable -and ($Saved.Layout -ceq 'Current')) { Write-Warning 'App\SelfXService.exe of the version of before is missing: its service is not registered again.' }
+	Start-SelfXServiceOfPath -Name $ServiceName
+}
+
+function Test-SelfXTrayRestart {
+	# R3-R: start the status icon at the end of Install.ps1? Only when the files were exchanged or the SelfX processes were ended (otherwise
+	# the running icon stays), SelfX.exe is there and the Run entry asks for it. Pure.
+	param([bool]$Exchanged, [bool]$ProcessesStopped, [bool]$LauncherPresent, [bool]$RunEntryPresent)
+	Return (($Exchanged -or $ProcessesStopped) -and $LauncherPresent -and $RunEntryPresent)
+}
+
+function Start-SelfXTrayInSession {
+	# Shows the status icon now in the sessions of the signed-in users (SYSTEM only), not only after the next sign-in, with the program of
+	# the install folder (the same path before and after an update and after the way back). SelfXSessionStarter.dll was checked at the start;
+	# it is loaded from the package and not installed. The package folder (Intune staging) is not protected against changes during the
+	# installation, so the file is read once, the bytes are compared with the hash verified at the start, and exactly these bytes are loaded
+	# (N4: no time between check and load; no second look at the file or at the manifest). A failure is logged and does not fail the installation.
+	param([Parameter(Mandatory = $true)][string]$LauncherExe, [Parameter(Mandatory = $true)][string]$BinFolder, [Parameter(Mandatory = $true)]$VerifiedBinaryHashes)
+	Try
+	{
+		If(-not ('SelfXInstall.SessionStarter' -as [type]))
+		{
+			$StarterBytes = [IO.File]::ReadAllBytes((Join-Path $BinFolder 'SelfXSessionStarter.dll'))
+			$Sha256 = [Security.Cryptography.SHA256]::Create()
+			Try { $StarterHash = [BitConverter]::ToString($Sha256.ComputeHash($StarterBytes)).Replace('-', '') } Finally { $Sha256.Dispose() }
+			If($StarterHash -ne "$($VerifiedBinaryHashes['SelfXSessionStarter.dll'])") { throw 'SelfXSessionStarter.dll changed after the check; it was not loaded.' }
+			[void][Reflection.Assembly]::Load($StarterBytes)
+		}
+		ForEach($Line in [SelfXInstall.SessionStarter]::StartInActiveSessions($LauncherExe, '/tray', $env:SystemRoot)) { "Status icon: $Line" }
+	}
+	Catch
+	{
+		"Status icon not started (starts at the next sign-in): $($_.Exception.Message)"
+	}
+}
+
 $IsAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 If(-not $IsAdmin) { throw 'Install.ps1 must run with administrator rights.' }
 If($PSVersionTable.PSEdition -eq 'Core') { throw 'Install.ps1 must run in Windows PowerShell 5.1 (powershell.exe), not PowerShell 7.' }
@@ -1660,16 +2363,39 @@ $AllowedSigners = @()
 If($SignatureRequested) { $AllowedSigners = @(ConvertTo-SelfXTrustedSignerList -TrustedSigner $TrustedSigner) }
 $InstalledAnchor = Get-SelfXTrustAnchor
 $InstalledMode = $(If($null -eq $InstalledAnchor) { '' } Else { $InstalledAnchor.Mode })
+# R3-R: after an interrupted update the next step goes back to the state in SelfX.UpdateOld; its trust mode is the one to compare with
+# (read only; the anchor of the device counts in every other case).
+$InterruptedTrust = Get-SelfXInterruptedTrustMode -InstallFolder $InstallFolder -MaxBytes $UpdateStateMaxBytes
+If($null -ne $InterruptedTrust) { $InstalledMode = $InterruptedTrust.Mode }
 $TrustMode = Resolve-SelfXTrustMode -InstalledMode $InstalledMode -SignatureRequested $SignatureRequested -AllowHashMode ([bool]$AllowHashMode)
 # Mode Signature: every program and script and both signed catalogs of the package, before anything on the device is changed
 # (also before the data folder is prepared). A failure throws; nothing is written, also no log.
 $VerifiedSignatures = $null
 If($TrustMode -eq 'Signature') { $VerifiedSignatures = Test-SelfXPackageSignatures -PackageFolder $PackageFolder -AllowedThumbprint $AllowedSigners }
 
-# Logs may contain script output; only SYSTEM and administrators can read them. The folder is cleaned of links and
-# foreign-owned entries first, then owner and rights are set.
-# The package is checked before anything on the device is changed; the delete helper is the checked SelfXService.exe of the package.
+# R3-R: every check that changes nothing comes before the data folder is prepared: the programs of Bin, both lists of the package, the
+# version, Tool_Config.xml (read without DTD) and PowerShell 7. A failure throws like the signature check (exit code 1, no log); the
+# lines are written to Install.log after the transcript started.
 $VerifiedBinaryHashes = Test-SelfXPrebuiltBinaries -BinFolder $BinFolder -PackageFolder $PackageFolder
+$CheckedFiles = Test-SelfXFileManifest -PackageFolder $PackageFolder -SignedPackage:($TrustMode -eq 'Signature')
+If($null -eq $CheckedFiles) { throw 'SelfX.Code.json and SelfX.Config.json are missing in the package: it has no version and its files cannot be checked. Build the package with tools\New-SelfXIntuneWin.ps1. Nothing was changed.' }
+# The version of the code, from the checked list. Tool_Config.xml is a configuration file: the version is not read from it.
+$ToolVersion = Get-SelfXPackageToolVersion -PackageFolder $PackageFolder
+$ToolConfigFile = Join-Path $ConfigSource 'Tool_Config.xml'
+If(-not (Test-Path -LiteralPath $ToolConfigFile -PathType Leaf)) { throw 'Config\Tool_Config.xml is missing in the package (old package layout or broken package). Nothing was changed.' }
+$ToolConfig = Read-SelfXXmlFile -Path $ToolConfigFile
+$null = Get-SelfXInstallTimeSettings -ToolConfig $ToolConfig
+$PowerShell7 = Test-SelfXPowerShell7
+$CheckLines = New-Object System.Collections.Generic.List[string]
+$CheckLines.Add('Programs in Bin checked against the manifest (before the data folder was prepared).')
+If($TrustMode -eq 'Signature') { $CheckLines.Add("Trust mode Signature: $($VerifiedSignatures.Files) programs and scripts are signed by an allowed signer; Config\SelfX.Config.cat and SelfX.Code.cat are signed and match the package (checked before the data folder was prepared). Allowed signers: $($AllowedSigners -join ', ').") }
+ElseIf($InstalledMode -and ($InstalledMode -cne 'Hash')) { $CheckLines.Add("Trust mode Hash: the device was in the mode $InstalledMode; the change was allowed with -AllowHashMode.") }
+Else { $CheckLines.Add('Trust mode Hash (no -TrustedSigner).') }
+If($null -ne $InterruptedTrust) { $CheckLines.Add("An update did not finish on this device: its trust mode of before ('$($InterruptedTrust.Mode)') was compared with the package.") }
+$CheckLines.Add("Package files checked against SelfX.Code.json and SelfX.Config.json ($CheckedFiles files; before the data folder was prepared).")
+
+# Logs may contain script output; only SYSTEM and administrators can read them. The folder is cleaned of links and
+# foreign-owned entries first, then owner and rights are set. The delete helper is the checked SelfXService.exe of the package.
 Initialize-SelfXDataFolder -Path $DataFolder -SafeDeleteExe (Join-Path $BinFolder 'SelfXService.exe')
 New-Item -ItemType Directory -Path $LogFolder -Force | Out-Null
 # The SelfX window, the status icon and the user actions log as the user into Logs\Users\<SID> (SelfXLog.ps1).
@@ -1681,172 +2407,66 @@ Initialize-SelfXUserLogFolder -Path $UserLogFolder
 Start-Transcript -Path (Join-Path $LogFolder 'Install.log') -Append | Out-Null
 If($SelfXWindows.Kind -eq 'Server') { Write-Output "Windows Server build $($SelfXWindows.Build): SelfX works as on a terminal server (mode TerminalServer)." }
 Else { Write-Output "Windows 11 build $($SelfXWindows.Build): SelfX works in the mode Client." }
+ForEach($Line in $CheckLines) { Write-Output $Line }
 
 Try
 {
-	# Tool_Config.xml is a configuration file: the version is not read from it (an old Tool_Version element is ignored).
-	# Read without DTD (fail closed for a DTD or an external entity).
-	$ToolConfigFile = Join-Path $ConfigSource 'Tool_Config.xml'
-	If(-not (Test-Path -LiteralPath $ToolConfigFile -PathType Leaf)) { throw 'Config\Tool_Config.xml is missing in the package (old package layout or broken package). The existing installation was not changed.' }
-	$ToolConfig = New-Object System.Xml.XmlDocument
-	$ToolConfig.XmlResolver = $null
-	$ToolConfigSettings = New-Object System.Xml.XmlReaderSettings
-	$ToolConfigSettings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
-	$ToolConfigSettings.XmlResolver = $null
-	$ToolConfigReader = [System.Xml.XmlReader]::Create($ToolConfigFile, $ToolConfigSettings)
-	Try { $ToolConfig.Load($ToolConfigReader) } Finally { $ToolConfigReader.Dispose() }
-	$ShortcutName = $ToolConfig.GUI_Config.Shortcut_Name.Trim()
-
-	# The programs of the package are checked first: when they are missing or do not match, the existing
-	# installation stays untouched and still works.
-	Write-Output 'Programs in Bin checked against the manifest (before the data folder was prepared).'
-	If($TrustMode -eq 'Signature') { Write-Output "Trust mode Signature: $($VerifiedSignatures.Files) programs and scripts are signed by an allowed signer; Config\SelfX.Config.cat and SelfX.Code.cat are signed and match the package (checked before the data folder was prepared). Allowed signers: $($AllowedSigners -join ', ')." }
-	ElseIf($InstalledMode -and ($InstalledMode -cne 'Hash')) { Write-Output "Trust mode Hash: the device was in the mode $InstalledMode; the change was allowed with -AllowHashMode." }
-	Else { Write-Output 'Trust mode Hash (no -TrustedSigner).' }
-	$CheckedFiles = Test-SelfXFileManifest -PackageFolder $PackageFolder -SignedPackage:($TrustMode -eq 'Signature')
-	If($null -eq $CheckedFiles) { throw 'SelfX.Code.json and SelfX.Config.json are missing in the package: it has no version and its files cannot be checked. Build the package with tools\New-SelfXIntuneWin.ps1. The existing installation was not changed.' }
-	Write-Output "Package files checked against SelfX.Code.json and SelfX.Config.json ($CheckedFiles files)."
-	# The version of the code, from the checked list.
-	$ToolVersion = Get-SelfXPackageToolVersion -PackageFolder $PackageFolder
 	Write-Output "Installing SelfX $ToolVersion to '$InstallFolder'."
-	$PowerShell7 = Test-SelfXPowerShell7
 	If($PowerShell7.Ready) { Write-Output "PowerShell $($PowerShell7.Version) found (machine-wide)." }
 	Else { Write-Warning "$($PowerShell7.Reason) The installation continues." }
 
-	# Remove a previous service so its files can be replaced
-	$ExistingService = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
-	If($ExistingService)
-	{
-		If($ExistingService.Status -ne 'Stopped') { Stop-Service -Name $ServiceName -Force }
-		& (Join-Path ([Environment]::SystemDirectory) 'sc.exe') delete $ServiceName | Out-Null
-		For($i = 0; ($i -lt 30) -and (Get-Service -Name $ServiceName -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
-	}
-
-	# End every SelfX process of all users and of the service: windows and status icons keep App\Native\SelfXNative.dll loaded, and a
-	# check or action that the service started (PowerShell as SYSTEM, a child process of its own that Stop-Service does not end) can
-	# keep a library of an older version open (for example a library of an older build, held with read sharing until the process ends). Windows
-	# does not delete a loaded or open file, so the folder App could not be replaced and the update would stop. The status icon is
-	# started again at the end. Old layout (scripts directly in the install folder) and new layout (App\...).
-	$SelfXProcesses = @(Select-SelfXProcess -InstallFolder $InstallFolder -OwnId $PID -Processes @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'pwsh.exe' OR Name = 'SelfX.exe'" -ErrorAction SilentlyContinue))
-	ForEach($Process in $SelfXProcesses)
-	{
-		Stop-Process -Id $Process.ProcessId -Force -ErrorAction SilentlyContinue
-		Write-Output "Closed SelfX process $($Process.ProcessId) ($($Process.Name))."
-	}
-	# The loaded libraries are released when the processes have ended.
-	If($SelfXProcesses.Count -gt 0) { Start-Sleep -Seconds 2 }
-
-	# Replace the complete payload so old scripts cannot survive a package upgrade (also an installation in the old layout).
-	Clear-SelfXInstallFolder -InstallFolder $InstallFolder
-	# Code into App, configuration into Config; the programs and libraries from Bin that were checked at the start (.NET 10, self-contained).
-	Copy-SelfXPayload -PackageFolder $PackageFolder -InstallFolder $InstallFolder -SignedPackage:($TrustMode -eq 'Signature')
-	Write-Output 'Installed App (code, licence texts, SelfXService.exe, SelfX.exe, audio, disturb, native and search libraries from Bin) and Config (configuration).'
-	# Users may read and run SelfX but must not change scripts that the service runs as SYSTEM (App and Config inherit the rights). Rules
-	# of other identities from before are removed; the service checks these rights before every start.
-	Set-SelfXInstallFolderRights -InstallFolder $InstallFolder
-	# Service host and the starter without console window (shortcuts and status icon).
-	$ServiceExe = Join-Path $AppFolder 'SelfXService.exe'
+	# R3: the update has a way back. The new version is copied and checked next to the install folder while the old one keeps running; only
+	# then the service is stopped and App and Config are exchanged by renames. A failure after that puts the old version back (files, trust
+	# anchor, Apps & Features, service) and the status icon is started again; a run that stopped (power loss) is finished or undone at the
+	# next start (Restore-SelfXInterruptedUpdate). Paths stay the same: InstallFolder\App\SelfX.exe and SelfXService.exe.
 	$LauncherExe = Join-Path $AppFolder 'SelfX.exe'
-	If(-not (Test-Path -LiteralPath $ServiceExe)) { throw 'SelfXService.exe is missing after the installation step.' }
-	If(-not (Test-Path -LiteralPath $LauncherExe)) { throw 'SelfX.exe is missing after the installation step.' }
-	# The installed folders must equal the checked package (scripts, configuration, libraries, both programs), and nothing of
-	# an older layout may be left next to App and Config.
-	$InstalledFiles = Test-SelfXInstalledFiles -InstallFolder $InstallFolder -SignedPackage:($TrustMode -eq 'Signature')
-	Write-Output "Installed files checked against App\SelfX.Code.json and Config\SelfX.Config.json ($InstalledFiles files)."
-	# Mode Signature: the installed lists are the ones that the signed catalogs covered.
-	If($TrustMode -eq 'Signature')
-	{
-		Test-SelfXInstalledLists -InstallFolder $InstallFolder -Verified $VerifiedSignatures
-		Write-Output 'Installed lists and catalogs (App\SelfX.Code.cat, Config\SelfX.Config.cat) are the ones of the signed package.'
+	# The delete helper for the work folders: the checked SelfXService.exe of the package (as for the data folder).
+	$PackageDeleteHelper = Join-Path $BinFolder 'SelfXService.exe'
+	$Steps = @{
+		StopService = { Stop-SelfXService -Name $ServiceName }
+		StopProcesses = { $script:SelfXProcessesStopped = $true; Stop-SelfXInstallProcess -InstallFolder $InstallFolder }
+		# The update stopped before anything was moved: the service of before runs again (it was only stopped).
+		StartService = { If(Get-Service -Name $ServiceName -ErrorAction SilentlyContinue) { Start-Service -Name $ServiceName } }
+		Apply = { Install-SelfXRegistration -ServiceName $ServiceName -ServiceDisplayName $ServiceDisplayName -InstallFolder $InstallFolder -TrustMode $TrustMode -AllowedSigners $AllowedSigners -ToolVersion $ToolVersion -ToolConfig $ToolConfig -UninstallKey $UninstallKey -PowerShellExe $PowerShellExe -LegacyShortcutName $LegacyShortcutName -WaitSeconds $ServiceDeleteWaitSeconds }
+		Revert = { param($Saved) Restore-SelfXRegistration -Saved $Saved -UninstallKey $UninstallKey }
+		RestoreService = { param($Saved) Restore-SelfXService -Saved $Saved -ServiceName $ServiceName -ServiceDisplayName $ServiceDisplayName -InstallFolder $InstallFolder -WaitSeconds $ServiceDeleteWaitSeconds }
+		ServiceStatus = { Get-SelfXServiceStatus -Name $ServiceName }
 	}
-	# Event log SelfX, while the service is not registered (an older service wrote with the same source to the Application log).
-	Write-Output ("Windows event log: " + (Initialize-SelfXEventLog))
-	# The trust anchor, before the service is registered and started (the service reads it).
-	Set-SelfXTrustAnchor -Mode $TrustMode -Signers $AllowedSigners
-	Write-Output "Trust anchor written: HKLM\SOFTWARE\SelfX\Trust, Mode = $TrustMode."
-	# R1: the key of the debug mode, protected like the anchor (the service reads it only then). A value DebugUntilUtc stays.
-	Write-Output ("Diagnostics key HKLM\SOFTWARE\SelfX\Diagnostics: " + (Set-SelfXDiagnosticsKey) + ".")
-
-	New-Service -Name $ServiceName -DisplayName $ServiceDisplayName -BinaryPathName "`"$ServiceExe`"" -StartupType Automatic | Out-Null
-	# Description and restart after a failure: a failure does not stop the installation (the service works without them), but is written to the log.
-	& (Join-Path ([Environment]::SystemDirectory) 'sc.exe') description $ServiceName 'Runs the SelfX Service actions that need administrator rights. Only scripts listed with Context System in the local SelfX catalog are accepted.' | Out-Null
-	If($LASTEXITCODE -ne 0) { Write-Warning "sc.exe description failed (exit code $LASTEXITCODE): the service has no description." }
-	& (Join-Path ([Environment]::SystemDirectory) 'sc.exe') failure $ServiceName reset= 86400 actions= restart/60000/restart/60000/restart/300000 | Out-Null
-	If($LASTEXITCODE -ne 0) { Write-Warning "sc.exe failure failed (exit code $LASTEXITCODE): Windows does not restart the service after a failure." }
-	# Privileges of the service: Restricted (default) or Default (all LocalSystem privileges).
-	$PrivilegeMode = "$($ToolConfig.GUI_Config.Service_Privileges)".Trim()
-	If($PrivilegeMode -notin @('Restricted', 'Default'))
+	$script:SelfXProcessesStopped = $false
+	$ExchangeDone = $false
+	Try
 	{
-		If($PrivilegeMode) { Write-Warning "Service_Privileges '$PrivilegeMode' is not valid (Restricted or Default); using Restricted." }
-		$PrivilegeMode = 'Restricted'
-	}
-	Write-Output ("Service privileges: " + (Set-SelfXServicePrivileges -Name $ServiceName -Mode $PrivilegeMode))
-	Start-Service -Name $ServiceName
-
-	# Shortcuts for all users: SelfX.exe starts Self_X.ps1 without a console window
-	$ShortcutArguments = ''
-	$ShortcutTargets = @()
-	If($ToolConfig.GUI_Config.Shortcut_Desktop -eq 'True') { $ShortcutTargets += Join-Path $env:PUBLIC 'Desktop' }
-	If($ToolConfig.GUI_Config.Shortcut_StartMenu -eq 'True') { $ShortcutTargets += Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs' }
-	# Retain the fallback icon unless the configured branding is an existing ICO file.
-	$ShortcutIcon = Join-Path $AppFolder 'Repair.ico'
-	# Branding\... in Config, a default icon in App, a rooted value as it is (same rule as SelfXPaths.ps1).
-	$BrandIcon = Resolve-SelfXInstalledImage -Value "$($ToolConfig.GUI_Config.Brand_Icon)" -AppFolder $AppFolder -ConfigFolder $ConfigFolder
-	If($BrandIcon -and ($BrandIcon -like '*.ico') -and (Test-Path -LiteralPath $BrandIcon -PathType Leaf)) { $ShortcutIcon = $BrandIcon }
-	$Shell = New-Object -ComObject WScript.Shell
-	ForEach($Folder in $ShortcutTargets)
-	{
-		$Shortcut = $Shell.CreateShortcut((Join-Path $Folder "$ShortcutName.lnk"))
-		$Shortcut.TargetPath = $LauncherExe
-		$Shortcut.Arguments = $ShortcutArguments
-		$Shortcut.WorkingDirectory = $AppFolder
-		$Shortcut.IconLocation = $ShortcutIcon
-		$Shortcut.Save()
-	}
-	# An update from a version that created the shortcut under the old default name: remove that shortcut at both places where this script
-	# creates shortcuts (whatever the settings say now). Only a shortcut of SelfX is removed, and never one under a name the company set.
-	ForEach($Line in (Remove-SelfXLegacyShortcut -ShortcutName $ShortcutName -LegacyName $LegacyShortcutName -LauncherPath @($LauncherExe, (Join-Path $InstallFolder 'SelfX.exe')) -Folder @((Join-Path $env:PUBLIC 'Desktop'), (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs')))) { Write-Output $Line }
-	# Entry in Apps & Features
-	New-Item -Path $UninstallKey -Force | Out-Null
-	Set-ItemProperty -Path $UninstallKey -Name DisplayName -Value 'SelfX Service'
-	Set-ItemProperty -Path $UninstallKey -Name DisplayVersion -Value $ToolVersion
-	Set-ItemProperty -Path $UninstallKey -Name Publisher -Value 'SelfX'
-	Set-ItemProperty -Path $UninstallKey -Name InstallLocation -Value $InstallFolder
-	Set-ItemProperty -Path $UninstallKey -Name DisplayIcon -Value $ShortcutIcon
-	Set-ItemProperty -Path $UninstallKey -Name UninstallString -Value "`"$PowerShellExe`" -NoProfile -ExecutionPolicy Bypass -File `"$AppFolder\Uninstall.ps1`""
-	Set-ItemProperty -Path $UninstallKey -Name NoModify -Value 1 -Type DWord
-	Set-ItemProperty -Path $UninstallKey -Name NoRepair -Value 1 -Type DWord
-
-	# Status icon for every user at sign-in (each user can hide it in SelfX > Settings).
-	$RunKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
-	If("$($ToolConfig.GUI_Config.Show_Tray_Icon)".Trim() -ne 'False')
-	{
-		Set-ItemProperty -Path $RunKey -Name 'SelfXTray' -Value "`"$LauncherExe`" /tray"
-		# Show the icon now in the sessions of the signed-in users, not only after the next sign-in.
-		Try
-		{
-			If(-not ('SelfXInstall.SessionStarter' -as [type]))
-			{
-				# The library was checked at the start; it is loaded from the package and not installed. The package folder
-				# (Intune staging) is not protected against changes during the installation, so the file is read once, the
-				# bytes are compared with the hash verified at the start, and exactly these bytes are loaded (N4: no time
-				# between check and load; no second look at the file or at the manifest).
-				$StarterBytes = [IO.File]::ReadAllBytes((Join-Path $BinFolder 'SelfXSessionStarter.dll'))
-				$Sha256 = [Security.Cryptography.SHA256]::Create()
-				Try { $StarterHash = [BitConverter]::ToString($Sha256.ComputeHash($StarterBytes)).Replace('-', '') } Finally { $Sha256.Dispose() }
-				If($StarterHash -ne "$($VerifiedBinaryHashes['SelfXSessionStarter.dll'])") { throw 'SelfXSessionStarter.dll changed after the check; it was not loaded.' }
-				[void][Reflection.Assembly]::Load($StarterBytes)
-			}
-			ForEach($Line in [SelfXInstall.SessionStarter]::StartInActiveSessions($LauncherExe, '/tray', $env:SystemRoot)) { Write-Output "Status icon: $Line" }
+		# R3-N3: inside the Try, so the status icon starts again also when the run that finishes an interrupted update fails after it ended
+		# the SelfX processes.
+		# A run that stopped in the middle is finished or undone first (the version of before comes back; then this package is installed).
+		$Interrupted = Restore-SelfXInterruptedUpdate -InstallFolder $InstallFolder -SafeDeleteExe $PackageDeleteHelper -Steps $Steps -Attempts $UpdateMoveAttempts -DelaySeconds $UpdateMoveDelaySeconds -MaxBytes $UpdateStateMaxBytes
+		If($Interrupted -ne 'Clean') { Write-Output "Work folders of an interrupted update found: $Interrupted." }
+		# What the way back writes again: the layout, the anchor and the version in Apps & Features of the installed version (read after the step above).
+		$SavedAnchor = Get-SelfXTrustAnchor
+		If($SavedAnchor -and (@('Hash', 'Signature') -cnotcontains $SavedAnchor.Mode)) { $SavedAnchor = $null }
+		$SavedVersion = "$((Get-ItemProperty -Path $UninstallKey -Name DisplayVersion -ErrorAction SilentlyContinue).DisplayVersion)"
+		If($SavedVersion -notmatch '^[0-9A-Za-z.\-]{1,30}\z') { $SavedVersion = '' }
+		$Saved = [pscustomobject]@{
+			Layout         = (Get-SelfXInstallLayout -InstallFolder $InstallFolder)
+			Mode           = $(If($SavedAnchor) { $SavedAnchor.Mode } Else { '' })
+			Signers        = $(If($SavedAnchor) { @($SavedAnchor.Signers) } Else { @() })
+			DisplayVersion = $SavedVersion
 		}
-		Catch
-		{
-			Write-Output "Status icon not started (starts at the next sign-in): $($_.Exception.Message)"
-		}
+		If($Saved.Layout -eq 'Old') { Write-Output 'Update from a version before 3.1.0: a failure after the exchange puts the files back; its service may have to be installed again.' }
+		$InstalledFiles = Invoke-SelfXPayloadExchange -PackageFolder $PackageFolder -InstallFolder $InstallFolder -SafeDeleteExe $PackageDeleteHelper -Steps $Steps -Saved $Saved -SignedPackage:($TrustMode -eq 'Signature') -Verified $VerifiedSignatures -Attempts $UpdateMoveAttempts -DelaySeconds $UpdateMoveDelaySeconds -MaxBytes $UpdateStateMaxBytes
+		Write-Output "Installed App (code, licence texts, SelfXService.exe, SelfX.exe, audio, disturb, native and search libraries from Bin) and Config (configuration); files checked against App\SelfX.Code.json and Config\SelfX.Config.json ($InstalledFiles files)."
+		If($TrustMode -eq 'Signature') { Write-Output 'Installed lists and catalogs (App\SelfX.Code.cat, Config\SelfX.Config.cat) are the ones of the signed package.' }
+		$ExchangeDone = $true
 	}
-	Else
+	Finally
 	{
-		Remove-ItemProperty -Path $RunKey -Name 'SelfXTray' -ErrorAction SilentlyContinue
+		# The status icon of the installed version (new, or the one of before after the way back), when its Run entry is there. Not when the
+		# update stopped before any SelfX process was ended (the running icon stays).
+		$RunEntry = [bool](Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name 'SelfXTray' -ErrorAction SilentlyContinue)
+		If(Test-SelfXTrayRestart -Exchanged $ExchangeDone -ProcessesStopped $script:SelfXProcessesStopped -LauncherPresent (Test-Path -LiteralPath $LauncherExe -PathType Leaf) -RunEntryPresent $RunEntry)
+		{
+			ForEach($Line in (Start-SelfXTrayInSession -LauncherExe $LauncherExe -BinFolder $BinFolder -VerifiedBinaryHashes $VerifiedBinaryHashes)) { Write-Output $Line }
+		}
 	}
 
 	Write-Output "SelfX $ToolVersion installed. Service '$ServiceName' status: $((Get-Service -Name $ServiceName).Status)."

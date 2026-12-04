@@ -13,13 +13,14 @@
 .NOTES
     Name    : Test-TrayUpdateNotice.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.0.1
+    Version : 1.0.2
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     1.0.0    2026-12-03  fubu2k               First version (B55, step C11)
     1.0.1    2026-12-03  fubu2k               B55 review: new installation after an uninstall, same rules for both version readers
+    1.0.2    2026-12-03  fubu2k               R3: an older version gives no notice (Reason Older), versions compared as numbers
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -78,7 +79,10 @@ Assert-Equal (Get-Decision '3.1.1' $null) 'False/False' 'current version null: n
 Assert-Equal (Get-Decision '3.1.1' '?') 'False/False' 'current version "?": nothing, nothing written'
 Assert-Equal (Get-Decision '3.1.1' '3.1.1 | evil') 'False/False' 'current version with other characters: nothing, nothing written'
 Assert-Equal (Get-Decision '' '') 'False/False' 'both empty: nothing, nothing written'
-Assert-Equal (Get-Decision '3.1.2' '3.1.1') 'True/True' 'an older build replaced the code: the window was closed as well, so the notice is shown'
+Assert-Equal (Get-Decision '3.1.2' '3.1.1') 'False/True' 'R3: an older version (new installation of an older package, or the version of before put back): no notice, remember'
+Assert-Equal (Get-Decision '3.10.0' '3.9.9') 'False/True' 'R3: versions are compared as numbers (3.9.9 is older than 3.10.0)'
+Assert-Equal (Get-Decision '3.9.9' '3.10.0') 'True/True' 'R3: 3.10.0 is newer than 3.9.9: notice'
+Assert-Equal (Get-Decision '3.1.1-rc1' '3.1.0') 'True/True' 'R3: a stored value that is no plain version number is not compared: notice as before'
 Assert-Equal (Get-Decision "3.1.0`r`n" '3.1.1') 'True/True' 'a stored value with a line break is trimmed, then compared'
 Assert-Equal (Get-Decision ('9' * 200) '3.1.1') 'False/True' 'a stored value that is no version (too long) counts as nothing stored: no notice, remember'
 Assert-Equal (Get-Decision '3.1.1-rc1' '3.1.1') 'True/True' 'pre-release label differs: notice'
@@ -116,6 +120,13 @@ Reset-Run; $script:settings['LastSeenVersion'] = '3.1.0'; $script:version = '3.1
 Assert-Equal (Invoke-TrayUpdateNotice) 'Shown' 'new installation after an uninstall keeps HKCU: the notice is shown (decided)'
 Assert-Equal $script:balloons.Count 1 'new installation after an uninstall: one notification'
 Assert-Equal $script:settings['LastSeenVersion'] '3.1.2' 'new installation after an uninstall: the new version is remembered'
+
+# R3: the version of before came back (failed update put back, or an older package installed): no notice, the version is remembered.
+Reset-Run; $script:settings['LastSeenVersion'] = '3.1.2'; $script:version = '3.1.1'
+Assert-Equal (Invoke-TrayUpdateNotice) 'Older' 'R3: older version: no notice'
+Assert-Equal $script:balloons.Count 0 'R3: older version: no notification'
+Assert-Equal $script:settings['LastSeenVersion'] '3.1.1' 'R3: older version: the running version is remembered'
+Assert-Equal (Invoke-TrayUpdateNotice) 'Unchanged' 'R3: the next start with the same version: nothing'
 
 Reset-Run; $script:version = '3.1.1'
 Assert-Equal (Invoke-TrayUpdateNotice) 'First' 'new installation (nothing stored): no notice'
