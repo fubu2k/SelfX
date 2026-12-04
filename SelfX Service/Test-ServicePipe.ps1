@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.17
+    Version : 3.1.18
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -158,6 +158,8 @@
     3.1.17   2026-12-04  fubu2k               R6b-R6: IsBackgroundCheckDue (one second before, exactly at, after the interval, no result); the line "not due yet"
                                               once after the start with the time of the last change of the status cache, not again after the first
                                               background run (replaces the text search)
+    3.1.18   2026-12-04  fubu2k               R6b-R9: HEALTH and RUN at the same time with real processes: a five-second health run in its slot, a repair of
+                                              another user in the run slot ends with DONE 0, both jobs listed at the same time, both slots free, cache valid
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -3505,6 +3507,61 @@ if ($null -ne $dueMethod -and $null -ne $noteMethod -and $null -ne $runStartedFi
 }
 Assert-True ($sourceText -match 'lastBackgroundAttempt = DateTime\.UtcNow;\s*backgroundRunStarted = true;') 'R6b-R6: the background loop marks its first run where it starts it'
 Assert-True ($sourceText -match 'if \(!IsBackgroundCheckDue\(last, DateTime\.UtcNow, settings\.IntervalMinutes\)\)\s*\{[^}]*NoteBackgroundNotDue\(last, settings\.IntervalMinutes\);') 'R6b-R6: the background loop uses IsBackgroundCheckDue and NoteBackgroundNotDue'
+
+# R6b-R9: HEALTH and RUN at the same time, with real processes. A health run takes healthLock as the HEALTH branch does and runs a test check
+# that needs five seconds; meanwhile a RUN of another user takes runLock as the RUN branch does and ends with DONE 0. Both runs have their
+# own job object, both slots are free afterwards, and the status cache is valid JSON (only the health run writes it).
+$healthLockEv = [SelfX.SelfXService].GetField('healthLock', $instanceFlags).GetValue($evService)
+$runLockEv = [SelfX.SelfXService].GetField('runLock', $instanceFlags).GetValue($evService)
+$runJobsEv = [SelfX.SelfXService].GetField('runJobs', $instanceFlags).GetValue($evService)
+$evCacheFile = [string][SelfX.SelfXService].GetField('cacheFile', $instanceFlags).GetValue($evService)
+New-Item -ItemType Directory -Path $evScripts, (Split-Path -Parent $evCacheFile) -Force | Out-Null
+Set-Content -LiteralPath (Join-Path $evScripts 'Ev_SlowHealth.ps1') -Value @(
+	'param([switch]$Collect, [string]$OnlyId, [string]$OnlyName, [string]$CacheFile)',
+	'Start-Sleep -Seconds 5',
+	'$json = ''[{"Id":"Disk","Name":"C:","Status":"OK","Detail":"slow"}]''',
+	'if ($CacheFile) { [IO.File]::WriteAllText($CacheFile, $json) }',
+	'Write-Output $json',
+	'exit 0')
+Set-Content -LiteralPath (Join-Path $evScripts 'Ev_SlowRun.ps1') -Value @('Start-Sleep -Seconds 2', 'exit 0')
+function Start-SlotRun($Lock, [string]$Script, [string]$Name, [bool]$Health, [string]$Sid) {
+	$shell = [powershell]::Create()
+	[void]$shell.AddScript({
+		param($Method, $Service, $Lock, $Pwsh, $Script, $Name, $Health, $Sid)
+		if (-not $Lock.Wait(0)) { return 'SLOT TAKEN' }
+		try { return [string]$Method.Invoke($Service, [object[]]@($Pwsh, $Script, $Name, 60, 'TEST\concurrent', $Health, '', $Sid, $false, $false, $null, $null)) }
+		finally { [void]$Lock.Release() }
+	}).AddArgument($startScript).AddArgument($evService).AddArgument($Lock).AddArgument($pwshPath).AddArgument($Script).AddArgument($Name).AddArgument($Health).AddArgument($Sid)
+	return [pscustomobject]@{ Shell = $shell; Handle = $shell.BeginInvoke() }
+}
+function Wait-SlotRun($Async) {
+	if (-not $Async.Handle.AsyncWaitHandle.WaitOne(60000)) { $Async.Shell.Stop(); $Async.Shell.Dispose(); return 'NO ANSWER' }
+	try { return [string](@($Async.Shell.EndInvoke($Async.Handle)) | Select-Object -Last 1) } catch { return 'EXCEPTION ' + $_.Exception.Message } finally { $Async.Shell.Dispose() }
+}
+Remove-Item -LiteralPath $evCacheFile -Force -ErrorAction SilentlyContinue
+$healthRun = Start-SlotRun $healthLockEv (Join-Path $evScripts 'Ev_SlowHealth.ps1') 'HealthStatus.ps1' $true $null
+Start-Sleep -Milliseconds 1500
+Assert-True ($healthLockEv.CurrentCount -eq 0 -and $runLockEv.CurrentCount -eq 1) 'R6b-R9: while the health run is in progress its slot is taken and the run slot is free'
+$repairRun = Start-SlotRun $runLockEv (Join-Path $evScripts 'Ev_SlowRun.ps1') 'Ev_SlowRun.ps1' $false 'S-1-5-21-1-2-3-3401'
+$bothJobs = 0
+$watch = [Diagnostics.Stopwatch]::StartNew()
+while ($watch.ElapsedMilliseconds -lt 3000) {
+	$jobsNow = 0
+	[Threading.Monitor]::Enter($runJobsEv)
+	try { $jobsNow = $runJobsEv.Count } finally { [Threading.Monitor]::Exit($runJobsEv) }
+	if ($jobsNow -gt $bothJobs) { $bothJobs = $jobsNow }
+	if ($bothJobs -ge 2) { break }
+	Start-Sleep -Milliseconds 100
+}
+$repairAnswer = Wait-SlotRun $repairRun
+$healthAnswer = Wait-SlotRun $healthRun
+Assert-True ($bothJobs -ge 2) "R6b-R9: the health run and the repair run each have a job object at the same time ($bothJobs listed)"
+Assert-True (Test-Done $repairAnswer '0') "R6b-R9: the repair of another user ends with DONE 0 while the health run is in progress (got '$repairAnswer')"
+Assert-True ($healthAnswer -like 'HEALTH *') "R6b-R9: the health run ends with its answer (got '$(if ($healthAnswer.Length -gt 60) { $healthAnswer.Substring(0, 60) } else { $healthAnswer })')"
+Assert-True ($healthLockEv.CurrentCount -eq 1 -and $runLockEv.CurrentCount -eq 1) 'R6b-R9: afterwards both slots are free'
+$cacheOk = $false
+try { $cacheOk = @([IO.File]::ReadAllText($evCacheFile) | ConvertFrom-Json).Count -eq 1 } catch { $cacheOk = $false }
+Assert-True $cacheOk 'R6b-R9: the status cache is valid JSON after both runs'
 
 # --- N5 (pass 2): an unexpected exception while a request is processed gets the fixed answer, not a timeout ---
 Assert-True ($sourceText -match 'response = "ERROR Internal error";') 'N5: the service answers an unexpected exception with the fixed text ERROR Internal error'

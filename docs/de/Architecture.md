@@ -575,6 +575,13 @@ Protokollversion **1.3.0** (`PING` antwortet `PONG 1.3.0`).
 | `RUN <Skript>.ps1` | `DONE <Exitcode> <Vorgangsnummer>`, `TIMEOUT <Vorgangsnummer>`, `BUSY` oder `ERROR <Grund>` |
 | `APPRETRY <App-ID>` | wie `RUN` |
 
+**HEALTH neben RUN.** `HEALTH` hat einen eigenen Platz und einen Warteplatz; eine weitere Anfrage bekommt sofort `BUSY` (R34), und jeder
+Nutzer hat höchstens eine `HEALTH`-Anfrage laufend oder wartend (R05). Während eine Reparatur läuft, wird `HEALTH` abgelehnt (R06). Eine
+Reparatur, die während einer Prüfung startet, wird nicht aufgehalten und läuft neben ihr, jede mit eigenem Job-Objekt. Eine Prüfung mitten in
+einer Reparatur kann deshalb kurz einen Stand von vor der Reparatur zeigen; das Fenster fragt die Zeile nach der Reparatur neu ab. Die
+Prüfungen selbst laufen weiter nacheinander (`healthLock`, auch die Hintergrundprüfung), der Status-Cache `Health.json`,
+`Health.reported.json` und die Inventardatei haben also immer nur einen Schreiber.
+
 **Vorgangsnummer.** Jeder Lauf (`RUN`, `APPRETRY`, `HEALTH`, Hintergrundprüfung) bekommt eine Vorgangsnummer: 8 Zeichen
 aus dem Alphabet `23456789ABCDEFGHJKMNPQRSTVWXYZ` (ohne 0, 1, I, L, O, U, die man leicht verwechselt), gezogen aus dem
 kryptografischen Zufallsgenerator von .NET (`RandomNumberGenerator.GetString`). Sie enthält keine SID, keine Zeit und

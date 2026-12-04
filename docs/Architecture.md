@@ -547,6 +547,13 @@ access denied). One request is one line of at most 512 characters; the service a
 | `RUN <script>.ps1` | `DONE <exit code> <run id>`, `TIMEOUT <run id>`, `BUSY` or `ERROR <reason>` |
 | `APPRETRY <app id>` | as `RUN` |
 
+**HEALTH next to RUN.** `HEALTH` has a slot of its own and one waiting place; a further request is `BUSY` at once (R34), and each user
+has at most one `HEALTH` request running or waiting (R05). While a repair runs, `HEALTH` is refused (R06). A repair that starts while a
+check runs is not held back and runs next to it, each in its own job object. A check in the middle of a repair can therefore show for a
+moment a status from before the repair; the window asks the row again after the repair. The health runs themselves stay one at a time
+(`healthLock`, also the background check), so the status cache `Health.json`, `Health.reported.json` and the inventory file have one
+writer at a time.
+
 **Run ID.** Every run (`RUN`, `APPRETRY`, `HEALTH`, background check) gets a run ID: 8 characters of the alphabet
 `23456789ABCDEFGHJKMNPQRSTVWXYZ` (no 0, 1, I, L, O, U, which are easy to mix up), drawn from the cryptographic random
 number generator of .NET (`RandomNumberGenerator.GetString`). It holds no SID, no time and no counter. It is in the start

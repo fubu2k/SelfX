@@ -25,7 +25,7 @@
     Name    : Test-SelfXRelease.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.12
+    Version : 3.1.13
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -46,6 +46,7 @@
     3.1.10   2026-11-30  fubu2k               Fourteen Windows PowerShell 5.1 tests (SelfX Service\Test-ProductName.ps1)
     3.1.11   2026-12-01  fubu2k               The real CHANGELOG.en.md is read for its section 3.1.1 (the sections 3.0.x are gone)
     3.1.12   2026-12-01  fubu2k               THIRD-PARTY-NOTICES.txt of the repository root is in the payload archive; a payload without it is refused
+    3.1.13   2026-12-04  fubu2k               R6b: the Windows PowerShell 5.1 set of service-ci.yml has fifteen tests (Test-ExitCodes.ps1)
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
