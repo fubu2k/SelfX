@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.7
+    Version : 3.1.8
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -78,6 +78,8 @@
     3.1.7    2026-12-03  fubu2k               R3-R2: a way back with UpdateDone beside it that fails (red before the fix), account and type of a kept service,
                                               Restore-SelfXInterruptedUpdate inside the Try of the status icon, Done as a file or with inherited rights, Z10
                                               as the start state, clean-up after a complete update that cannot remove UpdateOld (Done stays)
+    3.1.8    2026-12-04  fubu2k               P7: the checks before any change in Windows PowerShell 5.1 started with the module path of PowerShell 7 (as from
+                                              cmd.exe or Start-Process in PowerShell 7): Bin, the PowerShell 7 check and a work folder check (red before the fix)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -239,6 +241,59 @@ try {
 	$verified = Test-SelfXPrebuiltBinaries -BinFolder $bin -PackageFolder $package
 	Assert-Equal $verified['SelfXSessionStarter.dll'] (Get-FileHash -LiteralPath (Join-Path $bin 'SelfXSessionStarter.dll') -Algorithm SHA256).Hash 'N4: the check returns the verified SHA256 of SelfXSessionStarter.dll'
 	Assert-Equal $verified.Count 7 'N4: the check returns one hash per checked file'
+
+	# P7 (device test M15): Windows PowerShell 5.1 that is not started directly by PowerShell 7 (through cmd.exe or Start-Process, as an
+	# administrator does from an elevated PowerShell 7 window) keeps the module path of PowerShell 7. It then finds the modules of
+	# PowerShell 7 first, cannot load them, and the cmdlets of Microsoft.PowerShell.Utility (script part) and Microsoft.PowerShell.Security
+	# are missing. A child powershell.exe gets exactly that module path and runs only the checks that come before any change (against the
+	# fake package and a folder of this test; nothing is installed). Skipped when PowerShell 7 is not installed at its fixed path.
+	$ps7Modules = Join-Path $env:ProgramFiles 'PowerShell\7\Modules'
+	$windowsPowerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+	if (-not (Test-Path -LiteralPath (Join-Path $ps7Modules 'Microsoft.PowerShell.Utility') -PathType Container) -or -not (Test-Path -LiteralPath $windowsPowerShell -PathType Leaf)) {
+		Write-Output 'SKIP: P7 module path test (PowerShell 7 or Windows PowerShell 5.1 not found at its fixed path).'
+	}
+	else {
+		Reset-Package
+		$probeFolder = Join-Path $root 'p7probe'
+		New-Item -ItemType Directory -Path (Join-Path $probeFolder '7') -Force | Out-Null
+		[IO.File]::WriteAllText((Join-Path $probeFolder '7\pwsh.exe'), 'not a program')
+		$childScript = Join-Path $root 'p7child.ps1'
+		$childText = @'
+param([string]$InstallScript, [string]$Package, [string]$Probe)
+$ErrorActionPreference = 'Stop'
+$tokens = $null; $parseErrors = $null
+$ast = [Management.Automation.Language.Parser]::ParseFile($InstallScript, [ref]$tokens, [ref]$parseErrors)
+foreach ($name in 'Test-SelfXPrebuiltBinaries', 'Test-SelfXPowerShell7', 'Test-SelfXWorkFolderSafe') {
+	$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
+	. ([scriptblock]::Create($definition.Extent.Text))
+}
+'edition=' + $PSVersionTable.PSEdition
+'ps7path=' + [bool]($env:PSModulePath -match '\\PowerShell\\7\\Modules')
+try { $null = Test-SelfXPrebuiltBinaries -BinFolder (Join-Path $Package 'Bin') -PackageFolder $Package; 'binaries=accepted' } catch { 'binaries=refused: ' + $_.Exception.Message }
+try { $null = Test-SelfXPowerShell7 -Executable (Join-Path $Probe '7\pwsh.exe') -MinimumVersion '0.0.0' -StopBefore $Probe; 'pwsh7=ready' } catch { 'pwsh7=' + $_.Exception.Message }
+try { $null = Test-SelfXWorkFolderSafe -Path $Probe; 'workfolder=answer' } catch { 'workfolder=threw: ' + $_.Exception.GetType().Name }
+'@
+		[IO.File]::WriteAllText($childScript, $childText, (New-Object System.Text.UTF8Encoding($true)))
+		$documents = [Environment]::GetFolderPath('MyDocuments')
+		$start = New-Object System.Diagnostics.ProcessStartInfo
+		$start.FileName = $windowsPowerShell
+		$start.Arguments = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}" -InstallScript "{1}" -Package "{2}" -Probe "{3}"' -f $childScript, (Join-Path $PSScriptRoot 'Install.ps1'), $package, $probeFolder
+		$start.UseShellExecute = $false
+		$start.RedirectStandardOutput = $true
+		$start.CreateNoWindow = $true
+		# The module path of PowerShell 7 as it is inherited by a grandchild (user, all users, PowerShell 7, then Windows PowerShell).
+		$start.EnvironmentVariables['PSModulePath'] = (@((Join-Path $documents 'PowerShell\Modules'), (Join-Path $env:ProgramFiles 'PowerShell\Modules'), $ps7Modules, (Join-Path $env:ProgramFiles 'WindowsPowerShell\Modules'), (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\Modules')) -join ';')
+		$child = [Diagnostics.Process]::Start($start)
+		$childOutput = $child.StandardOutput.ReadToEnd()
+		if (-not $child.WaitForExit(120000)) { try { $child.Kill() } catch { Write-Output "The child process could not be ended: $($_.Exception.Message)" } }
+		$childLines = @{}
+		foreach ($line in ($childOutput -split "`r?`n")) { if ($line -match '^(\w+)=(.*)$') { $childLines[$Matches[1]] = $Matches[2] } }
+		Assert-Equal $childLines['edition'] 'Desktop' 'P7: the child runs in Windows PowerShell 5.1'
+		Assert-Equal $childLines['ps7path'] 'True' 'P7: the child has the module path of PowerShell 7'
+		Assert-Equal $childLines['binaries'] 'accepted' 'P7: Windows PowerShell 5.1 with the module path of PowerShell 7 checks Bin (no missing Get-FileHash)'
+		Assert-Equal ("$($childLines['pwsh7'])" -like '*can be changed by normal users*') $true "P7: Windows PowerShell 5.1 with the module path of PowerShell 7 reads the rights of pwsh.exe (found '$($childLines['pwsh7'])')"
+		Assert-Equal $childLines['workfolder'] 'answer' 'P7: Windows PowerShell 5.1 with the module path of PowerShell 7 checks a work folder (no missing Get-Acl)'
+	}
 
 	Reset-Package
 	Remove-Item -LiteralPath (Join-Path $bin 'SelfX.exe')
