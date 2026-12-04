@@ -897,7 +897,8 @@ Der Nutzer ist der, den der Dienst am Pipe-Client gelesen hat (`SELFX_CALLER_SID
   eine Datei, deren Name und Inhalt nicht zusammenpassen, ein Link oder eine Datei eines anderen Nutzers, eines Hintergrundlaufs oder einer
   Statusprüfung wird übersprungen. Ohne Debug-Modus gibt es keine Lauf-Dateien: Der Abschnitt enthält dann die End- und Ablehnungszeilen der
   eigenen Aktionen aus `SelfXService.log` (Zeit, Skript, Ergebnis, Vorgangsnummer, Grundcode einer Ablehnung; höchstens 30) und die Zeilen der
-  Skriptprotokolle mit einer dieser Vorgangsnummern. Der Dienst schreibt die SID des Aufrufers vor dem Kontonamen in diese Zeilen (`for <SID>`,
+  Skriptprotokolle mit einer dieser Vorgangsnummern. Hat der Dienst nach dem Ende von PowerShell Prozesse einer Aktion beendet, zeigt ihre
+  Zeile (oder ihre Lauf-Datei) `R33: <n> processes ended`. Der Dienst schreibt die SID des Aufrufers vor dem Kontonamen in diese Zeilen (`for <SID>`,
   `from <SID>`); das Sammelskript vergleicht nur diese SID. Zeilen ohne SID, geschrieben von einem Dienst vor dieser Version, werden nie
   zugeordnet; eine feste Zeile im Abschnitt sagt das. Eine Vorgangsnummer wird nur verwendet, wenn der Dienst sie diesem Nutzer zugewiesen hat.
   `Logs` und `Logs\Runs` werden nur gelesen, wenn sie Ordner (kein Link) sind, die nur SYSTEM und Administratoren besitzen und ändern dürfen;
