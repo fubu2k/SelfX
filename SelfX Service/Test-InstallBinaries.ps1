@@ -338,7 +338,7 @@ try { $null = Test-SelfXWorkFolderSafe -Path $Probe; 'workfolder=answer' } catch
 	finally { $null = & $icacls $noReadFile /remove:d "*$me" 2>&1 }
 	try { $null = Get-SelfXFileSha256 -LiteralPath (Join-Path $hashFolder 'missing.bin'); $missingResult = 'read' } catch { $missingResult = $_.Exception.Message }
 	Assert-Equal ($missingResult -like "The file '*missing.bin' could not be read for its SHA256 (FileNotFoundException).") $true "P7b: a missing file stops with its path ($missingResult)"
-	Assert-Equal ([regex]::IsMatch([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1')), '(?m)^[^#\r\n]*\bGet-FileHash\b')) $false 'P7b: Install.ps1 does not call Get-FileHash'
+	Assert-Equal @($ast.FindAll({ param($node) $node -is [Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Get-FileHash' }, $true)).Count 0 'P7b: Install.ps1 does not call Get-FileHash'
 
 	# P7c: the decision whether a run continues in PowerShell 7 (Get-SelfXPowerShell7Restart). Test-SelfXPowerShell7 and the signature check
 	# are replaced by functions of this block where a case needs it; the executable is a file of this test (no PowerShell is started).
@@ -465,7 +465,10 @@ exit 5
 	}
 	$restartText = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-SelfXPowerShell7Restart' }, $true).Extent.Text
 	Assert-Equal ($restartText -match "'-NoProfile -NonInteractive -ExecutionPolicy Bypass -File ") $true 'P7c: the command line is fixed (-NoProfile -NonInteractive -ExecutionPolicy Bypass -File)'
-	Assert-Equal ([regex]::IsMatch($restartText, '(?i)-Command|-EncodedCommand')) $false 'P7c: the restart never uses -Command'
+	# Only the code counts (the comments of the function say "never -Command").
+	$restartDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-SelfXPowerShell7Restart' }, $true)
+	$restartStrings = @($restartDefinition.FindAll({ param($node) $node -is [Management.Automation.Language.StringConstantExpressionAst] -or $node -is [Management.Automation.Language.ExpandableStringExpressionAst] }, $true) | ForEach-Object { $_.Value })
+	Assert-Equal (@($restartStrings | Where-Object { $_ -match '(?i)-Command|-EncodedCommand' }).Count) 0 'P7c: the restart never uses -Command'
 	foreach ($file in $p7Files) {
 		$tree = $p7Trees[$file]
 		$params = @($tree.ParamBlock.Parameters | ForEach-Object { $_.Name.VariablePath.UserPath } | Sort-Object)
