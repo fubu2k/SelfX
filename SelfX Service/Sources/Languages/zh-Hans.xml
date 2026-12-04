@@ -520,6 +520,7 @@
 		<Gateway>默认网关</Gateway>
 		<DNS>DNS 服务器</DNS>
 		<MAC>MAC 地址</MAC>
+		<VLAN_ID>VLAN ID</VLAN_ID>
 		<Proxy>代理（用户设置）</Proxy>
 		<Proxy_None>无代理</Proxy_None>
 		<Proxy_Manual>手动代理</Proxy_Manual>

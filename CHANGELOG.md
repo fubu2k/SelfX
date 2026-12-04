@@ -151,6 +151,12 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Downloads-Ordner in OneDrive oder auf einer Netzwerkfreigabe.
 - Neuer Abschnitt *Vorgangsnummer* in der Konfigurationsanleitung: was die Nummer ist und wie sie vom Ticket zum Lauf im
   Dienstlog, im Skriptlog, in den Ereignissen 4010 bis 4012 und im Log des Fensters führt (mit PowerShell-Beispielen).
+- Die *Systeminformationen* zeigen in der Gruppe *Netzwerk* die Zeile *VLAN-ID*, wenn ein aktiver Netzwerkadapter ein
+  VLAN-Tag trägt (1 bis 4094; mehrere Tags werden aufgelistet). Ohne Tag oder wenn die Adapter nicht gelesen werden
+  können, gibt es keine Zeile. Der Wert wird ohne Administratorrechte aus der Adapterliste gelesen. Die Zeile gehört
+  zu den Geräteinformationen im Ticket, und der Text für Copilot Chat nennt die Zahl in seiner Netzwerkzeile. Auf einem
+  Terminalserver folgt die Zeile den übrigen Serverzeilen: Nur Administratoren mit erhöhten Rechten sehen sie. Nicht auf
+  einem Gerät ausprobiert: ein Adapter mit echtem VLAN-Tag.
 - Der Text für Copilot Chat nennt Windows mit Edition so wie die *Systeminformationen* (zum Beispiel
   „Windows 11 Pro“, auch dort, wo die Registry noch „Windows 10“ sagt), lässt Versionsnummern und
   Laufwerksbuchstaben stehen und ersetzt nur echte IPv4- und IPv6-Adressen, auch neben einem Doppelpunkt

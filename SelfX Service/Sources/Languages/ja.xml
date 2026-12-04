@@ -520,6 +520,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Gateway>デフォルト ゲートウェイ</Gateway>
 		<DNS>DNS サーバー</DNS>
 		<MAC>MAC アドレス</MAC>
+		<VLAN_ID>VLAN ID</VLAN_ID>
 		<Proxy>プロキシ (ユーザー設定)</Proxy>
 		<Proxy_None>プロキシなし</Proxy_None>
 		<Proxy_Manual>手動プロキシ</Proxy_Manual>

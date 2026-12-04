@@ -520,6 +520,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<Gateway>기본 게이트웨이</Gateway>
 		<DNS>DNS 서버</DNS>
 		<MAC>MAC 주소</MAC>
+		<VLAN_ID>VLAN ID</VLAN_ID>
 		<Proxy>프록시(사용자 설정)</Proxy>
 		<Proxy_None>프록시 없음</Proxy_None>
 		<Proxy_Manual>수동 프록시</Proxy_Manual>

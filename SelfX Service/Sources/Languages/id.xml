@@ -520,6 +520,7 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<Gateway>Gateway default</Gateway>
 		<DNS>Server DNS</DNS>
 		<MAC>Alamat MAC</MAC>
+		<VLAN_ID>ID VLAN</VLAN_ID>
 		<Proxy>Proksi (pengaturan pengguna)</Proxy>
 		<Proxy_None>Tanpa proksi</Proxy_None>
 		<Proxy_Manual>Proksi manual</Proxy_Manual>

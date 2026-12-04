@@ -520,6 +520,7 @@
 		<Gateway>البوابة الافتراضية</Gateway>
 		<DNS>خادم (خوادم) DNS</DNS>
 		<MAC>عنوان (عناوين) MAC</MAC>
+		<VLAN_ID>معرّف VLAN</VLAN_ID>
 		<Proxy>الخادم الوكيل (إعداد المستخدم)</Proxy>
 		<Proxy_None>لا يوجد خادم وكيل</Proxy_None>
 		<Proxy_Manual>خادم وكيل يدوي</Proxy_Manual>

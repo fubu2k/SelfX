@@ -520,6 +520,7 @@ Beschrijving van het probleem:</SessionReport_Mail_Body_Manual>
 		<Gateway>Standaardgateway</Gateway>
 		<DNS>DNS-server(s)</DNS>
 		<MAC>MAC-adres(sen)</MAC>
+		<VLAN_ID>VLAN-ID</VLAN_ID>
 		<Proxy>Proxy (gebruikersinstelling)</Proxy>
 		<Proxy_None>Geen proxy</Proxy_None>
 		<Proxy_Manual>Handmatige proxy</Proxy_Manual>

@@ -520,6 +520,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Gateway>ডিফল্ট গেটওয়ে</Gateway>
 		<DNS>DNS সার্ভার(গুলি)</DNS>
 		<MAC>MAC ঠিকানা(গুলি)</MAC>
+		<VLAN_ID>VLAN আইডি</VLAN_ID>
 		<Proxy>প্রক্সি (ব্যবহারকারীর সেটিং)</Proxy>
 		<Proxy_None>কোনো প্রক্সি নেই</Proxy_None>
 		<Proxy_Manual>ম্যানুয়াল প্রক্সি</Proxy_Manual>

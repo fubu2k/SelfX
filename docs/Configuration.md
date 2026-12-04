@@ -360,7 +360,7 @@ icon). With `Show_Tray_Icon` = `False` no status icon starts. On a terminal serv
 Normal users see in *System information*, in the ticket and in the text for Copilot only rows about their
 account and session: user, UPN, time zone, proxy, network drives, Citrix Workspace and the time of the
 collection. Rows about the server (name, hardware, Windows, management, addresses, connection check) are
-shown to elevated administrators only. LAN, Wi-Fi, mobile and VPN are not shown on a terminal server.
+shown to elevated administrators only; the VLAN ID row (shown when an active adapter carries a VLAN tag) belongs to them. LAN, Wi-Fi, mobile and VPN are not shown on a terminal server.
 SelfX reads these values with the rights of the user, so hiding them keeps the view clear; it is not a
 security boundary.
 

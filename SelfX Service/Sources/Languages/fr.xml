@@ -520,6 +520,7 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<Gateway>Passerelle par défaut</Gateway>
 		<DNS>Serveur(s) DNS</DNS>
 		<MAC>Adresse(s) MAC</MAC>
+		<VLAN_ID>ID de VLAN</VLAN_ID>
 		<Proxy>Proxy (paramètre de l’utilisateur)</Proxy>
 		<Proxy_None>Aucun proxy</Proxy_None>
 		<Proxy_Manual>Proxy manuel</Proxy_Manual>

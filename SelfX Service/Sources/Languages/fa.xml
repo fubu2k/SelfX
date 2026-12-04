@@ -520,6 +520,7 @@
 		<Gateway>دروازه پیش فرض</Gateway>
 		<DNS>سرور(های) DNS</DNS>
 		<MAC>آدرس(های) MAC</MAC>
+		<VLAN_ID>شناسه VLAN</VLAN_ID>
 		<Proxy>پروکسی (تنظیم کاربر)</Proxy>
 		<Proxy_None>بدون پروکسی</Proxy_None>
 		<Proxy_Manual>پروکسی دستی</Proxy_Manual>

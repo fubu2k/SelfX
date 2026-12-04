@@ -520,6 +520,7 @@ Mô tả sự cố:</SessionReport_Mail_Body_Manual>
 		<Gateway>Cổng mặc định</Gateway>
 		<DNS>Máy chủ DNS</DNS>
 		<MAC>Địa chỉ MAC</MAC>
+		<VLAN_ID>ID VLAN</VLAN_ID>
 		<Proxy>Proxy (cài đặt của người dùng)</Proxy>
 		<Proxy_None>Không có proxy</Proxy_None>
 		<Proxy_Manual>Proxy thủ công</Proxy_Manual>

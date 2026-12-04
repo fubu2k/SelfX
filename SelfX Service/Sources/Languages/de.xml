@@ -565,6 +565,7 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<Gateway>Standardgateway</Gateway>
 		<DNS>DNS-Server</DNS>
 		<MAC>MAC-Adresse(n)</MAC>
+		<VLAN_ID>VLAN-ID</VLAN_ID>
 		<Proxy>Proxy (Benutzereinstellung)</Proxy>
 		<Proxy_None>Kein Proxy</Proxy_None>
 		<Proxy_Manual>Manueller Proxy</Proxy_Manual>

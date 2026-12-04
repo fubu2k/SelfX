@@ -520,6 +520,7 @@ Sorunun açıklaması:</SessionReport_Mail_Body_Manual>
 		<Gateway>Varsayılan ağ geçidi</Gateway>
 		<DNS>DNS sunucuları</DNS>
 		<MAC>MAC adresleri</MAC>
+		<VLAN_ID>VLAN kimliği</VLAN_ID>
 		<Proxy>Ara sunucu (kullanıcı ayarı)</Proxy>
 		<Proxy_None>Ara sunucu yok</Proxy_None>
 		<Proxy_Manual>El ile ara sunucu</Proxy_Manual>

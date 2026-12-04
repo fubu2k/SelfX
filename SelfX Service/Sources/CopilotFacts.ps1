@@ -19,7 +19,7 @@
     Name    : CopilotFacts.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user), functions only
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -32,6 +32,8 @@
     3.1.1    2026-12-02  fubu2k               The Windows name comes from Win32_OperatingSystem.Caption through ConvertTo-SelfXWindowsName (SystemInfo.ps1),
                                               the same function as the System information; Get-SelfXCopilotWindowsName is removed. Status rows: the
                                               data block is English, detail texts are passed on as the check writes them.
+    3.1.2    2026-12-05  fubu2k               V1: fact VlanId (the VLAN IDs 1 to 4094 of the adapters that are up, numbers only) next to the kinds of connection; only with
+                                              ServerFacts (on a terminal server the same rule as the addresses of the System information)
 #>
 
 function ConvertTo-SelfXCopilotStatusRows {
@@ -88,9 +90,11 @@ function ConvertTo-SelfXCopilotNetworkFacts {
 	.SYNOPSIS
 	    Network facts from already read local values (pure function): connection types (object with Lan, WiFi, Wwan),
 	    VPN (bool) and the proxy settings of the user (object with ProxyEnable, ProxyServer, AutoConfigURL).
-	    No address, name or proxy server reaches the result, only the kinds.
+	    The VLAN IDs of the adapters that are up (V1, integers from 1 to 4094) are passed on as numbers: a VLAN ID is a 12-bit number
+	    and no address, name or secret, so the privacy rules do not change it. No address, name or proxy server reaches the result,
+	    only the kinds and these numbers.
 	#>
-	param($Connections, [bool]$Vpn = $false, $ProxySettings)
+	param($Connections, [bool]$Vpn = $false, $ProxySettings, [int[]]$VlanIds = @())
 	$result = @{}
 	$kinds = New-Object System.Collections.Generic.List[string]
 	if ($Connections) {
@@ -100,6 +104,8 @@ function ConvertTo-SelfXCopilotNetworkFacts {
 	}
 	if ($Vpn) { $kinds.Add('VPN') }
 	if ($kinds.Count) { $result.Connection = $kinds.ToArray() }
+	$vlans = @($VlanIds | Where-Object { $_ -ge 1 -and $_ -le 4094 } | Sort-Object -Unique | Select-Object -First 8)
+	if ($vlans.Count) { $result.VlanId = [int[]]$vlans }
 	if ($null -ne $ProxySettings) {
 		$manual = $false
 		$enable = 0
@@ -120,7 +126,9 @@ function Get-SelfXCopilotNetworkFacts {
 		$connections = Get-SelfXConnectionTypes -Adapters $adapters -GatewayIndexes @(Get-SelfXGatewayInterfaceIndexes)
 		$vpn = [bool](Test-SelfXVpnConnection)
 		$proxy = Invoke-SelfXSafe { Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings' -ErrorAction Stop }
-		return (ConvertTo-SelfXCopilotNetworkFacts -Connections $connections -Vpn $vpn -ProxySettings $proxy)
+		$vlanIds = @()
+		if (Get-Command Get-SelfXVlanIds -ErrorAction SilentlyContinue) { $vlanIds = @(Get-SelfXVlanIds -Adapters $adapters) }
+		return (ConvertTo-SelfXCopilotNetworkFacts -Connections $connections -Vpn $vpn -ProxySettings $proxy -VlanIds $vlanIds)
 	}
 	catch { return @{} }
 }
@@ -147,6 +155,8 @@ function Get-SelfXCopilotFacts {
 	if ($ServerFacts) { Add-SelfXCopilotServerFacts -Facts $facts -HealthItems $HealthItems -IncludeAppNames $IncludeAppNames }
 	$network = Get-SelfXCopilotNetworkFacts
 	if ($TerminalServer) { $network.Remove('Connection') }
+	# The VLAN ID is a fact of the class Server (like the addresses of the System information): a normal user on a terminal server gets none.
+	if (-not $ServerFacts) { $network.Remove('VlanId') }
 	foreach ($key in @($network.Keys)) { $facts[$key] = $network[$key] }
 	return $facts
 }

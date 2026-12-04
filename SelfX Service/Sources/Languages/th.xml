@@ -520,6 +520,7 @@
 		<Gateway>เกตเวย์เริ่มต้น</Gateway>
 		<DNS>เซิร์ฟเวอร์ DNS</DNS>
 		<MAC>ที่อยู่ MAC</MAC>
+		<VLAN_ID>รหัส VLAN</VLAN_ID>
 		<Proxy>พร็อกซี (การตั้งค่าของผู้ใช้)</Proxy>
 		<Proxy_None>ไม่มีพร็อกซี</Proxy_None>
 		<Proxy_Manual>พร็อกซีแบบกำหนดเอง</Proxy_Manual>

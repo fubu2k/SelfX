@@ -139,6 +139,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   a network share.
 - New section *Run ID* in the configuration guide: what the number is and how it leads from a ticket to the run in the
   service log, the script log, the events 4010 to 4012 and the log of the window (with PowerShell examples).
+- *System information* shows the row *VLAN ID* in the *Network* group when an active network adapter carries a VLAN tag
+  (1 to 4094; several tags are listed). Without a tag, or when the adapters cannot be read, there is no row. The value
+  is read from the adapter list without administrator rights. The row is part of the device information in the ticket
+  and the text for Copilot Chat names the number in its network line. On a terminal server the row follows the other
+  server rows: only elevated administrators see it. Not tried on a device: an adapter with a real VLAN tag.
 - The text for Copilot Chat names Windows with its edition the same way as *System information* (for example
   "Windows 11 Pro", also where the registry still says "Windows 10"), keeps version numbers and drive letters, and
   replaces only real IPv4 and IPv6 addresses, also next to a colon ("fe80::1:" becomes "<ip>:"). On a PC without a

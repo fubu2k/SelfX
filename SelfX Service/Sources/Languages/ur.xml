@@ -520,6 +520,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Gateway>ڈیفالٹ گیٹ وے</Gateway>
 		<DNS>DNS سرورز</DNS>
 		<MAC>MAC ایڈریس</MAC>
+		<VLAN_ID>VLAN شناخت</VLAN_ID>
 		<Proxy>پراکسی (صارف کی ترتیب)</Proxy>
 		<Proxy_None>کوئی پراکسی نہیں</Proxy_None>
 		<Proxy_Manual>دستی پراکسی</Proxy_Manual>

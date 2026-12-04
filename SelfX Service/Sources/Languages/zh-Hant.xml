@@ -520,6 +520,7 @@
 		<Gateway>預設閘道器</Gateway>
 		<DNS>DNS 伺服器</DNS>
 		<MAC>MAC 地址</MAC>
+		<VLAN_ID>VLAN ID</VLAN_ID>
 		<Proxy>Proxy（使用者設定）</Proxy>
 		<Proxy_None>無 Proxy</Proxy_None>
 		<Proxy_Manual>手動 Proxy</Proxy_Manual>

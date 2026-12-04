@@ -520,6 +520,7 @@ Maelezo ya tatizo:</SessionReport_Mail_Body_Manual>
 		<Gateway>Lango-msingi</Gateway>
 		<DNS>Seva za DNS</DNS>
 		<MAC>Anwani za MAC</MAC>
+		<VLAN_ID>Kitambulisho cha VLAN</VLAN_ID>
 		<Proxy>Seva mbadala (mpangilio wa mtumiaji)</Proxy>
 		<Proxy_None>Hakuna seva mbadala</Proxy_None>
 		<Proxy_Manual>Seva mbadala ya mkono</Proxy_Manual>

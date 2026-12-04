@@ -520,6 +520,7 @@
 		<Gateway>Шлюз за замовчуванням</Gateway>
 		<DNS>Сервери DNS</DNS>
 		<MAC>Адреси MAC</MAC>
+		<VLAN_ID>Ідентифікатор VLAN</VLAN_ID>
 		<Proxy>Проксі (налаштування користувача)</Proxy>
 		<Proxy_None>Без проксі</Proxy_None>
 		<Proxy_Manual>Проксі вручну</Proxy_Manual>

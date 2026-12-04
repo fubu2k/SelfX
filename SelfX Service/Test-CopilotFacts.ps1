@@ -177,11 +177,26 @@ $net4 = ConvertTo-SelfXCopilotNetworkFacts -Connections $null -Vpn $false -Proxy
 Assert-Equal ($net4.ContainsKey('Proxy')) $false 'network: unreadable proxy settings are left out'
 $netPrompt = New-SelfXCopilotPrompt -Facts $net -Audience User -Language 'en'
 Assert-Equal ($netPrompt -like '*Network: LAN + VPN, proxy manual*') $true 'network: line in the prompt'
+# V1: VLAN IDs are passed on as numbers from 1 to 4094 only (sorted, without duplicates, at most 8); no tag, no fact.
+Assert-Equal ($net.ContainsKey('VlanId')) $false 'network: no VLAN ID fact without a tag'
+$net5 = ConvertTo-SelfXCopilotNetworkFacts -Connections ([pscustomobject]@{ Lan = $true; WiFi = $false; Wwan = $false }) -Vpn $false -ProxySettings $null -VlanIds @(20, 10, 20, 0, 4095, -3, 9999)
+Assert-Equal ((@($net5.VlanId) -join ',') -ceq '10,20') $true 'network: VLAN IDs sorted, without duplicates and without values outside 1 to 4094'
+Assert-Equal ($net5.VlanId -is [int[]]) $true 'network: VLAN IDs are integers'
+$net6 = ConvertTo-SelfXCopilotNetworkFacts -Connections $null -Vpn $false -ProxySettings $null -VlanIds @(1..20)
+Assert-Equal @($net6.VlanId).Count 8 'network: at most 8 VLAN IDs'
+$vlanPrompt = New-SelfXCopilotPrompt -Facts $net5 -Audience User -Language 'en'
+Assert-Equal ($vlanPrompt -like '*Network: LAN, VLAN 10, 20*') $true 'network: VLAN IDs in the network line of the prompt'
+$vlanOnly = New-SelfXCopilotPrompt -Facts @{ VlanId = @(42) } -Audience User -Language 'en'
+Assert-Equal ($vlanOnly -like '*Network: VLAN 42*') $true 'network: a VLAN ID alone makes the network line'
+$vlanBad = New-SelfXCopilotPrompt -Facts @{ VlanId = @('10.0.0.1', '12 34', '0x10', '5000', '-1', '1e2', "7`n8", $null, '', '007x') } -Audience User -Language 'en'
+Assert-Equal ($vlanBad -match 'VLAN|<ip>|10\.0\.0\.1|Network:') $false 'network: nothing but whole numbers from 1 to 4094 passes as a VLAN ID'
+Assert-Equal ((New-SelfXCopilotPrompt -Facts @{ VlanId = @('0042', 7) } -Audience User -Language 'en') -like '*Network: VLAN 7, 42*') $true 'network: a number with leading zeros is the number'
+Assert-Equal ($vlanPrompt -match '<ip>|<secret>|<mac>') $false 'network: the privacy rules leave a VLAN ID alone'
 Assert-Equal ($netPrompt -match 'fabrikam|8080') $false 'network: no proxy address in the prompt'
 
 # --- Facts ---------------------------------------------------------------------------------------------------
 $facts = Get-SelfXCopilotFacts -HealthItems $items -SelfXVersion '2.8.10' -Language 'de'
-$allowed = @('WindowsEdition', 'WindowsVersion', 'WindowsBuild', 'SelfXVersion', 'Language', 'UptimeDays', 'Disks', 'Status', 'Connection', 'Proxy')
+$allowed = @('WindowsEdition', 'WindowsVersion', 'WindowsBuild', 'SelfXVersion', 'Language', 'UptimeDays', 'Disks', 'Status', 'Connection', 'Proxy', 'VlanId')
 $unknown = @($facts.Keys | Where-Object { $_ -notin $allowed })
 Assert-Equal $unknown.Count 0 'facts: only keys of the positive list'
 Assert-Equal $facts.SelfXVersion '2.8.10' 'facts: SelfX version'
@@ -193,12 +208,32 @@ foreach ($disk in @($facts.Disks)) {
 }
 if ($facts.ContainsKey('UptimeDays')) { Assert-Equal ($facts.UptimeDays -ge 0) $true 'facts: uptime is not negative' }
 # Environment_Mode TerminalServer: a normal user gets no facts of the server; the kinds of connection are left out for everyone.
-$serverKeys = @('WindowsEdition', 'WindowsVersion', 'WindowsBuild', 'UptimeDays', 'Disks', 'Status', 'Connection')
+$serverKeys = @('WindowsEdition', 'WindowsVersion', 'WindowsBuild', 'UptimeDays', 'Disks', 'Status', 'Connection', 'VlanId')
 $tsUser = Get-SelfXCopilotFacts -HealthItems $items -SelfXVersion '2.8.10' -Language 'de' -TerminalServer $true -ServerFacts $false
 Assert-Equal @($tsUser.Keys | Where-Object { $_ -in $serverKeys }).Count 0 'TerminalServer, normal user: no facts of the server and no kinds of connection'
 Assert-Equal "$($tsUser.SelfXVersion)/$($tsUser.Language)" '2.8.10/de' 'TerminalServer, normal user: SelfX version and language stay'
 $tsAdmin = Get-SelfXCopilotFacts -HealthItems $items -SelfXVersion '2.8.10' -Language 'de' -TerminalServer $true -ServerFacts $true
 Assert-Equal "$($tsAdmin.ContainsKey('Connection'))/$(@($tsAdmin.Status).Count)" 'False/4' 'TerminalServer, administrator: status rows stay, no kinds of connection'
+# V1: the VLAN IDs of the adapters that are up (adapters mocked, the real Get-SelfXVlanIds); a fact of the class Server.
+& {
+	. (Join-Path $sources 'SelfXNetwork.ps1')
+	function Invoke-SelfXSafe { param([scriptblock]$ScriptBlock) try { & $ScriptBlock } catch { $null } }
+	function Get-SelfXNetAdapters { @([pscustomobject]@{ Status = 'Up'; VlanID = 20 }, [pscustomobject]@{ Status = 'Up'; VlanID = 10 }, [pscustomobject]@{ Status = 'Disconnected'; VlanID = 30 }) }
+	function Get-SelfXConnectionTypes { param($Adapters, $GatewayIndexes) [pscustomobject]@{ Lan = $true; WiFi = $false; Wwan = $false } }
+	function Get-SelfXGatewayInterfaceIndexes { @() }
+	function Test-SelfXVpnConnection { $false }
+	$vlanClient = Get-SelfXCopilotFacts -HealthItems $items -SelfXVersion '2.8.10' -Language 'de'
+	Assert-Equal ((@($vlanClient.VlanId) -join ',') -ceq '10,20') $true 'facts: VLAN IDs of the adapters that are up (client)'
+	Assert-Equal (($vlanClient.Connection -join ',') -ceq 'LAN') $true 'facts: the kinds of connection stay next to the VLAN IDs'
+	$vlanTsUser = Get-SelfXCopilotFacts -HealthItems $items -SelfXVersion '2.8.10' -Language 'de' -TerminalServer $true -ServerFacts $false
+	Assert-Equal ($vlanTsUser.ContainsKey('VlanId')) $false 'facts: terminal server, normal user: no VLAN ID'
+	$vlanTsAdmin = Get-SelfXCopilotFacts -HealthItems $items -SelfXVersion '2.8.10' -Language 'de' -TerminalServer $true -ServerFacts $true
+	Assert-Equal "$($vlanTsAdmin.ContainsKey('VlanId'))/$($vlanTsAdmin.ContainsKey('Connection'))" 'True/False' 'facts: terminal server, administrator: VLAN ID, but no kinds of connection'
+	function Get-SelfXNetAdapters { throw 'Mock: CIM class cannot be read' }
+	Assert-Equal ((Get-SelfXCopilotFacts -HealthItems $items -SelfXVersion '2.8.10' -Language 'de').ContainsKey('VlanId')) $false 'facts: adapters that cannot be read give no VLAN ID'
+	function Get-SelfXNetAdapters { @([pscustomobject]@{ Status = 'Up'; VlanID = $null }, [pscustomobject]@{ Status = 'Up'; VlanID = 0 }) }
+	Assert-Equal ((Get-SelfXCopilotFacts -HealthItems $items -SelfXVersion '2.8.10' -Language 'de').ContainsKey('VlanId')) $false 'facts: no tag gives no VLAN ID'
+}
 
 # --- Facts to prompt (end to end) -----------------------------------------------------------------------------
 $context = @{ ComputerName = 'PC-ANNA-01'; UserName = 'anna.beispiel'; DomainName = @('CONTOSO', 'contoso.example') }

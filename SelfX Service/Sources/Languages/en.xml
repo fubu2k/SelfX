@@ -564,6 +564,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Gateway>Default gateway</Gateway>
 		<DNS>DNS server(s)</DNS>
 		<MAC>MAC address(es)</MAC>
+		<VLAN_ID>VLAN ID</VLAN_ID>
 		<Proxy>Proxy (user setting)</Proxy>
 		<Proxy_None>No proxy</Proxy_None>
 		<Proxy_Manual>Manual proxy</Proxy_Manual>

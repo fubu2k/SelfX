@@ -24,7 +24,7 @@
     Name    : SystemInfo.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1, run in a background runspace)
-    Version : 3.1.8
+    Version : 3.1.9
 
     History:
     Version  Date        Author               Change
@@ -58,6 +58,8 @@
     3.1.8    2026-12-04  fubu2k               R4-R2: Get-SelfXHealthSwitchedOff (IME, Defender, BitLocker switched off by the policy or Health_Config.xml);
                                               Get-SelfXStatusData -SwitchedOff drops their rows from the status cache, so a check switched off since the
                                               last full check is neither shown nor counted
+    3.1.9    2026-12-05  fubu2k               V1: row "VLAN ID" in the Network category (VLAN tags 1 to 4094 of the adapters that are up, Get-SelfXVlanIds); no row
+                                              without a tag or when the adapters cannot be read; a row of the class Server like the addresses
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -74,7 +76,7 @@ $Script:SelfXInfoDefaultText = @{
 	Intune_User = 'Intune enrolled user'; Intune_Last_Sync = 'Last Intune sync'
 	LAN_Connected = 'LAN connected'; WiFi_Connected = 'Wi-Fi connected'; WWAN_Connected = 'Mobile broadband connected'
 	WiFi_SSID = 'Wi-Fi network (SSID)'; VPN_Connected = 'VPN connected'; Internet_Reachable = 'Internet reachable'
-	IPv4 = 'IPv4 address(es)'; IPv6 = 'IPv6 address(es)'; Gateway = 'Default gateway'; DNS = 'DNS server(s)'; MAC = 'MAC address(es)'
+	IPv4 = 'IPv4 address(es)'; IPv6 = 'IPv6 address(es)'; Gateway = 'Default gateway'; DNS = 'DNS server(s)'; MAC = 'MAC address(es)'; VLAN_ID = 'VLAN ID'
 	Proxy = 'Proxy (user setting)'; Proxy_None = 'No proxy'; Proxy_Manual = 'Manual proxy'; Proxy_Script = 'Automatic configuration script'
 	Network_Drives = 'Network drives'; Network_Drives_None = 'None'
 	Latency_Gateway = 'Latency: default gateway'; Latency_Dns = 'DNS lookup: {0}'; Latency_Connection = 'Connection: {0}'
@@ -1399,8 +1401,10 @@ function Get-SelfXSystemInfo {
 	}
 
 	# Network: connection types, VPN, internet test and addresses of all IP-enabled adapters
+	$netAdapters = $null
 	if (-not $TerminalServer) {
-		$connections = Get-SelfXConnectionTypes -Adapters @(Invoke-SelfXSafe { Get-SelfXNetAdapters }) -GatewayIndexes (Get-SelfXGatewayInterfaceIndexes)
+		$netAdapters = @(Invoke-SelfXSafe { Get-SelfXNetAdapters })
+		$connections = Get-SelfXConnectionTypes -Adapters $netAdapters -GatewayIndexes (Get-SelfXGatewayInterfaceIndexes)
 		$lanUp  = $connections.Lan
 		$wifiUp = $connections.WiFi
 		$wwanUp = $connections.Wwan
@@ -1425,6 +1429,11 @@ function Get-SelfXSystemInfo {
 		$items.Add((New-SelfXInfoItem $catNetwork (& $L 'Gateway') $gateways))
 		$items.Add((New-SelfXInfoItem $catNetwork (& $L 'DNS') $dns))
 		$items.Add((New-SelfXInfoItem $catNetwork (& $L 'MAC') (@($nics | ForEach-Object { $_.MACAddress } | Where-Object { $_ } | Sort-Object -Unique))))
+		# VLAN tag of an adapter that is up (V1): only when one is set; a row of the class Server like the addresses above. The adapters
+		# are read once (above, or here on a terminal server); an unreadable class gives no row.
+		if ($null -eq $netAdapters) { $netAdapters = @(Invoke-SelfXSafe { Get-SelfXNetAdapters }) }
+		$vlanIds = @(Get-SelfXVlanIds -Adapters $netAdapters)
+		if ($vlanIds.Count) { $items.Add((New-SelfXInfoItem $catNetwork (& $L 'VLAN_ID') ($vlanIds -join ', '))) }
 	}
 	$proxySettings = Invoke-SelfXSafe { Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings' -ErrorAction Stop }
 	$items.Add((New-SelfXInfoItem $catNetwork (& $L 'Proxy') (ConvertTo-SelfXProxyText $proxySettings)))

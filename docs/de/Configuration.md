@@ -375,7 +375,7 @@ Entwicklungs-PC braucht es rund 45 MB mehr privaten Speicher je angemeldetem Nut
 Normale Nutzer sehen in den *Systeminformationen*, im Ticket und im Text für Copilot nur Zeilen zu ihrem
 Konto und ihrer Sitzung: Nutzer, UPN, Zeitzone, Proxy, Netzlaufwerke, Citrix Workspace und den Zeitpunkt
 der Erfassung. Zeilen zum Server (Name, Hardware, Windows, Verwaltung, Adressen, Verbindungstest) sehen
-nur Administratoren mit erhöhten Rechten. LAN, WLAN, Mobilfunk und VPN werden auf einem Terminalserver
+nur Administratoren mit erhöhten Rechten; dazu gehört die Zeile VLAN-ID (sie erscheint, wenn ein aktiver Adapter ein VLAN-Tag trägt). LAN, WLAN, Mobilfunk und VPN werden auf einem Terminalserver
 nicht angezeigt. SelfX liest diese Werte mit den Rechten des Nutzers; das Ausblenden hält die Ansicht
 übersichtlich und ist keine Sicherheitsgrenze.
 
