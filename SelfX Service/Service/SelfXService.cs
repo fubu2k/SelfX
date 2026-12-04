@@ -736,6 +736,8 @@ namespace SelfX
             {
                 try { Directory.CreateDirectory(Path.GetDirectoryName(cacheFile)); } catch { }
             }
+            // R6b: before any request or check, so the first health run after a restart does not report known errors again (4013).
+            SeedHealthRowsFromCache();
             listener = new Thread(ListenLoop);
             listener.IsBackground = true;
             listener.Name = "SelfXPipeListener";
@@ -3997,7 +3999,13 @@ namespace SelfX
                             DateTime written = File.GetLastWriteTimeUtc(cacheFile);
                             if (written > last) last = written;
                         }
-                        if (DateTime.UtcNow - last >= TimeSpan.FromMinutes(settings.IntervalMinutes))
+                        if (DateTime.UtcNow - last < TimeSpan.FromMinutes(settings.IntervalMinutes))
+                        {
+                            // R6b: say once why nothing runs after a start (the status cache is younger than the interval). The text only
+                            // changes when a run has happened, so the note is not repeated every minute.
+                            LogBackgroundNote("Background health check not due yet: last result " + last.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " UTC, next check at the earliest " + last.AddMinutes(settings.IntervalMinutes).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " UTC (every " + settings.IntervalMinutes + " minutes).");
+                        }
+                        else
                         {
                             string postpone = null;
                             int cpu = settings.MaxCpuPercent < 100 ? GetCpuPercent() : 0;
@@ -5323,6 +5331,33 @@ namespace SelfX
             JsonElement value;
             if (element.TryGetProperty(name, out value) && value.ValueKind == JsonValueKind.String) return value.GetString() ?? "";
             return "";
+        }
+
+        /// <summary>
+        /// R6b: takes the status of the rows from the status cache of the last run before this start, so event 4013 reports only rows that
+        /// changed since then and not every known error again after each restart. Only when the data folder passed the safety check (the
+        /// cache is written by SYSTEM; users cannot change it) and only while no row is known yet. A missing, oversized or unreadable cache
+        /// seeds nothing (the first run then reports its errors as before). Returns the number of rows taken over.
+        /// </summary>
+        int SeedHealthRowsFromCache()
+        {
+            try
+            {
+                lock (healthRowLock) { if (healthRowStatus.Count > 0) return 0; }
+                string text = ReadFreshHealthCache(TimeSpan.FromDays(3650));
+                if (text == null) return 0;
+                lock (healthRowLock)
+                {
+                    // The result list of changes is dropped on purpose: the call only fills the table.
+                    FindHealthErrorChanges(text, healthRowStatus);
+                    return healthRowStatus.Count;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log("The status cache could not be read for event 4013 (" + ex.GetType().Name + "); known errors are reported again by the first run.");
+                return 0;
+            }
         }
 
         /// <summary>Writes event 4013 (fields: message, check type, row name, previous status) for every row that changed to Error.</summary>

@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.12
+    Version : 3.1.13
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -142,6 +142,9 @@
     3.1.12   2026-12-04  fubu2k               R6b (S5): HEALTH has its own slot (healthLock) and does not take the run slot: a RUN is not BUSY
                                               while HEALTH requests wait or run; one waiting place (MaxWaitingHealthRequests, R34), a repair that
                                               runs still keeps HEALTH away (R06); a single check is never answered from the cache
+    3.1.13   2026-12-04  fubu2k               R6b (B-15, Block 2): a single check of an unknown row is not BUSY; event 4013 does not report known errors again after a restart
+                                              (SeedHealthRowsFromCache: seeded from the status cache, no seed for a missing, corrupt or unsafe cache); the background check says once why it
+                                              does not run yet.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -3757,6 +3760,49 @@ finally {
 	try { $service.StopListening() } catch { }
 	Remove-Item -LiteralPath $dataRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
+
+# R6b (Block 2 of the intermediate test): event 4013 after a restart. The status cache of the last run seeds the table of the rows, so a row that
+# was already Error is not reported again; a row that changed since is.
+$seedMethod = [SelfX.SelfXService].GetMethod('SeedHealthRowsFromCache', $instanceFlags)
+$seedCache = [SelfX.SelfXService].GetField('cacheFile', $instanceFlags).GetValue($evService)
+$seedRows = [SelfX.SelfXService].GetField('healthRowStatus', $instanceFlags).GetValue($evService)
+$seedSafe = [SelfX.SelfXService].GetField('dataFolderSafe', $instanceFlags)
+Assert-True ($null -ne $seedMethod) 'R6b: the service has SeedHealthRowsFromCache'
+if ($null -ne $seedMethod) {
+	New-Item -ItemType Directory -Path (Split-Path -Parent $seedCache) -Force | Out-Null
+	$cacheJson = '[{"Id":"Services","Name":"Spooler","Status":"Error","Detail":"x"},{"Id":"Disk","Name":"C:","Status":"OK","Detail":"y"}]'
+	[IO.File]::WriteAllText($seedCache, $cacheJson, (New-Object Text.UTF8Encoding($false)))
+	$seedRows.Clear(); Clear-TestEvents
+	Assert-True ([int]$seedMethod.Invoke($evService, @()) -eq 2) 'R6b: two rows are taken over from the status cache'
+	$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
+	Assert-True ((Get-TestEvents 4013).Count -eq 0) 'R6b: after a restart a known error is not reported again (no 4013)'
+	Assert-True ([int]$seedMethod.Invoke($evService, @()) -eq 0) 'R6b: rows that are known are not seeded a second time'
+	$changedJson = '[{"Id":"Services","Name":"Spooler","Status":"Error","Detail":"x"},{"Id":"Disk","Name":"C:","Status":"Error","Detail":"z"}]'
+	$null = $reportChanges.Invoke($evService, [object[]]@($changedJson))
+	$seedEvents = @(Get-TestEvents 4013)
+	Assert-True ($seedEvents.Count -eq 1 -and [string]$seedEvents[0][2][1] -ceq 'Disk' -and [string]$seedEvents[0][2][3] -ceq 'OK') 'R6b: a row that changed to Error since the cache is reported with its previous status'
+	# Negative: nothing is seeded from a corrupt, empty, missing or unsafe cache; the run then reports its errors as before.
+	foreach ($bad in @('{not json', '', '[]')) {
+		[IO.File]::WriteAllText($seedCache, $bad, (New-Object Text.UTF8Encoding($false)))
+		$seedRows.Clear()
+		Assert-True ([int]$seedMethod.Invoke($evService, @()) -eq 0) "R6b: a cache with '$bad' seeds nothing"
+	}
+	Remove-Item -LiteralPath $seedCache -Force; $seedRows.Clear()
+	Assert-True ([int]$seedMethod.Invoke($evService, @()) -eq 0) 'R6b: a missing cache seeds nothing'
+	[IO.File]::WriteAllText($seedCache, $cacheJson, (New-Object Text.UTF8Encoding($false)))
+	$seedSafe.SetValue($evService, $false); $seedRows.Clear()
+	Assert-True ([int]$seedMethod.Invoke($evService, @()) -eq 0) 'R6b: a data folder that failed the safety check seeds nothing'
+	$seedSafe.SetValue($evService, $true)
+	$seedRows.Clear(); Clear-TestEvents
+	$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
+	Assert-True ((Get-TestEvents 4013).Count -eq 1) 'R6b: without a seed the first run reports the known error (as before)'
+	$seedRows.Clear(); Remove-Item -LiteralPath $seedCache -Force -ErrorAction SilentlyContinue; Clear-TestEvents
+}
+Assert-True ($sourceText -match 'VerifyDataFolder\(\);[\s\S]{0,400}SeedHealthRowsFromCache\(\);[\s\S]{0,200}listener = new Thread\(ListenLoop\)') 'R6b: the table is seeded at the start, before the listener and the first run'
+Assert-True ($sourceText.Contains('Background health check not due yet: last result ')) 'R6b: the background check says why it does not run yet (once, LogBackgroundNote)'
+# B-15: a single check of a row that does not exist is not refused because of the slots (the script answers it).
+$unknownRow = [string]$processMethod.Invoke($whenService, [object[]]@('HEALTH NoSuchRow', 'TEST\unknown', 'S-1-5-21-1-2-3-3103', $false, [long]-1))
+Assert-True ($unknownRow -cne 'BUSY') "R6b (B-15): a single check of an unknown row is not BUSY (got '$unknownRow')"
 
 if ($script:errors.Count -gt 0) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }

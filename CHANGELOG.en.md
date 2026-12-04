@@ -335,6 +335,10 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Service and security
 
+- Event 4013 no longer reports known errors again after each restart of the service: at the start the service takes the row status from the
+  status cache of the last run, so only rows that changed since then are reported. The background check now writes a line once after a start
+  when it does not run yet because the status cache is younger than the interval, with the time of the next check. Not tried on a device.
+
 - A `HEALTH` request no longer takes the slot of `RUN`. Before, repeated `HEALTH <Id>` requests of several users could keep
   the slot busy so that a repair of another user got `BUSY`. `HEALTH` now has its own slot; one request may wait for a
   health run in progress, every further one gets `BUSY` at once (log code `R34`, limit `MaxWaitingHealthRequests`). A
