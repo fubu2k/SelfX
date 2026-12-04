@@ -39,6 +39,21 @@ $temp = Join-Path ([IO.Path]::GetTempPath()) ('SelfX-UserLogPlace-' + [guid]::Ne
 [void][IO.Directory]::CreateDirectory($temp)
 $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 $oldLocal = $env:LOCALAPPDATA
+# The test account owns the user folder it needs (an elevated account would otherwise own a new folder as the administrators group, and
+# the writer rightly refuses a folder of another owner). Same approach as Test-SessionLogs.ps1.
+function Set-TestOwner([string]$Path) {
+	$sidObject = New-Object System.Security.Principal.SecurityIdentifier($me)
+	$item = Get-Item -LiteralPath $Path -Force
+	if ($PSVersionTable.PSEdition -eq 'Core') {
+		$acl = [System.IO.FileSystemAclExtensions]::GetAccessControl($item, [System.Security.AccessControl.AccessControlSections]::Owner)
+		$acl.SetOwner($sidObject)
+		[System.IO.FileSystemAclExtensions]::SetAccessControl($item, $acl)
+	} else {
+		$acl = $item.GetAccessControl([System.Security.AccessControl.AccessControlSections]::Owner)
+		$acl.SetOwner($sidObject)
+		$item.SetAccessControl($acl)
+	}
+}
 $junctions = New-Object System.Collections.Generic.List[string]
 function New-TestJunction([string]$Path, [string]$Target) {
 	New-Item -ItemType Junction -Path $Path -Target $Target | Out-Null
@@ -82,17 +97,18 @@ try {
 	Assert-Equal (Get-SelfXLocalLogFolder -Root $fileRoot -Sid $me) $null 'local folder: a file instead of the folder is rejected'
 
 	# --- Writer per mode ------------------------------------------------------------------------
-	function Invoke-WriterCase([string]$ProductType, [string]$Name, [switch]$NoUsers) {
+	function Invoke-WriterCase([string]$ProductType, [string]$Name, [switch]$NoUsers, [switch]$PreUser) {
 		$script:productType = $ProductType
 		$data = Join-Path $temp "Data-$Name"
 		[void][IO.Directory]::CreateDirectory((Join-Path $data 'Logs'))
 		if (-not $NoUsers) { [void][IO.Directory]::CreateDirectory((Join-Path $data 'Logs\Users')) }
+		if ($PreUser) { $own = Join-Path $data "Logs\Users\$me"; [void][IO.Directory]::CreateDirectory($own); Set-TestOwner $own }
 		$local = Join-Path $temp "Local-$Name\SelfX\Logs"
 		Initialize-SelfXLog -Component 'UserLogPlace' -DataRoot $data -ConfigPath (Join-Path $temp 'none.xml') -Mode User -LocalRoot $local
 		Write-SelfXLog 'place test'
 		return [pscustomobject]@{ Data = $data; Local = $local; Folder = $(if ($Script:SelfXLogState) { $Script:SelfXLogState.Folder } else { '' }) }
 	}
-	$c = Invoke-WriterCase 'WinNT' 'Client'
+	$c = Invoke-WriterCase 'WinNT' 'Client' -PreUser
 	Assert-Equal $c.Folder (Join-Path $c.Data "Logs\Users\$me") 'client: the log goes to Logs\Users\<SID>'
 	Assert-Equal (Test-Path -LiteralPath $c.Local) $false 'client: the profile folder is not created'
 	$c = Invoke-WriterCase 'WinNT' 'ClientNoUsers' -NoUsers
@@ -107,7 +123,8 @@ try {
 	# Terminal server, the profile folder is a link: the fallback is Logs\Users, never the link.
 	$script:productType = 'ServerNT'
 	$data = Join-Path $temp 'Data-TSLink'
-	[void][IO.Directory]::CreateDirectory((Join-Path $data 'Logs\Users'))
+	[void][IO.Directory]::CreateDirectory((Join-Path $data "Logs\Users\$me"))
+	Set-TestOwner (Join-Path $data "Logs\Users\$me")
 	$linkLocal = Join-Path $temp 'TSLink\SelfX\Logs'
 	[void][IO.Directory]::CreateDirectory((Split-Path -Parent $linkLocal))
 	New-TestJunction $linkLocal (Join-Path $target 'Logs')
