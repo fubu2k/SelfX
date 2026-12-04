@@ -120,7 +120,8 @@
                                        the policy blocks (blocked scripts taken before the catalog entries are removed); the note of the policy
                                        uses Test-SelfXPolicyNoteShown and keeps its name for screen readers.
     3.1.17 2026-12-04  fubu2k          R4-R2: the functions of the status icon get the switch of the design choice (Tray_Show_Theme); the view
-                                       checks follow the shared rule of the device status (Test-SelfXStatusPageShown, Tray_StatusShown).
+                                       checks follow the shared rule of the device status (Test-SelfXStatusPageShown, Tray_StatusShown); the
+                                       default language of the choice "Automatic" is the display language of Windows (Tool_Language Auto), not German.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -836,8 +837,9 @@ try {
     $Global:FreeSpace_Active = $false
     $choices = @(Get-SelfXLanguageChoices)
     Assert-Equal $choices[0].Culture 'Auto' 'Automatic is the first choice'
-    # The test configuration has no Tool_Language: the default of SelfX is German.
-    $defaultCulture = Get-SelfXLanguageFileCulture -LanguageFolder $languages -Language 'de'
+    # The test configuration has no Tool_Language: the default of SelfX is Auto, the display language of Windows (German on a German PC,
+    # English on the CI runner).
+    $defaultCulture = Get-SelfXLanguageFileCulture -LanguageFolder $languages -Language 'Auto'
     Assert-Equal $choices[0].Text (Get-SelfXString 'Settings_Language_Auto' (($list | Where-Object Culture -eq $defaultCulture).Name)) 'Automatic shows the default language'
     Assert-Equal $choices.Count ($list.Count + 1) 'All languages can be chosen'
     $Nav_Status = [pscustomobject]@{ IsChecked = $true }
