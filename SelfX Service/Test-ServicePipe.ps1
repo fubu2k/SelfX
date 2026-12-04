@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.15
+    Version : 3.1.16
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -152,6 +152,9 @@
                                               a changed one, an error only in Health.json is reported, a 25 hours old or future file, a row left out by
                                               the rate limit, corrupt, empty or oversized file, unsafe data folder, junction in place of the file; each case
                                               in its own window of the event limit (replaces the three clock corrections of R6b)
+    3.1.16   2026-12-04  fubu2k               R6b-R3: B-15 with a real single check: HEALTH Custom <unknown name> answers Collection/Unknown (copy of the
+                                              sources, no log), the full check of the same user within the pause is BUSY with R05 and after it not;
+                                              C17: the repair of Applications (Error, Pending) is not BUSY while a HEALTH request of another user waits
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -3417,6 +3420,55 @@ finally {
 	Remove-Item -LiteralPath ('HKCU:\' + ($appKeyName -replace '\\Win32Apps$', '')) -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# R6b-R3 (B-15): a single check of a row that does not exist. HEALTH Custom <base64 of an unknown name> passes the pattern and the slots,
+# and HealthStatus.ps1 answers it with the row Collection/Unknown. The script runs from a copy of the sources (without SelfXLog.ps1, so no
+# log is written) through the start path of the service. (The test before R6b-R3 sent "HEALTH NoSuchRow", which the pattern refuses long
+# before the slots, so "not BUSY" was always true.)
+$unknownName = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('No such check ' + [guid]::NewGuid().ToString('N')))
+$b15Root = Join-Path $dataRoot ('B15-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $b15Root -Force | Out-Null
+foreach ($name in 'HealthStatus.ps1', 'SelfXPaths.ps1', 'SelfXEnvironment.ps1', 'SelfXDefender.ps1', 'SelfXSearch.ps1', 'SelfXDeviceSecurity.ps1', 'Health_Config.xml') {
+	Copy-Item -LiteralPath (Join-Path $PSScriptRoot "Sources\$name") -Destination $b15Root
+}
+$b15Answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $b15Root 'HealthStatus.ps1'), 'HealthStatus.ps1', 60, 'TEST\b15', $true, (' -OnlyId Custom -OnlyName ' + $unknownName), $null, $false, $false, $null, $null))
+$b15Rows = @()
+if ($b15Answer -like 'HEALTH *') { try { $b15Rows = @([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b15Answer.Substring(7))) | ConvertFrom-Json) } catch { $b15Rows = @() } }
+Assert-True ($b15Answer -like 'HEALTH *') "R6b-R3 (B-15): a single check of an unknown custom row is answered with HEALTH (got '$(if ($b15Answer.Length -gt 80) { $b15Answer.Substring(0, 80) } else { $b15Answer })')"
+Assert-True ($b15Rows.Count -eq 1 -and "$($b15Rows[0].Id)" -ceq 'Collection' -and "$($b15Rows[0].Status)" -ceq 'Unknown') "R6b-R3 (B-15): the answer is the row Collection/Unknown ($(@($b15Rows | ForEach-Object { "$($_.Id)/$($_.Status)" }) -join ', '))"
+# Through ProcessRequest: the request passes the pattern and the slots (it ends at the file check of the test installation, not with BUSY).
+# The full check of the same user within the pause is BUSY with R05 (the window waits SelfX_HealthRetryDelayMs for it); after the pause it
+# is not BUSY. The status cache is older than a minute, so the full check is not answered from it.
+$b15User = 'S-1-5-21-1-2-3-3301'
+Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"OK"}]' 5
+$b15Single = [string]$processMethod.Invoke($whenService, [object[]]@(('HEALTH Custom ' + $unknownName), 'TEST\b15', $b15User, $false, [long]-1))
+Assert-True ($b15Single -cne 'BUSY' -and $b15Single -cne 'ERROR Invalid health request') "R6b-R3 (B-15): HEALTH Custom with an unknown name passes the pattern and the slots (got '$b15Single')"
+$logFrom = Get-WhenLogLength
+$b15Within = [string]$processMethod.Invoke($whenService, [object[]]@('HEALTH', 'TEST\b15', $b15User, $false, [long]-1))
+$added = Get-WhenLogAdded $logFrom
+Assert-True ($b15Within -ceq 'BUSY' -and $added -match '\[R05\] ') "R6b-R3 (B-15): the full check of the same user within the pause is BUSY with R05 (got '$b15Within')"
+Start-Sleep -Milliseconds (($pauseSeconds + 1) * 1000)
+$b15After = [string]$processMethod.Invoke($whenService, [object[]]@('HEALTH', 'TEST\b15', $b15User, $false, [long]-1))
+Assert-True ($b15After -cne 'BUSY') "R6b-R3 (B-15): the full check of the same user after the pause ($pauseSeconds s + 1 s) is not BUSY (got '$b15After')"
+# C17: the repair of the row Applications (When="NotOK") with the row in Error or Pending is started while a HEALTH request of another user
+# waits for a health run in progress (the test holds healthLock): the repair is not BUSY.
+$null = $healthLockWhen.Wait(0)
+$c17Wait = $null
+try {
+	$c17Wait = Start-AsyncWhenRequest 'HEALTH Applications' 'TEST\c17' 'S-1-5-21-1-2-3-3302'
+	Start-Sleep -Milliseconds 1000
+	Assert-True (-not $c17Wait.Handle.IsCompleted) 'R6b-R3 (C17): the HEALTH request of another user waits for the health run in progress'
+	foreach ($c17Status in 'Error', 'Pending') {
+		Set-WhenCache ('[{"Id":"Applications","Name":"","Status":"' + $c17Status + '"}]')
+		$c17Run = Invoke-WhenRequest 'RUN W_Apps.ps1'
+		Assert-True (Test-WhenAllowed $c17Run) "R6b-R3 (C17): Applications $c17Status, the repair is started while a HEALTH request waits (got '$c17Run')"
+	}
+}
+finally {
+	[void]$healthLockWhen.Release()
+	Stop-AsyncRequest $c17Wait
+}
+Remove-Item -LiteralPath $b15Root -Recurse -Force -ErrorAction SilentlyContinue
+
 # --- N5 (pass 2): an unexpected exception while a request is processed gets the fixed answer, not a timeout ---
 Assert-True ($sourceText -match 'response = "ERROR Internal error";') 'N5: the service answers an unexpected exception with the fixed text ERROR Internal error'
 Assert-True ($sourceText -notmatch 'ERROR Internal error"\s*\+') 'N5: the fixed answer carries no exception details'
@@ -3984,9 +4036,6 @@ $seedRows.Clear(); Remove-SeedFile $seedReported; Remove-SeedFile $seedCache; Cl
 Assert-True ($sourceText -match 'VerifyDataFolder\(\);[\s\S]{0,400}SeedReportedHealthRows\(\);[\s\S]{0,200}listener = new Thread\(ListenLoop\)') 'R6b-R2: the table is seeded at the start, before the listener and the first run'
 Assert-True ($sourceText -notmatch 'TimeSpan\.FromDays\(3650\)') 'R6b-R2: no status file is read without an age limit'
 Assert-True ($sourceText.Contains('Background health check not due yet: last result ')) 'R6b: the background check says why it does not run yet (once, LogBackgroundNote)'
-# B-15: a single check of a row that does not exist is not refused because of the slots (the script answers it).
-$unknownRow = [string]$processMethod.Invoke($whenService, [object[]]@('HEALTH NoSuchRow', 'TEST\unknown', 'S-1-5-21-1-2-3-3103', $false, [long]-1))
-Assert-True ($unknownRow -cne 'BUSY') "R6b (B-15): a single check of an unknown row is not BUSY (got '$unknownRow')"
 
 if ($script:errors.Count -gt 0) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }
