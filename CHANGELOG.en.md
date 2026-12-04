@@ -481,6 +481,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   stays `powershell.exe`.
 - `Install.ps1` and `Uninstall.ps1` stop when `-InstallFolder` is not a full path (for example `.` or `SelfX`). Before,
   `Uninstall.ps1` read such a path in the Windows folder and deleted there.
+- `Install.ps1` and `Uninstall.ps1` also stop before any change when `-InstallFolder` names a drive or share root, the Windows folder
+  or a folder below it, Program Files, Program Files (x86), ProgramData, a path with `.` or `..` segments, `/` or a device prefix, or
+  an existing folder with other content than SelfX. Before, the uninstallation deleted such a folder and an update moved its whole
+  content aside and deleted it. A folder that does not exist, is empty, holds SelfX, has a work folder of an update next to it or is
+  named in Apps & Features is accepted.
 
 - **Update with a way back.** An update copies and checks the new version next to the installed one first; only then the service
   stops and the files are exchanged by renames. When a later step fails, the version of before comes back with its service and
