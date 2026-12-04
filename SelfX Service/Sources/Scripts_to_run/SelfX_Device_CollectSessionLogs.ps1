@@ -14,7 +14,7 @@
     opens a new e-mail for the file (Post_Action MailSessionReport); nothing is sent automatically.
     DeviceLogs_Days of Tool_Config.xml (1-60, default 7) sets how many days of the own logs are read.
     Logs to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1).
-    Exit 0 = package written; 1 = the package could not be written; 4 = no usable folder for the package ($Script:SelfXSessionNoFolderExitCode
+    Exit 0 = package written; 1 = the package could not be written; 4 = no usable folder for the package (Get-SelfXSessionNoFolderExitCode
     of SupportReport.ps1; the window shows Report_Folder_Failed_Text for it).
 
 .PARAMETER ReportFolderB64
@@ -91,7 +91,7 @@ function Invoke-SelfXSessionLogs {
             if (-not "$($resolved.Path)") {
                 Write-SelfXLog "Session report: no usable folder for the package ($($resolved.Reason))." 'Error'
                 Write-Output 'No usable folder for the package.'
-                return $Script:SelfXSessionNoFolderExitCode
+                return (Get-SelfXSessionNoFolderExitCode)
             }
             $ReportFolder = "$($resolved.Path)"
         }

@@ -319,15 +319,18 @@ function ConvertTo-SelfXLogDays {
     return 7
 }
 
-# Exit code of the session report (SelfX_Device_CollectSessionLogs.ps1) when no folder of the user can hold the file. The script returns
-# it and the window shows Report_Folder_Failed_Text for it (Get-SelfXSessionReportExitTextKey); both load this file.
-$Script:SelfXSessionNoFolderExitCode = 4
+function Get-SelfXSessionNoFolderExitCode {
+    # Exit code of the session report (SelfX_Device_CollectSessionLogs.ps1) when no folder of the user can hold the file. The script returns
+    # it and the window shows Report_Folder_Failed_Text for it (Get-SelfXSessionReportExitTextKey); both load this file. A function, so
+    # that this file only defines functions.
+    return 4
+}
 
 function Get-SelfXSessionReportExitTextKey {
     # Text key of the window for the end of a user action without the mail step: Report_Folder_Failed_Text for the session report with
     # the exit code of the missing folder, otherwise '' (the texts of the action stay).
     param([string]$PostAction, $ExitCode = $null)
-    if (([string]$PostAction).Trim() -ceq 'MailSessionReport' -and "$ExitCode" -ceq "$Script:SelfXSessionNoFolderExitCode") { return 'Report_Folder_Failed_Text' }
+    if (([string]$PostAction).Trim() -ceq 'MailSessionReport' -and "$ExitCode" -ceq "$(Get-SelfXSessionNoFolderExitCode)") { return 'Report_Folder_Failed_Text' }
     return ''
 }
 

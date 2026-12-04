@@ -427,13 +427,13 @@ try {
 	} else { Assert-Equal $budResult 'a zip' 'budget: the package was written' }
 
 	# 5c: exit code 4 of the session action shows the text of the missing folder; other codes and actions stay as they are.
-	Assert-Equal (Invoke-Guarded { $Script:SelfXSessionNoFolderExitCode }) 4 'exit 4: the code is one named constant'
+	Assert-Equal (Invoke-Guarded { Get-SelfXSessionNoFolderExitCode }) 4 'exit 4: the code is one named constant'
 	Assert-Equal (Invoke-Guarded { Get-SelfXSessionReportExitTextKey -PostAction 'MailSessionReport' -ExitCode 4 }) 'Report_Folder_Failed_Text' 'exit 4: the session action shows Report_Folder_Failed_Text'
 	Assert-Equal (Invoke-Guarded { Get-SelfXSessionReportExitTextKey -PostAction 'MailSessionReport' -ExitCode 1 }) '' 'exit 1: the failure text of the group stays'
 	Assert-Equal (Invoke-Guarded { Get-SelfXSessionReportExitTextKey -PostAction '' -ExitCode 4 }) '' 'exit 4 of another user action: unchanged'
 	Assert-Equal (Invoke-Guarded { Get-SelfXSessionReportExitTextKey -PostAction 'MailReport' -ExitCode 4 }) '' 'exit 4 of the device report: unchanged'
 	$collectText = [IO.File]::ReadAllText($collectPath)
-	Assert-Equal ($collectText -match 'return \$Script:SelfXSessionNoFolderExitCode') $true 'exit 4: the script returns the constant'
+	Assert-Equal ($collectText -match 'return \(Get-SelfXSessionNoFolderExitCode\)') $true 'exit 4: the script returns the constant'
 	Assert-Equal ($collectText -match 'return 4\b') $false 'exit 4: the script has no literal 4'
 	Assert-Equal ($guiText -match 'Get-SelfXSessionReportExitTextKey -PostAction \$Run\.PostAction -ExitCode \$Code') $true 'exit 4: the window asks for the text of the code'
 
