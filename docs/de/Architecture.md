@@ -478,26 +478,46 @@ in einem neuen Prozess bis zum Entfernen; so früh läuft noch keine Zeile des g
 Jeder Lauf (`RUN`, `APPRETRY`, `HEALTH`, Hintergrundprüfung) bekommt ein eigenes Job-Objekt ohne Namen. Der Dienst legt es
 an, bevor PowerShell startet; lehnt Windows das ab, startet nichts (`R32`). Direkt nach dem Start, vor allem anderen, kommt
 der neue PowerShell-Prozess in den Job; ein Prozess, der nicht hineinkommt, wird beendet, und der Lauf scheitert (`R32`,
-Ereignis 4012 mit `StartError`). Jeder Prozess, den das Skript startet, und jeder, den diese starten, gehört zum selben Job.
-Der Job erlaubt kein Verlassen (`JOB_OBJECT_LIMIT_BREAKAWAY_OK` und `JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK` sind nicht
-gesetzt): Ein Prozess kommt auch mit `CREATE_BREAKAWAY_FROM_JOB` nicht heraus, auch nicht über einen eigenen Job darunter.
-Seine einzige Grenze ist `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`: Endet der Dienstprozess aus irgendeinem Grund, beendet
-Windows alle Prozesse der offenen Jobs.
+Ereignis 4012 mit `StartError`; `R21`, wenn der Stopp den Job vorher beendet hat). Jeder Prozess, den das Skript direkt
+startet (`CreateProcess`, auch über `Start-Process` oder `&`), und jeder, den diese starten, gehört zum selben Job. Der Job
+erlaubt kein Verlassen (`JOB_OBJECT_LIMIT_BREAKAWAY_OK` und `JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK` sind nicht gesetzt): Ein
+Start mit `CREATE_BREAKAWAY_FROM_JOB` scheitert in einem Lauf (gemessen: `ERROR_ACCESS_DENIED`, 5), auch über einen eigenen
+Job darunter. Ein Werkzeug, das Breakaway verlangt, kann sein Kind in einem Lauf deshalb nicht starten. Seine einzige
+Grenze ist `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`: Endet der Dienstprozess aus irgendeinem Grund, beendet Windows alle Prozesse
+der offenen Jobs.
 
 In drei Fällen beendet der Dienst den ganzen Job und damit jeden Prozess des Laufs:
 
 | Fall | Was der Dienst tut | Ergebnis und Log |
 |---|---|---|
 | Zeitüberschreitung | beendet den Job | `TIMEOUT <Vorgangsnummer>`, Ereignis 4012 `Timeout` (unverändert) |
-| PowerShell beendet, Prozesse des Skripts laufen noch | beendet den Job | Ergebnis bleibt der Exitcode (4011 oder 4012 unverändert); Logzeile `[R33] Run <Vorgangsnummer> of '<Skript>': <n> process(es) started by the script still ran after PowerShell had ended; the service ended them (job object).`; im Debug-Modus zusätzlich die Zeile `Processes ended: <n> (R33, ...)` in der Lauf-Datei |
-| Dienst stoppt | beendet die Jobs aller laufenden Läufe; neue Läufe werden abgelehnt (`R21`) | wie bisher |
+| PowerShell beendet, Prozesse des Laufs laufen noch | zählt alle 50 ms neu, höchstens 500 ms lang (`DescendantSettleMs`, `DescendantSettleStepMs`); beendet den Job, wenn danach noch Prozesse laufen | Ergebnis bleibt der Exitcode (4011 oder 4012 unverändert); Logzeile `[R33] Run <Vorgangsnummer> of '<Skript>': <n> process(es) of the run still ran after PowerShell had ended; the service ended them (job object).`; die Endzeile (bzw. die Zusammenfassung der Hintergrundprüfung) endet mit `, R33: <n> processes ended)`; im Debug-Modus zusätzlich die Zeile `Processes ended: <n> (R33, ...)` in der Lauf-Datei |
+| Dienst stoppt | beendet die Jobs aller laufenden Läufe; neue Läufe werden abgelehnt (`R21`) | Antwort, Ergebnis und Ereignis wie bisher (`DONE 1 <Vorgangsnummer>`, 4012 `ExitCode` 1, weil der Job seine Prozesse mit Exitcode 1 beendet); Logzeile `[R21] Run <Vorgangsnummer> of '<Skript>' was ended because the service is stopping.` |
+
+Die Wartezeit hat zwei Folgen. Ein Prozess, der innerhalb von 500 ms nach PowerShell von selbst endet (zum Beispiel ein
+kurzes Werkzeug, auf das das Skript nicht gewartet hat), wird weder beendet noch gemeldet. Bleiben Prozesse übrig, dauert der
+Lauf bis zu 500 ms länger, und der Platz für die nächste Aktion bleibt so lange belegt. Ist die erste Zählung 0, wartet der
+Dienst nicht: Gemessen unter Windows 11 (Build 26300, 400 Läufe eines leeren Skripts, 200 im Leerlauf und 200 mit einem voll
+ausgelasteten Kern) zählte der Job direkt nach dem Ende von PowerShell in jedem Lauf 0 Prozesse.
 
 Ein Dienst, den ein Skript neu startet (`Restart-Service`), oder eine geplante Aufgabe gehört zum Dienststeuerungs-Manager
 bzw. zur Aufgabenplanung, nicht zum Job; er läuft weiter. Ein eigenes Skript der Firma, das nach seinem Ende einen eigenen
 Prozess als SYSTEM weiterlaufen lassen will, muss ihn auf diesem Weg starten; sonst beendet der Dienst ihn (`R33`).
+`HealthStatus.ps1` beendet eine eigene Prüfung nach ihrem Zeitlimit selbst (mit `taskkill`); was davon übrig bleibt, beendet
+der Job am Ende des `HEALTH`-Laufs (`R33`).
+
+**Grenzen.** Im Job sind die Prozesse, die das Skript direkt startet, und ihre Nachfahren. Nicht im Job sind: Prozesse, die
+eine andere Komponente für das Skript startet (`Win32_Process.Create` von WMI, die Aufgabenplanung, Dienste, COM-Server
+außerhalb des Prozesses), ein Prozess mit fremdem Elternprozess (`PROC_THREAD_ATTRIBUTE_PARENT_PROCESS`) und was PowerShell
+vor der Aufnahme in den Job gestartet hätte (siehe unten). Ein Prozess, den WMI für ein Skript startet, läuft nach dem Lauf
+weiter (getestet). Der Job räumt hinter den geprüften Skripten des Katalogs auf; er ist keine Sicherheitsgrenze gegen Code,
+der schon als SYSTEM läuft. Quellen: [Job Objects](https://learn.microsoft.com/windows/win32/procthread/job-objects),
+[UpdateProcThreadAttribute](https://learn.microsoft.com/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute),
+[Process Creation Flags](https://learn.microsoft.com/windows/win32/procthread/process-creation-flags).
 
 Windows verschachtelt Jobs seit Windows 8 und Windows Server 2012. Der Job funktioniert deshalb auch, wenn der Dienst selbst
-in einem Job läuft, und ein Skript darf einen eigenen Job darunter nutzen (`Start-Process -Wait` von PowerShell 7 tut das;
+in einem Job läuft, solange dieser Job keine Oberflächen-Grenzen setzt (sonst scheitert die Aufnahme, und keine System-Aktion
+startet, `R32`). Ein Skript darf einen eigenen Job darunter nutzen (`Start-Process -Wait` von PowerShell 7 tut das;
 getestet). Quellen:
 [AssignProcessToJobObject](https://learn.microsoft.com/windows/win32/api/jobapi2/nf-jobapi2-assignprocesstojobobject),
 [Nested Jobs](https://learn.microsoft.com/windows/win32/procthread/nested-jobs),
@@ -507,10 +527,11 @@ getestet). Quellen:
 des Jobs. Ein Prozess, den PowerShell in dieser Zeit startet, wäre nicht darin. Gemessen unter Windows 11 (Build 26300,
 PowerShell 7.6, je 20 Starts): Die Aufnahme kommt 0,1 bis 5,4 ms nach dem Start (die 5,4 ms beim ersten Aufruf); die erste
 Zeile eines Skripts läuft 240 bis 277 ms nach dem Anlegen des Prozesses. PowerShell startet keinen eigenen Prozess: Fünf
-Läufe eines leeren Skripts in einem Job zählten je zwei Prozesse, PowerShell und den Konsolenhost (`conhost.exe`), den Windows
-für jedes Konsolenprogramm startet und der mit ihm endet. Die Lücke ist damit etwa 45-mal kürzer als der früheste Zeitpunkt, an dem ein Skript einen Prozess starten könnte.
-Ein Start mit `PROC_THREAD_ATTRIBUTE_JOB_LIST` würde sie ganz schließen, braucht aber ein eigenes `CreateProcess` mit eigener
-Behandlung der Ausgabe-Pipes statt `System.Diagnostics.Process`; das ist nicht umgesetzt.
+Läufe eines leeren Skripts in einem Job, der PowerShell vom Anlegen an enthielt, zählten je zwei Prozesse, PowerShell und den
+Konsolenhost (`conhost.exe`), den Windows für jedes Konsolenprogramm startet und der mit ihm endet. Die Lücke ist damit etwa
+45-mal kürzer als der früheste Zeitpunkt, an dem ein Skript einen Prozess starten könnte. Ein Start mit
+`PROC_THREAD_ATTRIBUTE_JOB_LIST` würde sie ganz schließen, braucht aber ein eigenes `CreateProcess` mit eigener Behandlung der
+Ausgabe-Pipes statt `System.Diagnostics.Process`; das ist nicht umgesetzt.
 
 ## Pipe-Protokoll
 
@@ -653,7 +674,7 @@ eine eigene Grenze, danach 4099).
 | R30 | `ERROR Installed files are not intact` | Dateien weichen von `SelfX.Code.json` / `SelfX.Config.json` ab (Ereignis 4005) |
 | R31 | `ERROR Internal error` | unerwarteter Fehler bei der Bearbeitung einer Anfrage (Typ und gesäuberte Meldung im Log) |
 | R32 | `ERROR Process control is not available` | das Job-Objekt des Laufs ließ sich nicht anlegen, oder PowerShell kam nicht hinein (der Lauf startet nicht oder wird beendet; [Job-Objekt je Lauf](#job-objekt-je-lauf)) |
-| R33 | wie der Lauf (`DONE <Code> <Vorgangsnummer>`) | keine Ablehnung: Prozesse des Skripts liefen nach dem Ende von PowerShell noch und wurden mit dem Job beendet (Logzeile mit der Vorgangsnummer) |
+| R33 | wie der Lauf (`DONE <Code> <Vorgangsnummer>`) | keine Ablehnung: Prozesse des Laufs liefen 500 ms nach dem Ende von PowerShell noch und wurden mit dem Job beendet (Logzeile mit der Vorgangsnummer, `, R33: <n> processes ended` in der Endzeile) |
 
 `STATUS` antwortet `UNAVAILABLE TerminalServer` ohne Code und ohne Logzeile: Das ist die normale Zustandsantwort auf einem
 Terminalserver, und das Status-Symbol jedes Nutzers fragt regelmäßig.
