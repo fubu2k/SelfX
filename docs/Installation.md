@@ -201,6 +201,31 @@ thumbprint of the signing certificate to the install command:
   `-PfxPath` in the console) and writes the install command with `-TrustedSigner`. How to get the
   certificate, how devices trust it and how to change it: [Code signing certificate](Certificate-Guide.md).
 
+**Return codes.** `Install.ps1` and `Uninstall.ps1` end with one of three codes. They are named constants in one block of each
+script; the build output and the guide of the package wizard name them too.
+
+| Code | Meaning | Intune type | Examples |
+|---|---|---|---|
+| 0 | Success | Success | installed, updated, removed; also Autopilot without PowerShell 7 (the installation stays in Windows PowerShell 5.1) |
+| 1618 | Transient failure, a new try makes sense | Retry (3 tries, 5 minutes apart) | a folder that a running action holds open, a service that does not stop or does not disappear, files that other programs still hold at the uninstallation |
+| 1 | Every other failure | Failed | invalid package, wrong signature or hash, Windows older than 25H2, unsafe rights of a folder, a way back that did not finish, no administrator right, a relative `-InstallFolder` |
+
+A failure of security or validation is never transient: it ends with 1, which Intune does not handle as *Retry*. For an app with the
+assignment *Required*, Intune offers it again within about 24 hours when the detection reports it as not installed; a new try comes, but
+not at once ([Add, assign, and monitor a Win32 app](https://learn.microsoft.com/intune/app-management/deployment/add-win32), step Detection
+rules). Leave the return codes of the app at the Intune defaults and check once on the page **Return codes** that 1618 has the type Retry
+and that 1 is not in the list (an unlisted code counts as failed). Microsoft describes the code types (Failed, Hard reboot, Soft reboot,
+Retry, Success) on the same page, step Program; the page does not list the default numbers, so look at them in your tenant. A way back
+that fails in the same run ends with 1. When a later run continues an interrupted update and its way back stops at a folder or the
+service in use, it ends with 1618 and the try after it continues the way back.
+
+Where the reason is: for a failure after the start of the log, the last line of `%ProgramData%\SelfX\Logs\Install.log` (`Uninstall.log`).
+The checks before it (signature, hash, file lists, Windows version, unsafe rights, `-InstallFolder`) write no log; their text is the
+output of the command. Intune records the install attempt and its exit code in `AppWorkload.log` of the Intune Management Extension
+(`%ProgramData%\Microsoft\IntuneManagementExtension\Logs`, see
+[Troubleshoot Win32 app issues](https://learn.microsoft.com/intune/app-management/deployment/troubleshoot-win32)); to read the text of a
+check, run the install command in an elevated console.
+
 ### 3.2 PowerShell 7 as its own Win32 app
 
 Use PowerShell 7.6 (LTS) as MSI from Microsoft, installed as described in the box under
@@ -390,7 +415,7 @@ a newer configuration app replaces an older one, the devices install the new one
 The folder `Config` is exchanged by renaming: the new folder is copied next to the install folder and checked there, then `Config` is renamed to
 `SelfX.ConfigOld` (next to the install folder) and the new folder to `Config`; an error puts the old folder back. The folders next to the install folder are called `SelfX.ConfigStage` and `SelfX.ConfigOld`
 (the service refuses to start scripts when the install folder holds anything but `App` and `Config`). A script of an action that is running holds files open: the
-exchange waits and tries again for about 20 seconds, then it stops with exit code 1 and Intune tries again later. The result is in
+exchange waits and tries again for about 20 seconds, then it stops with exit code 1618 (transient failure) and Intune tries again later. The result is in
 `%ProgramData%\SelfX\Logs\Install.log`.
 
 **Detection and the full package.** After a new code version the full package replaces `Config` with the configuration of its own build. The configuration
@@ -881,8 +906,8 @@ request(s) ...`) about 15 seconds after that minute at the latest and when the s
 | 4010 | Information | An action was started as SYSTEM (also a repair of a health check). |
 | 4011 | Information | An action as SYSTEM ended with exit code 0. |
 | 4012 | Warning / Error | An action as SYSTEM failed: Warning for an exit code other than 0, Error for a timeout or when PowerShell 7 could not be started. |
-| 4013 | Warning | A row of the health checks changed to the status *Error*. Also written for a row that is in *Error* at the first check after the service has started. |
-| 4014 | Warning | An Intune app (Win32 app of the Intune Management Extension) changed to *failed* in the local cache of the Intune Management Extension. Written after a health check, only when the app was not failed before (and once for an app that is failed at the first check after the service has started). |
+| 4013 | Warning | A row of the health checks changed to the status *Error*. The service keeps the status of the rows it reported in `ProgramData\SelfX\Cache\Health.reported.json` (type, name and status only; SYSTEM and administrators) and takes that file over at its next start when it is at most 24 hours old: a row that it reported before the restart is not reported again. Without that file, or when it is older, the first check after the start reports every row in *Error* once. A row whose event the rate limit left out, or that could not be written, counts as not reported and is reported by the next check. |
+| 4014 | Warning | An Intune app (Win32 app of the Intune Management Extension) changed to *failed* in the local cache of the Intune Management Extension. Written after a health check, only when the app was not failed before (and once for an app that is failed at the first check after the service has started). Unlike 4013, nothing is kept across a restart: an app that is still failed is reported again after every start of the service. |
 | 4015 | Warning | The rebuild of the Windows search (`SelfX_Search_ResetIndex.ps1`, SYSTEM) failed after `LastResetUtc` was written: `Reset` failed or did not answer in time (exit code 20), or `WSearch` did not stop or start in time (22). Written by the script, not by the service; 4012 follows with the exit code. |
 | 4016 | Information | Debug mode of the service is on: an administrator set `DebugUntilUtc` in `HKLM\SOFTWARE\SelfX\Diagnostics` (see [Debug mode](Configuration.md#debug-mode)). Written again when the end time changes. |
 | 4017 | Information | Debug mode of the service is off. |
@@ -902,7 +927,7 @@ a fixed English text; the order of the fields does not change: a new field is on
 | 4010 | fixed text | script (file name from the catalog) | SID of the caller or `-` | caller is an elevated administrator: `True` / `False` | run ID | - | - |
 | 4011 | fixed text | script | result: `ExitCode` | exit code: `0` | duration in seconds | SID of the caller or `-` | run ID |
 | 4012 | fixed text | script | result: `ExitCode`, `Timeout`, `StartError` or `PrivilegeError` (the service could not remove `SeLoadDriverPrivilege` from the script) | exit code, `-` without one | duration in seconds | SID of the caller or `-` | run ID |
-| 4013 | fixed text | type of the check (`Id` in `Health_Config.xml`, for example `Disk`, `Services`) | name of the row (for example the drive or the service, can be empty = `-`) | previous status (`OK`, `Pending`, `Unknown` or `-` at the first check) | - | - | - |
+| 4013 | fixed text | type of the check (`Id` in `Health_Config.xml`, for example `Disk`, `Services`) | name of the row (for example the drive or the service, can be empty = `-`) | previous status (`OK`, `Pending`, `Unknown`, or `-` when the service knew no status of the row: first check without `Health.reported.json`, or a new row) | - | - | - |
 | 4014 | fixed text | app ID (GUID of the Intune app, lower case) | error code as `0x` and eight hex digits (for example `0x87D1041C`) | previous state (`EnforcementState` of the cache, for example `2000`, or `-` at the first check) | - | - | - |
 | 4015 | fixed text | exit code (`20` or `22`) | HRESULT as `0x` and eight hex digits (`0x00000000` for 22) | step: `Reset`, `Stop` or `Start` | - | - | - |
 | 4016 | fixed text | end time in UTC (`yyyy-MM-ddTHH:mm:ssZ`) | cut to 72 hours: `True` / `False` | - | - | - | - |
@@ -1008,7 +1033,8 @@ deployment.
 
 | Message or situation | Meaning and solution |
 |---|---|
-| Installation ends with exit code 1 | The last line of `Install.log` names the reason. The existing installation stays unchanged or, when the update failed after the exchange, comes back (`The update failed, the version of before was put back and runs again: …`). |
+| Installation ends with exit code 1618 | Transient: a folder of SelfX is in use (a file in it is open, for example a script of a running action or a `SelfX.exe` that still runs), the service does not stop or stays registered, or files stay in use at the uninstallation. Nothing was changed, or the version of before runs again. Intune tries again three times, five minutes apart. If it stays: close the program that holds the file (the message names the folder) or restart the device. When the run continued an interrupted update, the next try finishes its way back. |
+| Installation ends with exit code 1 | For a failure after the start of the log, the last line of `Install.log` names the reason; the checks before it (signature, hash, file lists, Windows version, rights, `-InstallFolder`) write no log, run the install command in an elevated console to read their text. The existing installation stays unchanged or, when the update failed after the exchange, comes back (`The update failed, the version of before was put back and runs again: …`). |
 | `The update failed (…) and the way back did not finish (…)` | Rare: also the way back failed (for example a service that Windows keeps marked for deletion, or a file locked by another program). The message says whether the files of before are already back in the install folder or still in `%ProgramFiles%\SelfX.UpdateOld`. Run the package again (Intune does it by itself, the detection reports "not installed"); it finishes the way back first. If the service stays marked for deletion, close the Services console or restart the device first. |
 | `Work folders of an interrupted update found: …` in `Install.log` | An earlier run stopped in the middle (power loss, ended task). `RolledBack`: the version of before was put back first, then the package was installed. `Completed`: the earlier run was complete, only the work folders were removed. `Discarded`: a work folder that the installer did not make was removed without being used. Nothing to do. |
 | `Trust mode Signature: … have no valid signature of an allowed signer` | A program or script of the package is not signed, was changed after signing, is signed by a certificate that is not in `-TrustedSigner`, or its certificate chain is not trusted on the device (reason in brackets: `NotSigned`, `HashMismatch`, `SignerNotAllowed`, `NotTrusted`). This message is not in `Install.log`: run the install command in an elevated console to read it. |

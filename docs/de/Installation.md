@@ -207,6 +207,32 @@ kommt der Fingerabdruck des Signaturzertifikats in den Installationsbefehl:
   Zertifikat bekommst, wie die Geräte ihm vertrauen und wie du es wechselst:
   [Codesignatur-Zertifikat](Zertifikat.md).
 
+**Rückgabecodes.** `Install.ps1` und `Uninstall.ps1` enden mit einem von drei Codes. Sie stehen als benannte Konstanten in einem
+Block jedes Skripts; die Ausgabe des Builds und die Anleitung des Paketassistenten nennen sie ebenfalls.
+
+| Code | Bedeutung | Intune-Typ | Beispiele |
+|---|---|---|---|
+| 0 | Erfolg | Erfolg | installiert, aktualisiert, entfernt; auch Autopilot ohne PowerShell 7 (die Installation bleibt in Windows PowerShell 5.1) |
+| 1618 | Vorübergehender Fehler, ein neuer Versuch ist sinnvoll | Wiederholen (3 Versuche, 5 Minuten Abstand) | ein Ordner, den eine laufende Aktion offen hält, ein Dienst, der nicht stoppt oder nicht verschwindet, Dateien, die andere Programme bei der Deinstallation noch halten |
+| 1 | Jeder andere Fehler | Fehler | ungültiges Paket, falsche Signatur oder falscher Hash, Windows älter als 25H2, unsichere Rechte eines Ordners, ein Rückweg, der nicht fertig wurde, kein Administratorrecht, ein relatives `-InstallFolder` |
+
+Ein Sicherheits- oder Prüffehler ist nie vorübergehend: Er endet mit 1, und Intune behandelt 1 nicht als *Wiederholen*. Eine App mit der
+Zuweisung *Erforderlich* bietet Intune innerhalb von etwa 24 Stunden erneut an, wenn die Erkennung sie als nicht installiert meldet; ein
+neuer Versuch kommt also, aber nicht sofort ([Add, assign, and monitor a Win32 app](https://learn.microsoft.com/intune/app-management/deployment/add-win32),
+Schritt Erkennungsregeln). Lass die Rückgabecodes der App auf den Intune-Standardwerten und prüfe einmal auf der Seite **Rückgabecodes**,
+dass 1618 den Typ Wiederholen hat und 1 nicht in der Liste steht (ein nicht gelisteter Code gilt als Fehler). Microsoft beschreibt die
+Codetypen (Fehler, Harter Neustart, Weicher Neustart, Wiederholen, Erfolg) auf derselben Seite, Schritt Programm; die Seite nennt die
+Standardzahlen nicht, sieh sie in deinem Mandanten nach. Ein Rückweg, der im selben Lauf scheitert, endet mit 1. Setzt ein späterer Lauf
+ein unterbrochenes Update fort und sein Rückweg scheitert an einem Ordner oder Dienst in Benutzung, endet er mit 1618, und der nächste
+Versuch setzt den Rückweg fort.
+
+Wo der Grund steht: Für einen Fehler nach dem Start des Protokolls in der letzten Zeile von `%ProgramData%\SelfX\Logs\Install.log`
+(`Uninstall.log`). Die Prüfungen davor (Signatur, Hash, Dateilisten, Windows-Version, unsichere Rechte, `-InstallFolder`) schreiben kein
+Log; ihr Text ist die Ausgabe des Befehls. Intune hält den Installationsversuch und seinen Exitcode in `AppWorkload.log` der Intune
+Management Extension fest (`%ProgramData%\Microsoft\IntuneManagementExtension\Logs`, siehe
+[Troubleshoot Win32 app issues](https://learn.microsoft.com/intune/app-management/deployment/troubleshoot-win32)); zum Lesen des Texts
+einer Prüfung den Installationsbefehl in einer Konsole mit erhöhten Rechten ausführen.
+
 ### 3.2 PowerShell 7 als eigene Win32-App
 
 Nimm PowerShell 7.6 (LTS) als MSI von Microsoft, installiert wie im Kasten unter
@@ -404,7 +430,7 @@ Konfigurations-Apps: Eine neuere ersetzt eine ältere, die Geräte installieren 
 Der Ordner `Config` wird durch Umbenennen getauscht: Der neue Ordner wird neben den Installationsordner kopiert und dort geprüft, dann wird `Config` in `SelfX.ConfigOld` (neben dem Installationsordner) und der neue
 Ordner in `Config` umbenannt; bei einem Fehler kommt der alte Ordner zurück. Die Ordner neben dem Installationsordner heißen `SelfX.ConfigStage` und `SelfX.ConfigOld` (der Dienst startet
 keine Skripte, wenn der Installationsordner mehr als `App` und `Config` enthält). Das Skript einer laufenden Aktion hält Dateien offen: Der Austausch wartet und versucht es etwa
-20 Sekunden lang erneut, dann endet er mit Exitcode 1 und Intune versucht es später noch einmal. Das Ergebnis steht in `%ProgramData%\SelfX\Logs\Install.log`.
+20 Sekunden lang erneut, dann endet er mit Exitcode 1618 (vorübergehender Fehler) und Intune versucht es später noch einmal. Das Ergebnis steht in `%ProgramData%\SelfX\Logs\Install.log`.
 
 **Erkennung und das vollständige Paket.** Nach einer neuen Code-Version ersetzt das vollständige Paket `Config` durch die Konfiguration seines eigenen Builds. Das Konfigurationspaket
 passt dann nicht mehr (sein Digest weicht ab) und Intune installiert es erneut: Die Einstellungen des Konfigurationspakets gelten wieder. Baue beide Pakete aus demselben
@@ -920,8 +946,8 @@ spätestens etwa 15 Sekunden nach dieser Minute und beim Stoppen des Dienstes.
 | 4010 | Information | Eine Aktion wurde als SYSTEM gestartet (auch eine Reparatur einer Gerätestatus-Prüfung). |
 | 4011 | Information | Eine Aktion als SYSTEM endete mit Exitcode 0. |
 | 4012 | Warnung / Fehler | Eine Aktion als SYSTEM ist fehlgeschlagen: Warnung bei einem Exitcode ungleich 0, Fehler bei Zeitüberschreitung oder wenn PowerShell 7 nicht gestartet werden konnte. |
-| 4013 | Warnung | Eine Zeile des Gerätestatus hat auf *Fehler* gewechselt. Auch für eine Zeile, die bei der ersten Prüfung nach dem Start des Dienstes auf *Fehler* steht. |
-| 4014 | Warnung | Eine Intune-App (Win32-App der Intune Management Extension) hat im lokalen Cache der Intune Management Extension auf *fehlgeschlagen* gewechselt. Geschrieben nach einer Prüfung des Gerätestatus, nur wenn die App vorher nicht fehlgeschlagen war (und einmal für eine App, die bei der ersten Prüfung nach dem Start des Dienstes fehlgeschlagen ist). |
+| 4013 | Warnung | Eine Zeile des Gerätestatus hat auf *Fehler* gewechselt. Der Dienst hält den Status der gemeldeten Zeilen in `ProgramData\SelfX\Cache\Health.reported.json` fest (Art, Name und Status; nur SYSTEM und Administratoren) und übernimmt die Datei beim nächsten Start, wenn sie höchstens 24 Stunden alt ist: Eine Zeile, die er vor dem Neustart gemeldet hat, meldet er nicht erneut. Ohne diese Datei oder wenn sie älter ist, meldet die erste Prüfung nach dem Start jede Zeile auf *Fehler* einmal. Eine Zeile, deren Ereignis die Drosselung ausgelassen hat oder das sich nicht schreiben ließ, gilt als nicht gemeldet und wird bei der nächsten Prüfung gemeldet. |
+| 4014 | Warnung | Eine Intune-App (Win32-App der Intune Management Extension) hat im lokalen Cache der Intune Management Extension auf *fehlgeschlagen* gewechselt. Geschrieben nach einer Prüfung des Gerätestatus, nur wenn die App vorher nicht fehlgeschlagen war (und einmal für eine App, die bei der ersten Prüfung nach dem Start des Dienstes fehlgeschlagen ist). Anders als bei 4013 bleibt über einen Neustart nichts erhalten: Eine App, die weiter fehlschlägt, wird nach jedem Start des Dienstes erneut gemeldet. |
 | 4015 | Warnung | Der Neuaufbau der Windows-Suche (`SelfX_Search_ResetIndex.ps1`, SYSTEM) ist fehlgeschlagen, nachdem `LastResetUtc` geschrieben war: `Reset` schlug fehl oder antwortete nicht rechtzeitig (Exitcode 20), oder `WSearch` ließ sich nicht rechtzeitig beenden oder starten (22). Geschrieben vom Skript, nicht vom Dienst; 4012 folgt mit dem Exitcode. |
 | 4016 | Information | Der Debug-Modus des Dienstes ist an: Ein Administrator hat `DebugUntilUtc` in `HKLM\SOFTWARE\SelfX\Diagnostics` gesetzt (siehe [Debug-Modus](Configuration.md#debug-mode)). Erneut geschrieben, wenn sich die Endzeit ändert. |
 | 4017 | Information | Der Debug-Modus des Dienstes ist aus. |
@@ -941,7 +967,7 @@ ans Ende (seit Protokoll 1.3.0 die Vorgangsnummer in 4010-4012). Die Ereignisanz
 | 4010 | fester Text | Skript (Dateiname aus dem Katalog) | SID des Aufrufers oder `-` | Aufrufer ist erhöhter Administrator: `True` / `False` | Vorgangsnummer | - | - |
 | 4011 | fester Text | Skript | Ergebnis: `ExitCode` | Exitcode: `0` | Dauer in Sekunden | SID des Aufrufers oder `-` | Vorgangsnummer |
 | 4012 | fester Text | Skript | Ergebnis: `ExitCode`, `Timeout`, `StartError` oder `PrivilegeError` (der Dienst konnte `SeLoadDriverPrivilege` nicht aus dem Skript entfernen) | Exitcode, `-` ohne | Dauer in Sekunden | SID des Aufrufers oder `-` | Vorgangsnummer |
-| 4013 | fester Text | Art der Prüfung (`Id` in `Health_Config.xml`, zum Beispiel `Disk`, `Services`) | Name der Zeile (zum Beispiel Laufwerk oder Dienst, kann leer sein = `-`) | vorheriger Status (`OK`, `Pending`, `Unknown` oder `-` bei der ersten Prüfung) | - | - | - |
+| 4013 | fester Text | Art der Prüfung (`Id` in `Health_Config.xml`, zum Beispiel `Disk`, `Services`) | Name der Zeile (zum Beispiel Laufwerk oder Dienst, kann leer sein = `-`) | vorheriger Status (`OK`, `Pending`, `Unknown` oder `-`, wenn der Dienst keinen Status der Zeile kannte: erste Prüfung ohne `Health.reported.json` oder neue Zeile) | - | - | - |
 | 4014 | fester Text | App-ID (GUID der Intune-App, Kleinbuchstaben) | Fehlercode als `0x` und acht Hexadezimalziffern (zum Beispiel `0x87D1041C`) | vorheriger Zustand (`EnforcementState` des Caches, zum Beispiel `2000`, oder `-` bei der ersten Prüfung) | - | - | - |
 | 4015 | fester Text | Exitcode (`20` oder `22`) | HRESULT als `0x` und acht Hexadezimalziffern (`0x00000000` bei 22) | Schritt: `Reset`, `Stop` oder `Start` | - | - | - |
 | 4016 | fester Text | Endzeit in UTC (`yyyy-MM-ddTHH:mm:ssZ`) | auf 72 Stunden gekappt: `True` / `False` | - | - | - | - |
@@ -1054,7 +1080,8 @@ einmal auf einem Testgerät.
 
 | Meldung oder Lage | Bedeutung und Lösung |
 |---|---|
-| Installation endet mit Exitcode 1 | Den Grund nennt die letzte Zeile von `Install.log`. Die bisherige Installation bleibt unverändert oder kommt zurück, wenn das Update nach dem Tausch scheiterte (`The update failed, the version of before was put back and runs again: …`). |
+| Installation endet mit Exitcode 1618 | Vorübergehend: Ein Ordner von SelfX ist in Benutzung (eine Datei darin ist offen, zum Beispiel ein Skript einer laufenden Aktion oder eine `SelfX.exe`, die noch läuft), der Dienst stoppt nicht oder bleibt registriert, oder Dateien bleiben bei der Deinstallation in Benutzung. Nichts wurde geändert, oder die Version von vorher läuft wieder. Intune versucht es drei Mal im Abstand von fünf Minuten erneut. Bleibt es dabei: das Programm schließen, das die Datei hält (die Meldung nennt den Ordner), oder das Gerät neu starten. Hat der Lauf ein unterbrochenes Update fortgesetzt, schließt der nächste Versuch dessen Rückweg ab. |
+| Installation endet mit Exitcode 1 | Für einen Fehler nach dem Start des Protokolls nennt die letzte Zeile von `Install.log` den Grund; die Prüfungen davor (Signatur, Hash, Dateilisten, Windows-Version, Rechte, `-InstallFolder`) schreiben kein Log, zum Lesen ihres Texts den Installationsbefehl in einer Konsole mit erhöhten Rechten ausführen. Die bisherige Installation bleibt unverändert oder kommt zurück, wenn das Update nach dem Tausch scheiterte (`The update failed, the version of before was put back and runs again: …`). |
 | `The update failed (…) and the way back did not finish (…)` | Selten: Auch der Rückweg scheiterte (zum Beispiel ein Dienst, den Windows zum Löschen markiert hält, oder eine Datei, die ein anderes Programm sperrt). Die Meldung sagt, ob die Dateien von vorher schon wieder im Installationsordner liegen oder noch in `%ProgramFiles%\SelfX.UpdateOld`. Das Paket erneut ausführen (Intune macht das von selbst, die Erkennung meldet „nicht installiert“); es schließt zuerst den Rückweg ab. Bleibt der Dienst zum Löschen markiert, vorher die Dienste-Konsole schließen oder das Gerät neu starten. |
 | `Work folders of an interrupted update found: …` in `Install.log` | Ein früherer Lauf stoppte mittendrin (Strom weg, beendete Aufgabe). `RolledBack`: Erst kam die Version von vorher zurück, dann wurde das Paket installiert. `Completed`: Der frühere Lauf war vollständig, nur die Arbeitsordner wurden entfernt. `Discarded`: Ein Arbeitsordner, den der Installer nicht angelegt hat, wurde entfernt, ohne ihn zu benutzen. Nichts zu tun. |
 | `Trust mode Signature: … have no valid signature of an allowed signer` | Ein Programm oder Skript des Pakets ist nicht signiert, wurde nach dem Signieren geändert, ist von einem Zertifikat signiert, das nicht in `-TrustedSigner` steht, oder seine Zertifikatskette ist auf dem Gerät nicht vertrauenswürdig (Grund in Klammern: `NotSigned`, `HashMismatch`, `SignerNotAllowed`, `NotTrusted`). Diese Meldung steht nicht in `Install.log`: zum Lesen den Installationsbefehl in einer Konsole mit erhöhten Rechten ausführen. |

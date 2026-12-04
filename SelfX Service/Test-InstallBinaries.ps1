@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.14
+    Version : 3.1.15
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -104,6 +104,10 @@
     3.1.14   2026-12-04  fubu2k               P7-N3: Test-SelfXInstallFolderTarget (refused roots, Windows folder, Program Files, ProgramData, paths that
                                               GetFullPath changes, device paths, folders with other content; accepted marks, work folders, the folder of
                                               Apps & Features); same text in Install.ps1 and Uninstall.ps1, before the working folder and the restart
+    3.1.15   2026-12-04  fubu2k               R6b, R6b-R4: exit code of every update case (Get-SelfXFailureExitCode, the flag cleared first): folder in use with
+                                              way back = 1618; stage refused (missing file, wrong hash in the copy), hash failure after the exchange,
+                                              folder in use with a failed way back = 1; service that does not stop before the exchange = 1618; an
+                                              interrupted way back that stops at a folder in use = 1618 and the next try finishes it
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -744,7 +748,9 @@ exit 5
 			$checkText = @($tree.EndBlock.Statements | Where-Object { $_ -isnot [Management.Automation.Language.FunctionDefinitionAst] -and $_.Extent.Text -match '^If\(\$InstallFolder -notmatch ' } | ForEach-Object { $_.Extent.Text })
 			Assert-Equal $checkText.Count 1 "P7-R14: $source has exactly one check of -InstallFolder"
 			$checkPath = Join-Path $restartFolder ('r14-' + [IO.Path]::GetFileNameWithoutExtension($source) + '.ps1')
-			[IO.File]::WriteAllText($checkPath, ($tree.ParamBlock.Extent.Text + "`r`n" + ($checkText -join "`r`n") + "`r`nexit 4`r`n"), (New-Object System.Text.UTF8Encoding($true)))
+			# R6b-R10: the early exits use the constants of the exit code block, which comes before them in the script.
+			$exitBlock = [regex]::Match([IO.File]::ReadAllText((Join-Path $PSScriptRoot $source)), '(?s)# SELFX-EXITCODES-BEGIN.*?# SELFX-EXITCODES-END').Value
+			[IO.File]::WriteAllText($checkPath, ($tree.ParamBlock.Extent.Text + "`r`n" + $exitBlock + "`r`n" + ($checkText -join "`r`n") + "`r`nexit 4`r`n"), (New-Object System.Text.UTF8Encoding($true)))
 			$editions = @()
 			if (Test-Path -LiteralPath $realPwsh -PathType Leaf) { $editions += , @('pwsh', $realPwsh) }
 			if (Test-Path -LiteralPath $windowsPowerShell -PathType Leaf) { $editions += , @('5.1', $windowsPowerShell) }
@@ -859,7 +865,8 @@ exit 5
 			Assert-Equal ($null -ne $function -and $statements.Count -ge 3) $true "P7-N3: $source has the function, the key and the statements of the check ($($statements.Count))"
 			$checkPath = Join-Path $n3Root ('n3-' + [IO.Path]::GetFileNameWithoutExtension($source) + '.ps1')
 			$functionText = $(if ($function) { $function.Extent.Text } else { '' })
-			[IO.File]::WriteAllText($checkPath, ($tree.ParamBlock.Extent.Text + "`r`n" + $functionText + "`r`n" + ($statements -join "`r`n") + "`r`nexit 4`r`n"), (New-Object System.Text.UTF8Encoding($true)))
+			$exitBlock = [regex]::Match([IO.File]::ReadAllText((Join-Path $PSScriptRoot $source)), '(?s)# SELFX-EXITCODES-BEGIN.*?# SELFX-EXITCODES-END').Value
+			[IO.File]::WriteAllText($checkPath, ($tree.ParamBlock.Extent.Text + "`r`n" + $exitBlock + "`r`n" + $functionText + "`r`n" + ($statements -join "`r`n") + "`r`nexit 4`r`n"), (New-Object System.Text.UTF8Encoding($true)))
 			$editions = @()
 			if (Test-Path -LiteralPath $realPwsh -PathType Leaf) { $editions += , @('pwsh', $realPwsh) }
 			if (Test-Path -LiteralPath $windowsPowerShell -PathType Leaf) { $editions += , @('5.1', $windowsPowerShell) }
@@ -1542,7 +1549,9 @@ else {
 	# --- R3: update with a way back (Invoke-SelfXPayloadExchange, Undo-SelfXPayloadExchange, Restore-SelfXInterruptedUpdate) ---
 	# The service, the processes, the anchor and Apps & Features are replaced by steps of this test that write into a list; the rights and
 	# the delete helper by functions that work inside the temporary folder. Nothing on the device is changed.
-	foreach ($name in 'Get-SelfXUpdateWorkFolder', 'New-SelfXProtectedFolder', 'Test-SelfXWorkFolderSafe', 'Remove-SelfXWorkFolder', 'Move-SelfXFolderWithRetry', 'Move-SelfXFolderContent', 'ConvertTo-SelfXTrustedSignerList', 'Read-SelfXUpdateState', 'Test-SelfXNewRootEntry', 'Undo-SelfXPayloadExchange', 'Restore-SelfXInterruptedUpdate', 'Invoke-SelfXPayloadExchange', 'Write-SelfXUpdateState', 'Get-SelfXInstallLayout', 'Get-SelfXInterruptedTrustMode', 'Get-SelfXUndoFailureText', 'Resolve-SelfXTrustMode') {
+	# R6b-R4: the exit code block of Install.ps1 (constants, Register-SelfXTransientFailure, Get-SelfXFailureExitCode).
+	. ([scriptblock]::Create([regex]::Match([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1')), '(?s)# SELFX-EXITCODES-BEGIN.*?# SELFX-EXITCODES-END').Value))
+	foreach ($name in 'Test-SelfXFolderInUse', 'Get-SelfXUpdateWorkFolder', 'New-SelfXProtectedFolder', 'Test-SelfXWorkFolderSafe', 'Remove-SelfXWorkFolder', 'Move-SelfXFolderWithRetry', 'Move-SelfXFolderContent', 'ConvertTo-SelfXTrustedSignerList', 'Read-SelfXUpdateState', 'Test-SelfXNewRootEntry', 'Undo-SelfXPayloadExchange', 'Restore-SelfXInterruptedUpdate', 'Invoke-SelfXPayloadExchange', 'Write-SelfXUpdateState', 'Get-SelfXInstallLayout', 'Get-SelfXInterruptedTrustMode', 'Get-SelfXUndoFailureText', 'Resolve-SelfXTrustMode') {
 		$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 		Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
 		if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
@@ -1574,7 +1583,7 @@ else {
 	$script:service = 'None'
 	function Get-DeviceVersion { $list = Join-Path $device 'App\SelfX.Code.json'; if (Test-Path -LiteralPath $list) { return "$((Get-Content -LiteralPath $list -Raw | ConvertFrom-Json).ToolVersion)" } return '' }
 	$steps = @{
-		StopService = { $script:x.Add("StopService stage=$(Test-Path -LiteralPath (Join-Path $work.Stage 'App\SelfX.exe'))"); if ($script:service -ne 'None') { $script:service = 'Stopped' } }
+		StopService = { $script:x.Add("StopService stage=$(Test-Path -LiteralPath (Join-Path $work.Stage 'App\SelfX.exe'))"); if ($script:fail -eq 'Stop') { Register-SelfXTransientFailure; throw 'The service does not stop (test).' }; if ($script:service -ne 'None') { $script:service = 'Stopped' } }
 		StopProcesses = { $script:x.Add('StopProcesses'); $staged = Join-Path $work.Stage 'App\SelfX.exe'; if (($script:fail -eq 'Verify') -and (Test-Path -LiteralPath $staged)) { [IO.File]::AppendAllText($staged, 'changed') } }
 		StartService = { $script:x.Add('StartService'); if ($script:service -eq 'Stopped') { $script:service = 'Running' } }
 		Apply = { $script:x.Add("Apply $(Get-DeviceVersion)"); if ($script:fail -eq 'Service') { throw 'New-Service failed (test)' }; $script:service = 'Running'; "applied" }
@@ -1593,6 +1602,7 @@ else {
 		$script:service = 'Running'; $script:fail = ''; $script:x.Clear()
 	}
 	function Invoke-Update([object]$Saved = $savedOld) {
+		$script:SelfXTransientFailure = $false
 		try { $n = Invoke-SelfXPayloadExchange -PackageFolder $layoutPackage -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $steps -Saved $Saved -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 6>$null 3>$null; return "installed $n" }
 		catch { return "refused: $($_.Exception.Message)" }
 	}
@@ -1620,6 +1630,15 @@ else {
 	Assert-Equal ($script:x -join ';') '' 'R3 copy failure: the service was not stopped, no process was ended'
 	Assert-Equal (Get-WorkLeft) '' 'R3 copy failure: the stage folder is removed'
 	Assert-Equal $script:service 'Running' 'R3 copy failure: the service keeps running'
+	Assert-Equal (Get-SelfXFailureExitCode) 1 'R6b-R4: the stage is refused (a file is missing in the copy): exit code 1'
+	# R6b-R4: a wrong hash in the copy of the package: the stage is refused before anything is touched, exit code 1.
+	New-Device
+	$binFile = Join-Path $layoutBin 'SelfX.exe'
+	$binBytes = [IO.File]::ReadAllBytes($binFile)
+	try { [IO.File]::AppendAllText($binFile, 'changed'); $result = Invoke-Update } finally { [IO.File]::WriteAllBytes($binFile, $binBytes) }
+	Assert-Equal ($result -like 'refused: The new version was refused before the installed one was touched:*') $true "R6b-R4 wrong hash in the copy: refused before the installation was touched ($result)"
+	Assert-Equal (Get-SelfXFailureExitCode) 1 'R6b-R4: the stage is refused (wrong hash in the copy): exit code 1'
+	Assert-Equal (Get-DeviceVersion) '3.0.9' 'R6b-R4 wrong hash in the copy: the old version stays'
 
 	# Failures after the exchange: rights, check of the installed files (a file changed between check and move), service. The old version comes back.
 	foreach ($case in @('Rights', 'Verify', 'Service')) {
@@ -1634,6 +1653,7 @@ else {
 		Assert-Equal ($script:x -contains 'Revert Hash 3.0.9') $true "R3 failure ($case): anchor and Apps & Features of before are written back"
 		Assert-Equal ($script:x -contains 'RestoreService Current 3.0.9') $true "R3 failure ($case): the service of the old version is registered and started"
 		Assert-Equal $script:service 'Running' "R3 failure ($case): the service runs"
+		Assert-Equal (Get-SelfXFailureExitCode) 1 "R6b-R4 failure ($case) after the exchange with a way back that worked: exit code 1"
 	}
 
 	# A locked file in the old App (a SelfX.exe that still runs): the old folder cannot be moved, the old version stays and runs.
@@ -1645,6 +1665,24 @@ else {
 	Assert-Equal (Get-TopEntries) 'App,Config' 'R3 locked file: App and Config are both there'
 	Assert-Equal (Get-WorkLeft) '' 'R3 locked file: no work folder is left'
 	Assert-Equal $script:service 'Running' 'R3 locked file: the service runs'
+	Assert-Equal (Get-SelfXFailureExitCode) 1618 'R6b-R4: a folder in use at the exchange with a way back that worked: exit code 1618'
+	# R6b-R4: a folder in use and then a way back that fails (the service of before cannot be registered again): exit code 1.
+	New-Device
+	$script:failRestore = $true
+	$lock = [IO.File]::Open((Join-Path $device 'App\SelfX.exe'), 'Open', 'Read', 'None')
+	try { $result = Invoke-Update } finally { $lock.Dispose(); $script:failRestore = $false }
+	Assert-Equal ($result -like 'refused: The update failed*and the way back did not finish*') $true "R6b-R4 folder in use, way back fails: reported ($result)"
+	Assert-Equal (Get-SelfXFailureExitCode) 1 'R6b-R4: a folder in use with a failed way back: exit code 1'
+	$null = Invoke-Restore
+	# R6b-R4: the service does not stop before the exchange: nothing is touched, the service of before runs again, exit code 1618.
+	New-Device
+	$script:fail = 'Stop'
+	$result = Invoke-Update
+	$script:fail = ''
+	Assert-Equal ($result -like 'refused: The update stopped before the installed version was touched:*') $true "R6b-R4 service does not stop: nothing touched ($result)"
+	Assert-Equal (Get-SelfXFailureExitCode) 1618 'R6b-R4: a service that does not stop before the exchange: exit code 1618'
+	Assert-Equal (Get-DeviceVersion) '3.0.9' 'R6b-R4 service does not stop: the old version stays'
+	Assert-Equal (Get-WorkLeft) '' 'R6b-R4 service does not stop: no work folder is left'
 
 	# A new installation without a version before: a failure leaves nothing installed (and no service).
 	foreach ($path in @($device, $work.Stage, $work.Old, $work.Done, $work.Failed)) { if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force } }
@@ -1752,6 +1790,17 @@ else {
 		}
 		Assert-Equal (Invoke-Update) "installed $packageCount" "R3 interrupted ($($case[0])): the next update installs"
 	}
+	# R6b-R4 (E5): an interrupted update whose way back stops at a folder in use (a file of the old App is open): 1618, and the next try
+	# finishes the way back.
+	New-Interrupted 'OneMoved'
+	$script:x.Clear()
+	$script:SelfXTransientFailure = $false
+	$lockOld = [IO.File]::Open((Join-Path $work.Old 'App\SelfX.exe'), 'Open', 'Read', 'None')
+	try { $state = try { Invoke-Restore } catch { 'thrown: ' + $_.Exception.Message } } finally { $lockOld.Dispose() }
+	Assert-Equal ($state -like 'thrown:*') $true "R6b-R4 interrupted way back, folder in use: stops ($state)"
+	Assert-Equal (Get-SelfXFailureExitCode) 1618 'R6b-R4: an interrupted way back that stops at a folder in use: exit code 1618'
+	Assert-Equal (Invoke-Restore) 'RolledBack' 'R6b-R4: the next try finishes the interrupted way back'
+	Assert-Equal (Get-DeviceVersion) '3.0.9' 'R6b-R4: after the next try the version of before is in the install folder'
 	# R3-R1: a way back that fails at the service (the files are back already), then the next run: the version of before must stay.
 	New-Device
 	$script:fail = 'Service'; $script:failRestore = $true

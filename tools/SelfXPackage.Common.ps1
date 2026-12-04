@@ -37,7 +37,7 @@
     Name    : SelfXPackage.Common.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.1
+    Version : 3.1.3
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -80,6 +80,8 @@
     3.1.1    2026-12-01  fubu2k               Licence text Licenses/THIRD-PARTY-NOTICES.txt from the root of the repository (list, root files, payload archive)
     3.1.1    2026-12-02  fubu2k               Invoke-SelfXWindowsPowerShell: child process of Windows PowerShell 5.1 without PSModulePath (B7)
     3.1.1    2026-12-03  fubu2k               Code files SelfXPrivacy.ps1 and SelfXOwnRuns.ps1 (privacy filter and own actions of the device logs report)
+    3.1.2    2026-12-04  fubu2k               E2 (R6b): the exit code block of Install.ps1 and Uninstall.ps1 (0 success, 1618 retry, 1 failed); a test compares the three copies
+    3.1.3    2026-12-04  fubu2k               R6b-R5, R6b-R8, R6b-R10: comment of the exit code block (folder in use, sc.exe, interrupted update, unhandled exception)
 #>
 
 # Names (relative to the installation folder, '/' as separator) of the settings files.
@@ -202,6 +204,23 @@ function Test-SelfXListPlacement {
     if ($List -eq 'Code') { return (-not $isConfigFile) }
     return (Test-SelfXConfigName $Name)
 }
+
+# SELFX-EXITCODES-BEGIN (E2, R6b: the same block in Install.ps1 and Uninstall.ps1 and in tools\SelfXPackage.Common.ps1; a test compares them)
+# Exit codes of the package for Intune (Win32 app, return codes): 0 = success; 1618 = transient failure, a new try makes sense (Intune
+# default type "Retry": 3 tries, 5 minutes apart); every other failure ends with 1 (Intune type "Failed"). Only the places that call
+# Register-SelfXTransientFailure are transient: a folder that cannot be renamed because a file in it is open or the access is refused (not
+# a missing folder, not a target that exists), a service that does not stop or does not disappear, files that stay in use at the
+# uninstallation. A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a service that sc.exe
+# cannot delete, a way back that fails in the same run and everything not named here is permanent: the default is 1, never 1618. When the
+# continuation of an interrupted update stops at a folder or a service in use, the run ends with 1618 and the next try continues it. An
+# unhandled exception before the Try block ends through PowerShell with 1 (the same value as SelfXExitFailed).
+$script:SelfXExitSuccess = 0
+$script:SelfXExitFailed = 1
+$script:SelfXExitRetry = 1618
+$script:SelfXTransientFailure = $false
+function Register-SelfXTransientFailure { $script:SelfXTransientFailure = $true }
+function Get-SelfXFailureExitCode { If($script:SelfXTransientFailure) { return $script:SelfXExitRetry } Else { return $script:SelfXExitFailed } }
+# SELFX-EXITCODES-END
 
 function Get-SelfXFileClass {
     # Returns 'Code' or 'Config' for a file name relative to the installation folder, or throws for a file that no rule knows.

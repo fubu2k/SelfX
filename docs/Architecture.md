@@ -464,6 +464,7 @@ hand. Each of them decides first, before it changes anything, whether the run go
 | Command line | `-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "<own path>"` and the bound parameters from a fixed list per script (switch, text, path, number, SID; a path only as a full path). A value with a quotation mark, a control character, a leading `-` or a trailing `\` is not passed; the run then stays in 5.1. Never `-Command`. |
 | Environment | The environment of the caller, working folder `System32`. The installer sets `PSModulePath` to `%ProgramFiles%\PowerShell\Modules`, the module folder of PowerShell 7 and the one of Windows; PowerShell 7 puts the module folder of the running account (`Documents\PowerShell\Modules`; as SYSTEM the one of the system profile, writable for administrators only) in front of them at its start. |
 | Result | The exit code of PowerShell 7 unchanged. A start that fails before the process exists leaves the run in 5.1. The waiting Windows PowerShell 5.1 is not ended when `Install.ps1` closes the SelfX processes; `Uninstall.ps1` leaves the install folder before the restart. |
+| Exit codes | 0 success, 1618 transient failure (folder or service in use; Intune *Retry*), 1 every other failure. Named constants, the same block in `Install.ps1`, `Uninstall.ps1` and `tools\SelfXPackage.Common.ps1` (`Test-ExitCodes.ps1` compares them). Only the places that call `Register-SelfXTransientFailure` are transient; a security or validation failure and a failed way back are never. The restart in PowerShell 7 passes the code of the child unchanged. [Return codes in Intune](Installation.md#31-app-settings) |
 
 To maintain: the signer name and the two root thumbprints are fixed in `Test-SelfXPowerShell7Signature`. When Microsoft signs PowerShell 7
 with another signer or under another root, the runs stay in Windows PowerShell 5.1 with a warning line until the list is updated.
@@ -545,6 +546,13 @@ access denied). One request is one line of at most 512 characters; the service a
 | `HEALTH [<Id> [<base64 name>]]` | `HEALTH <base64 JSON>`, `BUSY`, `ERROR <reason>` or `UNAVAILABLE TerminalServer` |
 | `RUN <script>.ps1` | `DONE <exit code> <run id>`, `TIMEOUT <run id>`, `BUSY` or `ERROR <reason>` |
 | `APPRETRY <app id>` | as `RUN` |
+
+**HEALTH next to RUN.** `HEALTH` has a slot of its own and one waiting place; a further request is `BUSY` at once (R34), and each user
+has at most one `HEALTH` request running or waiting (R05). While a repair runs, `HEALTH` is refused (R06), also a request that waited
+for the health slot and finds a repair running when its turn comes. A repair that starts while a check runs is not held back and runs next to it, each in its own job object. A check in the middle of a repair can therefore show for a
+moment a status from before the repair; the window asks the row again after the repair. The health runs themselves stay one at a time
+(`healthLock`, also the background check), so the status cache `Health.json`, `Health.reported.json` and the inventory file have one
+writer at a time.
 
 **Run ID.** Every run (`RUN`, `APPRETRY`, `HEALTH`, background check) gets a run ID: 8 characters of the alphabet
 `23456789ABCDEFGHJKMNPQRSTVWXYZ` (no 0, 1, I, L, O, U, which are easy to mix up), drawn from the cryptographic random
@@ -641,7 +649,7 @@ service stops; a refusal with an event (4002) writes it also when its line is le
 | R02 | `UNAVAILABLE TerminalServer` | `HEALTH` while the device status is off on a terminal server (limited, event 4002) |
 | R03 | `ERROR Health collector not installed` | `HealthStatus.ps1` missing (limited) |
 | R04 | `ERROR Invalid health check name` | name of a single check is no valid base64 (limited) |
-| R05 | `BUSY` | `HEALTH` again within the pause of 3 s (limited, event 4002) |
+| R05 | `BUSY` | `HEALTH` again within the pause of 3 s, or while another `HEALTH` request of the same user runs or waits (`MaxHealthRequestsPerUser` = 1) (limited, event 4002) |
 | R06 | `BUSY` | `HEALTH` while an action runs (limited) |
 | R07 | `BUSY` | `HEALTH` while a health run did not end in time (limited) |
 | R08 | `ERROR Invalid health request` | request starts with `HEALTH` but has the wrong form (limited) |
@@ -670,6 +678,7 @@ service stops; a refusal with an event (4002) writes it also when its line is le
 | R31 | `ERROR Internal error` | unexpected error while a request was processed (type and cleaned message in the log) |
 | R32 | `ERROR Process control is not available` | the job object of the run could not be created, or PowerShell could not join it (the run does not start or is ended; [Job object per run](#job-object-per-run)) |
 | R33 | as the run (`DONE <code> <run id>`) | no refusal: processes of the run still ran 500 ms after PowerShell had ended and were ended with the job (log line with the run ID, `, R33: <n> processes ended` in the end line) |
+| R34 | `BUSY` | a `HEALTH` request while a health run is in progress and the one waiting place (`MaxWaitingHealthRequests` = 1) is taken |
 
 `STATUS` answers `UNAVAILABLE TerminalServer` without a code and without a log line: it is the normal state answer on a
 terminal server, and the status icon of every user asks regularly.

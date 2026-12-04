@@ -32,7 +32,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.8
+    Version : 3.1.10
 
     History:
     Version  Date        Author               Change
@@ -73,6 +73,10 @@
     3.1.8    2026-12-04  fubu2k               P7-N3: stops with exit code 1 before any change when -InstallFolder is a root, the Windows folder or a folder
                                               below it, Program Files, Program Files (x86), ProgramData, a path that GetFullPath changes, a device path, or a
                                               folder with other content than SelfX (Test-SelfXInstallFolderTarget, same text in Install.ps1)
+    3.1.9    2026-12-04  fubu2k               E2 (R6b): exit codes as named constants (same block as Install.ps1): 0 success; 1618 (Intune "Retry") when files or the service
+                                              are still in use after the retries; 1 for a relative path and a missing administrator right
+    3.1.10   2026-12-04  fubu2k               R6b-R8, R6b-R10: a service that sc.exe cannot delete (other code than 0, 1060, 1072) ends with 1, files in use with
+                                              1618; the early exits use SelfXExitFailed; the comment of the exit code block as in Install.ps1
 #>
 
 [CmdletBinding()]
@@ -428,6 +432,23 @@ function ConvertTo-SelfXRestartArgument {
 	return [pscustomobject]@{ Arguments = ($Parts -join ' '); Reason = '' }
 }
 
+# SELFX-EXITCODES-BEGIN (E2, R6b: the same block in Install.ps1 and Uninstall.ps1 and in tools\SelfXPackage.Common.ps1; a test compares them)
+# Exit codes of the package for Intune (Win32 app, return codes): 0 = success; 1618 = transient failure, a new try makes sense (Intune
+# default type "Retry": 3 tries, 5 minutes apart); every other failure ends with 1 (Intune type "Failed"). Only the places that call
+# Register-SelfXTransientFailure are transient: a folder that cannot be renamed because a file in it is open or the access is refused (not
+# a missing folder, not a target that exists), a service that does not stop or does not disappear, files that stay in use at the
+# uninstallation. A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a service that sc.exe
+# cannot delete, a way back that fails in the same run and everything not named here is permanent: the default is 1, never 1618. When the
+# continuation of an interrupted update stops at a folder or a service in use, the run ends with 1618 and the next try continues it. An
+# unhandled exception before the Try block ends through PowerShell with 1 (the same value as SelfXExitFailed).
+$script:SelfXExitSuccess = 0
+$script:SelfXExitFailed = 1
+$script:SelfXExitRetry = 1618
+$script:SelfXTransientFailure = $false
+function Register-SelfXTransientFailure { $script:SelfXTransientFailure = $true }
+function Get-SelfXFailureExitCode { If($script:SelfXTransientFailure) { return $script:SelfXExitRetry } Else { return $script:SelfXExitFailed } }
+# SELFX-EXITCODES-END
+
 function Get-SelfXPowerShell7Restart {
 	# P7 (same text in the three scripts): decides whether this run continues in PowerShell 7. Only Windows PowerShell 5.1 (edition Desktop)
 	# starts PowerShell 7; PowerShell 7 itself never does (its edition is Core), so a second start or a loop cannot happen and no caller can
@@ -553,11 +574,11 @@ function Start-SelfXPowerShell7 {
 # PowerShell 5.1 does not keep it open while PowerShell 7 deletes it (these lines change nothing on the device).
 # P7-R14: -InstallFolder must be a full path (drive letter and backslash, or a UNC path), checked before anything else. A relative path
 # would be resolved against the working folder, which is the Windows folder from the next lines on: the delete would run there.
-If($InstallFolder -notmatch '^([A-Za-z]:\\|\\\\[^\\])') { Write-Output "-InstallFolder must be a full path, for example C:\Program Files\SelfX ('$InstallFolder' is not one)."; exit 1 }
+If($InstallFolder -notmatch '^([A-Za-z]:\\|\\\\[^\\])') { Write-Output "-InstallFolder must be a full path, for example C:\Program Files\SelfX ('$InstallFolder' is not one)."; exit $script:SelfXExitFailed }
 # P7-N3: the target of -InstallFolder is checked before anything else too (Test-SelfXInstallFolderTarget): the folder is deleted below.
 # Only reads (also the folder that Apps & Features names).
 $InstallFolderProblem = Test-SelfXInstallFolderTarget -InstallFolder $InstallFolder -RegisteredFolder "$((Get-ItemProperty -LiteralPath $UninstallKey -Name InstallLocation -ErrorAction SilentlyContinue).InstallLocation)"
-If($InstallFolderProblem) { Write-Output "-InstallFolder '$InstallFolder' cannot be used: $InstallFolderProblem. Nothing was changed."; exit 1 }
+If($InstallFolderProblem) { Write-Output "-InstallFolder '$InstallFolder' cannot be used: $InstallFolderProblem. Nothing was changed."; exit $script:SelfXExitFailed }
 $WindowsFolder = [Environment]::GetFolderPath('Windows')
 Set-Location -LiteralPath $WindowsFolder
 [Environment]::CurrentDirectory = $WindowsFolder
@@ -573,7 +594,7 @@ $PowerShellRunLine = $(If($PSVersionTable.PSEdition -eq 'Desktop') { "Windows Po
 If($PSVersionTable.PSEdition -eq 'Desktop') { Write-Warning $PowerShellRunLine }
 
 $IsAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-If(-not $IsAdmin) { Write-Output 'Uninstall.ps1 must run with administrator rights.'; exit 1 }
+If(-not $IsAdmin) { Write-Output 'Uninstall.ps1 must run with administrator rights.'; exit $script:SelfXExitFailed }
 
 # Log next to Install.log (the folder exists after an installation and is readable only by administrators)
 $Transcript = $false
@@ -713,12 +734,14 @@ If(Get-Service -Name $ServiceName -ErrorAction SilentlyContinue)
 	ElseIf(@(0, 1060) -notcontains $LASTEXITCODE) { $ServiceLeft = $true; Write-Output "Service '$ServiceName' could not be deleted (sc.exe exit code $LASTEXITCODE)." }
 }
 
-$ExitCode = 0
+$ExitCode = $script:SelfXExitSuccess
 If(($RemainingFiles.Count -gt 0) -or $ServiceLeft)
 {
 	If($RemainingFiles.Count -gt 0) { Write-Output "Files in use: $(($RemainingFiles | Select-Object -ExpandProperty FullName) -join ', ')" }
 	Write-Output 'SelfX could not be removed completely.'
-	$ExitCode = 1
+	# Files that other programs still hold: a new try later can succeed (E2, 1618). R6b-R8: a service that sc.exe could not delete with any
+	# other code than 1072 (marked for deletion, no failure) is permanent (1).
+	If($ServiceLeft) { $ExitCode = $script:SelfXExitFailed } Else { $ExitCode = $script:SelfXExitRetry }
 }
 Else { Write-Output 'SelfX removed.' }
 If($Transcript) { Stop-Transcript | Out-Null }

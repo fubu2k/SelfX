@@ -17,7 +17,8 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.40.0
+    Version : 1.41.0
+    History : 1.41.0 (2026-12-04, fubu2k) R6b-R5: the step Program of the guide of the full package and of the configuration package holds the line of the return codes (guide.s2d) in de and en, and the text names 1618 and the 24 hours
     History : 1.40.0 (2026-12-04, fubu2k) R5b-R: question TerminalServerTray (Off or On, default Off, only for WindowsServer, writes TerminalServer_Tray; Windows11 writes nothing; another value is refused or written as Off; texts in en and de; page Basics)
     History : 1.39.0 (2026-12-03, fubu2k) W1: the answer file of a run is selfx-answers-<version>.json (result AnswersFile, console run, round trip); an output folder with selfx-answers.json (before W1) or selfx-answers-<version>.json is an earlier result and is replaced; names with other characters, a path part or another extension are not (Test-WizardAnswersFileName); Get-WizardPayloadVersion (repository, payload, invalid)
     History : 1.38.0 (2026-12-03, fubu2k) B54 review: a missing switch element and the answer no adds the element (after Inventory, else first child, indentation, rest byte for byte); Inventory is never added; HealthIme default by TargetOS (console, answer file, explicit answer); loop variable not $switch
@@ -1980,6 +1981,19 @@ $copyNames = @(foreach ($step in $guide.Steps) { foreach ($copy in @($step.Copie
 $folderCopies = @(foreach ($step in $guide.Steps) { foreach ($copy in @($step.Copies)) { if ("$($copy.Value)" -eq 'C:\Out') { $copy.Label } } })
 Assert ($folderCopies.Count -eq 3 -and @($folderCopies | Sort-Object -Unique).Count -eq 3) "three buttons copy the output folder, each with its own text ($($folderCopies -join ', '))"
 Assert (@($copyNames | Group-Object | Where-Object { $_.Count -gt 1 }).Count -eq 0) "no two copy buttons of the guide have the same name ($($copyNames -join ' | '))"
+
+# R6b-R5: the guide of the full package and of the configuration package names the return codes in the step Program (guide.s2d).
+foreach ($culture in 'de', 'en') {
+    Initialize-WizardTexts -Folder $WizardFolder -Culture $culture
+    $returnLine = Get-WText 'guide.s2d'
+    Assert ($returnLine -match '1618' -and $returnLine -match '24') "$culture`: the line of the return codes names 1618 and the new offer within 24 hours"
+    foreach ($kind in 'Full', 'ConfigOnly') {
+        $kindGuide = Get-SelfXIntuneGuideSteps -Answers @{ OrgName = 'C'; TargetOS = 'Windows11'; Assignments = @() } -Version '3.1.0' -PackageFile 'p.intunewin' -DetectionFile 'd.ps1' -PackageKind $kind
+        $programLines = @($kindGuide.Steps | Where-Object Id -eq 'program' | ForEach-Object { $_.Lines })
+        Assert ($programLines -contains $returnLine) "$culture`: the guide of the package kind $kind names the return codes in the step Program"
+    }
+}
+Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
 
 # B9: the documentation names the number of the ASR exclusions that the code has.
 $asrCount = @($script:SelfXAsrExclusionFiles).Count

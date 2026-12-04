@@ -7,7 +7,7 @@
 	language file is taken from Wizard.en.xml. Test-SelfXPackageWizard.ps1 checks that every file uses known Ids and
 	the same placeholders.
 -->
-<Wizard_Language Culture="en" Name="English" Version="1.25.0">
+<Wizard_Language Culture="en" Name="English" Version="1.25.1">
 	<T Id="title">SelfX package wizard</T>
 	<T Id="intro">This wizard asks a few questions, writes your settings into a copy of the package and builds the Intune package. Your repository files are not changed. Press Enter to accept the value in brackets. Every question has a recommendation.</T>
 	<T Id="rec">Recommendation: </T>
@@ -167,6 +167,7 @@
 	<T Id="guide.s2">2. Program: install command: {0}</T>
 	<T Id="guide.s2b">   Uninstall command: {0}</T>
 	<T Id="guide.s2c">   Install behavior: System. Device restart behavior: no specific action.</T>
+	<T Id="guide.s2d">   Return codes: 0 = success, 1618 = retry (Intune tries again up to 3 times, 5 minutes apart; for a transient failure such as a folder or service in use), every other code = failed. These are the Intune defaults; under Return codes check that 1618 is of the type Retry. A required app that failed with another code is offered again by Intune within about 24 hours. The reason of a failure is in Install.log in ProgramData\SelfX\Logs; the checks before the log starts (signature, hash, Windows version) write none, run the install command in an elevated console to read them.</T>
 	<T Id="guide.s3">3. Requirements: 64-bit, Windows 11 25H2 (build 26200 or newer). If the portal does not offer 25H2, add a script requirement: integer, greater than or equal to 26200, script: [int](Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name CurrentBuildNumber)</T>
 	<T Id="guide.s4">4. Detection rule: custom script. Upload {0} (not the file in the repository). Run script as 32-bit process: No. Enforce script signature check: No.</T>
 	<T Id="guide.s5">5. Dependency: PowerShell 7.6 (LTS, MSI of Microsoft, machine-wide; no MSIX or Store version) as its own Win32 app, Automatically install: Yes. Install.ps1 then starts itself in PowerShell 7; without it the installation goes on in Windows PowerShell 5.1. How to install it: docs\Installation.md, Requirements and chapter 3.2; to start pwsh.exe directly instead, see chapter 3.1, Option: pwsh.exe directly.</T>

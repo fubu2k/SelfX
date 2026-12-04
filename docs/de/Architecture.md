@@ -488,6 +488,7 @@ derselbe Text in allen drei Dateien; `Test-InstallBinaries.ps1` vergleicht sie):
 | Befehlszeile | `-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "<eigener Pfad>"` und die gebundenen Parameter aus einer festen Liste je Skript (Schalter, Text, Pfad, Zahl, SID; ein Pfad nur vollständig). Ein Wert mit Anführungszeichen, Steuerzeichen, führendem `-` oder abschließendem `\` wird nicht weitergegeben; der Lauf bleibt dann in 5.1. Nie `-Command`. |
 | Umgebung | Die Umgebung des Aufrufers, Arbeitsordner `System32`. Der Installer setzt `PSModulePath` auf `%ProgramFiles%\PowerShell\Modules`, den Modulordner von PowerShell 7 und den von Windows; PowerShell 7 setzt beim Start den Modulordner des laufenden Kontos davor (`Documents\PowerShell\Modules`; als SYSTEM den des Systemprofils, nur für Administratoren beschreibbar). |
 | Ergebnis | Der Exitcode von PowerShell 7 unverändert. Scheitert der Start, bevor der Prozess existiert, bleibt der Lauf in 5.1. Die wartende Windows PowerShell 5.1 wird nicht beendet, wenn `Install.ps1` die SelfX-Prozesse schließt; `Uninstall.ps1` verlässt den Installationsordner vor dem Neustart. |
+| Exitcodes | 0 Erfolg, 1618 vorübergehender Fehler (Ordner oder Dienst in Benutzung; Intune *Wiederholen*), 1 jeder andere Fehler. Benannte Konstanten, derselbe Block in `Install.ps1`, `Uninstall.ps1` und `tools\SelfXPackage.Common.ps1` (`Test-ExitCodes.ps1` vergleicht sie). Nur die Stellen, die `Register-SelfXTransientFailure` aufrufen, sind vorübergehend; ein Sicherheits- oder Prüffehler und ein gescheiterter Rückweg nie. Der Neustart in PowerShell 7 reicht den Code des Kindes unverändert durch. [Rückgabecodes in Intune](Installation.md#31-app-einstellungen) |
 
 Pflegestelle: Der Name des Signierers und die zwei Fingerabdrücke der Wurzeln stehen fest in `Test-SelfXPowerShell7Signature`. Signiert
 Microsoft PowerShell 7 mit einem anderen Signierer oder unter einer anderen Wurzel, bleiben die Läufe mit einer Warnzeile in Windows
@@ -573,6 +574,14 @@ Protokollversion **1.3.0** (`PING` antwortet `PONG 1.3.0`).
 | `HEALTH [<Id> [<base64-Name>]]` | `HEALTH <base64-JSON>`, `BUSY`, `ERROR <Grund>` oder `UNAVAILABLE TerminalServer` |
 | `RUN <Skript>.ps1` | `DONE <Exitcode> <Vorgangsnummer>`, `TIMEOUT <Vorgangsnummer>`, `BUSY` oder `ERROR <Grund>` |
 | `APPRETRY <App-ID>` | wie `RUN` |
+
+**HEALTH neben RUN.** `HEALTH` hat einen eigenen Platz und einen Warteplatz; eine weitere Anfrage bekommt sofort `BUSY` (R34), und jeder
+Nutzer hat höchstens eine `HEALTH`-Anfrage laufend oder wartend (R05). Während eine Reparatur läuft, wird `HEALTH` abgelehnt (R06), auch eine
+Anfrage, die auf den Prüfplatz gewartet hat und bei ihrem Zug eine laufende Reparatur vorfindet. Eine
+Reparatur, die während einer Prüfung startet, wird nicht aufgehalten und läuft neben ihr, jede mit eigenem Job-Objekt. Eine Prüfung mitten in
+einer Reparatur kann deshalb kurz einen Stand von vor der Reparatur zeigen; das Fenster fragt die Zeile nach der Reparatur neu ab. Die
+Prüfungen selbst laufen weiter nacheinander (`healthLock`, auch die Hintergrundprüfung), der Status-Cache `Health.json`,
+`Health.reported.json` und die Inventardatei haben also immer nur einen Schreiber.
 
 **Vorgangsnummer.** Jeder Lauf (`RUN`, `APPRETRY`, `HEALTH`, Hintergrundprüfung) bekommt eine Vorgangsnummer: 8 Zeichen
 aus dem Alphabet `23456789ABCDEFGHJKMNPQRSTVWXYZ` (ohne 0, 1, I, L, O, U, die man leicht verwechselt), gezogen aus dem
@@ -673,7 +682,7 @@ eine eigene Grenze, danach 4099).
 | R02 | `UNAVAILABLE TerminalServer` | `HEALTH`, während der Gerätestatus auf einem Terminalserver aus ist (gedrosselt, Ereignis 4002) |
 | R03 | `ERROR Health collector not installed` | `HealthStatus.ps1` fehlt (gedrosselt) |
 | R04 | `ERROR Invalid health check name` | Name einer Einzelprüfung ist kein gültiges base64 (gedrosselt) |
-| R05 | `BUSY` | `HEALTH` erneut innerhalb der Pause von 3 s (gedrosselt, Ereignis 4002) |
+| R05 | `BUSY` | `HEALTH` erneut innerhalb der Pause von 3 s oder während eine andere `HEALTH`-Anfrage desselben Nutzers läuft oder wartet (`MaxHealthRequestsPerUser` = 1) (gedrosselt, Ereignis 4002) |
 | R06 | `BUSY` | `HEALTH`, während eine Aktion läuft (gedrosselt) |
 | R07 | `BUSY` | `HEALTH`, während ein Statuslauf nicht rechtzeitig endete (gedrosselt) |
 | R08 | `ERROR Invalid health request` | Anfrage beginnt mit `HEALTH`, hat aber die falsche Form (gedrosselt) |
@@ -702,6 +711,7 @@ eine eigene Grenze, danach 4099).
 | R31 | `ERROR Internal error` | unerwarteter Fehler bei der Bearbeitung einer Anfrage (Typ und gesäuberte Meldung im Log) |
 | R32 | `ERROR Process control is not available` | das Job-Objekt des Laufs ließ sich nicht anlegen, oder PowerShell kam nicht hinein (der Lauf startet nicht oder wird beendet; [Job-Objekt je Lauf](#job-objekt-je-lauf)) |
 | R33 | wie der Lauf (`DONE <Code> <Vorgangsnummer>`) | keine Ablehnung: Prozesse des Laufs liefen 500 ms nach dem Ende von PowerShell noch und wurden mit dem Job beendet (Logzeile mit der Vorgangsnummer, `, R33: <n> processes ended` in der Endzeile) |
+| R34 | `BUSY` | eine `HEALTH`-Anfrage, während eine Gesundheitsprüfung läuft und der eine Warteplatz (`MaxWaitingHealthRequests` = 1) belegt ist |
 
 `STATUS` antwortet `UNAVAILABLE TerminalServer` ohne Code und ohne Logzeile: Das ist die normale Zustandsantwort auf einem
 Terminalserver, und das Status-Symbol jedes Nutzers fragt regelmäßig.

@@ -29,13 +29,16 @@
                                                 the repair of the compliance row; the detection script leaves the type out.
   Version 3.1.3 | 2026-12-03 | fubu2k         | B23: Remediation attribute Causes (only Id="Compliance"): the repair of the compliance row is offered only
                                                 when Check-Compliance.ps1 reports a cause of that list (delivered: Causes="Signatures").
+  Version 3.1.4 | 2026-12-04 | fubu2k         | R6b-R6: StartDelaySeconds is the earliest time of the first check; it is due one interval after the last
+                                                result (comment only, the behaviour is unchanged).
   -->
 <HealthConfig>
   <!-- Background checks: the service runs all checks regularly and keeps the result for SelfX and the tray icon.
        IntervalMinutes   : 5-1440, default 15
        PauseOnBattery    : true = no background check while the device runs on battery (default)
        MaxCpuPercent     : 10-100, default 75. A check is postponed while the processor load is higher (100 = no limit)
-       StartDelaySeconds : 0-3600, default 120. First check after the start of the service
+       StartDelaySeconds : 0-3600, default 120. Earliest time of the first check after the start of the service; the check is due only
+                           one interval after the last result (a check after a restart can therefore come later)
        Enabled           : false = no background checks (SelfX then checks when it is opened) -->
   <Background Enabled="true" IntervalMinutes="15" PauseOnBattery="true" MaxCpuPercent="75" StartDelaySeconds="120" />
   <!-- Inventory file for a log collector (for example the Azure Monitor Agent, docs\Monitoring.md):

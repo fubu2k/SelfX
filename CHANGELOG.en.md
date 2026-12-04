@@ -335,6 +335,23 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Service and security
 
+- Event 4013 no longer reports known errors again after each restart of the service. After every check the service records the rows that it
+  reported in `ProgramData\SelfX\Cache\Health.reported.json` (type, name and status only) and takes that file over at its next start when it
+  is at most 24 hours old, so only rows that changed since then are reported. An error that was never reported (the service stopped between
+  the check and the event, or the rate limit left the event out) is still reported after the restart. Event 4014 is unchanged: a failed
+  Intune app is reported again after every start. The background check now writes a line once after a start
+  when it does not run yet because the status cache is younger than the interval, with the time of the next check; after the first
+  background run of the service the line is not written again. `StartDelaySeconds` is the earliest time of the first check, which is due
+  one interval after the last result (unchanged behaviour, now described in `Health_Config.xml` and the configuration guide). Not tried on a device.
+
+- A `HEALTH` request no longer takes the slot of `RUN`. Before, repeated `HEALTH <Id>` requests of several users could keep
+  the slot busy so that a repair of another user got `BUSY`. `HEALTH` now has its own slot; one request may wait for a
+  health run in progress, every further one gets `BUSY` at once (log code `R34`, limit `MaxWaitingHealthRequests`). A
+  running repair still keeps `HEALTH` away. A filtered `HEALTH` is never taken from the cache, so the status after a repair
+  stays fresh. Each user has at most one `HEALTH` request in progress (running or waiting, limit `MaxHealthRequestsPerUser`); a
+  further request of the same user gets `BUSY` at once (log code `R05`, event 4002), so one account cannot hold the running check
+  and the waiting place together. A request that waited is refused (`R06`) when a repair started during its wait. Not tried on a device with two signed-in users.
+
 - The report of a normal user now holds the user's own actions (`Own-Actions.txt`) and a problem report
   (`SelfX-Problembericht.md`). An action belongs to a user only by the SID that the service wrote: in the head of a run file of
   the debug mode, or in the start line, the end line and the refusals of `SelfXService.log`. Other users, background runs and
@@ -459,6 +476,18 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   taken; without this change it would have been skipped. Tried on a device with the installed package.
 
 ### Installation and operation
+
+- `Install.ps1` and `Uninstall.ps1` now end with a clear exit code for Intune: 0 for success, 1618 for a transient failure and 1 for every
+  other failure. Transient are only a folder that cannot be renamed because a file in it is open or the access is refused (a missing
+  folder or a target that exists is not), a service that does not stop or does not disappear at the installation, and files that
+  other programs still hold at the uninstallation. Intune treats 1618 as *Retry* (three tries, five minutes apart). A refused package,
+  a wrong signature or hash, an unsupported Windows, unsafe rights of a folder, a service that `sc.exe` cannot delete at the
+  uninstallation and a way back that fails in the same run are never transient; Intune offers a required app that failed with 1 again
+  within about 24 hours. When a later run continues an interrupted update and its way back stops at a folder or the service in use, it
+  ends with 1618 and the next try continues. A missing PowerShell 7 still leaves the installation in Windows PowerShell 5.1 with exit
+  code 0. The build output, the guide of the package wizard and the installation guide name the codes; the guide also says where the
+  reason of a failure is (the checks before the log starts write no log). Not tried on a device: the retry in Intune after a locked
+  folder, an update and an uninstallation with an open file.
 
 - **PowerShell 7 first.** `Install.ps1`, `Uninstall.ps1` and `Collect-DeviceLogs.ps1` are still started with Windows
   PowerShell 5.1, but go on in PowerShell 7 when it is there: once, at the fixed path `%ProgramFiles%\PowerShell\7\pwsh.exe`,

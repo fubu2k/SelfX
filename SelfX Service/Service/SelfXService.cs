@@ -42,9 +42,11 @@ Description:
     (listed in Health_Config.xml, same checks as RUN: TerminalServer, OtherSessions, pause, run slot) and hands the ID that
     it read itself to the script in SELFX_APP_ID. The ID is never used as a path or an argument.
     HEALTH accepts no arguments and invokes only the installed HealthStatus.ps1 collector,
-    returning bounded JSON as UTF-8/base64. It shares the repair lock and has a 240-second
-    limit. Optional checks are configured in the administrator-protected Health_Config.xml.
-    Every health run also updates the status cache ProgramData\SelfX\Cache\Health.json
+    returning bounded JSON as UTF-8/base64. It has its own slot (not the repair lock; a running repair refuses it, R6b) and a
+    240-second limit. Optional checks are configured in the administrator-protected Health_Config.xml.
+    Every health run also updates the status cache ProgramData\SelfX\Cache\Health.json; after it the service writes the status of
+    the rows that it reported with event 4013 to Cache\Health.reported.json (Id, Name, Status only; R6b-R2) and reads only that file
+    at its next start, when it is at most 24 hours old
     (readable by SYSTEM and administrators only). With <Inventory Enabled="true"> in Health_Config.xml (default off) every full
     health run also appends one JSON line with a fixed schema (SchemaVersion, time, mode, status per check type, failed apps with
     their error code; no names, no detail texts) to ProgramData\SelfX\Inventory\SelfX.Inventory.json (same rights as the cache;
@@ -249,6 +251,21 @@ Notes:
                                               ended"; the text says "process(es) of the run"; a run that the stop ends has an R21 line; the test
                                               switch has a third value (stop between start and join); comments on the limits of the job. The
                                               service does not start taskkill (HealthStatus.ps1 still does for a check over its time limit)
+    3.1.1    2026-12-04  fubu2k               R6b (S5): HEALTH has its own slot (healthLock) and one waiting place (MaxWaitingHealthRequests = 1,
+                                              more get BUSY with R34) and no longer takes the run slot of RUN and APPRETRY; a running repair still
+                                              refuses HEALTH (R06). Log line when the background check is not due yet
+    3.1.1    2026-12-04  fubu2k               R6b-R1: one HEALTH request per user in progress, running or waiting (MaxHealthRequestsPerUser = 1);
+                                              every further request of that user is BUSY at once with R05 and event 4002, as within the pause
+    3.1.1    2026-12-04  fubu2k               R6b-R2: event 4013 after a restart from the own record Cache\Health.reported.json (Id, Name, Status;
+                                              temporary file and rename, no link, MaxCacheLength) instead of the status cache; taken over at the
+                                              start only when at most HealthReportedMaxAgeHours (24) old; a row whose event was not written (rate
+                                              limit, event log) counts as not reported. WriteEventRecord and EmitEvent return whether the entry was
+                                              written
+    3.1.1    2026-12-04  fubu2k               R6b-R6: the line "Background health check not due yet" only until the first background run of the process
+                                              (backgroundRunStarted), with the time of the last change of the status cache; IsBackgroundCheckDue and
+                                              NoteBackgroundNotDue for the test. The interval and StartDelaySeconds work as before
+    3.1.1    2026-12-04  fubu2k               R6b-R (code review): a HEALTH request that waited for the health slot checks the run slot again and is
+                                              refused with R06 when a repair started while it waited
 */
 
 using System;
@@ -338,6 +355,8 @@ namespace SelfX
         // R6a: processes started by the script still ran after PowerShell had ended; the service ended them with the job (log only,
         // the result of the run stays the exit code).
         const string ReasonDescendantsEnded = "R33";
+        // R6b (S5): a HEALTH request while a health run is in progress and the one waiting place (MaxWaitingHealthRequests) is taken.
+        const string ReasonHealthWaitingFull = "R34";
 
         /// <summary>How a refusal is logged (Refuse).</summary>
         enum RefusalLog
@@ -386,6 +405,14 @@ namespace SelfX
         // A HEALTH request without a filter is answered from the status cache when a full collection wrote it at most this long ago:
         // repeated requests (several windows, a loop) do not occupy the single run slot.
         const int HealthCacheReuseSeconds = 60;
+        // R6b (S5): HEALTH has its own slot (healthLock) and does not use the run slot of RUN and APPRETRY. While a health run is in progress
+        // at most this many HEALTH requests wait for it (together with the one that runs: one more than this); every other request is BUSY
+        // at once (R34). Without the run slot as a brake, many waiting requests would otherwise hold pipe connections for minutes.
+        const int MaxWaitingHealthRequests = 1;
+        // R6b-R1: at most this many HEALTH requests of one user are in progress (running or waiting) at a time; every further request of that
+        // user is BUSY at once (R05). Without it one account could hold the run and the waiting place without a gap (the pause per user
+        // starts only at the end of a run) and every other user would get BUSY (R34). Counted under limitLock in healthRequestsPerUser.
+        const int MaxHealthRequestsPerUser = 1;
         // A repair with When="NotOK" starts for a normal user only while a status cache of at most this age lists its row as not OK.
         const int RemediationCacheMaxAgeMinutes = 60;
         // The row of the Intune apps: When="NotOK" counts only its states Error and Pending (AnyHealthRowNotOk).
@@ -393,6 +420,7 @@ namespace SelfX
         readonly object limitLock = new object();
         readonly Dictionary<string, int> connectionsPerUser = new Dictionary<string, int>();
         readonly Dictionary<string, DateTime> cooldowns = new Dictionary<string, DateTime>();
+        readonly Dictionary<string, int> healthRequestsPerUser = new Dictionary<string, int>(StringComparer.Ordinal);
         int activeConnections;
 
         // Grace period after CancelIoEx until the cancelled operation has completed; afterwards the handle is closed.
@@ -531,6 +559,8 @@ namespace SelfX
         readonly string catalogPath;
         readonly string logDirectory;
         readonly string cacheFile;
+        // R6b-R2: the status of the health rows as reported with event 4013 (Cache\Health.reported.json, written by the service only).
+        readonly string healthReportedFile;
         // Inventory file for a log collector (Health_Config.xml, element Inventory; default off): one JSON line per full health run.
         readonly string inventoryFile;
         readonly object inventoryLock = new object();
@@ -559,6 +589,8 @@ namespace SelfX
         int jobFailureForTest;
         // Serializes all health runs, because each of them writes the status cache.
         readonly SemaphoreSlim healthLock = new SemaphoreSlim(1, 1);
+        // R6b (S5): the waiting places of HEALTH requests behind a health run in progress (MaxWaitingHealthRequests).
+        readonly SemaphoreSlim healthWaiting = new SemaphoreSlim(MaxWaitingHealthRequests, MaxWaitingHealthRequests);
         readonly ManualResetEvent stopEvent = new ManualResetEvent(false);
         volatile bool stopping;
         // Defense in depth: ProgramData\SelfX is checked when the service starts and before the daily housekeeping.
@@ -630,11 +662,17 @@ namespace SelfX
         readonly Dictionary<string, string> healthRowStatus = new Dictionary<string, string>(StringComparer.Ordinal);
         readonly object healthRowLock = new object();
         const int MaxHealthRowsTracked = 200;
+        // R6b-R2: the file of the reported row status is taken over at the start only when it was written at most this long ago; an older
+        // file (the service did not run a check for a day) is ignored and the first run reports its errors again.
+        const int HealthReportedMaxAgeHours = 24;
+        const string HealthReportedFileName = "Health.reported.json";
         volatile string backgroundState = "Active";
         volatile int backgroundInterval = 15;
         DateTime lastBackgroundAttempt = DateTime.MinValue;
         DateTime lastHousekeeping = DateTime.MinValue;
         string lastBackgroundNote = "";
+        // R6b-R6: true once a background run has begun in this service process; the line "not due yet" is written only before that.
+        volatile bool backgroundRunStarted;
         Thread listener;
         Thread background;
 
@@ -687,6 +725,7 @@ namespace SelfX
             // The cache folder is a sibling of the log folder (default ProgramData\SelfX\Cache).
             string dataRoot = Path.GetDirectoryName(logDirectory.TrimEnd('\\'));
             cacheFile = Path.Combine(Path.Combine(string.IsNullOrEmpty(dataRoot) ? logDirectory : dataRoot, "Cache"), "Health.json");
+            healthReportedFile = Path.Combine(Path.GetDirectoryName(cacheFile), HealthReportedFileName);
             inventoryFile = Path.Combine(Path.Combine(string.IsNullOrEmpty(dataRoot) ? logDirectory : dataRoot, "Inventory"), "SelfX.Inventory.json");
         }
 
@@ -728,6 +767,8 @@ namespace SelfX
             {
                 try { Directory.CreateDirectory(Path.GetDirectoryName(cacheFile)); } catch { }
             }
+            // R6b-R2: before any request or check, so the first health run after a restart does not report again what was reported (4013).
+            SeedReportedHealthRows();
             listener = new Thread(ListenLoop);
             listener.IsBackground = true;
             listener.Name = "SelfXPipeListener";
@@ -1063,6 +1104,31 @@ namespace SelfX
             }
         }
 
+        /// <summary>R6b-R1: counts a HEALTH request of a user as in progress; false when the user already has MaxHealthRequestsPerUser.</summary>
+        bool EnterHealthRequest(string key)
+        {
+            lock (limitLock)
+            {
+                int count;
+                healthRequestsPerUser.TryGetValue(key, out count);
+                if (count >= MaxHealthRequestsPerUser) return false;
+                healthRequestsPerUser[key] = count + 1;
+                return true;
+            }
+        }
+
+        /// <summary>R6b-R1: ends a HEALTH request of a user that EnterHealthRequest counted (always in a finally block).</summary>
+        void LeaveHealthRequest(string key)
+        {
+            lock (limitLock)
+            {
+                int count;
+                if (!healthRequestsPerUser.TryGetValue(key, out count)) return;
+                if (count <= 1) healthRequestsPerUser.Remove(key);
+                else healthRequestsPerUser[key] = count - 1;
+            }
+        }
+
         bool InCooldown(string key)
         {
             lock (limitLock)
@@ -1293,33 +1359,70 @@ namespace SelfX
                     string cached = ReadFreshHealthCache(TimeSpan.FromSeconds(HealthCacheReuseSeconds));
                     if (cached != null) return "HEALTH " + Convert.ToBase64String(Encoding.UTF8.GetBytes(cached));
                 }
-                // Per user, a short pause after each check: one user cannot keep the run slot busy for everybody.
+                // Per user, a short pause after each check.
                 string healthKey = "HEALTH|" + LimitKey(user, callerSid);
                 if (InCooldown(healthKey))
                 {
                     return Refuse(ReasonHealthRateLimit, "BUSY", "Rate limit: HEALTH request from " + user + " refused.", RefusalLog.Rejected);
                 }
-                if (!runLock.Wait(0))
+                // R6b-R1: one HEALTH request per user in progress (running or waiting). A further request of the same user is refused like a
+                // request within the pause (R05, event 4002): it is the same misuse (one account keeps the check busy) and has the same limit.
+                if (!EnterHealthRequest(healthKey))
                 {
-                    return Refuse(ReasonHealthSlotBusy, "BUSY", "Busy: HEALTH request from " + user + " refused (an action is running).", RefusalLog.Quiet);
+                    return Refuse(ReasonHealthRateLimit, "BUSY", "Rate limit: HEALTH request from " + user + " refused (another HEALTH request of this user is in progress).", RefusalLog.Rejected);
                 }
                 try
                 {
-                    // A running background collection finishes first (at most HealthTimeoutSeconds).
-                    if (!healthLock.Wait(TimeSpan.FromSeconds(HealthTimeoutSeconds + 10)))
+                    // R6b (S5): HEALTH does not take the run slot (runLock) of RUN and APPRETRY. It has its own slot (healthLock), so no
+                    // number of HEALTH requests of any users can push a repair out. A repair that is running still keeps HEALTH away (as
+                    // before); a repair that starts while a check runs is not refused because of the check. A single-check request has no
+                    // cache (the status after a repair must be fresh), so a limit of its own is needed: one run and at most
+                    // MaxWaitingHealthRequests waiting request, every other request is BUSY at once (no pipe connection waits for minutes).
+                    if (runLock.CurrentCount == 0)
                     {
-                        return Refuse(ReasonHealthLockTimeout, "BUSY", "Busy: HEALTH request from " + user + " refused (a health run did not end in time).", RefusalLog.Quiet);
+                        return Refuse(ReasonHealthSlotBusy, "BUSY", "Busy: HEALTH request from " + user + " refused (an action is running).", RefusalLog.Quiet);
+                    }
+                    bool healthSlotTaken = healthLock.Wait(0);
+                    if (!healthSlotTaken)
+                    {
+                        // A health run (of a user or the background check) is in progress: wait for it, but only in the one waiting place.
+                        if (!healthWaiting.Wait(0))
+                        {
+                            return Refuse(ReasonHealthWaitingFull, "BUSY", "Busy: HEALTH request from " + user + " refused (a health run is in progress and another request already waits).", RefusalLog.Quiet);
+                        }
+                        try
+                        {
+                            // A running background collection finishes first (at most HealthTimeoutSeconds).
+                            healthSlotTaken = healthLock.Wait(TimeSpan.FromSeconds(HealthTimeoutSeconds + 10));
+                        }
+                        finally { healthWaiting.Release(); }
+                        if (!healthSlotTaken)
+                        {
+                            StartCooldown(healthKey, HealthCooldownSeconds);
+                            return Refuse(ReasonHealthLockTimeout, "BUSY", "Busy: HEALTH request from " + user + " refused (a health run did not end in time).", RefusalLog.Quiet);
+                        }
+                    }
+                    // A request that waited for the slot checks again: a repair may have started meanwhile (RUN does not wait for the
+                    // health slot). A running repair keeps HEALTH away (R06), also after the wait.
+                    if (runLock.CurrentCount == 0)
+                    {
+                        healthLock.Release();
+                        StartCooldown(healthKey, HealthCooldownSeconds);
+                        return Refuse(ReasonHealthSlotBusy, "BUSY", "Busy: HEALTH request from " + user + " refused (an action started while the request waited).", RefusalLog.Quiet);
                     }
                     try
                     {
                         return RunScript(healthScript, "HealthStatus.ps1", HealthTimeoutSeconds, user, true, filter);
                     }
-                    finally { healthLock.Release(); }
+                    finally
+                    {
+                        healthLock.Release();
+                        StartCooldown(healthKey, HealthCooldownSeconds);
+                    }
                 }
                 finally
                 {
-                    runLock.Release();
-                    StartCooldown(healthKey, HealthCooldownSeconds);
+                    LeaveHealthRequest(healthKey);
                 }
             }
             if (request.StartsWith("HEALTH", StringComparison.Ordinal))
@@ -3919,6 +4022,25 @@ namespace SelfX
             Log(note);
         }
 
+        /// <summary>R6b-R6: the background check is due one interval after the last write of the status cache or the last background start.</summary>
+        static bool IsBackgroundCheckDue(DateTime last, DateTime now, int intervalMinutes)
+        {
+            return now - last >= TimeSpan.FromMinutes(intervalMinutes);
+        }
+
+        /// <summary>
+        /// R6b-R6: says once after the start of the service why the background check does not run yet, with the time of the next check. Only
+        /// until the first background run of this service process; afterwards the interval is normal and the line is not written again.
+        /// "last" is the last change of the status cache (also written by a check of a user) or the last background start.
+        /// </summary>
+        void NoteBackgroundNotDue(DateTime last, int intervalMinutes)
+        {
+            if (backgroundRunStarted) return;
+            LogBackgroundNote("Background health check not due yet: status cache last written " + last.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) +
+                " UTC (by any check), next check at the earliest " + last.AddMinutes(intervalMinutes).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) +
+                " UTC (every " + intervalMinutes + " minutes).");
+        }
+
         /// <summary>
         /// Run the full health collection at the configured interval while the device is idle enough.
         /// </summary>
@@ -3973,7 +4095,13 @@ namespace SelfX
                             DateTime written = File.GetLastWriteTimeUtc(cacheFile);
                             if (written > last) last = written;
                         }
-                        if (DateTime.UtcNow - last >= TimeSpan.FromMinutes(settings.IntervalMinutes))
+                        if (!IsBackgroundCheckDue(last, DateTime.UtcNow, settings.IntervalMinutes))
+                        {
+                            // R6b: say once why nothing runs after a start (the status cache is younger than the interval); R6b-R6: only until
+                            // the first background run of this process.
+                            NoteBackgroundNotDue(last, settings.IntervalMinutes);
+                        }
+                        else
                         {
                             string postpone = null;
                             int cpu = settings.MaxCpuPercent < 100 ? GetCpuPercent() : 0;
@@ -3986,6 +4114,7 @@ namespace SelfX
                                 try
                                 {
                                     lastBackgroundAttempt = DateTime.UtcNow;
+                                    backgroundRunStarted = true;
                                     string healthScript = Path.Combine(installRoot, "HealthStatus.ps1");
                                     if (File.Exists(healthScript))
                                     {
@@ -5063,9 +5192,10 @@ namespace SelfX
         /// event 4099 (fields: message, event ID, count) once the window is over: by the next event of the ID, by the timer
         /// (ReportSuppressedEvents) or, for a window that is still open, when the service stops.
         /// </summary>
-        void WriteEventRecord(int id, EventLogEntryType type, string[] fields)
+        bool WriteEventRecord(int id, EventLogEntryType type, string[] fields)
         {
-            if (!securityEventsEnabled && eventsForTest == null) return;
+            // R6b-R2: returns true only when the entry was written (not left out by the rate limit, not failed); 4013 needs it.
+            if (!securityEventsEnabled && eventsForTest == null) return false;
             bool operational = IsOperationalEvent(id);
             int limit = operational ? MaxOperationalEventsPerWindow : MaxSecurityEventsPerWindow;
             TimeSpan length = operational ? OperationalEventWindow : SecurityEventWindow;
@@ -5103,8 +5233,9 @@ namespace SelfX
             }
             if (write)
             {
-                EmitEvent(id, type, CleanEventFields(fields));
+                return EmitEvent(id, type, CleanEventFields(fields));
             }
+            return false;
         }
 
         /// <summary>
@@ -5196,12 +5327,12 @@ namespace SelfX
         }
 
         /// <summary>The sink of WriteEventRecord: the test list, otherwise the log SelfX. A failure is noted once in the service log.</summary>
-        void EmitEvent(int id, EventLogEntryType type, string[] fields)
+        bool EmitEvent(int id, EventLogEntryType type, string[] fields)
         {
             if (eventsForTest != null)
             {
                 lock (eventLock) { eventsForTest.Add(new object[] { id, type, fields }); }
-                return;
+                return true;
             }
             try
             {
@@ -5210,6 +5341,7 @@ namespace SelfX
                     if (eventLog == null) eventLog = new EventLog(EventLogName, ".", EventSourceName);
                 }
                 eventLog.WriteEvent(new EventInstance(id, 0, type), fields);
+                return true;
             }
             catch (Exception ex)
             {
@@ -5220,6 +5352,7 @@ namespace SelfX
                     eventLogWriteFailed = true;
                     Log("Warning: an entry could not be written to the event log " + EventLogName + " (" + ex.GetType().Name + "). Install SelfX again.");
                 }
+                return false;
             }
         }
 
@@ -5253,9 +5386,10 @@ namespace SelfX
         /// <summary>
         /// Reads the JSON answer of HealthStatus.ps1 (array of rows with Id, Name, Status) and returns the rows that changed to
         /// Error since the last answer seen by this service process, as {Id, Name, previous status}. A row seen for the first time
-        /// with Error counts as a change (previous status "-"), so the state after a restart is reported once. Only the fields Id,
-        /// Name and Status are read, never Detail (it can name apps, files or accounts). The rows of a single check update only
-        /// their own entries. Invalid JSON changes nothing.
+        /// with Error counts as a change (previous status "-"). At the start the table holds what Health.reported.json says was
+        /// reported (SeedReportedHealthRows); without that file the first run reports the state once. Only the fields Id, Name and
+        /// Status are read, never Detail (it can name apps, files or accounts). The rows of a single check update only their own
+        /// entries. Invalid JSON changes nothing.
         /// </summary>
         static List<string[]> FindHealthErrorChanges(string json, Dictionary<string, string> lastStatus)
         {
@@ -5301,16 +5435,148 @@ namespace SelfX
             return "";
         }
 
-        /// <summary>Writes event 4013 (fields: message, check type, row name, previous status) for every row that changed to Error.</summary>
+        /// <summary>
+        /// R6b-R2: takes the status of the rows from Health.reported.json, the file in which this service recorded what it reported with
+        /// event 4013, so a restart does not report the same errors again and an error that was never reported (the run ended before
+        /// the event, the event was left out by the rate limit or could not be written) is still reported. The status cache Health.json
+        /// is not used: the script writes it before the service reports. Only when the data folder passed the safety check (the folder is
+        /// writable by SYSTEM and administrators only), only while no row is known yet and only from a file of at most
+        /// HealthReportedMaxAgeHours. A missing, old, future, oversized, empty, invalid or linked file seeds nothing (the first run then
+        /// reports its errors as before). Returns the number of rows taken over.
+        /// </summary>
+        int SeedReportedHealthRows()
+        {
+            try
+            {
+                lock (healthRowLock) { if (healthRowStatus.Count > 0) return 0; }
+                string text = ReadReportedHealthRows();
+                if (text == null) return 0;
+                lock (healthRowLock)
+                {
+                    // The result list of changes is dropped on purpose: the call only fills the table.
+                    FindHealthErrorChanges(text, healthRowStatus);
+                    return healthRowStatus.Count;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log("The reported status of the health rows could not be read for event 4013 (" + ex.GetType().Name + "); known errors are reported again by the first run.");
+                return 0;
+            }
+        }
+
+        /// <summary>R6b-R2: true when the path is a link or a folder (it is then never read or replaced as Health.reported.json).</summary>
+        static bool IsLinkOrFolder(string path)
+        {
+            try { return (File.GetAttributes(path) & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0; }
+            catch (FileNotFoundException) { return false; }
+            catch (DirectoryNotFoundException) { return false; }
+        }
+
+        /// <summary>R6b-R2: the text of Health.reported.json when it may be used (see SeedReportedHealthRows), null otherwise. Read once
+        /// through one handle: the age and the length are those of the bytes that are read.</summary>
+        string ReadReportedHealthRows()
+        {
+            if (!dataFolderSafe) return null;
+            if (IsLinkOrFolder(healthReportedFile) || !File.Exists(healthReportedFile)) return null;
+            using (FileStream stream = new FileStream(healthReportedFile, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                TimeSpan age = DateTime.UtcNow - File.GetLastWriteTimeUtc(stream.SafeFileHandle);
+                if (age < TimeSpan.Zero || age > TimeSpan.FromHours(HealthReportedMaxAgeHours)) return null;
+                if (stream.Length == 0 || stream.Length > MaxCacheLength) return null;
+                byte[] bytes = new byte[stream.Length];
+                stream.ReadExactly(bytes, 0, bytes.Length);
+                return new UTF8Encoding(false, true).GetString(bytes);
+            }
+        }
+
+        /// <summary>R6b-R2: the rows of the table as a JSON array of {Id, Name, Status}, sorted (never a detail text).</summary>
+        static byte[] BuildReportedHealthRows(Dictionary<string, string> rows)
+        {
+            List<string> keys = new List<string>(rows.Keys);
+            keys.Sort(StringComparer.Ordinal);
+            using (MemoryStream buffer = new MemoryStream())
+            {
+                using (Utf8JsonWriter writer = new Utf8JsonWriter(buffer))
+                {
+                    writer.WriteStartArray();
+                    foreach (string key in keys)
+                    {
+                        int split = key.IndexOf('\n');
+                        writer.WriteStartObject();
+                        writer.WriteString("Id", split < 0 ? key : key.Substring(0, split));
+                        writer.WriteString("Name", split < 0 ? "" : key.Substring(split + 1));
+                        writer.WriteString("Status", rows[key]);
+                        writer.WriteEndObject();
+                    }
+                    writer.WriteEndArray();
+                }
+                return buffer.ToArray();
+            }
+        }
+
+        /// <summary>
+        /// R6b-R2: writes the table of the rows (what was reported with 4013) to Health.reported.json: only while the data folder is safe,
+        /// through a temporary file and a rename, never through a link or into a linked folder, at most MaxCacheLength bytes and
+        /// MaxHealthRowsTracked rows (the limit of the table). A failure is a log line; the run itself is not affected.
+        /// </summary>
+        void WriteReportedHealthRows()
+        {
+            if (!dataFolderSafe) return;
+            string temp = healthReportedFile + ".tmp";
+            try
+            {
+                byte[] bytes;
+                lock (healthRowLock) { bytes = BuildReportedHealthRows(healthRowStatus); }
+                if (bytes.Length > MaxCacheLength)
+                {
+                    Log("The reported status of the health rows is larger than " + MaxCacheLength + " bytes; Health.reported.json is not written.");
+                    return;
+                }
+                string folder = Path.GetDirectoryName(healthReportedFile);
+                Directory.CreateDirectory(folder);
+                if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0 || IsLinkOrFolder(healthReportedFile) || IsLinkOrFolder(temp))
+                {
+                    Log("Health.reported.json, its temporary file or its folder is a link or a folder; the reported status of the health rows is not written.");
+                    return;
+                }
+                File.WriteAllBytes(temp, bytes);
+                File.Move(temp, healthReportedFile, true);
+            }
+            catch (Exception ex)
+            {
+                Log("The reported status of the health rows (event 4013) was not written (" + ex.GetType().Name + ").");
+                try { if (!IsLinkOrFolder(temp) && File.Exists(temp)) File.Delete(temp); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+
+        /// <summary>
+        /// Writes event 4013 (fields: message, check type, row name, previous status) for every row that changed to Error. R6b-R2: a row
+        /// whose event was not written (rate limit, event log not available) does not count as reported: it goes back to its previous
+        /// status (or is removed when it was new), so the next run, also after a restart, reports it. Then the table is written to
+        /// Health.reported.json.
+        /// </summary>
         void ReportHealthChanges(string json)
         {
             List<string[]> changes;
             lock (healthRowLock) { changes = FindHealthErrorChanges(json, healthRowStatus); }
             foreach (string[] change in changes)
             {
-                WriteEventRecord(EventHealthError, EventLogEntryType.Warning, new string[] {
+                bool written = WriteEventRecord(EventHealthError, EventLogEntryType.Warning, new string[] {
                     "A SelfX health check changed to the status Error.", change[0], change[1], change[2] });
+                if (written) continue;
+                lock (healthRowLock)
+                {
+                    string key = change[0] + "\n" + change[1];
+                    string current;
+                    if (!healthRowStatus.TryGetValue(key, out current) || current != "Error") continue;
+                    if (change[2] == EventNoValue) healthRowStatus.Remove(key);
+                    else healthRowStatus[key] = change[2];
+                }
             }
+            WriteReportedHealthRows();
         }
 
         /// <summary>

@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.11
+    Version : 3.1.19
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -139,6 +139,29 @@
                                               (EndRunJobs, join path, real StopListening); CREATE_BREAKAWAY_FROM_JOB refused (error 5); a process
                                               started through Win32_Process.Create is not in the job; CI: timeout case with 20 s after the ID of
                                               the grandchild, "returns without the wait" measured after the end of PowerShell
+    3.1.12   2026-12-04  fubu2k               R6b (S5): HEALTH has its own slot (healthLock) and does not take the run slot: a RUN is not BUSY
+                                              while HEALTH requests wait or run; one waiting place (MaxWaitingHealthRequests, R34), a repair that
+                                              runs still keeps HEALTH away (R06); a single check is never answered from the cache
+    3.1.13   2026-12-04  fubu2k               R6b (B-15, Block 2): a single check of an unknown row is not BUSY; event 4013 does not report known errors again after a restart
+                                              (SeedHealthRowsFromCache: seeded from the status cache, no seed for a missing, corrupt or unsafe cache); the background check says once why it
+                                              does not run yet.
+    3.1.14   2026-12-04  fubu2k               R6b-R1: one HEALTH request per user in progress: a second request of the same user while the first runs or waits
+                                              is BUSY at once with R05 and event 4002, a request of another user gets the waiting place, the entry ends after the
+                                              run and after an exception
+    3.1.15   2026-12-04  fubu2k               R6b-R2: 4013 after a restart from Health.reported.json: file without detail, no event for a reported row, one for
+                                              a changed one, an error only in Health.json is reported, a 25 hours old or future file, a row left out by
+                                              the rate limit, corrupt, empty or oversized file, unsafe data folder, junction in place of the file; each case
+                                              in its own window of the event limit (replaces the three clock corrections of R6b)
+    3.1.16   2026-12-04  fubu2k               R6b-R3: B-15 with a real single check: HEALTH Custom <unknown name> answers Collection/Unknown (copy of the
+                                              sources, no log), the full check of the same user within the pause is BUSY with R05 and after it not;
+                                              C17: the repair of Applications (Error, Pending) is not BUSY while a HEALTH request of another user waits
+    3.1.17   2026-12-04  fubu2k               R6b-R6: IsBackgroundCheckDue (one second before, exactly at, after the interval, no result); the line "not due yet"
+                                              once after the start with the time of the last change of the status cache, not again after the first
+                                              background run (replaces the text search)
+    3.1.18   2026-12-04  fubu2k               R6b-R9: HEALTH and RUN at the same time with real processes: a five-second health run in its slot, a repair of
+                                              another user in the run slot ends with DONE 0, both jobs listed at the same time, both slots free, cache valid
+    3.1.19   2026-12-04  fubu2k               R6b-R (code review): a HEALTH request that waits is refused with R06 when a repair starts during the wait; slots
+                                              and the entry of the user are free afterwards
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1328,6 +1351,212 @@ $third = Invoke-CooldownRequest 'HEALTH'
 Assert-True ($third -cne 'BUSY') "B54 review: after the pause ($pauseSeconds s + 1 s) the same user gets HEALTH again (got '$third')"
 [SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($whenService, $null)
 
+# R6b (S5): HEALTH has its own slot. Before the change a HEALTH request took the run slot (runLock) and held it while it waited for or ran
+# the check (up to HealthTimeoutSeconds), and a single check has no cache: users who repeat HEALTH <Id> kept the slot busy and a RUN of
+# another user got BUSY. The check is held in progress here by taking healthLock, as a running background check does; the request of the
+# first user then waits for it in its own thread.
+$healthLockWhen = [SelfX.SelfXService].GetField('healthLock', $instanceFlags).GetValue($whenService)
+$healthWaitingWhen = [SelfX.SelfXService].GetField('healthWaiting', $instanceFlags)
+$runLockWhen = [SelfX.SelfXService].GetField('runLock', $instanceFlags).GetValue($whenService)
+function Start-AsyncWhenRequest([string]$Request, [string]$User, [string]$Sid) {
+	$shell = [powershell]::Create()
+	[void]$shell.AddScript({ param($Method, $Service, $Text, $Account, $Caller) [string]$Method.Invoke($Service, [object[]]@($Text, $Account, $Caller, $false, [long]-1)) }).AddArgument($processMethod).AddArgument($whenService).AddArgument($Request).AddArgument($User).AddArgument($Sid)
+	return [pscustomobject]@{ Shell = $shell; Handle = $shell.BeginInvoke() }
+}
+$maxWaitingField = [SelfX.SelfXService].GetField('MaxWaitingHealthRequests', $staticFlags)
+$maxWaiting = if ($null -ne $maxWaitingField) { [int]$maxWaitingField.GetValue($null) } else { -1 }
+Assert-True ($maxWaiting -eq 1) "R6b: at most one HEALTH request waits for a health run in progress (MaxWaitingHealthRequests = 1, got $maxWaiting)"
+$healthBranch = $sourceText.Substring($sourceText.IndexOf('Match healthMatch = HealthRequestPattern.Match(request);'))
+$healthBranch = $healthBranch.Substring(0, $healthBranch.IndexOf('if (request.StartsWith("HEALTH", StringComparison.Ordinal))'))
+Assert-True ($healthBranch -notmatch 'runLock\.Wait' -and $healthBranch -notmatch 'runLock\.Release') 'R6b: the HEALTH branch does not take or release the run slot (runLock)'
+Assert-True ($healthBranch -match 'runLock\.CurrentCount == 0' -and $healthBranch -match 'ReasonHealthSlotBusy') 'R6b: a running repair still keeps HEALTH away (R06)'
+Assert-True ($sourceText -match 'const string ReasonHealthWaitingFull = "R34";' -and $healthBranch -match 'Refuse\(ReasonHealthWaitingFull, "BUSY"') 'R6b: a HEALTH request behind a full waiting place is refused with R34 and the answer BUSY (the answers of the window stay)'
+$null = $healthLockWhen.Wait(0)
+$heldAsync = $null
+try {
+	# One health run is in progress (healthLock held). User A asks HEALTH <Id>: A waits in its own thread.
+	$heldAsync = Start-AsyncWhenRequest 'HEALTH Disk' 'TEST\holder' 'S-1-5-21-1-2-3-3101'
+	Start-Sleep -Milliseconds 1500
+	Assert-True (-not $heldAsync.Handle.IsCompleted) 'R6b: the request of user A waits for the health run in progress (the test holds the slot)'
+	$watch = [Diagnostics.Stopwatch]::StartNew()
+	$other = Invoke-WhenRequest 'RUN W_Always.ps1'
+	Assert-True (Test-WhenAllowed $other) "R6b: a RUN of another user is not BUSY while a HEALTH request of user A holds its place (got '$other')"
+	Assert-True ($runLockWhen.CurrentCount -eq 1) 'R6b: the run slot is free while a HEALTH request waits'
+	$appRetry = Invoke-WhenRequest 'APPRETRY 11111111-1111-1111-1111-111111111111'
+	Assert-True ($appRetry -cne 'BUSY') "R6b: APPRETRY is not BUSY because of HEALTH (got '$appRetry')"
+	# A second HEALTH request of another user: the waiting place is taken, BUSY at once (no connection waits for minutes).
+	$watch.Restart()
+	$third = Invoke-WhenRequest 'HEALTH Disk'
+	$watch.Stop()
+	Assert-True ($third -ceq 'BUSY' -and $watch.ElapsedMilliseconds -lt 3000) "R6b: a further HEALTH request is BUSY at once (answer '$third', $($watch.ElapsedMilliseconds) ms)"
+	$thirdFull = Invoke-WhenRequest 'HEALTH'
+	Assert-True ($thirdFull -ceq 'BUSY' -or $thirdFull -like 'HEALTH *') "R6b: a full request is BUSY or answered from the cache, never queued (got '$thirdFull')"
+	$whenLogText = if (Test-Path -LiteralPath $whenLog) { [IO.File]::ReadAllText($whenLog) } else { '' }
+	Assert-True ($whenLogText -match '\[R34\] ') 'R6b: the refusal behind the full waiting place is logged with R34'
+	# Many users repeat HEALTH <Id>: none of them takes the place of a RUN.
+	$repeat = 0
+	for ($i = 0; $i -lt 6; $i++) { if ((Invoke-WhenRequest 'HEALTH Disk') -ceq 'BUSY') { $repeat++ } }
+	$afterRepeat = Invoke-WhenRequest 'RUN W_Cat.ps1'
+	Assert-True ($repeat -eq 6 -and (Test-WhenAllowed $afterRepeat)) "R6b: six more HEALTH requests of other users are BUSY and a RUN is still not BUSY (BUSY $repeat of 6, RUN answer '$afterRepeat')"
+}
+finally {
+	[void]$healthLockWhen.Release()
+	if ($null -ne $heldAsync) {
+		if (-not $heldAsync.Handle.AsyncWaitHandle.WaitOne(30000)) { $script:errors.Add('R6b: the waiting HEALTH request did not end after the slot was released'); $heldAsync.Shell.Stop() }
+		else { try { [void]$heldAsync.Shell.EndInvoke($heldAsync.Handle) } catch { $script:errors.Add("R6b: the waiting HEALTH request failed: $($_.Exception.Message)") } }
+		$heldAsync.Shell.Dispose()
+	}
+}
+Assert-True ($healthLockWhen.CurrentCount -eq 1 -and $runLockWhen.CurrentCount -eq 1) 'R6b: after the request ended both slots are free'
+Assert-True (($null -ne $healthWaitingWhen) -and ($healthWaitingWhen.GetValue($whenService).CurrentCount -eq $maxWaiting)) 'R6b: the waiting place is free again after the waiting request ended'
+# A repair that runs keeps HEALTH away as before (R06); after it ended HEALTH is allowed again.
+$null = $runLockWhen.Wait(0)
+try { $duringRepair = Invoke-WhenRequest 'HEALTH Disk' } finally { [void]$runLockWhen.Release() }
+Assert-True ($duringRepair -ceq 'BUSY') "R6b: HEALTH is BUSY while a repair runs (got '$duringRepair')"
+Assert-True ((Invoke-WhenRequest 'HEALTH Disk') -cne 'BUSY') 'R6b: HEALTH runs again after the repair ended (a fresh single check, no cache)'
+# B-4 and B-5: a sequence of repairs of one user with the check of a row in between: no step is refused because of the slot. The answers of
+# a refusal stay exactly BUSY (the window tells "service gone" and "check failed" apart by them).
+$sequenceUser = 'TEST\sequence'
+$sequenceSid = 'S-1-5-21-1-2-3-3102'
+$step1 = [string]$processMethod.Invoke($whenService, [object[]]@('RUN W_Always.ps1', $sequenceUser, $sequenceSid, $false, [long]-1))
+$step2 = [string]$processMethod.Invoke($whenService, [object[]]@('HEALTH Disk', $sequenceUser, $sequenceSid, $false, [long]-1))
+$step3 = [string]$processMethod.Invoke($whenService, [object[]]@('RUN W_Cat.ps1', $sequenceUser, $sequenceSid, $false, [long]-1))
+Assert-True ($step1 -cne 'BUSY' -and $step2 -cne 'BUSY' -and $step3 -cne 'BUSY') "R6b (B-4): repair, check of the row, next repair of one user: no step is BUSY ($step1 / $step2 / $step3)"
+
+# R6b-R1: one HEALTH request in progress per user. Before the change the pause of a user started only at the end of a run, so a second
+# request of the same user during the first one took the waiting place: one account could hold the run and the waiting place without a
+# gap, and every other user got BUSY (R34). Now every further HEALTH request of a user who has one running or waiting is BUSY at once with
+# the code R05 (and event 4002, as every refusal with R05). A request answered from the cache does not count.
+$perUserField = [SelfX.SelfXService].GetField('MaxHealthRequestsPerUser', $staticFlags)
+$perUser = if ($null -ne $perUserField) { [int]$perUserField.GetValue($null) } else { -1 }
+Assert-True ($perUser -eq 1) "R6b-R1: at most one HEALTH request of a user is in progress (MaxHealthRequestsPerUser = 1, got $perUser)"
+$enterHealthMethod = [SelfX.SelfXService].GetMethod('EnterHealthRequest', $instanceFlags)
+$leaveHealthMethod = [SelfX.SelfXService].GetMethod('LeaveHealthRequest', $instanceFlags)
+$perUserTable = [SelfX.SelfXService].GetField('healthRequestsPerUser', $instanceFlags)
+function Get-HealthInProgress { if ($null -eq $perUserTable) { return -1 }; return [int]$perUserTable.GetValue($whenService).Count }
+function Wait-AsyncAnswer($Async, [int]$Milliseconds) {
+	if (-not $Async.Handle.AsyncWaitHandle.WaitOne($Milliseconds)) { return $null }
+	try { return [string](@($Async.Shell.EndInvoke($Async.Handle)) | Select-Object -Last 1) } catch { return 'EXCEPTION ' + $_.Exception.InnerException.GetType().Name }
+}
+function Stop-AsyncRequest($Async) {
+	if ($null -eq $Async) { return }
+	if (-not $Async.Handle.AsyncWaitHandle.WaitOne(30000)) { $script:errors.Add('R6b-R1: a waiting HEALTH request did not end after the slot was released'); $Async.Shell.Stop() }
+	$Async.Shell.Dispose()
+}
+function Get-WhenLogLength { if (Test-Path -LiteralPath $whenLog) { return [IO.File]::ReadAllText($whenLog).Length } else { return 0 } }
+function Get-WhenLogAdded([int]$From) { if (Test-Path -LiteralPath $whenLog) { return [IO.File]::ReadAllText($whenLog).Substring($From) } else { return '' } }
+$userA = 'S-1-5-21-1-2-3-3201'
+$userB = 'S-1-5-21-1-2-3-3202'
+$perUserEvents = [System.Collections.Generic.List[object[]]]::new()
+[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($whenService, $perUserEvents)
+# Case 1: a health run is in progress (the test holds healthLock); the first request of user A waits. A second request of A is BUSY at
+# once with R05 (before the change it was BUSY with R34, because the request of A held the waiting place).
+$null = $healthLockWhen.Wait(0)
+$waitA = $null
+$secondA = $null
+try {
+	$waitA = Start-AsyncWhenRequest 'HEALTH Disk' 'TEST\userA' $userA
+	Start-Sleep -Milliseconds 1500
+	Assert-True (-not $waitA.Handle.IsCompleted) 'R6b-R1: the first request of user A waits for the health run in progress'
+	Assert-True ((Get-HealthInProgress) -eq 1) "R6b-R1: the waiting request of user A is counted ($(Get-HealthInProgress))"
+	# The rate limit of logged refusals (20 a minute) must not hide the line that this case reads.
+	[SelfX.SelfXService].GetField('rejectedInWindow', $instanceFlags).SetValue($whenService, 0)
+	$logFrom = Get-WhenLogLength
+	$perUserEvents.Clear()
+	$secondA = Start-AsyncWhenRequest 'HEALTH Defender' 'TEST\userA' $userA
+	$secondAnswer = Wait-AsyncAnswer $secondA 3000
+	$added = Get-WhenLogAdded $logFrom
+	Assert-True ($secondAnswer -ceq 'BUSY') "R6b-R1: a second HEALTH request of user A while the first waits is BUSY at once (got '$secondAnswer')"
+	Assert-True ($added -match '\[R05\] ' -and $added -notmatch '\[R34\] ') "R6b-R1: the second request of user A is refused with R05, not R34 (log: '$($added.Trim())')"
+	Assert-True (@($perUserEvents | Where-Object { [int]$_[0] -eq 4002 }).Count -eq 1) "R6b-R1: the refusal of the second request writes the security event 4002 ($($perUserEvents.Count) event(s))"
+	Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Always.ps1')) 'R6b-R1: a RUN of another user is not BUSY while user A has a request in progress'
+}
+finally {
+	[void]$healthLockWhen.Release()
+	Stop-AsyncRequest $waitA
+	Stop-AsyncRequest $secondA
+}
+Assert-True ((Get-HealthInProgress) -eq 0) "R6b-R1: after the request of user A ended its entry is gone ($(Get-HealthInProgress))"
+Start-Sleep -Milliseconds (($pauseSeconds + 1) * 1000)
+$againA = [string]$processMethod.Invoke($whenService, [object[]]@('HEALTH Disk', 'TEST\userA', $userA, $false, [long]-1))
+Assert-True ($againA -cne 'BUSY') "R6b-R1: after the pause user A gets HEALTH again (got '$againA')"
+# Case 2: the request of user C runs (the test holds healthLock and counts C as in progress, as ProcessRequest does). A second request of C
+# is BUSY at once; the request of user B gets the waiting place. Before the change the second request of C took the waiting place.
+# (User C, because user A is in its pause after the request above.)
+$userC = 'S-1-5-21-1-2-3-3204'
+$null = $healthLockWhen.Wait(0)
+$aMarked = $false
+$secondA = $null
+$waitB = $null
+try {
+	if ($null -ne $enterHealthMethod) { $aMarked = [bool]$enterHealthMethod.Invoke($whenService, [object[]]@('HEALTH|' + $userC)) }
+	$secondA = Start-AsyncWhenRequest 'HEALTH Disk' 'TEST\userC' $userC
+	$secondAnswer = Wait-AsyncAnswer $secondA 3000
+	Assert-True ($secondAnswer -ceq 'BUSY') "R6b-R1: a second HEALTH request of user C while C's check runs is BUSY at once (got '$secondAnswer')"
+	$waitB = Start-AsyncWhenRequest 'HEALTH Disk' 'TEST\userB' $userB
+	Start-Sleep -Milliseconds 1500
+	Assert-True (-not $waitB.Handle.IsCompleted) 'R6b-R1: the request of user B gets the waiting place while user C has a check running'
+	Assert-True ($runLockWhen.CurrentCount -eq 1) 'R6b-R1: the run slot stays free'
+}
+finally {
+	if ($aMarked) { [void]$leaveHealthMethod.Invoke($whenService, [object[]]@('HEALTH|' + $userC)) }
+	[void]$healthLockWhen.Release()
+	$answerB = if ($null -ne $waitB) { Wait-AsyncAnswer $waitB 30000 } else { $null }
+	Stop-AsyncRequest $waitB
+	Stop-AsyncRequest $secondA
+}
+Assert-True ($null -ne $answerB -and $answerB -cne 'BUSY') "R6b-R1: the waiting request of user B is answered after the run (got '$answerB')"
+Assert-True ((Get-HealthInProgress) -eq 0) "R6b-R1: after both requests no entry is left ($(Get-HealthInProgress))"
+# Case 3: an exception while a request is in progress (here: the waiting place cannot be used) also frees the entry of the user.
+$userE = 'S-1-5-21-1-2-3-3203'
+$waitingField = [SelfX.SelfXService].GetField('healthWaiting', $instanceFlags)
+$realWaiting = $waitingField.GetValue($whenService)
+$brokenWaiting = [System.Threading.SemaphoreSlim]::new(1, 1)
+$brokenWaiting.Dispose()
+$null = $healthLockWhen.Wait(0)
+$exceptionSeen = $false
+try {
+	$waitingField.SetValue($whenService, $brokenWaiting)
+	try { [void]$processMethod.Invoke($whenService, [object[]]@('HEALTH Disk', 'TEST\userE', $userE, $false, [long]-1)) } catch { $exceptionSeen = $true }
+}
+finally {
+	$waitingField.SetValue($whenService, $realWaiting)
+	[void]$healthLockWhen.Release()
+}
+Assert-True $exceptionSeen 'R6b-R1: the test request ended with an exception (unusable waiting place)'
+Assert-True ((Get-HealthInProgress) -eq 0) "R6b-R1: after an exception the entry of the user is gone ($(Get-HealthInProgress))"
+$afterException = [string]$processMethod.Invoke($whenService, [object[]]@('HEALTH Disk', 'TEST\userE', $userE, $false, [long]-1))
+Assert-True ($afterException -cne 'BUSY') "R6b-R1: after an exception the same user gets HEALTH again (got '$afterException')"
+Assert-True ($healthLockWhen.CurrentCount -eq 1 -and $runLockWhen.CurrentCount -eq 1) 'R6b-R1: after all cases both slots are free'
+[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($whenService, $null)
+
+# Code review of R6b-R: a HEALTH request that waited for the health slot checks again whether a repair started meanwhile. Before the fix
+# the check of the run slot (R06) came only before the wait, so a request that waited could start while a repair ran.
+$userW = 'S-1-5-21-1-2-3-3501'
+$null = $healthLockWhen.Wait(0)
+$waitW = $null
+$repairTaken = $false
+$answerW = $null
+try {
+	$waitW = Start-AsyncWhenRequest 'HEALTH Disk' 'TEST\userW' $userW
+	Start-Sleep -Milliseconds 1500
+	Assert-True (-not $waitW.Handle.IsCompleted) 'R6b-R review: the request of user W waits for the health run in progress'
+	# A repair starts while the request waits (the test takes the run slot as the RUN branch does).
+	$repairTaken = $runLockWhen.Wait(0)
+	# The rate limit of logged refusals (20 a minute) must not hide the line that this case reads.
+	[SelfX.SelfXService].GetField('rejectedInWindow', $instanceFlags).SetValue($whenService, 0)
+	$logFrom = Get-WhenLogLength
+	[void]$healthLockWhen.Release()
+	$answerW = Wait-AsyncAnswer $waitW 30000
+	$added = Get-WhenLogAdded $logFrom
+	Assert-True ($answerW -ceq 'BUSY' -and $added -match '\[R06\] ') "R6b-R review: a waiting HEALTH request is refused with R06 when a repair started while it waited (got '$answerW')"
+}
+finally {
+	if ($repairTaken) { [void]$runLockWhen.Release() }
+	Stop-AsyncRequest $waitW
+}
+Assert-True ($healthLockWhen.CurrentCount -eq 1 -and $runLockWhen.CurrentCount -eq 1 -and (Get-HealthInProgress) -eq 0) 'R6b-R review: after the refusal the health slot, the run slot and the entry of the user are free'
+
 # --- TerminalServer_Health: HEALTH and STATUS in the mode TerminalServer (Off = nobody, AdminOnly = elevated administrators) ---------
 $accessMethod = [SelfX.SelfXService].GetMethod('GetHealthAccess', $staticFlags)
 Assert-True ($null -ne $accessMethod) 'TerminalServer_Health: the service has the access check'
@@ -1735,11 +1964,11 @@ Assert-True (@($healthLines | Where-Object { $_ -cmatch 'caller=;app=;' }).Count
 # Reason codes: one list of constants, no code twice, every refusal of ProcessRequest and ProcessAppRetry has one.
 $reasonFields = @([SelfX.SelfXService].GetFields($staticFlags) | Where-Object { $_.IsLiteral -and $_.FieldType -eq [string] -and $_.Name -like 'Reason*' })
 $reasonCodes = @($reasonFields | ForEach-Object { [string]$_.GetRawConstantValue() })
-Assert-True ($reasonFields.Count -eq 33) "Reason codes: 33 codes (got $($reasonFields.Count))"
+Assert-True ($reasonFields.Count -eq 34) "Reason codes: 34 codes (got $($reasonFields.Count))"
 Assert-True (@($reasonCodes | Where-Object { $_ -cnotmatch '^R\d{2}\z' }).Count -eq 0) 'Reason codes: every code has the form R and two digits'
 Assert-True (@($reasonCodes | Select-Object -Unique).Count -eq $reasonCodes.Count) "Reason codes: no code twice ($(($reasonCodes | Group-Object | Where-Object Count -gt 1 | ForEach-Object Name) -join ', '))"
-$expected = @(1..33 | ForEach-Object { 'R{0:D2}' -f $_ })
-Assert-True ((@($reasonCodes | Sort-Object) -join ',') -ceq ($expected -join ',')) 'Reason codes: R01 to R33 without a gap'
+$expected = @(1..34 | ForEach-Object { 'R{0:D2}' -f $_ })
+Assert-True ((@($reasonCodes | Sort-Object) -join ',') -ceq ($expected -join ',')) 'Reason codes: R01 to R34 without a gap'
 foreach ($field in $reasonFields) {
 	$uses = ([regex]::Matches($sourceText, '\b' + $field.Name + '\b')).Count
 	Assert-True ($uses -ge 2) "Reason codes: $($field.Name) is used (found $($uses - 1) use)"
@@ -1752,7 +1981,7 @@ Assert-True ($definitionStart -gt 0 -and $definitionEnd -gt $definitionStart -an
 Assert-True ($processText -cnotmatch 'return "(ERROR|BUSY|UNAVAILABLE)') 'Reason codes: no answer ERROR, BUSY or UNAVAILABLE without Refuse'
 Assert-True (([regex]::Matches($processText, 'return HealthUnavailableResponse;')).Count -eq 1 -and $processText.Contains('if (!IsHealthAllowed(callerIsAdmin)) return HealthUnavailableResponse;')) 'Reason codes: only STATUS answers UNAVAILABLE without a code'
 $refusals = @([regex]::Matches($processText, 'Refuse\((?<code>[^,]+), (?<answer>"[^"]*"|HealthUnavailableResponse)'))
-Assert-True ($refusals.Count -eq 25) "Reason codes: 25 refusals in ProcessRequest and ProcessAppRetry (got $($refusals.Count))"
+Assert-True ($refusals.Count -eq 28) "Reason codes: 28 refusals in ProcessRequest and ProcessAppRetry (R6b-R1: a second refusal with R05; review: a second R06 after the wait; got $($refusals.Count))"
 Assert-True (@($refusals | Where-Object { $_.Groups['code'].Value -cnotmatch '^(Reason\w+|others < 0 \? ReasonSessionsUnreadable : ReasonOtherUserSignedIn)$' }).Count -eq 0) 'Reason codes: every Refuse names a code constant'
 # The answers to the client are the answers of protocol 1.2.0 (older windows keep working).
 $oldAnswers = @('"ERROR Empty request"', 'HealthUnavailableResponse', '"ERROR Health collector not installed"', '"ERROR Invalid health check name"', '"BUSY"', '"ERROR Invalid health request"',
@@ -3227,6 +3456,146 @@ finally {
 	Remove-Item -LiteralPath ('HKCU:\' + ($appKeyName -replace '\\Win32Apps$', '')) -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# R6b-R3 (B-15): a single check of a row that does not exist. HEALTH Custom <base64 of an unknown name> passes the pattern and the slots,
+# and HealthStatus.ps1 answers it with the row Collection/Unknown. The script runs from a copy of the sources (without SelfXLog.ps1, so no
+# log is written) through the start path of the service. (The test before R6b-R3 sent "HEALTH NoSuchRow", which the pattern refuses long
+# before the slots, so "not BUSY" was always true.)
+$unknownName = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('No such check ' + [guid]::NewGuid().ToString('N')))
+$b15Root = Join-Path $dataRoot ('B15-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $b15Root -Force | Out-Null
+foreach ($name in 'HealthStatus.ps1', 'SelfXPaths.ps1', 'SelfXEnvironment.ps1', 'SelfXDefender.ps1', 'SelfXSearch.ps1', 'SelfXDeviceSecurity.ps1', 'Health_Config.xml') {
+	Copy-Item -LiteralPath (Join-Path $PSScriptRoot "Sources\$name") -Destination $b15Root
+}
+$b15Answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $b15Root 'HealthStatus.ps1'), 'HealthStatus.ps1', 60, 'TEST\b15', $true, (' -OnlyId Custom -OnlyName ' + $unknownName), $null, $false, $false, $null, $null))
+$b15Rows = @()
+if ($b15Answer -like 'HEALTH *') { try { $b15Rows = @([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b15Answer.Substring(7))) | ConvertFrom-Json) } catch { $b15Rows = @() } }
+Assert-True ($b15Answer -like 'HEALTH *') "R6b-R3 (B-15): a single check of an unknown custom row is answered with HEALTH (got '$(if ($b15Answer.Length -gt 80) { $b15Answer.Substring(0, 80) } else { $b15Answer })')"
+Assert-True ($b15Rows.Count -eq 1 -and "$($b15Rows[0].Id)" -ceq 'Collection' -and "$($b15Rows[0].Status)" -ceq 'Unknown') "R6b-R3 (B-15): the answer is the row Collection/Unknown ($(@($b15Rows | ForEach-Object { "$($_.Id)/$($_.Status)" }) -join ', '))"
+# Through ProcessRequest: the request passes the pattern and the slots (it ends at the file check of the test installation, not with BUSY).
+# The full check of the same user within the pause is BUSY with R05 (the window waits SelfX_HealthRetryDelayMs for it); after the pause it
+# is not BUSY. The status cache is older than a minute, so the full check is not answered from it.
+$b15User = 'S-1-5-21-1-2-3-3301'
+Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"OK"}]' 5
+$b15Single = [string]$processMethod.Invoke($whenService, [object[]]@(('HEALTH Custom ' + $unknownName), 'TEST\b15', $b15User, $false, [long]-1))
+Assert-True ($b15Single -cne 'BUSY' -and $b15Single -cne 'ERROR Invalid health request') "R6b-R3 (B-15): HEALTH Custom with an unknown name passes the pattern and the slots (got '$b15Single')"
+# The rate limit of logged refusals (20 a minute) must not hide the line that this case reads.
+[SelfX.SelfXService].GetField('rejectedInWindow', $instanceFlags).SetValue($whenService, 0)
+$logFrom = Get-WhenLogLength
+$b15Within = [string]$processMethod.Invoke($whenService, [object[]]@('HEALTH', 'TEST\b15', $b15User, $false, [long]-1))
+$added = Get-WhenLogAdded $logFrom
+Assert-True ($b15Within -ceq 'BUSY' -and $added -match '\[R05\] ') "R6b-R3 (B-15): the full check of the same user within the pause is BUSY with R05 (got '$b15Within')"
+Start-Sleep -Milliseconds (($pauseSeconds + 1) * 1000)
+$b15After = [string]$processMethod.Invoke($whenService, [object[]]@('HEALTH', 'TEST\b15', $b15User, $false, [long]-1))
+Assert-True ($b15After -cne 'BUSY') "R6b-R3 (B-15): the full check of the same user after the pause ($pauseSeconds s + 1 s) is not BUSY (got '$b15After')"
+# C17: the repair of the row Applications (When="NotOK") with the row in Error or Pending is started while a HEALTH request of another user
+# waits for a health run in progress (the test holds healthLock): the repair is not BUSY.
+$null = $healthLockWhen.Wait(0)
+$c17Wait = $null
+try {
+	$c17Wait = Start-AsyncWhenRequest 'HEALTH Applications' 'TEST\c17' 'S-1-5-21-1-2-3-3302'
+	Start-Sleep -Milliseconds 1000
+	Assert-True (-not $c17Wait.Handle.IsCompleted) 'R6b-R3 (C17): the HEALTH request of another user waits for the health run in progress'
+	foreach ($c17Status in 'Error', 'Pending') {
+		Set-WhenCache ('[{"Id":"Applications","Name":"","Status":"' + $c17Status + '"}]')
+		$c17Run = Invoke-WhenRequest 'RUN W_Apps.ps1'
+		Assert-True (Test-WhenAllowed $c17Run) "R6b-R3 (C17): Applications $c17Status, the repair is started while a HEALTH request waits (got '$c17Run')"
+	}
+}
+finally {
+	[void]$healthLockWhen.Release()
+	Stop-AsyncRequest $c17Wait
+}
+Remove-Item -LiteralPath $b15Root -Recurse -Force -ErrorAction SilentlyContinue
+
+# R6b-R6: the line "Background health check not due yet" only until the first background run of this service process. Before R6b-R6 its
+# text carried the time of the last result and changed after every run, so it came back after each run and the line "Background health
+# checks active" came back with it. The decision "due or not" is a function of its own (IsBackgroundCheckDue).
+$dueMethod = [SelfX.SelfXService].GetMethod('IsBackgroundCheckDue', $staticFlags)
+$noteMethod = [SelfX.SelfXService].GetMethod('NoteBackgroundNotDue', $instanceFlags)
+$runStartedField = [SelfX.SelfXService].GetField('backgroundRunStarted', $instanceFlags)
+Assert-True ($null -ne $dueMethod -and $null -ne $noteMethod -and $null -ne $runStartedField) 'R6b-R6: the service has IsBackgroundCheckDue, NoteBackgroundNotDue and backgroundRunStarted'
+if ($null -ne $dueMethod -and $null -ne $noteMethod -and $null -ne $runStartedField) {
+	$t0 = [datetime]::new(2030, 1, 1, 12, 0, 0, [DateTimeKind]::Utc)
+	foreach ($case in @(
+		@($t0, $t0.AddMinutes(14).AddSeconds(59), 15, $false, 'one second before the interval'),
+		@($t0, $t0.AddMinutes(15), 15, $true, 'exactly one interval after the last result'),
+		@($t0, $t0.AddDays(1), 15, $true, 'a day later'),
+		@([datetime]::MinValue, $t0, 15, $true, 'without any result'))) {
+		Assert-True (([bool]$dueMethod.Invoke($null, [object[]]@($case[0], $case[1], [int]$case[2]))) -eq $case[3]) "R6b-R6: due = $($case[3]) $($case[4])"
+	}
+	function Get-NotDueLines { if (-not (Test-Path -LiteralPath $whenLog)) { return @() }; return @([IO.File]::ReadAllLines($whenLog) | Where-Object { $_ -match 'Background health check not due yet' }) }
+	$runStartedField.SetValue($whenService, $false)
+	$notDueBefore = @(Get-NotDueLines).Count
+	[void]$noteMethod.Invoke($whenService, [object[]]@($t0, 15))
+	$notDue = @(Get-NotDueLines)
+	Assert-True ($notDue.Count -eq $notDueBefore + 1 -and $notDue[-1] -match '2030-01-01 12:00:00 UTC' -and $notDue[-1] -match '2030-01-01 12:15:00 UTC') "R6b-R6: after the start the line names the last change of the status cache and the next check ($($notDue[-1]))"
+	Assert-True ($notDue[-1] -notmatch 'last result') 'R6b-R6: the line does not call the time "last result" (a check of a user also writes the status cache)'
+	[void]$noteMethod.Invoke($whenService, [object[]]@($t0, 15))
+	Assert-True (@(Get-NotDueLines).Count -eq $notDueBefore + 1) 'R6b-R6: the same line is not written again every minute'
+	# The background loop sets backgroundRunStarted when a run begins; then a newer status cache writes no further line.
+	$runStartedField.SetValue($whenService, $true)
+	[void]$noteMethod.Invoke($whenService, [object[]]@($t0.AddMinutes(20), 15))
+	Assert-True (@(Get-NotDueLines).Count -eq $notDueBefore + 1) 'R6b-R6: after the first background run the line is not written again'
+	$runStartedField.SetValue($whenService, $false)
+}
+Assert-True ($sourceText -match 'lastBackgroundAttempt = DateTime\.UtcNow;\s*backgroundRunStarted = true;') 'R6b-R6: the background loop marks its first run where it starts it'
+Assert-True ($sourceText -match 'if \(!IsBackgroundCheckDue\(last, DateTime\.UtcNow, settings\.IntervalMinutes\)\)\s*\{[^}]*NoteBackgroundNotDue\(last, settings\.IntervalMinutes\);') 'R6b-R6: the background loop uses IsBackgroundCheckDue and NoteBackgroundNotDue'
+
+# R6b-R9: HEALTH and RUN at the same time, with real processes. A health run takes healthLock as the HEALTH branch does and runs a test check
+# that needs five seconds; meanwhile a RUN of another user takes runLock as the RUN branch does and ends with DONE 0. Both runs have their
+# own job object, both slots are free afterwards, and the status cache is valid JSON (only the health run writes it).
+$healthLockEv = [SelfX.SelfXService].GetField('healthLock', $instanceFlags).GetValue($evService)
+$runLockEv = [SelfX.SelfXService].GetField('runLock', $instanceFlags).GetValue($evService)
+$runJobsEv = [SelfX.SelfXService].GetField('runJobs', $instanceFlags).GetValue($evService)
+$evCacheFile = [string][SelfX.SelfXService].GetField('cacheFile', $instanceFlags).GetValue($evService)
+New-Item -ItemType Directory -Path $evScripts, (Split-Path -Parent $evCacheFile) -Force | Out-Null
+Set-Content -LiteralPath (Join-Path $evScripts 'Ev_SlowHealth.ps1') -Value @(
+	'param([switch]$Collect, [string]$OnlyId, [string]$OnlyName, [string]$CacheFile)',
+	'Start-Sleep -Seconds 5',
+	'$json = ''[{"Id":"Disk","Name":"C:","Status":"OK","Detail":"slow"}]''',
+	'if ($CacheFile) { [IO.File]::WriteAllText($CacheFile, $json) }',
+	'Write-Output $json',
+	'exit 0')
+Set-Content -LiteralPath (Join-Path $evScripts 'Ev_SlowRun.ps1') -Value @('Start-Sleep -Seconds 2', 'exit 0')
+function Start-SlotRun($Lock, [string]$Script, [string]$Name, [bool]$Health, [string]$Sid) {
+	$shell = [powershell]::Create()
+	[void]$shell.AddScript({
+		param($Method, $Service, $Lock, $Pwsh, $Script, $Name, $Health, $Sid)
+		if (-not $Lock.Wait(0)) { return 'SLOT TAKEN' }
+		try { return [string]$Method.Invoke($Service, [object[]]@($Pwsh, $Script, $Name, 60, 'TEST\concurrent', $Health, '', $Sid, $false, $false, $null, $null)) }
+		finally { [void]$Lock.Release() }
+	}).AddArgument($startScript).AddArgument($evService).AddArgument($Lock).AddArgument($pwshPath).AddArgument($Script).AddArgument($Name).AddArgument($Health).AddArgument($Sid)
+	return [pscustomobject]@{ Shell = $shell; Handle = $shell.BeginInvoke() }
+}
+function Wait-SlotRun($Async) {
+	if (-not $Async.Handle.AsyncWaitHandle.WaitOne(60000)) { $Async.Shell.Stop(); $Async.Shell.Dispose(); return 'NO ANSWER' }
+	try { return [string](@($Async.Shell.EndInvoke($Async.Handle)) | Select-Object -Last 1) } catch { return 'EXCEPTION ' + $_.Exception.Message } finally { $Async.Shell.Dispose() }
+}
+Remove-Item -LiteralPath $evCacheFile -Force -ErrorAction SilentlyContinue
+$healthRun = Start-SlotRun $healthLockEv (Join-Path $evScripts 'Ev_SlowHealth.ps1') 'HealthStatus.ps1' $true $null
+Start-Sleep -Milliseconds 1500
+Assert-True ($healthLockEv.CurrentCount -eq 0 -and $runLockEv.CurrentCount -eq 1) 'R6b-R9: while the health run is in progress its slot is taken and the run slot is free'
+$repairRun = Start-SlotRun $runLockEv (Join-Path $evScripts 'Ev_SlowRun.ps1') 'Ev_SlowRun.ps1' $false 'S-1-5-21-1-2-3-3401'
+$bothJobs = 0
+$watch = [Diagnostics.Stopwatch]::StartNew()
+while ($watch.ElapsedMilliseconds -lt 3000) {
+	$jobsNow = 0
+	[Threading.Monitor]::Enter($runJobsEv)
+	try { $jobsNow = $runJobsEv.Count } finally { [Threading.Monitor]::Exit($runJobsEv) }
+	if ($jobsNow -gt $bothJobs) { $bothJobs = $jobsNow }
+	if ($bothJobs -ge 2) { break }
+	Start-Sleep -Milliseconds 100
+}
+$repairAnswer = Wait-SlotRun $repairRun
+$healthAnswer = Wait-SlotRun $healthRun
+Assert-True ($bothJobs -ge 2) "R6b-R9: the health run and the repair run each have a job object at the same time ($bothJobs listed)"
+Assert-True (Test-Done $repairAnswer '0') "R6b-R9: the repair of another user ends with DONE 0 while the health run is in progress (got '$repairAnswer')"
+Assert-True ($healthAnswer -like 'HEALTH *') "R6b-R9: the health run ends with its answer (got '$(if ($healthAnswer.Length -gt 60) { $healthAnswer.Substring(0, 60) } else { $healthAnswer })')"
+Assert-True ($healthLockEv.CurrentCount -eq 1 -and $runLockEv.CurrentCount -eq 1) 'R6b-R9: afterwards both slots are free'
+$cacheOk = $false
+try { $cacheOk = @([IO.File]::ReadAllText($evCacheFile) | ConvertFrom-Json).Count -eq 1 } catch { $cacheOk = $false }
+Assert-True $cacheOk 'R6b-R9: the status cache is valid JSON after both runs'
+
 # --- N5 (pass 2): an unexpected exception while a request is processed gets the fixed answer, not a timeout ---
 Assert-True ($sourceText -match 'response = "ERROR Internal error";') 'N5: the service answers an unexpected exception with the fixed text ERROR Internal error'
 Assert-True ($sourceText -notmatch 'ERROR Internal error"\s*\+') 'N5: the fixed answer carries no exception details'
@@ -3682,6 +4051,117 @@ finally {
 	try { $service.StopListening() } catch { }
 	Remove-Item -LiteralPath $dataRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
+
+# R6b-R2: event 4013 after a restart. The service records what it reported in Cache\Health.reported.json (Id, Name, Status) and takes only
+# that file over at the start, when it is at most 24 hours old. The status cache Health.json is not used: the script writes it before the
+# service reports, so an error in it may never have been reported. Every case gets its own window of the event limit (Use-NewEventWindow).
+$seedMethod = [SelfX.SelfXService].GetMethod('SeedReportedHealthRows', $instanceFlags)
+$seedMethodNew = $null -ne $seedMethod
+# Red proof before R6b-R2: the earlier seed from the status cache (SeedHealthRowsFromCache) stands in, so the cases show the old behaviour.
+if ($null -eq $seedMethod) { $seedMethod = [SelfX.SelfXService].GetMethod('SeedHealthRowsFromCache', $instanceFlags) }
+$seedCache = [SelfX.SelfXService].GetField('cacheFile', $instanceFlags).GetValue($evService)
+$reportedField = [SelfX.SelfXService].GetField('healthReportedFile', $instanceFlags)
+$seedReported = if ($null -ne $reportedField) { [string]$reportedField.GetValue($evService) } else { Join-Path (Split-Path -Parent $seedCache) 'Health.reported.json' }
+$seedRows = [SelfX.SelfXService].GetField('healthRowStatus', $instanceFlags).GetValue($evService)
+$seedSafe = [SelfX.SelfXService].GetField('dataFolderSafe', $instanceFlags)
+$script:r2Clock = [datetime]::new(2031, 1, 1, 0, 0, 0, [DateTimeKind]::Utc)
+function Use-NewEventWindow { $script:r2Clock = $script:r2Clock.AddHours(1); $evClock.SetValue($evService, [Nullable[datetime]]$script:r2Clock); Clear-TestEvents }
+# A restart of the service: the table of the rows is empty, then the service seeds it as at its start.
+function Invoke-HealthRestart { $seedRows.Clear(); if ($null -eq $seedMethod) { return 0 }; return [int]$seedMethod.Invoke($evService, @()) }
+function Remove-SeedFile([string]$Path) { if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Recurse -Force } }
+function Get-ReportedRows { if (-not (Test-Path -LiteralPath $seedReported -PathType Leaf)) { return @() }; return @([IO.File]::ReadAllText($seedReported) | ConvertFrom-Json) }
+$utf8 = New-Object Text.UTF8Encoding($false)
+New-Item -ItemType Directory -Path (Split-Path -Parent $seedCache) -Force | Out-Null
+Assert-True $seedMethodNew 'R6b-R2: the service has SeedReportedHealthRows'
+Assert-True ($seedReported -like '*\Cache\Health.reported.json') "R6b-R2: the file is Cache\Health.reported.json next to the status cache ($seedReported)"
+$cacheJson = '[{"Id":"Services","Name":"Spooler","Status":"Error","Detail":"SECRET-DETAIL-1"},{"Id":"Disk","Name":"C:","Status":"OK","Detail":"SECRET-DETAIL-2"}]'
+# 1. After a run the file exists and holds Id, Name and Status of every row, never a detail.
+Remove-SeedFile $seedReported; Remove-SeedFile $seedCache
+$null = Invoke-HealthRestart; Use-NewEventWindow
+$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
+$reportedText = if (Test-Path -LiteralPath $seedReported) { [IO.File]::ReadAllText($seedReported) } else { '' }
+Assert-True ($reportedText.Length -gt 0) 'R6b-R2: a run writes Health.reported.json'
+Assert-True ($reportedText -notmatch 'SECRET' -and $reportedText -notmatch 'Detail') "R6b-R2: Health.reported.json holds no detail text ($reportedText)"
+$rows = @(Get-ReportedRows)
+Assert-True ($rows.Count -eq 2 -and @($rows | Where-Object { $_.Id -ceq 'Services' -and $_.Name -ceq 'Spooler' -and $_.Status -ceq 'Error' }).Count -eq 1) "R6b-R2: the file lists every row with its status ($reportedText)"
+Assert-True (@($rows | ForEach-Object { @($_.PSObject.Properties.Name) -join ',' } | Sort-Object -Unique) -join ';' -ceq 'Id,Name,Status') 'R6b-R2: a row of the file has only Id, Name and Status'
+Assert-True (-not (Test-Path -LiteralPath ($seedReported + '.tmp'))) 'R6b-R2: no temporary file is left'
+# 2. Restart: a reported error is not reported again; a row that changed since is reported once with its previous status.
+Assert-True ((Invoke-HealthRestart) -eq 2) 'R6b-R2: after a restart two rows are taken over from Health.reported.json'
+Use-NewEventWindow
+$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
+Assert-True (@(Get-TestEvents 4013).Count -eq 0) 'R6b-R2: after a restart a reported error is not reported again (no 4013)'
+Assert-True (($null -eq $seedMethod) -or [int]$seedMethod.Invoke($evService, @()) -eq 0) 'R6b-R2: rows that are known are not seeded a second time'
+$changedJson = '[{"Id":"Services","Name":"Spooler","Status":"Error","Detail":"x"},{"Id":"Disk","Name":"C:","Status":"Error","Detail":"z"}]'
+$null = $reportChanges.Invoke($evService, [object[]]@($changedJson))
+$seedEvents = @(Get-TestEvents 4013)
+Assert-True ($seedEvents.Count -eq 1 -and [string]$seedEvents[0][2][1] -ceq 'Disk' -and [string]$seedEvents[0][2][3] -ceq 'OK') "R6b-R2: a row that changed to Error since then is reported once with its previous status ($($seedEvents.Count) event(s))"
+# 3. The service stopped between the status cache and the event: Health.json lists the error, Health.reported.json does not. After the
+# restart the error is reported (before R6b-R2 the status cache seeded the table and the error was never reported).
+[IO.File]::WriteAllText($seedCache, $cacheJson, $utf8)
+Remove-SeedFile $seedReported
+Assert-True ((Invoke-HealthRestart) -eq 0) 'R6b-R2: without Health.reported.json nothing is seeded, also when Health.json lists an error'
+Use-NewEventWindow
+$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
+Assert-True (@(Get-TestEvents 4013).Count -eq 1) "R6b-R2: an error in Health.json that was never reported is reported after the restart (got $(@(Get-TestEvents 4013).Count))"
+Remove-SeedFile $seedCache
+# 4. A file older than 24 hours is not taken over: the first run reports the known error again.
+if (Test-Path -LiteralPath $seedReported -PathType Leaf) { [IO.File]::SetLastWriteTimeUtc($seedReported, [datetime]::UtcNow.AddHours(-25)) }
+Assert-True ((Invoke-HealthRestart) -eq 0) 'R6b-R2: a file of 25 hours is not taken over'
+Use-NewEventWindow
+$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
+Assert-True (@(Get-TestEvents 4013).Count -eq 1) "R6b-R2: after a restart with a 25 hours old file the error is reported again (got $(@(Get-TestEvents 4013).Count))"
+if (Test-Path -LiteralPath $seedReported -PathType Leaf) { [IO.File]::SetLastWriteTimeUtc($seedReported, [datetime]::UtcNow.AddHours(2)) }
+Assert-True ((Invoke-HealthRestart) -eq 0) 'R6b-R2: a file with a time in the future is not taken over'
+# 5. An event left out by the rate limit does not count as reported: 21 rows change to Error at once, 20 events are written, the 21st row
+# is not in the file as Error and is reported after the restart.
+$limitRows = for ($i = 1; $i -le 21; $i++) { '{"Id":"Services","Name":"S' + $i.ToString('00') + '","Status":"Error"}' }
+$limitJson = '[' + ($limitRows -join ',') + ']'
+Remove-SeedFile $seedReported
+$null = Invoke-HealthRestart; Use-NewEventWindow
+$null = $reportChanges.Invoke($evService, [object[]]@($limitJson))
+Assert-True (@(Get-TestEvents 4013).Count -eq 20) "R6b-R2: the rate limit writes 20 of 21 events (got $(@(Get-TestEvents 4013).Count))"
+$limitedName = @('S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07', 'S08', 'S09', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18', 'S19', 'S20', 'S21') | Where-Object { $n = $_; @(Get-TestEvents 4013 | Where-Object { [string]$_[2][2] -ceq $n }).Count -eq 0 }
+Assert-True (@($limitedName).Count -eq 1) "R6b-R2: exactly one row was left out by the rate limit ($(@($limitedName) -join ','))"
+Assert-True (@(Get-ReportedRows | Where-Object { $_.Name -ceq "$limitedName" -and $_.Status -ceq 'Error' }).Count -eq 0) 'R6b-R2: the row whose event was left out is not recorded as reported'
+$null = Invoke-HealthRestart; Use-NewEventWindow
+$null = $reportChanges.Invoke($evService, [object[]]@($limitJson))
+$afterLimit = @(Get-TestEvents 4013)
+Assert-True ($afterLimit.Count -eq 1 -and [string]$afterLimit[0][2][2] -ceq "$limitedName") "R6b-R2: after the restart exactly the row that was left out is reported ($($afterLimit.Count) event(s))"
+# 6. Negative: a corrupt, empty or oversized file, an unsafe data folder and a link or folder in place of the file seed nothing; the first
+# run then reports the known error. A run with an unsafe data folder writes no file.
+$null = Invoke-HealthRestart; Use-NewEventWindow
+$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
+$maxCache = [int]([SelfX.SelfXService].GetField('MaxCacheLength', $staticFlags).GetValue($null))
+foreach ($bad in @('{not json', '', ('[' + (' ' * $maxCache) + ']'))) {
+	[IO.File]::WriteAllText($seedReported, $bad, $utf8)
+	$label = if ($bad.Length -gt 20) { "$($bad.Length) bytes" } else { "'$bad'" }
+	Assert-True ((Invoke-HealthRestart) -eq 0) "R6b-R2: a file with $label seeds nothing"
+}
+$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
+$seedSafe.SetValue($evService, $false)
+try {
+	Assert-True ((Invoke-HealthRestart) -eq 0) 'R6b-R2: a data folder that failed the safety check seeds nothing (a normal user cannot hide 4013 through it)'
+	Remove-SeedFile $seedReported
+	$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
+	Assert-True (-not (Test-Path -LiteralPath $seedReported)) 'R6b-R2: with an unsafe data folder no file is written'
+}
+finally { $seedSafe.SetValue($evService, $true) }
+$linkTarget = Join-Path $dataRoot ('ReportedTarget-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $linkTarget -Force | Out-Null
+Remove-SeedFile $seedReported
+$null = New-Item -ItemType Junction -Path $seedReported -Target $linkTarget
+try {
+	Assert-True ((Invoke-HealthRestart) -eq 0) 'R6b-R2: a link in place of the file seeds nothing'
+	Use-NewEventWindow
+	$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
+	Assert-True (@(Get-TestEvents 4013).Count -eq 1) 'R6b-R2: with a link in place of the file the first run reports the known error'
+	Assert-True (@(Get-ChildItem -LiteralPath $linkTarget -Force).Count -eq 0 -and ((Get-Item -LiteralPath $seedReported -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) 'R6b-R2: nothing is written through a link in place of the file'
+}
+finally { [IO.Directory]::Delete($seedReported); Remove-Item -LiteralPath $linkTarget -Recurse -Force -ErrorAction SilentlyContinue }
+$seedRows.Clear(); Remove-SeedFile $seedReported; Remove-SeedFile $seedCache; Clear-TestEvents
+Assert-True ($sourceText -match 'VerifyDataFolder\(\);[\s\S]{0,400}SeedReportedHealthRows\(\);[\s\S]{0,200}listener = new Thread\(ListenLoop\)') 'R6b-R2: the table is seeded at the start, before the listener and the first run'
+Assert-True ($sourceText -notmatch 'TimeSpan\.FromDays\(3650\)') 'R6b-R2: no status file is read without an age limit'
 
 if ($script:errors.Count -gt 0) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }

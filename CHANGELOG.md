@@ -357,6 +357,25 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 ### Dienst und Sicherheit
 
+- Ereignis 4013 meldet bekannte Fehler nach einem Neustart des Dienstes nicht mehr erneut. Nach jeder Prüfung hält der Dienst die gemeldeten Zeilen in
+  `ProgramData\SelfX\Cache\Health.reported.json` fest (Art, Name und Status) und übernimmt die Datei beim nächsten Start, wenn sie höchstens 24 Stunden
+  alt ist; gemeldet werden nur Zeilen, die sich seitdem geändert haben. Ein Fehler, der nie gemeldet wurde (der Dienst endete zwischen Prüfung und
+  Ereignis, oder die Drosselung hat das Ereignis ausgelassen), wird nach dem Neustart weiter gemeldet. Ereignis 4014 bleibt, wie es war: Eine
+  fehlgeschlagene Intune-App wird nach jedem Start erneut gemeldet. Die Hintergrundprüfung schreibt nach dem Start einmal eine
+  Zeile, wenn sie noch nicht läuft, weil der Status-Cache jünger als das Intervall ist (nach dem ersten Lauf der Hintergrundprüfung nicht mehr;
+  `StartDelaySeconds` ist der früheste Zeitpunkt der ersten Prüfung, fällig ist sie ein Intervall nach dem letzten Ergebnis, das Verhalten ist unverändert
+  und jetzt in `Health_Config.xml` und der Konfigurationsanleitung beschrieben), mit dem Zeitpunkt der nächsten Prüfung. Nicht auf einem Gerät ausprobiert.
+
+- Eine `HEALTH`-Anfrage belegt nicht mehr den Platz von `RUN`. Vorher konnten wiederholte `HEALTH <Id>`-Anfragen mehrerer
+  Nutzer den Platz so lange besetzen, dass eine Reparatur eines anderen Nutzers `BUSY` bekam. `HEALTH` hat jetzt einen
+  eigenen Platz; eine Anfrage darf auf eine laufende Prüfung warten, jede weitere bekommt sofort `BUSY` (Logcode `R34`,
+  Grenze `MaxWaitingHealthRequests`). Eine laufende Reparatur hält `HEALTH` weiterhin fern. Ein gefiltertes `HEALTH` kommt
+  nie aus dem Cache, der Status nach einer Reparatur bleibt also frisch. Jeder Nutzer hat höchstens eine `HEALTH`-Anfrage in Arbeit
+  (laufend oder wartend, Grenze `MaxHealthRequestsPerUser`); eine weitere Anfrage desselben Nutzers bekommt sofort `BUSY` (Logcode
+  `R05`, Ereignis 4002), ein Konto kann also nicht die laufende Prüfung und den Warteplatz zugleich halten. Eine Anfrage, die gewartet hat,
+  wird abgelehnt (`R06`), wenn während ihrer Wartezeit eine Reparatur gestartet ist. Nicht mit zwei
+  angemeldeten Nutzern auf einem Gerät ausprobiert.
+
 - Der Bericht eines normalen Nutzers enthält jetzt die eigenen Aktionen des Nutzers (`Own-Actions.txt`) und einen Problembericht
   (`SelfX-Problembericht.md`). Eine Aktion gehört einem Nutzer nur über die SID, die der Dienst geschrieben hat: im Kopf einer Lauf-Datei
   des Debug-Modus oder in Start-, End- und Ablehnungszeile von `SelfXService.log`. Andere Nutzer, Hintergrundläufe und Statusprüfungen
@@ -491,6 +510,19 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   geprüft.
 
 ### Installation und Betrieb
+
+- `Install.ps1` und `Uninstall.ps1` enden jetzt mit einem klaren Exitcode für Intune: 0 für Erfolg, 1618 für einen vorübergehenden Fehler und 1 für
+  jeden anderen Fehler. Vorübergehend sind nur ein Ordner, der sich nicht umbenennen lässt, weil eine Datei darin offen ist oder der Zugriff
+  verweigert wird (ein fehlender Ordner oder ein vorhandenes Ziel nicht), ein Dienst, der bei der Installation nicht stoppt oder nicht verschwindet,
+  und Dateien, die andere Programme bei der Deinstallation noch halten. Intune behandelt 1618 als *Wiederholen* (drei Versuche im Abstand von fünf
+  Minuten). Ein abgelehntes Paket, eine falsche Signatur oder ein falscher Hash, ein nicht unterstütztes Windows, unsichere Rechte eines Ordners, ein
+  Dienst, den `sc.exe` bei der Deinstallation nicht löschen kann, und ein Rückweg, der im selben Lauf scheitert, sind nie vorübergehend; eine
+  erforderliche App, die mit 1 scheiterte, bietet Intune innerhalb von etwa 24 Stunden erneut an. Setzt ein späterer Lauf ein unterbrochenes Update
+  fort und sein Rückweg scheitert an einem Ordner oder Dienst in Benutzung, endet er mit 1618, und der nächste Versuch setzt fort. Fehlt PowerShell 7,
+  bleibt die Installation in Windows PowerShell 5.1 mit Exitcode 0. Die Ausgabe des Builds, die Anleitung des Paketassistenten und die
+  Installationsanleitung nennen die Codes; die Anleitung sagt auch, wo der Grund eines Fehlers steht (die Prüfungen vor dem Start des Protokolls
+  schreiben kein Log). Nicht auf einem Gerät ausprobiert: der erneute Versuch in Intune nach einem gesperrten Ordner, ein Update und eine
+  Deinstallation mit offener Datei.
 
 - **PowerShell 7 zuerst.** `Install.ps1`, `Uninstall.ps1` und `Collect-DeviceLogs.ps1` werden weiter mit Windows PowerShell 5.1
   gestartet, laufen aber in PowerShell 7 weiter, wenn es da ist: einmal, am festen Pfad `%ProgramFiles%\PowerShell\7\pwsh.exe`,

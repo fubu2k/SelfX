@@ -57,7 +57,7 @@
     Name    : New-SelfXIntuneWin.ps1
     Package : SelfX (repository tool, not installed)
     Context : Packaging, run by the administrator; no administrator rights needed
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -80,6 +80,7 @@
     3.1.0    2026-11-29  fubu2k               Service\SelfXAssist.cs and Assist\SelfX.Assist.exe removed from the checks (on-premises AI interface removed)
     3.1.0    2026-11-29  fubu2k               Service\SelfXWinRT.cs and WinRT\SelfXWinRT.dll removed from the checks; licence texts into App\Licenses
                                               (Add-SelfXLicenseFolder)
+    3.1.1    2026-12-04  fubu2k               R6b: the output names the return codes for the app in Intune (0 success, 1618 retry, every other code failed)
 #>
 
 [CmdletBinding()]
@@ -229,6 +230,7 @@ try {
                 $detectionTarget = Join-Path $OutputFolder ('SelfX-{0}-{1}.Detection.ps1' -f $name, $version)
                 $digests = New-SelfXDetectionScript -Stage $stage -Target $detectionTarget
                 Write-Host "Service: $detectionTarget contains the digest of SelfX.Code.json ($($digests.Code)) and of SelfX.Config.json ($($digests.Config)). Upload this file as the detection script to Intune."
+                Write-Host ('Service: return codes for the app in Intune: 0 = success, {0} = retry (transient failure, for example a folder or service in use; Intune type Retry), every other code = failed (Intune default).' -f $script:SelfXExitRetry)
             }
             $file = Get-Item -LiteralPath $target
             $results.Add([pscustomobject]@{

@@ -25,7 +25,7 @@
     Name    : Test-SelfXRelease.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.12
+    Version : 3.1.13
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -46,6 +46,7 @@
     3.1.10   2026-11-30  fubu2k               Fourteen Windows PowerShell 5.1 tests (SelfX Service\Test-ProductName.ps1)
     3.1.11   2026-12-01  fubu2k               The real CHANGELOG.en.md is read for its section 3.1.1 (the sections 3.0.x are gone)
     3.1.12   2026-12-01  fubu2k               THIRD-PARTY-NOTICES.txt of the repository root is in the payload archive; a payload without it is refused
+    3.1.13   2026-12-04  fubu2k               R6b: the Windows PowerShell 5.1 set of service-ci.yml has fifteen tests (Test-ExitCodes.ps1)
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -508,7 +509,7 @@ Write-Host '.github\workflows\service-ci.yml'
 $ci = [IO.File]::ReadAllText((Join-Path $RepositoryRoot '.github/workflows/service-ci.yml'))
 Assert ($ci -match '(?m)^  workflow_call:\s*$') 'the CI workflow can be called by the release workflow'
 Assert ([regex]::Matches($ci, 'Test-SelfXRelease\.ps1').Count -eq 2) 'this test runs in Windows PowerShell 5.1 and in PowerShell 7'
-Assert ($ci -match "Count -ne 14") 'the count of the Windows PowerShell 5.1 tests is 14'
+Assert ($ci -match "Count -ne 15") 'the count of the Windows PowerShell 5.1 tests is 15'
 Assert ($ci -notmatch 'Test-DiagnosticPayload|Test-SelfXAssistSchemas|SelfX\.Assist|Bin\\Assist') 'no test or step of the removed on-premises AI interface'
 Assert ($ci -match 'Save-Module PSScriptAnalyzer -RequiredVersion 1\.23\.0' -and $ci -match 'Get-AuthenticodeSignature' -and $ci -notmatch 'Install-Module PSScriptAnalyzer') 'PSScriptAnalyzer is loaded only with a valid Microsoft signature'
 

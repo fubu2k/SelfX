@@ -81,7 +81,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.10
+    Version : 3.1.12
 
     History:
     Version  Date        Author               Change
@@ -179,6 +179,12 @@
     3.1.10   2026-12-04  fubu2k               P7-N3: stops before any change when -InstallFolder is a root, the Windows folder or a folder below it,
                                               Program Files, Program Files (x86), ProgramData, a path that GetFullPath changes, a device path, or a folder
                                               with other content than SelfX (Test-SelfXInstallFolderTarget, same text in Uninstall.ps1)
+    3.1.11   2026-12-04  fubu2k               E2 (R6b): exit codes for Intune as named constants: 0 success, 1618 transient failure (folder in use, service does not stop or
+                                              disappear; Intune "Retry"), 1 every other failure; a refused package, signature, hash, Windows version, unsafe rights and a failed
+                                              way back are never transient
+    3.1.12   2026-12-04  fubu2k               R6b-R8: Move-SelfXFolderWithRetry registers a transient failure only for a folder in use (Test-SelfXFolderInUse:
+                                              access denied, sharing or lock violation), not for a missing folder or a target that exists; R6b-R5,
+                                              R6b-R10: the comment of the exit code block names the interrupted update and the unhandled exception
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -464,6 +470,23 @@ function ConvertTo-SelfXRestartArgument {
 	}
 	return [pscustomobject]@{ Arguments = ($Parts -join ' '); Reason = '' }
 }
+
+# SELFX-EXITCODES-BEGIN (E2, R6b: the same block in Install.ps1 and Uninstall.ps1 and in tools\SelfXPackage.Common.ps1; a test compares them)
+# Exit codes of the package for Intune (Win32 app, return codes): 0 = success; 1618 = transient failure, a new try makes sense (Intune
+# default type "Retry": 3 tries, 5 minutes apart); every other failure ends with 1 (Intune type "Failed"). Only the places that call
+# Register-SelfXTransientFailure are transient: a folder that cannot be renamed because a file in it is open or the access is refused (not
+# a missing folder, not a target that exists), a service that does not stop or does not disappear, files that stay in use at the
+# uninstallation. A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a service that sc.exe
+# cannot delete, a way back that fails in the same run and everything not named here is permanent: the default is 1, never 1618. When the
+# continuation of an interrupted update stops at a folder or a service in use, the run ends with 1618 and the next try continues it. An
+# unhandled exception before the Try block ends through PowerShell with 1 (the same value as SelfXExitFailed).
+$script:SelfXExitSuccess = 0
+$script:SelfXExitFailed = 1
+$script:SelfXExitRetry = 1618
+$script:SelfXTransientFailure = $false
+function Register-SelfXTransientFailure { $script:SelfXTransientFailure = $true }
+function Get-SelfXFailureExitCode { If($script:SelfXTransientFailure) { return $script:SelfXExitRetry } Else { return $script:SelfXExitFailed } }
+# SELFX-EXITCODES-END
 
 function Get-SelfXPowerShell7Restart {
 	# P7 (same text in the three scripts): decides whether this run continues in PowerShell 7. Only Windows PowerShell 5.1 (edition Desktop)
@@ -1263,6 +1286,7 @@ function Invoke-SelfXPayloadExchange {
 	{
 		$Failure = $_
 		Try { Remove-SelfXWorkFolder -Path $Work.Stage -SafeDeleteExe $SafeDeleteExe } Catch { Write-Warning $_.Exception.Message }
+		$script:SelfXTransientFailure = $false
 		throw "The new version was refused before the installed one was touched: $($Failure.Exception.Message)"
 	}
 	# 2. to 5. exchange; from the first move on a failure goes back
@@ -1300,6 +1324,7 @@ function Invoke-SelfXPayloadExchange {
 			$UndoFailure = $_
 			# Stage is needed by the next run only while the new entries are not all taken out (before SelfX.Undo.json exists).
 			If(Test-Path -LiteralPath (Join-Path $Work.Old 'SelfX.Undo.json')) { Try { Remove-SelfXWorkFolder -Path $Work.Stage -SafeDeleteExe $SafeDeleteExe } Catch { Write-Warning $_.Exception.Message } }
+			$script:SelfXTransientFailure = $false
 			throw "The update failed ($($Failure.Exception.Message)) and the way back did not finish ($($UndoFailure.Exception.Message)): $(Get-SelfXUndoFailureText -Work $Work)."
 		}
 		$Service = "$(& $Steps.ServiceStatus)"
@@ -2059,6 +2084,19 @@ function Reset-SelfXConfigFolderRights {
 	If($LASTEXITCODE -ne 0) { throw "icacls /reset failed for '$Path' (exit code $LASTEXITCODE)." }
 }
 
+function Test-SelfXFolderInUse {
+	# R6b-R8: true when the rename of a folder failed because a file in it is open or the access was refused, so that a new try can work:
+	# UnauthorizedAccessException, or an IOException with the Win32 code 5 (access denied; [IO.Directory]::Move gives it for a folder with an
+	# open file), 32 (sharing violation) or 33 (lock violation). A missing folder (DirectoryNotFoundException), a target that exists (183)
+	# and every other failure are not in use.
+	param([Exception]$Exception)
+	While(($Exception -is [System.Management.Automation.MethodInvocationException]) -and $Exception.InnerException) { $Exception = $Exception.InnerException }
+	If($Exception -is [UnauthorizedAccessException]) { return $true }
+	If(($Exception -is [IO.DirectoryNotFoundException]) -or ($Exception -is [IO.FileNotFoundException])) { return $false }
+	If($Exception -is [IO.IOException]) { return (@(5, 32, 33) -contains ($Exception.HResult -band 0xFFFF)) }
+	return $false
+}
+
 function Move-SelfXFolderWithRetry {
 	# Renames a folder. A folder that holds a file which is open (a script of a running action) cannot be renamed: the rename is tried
 	# again (Attempts x DelaySeconds), then it throws and nothing has moved.
@@ -2073,7 +2111,13 @@ function Move-SelfXFolderWithRetry {
 		Try { [IO.Directory]::Move($From, $To); return }
 		Catch
 		{
-			If($Attempt -ge $Attempts) { throw "The folder '$From' is in use and cannot be exchanged (a SelfX action may be running): $($_.Exception.Message)" }
+			If($Attempt -ge $Attempts)
+			{
+				# R6b-R8: transient (1618) only when a file in the folder is open or the access is refused; a missing folder, a target that
+				# exists and every other failure stay permanent (1). Every failure is tried again above.
+				If(Test-SelfXFolderInUse -Exception $_.Exception) { Register-SelfXTransientFailure }
+				throw "The folder '$From' is in use and cannot be exchanged (a SelfX action may be running), or it cannot be moved: $($_.Exception.Message)"
+			}
 			Start-Sleep -Seconds $DelaySeconds
 		}
 	}
@@ -2412,7 +2456,11 @@ function Stop-SelfXService {
 	# R3: stops the service (it stays registered, so it can be started again on the way back). Nothing happens when it is not there.
 	param([Parameter(Mandatory = $true)][string]$Name)
 	$Service = Get-Service -Name $Name -ErrorAction SilentlyContinue
-	If($Service -and ("$($Service.Status)" -ne 'Stopped')) { Stop-Service -Name $Name -Force }
+	If($Service -and ("$($Service.Status)" -ne 'Stopped'))
+	{
+		Try { Stop-Service -Name $Name -Force -ErrorAction Stop }
+		Catch { Register-SelfXTransientFailure; throw }
+	}
 }
 
 function Remove-SelfXService {
@@ -2424,7 +2472,7 @@ function Remove-SelfXService {
 	$Result = Invoke-SelfXServiceTool -Arguments @('delete', $Name)
 	If($Result.ExitCode -ne 0) { Write-Warning "sc.exe delete returned $($Result.ExitCode): $($Result.Output)" }
 	For($i = 0; ($i -lt $WaitSeconds) -and (Get-Service -Name $Name -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
-	If(Get-Service -Name $Name -ErrorAction SilentlyContinue) { throw "The service $Name is still registered $WaitSeconds seconds after it was deleted (it may be marked for deletion while a program holds it). Close the Services console and other tools, or restart the device, then run the package again." }
+	If(Get-Service -Name $Name -ErrorAction SilentlyContinue) { Register-SelfXTransientFailure; throw "The service $Name is still registered $WaitSeconds seconds after it was deleted (it may be marked for deletion while a program holds it). Close the Services console and other tools, or restart the device, then run the package again." }
 }
 
 function Set-SelfXServiceRegistration {
@@ -2728,7 +2776,7 @@ $SelfXWindows = Test-SelfXWindowsSupport
 # command line cannot widen it. The service, the programs, the shortcuts and the anchor are not touched; nothing is restarted.
 If($ConfigOnly)
 {
-	$ConfigOnlyExit = 1
+	$ConfigOnlyExit = $script:SelfXExitFailed
 	$ConfigOnlyTranscript = $false
 	Try
 	{
@@ -2745,9 +2793,9 @@ If($ConfigOnly)
 		If($AnchorProblem) { throw "The trust anchor HKLM\SOFTWARE\SelfX\Trust is not safe ($AnchorProblem). Install the full package again. Nothing was changed." }
 		$ConfigOnlyResult = Invoke-SelfXConfigOnly -PackageFolder $PackageFolder -InstallFolder $InstallFolder -Anchor $ConfigOnlyAnchor
 		Write-Output "SelfX configuration installed ($($ConfigOnlyResult.Files) files, trust mode $($ConfigOnlyResult.Mode), code version $($ConfigOnlyResult.Version) unchanged). The service and the programs were not restarted; an open SelfX window shows the new settings after it is closed and opened again."
-		$ConfigOnlyExit = 0
+		$ConfigOnlyExit = $script:SelfXExitSuccess
 	}
-	Catch { Write-Output "Configuration update failed: $($_.Exception.Message)" }
+	Catch { Write-Output "Configuration update failed: $($_.Exception.Message)"; $ConfigOnlyExit = Get-SelfXFailureExitCode }
 	Finally { If($ConfigOnlyTranscript) { Stop-Transcript | Out-Null } }
 	exit $ConfigOnlyExit
 }
@@ -2868,12 +2916,12 @@ Try
 	}
 
 	Write-Output "SelfX $ToolVersion installed. Service '$ServiceName' status: $((Get-Service -Name $ServiceName).Status)."
-	$ExitCode = 0
+	$ExitCode = $script:SelfXExitSuccess
 }
 Catch
 {
 	Write-Output "Installation failed: $($_.Exception.Message)"
-	$ExitCode = 1
+	$ExitCode = Get-SelfXFailureExitCode
 }
 Finally
 {
