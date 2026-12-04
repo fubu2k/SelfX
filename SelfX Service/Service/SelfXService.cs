@@ -266,6 +266,8 @@ Notes:
                                               NoteBackgroundNotDue for the test. The interval and StartDelaySeconds work as before
     3.1.1    2026-12-04  fubu2k               R6b-R (code review): a HEALTH request that waited for the health slot checks the run slot again and is
                                               refused with R06 when a repair started while it waited
+    3.1.1    2026-12-04  fubu2k               Background check: the interval counts from the last full check (background run, full HEALTH request,
+                                              the status cache at the start of the service); a single check of a user no longer delays it
     3.1.1    2026-12-04  fubu2k               4014 after a restart: the last state per app is kept in Cache\Apps.reported.json (Id, State; the same
                                               rules as Health.reported.json) and taken over at the start, so an app that is still failed is not
                                               reported again; an app whose event was not written (rate limit, event log) counts as not reported;
@@ -677,6 +679,9 @@ namespace SelfX
         volatile string backgroundState = "Active";
         volatile int backgroundInterval = 15;
         DateTime lastBackgroundAttempt = DateTime.MinValue;
+        // UTC ticks of the end of the last successful full health run of this process (background or a full HEALTH request), 0 = none.
+        // A single check (HEALTH <Id>) also writes the status cache but never moves the background check.
+        long lastFullHealthTicks;
         DateTime lastHousekeeping = DateTime.MinValue;
         string lastBackgroundNote = "";
         // R6b-R6: true once a background run has begun in this service process; the line "not due yet" is written only before that.
@@ -3999,7 +4004,11 @@ namespace SelfX
                     // Event 4014 from the own reading of the IME cache (not from the JSON of the script).
                     ReportAppFailures();
                     // Only a full collection describes the whole device (a single check has only its own rows).
-                    if (string.IsNullOrEmpty(healthFilter)) WriteInventory(text);
+                    if (string.IsNullOrEmpty(healthFilter))
+                    {
+                        WriteInventory(text);
+                        Interlocked.Exchange(ref lastFullHealthTicks, DateTime.UtcNow.Ticks);
+                    }
                 }
             }
             else if (result == "DONE 0")
@@ -4142,7 +4151,22 @@ namespace SelfX
             Log(note);
         }
 
-        /// <summary>R6b-R6: the background check is due one interval after the last write of the status cache or the last background start.</summary>
+        /// <summary>
+        /// The time from which the interval of the background check counts: the latest of the last background start, the end of the last
+        /// full health run of this process (background or a full HEALTH request) and the time of the status cache at the start of the
+        /// service. A single check is not among them. A time of the cache in the future counts as now (the check is then due one interval
+        /// later, not only at that time).
+        /// </summary>
+        static DateTime GetLastFullCheck(DateTime lastBackgroundAttempt, DateTime lastFullRun, DateTime cacheAtStart, DateTime now)
+        {
+            if (cacheAtStart > now) cacheAtStart = now;
+            DateTime last = lastBackgroundAttempt;
+            if (lastFullRun > last) last = lastFullRun;
+            if (cacheAtStart > last) last = cacheAtStart;
+            return last;
+        }
+
+        /// <summary>R6b-R6: the background check is due one interval after the last full check (GetLastFullCheck).</summary>
         static bool IsBackgroundCheckDue(DateTime last, DateTime now, int intervalMinutes)
         {
             return now - last >= TimeSpan.FromMinutes(intervalMinutes);
@@ -4151,13 +4175,13 @@ namespace SelfX
         /// <summary>
         /// R6b-R6: says once after the start of the service why the background check does not run yet, with the time of the next check. Only
         /// until the first background run of this service process; afterwards the interval is normal and the line is not written again.
-        /// "last" is the last change of the status cache (also written by a check of a user) or the last background start.
+        /// "last" is the last full check (GetLastFullCheck): a full run of this process or, after the start, the time of the status cache.
         /// </summary>
         void NoteBackgroundNotDue(DateTime last, int intervalMinutes)
         {
             if (backgroundRunStarted) return;
-            LogBackgroundNote("Background health check not due yet: status cache last written " + last.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) +
-                " UTC (by any check), next check at the earliest " + last.AddMinutes(intervalMinutes).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) +
+            LogBackgroundNote("Background health check not due yet: last full check " + last.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) +
+                " UTC (a full check of a user or the status cache at the start), next check at the earliest " + last.AddMinutes(intervalMinutes).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) +
                 " UTC (every " + intervalMinutes + " minutes).");
         }
 
@@ -4170,6 +4194,13 @@ namespace SelfX
             // STATUS reports the configured interval and state already before the first run.
             backgroundInterval = settings.Enabled ? settings.IntervalMinutes : 0;
             backgroundState = !settings.Enabled ? "Disabled" : (settings.PauseOnBattery && IsOnBattery() ? "Battery" : "Active");
+            // The time of the status cache counts once, as the last full check before the start: a restart does not start a check at
+            // once when the last one is recent. After that only full runs count (a single check of a user would otherwise delay the
+            // background check for as long as users check single rows).
+            DateTime cacheAtStart = DateTime.MinValue;
+            try { if (dataFolderSafe && !IsLinkOrFolder(cacheFile) && File.Exists(cacheFile)) cacheAtStart = File.GetLastWriteTimeUtc(cacheFile); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
             if (stopEvent.WaitOne(TimeSpan.FromSeconds(settings.StartDelaySeconds))) return;
             while (!stopping)
             {
@@ -4209,12 +4240,7 @@ namespace SelfX
                     else
                     {
                         backgroundState = "Active";
-                        DateTime last = lastBackgroundAttempt;
-                        if (File.Exists(cacheFile))
-                        {
-                            DateTime written = File.GetLastWriteTimeUtc(cacheFile);
-                            if (written > last) last = written;
-                        }
+                        DateTime last = GetLastFullCheck(lastBackgroundAttempt, new DateTime(Interlocked.Read(ref lastFullHealthTicks), DateTimeKind.Utc), cacheAtStart, DateTime.UtcNow);
                         if (!IsBackgroundCheckDue(last, DateTime.UtcNow, settings.IntervalMinutes))
                         {
                             // R6b: say once why nothing runs after a start (the status cache is younger than the interval); R6b-R6: only until

@@ -32,7 +32,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.10
+    Version : 3.1.11
 
     History:
     Version  Date        Author               Change
@@ -77,6 +77,7 @@
                                               are still in use after the retries; 1 for a relative path and a missing administrator right
     3.1.10   2026-12-04  fubu2k               R6b-R8, R6b-R10: a service that sc.exe cannot delete (other code than 0, 1060, 1072) ends with 1, files in use with
                                               1618; the early exits use SelfXExitFailed; the comment of the exit code block as in Install.ps1
+    3.1.11   2026-12-04  fubu2k               R6b-R12: the service stop waits at most 60 s (stop without waiting, then a read of the state each second)
 #>
 
 [CmdletBinding()]
@@ -630,7 +631,15 @@ If($ToolConfigFile)
 $Service = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
 If($Service)
 {
-	If($Service.Status -ne 'Stopped') { Stop-Service -Name $ServiceName -Force -ErrorAction SilentlyContinue }
+	# R6b-R12: the stop is sent without waiting and the state is read for at most 60 s (Stop-Service alone waits without a limit). A service
+	# that has not stopped by then is deleted all the same; its files that stay in use end the run with 1618 below.
+	If($Service.Status -ne 'Stopped')
+	{
+		Stop-Service -Name $ServiceName -Force -NoWait -ErrorAction SilentlyContinue
+		For($i = 0; ($i -lt 60) -and ("$((Get-Service -Name $ServiceName -ErrorAction SilentlyContinue).Status)" -notin @('', 'Stopped')); $i++) { Start-Sleep -Seconds 1 }
+		$Left = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
+		If($Left -and ("$($Left.Status)" -ne 'Stopped')) { Write-Output "The service $ServiceName did not stop within 60 seconds (state $($Left.Status)); it is deleted all the same." }
+	}
 	& (Join-Path ([Environment]::SystemDirectory) 'sc.exe') delete $ServiceName | Out-Null
 	For($i = 0; ($i -lt 30) -and (Get-Service -Name $ServiceName -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
 }

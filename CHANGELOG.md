@@ -364,9 +364,11 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Dienst hält den letzten Zustand je Intune-App in `ProgramData\SelfX\Cache\Apps.reported.json` fest (nur App-ID und Zustand), eine weiter
   fehlgeschlagene App wird nach einem Neustart nicht erneut gemeldet, und eine App, deren Ereignis ausgelassen wurde, meldet die nächste Prüfung. Eine App, die der
   Cache nicht mehr führt, vergisst der Dienst; die Grenze von 200 Apps hält so keine neue App auf. Die Hintergrundprüfung schreibt nach dem Start einmal eine
-  Zeile, wenn sie noch nicht läuft, weil der Status-Cache jünger als das Intervall ist (nach dem ersten Lauf der Hintergrundprüfung nicht mehr;
-  `StartDelaySeconds` ist der früheste Zeitpunkt der ersten Prüfung, fällig ist sie ein Intervall nach dem letzten Ergebnis, das Verhalten ist unverändert
-  und jetzt in `Health_Config.xml` und der Konfigurationsanleitung beschrieben), mit dem Zeitpunkt der nächsten Prüfung. Nicht auf einem Gerät ausprobiert.
+  Zeile, wenn sie noch nicht läuft, weil die letzte volle Prüfung jünger als das Intervall ist (nach dem ersten Lauf der Hintergrundprüfung nicht mehr;
+  `StartDelaySeconds` ist der früheste Zeitpunkt der ersten Prüfung, fällig ist sie ein Intervall nach der letzten vollen Prüfung, jetzt in
+  `Health_Config.xml` und der Konfigurationsanleitung beschrieben), mit dem Zeitpunkt der nächsten Prüfung. Eine Einzelprüfung einer Zeile durch einen
+  Nutzer verschiebt die Hintergrundprüfung nicht mehr: Das Intervall zählt ab der letzten Hintergrundprüfung oder vollen Prüfung eines Nutzers, nach dem
+  Start des Dienstes ab der Zeit des letzten Status. Nicht auf einem Gerät ausprobiert.
 
 - Eine `HEALTH`-Anfrage belegt nicht mehr den Platz von `RUN`. Vorher konnten wiederholte `HEALTH <Id>`-Anfragen mehrerer
   Nutzer den Platz so lange besetzen, dass eine Reparatur eines anderen Nutzers `BUSY` bekam. `HEALTH` hat jetzt einen
@@ -515,7 +517,7 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 - `Install.ps1` und `Uninstall.ps1` enden jetzt mit einem klaren Exitcode für Intune: 0 für Erfolg, 1618 für einen vorübergehenden Fehler und 1 für
   jeden anderen Fehler. Vorübergehend sind nur ein Ordner, der sich nicht umbenennen lässt, weil eine Datei darin offen ist oder der Zugriff
-  verweigert wird (ein fehlender Ordner oder ein vorhandenes Ziel nicht), ein Dienst, der bei der Installation nicht stoppt oder nicht verschwindet,
+  verweigert wird (ein fehlender Ordner oder ein vorhandenes Ziel nicht), ein Dienst, der bei der Installation nicht binnen 60 Sekunden stoppt oder nicht verschwindet,
   und Dateien, die andere Programme bei der Deinstallation noch halten. Intune behandelt 1618 als *Wiederholen* (drei Versuche im Abstand von fünf
   Minuten). Ein abgelehntes Paket, eine falsche Signatur oder ein falscher Hash, ein nicht unterstütztes Windows, unsichere Rechte eines Ordners, ein
   Dienst, den `sc.exe` bei der Deinstallation nicht löschen kann, und ein Rückweg, der im selben Lauf scheitert, sind nie vorübergehend; eine

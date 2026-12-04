@@ -342,9 +342,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   the service records the last state per Intune app in `ProgramData\SelfX\Cache\Apps.reported.json` (app ID and state only), so an app that is
   still failed is not reported again after a restart, and an app whose event was left out is reported by the next check. An app that the
   cache no longer lists is forgotten, so the limit of 200 apps never blocks a new one. The background check now writes a line once after a start
-  when it does not run yet because the status cache is younger than the interval, with the time of the next check; after the first
+  when it does not run yet because the last full check is younger than the interval, with the time of the next check; after the first
   background run of the service the line is not written again. `StartDelaySeconds` is the earliest time of the first check, which is due
-  one interval after the last result (unchanged behaviour, now described in `Health_Config.xml` and the configuration guide). Not tried on a device.
+  one interval after the last full check (now described in `Health_Config.xml` and the configuration guide). A single check of one row by a user
+  no longer delays the background check: the interval counts from the last background check or full check of a user, and after the start of
+  the service from the time of the last status. Not tried on a device.
 
 - A `HEALTH` request no longer takes the slot of `RUN`. Before, repeated `HEALTH <Id>` requests of several users could keep
   the slot busy so that a repair of another user got `BUSY`. `HEALTH` now has its own slot; one request may wait for a
@@ -481,7 +483,7 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 - `Install.ps1` and `Uninstall.ps1` now end with a clear exit code for Intune: 0 for success, 1618 for a transient failure and 1 for every
   other failure. Transient are only a folder that cannot be renamed because a file in it is open or the access is refused (a missing
-  folder or a target that exists is not), a service that does not stop or does not disappear at the installation, and files that
+  folder or a target that exists is not), a service that does not stop within 60 seconds or does not disappear at the installation, and files that
   other programs still hold at the uninstallation. Intune treats 1618 as *Retry* (three tries, five minutes apart). A refused package,
   a wrong signature or hash, an unsupported Windows, unsafe rights of a folder, a service that `sc.exe` cannot delete at the
   uninstallation and a way back that fails in the same run are never transient; Intune offers a required app that failed with 1 again

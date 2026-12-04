@@ -769,7 +769,7 @@ können diese Datei lesen. Einstellungen im Element `Background` von `Health_Con
 | `IntervalMinutes` | `15` | Abstand zwischen zwei Prüfungen (5 bis 1440). |
 | `PauseOnBattery` | `true` | Im Akkubetrieb wird nicht geprüft. |
 | `MaxCpuPercent` | `75` | Ist die Last höher, wird die Prüfung um 2 Minuten verschoben (10 bis 100; 100 = kein Limit). |
-| `StartDelaySeconds` | `120` | Wartezeit nach dem Start des Dienstes, damit die Anmeldung nicht langsamer wird (0 bis 3600). Das ist der früheste Zeitpunkt der ersten Prüfung; fällig ist sie erst ein Intervall nach dem letzten Ergebnis (der letzten Änderung des Status-Cache, auch durch die Prüfung eines Nutzers), nach einem Neustart kann die erste Prüfung also später kommen. Das Dienstlog nennt dann einmal *Background health check not due yet* mit der Zeit der nächsten Prüfung. |
+| `StartDelaySeconds` | `120` | Wartezeit nach dem Start des Dienstes, damit die Anmeldung nicht langsamer wird (0 bis 3600). Das ist der früheste Zeitpunkt der ersten Prüfung; fällig ist sie erst ein Intervall nach der letzten vollen Prüfung (eine Hintergrundprüfung oder eine volle Prüfung eines Nutzers; nach dem Start des Dienstes die Zeit des letzten Status), nach einem Neustart kann die erste Prüfung also später kommen. Eine Einzelprüfung einer Zeile zählt nicht und verschiebt die Hintergrundprüfung nicht. Das Dienstlog nennt dann einmal *Background health check not due yet* mit der Zeit der nächsten Prüfung. |
 
 **Inventardatei (optional):** Mit `<Inventory Enabled="true" />` hängt der Dienst nach jeder vollständigen
 Prüfung eine JSON-Zeile an `%ProgramData%\SelfX\Inventory\SelfX.Inventory.json` an: Status je Prüfungsart und
