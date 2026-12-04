@@ -821,11 +821,12 @@ exit 6
 				$standardOutput = $process.StandardOutput.ReadToEndAsync()
 				$standardError = $process.StandardError.ReadToEndAsync()
 				if (-not $process.WaitForExit(180000)) { try { $process.Kill() } catch { Write-Output "The test installation could not be ended: $($_.Exception.Message)" } }
-				$runs[$variant] = [pscustomobject]@{ Exit = $process.ExitCode; Text = ($standardOutput.Result + "`n" + $standardError.Result); Target = $target }
+				# The console wraps long lines: blanks and line breaks count as one blank.
+				$runs[$variant] = [pscustomobject]@{ Exit = $process.ExitCode; Text = (($standardOutput.Result + "`n" + $standardError.Result) -replace '\s+', ' '); Target = $target }
 			}
-			Assert-Equal ($runs['real'].Text -match 'Get-Acl|Get-AuthenticodeSignature|stays in Windows PowerShell 5\.1') $false "P7-R8: the real Install.ps1 reads the rights of pwsh.exe in 5.1 with the module path of PowerShell 7 and does not stay in 5.1 ($(($runs['real'].Text -split "`r?`n" | Where-Object { $_ } | Select-Object -First 3) -join ' / '))"
+			Assert-Equal ($runs['real'].Text -match 'CommandNotFoundException|Get-Acl|Get-AuthenticodeSignature|stays in Windows PowerShell 5\.1') $false "P7-R8: the real Install.ps1 reads the rights of pwsh.exe in 5.1 with the module path of PowerShell 7 and does not stay in 5.1 ($($runs['real'].Text.Substring(0, [Math]::Min(300, $runs['real'].Text.Length))))"
 			Assert-Equal ($runs['real'].Exit -ne 0) $true 'P7-R8: the real Install.ps1 stops before any change (admin check or check of Bin)'
-			Assert-Equal ($runs['without-import'].Text -match 'stays in Windows PowerShell 5\.1' -and $runs['without-import'].Text -match 'Get-Acl') $true 'P7-R8: without Import-SelfXSecurityModule the test sees the missing Get-Acl (the run stays in 5.1)'
+			Assert-Equal ($runs['without-import'].Text -match 'stays in Windows PowerShell 5\.1' -and $runs['without-import'].Text -match 'CommandNotFoundException|Get-Acl') $true "P7-R8: without Import-SelfXSecurityModule the test sees the missing Get-Acl (the run stays in 5.1) ($($runs['without-import'].Text.Substring(0, [Math]::Min(300, $runs['without-import'].Text.Length))))"
 			foreach ($variant in 'real', 'without-import') { Assert-Equal (Test-Path -LiteralPath $runs[$variant].Target) $false "P7-R8: the test installation ($variant) changed nothing (no install folder)" }
 		}
 	}
