@@ -160,6 +160,23 @@ Vertrauensanker (`HKLM\SOFTWARE\SelfX\Trust`, von `Install.ps1` geschrieben) pas
 ein Update mit geänderten Dateien, aber gleicher Versionsnummer, erkannt. Eine Installation einer
 Version ohne Anker wird nicht erkannt und einmal erneut installiert.
 
+#### Option: pwsh.exe direkt
+
+Standard bleibt `powershell.exe` (oben). Stattdessen kann der Installationsbefehl PowerShell 7 selbst starten:
+
+`"%ProgramW6432%\PowerShell\7\pwsh.exe" -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1`
+
+Nur zusammen mit PowerShell 7 als Abhängigkeit (*Automatisch installieren* = Ja, [3.2](#32-powershell-7-als-eigene-win32-app)).
+Dabei gilt:
+
+- Scheitert die Abhängigkeit, versucht Intune SelfX nicht. Autopilot ohne PowerShell 7 geht so nicht.
+- Intune prüft vor dem Start weder Pfad noch Rechte noch Signatur von `pwsh.exe`. Der Standardweg mit `powershell.exe` prüft alle
+  drei vor dem Neustart ([Welche PowerShell die Installation ausführt](#welche-powershell-die-installation-ausführt)); `Install.ps1`
+  prüft die Rechte auch hier später, aber dann läuft `pwsh.exe` schon.
+- `%ProgramW6432%`, nicht `%ProgramFiles%`: Der Intune-Agent ist ein 32-Bit-Prozess, und für einen 32-Bit-Prozess ist
+  `%ProgramFiles%` der Ordner der 32-Bit-Programme (`Program Files (x86)`); `%ProgramW6432%` ist in beiden Fällen das 64-Bit-
+  `Program Files`.
+
 #### Optional: signiertes Paket (Vertrauensmodus Signatur)
 
 Für ein Paket, dessen Dateien mit dem Codesignatur-Zertifikat des Unternehmens signiert sind,
@@ -716,12 +733,22 @@ suchen beide PowerShell 7:
 - **PowerShell 7 ist da und sicher:** Das Skript startet sich einmal in `%ProgramFiles%\PowerShell\7\pwsh.exe` neu und endet
   mit dessen Exitcode. Intune sieht das Ergebnis des Laufs in PowerShell 7. Genutzt wird es nur, wenn die Datei an diesem festen
   Pfad liegt, mindestens die Mindestversion hat, nur von SYSTEM, Administratoren und TrustedInstaller geändert werden kann, kein
-  Link ist und von Microsoft signiert ist. Der neue Prozess bekommt eine feste Befehlszeile (`-NoProfile -NonInteractive
-  -ExecutionPolicy Bypass -File` mit dem eigenen Pfad und den Parametern des Aufrufs) und nur die Modulordner von PowerShell 7
-  und von Windows.
-- **PowerShell 7 fehlt oder ist zu alt:** Der Lauf bleibt mit einer Warnung in Windows PowerShell 5.1. Autopilot läuft weiter.
+  Link ist, eine gültige Signatur des Signierers *Microsoft Corporation* hat, deren Kette in einer von zwei Microsoft-Wurzeln
+  endet, und innerhalb von 30 Sekunden startet und antwortet (eine kurze Probe mit `-Version` direkt davor). Der neue Prozess
+  bekommt eine feste Befehlszeile (`-NoProfile -NonInteractive -ExecutionPolicy Bypass -File` mit dem eigenen Pfad und den
+  Parametern des Aufrufs; `-InstallFolder` nur als vollständiger Pfad) und startet in `System32`. Der Installer gibt die
+  Modulordner von PowerShell 7 und von Windows mit; PowerShell 7 setzt beim Start den Modulordner des laufenden Kontos davor
+  (als SYSTEM den des Systemprofils, den nur Administratoren ändern können). Alle anderen Umgebungsvariablen kommen vom Aufrufer.
+- **PowerShell 7 fehlt, ist zu alt oder startet nicht:** Der Lauf bleibt mit einer Warnung in Windows PowerShell 5.1. Autopilot
+  läuft weiter. Die Probe zeigt nur, dass `pwsh.exe` startet: Ein Fehler, der erst beim Lesen des Skripts auftritt, kommt als
+  Exitcode von PowerShell 7 zurück.
+- **Eine 32-Bit-Windows-PowerShell** startet PowerShell 7 nie. `Install.ps1` bricht wie bisher ab und verlangt die 64-Bit-
+  PowerShell (`sysnative`); `Uninstall.ps1` bleibt mit einer Warnung in 5.1.
 - **PowerShell 7 kann von normalen Nutzern geändert werden:** Der Lauf bleibt in 5.1, und `Install.ps1` bricht vor jeder
   Änderung ab (wie bisher, siehe [3.4](#34-autopilot-und-statusseite-esp)).
+
+`Uninstall.ps1` verlässt den Installationsordner vor dem Neustart und kann deshalb auch aus `%ProgramFiles%\SelfX\App` gestartet
+werden. Die wartende Windows PowerShell 5.1 wird nicht beendet, wenn `Install.ps1` die SelfX-Prozesse schließt.
 
 `Install.log` und `Uninstall.log` nennen in einer Zeile, welche PowerShell lief und warum, zum Beispiel
 `This run uses PowerShell 7.6.6 (started by Windows PowerShell 5.1 after the check of PowerShell 7).`,

@@ -494,8 +494,10 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 - **PowerShell 7 zuerst.** `Install.ps1`, `Uninstall.ps1` und `Collect-DeviceLogs.ps1` werden weiter mit Windows PowerShell 5.1
   gestartet, laufen aber in PowerShell 7 weiter, wenn es da ist: einmal, am festen Pfad `%ProgramFiles%\PowerShell\7\pwsh.exe`,
-  nur mit Mindestversion, sicheren Rechten, ohne Link und mit Microsoft-Signatur, mit fester Befehlszeile und mit dem Exitcode
-  von PowerShell 7 für Intune. Ohne nutzbares PowerShell 7 bleibt der Lauf mit einer Warnung in Windows PowerShell 5.1; ein
+  nur mit Mindestversion, sicheren Rechten, ohne Link und mit gültiger Signatur des Signierers Microsoft Corporation unter einer
+  von zwei Microsoft-Wurzeln, und nur wenn es in einer kurzen Probe direkt davor startet und antwortet (`-Version`, 30 Sekunden),
+  mit fester Befehlszeile, in `System32` und mit dem Exitcode von PowerShell 7 für Intune. Ein Pfad-Parameter (`-InstallFolder`,
+  `-OutputPath`) wird nur als vollständiger Pfad weitergegeben. Eine 32-Bit-Windows-PowerShell startet PowerShell 7 nie. Ohne nutzbares PowerShell 7 bleibt der Lauf mit einer Warnung in Windows PowerShell 5.1; ein
   unsicheres PowerShell 7 stoppt die Installation weiterhin. `Install.log`, `Uninstall.log` und der Bericht der Geräteprotokolle
   nennen die PowerShell des Laufs. Der Installationsbefehl in Intune bleibt gleich.
 - **Installation von Hand aus einem PowerShell-7-Fenster.** Windows PowerShell 5.1, aus PowerShell 7 über `Start-Process` oder
@@ -504,6 +506,11 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   selbst, damit klappt es. Die CI lässt die Installer-Tests auch in dieser Lage laufen.
 - Das Windows-Ereignisprotokoll *SelfX* wird über .NET angelegt und entfernt (PowerShell 7 hat kein `New-EventLog`); die
   Registrierung ist dieselbe wie bisher (Nachrichtendatei von .NET Framework).
+- `Uninstall.ps1`, aus dem Installationsordner gestartet (`%ProgramFiles%\SelfX\App`), verlässt den Ordner, bevor es in
+  PowerShell 7 weiterläuft; so lässt sich der Ordner löschen. `Install.ps1` beendet die wartende Windows PowerShell 5.1 nicht mehr,
+  wenn das Paket unterhalb des Installationsordners liegt.
+- Neue Option in der Anleitung: Der Installationsbefehl kann `pwsh.exe` direkt starten (mit PowerShell 7 als Abhängigkeit);
+  Standard bleibt `powershell.exe`.
 
 - **Update mit Rückweg.** Ein Update kopiert und prüft die neue Version zuerst neben der installierten; erst dann stoppt der
   Dienst, und die Dateien werden durch Umbenennen getauscht. Scheitert ein späterer Schritt, kommt die Version von vorher mit ihrem

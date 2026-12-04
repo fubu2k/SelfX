@@ -481,12 +481,17 @@ derselbe Text in allen drei Dateien; `Test-InstallBinaries.ps1` vergleicht sie):
 
 | Prüfung | Regel |
 |---|---|
-| Edition | Nur Windows PowerShell 5.1 (Edition `Desktop`) startet PowerShell 7. PowerShell 7 startet sich nie erneut, also keine Schleife und kein zweiter Lauf; die Edition kommt vom laufenden Interpreter, kein Aufrufer kann sie vorgeben. |
+| Edition | Nur eine 64-Bit-Windows-PowerShell 5.1 (Edition `Desktop`) startet PowerShell 7 (eine 32-Bit-PowerShell fände den Ordner der 32-Bit-Programme). PowerShell 7 startet sich nie erneut, also keine Schleife und kein zweiter Lauf; die Edition kommt vom laufenden Interpreter, kein Aufrufer kann sie vorgeben. |
 | Pfad | Nur `%ProgramFiles%\PowerShell\7\pwsh.exe` (Ordner über `[Environment]::GetFolderPath`, keine Suche über `PATH`, nichts aus der Umgebung). |
-| Programm | `Test-SelfXPowerShell7` (Mindestversion, Rechte der Datei und der Ordner darüber, wie beim Dienst), Datei und Ordner sind keine Links, gültige Authenticode-Signatur, deren Kette bei *Microsoft Root Certificate Authority 2010* oder *2011* endet (feste Fingerabdrücke). |
-| Befehlszeile | `-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "<eigener Pfad>"` und die gebundenen Parameter aus einer festen Liste je Skript (Schalter, Text, Zahl, SID). Ein Wert mit Anführungszeichen, Steuerzeichen, führendem `-` oder abschließendem `\` wird nicht weitergegeben; der Lauf bleibt dann in 5.1. Nie `-Command`. |
-| Umgebung | Die Umgebung des Aufrufers, aber `PSModulePath` enthält nur `%ProgramFiles%\PowerShell\Modules`, den Modulordner von PowerShell 7 und den von Windows. |
-| Ergebnis | Der Exitcode von PowerShell 7 unverändert. Scheitert der Start, bevor der Prozess existiert, bleibt der Lauf in 5.1. |
+| Programm | `Test-SelfXPowerShell7` (Mindestversion, Rechte der Datei und der Ordner darüber, wie beim Dienst), Datei und Ordner sind keine Links, gültige Authenticode-Signatur des Signierers *Microsoft Corporation* (Name und Organisation des Zertifikats, exakt verglichen), deren Kette bei *Microsoft Root Certificate Authority 2010* oder *2011* endet (feste Fingerabdrücke). |
+| Probe | Letzter Schritt vor dem Neustart (`Test-SelfXPowerShell7Start`): `pwsh.exe -NoProfile -NonInteractive -Version` mit der Umgebung und dem Ordner des Neustarts muss innerhalb von 30 Sekunden mit Exitcode 0 enden; sonst bleibt der Lauf in 5.1. Die Probe zeigt nur, dass `pwsh.exe` startet: Ein Fehler beim Lesen des Skripts kommt als Exitcode von PowerShell 7 zurück. |
+| Befehlszeile | `-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "<eigener Pfad>"` und die gebundenen Parameter aus einer festen Liste je Skript (Schalter, Text, Pfad, Zahl, SID; ein Pfad nur vollständig). Ein Wert mit Anführungszeichen, Steuerzeichen, führendem `-` oder abschließendem `\` wird nicht weitergegeben; der Lauf bleibt dann in 5.1. Nie `-Command`. |
+| Umgebung | Die Umgebung des Aufrufers, Arbeitsordner `System32`. Der Installer setzt `PSModulePath` auf `%ProgramFiles%\PowerShell\Modules`, den Modulordner von PowerShell 7 und den von Windows; PowerShell 7 setzt beim Start den Modulordner des laufenden Kontos davor (`Documents\PowerShell\Modules`; als SYSTEM den des Systemprofils, nur für Administratoren beschreibbar). |
+| Ergebnis | Der Exitcode von PowerShell 7 unverändert. Scheitert der Start, bevor der Prozess existiert, bleibt der Lauf in 5.1. Die wartende Windows PowerShell 5.1 wird nicht beendet, wenn `Install.ps1` die SelfX-Prozesse schließt; `Uninstall.ps1` verlässt den Installationsordner vor dem Neustart. |
+
+Pflegestelle: Der Name des Signierers und die zwei Fingerabdrücke der Wurzeln stehen fest in `Test-SelfXPowerShell7Signature`. Signiert
+Microsoft PowerShell 7 mit einem anderen Signierer oder unter einer anderen Wurzel, bleiben die Läufe mit einer Warnzeile in Windows
+PowerShell 5.1, bis die Liste nachgezogen ist.
 
 Ohne nutzbares PowerShell 7 bleibt der Lauf mit einer Warnung in Windows PowerShell 5.1; ein unsicheres PowerShell 7 stoppt
 `Install.ps1` weiterhin (Autopilot ohne PowerShell 7 läuft weiter). In beiden Editionen laden die Skripte

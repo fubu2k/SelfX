@@ -462,8 +462,10 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 - **PowerShell 7 first.** `Install.ps1`, `Uninstall.ps1` and `Collect-DeviceLogs.ps1` are still started with Windows
   PowerShell 5.1, but go on in PowerShell 7 when it is there: once, at the fixed path `%ProgramFiles%\PowerShell\7\pwsh.exe`,
-  only when it has the minimum version, safe rights, no link and a Microsoft signature, with a fixed command line, and with the
-  exit code of PowerShell 7 for Intune. Without a usable PowerShell 7 the run stays in Windows PowerShell 5.1 with a warning;
+  only when it has the minimum version, safe rights, no link and a valid signature of the signer Microsoft Corporation under one
+  of two Microsoft roots, and only when it starts and answers in a short probe just before (`-Version`, 30 seconds), with a fixed
+  command line, in `System32`, and with the exit code of PowerShell 7 for Intune. A path parameter (`-InstallFolder`,
+  `-OutputPath`) is passed on only as a full path. A 32-bit Windows PowerShell never starts PowerShell 7. Without a usable PowerShell 7 the run stays in Windows PowerShell 5.1 with a warning;
   an unsafe PowerShell 7 still stops the installation. `Install.log`, `Uninstall.log` and the device logs report name the
   PowerShell of the run. The Intune install command does not change.
 - **Installation by hand from a PowerShell 7 window.** Windows PowerShell 5.1 started from PowerShell 7 through `Start-Process`
@@ -472,6 +474,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   itself, so this works. The CI runs the installer tests in this situation too.
 - The Windows event log *SelfX* is prepared and removed through .NET (PowerShell 7 has no `New-EventLog`); the registration is
   the same as before (message file of the .NET Framework).
+- `Uninstall.ps1` started from the install folder (`%ProgramFiles%\SelfX\App`) leaves the folder before it goes on in
+  PowerShell 7, so the folder can be deleted. `Install.ps1` no longer ends the waiting Windows PowerShell 5.1 when the package
+  lies below the install folder.
+- New option in the guide: the install command can start `pwsh.exe` directly (with PowerShell 7 as a dependency); the default
+  stays `powershell.exe`.
 
 - **Update with a way back.** An update copies and checks the new version next to the installed one first; only then the service
   stops and the files are exchanged by renames. When a later step fails, the version of before comes back with its service and
