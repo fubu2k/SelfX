@@ -1,11 +1,14 @@
 # Hinweise zu Urheberschaft und Lizenzen
 
-Stand: 01.12.2026. Dieses Repository ist ein Fork von SelfX (nur das Paket SelfX Service). Die Lizenzdatei
+Stand: 05.12.2026. Dieses Repository ist ein Fork von SelfX (nur das Paket SelfX Service). Die Lizenzdatei
 [LICENSE.md](LICENSE.md) enthält den Text und die ursprüngliche Copyright-Zeile des ursprünglichen Projekts (MIT-Lizenz) unverändert,
 ergänzt um die Copyright-Zeile für die Änderungen in diesem Fork. Dieser Hinweis ergänzt sie, ersetzt sie aber nicht.
 
 Die Lizenz von SelfX Service steht in [LICENSE.md](LICENSE.md). Die Lizenzen der Teile anderer Hersteller im Paket stehen
 mit ihren Texten in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) (englisch).
+
+Die aktuelle Version von SelfX Service, ihr Quellcode und ihre Releases stammen aus [fubu2k/SelfX](https://github.com/fubu2k/SelfX)
+(https://github.com/fubu2k/SelfX, Releases: https://github.com/fubu2k/SelfX/releases).
 
 ## Herkunft
 
@@ -13,7 +16,7 @@ mit ihren Texten in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) (englisch
 |------|------------------|--------|
 | SelfX (Idee, WPF-Oberfläche, XML-Aktionskatalog, Skripte zur Fehlerbehebung) | Damien Van Robaeys, [damienvanrobaeys/SelfX](https://github.com/damienvanrobaeys/SelfX), vorgestellt auf [Syst & Deploy (August 2022)](https://www.systanddeploy.com/2022/08/selfx-tool-allowing-users-to-solve.html) | MIT laut seinem Repository (`LICENSE.md`, hinzugefügt am 21.05.2024). Der Blogbeitrag nennt keine Lizenz. |
 | SelfX Service (Dienst, Installer, Health-Prüfungen, Tests, Doku) | Wolfgang Baeck, [wbaeck/SelfX](https://github.com/wbaeck/SelfX), Fork von damienvanrobaeys/SelfX | Sein README verweist auf die Lizenz des Originalprojekts in `LICENSE.md`; eine eigene Lizenzdatei für seine Ergänzungen gibt es dort nicht. |
-| Änderungen in diesem Fork (Sicherheitshärtung, .NET-10-Dienst, PowerShell-7-Umstellung, Tests, CI, Doku) | fubu2k, mit Unterstützung von Claude Code (Anthropic) | Copyright (c) 2026 fubu2k, lizenziert unter der MIT-Lizenz (Text in [LICENSE.md](LICENSE.md)). |
+| Änderungen in diesem Fork (Sicherheitshärtung, .NET-10-Dienst, PowerShell-7-Umstellung, Tests, CI, Doku) | fubu2k, [fubu2k/SelfX](https://github.com/fubu2k/SelfX), mit Unterstützung von Claude Code (Anthropic) | Copyright (c) 2026 fubu2k, lizenziert unter der MIT-Lizenz (Text in [LICENSE.md](LICENSE.md)). |
 
 ## Weitere Quellen
 

@@ -1,11 +1,14 @@
 # Notices on authorship and licenses
 
-As of 2026-12-01. This repository is a fork of SelfX (the SelfX Service package only). The license file
+As of 2026-12-05. This repository is a fork of SelfX (the SelfX Service package only). The license file
 [LICENSE.md](LICENSE.md) contains the text and the original copyright line of the original project (MIT License) unchanged,
 plus the copyright line for the changes in this fork. This notice adds to it and does not replace it.
 
 The license of SelfX Service is in [LICENSE.md](LICENSE.md). The licenses of the third-party parts in the package, with
 their texts, are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
+The current version of SelfX Service, its source code and its releases come from [fubu2k/SelfX](https://github.com/fubu2k/SelfX)
+(https://github.com/fubu2k/SelfX, releases: https://github.com/fubu2k/SelfX/releases).
 
 ## Origin
 
@@ -13,7 +16,7 @@ their texts, are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 |------|-----------------|---------|
 | SelfX (idea, WPF interface, XML action catalogue, troubleshooting scripts) | Damien Van Robaeys, [damienvanrobaeys/SelfX](https://github.com/damienvanrobaeys/SelfX), introduced on [Syst & Deploy (August 2022)](https://www.systanddeploy.com/2022/08/selfx-tool-allowing-users-to-solve.html) | MIT according to his repository (`LICENSE.md`, added 2024-05-21). The blog post names no license. |
 | SelfX Service (service, installer, health checks, tests, documentation) | Wolfgang Baeck, [wbaeck/SelfX](https://github.com/wbaeck/SelfX), a fork of damienvanrobaeys/SelfX | His README points to the license of the original project in `LICENSE.md`; there is no separate license file for his additions. |
-| Changes in this fork (security hardening, .NET 10 service, PowerShell 7 migration, tests, CI, documentation) | fubu2k, with the help of Claude Code (Anthropic) | Copyright (c) 2026 fubu2k, licensed under the MIT License (text in [LICENSE.md](LICENSE.md)). |
+| Changes in this fork (security hardening, .NET 10 service, PowerShell 7 migration, tests, CI, documentation) | fubu2k, [fubu2k/SelfX](https://github.com/fubu2k/SelfX), with the help of Claude Code (Anthropic) | Copyright (c) 2026 fubu2k, licensed under the MIT License (text in [LICENSE.md](LICENSE.md)). |
 
 ## Other sources
 
