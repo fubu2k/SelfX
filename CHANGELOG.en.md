@@ -438,6 +438,9 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   [Architecture](docs/Architecture.md#job-object-per-run). Not yet tried on a device: the installed service with the Defender
   quick scan and *Free up space* with a short time limit, normal runs without R33, and the stop of the service during an
   action.
+- The own actions in the device logs report show `R33: <n> processes ended` when the service ended processes of an action
+  after PowerShell had ended (from the end line of the service log and from the run file). A run file with this line is
+  taken; without this change it would have been skipped. Not yet tried on a device.
 
 ### Installation and operation
 

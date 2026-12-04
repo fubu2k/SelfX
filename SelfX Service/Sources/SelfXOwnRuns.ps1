@@ -33,7 +33,7 @@
     Name    : SelfXOwnRuns.ps1
     Package : SelfX Service
     Context : functions only (SYSTEM, SelfX_Device_CollectLogs.ps1)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -46,6 +46,9 @@
                                               problem lines are cut to 80 before they are filtered
     3.1.1    2026-12-03  fubu2k               R2-R review: every log file starts without a current run (indented lines at the start of a file are never added
                                               to a run of this user); an empty or invalid ExcludeRunId leaves out nothing (refusals have no run ID)
+    3.1.2    2026-12-04  fubu2k               R33 (job object per run): the head line "Processes ended" of a run file is a known head line (a run file with it
+                                              was skipped before); the number of ended processes from the run file and from ", R33: <n> processes ended" at
+                                              the end of an end line is shown in the section (ProcessesEnded)
 #>
 
 # The alphabet of the run IDs of the service (RunIdAlphabet in SelfXService.cs): 8 characters without 0, 1, I, L, O and U.
@@ -53,6 +56,10 @@ $Script:SelfXOwnRunIdClass = '[23456789ABCDEFGHJKMNPQRSTVWXYZ]'
 $Script:SelfXOwnRunIdPattern = '^' + $Script:SelfXOwnRunIdClass + '{8}\z'
 # The form of a SID that the service writes (SidFormPattern in SelfXService.cs: ^S-1-[0-9]+(-[0-9]+){1,14}\z), case-sensitive.
 $Script:SelfXOwnSidClass = 'S-1-[0-9]+(?:-[0-9]+){1,14}'
+# R33 of the service (job object per run): the end of an end line and the head line of a run file with the number of processes of the
+# run that still ran after PowerShell had ended and were ended by the service.
+$Script:SelfXOwnEndedEndLine = ', R33: ([1-9][0-9]{0,5}) processes ended\)\.\z'
+$Script:SelfXOwnEndedHead = '^([1-9][0-9]{0,5}) \(R33,'
 # Limits.
 $Script:SelfXOwnMaxRuns = 20                 # actions in the report (newest first)
 $Script:SelfXOwnMaxRunFileBytes = 1MB        # a run file is at most 1 MB (MaxRunFileBytes of the service); a larger file is not read
@@ -167,7 +174,7 @@ function Read-SelfXOwnRunHead {
     $head = @{}
     for ($i = 1; $i -lt $Lines.Count; $i++) {
         if ($Lines[$i].StartsWith('Output (')) { return [pscustomobject]@{ Head = $head; OutputStart = $i + 1 } }
-        if ($Lines[$i] -cmatch '^(Run ID|Script|Caller SID|Caller elevated|Started \(UTC\)|Ended \(UTC\)|Result|Checks|Process start|Run time): (.*)$') {
+        if ($Lines[$i] -cmatch '^(Run ID|Script|Caller SID|Caller elevated|Started \(UTC\)|Ended \(UTC\)|Result|Checks|Process start|Run time|Processes ended): (.*)$') {
             if ($head.ContainsKey($Matches[1])) { return $null }
             $head[$Matches[1]] = $Matches[2]
         } else { return $null }
@@ -223,9 +230,11 @@ function Get-SelfXOwnRunFiles {
         if ($kept.Count -gt $Script:SelfXOwnMaxLinesPerRun) { $kept = [string[]]@($kept | Select-Object -Last $Script:SelfXOwnMaxLinesPerRun) }
         $exit = $null
         if ($head['Result'] -cmatch '^DONE (-?\d{1,10})$') { $exit = [int]$Matches[1] }
+        $ended = 0
+        if ($head['Processes ended'] -and $head['Processes ended'] -cmatch $Script:SelfXOwnEndedHead) { $ended = [int]$Matches[1] }
         $found.Add([pscustomobject]@{
                 RunId = $head['Run ID']; Script = $head['Script']; Result = $head['Result']; ExitCode = $exit
-                StartedUtc = $head['Started (UTC)']; EndedUtc = $head['Ended (UTC)']; Output = $kept
+                StartedUtc = $head['Started (UTC)']; EndedUtc = $head['Ended (UTC)']; ProcessesEnded = $ended; Output = $kept
             })
     }
     return $found.ToArray()
@@ -290,7 +299,9 @@ function Get-SelfXOwnServiceEvents {
                     if ($lineSid -ceq $Sid -and $Script:SelfXOwnStatusScripts -notcontains $endScript) {
                         $exit = $null
                         if ($result -cmatch '^DONE (-?\d+)$') { $exit = [int]$Matches[1] }
-                        $current = [pscustomobject]@{ Kind = 'Run'; Time = $stamp; Script = $endScript; Result = $result; ExitCode = $exit; RunId = $endId
+                        $ended = 0
+                        if ($message -cmatch $Script:SelfXOwnEndedEndLine) { $ended = [int]$Matches[1] }
+                        $current = [pscustomobject]@{ Kind = 'Run'; Time = $stamp; Script = $endScript; Result = $result; ExitCode = $exit; RunId = $endId; ProcessesEnded = $ended
                             StartTime = $(if ($starts.ContainsKey($endId)) { $starts[$endId] } else { '' }); ReasonCode = ''; Output = (New-Object System.Collections.Generic.List[string]) }
                         $events.Add($current)
                     }
@@ -458,6 +469,13 @@ function New-SelfXProblemReport {
     return (($text.ToArray()) -join "`r`n") + "`r`n"
 }
 
+function Format-SelfXOwnEnded {
+    # The addition of an action line when the service ended processes of the run after PowerShell had ended (R33); empty otherwise.
+    param($Count)
+    if ($null -ne $Count -and [int]$Count -gt 0) { return ('  R33: {0} processes ended' -f [int]$Count) }
+    return ''
+}
+
 function ConvertTo-SelfXOwnSortTime {
     # A sortable time of an action: local time of the service log, or the UTC time of a run file made local. MinValue when unknown.
     param([string]$Local, [string]$Utc)
@@ -555,7 +573,7 @@ function Get-SelfXOwnRunsReport {
     if ($stats.OldForm -gt 0) { $section.Add($Script:SelfXOwnOldLinesLine) }
     foreach ($item in $events) {
         if ($item.Kind -eq 'Refused') { $section.Add(('{0}  {1}  refused, reason {2}' -f $item.Time, $item.Script, $item.ReasonCode)) }
-        else { $section.Add(('{0}  {1}  {2}  run {3}' -f $item.Time, $item.Script, $item.Result, $item.RunId)) }
+        else { $section.Add(('{0}  {1}  {2}  run {3}{4}' -f $item.Time, $item.Script, $item.Result, $item.RunId, (Format-SelfXOwnEnded $item.ProcessesEnded))) }
         foreach ($line in @($item.Output)) { $section.Add('    ' + $line) }
     }
     $section.Add('')
@@ -563,7 +581,7 @@ function Get-SelfXOwnRunsReport {
     if ($logSafe -and $runsPresent -and -not $runsSafe) { $section.Add($Script:SelfXOwnUnsafeLine) }
     elseif (-not $runs.Count) { $section.Add('(none; the debug mode is off or no run of this user is kept)') }
     foreach ($run in $runs) {
-        $section.Add(('--- run {0}  {1}  {2}  started {3} UTC, ended {4} UTC' -f $run.RunId, $run.Script, $run.Result, $run.StartedUtc, $run.EndedUtc))
+        $section.Add(('--- run {0}  {1}  {2}  started {3} UTC, ended {4} UTC{5}' -f $run.RunId, $run.Script, $run.Result, $run.StartedUtc, $run.EndedUtc, (Format-SelfXOwnEnded $run.ProcessesEnded)))
         foreach ($line in @($run.Output)) { $section.Add('    ' + $line) }
     }
     $section.Add('')

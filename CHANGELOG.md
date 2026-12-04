@@ -467,6 +467,9 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   [Architektur](docs/de/Architecture.md#job-objekt-je-lauf). Noch nicht auf einem Gerät geprüft: der installierte Dienst mit
   dem Defender-Schnellscan und *Speicher freigeben* mit kurzem Zeitlimit, normale Läufe ohne R33 und das Stoppen des Dienstes
   während einer Aktion.
+- Die eigenen Aktionen im Bericht der Geräteprotokolle zeigen `R33: <n> processes ended`, wenn der Dienst nach dem Ende von
+  PowerShell Prozesse einer Aktion beendet hat (aus der Endzeile des Dienstprotokolls und aus der Lauf-Datei). Eine Lauf-Datei mit
+  dieser Zeile wird übernommen; ohne diese Änderung wäre sie übersprungen worden. Noch nicht auf einem Gerät geprüft.
 
 ### Installation und Betrieb
 
