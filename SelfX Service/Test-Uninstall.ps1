@@ -16,7 +16,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.6
+    Version : 3.1.7
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -39,6 +39,7 @@
     3.1.4    2026-12-03  fubu2k               R3-R: Remove-SelfXInstallWorkFolder runs in the temporary folder (folder, file, junction: target stays).
     3.1.5    2026-12-04  fubu2k               P7: the event log is removed through Unregister-SelfXEventSource and Remove-SelfXClassicEventLog; no *-EventLog cmdlet.
     3.1.6    2026-12-04  fubu2k               P7-R1: Import-SelfXSecurityModule at the start (module path of PowerShell 7)
+    3.1.7    2026-12-04  fubu2k               R6b-R2: the folder Cache (with Health.reported.json) is in the list of the delete helper (static check).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -107,6 +108,8 @@ Assert-Equal $uninstallText.Contains("(Join-Path `$InstallFolder 'Tool_Config.xm
 Assert-Equal $uninstallText.Contains("'App\SelfXService.exe'") $true 'Both layouts: the delete helper is looked for in App'
 Assert-Equal ($uninstallText -match '\[xml\]\(Get-Content') $false 'Tool_Config.xml is not read with [xml] (DTD processing is prohibited explicitly)'
 Assert-Equal $uninstallText.Contains('DtdProcessing]::Prohibit') $true 'Tool_Config.xml is read without DTD'
+# R6b-R2: the folder Cache (status cache Health.json and the reported status Health.reported.json of event 4013) is deleted with the helper.
+Assert-Equal $uninstallText.Contains("`$DataFolders = @((Join-Path `$DataFolder 'Reports'), (Join-Path `$DataFolder 'Cache'), (Join-Path `$DataFolder 'Inventory'))") $true 'R6b-R2: the folder Cache with Health.reported.json is deleted by the delete helper'
 $patternAssignment = $ast.Find({ param($node) $node -is [Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -eq '$SelfXPattern' }, $true)
 Assert-Equal ($null -ne $patternAssignment) $true 'Uninstall.ps1 builds the pattern of the open SelfX windows'
 Assert-Equal $uninstallText.Contains("Name = 'powershell.exe' OR Name = 'pwsh.exe' OR Name = 'SelfX.exe'") $true 'SelfX.exe (host of the status icon, B32) is looked for too'

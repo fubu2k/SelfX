@@ -44,7 +44,9 @@ Description:
     HEALTH accepts no arguments and invokes only the installed HealthStatus.ps1 collector,
     returning bounded JSON as UTF-8/base64. It has its own slot (not the repair lock; a running repair refuses it, R6b) and a
     240-second limit. Optional checks are configured in the administrator-protected Health_Config.xml.
-    Every health run also updates the status cache ProgramData\SelfX\Cache\Health.json
+    Every health run also updates the status cache ProgramData\SelfX\Cache\Health.json; after it the service writes the status of
+    the rows that it reported with event 4013 to Cache\Health.reported.json (Id, Name, Status only; R6b-R2) and reads only that file
+    at its next start, when it is at most 24 hours old
     (readable by SYSTEM and administrators only). With <Inventory Enabled="true"> in Health_Config.xml (default off) every full
     health run also appends one JSON line with a fixed schema (SchemaVersion, time, mode, status per check type, failed apps with
     their error code; no names, no detail texts) to ProgramData\SelfX\Inventory\SelfX.Inventory.json (same rights as the cache;
@@ -254,6 +256,11 @@ Notes:
                                               refuses HEALTH (R06). Log line when the background check is not due yet
     3.1.1    2026-12-04  fubu2k               R6b-R1: one HEALTH request per user in progress, running or waiting (MaxHealthRequestsPerUser = 1);
                                               every further request of that user is BUSY at once with R05 and event 4002, as within the pause
+    3.1.1    2026-12-04  fubu2k               R6b-R2: event 4013 after a restart from the own record Cache\Health.reported.json (Id, Name, Status;
+                                              temporary file and rename, no link, MaxCacheLength) instead of the status cache; taken over at the
+                                              start only when at most HealthReportedMaxAgeHours (24) old; a row whose event was not written (rate
+                                              limit, event log) counts as not reported. WriteEventRecord and EmitEvent return whether the entry was
+                                              written
 */
 
 using System;
@@ -547,6 +554,8 @@ namespace SelfX
         readonly string catalogPath;
         readonly string logDirectory;
         readonly string cacheFile;
+        // R6b-R2: the status of the health rows as reported with event 4013 (Cache\Health.reported.json, written by the service only).
+        readonly string healthReportedFile;
         // Inventory file for a log collector (Health_Config.xml, element Inventory; default off): one JSON line per full health run.
         readonly string inventoryFile;
         readonly object inventoryLock = new object();
@@ -648,6 +657,10 @@ namespace SelfX
         readonly Dictionary<string, string> healthRowStatus = new Dictionary<string, string>(StringComparer.Ordinal);
         readonly object healthRowLock = new object();
         const int MaxHealthRowsTracked = 200;
+        // R6b-R2: the file of the reported row status is taken over at the start only when it was written at most this long ago; an older
+        // file (the service did not run a check for a day) is ignored and the first run reports its errors again.
+        const int HealthReportedMaxAgeHours = 24;
+        const string HealthReportedFileName = "Health.reported.json";
         volatile string backgroundState = "Active";
         volatile int backgroundInterval = 15;
         DateTime lastBackgroundAttempt = DateTime.MinValue;
@@ -705,6 +718,7 @@ namespace SelfX
             // The cache folder is a sibling of the log folder (default ProgramData\SelfX\Cache).
             string dataRoot = Path.GetDirectoryName(logDirectory.TrimEnd('\\'));
             cacheFile = Path.Combine(Path.Combine(string.IsNullOrEmpty(dataRoot) ? logDirectory : dataRoot, "Cache"), "Health.json");
+            healthReportedFile = Path.Combine(Path.GetDirectoryName(cacheFile), HealthReportedFileName);
             inventoryFile = Path.Combine(Path.Combine(string.IsNullOrEmpty(dataRoot) ? logDirectory : dataRoot, "Inventory"), "SelfX.Inventory.json");
         }
 
@@ -746,8 +760,8 @@ namespace SelfX
             {
                 try { Directory.CreateDirectory(Path.GetDirectoryName(cacheFile)); } catch { }
             }
-            // R6b: before any request or check, so the first health run after a restart does not report known errors again (4013).
-            SeedHealthRowsFromCache();
+            // R6b-R2: before any request or check, so the first health run after a restart does not report again what was reported (4013).
+            SeedReportedHealthRows();
             listener = new Thread(ListenLoop);
             listener.IsBackground = true;
             listener.Name = "SelfXPipeListener";
@@ -5143,9 +5157,10 @@ namespace SelfX
         /// event 4099 (fields: message, event ID, count) once the window is over: by the next event of the ID, by the timer
         /// (ReportSuppressedEvents) or, for a window that is still open, when the service stops.
         /// </summary>
-        void WriteEventRecord(int id, EventLogEntryType type, string[] fields)
+        bool WriteEventRecord(int id, EventLogEntryType type, string[] fields)
         {
-            if (!securityEventsEnabled && eventsForTest == null) return;
+            // R6b-R2: returns true only when the entry was written (not left out by the rate limit, not failed); 4013 needs it.
+            if (!securityEventsEnabled && eventsForTest == null) return false;
             bool operational = IsOperationalEvent(id);
             int limit = operational ? MaxOperationalEventsPerWindow : MaxSecurityEventsPerWindow;
             TimeSpan length = operational ? OperationalEventWindow : SecurityEventWindow;
@@ -5183,8 +5198,9 @@ namespace SelfX
             }
             if (write)
             {
-                EmitEvent(id, type, CleanEventFields(fields));
+                return EmitEvent(id, type, CleanEventFields(fields));
             }
+            return false;
         }
 
         /// <summary>
@@ -5276,12 +5292,12 @@ namespace SelfX
         }
 
         /// <summary>The sink of WriteEventRecord: the test list, otherwise the log SelfX. A failure is noted once in the service log.</summary>
-        void EmitEvent(int id, EventLogEntryType type, string[] fields)
+        bool EmitEvent(int id, EventLogEntryType type, string[] fields)
         {
             if (eventsForTest != null)
             {
                 lock (eventLock) { eventsForTest.Add(new object[] { id, type, fields }); }
-                return;
+                return true;
             }
             try
             {
@@ -5290,6 +5306,7 @@ namespace SelfX
                     if (eventLog == null) eventLog = new EventLog(EventLogName, ".", EventSourceName);
                 }
                 eventLog.WriteEvent(new EventInstance(id, 0, type), fields);
+                return true;
             }
             catch (Exception ex)
             {
@@ -5300,6 +5317,7 @@ namespace SelfX
                     eventLogWriteFailed = true;
                     Log("Warning: an entry could not be written to the event log " + EventLogName + " (" + ex.GetType().Name + "). Install SelfX again.");
                 }
+                return false;
             }
         }
 
@@ -5333,9 +5351,10 @@ namespace SelfX
         /// <summary>
         /// Reads the JSON answer of HealthStatus.ps1 (array of rows with Id, Name, Status) and returns the rows that changed to
         /// Error since the last answer seen by this service process, as {Id, Name, previous status}. A row seen for the first time
-        /// with Error counts as a change (previous status "-"), so the state after a restart is reported once. Only the fields Id,
-        /// Name and Status are read, never Detail (it can name apps, files or accounts). The rows of a single check update only
-        /// their own entries. Invalid JSON changes nothing.
+        /// with Error counts as a change (previous status "-"). At the start the table holds what Health.reported.json says was
+        /// reported (SeedReportedHealthRows); without that file the first run reports the state once. Only the fields Id, Name and
+        /// Status are read, never Detail (it can name apps, files or accounts). The rows of a single check update only their own
+        /// entries. Invalid JSON changes nothing.
         /// </summary>
         static List<string[]> FindHealthErrorChanges(string json, Dictionary<string, string> lastStatus)
         {
@@ -5382,17 +5401,20 @@ namespace SelfX
         }
 
         /// <summary>
-        /// R6b: takes the status of the rows from the status cache of the last run before this start, so event 4013 reports only rows that
-        /// changed since then and not every known error again after each restart. Only when the data folder passed the safety check (the
-        /// cache is written by SYSTEM; users cannot change it) and only while no row is known yet. A missing, oversized or unreadable cache
-        /// seeds nothing (the first run then reports its errors as before). Returns the number of rows taken over.
+        /// R6b-R2: takes the status of the rows from Health.reported.json, the file in which this service recorded what it reported with
+        /// event 4013, so a restart does not report the same errors again and an error that was never reported (the run ended before
+        /// the event, the event was left out by the rate limit or could not be written) is still reported. The status cache Health.json
+        /// is not used: the script writes it before the service reports. Only when the data folder passed the safety check (the folder is
+        /// writable by SYSTEM and administrators only), only while no row is known yet and only from a file of at most
+        /// HealthReportedMaxAgeHours. A missing, old, future, oversized, empty, invalid or linked file seeds nothing (the first run then
+        /// reports its errors as before). Returns the number of rows taken over.
         /// </summary>
-        int SeedHealthRowsFromCache()
+        int SeedReportedHealthRows()
         {
             try
             {
                 lock (healthRowLock) { if (healthRowStatus.Count > 0) return 0; }
-                string text = ReadFreshHealthCache(TimeSpan.FromDays(3650));
+                string text = ReadReportedHealthRows();
                 if (text == null) return 0;
                 lock (healthRowLock)
                 {
@@ -5403,21 +5425,123 @@ namespace SelfX
             }
             catch (Exception ex)
             {
-                Log("The status cache could not be read for event 4013 (" + ex.GetType().Name + "); known errors are reported again by the first run.");
+                Log("The reported status of the health rows could not be read for event 4013 (" + ex.GetType().Name + "); known errors are reported again by the first run.");
                 return 0;
             }
         }
 
-        /// <summary>Writes event 4013 (fields: message, check type, row name, previous status) for every row that changed to Error.</summary>
+        /// <summary>R6b-R2: true when the path is a link or a folder (it is then never read or replaced as Health.reported.json).</summary>
+        static bool IsLinkOrFolder(string path)
+        {
+            try { return (File.GetAttributes(path) & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0; }
+            catch (FileNotFoundException) { return false; }
+            catch (DirectoryNotFoundException) { return false; }
+        }
+
+        /// <summary>R6b-R2: the text of Health.reported.json when it may be used (see SeedReportedHealthRows), null otherwise. Read once
+        /// through one handle: the age and the length are those of the bytes that are read.</summary>
+        string ReadReportedHealthRows()
+        {
+            if (!dataFolderSafe) return null;
+            if (IsLinkOrFolder(healthReportedFile) || !File.Exists(healthReportedFile)) return null;
+            using (FileStream stream = new FileStream(healthReportedFile, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                TimeSpan age = DateTime.UtcNow - File.GetLastWriteTimeUtc(stream.SafeFileHandle);
+                if (age < TimeSpan.Zero || age > TimeSpan.FromHours(HealthReportedMaxAgeHours)) return null;
+                if (stream.Length == 0 || stream.Length > MaxCacheLength) return null;
+                byte[] bytes = new byte[stream.Length];
+                stream.ReadExactly(bytes, 0, bytes.Length);
+                return new UTF8Encoding(false, true).GetString(bytes);
+            }
+        }
+
+        /// <summary>R6b-R2: the rows of the table as a JSON array of {Id, Name, Status}, sorted (never a detail text).</summary>
+        static byte[] BuildReportedHealthRows(Dictionary<string, string> rows)
+        {
+            List<string> keys = new List<string>(rows.Keys);
+            keys.Sort(StringComparer.Ordinal);
+            using (MemoryStream buffer = new MemoryStream())
+            {
+                using (Utf8JsonWriter writer = new Utf8JsonWriter(buffer))
+                {
+                    writer.WriteStartArray();
+                    foreach (string key in keys)
+                    {
+                        int split = key.IndexOf('\n');
+                        writer.WriteStartObject();
+                        writer.WriteString("Id", split < 0 ? key : key.Substring(0, split));
+                        writer.WriteString("Name", split < 0 ? "" : key.Substring(split + 1));
+                        writer.WriteString("Status", rows[key]);
+                        writer.WriteEndObject();
+                    }
+                    writer.WriteEndArray();
+                }
+                return buffer.ToArray();
+            }
+        }
+
+        /// <summary>
+        /// R6b-R2: writes the table of the rows (what was reported with 4013) to Health.reported.json: only while the data folder is safe,
+        /// through a temporary file and a rename, never through a link or into a linked folder, at most MaxCacheLength bytes and
+        /// MaxHealthRowsTracked rows (the limit of the table). A failure is a log line; the run itself is not affected.
+        /// </summary>
+        void WriteReportedHealthRows()
+        {
+            if (!dataFolderSafe) return;
+            string temp = healthReportedFile + ".tmp";
+            try
+            {
+                byte[] bytes;
+                lock (healthRowLock) { bytes = BuildReportedHealthRows(healthRowStatus); }
+                if (bytes.Length > MaxCacheLength)
+                {
+                    Log("The reported status of the health rows is larger than " + MaxCacheLength + " bytes; Health.reported.json is not written.");
+                    return;
+                }
+                string folder = Path.GetDirectoryName(healthReportedFile);
+                Directory.CreateDirectory(folder);
+                if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0 || IsLinkOrFolder(healthReportedFile) || IsLinkOrFolder(temp))
+                {
+                    Log("Health.reported.json, its temporary file or its folder is a link or a folder; the reported status of the health rows is not written.");
+                    return;
+                }
+                File.WriteAllBytes(temp, bytes);
+                File.Move(temp, healthReportedFile, true);
+            }
+            catch (Exception ex)
+            {
+                Log("The reported status of the health rows (event 4013) was not written (" + ex.GetType().Name + ").");
+                try { if (!IsLinkOrFolder(temp) && File.Exists(temp)) File.Delete(temp); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+
+        /// <summary>
+        /// Writes event 4013 (fields: message, check type, row name, previous status) for every row that changed to Error. R6b-R2: a row
+        /// whose event was not written (rate limit, event log not available) does not count as reported: it goes back to its previous
+        /// status (or is removed when it was new), so the next run, also after a restart, reports it. Then the table is written to
+        /// Health.reported.json.
+        /// </summary>
         void ReportHealthChanges(string json)
         {
             List<string[]> changes;
             lock (healthRowLock) { changes = FindHealthErrorChanges(json, healthRowStatus); }
             foreach (string[] change in changes)
             {
-                WriteEventRecord(EventHealthError, EventLogEntryType.Warning, new string[] {
+                bool written = WriteEventRecord(EventHealthError, EventLogEntryType.Warning, new string[] {
                     "A SelfX health check changed to the status Error.", change[0], change[1], change[2] });
+                if (written) continue;
+                lock (healthRowLock)
+                {
+                    string key = change[0] + "\n" + change[1];
+                    string current;
+                    if (!healthRowStatus.TryGetValue(key, out current) || current != "Error") continue;
+                    if (change[2] == EventNoValue) healthRowStatus.Remove(key);
+                    else healthRowStatus[key] = change[2];
+                }
             }
+            WriteReportedHealthRows();
         }
 
         /// <summary>

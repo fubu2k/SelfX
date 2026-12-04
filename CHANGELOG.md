@@ -357,9 +357,12 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 ### Dienst und Sicherheit
 
-- Ereignis 4013 meldet bekannte Fehler nach einem Neustart des Dienstes nicht mehr erneut: Beim Start übernimmt der Dienst den Status der Zeilen aus dem
-  Status-Zwischenspeicher des letzten Laufs, gemeldet werden nur Zeilen, die sich seitdem geändert haben. Die Hintergrundprüfung schreibt nach dem Start einmal eine
-  Zeile, wenn sie noch nicht läuft, weil der Zwischenspeicher jünger als das Intervall ist, mit dem Zeitpunkt der nächsten Prüfung. Nicht auf einem Gerät ausprobiert.
+- Ereignis 4013 meldet bekannte Fehler nach einem Neustart des Dienstes nicht mehr erneut. Nach jeder Prüfung hält der Dienst die gemeldeten Zeilen in
+  `ProgramData\SelfX\Cache\Health.reported.json` fest (Art, Name und Status) und übernimmt die Datei beim nächsten Start, wenn sie höchstens 24 Stunden
+  alt ist; gemeldet werden nur Zeilen, die sich seitdem geändert haben. Ein Fehler, der nie gemeldet wurde (der Dienst endete zwischen Prüfung und
+  Ereignis, oder die Drosselung hat das Ereignis ausgelassen), wird nach dem Neustart weiter gemeldet. Ereignis 4014 bleibt, wie es war: Eine
+  fehlgeschlagene Intune-App wird nach jedem Start erneut gemeldet. Die Hintergrundprüfung schreibt nach dem Start einmal eine
+  Zeile, wenn sie noch nicht läuft, weil der Status-Cache jünger als das Intervall ist, mit dem Zeitpunkt der nächsten Prüfung. Nicht auf einem Gerät ausprobiert.
 
 - Eine `HEALTH`-Anfrage belegt nicht mehr den Platz von `RUN`. Vorher konnten wiederholte `HEALTH <Id>`-Anfragen mehrerer
   Nutzer den Platz so lange besetzen, dass eine Reparatur eines anderen Nutzers `BUSY` bekam. `HEALTH` hat jetzt einen

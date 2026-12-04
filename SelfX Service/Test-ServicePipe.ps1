@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.14
+    Version : 3.1.15
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -148,6 +148,10 @@
     3.1.14   2026-12-04  fubu2k               R6b-R1: one HEALTH request per user in progress: a second request of the same user while the first runs or waits
                                               is BUSY at once with R05 and event 4002, a request of another user gets the waiting place, the entry ends after the
                                               run and after an exception
+    3.1.15   2026-12-04  fubu2k               R6b-R2: 4013 after a restart from Health.reported.json: file without detail, no event for a reported row, one for
+                                              a changed one, an error only in Health.json is reported, a 25 hours old or future file, a row left out by
+                                              the rate limit, corrupt, empty or oversized file, unsafe data folder, junction in place of the file; each case
+                                              in its own window of the event limit (replaces the three clock corrections of R6b)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -3869,46 +3873,116 @@ finally {
 	Remove-Item -LiteralPath $dataRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-# R6b (Block 2 of the intermediate test): event 4013 after a restart. The status cache of the last run seeds the table of the rows, so a row that
-# was already Error is not reported again; a row that changed since is.
-$seedMethod = [SelfX.SelfXService].GetMethod('SeedHealthRowsFromCache', $instanceFlags)
+# R6b-R2: event 4013 after a restart. The service records what it reported in Cache\Health.reported.json (Id, Name, Status) and takes only
+# that file over at the start, when it is at most 24 hours old. The status cache Health.json is not used: the script writes it before the
+# service reports, so an error in it may never have been reported. Every case gets its own window of the event limit (Use-NewEventWindow).
+$seedMethod = [SelfX.SelfXService].GetMethod('SeedReportedHealthRows', $instanceFlags)
+$seedMethodNew = $null -ne $seedMethod
+# Red proof before R6b-R2: the earlier seed from the status cache (SeedHealthRowsFromCache) stands in, so the cases show the old behaviour.
+if ($null -eq $seedMethod) { $seedMethod = [SelfX.SelfXService].GetMethod('SeedHealthRowsFromCache', $instanceFlags) }
 $seedCache = [SelfX.SelfXService].GetField('cacheFile', $instanceFlags).GetValue($evService)
+$reportedField = [SelfX.SelfXService].GetField('healthReportedFile', $instanceFlags)
+$seedReported = if ($null -ne $reportedField) { [string]$reportedField.GetValue($evService) } else { Join-Path (Split-Path -Parent $seedCache) 'Health.reported.json' }
 $seedRows = [SelfX.SelfXService].GetField('healthRowStatus', $instanceFlags).GetValue($evService)
 $seedSafe = [SelfX.SelfXService].GetField('dataFolderSafe', $instanceFlags)
-Assert-True ($null -ne $seedMethod) 'R6b: the service has SeedHealthRowsFromCache'
-if ($null -ne $seedMethod) {
-	New-Item -ItemType Directory -Path (Split-Path -Parent $seedCache) -Force | Out-Null
-	$cacheJson = '[{"Id":"Services","Name":"Spooler","Status":"Error","Detail":"x"},{"Id":"Disk","Name":"C:","Status":"OK","Detail":"y"}]'
-	[IO.File]::WriteAllText($seedCache, $cacheJson, (New-Object Text.UTF8Encoding($false)))
-	$seedRows.Clear(); Clear-TestEvents
-	Assert-True ([int]$seedMethod.Invoke($evService, @()) -eq 2) 'R6b: two rows are taken over from the status cache'
-	$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
-	Assert-True (@(Get-TestEvents 4013).Count -eq 0) 'R6b: after a restart a known error is not reported again (no 4013)'
-	Assert-True ([int]$seedMethod.Invoke($evService, @()) -eq 0) 'R6b: rows that are known are not seeded a second time'
-	$changedJson = '[{"Id":"Services","Name":"Spooler","Status":"Error","Detail":"x"},{"Id":"Disk","Name":"C:","Status":"Error","Detail":"z"}]'
-	$null = $reportChanges.Invoke($evService, [object[]]@($changedJson))
-	$seedEvents = @(Get-TestEvents 4013)
-	Assert-True (@($seedEvents).Count -eq 1 -and [string]$seedEvents[0][2][1] -ceq 'Disk' -and [string]$seedEvents[0][2][3] -ceq 'OK') 'R6b: a row that changed to Error since the cache is reported with its previous status'
-	# Negative: nothing is seeded from a corrupt, empty, missing or unsafe cache; the run then reports its errors as before.
-	foreach ($bad in @('{not json', '', '[]')) {
-		[IO.File]::WriteAllText($seedCache, $bad, (New-Object Text.UTF8Encoding($false)))
-		$seedRows.Clear()
-		Assert-True ([int]$seedMethod.Invoke($evService, @()) -eq 0) "R6b: a cache with '$bad' seeds nothing"
-	}
-	Remove-Item -LiteralPath $seedCache -Force; $seedRows.Clear()
-	Assert-True ([int]$seedMethod.Invoke($evService, @()) -eq 0) 'R6b: a missing cache seeds nothing'
-	[IO.File]::WriteAllText($seedCache, $cacheJson, (New-Object Text.UTF8Encoding($false)))
-	$seedSafe.SetValue($evService, $false); $seedRows.Clear()
-	Assert-True ([int]$seedMethod.Invoke($evService, @()) -eq 0) 'R6b: a data folder that failed the safety check seeds nothing'
-	$seedSafe.SetValue($evService, $true)
-	# A new window of the event limit (the clock of this service is fixed by the test), so the limit of 4013 does not hide the event.
-	$evClock.SetValue($evService, [Nullable[datetime]][datetime]::new(2031, 1, 1, 0, 0, 0, [DateTimeKind]::Utc))
-	$seedRows.Clear(); Clear-TestEvents
-	$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
-	Assert-True (@(Get-TestEvents 4013).Count -eq 1) "R6b: without a seed the first run reports the known error (as before; got $(@(Get-TestEvents 4013).Count) events, $($seedRows.Count) rows, $($evList.Count) events in all)"
-	$seedRows.Clear(); Remove-Item -LiteralPath $seedCache -Force -ErrorAction SilentlyContinue; Clear-TestEvents
+$script:r2Clock = [datetime]::new(2031, 1, 1, 0, 0, 0, [DateTimeKind]::Utc)
+function Use-NewEventWindow { $script:r2Clock = $script:r2Clock.AddHours(1); $evClock.SetValue($evService, [Nullable[datetime]]$script:r2Clock); Clear-TestEvents }
+# A restart of the service: the table of the rows is empty, then the service seeds it as at its start.
+function Invoke-HealthRestart { $seedRows.Clear(); if ($null -eq $seedMethod) { return 0 }; return [int]$seedMethod.Invoke($evService, @()) }
+function Remove-SeedFile([string]$Path) { if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Recurse -Force } }
+function Get-ReportedRows { if (-not (Test-Path -LiteralPath $seedReported -PathType Leaf)) { return @() }; return @([IO.File]::ReadAllText($seedReported) | ConvertFrom-Json) }
+$utf8 = New-Object Text.UTF8Encoding($false)
+New-Item -ItemType Directory -Path (Split-Path -Parent $seedCache) -Force | Out-Null
+Assert-True $seedMethodNew 'R6b-R2: the service has SeedReportedHealthRows'
+Assert-True ($seedReported -like '*\Cache\Health.reported.json') "R6b-R2: the file is Cache\Health.reported.json next to the status cache ($seedReported)"
+$cacheJson = '[{"Id":"Services","Name":"Spooler","Status":"Error","Detail":"SECRET-DETAIL-1"},{"Id":"Disk","Name":"C:","Status":"OK","Detail":"SECRET-DETAIL-2"}]'
+# 1. After a run the file exists and holds Id, Name and Status of every row, never a detail.
+Remove-SeedFile $seedReported; Remove-SeedFile $seedCache
+$null = Invoke-HealthRestart; Use-NewEventWindow
+$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
+$reportedText = if (Test-Path -LiteralPath $seedReported) { [IO.File]::ReadAllText($seedReported) } else { '' }
+Assert-True ($reportedText.Length -gt 0) 'R6b-R2: a run writes Health.reported.json'
+Assert-True ($reportedText -notmatch 'SECRET' -and $reportedText -notmatch 'Detail') "R6b-R2: Health.reported.json holds no detail text ($reportedText)"
+$rows = @(Get-ReportedRows)
+Assert-True ($rows.Count -eq 2 -and @($rows | Where-Object { $_.Id -ceq 'Services' -and $_.Name -ceq 'Spooler' -and $_.Status -ceq 'Error' }).Count -eq 1) "R6b-R2: the file lists every row with its status ($reportedText)"
+Assert-True (@($rows | ForEach-Object { @($_.PSObject.Properties.Name) -join ',' } | Sort-Object -Unique) -join ';' -ceq 'Id,Name,Status') 'R6b-R2: a row of the file has only Id, Name and Status'
+Assert-True (-not (Test-Path -LiteralPath ($seedReported + '.tmp'))) 'R6b-R2: no temporary file is left'
+# 2. Restart: a reported error is not reported again; a row that changed since is reported once with its previous status.
+Assert-True ((Invoke-HealthRestart) -eq 2) 'R6b-R2: after a restart two rows are taken over from Health.reported.json'
+Use-NewEventWindow
+$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
+Assert-True (@(Get-TestEvents 4013).Count -eq 0) 'R6b-R2: after a restart a reported error is not reported again (no 4013)'
+Assert-True (($null -eq $seedMethod) -or [int]$seedMethod.Invoke($evService, @()) -eq 0) 'R6b-R2: rows that are known are not seeded a second time'
+$changedJson = '[{"Id":"Services","Name":"Spooler","Status":"Error","Detail":"x"},{"Id":"Disk","Name":"C:","Status":"Error","Detail":"z"}]'
+$null = $reportChanges.Invoke($evService, [object[]]@($changedJson))
+$seedEvents = @(Get-TestEvents 4013)
+Assert-True ($seedEvents.Count -eq 1 -and [string]$seedEvents[0][2][1] -ceq 'Disk' -and [string]$seedEvents[0][2][3] -ceq 'OK') "R6b-R2: a row that changed to Error since then is reported once with its previous status ($($seedEvents.Count) event(s))"
+# 3. The service stopped between the status cache and the event: Health.json lists the error, Health.reported.json does not. After the
+# restart the error is reported (before R6b-R2 the status cache seeded the table and the error was never reported).
+[IO.File]::WriteAllText($seedCache, $cacheJson, $utf8)
+Remove-SeedFile $seedReported
+Assert-True ((Invoke-HealthRestart) -eq 0) 'R6b-R2: without Health.reported.json nothing is seeded, also when Health.json lists an error'
+Use-NewEventWindow
+$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
+Assert-True (@(Get-TestEvents 4013).Count -eq 1) "R6b-R2: an error in Health.json that was never reported is reported after the restart (got $(@(Get-TestEvents 4013).Count))"
+Remove-SeedFile $seedCache
+# 4. A file older than 24 hours is not taken over: the first run reports the known error again.
+if (Test-Path -LiteralPath $seedReported -PathType Leaf) { [IO.File]::SetLastWriteTimeUtc($seedReported, [datetime]::UtcNow.AddHours(-25)) }
+Assert-True ((Invoke-HealthRestart) -eq 0) 'R6b-R2: a file of 25 hours is not taken over'
+Use-NewEventWindow
+$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
+Assert-True (@(Get-TestEvents 4013).Count -eq 1) "R6b-R2: after a restart with a 25 hours old file the error is reported again (got $(@(Get-TestEvents 4013).Count))"
+if (Test-Path -LiteralPath $seedReported -PathType Leaf) { [IO.File]::SetLastWriteTimeUtc($seedReported, [datetime]::UtcNow.AddHours(2)) }
+Assert-True ((Invoke-HealthRestart) -eq 0) 'R6b-R2: a file with a time in the future is not taken over'
+# 5. An event left out by the rate limit does not count as reported: 21 rows change to Error at once, 20 events are written, the 21st row
+# is not in the file as Error and is reported after the restart.
+$limitRows = for ($i = 1; $i -le 21; $i++) { '{"Id":"Services","Name":"S' + $i.ToString('00') + '","Status":"Error"}' }
+$limitJson = '[' + ($limitRows -join ',') + ']'
+Remove-SeedFile $seedReported
+$null = Invoke-HealthRestart; Use-NewEventWindow
+$null = $reportChanges.Invoke($evService, [object[]]@($limitJson))
+Assert-True (@(Get-TestEvents 4013).Count -eq 20) "R6b-R2: the rate limit writes 20 of 21 events (got $(@(Get-TestEvents 4013).Count))"
+$limitedName = @('S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07', 'S08', 'S09', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18', 'S19', 'S20', 'S21') | Where-Object { $n = $_; @(Get-TestEvents 4013 | Where-Object { [string]$_[2][2] -ceq $n }).Count -eq 0 }
+Assert-True (@($limitedName).Count -eq 1) "R6b-R2: exactly one row was left out by the rate limit ($(@($limitedName) -join ','))"
+Assert-True (@(Get-ReportedRows | Where-Object { $_.Name -ceq "$limitedName" -and $_.Status -ceq 'Error' }).Count -eq 0) 'R6b-R2: the row whose event was left out is not recorded as reported'
+$null = Invoke-HealthRestart; Use-NewEventWindow
+$null = $reportChanges.Invoke($evService, [object[]]@($limitJson))
+$afterLimit = @(Get-TestEvents 4013)
+Assert-True ($afterLimit.Count -eq 1 -and [string]$afterLimit[0][2][2] -ceq "$limitedName") "R6b-R2: after the restart exactly the row that was left out is reported ($($afterLimit.Count) event(s))"
+# 6. Negative: a corrupt, empty or oversized file, an unsafe data folder and a link or folder in place of the file seed nothing; the first
+# run then reports the known error. A run with an unsafe data folder writes no file.
+$null = Invoke-HealthRestart; Use-NewEventWindow
+$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
+$maxCache = [int]([SelfX.SelfXService].GetField('MaxCacheLength', $staticFlags).GetValue($null))
+foreach ($bad in @('{not json', '', ('[' + (' ' * $maxCache) + ']'))) {
+	[IO.File]::WriteAllText($seedReported, $bad, $utf8)
+	$label = if ($bad.Length -gt 20) { "$($bad.Length) bytes" } else { "'$bad'" }
+	Assert-True ((Invoke-HealthRestart) -eq 0) "R6b-R2: a file with $label seeds nothing"
 }
-Assert-True ($sourceText -match 'VerifyDataFolder\(\);[\s\S]{0,400}SeedHealthRowsFromCache\(\);[\s\S]{0,200}listener = new Thread\(ListenLoop\)') 'R6b: the table is seeded at the start, before the listener and the first run'
+$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
+$seedSafe.SetValue($evService, $false)
+try {
+	Assert-True ((Invoke-HealthRestart) -eq 0) 'R6b-R2: a data folder that failed the safety check seeds nothing (a normal user cannot hide 4013 through it)'
+	Remove-SeedFile $seedReported
+	$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
+	Assert-True (-not (Test-Path -LiteralPath $seedReported)) 'R6b-R2: with an unsafe data folder no file is written'
+}
+finally { $seedSafe.SetValue($evService, $true) }
+$linkTarget = Join-Path $dataRoot ('ReportedTarget-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $linkTarget -Force | Out-Null
+Remove-SeedFile $seedReported
+$null = New-Item -ItemType Junction -Path $seedReported -Target $linkTarget
+try {
+	Assert-True ((Invoke-HealthRestart) -eq 0) 'R6b-R2: a link in place of the file seeds nothing'
+	Use-NewEventWindow
+	$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
+	Assert-True (@(Get-TestEvents 4013).Count -eq 1) 'R6b-R2: with a link in place of the file the first run reports the known error'
+	Assert-True (@(Get-ChildItem -LiteralPath $linkTarget -Force).Count -eq 0 -and ((Get-Item -LiteralPath $seedReported -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) 'R6b-R2: nothing is written through a link in place of the file'
+}
+finally { [IO.Directory]::Delete($seedReported); Remove-Item -LiteralPath $linkTarget -Recurse -Force -ErrorAction SilentlyContinue }
+$seedRows.Clear(); Remove-SeedFile $seedReported; Remove-SeedFile $seedCache; Clear-TestEvents
+Assert-True ($sourceText -match 'VerifyDataFolder\(\);[\s\S]{0,400}SeedReportedHealthRows\(\);[\s\S]{0,200}listener = new Thread\(ListenLoop\)') 'R6b-R2: the table is seeded at the start, before the listener and the first run'
+Assert-True ($sourceText -notmatch 'TimeSpan\.FromDays\(3650\)') 'R6b-R2: no status file is read without an age limit'
 Assert-True ($sourceText.Contains('Background health check not due yet: last result ')) 'R6b: the background check says why it does not run yet (once, LogBackgroundNote)'
 # B-15: a single check of a row that does not exist is not refused because of the slots (the script answers it).
 $unknownRow = [string]$processMethod.Invoke($whenService, [object[]]@('HEALTH NoSuchRow', 'TEST\unknown', 'S-1-5-21-1-2-3-3103', $false, [long]-1))
