@@ -201,6 +201,22 @@ thumbprint of the signing certificate to the install command:
   `-PfxPath` in the console) and writes the install command with `-TrustedSigner`. How to get the
   certificate, how devices trust it and how to change it: [Code signing certificate](Certificate-Guide.md).
 
+**Return codes.** `Install.ps1` and `Uninstall.ps1` end with one of three codes. They are named constants in one block of each
+script; the build output and the guide of the package wizard name them too.
+
+| Code | Meaning | Intune type | Examples |
+|---|---|---|---|
+| 0 | Success | Success | installed, updated, removed; also Autopilot without PowerShell 7 (the installation stays in Windows PowerShell 5.1) |
+| 1618 | Transient failure, a new try makes sense | Retry (3 tries, 5 minutes apart) | a folder that a running action holds open, a service that does not stop or does not disappear, files that other programs still hold at the uninstallation |
+| 1 | Every other failure | Failed | invalid package, wrong signature or hash, Windows older than 25H2, unsafe rights of a folder, a way back that did not finish, no administrator right, a relative `-InstallFolder` |
+
+A failure of security or validation is never transient: it ends with 1 and is never retried. Leave the return codes of the app at the
+Intune defaults and check once on the page **Return codes** that 1618 has the type Retry and that 1 is not in the list (an
+unlisted code counts as failed). Microsoft describes the code types (Failed, Hard reboot, Soft reboot, Retry, Success) in
+[Add and assign Win32 apps to Microsoft Intune](https://learn.microsoft.com/en-us/intune/intune-service/apps/apps-win32-add), step Program;
+the page does not list the default numbers, so look at them in your tenant. The reason of every failure is the last line of
+`%ProgramData%\SelfX\Logs\Install.log` (`Uninstall.log`).
+
 ### 3.2 PowerShell 7 as its own Win32 app
 
 Use PowerShell 7.6 (LTS) as MSI from Microsoft, installed as described in the box under
@@ -390,7 +406,7 @@ a newer configuration app replaces an older one, the devices install the new one
 The folder `Config` is exchanged by renaming: the new folder is copied next to the install folder and checked there, then `Config` is renamed to
 `SelfX.ConfigOld` (next to the install folder) and the new folder to `Config`; an error puts the old folder back. The folders next to the install folder are called `SelfX.ConfigStage` and `SelfX.ConfigOld`
 (the service refuses to start scripts when the install folder holds anything but `App` and `Config`). A script of an action that is running holds files open: the
-exchange waits and tries again for about 20 seconds, then it stops with exit code 1 and Intune tries again later. The result is in
+exchange waits and tries again for about 20 seconds, then it stops with exit code 1618 (transient failure) and Intune tries again later. The result is in
 `%ProgramData%\SelfX\Logs\Install.log`.
 
 **Detection and the full package.** After a new code version the full package replaces `Config` with the configuration of its own build. The configuration

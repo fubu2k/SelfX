@@ -207,6 +207,22 @@ kommt der Fingerabdruck des Signaturzertifikats in den Installationsbefehl:
   Zertifikat bekommst, wie die Geräte ihm vertrauen und wie du es wechselst:
   [Codesignatur-Zertifikat](Zertifikat.md).
 
+**Rückgabecodes.** `Install.ps1` und `Uninstall.ps1` enden mit einem von drei Codes. Sie stehen als benannte Konstanten in einem
+Block jedes Skripts; die Ausgabe des Builds und die Anleitung des Paketassistenten nennen sie ebenfalls.
+
+| Code | Bedeutung | Intune-Typ | Beispiele |
+|---|---|---|---|
+| 0 | Erfolg | Erfolg | installiert, aktualisiert, entfernt; auch Autopilot ohne PowerShell 7 (die Installation bleibt in Windows PowerShell 5.1) |
+| 1618 | Vorübergehender Fehler, ein neuer Versuch ist sinnvoll | Wiederholen (3 Versuche, 5 Minuten Abstand) | ein Ordner, den eine laufende Aktion offen hält, ein Dienst, der nicht stoppt oder nicht verschwindet, Dateien, die andere Programme bei der Deinstallation noch halten |
+| 1 | Jeder andere Fehler | Fehler | ungültiges Paket, falsche Signatur oder falscher Hash, Windows älter als 25H2, unsichere Rechte eines Ordners, ein Rückweg, der nicht fertig wurde, kein Administratorrecht, ein relatives `-InstallFolder` |
+
+Ein Sicherheits- oder Prüffehler ist nie vorübergehend: Er endet mit 1 und wird nie wiederholt. Lass die Rückgabecodes der App auf den
+Intune-Standardwerten und prüfe einmal auf der Seite **Rückgabecodes**, dass 1618 den Typ Wiederholen hat und 1 nicht in der Liste steht
+(ein nicht gelisteter Code gilt als Fehler). Microsoft beschreibt die Codetypen (Fehler, Harter Neustart, Weicher Neustart, Wiederholen, Erfolg) in
+[Add and assign Win32 apps to Microsoft Intune](https://learn.microsoft.com/en-us/intune/intune-service/apps/apps-win32-add), Schritt Programm; die Seite
+nennt die Standardzahlen nicht, sieh sie in deinem Mandanten nach. Der Grund jedes Fehlers steht in der letzten Zeile von
+`%ProgramData%\SelfX\Logs\Install.log` (`Uninstall.log`).
+
 ### 3.2 PowerShell 7 als eigene Win32-App
 
 Nimm PowerShell 7.6 (LTS) als MSI von Microsoft, installiert wie im Kasten unter
@@ -404,7 +420,7 @@ Konfigurations-Apps: Eine neuere ersetzt eine ältere, die Geräte installieren 
 Der Ordner `Config` wird durch Umbenennen getauscht: Der neue Ordner wird neben den Installationsordner kopiert und dort geprüft, dann wird `Config` in `SelfX.ConfigOld` (neben dem Installationsordner) und der neue
 Ordner in `Config` umbenannt; bei einem Fehler kommt der alte Ordner zurück. Die Ordner neben dem Installationsordner heißen `SelfX.ConfigStage` und `SelfX.ConfigOld` (der Dienst startet
 keine Skripte, wenn der Installationsordner mehr als `App` und `Config` enthält). Das Skript einer laufenden Aktion hält Dateien offen: Der Austausch wartet und versucht es etwa
-20 Sekunden lang erneut, dann endet er mit Exitcode 1 und Intune versucht es später noch einmal. Das Ergebnis steht in `%ProgramData%\SelfX\Logs\Install.log`.
+20 Sekunden lang erneut, dann endet er mit Exitcode 1618 (vorübergehender Fehler) und Intune versucht es später noch einmal. Das Ergebnis steht in `%ProgramData%\SelfX\Logs\Install.log`.
 
 **Erkennung und das vollständige Paket.** Nach einer neuen Code-Version ersetzt das vollständige Paket `Config` durch die Konfiguration seines eigenen Builds. Das Konfigurationspaket
 passt dann nicht mehr (sein Digest weicht ab) und Intune installiert es erneut: Die Einstellungen des Konfigurationspakets gelten wieder. Baue beide Pakete aus demselben

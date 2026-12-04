@@ -46,7 +46,7 @@ $tokens = $null
 $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Install.ps1'), [ref]$tokens, [ref]$parseErrors)
 Assert-Equal @($parseErrors).Count 0 'Install.ps1 parses'
-$names = 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Get-SelfXPackageToolVersion', 'ConvertTo-SelfXTrustedSignerList', 'Test-SelfXFileSignature', 'Test-SelfXPackageCatalog',
+$names = 'Register-SelfXTransientFailure', 'Get-SelfXFailureExitCode', 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Get-SelfXPackageToolVersion', 'ConvertTo-SelfXTrustedSignerList', 'Test-SelfXFileSignature', 'Test-SelfXPackageCatalog',
 	'ConvertTo-SelfXCodeVersion', 'Get-SelfXConfigMinCodeVersion', 'Test-SelfXConfigPackageLayout', 'Test-SelfXConfigFolder', 'Test-SelfXUnsignedPackageFile', 'Test-SelfXConfigPackageSignatures',
 	'Test-SelfXConfigListsMatch', 'Read-SelfXXmlFile', 'Get-SelfXInstallTimeSettings', 'Compare-SelfXInstallTimeSettings', 'Get-SelfXInstalledDeleteHelper',
 	'Move-SelfXFolderWithRetry', 'Restore-SelfXInterruptedConfig', 'Install-SelfXConfigFolder', 'Invoke-SelfXConfigOnly', 'Get-SelfXUpdateWorkFolder'
@@ -297,6 +297,7 @@ try {
 	$lock = [IO.File]::Open((Join-Path $install 'Config\Issues_List.xml'), 'Open', 'Read', 'None')
 	try { $result = Invoke-Config } finally { $lock.Dispose() }
 	Assert-Equal ($result -like 'refused: The folder*is in use and cannot be exchanged*') $true 'A script of Config is open: the exchange is refused after the retries'
+	Assert-Equal $script:SelfXTransientFailure $true 'A script of Config is open: the failure counts as transient (exit code 1618)'
 	Test-NothingChanged 'Folder in use'
 	Reset-Fixture
 	$script:FailReset = $true
