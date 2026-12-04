@@ -128,7 +128,7 @@ foreach ($name in 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-Sel
 # it loads Microsoft.PowerShell.Security from $PSHOME first; checksums of this test use Get-SelfXFileSha256.
 Import-SelfXSecurityModule
 # P7-R: functions added by the review fixes. A missing one is a failure of this test, not a stop (red proof before the fix).
-foreach ($name in 'New-SelfXPowerShell7StartInfo', 'Test-SelfXPowerShell7Start', 'Get-SelfXRestartParentId', 'Test-SelfXSignerSubject') {
+foreach ($name in 'New-SelfXPowerShell7StartInfo', 'Test-SelfXPowerShell7Start', 'Get-SelfXRestartParentId', 'Test-SelfXSignerSubject', 'Test-SelfXInstallFolderTarget') {
 	$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 	Assert-Equal ($null -ne $definition) $true "P7-R: Install.ps1 defines $name"
 	if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
