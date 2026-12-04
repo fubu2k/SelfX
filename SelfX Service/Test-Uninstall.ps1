@@ -16,7 +16,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.7
+    Version : 3.1.8
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -40,6 +40,7 @@
     3.1.5    2026-12-04  fubu2k               P7: the event log is removed through Unregister-SelfXEventSource and Remove-SelfXClassicEventLog; no *-EventLog cmdlet.
     3.1.6    2026-12-04  fubu2k               P7-R1: Import-SelfXSecurityModule at the start (module path of PowerShell 7)
     3.1.7    2026-12-04  fubu2k               R6b-R2: the folder Cache (with Health.reported.json) is in the list of the delete helper (static check).
+    3.1.8    2026-12-04  fubu2k               R6b-R12: the service stop of Uninstall.ps1 waits at most 60 s (static check).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -110,6 +111,10 @@ Assert-Equal ($uninstallText -match '\[xml\]\(Get-Content') $false 'Tool_Config.
 Assert-Equal $uninstallText.Contains('DtdProcessing]::Prohibit') $true 'Tool_Config.xml is read without DTD'
 # R6b-R2: the folder Cache (status cache Health.json and the reported status Health.reported.json of event 4013) is deleted with the helper.
 Assert-Equal $uninstallText.Contains("`$DataFolders = @((Join-Path `$DataFolder 'Reports'), (Join-Path `$DataFolder 'Cache'), (Join-Path `$DataFolder 'Inventory'))") $true 'R6b-R2: the folder Cache with Health.reported.json is deleted by the delete helper'
+# R6b-R12: the service stop waits at most 60 s (Stop-Service without -NoWait waits without a limit).
+Assert-Equal $uninstallText.Contains('Stop-Service -Name $ServiceName -Force -NoWait -ErrorAction SilentlyContinue') $true 'R6b-R12: Uninstall.ps1 sends the stop without waiting'
+Assert-Equal ([regex]::Matches($uninstallText, 'Stop-Service -').Count) 1 'R6b-R12: Uninstall.ps1 has no other Stop-Service'
+Assert-Equal $uninstallText.Contains('For($i = 0; ($i -lt 60) -and ("$((Get-Service -Name $ServiceName -ErrorAction SilentlyContinue).Status)" -notin @('''', ''Stopped'')); $i++) { Start-Sleep -Seconds 1 }') $true 'R6b-R12: Uninstall.ps1 waits at most 60 s for the stop'
 $patternAssignment = $ast.Find({ param($node) $node -is [Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -eq '$SelfXPattern' }, $true)
 Assert-Equal ($null -ne $patternAssignment) $true 'Uninstall.ps1 builds the pattern of the open SelfX windows'
 Assert-Equal $uninstallText.Contains("Name = 'powershell.exe' OR Name = 'pwsh.exe' OR Name = 'SelfX.exe'") $true 'SelfX.exe (host of the status icon, B32) is looked for too'

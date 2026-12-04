@@ -81,7 +81,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.12
+    Version : 3.1.13
 
     History:
     Version  Date        Author               Change
@@ -185,6 +185,8 @@
     3.1.12   2026-12-04  fubu2k               R6b-R8: Move-SelfXFolderWithRetry registers a transient failure only for a folder in use (Test-SelfXFolderInUse:
                                               access denied, sharing or lock violation), not for a missing folder or a target that exists; R6b-R5,
                                               R6b-R10: the comment of the exit code block names the interrupted update and the unhandled exception
+    3.1.13   2026-12-04  fubu2k               R6b-R12: Stop-SelfXService sends the stop without waiting and waits at most 60 s for the state Stopped;
+                                              a service that does not stop by then ends the run with 1618 instead of holding it without a limit
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -2454,12 +2456,25 @@ function Get-SelfXServiceStatus {
 
 function Stop-SelfXService {
 	# R3: stops the service (it stays registered, so it can be started again on the way back). Nothing happens when it is not there.
-	param([Parameter(Mandatory = $true)][string]$Name)
+	# R6b-R12: Stop-Service alone waits without a limit for the state Stopped, so a service that hangs in its stop would hold the run until
+	# Intune ends it. The stop is sent without waiting (-NoWait) and the state is read once a second for at most StopSeconds. A service that
+	# has not stopped then is a transient failure (1618, Intune tries again); the caller takes the way back as for every other failure.
+	param([Parameter(Mandatory = $true)][string]$Name, [ValidateRange(1, 600)][int]$StopSeconds = 60)
 	$Service = Get-Service -Name $Name -ErrorAction SilentlyContinue
 	If($Service -and ("$($Service.Status)" -ne 'Stopped'))
 	{
-		Try { Stop-Service -Name $Name -Force -ErrorAction Stop }
+		Try { Stop-Service -Name $Name -Force -NoWait -ErrorAction Stop }
 		Catch { Register-SelfXTransientFailure; throw }
+		For($i = 0; $i -lt $StopSeconds; $i++)
+		{
+			$Service = Get-Service -Name $Name -ErrorAction SilentlyContinue
+			If((-not $Service) -or ("$($Service.Status)" -eq 'Stopped')) { return }
+			Start-Sleep -Seconds 1
+		}
+		$Service = Get-Service -Name $Name -ErrorAction SilentlyContinue
+		If((-not $Service) -or ("$($Service.Status)" -eq 'Stopped')) { return }
+		Register-SelfXTransientFailure
+		throw "The service $Name did not stop within $StopSeconds seconds (state $($Service.Status)). An action of the service may hang. The run is tried again later."
 	}
 }
 
