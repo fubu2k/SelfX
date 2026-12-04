@@ -94,6 +94,8 @@
                                               pwsh.exe as a symbolic link, end to end of Uninstall.ps1 and Collect-DeviceLogs.ps1, child ended from outside,
                                               exit codes -1073741510 and 2147483647, waiting parent not ended (Select-SelfXProcess -ExcludeIds),
                                               every command of the three scripts loads in 5.1 with the module path of PowerShell 7
+    3.1.10   2026-12-04  fubu2k               P7-R6: PSModulePath of the real PowerShell 7 (three fixed folders in order, nothing of the parent); the
+                                              comparison of the same text covers New-SelfXPowerShell7StartInfo and Test-SelfXPowerShell7Start
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -463,8 +465,9 @@ try { $null = Test-SelfXWorkFolderSafe -Path $Probe; 'workfolder=answer' } catch
 	}
 	else { Write-Output 'SKIP: P7c signature of the real pwsh.exe (PowerShell 7 not found at its fixed path).' }
 
-	# P7c: Start-SelfXPowerShell7 starts the program once with the fixed command line and returns its exit code unchanged; the child gets
-	# only the module folders of PowerShell 7 and of Windows. The program here is cmd.exe (it does not change PSModulePath at its start).
+	# P7c: Start-SelfXPowerShell7 starts the program once with the fixed command line and returns its exit code unchanged; the installer passes
+	# only the module folders of PowerShell 7 and of Windows. The program here is cmd.exe (it does not change PSModulePath at its start), so
+	# this checks what the installer passes; what the real PowerShell 7 adds is checked end to end (P7-R6).
 	$startLog = Join-Path $restartFolder 'child.log'
 	$cmd = Join-Path ([Environment]::SystemDirectory) 'cmd.exe'
 	foreach ($code in 0, 1, 7, -1073741510, 2147483647) {
@@ -474,7 +477,7 @@ try { $null = Test-SelfXWorkFolderSafe -Path $Probe; 'workfolder=answer' } catch
 		Assert-Equal @(Get-Content -LiteralPath $startLog).Count 1 "P7c: the child ran exactly once (exit code $code)"
 	}
 	$expectedPath = @((Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'PowerShell\Modules'), (Join-Path (Split-Path -Parent $cmd) 'Modules'), (Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\Modules')) -join ';'
-	Assert-Equal "$(Get-Content -LiteralPath $startLog -TotalCount 1)".Trim() $expectedPath 'P7c: PSModulePath of the child holds only the module folders of PowerShell 7 (next to the program) and of Windows'
+	Assert-Equal "$(Get-Content -LiteralPath $startLog -TotalCount 1)".Trim() $expectedPath 'P7c: the installer passes PSModulePath with only the module folders of PowerShell 7 (next to the program) and of Windows (what PowerShell 7 adds at its start: P7-R6 end to end)'
 	Assert-Equal (Start-SelfXPowerShell7 -Restart ([pscustomobject]@{ Executable = (Join-Path $restartFolder 'missing.exe'); Arguments = '' })) $null 'P7c: a program that cannot be started gives $null (the run stays in 5.1)'
 
 	# P7c end to end in Windows PowerShell 5.1: a small script with the functions of Install.ps1 restarts itself in the real PowerShell 7
@@ -482,7 +485,7 @@ try { $null = Test-SelfXWorkFolderSafe -Path $Probe; 'workfolder=answer' } catch
 	if ((Test-Path -LiteralPath $realPwsh -PathType Leaf) -and (Test-Path -LiteralPath $windowsPowerShell -PathType Leaf)) {
 		$e2eScript = Join-Path $restartFolder 'e2e.ps1'
 		$e2eLog = Join-Path $restartFolder 'e2e.log'
-		$e2eFunctions = foreach ($name in 'Test-SelfXPowerShell7', 'Import-SelfXSecurityModule', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'Start-SelfXPowerShell7') {
+		$e2eFunctions = foreach ($name in 'Test-SelfXPowerShell7', 'Import-SelfXSecurityModule', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'New-SelfXPowerShell7StartInfo', 'Test-SelfXPowerShell7Start', 'Start-SelfXPowerShell7') {
 			$ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true).Extent.Text
 		}
 		$e2eText = "param([string]`$Name, [switch]`$Flag, [string]`$Log)`r`n" + ($e2eFunctions -join "`r`n") + "`r`n" + @'
@@ -490,13 +493,25 @@ Import-SelfXSecurityModule
 $run = Get-SelfXPowerShell7Restart -ScriptPath $PSCommandPath -Bound $PSBoundParameters -Allowed @{ Name = 'Text'; Flag = 'Switch'; Log = 'Text' }
 if ($run.Restart) { $code = Start-SelfXPowerShell7 -Restart $run; if ($null -ne $code) { exit $code } }
 Add-Content -LiteralPath $Log -Value ('{0}|{1}|{2}' -f $PSVersionTable.PSEdition, $Name, [bool]$Flag)
+Set-Content -LiteralPath ($Log + '.path') -Value $env:PSModulePath
 exit 5
 '@
 		[IO.File]::WriteAllText($e2eScript, $e2eText, (New-Object System.Text.UTF8Encoding($true)))
-		$null = & $windowsPowerShell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $e2eScript -Name 'Program Files' -Flag -Log $e2eLog 2>&1
-		$e2eExit = $LASTEXITCODE
+		# P7-R6: the parent gets a made-up module folder in front; the real PowerShell 7 must not see it.
+		$madeUpModules = Join-Path $restartFolder 'made-up-modules'
+		$savedModulePath = $env:PSModulePath
+		$env:PSModulePath = $madeUpModules + ';' + $savedModulePath
+		try { $null = & $windowsPowerShell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $e2eScript -Name 'Program Files' -Flag -Log $e2eLog 2>&1; $e2eExit = $LASTEXITCODE }
+		finally { $env:PSModulePath = $savedModulePath }
 		Assert-Equal $e2eExit 5 'P7c end to end: Windows PowerShell 5.1 returns the exit code of PowerShell 7'
 		Assert-Equal ((@(Get-Content -LiteralPath $e2eLog -ErrorAction SilentlyContinue)) -join ';') 'Core|Program Files|True' 'P7c end to end: the script ran exactly once, in PowerShell 7, with its parameters'
+		# P7-R6: PowerShell 7 puts the module folder of the running account in front at its start (Documents\PowerShell\Modules; as SYSTEM the
+		# one of the system profile); after it come the three fixed folders of the installer, in this order, and nothing of the parent.
+		$childPath = @("$(Get-Content -LiteralPath ($e2eLog + '.path') -Raw -ErrorAction SilentlyContinue)".Trim() -split ';' | Where-Object { $_ })
+		$fixedFolders = @((Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'PowerShell\Modules'), (Join-Path (Split-Path -Parent $realPwsh) 'Modules'), (Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\Modules'))
+		$positions = @($fixedFolders | ForEach-Object { $folder = $_; $index = -1; for ($i = 0; $i -lt $childPath.Count; $i++) { if ($childPath[$i].TrimEnd('\') -ieq $folder) { $index = $i; break } }; $index })
+		Assert-Equal (($positions -notcontains -1) -and $positions[0] -lt $positions[1] -and $positions[1] -lt $positions[2]) $true "P7-R6: PSModulePath of the real PowerShell 7 holds the three fixed folders in their order ($($childPath -join ';'))"
+		Assert-Equal (@($childPath | Where-Object { $_ -ieq $madeUpModules }).Count) 0 'P7-R6: PSModulePath of the real PowerShell 7 holds no folder of the parent'
 	}
 	else { Write-Output 'SKIP: P7c end to end (PowerShell 7 or Windows PowerShell 5.1 not found at its fixed path).' }
 
@@ -505,7 +520,7 @@ exit 5
 	$p7Files = @((Join-Path $PSScriptRoot 'Install.ps1'), (Join-Path $PSScriptRoot 'Uninstall.ps1'), (Join-Path $PSScriptRoot 'Sources\Scripts_to_run\Collect-DeviceLogs.ps1'))
 	$p7Trees = @{}
 	foreach ($file in $p7Files) { $t = $null; $e = $null; $p7Trees[$file] = [Management.Automation.Language.Parser]::ParseFile($file, [ref]$t, [ref]$e) }
-	foreach ($name in 'Test-SelfXPowerShell7', 'Import-SelfXSecurityModule', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'Start-SelfXPowerShell7') {
+	foreach ($name in 'Test-SelfXPowerShell7', 'Import-SelfXSecurityModule', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'New-SelfXPowerShell7StartInfo', 'Test-SelfXPowerShell7Start', 'Start-SelfXPowerShell7') {
 		$texts = foreach ($file in $p7Files) {
 			$found = $p7Trees[$file].Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 			if ($found) { (($found.Extent.Text -split "`r?`n") | ForEach-Object { $_.Trim() }) -join "`n" } else { '' }

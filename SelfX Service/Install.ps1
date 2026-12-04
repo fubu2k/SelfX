@@ -81,7 +81,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.5
+    Version : 3.1.6
 
     History:
     Version  Date        Author               Change
@@ -167,6 +167,10 @@
                                               exit code of the child); runs in PowerShell 7 (the refusal of PowerShell 7 is gone); SHA256 through .NET
                                               (Get-SelfXFileSha256 instead of Get-FileHash); Microsoft.PowerShell.Security loaded from $PSHOME; the event log
                                               through [System.Diagnostics.EventLog] with the message file of the .NET Framework; one line in Install.log
+    3.1.6    2026-12-04  fubu2k               P7-R: probe of pwsh.exe before the restart (Test-SelfXPowerShell7Start: -Version, exit code 0 within 30 s);
+                                              signer Microsoft Corporation besides the root; PowerShell 7 starts in System32 (New-SelfXPowerShell7StartInfo) and
+                                              -InstallFolder is passed only as a full path; the 64-bit check comes before the restart (a 32-bit PowerShell never
+                                              starts PowerShell 7); the waiting Windows PowerShell 5.1 of the restart is not ended (Get-SelfXRestartParentId)
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -318,12 +322,18 @@ function Import-SelfXSecurityModule {
 }
 
 function Test-SelfXPowerShell7Signature {
-	# P7 (same text in the three scripts): '' when the file has a valid Authenticode signature whose chain ends in one of the fixed
-	# Microsoft roots (Microsoft Root Certificate Authority 2011 and 2010, by thumbprint), otherwise the reason. Windows checks the
-	# signature (Get-AuthenticodeSignature); the chain is built again only to read its root (no lookup of revocation lists).
+	# P7 (same text in the three scripts): '' when the file has a valid Authenticode signature, its chain ends in one of the fixed
+	# Microsoft roots (Microsoft Root Certificate Authority 2011 and 2010, by thumbprint) and its signer certificate names Microsoft
+	# Corporation as name (CN) and as organization (O); otherwise the reason. Windows checks the signature (Get-AuthenticodeSignature); the
+	# chain is built again only to read its root (no lookup of revocation lists). Name and organization come from the parsed fields of the
+	# subject, one line per field (Windows puts a value with a comma, plus sign, equals sign or line break in quotation marks, so no other
+	# field can make up such a line), compared exactly, never by a text search in the whole subject.
+	# To maintain: when Microsoft signs PowerShell 7 with another signer or under another root, this check fails and the run stays in
+	# Windows PowerShell 5.1 with a warning line until RootThumbprint and SignerName are updated.
 	param(
 		[Parameter(Mandatory = $true)][string]$Path,
-		[string[]]$RootThumbprint = @('8F43288AD272F3103B6FB1428485EA3014C0BCFE', '3B1EFD3A66EA28B16697394703A72CA340A05BD5')
+		[string[]]$RootThumbprint = @('8F43288AD272F3103B6FB1428485EA3014C0BCFE', '3B1EFD3A66EA28B16697394703A72CA340A05BD5'),
+		[string]$SignerName = 'Microsoft Corporation'
 	)
 	Try { $Signature = Get-AuthenticodeSignature -LiteralPath $Path -ErrorAction Stop }
 	Catch { return "its signature could not be read ($($_.Exception.GetType().Name))" }
@@ -339,13 +349,23 @@ function Test-SelfXPowerShell7Signature {
 		If($RootThumbprint -notcontains $Root) { return "it is not signed under a Microsoft root of the list (root $Root)" }
 	}
 	Finally { $Chain.Dispose() }
+	$Certificate = $Signature.SignerCertificate
+	$Fields = @(($Certificate.SubjectName.Decode([System.Security.Cryptography.X509Certificates.X500DistinguishedNameFlags]::UseNewLines) -split "`r?`n") | Where-Object { $_ })
+	$Names = @($Fields | Where-Object { $_.StartsWith('CN=', [StringComparison]::Ordinal) })
+	$Organizations = @($Fields | Where-Object { $_.StartsWith('O=', [StringComparison]::Ordinal) })
+	If($Names.Count -ne 1 -or $Organizations.Count -ne 1 -or $Names[0] -cne "CN=$SignerName" -or $Organizations[0] -cne "O=$SignerName")
+	{
+		$Found = "$($Certificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false))" -replace '[\x00-\x1F]', ' '
+		return "its signer is '$Found', not $SignerName (root $Root)"
+	}
 	return ''
 }
 
 function ConvertTo-SelfXRestartArgument {
 	# P7 (same text in the three scripts): the bound parameters as arguments for pwsh.exe -File. Only the names in Allowed are passed, each
-	# with its kind (Switch, Text, TextList, Int, Sid). A value must reach the new process unchanged: no quotation mark, no control
-	# character, no leading '-' and no trailing '\' (both would change how the command line is read), at most 4096 characters. Returns an
+	# with its kind (Switch, Text, TextList, Path, Int, Sid). A value must reach the new process unchanged: no quotation mark, no control
+	# character, no leading '-' and no trailing '\' (both would change how the command line is read), at most 4096 characters. A Path must be
+	# a full path (drive or \\server): the new process starts in System32, where a relative path would name another folder. Returns an
 	# object with Arguments (the text after -File <script>) and Reason ('' = all parameters can be passed).
 	param(
 		[Parameter(Mandatory = $true)][AllowEmptyCollection()][System.Collections.IDictionary]$Bound,
@@ -368,9 +388,10 @@ function ConvertTo-SelfXRestartArgument {
 			$Text = ([int]$Value).ToString([Globalization.CultureInfo]::InvariantCulture)
 		}
 		ElseIf($Kind -eq 'TextList') { $Text = (@($Value) | ForEach-Object { "$_" }) -join ',' }
-		ElseIf(($Kind -eq 'Text') -or ($Kind -eq 'Sid')) { $Text = "$Value" }
+		ElseIf(($Kind -eq 'Text') -or ($Kind -eq 'Sid') -or ($Kind -eq 'Path')) { $Text = "$Value" }
 		Else { return [pscustomobject]@{ Arguments = ''; Reason = "-$Name cannot be passed on" } }
 		If($Kind -eq 'Sid' -and $Text -notmatch '^S-1-\d+(-\d+)+\z') { return [pscustomobject]@{ Arguments = ''; Reason = "-$Name is not a SID" } }
+		If($Kind -eq 'Path' -and $Text -notmatch '^([A-Za-z]:\\|\\\\[^\\])') { return [pscustomobject]@{ Arguments = ''; Reason = "the value of -$Name is not a full path" } }
 		If($Text.Length -lt 1 -or $Text.Length -gt 4096 -or $Text -notmatch '^[^"\x00-\x1F]+\z' -or $Text.StartsWith('-') -or $Text.EndsWith('\')) { return [pscustomobject]@{ Arguments = ''; Reason = "the value of -$Name cannot be passed on unchanged" } }
 		$Parts.Add("-$Name")
 		$Parts.Add('"' + $Text + '"')
@@ -381,16 +402,21 @@ function ConvertTo-SelfXRestartArgument {
 function Get-SelfXPowerShell7Restart {
 	# P7 (same text in the three scripts): decides whether this run continues in PowerShell 7. Only Windows PowerShell 5.1 (edition Desktop)
 	# starts PowerShell 7; PowerShell 7 itself never does (its edition is Core), so a second start or a loop cannot happen and no caller can
-	# ask for one. PowerShell 7 is used only at its fixed machine-wide path (no search through PATH, no path from the environment) when
+	# ask for one. A 32-bit Windows PowerShell on 64-bit Windows never starts it (its Program Files is the folder of 32-bit programs).
+	# PowerShell 7 is used only at its fixed machine-wide path (no search through PATH, no path from the environment) when
 	# Test-SelfXPowerShell7 accepts it (minimum version, rights of the file and the folders above), neither the file nor its folder is a link,
-	# and Microsoft signed it. Returns Restart, Executable, Arguments (fixed: -NoProfile -NonInteractive -ExecutionPolicy Bypass -File
-	# "<this script>" and the checked parameters, never -Command) and Line (one line for the log: which PowerShell runs and why).
+	# Microsoft signed it (Test-SelfXPowerShell7Signature) and it starts and answers (Test-SelfXPowerShell7Start, the last step). Returns
+	# Restart, Executable, Arguments (fixed: -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "<this script>" and the checked
+	# parameters, never -Command) and Line (one line for the log: which PowerShell runs and why).
 	param(
 		[Parameter(Mandatory = $true)][string]$ScriptPath,
 		[Parameter(Mandatory = $true)][AllowEmptyCollection()][System.Collections.IDictionary]$Bound,
 		[Parameter(Mandatory = $true)][hashtable]$Allowed,
 		[string]$Edition = "$($PSVersionTable.PSEdition)",
-		[string]$Executable = (Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'PowerShell\7\pwsh.exe')
+		[string]$Executable = (Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'PowerShell\7\pwsh.exe'),
+		# Tests only: the bitness of this process and of Windows.
+		[bool]$Is64BitProcess = [Environment]::Is64BitProcess,
+		[bool]$Is64BitSystem = [Environment]::Is64BitOperatingSystem
 	)
 	$Version = "$($PSVersionTable.PSVersion)"
 	If($Edition -ne 'Desktop')
@@ -402,6 +428,7 @@ function Get-SelfXPowerShell7Restart {
 		return [pscustomobject]@{ Restart = $false; Executable = ''; Arguments = ''; Line = "This run uses PowerShell $Version$Why." }
 	}
 	$Stay = 'This run stays in Windows PowerShell 5.1.'
+	If($Is64BitSystem -and -not $Is64BitProcess) { return [pscustomobject]@{ Restart = $false; Executable = ''; Arguments = ''; Line = "PowerShell 7 is not used: this is a 32-bit PowerShell. $Stay" } }
 	Try { $Check = Test-SelfXPowerShell7 -Executable $Executable }
 	Catch { return [pscustomobject]@{ Restart = $false; Executable = ''; Arguments = ''; Line = "PowerShell 7 is not used: $($_.Exception.Message) $Stay" } }
 	If(-not $Check.Ready) { return [pscustomobject]@{ Restart = $false; Executable = ''; Arguments = ''; Line = "PowerShell 7 is not used: $($Check.Reason) $Stay" } }
@@ -416,21 +443,71 @@ function Get-SelfXPowerShell7Restart {
 	If($Script -notmatch '^[^"\x00-\x1F]+\z' -or $Script.StartsWith('-')) { return [pscustomobject]@{ Restart = $false; Executable = ''; Arguments = ''; Line = "PowerShell 7 is not used: the path of this script cannot be passed on unchanged. $Stay" } }
 	$Passed = ConvertTo-SelfXRestartArgument -Bound $Bound -Allowed $Allowed
 	If($Passed.Reason) { return [pscustomobject]@{ Restart = $false; Executable = ''; Arguments = ''; Line = "PowerShell 7 is not used: $($Passed.Reason). $Stay" } }
+	$Probe = Test-SelfXPowerShell7Start -Executable $Executable
+	If($Probe) { return [pscustomobject]@{ Restart = $false; Executable = ''; Arguments = ''; Line = "PowerShell 7 is not used: it could not be started ($Probe). $Stay" } }
 	$Arguments = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $Script + '"'
 	If($Passed.Arguments) { $Arguments += ' ' + $Passed.Arguments }
 	return [pscustomobject]@{ Restart = $true; Executable = $Executable; Arguments = $Arguments; Line = "PowerShell $($Check.Version) was found and checked: this run continues in PowerShell 7." }
 }
 
-function Start-SelfXPowerShell7 {
-	# P7 (same text in the three scripts): starts the checked pwsh.exe once with the fixed command line and waits for it. The child gets the
-	# environment of this process, but PSModulePath holds only the module folders of PowerShell 7 and of Windows (no folder of a caller).
-	# Returns the exit code of the child unchanged, $null when it could not be started (then nothing ran in PowerShell 7).
-	param([Parameter(Mandatory = $true)]$Restart)
+function New-SelfXPowerShell7StartInfo {
+	# P7 (same text in the three scripts): how pwsh.exe is started, the same for the probe (Test-SelfXPowerShell7Start) and for the restart
+	# (Start-SelfXPowerShell7). No shell, the working folder is System32 (the caller may run from the install folder that Uninstall.ps1
+	# deletes). The child inherits the environment of this process; PSModulePath is set to the fixed module folders of PowerShell 7 and of
+	# Windows, and PowerShell 7 puts the module folder of the running account in front of them at its start (Documents\PowerShell\Modules;
+	# as SYSTEM the one of the system profile, which only administrators can change).
+	param([Parameter(Mandatory = $true)][string]$Executable, [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Arguments)
 	$Start = New-Object System.Diagnostics.ProcessStartInfo
-	$Start.FileName = $Restart.Executable
-	$Start.Arguments = $Restart.Arguments
+	$Start.FileName = $Executable
+	$Start.Arguments = $Arguments
 	$Start.UseShellExecute = $false
-	$Start.EnvironmentVariables['PSModulePath'] = @((Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'PowerShell\Modules'), (Join-Path (Split-Path -Parent $Restart.Executable) 'Modules'), (Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\Modules')) -join ';'
+	$Start.WorkingDirectory = [Environment]::SystemDirectory
+	$Start.EnvironmentVariables['PSModulePath'] = @((Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'PowerShell\Modules'), (Join-Path (Split-Path -Parent $Executable) 'Modules'), (Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\Modules')) -join ';'
+	return $Start
+}
+
+function Test-SelfXPowerShell7Start {
+	# P7 (same text in the three scripts): the probe before the restart. '' when the checked pwsh.exe starts and ends with exit code 0
+	# within TimeoutSeconds, otherwise the reason (exit code <n>, no answer within <s> s, or the error of the start). pwsh.exe runs only with
+	# the fixed text "-NoProfile -NonInteractive -Version" (it prints its version and ignores every other parameter), with the environment
+	# and the working folder of the restart, without a window and without input; its output is neither read nor logged. A process that has
+	# not ended in time is ended. The probe shows that pwsh.exe starts; an error that comes up only when the script is read still comes
+	# back as the exit code of the restart.
+	param(
+		[Parameter(Mandatory = $true)][string]$Executable,
+		[int]$TimeoutSeconds = 30,
+		# Tests only: a stand-in program (cmd.exe) needs its own arguments.
+		[string]$Arguments = '-NoProfile -NonInteractive -Version'
+	)
+	$Start = New-SelfXPowerShell7StartInfo -Executable $Executable -Arguments $Arguments
+	$Start.CreateNoWindow = $true
+	$Start.RedirectStandardInput = $true
+	$Start.RedirectStandardOutput = $true
+	$Start.RedirectStandardError = $true
+	Try { $Process = [System.Diagnostics.Process]::Start($Start) }
+	Catch { return "$($_.Exception.GetBaseException().GetType().Name)" }
+	Try
+	{
+		# The output is drained so the process can never wait on a full pipe; it is not read.
+		$null = $Process.StandardOutput.ReadToEndAsync()
+		$null = $Process.StandardError.ReadToEndAsync()
+		If(-not $Process.WaitForExit($TimeoutSeconds * 1000))
+		{
+			Try { $Process.Kill() } Catch { return "no answer within $TimeoutSeconds s; it could not be ended ($($_.Exception.GetType().Name))" }
+			$null = $Process.WaitForExit(5000)
+			return "no answer within $TimeoutSeconds s"
+		}
+		If($Process.ExitCode -ne 0) { return "exit code $($Process.ExitCode)" }
+		return ''
+	}
+	Finally { $Process.Dispose() }
+}
+
+function Start-SelfXPowerShell7 {
+	# P7 (same text in the three scripts): starts the checked pwsh.exe once with the fixed command line (New-SelfXPowerShell7StartInfo) and
+	# waits for it. Returns the exit code of the child unchanged, $null when it could not be started (then nothing ran in PowerShell 7).
+	param([Parameter(Mandatory = $true)]$Restart)
+	$Start = New-SelfXPowerShell7StartInfo -Executable $Restart.Executable -Arguments $Restart.Arguments
 	Try { $Process = [System.Diagnostics.Process]::Start($Start) }
 	Catch { return $null }
 	Try
@@ -763,15 +840,34 @@ function Remove-SelfXLegacyShortcut {
 function Select-SelfXProcess {
 	# Pure: the processes of a Win32_Process list (Name, ProcessId, CommandLine, ExecutablePath) that belong to SelfX: PowerShell or
 	# SelfX.exe whose command line or program file is below the install folder (followed by '\', so "SelfX2" does not match). OwnId is
-	# never returned (the installer itself). A process without readable command line and path is not selected.
-	param([Parameter(Mandatory = $true)][string]$InstallFolder, [int]$OwnId = -1, [object[]]$Processes = @())
+	# never returned (the installer itself), nor an ID of ExcludeIds (P7-R: the waiting Windows PowerShell 5.1 that started this run in
+	# PowerShell 7, Get-SelfXRestartParentId). A process without readable command line and path is not selected.
+	param([Parameter(Mandatory = $true)][string]$InstallFolder, [int]$OwnId = -1, [int[]]$ExcludeIds = @(), [object[]]$Processes = @())
 	$Folder = '(?i)(^|[\s"''])' + [regex]::Escape([IO.Path]::GetFullPath($InstallFolder).TrimEnd('\')) + '\\'
 	ForEach($Process in @($Processes))
 	{
-		If($null -eq $Process -or $Process.ProcessId -eq $OwnId) { continue }
+		If($null -eq $Process -or $Process.ProcessId -eq $OwnId -or @($ExcludeIds) -contains [int]$Process.ProcessId) { continue }
 		If(@('powershell.exe', 'pwsh.exe', 'SelfX.exe') -notcontains "$($Process.Name)") { continue }
 		If(("$($Process.CommandLine)" -match $Folder) -or ("$($Process.ExecutablePath)" -match $Folder)) { $Process }
 	}
+}
+
+function Get-SelfXRestartParentId {
+	# Pure (P7-R): the process ID of the waiting Windows PowerShell 5.1 that started this run in PowerShell 7 (Start-SelfXPowerShell7), or -1.
+	# Only a parent that is powershell.exe of System32 and whose command line names this script counts; any other parent is never excluded
+	# (an ID can be used again by another process after its owner ended). Processes is a Win32_Process list (ProcessId, CommandLine,
+	# ExecutablePath).
+	param([int]$ParentId = -1, [string]$ScriptPath = '', [object[]]$Processes = @())
+	If($ParentId -le 0 -or -not $ScriptPath) { return -1 }
+	$Expected = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
+	ForEach($Process in @($Processes))
+	{
+		If($null -eq $Process -or $Process.ProcessId -ne $ParentId) { continue }
+		If("$($Process.ExecutablePath)" -ine $Expected) { continue }
+		If("$($Process.CommandLine)".IndexOf($ScriptPath, [StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
+		return $ParentId
+	}
+	return -1
 }
 
 function Get-SelfXUpdateWorkFolder {
@@ -2327,7 +2423,12 @@ function Stop-SelfXInstallProcess {
 	# that Stop-Service does not end) can keep a file of App open. Windows does not move or delete a folder with a loaded or open file, so
 	# the exchange would stop. The status icon is started again at the end. Returns one line per ended process.
 	param([Parameter(Mandatory = $true)][string]$InstallFolder)
-	$SelfXProcesses = @(Select-SelfXProcess -InstallFolder $InstallFolder -OwnId $PID -Processes @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'pwsh.exe' OR Name = 'SelfX.exe'" -ErrorAction SilentlyContinue))
+	$Candidates = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'pwsh.exe' OR Name = 'SelfX.exe'" -ErrorAction SilentlyContinue)
+	# P7-R: in PowerShell 7 the waiting Windows PowerShell 5.1 of the restart is kept (it returns the exit code of this run).
+	$ParentId = -1
+	If($PSVersionTable.PSEdition -eq 'Core') { Try { $ParentId = [int](Get-Process -Id $PID -ErrorAction Stop).Parent.Id } Catch { $ParentId = -1 } }
+	$Keep = Get-SelfXRestartParentId -ParentId $ParentId -ScriptPath $PSCommandPath -Processes $Candidates
+	$SelfXProcesses = @(Select-SelfXProcess -InstallFolder $InstallFolder -OwnId $PID -ExcludeIds @($Keep) -Processes $Candidates)
 	ForEach($Process in $SelfXProcesses)
 	{
 		Stop-Process -Id $Process.ProcessId -Force -ErrorAction SilentlyContinue
@@ -2510,9 +2611,11 @@ function Start-SelfXTrayInSession {
 
 # P7: PowerShell 7 first. Windows PowerShell 5.1 starts this script once in the checked PowerShell 7 and ends with its exit code; it goes
 # on itself only when PowerShell 7 is missing, too old or not safe to use (Autopilot without PowerShell 7 keeps working; an unsafe
-# PowerShell 7 stops below in Test-SelfXPowerShell7 as before). Nothing has been changed on the device at this point.
+# PowerShell 7 stops below in Test-SelfXPowerShell7 as before). Nothing has been changed on the device at this point. P7-R: the check for a 64-bit PowerShell comes first (a 32-bit
+# PowerShell would look for PowerShell 7 in the folder of 32-bit programs).
+If([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'Run Install.ps1 in a 64-bit PowerShell (use %SystemRoot%\sysnative\WindowsPowerShell\v1.0\powershell.exe from 32-bit agents).' }
 Import-SelfXSecurityModule
-$PowerShellRun = Get-SelfXPowerShell7Restart -ScriptPath $PSCommandPath -Bound $PSBoundParameters -Allowed @{ InstallFolder = 'Text'; TrustedSigner = 'TextList'; AllowHashMode = 'Switch'; ConfigOnly = 'Switch' }
+$PowerShellRun = Get-SelfXPowerShell7Restart -ScriptPath $PSCommandPath -Bound $PSBoundParameters -Allowed @{ InstallFolder = 'Path'; TrustedSigner = 'TextList'; AllowHashMode = 'Switch'; ConfigOnly = 'Switch' }
 If($PowerShellRun.Restart)
 {
 	$PowerShellChildExit = Start-SelfXPowerShell7 -Restart $PowerShellRun
@@ -2525,7 +2628,6 @@ If($PSVersionTable.PSEdition -eq 'Desktop') { Write-Warning $PowerShellRunLine }
 $IsAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 If(-not $IsAdmin) { throw 'Install.ps1 must run with administrator rights.' }
 $SelfXWindows = Test-SelfXWindowsSupport
-If([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'Run Install.ps1 in a 64-bit PowerShell (use %SystemRoot%\sysnative\WindowsPowerShell\v1.0\powershell.exe from 32-bit agents).' }
 
 # Mode -ConfigOnly: only the folder Config of an existing installation is replaced (Invoke-SelfXConfigOnly). The trust mode is the one
 # of the anchor on the device: the anchor must exist and must not be changeable by users (Test-SelfXTrustAnchorState); the signers of the
