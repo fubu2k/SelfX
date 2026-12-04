@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.15
+    Version : 3.1.16
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -108,6 +108,8 @@
                                               way back = 1618; stage refused (missing file, wrong hash in the copy), hash failure after the exchange,
                                               folder in use with a failed way back = 1; service that does not stop before the exchange = 1618; an
                                               interrupted way back that stops at a folder in use = 1618 and the next try finishes it
+    3.1.16   2026-12-04  fubu2k               R6b-R12: Stop-SelfXService stops without waiting and waits a limited time; a service that hangs in
+                                              its stop ends with 1618; the service mocks know -NoWait and a delayed stop
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2043,9 +2045,10 @@ else {
 		if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
 	}
 	$svc = @{}
-	function Reset-Svc([string]$Path = '', [string]$Status = 'Running') { $script:svc = @{ Exists = ($Path -ne ''); Path = $Path; Status = $Status; Stays = $false; PrivList = $false; Account = 'LocalSystem'; Type = 16; NewFails = $false; StartFails = $false; Log = (New-Object System.Collections.Generic.List[string]) } }
-	function Get-Service { [CmdletBinding()] param([string]$Name) if ($script:svc.Exists) { return [pscustomobject]@{ Name = $Name; Status = $script:svc.Status } } }
-	function Stop-Service { [CmdletBinding()] param([string]$Name, [switch]$Force) $script:svc.Log.Add('Stop'); $script:svc.Status = 'Stopped' }
+	function Reset-Svc([string]$Path = '', [string]$Status = 'Running') { $script:svc = @{ Exists = ($Path -ne ''); Path = $Path; Status = $Status; Stays = $false; PrivList = $false; Account = 'LocalSystem'; Type = 16; NewFails = $false; StartFails = $false; StopReads = 0; Reads = 0; Log = (New-Object System.Collections.Generic.List[string]) } }
+	# R6b-R12: StopReads = reads of the state until a stop takes effect (0 at once, -1 never).
+	function Get-Service { [CmdletBinding()] param([string]$Name) if ($script:svc.Exists) { $script:svc.Reads++; if ($script:svc.Status -eq 'StopPending' -and $script:svc.StopReads -ge 0 -and $script:svc.Reads -gt $script:svc.StopReads) { $script:svc.Status = 'Stopped' }; return [pscustomobject]@{ Name = $Name; Status = $script:svc.Status } } }
+	function Stop-Service { [CmdletBinding()] param([string]$Name, [switch]$Force, [switch]$NoWait) $script:svc.Log.Add($(if ($NoWait) { 'Stop' } else { 'Stop without a limit' })); if ($script:svc.StopReads -eq 0) { $script:svc.Status = 'Stopped' } else { $script:svc.Status = 'StopPending'; $script:svc.Reads = 0 } }
 	function Start-Service { [CmdletBinding()] param([string]$Name) $script:svc.Log.Add('Start'); if ($script:svc.StartFails) { throw 'Start-Service failed (test)' }; $script:svc.Status = 'Running' }
 	function Set-Service { [CmdletBinding()] param([string]$Name, [string]$DisplayName, [string]$StartupType) $script:svc.Log.Add("Set $DisplayName $StartupType") }
 	function New-Service { [CmdletBinding()] param([string]$Name, [string]$DisplayName, [string]$BinaryPathName, [string]$StartupType) $script:svc.Log.Add("New $BinaryPathName"); if ($script:svc.NewFails -or $script:svc.Exists) { throw 'New-Service failed (test)' }; $script:svc.Exists = $true; $script:svc.Path = $BinaryPathName; $script:svc.Status = 'Stopped'; $script:svc.PrivList = $false; $script:svc.Account = 'LocalSystem'; $script:svc.Type = 16; [pscustomobject]@{ Name = $Name } }
@@ -2066,6 +2069,29 @@ else {
 	$exe = Join-Path $device 'App\SelfXService.exe'
 	$quoted = '"' + $exe + '"'
 	function Get-Log { return ($script:svc.Log -join ';') }
+
+	# R6b-R12: Stop-SelfXService sends the stop without waiting and waits a limited time; a service that does not stop is 1618.
+	Reset-Svc $quoted
+	$script:SelfXTransientFailure = $false
+	Stop-SelfXService -Name 'SelfXService' -StopSeconds 3
+	Assert-Equal "$(Get-Log) $($script:svc.Status) $(Get-SelfXFailureExitCode)" 'Stop Stopped 1' 'R6b-R12: a service that stops at once: stop without waiting, no failure'
+	Reset-Svc $quoted
+	$script:svc.StopReads = 2
+	Stop-SelfXService -Name 'SelfXService' -StopSeconds 3
+	Assert-Equal "$($script:svc.Status) $(Get-SelfXFailureExitCode)" 'Stopped 1' 'R6b-R12: a service that stops within the limit: no failure'
+	Reset-Svc $quoted
+	$script:svc.StopReads = -1
+	$stopError = ''
+	try { Stop-SelfXService -Name 'SelfXService' -StopSeconds 3 } catch { $stopError = $_.Exception.Message }
+	Assert-Equal "$($stopError -like '*did not stop within 3 seconds (state StopPending)*') $(Get-SelfXFailureExitCode) $($script:svc.Reads)" 'True 1618 4' 'R6b-R12: a service that hangs in its stop ends the step after the limit with 1618 (one read a second and a last read)'
+	Reset-Svc $quoted 'Stopped'
+	$script:SelfXTransientFailure = $false
+	Stop-SelfXService -Name 'SelfXService' -StopSeconds 3
+	Assert-Equal "$(Get-Log) $(Get-SelfXFailureExitCode)" ' 1' 'R6b-R12: a stopped service gets no stop'
+	Reset-Svc ''
+	Stop-SelfXService -Name 'SelfXService' -StopSeconds 3
+	Assert-Equal "$(Get-Log) $(Get-SelfXFailureExitCode)" ' 1' 'R6b-R12: no service, nothing to stop'
+	$script:SelfXTransientFailure = $false
 
 	# Set-SelfXServiceRegistration: same path (case ignored) keeps the service; another path deletes, checks and registers; a service that stays
 	# registered after the delete stops the step; Default after Restricted registers anew (the privilege list cannot be removed otherwise).

@@ -21,7 +21,7 @@
     Name    : Test-ExitCodes.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.2
+    Version : 3.1.3
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -33,6 +33,7 @@
                                               a missing folder and a target that exists give 1; Uninstall.ps1 exits through SelfXExitFailed and gives 1
                                               for a service that sc.exe cannot delete; Install.ps1 and Uninstall.ps1 with a relative path end with 1 as
                                               their own processes; Start-SelfXPowerShell7 passes 1618 on
+    3.1.3    2026-12-04  fubu2k               R6b-R12: a fourth place of the transient failure (the service stop after its time limit)
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -70,8 +71,11 @@ Register-SelfXTransientFailure
 Assert-Equal (Get-SelfXFailureExitCode) 1618 'after a transient failure the exit code is 1618'
 $script:SelfXTransientFailure = $false
 
-# Where the transient failure is registered: exactly the three places of Install.ps1, none in Uninstall.ps1.
-Assert-Equal ([regex]::Matches($InstallText, '(?m)^[^#\r\n]*Register-SelfXTransientFailure').Count) 4 'Install.ps1: the definition and the three places (no other call)'
+# Where the transient failure is registered: exactly the places of Install.ps1 (folder in use, service stop refused, service stop after
+# the time limit of R6b-R12, service still registered), none in Uninstall.ps1.
+Assert-Equal ([regex]::Matches($InstallText, '(?m)^[^#\r\n]*Register-SelfXTransientFailure').Count) 5 'Install.ps1: the definition and the four places (no other call)'
+$stopDefinition = [regex]::Match($InstallText, '(?s)function Stop-SelfXService \{.*?\r?\n\}').Value
+Assert-Equal ([regex]::Matches($stopDefinition, '(?m)^[^#\r\n]*Register-SelfXTransientFailure').Count) 2 'R6b-R12: Stop-SelfXService registers a transient failure for a refused stop and for a stop after the time limit'
 Assert-Equal ([regex]::Matches($UninstallText, '(?m)^[^#\r\n]*Register-SelfXTransientFailure').Count) 1 'Uninstall.ps1: only the definition'
 # No security or validation message is transient: the lines that register carry no such word.
 ForEach($Line in ($InstallText -split "`n"))
