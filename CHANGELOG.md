@@ -371,6 +371,21 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - Auf einem Gerät mit Windows 11 und einem Konto geprüft: der Bericht mit und ohne Debug-Modus, der Bericht eines erhöhten
   Administrators und die neuen Logzeilen des Dienstes. Noch nicht auf einem Gerät geprüft: zwei Konten auf einem Gerät (auch zwei
   Konten mit gleichem Namen), `DeviceLogs_Compress` = `False`, ein Terminalserver.
+- Geändertes Verhalten: *App-Installationen erneut versuchen* und *Defender-Schnellscan* nennen nichts mehr von anderen Nutzern. Die
+  Ausgabe der App-Wiederholung nennt nur die Anzahl der Apps; ihr Protokoll nennt die App-ID, die Art des Schlüssels (Gerät oder Nutzer),
+  den Zustand und den Fehlercode, keinen App-Namen und keine Nutzer-Objekt-ID. Der Schnellscan nennt die Anzahl der Bedrohungen und
+  verweist auf die Windows-Sicherheit; sein Protokoll nennt nur die Anzahl, keinen Bedrohungsnamen. Fehler
+  nennen nur den Typ der Ausnahme, nie ihren Text (einen Registrypfad, einen Dateipfad). Die Exitcodes ändern sich nicht. Der Text
+  *Nicht mehr nötig* der App-Wiederholung bleibt gleich. Zeilen, die eine ältere Version ins Skriptprotokoll geschrieben hat, können noch
+  Namen enthalten; sie bleiben (gefiltert) im Bericht des Nutzers, der die Aktion gestartet hat, bis `DeviceLogs_Days` vergangen ist.
+- Geändertes Verhalten: Die Zeile *Firmen-Apps* des Gerätestatus nennt nur Apps des Geräts und Apps, die `Health_Config.xml` benennt.
+  Jede andere App eines Nutzerkontos wird als *App of a user account* mit ihrem Fehlercode gezählt und wird nicht mehr für den Neuversuch
+  einer einzelnen App angeboten (*Alle Probleme beheben* versucht weiterhin alle fehlgeschlagenen Apps). Vorher nannte die Zeile auch Apps
+  anderer Nutzer. Dasselbe gilt für den Text für Copilot Chat. Ein Schlüssel des Intune-Caches, den SelfX nicht erkennt, oder ein Cache,
+  der nicht gelesen werden kann, ergibt jetzt einen festen Text in der Zeile statt des Schlüsselpfads.
+- Zusätzlich noch nicht auf einem Gerät geprüft: die App-Wiederholung mit einer fehlgeschlagenen App (auch im Cache eines zweiten Kontos),
+  der Neuversuch einer App aus der Statuszeile, der Defender-Schnellscan mit einer Testdatei im Profil eines zweiten Kontos, der Bericht
+  nach diesen Aktionen, die Zeile *Firmen-Apps* mit einer App eines zweiten Kontos.
 - Der Dienst startet nur Skripte, die im installierten Katalog als Systemaktion stehen. Nutzer können nie einen
   Pfad, Code oder Argumente übergeben.
 - Vor jedem Skriptstart prüft der Dienst die Rechte der Installation und die installierten Dateien gegen die

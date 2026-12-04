@@ -12,7 +12,7 @@
     Also checks the headers, the logging and the catalog / Health_Config references of all scripts.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-Scripts.ps1
 .NOTES
-    Version: 3.1.4
+    Version: 3.1.5
     History:
     3.1.3  2026-12-03  fubu2k          B23: stubbed run of Check-Compliance.ps1 (Windows PowerShell 5.1): the line SELFX-CAUSES, its order and its place before the result line.
     3.1.2  2026-12-02  fubu2k          B1: with SelfX installed the detection check is reported as skipped instead of ending the run; the
@@ -48,6 +48,10 @@
                                        in exactly one output line.
     3.1.4  2026-12-03  fubu2k          B62: the app retry without the Intune service ends with exit 3 (no registry read or change, no restart; the
                                        IME cache is hidden from the script); group Fix_Applications needs a NotNeeded text
+    3.1.5  2026-12-04  fubu2k          R2-F: app retry and Defender quick scan name nothing of other users: a mocked IME cache with a device app, an app of
+                                       the caller and an app of another user (output and script log without name and user object ID, number 3), an
+                                       unknown cache key (no path, exit 1), two detections (number, no name), an exception with a
+                                       path (type only)
 #>
 param([string]$SelfXInstallFolder = (Join-Path $env:ProgramFiles 'SelfX'))
 $ErrorActionPreference = 'Stop'
@@ -129,7 +133,7 @@ function global:Get-CimInstance {
 	if ($Namespace -eq 'root\StandardCimv2' -and $ClassName -eq 'MSFT_NetAdapter') { if ($global:FakeCimFails) { throw 'Mock CIM denied' }; $global:FakeAdapterReads++; return $global:FakeAdapters }
 	if ($Namespace -eq 'root\Microsoft\Windows\Defender' -and $ClassName -eq 'MSFT_MpComputerStatus') { return [pscustomobject]@{ AntivirusSignatureVersion = $global:SignatureVersion; AntivirusSignatureLastUpdated = [datetime]'2026-11-06 10:00'; AMServiceEnabled = $(if ($null -ne $global:DefenderActive) { $global:DefenderActive } else { $true }); AntivirusEnabled = $(if ($null -ne $global:DefenderActive) { $global:DefenderActive } else { $true }); AMRunningMode = 'Normal' } }
 	if ($Namespace -eq 'root\Microsoft\Windows\Defender' -and $ClassName -eq 'MSFT_MpThreatDetection') { return @($global:FakeDetections) }
-	if ($Namespace -eq 'root\Microsoft\Windows\Defender' -and $ClassName -eq 'MSFT_MpThreat') { return @([pscustomobject]@{ ThreatID = 2147519003; ThreatName = 'Virus:DOS/EICAR_Test_File' }) }
+	if ($Namespace -eq 'root\Microsoft\Windows\Defender' -and $ClassName -eq 'MSFT_MpThreat') { return @([pscustomobject]@{ ThreatID = 2147519003; ThreatName = 'Virus:DOS/EICAR_Test_File' }, [pscustomobject]@{ ThreatID = 2147519004; ThreatName = 'Trojan:Win32/SecretOtherUser.A' }) }
 	if ($Namespace -ne 'root\StandardCimv2' -and $ClassName -eq 'Win32_ComputerSystem') { return [pscustomobject]@{ PartOfDomain = $(if ($null -ne $global:PartOfDomain) { $global:PartOfDomain } else { $true }) } }
 	if ($Namespace -eq 'root\CIMV2\Security\MicrosoftVolumeEncryption' -and $ClassName -eq 'Win32_EncryptableVolume') { if ($global:FakeCimFails) { throw 'Mock CIM denied' }; return $global:FakeVolumes }
 	if ($Namespace -eq 'root\CIMV2\Security\MicrosoftTpm' -and $ClassName -eq 'Win32_Tpm') { if ($global:FakeCimFails) { throw 'Mock CIM denied' }; return $global:FakeTpm }
@@ -156,7 +160,7 @@ function global:Invoke-CimMethod {
 	}
 	if ($Namespace -eq 'root\Microsoft\Windows\Defender' -and $ClassName -eq 'MSFT_MpScan' -and $MethodName -eq 'Start') {
 		$global:SelfXTestCalls.Add("Defender-Scan type=$($Arguments.ScanType)")
-		if ($global:ScanFails) { throw 'Scan failed' }
+		if ($global:ScanFails) { throw $(if ($global:ScanFailText) { $global:ScanFailText } else { 'Scan failed' }) }
 		return [pscustomobject]@{ ReturnValue = $(if ($null -ne $global:ScanReturn) { $global:ScanReturn } else { 0 }) }
 	}
 	if ($MethodName -ne 'Restart' -or -not $InputObject.InterfaceIndex) { throw 'Invoke-CimMethod is not allowed in tests' }
@@ -805,13 +809,33 @@ try {
 	Assert-Equal "$($run.ExitCode)|$($script:calls -join ';')" '0|Defender-Scan type=1' 'Quick scan: no threats = exit 0, quick scan type 1 through CIM only'
 	$global:FakeDetections = @([pscustomobject]@{ ThreatID = 2147519003; InitialDetectionTime = (Get-Date).AddSeconds(5); Resources = 'file:_C:\\Users\\secret\\eicar.com' })
 	$run = Invoke-TestScript 'SelfX_Defender_QuickScan.ps1'
-	Assert-Equal ($run.ExitCode -eq 2 -and "$($run.Output -join ' ')" -like '*1 threat(s)*Virus:DOS/EICAR_Test_File (x1)*') $true 'Quick scan: detection = exit 2 with threat name'
-	Assert-Equal ("$($run.Output -join ' ')" -notmatch 'secret|Users') $true 'Quick scan: no file path in the output'
+	Assert-Equal ($run.ExitCode -eq 2 -and "$($run.Output -join ' ')" -like '*1 threat(s)*') $true 'Quick scan: detection = exit 2 with the number of threats'
+	Assert-Equal ("$($run.Output -join ' ')" -notmatch 'EICAR|Virus|secret|Users') $true 'Quick scan: no threat name and no file path in the output'
+	# R2-F: two detections of different threats (they may lie in the profiles of other users). The output gives the number and no name; the script
+	# log (it reaches the report of the user who started the scan) gives the number and no name.
+	$global:FakeDetections = @(
+		[pscustomobject]@{ ThreatID = 2147519003; InitialDetectionTime = (Get-Date).AddSeconds(5); Resources = 'file:_C:\\Users\\secret\\eicar.com' },
+		[pscustomobject]@{ ThreatID = 2147519004; InitialDetectionTime = (Get-Date).AddSeconds(6); Resources = 'file:_C:\\Users\\other\\dropper.exe' })
+	$run = Invoke-TestScript 'SelfX_Defender_QuickScan.ps1'
+	$scanLog = Get-SandboxLog 'SelfX_Defender_QuickScan'
+	Assert-Equal ($run.ExitCode -eq 2 -and "$($run.Output -join ' ')" -like '*2 threat(s)*') $true "Quick scan: two detections = exit 2, the output gives the number 2 ($($run.Output -join ' '))"
+	Assert-Equal ("$($run.Output -join ' ')" -notmatch 'EICAR|Virus|Trojan|Secret|secret|other|Users') $true "Quick scan: two detections, no threat name and no path in the output ($($run.Output -join ' '))"
+	Assert-Equal ($scanLog -notmatch 'EICAR|Virus|Trojan|SecretOtherUser|secret|dropper|Users\\') $true 'Quick scan: two detections, no threat name and no path in the script log'
+	Assert-Equal ($scanLog -match 'detected 2 threat\(s\) during the quick scan\.') $true 'Quick scan: the script log gives the number'
+	Assert-Equal ($scanLog -notmatch 'everity') $true 'Quick scan: the script log gives no severity'
 	$global:FakeDetections = @([pscustomobject]@{ ThreatID = 2147519003; InitialDetectionTime = (Get-Date).AddDays(-3) })
 	Assert-Equal (Invoke-TestScript 'SelfX_Defender_QuickScan.ps1').ExitCode 0 'Quick scan: old detections are ignored'
 	$global:FakeDetections = @()
 	$global:ScanFails = $true
 	Assert-Equal (Invoke-TestScript 'SelfX_Defender_QuickScan.ps1').ExitCode 1 'Quick scan: scan error = exit 1'
+	# R2-F: the text of an exception can hold a path (of another user): neither the output nor the script log carries it, only the type.
+	$global:ScanFailText = 'Access denied: C:\Users\otheruser\AppData\dropper.exe'
+	$run = Invoke-TestScript 'SelfX_Defender_QuickScan.ps1'
+	$global:ScanFailText = $null
+	$scanLog = Get-SandboxLog 'SelfX_Defender_QuickScan'
+	Assert-Equal $run.ExitCode 1 'Quick scan: an exception with a path in its text = exit 1'
+	Assert-Equal ("$($run.Output -join ' ')" -notmatch 'otheruser|dropper|Users|Access denied') $true "Quick scan: the text of the exception is not in the output ($($run.Output -join ' '))"
+	Assert-Equal ($scanLog -notmatch 'otheruser|dropper|Access denied') $true 'Quick scan: the text of the exception is not in the script log'
 	$global:ScanFails = $false; $global:ScanReturn = 5
 	Assert-Equal (Invoke-TestScript 'SelfX_Defender_QuickScan.ps1').ExitCode 1 'Quick scan: return value other than 0 = exit 1'
 	$global:ScanReturn = $null; $global:DefenderActive = $false
@@ -923,6 +947,70 @@ try {
 	Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' "App retry: Intune service not installed = exit 3, no registry read or change and no restart ($($run.Error); $($script:calls -join ';'))"
 	Assert-Equal ((Get-SandboxLog 'SelfX_Apps_RetryInstall') -match 'The Intune Management Extension service is not installed; nothing was changed\.') $true 'App retry: not installed is logged'
 	Assert-Equal ("$($run.Output -join ' ')" -match 'not installed; nothing was changed') $true 'App retry: not installed is the output'
+
+	# R2-F: the output and the script log of the app retry name no app and no user object ID, whatever the IME cache holds. The cache is mocked: the
+	# keys and values come from the globals below (the registry cmdlets only answer for the IME cache, everything else goes to the real cmdlets).
+	$imeBase = 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\IntuneManagementExtension\Win32Apps'
+	$imeDeviceUser = '00000000-0000-0000-0000-000000000000'
+	$imeCallerUser = '57f4b2f0-0ef4-4927-ab53-d91d54f4a5fd'
+	$imeOtherUser = '9a3c1d5e-7b2f-4c68-8e10-3f6a2b9d4c71'
+	$imeUserIds = "$imeDeviceUser|$imeCallerUser|$imeOtherUser"
+	function Invoke-FakeImeRetry([object[]]$Keys, [hashtable]$Values) {
+		$global:FakeImeKeys = $Keys; $global:FakeImeValues = $Values; $global:FakeImeRemoved = New-Object System.Collections.Generic.List[string]
+		function global:Test-Path {
+			[CmdletBinding()] param([Parameter(Position = 0)][string[]]$Path, [string[]]$LiteralPath, $PathType)
+			$target = "$LiteralPath$Path"
+			if ($target -like '*IntuneManagementExtension*Win32Apps*') { return ($target -notlike '*\GRS') }
+			Microsoft.PowerShell.Management\Test-Path @PSBoundParameters
+		}
+		function global:Get-ChildItem {
+			[CmdletBinding()] param([Parameter(Position = 0)][string[]]$Path, [string[]]$LiteralPath, [switch]$Recurse, [switch]$File, [switch]$Force)
+			if ("$LiteralPath$Path" -like 'HKLM:*IntuneManagementExtension*Win32Apps') { return @($global:FakeImeKeys) }
+			Microsoft.PowerShell.Management\Get-ChildItem @PSBoundParameters
+		}
+		function global:Get-ItemProperty {
+			[CmdletBinding()] param([Parameter(Position = 0)][string[]]$Path, [string[]]$LiteralPath)
+			if ($global:FakeImeValues.ContainsKey("$LiteralPath")) { return $global:FakeImeValues["$LiteralPath"] }
+			Microsoft.PowerShell.Management\Get-ItemProperty @PSBoundParameters
+		}
+		function global:Remove-Item {
+			[CmdletBinding()] param([Parameter(Position = 0)][string[]]$Path, [string[]]$LiteralPath, [switch]$Recurse, [switch]$Force)
+			if ("$LiteralPath$Path" -like 'Registry::*') { $global:FakeImeRemoved.Add("$LiteralPath$Path"); return }
+			Microsoft.PowerShell.Management\Remove-Item @PSBoundParameters
+		}
+		try { return (Invoke-TestScript 'SelfX_Apps_RetryInstall.ps1') }
+		finally { Microsoft.PowerShell.Management\Remove-Item Function:\Test-Path, Function:\Get-ChildItem, Function:\Get-ItemProperty, Function:\Remove-Item }
+	}
+	function New-FakeImeApp([string]$UserId, [string]$AppId, [string]$Name) {
+		$key = [pscustomobject]@{ PSPath = "fake:$UserId/$AppId"; Name = "$imeBase\$UserId\$($AppId)_1" }
+		$value = [pscustomobject]@{ DisplayName = $Name; EnforcementStateMessage = '{"EnforcementState":5000,"ErrorCode":-2016345060}' }
+		return [pscustomobject]@{ Key = $key; Value = $value }
+	}
+	$imeApps = @(
+		(New-FakeImeApp $imeDeviceUser '046f98d8-667e-4463-b776-d69d48a632d3' 'SecretDeviceApp'),
+		(New-FakeImeApp $imeCallerUser '0675cabb-3d3d-4c3f-abfd-349fb022d5cc' 'SecretOwnApp'),
+		(New-FakeImeApp $imeOtherUser 'a1b2c3d4-0000-4000-8000-000000000001' 'SecretOtherUserApp'))
+	$imeValues = @{}
+	foreach ($app in $imeApps) { $imeValues[$app.Key.PSPath] = $app.Value }
+	$run = Invoke-FakeImeRetry @($imeApps | ForEach-Object { $_.Key }) $imeValues
+	$imeText = "$($run.Output -join ' ')"
+	$imeLog = Get-SandboxLog 'SelfX_Apps_RetryInstall'
+	Assert-Equal "$($run.ExitCode)|$($global:FakeImeRemoved.Count)" '0|3' "App retry: a device app, an app of the caller and an app of another user, all failed, are reset ($($run.Error))"
+	Assert-Equal ($imeText -match 'retried for 3 app\(s\)') $true "App retry: the output gives the number 3 ($imeText)"
+	Assert-Equal ($imeText -notmatch 'Secret') $true "App retry: no app name in the output ($imeText)"
+	Assert-Equal ($imeText -notmatch $imeUserIds) $true "App retry: no user object ID in the output ($imeText)"
+	Assert-Equal ($imeLog -notmatch 'Secret') $true 'App retry: no app name in the script log'
+	Assert-Equal ($imeLog -notmatch $imeUserIds) $true 'App retry: no user object ID in the script log'
+	# A key that Get-SelfXAppReports does not recognize throws "Cannot identify app in <key path>" (here with the user ID in braces): the path and the ID
+	# are neither in the output nor in the script log; the exit code stays 1 and nothing is reset.
+	$badKey = [pscustomobject]@{ PSPath = 'fake:bad'; Name = "$imeBase\{$imeOtherUser}\NotAnApp" }
+	$run = Invoke-FakeImeRetry @($badKey) @{ 'fake:bad' = $imeApps[2].Value }
+	$imeText = "$($run.Output -join ' ')"
+	$imeLog = Get-SandboxLog 'SelfX_Apps_RetryInstall'
+	Assert-Equal "$($run.ExitCode)|$($global:FakeImeRemoved.Count)" '1|0' "App retry: an unknown key = exit 1, nothing reset ($($run.Error))"
+	Assert-Equal ($imeText -notmatch 'Cannot identify|Win32Apps|HKEY_|NotAnApp|Secret' -and $imeText -notmatch $imeUserIds) $true "App retry: the key path and the user object ID are not in the output ($imeText)"
+	Assert-Equal ($imeLog -notmatch 'Cannot identify|Win32Apps|HKEY_|NotAnApp' -and $imeLog -notmatch $imeUserIds) $true 'App retry: the key path and the user object ID are not in the script log'
+	$global:FakeImeKeys = $null; $global:FakeImeValues = $null; $global:FakeImeRemoved = $null
 
 	# Free up space, SYSTEM part. Static: no parameter, DISM only with the three fixed arguments (never /ResetBase), the delete
 	# helper only with the fixed folder names, nothing from the caller or the environment.
@@ -1400,7 +1488,11 @@ try {
 	[xml]$appConfig = '<Applications/>'
 	$appHealth = Get-SelfXApplicationHealth -Configuration $appConfig.DocumentElement
 	Assert-Equal $appHealth.Status 'Error' 'App status: failed app is an error'
-	Assert-Equal $appHealth.Detail '1 of 2 app(s) could not be installed: Monitoring Agent (error 0x87D1041C).' 'App status: clear detail with name and error (not applicable app not counted)'
+	# R2-F: app1 lies in the key of a user account, so the row does not name it; app3 (not applicable) lies in the key of the device.
+	Assert-Equal "$($reports[0].Scope)|$($reports[2].Scope)" 'User|Device' 'App status: scope of the key (user account, device)'
+	Assert-Equal $appHealth.Detail '1 of 2 app(s) could not be installed: App of a user account (error 0x87D1041C).' 'App status: an app of a user account is not named in the detail (not applicable app not counted)'
+	[xml]$appConfigMapped = "<Applications><Application Id=`"$appId`" Name=`"Monitoring Agent`"/></Applications>"
+	Assert-Equal (Get-SelfXApplicationHealth -Configuration $appConfigMapped.DocumentElement).Detail '1 of 2 app(s) could not be installed: Monitoring Agent (error 0x87D1041C).' 'App status: an app that Health_Config.xml names keeps the name, with error code'
 	Microsoft.PowerShell.Management\Remove-Item Function:\Get-ChildItem, Function:\Get-ItemProperty, Function:\Test-Path, Function:\Get-SelfXImeAppNames
 
 	#------------------------------------------------------------------------------------------------
