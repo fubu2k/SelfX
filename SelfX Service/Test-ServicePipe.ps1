@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.11
+    Version : 3.1.12
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -139,6 +139,9 @@
                                               (EndRunJobs, join path, real StopListening); CREATE_BREAKAWAY_FROM_JOB refused (error 5); a process
                                               started through Win32_Process.Create is not in the job; CI: timeout case with 20 s after the ID of
                                               the grandchild, "returns without the wait" measured after the end of PowerShell
+    3.1.12   2026-12-04  fubu2k               R6b (S5): HEALTH has its own slot (healthLock) and does not take the run slot: a RUN is not BUSY
+                                              while HEALTH requests wait or run; one waiting place (MaxWaitingHealthRequests, R34), a repair that
+                                              runs still keeps HEALTH away (R06); a single check is never answered from the cache
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1327,6 +1330,77 @@ Start-Sleep -Milliseconds (($pauseSeconds + 1) * 1000)
 $third = Invoke-CooldownRequest 'HEALTH'
 Assert-True ($third -cne 'BUSY') "B54 review: after the pause ($pauseSeconds s + 1 s) the same user gets HEALTH again (got '$third')"
 [SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($whenService, $null)
+
+# R6b (S5): HEALTH has its own slot. Before the change a HEALTH request took the run slot (runLock) and held it while it waited for or ran
+# the check (up to HealthTimeoutSeconds), and a single check has no cache: users who repeat HEALTH <Id> kept the slot busy and a RUN of
+# another user got BUSY. The check is held in progress here by taking healthLock, as a running background check does; the request of the
+# first user then waits for it in its own thread.
+$healthLockWhen = [SelfX.SelfXService].GetField('healthLock', $instanceFlags).GetValue($whenService)
+$healthWaitingWhen = [SelfX.SelfXService].GetField('healthWaiting', $instanceFlags)
+$runLockWhen = [SelfX.SelfXService].GetField('runLock', $instanceFlags).GetValue($whenService)
+function Start-AsyncWhenRequest([string]$Request, [string]$User, [string]$Sid) {
+	$shell = [powershell]::Create()
+	[void]$shell.AddScript({ param($Method, $Service, $Text, $Account, $Caller) [string]$Method.Invoke($Service, [object[]]@($Text, $Account, $Caller, $false, [long]-1)) }).AddArgument($processMethod).AddArgument($whenService).AddArgument($Request).AddArgument($User).AddArgument($Sid)
+	return [pscustomobject]@{ Shell = $shell; Handle = $shell.BeginInvoke() }
+}
+$maxWaiting = [int]([SelfX.SelfXService].GetField('MaxWaitingHealthRequests', $staticFlags).GetValue($null))
+Assert-True ($maxWaiting -eq 1) "R6b: at most one HEALTH request waits for a health run in progress (MaxWaitingHealthRequests = 1, got $maxWaiting)"
+$healthBranch = $sourceText.Substring($sourceText.IndexOf('Match healthMatch = HealthRequestPattern.Match(request);'))
+$healthBranch = $healthBranch.Substring(0, $healthBranch.IndexOf('if (request.StartsWith("HEALTH", StringComparison.Ordinal))'))
+Assert-True ($healthBranch -notmatch 'runLock\.Wait' -and $healthBranch -notmatch 'runLock\.Release') 'R6b: the HEALTH branch does not take or release the run slot (runLock)'
+Assert-True ($healthBranch -match 'runLock\.CurrentCount == 0' -and $healthBranch -match 'ReasonHealthSlotBusy') 'R6b: a running repair still keeps HEALTH away (R06)'
+Assert-True ($sourceText -match 'const string ReasonHealthWaitingFull = "R34";' -and $healthBranch -match 'Refuse\(ReasonHealthWaitingFull, "BUSY"') 'R6b: a HEALTH request behind a full waiting place is refused with R34 and the answer BUSY (the answers of the window stay)'
+$null = $healthLockWhen.Wait(0)
+$heldAsync = $null
+try {
+	# One health run is in progress (healthLock held). User A asks HEALTH <Id>: A waits in its own thread.
+	$heldAsync = Start-AsyncWhenRequest 'HEALTH Disk' 'TEST\holder' 'S-1-5-21-1-2-3-3101'
+	Start-Sleep -Milliseconds 1500
+	Assert-True (-not $heldAsync.Handle.IsCompleted) 'R6b: the request of user A waits for the health run in progress (the test holds the slot)'
+	$watch = [Diagnostics.Stopwatch]::StartNew()
+	$other = Invoke-WhenRequest 'RUN W_Always.ps1'
+	Assert-True (Test-WhenAllowed $other) "R6b: a RUN of another user is not BUSY while a HEALTH request of user A holds its place (got '$other')"
+	Assert-True ($runLockWhen.CurrentCount -eq 1) 'R6b: the run slot is free while a HEALTH request waits'
+	$appRetry = Invoke-WhenRequest 'APPRETRY 11111111-1111-1111-1111-111111111111'
+	Assert-True ($appRetry -cne 'BUSY') "R6b: APPRETRY is not BUSY because of HEALTH (got '$appRetry')"
+	# A second HEALTH request of another user: the waiting place is taken, BUSY at once (no connection waits for minutes).
+	$watch.Restart()
+	$third = Invoke-WhenRequest 'HEALTH Disk'
+	$watch.Stop()
+	Assert-True ($third -ceq 'BUSY' -and $watch.ElapsedMilliseconds -lt 3000) "R6b: a further HEALTH request is BUSY at once (answer '$third', $($watch.ElapsedMilliseconds) ms)"
+	$thirdFull = Invoke-WhenRequest 'HEALTH'
+	Assert-True ($thirdFull -ceq 'BUSY' -or $thirdFull -like 'HEALTH *') "R6b: a full request is BUSY or answered from the cache, never queued (got '$thirdFull')"
+	$whenLogText = if (Test-Path -LiteralPath $whenLog) { [IO.File]::ReadAllText($whenLog) } else { '' }
+	Assert-True ($whenLogText -match '\[R34\] ') 'R6b: the refusal behind the full waiting place is logged with R34'
+	# Many users repeat HEALTH <Id>: none of them takes the place of a RUN.
+	$repeat = 0
+	for ($i = 0; $i -lt 6; $i++) { if ((Invoke-WhenRequest 'HEALTH Disk') -ceq 'BUSY') { $repeat++ } }
+	$afterRepeat = Invoke-WhenRequest 'RUN W_Cat.ps1'
+	Assert-True ($repeat -eq 6 -and (Test-WhenAllowed $afterRepeat)) "R6b: six more HEALTH requests of other users are BUSY and a RUN is still not BUSY (BUSY $repeat of 6, RUN answer '$afterRepeat')"
+}
+finally {
+	[void]$healthLockWhen.Release()
+	if ($null -ne $heldAsync) {
+		if (-not $heldAsync.Handle.AsyncWaitHandle.WaitOne(30000)) { $script:errors.Add('R6b: the waiting HEALTH request did not end after the slot was released'); $heldAsync.Shell.Stop() }
+		else { try { [void]$heldAsync.Shell.EndInvoke($heldAsync.Handle) } catch { $script:errors.Add("R6b: the waiting HEALTH request failed: $($_.Exception.Message)") } }
+		$heldAsync.Shell.Dispose()
+	}
+}
+Assert-True ($healthLockWhen.CurrentCount -eq 1 -and $runLockWhen.CurrentCount -eq 1) 'R6b: after the request ended both slots are free'
+Assert-True ($healthWaitingWhen.GetValue($whenService).CurrentCount -eq $maxWaiting) 'R6b: the waiting place is free again after the waiting request ended'
+# A repair that runs keeps HEALTH away as before (R06); after it ended HEALTH is allowed again.
+$null = $runLockWhen.Wait(0)
+try { $duringRepair = Invoke-WhenRequest 'HEALTH Disk' } finally { [void]$runLockWhen.Release() }
+Assert-True ($duringRepair -ceq 'BUSY') "R6b: HEALTH is BUSY while a repair runs (got '$duringRepair')"
+Assert-True ((Invoke-WhenRequest 'HEALTH Disk') -cne 'BUSY') 'R6b: HEALTH runs again after the repair ended (a fresh single check, no cache)'
+# B-4 and B-5: a sequence of repairs of one user with the check of a row in between: no step is refused because of the slot. The answers of
+# a refusal stay exactly BUSY (the window tells "service gone" and "check failed" apart by them).
+$sequenceUser = 'TEST\sequence'
+$sequenceSid = 'S-1-5-21-1-2-3-3102'
+$step1 = [string]$processMethod.Invoke($whenService, [object[]]@('RUN W_Always.ps1', $sequenceUser, $sequenceSid, $false, [long]-1))
+$step2 = [string]$processMethod.Invoke($whenService, [object[]]@('HEALTH Disk', $sequenceUser, $sequenceSid, $false, [long]-1))
+$step3 = [string]$processMethod.Invoke($whenService, [object[]]@('RUN W_Cat.ps1', $sequenceUser, $sequenceSid, $false, [long]-1))
+Assert-True ($step1 -cne 'BUSY' -and $step2 -cne 'BUSY' -and $step3 -cne 'BUSY') "R6b (B-4): repair, check of the row, next repair of one user: no step is BUSY ($step1 / $step2 / $step3)"
 
 # --- TerminalServer_Health: HEALTH and STATUS in the mode TerminalServer (Off = nobody, AdminOnly = elevated administrators) ---------
 $accessMethod = [SelfX.SelfXService].GetMethod('GetHealthAccess', $staticFlags)
