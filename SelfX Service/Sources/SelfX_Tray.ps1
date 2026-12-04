@@ -37,7 +37,7 @@
     Name    : SelfX_Tray.ps1
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
-    Version : 3.1.9
+    Version : 3.1.10
 
     History:
     Version  Date        Author               Change
@@ -95,6 +95,8 @@
                                               of PowerShell Tray_Pin_Icon tries again for 20 ticks from the fallback
     3.1.9    2026-12-03  fubu2k               R1 user switch: the runspaces of the status (Tray_Job_Script) load SelfXLog.ps1, so their requests to the
                                               service write lines of the level Debug into the log of the status icon while the switch is on
+    3.1.10   2026-12-03  fubu2k               R3: no notice "updated" when the version is older than LastSeenVersion (new installation of an older package,
+                                              or the version of before put back after a failed update); the version is remembered (Reason Older)
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -236,7 +238,7 @@ Function Get-TrayToolVersion
 	}
 
 # B55: does the notice after an update apply? Pure function (no registry, no notification).
-#   Show  : the user last saw another version than the one that runs now: tell him once.
+#   Show  : the user last saw another, not newer version than the one that runs now: tell him once (R3: an older version is no update).
 #   Store : remember the current version (also on the first start, when nothing was stored: a new installation gets no notice).
 # A current version that is not a plain version text (unreadable, "?", other characters) changes nothing, so the stored one stays. A stored
 # value that is no plain version text counts as nothing stored (HKCU is the user's own, the value only decides about one notification).
@@ -249,6 +251,11 @@ Function Get-TrayUpdateNotice
 		If($Now -notmatch $Pattern) { return [pscustomobject]@{ Show = $false; Store = $false; Reason = 'Unknown' } }
 		If($Before -notmatch $Pattern) { return [pscustomobject]@{ Show = $false; Store = $true; Reason = 'First' } }
 		If($Before -ceq $Now) { return [pscustomobject]@{ Show = $false; Store = $false; Reason = 'Same' } }
+		# R3: an older version than the one the user saw last (a new installation of an older package, or Install.ps1 put the version of
+		# before back after a failed update) is no update: no notice, the version is remembered. Only plain version numbers are compared.
+		$NowNumber = $null
+		$BeforeNumber = $null
+		If([version]::TryParse($Now, [ref]$NowNumber) -and [version]::TryParse($Before, [ref]$BeforeNumber) -and ($NowNumber -lt $BeforeNumber)) { return [pscustomobject]@{ Show = $false; Store = $true; Reason = 'Older' } }
 		return [pscustomobject]@{ Show = $true; Store = $true; Reason = 'Update' }
 	}
 
@@ -268,6 +275,7 @@ Function Invoke-TrayUpdateNotice
 				'Unknown' { Write-SelfXLog 'No notice after an update: the version of SelfX could not be read.'; return 'Unknown' }
 				'Same' { return 'Unchanged' }
 				'First' { Write-SelfXLog "First start of the status icon for this user: version $Current remembered, no notice."; return 'First' }
+				'Older' { Write-SelfXLog "An older version of SelfX was installed ($($Before.Trim()) -> $Current): version remembered, no notice."; return 'Older' }
 			}
 		If(-not (Test-TrayNotificationsOn))
 			{

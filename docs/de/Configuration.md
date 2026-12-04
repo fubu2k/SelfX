@@ -484,7 +484,9 @@ vom Symbol geschrieben). Ist die installierte Version eine andere, zeigt es einm
 wurde aktualisiert. Öffne es bei Bedarf erneut.*, etwa 25 Sekunden nach dem Start, und öffnet das Fenster nie von
 selbst. Beim ersten Start ohne gespeicherten Wert (Neuinstallation für einen Nutzer, der SelfX nie benutzt hat, oder erster
 Start einer Version, die diesen Wert kennt) zeigt es nichts. Die Deinstallation lässt die Einstellungen der Nutzer stehen,
-nach einer Deinstallation und einer Neuinstallation einer anderen Version kommt der Hinweis also. Bei `Tray_Notifications` =
+nach einer Deinstallation und einer Neuinstallation einer neueren Version kommt der Hinweis also. Eine ältere Version als die
+gespeicherte (ein älteres Paket oder die Version von vorher, die ein gescheitertes Update zurückgeholt hat) ist kein Update:
+kein Hinweis, die Version wird gemerkt. Verglichen wird als Zahl; ein Wert mit anderen Zeichen gilt als andere Version. Bei `Tray_Notifications` =
 `False` oder wenn der Nutzer Benachrichtigungen ausgeschaltet hat, zeigt es ebenfalls nichts; die Version wird in beiden
 Fällen gemerkt. Bei ausgeblendetem Symbol (`TrayIcon` = `0`) beendet sich das Symbol sofort und merkt sich nichts, der Hinweis
 kommt dann verspätet, wenn der Nutzer das Symbol wieder einblendet. Der Wert entscheidet nur über diese eine Benachrichtigung. Der Text ist

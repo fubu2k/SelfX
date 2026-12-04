@@ -466,7 +466,9 @@ version it last saw per user (`HKCU\Software\SelfX\LastSeenVersion`, plain text,
 installed version is another one, it shows one notification, *SelfX Service was updated. Open it again if you need it.*,
 about 25 seconds after it started, and never opens the window by itself. It shows nothing on the first start with nothing
 stored (a new installation for a user who never used SelfX, or the first start of a version that knows this value). The
-uninstaller keeps the settings of the users, so after an uninstall and a new installation of another version the notice comes.
+uninstaller keeps the settings of the users, so after an uninstall and a new installation of a newer version the notice comes.
+An older version than the stored one (an older package, or the version of before that a failed update put back) is no update:
+no notice, the version is remembered. Versions are compared as numbers; a value with other characters counts as another version.
 It shows nothing when `Tray_Notifications` is `False` or the user switched notifications off; the version is remembered in
 both cases. With the icon hidden (`TrayIcon` = `0`) the icon ends at once and remembers nothing, so the notice comes late
 when the user shows the icon again. The value decides about this one
