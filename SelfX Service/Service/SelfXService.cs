@@ -244,6 +244,11 @@ Notes:
                                               KillProcessTree removed; EndChild ends through the job, Kill(true) only for a child outside it.
                                               backgroundProcessId removed (the background check has its own job). Protocol, limits and event
                                               IDs unchanged
+    3.1.1    2026-12-04  fubu2k               R6a-R: R33 only for processes that still run DescendantSettleMs (500 ms, counted every 50 ms) after
+                                              PowerShell ended; the end line and the summary of the background check name ", R33: <n> processes
+                                              ended"; the text says "process(es) of the run"; a run that the stop ends has an R21 line; the test
+                                              switch has a third value (stop between start and join); comments on the limits of the job. The
+                                              service does not start taskkill (HealthStatus.ps1 still does for a check over its time limit)
 */
 
 using System;
@@ -490,6 +495,12 @@ namespace SelfX
         const int ChildEndWaitMs = 10000;
         // R6a: answer when the job object of a run cannot be created or PowerShell cannot join it (R32). A plain error for the window.
         const string JobUnavailableAnswer = "ERROR Process control is not available";
+        // R6a-R: when processes of the job still run right after PowerShell ended, the service counts again every
+        // DescendantSettleStepMs for at most DescendantSettleMs; only what runs after that is ended and reported (R33). A process that
+        // ends by itself within this time (for example a console host shortly after its program) is neither ended nor reported. A run
+        // whose first count is 0 does not wait (measured: 0 in 400 of 400 runs of an empty script, idle and with one busy core).
+        const int DescendantSettleMs = 500;
+        const int DescendantSettleStepMs = 50;
         static readonly Regex AppRetryRequestPattern = new Regex(
             @"^APPRETRY ([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})\z", RegexOptions.CultureInvariant);
         static readonly Regex AppIdPattern = new Regex(@"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z", RegexOptions.CultureInvariant);
@@ -541,7 +552,10 @@ namespace SelfX
         readonly HashSet<ChildJob> runJobs = new HashSet<ChildJob>();
         readonly object runJobsLock = new object();
         // Tests only (Test-ServicePipe.ps1 sets it through reflection on a test instance): 1 = the job of a run cannot be created,
-        // 2 = PowerShell cannot join it. No request, file or environment variable reaches this field; in the service it is always 0.
+        // 2 = PowerShell cannot join it, 3 = the stop ends the job between the start and the join (stopping and EndRunJobs, as
+        // StopListening). The field is part of the release build; no line of the service writes it, no request, file, registry value
+        // or environment variable reaches it, so only code inside the service process (reflection) can set it. Every value only makes a
+        // run fail (refusal or end of the run), never a start without a job.
         int jobFailureForTest;
         // Serializes all health runs, because each of them writes the status cache.
         readonly SemaphoreSlim healthLock = new SemaphoreSlim(1, 1);
@@ -3708,17 +3722,22 @@ namespace SelfX
                 {
                     runTimeMs = watch.ElapsedMilliseconds - processStartMs;
                     // R6a: no project script leaves a process running as SYSTEM (a service or a scheduled task it starts belongs to the
-                    // Service Control Manager or the Task Scheduler, not to the job). What still runs in the job now was started by the
-                    // script and is ended. The result stays the exit code; the log line has R33 and the run ID.
-                    int left = runJob.ActiveProcesses();
+                    // Service Control Manager or the Task Scheduler, not to the job). What still runs in the job after the short settle
+                    // time is ended. The result stays the exit code; the log line has R33 and the run ID, the end line the number.
+                    int left = CountAfterSettle(runJob);
                     if (left > 0)
                     {
                         runJob.Terminate();
                         descendantsEnded = left;
                         Log(ReasonTag(ReasonDescendantsEnded) + "Run " + runId + " of '" + scriptName + "': " + left.ToString(CultureInfo.InvariantCulture) +
-                            " process(es) started by the script still ran after PowerShell had ended; the service ended them (job object).");
+                            " process(es) of the run still ran after PowerShell had ended; the service ended them (job object).");
                     }
-                    else if (left < 0 && !stopping)
+                    else if (left < 0 && stopping)
+                    {
+                        // R6a-R: the stop ended the job (EndRunJobs) and with it PowerShell. Answer, result and event stay as they are.
+                        Log(ReasonTag(ReasonServiceStopping) + "Run " + runId + " of '" + scriptName + "' was ended because the service is stopping.");
+                    }
+                    else if (left < 0)
                     {
                         // The count cannot be read: end the job anyway (fail closed); nothing is claimed about processes.
                         runJob.Terminate();
@@ -3774,7 +3793,10 @@ namespace SelfX
             }
             // Times of the run in milliseconds: the checks of RunScript (in the start line), process start, run time.
             string times = "run " + runId + (string.IsNullOrEmpty(checkNote) ? "" : ", " + checkNote) +
-                ", process start " + processStartMs.ToString(CultureInfo.InvariantCulture) + " ms, run time " + runTimeMs.ToString(CultureInfo.InvariantCulture) + " ms";
+                ", process start " + processStartMs.ToString(CultureInfo.InvariantCulture) + " ms, run time " + runTimeMs.ToString(CultureInfo.InvariantCulture) + " ms" +
+                // R6a-R: the end line (and the summary of the background check) names R33 with the number, so a reader of the end
+                // line alone (the report of the own actions) sees it too.
+                (descendantsEnded > 0 ? ", " + ReasonDescendantsEnded + ": " + descendantsEnded.ToString(CultureInfo.InvariantCulture) + " processes ended" : "");
             finishRunFile(result, processStartMs, runTimeMs);
             if (background)
             {
@@ -4147,7 +4169,7 @@ namespace SelfX
                 text.Append("Process start: ").Append(processStartMs.ToString(CultureInfo.InvariantCulture)).Append(" ms\r\n");
                 text.Append("Run time: ").Append(runTimeMs.ToString(CultureInfo.InvariantCulture)).Append(" ms\r\n");
                 // R6a: only when the service had to end processes of the script after PowerShell ended.
-                if (descendantsEnded > 0) text.Append("Processes ended: ").Append(descendantsEnded.ToString(CultureInfo.InvariantCulture)).Append(" (").Append(ReasonDescendantsEnded).Append(", still running after PowerShell ended)\r\n");
+                if (descendantsEnded > 0) text.Append("Processes ended: ").Append(descendantsEnded.ToString(CultureInfo.InvariantCulture)).Append(" (").Append(ReasonDescendantsEnded).Append(", process(es) of the run still running after PowerShell ended)\r\n");
                 text.Append("Output (out = standard output, err = error output):\r\n");
                 foreach (string line in (output ?? "").Split('\n'))
                 {
@@ -4499,9 +4521,11 @@ namespace SelfX
         /// <summary>
         /// Job object of one run (N6, R6a: one per run). The job ends all its processes when it is terminated or when its last
         /// handle is closed (KILL_ON_JOB_CLOSE, also if the service process itself dies). Processes started by a process of the job
-        /// belong to it automatically; breakaway is not allowed (neither BREAKAWAY_OK nor SILENT_BREAKAWAY_OK), so a process that
-        /// asks for CREATE_BREAKAWAY_FROM_JOB stays in it (Nested Jobs: a job without breakaway keeps the child also when a job
-        /// below it allows breakaway). The job has no name (nothing to open or squat) and no UI limits (a script may nest its own
+        /// belong to it automatically; breakaway is not allowed (neither BREAKAWAY_OK nor SILENT_BREAKAWAY_OK): CreateProcess with
+        /// CREATE_BREAKAWAY_FROM_JOB in a run fails with ERROR_ACCESS_DENIED (5, measured on Windows 11), and a job of its own below it cannot take a child out of this job
+        /// (Nested Jobs). Processes that another component starts for the script (Win32_Process.Create, Task Scheduler, services,
+        /// COM servers out of process) or that are started with another parent process are not in the job: the job cleans up after a
+        /// checked script, it is no boundary against code that already runs as SYSTEM. The job has no name (nothing to open or squat) and no UI limits (a script may nest its own
         /// job below it, as Start-Process -Wait of PowerShell 7 does; AssignProcessToJobObject allows that since Windows 8).
         /// The only gap is the time between the start of PowerShell and AssignProcessToJobObject: a process that PowerShell
         /// started before would not be in the job. StartScript joins first, before anything else; PowerShell needs far longer
@@ -4647,6 +4671,24 @@ namespace SelfX
         }
 
         /// <summary>
+        /// R6a-R: the number of processes in the job of a run right after PowerShell ended. When it is above 0, counts again every
+        /// DescendantSettleStepMs until it is 0 or DescendantSettleMs are over; returns the last count (-1 when the job is closed or the
+        /// count cannot be read). No wait while the service stops.
+        /// </summary>
+        int CountAfterSettle(ChildJob job)
+        {
+            int left = job.ActiveProcesses();
+            if (left <= 0 || stopping) return left;
+            Stopwatch settle = Stopwatch.StartNew();
+            while (left > 0 && settle.ElapsedMilliseconds < DescendantSettleMs && !stopping)
+            {
+                Thread.Sleep(DescendantSettleStepMs);
+                left = job.ActiveProcesses();
+            }
+            return left;
+        }
+
+        /// <summary>
         /// R6a: creates the job object of a run and lists it for StopListening. Null when the job cannot be created (stoppingRefused =
         /// false) or the service is stopping (stoppingRefused = true; a job is never listed after EndRunJobs ended the list).
         /// </summary>
@@ -4711,6 +4753,11 @@ namespace SelfX
         bool AttachToJob(ChildJob job, Process process)
         {
             if (jobFailureForTest == 2) return false;
+            if (jobFailureForTest == 3)
+            {
+                stopping = true;
+                EndRunJobs();
+            }
             return job.Add(process);
         }
 

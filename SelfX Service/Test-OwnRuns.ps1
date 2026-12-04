@@ -14,7 +14,7 @@
     Name    : Test-OwnRuns.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -27,6 +27,7 @@
                                               empty run file output falls back to the logs; problem lines cut to 80 before they are filtered
     3.1.1    2026-12-03  fubu2k               R2-R review: CR-1 output at the start of the newer log never added to the last run of the older one;
                                               CR-2 an empty or invalid ExcludeRunId keeps the refusals
+    3.1.2    2026-12-04  fubu2k               R6a-R: an end line with ", R33: <n> processes ended" after the times is assigned with its run ID and result
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -249,6 +250,16 @@ Assert-Equal $eventsSidB[0].StartTime '' 'SID: a broken start line gives no star
 Assert-Equal $eventsSidB[1].RunId 'QRSTVWXY' 'SID: a name with "(timeout .., run <id>)" does not give its run ID; the last one of the service counts'
 Assert-Equal (@(Get-SelfXOwnServiceEvents -LogRoot $sidLog -Sid '-').Count) 0 'SID: the marker - is no user'
 Assert-Equal (@(Get-SelfXOwnServiceEvents -LogRoot $sidLog -Sid $sidB.ToLowerInvariant()).Count) 0 'SID: a SID in small letters is no user'
+# R6a-R: the end line of the service names R33 with the number of ended processes inside its brackets, after the times. The line is still
+# assigned with its result and run ID.
+$r33Log = New-LogRoot 'R33EndLine'
+$r33Lines = @(
+	"$(Stamp 30)  Start 'SelfX_Device_SyncTime.ps1' for $sidA requested by $nameA (timeout 120 s, run $idA1).",
+	"$(Stamp 29)  End 'SelfX_Device_SyncTime.ps1' for $sidA requested by $nameA`: DONE 0 after 3 s (run $idA1, file check 4 ms, process start 5 ms, run time 3000 ms, R33: 2 processes ended)."
+) -join "`r`n"
+[IO.File]::WriteAllText((Join-Path $r33Log 'SelfXService.log'), $r33Lines + "`r`n", $utf8)
+$r33Events = @(Get-SelfXOwnServiceEvents -LogRoot $r33Log -Sid $sidA)
+Assert-Equal (($r33Events | ForEach-Object { "$($_.Kind):$($_.RunId):$($_.Result):$($_.ExitCode)" }) -join ';') "Run:$($idA1):DONE 0:0" 'R33: an end line with ", R33: <n> processes ended" is assigned with its run ID and result'
 
 # A service log over 2 MB: the cut falls inside the output block of a foreign run; no line of it is assigned.
 $cutLog = New-LogRoot 'CutLog'

@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.10
+    Version : 3.1.11
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -133,6 +133,12 @@
                                               whose job cannot be created does not start, a PowerShell that cannot join is ended (R32, fail
                                               closed); no job and no handle stays after 30 runs; only KILL_ON_JOB_CLOSE, no breakaway; no
                                               taskkill. S2 adapted: the process that holds the output is now ended with the job.
+    3.1.11   2026-12-04  fubu2k               R6a-R: a process that ends by itself shortly after PowerShell gets no R33 (settle time, named
+                                              constants); no R33 over 35 clean runs; end line and background summary with ", R33: <n> processes
+                                              ended" and the same number as the R33 line and the run file; R21 line for a run that the stop ends
+                                              (EndRunJobs, join path, real StopListening); CREATE_BREAKAWAY_FROM_JOB refused (error 5); a process
+                                              started through Win32_Process.Create is not in the job; CI: timeout case with 20 s after the ID of
+                                              the grandchild, "returns without the wait" measured after the end of PowerShell
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2066,6 +2072,14 @@ function Stop-HoldProcess {
 }
 $runLock = [SelfX.SelfXService].GetField('runLock', $instanceFlags).GetValue($evService)
 $limitMs = $drainMs + 15000
+# R6a-R (CI): "returns without the wait" is measured after the end of PowerShell: total time minus the run time of the end line (or the
+# summary). Without the wait for the output that rest is the settle time before R33 (at most 0.5 s), the end of the job and the log; with
+# the wait it would be at least OutputDrainTimeoutMs. Half of OutputDrainTimeoutMs leaves room for a slow runner and still tells both apart.
+$afterEndLimitMs = [int]($drainMs / 2)
+function Get-AfterEndMs([long]$TotalMs, [string]$Part) {
+	if ($Part -match 'run time (\d+) ms') { return $TotalMs - [long]$Matches[1] }
+	return $TotalMs
+}
 try {
 	# RUN: the slot is taken as ProcessRequest takes it (runLock), the start path runs, the slot is released as there.
 	Clear-TestEvents
@@ -2075,9 +2089,10 @@ try {
 	try { $answer = Invoke-EventScript 'Out_Hold.ps1' } finally { [void]$runLock.Release() }
 	$watch.Stop()
 	$part = Get-LogSince $offset
-	Assert-True ($watch.ElapsedMilliseconds -lt ($drainMs - 1000)) "R6a: the start path returns without the wait for the output, because the process that held it was ended ($([int]$watch.Elapsed.TotalSeconds) s)"
+	$afterEnd = Get-AfterEndMs $watch.ElapsedMilliseconds $part
+	Assert-True ($afterEnd -lt $afterEndLimitMs) "R6a: the start path returns without the wait for the output, because the process that held it was ended ($afterEnd ms after PowerShell ended)"
 	Assert-True (Test-Done $answer '4') "S2: the result is the exit code of the script, not TIMEOUT (got '$answer')"
-	Assert-True ($part -match ("\[R33\] Run " + (Get-RunId $answer) + " of 'Out_Hold\.ps1': \d+ process\(es\) started by the script still ran after PowerShell had ended; the service ended them \(job object\)\.")) 'R6a: the end of the left processes is logged with R33 and the run ID'
+	Assert-True ($part -match ("\[R33\] Run " + (Get-RunId $answer) + " of 'Out_Hold\.ps1': \d+ process\(es\) of the run still ran after PowerShell had ended; the service ended them \(job object\)\.")) 'R6a: the end of the left processes is logged with R33 and the run ID'
 	Assert-True ($part -notmatch "Output of 'Out_Hold\.ps1' is still open") 'R6a: no wait for the output (it was closed with the ended process)'
 	Assert-True (@(Get-EntryLines $part | Where-Object { $_ -ceq '    Output before the end of the script' }).Count -eq 1) 'S2: the output collected until then is logged'
 	$failed = @(Get-TestEvents 4012)
@@ -2095,7 +2110,8 @@ try {
 	$watch = [Diagnostics.Stopwatch]::StartNew()
 	$answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'Out_HoldHealth.ps1'), 'HealthStatus.ps1', 60, 'TEST\user', $true, ' -OnlyId Disk', $null, $false, $false, $null, $null))
 	$watch.Stop()
-	Assert-True ($watch.ElapsedMilliseconds -lt ($drainMs - 1000)) "R6a: a health run returns at once, the process that held the output was ended ($([int]$watch.Elapsed.TotalSeconds) s)"
+	$afterEnd = Get-AfterEndMs $watch.ElapsedMilliseconds (Get-LogSince $offset)
+	Assert-True ($afterEnd -lt $afterEndLimitMs) "R6a: a health run returns at once, the process that held the output was ended ($afterEnd ms after PowerShell ended)"
 	$json = $null
 	if ($answer -like 'HEALTH *') { try { $json = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($answer.Substring(7))) | ConvertFrom-Json } catch { $json = $null } }
 	Assert-True ($null -ne $json -and [string]@($json)[0].Id -ceq 'Disk') "S2: HEALTH still gives valid JSON (got '$($answer.Substring(0, [Math]::Min(40, $answer.Length)))')"
@@ -2108,8 +2124,10 @@ try {
 	$answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'Out_HoldHealth.ps1'), 'HealthStatus.ps1', 60, 'Background', $true, '', $null, $true, $false, $null, $null))
 	$watch.Stop()
 	$part = Get-LogSince $offset
-	Assert-True ($watch.ElapsedMilliseconds -lt ($drainMs - 1000) -and $answer -ceq 'DONE 0') "R6a: a background check returns at once with its result ($([int]$watch.Elapsed.TotalSeconds) s, got '$answer')"
+	$afterEnd = Get-AfterEndMs $watch.ElapsedMilliseconds $part
+	Assert-True ($afterEnd -lt $afterEndLimitMs -and $answer -ceq 'DONE 0') "R6a: a background check returns at once with its result ($afterEnd ms after PowerShell ended, got '$answer')"
 	Assert-True ($part -match "\[R33\] Run [23456789ABCDEFGHJKMNPQRSTVWXYZ]{8} of 'HealthStatus\.ps1'" -and $part -match 'Background health check: DONE 0') 'R6a: the background check ends the left process (R33) and logs its summary'
+	Assert-True ($part -match 'Background health check: DONE 0 after \d+ s \(run [23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}, process start \d+ ms, run time \d+ ms, R33: [1-9]\d* processes ended\)\.') 'R6a-R: the summary of the background check names R33 and the number'
 	Assert-True ($null -eq [SelfX.SelfXService].GetField('backgroundProcessId', $instanceFlags)) 'R6a: no process ID of the background check any more (it has its own job)'
 	Stop-HoldProcess
 }
@@ -2641,8 +2659,16 @@ try {
 	$leaveId = Get-RunId $answer
 	$leaveFile = @((Get-R1RunFiles $r1b) | Where-Object { $_.Name -cmatch ('-' + $leaveId + '-Ev_Leave\.log$') })
 	$leaveText = if ($leaveFile.Count -eq 1) { [IO.File]::ReadAllText($leaveFile[0].FullName, [Text.Encoding]::UTF8) } else { '' }
-	Assert-True ((Test-Done $answer '0') -and $leaveText -match 'Run time: \d+ ms\r\nProcesses ended: [1-9]\d* \(R33, still running after PowerShell ended\)\r\n') "R6a run file: the number of ended processes with R33 follows the run time ($answer)"
+	$leaveFileText = $leaveText
+	Assert-True ((Test-Done $answer '0') -and $leaveText -match 'Run time: \d+ ms\r\nProcesses ended: [1-9]\d* \(R33, process\(es\) of the run still running after PowerShell ended\)\r\n') "R6a run file: the number of ended processes with R33 follows the run time ($answer)"
 	Assert-True ((Get-R1Log $r1b) -match ('\[R33\] Run ' + $leaveId + " of 'Ev_Leave\.ps1'")) 'R6a: the R33 line of the run is in SelfXService.log with the same run ID'
+	# R6a-R: the end line names R33 with the same number as the R33 line and the run file; a run without a rest has no addition.
+	$r1Text = Get-R1Log $r1b
+	$n33 = if ($r1Text -match ('\[R33\] Run ' + $leaveId + " of 'Ev_Leave\.ps1': (\d+) process")) { $Matches[1] } else { 'none' }
+	$nEnd = if ($r1Text -match ("End 'Ev_Leave\.ps1' for \S+ requested by [^\r\n]*\(run " + $leaveId + ", [^\r\n]*, R33: (\d+) processes ended\)\.")) { $Matches[1] } else { 'none' }
+	$nFile = if ($leaveFileText -match 'Processes ended: (\d+) ') { $Matches[1] } else { 'none' }
+	Assert-True ($n33 -ne 'none' -and $n33 -eq $nEnd -and $n33 -eq $nFile) "R6a-R: the end line has ', R33: <n> processes ended' with the number of the R33 line and of the run file ($n33 / $nEnd / $nFile)"
+	Assert-True ($r1Text -match ("End 'Ev_Debug\.ps1' for [^\r\n]*\(run " + $runId + ", [^\r\n]*run time \d+ ms\)\.") -and $r1Text -notmatch ("\(run " + $runId + ", [^\r\n]*R33:")) 'R6a-R: the end line of a run without a rest has no R33 addition'
 	$leaveText = Get-Content -LiteralPath $leavePid -Raw -ErrorAction SilentlyContinue
 	if ($null -ne $leaveText) { Stop-Process -Id ([int]$leaveText.Trim()) -Force -ErrorAction SilentlyContinue }
 	# R6a-R2: a process that ends by itself shortly after PowerShell (ping with two echoes, about 1 s; the script ends after 0.8 s) is
@@ -3298,8 +3324,13 @@ try {
 	# a) Timeout: the grandchild whose parent has ended is ended with the job (red before R6a: it lived on).
 	Clear-R6aGrandchild
 	$offset = Get-LogLength
-	$answer = Invoke-EventScript 'R6a_TreeSlow.ps1' 5
+	# CI: 20 s for the run; the test waits for the ID of the grandchild first and only then for the answer.
+	$timeoutJob = Start-ThreadJob -ScriptBlock {
+		param($Method, $Service, $Arguments)
+		$Method.Invoke($Service, $Arguments)
+	} -ArgumentList $startScript, $evService, ([object[]]@($pwshPath, [string](Join-Path $evScripts 'R6a_TreeSlow.ps1'), 'R6a_TreeSlow.ps1', 20, 'TEST\user', $false, '', 'S-1-5-21-1-2-3-1001', $false, $false, $null, $null))
 	$grandchild = Get-R6aGrandchild
+	$answer = [string](Receive-Job -Job $timeoutJob -Wait -AutoRemoveJob)
 	Assert-True ($answer -cmatch ('^TIMEOUT ' + $runIdRx + '\z')) "R6a timeout: the run ends with TIMEOUT and its run ID (got '$answer')"
 	Assert-True ($grandchild -gt 0 -and -not (Test-R6aAlive $grandchild)) "R6a timeout: the grandchild of a timed-out run is ended (process $grandchild)"
 	$failed = @(Get-TestEvents 4012)
@@ -3314,7 +3345,7 @@ try {
 	$part = Get-LogSince $offset
 	Assert-True (Test-Done $answer '0') "R6a end: the result stays the exit code of the script (got '$answer')"
 	Assert-True ($grandchild -gt 0 -and -not (Test-R6aAlive $grandchild)) "R6a end: a process left by the script is ended after PowerShell ended (process $grandchild)"
-	Assert-True ($part -match ('\[R33\] Run ' + (Get-RunId $answer) + " of 'R6a_TreeEnd\.ps1': [1-9]\d* process\(es\) started by the script still ran after PowerShell had ended; the service ended them \(job object\)\.")) 'R6a end: the log line has R33, the run ID and the number of processes'
+	Assert-True ($part -match ('\[R33\] Run ' + (Get-RunId $answer) + " of 'R6a_TreeEnd\.ps1': [1-9]\d* process\(es\) of the run still ran after PowerShell had ended; the service ended them \(job object\)\.")) 'R6a end: the log line has R33, the run ID and the number of processes'
 	# 4011 has a rate limit of its own (many runs of this test in one minute), so only the absence of 4012 is checked.
 	Assert-True ((Get-TestEvents 4012).Count -eq 0) 'R6a end: no 4012 (the run succeeded; the ended processes do not change the result)'
 	Clear-R6aGrandchild
@@ -3408,6 +3439,75 @@ finally {
 	$stoppingField.SetValue($evService, $false)
 	Clear-R6aGrandchild
 }
+# R6a-R2: the settle time before R33 is a named limit of the service (CLAUDE.md 3.2: limit, test and docs together).
+Assert-True ($sourceText.Contains('const int DescendantSettleMs = 500;') -and $sourceText.Contains('const int DescendantSettleStepMs = 50;') -and $sourceText -match 'int left = CountAfterSettle\(runJob\);') 'R6a-R: the settle time before R33 is two named constants (500 ms, steps of 50 ms) and is used after the end of PowerShell'
+
+# R6a-R7 (4a): a script asks for CREATE_BREAKAWAY_FROM_JOB (CreateProcess through P/Invoke, only in this test file, which is not
+# installed). Windows refuses the start in the job of the run (no BREAKAWAY_OK): measured ERROR_ACCESS_DENIED (5). Either way no process of
+# the try outlives the run.
+$r6aBreakFile = Join-Path $evScripts 'r6a-breakaway.txt'
+Set-Content -LiteralPath (Join-Path $evScripts 'R6a_Breakaway.ps1') -Value @(
+	'Add-Type -TypeDefinition @''',
+	'using System; using System.Runtime.InteropServices; using System.Text;',
+	'public static class R6aBreak {',
+	'	[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]',
+	'	public struct StartupInfo { public int cb; public string reserved; public string desktop; public string title; public int x, y, xSize, ySize, xChars, yChars, fill, flags; public short show, reserved2; public IntPtr reserved3, stdIn, stdOut, stdErr; }',
+	'	[StructLayout(LayoutKind.Sequential)]',
+	'	public struct ProcessInfo { public IntPtr process, thread; public int processId, threadId; }',
+	'	[DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]',
+	'	static extern bool CreateProcessW(string app, StringBuilder cmd, IntPtr pa, IntPtr ta, bool inherit, uint flags, IntPtr env, string dir, ref StartupInfo si, out ProcessInfo pi);',
+	'	public static string Start(string exe, string args) {',
+	'		StartupInfo si = new StartupInfo(); si.cb = Marshal.SizeOf(typeof(StartupInfo)); ProcessInfo pi;',
+	'		if (!CreateProcessW(exe, new StringBuilder("\"" + exe + "\" " + args), IntPtr.Zero, IntPtr.Zero, false, 0x09000000, IntPtr.Zero, null, ref si, out pi)) return "error " + Marshal.GetLastWin32Error();',
+	'		return "pid " + pi.processId;',
+	'	}',
+	'}',
+	'''@',
+	'$r = [R6aBreak]::Start((Join-Path $env:SystemRoot ''System32\PING.EXE''), ''-n 30 127.0.0.1'')',
+	('Set-Content -LiteralPath ''{0}'' -Value $r' -f $r6aBreakFile),
+	'exit 0')
+Remove-Item -LiteralPath $r6aBreakFile -Force -ErrorAction SilentlyContinue
+$answer = Invoke-EventScript 'R6a_Breakaway.ps1'
+$breakResult = [string](Get-Content -LiteralPath $r6aBreakFile -Raw -ErrorAction SilentlyContinue)
+$breakResult = if ($null -ne $breakResult) { $breakResult.Trim() } else { '' }
+$breakAlive = $false
+if ($breakResult -match '^pid (\d+)$') { $breakAlive = Test-R6aAlive ([int]$Matches[1]); Stop-Process -Id ([int]$Matches[1]) -Force -ErrorAction SilentlyContinue }
+Assert-True ((Test-Done $answer '0') -and $breakResult -ceq 'error 5') "R6a-R7: CREATE_BREAKAWAY_FROM_JOB in a run is refused by Windows with ERROR_ACCESS_DENIED (got '$breakResult', $answer)"
+Assert-True (-not $breakAlive) 'R6a-R7: no process of the breakaway try outlives the run'
+
+# R6a-R7 (4b): the stop ends the job between the start and the join (test switch 3: stopping and EndRunJobs, as StopListening does).
+Remove-Item -LiteralPath $r6aMarker -Force -ErrorAction SilentlyContinue
+$jobFailure.SetValue($evService, 3)
+$offset = Get-LogLength
+try {
+	$answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'R6a_Marker.ps1'), 'R6a_Marker.ps1', 60, 'TEST\user', $false, '', 'S-1-5-21-1-2-3-1001', $false, $false, $null, $null))
+}
+finally { $jobFailure.SetValue($evService, 0); $stoppingField.SetValue($evService, $false) }
+Start-Sleep -Milliseconds 1500
+Assert-True ($answer -ceq 'ERROR Service is stopping' -and -not (Test-Path -LiteralPath $r6aMarker)) "R6a-R7: a PowerShell whose job the stop ended before the join is ended before the script runs (got '$answer')"
+Assert-True ((Get-LogSince $offset) -match "\[R21\] Run $runIdRx of 'R6a_Marker\.ps1' was ended because the service is stopping\." -and [int]$openJobs.Invoke($evService, $null) -eq 0) 'R6a-R7: the join path while stopping writes R21 with the run ID and leaves no job listed'
+
+# R6a-R7 (4c): the real StopListening of a test instance (not started, no pipe listener) while a run with a grandchild is in progress.
+$stopService = New-Object SelfX.SelfXService(('SelfX.R6aStop.' + [guid]::NewGuid().ToString('N')), $logDirectory)
+[SelfX.SelfXService].GetField('configRoot', $instanceFlags).SetValue($stopService, $evConfig)
+[SelfX.SelfXService].GetField('scriptsRoot', $instanceFlags).SetValue($stopService, [string]$evScripts)
+Clear-R6aGrandchild
+$offset = Get-LogLength
+$realStopJob = Start-ThreadJob -ScriptBlock {
+	param($Method, $Service, $Arguments)
+	$Method.Invoke($Service, $Arguments)
+} -ArgumentList $startScript, $stopService, ([object[]]@($pwshPath, [string](Join-Path $evScripts 'R6a_TreeSlow.ps1'), 'R6a_TreeSlow.ps1', 300, 'TEST\user', $false, '', 'S-1-5-21-1-2-3-1001', $false, $false, $null, $null))
+$grandchild = Get-R6aGrandchild
+$stopService.StopListening()
+$realAnswer = [string](Receive-Job -Job $realStopJob -Wait -AutoRemoveJob)
+$part = Get-LogSince $offset
+Assert-True ($grandchild -gt 0 -and -not (Test-R6aAlive $grandchild)) "R6a-R7: StopListening ends the grandchild of the run in progress (process $grandchild)"
+Assert-True ($part -match ('\[R21\] Run ' + (Get-RunId $realAnswer) + " of 'R6a_TreeSlow\.ps1' was ended because the service is stopping\.") -and $part -match 'Service stopped\.') "R6a-R7: StopListening logs the R21 line of the run and 'Service stopped' ('$realAnswer')"
+Remove-Item -LiteralPath $r6aMarker -Force -ErrorAction SilentlyContinue
+$answer = [string]$startScript.Invoke($stopService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'R6a_Marker.ps1'), 'R6a_Marker.ps1', 60, 'TEST\user', $false, '', 'S-1-5-21-1-2-3-1001', $false, $false, $null, $null))
+Assert-True ($answer -ceq 'ERROR Service is stopping' -and -not (Test-Path -LiteralPath $r6aMarker)) "R6a-R7: after StopListening nothing starts (got '$answer')"
+Clear-R6aGrandchild
+
 # Source text: one limit (KILL_ON_JOB_CLOSE), no breakaway; no taskkill and no KillProcessTree; StopListening ends the run jobs.
 Assert-True ($sourceText -match 'limits\.BasicLimitInformation\.LimitFlags = JobObjectLimitKillOnJobClose;' -and $sourceText -notmatch '0x00000800|0x00001000|BREAKAWAY_OK\s*=') 'R6a: the job of a run has KILL_ON_JOB_CLOSE as its only limit, breakaway is not allowed'
 Assert-True ($sourceText -notmatch 'taskkill\.exe' -and $sourceText -notmatch 'void KillProcessTree\(') 'R6a: no taskkill.exe and no KillProcessTree in the service'
