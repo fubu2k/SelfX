@@ -18,7 +18,7 @@
     Name    : SelfXEnvironment.ps1
     Package : SelfX Service
     Context : User (window, status icon) and System (health collection)
-    Version : 3.1.2
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -32,6 +32,11 @@
                                               fixed list of pages (Get-SelfXSettingsUri), classified under the key ms-settings:<page>
     3.1.1    2026-12-04  fubu2k               R8b: Test-SelfXEntryInEnvironment (catalogue element Environment; an entry for a terminal server is never offered on a client)
     3.1.2    2026-12-04  fubu2k               R8b-R: Get-SelfXSendLogsTooltipKey (tooltip of "Send logs to support" on a terminal server)
+    3.1.3    2026-12-04  fubu2k               R5b: Test-SelfXTrayAllowedInMode (TerminalServer_Tray: the status icon is off on a terminal server unless it is On),
+                                              Get-SelfXUserLogOrder (where the user log goes: Local first on a terminal server, Users first on a client)
+    3.1.4    2026-12-04  fubu2k               R5b-R: fail closed for an unexpected mode text: only the exact mode Client gets the client rule in
+                                              Test-SelfXShownInEnvironment, ConvertTo-SelfXHealthAccess, Test-SelfXTrayAllowedInMode, Get-SelfXUserLogOrder
+                                              and Test-SelfXRemediationOffered; any other text, empty or no mode is treated as TerminalServer
 #>
 
 function ConvertTo-SelfXEnvironmentMode {
@@ -69,8 +74,9 @@ function Get-SelfXEnvironmentMode {
 
 function Test-SelfXShownInEnvironment {
 	# $true when an entry with this classification is offered in the mode: always with Client, only Show (exact) with TerminalServer.
+	# Only the exact mode Client is the client; any other text, empty or no mode is treated as TerminalServer (fail closed).
 	param([string]$Mode, [AllowNull()][AllowEmptyString()][string]$Classification)
-	if ($Mode -cne 'TerminalServer') { return $true }
+	if ($Mode -ceq 'Client') { return $true }
 	return ("$Classification".Trim() -ceq 'Show')
 }
 
@@ -93,11 +99,32 @@ function Test-SelfXEntryInEnvironment {
 
 function ConvertTo-SelfXHealthAccess {
 	# Who gets the device status (the same rule as the service): Everyone with Client; with TerminalServer AdminOnly only for exactly
-	# that value (case is ignored), otherwise Off (default, empty, any other value).
+	# that value (case is ignored), otherwise Off (default, empty, any other value). A mode other than exactly Client is TerminalServer.
 	param([string]$Mode, [AllowNull()][AllowEmptyString()][string]$Value)
-	if ($Mode -cne 'TerminalServer') { return 'Everyone' }
+	if ($Mode -ceq 'Client') { return 'Everyone' }
 	if ("$Value".Trim() -ieq 'AdminOnly') { return 'AdminOnly' }
 	return 'Off'
+}
+
+function Test-SelfXTrayAllowedInMode {
+	# R5b (T2): may the status icon run? Always with Client. With TerminalServer only when TerminalServer_Tray is exactly On (case is
+	# ignored); empty, missing or any other value = no. Show_Tray_Icon is checked by the caller, as before. The same rule as Install.ps1
+	# (Test-SelfXTrayWanted), which cannot load this file. A mode other than exactly Client is TerminalServer (fail closed).
+	param([string]$Mode, [AllowNull()][AllowEmptyString()][string]$Value)
+	if ($Mode -ceq 'Client') { return $true }
+	return ("$Value".Trim() -ieq 'On')
+}
+
+function Get-SelfXUserLogOrder {
+	# R5b (T6): the places of the user log, in the order they are tried by the writer (SelfXLog.ps1) and read by the reports: 'Local' =
+	# %LOCALAPPDATA%\SelfX\Logs of the user, 'Users' = ProgramData\SelfX\Logs\Users\<SID>. On a terminal server the log goes to the profile
+	# (Local first; Users is only the fallback), so a profile solution takes it along. On a client Users is first and Local the fallback,
+	# as before. The one place that decides the order; Mode comes from Windows when it is empty. A mode text that is set but is not exactly
+	# Client is the terminal server (fail closed).
+	param([string]$Mode = '')
+	if (-not $Mode) { $Mode = [string](Get-SelfXEnvironmentMode).Mode }
+	if ($Mode -ceq 'Client') { return @('Users', 'Local') }
+	return @('Local', 'Users')
 }
 
 function Test-SelfXElevatedAdministrator {
@@ -154,9 +181,10 @@ function Get-SelfXRemediationClassification {
 }
 
 function Test-SelfXRemediationOffered {
-	# $true when the repair with this Script is offered in the mode (Client: always; TerminalServer: only when classified Show).
+	# $true when the repair with this Script is offered in the mode (Client: always; TerminalServer: only when classified Show). A mode
+	# other than exactly Client is TerminalServer (fail closed).
 	param([string]$Mode, [string]$Script, [hashtable]$Classification)
-	if ($Mode -cne 'TerminalServer') { return $true }
+	if ($Mode -ceq 'Client') { return $true }
 	$key = "$Script".Trim().ToLowerInvariant()
 	return [bool]($Classification -and $Classification.ContainsKey($key) -and $Classification[$key])
 }

@@ -106,7 +106,7 @@ code (`R01` ...) in its log line only. Answers that a window or the status icon 
 
 | Path | Contents |
 |---|---|
-| `SelfX Service\` | The package: `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Version.txt`, 52 `Test-*.ps1`, `Service\` (C# sources, `Service\Projects\` with the project files and `packages.lock.json`), `Sources\` |
+| `SelfX Service\` | The package: `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Version.txt`, 54 `Test-*.ps1`, `Service\` (C# sources, `Service\Projects\` with the project files and `packages.lock.json`), `Sources\` |
 | `SelfX Service\Sources\` | Window, helpers (`SelfX*.ps1`, `Localization.ps1`, `SelfXPaths.ps1`), catalogue `Issues_List.xml`, `Health_Config.xml`, `Tool_Config.xml`, `Ticket_Config.xml`, `Network_Test_Config.xml`, `Languages\` (24 files), `Branding\`, `Scripts_to_run\` (36), `HealthChecks\` |
 | `SelfX Service\Bin\` | Not in Git. Output of `tools\Build-SelfXBinaries.ps1` with `SelfX.Binaries.json` and the licence texts in `Bin\Licenses` (the package installs them into `App\Licenses`) |
 | `tools\` | Build (`Build-SelfXBinaries.ps1`), packaging (`New-SelfXIntuneWin.ps1`, `SelfXPackage.Common.ps1`), wizard (console `New-SelfXPackage.ps1`, window `Start-SelfXPackageWizard.cmd`, `Wizard\`), package source check (`SelfXNuGet.Common.ps1`), release (`SelfXRelease.Common.ps1`), signing (`SelfXSigning.ps1`), AppLocker / WDAC / SBOM / ASR tools, monitoring (`Intune\Detect-SelfXHealth.ps1`, `Intune\SelfX-Inventory-DCR.json`, see `docs\Monitoring.md`), and their tests |
@@ -315,7 +315,7 @@ as done. A failing or skipped test is reported, never hidden.
 
 | Set | Files | Where |
 |---|---|---|
-| Package tests | all 52 `SelfX Service\Test-*.ps1` | PowerShell 7 (job "Tests in PowerShell 7") |
+| Package tests | all 54 `SelfX Service\Test-*.ps1` | PowerShell 7 (job "Tests in PowerShell 7") |
 | Tool tests | `tools\Test-SelfXPackageWizard.ps1`, `Test-SelfXNuGetConfig.ps1`, `Test-SelfXAppLockerRules.ps1`, `Test-SelfXAsrEvents.ps1`, `Test-SelfXRelease.ps1`, `Test-SelfXWizardGui.ps1`, `Test-SelfXHealthDetection.ps1` | PowerShell 7 and Windows PowerShell 5.1 |
 | Documentation images | `tools\Test-SelfXDocImages.ps1` (every image in `docs\` is linked, every image link points to a file, alt text, names `selfx-<motif>-de.png` and `-en.png`, German pages link German images) | PowerShell 7 (job "Tests in PowerShell 7") |
 | Documentation links | `tools\Test-SelfXDocLinks.ps1` (every link between the Markdown files points to an existing file, exact case, and to an existing heading or `<a id>` anchor) | PowerShell 7 (job "Tests in PowerShell 7") |

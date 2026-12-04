@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.9
+    Version: 3.1.10
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -57,6 +57,8 @@
     3.1.8    2026-12-03  fubu2k               C13: status message test for the C1 control characters (U+0080 to U+009F) and plain ASCII check of SystemInfo.ps1
     3.1.9    2026-12-04  fubu2k               R2-F: the row Applications names no app of a user account (Scope of the reader, label, retry list, exclusion by name and ID);
                                               a key that is not an app and a malformed cache give a fixed text, no key path and no user object ID
+    3.1.10   2026-12-04  fubu2k               R5b-R: an unexpected, empty or missing mode follows the terminal server rule in
+                                              Test-SelfXShownInEnvironment, Test-SelfXRemediationOffered and ConvertTo-SelfXHealthAccess
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -786,6 +788,10 @@ try {
     Assert-Equal "$($classes['a.ps1'])/$($classes['b.ps1'])" 'False/True' 'Repair classification: a script with one Hide entry is Hide'
     Assert-Equal "$(Test-SelfXRemediationOffered -Mode TerminalServer -Script 'B.PS1' -Classification $classes)/$(Test-SelfXRemediationOffered -Mode TerminalServer -Script 'C.ps1' -Classification $classes)/$(Test-SelfXRemediationOffered -Mode Client -Script 'A.ps1' -Classification @{})" 'True/False/True' 'Repair offered: Show (any case of the name), unknown script, Client'
     Assert-Equal @((Get-SelfXRemediationClassification -HealthConfigPath "$temp\Missing.xml").Keys).Count 0 'Repair classification: an unreadable file gives an empty table'
+    # R5b-R (R4): only the exact mode Client gets the client rule; any other mode text, empty or no mode is treated as TerminalServer (fail closed).
+    Assert-Equal "$(Test-SelfXShownInEnvironment 'client' 'Hide')/$(Test-SelfXShownInEnvironment '' 'Hide')/$(Test-SelfXShownInEnvironment $null 'Hide')/$(Test-SelfXShownInEnvironment 'Unknown' 'Show')" 'False/False/False/True' 'Environment_Mode: an unknown, empty or missing mode shows only Show (fail closed)'
+    Assert-Equal "$(Test-SelfXRemediationOffered -Mode 'client' -Script 'A.ps1' -Classification @{})/$(Test-SelfXRemediationOffered -Mode '' -Script 'A.ps1' -Classification @{})/$(Test-SelfXRemediationOffered -Mode 'Unknown' -Script 'B.ps1' -Classification $classes)" 'False/False/True' 'Repair offered: an unknown or empty mode follows the terminal server rule (fail closed)'
+    Assert-Equal "$(ConvertTo-SelfXHealthAccess 'client' 'Off')/$(ConvertTo-SelfXHealthAccess '' '')/$(ConvertTo-SelfXHealthAccess $null 'AdminOnly')" 'Off/Off/AdminOnly' 'TerminalServer_Health: an unknown, empty or missing mode follows the terminal server rule (fail closed)'
     # TerminalServer_Health and the view of a user (19c): the same rule as the service.
     foreach ($case in @(@('Client','Off','Everyone'), @('TerminalServer','','Off'), @('TerminalServer','AdminOnly','AdminOnly'), @('TerminalServer',' adminonly ','AdminOnly'), @('TerminalServer','Everyone','Off'), @('TerminalServer',$null,'Off'))) {
         Assert-Equal (ConvertTo-SelfXHealthAccess $case[0] $case[1]) $case[2] "TerminalServer_Health: mode $($case[0]), value '$($case[1])' = $($case[2])"

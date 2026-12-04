@@ -557,6 +557,24 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   nicht. Neues optionales Katalogelement `Environment` (`TerminalServer`): Ein solcher Eintrag wird auf einem PC nie
   angeboten. Texte in allen 24 Sprachen. Neuer Test `Test-SessionLogs.ps1`. Nicht auf einem Terminalserver mit zwei
   Sitzungen geprüft.
+- **Terminalserver: Statussymbol standardmäßig aus, Nutzerprotokoll im Profil (geändertes Verhalten).** Auf Windows Server startet das
+  Statussymbol nicht mehr von selbst: kein Run-Eintrag `SelfXTray`, kein automatischer Start aus dem Fenster, und `SelfX_Tray.ps1` beendet sich sofort. Die neue
+  Einstellung `TerminalServer_Tray` = `On` in `Tool_Config.xml` bringt das Symbol wie bisher zurück; der Paket-Assistent fragt sie in einem Paket für
+  Windows Server ab (Standard `Off`). Das Statussymbol eines PCs bleibt unverändert. Nach einem Update wird der Run-Eintrag eines Terminalservers entfernt,
+  außer die Einstellung ist `On`; ein Update beendet laufende Symbole in allen Sitzungen, und ohne `On` starten sie nicht wieder. Ebenfalls auf dem Terminalserver geht das Nutzerprotokoll (Fenster, Statussymbol, Aktionen des
+  Nutzers) nach `%LOCALAPPDATA%\SelfX\Logs` des Nutzers, damit Citrix Profile Management und FSLogix es mitnehmen können; auf einem PC bleibt es in
+  `ProgramData\SelfX\Logs\Users\<SID>`. Eine Funktion legt die Reihenfolge für den Schreiber und beide Berichte fest; einen Link an der Stelle des
+  Ordners oder an der Stelle von `SelfX` darüber lehnen der Schreiber und beide Berichte ab, und SYSTEM liest oder löscht nie im Profil. Eine Sitzung des
+  Nutzers löscht alte Protokolle (nach `Log_Retention_Days`) auch am anderen Ort, zum Beispiel die einer früheren Version in `Logs\Users\<SID>`, nur wenn
+  der Ordner existiert und dieselben Prüfungen besteht; dort wird nichts angelegt und keinem Link gefolgt. Auch auf einem PC geändert: Der Gerätebericht
+  nimmt die eigenen Protokolle aus `%LOCALAPPDATA%\SelfX\Logs`, wenn `Logs\Users\<SID>` im Zeitraum kein Protokoll hat. Ist der Text des Modus
+  unerwartet, behandelt SelfX ihn wie einen Terminalserver (fail closed). Neue Tests
+  `Test-TrayDefault.ps1` und `Test-UserLogPlace.ps1`. Dokumentation (Deutsch und Englisch): die Einstellung, der Logort, veröffentlichte Anwendungen
+  und ein Abschnitt zu Citrix Profile Management und FSLogix mit den Aussagen der Herstellerdokumentation. Nicht auf einem Sitzungshost getestet: Es gibt
+  keine Messwerte von einem Sitzungshost, keine veröffentlichte Anwendung, kein Citrix Profile Management und keine FSLogix-Sitzung; auch die Frage des
+  Assistenten und das Aufräumen des anderen Orts wurden nicht auf einem Sitzungshost probiert.
+- `tools\New-SelfXDefaultIcon.ps1` und sein Test laden `PresentationFramework`: Ohne die Assembly scheiterte das Lesen von `SelfX_Styles.xaml`,
+  wenn kein anderer Teil des Prozesses sie geladen hatte, und das Werkzeug endete mit einem Fehler.
 - Gerätestatus in Intune-Remediations (`tools\Intune\Detect-SelfXHealth.ps1`) und eine Inventardatei für Log
   Analytics.
 - Die Prüfungen Intune-Dienst (IME), Defender und BitLocker lassen sich in `Health_Config.xml` abschalten

@@ -5,7 +5,7 @@
 	Neue Sprache: Datei nach Wizard.<Kultur>.xml kopieren (fr, pt-BR ...), Culture und Name setzen, Texte uebersetzen.
 	Id-Attribute nicht aendern. Platzhalter wie {0} und {1} behalten. Fehlende Texte kommen aus Wizard.en.xml.
 -->
-<Wizard_Language Culture="de" Name="Deutsch" Version="1.24.0">
+<Wizard_Language Culture="de" Name="Deutsch" Version="1.25.0">
 	<T Id="title">SelfX-Paketassistent</T>
 	<T Id="intro">Der Assistent stellt einige Fragen, schreibt deine Einstellungen in eine Kopie des Pakets und baut das Intune-Paket. Deine Dateien im Repository werden nicht verändert. Mit Enter übernimmst du den Wert in Klammern. Zu jeder Frage gibt es eine Empfehlung.</T>
 	<T Id="rec">Empfehlung: </T>
@@ -33,11 +33,13 @@
 	<T Id="ToolName.ask">Name des Werkzeugs in der Titelleiste und in den Verknüpfungen</T>
 	<T Id="ToolName.rec">Behalte SelfX Service. Nutzer finden es schneller, wenn der Name überall gleich ist.</T>
 	<T Id="TargetOS.ask">Für welches Windows ist das Paket? Windows11 (PCs und Notebooks, Installation mit Intune) oder WindowsServer (Windows Server 2022 oder 2025 als Terminalserver, Installation ohne Intune)</T>
-	<T Id="TargetOS.rec">Windows11 für PCs und Notebooks. WindowsServer für Terminalserver: Dort blendet SelfX Aktionen und Reparaturen aus, die den ganzen Server oder alle Nutzer betreffen, und der Dienst lehnt sie ab. SelfX erkennt das selbst an Windows; die Antwort wählt die Anleitung am Ende (Intune kann auf Windows Server keine Apps installieren) und die Fragen zum Gerätestatus und zur Fernhilfe.</T>
+	<T Id="TargetOS.rec">Windows11 für PCs und Notebooks. WindowsServer für Terminalserver: Dort blendet SelfX Aktionen und Reparaturen aus, die den ganzen Server oder alle Nutzer betreffen, und der Dienst lehnt sie ab. SelfX erkennt das selbst an Windows; die Antwort wählt die Anleitung am Ende (Intune kann auf Windows Server keine Apps installieren) und die Fragen zum Gerätestatus, zur Fernhilfe und zum Statussymbol.</T>
 	<T Id="TerminalServerHealth.ask">Gerätestatus auf dem Terminalserver: Off (niemand) oder AdminOnly (nur Administratoren, die SelfX mit erhöhten Rechten gestartet haben)</T>
 	<T Id="TerminalServerHealth.rec">Off. Auf einem Terminalserver zeigt der Gerätestatus den Server (Updates, Defender, Neustart), nicht den Arbeitsplatz des Nutzers, und Nutzer könnten nichts davon beheben. Wähle AdminOnly, wenn deine Administratoren ihn nutzen wollen.</T>
 	<T Id="TerminalServerRemoteHelp.ask">Fernhilfe auf dem Terminalserver: Off (nicht angezeigt) oder On (Remote Help oder Quick Assist, wie auf Windows 11)</T>
 	<T Id="TerminalServerRemoteHelp.rec">Off. Der Support sähe die Sitzung des Nutzers auf einem Server für viele Nutzer. Wähle On, wenn dein Support Nutzern auf dem Terminalserver mit Remote Help oder Quick Assist hilft und eines davon dort installiert ist.</T>
+	<T Id="TerminalServerTray.ask">Statussymbol auf dem Terminalserver: Off (kein Symbol) oder On (ein Symbol neben der Uhr in jeder Sitzung)</T>
+	<T Id="TerminalServerTray.rec">Off. Jede Sitzung hätte ein eigenes Symbol, und das braucht auf einem Server für viele Nutzer Arbeitsspeicher. Nutzer öffnen SelfX weiter über das Startmenü. Wähle On, wenn deine Nutzer das Symbol sehen sollen.</T>
 	<T Id="ProviderName.ask">Herausgeber, den SelfX als „Bereitgestellt von …“ zeigt (leer = ausblenden)</T>
 	<T Id="ProviderName.rec">Der Name deiner Firma oder deines IT-Dienstes, zum Beispiel Contoso IT. Höchstens 60 Zeichen. Er steht im Hilfe- und im Info-Fenster.</T>
 	<T Id="ProviderUrl.ask">Webseite des Herausgebers (leer = keine)</T>
@@ -446,6 +448,10 @@
 	<T Id="TerminalServerRemoteHelp.help.where">Mit On erscheinen beide nur, solange die Werkzeuge auf der Seite Systeminformationen an bleiben, und nur wenn Remote Help oder Quick Assist auf dem Server installiert ist. Sonst erscheint nichts.</T>
 	<T Id="TerminalServerRemoteHelp.help.example">On, wenn dein Support Nutzern auf dem Terminalserver mit Remote Help oder Quick Assist hilft.</T>
 	<T Id="TerminalServerRemoteHelp.help.empty">Standard ist Off: keine Kachel und keine Zeile.</T>
+	<T Id="TerminalServerTray.help.for">Zeigt oder versteckt das Statussymbol von SelfX auf einem Terminalserver. Das Symbol startet, wenn sich ein Nutzer anmeldet.</T>
+	<T Id="TerminalServerTray.help.where">Mit On startet das Symbol in jeder Sitzung, wie auf Windows 11. Die Einstellung Show_Tray_Icon muss dafür auch True bleiben; das Symbol braucht beide. Es wirkt bei Installation oder Update von SelfX, nicht mit einem Konfigurationspaket allein.</T>
+	<T Id="TerminalServerTray.help.example">On, wenn deine Nutzer das Symbol von ihrem PC kennen und SelfX dort finden sollen.</T>
+	<T Id="TerminalServerTray.help.empty">Standard ist Off: kein Symbol auf dem Terminalserver. Das SelfX-Fenster funktioniert wie bisher.</T>
 	<T Id="ProviderName.help.for">Der Name der Firma oder des IT-Dienstes, die dieses Paket bereitstellt. SelfX zeigt ihn als "Bereitgestellt von ..." an.</T>
 	<T Id="ProviderName.help.where">Jeder Nutzer sieht ihn im Hilfe-Fenster und im Info-Fenster von SelfX. Bis zu 60 Zeichen.</T>
 	<T Id="ProviderName.help.example">Contoso IT</T>
@@ -724,6 +730,7 @@
 	<T Id="TargetOS.label">Zielsystem</T>
 	<T Id="TerminalServerHealth.label">Terminalserver: Gerätestatus</T>
 	<T Id="TerminalServerRemoteHelp.label">Terminalserver: Fernhilfe</T>
+	<T Id="TerminalServerTray.label">Terminalserver: Statussymbol</T>
 	<T Id="ProviderName.label">Name des Anbieters</T>
 	<T Id="ProviderUrl.label">Adresse des Anbieters</T>
 	<T Id="SupportMail.label">Support-E-Mail</T>

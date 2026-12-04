@@ -97,6 +97,7 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 | `Service_FileCheck` | `Enforce` | `Enforce`: Der Dienst startet nichts, wenn Dateien nicht stimmen. `Audit`: Der Dienst meldet das nur. Siehe [Installationsanleitung](Installation.md#die-dateilisten-selfxcodejson-und-selfxconfigjson). |
 | `Service_Privileges` | `Restricted` | Begrenzt die Rechte des Dienstes. `Default` nur zur Fehlersuche. Siehe [Installationsanleitung](Installation.md#rechte-des-dienstes). |
 | `Show_Tray_Icon` | `True` | Statussymbol neben der Uhr anzeigen. Siehe [Statussymbol](#statussymbol). |
+| `TerminalServer_Tray` | `Off` | Nur auf Windows Server (Modus `TerminalServer`): `On` startet das Statussymbol in jeder Sitzung, `Off` (Standard) nicht. Auf einem PC ohne Wirkung. Siehe [Statussymbol auf dem Terminalserver](#terminal-server-tray). |
 | `Ticket_Enabled` | `False` | Ticket per E-Mail einschalten. Siehe [Ticket per E-Mail](#ticket-per-e-mail). |
 | `Copilot_Enabled` | `False` | Copilot Chat einschalten. Siehe [Copilot Chat](#copilot-chat). |
 | `Wiki_Enabled` | `False` | Schaltfläche für das Firmen-Wiki einschalten. Siehe [Firmen-Wiki](#firmen-wiki). |
@@ -246,9 +247,9 @@ weil das Fenster keine Sicherheitsgrenze ist. Eine Aktion ohne Einstufung gilt a
 dort die Nutzeraktion *Die Protokolle deiner Sitzung an den Support senden* (`SelfX_Device_CollectSessionLogs.ps1`,
 `Context` = `User`, `Environment` = `TerminalServer`) angeboten; auf einem PC wird sie nie gezeigt. Sie läuft mit den
 Rechten des Nutzers, ruft den Dienst nicht auf und baut ein Paket (`SessionLogs-<Gerät>-<Zeit>.zip`) nur aus Daten des
-eigenen Kontos und der eigenen Sitzung: die eigenen SelfX-Protokolle (`ProgramData\SelfX\Logs\Users\<SID>`; die
-Protokolle werden je Konto geführt, es sind also alle eigenen Protokolle der letzten `DeviceLogs_Days` Tage;
-`%LOCALAPPDATA%\SelfX\Logs` wird nur gelesen, wenn der eigene Ordner unter `ProgramData` kein Protokoll hat), die
+eigenen Kontos und der eigenen Sitzung: die eigenen SelfX-Protokolle (auf dem Terminalserver der Ordner `%LOCALAPPDATA%\SelfX\Logs` des Nutzers;
+`ProgramData\SelfX\Logs\Users\<SID>` wird nur gelesen, wenn dieser Ordner kein Protokoll hat; alle eigenen Protokolle der letzten
+`DeviceLogs_Days` Tage; siehe [Ort des Nutzerprotokolls](#terminal-server-log-place)), die
 Systeminformationen der Sitzung (ohne die Zeilen der Klasse Server, auch für einen Administrator), der Name des Servers
 (in `Overview.txt` und im Dateinamen), der Windows-Build, die Sitzungs-ID, die SelfX-Version und der Modus. Sie liest
 keine Protokolle der Maschine, keine Ereignisprotokolle, keine Lauf-Protokolle und nichts von einem anderen Konto. Jedes
@@ -264,6 +265,71 @@ SelfX öffnet die E-Mail an den Support; es wird nichts automatisch gesendet. Da
 Nutzer hängt die Datei an die E-Mail des Berichts.
 
 Die Prüfung anderer angemeldeter Sitzungen (`OtherSessions`, aktiv oder getrennt) gilt in beiden Modi gleich.
+
+<a id="terminal-server-tray"></a>
+**Statussymbol auf dem Terminalserver (`TerminalServer_Tray`).** Seit 3.1.1 ist das Statussymbol auf Windows Server standardmäßig **aus**:
+Der Installer setzt keinen Run-Eintrag `SelfXTray`, das Fenster bietet die Einstellung nicht an und startet das Symbol nicht, und
+`SelfX_Tray.ps1` beendet sich sofort, wenn jemand es von Hand startet. Grund: Das Symbol ist ein weiterer Prozess in jeder Sitzung. Mit
+`TerminalServer_Tray` = `On` in `Tool_Config.xml` (und `Show_Tray_Icon` = `True`) verhält es sich wie bisher: Der Run-Eintrag startet
+`SelfX.exe /tray` bei der Anmeldung, der Hinweis nach einem Update bleibt. `Off`, ein leerer Wert, ein fehlendes Element oder jeder
+andere Text (`Yes`, `1`) zählt als `Off`; `On` wird ohne Beachtung der Groß- und Kleinschreibung gelesen. `Install.ps1` setzt die Einstellung um:
+Nach einer Änderung das Paket neu installieren; ein reines Konfigurationspaket (`-ConfigOnly`), das sie ändert, bricht mit einem Fehler ab und ändert nichts. Lässt sich der Modus nicht aus Windows lesen,
+arbeitet SelfX wie auf einem Terminalserver, das Symbol bleibt also aus. Auf einem PC (Modus `Client`) ändert sich nichts. Nach einem
+Update von einer früheren Version wird der Run-Eintrag eines Terminalservers entfernt, außer `TerminalServer_Tray` = `On`. Ein Update beendet
+laufende Symbole in allen Sitzungen; auf einem Terminalserver ohne `TerminalServer_Tray` = `On` starten sie nicht wieder. Der Paket-Assistent
+fragt die Einstellung in einem Paket für Windows Server ab (*Statussymbol auf dem Terminalserver*, `Off` oder `On`); `Tool_Config.xml` nicht in
+einem fertigen Paketordner ändern, denn `Install.ps1` bricht bei jeder Datei ab, die von der Dateiliste abweicht.
+Die Speicherwerte oben (45 MB je Nutzer) stammen vom Entwicklungs-PC. Werte von einem Sitzungshost mit mehreren Nutzern wurden nicht gemessen:
+nicht auf einem Sitzungshost getestet.
+
+<a id="terminal-server-log-place"></a>
+**Ort des Nutzerprotokolls.** Fenster, Statussymbol und Aktionen des Nutzers schreiben ihr Protokoll in einen Ordner des Nutzers. Welcher, hängt vom Modus ab:
+
+| Modus | Erster Ort | Rückfall |
+|---|---|---|
+| `Client` (PC) | `%ProgramData%\SelfX\Logs\Users\<SID>` | `%LOCALAPPDATA%\SelfX\Logs` |
+| `TerminalServer` | `%LOCALAPPDATA%\SelfX\Logs` | `%ProgramData%\SelfX\Logs\Users\<SID>` |
+
+Auf dem Terminalserver liegt das Protokoll im Profil, eine Profillösung nimmt es also mit (siehe unten). Eine Funktion legt die Reihenfolge fest
+(`Get-SelfXUserLogOrder`); der Schreiber, der Bericht der Sitzungsprotokolle und der Bericht der Geräteprotokolle nutzen sie. Ein Bericht liest den
+zweiten Ort nur, wenn der erste im Zeitraum kein Protokoll hat. SelfX nutzt `%LOCALAPPDATA%\SelfX\Logs` nur, wenn es ein echter Ordner ist (ein
+Junction oder symbolischer Link an der Stelle von `SelfX` oder `Logs` wird abgelehnt) und dem Nutzer, den Administratoren oder SYSTEM gehört; die Rechte des Profils
+halten andere Nutzer fern. Sonst gilt der andere Ort, und ist keiner brauchbar, wird nicht protokolliert. Der Dienst und jedes Skript
+als SYSTEM lesen, schreiben und löschen dort nie: `Install.ps1`, `Uninstall.ps1` und `SelfXService.exe` fassen `%LOCALAPPDATA%`
+eines Nutzers nicht an (`Uninstall.ps1` lässt den Ordner stehen, wie bisher). Beim Start von SelfX löscht der Nutzer alte Dateien (`Log_Retention_Days`) im genutzten
+Ordner und auch am anderen Ort der Tabelle, zum Beispiel Protokolle, die eine frühere Version vor einem Update auf einem Terminalserver nach `Logs\Users\<SID>`
+geschrieben hat. Der andere Ort wird nur aufgeräumt, wenn es ihn gibt und er dieselben Prüfungen wie beim Schreiben besteht; SelfX legt dort nichts an und folgt
+keinem Link. `Uninstall.ps1 -RemoveLogs` löscht `Logs\Users` wie bisher.
+
+<a id="terminal-server-published"></a>
+**Veröffentlichte Anwendungen (SelfX.exe als Anwendung).** Nicht auf einem Sitzungshost getestet, daher ist hier nichts in einer Citrix- oder
+RDS-Sitzung bestätigt. Aus dem Code: den installierten Starter `%ProgramFiles%\SelfX\App\SelfX.exe` ohne Parameter veröffentlichen; er startet das Fenster
+(`/tray` ist das Statussymbol). SelfX auf jedem Sitzungshost installieren, der die Anwendung anbietet, mit `Install.ps1` (Dateiprüfung und Dienst brauchen
+die Installation). Mit dem Standard `TerminalServer_Tray` = `Off` zeigt eine veröffentlichte Anwendung nur das Fenster und kein Statussymbol. Vor dem
+Ausrollen auf einem Testhost prüfen: ob das Fenster aufgeht, ob Systemaktionen über den Dienst laufen, wohin das Protokoll geht
+(`%LOCALAPPDATA%\SelfX\Logs` des Nutzers) und was die Profillösung damit macht.
+
+<a id="terminal-server-profiles"></a>
+**Profillösungen (Citrix Profile Management, FSLogix).** SelfX synchronisiert selbst nichts. Der Protokollordner
+`AppData\Local\SelfX\Logs` und der Berichtsordner `Downloads\<Report_Folder_Name>` (zum Beispiel `SelfX-Berichte`) liegen im Profil.
+Was die Hersteller dokumentieren (geprüft am 04.12.2026, Quellen unten):
+
+- *Citrix Profile Management, dateibasiertes Profil.* Standardmäßig werden alle Ordner des Profils synchronisiert, und die Standard-Ausschlussliste
+  enthält `AppData\Local\SelfX` nicht (sie schließt einzelne Ordner unter `AppData\Local` aus, zum Beispiel `Packages` und `Microsoft\Outlook`, sowie `AppData\LocalLow`).
+  Dann ist nichts nötig. Citrix schreibt, dass die Einstellungen der Gruppenrichtlinienvorlagen (`.admx`) diese Standardwerte nicht mitbringen; man trägt sie selbst ein oder schaltet die Richtlinie *Enable Default Exclusion List - directories* ein, die die Standardliste der Ordner ohne Handeintrag setzt.
+  Schließt eure Richtlinie `AppData\Local` oder `AppData\Local\SelfX` aus, bleiben die Protokolle auf dem Host und gehen verloren, wenn ein nicht dauerhafter Host zurückgesetzt wird. Dann
+  den Pfad `AppData\Local\SelfX\Logs` in die Einschlussliste *Directories to synchronize* eintragen (Richtlinienbereich *File system > Synchronization*; Pfade relativ zum Profil;
+  Citrix beschreibt sie als Weg, Unterordner eines ausgeschlossenen Ordners wieder einzuschließen). Citrix dokumentiert die Standardlisten nur für die dateibasierte Lösung; für die
+  containerbasierte Lösung von Citrix die eigenen Seiten lesen und die Ausschlussrichtlinien eures Aufbaus prüfen.
+- *FSLogix-Profilcontainer.* Der Container enthält nahezu alle Dateien und Ordner des Profils; die Pfade, die FSLogix umleitet oder bei der Abmeldung löscht, nennt Microsoft, und
+  `AppData\Local\SelfX` gehört nicht dazu. Der Container nimmt den Protokollordner also ohne Einstellung mit. Den Ordner nicht in `redirections.xml` ausschließen. Dieselbe Seite sagt,
+  dass der Container bekannte Ordner auslassen kann: Der Wert 8 von `ExcludeCommonFolders` schließt den Ordner *Downloads* aus, dann bleibt auch `Downloads\SelfX-Berichte` nicht erhalten.
+- *Berichte.* Der Ordner `Downloads\<Report_Folder_Name>` ist ein normaler Ordner des Profils; eine Ordnerumleitung oder ein Ausschluss von *Downloads* in der Profillösung verlegt oder verwirft ihn.
+  Berichte sind zum sofortigen Versand gedacht, und SelfX löscht dort eigene Berichte, die älter als 14 Tage sind.
+
+Quellen: Citrix, *Default inclusions and exclusions* und *Include and exclude items* (Profile Management, docs.citrix.com/en-us/profile-management/current-release/configure/include-and-exclude-items);
+Citrix, *Synchronization policy settings* und *Exclusions policy settings* (docs.citrix.com, Citrix Virtual Apps and Desktops, Richtlinienreferenz von Profile Management); Microsoft Learn, *Types of containers* (learn.microsoft.com/fslogix/concepts-container-types)
+und *Custom profile redirections.xml* (learn.microsoft.com/fslogix/concepts-redirections-xml). Nicht auf einem Sitzungshost getestet: siehe die manuelle Testanleitung im Pull Request.
 
 **Support-Adresse auf einem Terminalserver.** `TerminalServer_Support_Mail` in `Tool_Config.xml` ist
 eine feste E-Mail-Adresse des Teams, das den Terminalserver betreut. Auf Windows Server ist sie die
@@ -301,7 +367,7 @@ Server, nicht den Arbeitsplatz des Nutzers. `TerminalServer_Health` legt fest, w
 
 Speicher: Das Statussymbol läuft in jeder Nutzersitzung. Es lädt WPF zum Zeichnen; gemessen auf dem
 Entwicklungs-PC braucht es rund 45 MB mehr privaten Speicher je angemeldetem Nutzer (37 MB nur mit WinForms,
-82 MB mit WPF und gezeichnetem Symbol). Mit `Show_Tray_Icon` = `False` startet kein Statussymbol.
+82 MB mit WPF und gezeichnetem Symbol). Mit `Show_Tray_Icon` = `False` startet kein Statussymbol. Auf dem Terminalserver startet es auch standardmäßig nicht: siehe den nächsten Block.
 
 Normale Nutzer sehen in den *Systeminformationen*, im Ticket und im Text für Copilot nur Zeilen zu ihrem
 Konto und ihrer Sitzung: Nutzer, UPN, Zeitzone, Proxy, Netzlaufwerke, Citrix Workspace und den Zeitpunkt
@@ -494,6 +560,7 @@ Taskleistenknopf pink, weil Windows dafür das Symbol des Programms zeigt, nicht
 | Einstellung in `Tool_Config.xml` | Standard | Bedeutung |
 |---|---|---|
 | `Show_Tray_Icon` | `True` | Das Symbol startet bei jeder Anmeldung. `False` entfernt diesen Start. |
+| `TerminalServer_Tray` | `Off` | Nur Windows Server: Das Symbol startet nur mit `On`. Beide Einstellungen müssen es erlauben. Siehe [Statussymbol auf dem Terminalserver](#terminal-server-tray). |
 | `Tray_Notifications` | `True` | Benachrichtigung bei einem Fehler. `False` schaltet sie für alle aus. |
 | `Tray_Poll_Seconds` | `60` | Wie oft das Symbol den Zwischenspeicher liest (15 bis 3600). Es führt selbst keine Prüfung aus. |
 | `Tray_Pin_Icon` | `True` | Windows 11 blendet neue Symbole im Überlauf (Pfeil) aus. `True` setzt das Symbol dauerhaft neben die Uhr (der Eintrag *SelfX Service*, gefunden über die feste GUID des Symbols). Ein Nutzer kann das mit `HKCU\Software\SelfX\TrayPin = 0` abschalten. |
@@ -909,7 +976,10 @@ fehlt bewusst, weil er Namen, Pfade und Adressen enthalten kann.
 
 **SelfX-Protokolle im Bericht:** Der Dienst fügt als SYSTEM die Protokolle aus
 `%ProgramData%\SelfX\Logs` hinzu (nur für Administratoren, ohne Nutzerordner). SelfX fügt im
-Fenster die Protokolle des eigenen Nutzers hinzu. Die Nutzerordner werden nie als SYSTEM
+Fenster die Protokolle des eigenen Nutzers hinzu. Auf einem PC stammen sie aus `Logs\Users\<SID>`; seit 3.1.1 nimmt SelfX, wenn
+dieser Ordner im Zeitraum kein Protokoll hat, stattdessen die eigenen Protokolle aus `%LOCALAPPDATA%\SelfX\Logs` (der Rückfall des
+Protokolls, siehe [Ort des Nutzerprotokolls](#terminal-server-log-place)), mit denselben Prüfungen: kein Link, nur Dateien des Nutzers,
+gefiltert wie der Rest. Die Nutzerordner werden nie als SYSTEM
 gelesen. Ein Nutzer könnte sie sonst über Verknüpfungen auf geschützte Dateien umlenken.
 
 **Eigene Aktionen eines normalen Nutzers.** Das Sammelskript (SYSTEM) fügt dem Bericht eines normalen Nutzers zwei Teile hinzu.
@@ -1451,7 +1521,8 @@ SelfX schreibt Protokolle nach `%ProgramData%\SelfX\Logs`. Es gibt pro Skript un
 | Ordner | Inhalt | Lesbar für |
 |---|---|---|
 | `Logs` | Skripte als SYSTEM, `SelfXService.log`, `Install.log`, `Uninstall.log` | SYSTEM und Administratoren |
-| `Logs\Users\<SID>` | Skripte des Nutzers: Fenster, Statussymbol, Nutzeraktionen | der Nutzer, SYSTEM und Administratoren |
+| `Logs\Users\<SID>` | Skripte des Nutzers: Fenster, Statussymbol, Nutzeraktionen (auf einem PC; auf dem Terminalserver nur als Rückfall) | der Nutzer, SYSTEM und Administratoren |
+| `%LOCALAPPDATA%\SelfX\Logs` | Dieselben Protokolle des Nutzers auf dem Terminalserver (Rückfall auf einem PC); siehe [Ort des Nutzerprotokolls](#terminal-server-log-place) | der Nutzer und Administratoren (Rechte des Profils); SYSTEM liest dort nie |
 | `Logs\Runs` | Lauf-Dateien des [Debug-Modus](#debug-mode) (nur solange ein Administrator ihn eingeschaltet hat) | SYSTEM und Administratoren |
 
 Das Fenster protokolliert seinen Start, jede Aktion und jede angezeigte Meldung. Protokolliert

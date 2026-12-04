@@ -67,8 +67,8 @@
     may only create their own log folder (CREATOR OWNER) and cannot list or read other folders
     (logs of the SelfX window, the status icon and the user actions, SelfXLog.ps1). Creates configured public desktop/Start Menu shortcuts (and removes the shortcut of the old default name) and the
     HKLM Apps & Features entry, using Brand_Icon when a valid .ico exists. When Show_Tray_Icon
-    is True in Tool_Config.xml, the HKLM Run entry "SelfXTray" starts the status icon
-    (SelfX_Tray.ps1) at every sign-in for all users; otherwise the entry is removed. When the installer runs as SYSTEM,
+    is True in Tool_Config.xml (on Windows Server also TerminalServer_Tray = On, default Off), the HKLM Run entry "SelfXTray" starts the
+    status icon (SelfX_Tray.ps1) at every sign-in for all users; otherwise the entry is removed. When the installer runs as SYSTEM,
     the new status icon is then started right away in every active user session with the
     (not elevated) rights of the signed-in user (SelfXSessionStarter.dll from Bin, loaded from the package);
     in other contexts it appears at the next sign-in. A failed start is logged and does not
@@ -81,7 +81,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.8
+    Version : 3.1.9
 
     History:
     Version  Date        Author               Change
@@ -174,6 +174,8 @@
     3.1.7    2026-12-04  fubu2k               P7-R14: stops when -InstallFolder is not a full path (drive letter and backslash, or a UNC path)
     3.1.8    2026-12-04  fubu2k               P7-N2: the subject of the signer of pwsh.exe is read by Test-SelfXSignerSubject (same text in the three
                                               scripts); a subject with a quotation mark is refused, the run then stays in Windows PowerShell 5.1
+    3.1.9    2026-12-04  fubu2k               R5b (from main): on Windows Server the Run entry of the status icon only with TerminalServer_Tray = On (default Off; Test-SelfXTrayWanted,
+                                              parameter WindowsKind of Install-SelfXRegistration and Restore-SelfXService); an update removes the entry of before on a server
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -1938,6 +1940,7 @@ function Get-SelfXInstallTimeSettings {
 		Shortcut_StartMenu = [bool]("$($Gui.Shortcut_StartMenu)" -eq 'True')
 		Brand_Icon         = "$($Gui.Brand_Icon)".Trim()
 		Show_Tray_Icon     = [bool]("$($Gui.Show_Tray_Icon)".Trim() -ne 'False')
+		TerminalServer_Tray = [bool]("$($Gui.TerminalServer_Tray)".Trim() -ieq 'On')
 		Service_Privileges = $Privileges
 	}
 }
@@ -2457,9 +2460,20 @@ function Stop-SelfXInstallProcess {
 	If($SelfXProcesses.Count -gt 0) { Start-Sleep -Seconds 2 }
 }
 
+function Test-SelfXTrayWanted {
+	# R5b (T2): does the Run entry of the status icon belong to this installation? Show_Tray_Icon must allow it, and on Windows Server (Kind
+	# 'Server', mode TerminalServer) also TerminalServer_Tray = On (default Off: one icon per session costs memory on every sign-in). Any
+	# Kind other than 'Client' counts as a server. The same rule as Test-SelfXTrayAllowedInMode (Sources\SelfXEnvironment.ps1), which the
+	# installer cannot load; Test-TrayDefault.ps1 compares the two.
+	param([Parameter(Mandatory = $true)][bool]$ShowTrayIcon, [Parameter(Mandatory = $true)][bool]$TerminalServerTray, [Parameter(Mandatory = $true)][string]$Kind)
+	If(-not $ShowTrayIcon) { Return $false }
+	If($Kind -ceq 'Client') { Return $true }
+	Return $TerminalServerTray
+}
+
 function Set-SelfXTrayRunEntry {
-	# The Run entry "SelfXTray" (status icon for every user at sign-in) when Show_Tray_Icon is not False, otherwise none. RunKey is a
-	# parameter for the tests only.
+	# The Run entry "SelfXTray" (status icon for every user at sign-in) when the caller wants it (Test-SelfXTrayWanted), otherwise none. RunKey
+	# is a parameter for the tests only.
 	param([Parameter(Mandatory = $true)][string]$LauncherExe, [Parameter(Mandatory = $true)][bool]$ShowTrayIcon, [string]$RunKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run')
 	If($ShowTrayIcon) { Set-ItemProperty -Path $RunKey -Name 'SelfXTray' -Value "`"$LauncherExe`" /tray" }
 	Else { Remove-ItemProperty -Path $RunKey -Name 'SelfXTray' -ErrorAction SilentlyContinue }
@@ -2481,6 +2495,7 @@ function Install-SelfXRegistration {
 		[Parameter(Mandatory = $true)][string]$PowerShellExe,
 		[Parameter(Mandatory = $true)][string]$LegacyShortcutName,
 		[Parameter(Mandatory = $true)][int]$WaitSeconds,
+		[string]$WindowsKind = 'Client',
 		[string]$RunKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run',
 		[string]$DesktopFolder = (Join-Path $env:PUBLIC 'Desktop'),
 		[string]$StartMenuFolder = (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs')
@@ -2538,8 +2553,15 @@ function Install-SelfXRegistration {
 	Set-ItemProperty -Path $UninstallKey -Name UninstallString -Value "`"$PowerShellExe`" -NoProfile -ExecutionPolicy Bypass -File `"$AppFolder\Uninstall.ps1`""
 	Set-ItemProperty -Path $UninstallKey -Name NoModify -Value 1 -Type DWord
 	Set-ItemProperty -Path $UninstallKey -Name NoRepair -Value 1 -Type DWord
-	# Status icon for every user at sign-in (each user can hide it in SelfX > Settings).
-	Set-SelfXTrayRunEntry -LauncherExe $LauncherExe -ShowTrayIcon $Settings.Show_Tray_Icon -RunKey $RunKey
+	# Status icon for every user at sign-in (each user can hide it in SelfX > Settings). R5b: on Windows Server only with TerminalServer_Tray = On.
+	$TrayWanted = Test-SelfXTrayWanted -ShowTrayIcon $Settings.Show_Tray_Icon -TerminalServerTray $Settings.TerminalServer_Tray -Kind $WindowsKind
+	If($WindowsKind -cne 'Client')
+	{
+		$TrayValue = "$($ToolConfig.GUI_Config.TerminalServer_Tray)".Trim()
+		If($TrayValue -and ($TrayValue -inotin @('Off', 'On'))) { Write-Warning "TerminalServer_Tray '$TrayValue' is not valid (Off or On); Off is used." }
+		"Status icon on Windows Server: $(If($TrayWanted) { 'autostart set (TerminalServer_Tray = On)' } ElseIf($Settings.Show_Tray_Icon) { 'off (TerminalServer_Tray is not On), no autostart' } Else { 'off (Show_Tray_Icon = False), no autostart' })."
+	}
+	Set-SelfXTrayRunEntry -LauncherExe $LauncherExe -ShowTrayIcon $TrayWanted -RunKey $RunKey
 }
 
 function Restore-SelfXRegistration {
@@ -2571,6 +2593,7 @@ function Restore-SelfXService {
 		[Parameter(Mandatory = $true)][string]$ServiceDisplayName,
 		[Parameter(Mandatory = $true)][string]$InstallFolder,
 		[Parameter(Mandatory = $true)][int]$WaitSeconds,
+		[string]$WindowsKind = 'Client',
 		[string]$RunKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
 	)
 	$ServiceExe = Join-Path $InstallFolder 'App\SelfXService.exe'
@@ -2589,7 +2612,7 @@ function Restore-SelfXService {
 		Catch { Write-Warning "Tool_Config.xml of the version of before could not be read ($($_.Exception.Message)): the service gets the privileges Restricted, the autostart of the status icon is not changed." }
 		$Mode = $(If($Settings) { $Settings.Service_Privileges } Else { 'Restricted' })
 		Set-SelfXServiceRegistration -Name $ServiceName -DisplayName $ServiceDisplayName -ServiceExe $ServiceExe -PrivilegeMode $Mode -WaitSeconds $WaitSeconds
-		If($Settings) { Set-SelfXTrayRunEntry -LauncherExe $LauncherExe -ShowTrayIcon $Settings.Show_Tray_Icon -RunKey $RunKey }
+		If($Settings) { Set-SelfXTrayRunEntry -LauncherExe $LauncherExe -ShowTrayIcon (Test-SelfXTrayWanted -ShowTrayIcon $Settings.Show_Tray_Icon -TerminalServerTray $Settings.TerminalServer_Tray -Kind $WindowsKind) -RunKey $RunKey }
 		return "Service of the version of before: $(Get-SelfXServiceStatus -Name $ServiceName)."
 	}
 	If($Saved.Readable -and ($Saved.Layout -ceq 'Current')) { Write-Warning 'App\SelfXService.exe of the version of before is missing: its service is not registered again.' }
@@ -2753,9 +2776,9 @@ Try
 		StopProcesses = { $script:SelfXProcessesStopped = $true; Stop-SelfXInstallProcess -InstallFolder $InstallFolder }
 		# The update stopped before anything was moved: the service of before runs again (it was only stopped).
 		StartService = { If(Get-Service -Name $ServiceName -ErrorAction SilentlyContinue) { Start-Service -Name $ServiceName } }
-		Apply = { Install-SelfXRegistration -ServiceName $ServiceName -ServiceDisplayName $ServiceDisplayName -InstallFolder $InstallFolder -TrustMode $TrustMode -AllowedSigners $AllowedSigners -ToolVersion $ToolVersion -ToolConfig $ToolConfig -UninstallKey $UninstallKey -PowerShellExe $PowerShellExe -LegacyShortcutName $LegacyShortcutName -WaitSeconds $ServiceDeleteWaitSeconds }
+		Apply = { Install-SelfXRegistration -ServiceName $ServiceName -ServiceDisplayName $ServiceDisplayName -InstallFolder $InstallFolder -TrustMode $TrustMode -AllowedSigners $AllowedSigners -ToolVersion $ToolVersion -ToolConfig $ToolConfig -UninstallKey $UninstallKey -PowerShellExe $PowerShellExe -LegacyShortcutName $LegacyShortcutName -WaitSeconds $ServiceDeleteWaitSeconds -WindowsKind $SelfXWindows.Kind }
 		Revert = { param($Saved) Restore-SelfXRegistration -Saved $Saved -UninstallKey $UninstallKey }
-		RestoreService = { param($Saved) Restore-SelfXService -Saved $Saved -ServiceName $ServiceName -ServiceDisplayName $ServiceDisplayName -InstallFolder $InstallFolder -WaitSeconds $ServiceDeleteWaitSeconds }
+		RestoreService = { param($Saved) Restore-SelfXService -Saved $Saved -ServiceName $ServiceName -ServiceDisplayName $ServiceDisplayName -InstallFolder $InstallFolder -WaitSeconds $ServiceDeleteWaitSeconds -WindowsKind $SelfXWindows.Kind }
 		ServiceStatus = { Get-SelfXServiceStatus -Name $ServiceName }
 	}
 	$script:SelfXProcessesStopped = $false
