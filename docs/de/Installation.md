@@ -29,7 +29,7 @@ brauchen keine Programmierkenntnisse.
 - Du brauchst **kein .NET SDK** und keine NuGet-Pakete. Das Nutzlast-Archiv eines Releases enthält die fertigen Programme.
   Auf den Geräten wird nichts kompiliert.
 - Auf den Geräten müssen **Windows 11 25H2** (Build 26200 oder neuer) und
-  **PowerShell 7** (aktuelle Version, Mindestversion in [3.2](#32-powershell-7-als-eigene-win32-app))) vorhanden sein. Terminalserver mit **Windows Server 2022 oder 2025**
+  **PowerShell 7.6 als MSI**, maschinenweit (so installierst du es: [Voraussetzungen](#voraussetzungen)) vorhanden sein. Terminalserver mit **Windows Server 2022 oder 2025**
   werden ebenfalls unterstützt; sie werden ohne Intune installiert (siehe
   [Windows Server](#windows-server-terminalserver)).
 - Verteilt wird immer das **ganze Paket**, nie einzelne Dateien.
@@ -46,9 +46,34 @@ brauchen keine Programmierkenntnisse.
 | Voraussetzung | Einzelheiten |
 |---|---|
 | Windows 11 25H2 (Build 26200) oder neuer, 64 Bit, oder Windows Server 2022 oder 2025 mit Desktopdarstellung (Build 20348 oder neuer) | Auf älteren Versionen, auf Server Core, auf einem Domänencontroller und auf Windows Enterprise multi-session bricht der Installer ab, bevor er etwas ändert. Auf Windows Server arbeitet SelfX wie auf einem Terminalserver. |
-| PowerShell 7 (aktuelle Version; Mindestversion in [3.2](#32-powershell-7-als-eigene-win32-app)) | Für alle Nutzer installiert (MSI von Microsoft), Pfad `%ProgramFiles%\PowerShell\7\pwsh.exe`. Die Store-Variante (MSIX) geht nicht. |
+| PowerShell 7.6 (LTS) als **MSI**, maschinenweit | Pfad `%ProgramFiles%\PowerShell\7\pwsh.exe`. So installierst du es: siehe Kasten unten. Die Store-Variante (MSIX) geht nicht. |
 | Windows PowerShell 5.1 | Ist in Windows enthalten. SelfX nutzt sie nur für `Install.ps1`, `Uninstall.ps1`, `Detection.ps1` und `Collect-DeviceLogs.ps1`. |
 | .NET | **Nicht nötig.** Dienst und Starter bringen alles selbst mit. |
+
+> [!IMPORTANT]
+> **Installiere PowerShell 7 genau so. Mit jeder anderen Art der Installation funktioniert SelfX nicht.**
+>
+> 1. **Paket:** die MSI-Datei `PowerShell-7.6.x-win-x64.msi` (LTS, mindestens 7.6.0) von Microsoft. Nicht
+>    aus dem Microsoft Store, kein MSIX-Paket. `winget install Microsoft.PowerShell` installiert seit 7.6.0
+>    das MSIX; mit WinGet gibt es das MSI nur mit `--installer-type wix`.
+> 2. **Maschinenweit im Standardordner** `%ProgramFiles%\PowerShell\7`. Setze kein `INSTALLFOLDER` und
+>    ändere die Rechte des Ordners nicht: Nur SYSTEM, Administratoren und TrustedInstaller dürfen ihn ändern,
+>    sonst bricht die Installation von SelfX ab.
+> 3. **Befehl** (Intune-Win32-App oder von Hand als Administrator):
+>
+>    ```text
+>    msiexec.exe /package PowerShell-7.6.x-win-x64.msi /quiet DISABLE_TELEMETRY=1 USE_MU=0 ENABLE_MU=0
+>    ```
+>
+> 4. **Vor SelfX:** in Intune als Abhängigkeit der SelfX-App mit *Automatisch installieren* = Ja
+>    ([3.2](#32-powershell-7-als-eigene-win32-app)). Ohne PowerShell 7 wird SelfX zwar installiert, startet
+>    aber keine Aktion, bis PowerShell 7 da ist.
+> 5. **Aktuell halten:** jede neue 7.6-Version als neue Version der Win32-App. Nutzt du stattdessen
+>    Microsoft Update oder WSUS dafür, installiere mit `USE_MU=1`.
+>
+> Gut zu wissen: Microsoft veröffentlicht **ab PowerShell 7.7 kein MSI mehr**; 7.6 LTS wird bis
+> 14. November 2028 unterstützt. Das PowerShell 7, das Microsoft mit der nächsten Windows-Version mitliefern
+> will, ist ein MSIX-Paket und zählt für SelfX nicht (Stand Dezember 2026).
 
 **Auf dem Admin-Rechner (nicht auf den Geräten):**
 
@@ -167,8 +192,8 @@ kommt der Fingerabdruck des Signaturzertifikats in den Installationsbefehl:
 
 ### 3.2 PowerShell 7 als eigene Win32-App
 
-Nimm die aktuelle Version von PowerShell 7 (MSI von Microsoft). **Mindestversion: 7.6.0.** Das ist die erste
-Version auf .NET 10 LTS; mit einer älteren 7.x startet SelfX nichts als SYSTEM (die Installation schreibt eine
+Nimm PowerShell 7.6 (LTS) als MSI von Microsoft, installiert wie im Kasten unter
+[Voraussetzungen](#voraussetzungen) beschrieben. **Mindestversion: 7.6.0.** Das ist die erste Version auf .NET 10 LTS; mit einer älteren 7.x startet SelfX nichts als SYSTEM (die Installation schreibt eine
 Warnung, der Dienst lehnt jeden Start ab und nennt den Grund).
 
 1. Lade die MSI-Datei (`PowerShell-7.x.y-win-x64.msi`) von Microsoft und verpacke

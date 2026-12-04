@@ -16,7 +16,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.4
+    Version : 3.1.5
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -37,6 +37,7 @@
     3.1.2    2026-12-03  fubu2k               R1-R: HKLM\SOFTWARE\SelfX\Diagnostics is removed in the 64-bit view (static check).
     3.1.3    2026-12-03  fubu2k               R3: the work folders of an interrupted update are removed with the delete helper (static check).
     3.1.4    2026-12-03  fubu2k               R3-R: Remove-SelfXInstallWorkFolder runs in the temporary folder (folder, file, junction: target stays).
+    3.1.5    2026-12-04  fubu2k               P7: the event log is removed through Unregister-SelfXEventSource and Remove-SelfXClassicEventLog; no *-EventLog cmdlet.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -64,7 +65,9 @@ if ($removeDefinition) {
 	$script:sourceLog = ''; $script:logExists = $false; $script:calls = New-Object System.Collections.Generic.List[string]; $script:failRemove = $false
 	function Get-SelfXEventSourceLog { param([string]$Source) return $script:sourceLog }
 	function Test-SelfXEventLogExists { param([string]$LogName) return $script:logExists }
-	function Remove-EventLog { [CmdletBinding()] param([string]$LogName, [string]$Source) $script:calls.Add("Remove $LogName|$Source"); if ($script:failRemove) { throw 'access denied' } }
+	# P7: Uninstall.ps1 calls [System.Diagnostics.EventLog] through these two functions (no Remove-EventLog in PowerShell 7).
+	function Unregister-SelfXEventSource { param([string]$Source) $script:calls.Add("Remove |$Source"); if ($script:failRemove) { throw 'access denied' } }
+	function Remove-SelfXClassicEventLog { param([string]$LogName) $script:calls.Add("Remove $LogName|"); if ($script:failRemove) { throw 'access denied' } }
 	foreach ($case in @(
 		@('SelfX', $true, $false, 'Remove SelfX|', 'log SelfX removed', 'the log SelfX with its source is removed'),
 		@('Application', $true, $false, 'Remove |SelfXService;Remove SelfX|', "removed from 'Application'", 'a source of an older version in the Application log is removed too'),
@@ -76,7 +79,8 @@ if ($removeDefinition) {
 		Assert-Equal ($script:calls -join ';') $case[3] "Event log: $($case[5]) (calls)"
 		Assert-Equal ($line.Contains($case[4])) $true "Event log: $($case[5]) ('$line')"
 	}
-	Remove-Item -Path Function:\Remove-EventLog, Function:\Get-SelfXEventSourceLog, Function:\Test-SelfXEventLogExists
+	Remove-Item -Path Function:\Unregister-SelfXEventSource, Function:\Remove-SelfXClassicEventLog, Function:\Get-SelfXEventSourceLog, Function:\Test-SelfXEventLogExists
+	Assert-Equal ([regex]::IsMatch([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Uninstall.ps1')), '(?m)^[^#\r\n]*\b(Remove|New|Limit)-EventLog\b')) $false 'P7: Uninstall.ps1 uses no *-EventLog cmdlet (PowerShell 7 has none)'
 }
 $uninstallSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Uninstall.ps1'))
 Assert-Equal ($uninstallSource.IndexOf('Write-Output (Remove-SelfXEventLog)') -gt $uninstallSource.IndexOf("& (Join-Path ([Environment]::SystemDirectory) 'sc.exe') delete `$ServiceName")) $true 'Event log: removed after the service is stopped and deleted'

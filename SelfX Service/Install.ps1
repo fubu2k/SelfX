@@ -3,7 +3,10 @@
     Install SelfX files, the local Windows service, and machine-wide shortcuts.
 
 .DESCRIPTION
-    Runs in elevated 64-bit Windows PowerShell 5.1, normally as SYSTEM via Intune/SCCM.
+    Runs elevated, normally as SYSTEM via Intune/SCCM, started with 64-bit Windows PowerShell 5.1 (powershell.exe). PowerShell 7 first (P7):
+    Windows PowerShell 5.1 starts the script once in PowerShell 7 at its fixed path (%ProgramFiles%\PowerShell\7\pwsh.exe, minimum version,
+    rights, no link, signed under a Microsoft root) and ends with its exit code; without a usable PowerShell 7 it runs on in 5.1 with a
+    warning. Install.log names the PowerShell of the run.
     Requires Windows 11 25H2 (build 26200) or newer, or Windows Server 2022 or 2025 with Desktop Experience (build 20348 or newer;
     there SelfX works as on a terminal server). On older builds, on Server Core, on a domain controller and on Windows Enterprise
     multi-session it stops before anything is changed.
@@ -78,7 +81,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.4
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -160,6 +163,10 @@
                                               (Get-SelfXServiceConfig; another account, another type or an unreadable value registers it anew); the run that
                                               finishes an interrupted update stands inside the Try whose Finally starts the status icon again; the clean-up
                                               after a complete update stops at the first work folder it cannot remove (UpdateDone stays while UpdateOld is there)
+    3.1.5    2026-12-04  fubu2k               P7: PowerShell 7 first (Get-SelfXPowerShell7Restart, Start-SelfXPowerShell7: once, fixed path and command line,
+                                              exit code of the child); runs in PowerShell 7 (the refusal of PowerShell 7 is gone); SHA256 through .NET
+                                              (Get-SelfXFileSha256 instead of Get-FileHash); Microsoft.PowerShell.Security loaded from $PSHOME; the event log
+                                              through [System.Diagnostics.EventLog] with the message file of the .NET Framework; one line in Install.log
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -301,6 +308,148 @@ function Test-SelfXPowerShell7 {
 	return [pscustomobject]@{ Ready = $true; Version = $Found; Reason = '' }
 }
 
+function Import-SelfXSecurityModule {
+	# P7 (same text in Install.ps1, Uninstall.ps1 and Collect-DeviceLogs.ps1; Test-InstallBinaries.ps1 compares them): Get-Acl, Set-Acl,
+	# Get-AuthenticodeSignature and Test-FileCatalog come from Microsoft.PowerShell.Security. Windows PowerShell 5.1 that inherited the
+	# module path of PowerShell 7 (started through cmd.exe or Start-Process from PowerShell 7) finds the module of PowerShell 7 first and
+	# cannot load it. The module is loaded from the folder of the running PowerShell ($PSHOME: System32\WindowsPowerShell\v1.0 or
+	# %ProgramFiles%\PowerShell\7, both writable for administrators only), never through a search of PSModulePath.
+	Import-Module -Name (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1') -ErrorAction Stop
+}
+
+function Test-SelfXPowerShell7Signature {
+	# P7 (same text in the three scripts): '' when the file has a valid Authenticode signature whose chain ends in one of the fixed
+	# Microsoft roots (Microsoft Root Certificate Authority 2011 and 2010, by thumbprint), otherwise the reason. Windows checks the
+	# signature (Get-AuthenticodeSignature); the chain is built again only to read its root (no lookup of revocation lists).
+	param(
+		[Parameter(Mandatory = $true)][string]$Path,
+		[string[]]$RootThumbprint = @('8F43288AD272F3103B6FB1428485EA3014C0BCFE', '3B1EFD3A66EA28B16697394703A72CA340A05BD5')
+	)
+	Try { $Signature = Get-AuthenticodeSignature -LiteralPath $Path -ErrorAction Stop }
+	Catch { return "its signature could not be read ($($_.Exception.GetType().Name))" }
+	If($null -eq $Signature -or "$($Signature.Status)" -ne 'Valid' -or $null -eq $Signature.SignerCertificate) { return "it has no valid signature ($($Signature.Status))" }
+	$Chain = New-Object System.Security.Cryptography.X509Certificates.X509Chain
+	Try
+	{
+		$Chain.ChainPolicy.RevocationMode = [System.Security.Cryptography.X509Certificates.X509RevocationMode]::NoCheck
+		$null = $Chain.Build($Signature.SignerCertificate)
+		$Count = $Chain.ChainElements.Count
+		If($Count -lt 2) { return 'its signature does not end in a root certificate' }
+		$Root = "$($Chain.ChainElements[$Count - 1].Certificate.Thumbprint)".ToUpperInvariant()
+		If($RootThumbprint -notcontains $Root) { return "it is not signed under a Microsoft root of the list (root $Root)" }
+	}
+	Finally { $Chain.Dispose() }
+	return ''
+}
+
+function ConvertTo-SelfXRestartArgument {
+	# P7 (same text in the three scripts): the bound parameters as arguments for pwsh.exe -File. Only the names in Allowed are passed, each
+	# with its kind (Switch, Text, TextList, Int, Sid). A value must reach the new process unchanged: no quotation mark, no control
+	# character, no leading '-' and no trailing '\' (both would change how the command line is read), at most 4096 characters. Returns an
+	# object with Arguments (the text after -File <script>) and Reason ('' = all parameters can be passed).
+	param(
+		[Parameter(Mandatory = $true)][AllowEmptyCollection()][System.Collections.IDictionary]$Bound,
+		[Parameter(Mandatory = $true)][hashtable]$Allowed
+	)
+	$Parts = New-Object System.Collections.Generic.List[string]
+	ForEach($Name in @($Bound.Keys | Sort-Object))
+	{
+		$Kind = "$($Allowed[$Name])"
+		$Value = $Bound[$Name]
+		If($Kind -eq 'Switch')
+		{
+			If($Value -isnot [System.Management.Automation.SwitchParameter] -and $Value -isnot [bool]) { return [pscustomobject]@{ Arguments = ''; Reason = "-$Name is not a switch" } }
+			If([bool]$Value) { $Parts.Add("-$Name") }
+			continue
+		}
+		If($Kind -eq 'Int')
+		{
+			If($Value -isnot [int]) { return [pscustomobject]@{ Arguments = ''; Reason = "-$Name is not a whole number" } }
+			$Text = ([int]$Value).ToString([Globalization.CultureInfo]::InvariantCulture)
+		}
+		ElseIf($Kind -eq 'TextList') { $Text = (@($Value) | ForEach-Object { "$_" }) -join ',' }
+		ElseIf(($Kind -eq 'Text') -or ($Kind -eq 'Sid')) { $Text = "$Value" }
+		Else { return [pscustomobject]@{ Arguments = ''; Reason = "-$Name cannot be passed on" } }
+		If($Kind -eq 'Sid' -and $Text -notmatch '^S-1-\d+(-\d+)+\z') { return [pscustomobject]@{ Arguments = ''; Reason = "-$Name is not a SID" } }
+		If($Text.Length -lt 1 -or $Text.Length -gt 4096 -or $Text -notmatch '^[^"\x00-\x1F]+\z' -or $Text.StartsWith('-') -or $Text.EndsWith('\')) { return [pscustomobject]@{ Arguments = ''; Reason = "the value of -$Name cannot be passed on unchanged" } }
+		$Parts.Add("-$Name")
+		$Parts.Add('"' + $Text + '"')
+	}
+	return [pscustomobject]@{ Arguments = ($Parts -join ' '); Reason = '' }
+}
+
+function Get-SelfXPowerShell7Restart {
+	# P7 (same text in the three scripts): decides whether this run continues in PowerShell 7. Only Windows PowerShell 5.1 (edition Desktop)
+	# starts PowerShell 7; PowerShell 7 itself never does (its edition is Core), so a second start or a loop cannot happen and no caller can
+	# ask for one. PowerShell 7 is used only at its fixed machine-wide path (no search through PATH, no path from the environment) when
+	# Test-SelfXPowerShell7 accepts it (minimum version, rights of the file and the folders above), neither the file nor its folder is a link,
+	# and Microsoft signed it. Returns Restart, Executable, Arguments (fixed: -NoProfile -NonInteractive -ExecutionPolicy Bypass -File
+	# "<this script>" and the checked parameters, never -Command) and Line (one line for the log: which PowerShell runs and why).
+	param(
+		[Parameter(Mandatory = $true)][string]$ScriptPath,
+		[Parameter(Mandatory = $true)][AllowEmptyCollection()][System.Collections.IDictionary]$Bound,
+		[Parameter(Mandatory = $true)][hashtable]$Allowed,
+		[string]$Edition = "$($PSVersionTable.PSEdition)",
+		[string]$Executable = (Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'PowerShell\7\pwsh.exe')
+	)
+	$Version = "$($PSVersionTable.PSVersion)"
+	If($Edition -ne 'Desktop') { return [pscustomobject]@{ Restart = $false; Executable = ''; Arguments = ''; Line = "This run uses PowerShell $Version." } }
+	$Stay = 'This run stays in Windows PowerShell 5.1.'
+	Try { $Check = Test-SelfXPowerShell7 -Executable $Executable }
+	Catch { return [pscustomobject]@{ Restart = $false; Executable = ''; Arguments = ''; Line = "PowerShell 7 is not used: $($_.Exception.Message) $Stay" } }
+	If(-not $Check.Ready) { return [pscustomobject]@{ Restart = $false; Executable = ''; Arguments = ''; Line = "PowerShell 7 is not used: $($Check.Reason) $Stay" } }
+	ForEach($Item in @($Executable, (Split-Path -Parent $Executable)))
+	{
+		$Found = Get-Item -LiteralPath $Item -Force -ErrorAction SilentlyContinue
+		If($null -eq $Found -or ($Found.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return [pscustomobject]@{ Restart = $false; Executable = ''; Arguments = ''; Line = "PowerShell 7 is not used: '$Item' is missing or a link. $Stay" } }
+	}
+	$Problem = Test-SelfXPowerShell7Signature -Path $Executable
+	If($Problem) { return [pscustomobject]@{ Restart = $false; Executable = ''; Arguments = ''; Line = "PowerShell 7 is not used: '$Executable' $Problem. $Stay" } }
+	$Script = [IO.Path]::GetFullPath($ScriptPath)
+	If($Script -notmatch '^[^"\x00-\x1F]+\z' -or $Script.StartsWith('-')) { return [pscustomobject]@{ Restart = $false; Executable = ''; Arguments = ''; Line = "PowerShell 7 is not used: the path of this script cannot be passed on unchanged. $Stay" } }
+	$Passed = ConvertTo-SelfXRestartArgument -Bound $Bound -Allowed $Allowed
+	If($Passed.Reason) { return [pscustomobject]@{ Restart = $false; Executable = ''; Arguments = ''; Line = "PowerShell 7 is not used: $($Passed.Reason). $Stay" } }
+	$Arguments = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $Script + '"'
+	If($Passed.Arguments) { $Arguments += ' ' + $Passed.Arguments }
+	return [pscustomobject]@{ Restart = $true; Executable = $Executable; Arguments = $Arguments; Line = "PowerShell $($Check.Version) was found and checked: this run continues in PowerShell 7." }
+}
+
+function Start-SelfXPowerShell7 {
+	# P7 (same text in the three scripts): starts the checked pwsh.exe once with the fixed command line and waits for it. The child gets the
+	# environment of this process, but PSModulePath holds only the module folders of PowerShell 7 and of Windows (no folder of a caller).
+	# Returns the exit code of the child unchanged, $null when it could not be started (then nothing ran in PowerShell 7).
+	param([Parameter(Mandatory = $true)]$Restart)
+	$Start = New-Object System.Diagnostics.ProcessStartInfo
+	$Start.FileName = $Restart.Executable
+	$Start.Arguments = $Restart.Arguments
+	$Start.UseShellExecute = $false
+	$Start.EnvironmentVariables['PSModulePath'] = @((Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'PowerShell\Modules'), (Join-Path (Split-Path -Parent $Restart.Executable) 'Modules'), (Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\Modules')) -join ';'
+	Try { $Process = [System.Diagnostics.Process]::Start($Start) }
+	Catch { return $null }
+	Try
+	{
+		$Process.WaitForExit()
+		return $Process.ExitCode
+	}
+	Finally { $Process.Dispose() }
+}
+
+function Get-SelfXFileSha256 {
+	# P7: SHA256 of a file as upper-case hexadecimal text, the same value as (Get-FileHash -Algorithm SHA256).Hash, without the module
+	# Microsoft.PowerShell.Utility (Windows PowerShell 5.1 with the module path of PowerShell 7 cannot load Get-FileHash). The file is read
+	# through one stream that others may read but not change while it is read. A file that cannot be read stops with its path.
+	param([Parameter(Mandatory = $true)][string]$LiteralPath)
+	Try { $Stream = [System.IO.File]::Open($LiteralPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read) }
+	Catch { throw "The file '$LiteralPath' could not be read for its SHA256 ($($_.Exception.GetBaseException().GetType().Name))." }
+	Try
+	{
+		$Sha = [System.Security.Cryptography.SHA256]::Create()
+		Try { return ([System.BitConverter]::ToString($Sha.ComputeHash($Stream)) -replace '-', '') }
+		Finally { $Sha.Dispose() }
+	}
+	Finally { $Stream.Dispose() }
+}
+
 function Test-SelfXPrebuiltBinaries {
 	# Checks the prebuilt programs of the package (F9). Throws with a reason when any check fails; the caller
 	# stops the installation then (fail closed, nothing is compiled instead).
@@ -335,10 +484,10 @@ function Test-SelfXPrebuiltBinaries {
 		$Source = $Expected[$Name]
 		$SourcePath = Join-Path $PackageFolder ($Source.Replace('/', '\'))
 		If(-not (Test-Path -LiteralPath $SourcePath -PathType Leaf)) { throw "Source $Source is missing in the package." }
-		If((Get-FileHash -LiteralPath $SourcePath -Algorithm SHA256).Hash -ne "$($Manifest.Sources.$Source)") { throw "Bin\$Name was not built from the $Source of this package (rebuild with tools\Build-SelfXBinaries.ps1)." }
+		If((Get-SelfXFileSha256 -LiteralPath $SourcePath) -ne "$($Manifest.Sources.$Source)") { throw "Bin\$Name was not built from the $Source of this package (rebuild with tools\Build-SelfXBinaries.ps1)." }
 		$File = Join-Path $BinFolder $Name.Replace('/', '\')
 		If(-not (Test-Path -LiteralPath $File -PathType Leaf)) { throw "Bin\$Name is missing." }
-		$FileHash = (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash
+		$FileHash = (Get-SelfXFileSha256 -LiteralPath $File)
 		If($FileHash -ne "$($Manifest.Binaries.$Name)") { throw "Bin\$Name does not match its SHA256 in the manifest." }
 		$Verified[$Name] = $FileHash
 	}
@@ -437,7 +586,7 @@ function Test-SelfXFileManifest {
 			ElseIf(($Relative -like 'Audio/*') -or ($Relative -like 'Disturb/*') -or ($Relative -like 'Native/*') -or ($Relative -like 'Search/*') -or ($ProgramNames -contains $Relative)) { $File = Join-Path (Join-Path $PackageFolder 'Bin') $Relative.Replace('/', '\') }
 			Else { $File = Join-Path $AppSource $Relative.Replace('/', '\') }
 			If(-not (Test-Path -LiteralPath $File -PathType Leaf)) { throw "$Relative is listed in $ListName but missing in the package." }
-			If((Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash -ne $Entry.Hash) { throw "$Relative does not match its SHA256 in $ListName." }
+			If((Get-SelfXFileSha256 -LiteralPath $File) -ne $Entry.Hash) { throw "$Relative does not match its SHA256 in $ListName." }
 			$Listed[$Relative.ToLowerInvariant()] = $ListName
 		}
 	}
@@ -520,7 +669,7 @@ function Test-SelfXInstalledFiles {
 			$File = [IO.Path]::GetFullPath((Join-Path $FolderRoot $Relative.Replace('/', '\')))
 			If(-not $File.StartsWith($FolderRoot + '\', [StringComparison]::OrdinalIgnoreCase)) { throw "$Relative points outside the folder $($List.Folder)." }
 			If(-not (Test-Path -LiteralPath $File -PathType Leaf)) { throw "$Relative is missing in the folder $($List.Folder)." }
-			If((Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash -ne $Entry.Hash) { throw "$Relative in the folder $($List.Folder) does not match its SHA256 in $ListName." }
+			If((Get-SelfXFileSha256 -LiteralPath $File) -ne $Entry.Hash) { throw "$Relative in the folder $($List.Folder) does not match its SHA256 in $ListName." }
 			$Listed[$Relative.ToLowerInvariant()] = $ListName
 			$Count++
 		}
@@ -1281,10 +1430,10 @@ function Test-SelfXPackageSignatures {
 	}
 	Return [pscustomobject]@{
 		Files          = $Count
-		CodeListHash      = (Get-FileHash -LiteralPath $CodeList -Algorithm SHA256).Hash
-		ConfigListHash    = (Get-FileHash -LiteralPath $ConfigList -Algorithm SHA256).Hash
-		CodeCatalogHash   = (Get-FileHash -LiteralPath (Join-Path $Root 'SelfX.Code.cat') -Algorithm SHA256).Hash
-		ConfigCatalogHash = (Get-FileHash -LiteralPath (Join-Path $ConfigSource 'SelfX.Config.cat') -Algorithm SHA256).Hash
+		CodeListHash      = (Get-SelfXFileSha256 -LiteralPath $CodeList)
+		ConfigListHash    = (Get-SelfXFileSha256 -LiteralPath $ConfigList)
+		CodeCatalogHash   = (Get-SelfXFileSha256 -LiteralPath (Join-Path $Root 'SelfX.Code.cat'))
+		ConfigCatalogHash = (Get-SelfXFileSha256 -LiteralPath (Join-Path $ConfigSource 'SelfX.Config.cat'))
 	}
 }
 
@@ -1307,7 +1456,7 @@ function Test-SelfXInstalledLists {
 	{
 		If($List.Hash -notmatch '^[0-9A-Fa-f]{64}\z') { throw "The checked SHA256 of $($List.Name) is missing." }
 		If(-not (Test-Path -LiteralPath $List.Path -PathType Leaf)) { throw "$($List.Name) is missing in the installation folder." }
-		If((Get-FileHash -LiteralPath $List.Path -Algorithm SHA256).Hash -ne $List.Hash) { throw "$($List.Name) in the installation folder is not the file that was checked in the signed package (changed between check and copy)." }
+		If((Get-SelfXFileSha256 -LiteralPath $List.Path) -ne $List.Hash) { throw "$($List.Name) in the installation folder is not the file that was checked in the signed package (changed between check and copy)." }
 	}
 }
 
@@ -1561,7 +1710,7 @@ function Test-SelfXConfigFolder {
 		$File = [IO.Path]::GetFullPath((Join-Path $Root $Entry.Name.Replace('/', '\')))
 		If(-not $File.StartsWith($Root + '\', [StringComparison]::OrdinalIgnoreCase)) { throw "$($Entry.Name) points outside the folder Config." }
 		If(-not (Test-Path -LiteralPath $File -PathType Leaf)) { throw "$($Entry.Name) is listed in SelfX.Config.json but missing in $Where." }
-		If((Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash -ne $Entry.Hash) { throw "$($Entry.Name) does not match its SHA256 in SelfX.Config.json ($Where)." }
+		If((Get-SelfXFileSha256 -LiteralPath $File) -ne $Entry.Hash) { throw "$($Entry.Name) does not match its SHA256 in SelfX.Config.json ($Where)." }
 		$Listed[$Key] = $true
 		$Count++
 	}
@@ -1621,8 +1770,8 @@ function Test-SelfXConfigPackageSignatures {
 	If($Result -ne 'Ok') { throw "Trust mode Signature: Config\SelfX.Config.cat is not a valid signed catalog of the folder Config: $Result. Nothing was changed." }
 	Return [pscustomobject]@{
 		Files             = $Count
-		ConfigListHash    = (Get-FileHash -LiteralPath (Join-Path $ConfigSource 'SelfX.Config.json') -Algorithm SHA256).Hash
-		ConfigCatalogHash = (Get-FileHash -LiteralPath (Join-Path $ConfigSource 'SelfX.Config.cat') -Algorithm SHA256).Hash
+		ConfigListHash    = (Get-SelfXFileSha256 -LiteralPath (Join-Path $ConfigSource 'SelfX.Config.json'))
+		ConfigCatalogHash = (Get-SelfXFileSha256 -LiteralPath (Join-Path $ConfigSource 'SelfX.Config.cat'))
 	}
 }
 
@@ -1635,7 +1784,7 @@ function Test-SelfXConfigListsMatch {
 		If($Item.Hash -notmatch '^[0-9A-Fa-f]{64}\z') { throw "The checked SHA256 of $($Item.Name) is missing." }
 		$Path = Join-Path $Folder $Item.Name
 		If(-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "Config\$($Item.Name) is missing in $Where." }
-		If((Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -ne $Item.Hash) { throw "Config\$($Item.Name) in $Where is not the file that was checked in the signed package (changed between check and copy)." }
+		If((Get-SelfXFileSha256 -LiteralPath $Path) -ne $Item.Hash) { throw "Config\$($Item.Name) in $Where is not the file that was checked in the signed package (changed between check and copy)." }
 	}
 }
 
@@ -1690,7 +1839,7 @@ function Get-SelfXInstalledDeleteHelper {
 	If(-not (Test-Path -LiteralPath $Exe -PathType Leaf) -or -not (Test-Path -LiteralPath $ListPath -PathType Leaf)) { throw 'The installation is incomplete (App\SelfXService.exe or App\SelfX.Code.json is missing). Install the full package first. Nothing was changed.' }
 	$Entry = @(Read-SelfXFileList -Path $ListPath -ListName 'SelfX.Code.json' -Where 'the installation folder' | Where-Object { $_.Name -ceq 'SelfXService.exe' })
 	If($Entry.Count -ne 1) { throw 'App\SelfX.Code.json does not list SelfXService.exe. Nothing was changed.' }
-	If((Get-FileHash -LiteralPath $Exe -Algorithm SHA256).Hash -ne $Entry[0].Hash) { throw 'App\SelfXService.exe does not match App\SelfX.Code.json: it is not used to delete folders. Install the full package again. Nothing was changed.' }
+	If((Get-SelfXFileSha256 -LiteralPath $Exe) -ne $Entry[0].Hash) { throw 'App\SelfXService.exe does not match App\SelfX.Code.json: it is not used to delete folders. Install the full package again. Nothing was changed.' }
 	Return $Exe
 }
 
@@ -1937,6 +2086,37 @@ function Get-SelfXEventSourceLog {
 	return "$([Diagnostics.EventLog]::LogNameFromSourceName($Source, '.'))"
 }
 
+# P7: the event log is prepared with [System.Diagnostics.EventLog] in Windows PowerShell 5.1 and PowerShell 7 alike (PowerShell 7 has no
+# New-EventLog, Limit-EventLog or Remove-EventLog). Tests replace these three functions; nothing else touches the registration.
+function Register-SelfXEventSource {
+	# Registers the source in the log (the log is created with it) with the message file of the .NET Framework of Windows, the entry that
+	# New-EventLog of Windows PowerShell 5.1 writes (PowerShell 7 would name a file in its own folder, which an update or removal of
+	# PowerShell 7 would take away). The service writes plain text events; the message file only formats them for the Event Viewer.
+	param([Parameter(Mandatory = $true)][string]$LogName, [Parameter(Mandatory = $true)][string]$Source)
+	$Data = New-Object System.Diagnostics.EventSourceCreationData($Source, $LogName)
+	$MessageFile = Join-Path ([Environment]::GetFolderPath('Windows')) 'Microsoft.NET\Framework64\v4.0.30319\EventLogMessages.dll'
+	If(Test-Path -LiteralPath $MessageFile -PathType Leaf) { $Data.MessageResourceFile = $MessageFile }
+	[System.Diagnostics.EventLog]::CreateEventSource($Data)
+}
+
+function Unregister-SelfXEventSource {
+	# Removes only the registration of the source; the entries of its log stay.
+	param([Parameter(Mandatory = $true)][string]$Source)
+	[System.Diagnostics.EventLog]::DeleteEventSource($Source)
+}
+
+function Set-SelfXEventLogLimit {
+	# Size of the log and its overflow: the oldest entries are overwritten as needed (as Limit-EventLog -OverflowAction OverwriteAsNeeded).
+	param([Parameter(Mandatory = $true)][string]$LogName, [Parameter(Mandatory = $true)][long]$MaximumSize)
+	$Log = New-Object System.Diagnostics.EventLog($LogName)
+	Try
+	{
+		$Log.MaximumKilobytes = [long]($MaximumSize / 1KB)
+		$Log.ModifyOverflowPolicy([System.Diagnostics.OverflowAction]::OverwriteAsNeeded, 0)
+	}
+	Finally { $Log.Dispose() }
+}
+
 function Initialize-SelfXEventLog {
 	# Creates the log and the source when they are missing, moves the source out of another log (the old entries stay there) and
 	# sets size and overflow (overwrite the oldest entries as needed). A failure is a warning only: the event log is monitoring,
@@ -1946,15 +2126,15 @@ function Initialize-SelfXEventLog {
 		$steps = New-Object System.Collections.Generic.List[string]
 		$current = Get-SelfXEventSourceLog -Source $Source
 		if ($current -and ($current -ne $LogName)) {
-			Remove-EventLog -Source $Source -ErrorAction Stop
+			Unregister-SelfXEventSource -Source $Source
 			$steps.Add("source $Source moved from the log '$current' (older entries stay there)")
 			$current = ''
 		}
 		if (-not $current) {
-			New-EventLog -LogName $LogName -Source $Source -ErrorAction Stop
+			Register-SelfXEventSource -LogName $LogName -Source $Source
 			if (-not $steps.Count) { $steps.Add("log $LogName with source $Source created") }
 		}
-		Limit-EventLog -LogName $LogName -MaximumSize $MaximumSize -OverflowAction OverwriteAsNeeded -ErrorAction Stop
+		Set-SelfXEventLogLimit -LogName $LogName -MaximumSize $MaximumSize
 		$after = Get-SelfXEventSourceLog -Source $Source
 		if ($after -ne $LogName) { Write-Warning "The event source $Source is registered in '$after', not in '$LogName': the service writes no Windows events."; return 'not ready.' }
 		if (-not $steps.Count) { $steps.Add('already in place') }
@@ -2321,9 +2501,22 @@ function Start-SelfXTrayInSession {
 	}
 }
 
+# P7: PowerShell 7 first. Windows PowerShell 5.1 starts this script once in the checked PowerShell 7 and ends with its exit code; it goes
+# on itself only when PowerShell 7 is missing, too old or not safe to use (Autopilot without PowerShell 7 keeps working; an unsafe
+# PowerShell 7 stops below in Test-SelfXPowerShell7 as before). Nothing has been changed on the device at this point.
+Import-SelfXSecurityModule
+$PowerShellRun = Get-SelfXPowerShell7Restart -ScriptPath $PSCommandPath -Bound $PSBoundParameters -Allowed @{ InstallFolder = 'Text'; TrustedSigner = 'TextList'; AllowHashMode = 'Switch'; ConfigOnly = 'Switch' }
+If($PowerShellRun.Restart)
+{
+	$PowerShellChildExit = Start-SelfXPowerShell7 -Restart $PowerShellRun
+	If($null -ne $PowerShellChildExit) { exit $PowerShellChildExit }
+	$PowerShellRun.Line = 'PowerShell 7 could not be started. This run stays in Windows PowerShell 5.1.'
+}
+# One line for Install.log: which PowerShell runs the installation and why (a warning when it stays in Windows PowerShell 5.1).
+$PowerShellRunLine = $(If($PSVersionTable.PSEdition -eq 'Desktop') { "Windows PowerShell $($PSVersionTable.PSVersion): $($PowerShellRun.Line)" } Else { $PowerShellRun.Line })
+If($PSVersionTable.PSEdition -eq 'Desktop') { Write-Warning $PowerShellRunLine }
 $IsAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 If(-not $IsAdmin) { throw 'Install.ps1 must run with administrator rights.' }
-If($PSVersionTable.PSEdition -eq 'Core') { throw 'Install.ps1 must run in Windows PowerShell 5.1 (powershell.exe), not PowerShell 7.' }
 $SelfXWindows = Test-SelfXWindowsSupport
 If([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'Run Install.ps1 in a 64-bit PowerShell (use %SystemRoot%\sysnative\WindowsPowerShell\v1.0\powershell.exe from 32-bit agents).' }
 
@@ -2340,6 +2533,7 @@ If($ConfigOnly)
 		If(-not (Test-Path -LiteralPath $LogFolder -PathType Container)) { throw 'SelfX is not installed on this device (no folder ProgramData\SelfX\Logs). Install the full package first. Nothing was changed.' }
 		Start-Transcript -Path (Join-Path $LogFolder 'Install.log') -Append | Out-Null
 		$ConfigOnlyTranscript = $true
+		If($PSVersionTable.PSEdition -eq 'Desktop') { Write-Warning $PowerShellRunLine } Else { Write-Output $PowerShellRunLine }
 		Write-Output "Configuration update (-ConfigOnly) for '$InstallFolder'."
 		$ConfigOnlyAnchor = Get-SelfXTrustAnchor
 		If($null -eq $ConfigOnlyAnchor) { throw 'The trust anchor HKLM\SOFTWARE\SelfX\Trust is missing: the installed version is too old or SelfX is not installed. Install the full package first. Nothing was changed.' }
@@ -2405,6 +2599,7 @@ $UserLogFolder = Join-Path $LogFolder 'Users'
 New-Item -ItemType Directory -Path $UserLogFolder -Force | Out-Null
 Initialize-SelfXUserLogFolder -Path $UserLogFolder
 Start-Transcript -Path (Join-Path $LogFolder 'Install.log') -Append | Out-Null
+If($PSVersionTable.PSEdition -eq 'Desktop') { Write-Warning $PowerShellRunLine } Else { Write-Output $PowerShellRunLine }
 If($SelfXWindows.Kind -eq 'Server') { Write-Output "Windows Server build $($SelfXWindows.Build): SelfX works as on a terminal server (mode TerminalServer)." }
 Else { Write-Output "Windows 11 build $($SelfXWindows.Build): SelfX works in the mode Client." }
 ForEach($Line in $CheckLines) { Write-Output $Line }

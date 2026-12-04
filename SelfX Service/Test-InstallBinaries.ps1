@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.8
+    Version : 3.1.9
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -80,6 +80,11 @@
                                               as the start state, clean-up after a complete update that cannot remove UpdateOld (Done stays)
     3.1.8    2026-12-04  fubu2k               P7: the checks before any change in Windows PowerShell 5.1 started with the module path of PowerShell 7 (as from
                                               cmd.exe or Start-Process in PowerShell 7): Bin, the PowerShell 7 check and a work folder check (red before the fix)
+    3.1.9    2026-12-04  fubu2k               P7: SHA256 through .NET equals Get-FileHash (empty, large, held open; locked, unreadable and missing files stop
+                                              with their path); the decision to continue in PowerShell 7 (missing, too old, unsafe, link, unsigned, other
+                                              root, values that cannot be passed, edition Core: no start), the fixed command line, exit codes 0/1/7 and one
+                                              start, PSModulePath of the child, end to end in Windows PowerShell 5.1 with the real PowerShell 7; same text of
+                                              the functions in Install.ps1, Uninstall.ps1 and Collect-DeviceLogs.ps1; no Core refusal, no *-EventLog cmdlet
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -94,7 +99,7 @@ $tokens = $null
 $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Install.ps1'), [ref]$tokens, [ref]$parseErrors)
 Assert-Equal @($parseErrors).Count 0 'Install.ps1 parses'
-foreach ($name in 'Test-SelfXPrebuiltBinaries', 'Test-SelfXPowerShell7', 'Get-SelfXWindowsInfo', 'Test-SelfXWindowsSupport', 'Invoke-SelfXSafeDelete', 'Initialize-SelfXDataFolder', 'Get-SelfXServicePrivileges', 'Set-SelfXServicePrivileges') {
+foreach ($name in 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'Start-SelfXPowerShell7', 'Test-SelfXPrebuiltBinaries', 'Test-SelfXPowerShell7', 'Get-SelfXWindowsInfo', 'Test-SelfXWindowsSupport', 'Invoke-SelfXSafeDelete', 'Initialize-SelfXDataFolder', 'Get-SelfXServicePrivileges', 'Set-SelfXServicePrivileges') {
 	$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 	Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
 	if (-not $definition) { $script:errors | ForEach-Object { Write-Output "FAIL: $_" }; exit 1 }
@@ -116,7 +121,8 @@ foreach ($forbidden in 'SeTcbPrivilege', 'SeDebugPrivilege', 'SeCreateTokenPrivi
 }
 Assert-Equal ("$(Set-SelfXServicePrivileges -Name 'SelfXTestNoSuchService' -Mode 'Default')" -like 'Default*') $true 'N5: Service_Privileges = Default leaves the privileges unchanged (no sc.exe call)'
 
-# Event log SelfX (Initialize-SelfXEventLog): the registration commands are replaced by functions of this test; nothing is
+# Event log SelfX (Initialize-SelfXEventLog): the registration functions (P7: Register-SelfXEventSource, Unregister-SelfXEventSource,
+# Set-SelfXEventLogLimit over [System.Diagnostics.EventLog]) are replaced by functions of this test; nothing is
 # registered on the device. State: the log in which the source is registered ('' = not registered) and the calls.
 $eventDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Initialize-SelfXEventLog' }, $true)
 Assert-Equal ($null -ne $eventDefinition) $true 'Install.ps1 defines Initialize-SelfXEventLog'
@@ -127,9 +133,9 @@ if ($eventDefinition) {
 	$script:eventCalls = New-Object System.Collections.Generic.List[string]
 	$script:eventFail = ''
 	function Get-SelfXEventSourceLog { param([string]$Source) return $script:eventSourceLog }
-	function Remove-EventLog { [CmdletBinding()] param([string]$LogName, [string]$Source) $script:eventCalls.Add("Remove $LogName|$Source"); if ($script:eventFail -eq 'Remove') { throw 'access denied' }; if ($Source) { $script:eventSourceLog = '' } }
-	function New-EventLog { [CmdletBinding()] param([string]$LogName, [string]$Source) $script:eventCalls.Add("New $LogName|$Source"); if ($script:eventFail -eq 'New') { throw 'access denied' }; if ($script:eventFail -ne 'Elsewhere') { $script:eventSourceLog = $LogName } }
-	function Limit-EventLog { [CmdletBinding()] param([string]$LogName, [long]$MaximumSize, [string]$OverflowAction) $script:eventCalls.Add("Limit $LogName|$MaximumSize|$OverflowAction") }
+	function Unregister-SelfXEventSource { param([string]$Source) $LogName = ''; $script:eventCalls.Add("Remove $LogName|$Source"); if ($script:eventFail -eq 'Remove') { throw 'access denied' }; if ($Source) { $script:eventSourceLog = '' } }
+	function Register-SelfXEventSource { param([string]$LogName, [string]$Source) $script:eventCalls.Add("New $LogName|$Source"); if ($script:eventFail -eq 'New') { throw 'access denied' }; if ($script:eventFail -ne 'Elsewhere') { $script:eventSourceLog = $LogName } }
+	function Set-SelfXEventLogLimit { param([string]$LogName, [long]$MaximumSize) $script:eventCalls.Add("Limit $LogName|$MaximumSize|OverwriteAsNeeded") }
 	function Invoke-EventCase([string]$Before, [string]$Fail = '') {
 		$script:eventSourceLog = $Before; $script:eventFail = $Fail; $script:eventCalls.Clear()
 		$result = "$(Initialize-SelfXEventLog 3>$null)"
@@ -153,7 +159,7 @@ if ($eventDefinition) {
 	Assert-Equal ($case.Calls -like '*New *') $false 'Event log: after a failed move nothing is created (a source cannot be in two logs)'
 	$case = Invoke-EventCase '' 'Elsewhere'
 	Assert-Equal $case.Result 'not ready.' 'Event log: a source that is not in SelfX after the step is reported as not ready'
-	Remove-Item -Path Function:\Remove-EventLog, Function:\New-EventLog, Function:\Limit-EventLog, Function:\Get-SelfXEventSourceLog
+	Remove-Item -Path Function:\Unregister-SelfXEventSource, Function:\Register-SelfXEventSource, Function:\Set-SelfXEventLogLimit, Function:\Get-SelfXEventSourceLog
 }
 $installText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1'))
 $eventAt = $installText.IndexOf('"Windows event log: " + (Initialize-SelfXEventLog)')
@@ -263,10 +269,12 @@ param([string]$InstallScript, [string]$Package, [string]$Probe)
 $ErrorActionPreference = 'Stop'
 $tokens = $null; $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile($InstallScript, [ref]$tokens, [ref]$parseErrors)
-foreach ($name in 'Test-SelfXPrebuiltBinaries', 'Test-SelfXPowerShell7', 'Test-SelfXWorkFolderSafe') {
+foreach ($name in 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-SelfXPrebuiltBinaries', 'Test-SelfXPowerShell7', 'Test-SelfXWorkFolderSafe') {
 	$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 	. ([scriptblock]::Create($definition.Extent.Text))
 }
+# Install.ps1 loads Microsoft.PowerShell.Security from $PSHOME before the checks (P7).
+Import-SelfXSecurityModule
 'edition=' + $PSVersionTable.PSEdition
 'ps7path=' + [bool]($env:PSModulePath -match '\\PowerShell\\7\\Modules')
 try { $null = Test-SelfXPrebuiltBinaries -BinFolder (Join-Path $Package 'Bin') -PackageFolder $Package; 'binaries=accepted' } catch { 'binaries=refused: ' + $_.Exception.Message }
@@ -294,6 +302,187 @@ try { $null = Test-SelfXWorkFolderSafe -Path $Probe; 'workfolder=answer' } catch
 		Assert-Equal ("$($childLines['pwsh7'])" -like '*can be changed by normal users*') $true "P7: Windows PowerShell 5.1 with the module path of PowerShell 7 reads the rights of pwsh.exe (found '$($childLines['pwsh7'])')"
 		Assert-Equal $childLines['workfolder'] 'answer' 'P7: Windows PowerShell 5.1 with the module path of PowerShell 7 checks a work folder (no missing Get-Acl)'
 	}
+
+	# P7b: SHA256 through .NET (Get-SelfXFileSha256) gives the value of Get-FileHash: an empty file, a large file and a file that another
+	# process holds open for reading; a file that cannot be read stops with its path.
+	$hashFolder = Join-Path $root 'p7hash'
+	New-Item -ItemType Directory -Path $hashFolder -Force | Out-Null
+	$emptyFile = Join-Path $hashFolder 'empty.bin'
+	[IO.File]::WriteAllBytes($emptyFile, [byte[]]@())
+	$largeFile = Join-Path $hashFolder 'large.bin'
+	$largeBytes = New-Object byte[] (5MB + 17)
+	(New-Object System.Random 7).NextBytes($largeBytes)
+	[IO.File]::WriteAllBytes($largeFile, $largeBytes)
+	foreach ($file in @($emptyFile, $largeFile, (Join-Path $bin 'SelfX.exe'))) {
+		Assert-Equal (Get-SelfXFileSha256 -LiteralPath $file) (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash "P7b: the SHA256 of $(Split-Path -Leaf $file) is the value of Get-FileHash"
+	}
+	Assert-Equal (Get-SelfXFileSha256 -LiteralPath $emptyFile) 'E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855' 'P7b: the SHA256 of an empty file, upper case'
+	$heldOpen = [IO.File]::Open($largeFile, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+	try { Assert-Equal (Get-SelfXFileSha256 -LiteralPath $largeFile) (Get-FileHash -LiteralPath $largeFile -Algorithm SHA256).Hash 'P7b: a file that another process holds open for reading is hashed' }
+	finally { $heldOpen.Dispose() }
+	$heldOpen = [IO.File]::Open($largeFile, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+	try {
+		try { $null = Get-SelfXFileSha256 -LiteralPath $largeFile; $lockedResult = 'read' } catch { $lockedResult = $_.Exception.Message }
+		Assert-Equal ($lockedResult -like "The file '*large.bin' could not be read for its SHA256 (IOException).") $true "P7b: a file that another process holds open exclusively stops with its path ($lockedResult)"
+	}
+	finally { $heldOpen.Dispose() }
+	$noReadFile = Join-Path $hashFolder 'noread.bin'
+	[IO.File]::WriteAllText($noReadFile, 'secret')
+	$icacls = Join-Path ([Environment]::SystemDirectory) 'icacls.exe'
+	$me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+	$null = & $icacls $noReadFile /deny "*$($me):(R)" 2>&1
+	try {
+		try { $null = Get-SelfXFileSha256 -LiteralPath $noReadFile; $noReadResult = 'read' } catch { $noReadResult = $_.Exception.Message }
+		Assert-Equal ($noReadResult -like "The file '*noread.bin' could not be read for its SHA256 (UnauthorizedAccessException).") $true "P7b: a file without the right to read stops with its path ($noReadResult)"
+	}
+	finally { $null = & $icacls $noReadFile /remove:d "*$me" 2>&1 }
+	try { $null = Get-SelfXFileSha256 -LiteralPath (Join-Path $hashFolder 'missing.bin'); $missingResult = 'read' } catch { $missingResult = $_.Exception.Message }
+	Assert-Equal ($missingResult -like "The file '*missing.bin' could not be read for its SHA256 (FileNotFoundException).") $true "P7b: a missing file stops with its path ($missingResult)"
+	Assert-Equal ([regex]::IsMatch([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1')), '(?m)^[^#\r\n]*\bGet-FileHash\b')) $false 'P7b: Install.ps1 does not call Get-FileHash'
+
+	# P7c: the decision whether a run continues in PowerShell 7 (Get-SelfXPowerShell7Restart). Test-SelfXPowerShell7 and the signature check
+	# are replaced by functions of this block where a case needs it; the executable is a file of this test (no PowerShell is started).
+	$restartFolder = Join-Path $root 'p7restart'
+	$fakePwsh = Join-Path $restartFolder '7\pwsh.exe'
+	New-Item -ItemType Directory -Path (Split-Path -Parent $fakePwsh) -Force | Out-Null
+	[IO.File]::WriteAllText($fakePwsh, 'not a program')
+	$fakeScript = Join-Path $restartFolder 'Install.ps1'
+	[IO.File]::WriteAllText($fakeScript, '# test')
+	$installAllowed = @{ InstallFolder = 'Text'; TrustedSigner = 'TextList'; AllowHashMode = 'Switch'; ConfigOnly = 'Switch' }
+	function Invoke-RestartCase([hashtable]$Bound, [string]$Ready = 'Ready', [string]$Signature = '', [string]$Edition = 'Desktop', [string]$Executable = $fakePwsh, [hashtable]$Allowed = $installAllowed) {
+		$script:p7Ready = $Ready; $script:p7Signature = $Signature
+		& {
+			function Test-SelfXPowerShell7 { param([string]$Executable) if ($script:p7Ready -eq 'Throw') { throw "'x' can be changed by normal users (S-1-5-32-545)." }; if ($script:p7Ready -eq 'Ready') { return [pscustomobject]@{ Ready = $true; Version = [version]'7.6.6'; Reason = '' } }; return [pscustomobject]@{ Ready = $false; Version = $null; Reason = $script:p7Ready } }
+			function Test-SelfXPowerShell7Signature { param([string]$Path) return $script:p7Signature }
+			Get-SelfXPowerShell7Restart -ScriptPath $fakeScript -Bound $Bound -Allowed $Allowed -Edition $Edition -Executable $Executable
+		}
+	}
+	$case = Invoke-RestartCase @{ InstallFolder = 'D:\Apps\SelfX'; TrustedSigner = @('AAAA', 'BBBB'); AllowHashMode = [switch]$true; ConfigOnly = [switch]$false }
+	Assert-Equal $case.Restart $true 'P7c: Windows PowerShell 5.1 with a checked PowerShell 7 starts it'
+	Assert-Equal $case.Executable $fakePwsh 'P7c: the fixed path is started'
+	Assert-Equal $case.Arguments ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $fakeScript + '" -AllowHashMode -InstallFolder "D:\Apps\SelfX" -TrustedSigner "AAAA,BBBB"') 'P7c: fixed command line: no profile, not interactive, -File with the own path, the bound parameters (a switch that is off is left out)'
+	Assert-Equal ($case.Line -like 'PowerShell 7.6.6 was found and checked*') $true "P7c: the line names PowerShell 7 ($($case.Line))"
+	$case = Invoke-RestartCase @{} -Edition 'Core'
+	Assert-Equal "$($case.Restart)|$($case.Line -like 'This run uses PowerShell*')" 'False|True' 'P7c: PowerShell 7 never starts itself again (no loop, no second run)'
+	$case = Invoke-RestartCase @{} -Ready 'PowerShell 7 was not found.'
+	Assert-Equal "$($case.Restart)|$($case.Line -like '*not found.*stays in Windows PowerShell 5.1.')" 'False|True' "P7c: PowerShell 7 missing: no start, the run stays in 5.1 with the reason ($($case.Line))"
+	$case = Invoke-RestartCase @{} -Ready 'PowerShell 7.4.1 was found; version 7.6.0 or newer is required.'
+	Assert-Equal "$($case.Restart)|$($case.Line -like '*7.6.0 or newer*stays*')" 'False|True' 'P7c: PowerShell 7 too old: no start'
+	$case = Invoke-RestartCase @{} -Ready 'Throw'
+	Assert-Equal "$($case.Restart)|$($case.Line -like '*can be changed by normal users*stays*')" 'False|True' 'P7c: PowerShell 7 in a folder that users can change: no start (Install.ps1 stops later in Test-SelfXPowerShell7)'
+	$case = Invoke-RestartCase @{} -Signature 'it has no valid signature (NotSigned)'
+	Assert-Equal "$($case.Restart)|$($case.Line -like '*no valid signature*')" 'False|True' 'P7c: pwsh.exe without a signature: no start'
+	$case = Invoke-RestartCase @{} -Signature 'it is not signed under a Microsoft root of the list (root 0123)'
+	Assert-Equal "$($case.Restart)|$($case.Line -like '*not signed under a Microsoft root*')" 'False|True' 'P7c: pwsh.exe signed by someone else: no start'
+	$case = Invoke-RestartCase @{} -Executable (Join-Path $restartFolder 'missing\pwsh.exe')
+	Assert-Equal "$($case.Restart)|$($case.Line -like '*missing or a link*')" 'False|True' 'P7c: a path that is not there: no start'
+	$linkFolder = Join-Path $restartFolder '7link'
+	$null = & cmd.exe /c mklink /J "`"$linkFolder`"" "`"$(Split-Path -Parent $fakePwsh)`"" 2>&1
+	if (Test-Path -LiteralPath $linkFolder) {
+		$case = Invoke-RestartCase @{} -Executable (Join-Path $linkFolder 'pwsh.exe')
+		Assert-Equal "$($case.Restart)|$($case.Line -like '*is missing or a link*')" 'False|True' "P7c: pwsh.exe in a folder that is a junction: no start ($($case.Line))"
+		[IO.Directory]::Delete($linkFolder)
+	}
+	foreach ($bad in @(
+		@(@{ InstallFolder = 'C:\Program Files\Self"X' }, 'a quotation mark'),
+		@(@{ InstallFolder = 'C:\Program Files\SelfX\' }, 'a trailing backslash'),
+		@(@{ InstallFolder = '-Command' }, 'a leading dash'),
+		@(@{ InstallFolder = "C:\x`ny" }, 'a line break'),
+		@(@{ InstallFolder = '' }, 'an empty value'),
+		@(@{ Verbose = [switch]$true }, 'a parameter that is not in the list'),
+		@(@{ AllowHashMode = 'yes' }, 'a switch that is text'))) {
+		$case = Invoke-RestartCase $bad[0]
+		Assert-Equal "$($case.Restart)|$($case.Line -like '*stays in Windows PowerShell 5.1.')" 'False|True' "P7c: $($bad[1]) is not passed on; the run stays in 5.1 ($($case.Line))"
+	}
+	$collectAllowed = @{ Days = 'Int'; Deep = 'Switch'; OutputPath = 'Text'; UserView = 'Switch'; CallerSid = 'Sid' }
+	$case = Invoke-RestartCase @{ Days = 3; UserView = [switch]$true; CallerSid = 'S-1-5-21-1-2-3-1001' } -Allowed $collectAllowed
+	Assert-Equal $case.Arguments ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $fakeScript + '" -CallerSid "S-1-5-21-1-2-3-1001" -Days "3" -UserView') 'P7c: whole number and SID are passed (Collect-DeviceLogs.ps1)'
+	$case = Invoke-RestartCase @{ CallerSid = 'S-1-5-21-1 -Deep' } -Allowed $collectAllowed
+	Assert-Equal $case.Restart $false 'P7c: a value that is not a SID is not passed on'
+	$case = Invoke-RestartCase @{ Days = '3' } -Allowed $collectAllowed
+	Assert-Equal $case.Restart $false 'P7c: a whole number that is text is not passed on'
+
+	# P7c: the signature check itself (real files): pwsh.exe of PowerShell 7 is signed under a Microsoft root; a root that is not in the list,
+	# an unsigned file and a missing file are refused.
+	Assert-Equal ((Test-SelfXPowerShell7Signature -Path $fakePwsh) -like 'it has no valid signature*') $true 'P7c: an unsigned file has no valid signature'
+	Assert-Equal ((Test-SelfXPowerShell7Signature -Path (Join-Path $restartFolder 'missing.exe')) -ne '') $true 'P7c: a missing file is refused'
+	$realPwsh = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'PowerShell\7\pwsh.exe'
+	if (Test-Path -LiteralPath $realPwsh -PathType Leaf) {
+		Assert-Equal (Test-SelfXPowerShell7Signature -Path $realPwsh) '' 'P7c: pwsh.exe of PowerShell 7 is signed under a Microsoft root of the list'
+		Assert-Equal ((Test-SelfXPowerShell7Signature -Path $realPwsh -RootThumbprint @('0000000000000000000000000000000000000000')) -like 'it is not signed under a Microsoft root of the list*') $true 'P7c: a signature under another root is refused'
+	}
+	else { Write-Output 'SKIP: P7c signature of the real pwsh.exe (PowerShell 7 not found at its fixed path).' }
+
+	# P7c: Start-SelfXPowerShell7 starts the program once with the fixed command line and returns its exit code unchanged; the child gets
+	# only the module folders of PowerShell 7 and of Windows. The program here is cmd.exe (it does not change PSModulePath at its start).
+	$startLog = Join-Path $restartFolder 'child.log'
+	$cmd = Join-Path ([Environment]::SystemDirectory) 'cmd.exe'
+	foreach ($code in 0, 1, 7) {
+		if (Test-Path -LiteralPath $startLog) { Remove-Item -LiteralPath $startLog -Force }
+		$result = Start-SelfXPowerShell7 -Restart ([pscustomobject]@{ Executable = $cmd; Arguments = ('/d /s /c "echo %PSModulePath%>>"' + $startLog + '" & exit /b ' + $code + '"') })
+		Assert-Equal $result $code "P7c: the exit code $code of the child comes back unchanged"
+		Assert-Equal @(Get-Content -LiteralPath $startLog).Count 1 "P7c: the child ran exactly once (exit code $code)"
+	}
+	$expectedPath = @((Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'PowerShell\Modules'), (Join-Path (Split-Path -Parent $cmd) 'Modules'), (Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\Modules')) -join ';'
+	Assert-Equal "$(Get-Content -LiteralPath $startLog -TotalCount 1)".Trim() $expectedPath 'P7c: PSModulePath of the child holds only the module folders of PowerShell 7 (next to the program) and of Windows'
+	Assert-Equal (Start-SelfXPowerShell7 -Restart ([pscustomobject]@{ Executable = (Join-Path $restartFolder 'missing.exe'); Arguments = '' })) $null 'P7c: a program that cannot be started gives $null (the run stays in 5.1)'
+
+	# P7c end to end in Windows PowerShell 5.1: a small script with the functions of Install.ps1 restarts itself in the real PowerShell 7
+	# once, passes its parameters and returns the exit code of PowerShell 7. Skipped without a usable PowerShell 7.
+	if ((Test-Path -LiteralPath $realPwsh -PathType Leaf) -and (Test-Path -LiteralPath $windowsPowerShell -PathType Leaf)) {
+		$e2eScript = Join-Path $restartFolder 'e2e.ps1'
+		$e2eLog = Join-Path $restartFolder 'e2e.log'
+		$e2eFunctions = foreach ($name in 'Test-SelfXPowerShell7', 'Import-SelfXSecurityModule', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'Start-SelfXPowerShell7') {
+			$ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true).Extent.Text
+		}
+		$e2eText = "param([string]`$Name, [switch]`$Flag, [string]`$Log)`r`n" + ($e2eFunctions -join "`r`n") + "`r`n" + @'
+Import-SelfXSecurityModule
+$run = Get-SelfXPowerShell7Restart -ScriptPath $PSCommandPath -Bound $PSBoundParameters -Allowed @{ Name = 'Text'; Flag = 'Switch'; Log = 'Text' }
+if ($run.Restart) { $code = Start-SelfXPowerShell7 -Restart $run; if ($null -ne $code) { exit $code } }
+Add-Content -LiteralPath $Log -Value ('{0}|{1}|{2}' -f $PSVersionTable.PSEdition, $Name, [bool]$Flag)
+exit 5
+'@
+		[IO.File]::WriteAllText($e2eScript, $e2eText, (New-Object System.Text.UTF8Encoding($true)))
+		$null = & $windowsPowerShell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $e2eScript -Name 'Program Files' -Flag -Log $e2eLog 2>&1
+		$e2eExit = $LASTEXITCODE
+		Assert-Equal $e2eExit 5 'P7c end to end: Windows PowerShell 5.1 returns the exit code of PowerShell 7'
+		Assert-Equal ((@(Get-Content -LiteralPath $e2eLog -ErrorAction SilentlyContinue)) -join ';') 'Core|Program Files|True' 'P7c end to end: the script ran exactly once, in PowerShell 7, with its parameters'
+	}
+	else { Write-Output 'SKIP: P7c end to end (PowerShell 7 or Windows PowerShell 5.1 not found at its fixed path).' }
+
+	# P7c static: the functions of the restart are the same text in Install.ps1, Uninstall.ps1 and Collect-DeviceLogs.ps1 (indentation
+	# aside), each script lists exactly its own parameters as allowed, and the decision comes before any change.
+	$p7Files = @((Join-Path $PSScriptRoot 'Install.ps1'), (Join-Path $PSScriptRoot 'Uninstall.ps1'), (Join-Path $PSScriptRoot 'Sources\Scripts_to_run\Collect-DeviceLogs.ps1'))
+	$p7Trees = @{}
+	foreach ($file in $p7Files) { $t = $null; $e = $null; $p7Trees[$file] = [Management.Automation.Language.Parser]::ParseFile($file, [ref]$t, [ref]$e) }
+	foreach ($name in 'Test-SelfXPowerShell7', 'Import-SelfXSecurityModule', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'Start-SelfXPowerShell7') {
+		$texts = foreach ($file in $p7Files) {
+			$found = $p7Trees[$file].Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
+			if ($found) { (($found.Extent.Text -split "`r?`n") | ForEach-Object { $_.Trim() }) -join "`n" } else { '' }
+		}
+		Assert-Equal (@($texts | Where-Object { $_ }).Count) 3 "P7c: $name is defined in all three scripts"
+		Assert-Equal (@($texts | Select-Object -Unique).Count) 1 "P7c: $name is the same text in all three scripts"
+	}
+	$restartText = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-SelfXPowerShell7Restart' }, $true).Extent.Text
+	Assert-Equal ($restartText -match "'-NoProfile -NonInteractive -ExecutionPolicy Bypass -File ") $true 'P7c: the command line is fixed (-NoProfile -NonInteractive -ExecutionPolicy Bypass -File)'
+	Assert-Equal ([regex]::IsMatch($restartText, '(?i)-Command|-EncodedCommand')) $false 'P7c: the restart never uses -Command'
+	foreach ($file in $p7Files) {
+		$tree = $p7Trees[$file]
+		$params = @($tree.ParamBlock.Parameters | ForEach-Object { $_.Name.VariablePath.UserPath } | Sort-Object)
+		$call = $tree.Find({ param($node) $node -is [Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Get-SelfXPowerShell7Restart' }, $true)
+		$table = $call.Find({ param($node) $node -is [Management.Automation.Language.HashtableAst] }, $true)
+		$allowed = @($table.KeyValuePairs | ForEach-Object { "$($_.Item1.Value)" } | Sort-Object)
+		Assert-Equal ($allowed -join ',') ($params -join ',') "P7c: $(Split-Path -Leaf $file) passes exactly its own parameters on"
+		# The first statement that changes something: the admin check of Install.ps1 and Uninstall.ps1 comes right before it, the report of
+		# Collect-DeviceLogs.ps1 starts after $ScriptVersion.
+		$text = [IO.File]::ReadAllText($file)
+		$at = $text.IndexOf('$PowerShellRun = Get-SelfXPowerShell7Restart')
+		$marker = $(if ($file -like '*Collect-DeviceLogs.ps1') { '$ScriptVersion = ' } else { '$IsAdmin = ' })
+		Assert-Equal ($at -gt 0 -and $at -lt $text.IndexOf($marker) -and ($file -like '*Collect-DeviceLogs.ps1' -or $text.IndexOf($marker) -lt $text.IndexOf('Start-Transcript'))) $true "P7c: $(Split-Path -Leaf $file) decides about PowerShell 7 before it changes anything"
+	}
+	$installText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1'))
+	Assert-Equal ([regex]::IsMatch($installText, "(?m)^[^#\r\n]*PSEdition -eq 'Core'\) \{ throw")) $false 'P7c: Install.ps1 runs in PowerShell 7 (no refusal of the edition Core)'
+	Assert-Equal ([regex]::IsMatch($installText, '(?m)^[^#\r\n]*\b(New|Limit|Remove)-EventLog\b')) $false 'P7c: Install.ps1 uses no *-EventLog cmdlet (PowerShell 7 has none)'
 
 	Reset-Package
 	Remove-Item -LiteralPath (Join-Path $bin 'SelfX.exe')
