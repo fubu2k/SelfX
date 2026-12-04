@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.19
+    Version : 3.1.20
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -162,6 +162,8 @@
                                               another user in the run slot ends with DONE 0, both jobs listed at the same time, both slots free, cache valid
     3.1.19   2026-12-04  fubu2k               R6b-R (code review): a HEALTH request that waits is refused with R06 when a repair starts during the wait; slots
                                               and the entry of the user are free afterwards
+    3.1.20   2026-12-04  fubu2k               Background check: GetLastFullCheck (cases), the loop reads the status cache once before the loop, a single
+                                              check does not count as a full check, a full run does
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -3466,11 +3468,15 @@ New-Item -ItemType Directory -Path $b15Root -Force | Out-Null
 foreach ($name in 'HealthStatus.ps1', 'SelfXPaths.ps1', 'SelfXEnvironment.ps1', 'SelfXDefender.ps1', 'SelfXSearch.ps1', 'SelfXDeviceSecurity.ps1', 'Health_Config.xml') {
 	Copy-Item -LiteralPath (Join-Path $PSScriptRoot "Sources\$name") -Destination $b15Root
 }
+# Background check: the time of a full check is kept by the service; a single check must not change it.
+$fullTicksField = [SelfX.SelfXService].GetField('lastFullHealthTicks', $instanceFlags)
+$ticksBeforeSingle = if ($null -ne $fullTicksField) { [long]$fullTicksField.GetValue($evService) } else { [long]-1 }
 $b15Answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $b15Root 'HealthStatus.ps1'), 'HealthStatus.ps1', 60, 'TEST\b15', $true, (' -OnlyId Custom -OnlyName ' + $unknownName), $null, $false, $false, $null, $null))
 $b15Rows = @()
 if ($b15Answer -like 'HEALTH *') { try { $b15Rows = @([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b15Answer.Substring(7))) | ConvertFrom-Json) } catch { $b15Rows = @() } }
 Assert-True ($b15Answer -like 'HEALTH *') "R6b-R3 (B-15): a single check of an unknown custom row is answered with HEALTH (got '$(if ($b15Answer.Length -gt 80) { $b15Answer.Substring(0, 80) } else { $b15Answer })')"
 Assert-True ($b15Rows.Count -eq 1 -and "$($b15Rows[0].Id)" -ceq 'Collection' -and "$($b15Rows[0].Status)" -ceq 'Unknown') "R6b-R3 (B-15): the answer is the row Collection/Unknown ($(@($b15Rows | ForEach-Object { "$($_.Id)/$($_.Status)" }) -join ', '))"
+Assert-True ($null -ne $fullTicksField -and [long]$fullTicksField.GetValue($evService) -eq $ticksBeforeSingle) 'Background check: a single check of a user does not count as a full check (it would delay the background check)'
 # Through ProcessRequest: the request passes the pattern and the slots (it ends at the file check of the test installation, not with BUSY).
 # The full check of the same user within the pause is BUSY with R05 (the window waits SelfX_HealthRetryDelayMs for it); after the pause it
 # is not BUSY. The status cache is older than a minute, so the full check is not answered from it.
@@ -3528,7 +3534,7 @@ if ($null -ne $dueMethod -and $null -ne $noteMethod -and $null -ne $runStartedFi
 	$notDueBefore = @(Get-NotDueLines).Count
 	[void]$noteMethod.Invoke($whenService, [object[]]@($t0, 15))
 	$notDue = @(Get-NotDueLines)
-	Assert-True ($notDue.Count -eq $notDueBefore + 1 -and $notDue[-1] -match '2030-01-01 12:00:00 UTC' -and $notDue[-1] -match '2030-01-01 12:15:00 UTC') "R6b-R6: after the start the line names the last change of the status cache and the next check ($($notDue[-1]))"
+	Assert-True ($notDue.Count -eq $notDueBefore + 1 -and $notDue[-1] -match '2030-01-01 12:00:00 UTC' -and $notDue[-1] -match '2030-01-01 12:15:00 UTC') "R6b-R6: after the start the line names the last full check and the next check ($($notDue[-1]))"
 	Assert-True ($notDue[-1] -notmatch 'last result') 'R6b-R6: the line does not call the time "last result" (a check of a user also writes the status cache)'
 	[void]$noteMethod.Invoke($whenService, [object[]]@($t0, 15))
 	Assert-True (@(Get-NotDueLines).Count -eq $notDueBefore + 1) 'R6b-R6: the same line is not written again every minute'
@@ -3540,6 +3546,29 @@ if ($null -ne $dueMethod -and $null -ne $noteMethod -and $null -ne $runStartedFi
 }
 Assert-True ($sourceText -match 'lastBackgroundAttempt = DateTime\.UtcNow;\s*backgroundRunStarted = true;') 'R6b-R6: the background loop marks its first run where it starts it'
 Assert-True ($sourceText -match 'if \(!IsBackgroundCheckDue\(last, DateTime\.UtcNow, settings\.IntervalMinutes\)\)\s*\{[^}]*NoteBackgroundNotDue\(last, settings\.IntervalMinutes\);') 'R6b-R6: the background loop uses IsBackgroundCheckDue and NoteBackgroundNotDue'
+
+# Background check: the interval counts from the last full check (GetLastFullCheck: the latest of the last background start, the last full
+# run of the process and the time of the status cache at the start). A single check writes the status cache too; before this change its time
+# moved the background check, so users who checked single rows more often than the interval kept it from running.
+$lastFullMethod = [SelfX.SelfXService].GetMethod('GetLastFullCheck', $staticFlags)
+Assert-True ($null -ne $lastFullMethod) 'Background check: the service has GetLastFullCheck'
+if ($null -ne $lastFullMethod) {
+	$tb = [datetime]::new(2030, 6, 1, 12, 0, 0, [DateTimeKind]::Utc)
+	$none = [datetime]::new(0, [DateTimeKind]::Utc)
+	foreach ($case in @(
+		@([datetime]::MinValue, $none, [datetime]::MinValue, $tb, [datetime]::MinValue, 'nothing known: due at once'),
+		@([datetime]::MinValue, $none, $tb.AddMinutes(-5), $tb, $tb.AddMinutes(-5), 'after the start: the time of the status cache'),
+		@($tb.AddMinutes(-20), $none, $tb.AddMinutes(-30), $tb, $tb.AddMinutes(-20), 'the last background start'),
+		@($tb.AddMinutes(-20), $tb.AddMinutes(-3), $tb.AddMinutes(-30), $tb, $tb.AddMinutes(-3), 'a full check of a user'),
+		@([datetime]::MinValue, $none, $tb.AddHours(5), $tb, $tb, 'a status cache from the future counts as now'))) {
+		$got = [datetime]$lastFullMethod.Invoke($null, [object[]]@($case[0], $case[1], $case[2], $case[3]))
+		Assert-True ($got -eq $case[4]) "Background check: last full check = $($case[4].ToString('u')) for $($case[5]) (got $($got.ToString('u')))"
+	}
+}
+$loopText = [regex]::Match($sourceText, '(?s)void BackgroundLoop\(\).*?\r?\n        \}').Value
+Assert-True ($loopText.Contains('DateTime last = GetLastFullCheck(lastBackgroundAttempt, new DateTime(Interlocked.Read(ref lastFullHealthTicks), DateTimeKind.Utc), cacheAtStart, DateTime.UtcNow);')) 'Background check: the loop takes the last full check, not the last write of the status cache'
+Assert-True (([regex]::Matches($loopText, 'GetLastWriteTimeUtc\(cacheFile\)')).Count -eq 1 -and $loopText.IndexOf('GetLastWriteTimeUtc(cacheFile)') -lt $loopText.IndexOf('while (!stopping)')) 'Background check: the time of the status cache is read once, before the loop'
+Assert-True ($sourceText -match 'if \(string\.IsNullOrEmpty\(healthFilter\)\)\s*\{\s*WriteInventory\(text\);\s*Interlocked\.Exchange\(ref lastFullHealthTicks, DateTime\.UtcNow\.Ticks\);\s*\}' -and ([regex]::Matches($sourceText, 'Interlocked\.Exchange\(ref lastFullHealthTicks')).Count -eq 1) 'Background check: only a successful full run sets the time of the last full check'
 
 # R6b-R9: HEALTH and RUN at the same time, with real processes. A health run takes healthLock as the HEALTH branch does and runs a test check
 # that needs five seconds; meanwhile a RUN of another user takes runLock as the RUN branch does and ends with DONE 0. Both runs have their
@@ -3595,6 +3624,8 @@ Assert-True ($healthLockEv.CurrentCount -eq 1 -and $runLockEv.CurrentCount -eq 1
 $cacheOk = $false
 try { $cacheOk = @([IO.File]::ReadAllText($evCacheFile) | ConvertFrom-Json).Count -eq 1 } catch { $cacheOk = $false }
 Assert-True $cacheOk 'R6b-R9: the status cache is valid JSON after both runs'
+$fullTicksNow = if ($null -ne $fullTicksField) { [long]$fullTicksField.GetValue($evService) } else { [long]-1 }
+Assert-True ($fullTicksNow -gt $ticksBeforeSingle -and ([datetime]::UtcNow - [datetime]::new($fullTicksNow, [DateTimeKind]::Utc)).TotalMinutes -lt 2) 'Background check: a full health run counts as a full check'
 
 # --- N5 (pass 2): an unexpected exception while a request is processed gets the fixed answer, not a timeout ---
 Assert-True ($sourceText -match 'response = "ERROR Internal error";') 'N5: the service answers an unexpected exception with the fixed text ERROR Internal error'
