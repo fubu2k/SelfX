@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.11
+    Version : 3.1.12
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -98,6 +98,8 @@
                                               comparison of the same text covers New-SelfXPowerShell7StartInfo and Test-SelfXPowerShell7Start
     3.1.11   2026-12-04  fubu2k               P7-R14: Install.ps1 and Uninstall.ps1 stop on an -InstallFolder that is not a full path (static: before the working
                                               folder and the restart; behaviour of the check in PowerShell 7 and Windows PowerShell 5.1)
+    3.1.12   2026-12-04  fubu2k               P7-N2: Test-SelfXSignerSubject (made-up subject with lines CN and O inside a value, comma in quotation marks,
+                                              two CN, missing O, other spelling, CR LF and LF, real pwsh.exe); it is one of the shared functions
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -122,7 +124,7 @@ foreach ($name in 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-Sel
 # it loads Microsoft.PowerShell.Security from $PSHOME first; checksums of this test use Get-SelfXFileSha256.
 Import-SelfXSecurityModule
 # P7-R: functions added by the review fixes. A missing one is a failure of this test, not a stop (red proof before the fix).
-foreach ($name in 'New-SelfXPowerShell7StartInfo', 'Test-SelfXPowerShell7Start', 'Get-SelfXRestartParentId') {
+foreach ($name in 'New-SelfXPowerShell7StartInfo', 'Test-SelfXPowerShell7Start', 'Get-SelfXRestartParentId', 'Test-SelfXSignerSubject') {
 	$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 	Assert-Equal ($null -ne $definition) $true "P7-R: Install.ps1 defines $name"
 	if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
@@ -487,7 +489,7 @@ try { $null = Test-SelfXWorkFolderSafe -Path $Probe; 'workfolder=answer' } catch
 	if ((Test-Path -LiteralPath $realPwsh -PathType Leaf) -and (Test-Path -LiteralPath $windowsPowerShell -PathType Leaf)) {
 		$e2eScript = Join-Path $restartFolder 'e2e.ps1'
 		$e2eLog = Join-Path $restartFolder 'e2e.log'
-		$e2eFunctions = foreach ($name in 'Test-SelfXPowerShell7', 'Import-SelfXSecurityModule', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'New-SelfXPowerShell7StartInfo', 'Test-SelfXPowerShell7Start', 'Start-SelfXPowerShell7') {
+		$e2eFunctions = foreach ($name in 'Test-SelfXPowerShell7', 'Import-SelfXSecurityModule', 'Test-SelfXSignerSubject', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'New-SelfXPowerShell7StartInfo', 'Test-SelfXPowerShell7Start', 'Start-SelfXPowerShell7') {
 			$ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true).Extent.Text
 		}
 		$e2eText = "param([string]`$Name, [switch]`$Flag, [string]`$Log)`r`n" + ($e2eFunctions -join "`r`n") + "`r`n" + @'
@@ -522,7 +524,7 @@ exit 5
 	$p7Files = @((Join-Path $PSScriptRoot 'Install.ps1'), (Join-Path $PSScriptRoot 'Uninstall.ps1'), (Join-Path $PSScriptRoot 'Sources\Scripts_to_run\Collect-DeviceLogs.ps1'))
 	$p7Trees = @{}
 	foreach ($file in $p7Files) { $t = $null; $e = $null; $p7Trees[$file] = [Management.Automation.Language.Parser]::ParseFile($file, [ref]$t, [ref]$e) }
-	foreach ($name in 'Test-SelfXPowerShell7', 'Import-SelfXSecurityModule', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'New-SelfXPowerShell7StartInfo', 'Test-SelfXPowerShell7Start', 'Start-SelfXPowerShell7') {
+	foreach ($name in 'Test-SelfXPowerShell7', 'Import-SelfXSecurityModule', 'Test-SelfXSignerSubject', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'New-SelfXPowerShell7StartInfo', 'Test-SelfXPowerShell7Start', 'Start-SelfXPowerShell7') {
 		$texts = foreach ($file in $p7Files) {
 			$found = $p7Trees[$file].Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 			if ($found) { (($found.Extent.Text -split "`r?`n") | ForEach-Object { $_.Trim() }) -join "`n" } else { '' }
@@ -625,6 +627,42 @@ exit 5
 		}
 	}
 	else { Write-Output "SKIP: P7-R5 file with the signer Microsoft Windows (powershell.exe of System32 has no valid signature of that signer here: $($windowsSignature.Status))." }
+
+	# P7-N2: the subject of the signer as Decode(UseNewLines) gives it. Windows puts a value with a separator or a line break in quotation
+	# marks, but the line break stays inside the value, so a value can hold lines that look like fields. A subject with a quotation mark is
+	# refused; otherwise exactly one line CN=<name> and one line O=<name> (exact, case-sensitive), with CR LF or LF as line end.
+	Invoke-P7RCase 'P7-N2 subject of the signer' {
+		$subjectCheck = {
+			param([string]$Subject, [string]$Name = 'Microsoft Corporation')
+			if (Get-Command -Name Test-SelfXSignerSubject -CommandType Function -ErrorAction SilentlyContinue) { Test-SelfXSignerSubject -Subject $Subject -SignerName $Name } else { '<function missing>' }
+		}
+		$useNewLines = [System.Security.Cryptography.X509Certificates.X500DistinguishedNameFlags]::UseNewLines
+		$madeUp = New-Object -TypeName System.Security.Cryptography.X509Certificates.X500DistinguishedName -ArgumentList ("OU=`"a`r`nCN=Microsoft Corporation`r`nO=Microsoft Corporation`r`nb`", C=US")
+		$madeUpText = $madeUp.Decode($useNewLines)
+		Assert-Equal ([regex]::IsMatch($madeUpText, '(?m)^CN=Microsoft Corporation\r?$') -and [regex]::IsMatch($madeUpText, '(?m)^O=Microsoft Corporation\r?$')) $true 'P7-N2: the made-up subject has lines CN=... and O=... inside the value of OU'
+		Assert-Equal (& $subjectCheck $madeUpText) 'its signer name cannot be read safely' 'P7-N2: a subject whose OU makes up the lines CN and O is refused (CR LF)'
+		Assert-Equal (& $subjectCheck ($madeUpText -replace "`r`n", "`n")) 'its signer name cannot be read safely' 'P7-N2: the same subject with LF is refused'
+		$comma = (New-Object -TypeName System.Security.Cryptography.X509Certificates.X500DistinguishedName -ArgumentList ('CN="Microsoft Corporation, Inc.", O=Microsoft Corporation')).Decode($useNewLines)
+		Assert-Equal (& $subjectCheck $comma) 'its signer name cannot be read safely' "P7-N2: a value with a comma (in quotation marks) is refused ($($comma -replace '\s+', ' '))"
+		Assert-Equal (& $subjectCheck "C=US`r`nS=Washington`r`nL=Redmond`r`nO=Microsoft Corporation`r`nCN=Microsoft Corporation") '' 'P7-N2: CN and O Microsoft Corporation pass (CR LF)'
+		Assert-Equal (& $subjectCheck "C=US`nO=Microsoft Corporation`nCN=Microsoft Corporation") '' 'P7-N2: CN and O Microsoft Corporation pass (LF)'
+		Assert-Equal (& $subjectCheck "CN=Microsoft Corporation`r`nCN=Microsoft Corporation`r`nO=Microsoft Corporation") 'its signer is not Microsoft Corporation' 'P7-N2: two lines CN are refused'
+		Assert-Equal (& $subjectCheck "C=US`r`nCN=Microsoft Corporation") 'its signer is not Microsoft Corporation' 'P7-N2: a missing O is refused'
+		Assert-Equal (& $subjectCheck "O=microsoft corporation`r`nCN=Microsoft Corporation") 'its signer is not Microsoft Corporation' 'P7-N2: another spelling (case) is refused'
+		Assert-Equal (& $subjectCheck "O=Microsoft Corporation`r`nCN=Microsoft Windows") 'its signer is not Microsoft Corporation' 'P7-N2: the signer Microsoft Windows is refused'
+		Assert-Equal (& $subjectCheck "O=Contoso Ltd`r`nCN=Contoso Ltd" 'Contoso Ltd') '' 'P7-N2: the expected name is a parameter'
+		Assert-Equal (& $subjectCheck '') 'its signer is not Microsoft Corporation' 'P7-N2: an empty subject is refused'
+		# Test-SelfXPowerShell7Signature reads the subject only through Test-SelfXSignerSubject (no second parser).
+		$signatureDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Test-SelfXPowerShell7Signature' }, $true)
+		$signatureCalls = @($signatureDefinition.FindAll({ param($node) $node -is [Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { $_.GetCommandName() })
+		Assert-Equal ($signatureCalls -contains 'Test-SelfXSignerSubject') $true 'P7-N2: Test-SelfXPowerShell7Signature calls Test-SelfXSignerSubject'
+		Assert-Equal ($signatureDefinition.Extent.Text -match "StartsWith\('CN='") $false 'P7-N2: Test-SelfXPowerShell7Signature has no parser of its own'
+		if (Test-Path -LiteralPath $realPwsh -PathType Leaf) {
+			$realSubject = (Get-AuthenticodeSignature -LiteralPath $realPwsh).SignerCertificate.SubjectName.Decode($useNewLines)
+			Assert-Equal $realSubject.Contains([string][char]34) $false 'P7-N2: the subject of the real pwsh.exe holds no quotation mark'
+			Assert-Equal (& $subjectCheck $realSubject) '' 'P7-N2: the subject of the real pwsh.exe passes'
+		}
+	}
 
 	# P7-R7: a 32-bit Windows PowerShell on 64-bit Windows never starts PowerShell 7; Install.ps1 checks the bitness before the restart.
 	Invoke-P7RCase 'P7-R7 32-bit' {
@@ -730,7 +768,7 @@ exit 5
 			$cwdWork = Join-Path $cwdRoot 'work'
 			New-Item -ItemType Directory -Path $cwdWork -Force | Out-Null
 			$tree = $p7Trees[(Join-Path $PSScriptRoot 'Uninstall.ps1')]
-			$functionTexts = foreach ($name in 'Test-SelfXPowerShell7', 'Import-SelfXSecurityModule', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'New-SelfXPowerShell7StartInfo', 'Test-SelfXPowerShell7Start', 'Start-SelfXPowerShell7') {
+			$functionTexts = foreach ($name in 'Test-SelfXPowerShell7', 'Import-SelfXSecurityModule', 'Test-SelfXSignerSubject', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'New-SelfXPowerShell7StartInfo', 'Test-SelfXPowerShell7Start', 'Start-SelfXPowerShell7') {
 				$found = $tree.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 				if ($found) { $found.Extent.Text }
 			}
@@ -787,7 +825,7 @@ exit 9
 		function New-P7EndToEndScript([string]$Source, [string]$Path, [string]$Tail) {
 			$t = $null; $e = $null
 			$tree = [Management.Automation.Language.Parser]::ParseFile($Source, [ref]$t, [ref]$e)
-			$functionTexts = foreach ($name in 'Test-SelfXPowerShell7', 'Import-SelfXSecurityModule', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'New-SelfXPowerShell7StartInfo', 'Test-SelfXPowerShell7Start', 'Start-SelfXPowerShell7') {
+			$functionTexts = foreach ($name in 'Test-SelfXPowerShell7', 'Import-SelfXSecurityModule', 'Test-SelfXSignerSubject', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'New-SelfXPowerShell7StartInfo', 'Test-SelfXPowerShell7Start', 'Start-SelfXPowerShell7') {
 				$found = $tree.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 				if ($found) { $found.Extent.Text }
 			}
