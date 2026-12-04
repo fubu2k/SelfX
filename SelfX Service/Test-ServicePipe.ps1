@@ -165,7 +165,8 @@
     3.1.20   2026-12-04  fubu2k               Event 4014 after a restart: Apps.reported.json (Id and State only), rate limited apps come with the next
                                               run, a still failed app is not reported again after a restart; negative cases (corrupt, empty, too
                                               large, not an array, wrong ID, state as text or not whole, an ID twice, more than 200 apps, old, future,
-                                              unsafe data folder, link)
+                                              unsafe data folder, link); apps that the cache no longer lists are forgotten (200 old apps
+                                              in the file do not block a new one)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -3501,6 +3502,19 @@ try {
 		Set-TestApp $userId "$($lateId)_1" '{"EnforcementState":5000,"ErrorCode":1603}'
 		$late = Invoke-AppReport
 		Assert-True ($late.Count -eq 1 -and [string]$late[0][2][1] -ceq $lateId -and [string]$late[0][2][3] -ceq '2000') "4014 restart: an app that fails after the restart is reported once with its state before the restart ($($late.Count))"
+		# Apps that the IME cache no longer lists are forgotten: a file at the limit of 200 apps (the apps of the cache and apps of earlier
+		# days) does not keep a new app from being reported, and the next file holds only the apps of the cache.
+		$cacheEntries = @([IO.File]::ReadAllText($appsReported) | ConvertFrom-Json | ForEach-Object { '{"Id":"' + $_.Id + '","State":' + $_.State + '}' })
+		$staleIds = @(1..(200 - $cacheEntries.Count) | ForEach-Object { '{0:x8}-cccc-4ccc-8ccc-cccccccccccc' -f $_ })
+		[IO.File]::WriteAllText($appsReported, ('[' + ((@($cacheEntries) + @($staleIds | ForEach-Object { '{"Id":"' + $_ + '","State":5000}' })) -join ',') + ']'), $appsUtf8)
+		Assert-True ((Invoke-AppRestart) -eq 200) "4014 restart: a file with the apps of the cache and $($staleIds.Count) apps of earlier days (200, the limit) is taken over"
+		$newId = '66666666-7777-4888-8999-aaaaaaaaaaaa'
+		Set-TestApp $userId "$($newId)_1" '{"EnforcementState":5000,"ErrorCode":1603}'
+		$afterStale = Invoke-AppReport
+		Assert-True ($afterStale.Count -eq 1 -and @(Get-AppIds $afterStale) -contains $newId) "4014 restart: a new failed app is reported although the file was at the limit with apps that the cache no longer lists ($($afterStale.Count) entries)"
+		$prunedText = if (Test-Path -LiteralPath $appsReported -PathType Leaf) { [IO.File]::ReadAllText($appsReported) } else { '' }
+		Assert-True ($prunedText -notmatch 'cccc-4ccc' -and $prunedText.Contains($newId)) '4014 restart: apps that the cache no longer lists are not written again'
+		Remove-Item -LiteralPath "HKCU:\$appKeyName\$userId\$($newId)_1" -Recurse -Force
 		# 4. Negative: missing, old, future, corrupt, empty or oversized file, an entry that is not as the service writes it, an unsafe data
 		# folder and a link in place of the file seed nothing; the first run then reports the failed apps again.
 		$goodText = if (Test-Path -LiteralPath $appsReported -PathType Leaf) { [IO.File]::ReadAllText($appsReported) } else { '[]' }

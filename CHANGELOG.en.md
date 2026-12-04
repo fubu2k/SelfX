@@ -340,7 +340,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   is at most 24 hours old, so only rows that changed since then are reported. An error that was never reported (the service stopped between
   the check and the event, or the rate limit left the event out) is still reported after the restart. Event 4014 works the same way:
   the service records the last state per Intune app in `ProgramData\SelfX\Cache\Apps.reported.json` (app ID and state only), so an app that is
-  still failed is not reported again after a restart, and an app whose event was left out is reported by the next check. The background check now writes a line once after a start
+  still failed is not reported again after a restart, and an app whose event was left out is reported by the next check. An app that the
+  cache no longer lists is forgotten, so the limit of 200 apps never blocks a new one. The background check now writes a line once after a start
   when it does not run yet because the status cache is younger than the interval, with the time of the next check; after the first
   background run of the service the line is not written again. `StartDelaySeconds` is the earliest time of the first check, which is due
   one interval after the last result (unchanged behaviour, now described in `Health_Config.xml` and the configuration guide). Not tried on a device.

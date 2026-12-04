@@ -268,7 +268,8 @@ Notes:
                                               refused with R06 when a repair started while it waited
     3.1.1    2026-12-04  fubu2k               4014 after a restart: the last state per app is kept in Cache\Apps.reported.json (Id, State; the same
                                               rules as Health.reported.json) and taken over at the start, so an app that is still failed is not
-                                              reported again; an app whose event was not written (rate limit, event log) counts as not reported
+                                              reported again; an app whose event was not written (rate limit, event log) counts as not reported;
+                                              an app ID that the IME cache no longer lists is forgotten (the limit of 200 counts only listed apps)
 */
 
 using System;
@@ -1723,7 +1724,9 @@ namespace SelfX
         /// The apps that changed to failed since the last reading of this service process, as {app ID, error code, previous state}.
         /// Per app ID a failed entry wins over the others (an app can have entries of several users or revisions). An app seen for the
         /// first time as failed counts as a change (previous state "-"), so the state after a restart is reported once. An entry with an
-        /// ID that is not a GUID or without a valid error code is not reported. At most MaxAppsTracked apps are remembered.
+        /// ID that is not a GUID or without a valid error code is not reported. At most MaxAppsTracked apps are remembered; an app ID that
+        /// the reading no longer lists is forgotten first, so the limit counts only apps of the IME cache (the table is kept across a
+        /// restart in Apps.reported.json and would otherwise fill up with apps that were removed or superseded).
         /// </summary>
         static List<string[]> FindAppFailureChanges(List<AppState> apps, Dictionary<string, int> lastState)
         {
@@ -1737,6 +1740,9 @@ namespace SelfX
                 if (!current.TryGetValue(app.Id, out known)) { current[app.Id] = app; order.Add(app.Id); }
                 else if (IsFailedAppState(app.State) && !IsFailedAppState(known.State)) current[app.Id] = app;
             }
+            List<string> gone = new List<string>();
+            foreach (string known in lastState.Keys) { if (!current.ContainsKey(known)) gone.Add(known); }
+            foreach (string known in gone) lastState.Remove(known);
             foreach (string id in order)
             {
                 AppState app = current[id];

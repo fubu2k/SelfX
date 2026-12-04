@@ -362,7 +362,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   alt ist; gemeldet werden nur Zeilen, die sich seitdem geändert haben. Ein Fehler, der nie gemeldet wurde (der Dienst endete zwischen Prüfung und
   Ereignis, oder die Drosselung hat das Ereignis ausgelassen), wird nach dem Neustart weiter gemeldet. Ereignis 4014 arbeitet genauso: Der
   Dienst hält den letzten Zustand je Intune-App in `ProgramData\SelfX\Cache\Apps.reported.json` fest (nur App-ID und Zustand), eine weiter
-  fehlgeschlagene App wird nach einem Neustart nicht erneut gemeldet, und eine App, deren Ereignis ausgelassen wurde, meldet die nächste Prüfung. Die Hintergrundprüfung schreibt nach dem Start einmal eine
+  fehlgeschlagene App wird nach einem Neustart nicht erneut gemeldet, und eine App, deren Ereignis ausgelassen wurde, meldet die nächste Prüfung. Eine App, die der
+  Cache nicht mehr führt, vergisst der Dienst; die Grenze von 200 Apps hält so keine neue App auf. Die Hintergrundprüfung schreibt nach dem Start einmal eine
   Zeile, wenn sie noch nicht läuft, weil der Status-Cache jünger als das Intervall ist (nach dem ersten Lauf der Hintergrundprüfung nicht mehr;
   `StartDelaySeconds` ist der früheste Zeitpunkt der ersten Prüfung, fällig ist sie ein Intervall nach dem letzten Ergebnis, das Verhalten ist unverändert
   und jetzt in `Health_Config.xml` und der Konfigurationsanleitung beschrieben), mit dem Zeitpunkt der nächsten Prüfung. Nicht auf einem Gerät ausprobiert.
