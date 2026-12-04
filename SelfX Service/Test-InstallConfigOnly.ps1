@@ -17,7 +17,7 @@
     Name    : Test-InstallConfigOnly.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.3
+    Version : 3.1.4
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -31,6 +31,7 @@
                                               Uninstall.ps1 removes the work folders of an interrupted update
     3.1.2    2026-12-03  fubu2k               R3-R: with UpdateDone next to UpdateOld the configuration package runs
     3.1.3    2026-12-04  fubu2k               P7: loads Get-SelfXFileSha256 (SHA256 through .NET instead of Get-FileHash)
+    3.1.4    2026-12-04  fubu2k               P7-R1: checksums through Get-SelfXFileSha256 and Import-SelfXSecurityModule at the start (module path of PowerShell 7)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -45,7 +46,7 @@ $tokens = $null
 $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Install.ps1'), [ref]$tokens, [ref]$parseErrors)
 Assert-Equal @($parseErrors).Count 0 'Install.ps1 parses'
-$names = 'Get-SelfXFileSha256', 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Get-SelfXPackageToolVersion', 'ConvertTo-SelfXTrustedSignerList', 'Test-SelfXFileSignature', 'Test-SelfXPackageCatalog',
+$names = 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Get-SelfXPackageToolVersion', 'ConvertTo-SelfXTrustedSignerList', 'Test-SelfXFileSignature', 'Test-SelfXPackageCatalog',
 	'ConvertTo-SelfXCodeVersion', 'Get-SelfXConfigMinCodeVersion', 'Test-SelfXConfigPackageLayout', 'Test-SelfXConfigFolder', 'Test-SelfXUnsignedPackageFile', 'Test-SelfXConfigPackageSignatures',
 	'Test-SelfXConfigListsMatch', 'Read-SelfXXmlFile', 'Get-SelfXInstallTimeSettings', 'Compare-SelfXInstallTimeSettings', 'Get-SelfXInstalledDeleteHelper',
 	'Move-SelfXFolderWithRetry', 'Restore-SelfXInterruptedConfig', 'Install-SelfXConfigFolder', 'Invoke-SelfXConfigOnly', 'Get-SelfXUpdateWorkFolder'
@@ -55,6 +56,9 @@ foreach ($name in $names) {
 	if (-not $definition) { $script:errors | ForEach-Object { Write-Output "FAIL: $_" }; exit 1 }
 	. ([scriptblock]::Create($definition.Extent.Text))
 }
+# P7-R1: this process may be Windows PowerShell 5.1 with the module path of PowerShell 7 (CI step of service-ci.yml). Like Install.ps1,
+# it loads Microsoft.PowerShell.Security from $PSHOME first; checksums of this test use Get-SelfXFileSha256.
+Import-SelfXSecurityModule
 # Nothing of the system is changed: the rights and the delete helper are replaced by functions that work inside the temporary folder.
 function Set-SelfXConfigFolderRights { param([string]$Path) }
 function Reset-SelfXConfigFolderRights { param([string]$Path) If($script:FailReset) { throw 'reset of the rights failed (test)' } }
@@ -70,7 +74,7 @@ $script:Root = Join-Path ([IO.Path]::GetTempPath()) ('SelfXConfigOnlyTest_' + [g
 $install = Join-Path $script:Root 'ProgramFiles\SelfX'
 $package = Join-Path $script:Root 'package'
 
-function Get-Sha([string]$Path) { (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash }
+function Get-Sha([string]$Path) { (Get-SelfXFileSha256 -LiteralPath $Path) }
 function Write-Json([string]$Path, $Object) { [IO.File]::WriteAllText($Path, ($Object | ConvertTo-Json -Depth 5)) }
 function New-ToolConfig([string]$Name = 'SelfX Support', [string]$Desktop = 'False', [string]$Privileges = 'Restricted') {
 	return "<?xml version=`"1.0`" encoding=`"utf-8`"?><GUI_Config><Shortcut_Name>$Name</Shortcut_Name><Shortcut_Desktop>$Desktop</Shortcut_Desktop><Shortcut_StartMenu>True</Shortcut_StartMenu><Show_Tray_Icon>True</Show_Tray_Icon><Service_Privileges>$Privileges</Service_Privileges></GUI_Config>"

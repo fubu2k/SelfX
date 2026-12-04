@@ -342,6 +342,10 @@ Rules for tests:
   certificate needs GitHub Actions or `SELFX_TEST_ALLOW_ROOT_IMPORT=1`.
 - When a test file is added to the Windows PowerShell 5.1 set, update the list and the expected count in
   `service-ci.yml`.
+- Tests of the Windows PowerShell 5.1 set also run in Windows PowerShell 5.1 with the module path of PowerShell 7: they use no
+  `Get-FileHash` (use `Get-SelfXFileSha256`) and load `Microsoft.PowerShell.Security` only through `Import-SelfXSecurityModule`.
+  Only the comparison with `Get-FileHash` and `tools\SelfXPackage.Common.ps1` (build machine) load `Microsoft.PowerShell.Utility`,
+  from the fixed folder `$PSHOME\Modules`.
 - Tests that cannot run locally (Autopilot, Intune, a second signed-in user, AppLocker / WDAC enforcement) go
   into the pull request as a manual test list. Say plainly what was not tried on a device.
 

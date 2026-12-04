@@ -16,7 +16,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.5
+    Version : 3.1.6
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -38,6 +38,7 @@
     3.1.3    2026-12-03  fubu2k               R3: the work folders of an interrupted update are removed with the delete helper (static check).
     3.1.4    2026-12-03  fubu2k               R3-R: Remove-SelfXInstallWorkFolder runs in the temporary folder (folder, file, junction: target stays).
     3.1.5    2026-12-04  fubu2k               P7: the event log is removed through Unregister-SelfXEventSource and Remove-SelfXClassicEventLog; no *-EventLog cmdlet.
+    3.1.6    2026-12-04  fubu2k               P7-R1: Import-SelfXSecurityModule at the start (module path of PowerShell 7)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -56,6 +57,11 @@ $definition = $ast.Find({ param($node) $node -is [Management.Automation.Language
 Assert-Equal ($null -ne $definition) $true 'Uninstall.ps1 defines Remove-SelfXTree'
 if (-not $definition) { $script:errors | ForEach-Object { Write-Output "FAIL: $_" }; exit 1 }
 . ([scriptblock]::Create($definition.Extent.Text))
+# P7-R1: this process may be Windows PowerShell 5.1 with the module path of PowerShell 7 (CI step of service-ci.yml). Like Uninstall.ps1,
+# it loads Microsoft.PowerShell.Security from $PSHOME first.
+$securityDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Import-SelfXSecurityModule' }, $true)
+Assert-Equal ($null -ne $securityDefinition) $true 'Uninstall.ps1 defines Import-SelfXSecurityModule'
+if ($securityDefinition) { . ([scriptblock]::Create($securityDefinition.Extent.Text)); Import-SelfXSecurityModule }
 
 # Event log SelfX (Remove-SelfXEventLog): the registration commands are replaced by functions of this test.
 $removeDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Remove-SelfXEventLog' }, $true)

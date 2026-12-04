@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.9
+    Version : 3.1.10
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -85,6 +85,8 @@
                                               root, values that cannot be passed, edition Core: no start), the fixed command line, exit codes 0/1/7 and one
                                               start, PSModulePath of the child, end to end in Windows PowerShell 5.1 with the real PowerShell 7; same text of
                                               the functions in Install.ps1, Uninstall.ps1 and Collect-DeviceLogs.ps1; no Core refusal, no *-EventLog cmdlet
+    3.1.10   2026-12-04  fubu2k               P7-R1: checksums through Get-SelfXFileSha256 and Import-SelfXSecurityModule at the start (runs in Windows PowerShell 5.1 with the
+                                              module path of PowerShell 7); Get-FileHash only for the comparison, from the fixed folder of $PSHOME
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -105,6 +107,9 @@ foreach ($name in 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-Sel
 	if (-not $definition) { $script:errors | ForEach-Object { Write-Output "FAIL: $_" }; exit 1 }
 	. ([scriptblock]::Create($definition.Extent.Text))
 }
+# P7-R1: this process may be Windows PowerShell 5.1 with the module path of PowerShell 7 (CI step of service-ci.yml). Like Install.ps1,
+# it loads Microsoft.PowerShell.Security from $PSHOME first; checksums of this test use Get-SelfXFileSha256.
+Import-SelfXSecurityModule
 
 # Privileges of the service: a fixed list; the strong LocalSystem privileges must not be in it.
 $privileges = @(Get-SelfXServicePrivileges)
@@ -226,8 +231,8 @@ function Reset-Package {
 		$binaryPath = Join-Path $bin $name.Replace('/', '\')
 		New-Item -ItemType Directory -Path (Split-Path -Parent $binaryPath) -Force | Out-Null
 		[IO.File]::WriteAllText($binaryPath, "binary $name")
-		$sources[$files[$name]] = (Get-FileHash -LiteralPath $sourcePath -Algorithm SHA256).Hash
-		$binaries[$name] = (Get-FileHash -LiteralPath $binaryPath -Algorithm SHA256).Hash
+		$sources[$files[$name]] = (Get-SelfXFileSha256 -LiteralPath $sourcePath)
+		$binaries[$name] = (Get-SelfXFileSha256 -LiteralPath $binaryPath)
 	}
 	$manifest = [ordered]@{ ManifestVersion = 3; ToolVersion = 'test'; BuiltUtc = ''; Sources = $sources; Binaries = $binaries }
 	[IO.File]::WriteAllText((Join-Path $bin 'SelfX.Binaries.json'), ($manifest | ConvertTo-Json -Depth 4))
@@ -245,7 +250,7 @@ try {
 	# N4: the check returns the verified hashes; Install.ps1 compares the bytes of SelfXSessionStarter.dll with this value before loading them.
 	Reset-Package
 	$verified = Test-SelfXPrebuiltBinaries -BinFolder $bin -PackageFolder $package
-	Assert-Equal $verified['SelfXSessionStarter.dll'] (Get-FileHash -LiteralPath (Join-Path $bin 'SelfXSessionStarter.dll') -Algorithm SHA256).Hash 'N4: the check returns the verified SHA256 of SelfXSessionStarter.dll'
+	Assert-Equal $verified['SelfXSessionStarter.dll'] (Get-SelfXFileSha256 -LiteralPath (Join-Path $bin 'SelfXSessionStarter.dll')) 'N4: the check returns the verified SHA256 of SelfXSessionStarter.dll'
 	Assert-Equal $verified.Count 7 'N4: the check returns one hash per checked file'
 
 	# P7 (device test M15): Windows PowerShell 5.1 that is not started directly by PowerShell 7 (through cmd.exe or Start-Process, as an
@@ -303,6 +308,10 @@ try { $null = Test-SelfXWorkFolderSafe -Path $Probe; 'workfolder=answer' } catch
 		Assert-Equal $childLines['workfolder'] 'answer' 'P7: Windows PowerShell 5.1 with the module path of PowerShell 7 checks a work folder (no missing Get-Acl)'
 	}
 
+	# P7-R1: Get-FileHash for the comparison below and for tools\SelfXPackage.Common.ps1 (build machine, loaded later): Microsoft.PowerShell.Utility
+	# from the fixed folder of the running PowerShell, so it loads also in Windows PowerShell 5.1 with the module path of PowerShell 7.
+	# Everything above ran without it.
+	Import-Module -Name (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Utility\Microsoft.PowerShell.Utility.psd1') -ErrorAction Stop
 	# P7b: SHA256 through .NET (Get-SelfXFileSha256) gives the value of Get-FileHash: an empty file, a large file and a file that another
 	# process holds open for reading; a file that cannot be read stops with its path.
 	$hashFolder = Join-Path $root 'p7hash'
@@ -529,7 +538,7 @@ exit 5
 		[IO.File]::WriteAllText($extra, 'third-party')
 		$manifestPath = Join-Path $bin 'SelfX.Binaries.json'
 		$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-		$manifest.Binaries | Add-Member -NotePropertyName $extraName -NotePropertyValue (Get-FileHash -LiteralPath $extra -Algorithm SHA256).Hash
+		$manifest.Binaries | Add-Member -NotePropertyName $extraName -NotePropertyValue (Get-SelfXFileSha256 -LiteralPath $extra)
 		[IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4))
 		Assert-Equal ((Test-Accepted) -like "refused*unexpected file '$([System.Management.Automation.WildcardPattern]::Escape($extraName))'*") $true "A manifest that lists $extraName is refused (also when the hash matches)"
 	}
@@ -553,7 +562,7 @@ exit 5
 	[IO.File]::WriteAllText($extraAudio, 'other')
 	$manifestPath = Join-Path $bin 'SelfX.Binaries.json'
 	$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-	$manifest.Binaries | Add-Member -NotePropertyName 'Audio/Other.dll' -NotePropertyValue (Get-FileHash -LiteralPath $extraAudio -Algorithm SHA256).Hash
+	$manifest.Binaries | Add-Member -NotePropertyName 'Audio/Other.dll' -NotePropertyValue (Get-SelfXFileSha256 -LiteralPath $extraAudio)
 	[IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4))
 	Assert-Equal ((Test-Accepted) -like 'refused*unexpected file*Audio/Other.dll*') $true 'An additional file listed below Audio is refused'
 
@@ -572,7 +581,7 @@ exit 5
 	[IO.File]::WriteAllText($extraDisturb, 'other')
 	$manifestPath = Join-Path $bin 'SelfX.Binaries.json'
 	$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-	$manifest.Binaries | Add-Member -NotePropertyName 'Disturb/Other.dll' -NotePropertyValue (Get-FileHash -LiteralPath $extraDisturb -Algorithm SHA256).Hash
+	$manifest.Binaries | Add-Member -NotePropertyName 'Disturb/Other.dll' -NotePropertyValue (Get-SelfXFileSha256 -LiteralPath $extraDisturb)
 	[IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4))
 	Assert-Equal ((Test-Accepted) -like 'refused*unexpected file*Disturb/Other.dll*') $true 'An additional file listed below Disturb is refused'
 
@@ -591,7 +600,7 @@ exit 5
 	[IO.File]::WriteAllText($extraNative, 'other')
 	$manifestPath = Join-Path $bin 'SelfX.Binaries.json'
 	$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-	$manifest.Binaries | Add-Member -NotePropertyName 'Native/Other.dll' -NotePropertyValue (Get-FileHash -LiteralPath $extraNative -Algorithm SHA256).Hash
+	$manifest.Binaries | Add-Member -NotePropertyName 'Native/Other.dll' -NotePropertyValue (Get-SelfXFileSha256 -LiteralPath $extraNative)
 	[IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4))
 	Assert-Equal ((Test-Accepted) -like 'refused*unexpected file*Native/Other.dll*') $true 'An additional file listed below Native is refused'
 
@@ -610,7 +619,7 @@ exit 5
 	[IO.File]::WriteAllText($extraSearch, 'other')
 	$manifestPath = Join-Path $bin 'SelfX.Binaries.json'
 	$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-	$manifest.Binaries | Add-Member -NotePropertyName 'Search/version.dll' -NotePropertyValue (Get-FileHash -LiteralPath $extraSearch -Algorithm SHA256).Hash
+	$manifest.Binaries | Add-Member -NotePropertyName 'Search/version.dll' -NotePropertyValue (Get-SelfXFileSha256 -LiteralPath $extraSearch)
 	[IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4))
 	Assert-Equal ((Test-Accepted) -like 'refused*unexpected file*Search/version.dll*') $true 'An additional file listed below Search is refused'
 
@@ -621,7 +630,7 @@ exit 5
 	[IO.File]::WriteAllText($oldAssist, 'old AI help client')
 	$manifestPath = Join-Path $bin 'SelfX.Binaries.json'
 	$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-	$manifest.Binaries | Add-Member -NotePropertyName 'Assist/SelfX.Assist.exe' -NotePropertyValue (Get-FileHash -LiteralPath $oldAssist -Algorithm SHA256).Hash
+	$manifest.Binaries | Add-Member -NotePropertyName 'Assist/SelfX.Assist.exe' -NotePropertyValue (Get-SelfXFileSha256 -LiteralPath $oldAssist)
 	[IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4))
 	Assert-Equal ((Test-Accepted) -like 'refused*Assist/SelfX.Assist.exe*') $true 'A manifest that still lists the removed AI help client is refused'
 
@@ -882,7 +891,7 @@ else {
 	$layoutLicences = [ordered]@{}
 	foreach ($licence in @($script:SelfXLicenseFileNames | ForEach-Object { $_.Substring('Licenses/'.Length) } | Where-Object { $script:SelfXRepositoryLicenseFiles -notcontains $_ })) {
 		[IO.File]::WriteAllText((Join-Path $layoutBin "Licenses\$licence"), "licence $licence")
-		$layoutLicences[$licence] = (Get-FileHash -LiteralPath (Join-Path $layoutBin "Licenses\$licence") -Algorithm SHA256).Hash
+		$layoutLicences[$licence] = (Get-SelfXFileSha256 -LiteralPath (Join-Path $layoutBin "Licenses\$licence"))
 	}
 	[IO.File]::WriteAllText((Join-Path $layoutBin 'SelfX.Binaries.json'), ([ordered]@{ ManifestVersion = 3; Sources = @{}; Binaries = [ordered]@{ 'Audio/SelfXAudio.dll' = '00'; 'Disturb/SelfXDisturb.dll' = '00'; 'Native/SelfXNative.dll' = '00'; 'Search/SelfXSearch.dll' = '00' }; Licenses = $layoutLicences } | ConvertTo-Json -Depth 3))
 	$licenceCount = Add-SelfXLicenseFolder -Stage $layoutPackage -LicenseSource (Split-Path -Parent $PSScriptRoot)
@@ -1677,7 +1686,7 @@ else {
 	$script:fakeCatalogError = $false
 	function Get-FakeKey([string]$Path) { return (Get-Item -LiteralPath $Path -Force).FullName.ToLowerInvariant() }
 	function Set-FakeSignature([string]$Path, [string]$Thumbprint, [string]$Status = 'Valid') {
-		$script:fakeSignatures[(Get-FakeKey $Path)] = @{ Status = $Status; Thumbprint = $Thumbprint; Hash = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash }
+		$script:fakeSignatures[(Get-FakeKey $Path)] = @{ Status = $Status; Thumbprint = $Thumbprint; Hash = (Get-SelfXFileSha256 -LiteralPath $Path) }
 	}
 	function Get-AuthenticodeSignature {
 		param([string]$LiteralPath, $ErrorAction)
@@ -1686,7 +1695,7 @@ else {
 		if (-not $entry) { return [pscustomobject]@{ Status = 'NotSigned'; SignerCertificate = $null } }
 		$status = $entry.Status
 		# A file changed after it was signed has the status HashMismatch, like a real signature.
-		if (($status -eq 'Valid') -and ($entry.Hash -ne (Get-FileHash -LiteralPath $LiteralPath -Algorithm SHA256).Hash)) { $status = 'HashMismatch' }
+		if (($status -eq 'Valid') -and ($entry.Hash -ne (Get-SelfXFileSha256 -LiteralPath $LiteralPath))) { $status = 'HashMismatch' }
 		$certificate = $null
 		if ($entry.Thumbprint) { $certificate = [pscustomobject]@{ Thumbprint = $entry.Thumbprint } }
 		return [pscustomobject]@{ Status = $status; SignerCertificate = $certificate }
@@ -1702,7 +1711,7 @@ else {
 		foreach ($file in @(Get-ChildItem -LiteralPath $folder -Recurse -File -Force)) {
 			$relative = $file.FullName.Substring($folder.Length + 1)
 			if ($FilesToSkip -contains $relative) { continue }
-			$pathItems[$relative] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+			$pathItems[$relative] = (Get-SelfXFileSha256 -LiteralPath $file.FullName)
 		}
 		return [pscustomobject]@{ Status = 'Valid'; HashAlgorithm = "$($catalog.HashAlgorithm)"; CatalogItems = $catalogItems; PathItems = $pathItems }
 	}
@@ -1714,12 +1723,14 @@ else {
 				$relative = $file.FullName.Substring($rootFolder.Length + 1)
 				if ($file.FullName -ieq $CatalogPath) { continue }
 				if (@($Skip | Where-Object { $relative.StartsWith($_ + '\', [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0) { continue }
-				$entries[$relative] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+				$entries[$relative] = (Get-SelfXFileSha256 -LiteralPath $file.FullName)
 			}
 		}
 		[IO.File]::WriteAllText($CatalogPath, (([ordered]@{ HashAlgorithm = $HashName; Files = $entries }) | ConvertTo-Json -Depth 4))
 		if ($Thumbprint) { Set-FakeSignature $CatalogPath $Thumbprint }
 	}
+	# P7-R1: Microsoft.PowerShell.Security was loaded at the start (Import-SelfXSecurityModule); the functions of this test still come first.
+	Assert-Equal "$((Get-Command -Name Get-AuthenticodeSignature).CommandType)|$((Get-Command -Name Test-FileCatalog).CommandType)" 'Function|Function' 'P7-R1: the stand-ins for Get-AuthenticodeSignature and Test-FileCatalog are used, not the loaded cmdlets'
 	$signedPackage = Join-Path $root 'signed\package'
 	$configCatalog = Join-Path $signedPackage 'Config\SelfX.Config.cat'
 	$codeCatalog = Join-Path $signedPackage 'SelfX.Code.cat'
@@ -1758,8 +1769,8 @@ else {
 	$verified = Test-SelfXPackageSignatures -PackageFolder $signedPackage -AllowedThumbprint $signerA
 	Assert-Equal $verified.Files $signableCount "signature: every program and script of the package except Detection.ps1 at the top was checked ($signableCount)"
 	Assert-Equal ($signableCount -gt 60) $true 'signature: the test package holds the scripts of the project'
-	Assert-Equal $verified.CodeListHash (Get-FileHash -LiteralPath (Join-Path $signedPackage 'App\SelfX.Code.json') -Algorithm SHA256).Hash 'signature: the SHA256 of the checked SelfX.Code.json is returned'
-	Assert-Equal $verified.ConfigListHash (Get-FileHash -LiteralPath (Join-Path $signedPackage 'Config\SelfX.Config.json') -Algorithm SHA256).Hash 'signature: the SHA256 of the checked SelfX.Config.json is returned'
+	Assert-Equal $verified.CodeListHash (Get-SelfXFileSha256 -LiteralPath (Join-Path $signedPackage 'App\SelfX.Code.json')) 'signature: the SHA256 of the checked SelfX.Code.json is returned'
+	Assert-Equal $verified.ConfigListHash (Get-SelfXFileSha256 -LiteralPath (Join-Path $signedPackage 'Config\SelfX.Config.json')) 'signature: the SHA256 of the checked SelfX.Config.json is returned'
 	Assert-Equal (Test-Signed @($signerB, $signerA.ToLowerInvariant())) 'accepted' 'signature: the signer is one of several allowed signers (any case)'
 	Assert-Equal ((Get-Refusal { Test-SelfXPackageSignatures -PackageFolder $signedPackage -AllowedThumbprint @('') }) -ne 'accepted') $true 'signature: an empty entry in the list of signers never means "everything is allowed"'
 	Assert-Equal ((Get-Refusal { Test-SelfXPackageSignatures -PackageFolder $signedPackage -AllowedThumbprint @('xyz') }) -match '^-TrustedSigner') $true 'signature: an invalid list of signers stops the check'
@@ -1946,8 +1957,8 @@ else {
 	Copy-SelfXPayload -PackageFolder $signedPackage -InstallFolder $device -SignedPackage
 	Assert-Equal (Get-TopEntries) 'App,Config' 'signed package: the install folder holds only App and Config'
 	Assert-Equal ((@(Get-ChildItem -LiteralPath $device -Recurse -File -Force -Filter '*.cat' | ForEach-Object { $_.FullName.Substring($device.Length + 1) }) | Sort-Object) -join ',') 'App\SelfX.Code.cat,Config\SelfX.Config.cat' 'signed package: both catalogs are installed next to their lists, nowhere else'
-	Assert-Equal (Get-FileHash -LiteralPath (Join-Path $device 'App\SelfX.Code.cat') -Algorithm SHA256).Hash $verified.CodeCatalogHash 'signed package: the installed code catalog is the checked one'
-	Assert-Equal (Get-FileHash -LiteralPath (Join-Path $device 'Config\SelfX.Config.cat') -Algorithm SHA256).Hash $verified.ConfigCatalogHash 'signed package: the installed configuration catalog is the checked one'
+	Assert-Equal (Get-SelfXFileSha256 -LiteralPath (Join-Path $device 'App\SelfX.Code.cat')) $verified.CodeCatalogHash 'signed package: the installed code catalog is the checked one'
+	Assert-Equal (Get-SelfXFileSha256 -LiteralPath (Join-Path $device 'Config\SelfX.Config.cat')) $verified.ConfigCatalogHash 'signed package: the installed configuration catalog is the checked one'
 	try { $installedCount = Test-SelfXInstalledFiles -InstallFolder $device -SignedPackage } catch { $installedCount = "refused: $($_.Exception.Message)" }
 	Assert-Equal $installedCount $packageCount 'signed package: the installed folders match both lists (the catalogs are not counted)'
 	Assert-Equal ((Get-Refusal { Test-SelfXInstalledFiles -InstallFolder $device }) -match 'SelfX\.Code\.cat is not listed') $true 'mode Hash: an installed catalog is refused like every unlisted file'

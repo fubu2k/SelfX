@@ -22,7 +22,7 @@
     Name    : Test-FileManifest.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.2
+    Version : 3.1.3
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -54,6 +54,7 @@
                                               link it and LICENSE.md.
     3.1.1    2026-12-01  fubu2k               THIRD-PARTY-NOTICES.txt is a licence text of the package (App\Licenses): list, root files; a missing file stops the build.
     3.1.2    2026-12-04  fubu2k               P7: loads Get-SelfXFileSha256 (SHA256 through .NET instead of Get-FileHash)
+    3.1.3    2026-12-04  fubu2k               P7-R1: checksums through Get-SelfXFileSha256 and Import-SelfXSecurityModule at the start (module path of PowerShell 7)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -83,6 +84,12 @@ function Get-FunctionText($Path, $Name) {
 	if (-not $definition) { $script:errors | ForEach-Object { Write-Output "FAIL: $_" }; exit 1 }
 	return $definition.Extent.Text
 }
+# P7-R1: this process may be Windows PowerShell 5.1 with the module path of PowerShell 7 (CI step of service-ci.yml). Like Install.ps1,
+# it loads Microsoft.PowerShell.Security from $PSHOME first; checksums of this test use Get-SelfXFileSha256. tools\SelfXPackage.Common.ps1
+# (build machine) uses Get-FileHash: Microsoft.PowerShell.Utility is loaded from the fixed folder of the running PowerShell for it.
+. ([scriptblock]::Create((Get-FunctionText (Join-Path $PSScriptRoot 'Install.ps1') 'Import-SelfXSecurityModule')))
+Import-SelfXSecurityModule
+Import-Module -Name (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Utility\Microsoft.PowerShell.Utility.psd1') -ErrorAction Stop
 # Dot-sourced here (script scope), not inside a function, so the functions stay visible.
 . (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\SelfXPackage.Common.ps1')
 # The placement rule of the generator keeps its own name; Install.ps1 has a copy of the same rule under the same name.
@@ -175,7 +182,7 @@ try {
 	$licenseList = [ordered]@{}
 	foreach ($name in @($script:SelfXLicenseFileNames | ForEach-Object { $_.Substring('Licenses/'.Length) } | Where-Object { $script:SelfXRepositoryLicenseFiles -notcontains $_ })) {
 		[IO.File]::WriteAllText((Join-Path $licenseBin $name), "licence text $name")
-		$licenseList[$name] = (Get-FileHash -LiteralPath (Join-Path $licenseBin $name) -Algorithm SHA256).Hash
+		$licenseList[$name] = (Get-SelfXFileSha256 -LiteralPath (Join-Path $licenseBin $name))
 	}
 	[IO.File]::WriteAllText((Join-Path $pristine 'Bin\SelfX.Binaries.json'), ([ordered]@{ ManifestVersion = 3; Sources = @{}; Binaries = @{}; Licenses = $licenseList } | ConvertTo-Json -Depth 3))
 	$licenseSource = Join-Path $root 'licence-source'
@@ -321,13 +328,13 @@ try {
 	}
 	foreach ($name in 'SelfXService.exe', 'SelfX.exe') {
 		Assert-Equal ($null -ne $manifest.Files.$name) $true "code list contains $name"
-		Assert-Equal $manifest.Files.$name (Get-FileHash -LiteralPath (Join-Path $pristine "Bin\$name") -Algorithm SHA256).Hash "code list: SHA256 of $name"
+		Assert-Equal $manifest.Files.$name (Get-SelfXFileSha256 -LiteralPath (Join-Path $pristine "Bin\$name")) "code list: SHA256 of $name"
 	}
-	Assert-Equal $manifest.Files.'Licenses/NOTICE.en.md' (Get-FileHash -LiteralPath (Join-Path $pristine 'App\Licenses\NOTICE.en.md') -Algorithm SHA256).Hash 'code list: SHA256 of a licence text'
+	Assert-Equal $manifest.Files.'Licenses/NOTICE.en.md' (Get-SelfXFileSha256 -LiteralPath (Join-Path $pristine 'App\Licenses\NOTICE.en.md')) 'code list: SHA256 of a licence text'
 	Assert-Equal (@($manifest.Files.PSObject.Properties.Name) | Where-Object { $_ -like 'WinRT/*' }).Count 0 'removed projection: nothing below WinRT/ in the code list'
-	Assert-Equal $manifest.Files.'Audio/SelfXAudio.dll' (Get-FileHash -LiteralPath (Join-Path $pristine 'Bin\Audio\SelfXAudio.dll') -Algorithm SHA256).Hash 'code list: SHA256 of the audio library'
-	Assert-Equal $manifest.Files.'Disturb/SelfXDisturb.dll' (Get-FileHash -LiteralPath (Join-Path $pristine 'Bin\Disturb\SelfXDisturb.dll') -Algorithm SHA256).Hash 'code list: SHA256 of the disturb library'
-	Assert-Equal $manifest.Files.'Native/SelfXNative.dll' (Get-FileHash -LiteralPath (Join-Path $pristine 'Bin\Native\SelfXNative.dll') -Algorithm SHA256).Hash 'code list: SHA256 of the native library'
+	Assert-Equal $manifest.Files.'Audio/SelfXAudio.dll' (Get-SelfXFileSha256 -LiteralPath (Join-Path $pristine 'Bin\Audio\SelfXAudio.dll')) 'code list: SHA256 of the audio library'
+	Assert-Equal $manifest.Files.'Disturb/SelfXDisturb.dll' (Get-SelfXFileSha256 -LiteralPath (Join-Path $pristine 'Bin\Disturb\SelfXDisturb.dll')) 'code list: SHA256 of the disturb library'
+	Assert-Equal $manifest.Files.'Native/SelfXNative.dll' (Get-SelfXFileSha256 -LiteralPath (Join-Path $pristine 'Bin\Native\SelfXNative.dll')) 'code list: SHA256 of the native library'
 	# The on-premises AI interface was removed: nothing of it is a file of the project, and no part of the package names it.
 	$removedNames = 'Assist/SelfX.Assist.exe', 'AssistHelper.ps1', 'AssistPolicy.ps1', 'Assist_Config.xml', 'DiagnosticPayload.ps1'
 	foreach ($name in $removedNames) {
@@ -350,7 +357,7 @@ try {
 	$strayEntries = @(Get-SelfXPackageEntries -Stage $pristine | Where-Object { $_.Name -like 'Assist/*' })
 	Assert-Equal $strayEntries.Count 0 'removed AI interface: a left-over Bin\Assist is not an entry of the package'
 	Remove-Item -LiteralPath $stray -Recurse -Force
-	Assert-Equal $manifest.Files.'Search/SelfXSearch.dll' (Get-FileHash -LiteralPath (Join-Path $pristine 'Bin\Search\SelfXSearch.dll') -Algorithm SHA256).Hash 'code list: SHA256 of the search library'
+	Assert-Equal $manifest.Files.'Search/SelfXSearch.dll' (Get-SelfXFileSha256 -LiteralPath (Join-Path $pristine 'Bin\Search\SelfXSearch.dll')) 'code list: SHA256 of the search library'
 	# The lists are in App and Config: they must not count as extra files.
 	Assert-Equal (Test-SelfXFileManifest -PackageFolder $pristine) ($count) 'check: the unchanged package is accepted'
 
@@ -803,7 +810,7 @@ try {
 		Assert-Equal (@($built.Binaries.PSObject.Properties.Name | Where-Object { ('/' + $_) -match $forbidden -or $_ -like 'WinRT/*' }) -join ', ') '' 'fall-back (Bin): SelfX.Binaries.json lists no such file'
 		foreach ($property in @($built.Licenses.PSObject.Properties)) {
 			$text = Join-Path $builtBin "Licenses\$($property.Name)"
-			Assert-Equal ((Test-Path -LiteralPath $text -PathType Leaf) -and (Get-FileHash -LiteralPath $text -Algorithm SHA256).Hash -eq "$($property.Value)") $true "fall-back (Bin): licence text $($property.Name) is listed with its SHA256"
+			Assert-Equal ((Test-Path -LiteralPath $text -PathType Leaf) -and (Get-SelfXFileSha256 -LiteralPath $text) -eq "$($property.Value)") $true "fall-back (Bin): licence text $($property.Name) is listed with its SHA256"
 			Assert-Equal ($script:SelfXLicenseFileNames -contains "Licenses/$($property.Name)") $true "fall-back (Bin): $($property.Name) is in the list of licence texts"
 		}
 		Assert-Equal ([IO.File]::ReadAllText((Join-Path $builtBin 'Licenses\dotnet-runtime.LICENSE.TXT')).StartsWith('The MIT License (MIT)')) $true 'fall-back (Bin): the licence text of the .NET runtime is the MIT licence'
