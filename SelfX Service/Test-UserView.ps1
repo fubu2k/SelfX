@@ -17,13 +17,16 @@
     Name    : Test-UserView.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 2.8.22
+    Version : 2.8.25
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-28  fubu2k               Collect-DeviceLogs.ps1 1.3.7 (no compiled OOBEComplete call).
+    2.8.23   2026-12-04  fubu2k               Collect-DeviceLogs.ps1 1.3.8 (P7: PowerShell 7 first).
+    2.8.24   2026-12-04  fubu2k               Collect-DeviceLogs.ps1 1.3.9 (P7-R: review fixes of the restart).
+    2.8.25   2026-12-04  fubu2k               Collect-DeviceLogs.ps1 1.3.10 (P7-N2: subject of the signer).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -158,7 +161,7 @@ Test-Pattern 'Write-Host "  \$\(Hide-OtherUsers \$finding\)"' 'console output of
 Test-Pattern 'function Add-Line \{ param\(\[string\]\$Text\) \$writer\.WriteLine\(\(Hide-OtherUsers \$Text\)\) \}' 'every report line passes through Hide-OtherUsers'
 Test-Pattern 'function Add-FileTail \{\s*param[^\r\n]*\s*Add-Line ''''\s*#[^\r\n]*\s*if \(\$UserView\) \{[^}]*return \}' 'file tails (IME, CBS, DISM, setup, Windows Update) are omitted'
 Test-Pattern 'function Add-FilteredLines \{\s*param[^\r\n]*\s*if \(\$UserView\) \{[^}]*return \}' 'filtered log lines are omitted'
-Test-Pattern "\`$ScriptVersion = '1\.3\.7'" 'script version 1.3.7'
+Test-Pattern "\`$ScriptVersion = '1\.3\.10'" 'script version 1.3.10'
 Test-Pattern "(?s)Invoke-Safe 'Teams bootstrapper logs'.*?Test-TrustedLogFile -File \`$candidate -Root \`$folder -TrustedOwnerSids \`$trustedOwners" 'Teams installer logs: only trusted files (owner, links) are listed and read'
 
 if ($script:errors.Count) {

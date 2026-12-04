@@ -21,8 +21,11 @@ Für Administratoren, vor der ersten Verteilung:
 
 1. **Windows 11 25H2** (Build 26200) oder neuer. Auf älteren Versionen bricht der Installer ohne Änderung ab. Leg
    in Intune die Voraussetzungsregel an.
-2. **PowerShell 7.6 oder neuer**, als eigene Win32-App verteilt (MSI, maschinenweit). Ohne PowerShell 7 wird SelfX
-   trotzdem installiert, Autopilot ist also nicht betroffen, aber es startet kein Skript.
+2. **PowerShell 7.6 (LTS) als MSI**, maschinenweit im Standardordner, als eigene Win32-App verteilt und als Abhängigkeit
+   von SelfX gesetzt. Nicht die MSIX- oder Store-Variante (auch nicht `winget install` ohne `--installer-type wix`). Ab
+   PowerShell 7.7 veröffentlicht Microsoft kein MSI mehr; 7.6 wird bis 14. November 2028 unterstützt. Ohne PowerShell 7 wird
+   SelfX trotzdem installiert, Autopilot ist also nicht betroffen, aber es startet kein Skript. So installierst du es:
+   Installationsanleitung, *Voraussetzungen*.
 3. **Bau dein Paket** mit dem Paket-Assistenten aus dem Nutzlast-Archiv `SelfX-Service-<Version>-payload.zip`. Du
    brauchst kein .NET SDK; auf den Geräten wird nichts kompiliert.
 4. **Lade** die `.intunewin` und das Erkennungsskript hoch, die der Assistent schreibt.
@@ -489,6 +492,28 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 ### Installation und Betrieb
 
+- **PowerShell 7 zuerst.** `Install.ps1`, `Uninstall.ps1` und `Collect-DeviceLogs.ps1` werden weiter mit Windows PowerShell 5.1
+  gestartet, laufen aber in PowerShell 7 weiter, wenn es da ist: einmal, am festen Pfad `%ProgramFiles%\PowerShell\7\pwsh.exe`,
+  nur mit Mindestversion, sicheren Rechten, ohne Link und mit gültiger Signatur des Signierers Microsoft Corporation unter einer
+  von zwei Microsoft-Wurzeln, und nur wenn es in einer kurzen Probe direkt davor startet und antwortet (`-Version`, 30 Sekunden),
+  mit fester Befehlszeile, in `System32` und mit dem Exitcode von PowerShell 7 für Intune. Ein Pfad-Parameter (`-InstallFolder`,
+  `-OutputPath`) wird nur als vollständiger Pfad weitergegeben. Eine 32-Bit-Windows-PowerShell startet PowerShell 7 nie. Ohne nutzbares PowerShell 7 bleibt der Lauf mit einer Warnung in Windows PowerShell 5.1; ein
+  unsicheres PowerShell 7 stoppt die Installation weiterhin. `Install.log`, `Uninstall.log` und der Bericht der Geräteprotokolle
+  nennen die PowerShell des Laufs. Der Installationsbefehl in Intune bleibt gleich.
+- **Installation von Hand aus einem PowerShell-7-Fenster.** Windows PowerShell 5.1, aus PowerShell 7 über `Start-Process` oder
+  `cmd.exe` gestartet, erbt die Modulordner von PowerShell 7; der Installer brach dann mit „Get-FileHash … nicht erkannt“ ab.
+  Die Skripte berechnen SHA256 jetzt über .NET und laden `Microsoft.PowerShell.Security` aus dem Ordner von Windows PowerShell
+  selbst, damit klappt es. Die CI lässt die Installer-Tests auch in dieser Lage laufen.
+- Das Windows-Ereignisprotokoll *SelfX* wird über .NET angelegt und entfernt (PowerShell 7 hat kein `New-EventLog`); die
+  Registrierung ist dieselbe wie bisher (Nachrichtendatei von .NET Framework).
+- `Uninstall.ps1`, aus dem Installationsordner gestartet (`%ProgramFiles%\SelfX\App`), verlässt den Ordner, bevor es in
+  PowerShell 7 weiterläuft; so lässt sich der Ordner löschen. `Install.ps1` beendet die wartende Windows PowerShell 5.1 nicht mehr,
+  wenn das Paket unterhalb des Installationsordners liegt.
+- Neue Option in der Anleitung: Der Installationsbefehl kann `pwsh.exe` direkt starten (mit PowerShell 7 als Abhängigkeit);
+  Standard bleibt `powershell.exe`.
+- `Install.ps1` und `Uninstall.ps1` brechen ab, wenn `-InstallFolder` kein vollständiger Pfad ist (zum Beispiel `.` oder `SelfX`).
+  Vorher las `Uninstall.ps1` einen solchen Pfad im Windows-Ordner und löschte dort.
+
 - **Update mit Rückweg.** Ein Update kopiert und prüft die neue Version zuerst neben der installierten; erst dann stoppt der
   Dienst, und die Dateien werden durch Umbenennen getauscht. Scheitert ein späterer Schritt, kommt die Version von vorher mit ihrem
   Dienst und Statussymbol zurück, und die Installation endet mit Exitcode 1. Ein Lauf, der mittendrin stoppte (Strom weg), wird
@@ -591,6 +616,9 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - Die Überwachungsanleitung zeigt die Ausgabe der Erkennung mit allen Prüfungsarten in der Reihenfolge des Skripts und nennt,
   wann `FailedApps` erscheint. Die deutsche Konfigurationsanleitung zitiert den Hinweis vor störenden Aktionen so, wie ihn das
   Fenster zeigt.
+- Die Installationsanleitung sagt in einem hervorgehobenen Kasten, wie PowerShell 7 zu installieren ist (7.6 LTS als MSI,
+  maschinenweit, Standardordner, Rechte unverändert, vor SelfX, aktuell halten), und erklärt, welche PowerShell die
+  Installation ausführt.
 - Texte für Menschen sagen *PowerShell 7* (die aktuelle Version, MSI von Microsoft) statt einer Versionsnummer: README,
   Installation, die Intune-Anleitung des Assistenten. Die Mindestversion steht einmal, in der Installationsanleitung,
   Kapitel 3.2, mit ihrem Grund. Sie ist unverändert: Eine ältere PowerShell 7 startet nichts als SYSTEM. Der Dienst
@@ -598,6 +626,14 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   R25), und seine Logzeile nennt die gefundene und die Mindestversion.
 
 ### Bekannte Grenzen
+
+- PowerShell 7 zuerst: mit den automatischen Tests und auf einem Entwicklungs-PC als SYSTEM über eine geplante Aufgabe und als
+  Administrator probiert (Installation, Update, Deinstallation, Protokollsammlung), jeweils mit einem echten Neustart von Windows
+  PowerShell 5.1 in PowerShell 7. Noch nicht probiert: ein Gerät ohne PowerShell 7, ein beschädigtes PowerShell 7 (die Probe vor
+  dem Neustart), der Installationsbefehl, der `pwsh.exe` direkt startet, Intune, Autopilot / ESP und Windows Server. Welche
+  PowerShell Intune für Erkennungsskripte nutzt, wurde auf keinem Gerät gesehen (Microsoft Learn nennt nur die Wahl 32 oder 64 Bit).
+- Das PowerShell 7, das Microsoft mit der nächsten Windows-Version mitliefern will, ist ein MSIX-Paket; SelfX nutzt es nicht
+  (Stand Dezember 2026).
 
 - Update von einer Version vor 3.1.0, das nach dem Tausch scheitert: Die Dateien kommen zurück, ihren Dienst meldet der Installer
   aber nicht wieder an; ein Dienst, der für dieses Programm noch angemeldet ist, wird gestartet.

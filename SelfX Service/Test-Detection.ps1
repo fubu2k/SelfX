@@ -17,7 +17,7 @@
     Name    : Test-Detection.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.0
+    Version : 3.1.1
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -29,6 +29,8 @@
     3.1.0    2026-11-28  fubu2k               "Not detected" ends with exit code 0 and no output (Intune and Configuration Manager).
     3.1.0    2026-12-03  fubu2k               R3: not detected while SelfX.UpdateOld exists (static check of the order).
     3.1.0    2026-12-03  fubu2k               R3-R: the check is part of Test-SelfXInstalledPackage and runs in the test folder for every row of the state table
+    3.1.1    2026-12-04  fubu2k               P7-R1: Import-SelfXSecurityModule at the start (module path of PowerShell 7)
+    3.1.1    2026-12-04  fubu2k               P7-R9: Detection.ps1 has no function of the restart and starts no pwsh.exe (static)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -56,6 +58,12 @@ $detectionScript = Join-Path $PSScriptRoot 'Detection.ps1'
 $commonScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\SelfXPackage.Common.ps1'
 
 Import-DetectionFunction $detectionScript @('Get-SelfXFilesDigest', 'Test-SelfXFilesList', 'Get-SelfXInstalledVersion', 'Test-SelfXInstalledPackage')
+# P7-R1: this process may be Windows PowerShell 5.1 with the module path of PowerShell 7 (CI step of service-ci.yml). Like Install.ps1,
+# it loads Microsoft.PowerShell.Security from $PSHOME first (the function of Install.ps1; Detection.ps1 itself needs no module of it).
+$installAst = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Install.ps1'), [ref]$null, [ref]$null)
+$securityDefinition = $installAst.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Import-SelfXSecurityModule' }, $true)
+Assert-Equal ($null -ne $securityDefinition) $true 'Install.ps1 defines Import-SelfXSecurityModule'
+if ($securityDefinition) { . ([scriptblock]::Create($securityDefinition.Extent.Text)); Import-SelfXSecurityModule }
 . $commonScript
 $files = [ordered]@{ 'Self_X.ps1' = 'aa11'; 'Languages/de.xml' = 'bb22'; 'Uninstall.ps1' = 'cc33'; 'SelfXService.exe' = 'dd44' }
 $plain = @{}; foreach ($key in $files.Keys) { $plain[$key] = $files[$key] }
@@ -356,6 +364,13 @@ try {
 } finally {
 	Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }
+
+# P7-R9: Detection.ps1 stays in Windows PowerShell 5.1 (Intune offers no PowerShell 7 for detection scripts): no function of the restart in
+# PowerShell 7 and no start of pwsh.exe or of another process.
+$detectionAst = [Management.Automation.Language.Parser]::ParseFile($detectionScript, [ref]$null, [ref]$null)
+$restartNames = @('Get-SelfXPowerShell7Restart', 'Start-SelfXPowerShell7', 'Test-SelfXPowerShell7Start', 'New-SelfXPowerShell7StartInfo', 'ConvertTo-SelfXRestartArgument', 'Test-SelfXPowerShell7Signature')
+Assert-Equal @($detectionAst.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $restartNames -contains $node.Name }, $true)).Count 0 'P7-R9: Detection.ps1 has no function of the restart in PowerShell 7'
+Assert-Equal ([IO.File]::ReadAllText($detectionScript) -match '(?i)pwsh|ProcessStartInfo|Diagnostics\.Process\]::Start|Start-Process') $false 'P7-R9: Detection.ps1 starts no pwsh.exe and no other process'
 
 if ($script:errors.Count) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }

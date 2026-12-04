@@ -13,7 +13,8 @@ Checked against `main` at commit `d2192be` (2026-11-27, `Version.txt` = 3.1.0).
    Never commit to `main`. Pull requests go from the branch to `main` of **fubu2k/SelfX**. The upstream
    (wbaeck/SelfX) is history only: nothing is merged from it and no pull request goes there.
 3. Name the execution context of every piece of code you touch: signed-in user, administrator, SYSTEM
-   (service), Intune installation (SYSTEM, Windows PowerShell 5.1), build machine or CI.
+   (service), Intune installation (SYSTEM, started in Windows PowerShell 5.1, goes on in PowerShell 7 when it is there),
+   build machine or CI.
 4. Security comes first. A change that widens what a normal user can make SYSTEM do is not acceptable,
    whatever the feature gain.
 
@@ -83,7 +84,8 @@ OneDrive, Outlook, Intune, Windows Update, network) and send device logs to the 
 | Service `Service\SelfXService.cs` (`SelfXService.exe`) | C# / .NET 10, self-contained | LocalSystem |
 | Starter `Service\SelfXLauncher.cs` (`SelfX.exe`), `SelfXSessionStarter.cs`, `SelfXAudio.cs`, `SelfXDisturb.cs`, `SelfXNative.cs`, `SelfXSearch.cs` | C# / .NET 10 (session starter: netstandard2.0) | user / installer |
 | Action and check scripts `Sources\Scripts_to_run`, `Sources\HealthChecks` | PowerShell 7 | user or SYSTEM, per catalogue |
-| `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Scripts_to_run\Collect-DeviceLogs.ps1` | **Windows PowerShell 5.1** compatible (Intune and Autopilot start them there) | SYSTEM |
+| `Install.ps1`, `Uninstall.ps1`, `Scripts_to_run\Collect-DeviceLogs.ps1` | **PowerShell 7 first**: started with Windows PowerShell 5.1 (Intune, Autopilot, by hand), each restarts itself once in the checked PowerShell 7 (`Get-SelfXPowerShell7Restart`, `Start-SelfXPowerShell7`, same text in all three, fixed path and command line, signer Microsoft Corporation under a fixed Microsoft root, a probe `-Version` just before, working folder System32, exit code passed back) and stays in 5.1 only without a usable PowerShell 7 (a 32-bit PowerShell never restarts: `Install.ps1` stops there, the other two stay in 5.1). Must stay **Windows PowerShell 5.1** compatible while that fallback exists; no `Get-FileHash` (use `Get-SelfXFileSha256`), `Microsoft.PowerShell.Security` only through `Import-SelfXSecurityModule`, no `*-EventLog` cmdlet | SYSTEM (Collect-DeviceLogs also user) |
+| `Detection.ps1` | **Windows PowerShell 5.1** (Intune offers no PowerShell 7 for detection scripts) | SYSTEM |
 | `tools\Intune\Detect-SelfXHealth.ps1` (detection script of Intune Remediations, uploaded by the administrator, not part of the package) | **Windows PowerShell 5.1**, plain ASCII, read only | SYSTEM (Intune Management Extension) |
 | `tools\*.ps1` | Windows PowerShell 5.1 and PowerShell 7 | build machine / CI |
 
@@ -218,7 +220,11 @@ pull request. They are constants in `SelfXService.cs`:
   rights of the trust anchor (`Set-SelfXDiagnosticsKey`), removed by `Uninstall.ps1`, only read by the service (`IsKeyProtected`,
   the same check as for the anchor). An unprotected key keeps the debug mode off (event 4018).
 - No `Invoke-Expression`, no string-built command lines, no plain-text passwords (the PSScriptAnalyzer rules in
-  `.github\PSScriptAnalyzerSettings.psd1` fail the CI). Start processes with an argument list. Passwords stay
+  `.github\PSScriptAnalyzerSettings.psd1` fail the CI). Start processes with an argument list. The one exception is the
+  restart in PowerShell 7 from Windows PowerShell 5.1 (`ConvertTo-SelfXRestartArgument`, `Get-SelfXPowerShell7Restart`), because
+  .NET Framework has no `ArgumentList`: fixed text, parameter names only from a fixed list per script, every value in quotation
+  marks, values with a quotation mark, a control character, a leading `-` or a trailing `\` are not passed, paths only as full
+  paths. New code does not use this exception; wherever an argument list is possible, it stays mandatory. Passwords stay
   `SecureString` and never reach a log, an output or an error message.
 - Logs and error messages: no tokens, no passwords, no contents of other users. Log text that comes from a
   request is cleaned first.
@@ -313,7 +319,7 @@ as done. A failing or skipped test is reported, never hidden.
 | Tool tests | `tools\Test-SelfXPackageWizard.ps1`, `Test-SelfXNuGetConfig.ps1`, `Test-SelfXAppLockerRules.ps1`, `Test-SelfXAsrEvents.ps1`, `Test-SelfXRelease.ps1`, `Test-SelfXWizardGui.ps1`, `Test-SelfXHealthDetection.ps1` | PowerShell 7 and Windows PowerShell 5.1 |
 | Documentation images | `tools\Test-SelfXDocImages.ps1` (every image in `docs\` is linked, every image link points to a file, alt text, names `selfx-<motif>-de.png` and `-en.png`, German pages link German images) | PowerShell 7 (job "Tests in PowerShell 7") |
 | Documentation links | `tools\Test-SelfXDocLinks.ps1` (every link between the Markdown files points to an existing file, exact case, and to an existing heading or `<a id>` anchor) | PowerShell 7 (job "Tests in PowerShell 7") |
-| Windows PowerShell 5.1 set (the CI expects exactly fourteen) | `Test-Compat51.ps1`, `Test-Detection.ps1`, `Test-FileManifest.ps1`, `Test-InstallBinaries.ps1`, `Test-InstallConfigOnly.ps1`, `Test-ProductName.ps1`, `Test-Uninstall.ps1` and the seven tool tests | job "Tests in Windows PowerShell 5.1" |
+| Windows PowerShell 5.1 set (the CI expects exactly fourteen) | `Test-Compat51.ps1`, `Test-Detection.ps1`, `Test-FileManifest.ps1`, `Test-InstallBinaries.ps1`, `Test-InstallConfigOnly.ps1`, `Test-ProductName.ps1`, `Test-Uninstall.ps1` and the seven tool tests; then `Test-InstallBinaries.ps1`, `Test-InstallConfigOnly.ps1`, `Test-Uninstall.ps1`, `Test-FileManifest.ps1` and `Test-Detection.ps1` once more in Windows PowerShell 5.1 started from PowerShell 7 with `Start-Process` (module path of PowerShell 7) | job "Tests in Windows PowerShell 5.1" |
 | Signing | `tools\Test-SelfXSigning.ps1` | both editions (job "Signing library") |
 | Build | `tools\Build-SelfXBinaries.ps1` twice, SBOM, `Test-InstallBinaries.ps1` and `Test-SafeDelete.ps1` with the built `Bin` (`SELFX_REQUIRE_BIN=1`), DLL load, service in console mode | job "Build with .NET 10 (self-contained)" |
 | Script analysis | PSScriptAnalyzer 1.23.0 on `SelfX Service` and `tools` with `.github\PSScriptAnalyzerSettings.psd1`; zero findings | job "PSScriptAnalyzer (security rules)" |
@@ -340,6 +346,10 @@ Rules for tests:
   certificate needs GitHub Actions or `SELFX_TEST_ALLOW_ROOT_IMPORT=1`.
 - When a test file is added to the Windows PowerShell 5.1 set, update the list and the expected count in
   `service-ci.yml`.
+- Tests of the Windows PowerShell 5.1 set also run in Windows PowerShell 5.1 with the module path of PowerShell 7: they use no
+  `Get-FileHash` (use `Get-SelfXFileSha256`) and load `Microsoft.PowerShell.Security` only through `Import-SelfXSecurityModule`.
+  Only the comparison with `Get-FileHash` and `tools\SelfXPackage.Common.ps1` (build machine) load `Microsoft.PowerShell.Utility`,
+  from the fixed folder `$PSHOME\Modules`.
 - Tests that cannot run locally (Autopilot, Intune, a second signed-in user, AppLocker / WDAC enforcement) go
   into the pull request as a manual test list. Say plainly what was not tried on a device.
 

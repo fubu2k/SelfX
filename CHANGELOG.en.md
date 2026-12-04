@@ -20,8 +20,10 @@ For administrators, before the first deployment:
 
 1. **Windows 11 25H2** (build 26200) or newer. On older versions the installer stops without a change. Add the
    requirement rule in Intune.
-2. **PowerShell 7.6 or newer**, deployed as its own Win32 app (MSI, machine-wide). Without it SelfX is still
-   installed, so Autopilot is not affected, but no script starts.
+2. **PowerShell 7.6 (LTS) as MSI**, machine-wide in the default folder, deployed as its own Win32 app and set as a dependency
+   of SelfX. Not the MSIX or Store version (also not `winget install` without `--installer-type wix`). Microsoft publishes
+   no MSI from PowerShell 7.7 on; 7.6 is supported until 14 November 2028. Without PowerShell 7 SelfX is still installed,
+   so Autopilot is not affected, but no script starts. How to install it: installation guide, *Requirements*.
 3. **Build your package** with the package wizard from the payload archive `SelfX-Service-<version>-payload.zip`.
    You need no .NET SDK; nothing is compiled on the devices.
 4. **Upload** the `.intunewin` and the detection script that the wizard writes.
@@ -458,6 +460,28 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Installation and operation
 
+- **PowerShell 7 first.** `Install.ps1`, `Uninstall.ps1` and `Collect-DeviceLogs.ps1` are still started with Windows
+  PowerShell 5.1, but go on in PowerShell 7 when it is there: once, at the fixed path `%ProgramFiles%\PowerShell\7\pwsh.exe`,
+  only when it has the minimum version, safe rights, no link and a valid signature of the signer Microsoft Corporation under one
+  of two Microsoft roots, and only when it starts and answers in a short probe just before (`-Version`, 30 seconds), with a fixed
+  command line, in `System32`, and with the exit code of PowerShell 7 for Intune. A path parameter (`-InstallFolder`,
+  `-OutputPath`) is passed on only as a full path. A 32-bit Windows PowerShell never starts PowerShell 7. Without a usable PowerShell 7 the run stays in Windows PowerShell 5.1 with a warning;
+  an unsafe PowerShell 7 still stops the installation. `Install.log`, `Uninstall.log` and the device logs report name the
+  PowerShell of the run. The Intune install command does not change.
+- **Installation by hand from a PowerShell 7 window.** Windows PowerShell 5.1 started from PowerShell 7 through `Start-Process`
+  or `cmd.exe` inherits the module folders of PowerShell 7; the installer then stopped with "Get-FileHash … not recognized".
+  The scripts now compute SHA256 through .NET and load `Microsoft.PowerShell.Security` from the folder of Windows PowerShell
+  itself, so this works. The CI runs the installer tests in this situation too.
+- The Windows event log *SelfX* is prepared and removed through .NET (PowerShell 7 has no `New-EventLog`); the registration is
+  the same as before (message file of the .NET Framework).
+- `Uninstall.ps1` started from the install folder (`%ProgramFiles%\SelfX\App`) leaves the folder before it goes on in
+  PowerShell 7, so the folder can be deleted. `Install.ps1` no longer ends the waiting Windows PowerShell 5.1 when the package
+  lies below the install folder.
+- New option in the guide: the install command can start `pwsh.exe` directly (with PowerShell 7 as a dependency); the default
+  stays `powershell.exe`.
+- `Install.ps1` and `Uninstall.ps1` stop when `-InstallFolder` is not a full path (for example `.` or `SelfX`). Before,
+  `Uninstall.ps1` read such a path in the Windows folder and deleted there.
+
 - **Update with a way back.** An update copies and checks the new version next to the installed one first; only then the service
   stops and the files are exchanged by renames. When a later step fails, the version of before comes back with its service and
   status icon, and the installation ends with exit code 1. A run that stopped in the middle (power loss) is undone or finished by
@@ -552,6 +576,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - Tests check that every picture and every link between the documents is valid.
 - The monitoring guide shows the detection output with all check types in the order of the script and says when
   `FailedApps` appears. The German configuration guide quotes the hint before disruptive actions as the window shows it.
+- The installation guide says in a highlighted box how to install PowerShell 7 (7.6 LTS as MSI, machine-wide, default folder,
+  rights unchanged, before SelfX, kept up to date) and explains which PowerShell runs the installation.
 - Texts for people say *PowerShell 7* (the current version, MSI from Microsoft) instead of a version number: README,
   installation, the Intune guide of the wizard. The minimum version stands once, in the installation guide, chapter
   3.2, with its reason. It is unchanged: an older PowerShell 7 starts nothing as SYSTEM. The service now answers
@@ -559,6 +585,14 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   line names the found and the minimum version.
 
 ### Known limits
+
+- PowerShell 7 first: tried with the automatic tests and on a development PC as SYSTEM through a scheduled task and as an
+  administrator (installation, update, uninstallation, log collection), each with a real restart from Windows PowerShell 5.1
+  into PowerShell 7. Not yet tried: a device without PowerShell 7, a broken PowerShell 7 (the probe before the restart), the
+  install command that starts `pwsh.exe` directly, Intune, Autopilot / ESP and Windows Server. Which PowerShell Intune uses
+  for detection scripts was not seen on a device (Microsoft Learn names only the choice of 32 or 64 bit).
+- The PowerShell 7 that Microsoft plans to ship with the next Windows version is an MSIX package; SelfX does not use it (state
+  of December 2026).
 
 - Update from a version before 3.1.0 that fails after the exchange: the files come back, but the installer does not register
   their service again; a service that is still registered for that program is started.

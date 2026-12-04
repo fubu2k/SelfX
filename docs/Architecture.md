@@ -423,7 +423,7 @@ version. See [Installation](Installation.md#app-control-for-business-wdac).
 
 | Component | Runs as | Today | Target |
 |---|---|---|---|
-| `Install.ps1` | SYSTEM, started by Intune, Windows PowerShell 5.1 | compares the package with both lists before copying and the installed folder after copying; sets the rights of the install folder, `App` and `Config` anew (rules of other identities from before are removed) | the same with both lists; in mode signature also the signatures and the signer |
+| `Install.ps1` | SYSTEM, started by Intune with Windows PowerShell 5.1, goes on in PowerShell 7 ([PowerShell 7 first](#powershell-7-first)) | compares the package with both lists before copying and the installed folder after copying; sets the rights of the install folder, `App` and `Config` anew (rules of other identities from before are removed) | the same with both lists; in mode signature also the signatures and the signer |
 | `SelfXService.exe` | SYSTEM | checks before every start that only SYSTEM, Administrators and TrustedInstaller may change the install folder, `App`, `Config` and every file and folder below them, and that nobody else may remove or take over a folder above them (event 4005, also with `Service_FileCheck` = `Audit`); then compares `App` with `SelfX.Code.json` and `Config` with `SelfX.Config.json` before every start; no file without an entry, no file next to the two folders and no link may be in the way (event 4005); an own script below `Config` only with its entry and current SHA256 | reads the trust anchor before every start (event 4006). Mode signature: lists against the signed catalogs, embedded signature of every listed script and library, settings files against `SelfX.Config.cat`, all through handles that stay open during the run (event 4007) |
 | `Detection.ps1` | Intune, Windows PowerShell 5.1 | version and the digests of both lists | code version and configuration digest, separately |
 | SelfX window, status icon | the signed-in user | read only | read only |
@@ -448,6 +448,31 @@ still has the right afterwards is ended with that job, and the run fails (event 
 `PrivilegeError`; `StartError` when PowerShell had already ended). Health runs never keep it. In the token of the service the right is present but
 not enabled (attributes 0), and so it is in a new process until the removal; no line of the checked
 script runs that early.
+
+### PowerShell 7 first
+
+`Install.ps1`, `Uninstall.ps1` and `Collect-DeviceLogs.ps1` are started with Windows PowerShell 5.1 by Intune, Autopilot or by
+hand. Each of them decides first, before it changes anything, whether the run goes on in PowerShell 7
+(`Get-SelfXPowerShell7Restart`, the same text in all three files; `Test-InstallBinaries.ps1` compares them):
+
+| Check | Rule |
+|---|---|
+| Edition | Only a 64-bit Windows PowerShell 5.1 (edition `Desktop`) starts PowerShell 7 (a 32-bit one would find the folder of 32-bit programs). PowerShell 7 never starts itself again, so there is no loop and no second run; the edition comes from the running interpreter, no caller can set it. |
+| Path | Only `%ProgramFiles%\PowerShell\7\pwsh.exe` (folder from `[Environment]::GetFolderPath`, no search through `PATH`, nothing from the environment). |
+| Program | `Test-SelfXPowerShell7` (minimum version, rights of the file and the folders above, as for the service), the file and its folder are no links, a valid Authenticode signature of the signer *Microsoft Corporation* (name and organization of the certificate, compared exactly) whose chain ends in *Microsoft Root Certificate Authority 2010* or *2011* (fixed thumbprints). |
+| Probe | Last step before the restart (`Test-SelfXPowerShell7Start`): `pwsh.exe -NoProfile -NonInteractive -Version` with the environment and the folder of the restart must end with exit code 0 within 30 seconds; otherwise the run stays in 5.1. The probe shows only that `pwsh.exe` starts: an error that comes up when the script is read comes back as the exit code of PowerShell 7. |
+| Command line | `-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "<own path>"` and the bound parameters from a fixed list per script (switch, text, path, number, SID; a path only as a full path). A value with a quotation mark, a control character, a leading `-` or a trailing `\` is not passed; the run then stays in 5.1. Never `-Command`. |
+| Environment | The environment of the caller, working folder `System32`. The installer sets `PSModulePath` to `%ProgramFiles%\PowerShell\Modules`, the module folder of PowerShell 7 and the one of Windows; PowerShell 7 puts the module folder of the running account (`Documents\PowerShell\Modules`; as SYSTEM the one of the system profile, writable for administrators only) in front of them at its start. |
+| Result | The exit code of PowerShell 7 unchanged. A start that fails before the process exists leaves the run in 5.1. The waiting Windows PowerShell 5.1 is not ended when `Install.ps1` closes the SelfX processes; `Uninstall.ps1` leaves the install folder before the restart. |
+
+To maintain: the signer name and the two root thumbprints are fixed in `Test-SelfXPowerShell7Signature`. When Microsoft signs PowerShell 7
+with another signer or under another root, the runs stay in Windows PowerShell 5.1 with a warning line until the list is updated.
+
+Without a usable PowerShell 7 the run stays in Windows PowerShell 5.1 with a warning; an unsafe PowerShell 7 still stops
+`Install.ps1` (Autopilot without PowerShell 7 keeps working). In both editions the scripts load `Microsoft.PowerShell.Security`
+from `$PSHOME` and compute SHA256 through .NET, so a Windows PowerShell 5.1 that inherited the module path of PowerShell 7
+works too. The event log is prepared and removed with `[System.Diagnostics.EventLog]` and the message file of the .NET Framework
+(as with Windows PowerShell 5.1). `Detection.ps1` stays in Windows PowerShell 5.1: Intune offers no PowerShell 7 for detection scripts.
 
 ### Job object per run
 

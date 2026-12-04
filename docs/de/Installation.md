@@ -29,7 +29,7 @@ brauchen keine Programmierkenntnisse.
 - Du brauchst **kein .NET SDK** und keine NuGet-Pakete. Das Nutzlast-Archiv eines Releases enthält die fertigen Programme.
   Auf den Geräten wird nichts kompiliert.
 - Auf den Geräten müssen **Windows 11 25H2** (Build 26200 oder neuer) und
-  **PowerShell 7** (aktuelle Version, Mindestversion in [3.2](#32-powershell-7-als-eigene-win32-app))) vorhanden sein. Terminalserver mit **Windows Server 2022 oder 2025**
+  **PowerShell 7.6 als MSI**, maschinenweit (so installierst du es: [Voraussetzungen](#voraussetzungen)) vorhanden sein. Terminalserver mit **Windows Server 2022 oder 2025**
   werden ebenfalls unterstützt; sie werden ohne Intune installiert (siehe
   [Windows Server](#windows-server-terminalserver)).
 - Verteilt wird immer das **ganze Paket**, nie einzelne Dateien.
@@ -46,9 +46,34 @@ brauchen keine Programmierkenntnisse.
 | Voraussetzung | Einzelheiten |
 |---|---|
 | Windows 11 25H2 (Build 26200) oder neuer, 64 Bit, oder Windows Server 2022 oder 2025 mit Desktopdarstellung (Build 20348 oder neuer) | Auf älteren Versionen, auf Server Core, auf einem Domänencontroller und auf Windows Enterprise multi-session bricht der Installer ab, bevor er etwas ändert. Auf Windows Server arbeitet SelfX wie auf einem Terminalserver. |
-| PowerShell 7 (aktuelle Version; Mindestversion in [3.2](#32-powershell-7-als-eigene-win32-app)) | Für alle Nutzer installiert (MSI von Microsoft), Pfad `%ProgramFiles%\PowerShell\7\pwsh.exe`. Die Store-Variante (MSIX) geht nicht. |
-| Windows PowerShell 5.1 | Ist in Windows enthalten. SelfX nutzt sie nur für `Install.ps1`, `Uninstall.ps1`, `Detection.ps1` und `Collect-DeviceLogs.ps1`. |
+| PowerShell 7.6 (LTS) als **MSI**, maschinenweit | Pfad `%ProgramFiles%\PowerShell\7\pwsh.exe`. So installierst du es: siehe Kasten unten. Die Store-Variante (MSIX) geht nicht. |
+| Windows PowerShell 5.1 | Ist in Windows enthalten. Intune startet `Install.ps1` und `Uninstall.ps1` damit; beide laufen in PowerShell 7 weiter, sobald es da ist, und bleiben nur ohne PowerShell 7 in 5.1 ([Welche PowerShell die Installation ausführt](#welche-powershell-die-installation-ausführt)). `Detection.ps1` läuft darin. |
 | .NET | **Nicht nötig.** Dienst und Starter bringen alles selbst mit. |
+
+> [!IMPORTANT]
+> **Installiere PowerShell 7 genau so. Mit jeder anderen Art der Installation funktioniert SelfX nicht.**
+>
+> 1. **Paket:** die MSI-Datei `PowerShell-7.6.x-win-x64.msi` (LTS, mindestens 7.6.0) von Microsoft. Nicht
+>    aus dem Microsoft Store, kein MSIX-Paket. `winget install Microsoft.PowerShell` installiert seit 7.6.0
+>    das MSIX; mit WinGet gibt es das MSI nur mit `--installer-type wix`.
+> 2. **Maschinenweit im Standardordner** `%ProgramFiles%\PowerShell\7`. Setze kein `INSTALLFOLDER` und
+>    ändere die Rechte des Ordners nicht: Nur SYSTEM, Administratoren und TrustedInstaller dürfen ihn ändern,
+>    sonst bricht die Installation von SelfX ab.
+> 3. **Befehl** (Intune-Win32-App oder von Hand als Administrator):
+>
+>    ```text
+>    msiexec.exe /package PowerShell-7.6.x-win-x64.msi /quiet DISABLE_TELEMETRY=1 USE_MU=0 ENABLE_MU=0
+>    ```
+>
+> 4. **Vor SelfX:** in Intune als Abhängigkeit der SelfX-App mit *Automatisch installieren* = Ja
+>    ([3.2](#32-powershell-7-als-eigene-win32-app)). Ohne PowerShell 7 wird SelfX zwar installiert, startet
+>    aber keine Aktion, bis PowerShell 7 da ist.
+> 5. **Aktuell halten:** jede neue 7.6-Version als neue Version der Win32-App. Nutzt du stattdessen
+>    Microsoft Update oder WSUS dafür, installiere mit `USE_MU=1`.
+>
+> Gut zu wissen: Microsoft veröffentlicht **ab PowerShell 7.7 kein MSI mehr**; 7.6 LTS wird bis
+> 14. November 2028 unterstützt. Das PowerShell 7, das Microsoft mit der nächsten Windows-Version mitliefern
+> will, ist ein MSIX-Paket und zählt für SelfX nicht (Stand Dezember 2026).
 
 **Auf dem Admin-Rechner (nicht auf den Geräten):**
 
@@ -135,6 +160,23 @@ Vertrauensanker (`HKLM\SOFTWARE\SelfX\Trust`, von `Install.ps1` geschrieben) pas
 ein Update mit geänderten Dateien, aber gleicher Versionsnummer, erkannt. Eine Installation einer
 Version ohne Anker wird nicht erkannt und einmal erneut installiert.
 
+#### Option: pwsh.exe direkt
+
+Standard bleibt `powershell.exe` (oben). Stattdessen kann der Installationsbefehl PowerShell 7 selbst starten:
+
+`"%ProgramW6432%\PowerShell\7\pwsh.exe" -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1`
+
+Nur zusammen mit PowerShell 7 als Abhängigkeit (*Automatisch installieren* = Ja, [3.2](#32-powershell-7-als-eigene-win32-app)).
+Dabei gilt:
+
+- Scheitert die Abhängigkeit, versucht Intune SelfX nicht. Autopilot ohne PowerShell 7 geht so nicht.
+- Intune prüft vor dem Start weder Pfad noch Rechte noch Signatur von `pwsh.exe`. Der Standardweg mit `powershell.exe` prüft alle
+  drei vor dem Neustart ([Welche PowerShell die Installation ausführt](#welche-powershell-die-installation-ausführt)); `Install.ps1`
+  prüft die Rechte auch hier später, aber dann läuft `pwsh.exe` schon.
+- `%ProgramW6432%`, nicht `%ProgramFiles%`: Der Intune-Agent ist ein 32-Bit-Prozess, und für einen 32-Bit-Prozess ist
+  `%ProgramFiles%` der Ordner der 32-Bit-Programme (`Program Files (x86)`); `%ProgramW6432%` ist in beiden Fällen das 64-Bit-
+  `Program Files`.
+
 #### Optional: signiertes Paket (Vertrauensmodus Signatur)
 
 Für ein Paket, dessen Dateien mit dem Codesignatur-Zertifikat des Unternehmens signiert sind,
@@ -167,8 +209,8 @@ kommt der Fingerabdruck des Signaturzertifikats in den Installationsbefehl:
 
 ### 3.2 PowerShell 7 als eigene Win32-App
 
-Nimm die aktuelle Version von PowerShell 7 (MSI von Microsoft). **Mindestversion: 7.6.0.** Das ist die erste
-Version auf .NET 10 LTS; mit einer älteren 7.x startet SelfX nichts als SYSTEM (die Installation schreibt eine
+Nimm PowerShell 7.6 (LTS) als MSI von Microsoft, installiert wie im Kasten unter
+[Voraussetzungen](#voraussetzungen) beschrieben. **Mindestversion: 7.6.0.** Das ist die erste Version auf .NET 10 LTS; mit einer älteren 7.x startet SelfX nichts als SYSTEM (die Installation schreibt eine
 Warnung, der Dienst lehnt jeden Start ab und nennt den Grund).
 
 1. Lade die MSI-Datei (`PowerShell-7.x.y-win-x64.msi`) von Microsoft und verpacke
@@ -215,7 +257,7 @@ Deshalb gilt:
 | Lage auf dem Gerät | Installer | Dienst |
 |---|---|---|
 | Windows älter als 25H2 | Abbruch vor jeder Änderung, Exitcode 1. Eine vorhandene Installation bleibt unverändert. | nicht betroffen |
-| PowerShell 7 fehlt oder ist älter als die Mindestversion ([3.2](#32-powershell-7-als-eigene-win32-app)) | **Warnung** im Installationsprotokoll, die Installation läuft weiter. | startet kein Skript und meldet den Grund |
+| PowerShell 7 fehlt oder ist älter als die Mindestversion ([3.2](#32-powershell-7-als-eigene-win32-app)) | **Warnung** im Installationsprotokoll, die Installation läuft in Windows PowerShell 5.1 weiter. | startet kein Skript und meldet den Grund |
 | Der Ordner `%ProgramFiles%\PowerShell\7` oder `pwsh.exe` ist für normale Nutzer änderbar | Abbruch vor jeder Änderung, Exitcode 1. | startet nichts |
 
 ### 3.5 Zuweisung
@@ -685,6 +727,40 @@ und die bisherige Installation bleibt unverändert. Danach:
    (Standard `Off`): ohne das gibt es keinen Autostart, und ein alter wird entfernt
    ([Konfiguration](Configuration.md#terminal-server-tray)).
 
+### Welche PowerShell die Installation ausführt
+
+Intune startet `Install.ps1` und `Uninstall.ps1` mit Windows PowerShell 5.1 (`powershell.exe`). Bevor sie etwas ändern,
+suchen beide PowerShell 7:
+
+- **PowerShell 7 ist da und sicher:** Das Skript startet sich einmal in `%ProgramFiles%\PowerShell\7\pwsh.exe` neu und endet
+  mit dessen Exitcode. Intune sieht das Ergebnis des Laufs in PowerShell 7. Genutzt wird es nur, wenn die Datei an diesem festen
+  Pfad liegt, mindestens die Mindestversion hat, nur von SYSTEM, Administratoren und TrustedInstaller geändert werden kann, kein
+  Link ist, eine gültige Signatur des Signierers *Microsoft Corporation* hat, deren Kette in einer von zwei Microsoft-Wurzeln
+  endet, und innerhalb von 30 Sekunden startet und antwortet (eine kurze Probe mit `-Version` direkt davor). Der neue Prozess
+  bekommt eine feste Befehlszeile (`-NoProfile -NonInteractive -ExecutionPolicy Bypass -File` mit dem eigenen Pfad und den
+  Parametern des Aufrufs; `-InstallFolder` nur als vollständiger Pfad) und startet in `System32`. Der Installer gibt die
+  Modulordner von PowerShell 7 und von Windows mit; PowerShell 7 setzt beim Start den Modulordner des laufenden Kontos davor
+  (als SYSTEM den des Systemprofils, den nur Administratoren ändern können). Alle anderen Umgebungsvariablen kommen vom Aufrufer.
+- **PowerShell 7 fehlt, ist zu alt oder startet nicht:** Der Lauf bleibt mit einer Warnung in Windows PowerShell 5.1. Autopilot
+  läuft weiter. Die Probe zeigt nur, dass `pwsh.exe` startet: Ein Fehler, der erst beim Lesen des Skripts auftritt, kommt als
+  Exitcode von PowerShell 7 zurück.
+- **Eine 32-Bit-Windows-PowerShell** startet PowerShell 7 nie. `Install.ps1` bricht wie bisher ab und verlangt die 64-Bit-
+  PowerShell (`sysnative`); `Uninstall.ps1` bleibt mit einer Warnung in 5.1.
+- **PowerShell 7 kann von normalen Nutzern geändert werden:** Der Lauf bleibt in 5.1, und `Install.ps1` bricht vor jeder
+  Änderung ab (wie bisher, siehe [3.4](#34-autopilot-und-statusseite-esp)).
+
+`Uninstall.ps1` verlässt den Installationsordner vor dem Neustart und kann deshalb auch aus `%ProgramFiles%\SelfX\App` gestartet
+werden. Die wartende Windows PowerShell 5.1 wird nicht beendet, wenn `Install.ps1` die SelfX-Prozesse schließt.
+
+`Install.log` und `Uninstall.log` nennen in einer Zeile, welche PowerShell lief und warum, zum Beispiel
+`This run uses PowerShell 7.6.6 (started by Windows PowerShell 5.1 after the check of PowerShell 7).`,
+oder die Warnung `Windows PowerShell 5.1…: PowerShell 7 is not used: … This run stays in Windows PowerShell 5.1.`
+
+Auch der Start von `Install.ps1` von Hand aus einem PowerShell-7-Fenster (als Administrator) funktioniert jetzt: Windows
+PowerShell 5.1, über `Start-Process` oder `cmd.exe` gestartet, erbt die Modulordner von PowerShell 7, und SelfX lädt die
+nötigen Module aus dem Ordner von Windows PowerShell selbst. `Collect-DeviceLogs.ps1` macht es genauso, wenn es von Hand in
+Windows PowerShell 5.1 gestartet wird (zum Beispiel mit Umschalt+F10 in der ESP); der Bericht nennt die PowerShell des Laufs.
+
 ### Update mit Rückweg
 
 Ein Update lässt ein Gerät nicht ohne SelfX zurück, solange der Installer Dateien verschieben und den Dienst anlegen kann. Was bei
@@ -746,7 +822,8 @@ der Installer das Paket mit dem Vertrauensmodus aus der Zustandsdatei, also dem 
 Vertrauensanker des Geräts.
 
 Die Arbeitsordner liegen neben dem Installationsordner. Wird mit `-InstallFolder` ein anderer Ordner gewählt, darf der Ordner darüber
-für normale Nutzer nicht beschreibbar sein. Der Löschcode folgt keiner Junction: Eine Junction im Installationsordner wandert mit dem
+für normale Nutzer nicht beschreibbar sein. `-InstallFolder` muss ein vollständiger Pfad sein (Laufwerksbuchstabe und Backslash oder ein
+UNC-Pfad); bei allem anderen brechen `Install.ps1` und `Uninstall.ps1` ab. Der Löschcode folgt keiner Junction: Eine Junction im Installationsordner wandert mit dem
 Rest und wird als Verweis entfernt, ihr Ziel bleibt. Ein Link, der schon vor dem Update im Installationsordner lag, macht
 `SelfX.UpdateOld` unsicher: Nach einem abgebrochenen Update wird dieser Ordner verworfen, die Version von vorher kommt also nicht
 zurück (eine solche Installation lehnt der Dienst ohnehin ab).

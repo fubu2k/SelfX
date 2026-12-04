@@ -63,6 +63,41 @@ jobs:
           if ($failed.Count -gt 0) { throw "Failed tests: $($failed -join ', ')" }
           Write-Output "$($tests.Count) test scripts passed."
 
+      # P7: an administrator who starts the installer from PowerShell 7 through Start-Process or cmd.exe gives Windows PowerShell 5.1
+      # the module path of PowerShell 7 (only a direct start from PowerShell 7 cleans it). The tests of the installer, the uninstaller
+      # and the detection run once more exactly like that: started from PowerShell 7 with Start-Process.
+      - name: Run the installer tests in Windows PowerShell 5.1 with the module path of PowerShell 7
+        shell: pwsh
+        run: |
+          $failed = New-Object System.Collections.Generic.List[string]
+          $probeOut = Join-Path $env:RUNNER_TEMP 'p7probe.out.txt'
+          $probe = Start-Process -FilePath 'powershell.exe' -PassThru -NoNewWindow -Wait -RedirectStandardOutput $probeOut `
+            -ArgumentList '-NoProfile', '-NonInteractive', '-Command', '[Console]::Out.Write($env:PSModulePath)'
+          $childPath = Get-Content -LiteralPath $probeOut -Raw
+          if ($childPath -notmatch '\\PowerShell\\7\\Modules') { throw "The step does not give Windows PowerShell 5.1 the module path of PowerShell 7 ($childPath)." }
+          Write-Output "Module path of the Windows PowerShell 5.1 children: $childPath"
+          $tests = @('Test-InstallBinaries.ps1', 'Test-InstallConfigOnly.ps1', 'Test-Uninstall.ps1', 'Test-FileManifest.ps1', 'Test-Detection.ps1') | ForEach-Object { Get-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "SelfX Service\$_") }
+          foreach ($test in $tests) {
+            Write-Output "::group::$($test.Name) (Windows PowerShell 5.1, module path of PowerShell 7)"
+            $outFile = Join-Path $env:RUNNER_TEMP "$($test.BaseName).p7.out.txt"
+            $errFile = Join-Path $env:RUNNER_TEMP "$($test.BaseName).p7.err.txt"
+            $process = Start-Process -FilePath 'powershell.exe' -PassThru -NoNewWindow `
+              -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$($test.FullName)`"" `
+              -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+            $null = $process.Handle
+            $code = 0
+            if (-not $process.WaitForExit(300000)) {
+              & taskkill.exe /PID $process.Id /T /F | Out-Null
+              $code = 124
+              Write-Output 'Timeout after 5 minutes.'
+            } else { $process.WaitForExit(); $code = $process.ExitCode }
+            Get-Content -LiteralPath $outFile, $errFile -ErrorAction SilentlyContinue | Write-Output
+            Write-Output '::endgroup::'
+            if ($code -ne 0) { $failed.Add("$($test.Name) (exit code $code)"); Write-Output "::error::$($test.Name) failed with exit code $code (Windows PowerShell 5.1 with the module path of PowerShell 7)" }
+          }
+          if ($failed.Count -gt 0) { throw "Failed tests: $($failed -join ', ')" }
+          Write-Output "$($tests.Count) test scripts passed with the module path of PowerShell 7."
+
   script-analysis:
     name: PSScriptAnalyzer (security rules)
     runs-on: windows-latest
@@ -283,10 +318,13 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $package = Join-Path $env:GITHUB_WORKSPACE 'SelfX Service'
-          # Take only the check function out of Install.ps1 (the script itself would install SelfX).
+          # Take only the check function and the checksum function it calls out of Install.ps1 (the script itself would install SelfX).
           $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $package 'Install.ps1'), [ref]$null, [ref]$null)
-          $definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Test-SelfXPrebuiltBinaries' }, $true)
-          . ([scriptblock]::Create($definition.Extent.Text))
+          foreach ($name in 'Get-SelfXFileSha256', 'Test-SelfXPrebuiltBinaries') {
+            $definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
+            if ($null -eq $definition) { throw "Install.ps1 has no function $name." }
+            . ([scriptblock]::Create($definition.Extent.Text))
+          }
           Test-SelfXPrebuiltBinaries -BinFolder (Join-Path $package 'Bin') -PackageFolder $package
           'Install.ps1 accepts Bin of this build.'
           # The same call as Install.ps1 uses to start the status icon: the netstandard2.0 library in .NET Framework.
