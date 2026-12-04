@@ -292,6 +292,11 @@ Notes:
                                               written to the disk (Flush(true)) before it is renamed
     3.1.1    2026-12-05  fubu2k               R7: the service is split into partial files in the folder Service\SelfXService (one class, same
                                               members, same behaviour); SafeTree, SelfXTrust and Program are files of their own there
+    3.1.1    2026-12-05  fubu2k               R7 (Q2): during one request Issues_List.xml, Health_Config.xml and Tool_Config.xml are read at most once
+                                              (LoadSettingsDocument); every check of the request sees the same state and decides as before; nothing
+                                              is kept for the next request; outside a request every reader reads the file itself; Service_FileCheck
+                                              (ReportFileProblems) and TerminalServer_Health of the inventory (WriteInventory) run after the file
+                                              check and read Tool_Config.xml themselves (ReadToolConfigValueFromFile)
 */
 
 using System;

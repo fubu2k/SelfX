@@ -511,14 +511,9 @@ namespace SelfX
         {
             try
             {
-                string healthConfig = GetConfigFilePath("Health_Config.xml");
-                if (!File.Exists(healthConfig)) return 0;
-                XmlReaderSettings settings = new XmlReaderSettings();
-                settings.DtdProcessing = DtdProcessing.Prohibit;
-                settings.XmlResolver = null;
-                XmlDocument document = new XmlDocument();
-                document.XmlResolver = null;
-                using (XmlReader reader = XmlReader.Create(healthConfig, settings)) { document.Load(reader); }
+                // R7 (Q2): during a HEALTH request the Health_Config.xml of that request (LoadSettingsDocument).
+                XmlDocument document = LoadSettingsDocument(GetConfigFilePath("Health_Config.xml"), true);
+                if (document == null) return 0;
                 XmlElement node = document.SelectSingleNode("/HealthConfig/Inventory") as XmlElement;
                 // R4: Health_Inventory of the policy (0 or 1) comes before Enabled of the file; MaxSizeKB stays the value of the file.
                 int policyInventory = ReadCurrentPolicy().Inventory;
@@ -648,7 +643,8 @@ namespace SelfX
         {
             long maxBytes = ReadInventoryMaxBytes();
             if (maxBytes <= 0 || !dataFolderSafe) return;
-            if (ReadHealthAccess() == HealthAccess.Off) return;
+            // R7-R: a read of its own; in a HEALTH request this runs after the file check, and the copy of the request is from before it.
+            if (ReadHealthAccessFromFile() == HealthAccess.Off) return;
             string line = BuildInventoryLine(json, IsTerminalServer(), DateTime.UtcNow);
             if (line == null)
             {

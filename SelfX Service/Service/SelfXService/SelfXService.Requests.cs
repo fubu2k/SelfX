@@ -38,6 +38,22 @@ namespace SelfX
         /// </summary>
         string ProcessRequest(string request, string user, string callerSid, bool callerIsAdmin, long callerSession)
         {
+            // R7 (Q2): Issues_List.xml, Health_Config.xml and Tool_Config.xml are read at most once during this request
+            // (LoadSettingsDocument). The results live only until the request ends; the next request reads the files again.
+            Dictionary<string, SettingsRead> outer = requestSettings;
+            requestSettings = new Dictionary<string, SettingsRead>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                return ProcessOneRequest(request, user, callerSid, callerIsAdmin, callerSession);
+            }
+            finally
+            {
+                requestSettings = outer;
+            }
+        }
+
+        string ProcessOneRequest(string request, string user, string callerSid, bool callerIsAdmin, long callerSession)
+        {
             if (string.IsNullOrEmpty(request))
             {
                 return Refuse(ReasonEmptyRequest, "ERROR Empty request", "Empty request from " + user + ".", RefusalLog.Quiet);

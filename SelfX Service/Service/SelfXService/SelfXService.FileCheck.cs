@@ -479,7 +479,10 @@ namespace SelfX
             bool audit = false;
             bool truncated = problems.Contains(TruncatedProblem);
             bool settingTrusted = !truncated && !problems.Exists(delegate(string p) { return p.StartsWith("file list:", StringComparison.Ordinal) || p.StartsWith("check failed:", StringComparison.Ordinal) || p.IndexOf("Tool_Config.xml", StringComparison.OrdinalIgnoreCase) >= 0; });
-            if (settingTrusted) audit = string.Equals(ReadToolConfigValue("Service_FileCheck"), "Audit", StringComparison.OrdinalIgnoreCase);
+            // R7-R: Service_FileCheck is read here by a read of its own, never from the copy of the request: a HEALTH request reads
+            // Tool_Config.xml before this check (TerminalServer_Health), and the setting must come from the file as it is now (as before R7).
+            // Any error and a missing element mean "not Audit". Service_FileCheck is not a value of the policy (PolicyServiceValueNames).
+            if (settingTrusted) audit = string.Equals(ReadToolConfigValueFromFile("Service_FileCheck"), "Audit", StringComparison.OrdinalIgnoreCase);
             string shown = string.Join("; ", problems.GetRange(0, Math.Min(5, problems.Count)));
             string cutOff = truncated ? " The check stopped after " + MaxFileProblems + " problems; the list is incomplete." : "";
             Log((audit ? "" : ReasonTag(ReasonFilesDiffer)) + "Installed files do not match " + CodeListName + " and " + ConfigListName + " (" + shown + ")." + cutOff + " '" + scriptName + (audit ? "' is started anyway (Service_FileCheck=Audit)." : "' was not started."));

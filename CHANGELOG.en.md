@@ -349,6 +349,12 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   programs found the same code in every method (only the order of independent assignments of the static fields differs). `SelfX.Binaries.json` lists every file of the folder. `Install.ps1`, the package
   build and the package wizard refuse a package with a changed, missing or additional file in that folder, a sub folder, another file
   or a link there. Not tried on a device: installation and update with a package built this way (the checks ran in the tests).
+- During one request the service reads `Issues_List.xml`, `Health_Config.xml` and `Tool_Config.xml` at most once (before, a `RUN` of a
+  normal user read the catalog and `Health_Config.xml` twice each and `Tool_Config.xml` up to twice). All checks of the request see the
+  same state of a file and decide as before, in the same order. A new configuration applies from the next request: a running request
+  keeps the values of `Tool_Config.xml` that it read at its start. The file check before a start reads the files on the disk, and the
+  two settings used after that check are read from the file again (`Service_FileCheck`, and `TerminalServer_Health` for the inventory
+  file). Outside a request (background check, housekeeping) every reader reads the file itself, as before.
 - Event 4013 no longer reports known errors again after each restart of the service. After every check the service records the rows that it
   reported in `ProgramData\SelfX\Cache\Health.reported.json` (type, name and status only) and takes that file over at its next start when it
   is at most 24 hours old, so only rows that changed since then are reported. An error that was never reported (the service stopped between

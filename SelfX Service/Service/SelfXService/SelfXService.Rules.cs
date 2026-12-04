@@ -59,6 +59,12 @@ namespace SelfX
             return GetHealthAccess(IsTerminalServer(), ReadToolConfigValue("TerminalServer_Health"));
         }
 
+        /// <summary>R7-R: ReadHealthAccess from a read of Tool_Config.xml of its own (WriteInventory, after the file check of a HEALTH run).</summary>
+        HealthAccess ReadHealthAccessFromFile()
+        {
+            return GetHealthAccess(IsTerminalServer(), ReadToolConfigValueFromFile("TerminalServer_Health"));
+        }
+
         /// <summary>True when the caller gets HEALTH and STATUS; AdminOnly needs an elevated administrator (the same check as for RUN).</summary>
         bool IsHealthAllowed(bool callerIsAdmin)
         {
@@ -137,17 +143,9 @@ namespace SelfX
             blockOtherSessions = false;
             // Not classified = Hide (fail closed): only an explicit TerminalServer Show keeps an action in the mode TerminalServer.
             hideOnTerminalServer = true;
-            XmlReaderSettings settings = new XmlReaderSettings();
-            // Catalog loading must not resolve external entities or fetch network resources.
-            settings.DtdProcessing = DtdProcessing.Prohibit;
-            settings.XmlResolver = null;
-
-            XmlDocument catalog = new XmlDocument();
-            catalog.XmlResolver = null;
-            using (XmlReader reader = XmlReader.Create(catalogPath, settings))
-            {
-                catalog.Load(reader);
-            }
+            // Catalog loading must not resolve external entities or fetch network resources (LoadSettingsDocument: no DTD, no resolver).
+            // R7 (Q2): read once per request; an error of the read is thrown as before.
+            XmlDocument catalog = LoadSettingsDocument(catalogPath, false);
 
             // scriptName is validated by ScriptNamePattern, so it contains no quotes.
             // One script, one context: a script that any catalog entry lists with another context than System (User) never runs as
@@ -159,12 +157,10 @@ namespace SelfX
             // All remediations of the script in Health_Config.xml. A script can be named by several remediations (Defender and
             // Compliance) and also by a catalog action: the strictest setting of all entries applies, as for several catalog entries.
             XmlNodeList remediations = null;
-            string healthConfig = GetConfigFilePath("Health_Config.xml");
-            if (File.Exists(healthConfig))
+            // A missing Health_Config.xml has no remediations; a file that exists but cannot be read throws as before.
+            XmlDocument health = LoadSettingsDocument(GetConfigFilePath("Health_Config.xml"), true);
+            if (health != null)
             {
-                XmlDocument health = new XmlDocument();
-                health.XmlResolver = null;
-                using (XmlReader reader = XmlReader.Create(healthConfig, settings)) { health.Load(reader); }
                 remediations = health.SelectNodes("/HealthConfig/Remediations/Remediation[@Script='" + scriptName + "']");
             }
             int remediationCount = remediations == null ? 0 : remediations.Count;
@@ -224,19 +220,12 @@ namespace SelfX
         {
             try
             {
-                XmlReaderSettings settings = new XmlReaderSettings();
-                settings.DtdProcessing = DtdProcessing.Prohibit;
-                settings.XmlResolver = null;
-                XmlDocument catalog = new XmlDocument();
-                catalog.XmlResolver = null;
-                using (XmlReader reader = XmlReader.Create(catalogPath, settings)) { catalog.Load(reader); }
+                // R7 (Q2): the catalog and Health_Config.xml as this request read them before (TryGetSystemAction), no second read.
+                XmlDocument catalog = LoadSettingsDocument(catalogPath, false);
                 // scriptName is validated by ScriptNamePattern, so it contains no quotes.
                 if (catalog.SelectSingleNode("//Action[normalize-space(Context)='System' and normalize-space(Script)='" + scriptName + "']") != null) return true;
-                string healthConfig = GetConfigFilePath("Health_Config.xml");
-                if (!File.Exists(healthConfig)) return false;
-                XmlDocument health = new XmlDocument();
-                health.XmlResolver = null;
-                using (XmlReader reader = XmlReader.Create(healthConfig, settings)) { health.Load(reader); }
+                XmlDocument health = LoadSettingsDocument(GetConfigFilePath("Health_Config.xml"), true);
+                if (health == null) return false;
                 XmlNodeList remediations = health.SelectNodes("/HealthConfig/Remediations/Remediation[@Script='" + scriptName + "']");
                 if (remediations.Count == 0) return false;
                 List<string> ids = new List<string>();
@@ -397,7 +386,29 @@ namespace SelfX
             return others;
         }
 
+        /// <summary>
+        /// A value of Tool_Config.xml (the policy first). R7 (Q2): during a request from the copy of the request. Readers inside a request
+        /// and where they stand to the file check of a start: IsHealthAllowed (STATUS, HEALTH) decides before the check, as before;
+        /// EventCallerSid (RUN, APPRETRY) is the first reader of the file in its request and runs after the check. Readers after the check
+        /// whose request may have read the file before it use ReadToolConfigValueFromFile: ReportFileProblems and WriteInventory.
+        /// </summary>
         string ReadToolConfigValue(string name)
+        {
+            return ReadToolConfigSetting(name, false);
+        }
+
+        /// <summary>
+        /// R7-R: a value of Tool_Config.xml (the policy first) from a read of its own, never from the copy of a request, also inside a
+        /// request. For readers after the file check of a start: the copy may come from a read before that check (HEALTH reads
+        /// TerminalServer_Health first), and these readers must see the file as it is after the check, as they did before R7.
+        /// The result is not kept.
+        /// </summary>
+        string ReadToolConfigValueFromFile(string name)
+        {
+            return ReadToolConfigSetting(name, true);
+        }
+
+        string ReadToolConfigSetting(string name, bool ownRead)
         {
             // R4: the two settings of Tool_Config.xml that the policy may set for the service come before the file: EventLog_CallerSid
             // and TerminalServer_Health (only Off, a policy can only restrict there).
@@ -406,18 +417,87 @@ namespace SelfX
             if (name == "TerminalServer_Health" && policy.TerminalServerHealthOff) return "Off";
             try
             {
-                string toolConfig = GetConfigFilePath("Tool_Config.xml");
-                XmlReaderSettings settings = new XmlReaderSettings();
-                settings.DtdProcessing = DtdProcessing.Prohibit;
-                settings.XmlResolver = null;
-                XmlDocument document = new XmlDocument();
-                document.XmlResolver = null;
-                using (XmlReader reader = XmlReader.Create(toolConfig, settings)) { document.Load(reader); }
+                string path = GetConfigFilePath("Tool_Config.xml");
+                XmlDocument document;
+                if (ownRead)
+                {
+                    SettingsRead read = ReadSettingsFile(path);
+                    if (read.Error != null) return null;
+                    document = read.Document;
+                }
+                // R7 (Q2): Tool_Config.xml is read once per request, also when several values of it are needed.
+                else document = LoadSettingsDocument(path, false);
                 XmlNode node = document.SelectSingleNode("/GUI_Config/" + name);
                 return node == null ? "" : node.InnerText.Trim();
             }
             // null = the file cannot be read; each caller decides how to fail closed.
             catch { return null; }
+        }
+
+        // R7 (Q2): the settings files that the current request has read, by full path. ProcessRequest sets it for its thread and removes
+        // it when the request ends; it is null outside a request (background check, housekeeping, reports), and then every reader reads
+        // the file itself. Nothing is kept from one request to the next, so a new configuration counts at the next request.
+        // [ThreadStatic] like lastRefusalCode: one request runs on one thread from start to end. When the handling of a request becomes
+        // async (R1-A5), a thread no longer stands for a request; this state must then become a parameter or a return value.
+        [ThreadStatic] static Dictionary<string, SettingsRead> requestSettings;
+        // Reads of a settings file by file name (Test-ServicePipe.ps1 only; never read by the service).
+        readonly Dictionary<string, int> settingsReadsForTest = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>One read of a settings file: whether it existed, and the document or the exception of the read.</summary>
+        sealed class SettingsRead
+        {
+            public bool Exists;
+            public XmlDocument Document;
+            public System.Runtime.ExceptionServices.ExceptionDispatchInfo Error;
+        }
+
+        /// <summary>
+        /// R7 (Q2): Issues_List.xml, Health_Config.xml or Tool_Config.xml, read without DTD and without a resolver. During a request the
+        /// file is read once: the first result (the document, or the exception of the read) is given to every later reader of the same
+        /// request, so all checks of one request see one state of the file, and each reader decides as before. missingAsNull: a missing
+        /// file gives null (the readers that asked File.Exists first); otherwise a missing or unreadable file throws the exception of the
+        /// read, as XmlReader.Create and Load did. The document is only read (SelectNodes), never changed.
+        /// </summary>
+        XmlDocument LoadSettingsDocument(string path, bool missingAsNull)
+        {
+            Dictionary<string, SettingsRead> scope = requestSettings;
+            SettingsRead read;
+            if (scope == null || !scope.TryGetValue(path, out read))
+            {
+                read = ReadSettingsFile(path);
+                if (scope != null) scope[path] = read;
+            }
+            if (missingAsNull && !read.Exists) return null;
+            if (read.Error != null) read.Error.Throw();
+            return read.Document;
+        }
+
+        SettingsRead ReadSettingsFile(string path)
+        {
+            lock (settingsReadsForTest)
+            {
+                string name = Path.GetFileName(path);
+                int count;
+                settingsReadsForTest.TryGetValue(name, out count);
+                settingsReadsForTest[name] = count + 1;
+            }
+            SettingsRead read = new SettingsRead();
+            read.Exists = File.Exists(path);
+            try
+            {
+                XmlReaderSettings settings = new XmlReaderSettings();
+                settings.DtdProcessing = DtdProcessing.Prohibit;
+                settings.XmlResolver = null;
+                XmlDocument document = new XmlDocument();
+                document.XmlResolver = null;
+                using (XmlReader reader = XmlReader.Create(path, settings)) { document.Load(reader); }
+                read.Document = document;
+            }
+            catch (Exception ex)
+            {
+                read.Error = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex);
+            }
+            return read;
         }
     }
 }

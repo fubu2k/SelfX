@@ -288,20 +288,24 @@ namespace SelfX
         /// <summary>The installed catalog (Issues_List.xml) without DTD, or null when it cannot be read (only for the report of unknown Ids).</summary>
         XmlDocument LoadCatalogForPolicy()
         {
-            try { return LoadPolicyCatalog(); }
+            // R7 (Q2): always a read of its own, never the copy of a request: the result is kept for the service (policyCatalogKey) under
+            // the key of the file as it is now, so it must come from that file, also when the report runs inside a request.
+            try
+            {
+                SettingsRead read = ReadSettingsFile(catalogPath);
+                if (read.Error != null) read.Error.Throw();
+                return read.Document;
+            }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is XmlException || ex is System.Security.SecurityException) { return null; }
         }
 
-        /// <summary>The installed catalog (Issues_List.xml), read once without DTD.</summary>
+        /// <summary>
+        /// The installed catalog (Issues_List.xml), read without DTD. R7 (Q2): during a request the catalog that the request already read
+        /// (LoadSettingsDocument); an error of the read is thrown as before.
+        /// </summary>
         XmlDocument LoadPolicyCatalog()
         {
-            XmlReaderSettings settings = new XmlReaderSettings();
-            settings.DtdProcessing = DtdProcessing.Prohibit;
-            settings.XmlResolver = null;
-            XmlDocument catalog = new XmlDocument();
-            catalog.XmlResolver = null;
-            using (XmlReader reader = XmlReader.Create(catalogPath, settings)) { catalog.Load(reader); }
-            return catalog;
+            return LoadSettingsDocument(catalogPath, false);
         }
 
         /// <summary>
