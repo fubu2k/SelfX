@@ -789,7 +789,11 @@ package with the trust mode in the state file, the mode it goes back to; otherwi
 
 The work folders lie next to the install folder. With `-InstallFolder` set to another folder, the folder above it must not be
 writable for normal users. `-InstallFolder` must be a full path (drive letter and backslash, or a UNC path); `Install.ps1` and
-`Uninstall.ps1` stop on anything else. Delete code follows no junction: a junction in the install folder is moved with the rest and removed
+`Uninstall.ps1` stop on anything else. Both also stop before any change when the folder is a drive or share root, the Windows folder or
+a folder below it, Program Files, Program Files (x86) or ProgramData, when the path contains `.` or `..` segments, `/` or a device prefix
+(`\\?\`, `\\.\`), or when the folder already exists with other content than SelfX. A folder that does not exist yet, is empty, holds
+SelfX, has a work folder of an update next to it or is the one named in Apps & Features is accepted. To use a folder with other content,
+empty it first. Delete code follows no junction: a junction in the install folder is moved with the rest and removed
 as a link, its target stays. A link that was in the install folder before the update makes `SelfX.UpdateOld` unsafe: after an
 interrupted update that folder is discarded, so the version of before does not come back (the service refuses such an installation
 anyway).
