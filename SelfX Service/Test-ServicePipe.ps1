@@ -1343,7 +1343,8 @@ function Start-AsyncWhenRequest([string]$Request, [string]$User, [string]$Sid) {
 	[void]$shell.AddScript({ param($Method, $Service, $Text, $Account, $Caller) [string]$Method.Invoke($Service, [object[]]@($Text, $Account, $Caller, $false, [long]-1)) }).AddArgument($processMethod).AddArgument($whenService).AddArgument($Request).AddArgument($User).AddArgument($Sid)
 	return [pscustomobject]@{ Shell = $shell; Handle = $shell.BeginInvoke() }
 }
-$maxWaiting = [int]([SelfX.SelfXService].GetField('MaxWaitingHealthRequests', $staticFlags).GetValue($null))
+$maxWaitingField = [SelfX.SelfXService].GetField('MaxWaitingHealthRequests', $staticFlags)
+$maxWaiting = if ($null -ne $maxWaitingField) { [int]$maxWaitingField.GetValue($null) } else { -1 }
 Assert-True ($maxWaiting -eq 1) "R6b: at most one HEALTH request waits for a health run in progress (MaxWaitingHealthRequests = 1, got $maxWaiting)"
 $healthBranch = $sourceText.Substring($sourceText.IndexOf('Match healthMatch = HealthRequestPattern.Match(request);'))
 $healthBranch = $healthBranch.Substring(0, $healthBranch.IndexOf('if (request.StartsWith("HEALTH", StringComparison.Ordinal))'))
@@ -1387,7 +1388,7 @@ finally {
 	}
 }
 Assert-True ($healthLockWhen.CurrentCount -eq 1 -and $runLockWhen.CurrentCount -eq 1) 'R6b: after the request ended both slots are free'
-Assert-True ($healthWaitingWhen.GetValue($whenService).CurrentCount -eq $maxWaiting) 'R6b: the waiting place is free again after the waiting request ended'
+Assert-True (($null -ne $healthWaitingWhen) -and ($healthWaitingWhen.GetValue($whenService).CurrentCount -eq $maxWaiting)) 'R6b: the waiting place is free again after the waiting request ended'
 # A repair that runs keeps HEALTH away as before (R06); after it ended HEALTH is allowed again.
 $null = $runLockWhen.Wait(0)
 try { $duringRepair = Invoke-WhenRequest 'HEALTH Disk' } finally { [void]$runLockWhen.Release() }
