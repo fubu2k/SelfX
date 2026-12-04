@@ -3793,6 +3793,8 @@ if ($null -ne $seedMethod) {
 	$seedSafe.SetValue($evService, $false); $seedRows.Clear()
 	Assert-True ([int]$seedMethod.Invoke($evService, @()) -eq 0) 'R6b: a data folder that failed the safety check seeds nothing'
 	$seedSafe.SetValue($evService, $true)
+	# A new window of the event limit (the clock of this service is fixed by the test), so the limit of 4013 does not hide the event.
+	$evClock.SetValue($evService, [Nullable[datetime]]$evNow.AddHours(6))
 	$seedRows.Clear(); Clear-TestEvents
 	$null = $reportChanges.Invoke($evService, [object[]]@($cacheJson))
 	Assert-True ((Get-TestEvents 4013).Count -eq 1) 'R6b: without a seed the first run reports the known error (as before)'
