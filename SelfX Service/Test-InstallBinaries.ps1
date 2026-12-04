@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.10
+    Version : 3.1.11
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -96,6 +96,8 @@
                                               every command of the three scripts loads in 5.1 with the module path of PowerShell 7
     3.1.10   2026-12-04  fubu2k               P7-R6: PSModulePath of the real PowerShell 7 (three fixed folders in order, nothing of the parent); the
                                               comparison of the same text covers New-SelfXPowerShell7StartInfo and Test-SelfXPowerShell7Start
+    3.1.11   2026-12-04  fubu2k               P7-R14: Install.ps1 and Uninstall.ps1 stop on an -InstallFolder that is not a full path (static: before the working
+                                              folder and the restart; behaviour of the check in PowerShell 7 and Windows PowerShell 5.1)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -676,6 +678,46 @@ exit 5
 		}
 		Assert-Equal ($location -ge 0 -and $location -lt $restart) $true "P7-R3: Uninstall.ps1 leaves the install folder before the restart (statements $location, $restart)"
 		Assert-Equal ([regex]::IsMatch(($top | ForEach-Object { $_.Extent.Text }) -join "`n", "GetFolderPath\('Windows'\)")) $true 'P7-R3: Uninstall.ps1 takes the Windows folder from GetFolderPath, not from the environment'
+	}
+	# P7-R14: Install.ps1 and Uninstall.ps1 stop when -InstallFolder is not a full path, before anything else (static, from the syntax
+	# tree). Uninstall.ps1 changes its working folder to the Windows folder: a relative path would be deleted there.
+	Invoke-P7RCase 'P7-R14 full path of -InstallFolder (static)' {
+		foreach ($file in @((Join-Path $PSScriptRoot 'Install.ps1'), (Join-Path $PSScriptRoot 'Uninstall.ps1'))) {
+			$top = @($p7Trees[$file].EndBlock.Statements | Where-Object { $_ -isnot [Management.Automation.Language.FunctionDefinitionAst] })
+			$check = -1; $first = -1
+			for ($i = 0; $i -lt $top.Count; $i++) {
+				if ($check -lt 0 -and $top[$i].Extent.Text -match '^If\(\$InstallFolder -notmatch ') { $check = $i }
+				if ($first -lt 0 -and $top[$i].Extent.Text -match 'Set-Location|CurrentDirectory|Import-SelfXSecurityModule|Get-SelfXPowerShell7Restart|Is64BitProcess|IsAdmin') { $first = $i }
+			}
+			Assert-Equal ($check -ge 0 -and $check -lt $first) $true "P7-R14: $(Split-Path -Leaf $file) checks -InstallFolder before the working folder, the restart and the other checks (statements $check, $first)"
+			if ($check -ge 0) { Assert-Equal ($top[$check].Extent.Text.Contains("'^([A-Za-z]:\\|\\\\[^\\])'")) $true "P7-R14: $(Split-Path -Leaf $file) uses the same rule as the kind Path of the restart" }
+		}
+	}
+	# The same check as a script of its own (parameters and the statement of the check, copied from the syntax tree) in both editions.
+	Invoke-P7RCase 'P7-R14 full path of -InstallFolder (behaviour)' {
+		foreach ($source in 'Install.ps1', 'Uninstall.ps1') {
+			$tree = $p7Trees[(Join-Path $PSScriptRoot $source)]
+			$checkText = @($tree.EndBlock.Statements | Where-Object { $_ -isnot [Management.Automation.Language.FunctionDefinitionAst] -and $_.Extent.Text -match '^If\(\$InstallFolder -notmatch ' } | ForEach-Object { $_.Extent.Text })
+			Assert-Equal $checkText.Count 1 "P7-R14: $source has exactly one check of -InstallFolder"
+			$checkPath = Join-Path $restartFolder ('r14-' + [IO.Path]::GetFileNameWithoutExtension($source) + '.ps1')
+			[IO.File]::WriteAllText($checkPath, ($tree.ParamBlock.Extent.Text + "`r`n" + ($checkText -join "`r`n") + "`r`nexit 4`r`n"), (New-Object System.Text.UTF8Encoding($true)))
+			$editions = @()
+			if (Test-Path -LiteralPath $realPwsh -PathType Leaf) { $editions += , @('pwsh', $realPwsh) }
+			if (Test-Path -LiteralPath $windowsPowerShell -PathType Leaf) { $editions += , @('5.1', $windowsPowerShell) }
+			Assert-Equal ($editions.Count -gt 0) $true 'P7-R14: at least one edition of PowerShell is found at its fixed path'
+			foreach ($edition in $editions) {
+				foreach ($value in '.', 'SelfX', '..\SelfX', '\SelfX', 'C:SelfX', '\\') {
+					$null = & $edition[1] -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $checkPath -InstallFolder $value 2>&1
+					Assert-Equal $LASTEXITCODE 1 "P7-R14: $source ($($edition[0])) stops on -InstallFolder '$value'"
+				}
+				foreach ($value in 'C:\Program Files\SelfX', 'd:\SelfX Test', '\\server\share\SelfX') {
+					$null = & $edition[1] -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $checkPath -InstallFolder $value 2>&1
+					Assert-Equal $LASTEXITCODE 4 "P7-R14: $source ($($edition[0])) goes on with -InstallFolder '$value'"
+				}
+				$null = & $edition[1] -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $checkPath 2>&1
+				Assert-Equal $LASTEXITCODE 4 "P7-R14: $source ($($edition[0])) goes on with the default install folder"
+			}
+		}
 	}
 	if ((Test-Path -LiteralPath $realPwsh -PathType Leaf) -and (Test-Path -LiteralPath $windowsPowerShell -PathType Leaf)) {
 		Invoke-P7RCase 'P7-R3 Uninstall.ps1 from its own folder' {
