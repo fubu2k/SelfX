@@ -11,9 +11,10 @@
       - SelfX version (SelfX.Code.json), mode of SelfX, Windows build, device name (the name of the server), session ID, time
       - the system information of the session (Get-SelfXSystemInfo -TerminalServer -ServerRows $false: the same rows as the page
         "System information" shows a normal user on a terminal server; never the rows of the class Server)
-      - the own SelfX logs of the account: ProgramData\SelfX\Logs\Users\<own SID> (files *.log of the last days, no link, owned by the
-        own SID) and, only when that folder has no log, %LOCALAPPDATA%\SelfX\Logs. The logs are kept per account, not per session
-        (SelfXLog.ps1 has no session ID), so this is every log of the own account.
+      - the own SelfX logs of the account (files *.log of the last days, no link, owned by the own SID): on a terminal server the folder
+        %LOCALAPPDATA%\SelfX\Logs of the profile and, only when that folder has no log, ProgramData\SelfX\Logs\Users\<own SID> (R5b: the
+        same order as the writer in SelfXLog.ps1, Get-SelfXUserLogOrder); on a client the other way round. The logs are kept per account, not
+        per session (SelfXLog.ps1 has no session ID), so this is every log of the own account.
     What it never reads: logs of the machine, Logs\Runs, SelfXService.log, Reports\<SID>, the folder of another SID, event logs,
     another profile, the service (no pipe request), the problem report and the own actions of the service.
 
@@ -31,7 +32,7 @@
     Name    : SessionReport.ps1
     Package : SelfX Service
     Context : User (own process of the action)
-    Version : 3.1.1
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -41,6 +42,8 @@
                                               a note when the time budget of the filter was reached; a log is opened once and checked at the handle
                                               (owner, attributes in PowerShell 7), a file that changed after the selection is skipped with a note;
                                               no empty catch block (the type of the exception goes to the log)
+    3.1.2    2026-12-04  fubu2k               R5b: the selection takes the places of the user log in the order of the mode (Get-SelfXUserLogPlaces; Mode only for tests)
+    3.1.3    2026-12-04  fubu2k               R5b-R: the folder in the profile is refused when SelfX above Logs is a link, as by the writer (SelfXLog.ps1)
 #>
 
 $Script:SelfXSessionMaxLogBytes = 1MB
@@ -141,6 +144,8 @@ function Get-SelfXSessionLocalLogFiles {
     $files = New-Object System.Collections.Generic.List[object]
     $info = New-Object IO.DirectoryInfo $Folder
     if (-not $info.Exists -or ($info.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $files }
+    # R5b-R: SelfX above Logs must not be a link either, the same check as the writer (Get-SelfXLocalLogFolder in SelfXLog.ps1).
+    if (-not $info.Parent -or ($info.Parent.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $files }
     $limit = (Get-Date).AddDays(-$Days)
     foreach ($file in @($info.GetFiles() | Sort-Object Name)) {
         if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
@@ -157,7 +162,7 @@ function Get-SelfXSessionLocalLogFiles {
 }
 
 function Get-SelfXSessionLogSelection {
-    # The logs of the package: first the own folder in ProgramData, the local folder only when it has none. Returns Files (at most
+    # The logs of the package: the places in the order of the mode (terminal server: the profile folder first; client: the own folder in ProgramData first), the second only when the first has none. Returns Files (at most
     # MaxFiles, the newest, sorted by Entry) and Found (the number of usable logs before the limit). The time of a file comes from the
     # first listing (no second look by the path).
     param(
@@ -165,10 +170,17 @@ function Get-SelfXSessionLogSelection {
         [Parameter(Mandatory = $true)][string]$LocalRoot,
         [Parameter(Mandatory = $true)][string]$Sid,
         [int]$Days = 7,
-        [int]$MaxFiles = $Script:SelfXSessionMaxFiles
+        [int]$MaxFiles = $Script:SelfXSessionMaxFiles,
+        [string]$Mode = ''
     )
-    $files = @(Get-SelfXUserLogFiles -UsersRoot $UsersRoot -Sid $Sid -Days $Days)
-    if (-not $files.Count) { $files = @(Get-SelfXSessionLocalLogFiles -Folder $LocalRoot -Sid $Sid -Days $Days) }
+    # R5b: the places in the order of the mode (Get-SelfXUserLogPlaces: terminal server = the profile first, client = Logs\Users first); the
+    # second place only when the first has no usable log.
+    $files = @()
+    foreach ($place in (Get-SelfXUserLogPlaces -Mode $Mode)) {
+        if ($place -ceq 'Users') { $files = @(Get-SelfXUserLogFiles -UsersRoot $UsersRoot -Sid $Sid -Days $Days) }
+        else { $files = @(Get-SelfXSessionLocalLogFiles -Folder $LocalRoot -Sid $Sid -Days $Days) }
+        if ($files.Count) { break }
+    }
     # Only plain names of log files become entries of the package.
     $files = @($files | Where-Object { (Split-Path -Leaf $_.Path) -cmatch '^[A-Za-z0-9_. -]{1,120}\.log\z' })
     $newest = @($files | Sort-Object -Property @{ Expression = { $_.LastWriteTime }; Descending = $true }, @{ Expression = { $_.Entry }; Descending = $false } | Select-Object -First $MaxFiles)

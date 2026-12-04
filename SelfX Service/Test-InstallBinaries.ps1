@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.7
+    Version : 3.1.8
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -78,6 +78,7 @@
     3.1.7    2026-12-03  fubu2k               R3-R2: a way back with UpdateDone beside it that fails (red before the fix), account and type of a kept service,
                                               Restore-SelfXInterruptedUpdate inside the Try of the status icon, Done as a file or with inherited rights, Z10
                                               as the start state, clean-up after a complete update that cannot remove UpdateOld (Done stays)
+    3.1.8    2026-12-04  fubu2k               R5b: Restore-SelfXService on Windows Server: the Run entry only with TerminalServer_Tray = On (Test-SelfXTrayWanted); Windows 11 unchanged
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1150,7 +1151,7 @@ else {
 	# --- R3-R4: the real steps (Install-SelfXRegistration, Restore-SelfXRegistration, Restore-SelfXService, Set-SelfXServiceRegistration,
 	# Remove-SelfXService, Start-SelfXServiceOfPath, Test-SelfXTrayRestart). The commands of Windows are replaced by functions of this test:
 	# the service is a table in memory, the registry is a test key below HKCU, the shortcuts go into the temporary folder. Nothing on the device.
-	foreach ($name in 'Invoke-SelfXServiceTool', 'Get-SelfXServiceStatus', 'Stop-SelfXService', 'Remove-SelfXService', 'Set-SelfXServiceRegistration', 'Start-SelfXServiceOfPath', 'Set-SelfXTrayRunEntry', 'Install-SelfXRegistration', 'Restore-SelfXRegistration', 'Restore-SelfXService', 'Test-SelfXTrayRestart', 'Get-SelfXInstallTimeSettings', 'Read-SelfXXmlFile', 'Resolve-SelfXInstalledImage', 'Remove-SelfXOwnShortcut', 'Remove-SelfXLegacyShortcut') {
+	foreach ($name in 'Invoke-SelfXServiceTool', 'Get-SelfXServiceStatus', 'Stop-SelfXService', 'Remove-SelfXService', 'Set-SelfXServiceRegistration', 'Start-SelfXServiceOfPath', 'Set-SelfXTrayRunEntry', 'Test-SelfXTrayWanted', 'Install-SelfXRegistration', 'Restore-SelfXRegistration', 'Restore-SelfXService', 'Test-SelfXTrayRestart', 'Get-SelfXInstallTimeSettings', 'Read-SelfXXmlFile', 'Resolve-SelfXInstalledImage', 'Remove-SelfXOwnShortcut', 'Remove-SelfXLegacyShortcut') {
 		$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 		Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
 		if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
@@ -1236,7 +1237,7 @@ else {
 	$readNone = [pscustomobject]@{ Readable = $true; Layout = 'None'; Mode = ''; Signers = @(); DisplayVersion = '' }
 	$readOld = [pscustomobject]@{ Readable = $true; Layout = 'Old'; Mode = 'Hash'; Signers = @(); DisplayVersion = '' }
 	$unreadable = [pscustomobject]@{ Readable = $false; Layout = ''; Mode = ''; Signers = @(); DisplayVersion = '' }
-	function Invoke-RestoreService($Saved) { return "$(Restore-SelfXService -Saved $Saved -ServiceName 'SelfXService' -ServiceDisplayName 'SelfX Service' -InstallFolder $device -WaitSeconds 1 -RunKey $runTest 3>$null)" }
+	function Invoke-RestoreService($Saved, [string]$Kind = 'Client') { return "$(Restore-SelfXService -Saved $Saved -ServiceName 'SelfXService' -ServiceDisplayName 'SelfX Service' -InstallFolder $device -WaitSeconds 1 -WindowsKind $Kind -RunKey $runTest 3>$null)" }
 	New-Device
 	[IO.File]::WriteAllText($exe, 'old service')
 	[IO.File]::WriteAllText((Join-Path $device 'Config\Tool_Config.xml'), '<GUI_Config><Show_Tray_Icon>False</Show_Tray_Icon><Service_Privileges>Default</Service_Privileges></GUI_Config>')
@@ -1247,6 +1248,16 @@ else {
 		Assert-Equal "$($script:svc.Exists)|$($script:svc.Path)|$($script:svc.Status)" "True|$quoted|Running" "R3-R4 RestoreService ($($case[0])): the service of App is registered and runs (twice without harm)"
 		Assert-Equal ((Get-Log) -like '*Privileges Default*') $true "R3-R4 RestoreService ($($case[0])): the privileges come from Tool_Config.xml of before"
 		Assert-Equal ([bool](Get-ItemProperty -Path $runTest -Name 'SelfXTray' -ErrorAction SilentlyContinue)) $false "R3-R4 RestoreService ($($case[0])): Show_Tray_Icon of before (False) is applied"
+	}
+	# R5b (T2): on Windows Server the Run entry of the version of before only with TerminalServer_Tray = On; Windows 11 is unchanged.
+	# Fields: kind, Show_Tray_Icon, TerminalServer_Tray, expected entry.
+	foreach ($case in @(@('Server', 'True', '', $false), @('Server', 'True', 'Off', $false), @('Server', 'True', 'On', $true), @('Server', 'True', 'on', $true), @('Server', 'True', 'Yes', $false),
+		@('Server', 'False', 'On', $false), @('Client', 'True', '', $true), @('Client', 'True', 'Off', $true), @('Client', 'False', 'On', $false))) {
+		[IO.File]::WriteAllText((Join-Path $device 'Config\Tool_Config.xml'), "<GUI_Config><Show_Tray_Icon>$($case[1])</Show_Tray_Icon><TerminalServer_Tray>$($case[2])</TerminalServer_Tray></GUI_Config>")
+		Reset-Keys; Set-ItemProperty -Path $runTest -Name 'SelfXTray' -Value 'x'
+		Reset-Svc ''
+		$null = Invoke-RestoreService $readCurrent $case[0]; $null = Invoke-RestoreService $readCurrent $case[0]
+		Assert-Equal ([bool](Get-ItemProperty -Path $runTest -Name 'SelfXTray' -ErrorAction SilentlyContinue)) $case[3] "R5b RestoreService ($($case[0]), Show_Tray_Icon $($case[1]), TerminalServer_Tray '$($case[2])'): Run entry $(if ($case[3]) { 'set' } else { 'removed' }) (twice without harm)"
 	}
 	[IO.File]::WriteAllText((Join-Path $device 'Config\Tool_Config.xml'), '<GUI_Config><broken')
 	Reset-Keys; Set-ItemProperty -Path $runTest -Name 'SelfXTray' -Value 'x'

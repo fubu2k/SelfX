@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.25
+    Version : 3.1.27
 
     History:
     Version  Date        Author               Change
@@ -297,6 +297,9 @@
                                               (Invoke-SelfXMaximizedResync) and stays maximized
     3.1.24   2026-12-04  fubu2k               R8b: terminal server: catalogue field Environment (entries for a terminal server only), Post_Action MailSessionReport (session report of the own account: script, mail step Invoke-SelfXSessionReportMail, tooltip), the Send logs button opens it on a terminal server
     3.1.25   2026-12-04  fubu2k               R8b-R: on a terminal server the tile "Send logs to support" of the system information also gets the tooltip of the session report; exit code of the missing folder of the session report shows Report_Folder_Failed_Text
+    3.1.26   2026-12-04  fubu2k               R5b: on a terminal server the status icon setting is shown, and the icon started, only with TerminalServer_Tray = On (Test-SelfXTrayAllowedInMode)
+    3.1.27   2026-12-04  fubu2k               R5b-R: the device report gets the mode of the window (SelfXMail Mode): its background runspace has no
+                                              SelfXEnvironment.ps1, so the order of the places of the user logs comes from the window
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -4515,6 +4518,8 @@ Function Start-SelfXSystemAction
 							Destination = "$($Global:SelfX_ReportFolder.Path)"
 							# Days of the own user logs added to the report (SupportReport.ps1 checks 1-60, default 7).
 							Days        = Get-SelfXConfigValue 'DeviceLogs_Days' '7'
+							# R5b-R: the order of the places of the user logs (the runspace has no SelfXEnvironment.ps1).
+							Mode        = "$($Global:SelfX_Environment.Mode)"
 						})
 						# No folder for the copy (neither Downloads nor the fallback can be used): the mail program is not opened, the result says
 						# so (status NoFolder); the report of the service stays as it is.
@@ -6300,7 +6305,8 @@ Function Set-SelfXProviderView
 # Settings dialog: language, theme and tray icon of the user
 #******************************************************************************
 $Show_Theme_Setting = (Get-SelfXText "Show_Theme_Button" "True") -eq 'True'
-$Show_Tray_Setting = (Get-SelfXText "Show_Tray_Icon" "True") -eq 'True'
+# R5b (T2): on a terminal server the status icon is offered (and started) only with TerminalServer_Tray = On.
+$Show_Tray_Setting = ((Get-SelfXText "Show_Tray_Icon" "True") -eq 'True') -and (Test-SelfXTrayAllowedInMode $Global:SelfX_Environment.Mode (Get-SelfXText "TerminalServer_Tray" ""))
 # The user can switch the notifications off only when the administrator allows them (Tray_Notifications).
 $Show_Notify_Setting = (Get-SelfXText "Tray_Notifications" "True") -eq 'True'
 $Global:SelfX_RestartPage = ''

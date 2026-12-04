@@ -31,6 +31,7 @@
 	3.1.0    2026-11-30  fubu2k               New setting TerminalServer_RemoteHelp (Off or On): remote help (tile and row of the help window) on a terminal server
 	3.1.1    2026-12-02  fubu2k               Comments only: with the ticket on, the device logs e-mail goes to the address of the ticket (assignment, otherwise Ticket_Mail); Support_Mail only with the ticket off
 	3.1.1    2026-12-03  fubu2k               Comment only: with the delivered Brand_Icon (Repair.ico) the icon of the window is the wrench in the accent
+	3.1.1    2026-12-04  fubu2k               New setting TerminalServer_Tray (Off or On, default Off): the status icon on a terminal server (Windows Server)
 -->
 <GUI_Config>	
 	<!-- Language of the user interface. All texts are in Languages\<culture>.xml (see docs\Configuration.md) -->
@@ -141,7 +142,8 @@
 	<TerminalServer_RemoteHelp>Off</TerminalServer_RemoteHelp> <!-- Only on Windows Server (terminal server; ignored on Windows 11): remote help (Remote Help, else Quick Assist) as the tile in System information and as the row in the help window. Off = neither (default). On = both, as on Windows 11, only with Show_SystemInfo_Intune_Actions True and only when Remote Help or Quick Assist is installed on the server (otherwise nothing is shown and a line is logged). Any other value = Off and a warning is logged. It only shows or hides; it never names a program -->
 
 	<!-- Tray icon (notification area). Install.ps1 starts it at sign-in for all users; each user can hide it -->
-	<Show_Tray_Icon>True</Show_Tray_Icon> <!-- Start the status icon at sign-in for all users: True or False -->
+	<Show_Tray_Icon>True</Show_Tray_Icon> <!-- Start the status icon at sign-in for all users: True or False. On Windows Server (terminal server) it also needs TerminalServer_Tray = On -->
+	<TerminalServer_Tray>Off</TerminalServer_Tray> <!-- Only on Windows Server (terminal server; ignored on Windows 11): the status icon. Off = no icon, no autostart entry and no switch in the settings of the window (default: every session would run one more program for the icon). On = as on Windows 11 (still needs Show_Tray_Icon True). Any other value = Off. It is applied by Install.ps1 (autostart entry); change it, then install the package again -->
 	<Tray_Notifications>True</Tray_Notifications> <!-- Show a Windows notification once when a check changes to Error: True or False. True = each user can switch them off in SelfX > Settings or in the menu of the icon; False = off for all users -->
 	<Tray_Poll_Seconds>60</Tray_Poll_Seconds> <!-- How often the icon reads the cached status of the service (15-3600 seconds; no check is run) -->
 	<Tray_Pin_Icon>True</Tray_Pin_Icon> <!-- Windows 11: show the icon permanently next to the clock instead of the hidden icons flyout (sets IsPromoted for the user): True or False. Users can switch it off with HKCU\Software\SelfX\TrayPin = 0 -->

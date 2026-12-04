@@ -14,14 +14,17 @@
     Name    : Test-DefaultIcon.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.1
+    Version : 3.1.2
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.1    2026-12-03  fubu2k               Initial version: pink default icon made by tools\New-SelfXDefaultIcon.ps1
+    3.1.2    2026-12-04  fubu2k               Loads PresentationFramework (XamlReader for SelfX_Styles.xaml); without it the test failed whenever
+                                              the process had not loaded the assembly otherwise
 #>
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName PresentationCore, WindowsBase
+# PresentationFramework holds XamlReader, which Import-SelfXStyleResources (Branding.ps1) uses to read SelfX_Styles.xaml.
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $sources = Join-Path $PSScriptRoot 'Sources'
 $tool = Join-Path (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools') 'New-SelfXDefaultIcon.ps1'
 . (Join-Path $sources 'Branding.ps1')

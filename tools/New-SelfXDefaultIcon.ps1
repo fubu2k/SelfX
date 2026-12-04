@@ -26,13 +26,15 @@
     Name    : New-SelfXDefaultIcon.ps1
     Package : tools
     Context : Build machine (normal user, not installed, never SYSTEM)
-    Version : 3.1.1
+    Version : 3.1.2
     Exit code: 0 = written, 1 = error
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.1    2026-12-03  fubu2k               Initial version: pink tile (Accent.Pink.Area) with a white wrench, sizes 16 to 256
+    3.1.2    2026-12-04  fubu2k               Loads PresentationFramework: SelfX_Styles.xaml is read with XamlReader (Branding.ps1); without the
+                                              assembly the reading failed whenever no other part of the process had loaded it
 #>
 [CmdletBinding()]
 param(
@@ -47,7 +49,8 @@ Try
 		If((-not $Target) -or (-not $Target.PSIsContainer)) { throw 'The output folder does not exist.' }
 		If($Target.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'The output folder is a link.' }
 
-		Add-Type -AssemblyName PresentationCore, WindowsBase, System.Drawing
+		# PresentationFramework holds XamlReader, which Import-SelfXStyleResources (Branding.ps1) uses to read SelfX_Styles.xaml.
+		Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Drawing
 		$Sources = Join-Path (Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfX Service') 'Sources'
 		. (Join-Path $Sources 'Branding.ps1')
 		$Styles = Get-SelfXStyleResources
