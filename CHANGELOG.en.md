@@ -648,6 +648,9 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Documentation
 
+- *Policies*, several organizations: why the editor shows one support address, and step by step one group policy per
+  organizational unit or one Intune profile per dynamic device group (group tag). The help text of the Microsoft targets of the
+  network measurements names the four targets.
 - New page *Policies* (Active Directory central store, Intune import in steps with the limits of the preview, several
   organizations, the values); the configuration guide shows which settings a policy can set; the architecture names the policy
   key as the one exception to "configuration only in `Config`".

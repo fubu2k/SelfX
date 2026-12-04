@@ -4,6 +4,7 @@
   Version 3.1.1, 2026-12-04: initial version (R4).
   Version 3.1.2, 2026-12-04: help text of Blocked actions (R4-R): catalogue Ids without case, repairs of the device status, unknown Ids.
   Version 3.1.3, 2026-12-04: R4-R2: the four number fields offer the value of the package; help texts: disabled or not configured, colors, design choice, device status page, status icon, organization address, display names before value names.
+  Version 3.1.4, 2026-12-04: help text of the Microsoft targets of the network measurements names the four targets.
 -->
 <policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <displayName>SelfX Service</displayName>
@@ -156,7 +157,7 @@
       <string id="Network_Enabled">Network measurements</string>
       <string id="Network_Enabled_Help">Enabled: connection check and network measurements on the system information page.</string>
       <string id="Network_Microsoft">Microsoft targets of the measurements</string>
-      <string id="Network_Microsoft_Help">Enabled: the delivered Microsoft targets are measured. The own targets stay in the configuration.</string>
+      <string id="Network_Microsoft_Help">Enabled: the delivered Microsoft targets are measured (TCP 443): manage.microsoft.com (Intune service), login.microsoftonline.com (Entra ID sign-in), graph.windows.net (Entra ID directory) and enterpriseregistration.windows.net (device registration). Disabled: these four are left out. The own targets stay in the configuration (Network_Test_Config.xml).</string>
       <string id="Log_Retention_Days">Log retention</string>
       <string id="Log_Retention_Days_Help">How long logs are kept (1 to 3650 days); older logs are deleted. The package sets 90 days. Disabled or not configured: the value of the package applies.</string>
       <string id="DeviceLogs_Days">Days of events in the device logs</string>

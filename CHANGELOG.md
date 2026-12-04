@@ -693,6 +693,9 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 ### Dokumentation
 
+- *Richtlinien*, mehrere Organisationen: warum der Editor eine Support-Adresse zeigt, und Schritt für Schritt je
+  Organisationseinheit eine Gruppenrichtlinie oder je dynamischer Gerätegruppe (Gruppentag) ein Intune-Profil. Der Hilfetext der
+  Microsoft-Ziele der Netzwerkmessungen nennt die vier Ziele.
 - Neue Seite *Richtlinien* (zentraler Speicher im Active Directory, Intune-Import in Schritten mit den Grenzen der Vorschau, mehrere
   Organisationen, die Werte); die Konfigurationsanleitung zeigt, welche Einstellungen eine Richtlinie setzen kann; die Architektur
   nennt den Richtlinienschlüssel als einzige Ausnahme von „Konfiguration nur in `Config`“.

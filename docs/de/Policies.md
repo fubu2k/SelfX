@@ -96,12 +96,33 @@ Grenzen des Imports (Microsoft Learn, [Eigene ADMX- und ADML-Vorlagen importiere
 
 ## Mehrere Organisationen
 
-Jede Organisation oder jeder Standort bekommt eine eigene Support-Adresse:
+Eine Vorlage enthält jede Einstellung genau einmal, darum zeigt der Editor eine *Support-Adresse der Organisation*. Mehrere
+Organisationen bekommen nicht mehrere Felder, sondern mehrere Richtlinien. Jede Richtlinie enthält die Werte einer Organisation und
+geht nur an deren Geräte. Ein Gerät sieht genau eine davon. Der lokale Gruppenrichtlinien-Editor (`gpedit.msc`) bearbeitet nur die
+eine lokale Richtlinie des Geräts, an dem man sitzt; er ist für Tests da, nicht für mehrere Organisationen.
 
-- **Active Directory:** je Organisationseinheit eine eigene Gruppenrichtlinie.
-- **Intune:** je Gerätegruppe ein eigenes Profil.
+**Active Directory (je Organisation eine Organisationseinheit):**
 
-Darin *Support-Adresse der Organisation* (`Ticket_Org_Mail`) setzen, bei Bedarf eine Kopie (`Ticket_Org_Cc`) und Telefonnummer
+1. In der Gruppenrichtlinienverwaltung (`gpmc.msc`) je Organisation ein Gruppenrichtlinienobjekt anlegen, zum Beispiel
+   *SelfX - Org A*, *SelfX - Org B* und *SelfX - Org C*.
+2. Jedes bearbeiten: *Computerkonfiguration > Administrative Vorlagen > SelfX Service > Ticket*: *Ticket per E-Mail* = Aktiviert und
+   *Support-Adresse der Organisation* = Funktionspostfach dieses Support-Teams; bei Bedarf *Kopieadresse der Organisation* und unter
+   *Support* Telefonnummer und Zeiten dieses Teams.
+3. Jedes Objekt nur mit der Organisationseinheit seiner Organisation verknüpfen.
+4. Einstellungen, die für alle gleich sind (Name, Farben, gesperrte Aktionen usw.), in ein weiteres Objekt an der übergeordneten
+   Einheit.
+
+**Intune (Geräte in Microsoft Entra ID getaggt):**
+
+1. Je Organisation eine dynamische Gerätegruppe anlegen. Mit dem Gruppentag von Windows Autopilot (gespeichert als `OrderID`):
+   `(device.devicePhysicalIds -any (_ -eq "[OrderID]:OrgA"))`; ein Erweiterungsattribut des Geräts geht auch
+   ([Regeln für dynamische Mitgliedschaft](https://learn.microsoft.com/entra/identity/users/groups-dynamic-membership#rules-for-devices),
+   [Autopilot-Gerätegruppen](https://learn.microsoft.com/autopilot/enrollment-autopilot#create-a-windows-autopilot-device-group-using-intune)).
+2. Je Organisation ein Profil *Importierte administrative Vorlagen (Vorschau)* mit den Werten dieses Teams anlegen.
+3. Jedes Profil nur seiner Gruppe zuweisen. Ein Gerät darf nur in einer dieser Gruppen sein; setzen zwei Profile denselben Wert für
+   ein Gerät, ist das ein Konflikt, und der Wert wird nicht sicher gesetzt.
+
+In jeder Richtlinie bzw. jedem Profil *Support-Adresse der Organisation* (`Ticket_Org_Mail`) setzen, bei Bedarf eine Kopie (`Ticket_Org_Cc`) und Telefonnummer
 und Zeiten dieses Standorts (`Support_Phone_number`, `Support_Hours`).
 
 `Ticket_Org_Mail` und `Ticket_Org_Cc` wirken nur bei eingeschaltetem Ticket (`Ticket_Enabled`). Mit dem Ticket aus gilt

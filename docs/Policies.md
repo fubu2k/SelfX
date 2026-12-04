@@ -93,12 +93,32 @@ Limits of the import (Microsoft Learn, [Import custom ADMX and ADML templates](h
 
 ## Several organizations
 
-Each organization or site gets its own support address:
+A template holds each setting once, so the editor shows one *Support address of the organization*. Several organizations do not
+get several fields: they get several policies. Each policy holds the values of one organization and goes to the devices of that
+organization only. A device sees exactly one of them. The local group policy editor (`gpedit.msc`) edits only the one local
+policy of the device you sit at; it is for tests, not for several organizations.
 
-- **Active Directory:** one group policy per organizational unit.
-- **Intune:** one profile per device group.
+**Active Directory (one organizational unit per organization):**
 
-In it set *Support address of the organization* (`Ticket_Org_Mail`), optionally a copy (`Ticket_Org_Cc`), and the phone
+1. In the Group Policy Management console (`gpmc.msc`) create one group policy object per organization, for example *SelfX - Org A*,
+   *SelfX - Org B* and *SelfX - Org C*.
+2. Edit each one: *Computer Configuration > Administrative Templates > SelfX Service > Ticket*: *Ticket by e-mail* = Enabled and
+   *Support address of the organization* = the shared mailbox of that support team; optionally *Copy address of the organization*,
+   and under *Support* the phone number and hours of that team.
+3. Link each object only to the organizational unit of its organization.
+4. Settings that are the same for all (name, colors, blocked actions and so on) go into one more object at the parent unit.
+
+**Intune (devices tagged in Microsoft Entra ID):**
+
+1. Create one dynamic device group per organization. With the group tag of Windows Autopilot (stored as `OrderID`):
+   `(device.devicePhysicalIds -any (_ -eq "[OrderID]:OrgA"))`; an extension attribute of the device works too
+   ([dynamic membership rules](https://learn.microsoft.com/entra/identity/users/groups-dynamic-membership#rules-for-devices),
+   [Autopilot device groups](https://learn.microsoft.com/autopilot/enrollment-autopilot#create-a-windows-autopilot-device-group-using-intune)).
+2. Create one profile *Imported Administrative templates (Preview)* per organization with the values of that team.
+3. Assign each profile to its group only. A device must be in only one of these groups; two profiles that set the same value for
+   one device are a conflict, and the value is not set reliably.
+
+In each policy or profile set *Support address of the organization* (`Ticket_Org_Mail`), optionally a copy (`Ticket_Org_Cc`), and the phone
 number and hours of that site (`Support_Phone_number`, `Support_Hours`).
 
 `Ticket_Org_Mail` and `Ticket_Org_Cc` work only while the ticket is on (`Ticket_Enabled`). With the ticket off, `Support_Mail`
