@@ -480,15 +480,12 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   den WMI oder eine andere Komponente für das Skript startet, sind nicht im Job und laufen weiter. Ein Lauf, dessen Job-Objekt
   sich nicht anlegen lässt, startet nicht (`R32`, Antwort *Process control is not available*). Der Dienst startet `taskkill`
   nicht mehr (`HealthStatus.ps1` beendet eine Prüfung über ihrem Zeitlimit weiter damit). Details:
-  [Architektur](docs/de/Architecture.md#job-objekt-je-lauf). Auf einem Gerät geprüft (Windows 11, installiertes Paket,
-  Debug-Modus an): der Defender-Schnellscan mit einem Zeitlimit von 30 s, ein Skript, das einen Prozess zurücklässt (R33),
-  normale Läufe und zwei Hintergrundprüfungen ohne R33, das Stoppen des Dienstes während einer Aktion (R21) und die
-  Prozesslisten vorher und nachher ohne übrigen Prozess von SelfX. Noch nicht auf einem Gerät geprüft: *Speicher freigeben*
-  mit kurzem Zeitlimit.
+  [Architektur](docs/de/Architecture.md#job-objekt-je-lauf). Mit dem installierten Paket auf einem Gerät geprüft, außer
+  *Speicher freigeben* mit kurzem Zeitlimit.
 - Die eigenen Aktionen im Bericht der Geräteprotokolle zeigen `R33: <n> processes ended`, wenn der Dienst nach dem Ende von
   PowerShell Prozesse einer Aktion beendet hat (aus der Endzeile des Dienstprotokolls und aus der Lauf-Datei). Eine Lauf-Datei mit
-  dieser Zeile wird übernommen; ohne diese Änderung wäre sie übersprungen worden. Auf einem Gerät mit installiertem Paket und
-  Debug-Modus geprüft: die Aktion zeigt `R33: 2 processes ended` in beiden Teilen der eigenen Aktionen.
+  dieser Zeile wird übernommen; ohne diese Änderung wäre sie übersprungen worden. Mit dem installierten Paket auf einem Gerät
+  geprüft.
 
 ### Installation und Betrieb
 
