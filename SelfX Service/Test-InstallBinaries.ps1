@@ -695,6 +695,8 @@ exit 5
 	}
 	# The same check as a script of its own (parameters and the statement of the check, copied from the syntax tree) in both editions.
 	Invoke-P7RCase 'P7-R14 full path of -InstallFolder (behaviour)' {
+		# The error text of a stopped run comes on stderr; in Windows PowerShell 5.1 with 'Stop' that would end this test.
+		$ErrorActionPreference = 'Continue'
 		foreach ($source in 'Install.ps1', 'Uninstall.ps1') {
 			$tree = $p7Trees[(Join-Path $PSScriptRoot $source)]
 			$checkText = @($tree.EndBlock.Statements | Where-Object { $_ -isnot [Management.Automation.Language.FunctionDefinitionAst] -and $_.Extent.Text -match '^If\(\$InstallFolder -notmatch ' } | ForEach-Object { $_.Extent.Text })

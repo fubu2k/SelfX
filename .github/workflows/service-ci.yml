@@ -318,10 +318,13 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $package = Join-Path $env:GITHUB_WORKSPACE 'SelfX Service'
-          # Take only the check function out of Install.ps1 (the script itself would install SelfX).
+          # Take only the check function and the checksum function it calls out of Install.ps1 (the script itself would install SelfX).
           $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $package 'Install.ps1'), [ref]$null, [ref]$null)
-          $definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Test-SelfXPrebuiltBinaries' }, $true)
-          . ([scriptblock]::Create($definition.Extent.Text))
+          foreach ($name in 'Get-SelfXFileSha256', 'Test-SelfXPrebuiltBinaries') {
+            $definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
+            if ($null -eq $definition) { throw "Install.ps1 has no function $name." }
+            . ([scriptblock]::Create($definition.Extent.Text))
+          }
           Test-SelfXPrebuiltBinaries -BinFolder (Join-Path $package 'Bin') -PackageFolder $package
           'Install.ps1 accepts Bin of this build.'
           # The same call as Install.ps1 uses to start the status icon: the netstandard2.0 library in .NET Framework.
