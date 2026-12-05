@@ -54,9 +54,12 @@ den Konfigurationsdateien des Pakets. Die Seite richtet sich an Administratoren.
   Text der Sprachdatei.
 - **Statussymbol.** `Show_Tray_Icon` aktiviert: Das Symbol startet bei der Anmeldung, wenn die Installation den Autostart-Eintrag
   angelegt hat, sonst sobald der Nutzer SelfX öffnet. Deaktiviert: Das Symbol startet nicht; ein schon laufendes Symbol endet mit
-  der Abmeldung. Auf einem Terminalserver entscheidet zusätzlich `TerminalServer_Tray` des Pakets. `Show_Status_Page` deaktiviert
-  nimmt den Gerätestatus auch aus dem Symbol: neutrales Symbol, nur der Name als Text, kein Status im Menü, keine Benachrichtigungen
-  über Probleme; ein Doppelklick öffnet die Startseite. Der Hinweis nach einem Update bleibt.
+  der Abmeldung. Auf einem Terminalserver entscheidet zusätzlich `TerminalServer_Tray` des Pakets. Die Richtlinie legt den
+  Autostart-Eintrag (`SelfXTray` unter `HKLM\...\CurrentVersion\Run`) weder an noch entfernt sie ihn: Ihn setzt die Installation
+  aus dem Paket. Ist die Richtlinie deaktiviert und der Eintrag vorhanden, startet SelfX bei der Anmeldung trotzdem, liest die
+  Richtlinie und beendet sich sofort ohne Symbol. `Show_Status_Page` deaktiviert nimmt den Gerätestatus auch aus dem Symbol:
+  neutrales Symbol, nur der Name als Text, kein Status im Menü, keine Benachrichtigungen über Probleme; ein Doppelklick öffnet die
+  Startseite. Der Hinweis nach einem Update bleibt.
 - **Farben.** `Brand_Accent_Color` geht im Fenster vor dem Akzent *Pink* oder *Blau*; das Statussymbol bleibt *Pink* oder *Blau*. Die
   Farben der Titelleiste, der Start- und Reparatur-Schaltflächen und der Info-Symbole (`Brand_TitleBar_Color`,
   `Brand_Run_Button_Color`, `Brand_Info_Button_Color`) und `Tool_Color` bleiben im Paket; ohne sie folgen Schaltflächen und Symbole

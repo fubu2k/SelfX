@@ -5,6 +5,7 @@
   Version 3.1.2, 2026-12-04: help text of Blocked actions (R4-R): catalogue Ids without case, repairs of the device status, unknown Ids.
   Version 3.1.3, 2026-12-04: R4-R2: the four number fields offer the value of the package; help texts: disabled or not configured, colors, design choice, device status page, status icon, organization address, display names before value names.
   Version 3.1.4, 2026-12-04: help text of the Microsoft targets of the network measurements names the four targets.
+  Version 3.1.5, 2026-12-05: help text of the status icon: the policy does not change the autostart entry.
 -->
 <policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <displayName>SelfX Service</displayName>
@@ -119,7 +120,7 @@
       <string id="Show_Language_Setting">Language setting for users</string>
       <string id="Show_Language_Setting_Help">Enabled: users can choose the language. Disabled: always the language of this policy or the configuration.</string>
       <string id="Show_Tray_Icon">Status icon</string>
-      <string id="Show_Tray_Icon_Help">Enabled: the status icon starts at sign-in when the installation created its autostart entry, and otherwise as soon as the user opens SelfX. Disabled: the icon does not start; an icon that is already running ends at sign-out. On a terminal server the setting TerminalServer_Tray of the package decides as well.</string>
+      <string id="Show_Tray_Icon_Help">Enabled: the status icon starts at sign-in when the installation created its autostart entry, and otherwise as soon as the user opens SelfX. Disabled: the icon does not start; an icon that is already running ends at sign-out. On a terminal server the setting TerminalServer_Tray of the package decides as well. The policy does not create or remove the autostart entry: the installation sets it from the package. When the policy is disabled and the entry is there, SelfX still starts at sign-in, reads the policy and ends at once without an icon.</string>
       <string id="Tray_Notifications">Notifications of the status icon</string>
       <string id="Tray_Notifications_Help">Enabled: a Windows notification when a check changes to Error. Disabled: no notifications.</string>
       <string id="Tray_Pin_Icon">Status icon always visible</string>
