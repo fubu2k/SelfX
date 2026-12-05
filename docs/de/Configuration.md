@@ -245,9 +245,9 @@ Auf einem Terminalserver lehnt auch der Dienst jede `System`-Aktion und jede Rep
 `Show` eingestuft ist, auch für Administratoren (Ereignis 4008). Das Ausblenden im Fenster reicht nicht,
 weil das Fenster keine Sicherheitsgrenze ist. Eine Aktion ohne Einstufung gilt als `Hide`.
 
-**Protokolle der eigenen Sitzung.** Die Systemaktion *Geräteprotokolle an den Support senden*
+**Protokolle der eigenen Sitzung.** Die Systemaktion *Protokolle deines Geräts sammeln und per E-Mail an den Support senden*
 (`SelfX_Device_CollectLogs.ps1`) bleibt auf einem Terminalserver `Hide` und der Dienst lehnt sie ab. Stattdessen wird
-dort die Nutzeraktion *Die Protokolle deiner Sitzung an den Support senden* (`SelfX_Device_CollectSessionLogs.ps1`,
+dort die Nutzeraktion *Protokolle deiner Sitzung sammeln und per E-Mail an den Support senden* (`SelfX_Device_CollectSessionLogs.ps1`,
 `Context` = `User`, `Environment` = `TerminalServer`) angeboten; auf einem PC wird sie nie gezeigt. Sie läuft mit den
 Rechten des Nutzers, ruft den Dienst nicht auf und baut ein Paket (`SessionLogs-<Gerät>-<Zeit>.zip`) nur aus Daten des
 eigenen Kontos und der eigenen Sitzung: die eigenen SelfX-Protokolle (auf dem Terminalserver der Ordner `%LOCALAPPDATA%\SelfX\Logs` des Nutzers;
@@ -392,7 +392,7 @@ Einstufung der mitgelieferten Aktionen:
 | Office-Lizenz zurücksetzen | eigenes Profil (vorher auf deinem Sitzungshost testen) | `Show` |
 | Gruppenrichtlinien aktualisieren (`SelfX_Device_GpUpdate.ps1`) | nur die Richtlinien des angemeldeten Nutzers: Auf Windows Server startet das Skript `gpupdate.exe /target:user /force`, nie den Computer-Teil; auf Windows 11 `gpupdate.exe /force` | `Show` |
 | Kennwort zurücksetzen, Sicherheitsinformationen (Links) | Browser des Nutzers | `Show` |
-| Protokolle deiner Sitzung senden (`SelfX_Device_CollectSessionLogs.ps1`) | eigenes Konto und eigene Sitzung, nur auf einem Terminalserver | `Show` |
+| Protokolle deiner Sitzung sammeln und per E-Mail an den Support senden (`SelfX_Device_CollectSessionLogs.ps1`) | eigenes Konto und eigene Sitzung, nur auf einem Terminalserver | `Show` |
 | Kein Ton (`SelfX_Audio_Restore.ps1`) | umgeleiteter Ton einer Remotesitzung, nicht getestet | `Hide` |
 | DNS-Cache leeren (`SelfX_Device_ClearCache.ps1`) | DNS-Cache des ganzen Geräts | `Hide` |
 | Microsoft Store zurücksetzen (`SelfX_Poste_WSReset.ps1`) | Store gibt es auf Servern nicht | `Hide` |
@@ -904,7 +904,7 @@ erneut. Das Ergebnis dieser Prüfung zählt, nicht der Exitcode des Skripts.
 
 ## Geräteprotokolle für den Support
 
-Mit *Geräteprotokolle an den Support senden* sammelt SelfX alle Protokolle, die für eine
+Mit *Protokolle an Support senden* sammelt SelfX alle Protokolle, die für eine
 Fehleranalyse nötig sind. Danach öffnet sich eine E-Mail an den Support. Das klassische Outlook hängt den
 Bericht an; mit einem anderen Mailprogramm öffnet sich der Ordner mit dem Bericht und der Nutzer hängt die
 Datei selbst an (ein `mailto:`-Link kann keine Datei mitnehmen). **Nichts wird automatisch gesendet.** Der
@@ -1575,7 +1575,7 @@ eine, und der Dienst liest nie eine. Das Fenster bekommt sie nur für `RUN` und 
 Technische Einzelheiten: [Architektur](Architecture.md#pipe-protokoll).
 
 **Wo der Nutzer sie sieht.** Nach einem Fehlschlag oder einem Zeitlimit zeigt die Zeile des Ergebnisses sie.
-*Geräteprotokolle an den Support senden* zeigt sie bei jedem Ausgang, damit der Support den Bericht dieses Laufs findet. Ein Ticket,
+*Protokolle an Support senden* zeigt sie bei jedem Ausgang, damit der Support den Bericht dieses Laufs findet. Ein Ticket,
 das der Nutzer aus diesem Ergebnis öffnet (auch über *Copilot fragen* und dann *Nein, Ticket erstellen*), trägt sie im
 Feld *Vorgangsnummer* (im englischen Ticket `Run ID`), mit dem Namen der Lösung bzw. der Zeile des Gerätestatus, zum Beispiel
 `Vorgangsnummer: K7M2QX4P (Netzwerkverbindung neu starten)`. Ein Ticket aus dem Hilfe-Fenster oder der Navigation oder nach
