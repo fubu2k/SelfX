@@ -34,7 +34,7 @@
     Name    : Test-Catalog.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.3
+    Version : 3.1.4
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -47,6 +47,7 @@
     3.1.0    2026-11-28  fubu2k               Optional element Disruptive: exactly True, only with a script, the same for every entry of a script (negative examples)
     3.1.0    2026-12-04  fubu2k               R8b: optional element Environment (TerminalServer), Post_Action MailSessionReport, session report entries and script (negative examples)
     3.1.3    2026-12-05  fubu2k               The two entries of each send-logs action have the same name in the catalogue and in every language file (the list shows the action once)
+    3.1.4    2026-12-05  fubu2k               Comment only: the name of the system action in the R8b comment is the current one
     3.1.0    2026-11-28  fubu2k               Classification of Office licence reset, OneDrive reset and group policy update (Show) and of No sound (Hide) checked by name;
                                               what a terminal server offers is decided by Test-SelfXShownInEnvironment (the rule of the window)
     3.1.0    2026-11-28  fubu2k               OtherSessions the same on every remediation and System action of a script (the service applies the
@@ -383,7 +384,7 @@ Assert-True (-not (Test-SelfXEntryInEnvironment 'Client' 'TerminalServer')) 'Env
 Assert-True ((Test-SelfXEntryInEnvironment 'Client' '') -and (Test-SelfXEntryInEnvironment 'TerminalServer' '')) 'An entry without Environment belongs to every mode'
 Assert-True (-not (Test-SelfXEntryInEnvironment 'TerminalServer' 'Client') -and -not (Test-SelfXEntryInEnvironment 'TerminalServer' 'terminalserver') -and -not (Test-SelfXEntryInEnvironment 'Client' 'Other')) 'Any other Environment value is never offered (fail closed)'
 
-# The session report of a terminal server (R8b): user context only; the system action "Send the device logs" stays hidden there.
+# The session report of a terminal server (R8b): user context only; the system action "Collect the device logs and send them to the support by e-mail" stays hidden there.
 foreach ($sessionId in 'Q_Device_SendSessionLogs', 'D_Device_SendSessionLogs') {
 	$entry = $catalog.SelectSingleNode("//Action[@Id='$sessionId']")
 	Assert-True ($null -ne $entry) "$sessionId exists in the catalogue"

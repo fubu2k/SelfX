@@ -238,9 +238,8 @@ On a terminal server the service also refuses every `System` action and repair t
 `Show`, also for administrators (event 4008). Hiding them in the window is not enough, because the
 window is not a security boundary. An action without a classification counts as `Hide`.
 
-**Logs of the own session.** The system action *Send the device logs to the support* (`SelfX_Device_CollectLogs.ps1`)
-stays `Hide` on a terminal server and the service refuses it. Instead the user action *Send the logs of your session to
-the support* (`SelfX_Device_CollectSessionLogs.ps1`, `Context` = `User`, `Environment` = `TerminalServer`) is offered
+**Logs of the own session.** The system action *Collect the device logs and send them to the support by e-mail* (`SelfX_Device_CollectLogs.ps1`)
+stays `Hide` on a terminal server and the service refuses it. Instead the user action *Collect the logs of your session and send them to the support by e-mail* (`SelfX_Device_CollectSessionLogs.ps1`, `Context` = `User`, `Environment` = `TerminalServer`) is offered
 there; on a PC it is never shown. It runs with the rights of the user, does not call the service and builds one package
 (`SessionLogs-<device>-<time>.zip`) from the data of the own account and session only: the own SelfX logs
 (on a terminal server the folder `%LOCALAPPDATA%\SelfX\Logs` of the user; `ProgramData\SelfX\Logs\Users\<SID>` is read only when that
@@ -377,7 +376,7 @@ Classification of the bundled actions:
 | Office licence reset | own profile (test it on your session host first) | `Show` |
 | Group policy update (`SelfX_Device_GpUpdate.ps1`) | policies of the signed-in user only: on Windows Server the script runs `gpupdate.exe /target:user /force`, never the computer part; on Windows 11 `gpupdate.exe /force` | `Show` |
 | Password reset, security info (links) | browser of the user | `Show` |
-| Send the logs of your session (`SelfX_Device_CollectSessionLogs.ps1`) | own account and session, only on a terminal server | `Show` |
+| Collect the logs of your session and send them to the support by e-mail (`SelfX_Device_CollectSessionLogs.ps1`) | own account and session, only on a terminal server | `Show` |
 | No sound (`SelfX_Audio_Restore.ps1`) | redirected audio of a remote session, not tested | `Hide` |
 | Clear DNS cache (`SelfX_Device_ClearCache.ps1`) | DNS cache of the whole device | `Hide` |
 | Microsoft Store reset (`SelfX_Poste_WSReset.ps1`) | Store is not available on servers | `Hide` |
@@ -869,7 +868,7 @@ checks only the affected row again. The result of that check counts, not the exi
 
 ## Device logs for support
 
-With *Send device logs to support*, SelfX collects all logs needed to analyze a device problem. Then an
+With *Send logs to support*, SelfX collects all logs needed to analyze a device problem. Then an
 e-mail to support opens. Classic Outlook attaches the report; with another mail program the folder with the report
 opens and the user attaches the file (a `mailto:` link cannot carry a file). **Nothing is sent automatically.** The user
 describes the problem and sends the e-mail themselves.
@@ -1509,7 +1508,7 @@ counter and holds no name, no SID, no time and no device. It grants nothing: no 
 never reads one. The window only gets it back for `RUN` and `APPRETRY`. User actions have none. Technical details:
 [Architecture](Architecture.md#pipe-protocol).
 
-**Where the user sees it.** After a failure or a time-out the row of the result shows it. *Send device logs to support*
+**Where the user sees it.** After a failure or a time-out the row of the result shows it. *Send logs to support*
 shows it for every outcome, so the support can find the report of that run. A ticket that the user
 opens from this result (also through *Ask Copilot*, then *No, create a ticket*) carries it in the field `Run ID`, with
 the name of the solution or of the line of the device status, for example `Run ID: K7M2QX4P (Restart the network connection)`.
