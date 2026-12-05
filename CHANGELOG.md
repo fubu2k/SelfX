@@ -480,6 +480,9 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - Jedes Paket enthält die Lizenztexte: das vollständige Paket in `App\Licenses`, das Konfigurationspaket in `Licenses`
   (wird nicht installiert; auf dem Gerät bleiben die Texte des vollständigen Pakets). Der Paket-Assistent baut kein Paket aus
   einer Nutzlast ohne sie, und der Release-Build stoppt, wenn einer fehlt.
+- Auch die Dateien, die einzeln weitergegeben werden, nennen ihre Lizenz: Die Release-Datei mit den administrativen Vorlagen
+  enthält `LICENSE.md`, und das Erkennungsskript sowie `tools\Intune\Detect-SelfXHealth.ps1` nennen im Kopf die MIT-Lizenz und
+  das Quell-Repository.
 - Keine fremde DLL und keine Windows-SDK-Projektion auf dem Gerät. Die NuGet-Pakete des Builds kommen nur von
   nuget.org mit Pflicht-Signatur des Repositorys.
 - Debug-Modus auf Zeit. Ein Administrator schaltet ihn mit `DebugUntilUtc` in `HKLM\SOFTWARE\SelfX\Diagnostics`

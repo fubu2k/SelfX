@@ -11,7 +11,8 @@
       SelfX-Service-<version>.Detection.ps1      its detection script (with the digests)
       SelfX-Service-<version>-payload.zip        programs, code and default configuration of the package plus the package tools
       SelfX-Service-<version>.sbom.cdx.json      bill of materials
-      SelfX-Service-<version>-policy.zip         administrative templates (SelfX.admx, en-US\SelfX.adml, de-DE\SelfX.adml) for group policy and Intune
+      SelfX-Service-<version>-policy.zip         administrative templates (SelfX.admx, en-US\SelfX.adml, de-DE\SelfX.adml) for group policy and Intune,
+                                                 with LICENSE.md
       SHA256SUMS.txt                             SHA-256 of all other files
 
     The payload archive (New-SelfXPayloadArchive) is the package folder exactly as it is packed into the .intunewin (Install.ps1,
@@ -32,7 +33,7 @@
     Name    : SelfXRelease.Common.ps1
     Package : tools
     Context : Build machine / CI (any user; not installed, not shipped)
-    Version : 3.1.5
+    Version : 3.1.6
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -47,6 +48,8 @@
                                               payload archive; the notes name the file
     3.1.5    2026-12-05  fubu2k               The nine licence texts in App/Licenses are required files of the payload archive ($script:SelfXPayloadLicenseFiles):
                                               the build stops and the check of an archive reports a missing one
+    3.1.6    2026-12-05  fubu2k               The release file with the administrative templates also holds LICENSE.md of the repository root
+                                              ($script:SelfXPolicyArchiveRootFiles); a missing LICENSE.md stops the build, the check reports it
 #>
 
 # A release version: <major>.<minor>.<patch> (the release workflow checks the tag against Version.txt with the same rule).
@@ -70,6 +73,8 @@ $script:SelfXPayloadToolFiles = @(
 $script:SelfXPayloadToolFolders = @('tools/Wizard', 'tools/Intune', 'tools/Policy')
 # R4: the files of the release file with the administrative templates (folder tools\Policy, names inside the archive).
 $script:SelfXPolicyArchiveFiles = @('SelfX.admx', 'de-DE/SelfX.adml', 'en-US/SelfX.adml')
+# The licence of SelfX Service from the repository root, at the top of the same release file (the templates are code of SelfX).
+$script:SelfXPolicyArchiveRootFiles = @('LICENSE.md')
 # Files of the repository root.
 $script:SelfXPayloadRootFiles = @('LICENSE.md', 'NOTICE.md', 'NOTICE.en.md', 'THIRD-PARTY-NOTICES.txt')
 # The licence texts that the package installs (App/Licenses; the same names as $script:SelfXLicenseFileNames in SelfXPackage.Common.ps1,
@@ -166,7 +171,7 @@ function New-SelfXReleaseNotes {
 | `{DETECTION}` | Detection script for that package. Upload this file to Intune, not the copy in the repository. |
 | `{PAYLOAD}` | Programs, code and default configuration of the package plus the package tools (`tools\Wizard` and the scripts of the assistant), to configure and package SelfX for your own company. |
 | `{SBOM}` | Software bill of materials (CycloneDX 1.5). |
-| `{POLICY}` | Administrative templates (`SelfX.admx`, `en-US\SelfX.adml`, `de-DE\SelfX.adml`) for group policy and the ADMX import of Intune (docs/Policies.md). |
+| `{POLICY}` | Administrative templates (`SelfX.admx`, `en-US\SelfX.adml`, `de-DE\SelfX.adml`) for group policy and the ADMX import of Intune (docs/Policies.md), with `LICENSE.md`. |
 | `{CHECKSUMS}` | SHA-256 of all other files in this list. |
 
 Check the files before you use them. Download all files into one folder and run this in PowerShell in that folder:
@@ -286,8 +291,9 @@ function New-SelfXPayloadArchive {
 
 function New-SelfXPolicyArchive {
     # R4: writes the release file with the administrative templates (Target, replaces an existing file): exactly the files of
-    # SelfXPolicyArchiveFiles from tools\Policy of the repository, in ordinal order, with the fixed time stamp of the payload. A missing
-    # file or a link stops it (fail closed). Written next to Target and renamed at the end.
+    # SelfXPolicyArchiveFiles from tools\Policy of the repository and of SelfXPolicyArchiveRootFiles from the repository root (LICENSE.md),
+    # in ordinal order, with the fixed time stamp of the payload. A missing file or a link stops it (fail closed). Written next to Target
+    # and renamed at the end.
     param(
         [Parameter(Mandatory = $true)][string]$RepositoryRoot,
         [Parameter(Mandatory = $true)][string]$Target
@@ -295,12 +301,22 @@ function New-SelfXPolicyArchive {
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
     $names = @($script:SelfXPolicyArchiveFiles)
     [Array]::Sort($names, [StringComparer]::Ordinal)
-    $entries = foreach ($name in $names) {
+    $found = New-Object System.Collections.Generic.List[object]
+    foreach ($name in $names) {
         $path = [IO.Path]::Combine($RepositoryRoot, 'tools', 'Policy', $name.Replace('/', [string][IO.Path]::DirectorySeparatorChar))
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "The file 'tools/Policy/$name' of the repository is missing." }
         if ((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "A link is not allowed: tools/Policy/$name" }
-        [pscustomobject]@{ Name = $name; Path = $path }
+        $found.Add([pscustomobject]@{ Name = $name; Path = $path })
     }
+    foreach ($name in $script:SelfXPolicyArchiveRootFiles) {
+        $path = [IO.Path]::Combine($RepositoryRoot, $name)
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "The file '$name' of the repository is missing." }
+        if ((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "A link is not allowed: $name" }
+        $found.Add([pscustomobject]@{ Name = $name; Path = $path })
+    }
+    $allNames = @($found | ForEach-Object { $_.Name })
+    [Array]::Sort($allNames, [StringComparer]::Ordinal)
+    $entries = foreach ($name in $allNames) { $found | Where-Object { $_.Name -ceq $name } }
     $targetFull = [IO.Path]::GetFullPath($Target)
     $temp = $targetFull + '.tmp'
     try {
@@ -326,8 +342,8 @@ function New-SelfXPolicyArchive {
 }
 
 function Get-SelfXPolicyArchiveProblems {
-    # R4: checks the release file with the administrative templates: exactly the files of SelfXPolicyArchiveFiles, no folder entry, no
-    # other name. Returns the list of problems (empty = fine).
+    # R4: checks the release file with the administrative templates: exactly the files of SelfXPolicyArchiveFiles and
+    # SelfXPolicyArchiveRootFiles (LICENSE.md), no folder entry, no other name. Returns the list of problems (empty = fine).
     param([Parameter(Mandatory = $true)][string]$Path)
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
     $problems = New-Object System.Collections.Generic.List[string]
@@ -335,8 +351,9 @@ function Get-SelfXPolicyArchiveProblems {
     catch { return @("The archive of the administrative templates cannot be read: $($_.Exception.Message)") }
     try {
         $names = @($zip.Entries | ForEach-Object { $_.FullName })
-        foreach ($name in $names) { if ($name -cnotin $script:SelfXPolicyArchiveFiles) { $problems.Add("Not an administrative template: '$name'.") } }
-        foreach ($name in $script:SelfXPolicyArchiveFiles) { if (@($names | Where-Object { $_ -ceq $name }).Count -ne 1) { $problems.Add("Missing or twice: '$name'.") } }
+        $expected = @($script:SelfXPolicyArchiveFiles) + @($script:SelfXPolicyArchiveRootFiles)
+        foreach ($name in $names) { if ($name -cnotin $expected) { $problems.Add("Not an administrative template: '$name'.") } }
+        foreach ($name in $expected) { if (@($names | Where-Object { $_ -ceq $name }).Count -ne 1) { $problems.Add("Missing or twice: '$name'.") } }
     } finally { $zip.Dispose() }
     return $problems.ToArray()
 }

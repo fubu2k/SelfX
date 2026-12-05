@@ -449,6 +449,9 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - Every package carries the licence texts: the full package in `App\Licenses`, the configuration package in `Licenses`
   (not installed; the device keeps the texts of the full package). The package wizard builds no package from a payload
   without them, and the release build stops when one is missing.
+- The files that are handed out on their own name their licence too: the release file with the administrative templates
+  holds `LICENSE.md`, and the detection script and `tools\Intune\Detect-SelfXHealth.ps1` name the MIT License and the source
+  repository in their header.
 - No third-party DLL and no Windows SDK projection on the device. NuGet packages of the build come only from
   nuget.org with a required repository signature.
 - Debug mode for a limited time. An administrator switches it on with `DebugUntilUtc` in

@@ -20,7 +20,7 @@ den Konfigurationsdateien des Pakets. Die Seite richtet sich an Administratoren.
 
 - **Dateien.** `SelfX.admx` mit `en-US\SelfX.adml` und `de-DE\SelfX.adml`. Sie liegen in der Release-Datei
   `SelfX-Service-<Version>-policy.zip`, im Payload-Archiv und im Repository unter `tools\Policy`. Sie werden nicht auf den
-  Geräten installiert.
+  Geräten installiert. Die Release-Datei enthält außerdem `LICENSE.md`, die Lizenz von SelfX Service.
 - **Nur Computer.** Jede Einstellung ist eine Computerrichtlinie (`HKLM`). Eine Benutzerrichtlinie gibt es nicht.
 - **Rangfolge.** Richtlinie vor Datei: Ein Wert der Richtlinie ersetzt den Wert aus `Tool_Config.xml`, `Health_Config.xml` oder
   `Network_Test_Config.xml`. Ein nicht konfigurierter Wert behält den Wert der Datei.

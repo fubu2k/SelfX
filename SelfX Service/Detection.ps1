@@ -33,6 +33,8 @@
     Package : SelfX Service
     Context : Detection
     Version : 3.1.0
+    License : MIT License, Copyright (c) 2026 fubu2k (see LICENSE.md and NOTICE.en.md of the release; source and releases:
+              https://github.com/fubu2k/SelfX). This file is also handed out on its own (upload to Intune), so it names its licence here.
 
     History:
     Version  Date        Author               Change
@@ -54,6 +56,7 @@
     3.1.0    2026-12-03  fubu2k               R3: not detected while ProgramFiles\SelfX.UpdateOld exists (an update that did not finish)
     3.1.0    2026-12-03  fubu2k               R3-R: the check is part of Test-SelfXInstalledPackage; SelfX.UpdateDone (mark of a complete update) next to
                                               SelfX.UpdateOld means the update finished
+    3.1.0    2026-12-05  fubu2k               Licence notice in the header (MIT, LICENSE.md, source repository): the file is uploaded to Intune on its own
 #>
 
 $ExpectedVersion = '3.1.0'
