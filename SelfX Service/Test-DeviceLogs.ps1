@@ -10,7 +10,7 @@
     Module autoloading is disabled and SystemRoot points to a non-existent folder.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DeviceLogs.ps1
 .NOTES
-    Version: 3.1.6
+    Version: 3.1.7
     History:
     3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
                                        Support_Mail); an address that is not one plain address is not used.
@@ -34,6 +34,7 @@
     3.1.5  2026-12-04  fubu2k          R5b: Add-SelfXUserLogsToReport with a fixed mode and a LocalRoot that does not exist (the host may have logs in the profile)
     3.1.6  2026-12-04  fubu2k          R5b-R: SelfX above the profile folder is a junction: the report adds nothing from it; the order of the
                                        places without SelfXEnvironment.ps1 (background runspace) comes from the mode of the caller, fail closed
+    3.1.7  2026-12-05  fubu2k          The German name of Q_Device_SendLogs is the one of D_Device_SendLogs (one name per action, the list shows it once)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -734,7 +735,7 @@ try {
         Assert-Equal (Test-Path -LiteralPath (Join-Path "$sources\Scripts_to_run" $action.Script)) $true "$($action.Id) script exists"
     }
     Assert-Equal (Test-Path -LiteralPath "$sources\Scripts_to_run\Collect-DeviceLogs.ps1") $true 'Collector is packaged'
-    Assert-Equal ($quick | Where-Object Id -eq 'Q_Device_SendLogs').Name 'Protokolle deines Geräts an den Support senden' 'German action name'
+    Assert-Equal ($quick | Where-Object Id -eq 'Q_Device_SendLogs').Name 'Protokolle deines Geräts sammeln und per E-Mail an den Support senden' 'German action name'
     Assert-Equal (($quick | Where-Object Id -eq 'Q_Device_SendLogs').Alerte_MSG -like 'SelfX sammelt jetzt*') $true 'German confirmation text'
     Assert-Equal @($quick + $detailed | Where-Object { $_.Id -notlike '*_SendLogs' -and $_.Id -notlike '*_SendSessionLogs' -and $_.Post_Action -ne '' }).Count 0 'Other actions have no Post_Action'
     $pwAction = $detailed | Where-Object Id -eq 'D_Account_PasswordReset'
