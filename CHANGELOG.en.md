@@ -8,7 +8,7 @@ The version is the one line of `SelfX Service\Version.txt`. `Detection.ps1` must
 Intune does not detect the update (the packaging checks this). A release gets the tag `v<version>`; the release
 workflow checks that tag and `Version.txt` match.
 
-## 3.1.1 (unreleased)
+## 3.1.1 (2026-12-05)
 
 The first release of SelfX Service as a product of its own: a calm, guided window for users, a package wizard
 that explains every field, a hardened local service and one Intune package. SelfX runs on-premises with Intune
