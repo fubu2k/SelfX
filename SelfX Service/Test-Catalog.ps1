@@ -34,7 +34,7 @@
     Name    : Test-Catalog.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.2
+    Version : 3.1.3
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -46,6 +46,7 @@
                                               for every entry of a script, with negative examples
     3.1.0    2026-11-28  fubu2k               Optional element Disruptive: exactly True, only with a script, the same for every entry of a script (negative examples)
     3.1.0    2026-12-04  fubu2k               R8b: optional element Environment (TerminalServer), Post_Action MailSessionReport, session report entries and script (negative examples)
+    3.1.3    2026-12-05  fubu2k               The two entries of each send-logs action have the same name in the catalogue and in every language file (the list shows the action once)
     3.1.0    2026-11-28  fubu2k               Classification of Office licence reset, OneDrive reset and group policy update (Show) and of No sound (Hide) checked by name;
                                               what a terminal server offers is decided by Test-SelfXShownInEnvironment (the rule of the window)
     3.1.0    2026-11-28  fubu2k               OtherSessions the same on every remediation and System action of a script (the service applies the
@@ -400,6 +401,20 @@ foreach ($systemId in 'Q_Device_SendLogs', 'D_Device_SendLogs') {
 	Assert-True ($null -ne $entry -and "$($entry.Context)".Trim() -ceq 'System' -and "$($entry.TerminalServer)".Trim() -ceq 'Hide' -and "$($entry.Post_Action)".Trim() -ceq 'MailReport' -and "$($entry.Environment)".Trim() -eq '') "$systemId stays a System action, hidden on a terminal server, without Environment"
 }
 Assert-True (@($catalog.SelectNodes('//Action[Context="System"][Environment]')).Count -eq 0) 'No System action has an Environment element'
+# The two entries of the send-logs actions (Quick_Solution and Detailed_Solution) have one name per script, in the catalogue and in every language file,
+# so the list shows the action once (Get-SelfXActionView hides entries with the same name and script).
+foreach ($pair in @(,@('Q_Device_SendLogs', 'D_Device_SendLogs')) + @(,@('Q_Device_SendSessionLogs', 'D_Device_SendSessionLogs'))) {
+	$quickName = "$($catalog.SelectSingleNode("//Action[@Id='$($pair[0])']/Name").InnerText)".Trim()
+	$detailedName = "$($catalog.SelectSingleNode("//Action[@Id='$($pair[1])']/Name").InnerText)".Trim()
+	Assert-True ($quickName -ne '' -and $quickName -ceq $detailedName) "$($pair[0]) and $($pair[1]) have the same name in Issues_List.xml"
+	foreach ($languageFile in @(Get-ChildItem -LiteralPath (Join-Path $SourcesFolder 'Languages') -Filter '*.xml')) {
+		$languageCatalog = [xml][IO.File]::ReadAllText($languageFile.FullName)
+		$quickNode = $languageCatalog.SelectSingleNode("//Action[@Id='$($pair[0])']/Name")
+		$detailedNode = $languageCatalog.SelectSingleNode("//Action[@Id='$($pair[1])']/Name")
+		if ($null -eq $quickNode -and $null -eq $detailedNode) { continue }
+		Assert-True ($null -ne $quickNode -and $null -ne $detailedNode -and "$($quickNode.InnerText)".Trim() -ceq "$($detailedNode.InnerText)".Trim()) "$($pair[0]) and $($pair[1]) have the same name in $($languageFile.Name)"
+	}
+}
 $sessionInfo = Get-ScriptInfo 'SelfX_Device_CollectSessionLogs.ps1'
 Assert-True ($null -ne $sessionInfo) 'SelfX_Device_CollectSessionLogs.ps1 exists'
 if ($sessionInfo) {

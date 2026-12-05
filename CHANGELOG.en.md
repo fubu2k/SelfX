@@ -282,6 +282,10 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   changes the colors of the window (before, it kept the colors of the first contrast theme).
 - **More symbols grow with the text size.** The symbols of the status head, the hint bar and the button *Help and support* (no
   search result) now grow with the text size like the other symbols.
+- **The send-logs action is listed once.** *Collect the device logs and send them to the support by e-mail* (and the session
+  variant on a terminal server) appeared twice in the list, once as a simple and once as a more specific solution, because the
+  two entries had different names. Both entries now have one name in the catalogue and in all language files, so the list shows
+  the action once; the search words of both are kept. Nothing changes in what the action does.
 - Not tried on a device with the installed package: the new icon in Explorer, Start menu, desktop, Apps & Features and the tray
   fallback; the taskbar button with *Pink* and *Blue*; the confirmations in other languages; the clipboard on closing; maximized
   at 150 and 200 %; the contrast themes; the text size of 200 %. Measured with the window of the branch: the taskbar button with

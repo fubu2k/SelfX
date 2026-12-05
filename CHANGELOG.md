@@ -302,6 +302,11 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   ändert jetzt auch die Farben des Fensters (vorher blieben die Farben des ersten Kontrastdesigns).
 - **Weitere Symbole wachsen mit der Textgröße.** Die Symbole des Statuskopfs, der Hinweisleiste und der Schaltfläche *Hilfe und
   Support* (keine Treffer) wachsen jetzt wie die übrigen Symbole mit der Textgröße.
+- **Die Aktion zum Senden der Protokolle steht nur noch einmal in der Liste.** *Protokolle deines Geräts sammeln und per E-Mail an
+  den Support senden* (und die Sitzungsvariante auf einem Terminalserver) erschien doppelt, einmal als einfache und einmal als
+  speziellere Lösung, weil die beiden Einträge verschiedene Namen hatten. Beide Einträge haben jetzt in Katalog und allen
+  Sprachdateien denselben Namen; die Liste zeigt die Aktion einmal, die Suchwörter beider bleiben erhalten. Was die Aktion tut,
+  ändert sich nicht.
 - Noch nicht auf einem Gerät mit installiertem Paket geprüft: das neue Symbol in Explorer, Startmenü, Desktop, Apps & Features und
   im Rückfall des Statussymbols; der Taskleistenknopf mit *Pink* und *Blau*; die Bestätigungen in anderen Sprachen; die Zwischenablage
   beim Schließen; maximiert bei 150 und 200 %; die Kontrastdesigns; die Textgröße 200 %. Gemessen mit dem Fenster aus dem Branch:

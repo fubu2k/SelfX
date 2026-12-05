@@ -56,6 +56,7 @@
 	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
+	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -993,10 +994,10 @@ Langkah ini mereset klien OneDrive Anda. Mereset klien OneDrive tidak menyebabka
 				<Name>Kesalahan 0x80071129</Name>
 			</Action>
 			<Action Id="Q_Device_SendLogs">
-				<Name>Kirim log perangkat ke tim dukungan</Name>
+				<Name>Kumpulkan log perangkat dan kirim ke tim dukungan melalui email</Name>
 			</Action>
 			<Action Id="Q_Device_SendSessionLogs">
-				<Name>Kirim log sesi Anda ke dukungan</Name>
+				<Name>Kumpulkan log sesi Anda dan kirim ke dukungan lewat e-mail</Name>
 			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>Periksa PC ini untuk virus (pemindaian cepat Microsoft Defender)</Name>
