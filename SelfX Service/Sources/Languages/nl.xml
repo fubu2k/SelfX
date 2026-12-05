@@ -56,6 +56,7 @@
 	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
+	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -993,10 +994,10 @@ In deze stap wordt de OneDrive-client opnieuw ingesteld. Het opnieuw instellen v
 				<Name>Fout 0x80071129</Name>
 			</Action>
 			<Action Id="Q_Device_SendLogs">
-				<Name>Apparaatlogboeken naar de support sturen</Name>
+				<Name>Apparaatlogboeken verzamelen en per e-mail naar de support sturen</Name>
 			</Action>
 			<Action Id="Q_Device_SendSessionLogs">
-				<Name>Logboeken van uw sessie naar de support sturen</Name>
+				<Name>Logboeken van uw sessie verzamelen en per e-mail naar de support sturen</Name>
 			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>Deze pc op virussen controleren (snelle scan van Microsoft Defender)</Name>

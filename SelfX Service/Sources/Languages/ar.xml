@@ -56,6 +56,7 @@
 	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
+	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -993,10 +994,10 @@
 				<Name>خطأ 0x80071129</Name>
 			</Action>
 			<Action Id="Q_Device_SendLogs">
-				<Name>إرسال سجلات الجهاز إلى فريق الدعم</Name>
+				<Name>جمع سجلات الجهاز وإرسالها إلى فريق الدعم عبر البريد الإلكتروني</Name>
 			</Action>
 			<Action Id="Q_Device_SendSessionLogs">
-				<Name>إرسال سجلات جلستك إلى الدعم</Name>
+				<Name>جمع سجلات جلستك وإرسالها إلى الدعم بالبريد الإلكتروني</Name>
 			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>افحص هذا الكمبيوتر بحثًا عن الفيروسات (فحص سريع بواسطة Microsoft Defender)</Name>

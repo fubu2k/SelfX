@@ -70,9 +70,10 @@
 	  2.4.19   2026-12-03  fubu2k               Msg_SendLogs and Msg_SendLogs_Explanation: the report is attached only by classic Outlook; with another mail program the folder with the report opens and the user attaches the file
 	  2.4.20   2026-12-04  fubu2k               New optional field Environment (TerminalServer), new Post_Action MailSessionReport, new actions Q_/D_Device_SendSessionLogs (session report in the user context, only on a terminal server)
 	  2.4.21   2026-12-04  fubu2k               Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
+	  2.4.22   2026-12-05  fubu2k               Q_ and D_Device_SendLogs and Q_ and D_Device_SendSessionLogs have the same name each, so the list shows the action once
 -->
 <Actions>
-	<XML_Version>2.4.21</XML_Version>
+	<XML_Version>2.4.22</XML_Version>
 
 	<!-- Shared texts. Actions reference them with Ref="<Id>" so that a text is written and translated only once. -->
 	<Messages>
@@ -334,7 +335,7 @@ Do you want to continue?</Alerte_MSG>
 		</Action>
 
 		<Action Id="Q_Device_SendLogs">
-			<Name>Send the device logs to the support</Name>
+			<Name>Collect the device logs and send them to the support by e-mail</Name>
 			<Buttons>Ok_Cancel</Buttons>
 			<Explanation Ref="Msg_SendLogs_Explanation"/>
 			<Script>SelfX_Device_CollectLogs.ps1</Script>
@@ -348,7 +349,7 @@ Do you want to continue?</Alerte_MSG>
 		</Action>
 
 		<Action Id="Q_Device_SendSessionLogs">
-			<Name>Send the logs of your session to the support</Name>
+			<Name>Collect the logs of your session and send them to the support by e-mail</Name>
 			<Buttons>Ok_Cancel</Buttons>
 			<Explanation Ref="Msg_SendSessionLogs_Explanation"/>
 			<Script>SelfX_Device_CollectSessionLogs.ps1</Script>

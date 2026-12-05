@@ -56,6 +56,7 @@
 	  3.1.1    2026-12-04  fubu2k               R8b-R: Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
+	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -993,10 +994,10 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 				<Name>오류 0x80071129</Name>
 			</Action>
 			<Action Id="Q_Device_SendLogs">
-				<Name>장치 로그를 지원팀에 보내기</Name>
+				<Name>장치 로그를 수집하여 전자 메일로 지원팀에 보내기</Name>
 			</Action>
 			<Action Id="Q_Device_SendSessionLogs">
-				<Name>내 세션의 로그를 지원팀에 보내기</Name>
+				<Name>내 세션의 로그를 수집하여 지원팀에 이메일로 보내기</Name>
 			</Action>
 			<Action Id="D_Defender_QuickScan">
 				<Name>이 PC에서 바이러스 검사 (Microsoft Defender 빠른 검사)</Name>
