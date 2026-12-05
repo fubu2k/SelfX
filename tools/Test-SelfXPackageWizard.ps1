@@ -17,7 +17,8 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.42.0
+    Version : 1.43.0
+    History : 1.43.0 (2026-12-05, fubu2k) licence texts in every package: the full package has the nine licence texts in App\Licenses, the configuration package has them in Licenses at the top (same content as the payload) and Install.ps1 -ConfigOnly knows the same names; a payload without a licence text (file and list entry removed) is refused; Convert-SelfXPackageToConfigOnly refuses a missing, an unexpected or a sub folder entry in App\Licenses and a folder Licenses at the top
     History : 1.42.0 (2026-12-04, fubu2k) R4-R: question ShowSupportPhone (yes/no, default yes, always asked, writes Show_Support_Phone; an answer file without it keeps True, no writes False and keeps the phone number, another value stops the build; texts in en and de; page Support after SupportPhone); the summary in the console and in the window says that a policy comes before the answers (en and de)
     History : 1.41.0 (2026-12-04, fubu2k) R6b-R5: the step Program of the guide of the full package and of the configuration package holds the line of the return codes (guide.s2d) in de and en, and the text names 1618 and the 24 hours
     History : 1.40.0 (2026-12-04, fubu2k) R5b-R: question TerminalServerTray (Off or On, default Off, only for WindowsServer, writes TerminalServer_Tray; Windows11 writes nothing; another value is refused or written as Off; texts in en and de; page Basics)
@@ -1241,6 +1242,10 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     Assert ((Get-TreeDigest -Folder $payload) -eq $payloadBefore) 'the payload folder is unchanged'
     Assert (@(Get-ChildItem -LiteralPath (Split-Path -Parent $finalOut) -Force | Where-Object { $_.Name -like '.selfx-*' }).Count -eq 0) 'no work folder is left'
     Assert (-not (Test-Path -LiteralPath (Join-Path $finalOut 'package\tools')) -and -not (Test-Path -LiteralPath (Join-Path $finalOut 'package\LICENSE.md')) -and -not (Test-Path -LiteralPath (Join-Path $finalOut 'package\THIRD-PARTY-NOTICES.txt'))) 'tools and licence texts are not part of the package'
+    # The licence texts are in the package as App\Licenses (installed into %ProgramFiles%\SelfX\App\Licenses), exactly the listed names.
+    $expectedLicenceNames = @($script:SelfXLicenseFileNames | ForEach-Object { $_.Substring('Licenses/'.Length) } | Sort-Object)
+    $fullLicenceNames = @(Get-ChildItem -LiteralPath (Join-Path $finalOut 'package\App\Licenses') -Force | ForEach-Object { $_.Name } | Sort-Object)
+    Assert (($fullLicenceNames -join '|') -eq ($expectedLicenceNames -join '|')) "full package: App\Licenses holds the nine licence texts ($($fullLicenceNames -join ', '))"
     Assert ((Get-FileHash (Join-Path $finalOut 'package\App\SelfX.Code.json')).Hash -eq (Get-FileHash (Join-Path $payload 'App\SelfX.Code.json')).Hash) 'Hash mode: SelfX.Code.json is the one of the payload'
     $configList = Get-Content -LiteralPath (Join-Path $finalOut 'package\Config\SelfX.Config.json') -Raw | ConvertFrom-Json
     Assert ($null -ne $configList.Files.PSObject.Properties['Tool_Config.xml'] -and $null -ne $configList.Files.PSObject.Properties['Branding/logo.png']) 'SelfX.Config.json lists the configuration and the logo'
@@ -1521,7 +1526,11 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     $cfg = Invoke-SelfXPackageBuild -Answers $buildAnswers -PayloadFolder $payload -OutputFolder $cfgOut -ToolPath $dummyTool -Language 'en' -PackageKind ConfigOnly -OnProgress { param($id, $text) $cfgSteps.Add($id) }
     Assert ($cfg.PackageKind -eq 'ConfigOnly' -and $cfg.PackageFile -eq "SelfX-Config-$($cfg.Version).intunewin" -and $cfg.DetectionFile -eq "SelfX-Config-$($cfg.Version).Detection.ps1") 'config package: file names SelfX-Config-<version>'
     $cfgTop = @(Get-ChildItem -LiteralPath (Join-Path $cfgOut 'package') -Force | ForEach-Object { $_.Name } | Sort-Object)
-    Assert (($cfgTop -join ',') -eq 'Config,Detection.ps1,Install.ps1') 'config package: only Install.ps1, Detection.ps1 and Config are packaged'
+    Assert (($cfgTop -join ',') -eq 'Config,Detection.ps1,Install.ps1,Licenses') 'config package: only Install.ps1, Detection.ps1, Config and the licence texts in Licenses are packaged'
+    $cfgLicences = @(Get-ChildItem -LiteralPath (Join-Path $cfgOut 'package\Licenses') -Force)
+    Assert ((@($cfgLicences | ForEach-Object { $_.Name } | Sort-Object) -join '|') -eq ($expectedLicenceNames -join '|') -and @($cfgLicences | Where-Object { $_.PSIsContainer }).Count -eq 0) 'config package: Licenses holds the nine licence texts and nothing else'
+    Assert (@($cfgLicences | Where-Object { (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath (Join-Path $payload ('App\Licenses\' + $_.Name)) -Algorithm SHA256).Hash }).Count -eq 0) 'config package: the licence texts are the ones of the payload (App\Licenses)'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $cfgOut 'package\Config\Licenses'))) 'config package: the licence texts are not part of the configuration (not in Config, not in SelfX.Config.json)'
     # The layout rule of Install.ps1 -ConfigOnly (taken out of Install.ps1, not run) accepts what the wizard builds.
     $installAst = [Management.Automation.Language.Parser]::ParseFile((Join-Path $RepositoryRoot 'SelfX Service\Install.ps1'), [ref]$null, [ref]$null)
     $layoutRule = $installAst.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Test-SelfXConfigPackageLayout' }, $true)
@@ -1530,6 +1539,9 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
         . ([scriptblock]::Create($layoutRule.Extent.Text))
         $layoutAnswer = 'accepted'; try { Test-SelfXConfigPackageLayout -PackageFolder (Join-Path $cfgOut 'package') } catch { $layoutAnswer = $_.Exception.Message }
         Assert ($layoutAnswer -eq 'accepted') "config package: Install.ps1 -ConfigOnly accepts the layout of the wizard ($layoutAnswer)"
+        # Install.ps1 -ConfigOnly knows exactly the names of the licence texts of the package (no missing and no additional name).
+        $installLicenceNames = @([regex]::Matches([regex]::Match($layoutRule.Extent.Text, '(?s)\$LicenceNames = @\((.*?)\)').Groups[1].Value, "'([^']+)'") | ForEach-Object { $_.Groups[1].Value } | Sort-Object)
+        Assert (($installLicenceNames -join '|') -ceq ($expectedLicenceNames -join '|')) "Install.ps1 -ConfigOnly allows the names of `$script:SelfXLicenseFileNames in Licenses ($($installLicenceNames -join ', '))"
     }
     $cfgList = Get-Content -LiteralPath (Join-Path $cfgOut 'package\Config\SelfX.Config.json') -Raw | ConvertFrom-Json
     Assert ($cfgList.MinCodeVersion -eq $cfg.Version) 'config package: MinCodeVersion is the code version of the payload'
@@ -1589,6 +1601,36 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     Remove-Item -LiteralPath (Join-Path $manifestStage 'Config\Self_X.ps1')
     Assert ((New-SelfXConfigManifest -Stage $manifestStage -MinCodeVersion '3.1.0') -eq 1) 'the configuration manifest of one file lists one file'
     Assert-Throws { Convert-SelfXPackageToConfigOnly -Stage $manifestStage } 'a stage without Install.ps1 is not converted'
+    # The licence texts of the configuration package come from App\Licenses: exactly the listed texts, nothing else (fail closed).
+    foreach ($case in @(
+            @{ Name = 'a missing licence text'; Change = { param($stage) Remove-Item -LiteralPath (Join-Path $stage 'App\Licenses\NOTICE.md') } },
+            @{ Name = 'an unexpected file in App\Licenses'; Change = { param($stage) [IO.File]::WriteAllText((Join-Path $stage 'App\Licenses\other.txt'), 'x') } },
+            @{ Name = 'a sub folder in App\Licenses'; Change = { param($stage) New-Item -ItemType Directory -Path (Join-Path $stage 'App\Licenses\sub') | Out-Null } },
+            @{ Name = 'no App\Licenses'; Change = { param($stage) Remove-Item -LiteralPath (Join-Path $stage 'App\Licenses') -Recurse -Force } },
+            @{ Name = 'a folder Licenses at the top'; Change = { param($stage) New-Item -ItemType Directory -Path (Join-Path $stage 'Licenses') | Out-Null } })) {
+        $licenceStage = Join-Path $work ('licence-stage-' + [guid]::NewGuid().ToString('N').Substring(0, 6))
+        New-Item -ItemType Directory -Path (Join-Path $licenceStage 'Config'), (Join-Path $licenceStage 'App\Licenses') -Force | Out-Null
+        [IO.File]::WriteAllText((Join-Path $licenceStage 'Install.ps1'), '# install')
+        [IO.File]::WriteAllText((Join-Path $licenceStage 'Config\Tool_Config.xml'), '<GUI_Config />')
+        foreach ($licence in $expectedLicenceNames) { [IO.File]::WriteAllText((Join-Path $licenceStage ('App\Licenses\' + $licence)), "licence $licence") }
+        & $case.Change $licenceStage
+        Assert-Throws { Convert-SelfXPackageToConfigOnly -Stage $licenceStage } "config package: $($case.Name) is refused"
+        Assert (Test-Path -LiteralPath (Join-Path $licenceStage 'Install.ps1')) "config package: $($case.Name) leaves the stage as it was"
+    }
+    # A payload without a licence text (the file and its entry in App\SelfX.Code.json removed, so the list still matches) builds no package.
+    $noLicencePayload = Join-Path $work 'build-nolicence'
+    Copy-Item -LiteralPath $payload -Destination $noLicencePayload -Recurse
+    Remove-Item -LiteralPath (Join-Path $noLicencePayload 'App\Licenses\THIRD-PARTY-NOTICES.txt')
+    $noLicenceList = Get-Content -LiteralPath (Join-Path $noLicencePayload 'App\SelfX.Code.json') -Raw | ConvertFrom-Json
+    $noLicenceList.Files.PSObject.Properties.Remove('Licenses/THIRD-PARTY-NOTICES.txt')
+    [IO.File]::WriteAllText((Join-Path $noLicencePayload 'App\SelfX.Code.json'), ($noLicenceList | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
+    $noLicenceAnswer = 'built'
+    try { $null = Test-SelfXPayloadFolder -Package $noLicencePayload } catch { $noLicenceAnswer = $_.Exception.Message }
+    Assert ($noLicenceAnswer -match 'has no licence text App\\Licenses\\THIRD-PARTY-NOTICES\.txt') "a payload without a licence text is refused by the payload check ($noLicenceAnswer)"
+    foreach ($kind in 'Full', 'ConfigOnly') {
+        Assert-Throws { Invoke-SelfXPackageBuild -Answers $buildAnswers -PayloadFolder $noLicencePayload -OutputFolder (Join-Path $work "result\nolicence-$kind") -ToolPath $dummyTool -Language 'en' -PackageKind $kind } "a payload without a licence text builds no $kind package"
+        Assert (-not (Test-Path -LiteralPath (Join-Path $work "result\nolicence-$kind"))) "a payload without a licence text leaves no output ($kind)"
+    }
 
     # ---- the guide with a signer
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'

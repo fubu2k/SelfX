@@ -5,6 +5,7 @@
   Version 3.1.2, 2026-12-04: help text of Blocked actions (R4-R): catalogue Ids without case, repairs of the device status, unknown Ids.
   Version 3.1.3, 2026-12-04: R4-R2: the four number fields offer the value of the package; help texts: disabled or not configured, colors, design choice, device status page, status icon, organization address, display names before value names.
   Version 3.1.4, 2026-12-04: help text of the Microsoft targets of the network measurements names the four targets.
+  Version 3.1.5, 2026-12-05: help text of the status icon: the policy does not change the autostart entry.
 -->
 <policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <displayName>SelfX Service</displayName>
@@ -119,7 +120,7 @@
       <string id="Show_Language_Setting">Sprachauswahl für Nutzer</string>
       <string id="Show_Language_Setting_Help">Aktiviert: Nutzer können die Sprache wählen. Deaktiviert: immer die Sprache aus dieser Richtlinie oder der Konfiguration.</string>
       <string id="Show_Tray_Icon">Statussymbol</string>
-      <string id="Show_Tray_Icon_Help">Aktiviert: Das Statussymbol startet bei der Anmeldung, wenn die Installation den Autostart-Eintrag angelegt hat, sonst sobald der Nutzer SelfX öffnet. Deaktiviert: Das Symbol startet nicht; ein schon laufendes Symbol endet mit der Abmeldung. Auf einem Terminalserver entscheidet zusätzlich die Einstellung TerminalServer_Tray des Pakets.</string>
+      <string id="Show_Tray_Icon_Help">Aktiviert: Das Statussymbol startet bei der Anmeldung, wenn die Installation den Autostart-Eintrag angelegt hat, sonst sobald der Nutzer SelfX öffnet. Deaktiviert: Das Symbol startet nicht; ein schon laufendes Symbol endet mit der Abmeldung. Auf einem Terminalserver entscheidet zusätzlich die Einstellung TerminalServer_Tray des Pakets. Die Richtlinie legt den Autostart-Eintrag weder an noch entfernt sie ihn: Ihn setzt die Installation aus dem Paket. Ist die Richtlinie deaktiviert und der Eintrag vorhanden, startet SelfX bei der Anmeldung trotzdem, liest die Richtlinie und beendet sich sofort ohne Symbol.</string>
       <string id="Tray_Notifications">Benachrichtigungen des Statussymbols</string>
       <string id="Tray_Notifications_Help">Aktiviert: eine Windows-Benachrichtigung, wenn eine Prüfung auf Fehler wechselt. Deaktiviert: keine Benachrichtigungen.</string>
       <string id="Tray_Pin_Icon">Statussymbol immer sichtbar</string>

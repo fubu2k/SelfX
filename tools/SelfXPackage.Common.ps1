@@ -37,7 +37,7 @@
     Name    : SelfXPackage.Common.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.4
+    Version : 3.1.5
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -83,6 +83,9 @@
     3.1.2    2026-12-04  fubu2k               E2 (R6b): the exit code block of Install.ps1 and Uninstall.ps1 (0 success, 1618 retry, 1 failed); a test compares the three copies
     3.1.3    2026-12-04  fubu2k               R6b-R5, R6b-R8, R6b-R10: comment of the exit code block (folder in use, sc.exe, interrupted update, unhandled exception)
     3.1.4    2026-12-04  fubu2k               R4: code file SelfXPolicy.ps1 (policies of SelfX, HKLM\SOFTWARE\Policies\SelfX)
+    3.1.5    2026-12-05  fubu2k               Licence texts in every package: Test-SelfXPayloadFolder refuses a payload without one of the licence texts of
+                                              $script:SelfXLicenseFileNames in App\SelfX.Code.json; Convert-SelfXPackageToConfigOnly moves App\Licenses to
+                                              Licenses at the top of the configuration package (exactly the listed texts, fail closed)
 #>
 
 # Names (relative to the installation folder, '/' as separator) of the settings files.
@@ -540,9 +543,12 @@ function New-SelfXDetectionScript {
 
 function Convert-SelfXPackageToConfigOnly {
     # Reduces a staged package to the configuration package: Install.ps1, Detection.ps1 and Config\ stay (with SelfX.Config.json and, when
-    # signed, SelfX.Config.cat); App, Bin, Service, Uninstall.ps1 and the readme files are removed. The caller then writes the list with
-    # New-SelfXConfigManifest -MinCodeVersion (before the catalog). Throws when Install.ps1 or Config is missing. Nothing outside Stage
-    # is touched; a link inside Stage is an error.
+    # signed, SelfX.Config.cat); the licence texts of App\Licenses move to Licenses\ at the top, so the configuration package carries the
+    # licence texts of SelfX and of the third-party code like the full package (Install.ps1 -ConfigOnly accepts this folder and neither runs
+    # nor installs it); App, Bin, Service, Uninstall.ps1 and the readme files are removed. The caller then writes the list with
+    # New-SelfXConfigManifest -MinCodeVersion (before the catalog). Throws when Install.ps1 or Config is missing, when Licenses exists already
+    # at the top, or when App\Licenses does not hold exactly the licence texts of $script:SelfXLicenseFileNames (fail closed). Nothing outside
+    # Stage is touched; a link inside Stage is an error.
     param([Parameter(Mandatory = $true)][string]$Stage)
     $root = (Get-Item -LiteralPath $Stage -Force).FullName.TrimEnd('\')
     foreach ($item in @(Get-ChildItem -LiteralPath $root -Recurse -Force)) {
@@ -551,7 +557,21 @@ function Convert-SelfXPackageToConfigOnly {
     foreach ($name in @('Install.ps1', 'Config')) {
         if (-not (Test-Path -LiteralPath (Join-Path $root $name))) { throw "$name is missing in the package." }
     }
-    $keep = @('Install.ps1', 'Detection.ps1', 'Config')
+    $licenceSource = Join-Path $root 'App\Licenses'
+    $licenceTarget = Join-Path $root 'Licenses'
+    if (Test-Path -LiteralPath $licenceTarget) { throw 'The package already has a folder Licenses at the top.' }
+    if (-not (Test-Path -LiteralPath $licenceSource -PathType Container)) { throw 'App\Licenses is missing in the package: the configuration package must carry the licence texts. Use the payload archive of a release.' }
+    $comparer = [StringComparer]::OrdinalIgnoreCase
+    $expected = @($script:SelfXLicenseFileNames | ForEach-Object { $_.Substring('Licenses/'.Length) })
+    $found = @(Get-ChildItem -LiteralPath $licenceSource -Force)
+    foreach ($item in $found) {
+        if ($item.PSIsContainer -or -not @($expected | Where-Object { $comparer.Equals($_, $item.Name) }).Count) { throw "App\Licenses holds the unexpected entry '$($item.Name)'." }
+    }
+    foreach ($name in $expected) {
+        if (-not @($found | Where-Object { $comparer.Equals($_.Name, $name) }).Count) { throw "The licence text App\Licenses\$name is missing in the package. Use the payload archive of a release." }
+    }
+    Move-Item -LiteralPath $licenceSource -Destination $licenceTarget
+    $keep = @('Install.ps1', 'Detection.ps1', 'Config', 'Licenses')
     foreach ($item in @(Get-ChildItem -LiteralPath $root -Force)) {
         $kept = $false
         foreach ($name in $keep) { if ($item.Name -ieq $name) { $kept = $true } }
@@ -627,6 +647,12 @@ function Test-SelfXPayloadFolder {
     if ($differences.Count -gt 0) {
         $shown = (@($differences | Sort-Object | Select-Object -First 5)) -join ', '
         throw "The payload does not match App\SelfX.Code.json: $($differences.Count) difference(s), for example $shown. The archive is damaged or was changed."
+    }
+    # Every licence text is part of the package: listed in App\SelfX.Code.json (and so present with its SHA256, checked above). A payload
+    # without one is refused even when its list leaves the text out, so no package is built without the licence texts.
+    $missingLicences = @($script:SelfXLicenseFileNames | Where-Object { -not $listed.ContainsKey($_) })
+    if ($missingLicences.Count -gt 0) {
+        throw "The payload has no licence text $(($missingLicences | ForEach-Object { 'App\' + $_.Replace('/', '\') }) -join ', '). Use the payload archive of a release."
     }
 
     $bin = Join-Path $Package 'Bin'

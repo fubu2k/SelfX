@@ -869,7 +869,8 @@ den Hinweis dann.
 `NOTICE.en.md`, `NOTICE.md`, `THIRD-PARTY-NOTICES.txt`) und des fremden Codes in `SelfXService.exe` und `SelfX.exe` (.NET-Laufzeit mit ihren
 Drittanbieter-Hinweisen und der Microsoft .NET Library License, `System.ServiceProcess.ServiceController`,
 `System.Diagnostics.EventLog`). Sie sind Code-Dateien, stehen in
-`SelfX.Code.json` und gehören zur `.intunewin`. Das Paket enthält keine fremde DLL und keine Windows-SDK-Projektion.
+`SelfX.Code.json` und gehören zur `.intunewin`. Das Konfigurationspaket trägt dieselben Texte in seinem Ordner `Licenses`;
+`Install.ps1 -ConfigOnly` installiert sie nicht (die Texte des vollständigen Pakets bleiben auf dem Gerät). Das Paket enthält keine fremde DLL und keine Windows-SDK-Projektion.
 
 **Aufbau des Pakets.** Das Paket hat die Ordner `App` und `Config` statt
 `Sources`; baue es mit `tools\New-SelfXIntuneWin.ps1` (im Repository bleibt der Ordner
