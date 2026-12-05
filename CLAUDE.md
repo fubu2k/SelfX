@@ -259,7 +259,8 @@ pull request. They are constants in `SelfXService.cs`:
   `tools\SelfXRelease.Common.ps1` and in the list of `Test-SelfXConfigPackageLayout` in `Install.ps1`). `Test-FileManifest.ps1` checks both;
   `Test-SelfXRelease.ps1` and `Test-SelfXPackageWizard.ps1` compare the three lists. Every package carries the texts: the full package
   in `App\Licenses`, the configuration package in `Licenses` at its top (not installed). The wizard builds no package from a payload
-  without them. The .NET
+  without them. The release file with the administrative templates holds `LICENSE.md` (`$script:SelfXPolicyArchiveRootFiles`), and the
+  scripts that are uploaded on their own (`Detection.ps1`, `tools\Intune\Detect-SelfXHealth.ps1`) name the licence in their header. The .NET
   runtime inside the single-file programs for Windows is under the Microsoft .NET Library License: its text
   (`tools\Licenses\dotnet-library.LICENSE.txt`, the LICENSE.txt of the .NET SDK for Windows) is shipped as
   `App\Licenses\dotnet-library.LICENSE.txt`, and both notice files name it. The same text is the last part of

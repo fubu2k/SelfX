@@ -30,6 +30,8 @@
     Package : tools (uploaded to Intune by the administrator; not part of the SelfX package)
     Context : SYSTEM (Intune Management Extension, Windows PowerShell 5.1), Windows 11 only
     Version : 3.1.0
+    License : MIT License, Copyright (c) 2026 fubu2k (see LICENSE.md and NOTICE.en.md of the release; source and releases:
+              https://github.com/fubu2k/SelfX). This file is also handed out on its own (upload to Intune), so it names its licence here.
     Plain ASCII, so Intune reads it as UTF-8 also with an enforced signature check (no byte order mark). Dot-sourcing the file only
     defines the functions (tools\Test-SelfXHealthDetection.ps1 tests them).
 
@@ -38,6 +40,7 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-28  fubu2k               Initial version
     3.1.0    2026-11-29  fubu2k               Type SearchIndex (row Windows search)
+    3.1.0    2026-12-05  fubu2k               Licence notice in the header (MIT, LICENSE.md, source repository): the file is uploaded to Intune on its own
 #>
 
 $script:SelfXDetectMaxLength = 2000

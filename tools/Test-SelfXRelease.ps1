@@ -25,7 +25,7 @@
     Name    : Test-SelfXRelease.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.15
+    Version : 3.1.16
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -52,6 +52,8 @@
                                               build, an extra or a missing entry is found; tools/Policy is in the payload archive
     3.1.15   2026-12-05  fubu2k               The nine licence texts in App/Licenses are required files of the payload archive: the list is the one of
                                               SelfXPackage.Common.ps1, a package folder without one stops the build, the check of an archive reports it
+    3.1.16   2026-12-05  fubu2k               The archive of the administrative templates holds LICENSE.md of the repository root (same content); a missing
+                                              LICENSE.md stops the build and the check of an archive reports it
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -353,12 +355,30 @@ Assert (@($zipNames | Where-Object { $_ -in 'tools/Policy/SelfX.admx', 'tools/Po
 $policyArchive = Join-Path $work 'policy.zip'
 $policyCount = New-SelfXPolicyArchive -RepositoryRoot $RepositoryRoot -Target $policyArchive
 $policyNames = Get-ZipNames -Path $policyArchive
-Assert ($policyCount -eq 3 -and ($policyNames -join '|') -ceq 'SelfX.admx|de-DE/SelfX.adml|en-US/SelfX.adml') "R4: the archive of the templates holds exactly the three files in ordinal order ($($policyNames -join ', '))"
+Assert ($policyCount -eq 4 -and ($policyNames -join '|') -ceq 'LICENSE.md|SelfX.admx|de-DE/SelfX.adml|en-US/SelfX.adml') "R4: the archive of the templates holds exactly the three templates and LICENSE.md in ordinal order ($($policyNames -join ', '))"
 Assert (@(Get-SelfXPolicyArchiveProblems -Path $policyArchive).Count -eq 0) 'R4: the archive of the templates passes its own check'
 $policyCopy = Join-Path $work 'policy2.zip'
 $null = New-SelfXPolicyArchive -RepositoryRoot $RepositoryRoot -Target $policyCopy
 Assert ((Get-Sha256 $policyCopy) -eq (Get-Sha256 $policyArchive)) 'R4: the archive of the templates is reproducible'
 Assert (Test-Throws { New-SelfXPolicyArchive -RepositoryRoot (Join-Path $work 'no-repo') -Target (Join-Path $work 'p1.zip') } "tools/Policy/SelfX.admx' of the repository is missing") 'R4: a missing template stops the build'
+# LICENSE.md of the repository root is in the archive of the templates, byte for byte; without it the build stops.
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+$policyZip = [IO.Compression.ZipFile]::OpenRead($policyArchive)
+try {
+    $licenceStream = New-Object System.IO.MemoryStream
+    $licenceIn = $policyZip.GetEntry('LICENSE.md').Open()
+    try { $licenceIn.CopyTo($licenceStream) } finally { $licenceIn.Dispose() }
+    $licenceSha = [Security.Cryptography.SHA256]::Create()
+    $licenceHash = (($licenceSha.ComputeHash($licenceStream.ToArray()) | ForEach-Object { $_.ToString('x2') }) -join '')
+} finally { $policyZip.Dispose() }
+Assert ($licenceHash -eq (Get-Sha256 (Join-Path $RepositoryRoot 'LICENSE.md'))) 'the archive of the templates holds LICENSE.md of the repository root unchanged'
+$noLicenceRepo = Join-Path $work 'repo-policy-nolicence'
+foreach ($templateName in $script:SelfXPolicyArchiveFiles) { Write-TestFile -Root $noLicenceRepo -Relative ('tools/Policy/' + $templateName) -Text 'template' }
+Assert (Test-Throws { New-SelfXPolicyArchive -RepositoryRoot $noLicenceRepo -Target (Join-Path $work 'p2.zip') } "'LICENSE.md' of the repository is missing") 'a missing LICENSE.md stops the build of the archive of the templates'
+Assert (-not (Test-Path -LiteralPath (Join-Path $work 'p2.zip')) -and -not (Test-Path -LiteralPath (Join-Path $work 'p2.zip.tmp'))) 'a build without LICENSE.md leaves no archive of the templates'
+$policyNoLicence = Join-Path $work 'policy-nolicence.zip'
+New-TestZip -Path $policyNoLicence -Names @($script:SelfXPolicyArchiveFiles)
+Assert (@(Get-SelfXPolicyArchiveProblems -Path $policyNoLicence | Where-Object { $_ -match "Missing or twice: 'LICENSE\.md'" }).Count -eq 1) 'the check of the archive of the templates finds a missing LICENSE.md'
 Assert (-not (Test-Path -LiteralPath (Join-Path $work 'p1.zip')) -and -not (Test-Path -LiteralPath (Join-Path $work 'p1.zip.tmp'))) 'R4: a failed build leaves no archive of the templates'
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $policyBad = Join-Path $work 'policy-bad.zip'

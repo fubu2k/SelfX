@@ -20,7 +20,7 @@ configuration files of the package. It is written for administrators.
 
 - **Files.** `SelfX.admx` with `en-US\SelfX.adml` and `de-DE\SelfX.adml`. They are in the release file
   `SelfX-Service-<version>-policy.zip`, in the payload archive and in `tools\Policy` of the repository. They are not installed
-  on the devices.
+  on the devices. The release file also holds `LICENSE.md`, the licence of SelfX Service.
 - **Computer only.** Every setting is a computer policy (`HKLM`). There is no user policy.
 - **Order.** Policy before file: a value of the policy replaces the value of `Tool_Config.xml`, `Health_Config.xml` or
   `Network_Test_Config.xml`. A value that is not configured keeps the value of the file.
