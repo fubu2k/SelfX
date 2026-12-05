@@ -385,8 +385,8 @@ Rules for tests:
   pipe, folders, registry keys, event log, files, functions. `LICENSE.md` stays untouched, `NOTICE*` keeps the
   names of the origin. The old default name (until 3.1.0) appears only in the changelogs and in the cleanup
   constant of `Install.ps1` and `Uninstall.ps1` (`Test-ProductName.ps1` checks that).
-- **Changelog:** new entries go into the section of the next version in both changelog files (now
-  `3.1.1 (unreleased)`; after a release a new section `<next version> (unreleased)`), sorted into its topics: what
+- **Changelog:** new entries go into the section of the next version in both changelog files (3.1.1 is
+  released; the first change after it opens `3.1.2 (unreleased)` at the top of both files, German `(unveröffentlicht)`), sorted into its topics: what
   changed, changed behaviour, and what was not tried on a device, in plain language. Facts only; no file versions
   (they are in the file headers).
 - **Public texts** (commits, pull requests, issues, code, docs): no personal data, no names of persons, no

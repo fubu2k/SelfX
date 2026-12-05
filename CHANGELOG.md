@@ -9,7 +9,7 @@ Die Version ist die eine Zeile von `SelfX Service\Version.txt`. `Detection.ps1` 
 sonst erkennt Intune das Update nicht (das Paketieren prüft das). Ein Release bekommt das Tag `v<Version>`; der
 Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
-## 3.1.1 (unveröffentlicht)
+## 3.1.1 (05.12.2026)
 
 Das erste Release von SelfX Service als eigenständiges Produkt: ein ruhiges, geführtes Fenster für Nutzer, ein
 Paket-Assistent, der jedes Feld erklärt, ein gehärteter lokaler Dienst und ein Intune-Paket. SelfX läuft on-premises mit
