@@ -5,7 +5,7 @@
 .DESCRIPTION
     Runs as the signed-in user from the SelfX window, in its own process, and only on a terminal server (catalog entries
     Q_/D_Device_SendSessionLogs, Environment TerminalServer). It runs with the rights of the user and never calls the SelfX service: the
-    system action "Send the device logs to the support" stays hidden on a terminal server and is refused by the service.
+    system action "Collect the device logs and send them to the support by e-mail" stays hidden on a terminal server and is refused by the service.
     The package holds only data of the own account and the own session (SessionReport.ps1): SelfX version, mode, Windows build, the
     system information of the session (without the rows of the class Server), and the own SelfX logs of the account (Logs\Users\<own SID>).
     No logs of the machine, no event logs, nothing of another user. The privacy filter (SelfXPrivacy.ps1) runs over every line.
@@ -25,7 +25,7 @@
     Name    : SelfX_Device_CollectSessionLogs.ps1
     Package : SelfX Service
     Context : User
-    Version : 3.1.2
+    Version : 3.1.3
 
 
     History:
@@ -35,6 +35,7 @@
     3.1.1    2026-12-04  fubu2k               R8b-R: exit code of the missing folder as a constant of SupportReport.ps1; the selection passes the found number; no empty catch, the log names only the type of an exception
     3.1.2    2026-12-04  fubu2k               R4: Get-SelfXSessionConfigValue: the policy of SelfX (SelfXPolicy.ps1, loaded with SelfXLog.ps1) comes before
                                               Tool_Config.xml
+    3.1.3    2026-12-05  fubu2k               Comment only: the name of the system action in the description is the current one
 #>
 [CmdletBinding()]
 param(
