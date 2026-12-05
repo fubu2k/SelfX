@@ -54,6 +54,7 @@
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 	  3.1.1    2026-12-04  fubu2k               R8b: new UI keys SessionReport_Mail_Subject, SessionReport_Mail_Body, SessionReport_Mail_Body_Manual and Tooltip_SendSessionLogs; texts for Q_/D_Device_SendSessionLogs (messages, plain-language group Device_SendSessionLogs, search words)
 	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
+	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -564,6 +565,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Gateway>Default gateway</Gateway>
 		<DNS>DNS server(s)</DNS>
 		<MAC>MAC address(es)</MAC>
+		<VLAN_ID>VLAN ID</VLAN_ID>
 		<Proxy>Proxy (user setting)</Proxy>
 		<Proxy_None>No proxy</Proxy_None>
 		<Proxy_Manual>Manual proxy</Proxy_Manual>

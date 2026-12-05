@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.17
+    Version: 3.1.18
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -122,6 +122,8 @@
     3.1.17 2026-12-04  fubu2k          R4-R2: the functions of the status icon get the switch of the design choice (Tray_Show_Theme); the view
                                        checks follow the shared rule of the device status (Test-SelfXStatusPageShown, Tray_StatusShown); the
                                        default language of the choice "Automatic" is the display language of Windows (Tool_Language Auto), not German.
+    3.1.18 2026-12-05  fubu2k          V1: VlanID of the CIM adapter (ConvertTo-SelfXVlanId, Get-SelfXVlanIds): 1 to 4094 only, adapters that are up,
+                                       sorted without duplicates; unusable values give no tag.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1384,9 +1386,9 @@ try {
     Assert-Equal (Read-SelfXSystemInfoCache -Culture 'de' -Path $cachePath) $null 'Broken cache is ignored'
 
     # --- CIM adapters (SelfXNetwork.ps1): raw values as read on Windows 11 build 26300, converted to the Get-NetAdapter shape ---
-    function New-RawAdapter($Name, $Description, $Index, $Operational, $Admin, $Disconnected, $Ndis, $NdisMedium, $Hardware, $Virtual) {
+    function New-RawAdapter($Name, $Description, $Index, $Operational, $Admin, $Disconnected, $Ndis, $NdisMedium, $Hardware, $Virtual, $VlanId = $null) {
         [pscustomobject]@{ Name = $Name; InterfaceDescription = $Description; InterfaceIndex = $Index; InterfaceOperationalStatus = $Operational; InterfaceAdminStatus = $Admin
-            OperationalStatusDownMediaDisconnected = $Disconnected; NdisPhysicalMedium = $Ndis; NdisMedium = $NdisMedium; HardwareInterface = $Hardware; ConnectorPresent = $Hardware; Virtual = $Virtual; Hidden = $false }
+            OperationalStatusDownMediaDisconnected = $Disconnected; NdisPhysicalMedium = $Ndis; NdisMedium = $NdisMedium; HardwareInterface = $Hardware; ConnectorPresent = $Hardware; Virtual = $Virtual; Hidden = $false; VlanID = $VlanId }
     }
     $rawBluetooth = ConvertTo-SelfXNetAdapter (New-RawAdapter 'Bluetooth-Netzwerkverbindung' 'Bluetooth Device (Personal Area Network)' 16 2 1 $true 10 0 $false $true)
     $rawTunnel = ConvertTo-SelfXNetAdapter (New-RawAdapter 'Mullvad' 'Mullvad Tunnel' 35 1 1 $false 0 19 $false $true)
@@ -1398,11 +1400,32 @@ try {
     Assert-Equal "$($rawEthernet.Status)|$($rawEthernet.PhysicalMediaType)|$($rawEthernet.MediaType)|$($rawEthernet.HardwareInterface)" 'Up|802.3|802.3|True' 'CIM adapter: cable like Get-NetAdapter'
     Assert-Equal "$($rawWifi.Status)|$($rawWifi.PhysicalMediaType)|$($rawWifi.MediaType)" 'Disconnected|Native 802.11|Native 802.11' 'CIM adapter: Wi-Fi like Get-NetAdapter'
     Assert-Equal $rawDisabled.Status 'Disabled' 'CIM adapter: administratively disabled'
+    # V1: VlanID of the CIM adapter (uint16): 1 to 4094 is a tag; 0, empty and out of range values are no tag (never guessed).
+    Assert-Equal ($null -eq $rawEthernet.VlanID) $true 'CIM adapter: no VlanID field value gives no tag'
+    foreach ($case in @(@(10, 10), @([uint16]4094, 4094), @([uint16]1, 1), @('12', 12), @(0, $null), @([uint16]0, $null), @(4095, $null), @(65535, $null), @(-5, $null), @('', $null), @('abc', $null), @('1e2', $null), @(' 7', $null), @('٣', $null), @($null, $null))) {
+        $tag = ConvertTo-SelfXVlanId $case[0]
+        Assert-Equal "$tag" "$($case[1])" "VLAN: value '$($case[0])' becomes '$($case[1])'"
+        Assert-Equal ($null -eq $tag) ($null -eq $case[1]) "VLAN: value '$($case[0])' is a number or null"
+    }
+    $vlanTagged = ConvertTo-SelfXNetAdapter (New-RawAdapter 'Ethernet' 'Intel(R) Ethernet Controller X550' 13 1 1 $false 14 0 $true $false ([uint16]20))
+    Assert-Equal $vlanTagged.VlanID 20 'CIM adapter: VlanID is passed on as a number'
+    $vlanOther = ConvertTo-SelfXNetAdapter (New-RawAdapter 'Ethernet 3' 'Second NIC' 14 1 1 $false 14 0 $true $false ([uint16]10))
+    $vlanDown = ConvertTo-SelfXNetAdapter (New-RawAdapter 'Ethernet 4' 'Unplugged NIC' 15 2 1 $true 14 0 $true $false ([uint16]30))
+    $vlanOff = ConvertTo-SelfXNetAdapter (New-RawAdapter 'Ethernet 5' 'Disabled NIC' 16 2 2 $false 14 0 $true $false ([uint16]40))
+    $vlanDup = ConvertTo-SelfXNetAdapter (New-RawAdapter 'Ethernet 6' 'Third NIC' 17 1 1 $false 14 0 $true $false ([uint16]20))
+    $vlanBad = ConvertTo-SelfXNetAdapter (New-RawAdapter 'Ethernet 7' 'Broken NIC' 18 1 1 $false 14 0 $true $false ([uint16]4095))
+    Assert-Equal ((Get-SelfXVlanIds -Adapters @($vlanTagged, $vlanOther, $vlanDown, $vlanOff, $vlanDup, $vlanBad, $rawEthernet, $rawTunnel)) -join ',') '10,20' 'VLAN IDs: only adapters that are up, sorted, without duplicates and without unusable values'
+    Assert-Equal @(Get-SelfXVlanIds -Adapters @($rawEthernet, $rawWifi, $rawTunnel)).Count 0 'VLAN IDs: adapters without a tag give an empty list'
+    Assert-Equal @(Get-SelfXVlanIds -Adapters @($vlanDown, $vlanOff)).Count 0 'VLAN IDs: a tag on an adapter that is down or disabled is not shown'
+    Assert-Equal @(Get-SelfXVlanIds -Adapters @()).Count 0 'VLAN IDs: empty adapter list'
+    Assert-Equal @(Get-SelfXVlanIds -Adapters @($null, $null)).Count 0 'VLAN IDs: null entries are skipped'
+    Assert-Equal @(Get-SelfXVlanIds).Count 0 'VLAN IDs: without a parameter'
+    Assert-Equal @(Get-SelfXVlanIds -Adapters @([pscustomobject]@{ Status = 'Up'; VlanID = 'x' }, [pscustomobject]@{ Status = 'Up' })).Count 0 'VLAN IDs: an unreadable value or a missing property gives no tag'
     $c = Get-SelfXConnectionTypes -Adapters @($rawBluetooth, $rawTunnel, $rawEthernet, $rawWifi) -GatewayIndexes @(35, 13)
     Assert-Equal "$($c.Lan)|$($c.WiFi)|$($c.Wwan)" 'True|False|False' 'CIM adapters: cable is LAN, tunnel and disconnected Wi-Fi are not'
     function Get-CimInstance {
         param($Namespace, $ClassName, $ErrorAction)
-        if ($ClassName -eq 'MSFT_NetAdapter') { return @((New-RawAdapter 'Ethernet' 'NIC' 13 1 1 $false 14 0 $true $false), ([pscustomobject]@{ Name = 'Old'; InterfaceDescription = 'Removed'; InterfaceIndex = 99; Hidden = $true })) }
+        if ($ClassName -eq 'MSFT_NetAdapter') { return @((New-RawAdapter 'Ethernet' 'NIC' 13 1 1 $false 14 0 $true $false ([uint16]15)), ([pscustomobject]@{ Name = 'Old'; InterfaceDescription = 'Removed'; InterfaceIndex = 99; Hidden = $true })) }
         if ($ClassName -eq 'MSFT_NetRoute') { return @(
             [pscustomobject]@{ DestinationPrefix = '0.0.0.0/0'; InterfaceIndex = 13; NextHop = '10.0.0.1' }
             [pscustomobject]@{ DestinationPrefix = '::/0'; InterfaceIndex = 13; NextHop = 'fe80::1' }
@@ -1411,6 +1434,8 @@ try {
         throw "unexpected class $ClassName"
     }
     Assert-Equal (@(Get-SelfXNetAdapters).Count) 1 'CIM adapters: hidden adapters (removed hardware) are left out'
+    Assert-Equal (@(Get-SelfXNetAdapters)[0].VlanID) 15 'CIM adapters: VlanID comes from the class MSFT_NetAdapter'
+    Assert-Equal ((Get-SelfXVlanIds -Adapters @(Get-SelfXNetAdapters)) -join ',') '15' 'CIM adapters: the VLAN ID of an adapter that is up is found'
     Assert-Equal ((Get-SelfXDefaultRouteInterfaceIndexes) -join ',') '13' 'CIM routes: only default routes with a real next hop'
     Assert-Equal ((Get-SelfXGatewayInterfaceIndexes) -join ',') '13' 'Gateway interface indexes come from CIM'
     Remove-Item Function:\Get-CimInstance

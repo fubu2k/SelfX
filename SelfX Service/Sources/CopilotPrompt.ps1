@@ -46,7 +46,7 @@
     Name    : CopilotPrompt.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user), functions only
-    Version : 3.1.2
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -63,6 +63,8 @@
     3.1.1    2026-12-02  fubu2k               IPv4: every run of four or more dotted numbers with four parts up to 255 in a row becomes <ip>, also after a dot;
                                               only ASCII digits (other digits made the cleaning fail). IPv6 with a port without brackets becomes <ip>:<port>
     3.1.2    2026-12-03  fubu2k               R2: the IPv4, IPv6 and secret rules moved unchanged to SelfXPrivacy.ps1 (one basis with the report filter); this file loads it
+    3.1.3    2026-12-05  fubu2k               V1: fact VlanId in the line "Network:" ("VLAN 10"): only integers from 1 to 4094 pass, at most 8, sorted; nothing else is taken
+    3.1.4    2026-12-05  fubu2k               V1: no VLAN ID in the text for Copilot Chat; it is not passed to a cloud service (the changes of 3.1.3 are taken back)
 #>
 
 # The shared rules (IPv4, IPv6, secrets, long tokens) of the report filter; the same folder, so the window and the tests find it.

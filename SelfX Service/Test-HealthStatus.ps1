@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.10
+    Version: 3.1.11
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -59,6 +59,8 @@
                                               a key that is not an app and a malformed cache give a fixed text, no key path and no user object ID
     3.1.10   2026-12-04  fubu2k               R5b-R: an unexpected, empty or missing mode follows the terminal server rule in
                                               Test-SelfXShownInEnvironment, Test-SelfXRemediationOffered and ConvertTo-SelfXHealthAccess
+    3.1.11   2026-12-05  fubu2k               V1: row "VLAN ID" of the System information (adapters that are up, sorted, no row without a tag or when the
+                                              adapters cannot be read, terminal server only with the rows of the class Server)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1167,6 +1169,38 @@ try {
         Assert-Equal @($adminRows | Where-Object { $_.Property -in $connectionRows }).Count 0 'TerminalServer, administrator: no rows of LAN, Wi-Fi, mobile and VPN'
         Assert-Equal $adminRows.Count ($baseline.Count - $connectionRows.Count) 'TerminalServer, administrator: every other row stays'
         Assert-Equal @($baseline | Where-Object { $_.Property -in $connectionRows }).Count $connectionRows.Count 'Client: the kinds of connection stay'
+        # V1: row "VLAN ID" in the Network group: only a tag of an adapter that is up counts; a row of the class Server (like the addresses).
+        & {
+            # Only the reading of the adapters runs for real (a failure is caught as in the product); every other read stays a mock.
+            function Invoke-SelfXSafe { param([scriptblock]$ScriptBlock) if ("$ScriptBlock" -match 'Get-SelfXNetAdapters') { try { & $ScriptBlock } catch { $null } } else { $null } }
+            function New-VlanTestAdapter($Index, $Status, $Vlan) {
+                [pscustomobject]@{ ifIndex = $Index; InterfaceDescription = "Test NIC $Index"; Status = $Status; MediaType = '802.3'; PhysicalMediaType = '802.3'
+                    NdisPhysicalMedium = 14; HardwareInterface = $true; ConnectorPresent = $true; VlanID = $Vlan }
+            }
+            $script:vlanMode = 'tagged'
+            function Get-SelfXNetAdapters {
+                if ($script:vlanMode -eq 'unreadable') { throw 'Mock: CIM class cannot be read' }
+                if ($script:vlanMode -eq 'none') { return @((New-VlanTestAdapter 1 'Up' $null), (New-VlanTestAdapter 2 'Up' $null)) }
+                @((New-VlanTestAdapter 1 'Up' 20), (New-VlanTestAdapter 2 'Up' 10), (New-VlanTestAdapter 3 'Disconnected' 30), (New-VlanTestAdapter 4 'Up' 20))
+            }
+            $vlanLabel = { Get-SelfXInfoText 'VLAN_ID' }
+            $vlanRows = { param($Rows) @($Rows | Where-Object { $_.Property -eq (& $vlanLabel) }) }
+            $script:vlanMode = 'tagged'
+            $rows = @(Get-SelfXSystemInfo -Text $labels)
+            $found = & $vlanRows $rows
+            Assert-Equal "$($found.Count)/$($found[0].Category)/$($found[0].Value)" "1/$($labels.Category_Network)/10, 20" 'VLAN: one row in the Network group, sorted, without duplicates, adapters that are not up left out'
+            Assert-Equal ((ConvertTo-SelfXSystemInfoText $rows) -match ('(?m)^' + [regex]::Escape((& $vlanLabel)) + '\s+: 10, 20\r?$')) $true 'VLAN: the row is its own line of the device information (ticket)'
+            $script:vlanMode = 'none'
+            Assert-Equal (& $vlanRows @(Get-SelfXSystemInfo -Text $labels)).Count 0 'VLAN: no tag, no row'
+            $script:vlanMode = 'unreadable'
+            $unreadableRows = @(Get-SelfXSystemInfo -Text $labels)
+            Assert-Equal (& $vlanRows $unreadableRows).Count 0 'VLAN: adapters that cannot be read give no row (and no error)'
+            Assert-Equal @($unreadableRows | Where-Object { $_.Property -eq (Get-SelfXInfoText 'MAC') }).Count 1 'VLAN: the other network rows stay when the adapters cannot be read'
+            $script:vlanMode = 'tagged'
+            Assert-Equal (& $vlanRows @(Get-SelfXSystemInfo -Text $labels -TerminalServer -ServerRows $false)).Count 0 'VLAN: terminal server, normal user: no row'
+            Assert-Equal (& $vlanRows @(Get-SelfXSystemInfo -Text $labels -TerminalServer -ServerRows $true)).Count 1 'VLAN: terminal server, administrator: the row is shown'
+            Assert-Equal (& $vlanRows @(Get-SelfXSystemInfo -Text $labels -ServerRows $false)).Count 0 'VLAN: without the rows of the class Server there is no row'
+        }
     }
     & {
         # Execute only the completion callback with fake runspaces/timers, never the action launcher.

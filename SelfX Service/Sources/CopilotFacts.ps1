@@ -19,7 +19,7 @@
     Name    : CopilotFacts.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user), functions only
-    Version : 3.1.1
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -32,6 +32,9 @@
     3.1.1    2026-12-02  fubu2k               The Windows name comes from Win32_OperatingSystem.Caption through ConvertTo-SelfXWindowsName (SystemInfo.ps1),
                                               the same function as the System information; Get-SelfXCopilotWindowsName is removed. Status rows: the
                                               data block is English, detail texts are passed on as the check writes them.
+    3.1.2    2026-12-05  fubu2k               V1: fact VlanId (the VLAN IDs 1 to 4094 of the adapters that are up, numbers only) next to the kinds of connection; only with
+                                              ServerFacts (on a terminal server the same rule as the addresses of the System information)
+    3.1.3    2026-12-05  fubu2k               V1: no VLAN ID in the text for Copilot Chat; it is not passed to a cloud service (the changes of 3.1.2 are taken back)
 #>
 
 function ConvertTo-SelfXCopilotStatusRows {
