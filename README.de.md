@@ -36,7 +36,7 @@ Weitere Bilder stehen im [Benutzerhandbuch](docs/de/User-Manual.md) und in der A
 
 **Für Nutzer**
 
-- **Geführte Hilfe:** 66 Lösungen in einfacher Sprache, mit Suche. Bevor etwas läuft, sagt SelfX, was passiert,
+- **Geführte Hilfe:** mehr als 60 Lösungen in einfacher Sprache, mit Suche. Bevor etwas läuft, sagt SelfX, was passiert,
   was bleibt und was verloren gehen kann. Ohne *Ja* läuft nichts.
 - **Gerätestatus:** Prüfungen im Hintergrund (Updates, Speicherplatz, Defender, BitLocker, Firmen-Apps und mehr),
   mit der Schaltfläche **Beheben**, wo es eine Reparatur gibt.
@@ -51,7 +51,11 @@ Weitere Bilder stehen im [Benutzerhandbuch](docs/de/User-Manual.md) und in der A
   Ausfüllen keine weitere Doku.
 - **Lokaler Dienst** für Reparaturen, die Administratorrechte brauchen. Nutzer brauchen nie ein Administratorkonto.
 - **Dein Erscheinungsbild:** Name, Logo, Farben, Support-Kontakte, Firmen-Wiki.
-- **Tickets ans richtige Team:** Zuordnung nach Autopilot-Group-Tag oder OU, wahlweise mit Intune-Gerätekategorie.
+- **Gruppenrichtlinie oder Intune:** Einstellungen ändern oder Aktionen sperren, mit der administrativen Vorlage
+  `SelfX.admx`, ohne neues Paket.
+- **Tickets ans richtige Team:** Zuordnung nach OU oder Autopilot-Group-Tag, wahlweise mit Intune-Gerätekategorie.
+- **Gerätestatus in Intune:** Skript für Intune-Remediations, Inventardatei für Log Analytics und das
+  Windows-Ereignisprotokoll *SelfX*.
 - **Eigene Aktionen und Prüfungen** in XML-Dateien.
 - **Remote Help oder Quick Assist** direkt aus dem Hilfe-Fenster.
 

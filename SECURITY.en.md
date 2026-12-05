@@ -10,12 +10,16 @@ it privately.
 
 - Use **GitHub private vulnerability reporting** of this repository (*Security* tab, *Report a vulnerability*).
 - Do **not** open a public issue or pull request for a vulnerability before a fix is available.
-- Include the version from the script or source header, the Windows build, the execution context (user,
+- Include the SelfX version (Apps & features or `Version.txt`), the Windows build, the execution context (user,
   administrator, SYSTEM, Intune deployment) and the steps to reproduce.
 - Do not include tokens, passwords, device logs with personal data or internal host names.
 
 You get an answer within 14 days. Fixes are made on a `security/...` branch and reach `main` through a pull
 request. The release notes name the finding once a fixed version is available.
+
+## Supported versions
+
+Fixes are made for the latest release only. Install it before you report a weakness, if you can.
 
 ## Scope
 

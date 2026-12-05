@@ -100,7 +100,7 @@ sie in das Skriptlog. Andere `SELFX_*`-Variablen aus der Umgebung des Dienstes e
   Nutzers. Nur ein Administrator mit erhöhten Rechten (Token vom Dienst gelesen, `SELFX_CALLER_ADMIN=1`) bekommt
   den vollständigen Bericht. Siehe [Konfiguration](../docs/de/Configuration.md#geräteprotokolle-für-den-support).
 - Gesperrte Aktionen auf Geräten mit mehreren Nutzern: Bei Aktionen mit `OtherSessions=Block` (Neustart,
-  Windows-Updates, Datenträgerprüfung, Neustart der Netzwerkadapter und des Intune-Dienstes) bekommt ein normaler
+  Datenträgerprüfung, Neustart der Netzwerkadapter und des Intune-Dienstes, Zeitsynchronisierung) bekommt ein normaler
   Nutzer statt der Aktion einen Hinweis, solange ein anderer Nutzer angemeldet ist (aktive oder getrennte Sitzung,
   zum Beispiel nach schnellem Benutzerwechsel). Administratoren mit erhöhten Rechten sind nicht eingeschränkt. Lassen
   sich die Sitzungen nicht lesen, wird die Aktion gesperrt.
@@ -136,6 +136,9 @@ sie in das Skriptlog. Andere `SELFX_*`-Variablen aus der Umgebung des Dienstes e
 Set-Location 'C:\Pfad\zu\SelfX Service'
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1
 ```
+
+Nimm den Paketordner aus dem Nutzlast-Archiv eines Release (er enthält `Bin`). Der Installer startet in Windows
+PowerShell 5.1 und läuft in PowerShell 7 weiter, wenn ein geprüftes PowerShell 7 installiert ist.
 
 Für Intune siehe [Installation](../docs/de/Installation.md#schritt-3-in-intune-einrichten), danach
 [Konfiguration](../docs/de/Configuration.md#die-wichtigsten-einstellungen) und das

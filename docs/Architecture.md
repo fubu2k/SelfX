@@ -178,10 +178,7 @@ relative name of each file (forward slashes) to its SHA256. A name consists of l
 `_`, space, `.`, `(`, `)` and `-`, and every segment starts with a letter, digit or `_`; a segment
 is never `.` or `..`.
 The package build writes both lists, `Install.ps1` copies them into the installation folder, and
-their two digests are embedded in the `Detection.ps1` that is uploaded to Intune. A package from
-an earlier version has `SelfX.Files.json` instead; `Install.ps1` removes the old installation
-folder contents before copying, so no old list is left behind (the service would report a
-left-over one as a file without an entry).
+their two digests are embedded in the `Detection.ps1` that is uploaded to Intune.
 
 **Which list a file belongs to.** `Get-SelfXFileClass` knows the files of the project by name.
 Configuration are the five settings files, everything below `Branding`, and every other script in
