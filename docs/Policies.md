@@ -51,9 +51,11 @@ configuration files of the package. It is written for administrators.
   `Copilot_Clear_Clipboard_Seconds` 180). `Wiki_Name` not configured shows the text of the language file.
 - **Status icon.** `Show_Tray_Icon` enabled: the icon starts at sign-in when the installation created its autostart entry, and
   otherwise as soon as the user opens SelfX. Disabled: the icon does not start; an icon that is already running ends at sign-out.
-  On a terminal server `TerminalServer_Tray` of the package decides as well. `Show_Status_Page` disabled also takes the device
-  status from the icon: a neutral icon, only the name as text, no status in its menu, no notifications about problems; a double
-  click opens the start page. The notice after an update stays.
+  On a terminal server `TerminalServer_Tray` of the package decides as well. The policy does not create or remove the autostart
+  entry (`SelfXTray` under `HKLM\...\CurrentVersion\Run`): the installation sets it from the package. When the policy is disabled
+  and the entry is there, SelfX still starts at sign-in, reads the policy and ends at once without an icon. `Show_Status_Page`
+  disabled also takes the device status from the icon: a neutral icon, only the name as text, no status in its menu, no
+  notifications about problems; a double click opens the start page. The notice after an update stays.
 - **Colors.** `Brand_Accent_Color` comes before the accent *Pink* or *Blue* in the window; the status icon keeps *Pink* or *Blue*.
   The colors of the title bar, of the start and repair buttons and of the information symbols (`Brand_TitleBar_Color`,
   `Brand_Run_Button_Color`, `Brand_Info_Button_Color`) and `Tool_Color` stay in the package; without them the buttons and symbols
