@@ -135,7 +135,11 @@ Paketwerkzeuge lehnen ein Paket ab, das ihn noch hat.
 `Bin\SelfX.Binaries.json` listet die Texte aus `Bin\Licenses` mit ihrem SHA256 (`Licenses`). Die Paketierung prüft sie, verschiebt
 sie zusammen mit den drei Dateien aus dem Repository-Stamm nach `Licenses` und entfernt `Bin\Licenses` (`Add-SelfXLicenseFolder`).
 Die Namen sind eine feste Liste (`$script:SelfXLicenseFileNames`); ein neues Paket in einer Lock-Datei stoppt die Paketierung, bis
-sein Text dort eingetragen ist.
+sein Text dort eingetragen ist. Das Nutzlast-Archiv muss alle in `App/Licenses` enthalten (sonst stoppt der Release-Build), und der
+Paket-Assistent lehnt eine Nutzlast ab, deren `SelfX.Code.json` nicht jeden davon auflistet. Das Konfigurationspaket trägt dieselben
+Texte in `Licenses` ganz oben (`Convert-SelfXPackageToConfigOnly`); `Install.ps1 -ConfigOnly` akzeptiert dort nur diese Namen und
+installiert nichts aus dem Ordner. Ein neuer Lizenztext braucht seinen Namen auch in der Liste von `Test-SelfXConfigPackageLayout` in
+`Install.ps1` (`Test-SelfXPackageWizard.ps1` vergleicht beide Listen).
 
 ### Ordner `Sources` (unverändert in den Installationsordner kopiert)
 
@@ -201,7 +205,7 @@ trägt. Der Test `Test-FileManifest.ps1` hält die Namensliste gleich den Dateie
 Eine neue Projektdatei muss in `$script:SelfXCodeFileNames` ergänzt werden, sonst schlägt der
 Test fehl.
 
-**Das Konfigurationspaket.** `Install.ps1 -ConfigOnly` installiert ein Paket mit nur `Install.ps1`, `Config` und `Detection.ps1` (das Erkennungsskript wird weder ausgeführt noch installiert). Seine `SelfX.Config.json` hat `MinCodeVersion`, die Code-Version, für die die Konfiguration gemacht ist. Der Modus nimmt den Vertrauensmodus aus dem Anker des Geräts (nie aus dem Paket oder der Befehlszeile), macht für `Config` dieselben Prüfungen wie die vollständige Installation, lehnt ab, wenn der installierte Code älter als `MinCodeVersion` ist oder Einstellungen abweichen, die nur die vollständige Installation anwendet, und tauscht den Ordner `Config` durch Umbenennen mit Rückweg. Dienst, Programme und Anker bleiben unberührt. Sein `Detection.ps1` hat `$PackageKind = 'ConfigOnly'` und vergleicht nur den Konfigurations-Digest; das Erkennungsskript des vollständigen Pakets einer solchen Umgebung hat `FullWithoutConfig`. Nutzung: [Installation](Installation.md#zweites-intune-paket-nur-die-konfiguration).
+**Das Konfigurationspaket.** `Install.ps1 -ConfigOnly` installiert ein Paket mit nur `Install.ps1`, `Config`, `Detection.ps1` und `Licenses` (das Erkennungsskript und die Lizenztexte werden weder ausgeführt noch installiert; `Licenses` darf nur Dateien mit den Namen der Lizenztexte enthalten). Seine `SelfX.Config.json` hat `MinCodeVersion`, die Code-Version, für die die Konfiguration gemacht ist. Der Modus nimmt den Vertrauensmodus aus dem Anker des Geräts (nie aus dem Paket oder der Befehlszeile), macht für `Config` dieselben Prüfungen wie die vollständige Installation, lehnt ab, wenn der installierte Code älter als `MinCodeVersion` ist oder Einstellungen abweichen, die nur die vollständige Installation anwendet, und tauscht den Ordner `Config` durch Umbenennen mit Rückweg. Dienst, Programme und Anker bleiben unberührt. Sein `Detection.ps1` hat `$PackageKind = 'ConfigOnly'` und vergleicht nur den Konfigurations-Digest; das Erkennungsskript des vollständigen Pakets einer solchen Umgebung hat `FullWithoutConfig`. Nutzung: [Installation](Installation.md#zweites-intune-paket-nur-die-konfiguration).
 
 **Digest einer Liste:** SHA256 über die Zeilen `<Name>=<SHA256 in Großbuchstaben>`, nach Namen
 sortiert (ordinal), mit LF verbunden, UTF-8 ohne BOM. `Detection.ps1` und der Bau verwenden

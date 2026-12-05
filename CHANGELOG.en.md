@@ -438,6 +438,9 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   .NET Library License; its text is shipped and the notice files explain which parts are MIT and which are Microsoft's terms.
   `THIRD-PARTY-NOTICES.txt` in the repository holds the licenses of the third-party parts with their texts. It is installed into `App\Licenses` and is part of the payload archive. Whoever downloads,
   installs, uses or passes on SelfX Service accepts them.
+- Every package carries the licence texts: the full package in `App\Licenses`, the configuration package in `Licenses`
+  (not installed; the device keeps the texts of the full package). The package wizard builds no package from a payload
+  without them, and the release build stops when one is missing.
 - No third-party DLL and no Windows SDK projection on the device. NuGet packages of the build come only from
   nuget.org with a required repository signature.
 - Debug mode for a limited time. An administrator switches it on with `DebugUntilUtc` in

@@ -255,7 +255,11 @@ pull request. They are constants in `SelfXService.cs`:
   in the pull request. A licence that is missing or unclear means the code is not used. The conditions are met in the
   same pull request: `NOTICE.en.md` and `NOTICE.md` list every package of the lock files with version and licence, and the
   licence texts are delivered with the package in `App\Licenses` (the build copies them from the packages and accepts only
-  MIT; a new package also needs its name in `$script:SelfXLicenseFileNames`). `Test-FileManifest.ps1` checks both. The .NET
+  MIT; a new package also needs its name in `$script:SelfXLicenseFileNames`, in `$script:SelfXPayloadLicenseFiles` of
+  `tools\SelfXRelease.Common.ps1` and in the list of `Test-SelfXConfigPackageLayout` in `Install.ps1`). `Test-FileManifest.ps1` checks both;
+  `Test-SelfXRelease.ps1` and `Test-SelfXPackageWizard.ps1` compare the three lists. Every package carries the texts: the full package
+  in `App\Licenses`, the configuration package in `Licenses` at its top (not installed). The wizard builds no package from a payload
+  without them. The .NET
   runtime inside the single-file programs for Windows is under the Microsoft .NET Library License: its text
   (`tools\Licenses\dotnet-library.LICENSE.txt`, the LICENSE.txt of the .NET SDK for Windows) is shipped as
   `App\Licenses\dotnet-library.LICENSE.txt`, and both notice files name it. The same text is the last part of

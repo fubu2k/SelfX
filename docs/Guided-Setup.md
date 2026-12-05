@@ -200,7 +200,7 @@ On the summary page (console: switches) you choose what the run builds:
 
 - **Full package** (default): everything, as before.
 - **Full package with a separate configuration package** (`-SeparateConfig`): the same package; its detection script does not compare the configuration. Choose it when you also use the configuration package.
-- **Configuration package** (`-ConfigPackage`): only `Install.ps1`, `Detection.ps1` and `Config`. No programs, no AppLocker or App Control files. Needs an installed SelfX of the same release or newer.
+- **Configuration package** (`-ConfigPackage`): only `Install.ps1`, `Detection.ps1`, `Config` and the licence texts in `Licenses` (not installed). No programs, no AppLocker or App Control files. Needs an installed SelfX of the same release or newer.
 
 Build both packages from the same release and the same answers. Why and how to roll them out in Intune (dependency, supersedence): [second package for the configuration](Installation.md#second-intune-package-the-configuration-only).
 

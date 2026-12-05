@@ -25,7 +25,7 @@
     Name    : Test-SelfXRelease.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.14
+    Version : 3.1.15
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -50,6 +50,8 @@
     3.1.14   2026-12-04  fubu2k               R4: six release files (SelfX-Service-<version>-policy.zip); the archive of the administrative templates holds
                                               exactly SelfX.admx, de-DE/SelfX.adml and en-US/SelfX.adml of the repository, a missing file stops the
                                               build, an extra or a missing entry is found; tools/Policy is in the payload archive
+    3.1.15   2026-12-05  fubu2k               The nine licence texts in App/Licenses are required files of the payload archive: the list is the one of
+                                              SelfXPackage.Common.ps1, a package folder without one stops the build, the check of an archive reports it
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -91,6 +93,7 @@ function New-TestStage {
         'App/SelfX.Code.json' = '{}'; 'App/Self_X.ps1' = '# window'; 'Config/SelfX.Config.json' = '{}'; 'Config/Tool_Config.xml' = '<a/>'
         'Config/Issues_List.xml' = '<a/>'; 'Config/Branding/logo.png' = 'png'; 'Service/SelfXService.cs' = '// service'
     }
+    foreach ($name in $script:SelfXPayloadLicenseFiles) { $files[$name] = 'licence' }
     foreach ($name in $files.Keys) { Write-TestFile -Root $Root -Relative $name -Text $files[$name] }
 }
 function New-TestZip {
@@ -398,6 +401,11 @@ $stageMissing = Join-Path $work 'stage-missing'
 New-TestStage -Root $stageMissing
 Remove-Item -LiteralPath (Join-Path $stageMissing 'Install.ps1')
 Assert (Test-Throws { New-SelfXPayloadArchive -Stage $stageMissing -RepositoryRoot $RepositoryRoot -Target (Join-Path $work 'x1.zip') } 'misses required files: Install.ps1') 'a missing required file stops the build'
+$stageNoLicence = Join-Path $work 'stage-nolicence'
+New-TestStage -Root $stageNoLicence
+Remove-Item -LiteralPath (Join-Path $stageNoLicence ('App' + $separator + 'Licenses' + $separator + 'NOTICE.md'))
+Assert (Test-Throws { New-SelfXPayloadArchive -Stage $stageNoLicence -RepositoryRoot $RepositoryRoot -Target (Join-Path $work 'x1b.zip') } 'misses required files: App/Licenses/NOTICE.md') 'a missing licence text in App/Licenses stops the build'
+Assert (-not (Test-Path -LiteralPath (Join-Path $work 'x1b.zip'))) 'a payload without a licence text is not written'
 $stageTools = Join-Path $work 'stage-tools'
 New-TestStage -Root $stageTools
 Write-TestFile -Root $stageTools -Relative 'tools/New-SelfXPackage.ps1' -Text '# own copy'
@@ -453,7 +461,9 @@ $mutations = @(
     @{ Name = 'a missing required file'; Names = @($goodNames | Where-Object { $_ -ne 'Install.ps1' }); Pattern = "Missing: 'Install.ps1'" },
     @{ Name = 'a missing file of the assistant'; Names = @($goodNames | Where-Object { $_ -ne 'tools/New-SelfXPackage.ps1' }); Pattern = "Missing: 'tools/New-SelfXPackage.ps1'" },
     @{ Name = 'a missing notice'; Names = @($goodNames | Where-Object { $_ -ne 'NOTICE.en.md' }); Pattern = "Missing: 'NOTICE.en.md'" },
-    @{ Name = 'a missing third-party notice'; Names = @($goodNames | Where-Object { $_ -ne 'THIRD-PARTY-NOTICES.txt' }); Pattern = "Missing: 'THIRD-PARTY-NOTICES.txt'" }
+    @{ Name = 'a missing third-party notice'; Names = @($goodNames | Where-Object { $_ -ne 'THIRD-PARTY-NOTICES.txt' }); Pattern = "Missing: 'THIRD-PARTY-NOTICES.txt'" },
+    @{ Name = 'a missing licence text of the package'; Names = @($goodNames | Where-Object { $_ -ne 'App/Licenses/dotnet-library.LICENSE.txt' }); Pattern = "Missing: 'App/Licenses/dotnet-library.LICENSE.txt'" },
+    @{ Name = 'a missing licence text of SelfX in the package'; Names = @($goodNames | Where-Object { $_ -ne 'App/Licenses/LICENSE.md' }); Pattern = "Missing: 'App/Licenses/LICENSE.md'" }
 )
 foreach ($mutation in $mutations) {
     $path = Join-Path $work ('mut-' + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.zip')
@@ -476,6 +486,10 @@ $inPayload = @($script:SelfXPayloadToolFiles) + @(Get-ChildItem -LiteralPath (Jo
 $unresolved = New-Object System.Collections.Generic.List[string]
 . (Join-Path $ScriptFolder 'SelfXPackage.Common.ps1')
 $packageCodeFiles = @($script:SelfXCodeFileNames)
+# The licence texts that the payload archive requires are exactly the ones that the package installs (same names, same case).
+$expectedLicences = @($script:SelfXLicenseFileNames | ForEach-Object { 'App/' + $_ })
+Assert ((@($script:SelfXPayloadLicenseFiles) -join '|') -ceq ($expectedLicences -join '|')) 'the licence texts of the payload archive are the list of SelfXPackage.Common.ps1 ($script:SelfXLicenseFileNames)'
+Assert (@($expectedLicences | Where-Object { $_ -notin $script:SelfXPayloadRequired }).Count -eq 0) 'every licence text of the package is a required file of the payload archive'
 foreach ($relative in $payloadScripts) {
     $text = [IO.File]::ReadAllText((Join-Path $RepositoryRoot $relative.Replace('/', $separator)))
     foreach ($match in [regex]::Matches($text, "(?m)^\s*\.\s+\(Join-Path\s+.*'([A-Za-z0-9._-]+\.ps1)'\)\s*$")) {

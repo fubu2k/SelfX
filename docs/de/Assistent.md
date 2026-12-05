@@ -213,7 +213,7 @@ Auf der Seite Zusammenfassung (Konsole: Schalter) wählst du, was der Lauf baut:
 
 - **Vollständiges Paket** (Standard): alles, wie bisher.
 - **Vollständiges Paket mit getrenntem Konfigurationspaket** (`-SeparateConfig`): dasselbe Paket; sein Erkennungsskript vergleicht die Konfiguration nicht. Wähle es, wenn du auch das Konfigurationspaket nutzt.
-- **Konfigurationspaket** (`-ConfigPackage`): nur `Install.ps1`, `Detection.ps1` und `Config`. Keine Programme, keine AppLocker- oder App-Control-Dateien. Braucht ein installiertes SelfX desselben oder eines neueren Release.
+- **Konfigurationspaket** (`-ConfigPackage`): nur `Install.ps1`, `Detection.ps1`, `Config` und die Lizenztexte in `Licenses` (werden nicht installiert). Keine Programme, keine AppLocker- oder App-Control-Dateien. Braucht ein installiertes SelfX desselben oder eines neueren Release.
 
 Baue beide Pakete aus demselben Release mit denselben Antworten. Warum und wie du sie in Intune verteilst (Abhängigkeit, Ablösung): [zweites Paket für die Konfiguration](Installation.md#zweites-intune-paket-nur-die-konfiguration).
 
