@@ -25,19 +25,20 @@
 
     The result is a hint only. Nothing is switched, nothing is blocked, nothing is sent to the service, no other session is
     looked at, and no program name is read or logged. The microphone and camera state of the Windows privacy settings
-    (CapabilityAccessManager\ConsentStore) is not used: its value was not confirmed on Windows 11 26H2 (see CHANGELOG.en.md).
+    (CapabilityAccessManager\ConsentStore) is not used: its value was not confirmed on Windows 11 26H2.
 
 .NOTES
     Name    : SelfXDisturb.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1; also loaded by Test-Disturb.ps1)
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-28  fubu2k               Initial version.
     3.1.0    2026-11-28  fubu2k               The shell call is made by the built SelfXDisturb.dll (hash check before loading), no Add-Type.
+    3.1.1    2026-12-05  fubu2k               The comment on the privacy settings no longer points to the changelog.
 #>
 
 # Open file handle of the checked DLL; it stays open until the process ends (see above).
