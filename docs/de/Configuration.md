@@ -270,10 +270,10 @@ Nutzer hängt die Datei an die E-Mail des Berichts.
 Die Prüfung anderer angemeldeter Sitzungen (`OtherSessions`, aktiv oder getrennt) gilt in beiden Modi gleich.
 
 <a id="terminal-server-tray"></a>
-**Statussymbol auf dem Terminalserver (`TerminalServer_Tray`).** Seit 3.1.1 ist das Statussymbol auf Windows Server standardmäßig **aus**:
+**Statussymbol auf dem Terminalserver (`TerminalServer_Tray`).** Das Statussymbol ist auf Windows Server standardmäßig **aus**:
 Der Installer setzt keinen Run-Eintrag `SelfXTray`, das Fenster bietet die Einstellung nicht an und startet das Symbol nicht, und
 `SelfX_Tray.ps1` beendet sich sofort, wenn jemand es von Hand startet. Grund: Das Symbol ist ein weiterer Prozess in jeder Sitzung. Mit
-`TerminalServer_Tray` = `On` in `Tool_Config.xml` (und `Show_Tray_Icon` = `True`) verhält es sich wie bisher: Der Run-Eintrag startet
+`TerminalServer_Tray` = `On` in `Tool_Config.xml` (und `Show_Tray_Icon` = `True`) verhält es sich wie unter Windows 11: Der Run-Eintrag startet
 `SelfX.exe /tray` bei der Anmeldung, der Hinweis nach einem Update bleibt. `Off`, ein leerer Wert, ein fehlendes Element oder jeder
 andere Text (`Yes`, `1`) zählt als `Off`; `On` wird ohne Beachtung der Groß- und Kleinschreibung gelesen. `Install.ps1` setzt die Einstellung um:
 Nach einer Änderung das Paket neu installieren; ein reines Konfigurationspaket (`-ConfigOnly`), das sie ändert, bricht mit einem Fehler ab und ändert nichts. Lässt sich der Modus nicht aus Windows lesen,
@@ -982,8 +982,8 @@ fehlt bewusst, weil er Namen, Pfade und Adressen enthalten kann.
 
 **SelfX-Protokolle im Bericht:** Der Dienst fügt als SYSTEM die Protokolle aus
 `%ProgramData%\SelfX\Logs` hinzu (nur für Administratoren, ohne Nutzerordner). SelfX fügt im
-Fenster die Protokolle des eigenen Nutzers hinzu. Auf einem PC stammen sie aus `Logs\Users\<SID>`; seit 3.1.1 nimmt SelfX, wenn
-dieser Ordner im Zeitraum kein Protokoll hat, stattdessen die eigenen Protokolle aus `%LOCALAPPDATA%\SelfX\Logs` (der Rückfall des
+Fenster die Protokolle des eigenen Nutzers hinzu. Auf einem PC stammen sie aus `Logs\Users\<SID>`; hat
+dieser Ordner im Zeitraum kein Protokoll, nimmt SelfX stattdessen die eigenen Protokolle aus `%LOCALAPPDATA%\SelfX\Logs` (der Rückfall des
 Protokolls, siehe [Ort des Nutzerprotokolls](#terminal-server-log-place)), mit denselben Prüfungen: kein Link, nur Dateien des Nutzers,
 gefiltert wie der Rest. Die Nutzerordner werden nie als SYSTEM
 gelesen. Ein Nutzer könnte sie sonst über Verknüpfungen auf geschützte Dateien umlenken.
@@ -999,7 +999,7 @@ Der Nutzer ist der, den der Dienst am Pipe-Client gelesen hat (`SELFX_CALLER_SID
   eigenen Aktionen aus `SelfXService.log` (Zeit, Skript, Ergebnis, Vorgangsnummer, Grundcode einer Ablehnung; höchstens 30) und die Zeilen der
   Skriptprotokolle mit einer dieser Vorgangsnummern. Hat der Dienst nach dem Ende von PowerShell Prozesse einer Aktion beendet, zeigt ihre
   Zeile (oder ihre Lauf-Datei) `R33: <n> processes ended`. Der Dienst schreibt die SID des Aufrufers vor dem Kontonamen in diese Zeilen (`for <SID>`,
-  `from <SID>`); das Sammelskript vergleicht nur diese SID. Zeilen ohne SID, geschrieben von einem Dienst vor dieser Version, werden nie
+  `from <SID>`); das Sammelskript vergleicht nur diese SID. Zeilen ohne SID werden nie
   zugeordnet; eine feste Zeile im Abschnitt sagt das. Eine Vorgangsnummer wird nur verwendet, wenn der Dienst sie diesem Nutzer zugewiesen hat.
   `Logs` und `Logs\Runs` werden nur gelesen, wenn sie Ordner (kein Link) sind, die nur SYSTEM und Administratoren besitzen und ändern dürfen;
   sonst sagt eine feste Zeile, dass nichts gelesen wurde.
@@ -1028,9 +1028,7 @@ Ausgabe und ihr Skriptprotokoll gehören zum Bericht des Nutzers, der sie gestar
 *App-Installationen erneut versuchen* (`SelfX_Apps_RetryInstall.ps1`, siehe oben) und *Defender-Schnellscan*
 (`SelfX_Defender_QuickScan.ps1`). Der Schnellscan prüft das ganze Gerät; seine Ausgabe sagt, wie viele Bedrohungen Defender gefunden hat, und
 verweist auf die Windows-Sicherheit, sein Protokoll nennt nur die Anzahl, nie einen Bedrohungsnamen oder einen
-Dateipfad. Fehler beider Aktionen nennen nur den Typ der Ausnahme. Protokollzeilen einer älteren Version, die vor dieser Änderung geschrieben
-wurden, können noch Namen enthalten; sie erscheinen gefiltert im Bericht des Nutzers, der die Aktion gestartet hat, bis `DeviceLogs_Days`
-vergangen ist.
+Dateipfad. Fehler beider Aktionen nennen nur den Typ der Ausnahme.
 
 Ordnerrechte und Ablageort des Berichts ändern sich nicht.
 

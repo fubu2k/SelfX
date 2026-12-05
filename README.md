@@ -35,7 +35,7 @@ More pictures are in the [user manual](docs/User-Manual.md) and in the [package 
 
 **For users**
 
-- **Guided help:** 66 solutions in plain language, with search. Before anything runs, SelfX says what happens, what
+- **Guided help:** more than 60 solutions in plain language, with search. Before anything runs, SelfX says what happens, what
   stays and what can be lost. Nothing runs without *Yes*.
 - **Device status:** background checks (updates, disk space, Defender, BitLocker, company apps and more) with a
   **Fix** button where a repair exists.
@@ -50,7 +50,10 @@ More pictures are in the [user manual](docs/User-Manual.md) and in the [package 
   documentation to fill it in.
 - **Local service** for repairs that need administrator rights. Users never need an administrator account.
 - **Your branding:** name, logo, colors, support contacts, company wiki.
-- **Tickets to the right team:** route by Autopilot group tag or OU, optionally by Intune device category.
+- **Group policy or Intune:** change settings or block actions with the administrative template `SelfX.admx`,
+  without a new package.
+- **Tickets to the right team:** route by OU or Autopilot group tag, optionally with an Intune device category.
+- **Device status in Intune:** Remediations script, inventory file for Log Analytics and the Windows event log *SelfX*.
 - **Your own actions and checks** in XML files.
 - **Remote Help or Quick Assist** from the help dialog.
 

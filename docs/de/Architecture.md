@@ -184,10 +184,7 @@ ordnet dem relativen Namen jeder Datei (Schrägstriche) ihren SHA256 zu. Ein Nam
 Buchstaben, Ziffern, `_`, Leerzeichen, `.`, `(`, `)` und `-`, und jeder Abschnitt beginnt mit
 einem Buchstaben, einer Ziffer oder `_`; ein Abschnitt ist nie `.` oder `..`. Der Paketbau
 schreibt beide Listen, `Install.ps1` kopiert sie in den Installationsordner, und ihre zwei
-Digests stecken in der `Detection.ps1`, die nach Intune hochgeladen wird. Ein Paket einer
-früheren Version hat stattdessen `SelfX.Files.json`; `Install.ps1` leert den alten
-Installationsordner vor dem Kopieren, es bleibt also keine alte Liste zurück (der Dienst würde
-eine übrig gebliebene als Datei ohne Eintrag melden).
+Digests stecken in der `Detection.ps1`, die nach Intune hochgeladen wird.
 
 **Zu welcher Liste eine Datei gehört.** `Get-SelfXFileClass` kennt die Dateien des Projekts nach
 Namen. Konfiguration sind die fünf Einstellungsdateien, alles unter `Branding` sowie jedes

@@ -99,8 +99,8 @@ variables of the service environment do not reach the script.
 - Multi-user devices: the device logs report contains only the own data of the requesting user. Only an elevated
   administrator (token read by the service, `SELFX_CALLER_ADMIN=1`) gets the complete report. See
   [Configuration](../docs/Configuration.md#device-logs-for-support).
-- Blocked actions on multi-user devices: for actions with `OtherSessions=Block` (restart, Windows updates, disk
-  check, restart of the network adapters and of the Intune service) a normal user gets a notice instead of the
+- Blocked actions on multi-user devices: for actions with `OtherSessions=Block` (restart, disk check,
+  restart of the network adapters and of the Intune service, time synchronization) a normal user gets a notice instead of the
   action while another user is signed in (active or disconnected session, for example after fast user switching).
   Elevated administrators are not restricted. If the sessions cannot be read, the action is blocked.
 - Pipe limits: a connection must send its whole request within one deadline of 5 seconds (sending slowly does not
@@ -135,6 +135,9 @@ variables of the service environment do not reach the script.
 Set-Location 'C:\Path\To\SelfX Service'
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1
 ```
+
+Use the package folder from the payload archive of a release (it contains `Bin`). The installer starts in Windows
+PowerShell 5.1 and goes on in PowerShell 7 when a checked PowerShell 7 is installed.
 
 For Intune see [Installation](../docs/Installation.md#step-3-set-up-in-intune), then
 [Configuration](../docs/Configuration.md#the-most-important-settings) and the

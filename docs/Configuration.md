@@ -260,10 +260,10 @@ The ticket does not carry the package; the user attaches the file to the e-mail 
 The check of other signed-in sessions (`OtherSessions`, active or disconnected) works the same in both modes.
 
 <a id="terminal-server-tray"></a>
-**Status icon on a terminal server (`TerminalServer_Tray`).** Since 3.1.1 the status icon is **off** on Windows Server by default:
+**Status icon on a terminal server (`TerminalServer_Tray`).** The status icon is **off** on Windows Server by default:
 the installer sets no Run entry `SelfXTray`, the window offers no setting for it and does not start it, and `SelfX_Tray.ps1`
 ends at once when somebody starts it by hand. Reason: the icon is one more process in every session. With
-`TerminalServer_Tray` = `On` in `Tool_Config.xml` (and `Show_Tray_Icon` = `True`) it behaves as before: the Run entry starts
+`TerminalServer_Tray` = `On` in `Tool_Config.xml` (and `Show_Tray_Icon` = `True`) it behaves as on Windows 11: the Run entry starts
 `SelfX.exe /tray` at sign-in, the notice after an update stays. `Off`, an empty value, a missing element or any other
 text (`Yes`, `1`) counts as `Off`; `On` is read without regard to case. The setting is applied by `Install.ps1`: after a change install the package
 again; a configuration-only package (`-ConfigOnly`) that changes it stops with an error and changes nothing. If the
@@ -943,7 +943,7 @@ names, paths and addresses.
 
 **SelfX logs in the report:** The service adds, as SYSTEM, the logs from `%ProgramData%\SelfX\Logs`
 (only for administrators, without user folders). SelfX adds the logs of the signed-in user in the window.
-On a PC these come from `Logs\Users\<SID>`; since 3.1.1, when that folder has no log of the period, SelfX takes the user's own logs
+On a PC these come from `Logs\Users\<SID>`; when that folder has no log of the period, SelfX takes the user's own logs
 from `%LOCALAPPDATA%\SelfX\Logs` instead (the fallback of the log, see [Place of the user log](#terminal-server-log-place)), with the
 same checks: no link, only files of the user, filtered like the rest.
 User folders are never read as SYSTEM. Otherwise a user could redirect reads to protected files through
@@ -960,7 +960,7 @@ that the service read from the pipe client (`SELFX_CALLER_SID`); a request canno
   result, run ID, reason code of a refusal; at most 30) and the lines of the script logs that carry one of these run IDs. When the service
   ended processes of an action after PowerShell had ended, its line (or its run file) shows `R33: <n> processes ended`. The service writes
   the SID of the caller into these lines, before the account name (`for <SID>`, `from <SID>`); the collector compares only this SID. Lines
-  without a SID, written by a service before this version, are never assigned; a fixed line in the section says so. A run ID is used only when
+  without a SID are never assigned; a fixed line in the section says so. A run ID is used only when
   the service assigned it to this user. `Logs` and `Logs\Runs` are read only when they are folders (no link) that only SYSTEM and
   administrators own and may change; otherwise a fixed line says that nothing was read.
 - *Problem report* (`SelfX-Problembericht.md`): fixed fields (SelfX version from `SelfX.Code.json`, Windows build, mode, trust mode, action IDs
@@ -986,8 +986,7 @@ be removed by mistake.
 script log are part of the report of the user who started them, so they name nothing of other users: *Retry app installations*
 (`SelfX_Apps_RetryInstall.ps1`, see above) and *Defender quick scan* (`SelfX_Defender_QuickScan.ps1`). The quick scan covers the whole device;
 its output says how many threats Defender found and points to Windows Security, and its log holds only the number, never a
-threat name or a file path. Errors of both actions give only the type of the exception. The service log lines of an older version, written
-before this change, can still hold names; they reach the report of the user who started the action, filtered, until `DeviceLogs_Days` has passed.
+threat name or a file path. Errors of both actions give only the type of the exception.
 
 Folder rights and the place of the report do not change.
 

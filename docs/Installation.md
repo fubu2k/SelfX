@@ -792,9 +792,6 @@ without `TerminalServer_Tray` counts as `Off`, so the version of before runs the
 - When the state file cannot be read, the files still come back. The trust anchor is not written back, Apps & features and the
   autostart are kept, and `App\SelfXService.exe` decides about the service: when it is there, the service is registered and
   started; when it is not, a registered service is only started if its program exists, and never deleted.
-- Versions before 3.1.0 (everything directly in `%ProgramFiles%\SelfX`): the files come back, but the installer does not register
-  their service. A service that is still registered for that program is started; otherwise install that version again. The log
-  names the case before the exchange.
 
 The time without a running service is the exchange and the finish (step 3 and 4), not the copy and the check of all files.
 
@@ -958,8 +955,7 @@ holds the programs, libraries and the scripts, language files and images of the 
 `SelfX.Config.json` holds the settings files, everything below `Branding` and your own scripts and
 language files. Every file is in exactly one list; a file in both lists, in none, or in the wrong
 list is refused. The lists are created again with every build; you do not have to maintain
-anything by hand. A changed company logo changes only `SelfX.Config.json`. Earlier versions had a
-single list `SelfX.Files.json`; the installation replaces it.
+anything by hand. A changed company logo changes only `SelfX.Config.json`.
 
 - `Install.ps1` checks before and after copying that every file matches the list and that no
   file without an entry is in the package.

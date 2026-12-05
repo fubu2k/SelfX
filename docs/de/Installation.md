@@ -825,9 +825,6 @@ Eine `Tool_Config.xml` von vorher ohne `TerminalServer_Tray` zählt als `Off`, d
 - Ist die Zustandsdatei nicht lesbar, kommen die Dateien trotzdem zurück. Der Vertrauensanker wird nicht zurückgeschrieben, Apps &
   Features und der Autostart bleiben, und `App\SelfXService.exe` entscheidet über den Dienst: Ist sie da, wird der Dienst angelegt
   und gestartet; fehlt sie, wird ein angemeldeter Dienst nur gestartet, wenn sein Programm existiert, und nie gelöscht.
-- Versionen vor 3.1.0 (alles direkt in `%ProgramFiles%\SelfX`): Die Dateien kommen zurück, ihren Dienst meldet der Installer aber
-  nicht an. Ein Dienst, der für dieses Programm noch angemeldet ist, wird gestartet; sonst diese Version neu installieren. Das Log
-  nennt den Fall vor dem Tausch.
 
 Ohne laufenden Dienst ist das Gerät nur während Tauschen und Abschließen (Schritt 3 und 4), nicht während des Kopierens und der
 Prüfung aller Dateien.
@@ -1001,8 +998,7 @@ des Projekts; `SelfX.Config.json` enthält die Einstellungsdateien, alles unter 
 eigenen Skripte und Sprachdateien. Jede Datei steht in genau einer Liste; eine Datei in beiden
 Listen, in keiner oder in der falschen Liste wird abgelehnt. Die Listen werden bei jedem Bau neu
 erzeugt; du musst nichts von Hand pflegen. Ein geändertes Firmenlogo ändert nur
-`SelfX.Config.json`. Frühere Versionen hatten eine einzige Liste `SelfX.Files.json`; die
-Installation ersetzt sie.
+`SelfX.Config.json`.
 
 - `Install.ps1` prüft vor und nach dem Kopieren, dass jede Datei zur Liste passt und keine
   Datei ohne Eintrag im Paket liegt.

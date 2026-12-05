@@ -11,12 +11,16 @@ Rechteausweitung führen. Bitte melde sie vertraulich.
 - Nutze das **private Melden von Sicherheitslücken auf GitHub** in diesem Repository (Reiter *Security*,
   *Report a vulnerability*).
 - Öffne **kein** öffentliches Issue und keinen Pull Request zu einer Schwachstelle, bevor ein Fix verfügbar ist.
-- Gib die Version aus dem Skript- oder Quelltext-Kopf an, den Windows-Build, den Ausführungskontext (Nutzer,
+- Gib die SelfX-Version an (Apps & Features oder `Version.txt`), den Windows-Build, den Ausführungskontext (Nutzer,
   Administrator, SYSTEM, Intune-Bereitstellung) und die Schritte zum Nachstellen.
 - Füge keine Token, Kennwörter, Geräteprotokolle mit personenbezogenen Daten und keine internen Hostnamen bei.
 
 Du bekommst innerhalb von 14 Tagen eine Antwort. Fixes entstehen auf einem Branch `security/...` und kommen über
 einen Pull Request in `main`. Die Versionshinweise nennen den Befund, sobald eine korrigierte Version verfügbar ist.
+
+## Unterstützte Versionen
+
+Fixes gibt es nur für das neueste Release. Installiere es nach Möglichkeit, bevor du eine Schwachstelle meldest.
 
 ## Geltungsbereich
 
