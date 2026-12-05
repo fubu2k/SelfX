@@ -322,9 +322,10 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $package = Join-Path $env:GITHUB_WORKSPACE 'SelfX Service'
-          # Take only the check function and the checksum function it calls out of Install.ps1 (the script itself would install SelfX).
+          # Take only the check function and the functions it calls out of Install.ps1 (the script itself would install SelfX): the
+          # checksum and the list of the source files of a program (the service is the folder Service\SelfXService).
           $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $package 'Install.ps1'), [ref]$null, [ref]$null)
-          foreach ($name in 'Get-SelfXFileSha256', 'Test-SelfXPrebuiltBinaries') {
+          foreach ($name in 'Get-SelfXFileSha256', 'Get-SelfXProgramSourceFiles', 'Test-SelfXPrebuiltBinaries') {
             $definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
             if ($null -eq $definition) { throw "Install.ps1 has no function $name." }
             . ([scriptblock]::Create($definition.Extent.Text))

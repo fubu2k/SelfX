@@ -2,7 +2,7 @@
   <!-- SelfX Service: the Windows service (runs as LocalSystem). .NET 10 (LTS), self-contained, one file.
        The assemblies in the file are not compressed: the runtime maps them from the file instead of unpacking them into private
        memory at every start (less private memory of the running service, faster start; the file is larger, the .intunewin hardly).
-       The source is ..\..\SelfXService.cs. -->
+       The sources are all *.cs files of the folder ..\..\SelfXService (one partial class SelfX.SelfXService and its helper types). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
@@ -26,7 +26,7 @@
     <RestoreLockedMode>true</RestoreLockedMode>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\..\SelfXService.cs" Link="SelfXService.cs" />
+    <Compile Include="..\..\SelfXService\*.cs" LinkBase="SelfXService" />
   </ItemGroup>
   <ItemGroup>
     <!-- Microsoft package for ServiceBase (not part of the .NET runtime itself); fixed version. -->

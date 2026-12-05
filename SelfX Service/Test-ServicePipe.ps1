@@ -3,7 +3,7 @@
     Tests the limits of the service pipe with the real service code (deadlines and connection limits).
 
 .DESCRIPTION
-    Compiles Service\SelfXService.cs in memory and starts only its pipe listener in this process, under a test
+    Builds the service (all files of Service\SelfXService) and starts only its pipe listener in this process, under a test
     pipe name of its own ("SelfX.Test.<guid>"). Nothing is installed, no service is registered, no action of the catalog and no
     health check is run (the background checks start after 120 seconds; the test stops the listener before). The event log
     checks start three small scripts of their own (exit 0, exit 3, a timeout) from a temporary folder through the start path of
@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.24
+    Version : 3.1.26
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -187,6 +187,14 @@
                                               value without time and a wrong time stay off and unchanged; the catalog for unknown Ids is loaded
                                               again only after a change of the list or of the file (test counter), a catalog that cannot be read
                                               is tried again; the record is written to the disk before it is renamed (Flush(true))
+    3.1.25   2026-12-05  fubu2k               R7: the service is the folder Service\SelfXService (partial files); it is built from its project as
+                                              before, and the static checks read all its files together (Get-SelfXServiceSourceText)
+    3.1.26   2026-12-05  fubu2k               R7 (Q2): one request reads Issues_List.xml, Health_Config.xml and Tool_Config.xml at most once (read
+                                              counter of the service); a changed catalog counts at the next request; unreadable or missing files end
+                                              as before; outside a request every reader reads the file; ReportFileProblems and the inventory read
+                                              Tool_Config.xml themselves inside a request (Audit and Enforce changed after the first read, lists
+                                              with Tool_Config.xml, a list error or a cut-off read nothing); no scope after a request that threw;
+                                              HEALTH reads Tool_Config.xml once up to its first refusal
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -211,7 +219,14 @@ function Add-SelfXServiceType {
 	[void][Reflection.Assembly]::LoadFrom((Join-Path $output 'SelfXService.dll'))
 }
 
-$source = Join-Path $PSScriptRoot 'Service\SelfXService.cs'
+# R7: the service is one partial class in all .cs files of this folder. The project file is found from the folder (same depth as the
+# single file before); the static checks below read all files together, so no check misses a part.
+$source = Join-Path $PSScriptRoot 'Service\SelfXService'
+function Get-SelfXServiceSourceText {
+	$parts = @(Get-ChildItem -LiteralPath $source -Filter '*.cs' -File | Sort-Object Name)
+	if ($parts.Count -lt 2 -or -not ($parts.Name -contains 'SelfXService.cs')) { throw "The sources of the service were not found in $source." }
+	return (@($parts | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }) -join "`n")
+}
 Add-SelfXServiceType -Path $source
 
 # --- PowerShell 7 must not be replaceable by normal users: the service checks the rights before every start ---
@@ -477,7 +492,7 @@ Assert-True ($null -ne $configRootMethod) 'Layout: the service has GetConfigRoot
 Assert-True ($null -ne $configFileMethod) 'Layout: the service has GetConfigFilePath'
 Assert-True ($null -ne $layoutMethod) 'Layout: the service has VerifyInstalledLayout'
 Assert-True ($null -ne $resolveMethod) 'Layout: the service has ResolveScriptPath'
-$serviceText = [IO.File]::ReadAllText($source)
+$serviceText = Get-SelfXServiceSourceText
 Assert-True ($serviceText -notmatch 'Path\.Combine\(installRoot, "(Tool_Config|Issues_List|Health_Config|Ticket_Config|Network_Test_Config)\.xml"\)') 'Layout: no settings file is built from the code folder any more'
 Assert-True ($serviceText.Contains('ResolveScriptPath(installRoot, configRoot, "Scripts_to_run", scriptName)')) 'Layout: RUN resolves the script through ResolveScriptPath'
 if ($configRootMethod -and $configFileMethod -and $layoutMethod -and $resolveMethod) {
@@ -1084,7 +1099,7 @@ function Invoke-TestRequest([string]$Request, [int]$TimeoutMs = 5000) {
 }
 
 # --- N5: the OtherSessions check needs no SeTcbPrivilege (no WTSQueryUserToken); it fails closed on bad input ---
-$sourceText = [IO.File]::ReadAllText($source)
+$sourceText = Get-SelfXServiceSourceText
 Assert-True ($sourceText -notmatch 'static\s+extern\s+bool\s+WTSQueryUserToken') 'N5: the service does not import WTSQueryUserToken (no SeTcbPrivilege needed)'
 $countMethod = [SelfX.SelfXService].GetMethod('CountOtherUserSessions', [Reflection.BindingFlags]'NonPublic,Static')
 Assert-True ($null -ne $countMethod) 'N5: the service has the session check'
@@ -1128,7 +1143,7 @@ Assert-True ($sourceText -match 'session\.State != WtsActive && session\.State !
 # of a test instance is set through the field terminalServerForTest (the CI runs on Windows Server, a developer PC on Windows 11). Every
 # case ends before a script could start: a refusal, "Script not found" (the script file does not exist: the request passed the
 # TerminalServer check) or "OtherSessions" (unknown caller session, fail closed).
-$sourceText = [IO.File]::ReadAllText($source)
+$sourceText = Get-SelfXServiceSourceText
 $instanceFlags = [Reflection.BindingFlags]'NonPublic,Instance'
 $staticFlags = [Reflection.BindingFlags]'NonPublic,Static'
 $productMethod = [SelfX.SelfXService].GetMethod('IsSessionHostProduct', $staticFlags)
@@ -1343,7 +1358,7 @@ Assert-True ((Invoke-WhenRequest 'RUN W_Apps.ps1') -ceq 'ERROR NotNeeded') 'When
 Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Apps.ps1' $true)) 'When: Applications Unknown: an elevated administrator is not restricted'
 Set-WhenCache '[{"Id":"Applications","Name":"","Status":"Error"}]'
 Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Apps.ps1')) 'When: Applications Error (failed or stalled app): allowed'
-$whenSource = [IO.File]::ReadAllText($source)
+$whenSource = Get-SelfXServiceSourceText
 Assert-True ($whenSource -match '!callerIsAdmin && !IsRemediationNeeded\(scriptName\)') 'When: the check applies to normal users only'
 # HEALTH without a filter: a cache of the last minute is the answer; an older one is not used.
 $cacheJson = '[{"Id":"Disk","Name":"C:","Status":"OK","Detail":"x"}]'
@@ -4713,6 +4728,192 @@ finally { [IO.Directory]::Delete($seedReported); Remove-Item -LiteralPath $linkT
 $seedRows.Clear(); Remove-SeedFile $seedReported; Remove-SeedFile $seedCache; Clear-TestEvents
 Assert-True ($sourceText -match 'VerifyDataFolder\(\);[\s\S]{0,400}SeedReportedHealthRows\(\);[\s\S]{0,200}listener = new Thread\(ListenLoop\)') 'R6b-R2: the table is seeded at the start, before the listener and the first run'
 Assert-True ($sourceText -notmatch 'TimeSpan\.FromDays\(3650\)') 'R6b-R2: no status file is read without an age limit'
+
+# --- R7 (Q2): Issues_List.xml, Health_Config.xml and Tool_Config.xml are read at most once per request; nothing is kept for the next one ---
+$q2Root = Join-Path $dataRoot ('Q2-' + [guid]::NewGuid().ToString('N'))
+$q2App = Join-Path $q2Root 'App'
+$q2Config = Join-Path $q2Root 'Config'
+$q2Logs = Join-Path $q2Root 'Data\Logs'
+New-Item -ItemType Directory -Path (Join-Path $q2App 'Scripts_to_run'), $q2Config, $q2Logs -Force | Out-Null
+foreach ($name in 'Q_Cat.ps1', 'Q_Rem.ps1') { Set-Content -LiteralPath (Join-Path $q2App "Scripts_to_run\$name") -Value 'exit 0' }
+$q2Catalog = '<Actions><Quick_Solution><Action Id="Q_Cat"><Script>Q_Cat.ps1</Script><Context>System</Context><TerminalServer>Show</TerminalServer></Action></Quick_Solution></Actions>'
+Set-Content -LiteralPath (Join-Path $q2Config 'Issues_List.xml') -Value $q2Catalog
+Set-Content -LiteralPath (Join-Path $q2Config 'Health_Config.xml') -Value '<HealthConfig><Remediations><Remediation Id="Disk" Name="C:" Script="Q_Rem.ps1" When="NotOK" TerminalServer="Show" /></Remediations></HealthConfig>'
+Set-Content -LiteralPath (Join-Path $q2Config 'Tool_Config.xml') -Value '<GUI_Config><EventLog_CallerSid>False</EventLog_CallerSid><Service_FileCheck>Enforce</Service_FileCheck></GUI_Config>'
+$q2Service = New-Object SelfX.SelfXService(('SelfX.Q2Test.' + [guid]::NewGuid().ToString('N')), $q2Logs)
+[SelfX.SelfXService].GetField('installRoot', $instanceFlags).SetValue($q2Service, $q2App)
+[SelfX.SelfXService].GetField('configRoot', $instanceFlags).SetValue($q2Service, $q2Config)
+[SelfX.SelfXService].GetField('catalogPath', $instanceFlags).SetValue($q2Service, (Join-Path $q2Config 'Issues_List.xml'))
+$terminalField.SetValue($q2Service, [Nullable[bool]]$false)
+[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($q2Service, (New-Object 'System.Collections.Generic.List[object[]]'))
+$q2Reads = [SelfX.SelfXService].GetField('settingsReadsForTest', $instanceFlags).GetValue($q2Service)
+$q2Scope = [SelfX.SelfXService].GetField('requestSettings', $staticFlags)
+Assert-True ($null -ne $q2Reads -and $null -ne $q2Scope) 'R7 (Q2): the service has the read counter and the scope of one request'
+$script:q2Caller = 9000
+function Invoke-Q2Request([string]$Request, [bool]$Admin = $false) {
+	$script:q2Caller++
+	$q2Reads.Clear()
+	return [string]$processMethod.Invoke($q2Service, [object[]]@($Request, "TEST\q$script:q2Caller", "S-1-5-21-9-9-9-$script:q2Caller", $Admin, [long]-1))
+}
+function Get-Q2Reads([string]$Name) { $count = 0; [void]$q2Reads.TryGetValue($Name, [ref]$count); return $count }
+# A repair with When="NotOK" for a normal user without a status cache: before R7 the catalog and Health_Config.xml were read twice each
+# (TryGetSystemAction, IsRemediationNeeded). The answer is the same.
+$answer = Invoke-Q2Request 'RUN Q_Rem.ps1'
+Assert-True ($answer -ceq 'ERROR NotNeeded') "R7 (Q2): a NotOK repair without a cache is refused as before ($answer)"
+Assert-True ((Get-Q2Reads 'Issues_List.xml') -eq 1 -and (Get-Q2Reads 'Health_Config.xml') -eq 1) "R7 (Q2): one request reads the catalog and Health_Config.xml once each ($(Get-Q2Reads 'Issues_List.xml'), $(Get-Q2Reads 'Health_Config.xml'))"
+Assert-True ($null -eq $q2Scope.GetValue($null)) 'R7 (Q2): the files read by a request are dropped when it ends'
+# A System action of the catalog that runs up to the file check of the start (the test layout has no trust anchor): every file once.
+$answer = Invoke-Q2Request 'RUN Q_Cat.ps1'
+Assert-True ($answer -like 'ERROR *' -and $answer -cne 'ERROR Action is not allowed' -and $answer -cne 'ERROR NotNeeded') "R7 (Q2): an allowed action goes on to the start as before ($answer)"
+foreach ($name in 'Issues_List.xml', 'Health_Config.xml', 'Tool_Config.xml') { Assert-True ((Get-Q2Reads $name) -le 1) "R7 (Q2): RUN reads $name at most once ($(Get-Q2Reads $name))" }
+# A new configuration counts at the next request: nothing is kept across requests.
+Set-Content -LiteralPath (Join-Path $q2Config 'Issues_List.xml') -Value $q2Catalog.Replace('<Context>System</Context>', '<Context>User</Context>')
+Assert-True ((Invoke-Q2Request 'RUN Q_Cat.ps1') -ceq 'ERROR Action is not allowed') 'R7 (Q2): a catalog changed between two requests counts at the next request'
+Set-Content -LiteralPath (Join-Path $q2Config 'Issues_List.xml') -Value $q2Catalog
+Assert-True ((Invoke-Q2Request 'RUN Q_Cat.ps1') -cne 'ERROR Action is not allowed') 'R7 (Q2): the catalog changed back counts at the next request again'
+# Fail closed as before: a catalog that cannot be read ends the request with the error of the read (the connection answers
+# "ERROR Internal error"); a missing Health_Config.xml means no repairs; an unreadable one ends the request too.
+Set-Content -LiteralPath (Join-Path $q2Config 'Issues_List.xml') -Value '<Actions><broken'
+$thrown = $null
+try { $null = Invoke-Q2Request 'RUN Q_Cat.ps1' } catch { $thrown = $_.Exception.GetBaseException() }
+Assert-True ($thrown -is [System.Xml.XmlException] -and (Get-Q2Reads 'Issues_List.xml') -eq 1) "R7 (Q2): an unreadable catalog throws the error of the read, read once ($($thrown.GetType().Name))"
+Set-Content -LiteralPath (Join-Path $q2Config 'Issues_List.xml') -Value $q2Catalog
+Remove-Item -LiteralPath (Join-Path $q2Config 'Health_Config.xml')
+Assert-True ((Invoke-Q2Request 'RUN Q_Rem.ps1') -ceq 'ERROR Action is not allowed') 'R7 (Q2): without Health_Config.xml a repair is not a System action (as before)'
+Assert-True ((Invoke-Q2Request 'RUN Q_Cat.ps1') -cne 'ERROR Action is not allowed') 'R7 (Q2): without Health_Config.xml a catalog action is still allowed (as before)'
+Set-Content -LiteralPath (Join-Path $q2Config 'Health_Config.xml') -Value '<HealthConfig><broken'
+$thrown = $null
+try { $null = Invoke-Q2Request 'RUN Q_Cat.ps1' } catch { $thrown = $_.Exception.GetBaseException() }
+Assert-True ($thrown -is [System.Xml.XmlException]) "R7 (Q2): an unreadable Health_Config.xml throws the error of the read (as before) ($($thrown.GetType().Name))"
+# The admin path: the same reads, and IsRemediationNeeded is not asked (an elevated administrator is not restricted).
+Set-Content -LiteralPath (Join-Path $q2Config 'Health_Config.xml') -Value '<HealthConfig><Remediations><Remediation Id="Disk" Name="C:" Script="Q_Rem.ps1" When="NotOK" TerminalServer="Show" /></Remediations></HealthConfig>'
+$answer = Invoke-Q2Request 'RUN Q_Rem.ps1' $true
+Assert-True ($answer -cne 'ERROR NotNeeded' -and $answer -cne 'ERROR Action is not allowed') "R7 (Q2): an elevated administrator starts the NotOK repair as before ($answer)"
+# Outside a request (background check, housekeeping) every reader reads the file itself: two lookups, two reads.
+$q2Reads.Clear()
+$q2Lookup = [SelfX.SelfXService].GetMethod('TryGetSystemAction', $instanceFlags)
+foreach ($i in 1, 2) { $null = $q2Lookup.Invoke($q2Service, [object[]]@('Q_Cat.ps1', 0, $false, $false)) }
+Assert-True ((Get-Q2Reads 'Issues_List.xml') -eq 2) "R7 (Q2): outside a request nothing is kept ($(Get-Q2Reads 'Issues_List.xml') reads)"
+# The readers of the three files in the service go through LoadSettingsDocument; no other reader of them parses the file itself.
+Assert-True (([regex]::Matches($sourceText, 'XmlReader\.Create\(catalogPath')).Count -eq 0) 'R7 (Q2): the catalog is read only through LoadSettingsDocument'
+Assert-True ($sourceText -match 'requestSettings = new Dictionary<string, SettingsRead>[\s\S]{0,200}return ProcessOneRequest\([\s\S]{0,120}finally[\s\S]{0,60}requestSettings = outer;') 'R7 (Q2): the scope of one request is set and removed around the whole request'
+# The report of unknown Ids of BlockedActions keeps its result for the service: it reads the catalog itself, never the copy of a request
+# (it can run inside a request: RunScript -> IsDebugActive -> ReportPolicy).
+$q2PolicyReader = $sourceText.Substring($sourceText.IndexOf('XmlDocument LoadCatalogForPolicy()'))
+$q2PolicyReader = $q2PolicyReader.Substring(0, $q2PolicyReader.IndexOf('XmlDocument LoadPolicyCatalog()'))
+Assert-True ($q2PolicyReader.Contains('ReadSettingsFile(catalogPath)') -and -not $q2PolicyReader.Contains('LoadSettingsDocument(')) 'R7 (Q2): the report of unknown Ids reads the catalog itself (its result is kept across requests)'
+$q2ReadType = [SelfX.SelfXService].GetNestedType('SettingsRead', [Reflection.BindingFlags]'NonPublic')
+$q2Load = [SelfX.SelfXService].GetMethod('LoadSettingsDocument', $instanceFlags)
+$q2Report = [SelfX.SelfXService].GetMethod('LoadCatalogForPolicy', $instanceFlags)
+$q2CatalogPath = [string](Join-Path $q2Config 'Issues_List.xml')
+$q2Reads.Clear()
+$q2Scope.SetValue($null, [Activator]::CreateInstance([System.Collections.Generic.Dictionary`2].MakeGenericType([string], $q2ReadType), [object[]]@([StringComparer]::OrdinalIgnoreCase)))
+try {
+	$null = $q2Load.Invoke($q2Service, [object[]]@($q2CatalogPath, $false))
+	$null = $q2Load.Invoke($q2Service, [object[]]@($q2CatalogPath, $false))
+	Assert-True ((Get-Q2Reads 'Issues_List.xml') -eq 1) 'R7 (Q2): inside a request the catalog is read once'
+	$null = $q2Report.Invoke($q2Service, @())
+	Assert-True ((Get-Q2Reads 'Issues_List.xml') -eq 2) 'R7 (Q2): inside a request the report of unknown Ids still reads the file itself'
+}
+finally { $q2Scope.SetValue($null, $null) }
+
+# --- R7-R: readers after the file check of a start read Tool_Config.xml themselves (ReportFileProblems, WriteInventory); a request
+# that threw leaves no scope behind; HEALTH reads Tool_Config.xml at most once up to its first refusal ---
+$q2ToolPath = [string](Join-Path $q2Config 'Tool_Config.xml')
+$q2ToolEnforce = '<GUI_Config><EventLog_CallerSid>False</EventLog_CallerSid><Service_FileCheck>Enforce</Service_FileCheck></GUI_Config>'
+$q2ToolAudit = $q2ToolEnforce.Replace('>Enforce<', '>Audit<')
+$q2ReportProblems = [SelfX.SelfXService].GetMethod('ReportFileProblems', $instanceFlags)
+$q2ReadTool = [SelfX.SelfXService].GetMethod('ReadToolConfigValue', $instanceFlags)
+$q2AccessFromFile = [SelfX.SelfXService].GetMethod('ReadHealthAccessFromFile', $instanceFlags)
+Assert-True ($null -ne $q2ReportProblems -and $null -ne $q2ReadTool) 'R7-R: the service has ReportFileProblems and ReadToolConfigValue'
+function New-Q2Scope {
+	$q2Scope.SetValue($null, [Activator]::CreateInstance([System.Collections.Generic.Dictionary`2].MakeGenericType([string], $q2ReadType), [object[]]@([StringComparer]::OrdinalIgnoreCase)))
+}
+function Invoke-Q2Report([string[]]$Problems) {
+	# A list made with ::new() (New-Object would hand a PSObject to Invoke).
+	$list = [System.Collections.Generic.List[string]]::new()
+	foreach ($item in $Problems) { $list.Add($item) }
+	$arguments = [object[]]::new(2)
+	$arguments[0] = 'Q_Cat.ps1'
+	$arguments[1] = $list
+	return [bool]$q2ReportProblems.Invoke($q2Service, $arguments)
+}
+# The request read Tool_Config.xml before the check (HEALTH: TerminalServer_Health); the file says Audit when the check reports a script.
+# Service_FileCheck comes from the file as it is now, not from the copy of the request (as before R7).
+foreach ($case in @(@{ Before = $q2ToolEnforce; Now = $q2ToolAudit; Audit = $true }, @{ Before = $q2ToolAudit; Now = $q2ToolEnforce; Audit = $false })) {
+	Set-Content -LiteralPath $q2ToolPath -Value $case.Before
+	$q2Reads.Clear()
+	New-Q2Scope
+	try {
+		$null = $q2ReadTool.Invoke($q2Service, [object[]]@('TerminalServer_Health'))
+		$readBefore = Get-Q2Reads 'Tool_Config.xml'
+		Set-Content -LiteralPath $q2ToolPath -Value $case.Now
+		$audit = Invoke-Q2Report @('changed: Scripts_to_run/Q_Cat.ps1')
+		Assert-True ($readBefore -eq 1 -and (Get-Q2Reads 'Tool_Config.xml') -eq 2) "R7-R: ReportFileProblems reads Service_FileCheck itself inside a request ($readBefore, $(Get-Q2Reads 'Tool_Config.xml') reads)"
+		Assert-True ($audit -eq $case.Audit) "R7-R: Service_FileCheck of the file as it is now counts, not the copy of the request (expected $($case.Audit), got $audit)"
+	}
+	finally { $q2Scope.SetValue($null, $null) }
+}
+# A problem with Tool_Config.xml or with a list, and a check that stopped early: never Audit, and the setting is not read at all.
+Set-Content -LiteralPath $q2ToolPath -Value $q2ToolAudit
+foreach ($problems in @(@('changed: Tool_Config.xml'), @('changed: Scripts_to_run/Q_Cat.ps1', 'missing: tool_config.xml'), @('file list: SelfX.Code.json missing'), @('changed: Scripts_to_run/Q_Cat.ps1', 'check stopped: more problems may exist'))) {
+	$q2Reads.Clear()
+	$audit = Invoke-Q2Report $problems
+	Assert-True ((-not $audit) -and (Get-Q2Reads 'Tool_Config.xml') -eq 0) "R7-R: '$($problems -join '; ')' is never Audit and reads nothing ($audit, $(Get-Q2Reads 'Tool_Config.xml') reads)"
+}
+# Fail closed: an unreadable or missing Tool_Config.xml and a missing element mean "not Audit".
+foreach ($content in @('<GUI_Config><broken', '<GUI_Config />', $null)) {
+	if ($null -eq $content) { Remove-Item -LiteralPath $q2ToolPath } else { Set-Content -LiteralPath $q2ToolPath -Value $content }
+	Assert-True (-not (Invoke-Q2Report @('changed: Scripts_to_run/Q_Cat.ps1'))) "R7-R: Tool_Config.xml '$content' (missing when empty) is not Audit"
+}
+Set-Content -LiteralPath $q2ToolPath -Value $q2ToolEnforce
+# WriteInventory: TerminalServer_Health of the file as it is after the check (ReadHealthAccessFromFile), not the copy of the request.
+Assert-True ($null -ne $q2AccessFromFile) 'R7-R: the service has ReadHealthAccessFromFile (WriteInventory)'
+if ($q2AccessFromFile) {
+	$terminalField.SetValue($q2Service, [Nullable[bool]]$true)
+	Set-Content -LiteralPath $q2ToolPath -Value '<GUI_Config><TerminalServer_Health>AdminOnly</TerminalServer_Health></GUI_Config>'
+	$q2Reads.Clear()
+	New-Q2Scope
+	try {
+		$null = $q2ReadTool.Invoke($q2Service, [object[]]@('TerminalServer_Health'))
+		Set-Content -LiteralPath $q2ToolPath -Value '<GUI_Config><TerminalServer_Health>Off</TerminalServer_Health></GUI_Config>'
+		$access = [string]$q2AccessFromFile.Invoke($q2Service, @())
+		Assert-True ($access -ceq 'Off' -and (Get-Q2Reads 'Tool_Config.xml') -eq 2) "R7-R: the inventory asks the file as it is now ($access, $(Get-Q2Reads 'Tool_Config.xml') reads)"
+	}
+	finally { $q2Scope.SetValue($null, $null); $terminalField.SetValue($q2Service, [Nullable[bool]]$false) }
+	Set-Content -LiteralPath $q2ToolPath -Value $q2ToolEnforce
+}
+# Static: both readers use the read of their own; it goes through ReadSettingsFile, never through the copy; Service_FileCheck is not a
+# value of the policy (ReadToolConfigValueFromFile asks the policy first).
+function Get-Q2Body([string]$Signature) {
+	# Ordinal: a culture search can treat CR LF as one unit and miss "`n" in a checkout with CR LF line ends.
+	$start = $sourceText.IndexOf($Signature, [StringComparison]::Ordinal)
+	if ($start -lt 0) { return '' }
+	$end = $sourceText.IndexOf("`n        }", $start, [StringComparison]::Ordinal)
+	if ($end -lt 0) { return '' }
+	return $sourceText.Substring($start, $end - $start)
+}
+$q2ReportBody = Get-Q2Body 'bool ReportFileProblems('
+Assert-True ($q2ReportBody.Contains('ReadToolConfigValueFromFile("Service_FileCheck")') -and -not $q2ReportBody.Contains('ReadToolConfigValue(')) 'R7-R: ReportFileProblems reads Service_FileCheck with a read of its own'
+$q2InventoryBody = Get-Q2Body 'void WriteInventory('
+Assert-True ($q2InventoryBody.Contains('ReadHealthAccessFromFile()') -and -not $q2InventoryBody.Contains('ReadHealthAccess()')) 'R7-R: WriteInventory reads TerminalServer_Health with a read of its own'
+Assert-True ((Get-Q2Body 'HealthAccess ReadHealthAccessFromFile()').Contains('ReadToolConfigValueFromFile("TerminalServer_Health")')) 'R7-R: ReadHealthAccessFromFile reads the file itself'
+Assert-True ($sourceText -match 'if \(ownRead\)\s*\{\s*SettingsRead read = ReadSettingsFile\(path\);\s*if \(read\.Error != null\) return null;') 'R7-R: the read of its own goes through ReadSettingsFile, an error is null (fail closed)'
+$q2PolicyNames = @([SelfX.SelfXService].GetField('PolicyServiceValueNames', $staticFlags).GetValue($null))
+Assert-True ($q2PolicyNames.Count -gt 0 -and $q2PolicyNames -notcontains 'Service_FileCheck') 'R7-R: Service_FileCheck is not a value of the policy'
+# A request that throws leaves no scope behind (the next request on the thread reads the files again).
+Set-Content -LiteralPath (Join-Path $q2Config 'Issues_List.xml') -Value '<Actions><broken'
+$thrown = $null
+try { $null = Invoke-Q2Request 'RUN Q_Cat.ps1' } catch { $thrown = $_.Exception.GetBaseException() }
+Assert-True ($null -ne $thrown -and $null -eq $q2Scope.GetValue($null)) 'R7-R: the scope of a request that threw is removed'
+Set-Content -LiteralPath (Join-Path $q2Config 'Issues_List.xml') -Value $q2Catalog
+# HEALTH reads Tool_Config.xml once (IsHealthAllowed) up to its first refusal: the test layout has no trust anchor and no protected
+# install folder, so the request ends before a start, in RunScript (rights or file check). A single check, so no cache answers it.
+Set-Content -LiteralPath (Join-Path $q2App 'HealthStatus.ps1') -Value 'exit 0'
+$answer = Invoke-Q2Request 'HEALTH Disk'
+Assert-True ($answer -like 'ERROR *' -and (Get-Q2Reads 'Tool_Config.xml') -eq 1) "R7-R: HEALTH reads Tool_Config.xml once up to its first refusal ($answer, $(Get-Q2Reads 'Tool_Config.xml') reads)"
+Assert-True ($null -eq $q2Scope.GetValue($null)) 'R7-R: the scope of a HEALTH request is removed'
+Remove-Item -LiteralPath (Join-Path $q2App 'HealthStatus.ps1')
 
 if ($script:errors.Count -gt 0) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }

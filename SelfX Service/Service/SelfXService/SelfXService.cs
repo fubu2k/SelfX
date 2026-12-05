@@ -1,0 +1,814 @@
+/*
+Summary:
+    Host the local named-pipe endpoint for approved SelfX System actions.
+
+Description:
+    Installed by Install.ps1 as SelfXService running as LOCAL SYSTEM. Accepts local
+    authenticated users through the default named pipe "SelfX.Service"; network clients
+    are denied and users cannot create additional server instances through its ACL.
+    PING returns PONG with the service protocol version. RUN accepts only a validated
+    script filename listed with Context=System in the installed Issues_List.xml and
+    present under the installed Scripts_to_run folder; user actions are not elevated.
+    Layout: the service runs from the code folder App; the configuration (Tool_Config.xml,
+    Issues_List.xml, Health_Config.xml, Branding, own scripts, language files and text
+    overrides of the company) is in the folder Config next to it (GetConfigRoot). A script of the project is
+    started from App\Scripts_to_run; an own script of the company from Config\Scripts_to_run
+    only when it is listed in Config\SelfX.Config.json with its current SHA256 (also with
+    Service_FileCheck=Audit). The file check compares App with SelfX.Code.json and Config with
+    SelfX.Config.json; the install folder above them may hold nothing but App and Config. Before the file check only SYSTEM,
+    Administrators and TrustedInstaller may change the install folder, App, Config and every entry below them, and nobody
+    else may remove or take over a folder above them (IsInstallationProtected; event 4005, also with Service_FileCheck=Audit).
+    Trust mode (docs\Architecture.md): before every start the service reads the anchor HKLM\SOFTWARE\SelfX\Trust that
+    Install.ps1 wrote (64-bit view; Mode = Hash or Signature, Signers = SHA1 thumbprints). The anchor counts only when the key
+    is owned by SYSTEM or Administrators and no other identity may change it; a missing, invalid or unprotected anchor starts
+    nothing (event 4006). Mode Hash: the file check as described above. Mode Signature: every file of the two lists is opened
+    once (readable for others, not writable, not replaceable) and stays open until the script has ended; SelfX.Code.json must be
+    a member of the signed catalog App\SelfX.Code.cat and SelfX.Config.json a member of Config\SelfX.Config.cat; the file check
+    runs on the open handles; every .ps1, .psm1, .psd1 and .dll of the lists (the script to start, the scripts it loads, the
+    libraries, own scripts of the company) must carry an Authenticode signature; Issues_List.xml, Health_Config.xml and the
+    other settings files must be members of SelfX.Config.cat. A signature counts when Windows accepts it (WinVerifyTrust) and
+    the signer is in the list of the anchor. Revocation is checked from the local cache only (no network request, so the
+    service does not wait without a network). A failed signature check starts nothing (event 4007), also with
+    Service_FileCheck=Audit. A positive result is kept for 60 minutes per file (path, write time, size and SHA256 of the open
+    handle), so the health runs do not repeat the signature check of unchanged files.
+    RUN children receive the SID of the requesting pipe client in SELFX_CALLER_SID, read
+    from the client token (identification level), so scripts can deliver results only to
+    that user. The variable is absent when the caller cannot be identified.
+    Every child gets the run ID of its start in SELFX_RUN_ID (the script log writes it into its lines). Every SELFX_* variable of the
+    service environment is removed first; only the values that the service sets reach a script.
+    APPRETRY <app id> retries one Intune app: the client sends only an ID in the form of a GUID. The service reads the
+    IME cache (HKLM\SOFTWARE\Microsoft\IntuneManagementExtension\Win32Apps, 64-bit view, read only) itself and accepts the
+    ID only when that reading lists the app as not installed; it then starts the fixed repair SelfX_Apps_RetryInstall.ps1
+    (listed in Health_Config.xml, same checks as RUN: TerminalServer, OtherSessions, pause, run slot) and hands the ID that
+    it read itself to the script in SELFX_APP_ID. The ID is never used as a path or an argument.
+    HEALTH accepts no arguments and invokes only the installed HealthStatus.ps1 collector,
+    returning bounded JSON as UTF-8/base64. It has its own slot (not the repair lock; a running repair refuses it, R6b) and a
+    240-second limit. Optional checks are configured in the administrator-protected Health_Config.xml.
+    Every health run also updates the status cache ProgramData\SelfX\Cache\Health.json; after it the service writes the status of
+    the rows that it reported with event 4013 to Cache\Health.reported.json (Id, Name, Status only; R6b-R2) and reads only that file
+    at its next start, when it is at most 24 hours old
+    (readable by SYSTEM and administrators only). With <Inventory Enabled="true"> in Health_Config.xml (default off) every full
+    health run also appends one JSON line with a fixed schema (SchemaVersion, time, mode, status per check type, failed apps with
+    their error code; no names, no detail texts) to ProgramData\SelfX\Inventory\SelfX.Inventory.json (same rights as the cache;
+    rotated to SelfX.Inventory.json.old at MaxSizeKB), for a log collector such as the Azure Monitor Agent. Not written while
+    the device status is off (mode TerminalServer with TerminalServer_Health Off). A background thread runs the full health
+    collection at the interval of <Background> in Health_Config.xml (default every 15 minutes,
+    first run 120 seconds after the start). It pauses on battery power, postpones while the
+    processor load is above MaxCpuPercent or a repair is running, and runs PowerShell with
+    below-normal priority. STATUS returns the cached result with its time, the interval and
+    the background state without running anything, so the GUI and the tray icon show the
+    status immediately.
+    Starts non-interactive PowerShell 7 (pwsh.exe) with the service identity and captures
+    bounded output in ProgramData\SelfX\Logs by default, rotating SelfXService.log. The output of an action is
+    written below its end line, one cleaned and indented line per output line, so it cannot look like an entry of
+    its own. After PowerShell has ended, the service waits at most OutputDrainTimeoutMs for the rest of the output
+    (a process that still holds the inherited handles) and then frees the run slot.
+    Every run (RUN, APPRETRY, HEALTH, background check) gets its own job object without a name, created before PowerShell
+    starts (a run whose job cannot be created does not start, R32). PowerShell joins it right after the start; a PowerShell
+    that cannot join is ended and the run fails (R32). Breakaway is not allowed (no BREAKAWAY_OK, no SILENT_BREAKAWAY_OK),
+    so every process that the script starts belongs to the job. At a timeout, when the service stops and when processes of
+    the script still run after PowerShell ended (R33, log line and run file), the service ends the job and with it every
+    process of the run; KILL_ON_JOB_CLOSE ends them also when the service process itself ends.
+    Once a day (also while the background checks are disabled) the log housekeeping deletes
+    *.log and *.old files in that folder that are older than Log_Retention_Days of
+    Tool_Config.xml (1-3650, default 90). Subfolders such as Logs\Users are never cleaned by
+    the service: users can create folders there, and SYSTEM must not follow links they could
+    create (the users clean their own log folder, SelfXLog.ps1).
+    Runs one action at a time; concurrent requests return BUSY. The default timeout is
+    900 seconds, with positive catalog overrides (and TimeoutSeconds on a Health_Config
+    Remediation) capped at 7200 seconds. A timeout
+    ends the job object of the run (PowerShell and every process it started) and returns TIMEOUT <run id>; completed actions
+    return DONE <exit code> <run id>. ERROR reports request/authorization failures.
+    Run ID (protocol 1.3.0): every run gets 8 characters from a fixed alphabet without characters that are easy to mix up,
+    drawn from the cryptographic random number generator. It is in the start and end line of SelfXService.log, in the last
+    field of the events 4010-4012 and in the answer to RUN and APPRETRY (HEALTH: log only). It is a value from the service to
+    the client; no request carries one. The log lines of a run also give the time of the checks (file or signature check), of
+    the process start and the run time in milliseconds. Every refusal has a fixed reason code (R01 ...) at the start of its
+    log line; the answers to the client are unchanged.
+    Action side effects may include application closure, network/service interruption
+    or disk-check scheduling; termination cannot undo completed changes. The service
+    does not itself restart Windows. /console runs with the invoking user's rights;
+    /pipe: and /logdir: override the endpoint and log location for troubleshooting.
+    Program.Main returns 0 after normal service/console completion, not an action code.
+    Windows event log: own classic log SelfX (Applications and Services Logs), source SelfXService, created by Install.ps1.
+    Every entry carries its fields as separate insertion strings in a fixed order (field 1 = fixed English text): security
+    events 4001-4008 (at most 10 per ID in 10 minutes), System action started/succeeded/failed 4010-4012 and a health row that
+    changed to Error 4013 and an Intune app that changed to failed 4014 (at most 20 per ID and minute), 4099 = entries left out
+    (written about 15 s after the window is over, also without a further event of the ID, and for open windows at once when the
+    service stops; at a shutdown of Windows only when Windows leaves the time and the event log still runs). No user names, no paths, no detail texts; the
+    SID of the caller only with EventLog_CallerSid = True in Tool_Config.xml. Fields are cleaned (control characters) and shortened.
+    Built with the .NET 10 SDK (Projects\SelfXService\SelfXService.csproj) from all files of the folder Service\SelfXService
+    (one partial class); no remote API is used.
+
+Notes:
+    Name    : SelfXService.cs
+    Package : SelfX Service
+    Context : System (LOCAL SYSTEM service; current user in /console mode)
+    Version : 3.1.1
+
+    History:
+    Version  Date        Author               Change
+    -------  ----------  -------------------  ------------------------------------------------------------
+    3.1.0    2026-11-27  fubu2k               Code and configuration in two folders: catalog, Health_Config.xml and Tool_Config.xml are read only from
+                                              Config (GetConfigFilePath), scripts of the project only from App; an own script below Config is started
+                                              only when SelfX.Config.json lists it with its current SHA256 and the catalog or Health_Config.xml names
+                                              it; the file check covers App (SelfX.Code.json), Config (SelfX.Config.json) and the folder above them
+    3.1.0    2026-11-27  fubu2k               Text overrides: Texts/<culture>.xml is accepted in SelfX.Config.json (placement rule); nothing below
+                                              Texts may be in SelfX.Code.json
+    3.1.0    2026-11-27  fubu2k               Trust mode: the anchor HKLM\SOFTWARE\SelfX\Trust is read before every start (event 4006 when it is
+                                              missing, invalid or can be changed by normal users). Mode Signature: files are checked through
+                                              handles that stay open during the run; lists against the signed catalogs SelfX.Code.cat and
+                                              SelfX.Config.cat, scripts and libraries by their embedded signature, settings files against
+                                              SelfX.Config.cat (WinVerifyTrust, signer from the anchor, revocation from the cache only; event
+                                              4007); positive results are cached for 60 minutes. Mode Hash: unchanged
+    3.1.0    2026-11-27  fubu2k               SafeTree /cleanold:<root> /minage:<days>: deletes old entries below one of four fixed folders
+                                              (Windows\Temp and three Intune Management Extension content folders, resolved in this file, never
+                                              from an argument) through handles, without following links (free disk space, SelfX_Device_FreeSpace.ps1)
+    3.1.0    2026-11-27  fubu2k               Environment_Mode (Tool_Config.xml: Client or TerminalServer). TerminalServer: RUN refuses a
+                                              script unless all its catalog entries or its remediation are classified TerminalServer Show, for
+                                              every caller (event 4008); an unreadable Tool_Config.xml counts as TerminalServer. At the start a
+                                              warning when Windows is a session host but the mode is Client (event 4009); the mode is never
+                                              switched by the service. The check of other active sessions (OtherSessions) is the same in both modes
+    3.1.0    2026-11-28  fubu2k               TerminalServer_Health (Off or AdminOnly, only with Environment_Mode TerminalServer): Off = no
+                                              background checks (Background Enabled is ignored), no status cache, HEALTH and STATUS answer
+                                              UNAVAILABLE TerminalServer to every caller; AdminOnly = only elevated administrators get HEALTH and
+                                              STATUS. Any other value and an unreadable Tool_Config.xml count as Off. The log housekeeping keeps running
+    3.1.0    2026-11-28  fubu2k               The mode comes from Windows, not from a setting: product type workstation (Windows 11) = Client,
+                                              every other product type (Windows Server, Windows Enterprise multi-session) and version data that
+                                              cannot be read = TerminalServer (fail closed). Environment_Mode of Tool_Config.xml is ignored (a note
+                                              in the log when it is still there); the warning of event 4009 is gone (the mode can no longer differ)
+    3.1.0    2026-11-28  fubu2k               Own event log SelfX (source SelfXService, AutoLog off): entries with separate fields (EventInstance);
+                                              new events 4010-4012 (System action started, succeeded, failed: script, result, exit code,
+                                              duration, SID only with EventLog_CallerSid = True) and 4013 (health row changed to Error: type,
+                                              name, previous status); own rate limit of 20 per ID and minute for them; 4099 with fields
+    3.1.0    2026-11-28  fubu2k               APPRETRY <app id> (protocol 1.2.0): retry of one Intune app. The ID must be a GUID and must be
+                                              listed as not installed in the own reading of the IME cache (Win32Apps, read only); the fixed
+                                              repair SelfX_Apps_RetryInstall.ps1 gets it in SELFX_APP_ID (removed for every other start).
+                                              Event 4014 (Intune app changed to failed: app ID, error code, previous state) after a health run,
+                                              from the same reading; operational rate limit
+    3.1.0    2026-11-28  fubu2k               Inventory file (Health_Config.xml Inventory Enabled="true", default off): after every full health run
+                                              one JSON line with schema version 1 in ProgramData\SelfX\Inventory\SelfX.Inventory.json (status per
+                                              check type, failed apps with code, no names or detail texts), rotation at MaxSizeKB (64-10240, default
+                                              1024) to SelfX.Inventory.json.old, no link followed; nothing while TerminalServer_Health is Off
+    3.1.0    2026-11-28  fubu2k               SafeTree (/removetree:, /cleandata:, /cleanold:): every entry below the root is used only when the
+                                              final path of its handle is exactly the expected path. A user could turn an empty folder into a
+                                              junction in place while it was open, so that the entries listed and opened through it lay outside
+                                              the root (delete as SYSTEM outside Windows\Temp). Such entries are kept and counted.
+    3.1.0    2026-11-28  fubu2k               Whitelist: every remediation of a script counts, not only the first (OtherSessions Block or TerminalServer
+                                              Hide of any entry applies, also together with a catalog action of the script); a script that the catalog
+                                              lists with Context User never runs as SYSTEM, also not as a remediation
+    3.1.0    2026-11-28  fubu2k               OtherSessions = Block also counts disconnected sessions of other users (WTSDisconnected): with fast
+                                              user switching on Windows 11 the session of the other user is disconnected, not active, so a normal
+                                              user could restart the device while another user still had open work. A disconnected session
+                                              without a user is skipped; an active session without a readable account still fails closed
+    3.1.0    2026-11-28  fubu2k               When="NotOK" in the service: a normal user can start a repair that Health_Config.xml offers only while its
+                                              check is not OK (and that is no System action of the catalog) only while the status cache of the last 60
+                                              minutes lists that row as not OK (answer ERROR NotNeeded otherwise; administrators are not restricted).
+                                              HEALTH without a filter is answered from a status cache of the last 60 seconds instead of a new run
+    3.1.0    2026-11-28  fubu2k               SafeTree lists every folder through its open handle (GetFileInformationByHandleEx, FileFullDirectoryInfo)
+                                              and opens every entry relative to that handle (NtCreateFile with RootDirectory, FILE_OPEN_REPARSE_POINT)
+                                              instead of by a path string; the check of the final path stays as a second guard
+    3.1.0    2026-11-29  fubu2k               Settings file Assist_Config.xml (on-premises AI interface) is a configuration file; no new request
+    3.1.0    2026-11-29  fubu2k               Inventory type SearchIndex (row Windows search of the device status)
+    3.1.0    2026-11-29  fubu2k               On-premises AI interface removed: Assist_Config.xml is no configuration file any more
+    3.1.0    2026-11-29  fubu2k               D1: the output of a script reaches SelfXService.log complete (up to MaxOutputLength) and line by line;
+                                              every line is cleaned and indented on its own (MaxOutputLineLength), cut output is marked, the JSON of
+                                              a successful health run is not copied. Text from a request stays one line of at most 600 characters.
+                                              S2: after PowerShell has ended the service waits at most OutputDrainTimeoutMs for the end of the
+                                              redirected output (a process started by the script can keep it open); then it stops reading, logs it,
+                                              uses the output collected so far and returns the exit code, so the run slot is freed
+    3.1.0    2026-11-29  fubu2k               S1: before every start (RUN, APPRETRY, HEALTH, background check) only SYSTEM, Administrators and
+                                              TrustedInstaller may change the install folder, App, Config and every entry below them; the folders
+                                              above are checked as above pwsh.exe (IsInstallationProtected). A finding or unreadable rights start
+                                              nothing in both trust modes, also with Service_FileCheck=Audit (event 4005, own text); a missing
+                                              folder (Config during an update) starts nothing and writes only the log
+    3.1.0    2026-11-29  fubu2k               Run ID (protocol 1.3.0): each run (RUN, APPRETRY, HEALTH, background check) gets an ID of 8
+                                              characters from a fixed alphabet (RandomNumberGenerator.GetString); start and end line of the log,
+                                              new last field of 4010-4012, answers DONE <code> <run id> and TIMEOUT <run id> (HEALTH unchanged).
+                                              Reason codes R01-R31 for every refusal of ProcessRequest and ProcessAppRetry and every start that
+                                              RunScript refuses (log line only, answers unchanged; refusals that were not logged are now logged
+                                              through the rate limit without an event). Times in milliseconds: rights and file or signature
+                                              check, process start, run time
+    3.1.1    2026-12-02  fubu2k               B47: the service keeps SeLoadDriverPrivilege (restart of the network adapters through Plug and Play)
+                                              and removes it for good from the token of every PowerShell it starts, except for an action run of
+                                              SelfX_Device_AirePlaneMode.ps1 (ChildPrivileges, AdjustTokenPrivileges with SE_PRIVILEGE_REMOVED, read
+                                              back). A child that keeps it by mistake is ended before it joins the job and the run fails
+    3.1.1    2026-12-02  fubu2k               B47: ApplyChildPrivilegeRule (keep or remove, false on failure); event 4012 with the result
+                                              PrivilegeError when the privilege cannot be removed, StartError and an own log line when
+                                              PowerShell had already ended
+    3.1.1    2026-12-02  fubu2k               B47: after a failed removal EndChild ends the child (Kill of the process tree, wait, taskkill only
+                                              as a fallback) and checks its end; a child that does not end is logged; AggregateException of Kill(true)
+                                              leads to the wait and the fallback
+    3.1.1    2026-12-02  fubu2k               B50: 4099 also without a further event of the same ID: a timer (every 15 s) reports windows that are
+                                              over, StopListening (stop and shutdown) reports the open ones; each count once (ReportSuppressedEvents).
+                                              Limits and event IDs unchanged
+    3.1.1    2026-12-02  fubu2k               B50 review: StopListening reports the open counts at once (before ending the children and every
+                                              wait) and once more after the threads for entries limited during the stop; limits named in comments
+    3.1.1    2026-12-02  fubu2k               B51: the PowerShell of a start writes plain text: NO_COLOR=1 (PowerShell then renders as PlainText),
+                                              the inherited TERM, COLORTERM, FORCE_COLOR and CLICOLOR_FORCE are removed. No ANSI sequence from the output
+                                              of PowerShell itself (errors, warnings, formatting) in SelfXService.log; a native program of a script inherits
+                                              NO_COLOR, only one that respects it writes without colour; an escape character from a script or program is
+                                              still replaced by CleanLogLine
+    3.1.1    2026-12-02  fubu2k               B51 review: the claim is limited to the output of PowerShell (see above); the comment on
+                                              SELFX_CALLER_SID is back above the line it belongs to
+    3.1.1    2026-12-03  fubu2k               B48: every PowerShell of StartScript gets its run ID in SELFX_RUN_ID (set after every inherited
+                                              SELFX_* variable is removed, RemoveServiceVariables), so the script log carries the run ID
+    3.1.1    2026-12-03  fubu2k               B48 review: a log line when the run ID does not have the fixed form; comment on the
+                                              run ID names the script as second receiver
+    3.1.1    2026-12-03  fubu2k               W1: the minimum version of PowerShell 7 is one pair of constants (MinimumPowerShellMajor,
+                                              MinimumPowerShellMinor; same value, same check before every start); the answer for an older
+                                              PowerShell is "ERROR Your PowerShell 7 is too old", the log line names the found and the minimum version
+    3.1.1    2026-12-03  fubu2k               B60: every rejected request with an event reaches the rate limit of the log SelfX, also above the
+                                              limit of SelfXService.log (20 lines per minute), so 4099 names the real number; the line "Rate limit: n
+                                              further rejected request(s) ..." comes through the timer of B50 once the minute is over and at the stop
+                                              (ReportRejectedLogs), each count once. Limits, event IDs, texts and answers unchanged
+    3.1.1    2026-12-03  fubu2k               B62: When="NotOK" of the row Applications counts only Error or Pending in the status cache (as the
+                                              window): with Unknown a normal user gets ERROR NotNeeded for the app retry. Other rows unchanged
+    3.1.1    2026-12-03  fubu2k               R1 (D3, D4): debug mode. Switched on only by an administrator with DebugUntilUtc in HKLM\SOFTWARE\SelfX\
+                                              Diagnostics (read only when the key is protected like the trust anchor, IsKeyProtected now shared
+                                              with ReadTrustAnchor; at most 72 hours after the last change of the key; ends by itself). Events 4016
+                                              (on), 4017 (off), 4018 (key not protected). While on: SELFX_DEBUG=1 for every start except the
+                                              background check (after RemoveServiceVariables), a run file per action in Logs\Runs (1 MB, 200 files,
+                                              14 days, SafeTree.CleanRunFiles), a pipe trace (20 lines per minute, no request text) and
+                                              SelfXService.log with 16 MB and three older files. No pipe request, limit or answer changed
+    3.1.1    2026-12-03  fubu2k               R1-A1: SelfXService.log.2.old and .3.old are deleted 14 days after their last change once debug mode
+                                              is off (CleanupDebugLogFiles). R1-A2: RefreshDebugMode runs one at a time (debugRefreshLock)
+    3.1.1    2026-12-03  fubu2k               R1-R: a last change of the diagnostics key more than 5 minutes in the future is invalid (F3, no
+                                              sliding cut); lock order of RefreshDebugMode named; comment on its callers; pause for the tests
+    3.1.1    2026-12-03  fubu2k               R1-R review: the end of the debug mode comes from the last change of the key only (no end that
+                                              moves with the clock within the 5 minutes of F3)
+    3.1.1    2026-12-03  fubu2k               R2-R: the start line, the end line and the refusals of a checked script name (Request, Rate limit, Busy)
+                                              name the SID of the caller ("for <SID>", "from <SID>") before the account name; "-" when the token gave
+                                              no SID in the fixed form. The report of "Send device logs" assigns own actions only by this SID.
+    3.1.1    2026-12-04  fubu2k               R6a (S3): one job object per run instead of one for the service (RunJob). Created before the start
+                                              (fail closed, R32), PowerShell joins it right after the start and before the privilege rule of B47;
+                                              timeout and stop end the job (TerminateJobObject) and so every descendant; processes still running
+                                              after PowerShell ended are ended (R33, log line, run file). No breakaway. taskkill and
+                                              KillProcessTree removed; EndChild ends through the job, Kill(true) only for a child outside it.
+                                              backgroundProcessId removed (the background check has its own job). Protocol, limits and event
+                                              IDs unchanged
+    3.1.1    2026-12-04  fubu2k               R6a-R: R33 only for processes that still run DescendantSettleMs (500 ms, counted every 50 ms) after
+                                              PowerShell ended; the end line and the summary of the background check name ", R33: <n> processes
+                                              ended"; the text says "process(es) of the run"; a run that the stop ends has an R21 line; the test
+                                              switch has a third value (stop between start and join); comments on the limits of the job. The
+                                              service does not start taskkill (HealthStatus.ps1 still does for a check over its time limit)
+    3.1.1    2026-12-04  fubu2k               R6b (S5): HEALTH has its own slot (healthLock) and one waiting place (MaxWaitingHealthRequests = 1,
+                                              more get BUSY with R34) and no longer takes the run slot of RUN and APPRETRY; a running repair still
+                                              refuses HEALTH (R06). Log line when the background check is not due yet
+    3.1.1    2026-12-04  fubu2k               R6b-R1: one HEALTH request per user in progress, running or waiting (MaxHealthRequestsPerUser = 1);
+                                              every further request of that user is BUSY at once with R05 and event 4002, as within the pause
+    3.1.1    2026-12-04  fubu2k               R6b-R2: event 4013 after a restart from the own record Cache\Health.reported.json (Id, Name, Status;
+                                              temporary file and rename, no link, MaxCacheLength) instead of the status cache; taken over at the
+                                              start only when at most HealthReportedMaxAgeHours (24) old; a row whose event was not written (rate
+                                              limit, event log) counts as not reported. WriteEventRecord and EmitEvent return whether the entry was
+                                              written
+    3.1.1    2026-12-04  fubu2k               R6b-R6: the line "Background health check not due yet" only until the first background run of the process
+                                              (backgroundRunStarted), with the time of the last change of the status cache; IsBackgroundCheckDue and
+                                              NoteBackgroundNotDue for the test. The interval and StartDelaySeconds work as before
+    3.1.1    2026-12-04  fubu2k               R6b-R (code review): a HEALTH request that waited for the health slot checks the run slot again and is
+                                              refused with R06 when a repair started while it waited
+    3.1.1    2026-12-04  fubu2k               Background check: the interval counts from the last full check (background run, full HEALTH request,
+                                              the status cache at the start of the service); a single check of a user no longer delays it
+    3.1.1    2026-12-04  fubu2k               4014 after a restart: the last state per app is kept in Cache\Apps.reported.json (Id, State; the same
+                                              rules as Health.reported.json) and taken over at the start, so an app that is still failed is not
+                                              reported again; an app whose event was not written (rate limit, event log) counts as not reported;
+                                              an app ID that the IME cache no longer lists is forgotten (the limit of 200 counts only listed apps)
+    3.1.1    2026-12-04  fubu2k               R4: policies of SelfX (HKLM\SOFTWARE\Policies\SelfX, group policy or Intune): read only when the key and
+                                              its sub key BlockedActions are protected like the trust anchor (IsKeyProtected), otherwise no policy
+                                              applies and event 4019 is written once. The service reads BlockedActions (RUN and APPRETRY of a blocked
+                                              script are refused for every caller, also for administrators, R35), Log_Retention_Days,
+                                              EventLog_CallerSid, Health_Inventory, TerminalServer_Health (only Off) and DebugUntilUtc (debug mode
+                                              with the 72-hour limit counted from the first time the service saw the value, Cache\Policy.debug.txt)
+    3.1.1    2026-12-04  fubu2k               R4-R: Ids of BlockedActions are compared without case (ordinal, also doubled entries); Ids that no entry
+                                              of the installed catalog carries are logged once per change (ReportPolicy, at most 10 Ids); a record of
+                                              the first time of DebugUntilUtc that exists but cannot be read, or is not in the fixed form, keeps the
+                                              debug mode of the policy off (it is no longer replaced by "now"); 4019 that was not written (rate limit,
+                                              event log) is tried again at the next report; SecurityEvent returns whether the entry was written;
+                                              the limits of a text value and of the record are constants (MaxPolicyServiceTextLength,
+                                              MaxPolicyDebugRecordBytes)
+    3.1.1    2026-12-04  fubu2k               R4-R2: an empty record of the first time of DebugUntilUtc counts as missing (a new record "now"); the
+                                              report of unknown Ids reads the catalog again only after a change of the list or of the file (time of
+                                              the last write and length), a catalog that cannot be read is tried again; a file of reported states is
+                                              written to the disk (Flush(true)) before it is renamed
+    3.1.1    2026-12-05  fubu2k               R7: the service is split into partial files in the folder Service\SelfXService (one class, same
+                                              members, same behaviour); SafeTree, SelfXTrust and Program are files of their own there
+    3.1.1    2026-12-05  fubu2k               R7 (Q2): during one request Issues_List.xml, Health_Config.xml and Tool_Config.xml are read at most once
+                                              (LoadSettingsDocument); every check of the request sees the same state and decides as before; nothing
+                                              is kept for the next request; outside a request every reader reads the file itself; Service_FileCheck
+                                              (ReportFileProblems) and TerminalServer_Health of the inventory (WriteInventory) run after the file
+                                              check and read Tool_Config.xml themselves (ReadToolConfigValueFromFile)
+*/
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.IO.Pipes;
+using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Security.Principal;
+using System.ServiceProcess;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading;
+using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
+using System.Xml;
+
+namespace SelfX
+{
+    /// <summary>
+    /// Host local requests and serialize execution of catalog-approved System scripts.
+    /// </summary>
+    public partial class SelfXService : ServiceBase
+    {
+        public const string DefaultServiceName = "SelfXService";
+        public const string DefaultPipeName = "SelfX.Service";
+        public const string Version = "1.3.0";
+
+        // Run ID: every run (RUN, APPRETRY, HEALTH, background check) gets an ID of RunIdLength characters from RunIdAlphabet, drawn
+        // from the cryptographic random number generator (NewRunId). The alphabet has no characters that are easy to mix up (0/O,
+        // 1/I/L, U/V). The ID is made by the service only and goes only outwards: to the client (the answers "DONE <code> <run id>"
+        // and "TIMEOUT <run id>", not HEALTH answers) and to the started script (SELFX_RUN_ID, for its log only). It is in the start
+        // and end line of the log and in the events 4010-4012. No request carries a run ID and the service never reads one; it
+        // grants nothing. It holds no SID, no time and no counter.
+        const string RunIdAlphabet = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
+        const int RunIdLength = 8;
+        static readonly Regex RunIdPattern = new Regex(@"^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}\z", RegexOptions.CultureInvariant);
+        // B48: every PowerShell that StartScript starts gets its run ID in this variable, so the script log (Write-SelfXLog in
+        // SelfXLog.ps1) carries the same ID as SelfXService.log, the events and the answer. The script only writes it; it grants nothing.
+        const string RunIdVariable = "SELFX_RUN_ID";
+        // Variables with this prefix are set for a child by the service only (SELFX_CALLER_SID, SELFX_CALLER_ADMIN, SELFX_APP_ID,
+        // SELFX_RUN_ID). Every one inherited from the service environment is removed before the own values are set.
+        const string ServiceVariablePrefix = "SELFX_";
+
+        // Reason codes: every refusal of a request (ProcessRequest, ProcessAppRetry) and every start that RunScript refuses has one
+        // fixed code. The code is written at the start of the log line ("[R15] ..."). The answers to the client do not change
+        // (ERROR OtherSessions and so on), so older windows keep working. A code is never reused for another reason; a new reason
+        // gets the next free number. List in docs\Architecture.md (section "Reason codes").
+        const string ReasonEmptyRequest = "R01";
+        const string ReasonHealthUnavailable = "R02";
+        const string ReasonHealthNotInstalled = "R03";
+        const string ReasonHealthInvalidName = "R04";
+        const string ReasonHealthRateLimit = "R05";
+        const string ReasonHealthSlotBusy = "R06";
+        const string ReasonHealthLockTimeout = "R07";
+        const string ReasonHealthInvalidRequest = "R08";
+        const string ReasonAppInvalidRequest = "R09";
+        const string ReasonUnknownCommand = "R10";
+        const string ReasonInvalidScriptName = "R11";
+        const string ReasonNotSystemAction = "R12";
+        const string ReasonTerminalServer = "R13";
+        const string ReasonScriptNotFound = "R14";
+        const string ReasonOtherUserSignedIn = "R15";
+        const string ReasonSessionsUnreadable = "R16";
+        const string ReasonNotNeeded = "R17";
+        const string ReasonRunRateLimit = "R18";
+        const string ReasonRunSlotBusy = "R19";
+        const string ReasonUnknownApp = "R20";
+        const string ReasonServiceStopping = "R21";
+        const string ReasonDataFolderUnsafe = "R22";
+        const string ReasonPowerShellMissing = "R23";
+        const string ReasonPowerShellUnprotected = "R24";
+        const string ReasonPowerShellTooOld = "R25";
+        const string ReasonInstallationUnprotected = "R26";
+        const string ReasonInstallationIncomplete = "R27";
+        const string ReasonTrustAnchor = "R28";
+        const string ReasonSignature = "R29";
+        const string ReasonFilesDiffer = "R30";
+        const string ReasonInternalError = "R31";
+        // R6a: the job object of a run could not be created, or PowerShell could not join it (the run does not start or is ended).
+        const string ReasonJobUnavailable = "R32";
+        // R6a: processes started by the script still ran after PowerShell had ended; the service ended them with the job (log only,
+        // the result of the run stays the exit code).
+        const string ReasonDescendantsEnded = "R33";
+        // R6b (S5): a HEALTH request while a health run is in progress and the one waiting place (MaxWaitingHealthRequests) is taken.
+        const string ReasonHealthWaitingFull = "R34";
+        // R4: the script is blocked by the policy of SelfX (BlockedActions in HKLM\SOFTWARE\Policies\SelfX); refused for every caller.
+        const string ReasonPolicyBlocked = "R35";
+
+        /// <summary>How a refusal is logged (Refuse).</summary>
+        enum RefusalLog
+        {
+            // Rate limited (LogRejected) with a security event (4002 or the given ID).
+            Rejected,
+            // Rate limited (LogRejected) without an event: refusals that were not logged before this list of codes.
+            Quiet,
+            // Always logged (Log), without an event: a busy run slot.
+            Busy
+        }
+
+        const int DefaultTimeoutSeconds = 900;
+        const int MaxTimeoutSeconds = 7200;
+        const int MaxRequestLength = 512;
+        const int MaxOutputLength = 20000;
+        // D1: one line of script output in the log is cut at this length (an error record of PowerShell fits well).
+        const int MaxOutputLineLength = 1000;
+        // S2: after PowerShell has ended, how long the service waits for the end of the redirected output. A process started by
+        // the script inherits the write handles and can keep them open long after PowerShell is gone; without a limit the run
+        // slot would stay taken until it ends.
+        const int OutputDrainTimeoutMs = 10000;
+        const int MaxCacheLength = 60000;
+        const int HealthTimeoutSeconds = 240;
+        const long MaxLogBytes = 5 * 1024 * 1024;
+        // Log hardening: text from requests is shortened and cleaned; rejected requests are rate limited so that a user
+        // cannot flood the log and rotate older entries out (the log keeps only one .old file).
+        const int MaxLogMessageLength = 600;
+        const int MaxRejectedLogsPerWindow = 20;
+        static readonly TimeSpan RejectedLogWindow = TimeSpan.FromMinutes(1);
+        DateTime rejectedWindowStart = DateTime.MinValue;
+        int rejectedInWindow = 0;
+        int rejectedSuppressed = 0;
+        const int DefaultLogRetentionDays = 90;
+        // Device log reports (Reports\<SID>) are kept for 7 days at most; the collect action applies the same limit.
+        const int ReportRetentionDays = 7;
+        // Pipe hardening: every local user can open the pipe, so a connection that sends nothing (or never reads the
+        // answer) must not hold a thread forever, and one user must not use up all connections or the run slot.
+        const int RequestReadTimeoutMs = 5000;
+        const int ResponseWriteTimeoutMs = 10000;
+        const int ClientCloseTimeoutMs = 10000;
+        const int MaxConnections = 64;
+        const int MaxConnectionsPerUser = 8;
+        const int RunCooldownSeconds = 15;
+        const int HealthCooldownSeconds = 3;
+        // A HEALTH request without a filter is answered from the status cache when a full collection wrote it at most this long ago:
+        // repeated requests (several windows, a loop) do not occupy the single run slot.
+        const int HealthCacheReuseSeconds = 60;
+        // R6b (S5): HEALTH has its own slot (healthLock) and does not use the run slot of RUN and APPRETRY. While a health run is in progress
+        // at most this many HEALTH requests wait for it (together with the one that runs: one more than this); every other request is BUSY
+        // at once (R34). Without the run slot as a brake, many waiting requests would otherwise hold pipe connections for minutes.
+        const int MaxWaitingHealthRequests = 1;
+        // R6b-R1: at most this many HEALTH requests of one user are in progress (running or waiting) at a time; every further request of that
+        // user is BUSY at once (R05). Without it one account could hold the run and the waiting place without a gap (the pause per user
+        // starts only at the end of a run) and every other user would get BUSY (R34). Counted under limitLock in healthRequestsPerUser.
+        const int MaxHealthRequestsPerUser = 1;
+        // A repair with When="NotOK" starts for a normal user only while a status cache of at most this age lists its row as not OK.
+        const int RemediationCacheMaxAgeMinutes = 60;
+        // The row of the Intune apps: When="NotOK" counts only its states Error and Pending (AnyHealthRowNotOk).
+        const string ApplicationsRowId = "Applications";
+        readonly object limitLock = new object();
+        readonly Dictionary<string, int> connectionsPerUser = new Dictionary<string, int>();
+        readonly Dictionary<string, DateTime> cooldowns = new Dictionary<string, DateTime>();
+        readonly Dictionary<string, int> healthRequestsPerUser = new Dictionary<string, int>(StringComparer.Ordinal);
+        int activeConnections;
+
+        // Grace period after CancelIoEx until the cancelled operation has completed; afterwards the handle is closed.
+        const int CancelGraceMs = 2000;
+        // Connections whose client process owner cannot be read share one bucket with the per-user limit.
+        const string UnknownClientKey = "client:unknown";
+
+        static readonly Regex ScriptNamePattern = new Regex(@"^[A-Za-z0-9_\-\.]{1,100}\.ps1\z", RegexOptions.IgnoreCase);
+        static readonly Regex HealthRequestPattern = new Regex(
+            @"^HEALTH(?: (IME|Defender|Compliance|Applications|Disk|BitLocker|PendingReboot|Updates|Service|Custom)(?: ([A-Za-z0-9+/]{2,400}={0,2}))?)?\z",
+            RegexOptions.CultureInvariant);
+
+        // APPRETRY <app id>: retry of one Intune app (Win32 app of the Intune Management Extension). The client sends nothing but an
+        // ID in the form of a GUID. The service accepts it only when its own reading of the IME cache lists the app as not installed,
+        // and hands the ID it read itself to the fixed repair script (environment variable, never a path or an argument).
+        const string AppRetryScript = "SelfX_Apps_RetryInstall.ps1";
+        const string AppIdVariable = "SELFX_APP_ID";
+
+        // B47: the restart of the network adapters (MSFT_NetAdapter.Restart disables and enables the device through Plug and Play)
+        // is refused without SeLoadDriverPrivilege. The service keeps that privilege (Install.ps1, Get-SelfXServicePrivileges) and
+        // removes it for good from the token of every PowerShell it starts, except for this one script of the catalog.
+        const string DriverPrivilegeScript = "SelfX_Device_AirePlaneMode.ps1";
+        const string LoadDriverPrivilege = "SeLoadDriverPrivilege";
+        // Result field of event 4012 when the privilege could not be removed from a child (the run is ended, fail closed).
+        const string PrivilegeErrorResult = "PrivilegeError";
+        // Longest wait for a child to end after its job was ended or after Kill (EndChild).
+        const int ChildEndWaitMs = 10000;
+        // R6a: answer when the job object of a run cannot be created or PowerShell cannot join it (R32). A plain error for the window.
+        const string JobUnavailableAnswer = "ERROR Process control is not available";
+        // R6a-R: when processes of the job still run right after PowerShell ended, the service counts again every
+        // DescendantSettleStepMs for at most DescendantSettleMs; only what runs after that is ended and reported (R33). A process that
+        // ends by itself within this time (for example a console host shortly after its program) is neither ended nor reported. A run
+        // whose first count is 0 does not wait (measured: 0 in 400 of 400 runs of an empty script, idle and with one busy core).
+        const int DescendantSettleMs = 500;
+        const int DescendantSettleStepMs = 50;
+        static readonly Regex AppRetryRequestPattern = new Regex(
+            @"^APPRETRY ([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})\z", RegexOptions.CultureInvariant);
+        static readonly Regex AppIdPattern = new Regex(@"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z", RegexOptions.CultureInvariant);
+        // A key of the IME cache that stands for an app: <app id> or <app id>_<revision> (HealthStatus.ps1 reads the same form).
+        static readonly Regex AppKeyPattern = new Regex(
+            @"^([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})(?:_[0-9]{1,9})?\z", RegexOptions.CultureInvariant);
+        const string Win32AppsKeyPath = @"SOFTWARE\Microsoft\IntuneManagementExtension\Win32Apps";
+        // Bounds of one reading of the IME cache: keys visited, depth below Win32Apps (user key, app key, older layouts below it),
+        // length of one EnforcementStateMessage, apps remembered for event 4014.
+        const int MaxAppKeysRead = 2000;
+        const int MaxAppKeyDepth = 4;
+        const int MaxAppStateLength = 8192;
+        const int MaxAppsTracked = 200;
+        // Tests only (Test-ServicePipe.ps1 sets it through reflection on a test instance): a key below HKCU read instead of the IME
+        // cache. No request, file or environment variable reaches this field; in the service it is always null.
+        string win32AppsKeyForTest;
+        // Last state per app ID seen by this service process, for event 4014 (change to failed).
+        readonly Dictionary<string, int> appStates = new Dictionary<string, int>(StringComparer.Ordinal);
+        readonly object appStateLock = new object();
+
+        /// <summary>One entry of the IME cache: app ID (lower case), EnforcementState and ErrorCode of its EnforcementStateMessage.</summary>
+        sealed class AppState { public string Id; public int State; public long ErrorCode; }
+
+        // installRoot is the code folder (App on a device), configRoot the configuration folder (Config next to App).
+        readonly string installRoot;
+        readonly string configRoot;
+        readonly string scriptsRoot;
+        readonly string catalogPath;
+        readonly string logDirectory;
+        readonly string cacheFile;
+        // R6b-R2: the status of the health rows as reported with event 4013 (Cache\Health.reported.json, written by the service only).
+        readonly string healthReportedFile;
+        // The last state per Intune app as used for event 4014 (Cache\Apps.reported.json, written by the service only).
+        readonly string appsReportedFile;
+        // Inventory file for a log collector (Health_Config.xml, element Inventory; default off): one JSON line per full health run.
+        readonly string inventoryFile;
+        readonly object inventoryLock = new object();
+        const int InventorySchemaVersion = 1;
+        const int DefaultInventoryMaxKB = 1024;
+        const int MinInventoryMaxKB = 64;
+        const int MaxInventoryMaxKB = 10240;
+        const int MaxInventoryApps = 20;
+        // The check types of HealthStatus.ps1 in the fixed order of the schema (Service and Custom can have several rows).
+        static readonly string[] InventoryTypes = { "IME", "Defender", "Compliance", "Applications", "Disk", "BitLocker", "PendingReboot", "Updates", "SearchIndex", "Service", "Custom" };
+        static readonly Regex InventoryAppCodePattern = new Regex(@"^0x[0-9A-F]{8}\z", RegexOptions.CultureInvariant);
+        readonly string pipeName;
+        readonly object logLock = new object();
+        readonly SemaphoreSlim runLock = new SemaphoreSlim(1, 1);
+        // Positive results of the signature check (trust mode Signature), see SignatureCache.
+        readonly SignatureCache signatureCache = new SignatureCache();
+        // R6a: the job objects of the runs in progress (one per run, see StartScript). StopListening ends them all; a run adds its
+        // job only while the service is not stopping (both under runJobsLock), so no job is created after the stop ended them.
+        readonly HashSet<ChildJob> runJobs = new HashSet<ChildJob>();
+        readonly object runJobsLock = new object();
+        // Tests only (Test-ServicePipe.ps1 sets it through reflection on a test instance): 1 = the job of a run cannot be created,
+        // 2 = PowerShell cannot join it, 3 = the stop ends the job between the start and the join (stopping and EndRunJobs, as
+        // StopListening). The field is part of the release build; no line of the service writes it, no request, file, registry value
+        // or environment variable reaches it, so only code inside the service process (reflection) can set it. Every value only makes a
+        // run fail (refusal or end of the run), never a start without a job.
+        int jobFailureForTest;
+        // Serializes all health runs, because each of them writes the status cache.
+        readonly SemaphoreSlim healthLock = new SemaphoreSlim(1, 1);
+        // R6b (S5): the waiting places of HEALTH requests behind a health run in progress (MaxWaitingHealthRequests).
+        readonly SemaphoreSlim healthWaiting = new SemaphoreSlim(MaxWaitingHealthRequests, MaxWaitingHealthRequests);
+        readonly ManualResetEvent stopEvent = new ManualResetEvent(false);
+        volatile bool stopping;
+        // Defense in depth: ProgramData\SelfX is checked when the service starts and before the daily housekeeping.
+        // While it is not safe (link, or an owner other than SYSTEM, administrators, TrustedInstaller or the service account)
+        // nothing is written there and no status cache is read or produced.
+        volatile bool dataFolderSafe = true;
+        static readonly string[] TrustedOwnerSids = { "S-1-5-18", "S-1-5-32-544", "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464" };
+        // The first pipe instance is created with FirstPipeInstance: when another process already owns the pipe
+        // name, the service does not join it but logs the problem and retries.
+        bool firstPipeInstanceCreated;
+        int pipeInUseFailures;
+        // Windows event log: only when running under the Service Control Manager, fixed texts, rate limited per
+        // event ID (the event log can be read by every user, so no request text and no user names go there).
+        // Own classic log "SelfX" (Applications and Services Logs), source SelfXService; Install.ps1 creates both and moves
+        // the source of older versions out of the Application log. Every entry has its fields as separate insertion strings
+        // (EventInstance): field 1 is a fixed English text, the other fields follow in a fixed order (docs\Installation.md).
+        const string EventLogName = "SelfX";
+        const string EventSourceName = "SelfXService";
+        bool securityEventsEnabled;
+        EventLog eventLog;
+        bool eventLogWriteFailed;
+        readonly object eventLock = new object();
+        readonly Dictionary<int, EventWindow> eventWindows = new Dictionary<int, EventWindow>();
+        // Security events (4001-4008): at most 10 per event ID in 10 minutes. Operational events (4010-4014): at most 20 per
+        // event ID and minute, so a busy device (several users, terminal server) does not lose them after a few actions.
+        const int MaxSecurityEventsPerWindow = 10;
+        static readonly TimeSpan SecurityEventWindow = TimeSpan.FromMinutes(10);
+        const int MaxOperationalEventsPerWindow = 20;
+        static readonly TimeSpan OperationalEventWindow = TimeSpan.FromMinutes(1);
+        // Length limits of one insertion string: the message (field 1) and every other field.
+        const int MaxEventMessageLength = 800;
+        const int MaxEventFieldLength = 256;
+        // Tests: when set, entries are collected here instead of the event log (also outside the Service Control Manager),
+        // and eventClockForTest replaces the clock of the rate limits (events and the rejected lines of LogRejected).
+        List<object[]> eventsForTest;
+        DateTime? eventClockForTest;
+        const int EventPipeInUse = 4001;
+        const int EventRejected = 4002;
+        const int EventPowerShellUnprotected = 4003;
+        const int EventDataFolderUnsafe = 4004;
+        const int EventFilesChanged = 4005;
+        const int EventTrustAnchor = 4006;
+        const int EventSignature = 4007;
+        // Mode TerminalServer: a request for an action that is not classified TerminalServer Show was refused.
+        // (Event 4009, "session host but Environment_Mode Client", is no longer written: the mode comes from Windows.)
+        const int EventTerminalServerRefused = 4008;
+        // Operational events (4009 stays unused). A System action (RUN, also a remediation) started, ended with exit code 0, or
+        // failed (other exit code, timeout, start error); a health check row changed to Error.
+        const int EventActionStarted = 4010;
+        const int EventActionSucceeded = 4011;
+        const int EventActionFailed = 4012;
+        const int EventHealthError = 4013;
+        // An Intune app changed to failed (EnforcementState 5000-5999) in the own reading of the IME cache after a health run.
+        const int EventAppInstallFailed = 4014;
+        // Tool_Config.xml: EventLog_CallerSid = True adds the SID of the requesting user to 4010-4012; anything else = no SID.
+        const string EventCallerSidSetting = "EventLog_CallerSid";
+        const string EventNoValue = "-";
+        // Answer to HEALTH and STATUS when the device status is not available to the caller (mode TerminalServer).
+        const string HealthUnavailableResponse = "UNAVAILABLE TerminalServer";
+        const int EventSuppressed = 4099;
+        sealed class EventWindow { public DateTime Start = DateTime.MinValue; public int Count; public int Suppressed; }
+        // B50: a timer writes 4099 for a window that is over, also when no further event of that ID follows (otherwise a user
+        // could cause 10 rejections and keep trying unseen). Every 15 s on the thread pool, so a count is reported about 15 s
+        // after its window; StopListening writes the counts of the windows that are still open (stop and shutdown).
+        // B60: the same timer writes the summary line of rejected requests that SelfXService.log left out (ReportRejectedLogs).
+        static readonly TimeSpan SuppressedEventTimerInterval = TimeSpan.FromSeconds(15);
+        Timer suppressedEventTimer;
+        // Last status per health row (Id + name) seen by this service process, for event 4013 (change to Error).
+        readonly Dictionary<string, string> healthRowStatus = new Dictionary<string, string>(StringComparer.Ordinal);
+        readonly object healthRowLock = new object();
+        const int MaxHealthRowsTracked = 200;
+        // R6b-R2: the file of the reported row status is taken over at the start only when it was written at most this long ago; an older
+        // file (the service did not run a check for a day) is ignored and the first run reports its errors again. The same limit holds
+        // for Apps.reported.json (event 4014).
+        const int HealthReportedMaxAgeHours = 24;
+        const string HealthReportedFileName = "Health.reported.json";
+        const string AppsReportedFileName = "Apps.reported.json";
+        volatile string backgroundState = "Active";
+        volatile int backgroundInterval = 15;
+        DateTime lastBackgroundAttempt = DateTime.MinValue;
+        // UTC ticks of the end of the last successful full health run of this process (background or a full HEALTH request), 0 = none.
+        // A single check (HEALTH <Id>) also writes the status cache but never moves the background check.
+        long lastFullHealthTicks;
+        DateTime lastHousekeeping = DateTime.MinValue;
+        string lastBackgroundNote = "";
+        // R6b-R6: true once a background run has begun in this service process; the line "not due yet" is written only before that.
+        volatile bool backgroundRunStarted;
+        Thread listener;
+        Thread background;
+
+        /// <summary>
+        /// Settings of the background health check (Health_Config.xml, element Background).
+        /// </summary>
+        sealed class BackgroundSettings
+        {
+            public bool Enabled = true;
+            public int IntervalMinutes = 15;
+            public bool PauseOnBattery = true;
+            public int MaxCpuPercent = 75;
+            public int StartDelaySeconds = 120;
+        }
+
+        /// <summary>
+        /// Resolve installed payload paths and configure the service endpoint and logging.
+        /// </summary>
+        public SelfXService(string pipeName, string logDirectory)
+        {
+            ServiceName = DefaultServiceName;
+            CanStop = true;
+            CanShutdown = true;
+            // The entries go to the own log SelfX (WriteEventRecord); AutoLog would write to the Application log with the same source.
+            AutoLog = false;
+
+            installRoot = AppContext.BaseDirectory.TrimEnd('\\');
+            configRoot = GetConfigRoot(installRoot);
+            scriptsRoot = Path.Combine(installRoot, "Scripts_to_run");
+            catalogPath = GetConfigFilePath("Issues_List.xml");
+            this.pipeName = pipeName;
+            this.logDirectory = logDirectory;
+            // The cache folder is a sibling of the log folder (default ProgramData\SelfX\Cache).
+            string dataRoot = Path.GetDirectoryName(logDirectory.TrimEnd('\\'));
+            cacheFile = Path.Combine(Path.Combine(string.IsNullOrEmpty(dataRoot) ? logDirectory : dataRoot, "Cache"), "Health.json");
+            healthReportedFile = Path.Combine(Path.GetDirectoryName(cacheFile), HealthReportedFileName);
+            appsReportedFile = Path.Combine(Path.GetDirectoryName(cacheFile), AppsReportedFileName);
+            inventoryFile = Path.Combine(Path.Combine(string.IsNullOrEmpty(dataRoot) ? logDirectory : dataRoot, "Inventory"), "SelfX.Inventory.json");
+        }
+
+        /// <summary>
+        /// Start the pipe listener when the Service Control Manager starts the service.
+        /// </summary>
+        protected override void OnStart(string[] args)
+        {
+            StartListening();
+        }
+
+        /// <summary>
+        /// Stop accepting connections when the Service Control Manager stops the service.
+        /// </summary>
+        protected override void OnStop()
+        {
+            StopListening();
+        }
+
+        /// <summary>
+        /// Stop accepting connections when Windows notifies the service of shutdown.
+        /// </summary>
+        protected override void OnShutdown()
+        {
+            StopListening();
+        }
+
+        /// <summary>
+        /// Start a background listener without blocking the service start callback.
+        /// </summary>
+        public void StartListening()
+        {
+            stopping = false;
+            stopEvent.Reset();
+            firstPipeInstanceCreated = false;
+            pipeInUseFailures = 0;
+            VerifyDataFolder();
+            if (dataFolderSafe)
+            {
+                try { Directory.CreateDirectory(Path.GetDirectoryName(cacheFile)); } catch { }
+            }
+            // R6b-R2: before any request or check, so the first health run after a restart does not report again what was reported (4013).
+            SeedReportedHealthRows();
+            // The same for the apps of event 4014.
+            SeedReportedAppStates();
+            listener = new Thread(ListenLoop);
+            listener.IsBackground = true;
+            listener.Name = "SelfXPipeListener";
+            listener.Start();
+            background = new Thread(BackgroundLoop);
+            background.IsBackground = true;
+            background.Name = "SelfXBackgroundHealth";
+            background.Start();
+            StopSuppressedEventTimer();
+            suppressedEventTimer = new Timer(OnSuppressedEventTimer, null, SuppressedEventTimerInterval, SuppressedEventTimerInterval);
+            Log("Service started. Version " + Version + ", pipe '" + pipeName + "', code '" + installRoot + "', configuration '" + configRoot + "'.");
+            LogEnvironmentMode();
+            // R1: debug mode that an administrator switched on before the start is reported at once (log line and 4016).
+            RefreshDebugMode();
+        }
+
+        /// <summary>
+        /// Wake the blocked listener and wait briefly for it to stop accepting connections.
+        /// </summary>
+        public void StopListening()
+        {
+            stopping = true;
+            stopEvent.Set();
+            // B50: report the open counts of rate limited events first, before any wait below. On a shutdown Windows gives the
+            // services only a short time (about 20 s by default, WaitToKillServiceTimeout) and may already have stopped the event
+            // log, so a report after the waits (up to about 14 s) would often come too late. The timer is stopped first; a callback
+            // that is still running cannot report a count twice (ReportSuppressedEvents takes each count under eventLock and sets
+            // it to 0).
+            StopSuppressedEventTimer();
+            ReportSuppressedEvents(true);
+            // B60: the same for the rejected requests that SelfXService.log left out (summary line, each count once).
+            ReportRejectedLogs(true);
+            // R1: and for the trace lines of debug mode.
+            ReportTraceLogs(true);
+            // N6, R6a: end every run in progress with all its processes (RUN, APPRETRY, HEALTH and background), so that an update
+            // or an uninstall does not find a SYSTEM process that still holds files. New runs are refused (stopping).
+            EndRunJobs();
+            // The thread of an ended action releases the run slot right after the process ended.
+            if (runLock.Wait(3000))
+            {
+                runLock.Release();
+            }
+            else
+            {
+                Log("An action was still running 3 s after the service stop was requested.");
+            }
+            // Unblock WaitForConnection.
+            try
+            {
+                using (NamedPipeClientStream client = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut))
+                {
+                    client.Connect(1000);
+                }
+            }
+            catch { }
+            if (listener != null)
+            {
+                listener.Join(5000);
+            }
+            if (background != null)
+            {
+                background.Join(5000);
+            }
+            // B50: second report, only for entries that were rate limited while the service stopped (a request that was already
+            // being handled). Two 4099 of one ID at a stop are possible; their sum is the number left out. Limit: connection
+            // threads (HandleConnection) are not awaited and both Join calls have a time limit, so an entry limited after this
+            // report is not reported (SelfXService.log keeps rejected requests with its own limit).
+            ReportSuppressedEvents(true);
+            ReportRejectedLogs(true);
+            ReportTraceLogs(true);
+            Log("Service stopped.");
+        }
+
+        /// <summary>
+        /// Allow local requests while denying network clients and user-owned pipe instances.
+        /// </summary>
+        PipeSecurity CreatePipeSecurity()
+        {
+            PipeSecurity security = new PipeSecurity();
+            // Remote clients are never allowed.
+            security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.NetworkSid, null), PipeAccessRights.FullControl, AccessControlType.Deny));
+            security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), PipeAccessRights.FullControl, AccessControlType.Allow));
+            security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), PipeAccessRights.FullControl, AccessControlType.Allow));
+            security.AddAccessRule(new PipeAccessRule(WindowsIdentity.GetCurrent().User, PipeAccessRights.FullControl, AccessControlType.Allow));
+            // ReadWrite does not include CreateNewInstance, so users cannot add their own server instance.
+            security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null), PipeAccessRights.ReadWrite, AccessControlType.Allow));
+            return security;
+        }
+    }
+}

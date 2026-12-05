@@ -57,7 +57,7 @@
     Name    : New-SelfXIntuneWin.ps1
     Package : SelfX (repository tool, not installed)
     Context : Packaging, run by the administrator; no administrator rights needed
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -81,6 +81,8 @@
     3.1.0    2026-11-29  fubu2k               Service\SelfXWinRT.cs and WinRT\SelfXWinRT.dll removed from the checks; licence texts into App\Licenses
                                               (Add-SelfXLicenseFolder)
     3.1.1    2026-12-04  fubu2k               R6b: the output names the return codes for the app in Intune (0 success, 1618 retry, every other code failed)
+    3.1.2    2026-12-05  fubu2k               R7: the sources of the programs are checked with Assert-SelfXProgramSources (every .cs file of the folder
+                                              Service\SelfXService, and no listed source of it may be missing)
 #>
 
 [CmdletBinding()]
@@ -147,10 +149,8 @@ function Test-StagedPackage {
         if (-not (Test-Path -LiteralPath (Join-Path $bin 'SelfX.Binaries.json') -PathType Leaf)) { throw 'The folder Bin with SelfX.Binaries.json is missing. Run tools\Build-SelfXBinaries.ps1 first (docs\Installation.md).' }
         $manifest = Get-Content -LiteralPath (Join-Path $bin 'SelfX.Binaries.json') -Raw | ConvertFrom-Json
         if ("$($manifest.ManifestVersion)" -ne '3') { throw 'Bin was built by an older Build-SelfXBinaries.ps1. Run tools\Build-SelfXBinaries.ps1 again.' }
-        foreach ($source in @('Service/SelfXService.cs', 'Service/SelfXLauncher.cs', 'Service/SelfXSessionStarter.cs', 'Service/SelfXAudio.cs', 'Service/SelfXDisturb.cs', 'Service/SelfXNative.cs', 'Service/SelfXSearch.cs')) {
-            $hash = (Get-FileHash -LiteralPath (Join-Path $Stage ($source.Replace('/', '\'))) -Algorithm SHA256).Hash
-            if ($hash -ne "$($manifest.Sources.$source)") { throw "Bin was not built from the current $source. Run tools\Build-SelfXBinaries.ps1 again." }
-        }
+        # Every source of every program, also each file of the folder Service\SelfXService (R7, Assert-SelfXProgramSources).
+        Assert-SelfXProgramSources -PackageFolder $Stage -Manifest $manifest
         # Every file that the manifest lists (the programs, the DLLs in Audio, Disturb, Native and Search) must exist and match.
         foreach ($file in @($manifest.Binaries.PSObject.Properties.Name) + @('SelfXService.exe', 'SelfX.exe', 'SelfXSessionStarter.dll', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Search/SelfXSearch.dll') | Select-Object -Unique) {
             $hash = (Get-FileHash -LiteralPath (Join-Path $bin $file.Replace('/', '\')) -Algorithm SHA256).Hash

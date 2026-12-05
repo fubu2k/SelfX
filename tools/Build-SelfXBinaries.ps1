@@ -7,7 +7,7 @@
     The devices do not compile anything. This script builds the three programs from the sources of the package
     with the .NET SDK 10 (dotnet publish, self-contained: no .NET runtime is needed on the devices):
 
-      SelfX Service\Bin\SelfXService.exe          service (Service\SelfXService.cs)
+      SelfX Service\Bin\SelfXService.exe          service (all .cs files of Service\SelfXService)
       SelfX Service\Bin\SelfX.exe                 starter without console window (Service\SelfXLauncher.cs)
       SelfX Service\Bin\SelfXSessionStarter.dll   used by Install.ps1 only (Service\SelfXSessionStarter.cs)
       SelfX Service\Bin\Search\SelfXSearch.dll    state of the Windows Search catalog, read only, SYSTEM (Service\SelfXSearch.cs)
@@ -45,7 +45,7 @@
     Name    : Build-SelfXBinaries.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed)
-    Version : 3.1.1
+    Version : 3.1.2
     Exit code: 0 = built, an exception otherwise
 
     History:
@@ -64,6 +64,8 @@
     3.1.1    2026-12-01  fubu2k               Bin\Licenses also holds dotnet-library.LICENSE.txt (Microsoft .NET Library License, from
                                               tools\Licenses): the .NET runtime inside a single-file program for Windows is licensed under it
     3.1.1    2026-12-02  fubu2k               The AppLocker rule script starts in Windows PowerShell 5.1 without PSModulePath (Invoke-SelfXWindowsPowerShell, B7)
+    3.1.2    2026-12-05  fubu2k               R7: the source of the service is the folder Service\SelfXService; SelfX.Binaries.json lists every .cs file
+                                              of it (Get-SelfXProgramSourceFiles; the folder holds only .cs files, so the listed files are the built files)
 #>
 
 [CmdletBinding()]
@@ -84,9 +86,10 @@ $NuGetConfig = Join-Path $RepositoryRoot 'NuGet.config'
 $PackageCache = Join-Path $RepositoryRoot '.nuget-cache'
 . (Join-Path $ScriptFolder 'SelfXNuGet.Common.ps1')
 
-# Source file, project and the file that is taken over into Bin.
+# Source (a file, or the folder of the service: every .cs file in it, Get-SelfXProgramSourceFiles), project and the file that is taken over
+# into Bin. Same sources as $script:SelfXProgramSources in SelfXPackage.Common.ps1.
 $Programs = [ordered]@{
-    'Service/SelfXService.cs'        = @{ Project = 'SelfXService';        Output = 'SelfXService.exe' }
+    'Service/SelfXService'           = @{ Project = 'SelfXService';        Output = 'SelfXService.exe' }
     'Service/SelfXLauncher.cs'       = @{ Project = 'SelfXLauncher';       Output = 'SelfX.exe' }
     'Service/SelfXSessionStarter.cs' = @{ Project = 'SelfXSessionStarter'; Output = 'SelfXSessionStarter.dll' }
     # Library for PowerShell 7 (Core Audio, action "No sound"). No dependencies: Bin\Audio holds only SelfXAudio.dll.
@@ -260,8 +263,10 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed for $($definition.Project) (exit code $LASTEXITCODE). Restore errors: NU1301 = nuget.org not reachable; NU3004, NU3034 = package not signed by nuget.org for the owner Microsoft (if nuget.org changed its certificate, see docs\Installation.md, 'Package source'); NU1901 to NU1904 = known vulnerability; NU1004 = lock file does not match." }
         $built = Join-Path $publishFolder $definition.Output
         if (-not (Test-Path -LiteralPath $built -PathType Leaf)) { throw "dotnet publish did not create $($definition.Output)." }
-        $sourcePath = Join-Path $PackageFolder $relative.Replace('/', '\')
-        $manifestSources[$relative] = (Get-FileHash -LiteralPath $sourcePath -Algorithm SHA256).Hash
+        # R7: every source file of the program (the folder of the service holds only .cs files, all of them are built).
+        foreach ($sourceFile in (Get-SelfXProgramSourceFiles -PackageFolder $PackageFolder -Source $relative)) {
+            $manifestSources[$sourceFile] = (Get-FileHash -LiteralPath (Join-Path $PackageFolder $sourceFile.Replace('/', '\')) -Algorithm SHA256).Hash
+        }
         if ($definition.Folder) {
             # Only the library built from this repository: any other DLL in the publish output is third-party code (CLAUDE.md 3.5).
             $others = @(Get-ChildItem -LiteralPath $publishFolder -Filter '*.dll' -File | Where-Object { $_.Name -ne $definition.Output })

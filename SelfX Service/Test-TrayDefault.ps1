@@ -12,7 +12,7 @@
 .NOTES
     Name    : Test-TrayDefault.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.2.0
+    Version : 1.2.1
 
     History:
     Version  Date        Author  Change
@@ -21,6 +21,7 @@
     1.1.0    2026-12-04  fubu2k  R5b-R: fail closed for an unexpected mode text (empty, client, no mode, unknown)
     1.2.0    2026-12-04  fubu2k  R4-R2: Show_Status_Page False in the status icon like "no device status" (one rule with the window, Client and
                                  terminal server, the page that a double click and a notification open, no status query, no notification)
+    1.2.1    2026-12-05  fubu2k  R7: the service is read from all files of Service\SelfXService; a missing file is an error, not skipped
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -135,8 +136,12 @@ try {
 		Assert-True ($m.Value -match 'Test-SelfXTrayWanted|-ShowTrayIcon \$TrayWanted\b') "Install.ps1: a Run entry is only written with the result of Test-SelfXTrayWanted ($($m.Value.Substring(0, [Math]::Min(60, $m.Value.Length))))"
 	}
 	# The client of the service is not part of this change: the tray host and the pipe code do not mention the setting.
-	foreach ($rel in 'Service\SelfXService.cs', 'Service\SelfXLauncher.cs') {
+	# R7: the service is all .cs files of Service\SelfXService. A file of the list that is missing is an error, never skipped.
+	$clientFiles = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXService') -Filter '*.cs' -File | ForEach-Object { 'Service\SelfXService\' + $_.Name }) + 'Service\SelfXLauncher.cs'
+	Assert-True ($clientFiles.Count -gt 2) 'the parts of the service are found'
+	foreach ($rel in $clientFiles) {
 		$p = Join-Path $PSScriptRoot $rel
+		Assert-True (Test-Path -LiteralPath $p -PathType Leaf) "$rel exists"
 		if (Test-Path -LiteralPath $p) { Assert-True (-not [IO.File]::ReadAllText($p).Contains('TerminalServer_Tray')) "$rel does not know the setting (the client and the pipe are unchanged)" }
 	}
 } finally {

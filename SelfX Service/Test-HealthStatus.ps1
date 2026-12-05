@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.11
+    Version: 3.1.12
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -61,6 +61,8 @@
                                               Test-SelfXShownInEnvironment, Test-SelfXRemediationOffered and ConvertTo-SelfXHealthAccess
     3.1.11   2026-12-05  fubu2k               V1: row "VLAN ID" of the System information (adapters that are up, sorted, no row without a tag or when the
                                               adapters cannot be read, terminal server only with the rows of the class Server)
+    3.1.12   2026-12-05  fubu2k               R7: the service is the folder Service\SelfXService (partial files): built from there, the pause of
+                                              the service is read from all its files
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -661,7 +663,8 @@ try {
         }
         # The full check after a single check waits longer than the pause of the service per user (HealthCooldownSeconds).
         $windowText = [IO.File]::ReadAllText("$sources\Self_X.ps1")
-        $serviceText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\SelfXService.cs'))
+        # R7: the service is one partial class in all .cs files of Service\SelfXService.
+        $serviceText = (@(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXService') -Filter '*.cs' -File | Sort-Object Name | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }) -join "`n")
         $delayMatch = [regex]::Match($windowText, '(?m)^\$Global:SelfX_HealthRetryDelayMs = (\d+)\b')
         $pauseMatch = [regex]::Match($serviceText, 'const int HealthCooldownSeconds = (\d+);')
         Assert-Equal ($delayMatch.Success -and $pauseMatch.Success) $true 'B54 review: delay of the window and pause of the service are found'
@@ -1464,7 +1467,7 @@ try {
     & {
         # Compile and call only the read-only whitelist lookup, never ProcessRequest/RunScript.
         $env:SystemRoot = $originalRoot
-        Add-SelfXServiceType -Path (Join-Path $PSScriptRoot 'Service\SelfXService.cs')
+        Add-SelfXServiceType -Path (Join-Path $PSScriptRoot 'Service\SelfXService')
         $type = [SelfX.SelfXService]
         $instance = New-Object SelfX.SelfXService('SelfX.Test.NotStarted', $temp)
         try {

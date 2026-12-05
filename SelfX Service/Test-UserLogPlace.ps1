@@ -12,7 +12,7 @@
 .NOTES
     Name    : Test-UserLogPlace.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.1.0
+    Version : 1.1.1
 
     History:
     Version  Date        Author  Change
@@ -23,6 +23,7 @@
                                  failing, empty); housekeeping of the other place (terminal server, client, missing, junction,
                                  machine branch); the static SYSTEM list adds HealthStatus.ps1, Collect-DeviceLogs.ps1 and
                                  HealthChecks, a missing file is an error; machine and user branch without LOCALAPPDATA
+    1.1.1    2026-12-05  fubu2k  R7: every file of Service\SelfXService (partial files of the service) is checked as a SYSTEM part
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -293,7 +294,11 @@ try {
 		return @($text -split '\r?\n' | Where-Object { $_.TrimStart() -notmatch '^(#|//)' })
 	}
 	# R5b-R (R7): every part that runs as SYSTEM. A file of the list that is missing is an error, never skipped.
-	$systemFiles = @('Install.ps1', 'Uninstall.ps1', 'Service\SelfXService.cs', 'Sources\HealthStatus.ps1', 'Sources\Scripts_to_run\Collect-DeviceLogs.ps1')
+	$systemFiles = @('Install.ps1', 'Uninstall.ps1', 'Sources\HealthStatus.ps1', 'Sources\Scripts_to_run\Collect-DeviceLogs.ps1')
+	# R7: the service is all .cs files of Service\SelfXService (partial files).
+	$serviceParts = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXService') -Filter '*.cs' -File)
+	Assert-True ($serviceParts.Count -gt 1) 'static: the parts of the service are found'
+	$systemFiles += @($serviceParts | ForEach-Object { 'Service\SelfXService\' + $_.Name })
 	$healthChecks = @(Get-ChildItem -LiteralPath (Join-Path $sources 'HealthChecks') -Filter '*.ps1' -File)
 	Assert-True ($healthChecks.Count -gt 0) 'static: the check scripts of HealthChecks are found'
 	$systemFiles += @($healthChecks | ForEach-Object { 'Sources\HealthChecks\' + $_.Name })

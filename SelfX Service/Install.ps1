@@ -81,7 +81,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.14
+    Version : 3.1.15
 
     History:
     Version  Date        Author               Change
@@ -190,6 +190,9 @@
     3.1.14   2026-12-05  fubu2k               -ConfigOnly: the package may hold the folder Licenses at the top (the licence texts that the configuration
                                               package of the wizard carries); only files with the fixed names of the licence texts, no sub folder; it is
                                               neither run nor installed
+    3.1.15   2026-12-05  fubu2k               R7: the source of SelfXService.exe is the folder Service\SelfXService (partial files); every .cs file of it
+                                              must match SelfX.Binaries.json, and a source of the folder that the manifest lists but the package
+                                              does not have, a sub folder, a link or another file in the folder stops the installation
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -628,12 +631,44 @@ function Get-SelfXFileSha256 {
 	Finally { $Stream.Dispose() }
 }
 
+function Get-SelfXProgramSourceFiles {
+	# R7: the source files of one program, relative to the package folder with '/', sorted by ordinal name. A source file
+	# Service/<name>.cs is the only source; a source folder Service/<name> means every .cs file directly in it (the service is one partial
+	# class in several files). The folder holds nothing else: a sub folder, a link or another file throws, so the files that are compared
+	# are exactly the files that the project builds. A missing file or folder and an empty folder throw. Same rule as
+	# Get-SelfXProgramSourceFiles in tools\SelfXPackage.Common.ps1.
+	param([Parameter(Mandatory = $true)][string]$PackageFolder, [Parameter(Mandatory = $true)][string]$Source)
+	$Path = Join-Path $PackageFolder ($Source.Replace('/', '\'))
+	If($Source -cmatch '^Service/[A-Za-z0-9_]+\.cs$')
+	{
+		If(-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "Source $Source is missing in the package." }
+		return ,@($Source)
+	}
+	If($Source -cnotmatch '^Service/[A-Za-z0-9_]+$') { throw "Unsupported source '$Source'." }
+	If(-not (Test-Path -LiteralPath $Path -PathType Container)) { throw "Source folder $Source is missing in the package." }
+	If((Get-Item -LiteralPath $Path -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw "Source folder $Source is a link." }
+	$Names = New-Object System.Collections.Generic.List[string]
+	ForEach($Item in @(Get-ChildItem -LiteralPath $Path -Force))
+	{
+		If(($Item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -or $Item.PSIsContainer -or $Item.Name -cnotmatch '^[A-Za-z0-9_.-]+\.cs$')
+		{
+			throw "Source folder $Source holds '$($Item.Name)', which is no source file."
+		}
+		$Names.Add("$Source/$($Item.Name)")
+	}
+	If($Names.Count -eq 0) { throw "Source folder $Source is empty in the package." }
+	$Sorted = $Names.ToArray()
+	[Array]::Sort($Sorted, [System.StringComparer]::Ordinal)
+	return ,$Sorted
+}
+
 function Test-SelfXPrebuiltBinaries {
 	# Checks the prebuilt programs of the package (F9). Throws with a reason when any check fails; the caller
 	# stops the installation then (fail closed, nothing is compiled instead).
 	#  - all three files and the manifest SelfX.Binaries.json exist;
-	#  - the manifest lists the SHA256 of the three sources in this package (the files were built from them)
-	#    and of the three files (complete, unchanged copy).
+	#  - the manifest lists the SHA256 of the sources in this package (the files were built from them): for SelfXService.exe every
+	#    .cs file of the folder Service\SelfXService, and no source of that folder that the package does not have (R7);
+	#  - the manifest lists the SHA256 of the files (complete, unchanged copy).
 	# The files are not signed (decision 2026-11-22: allow them by hash, no certificate).
 	# Returns a hashtable <file name in Bin> -> SHA256 that was verified here. A caller that loads one of the files later
 	# compares the bytes it really loads with this value (no second look at the staging folder: N4).
@@ -642,7 +677,7 @@ function Test-SelfXPrebuiltBinaries {
 		[Parameter(Mandatory = $true)][string]$PackageFolder
 	)
 	$Expected = [ordered]@{
-		'SelfXService.exe'        = 'Service/SelfXService.cs'
+		'SelfXService.exe'        = 'Service/SelfXService'
 		'SelfX.exe'               = 'Service/SelfXLauncher.cs'
 		'SelfXSessionStarter.dll' = 'Service/SelfXSessionStarter.cs'
 		'Audio/SelfXAudio.dll'    = 'Service/SelfXAudio.cs'
@@ -660,9 +695,17 @@ function Test-SelfXPrebuiltBinaries {
 	ForEach($Name in $Expected.Keys)
 	{
 		$Source = $Expected[$Name]
-		$SourcePath = Join-Path $PackageFolder ($Source.Replace('/', '\'))
-		If(-not (Test-Path -LiteralPath $SourcePath -PathType Leaf)) { throw "Source $Source is missing in the package." }
-		If((Get-SelfXFileSha256 -LiteralPath $SourcePath) -ne "$($Manifest.Sources.$Source)") { throw "Bin\$Name was not built from the $Source of this package (rebuild with tools\Build-SelfXBinaries.ps1)." }
+		$SourceFiles = Get-SelfXProgramSourceFiles -PackageFolder $PackageFolder -Source $Source
+		ForEach($SourceFile in $SourceFiles)
+		{
+			$SourcePath = Join-Path $PackageFolder ($SourceFile.Replace('/', '\'))
+			If((Get-SelfXFileSha256 -LiteralPath $SourcePath) -ne "$($Manifest.Sources.$SourceFile)") { throw "Bin\$Name was not built from the $SourceFile of this package (rebuild with tools\Build-SelfXBinaries.ps1)." }
+		}
+		# A source of the folder that the program was built from but that the package does not have: the program is not from these sources.
+		ForEach($Listed in @($Manifest.Sources.PSObject.Properties.Name | Where-Object { $_.StartsWith($Source + '/', [System.StringComparison]::Ordinal) }))
+		{
+			If($SourceFiles -cnotcontains $Listed) { throw "Bin\$Name was not built from the sources of this package: $Listed is missing (rebuild with tools\Build-SelfXBinaries.ps1)." }
+		}
 		$File = Join-Path $BinFolder $Name.Replace('/', '\')
 		If(-not (Test-Path -LiteralPath $File -PathType Leaf)) { throw "Bin\$Name is missing." }
 		$FileHash = (Get-SelfXFileSha256 -LiteralPath $File)

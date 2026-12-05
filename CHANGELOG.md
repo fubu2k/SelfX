@@ -366,6 +366,20 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 ### Dienst und Sicherheit
 
+- Der Quelltext des Dienstes ist jetzt der Ordner `Service\SelfXService`: eine Klasse in mehreren Dateien, nach Aufgaben geteilt (Pipe,
+  Anfragen, Regeln, Dateiprüfung, Vertrauen, Skriptstart, Job, Ereignisse, Aufräumen, Debug-Modus, Richtlinien), dazu `SafeTree.cs`,
+  `SelfXTrust.cs` und `Program.cs`. Der Dienst tut dasselbe wie vorher: dieselben Typen, Methoden, Konstanten und Grenzwerte; ein Vergleich
+  der gebauten Programme fand in jeder Methode denselben Code (nur die Reihenfolge unabhängiger Zuweisungen der statischen Felder ist anders). `SelfX.Binaries.json` nennt jede Datei des Ordners. `Install.ps1`, der
+  Paketbau und der Paket-Assistent lehnen ein Paket mit einer geänderten, fehlenden oder zusätzlichen Datei in diesem Ordner, einem
+  Unterordner, einer anderen Datei oder einem Link dort ab. Nicht auf einem Gerät ausprobiert: Installation und Update mit so gebautem
+  Paket (die Prüfungen liefen in den Tests).
+- Während einer Anfrage liest der Dienst `Issues_List.xml`, `Health_Config.xml` und `Tool_Config.xml` höchstens einmal (vorher las ein `RUN`
+  eines normalen Nutzers den Katalog und `Health_Config.xml` je zweimal und `Tool_Config.xml` bis zu zweimal). Alle Prüfungen der Anfrage
+  sehen denselben Stand einer Datei und entscheiden wie vorher, in derselben Reihenfolge. Eine neue Konfiguration gilt ab der nächsten
+  Anfrage: Eine laufende Anfrage behält die Werte aus `Tool_Config.xml`, die sie zu ihrem Beginn gelesen hat. Die Dateiprüfung vor einem
+  Start liest die Dateien von der Platte, und die zwei Einstellungen, die nach dieser Prüfung gebraucht werden, werden dann neu aus der Datei
+  gelesen (`Service_FileCheck`, und `TerminalServer_Health` für die Inventardatei). Außerhalb einer Anfrage (Hintergrundprüfung, Aufräumen)
+  liest jeder Leser die Datei selbst, wie bisher.
 - Ereignis 4013 meldet bekannte Fehler nach einem Neustart des Dienstes nicht mehr erneut. Nach jeder Prüfung hält der Dienst die gemeldeten Zeilen in
   `ProgramData\SelfX\Cache\Health.reported.json` fest (Art, Name und Status) und übernimmt die Datei beim nächsten Start, wenn sie höchstens 24 Stunden
   alt ist; gemeldet werden nur Zeilen, die sich seitdem geändert haben. Ein Fehler, der nie gemeldet wurde (der Dienst endete zwischen Prüfung und

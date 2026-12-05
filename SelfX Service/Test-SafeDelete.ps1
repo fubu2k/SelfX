@@ -18,7 +18,7 @@
     Name    : Test-SafeDelete.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.1
+    Version : 3.1.2
     Exit code: 0 = all checks passed (or skipped), 1 = errors found
 
     History:
@@ -30,6 +30,8 @@
                                               folder, no rename) while /removetree: and /cleanold: run; the outside folder must stay intact.
     3.1.0    2026-11-28  fubu2k               Static checks of the relative open (listing through the folder handle, NtCreateFile with RootDirectory).
     3.1.1    2026-12-03  fubu2k               R1: CleanRunFiles (run files of the debug mode) is the fifth caller of OpenChild.
+    3.1.2    2026-12-05  fubu2k               R7: the helper is read from Service\SelfXService\SafeTree.cs, the fixed folders from all files of
+                                              the service (partial files)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -244,7 +246,8 @@ public static class SelfXTestFileTimes
 		Assert-Equal (Invoke-CleanOld $case).Code 2 "cleanold: refused with exit code 2 ($($case -join ' '))"
 	}
 	# The fixed folder names exist in the helper (checked without running it on them).
-	$serviceSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\SelfXService.cs'))
+	# R7: the service is all .cs files of Service\SelfXService (the fixed folders are in SafeTree.cs; every file is read).
+	$serviceSource = (@(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXService') -Filter '*.cs' -File | Sort-Object Name | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }) -join "`n")
 	foreach ($key in 'WindowsTemp', 'ImeIncoming', 'ImeStaging', 'ImeCache') {
 		Assert-Equal ($serviceSource -match "case `"$key`": return ") $true "cleanold: fixed folder $key is defined in the helper"
 	}
@@ -426,9 +429,9 @@ public static class SelfXTestReparse
 	Test-OutsideIntact 'in-place race'
 
 	# The helper source checks every child handle (static check; the race above is probabilistic).
-	$serviceSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXService.cs') -Raw
+	# R7: the helper is the file Service\SelfXService\SafeTree.cs (from its class to the end of the file).
+	$serviceSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXService\SafeTree.cs') -Raw
 	$safeTree = $serviceSource.Substring($serviceSource.IndexOf('public static class SafeTree'))
-	$safeTree = $safeTree.Substring(0, $safeTree.IndexOf('internal static class SelfXTrust'))
 	Assert-Equal ([regex]::Matches($safeTree, 'OpenChild\(').Count) 5 'in-place race: RemoveEntry, CleanFolder, CleanOld and CleanRunFiles (R1) open children with OpenChild'
 	Assert-Equal ([regex]::Matches($safeTree, '(?m)^\s+using \(SafeFileHandle handle = Open\((child|path),').Count) 0 'in-place race: no child is opened by its path'
 	Assert-Equal ($safeTree -match 'EnumerateFileSystemEntries|Directory\.Get|new DirectoryInfo') $false 'relative open: no folder is listed by its path'

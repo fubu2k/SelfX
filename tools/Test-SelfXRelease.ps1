@@ -25,7 +25,7 @@
     Name    : Test-SelfXRelease.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.16
+    Version : 3.1.17
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -54,6 +54,7 @@
                                               SelfXPackage.Common.ps1, a package folder without one stops the build, the check of an archive reports it
     3.1.16   2026-12-05  fubu2k               The archive of the administrative templates holds LICENSE.md of the repository root (same content); a missing
                                               LICENSE.md stops the build and the check of an archive reports it
+    3.1.17   2026-12-05  fubu2k               R7: the test package holds the source of the service in the folder Service/SelfXService
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -93,7 +94,7 @@ function New-TestStage {
         'Install.ps1' = '# install'; 'Uninstall.ps1' = '# uninstall'; 'Detection.ps1' = '# detection'; 'README.md' = 'readme'
         'Bin/SelfX.Binaries.json' = '{}'; 'Bin/SelfXService.exe' = 'MZ1'; 'Bin/SelfX.exe' = 'MZ2'; 'Bin/Native/SelfXNative.dll' = 'MZ3'
         'App/SelfX.Code.json' = '{}'; 'App/Self_X.ps1' = '# window'; 'Config/SelfX.Config.json' = '{}'; 'Config/Tool_Config.xml' = '<a/>'
-        'Config/Issues_List.xml' = '<a/>'; 'Config/Branding/logo.png' = 'png'; 'Service/SelfXService.cs' = '// service'
+        'Config/Issues_List.xml' = '<a/>'; 'Config/Branding/logo.png' = 'png'; 'Service/SelfXService/SelfXService.cs' = '// service'
     }
     foreach ($name in $script:SelfXPayloadLicenseFiles) { $files[$name] = 'licence' }
     foreach ($name in $files.Keys) { Write-TestFile -Root $Root -Relative $name -Text $files[$name] }
@@ -387,7 +388,7 @@ try { foreach ($badEntry in 'SelfX.admx', 'en-US/SelfX.adml', 'extra.ps1') { $w 
 $badProblems = @(Get-SelfXPolicyArchiveProblems -Path $policyBad)
 Assert (@($badProblems | Where-Object { $_ -match "Not an administrative template: 'extra.ps1'" }).Count -eq 1 -and @($badProblems | Where-Object { $_ -match "Missing or twice: 'de-DE/SelfX.adml'" }).Count -eq 1) "R4: an extra and a missing entry of the templates are found ($($badProblems -join ' / '))"
 Assert (@($zipNames | Where-Object { $_.Contains('\') -or $_.StartsWith('/') -or $_.EndsWith('/') -or $_ -match '\.\.' }).Count -eq 0) "the names use '/', are relative and have no folder entries"
-foreach ($name in 'Install.ps1', 'Uninstall.ps1', 'Detection.ps1', 'Bin/SelfXService.exe', 'Bin/Native/SelfXNative.dll', 'App/SelfX.Code.json', 'Config/SelfX.Config.json', 'Config/Branding/logo.png', 'Service/SelfXService.cs', 'LICENSE.md', 'NOTICE.md', 'NOTICE.en.md', 'THIRD-PARTY-NOTICES.txt', 'tools/Wizard/SelfXWizard.ps1', 'tools/Wizard/Wizard.de.xml', 'tools/Wizard/Wizard.en.xml') {
+foreach ($name in 'Install.ps1', 'Uninstall.ps1', 'Detection.ps1', 'Bin/SelfXService.exe', 'Bin/Native/SelfXNative.dll', 'App/SelfX.Code.json', 'Config/SelfX.Config.json', 'Config/Branding/logo.png', 'Service/SelfXService/SelfXService.cs', 'LICENSE.md', 'NOTICE.md', 'NOTICE.en.md', 'THIRD-PARTY-NOTICES.txt', 'tools/Wizard/SelfXWizard.ps1', 'tools/Wizard/Wizard.de.xml', 'tools/Wizard/Wizard.en.xml') {
     Assert ($name -in $zipNames) "the archive has $name"
 }
 $missingTools = @($script:SelfXPayloadToolFiles | Where-Object { $_ -notin $zipNames })

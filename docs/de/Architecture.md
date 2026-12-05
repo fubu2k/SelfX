@@ -168,7 +168,7 @@ Die 101 Dateien unter `Sources` ergeben sich aus den Zeilen oben: 30 + 5 + 1 + 2
 | `Install.ps1` | nein | Code, nicht gelistet, **offen** (Punkt 1) |
 | `Detection.ps1` | nein (wird getrennt nach Intune hochgeladen) | Code-Vorlage, nicht gelistet, **offen** (Punkt 1) |
 | `README.md`, `README.en.md` | nein | kein Code, nicht gelistet, **offen** (Punkt 1) |
-| `Service\SelfXService.cs`, `SelfXLauncher.cs`, `SelfXSessionStarter.cs`, `SelfXAudio.cs`, `SelfXDisturb.cs`, `SelfXNative.cs`, `SelfXSearch.cs` | nein | Code (Quelltext der Programme), nicht gelistet, **offen** (Punkt 1) |
+| `Service\SelfXService\*.cs`, `Service\SelfXLauncher.cs`, `SelfXSessionStarter.cs`, `SelfXAudio.cs`, `SelfXDisturb.cs`, `SelfXNative.cs`, `SelfXSearch.cs` | nein | Code (Quelltext der Programme), nicht gelistet, **offen** (Punkt 1) |
 | `Bin\SelfXSessionStarter.dll` | nein (wird nur von `Install.ps1` geladen) | Code, nicht gelistet, **offen** (Punkt 1) |
 | `Bin\SelfX.Binaries.json` | nein | Bauprotokoll der Programme, nicht gelistet, **offen** (Punkt 1) |
 | `SelfX.Code.json`, `SelfX.Config.json` | ja (beim Bau geschrieben) | die zwei Listen selbst; sie listen jede andere installierte Datei, nicht sich selbst |
@@ -230,7 +230,9 @@ dieselbe Funktion.
 - `Detection.ps1` bekommt vom Assistenten zwei Werte: die Code-Version und den Digest der
   Konfigurationsliste. Ein neues Logo ändert nur den zweiten Wert.
 - `SelfX.Binaries.json` bleibt. Sie bindet die Programme an die C#-Quelltexte, aus denen sie
-  gebaut wurden.
+  gebaut wurden: beim Dienst an jede `.cs`-Datei des Ordners `Service\SelfXService` (eine Klasse in mehreren Dateien).
+  `Install.ps1` lehnt ein Paket mit einer geänderten, fehlenden oder zusätzlichen Datei in diesem Ordner, einem Unterordner
+  oder einem Link dort ab.
 - Die Version des Codes ist `ToolVersion` in `SelfX.Code.json`. Der Bau füllt sie aus der Datei
   `SelfX Service\Version.txt` (eine Zeile). `Detection.ps1`, `Install.ps1`, das Fenster, der
   Release-Workflow und der Paketbau lesen die Version von dort; `Tool_Config.xml` enthält sie nicht
@@ -399,7 +401,7 @@ Kataloge) und misst die Zeit je Prüfung auf einem Gerät.
 läuft in Windows PowerShell 5.1 und in PowerShell 7, definiert nur Funktionen und gehört nicht zum Paket (auf einem Gerät wird
 nichts davon installiert). `Install.ps1` hat eine eigene Kopie der Prüfung (`Test-SelfXFileSignature`,
 `Test-SelfXPackageCatalog`; `Test-InstallBinaries.ps1` prüft, dass beide gleich antworten). Der Dienst prüft
-Signaturen direkt mit den Funktionen von Windows (`WinVerifyTrust`, Klasse `SelfXTrust` in `SelfXService.cs`), weil er offene
+Signaturen direkt mit den Funktionen von Windows (`WinVerifyTrust`, Klasse `SelfXTrust` in `Service\SelfXService\SelfXTrust.cs`), weil er offene
 Handles prüft und nicht im Netz nachfragen darf.
 
 | Funktion | Zweck |
@@ -893,7 +895,7 @@ Paket                                     Gerät (%ProgramFiles%\SelfX)
   `Uninstall.ps1` nach `App`.
 - **Ein Pfad-Auflöser.** PowerShell: `Sources\SelfXPaths.ps1` (`Get-SelfXConfigPath`,
   `Get-SelfXImagePath`, `Resolve-SelfXScriptPath`); Dienst: `GetConfigRoot`, `GetConfigFilePath`
-  und `ResolveScriptPath` in `SelfXService.cs`. Der Konfigurationsordner ist `Config` neben dem
+  und `ResolveScriptPath` in `Service\SelfXService\SelfXService.FileCheck.cs`. Der Konfigurationsordner ist `Config` neben dem
   Code-Ordner, wenn der Code-Ordner `App` heißt; sonst (Ordner `Sources` des Repositorys) ist es der
   Code-Ordner selbst. Keine Umgebungsvariable, kein Registry-Wert und keine Anfrage entscheidet mit.
 - Der Dienst lädt Katalog, `Health_Config.xml` und `Tool_Config.xml` nur aus `Config` und die
