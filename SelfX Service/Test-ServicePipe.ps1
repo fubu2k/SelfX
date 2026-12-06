@@ -35,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.33
+    Version : 3.1.34
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -256,6 +256,8 @@
                                               FirstPipeInstance, PING answers, no listener error; a client that connected early is served; two
                                               loops of connect and close, 5 of 5 PING answered, the log line is rate limited; static order of
                                               the listener (next instance first, FirstPipeInstance once, no pause after ERROR_NO_DATA)
+    3.1.34   2026-12-06  fubu2k               F9: the key of another owner is unsafe also when the test runs elevated (the owner is then Administrators
+                                              and the rule of the own account makes the key unsafe): either reason, nothing is written
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -5895,7 +5897,8 @@ try {
 	}
 	Set-F9Key -Value 'before'
 	$write = Invoke-F9Write 'SelfX.Service.0123456789abcdef0123456789abcdef' ([string[]]@('S-1-5-18', 'S-1-5-32-544'))
-	Assert-True ($write.Unsafe -and $write.Problem -match '^the key is owned by ' -and (Get-F9Value) -ceq 'before') "F9 key: a key owned by a normal account is unsafe, nothing is written ($($write.Problem))"
+	# Run elevated (CI), the test key is owned by Administrators and the rule of the own account is the reason; otherwise the owner is.
+	Assert-True ($write.Unsafe -and $write.Problem -match '^the key (is owned by|can be changed by) S-1-' -and (Get-F9Value) -ceq 'before') "F9 key: a key of a normal account is unsafe, nothing is written ($($write.Problem))"
 
 	# c) PublishPipeName: an unsafe key gets nothing, one log line and 4020; a test instance without the test key (no Service Control
 	# Manager, a test pipe name) writes nothing at all.
