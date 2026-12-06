@@ -22,6 +22,11 @@ einen Pull Request in `main`. Die Versionshinweise nennen den Befund, sobald ein
 
 Fixes gibt es nur für das neueste Release. Installiere es nach Möglichkeit, bevor du eine Schwachstelle meldest.
 
+## Behobene Funde
+
+Version 3.1.2 behebt Sicherheitsfunde, die mit Claude Security gefunden und behoben wurden. Das [Änderungsprotokoll](CHANGELOG.md)
+beschreibt die Änderungen.
+
 ## Geltungsbereich
 
 Im Geltungsbereich, mit Vorrang:

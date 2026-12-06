@@ -21,7 +21,7 @@
     Name    : Test-SafeDelete.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.4
+    Version : 3.1.5
     Exit code: 0 = all checks passed (or skipped), 1 = errors found
 
     History:
@@ -40,6 +40,8 @@
     3.1.4    2026-12-06  fubu2k               F17: a file and a folder of a trusted owner held open without share-delete are kept without an error; an
                                               entry to remove that is held in a folder that a user may change is kept and named (INUSE), the other
                                               entries go; the first open of an entry has no DELETE (static)
+    3.1.5    2026-12-06  fubu2k               Line endings are LF again; the two F17 patterns use \n and \r?\n instead of line breaks in the text, so the
+                                              checks do not depend on the line endings of the checkout
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -500,13 +502,9 @@ public static class SelfXTestReparse
 	$safeTree = $serviceSource.Substring($serviceSource.IndexOf('public static class SafeTree'))
 	Assert-Equal ([regex]::Matches($safeTree, 'OpenChild\(').Count) 6 'in-place race: RemoveEntry, CleanFolder, RemoveJudged (F17), CleanOld and CleanRunFiles (R1) open children with OpenChild'
 	# F17: the first open of an entry in CleanFolder asks for no DELETE; only RemoveJudged does, and judges the entry again on that handle.
-	$cleanBody = [regex]::Match($safeTree, '(?s)static void CleanFolder\(.*?
-        }?
-').Value
+	$cleanBody = [regex]::Match($safeTree, '(?s)static void CleanFolder\(.*?\n        }\r?\n').Value
 	Assert-Equal ($cleanBody.Contains('OpenChild(folder, folderPath, entry, READ_CONTROL | FILE_READ_ATTRIBUTES,') -and -not $cleanBody.Contains('DELETE')) $true 'F17: CleanFolder opens an entry without DELETE'
-	$judgedBody = [regex]::Match($safeTree, '(?s)static void RemoveJudged\(.*?
-        }?
-').Value
+	$judgedBody = [regex]::Match($safeTree, '(?s)static void RemoveJudged\(.*?\n        }\r?\n').Value
 	Assert-Equal ($judgedBody.Contains('OpenChild(folder, folderPath, entry, DELETE | READ_CONTROL | FILE_READ_ATTRIBUTES,') -and $judgedBody.IndexOf('MustRemove(handle') -lt $judgedBody.IndexOf('RemoveOpen(handle')) $true 'F17: RemoveJudged judges the entry again on the handle that deletes it'
 	Assert-Equal ([regex]::Matches($safeTree, '(?m)^\s+using \(SafeFileHandle handle = Open\((child|path),').Count) 0 'in-place race: no child is opened by its path'
 	Assert-Equal ($safeTree -match 'EnumerateFileSystemEntries|Directory\.Get|new DirectoryInfo') $false 'relative open: no folder is listed by its path'

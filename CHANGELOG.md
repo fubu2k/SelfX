@@ -11,6 +11,10 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
 ## 3.1.2 (unveröffentlicht)
 
+Diese Version behebt Sicherheitsfunde im Dienst, in der Installation, der Erkennung, der Deinstallation, den Berichten und im
+Paket-Assistenten. Sie wurden mit Claude Security gefunden und behoben. Der Abschnitt *Dienst und Sicherheit* beschreibt die
+Änderungen.
+
 ### Dokumentation
 
 - README und Benutzerhandbuch haben jetzt einen Abschnitt zur Barrierefreiheit: Kontrastmodus, Textgröße, Skalierung,

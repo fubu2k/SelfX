@@ -21,6 +21,11 @@ request. The release notes name the finding once a fixed version is available.
 
 Fixes are made for the latest release only. Install it before you report a weakness, if you can.
 
+## Fixed findings
+
+Version 3.1.2 fixes security findings that were found and fixed with Claude Security. The [changelog](CHANGELOG.en.md) describes
+the changes.
+
 ## Scope
 
 In scope, with priority:

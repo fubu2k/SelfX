@@ -10,6 +10,9 @@ workflow checks that tag and `Version.txt` match.
 
 ## 3.1.2 (unreleased)
 
+This version fixes security findings in the service, the installation, the detection, the uninstallation, the reports and the
+package wizard. They were found and fixed with Claude Security. The section *Service and security* describes the changes.
+
 ### Documentation
 
 - The README and the user manual now have a section on accessibility: contrast mode, text size, scaling, keyboard use,
