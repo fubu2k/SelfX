@@ -285,6 +285,10 @@ package wizard. They were found and fixed with Claude Security. The section *Ser
 
 ### For users
 
+- In Arabic, Persian and Urdu, titles with a Latin part in brackets are shown in the right order in the cards of the device status and
+  in the list of solutions, for example a drive (`(C:)`) or a program name (`(chkdsk)`). Before, the colon or a bracket could appear on
+  the wrong side. Screen readers, logs and reports keep the plain text. Tested with `Test-UI.ps1`, which also measures the drawn order of
+  the characters; not looked at in the window of an installed device.
 - In French, Spanish and Italian, SelfX addresses the user with the polite form, as the language rule says. Seven texts still
   used the informal form: the ticket note (`Ticket_Row_Text`) in French and Spanish, and single sentences in Spanish and Italian.
   The meaning does not change.
