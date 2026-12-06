@@ -17,7 +17,7 @@
     Name    : Test-InstallConfigOnly.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.6
+    Version : 3.1.7
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -37,6 +37,9 @@
     3.1.6    2026-12-05  fubu2k               Layout of -ConfigOnly: the folder Licenses with the licence texts is accepted and not installed; an unknown file,
                                               a script, a sub folder or a link in Licenses, a file named Licenses and a Licenses below Config are refused;
                                               the signature check of -ConfigOnly does not count the licence texts
+    3.1.7    2026-12-06  fubu2k               F15/F16/F24: the private copy System\Config is exchanged after Config; a missing private copy, one that Users
+                                              can read, a failure of the private copy, an interrupted run (SystemConfigOld, SystemConfigStage) and a lock on
+                                              Config before System\Config is changed; Uninstall.ps1 removes the private work folders
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -56,7 +59,8 @@ Assert-Equal @($parseErrors).Count 0 'Install.ps1 parses'
 $names = 'Test-SelfXFolderInUse', 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Get-SelfXPackageToolVersion', 'ConvertTo-SelfXTrustedSignerList', 'Test-SelfXFileSignature', 'Test-SelfXPackageCatalog',
 	'ConvertTo-SelfXCodeVersion', 'Get-SelfXConfigMinCodeVersion', 'Test-SelfXConfigPackageLayout', 'Test-SelfXConfigFolder', 'Test-SelfXUnsignedPackageFile', 'Test-SelfXConfigPackageSignatures',
 	'Test-SelfXConfigListsMatch', 'Read-SelfXXmlFile', 'Get-SelfXInstallTimeSettings', 'Compare-SelfXInstallTimeSettings', 'Get-SelfXInstalledDeleteHelper',
-	'Move-SelfXFolderWithRetry', 'Restore-SelfXInterruptedConfig', 'Install-SelfXConfigFolder', 'Invoke-SelfXConfigOnly', 'Get-SelfXUpdateWorkFolder'
+	'Move-SelfXFolderWithRetry', 'Restore-SelfXInterruptedConfig', 'Install-SelfXConfigFolder', 'Invoke-SelfXConfigOnly', 'Get-SelfXUpdateWorkFolder',
+	'Get-SelfXPrivateSecurity', 'Get-SelfXPrivateProblem', 'New-SelfXPrivateFolder', 'Copy-SelfXPrivateFile', 'Copy-SelfXPrivateTree', 'Test-SelfXPrivateTree', 'Copy-SelfXSystemCopy'
 foreach ($name in $names) {
 	$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 	Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
@@ -76,6 +80,16 @@ function Invoke-SelfXSafeDelete {
 	If(Test-Path -LiteralPath $Target) { Remove-Item -LiteralPath $Target -Recurse -Force }
 }
 $script:FailReset = $false
+# F15/F16/F24: the private copy System is made with the rights of the installation; this test runs without administrator rights, so
+# its own account is added to SYSTEM and the administrators (the parameters for the tests of these functions).
+$meSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$privateSids = @('S-1-5-18', 'S-1-5-32-544', $meSid)
+$PSDefaultParameterValues['Copy-SelfXSystemCopy:FullControlSids'] = $privateSids
+$PSDefaultParameterValues['Invoke-SelfXConfigOnly:PrivateSids'] = $privateSids
+# A failure of the private copy after Config was exchanged (the copy of the package into System\Config cannot be written).
+$script:FailPrivateCopy = $false
+$script:CopyPrivateTree = ${function:Copy-SelfXPrivateTree}
+function Copy-SelfXPrivateTree { If($script:FailPrivateCopy) { throw 'the private copy cannot be written (test)' }; & $script:CopyPrivateTree @args }
 
 $script:Root = Join-Path ([IO.Path]::GetTempPath()) ('SelfXConfigOnlyTest_' + [guid]::NewGuid().ToString('N'))
 $install = Join-Path $script:Root 'ProgramFiles\SelfX'
@@ -108,6 +122,7 @@ function Reset-Fixture([string]$InstalledVersion = '3.1.0') {
 	[IO.File]::WriteAllText((Join-Path $install 'App\SelfXService.exe'), 'fake service')
 	Write-Json (Join-Path $install 'App\SelfX.Code.json') ([ordered]@{ ManifestVersion = 1; ToolVersion = $InstalledVersion; Files = [ordered]@{ 'SelfXService.exe' = (Get-Sha (Join-Path $install 'App\SelfXService.exe')) } })
 	Write-ConfigFolder (Join-Path $install 'Config') @{ 'Tool_Config.xml' = (New-ToolConfig); 'Issues_List.xml' = '<Issues version="old" />'; 'Branding/old.png' = 'old logo' }
+	$null = Copy-SelfXSystemCopy -InstallFolder $install
 	New-Item -ItemType Directory -Path $package -Force | Out-Null
 	[IO.File]::WriteAllText((Join-Path $package 'Install.ps1'), '# package script')
 	Write-ConfigFolder (Join-Path $package 'Config') @{ 'Tool_Config.xml' = (New-ToolConfig); 'Issues_List.xml' = '<Issues version="new" />'; 'Branding/new.png' = 'new logo' }
@@ -127,8 +142,11 @@ function Write-LicenceFolder([string[]]$Names) {
 	foreach ($name in $Names) { [IO.File]::WriteAllText((Join-Path $folder $name), "licence text $name") }
 }
 function Get-InstalledText([string]$Name) { [IO.File]::ReadAllText((Join-Path $install ('Config\' + $Name))) }
+function Get-PrivateText([string]$Name) { [IO.File]::ReadAllText((Join-Path $install ('System\Config\' + $Name))) }
 function Test-NothingChanged([string]$Message) {
 	Assert-Equal (Get-InstalledText 'Issues_List.xml') '<Issues version="old" />' "${Message}: Config is unchanged"
+	If(Test-Path -LiteralPath (Join-Path $install 'System\Config\Issues_List.xml')) { Assert-Equal (Get-PrivateText 'Issues_List.xml') '<Issues version="old" />' "${Message}: System\Config is unchanged" }
+	Assert-Equal ((Test-Path -LiteralPath ($install + '.SystemConfigStage')) -or (Test-Path -LiteralPath ($install + '.SystemConfigOld'))) $false "${Message}: no private work folder is left"
 	Assert-Equal (Test-Path -LiteralPath ($install + '.ConfigStage')) $false "${Message}: no stage folder is left"
 	Assert-Equal (Test-Path -LiteralPath ($install + '.ConfigOld')) $false "${Message}: no old folder is left"
 }
@@ -149,8 +167,50 @@ try {
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $install 'App\SelfXService.exe')) $true 'Hash mode: App is untouched'
 	Assert-Equal (Test-Path -LiteralPath ($install + '.ConfigStage')) $false 'Hash mode: the stage folder is removed'
 	Assert-Equal (Test-Path -LiteralPath ($install + '.ConfigOld')) $false 'Hash mode: the old folder is removed'
-	Assert-Equal (@(Get-ChildItem -LiteralPath $install -Force | ForEach-Object { $_.Name } | Sort-Object) -join ',') 'App,Config' 'Hash mode: the install folder holds App and Config only'
+	Assert-Equal (@(Get-ChildItem -LiteralPath $install -Force | ForEach-Object { $_.Name } | Sort-Object) -join ',') 'App,Config,System' 'Hash mode: the install folder holds App, Config and System only'
 	Assert-Equal (Invoke-Config) 'accepted' 'Hash mode: the same package can be installed again'
+
+	# ---- F15/F16/F24: the private copy System\Config that the service reads
+	Reset-Fixture
+	Assert-Equal (Invoke-Config) 'accepted' 'Private copy: accepted'
+	Assert-Equal (Get-PrivateText 'Issues_List.xml') '<Issues version="new" />' 'Private copy: System\Config gets the new Issues_List.xml'
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $install 'System\Config\Branding\old.png')) $false 'Private copy: a file of the old configuration is gone from System\Config'
+	Assert-Equal (Test-SelfXPrivateTree -Path (Join-Path $install 'System') -TrustedSids $privateSids) '' 'Private copy: System is private after the exchange'
+	Assert-Equal ((Test-Path -LiteralPath ($install + '.SystemConfigStage')) -or (Test-Path -LiteralPath ($install + '.SystemConfigOld'))) $false 'Private copy: no private work folder is left'
+	Assert-Equal ((Test-SelfXPrivateTree -Path (Join-Path $install 'System') -TrustedSids @('S-1-5-18', 'S-1-5-32-544')) -like 'the folder itself: its owner is S-1-5-21-*') $true 'Private copy: an owner other than SYSTEM or the administrators is refused (here the account of the test)'
+	Reset-Fixture
+	Remove-Item -LiteralPath (Join-Path $install 'System') -Recurse -Force
+	Assert-Equal ((Invoke-Config) -like 'refused: The private copy System of the installation cannot be used*Install the full package first. Nothing was changed.') $true 'Private copy missing (installation before 3.1.2): refused'
+	Test-NothingChanged 'Private copy missing'
+	Reset-Fixture
+	$file = [IO.FileInfo](Join-Path $install 'System\Config\Issues_List.xml')
+	# Only the DACL is read and written (Set-Acl would also write the SACL, which needs SeSecurityPrivilege).
+	$sections = [Security.AccessControl.AccessControlSections]::Access
+	$acl = $(if ($PSVersionTable.PSEdition -eq 'Desktop') { $file.GetAccessControl($sections) } else { [IO.FileSystemAclExtensions]::GetAccessControl($file, $sections) })
+	$acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule((New-Object Security.Principal.SecurityIdentifier('S-1-5-32-545')), 'Read', 'Allow')))
+	if ($PSVersionTable.PSEdition -eq 'Desktop') { $file.SetAccessControl($acl) } else { [IO.FileSystemAclExtensions]::SetAccessControl($file, $acl) }
+	Assert-Equal ((Invoke-Config) -like 'refused: The private copy System of the installation cannot be used*S-1-5-32-545*') $true 'Private copy readable by Users: refused'
+	Test-NothingChanged 'Private copy readable by Users'
+	Reset-Fixture
+	Move-Item -LiteralPath (Join-Path $install 'System\Config') -Destination ($install + '.SystemConfigOld')
+	Assert-Equal (Invoke-Config) 'accepted' 'Private copy: System\Config missing, SystemConfigOld present (run stopped between the renames): put back and updated'
+	Assert-Equal (Get-PrivateText 'Issues_List.xml') '<Issues version="new" />' 'Private copy: after the recovery System\Config is new'
+	Assert-Equal (Test-Path -LiteralPath ($install + '.SystemConfigOld')) $false 'Private copy: the old private folder is gone'
+	Reset-Fixture
+	New-Item -ItemType Directory -Path ($install + '.SystemConfigStage\old') -Force | Out-Null
+	Assert-Equal (Invoke-Config) 'accepted' 'Private copy: a leftover SystemConfigStage is cleaned, accepted'
+	Assert-Equal (Test-Path -LiteralPath ($install + '.SystemConfigStage')) $false 'Private copy: the leftover stage is gone'
+	Reset-Fixture
+	$script:FailPrivateCopy = $true
+	try { $result = Invoke-Config } finally { $script:FailPrivateCopy = $false }
+	Assert-Equal ($result -like 'refused: The configuration of the window was replaced, but its private copy for the service (System\Config) was not:*the private copy cannot be written (test)*') $true 'Private copy cannot be written: reported'
+	Assert-Equal (Get-PrivateText 'Issues_List.xml') '<Issues version="old" />' 'Private copy cannot be written: System\Config keeps the configuration of before'
+	Assert-Equal ((Test-Path -LiteralPath ($install + '.SystemConfigStage')) -or (Test-Path -LiteralPath ($install + '.SystemConfigOld'))) $false 'Private copy cannot be written: no private work folder is left'
+	# A user who holds a file of Config open stops the run before System\Config is changed (Config goes first).
+	Reset-Fixture
+	$lock = [IO.File]::Open((Join-Path $install 'Config\Issues_List.xml'), 'Open', 'Read', 'None')
+	try { $null = Invoke-Config } finally { $lock.Dispose() }
+	Assert-Equal (Get-PrivateText 'Issues_List.xml') '<Issues version="old" />' 'Private copy: a lock on Config stops the run before System\Config is changed'
 
 	# ---- MinCodeVersion
 	Reset-Fixture '3.1.0'
@@ -207,7 +267,7 @@ try {
 	Write-LicenceFolder $licenceNames
 	Assert-Equal (Invoke-Config) 'accepted' 'Package of the wizard with Licenses (the nine licence texts): accepted'
 	Assert-Equal (Get-InstalledText 'Issues_List.xml') '<Issues version="new" />' 'Package with Licenses: the new configuration is installed'
-	Assert-Equal (@(Get-ChildItem -LiteralPath $install -Force | ForEach-Object { $_.Name } | Sort-Object) -join ',') 'App,Config' 'Package with Licenses: the install folder holds App and Config only (Licenses is not installed)'
+	Assert-Equal (@(Get-ChildItem -LiteralPath $install -Force | ForEach-Object { $_.Name } | Sort-Object) -join ',') 'App,Config,System' 'Package with Licenses: the install folder holds App, Config and System only (Licenses is not installed)'
 	Assert-Equal @(Get-ChildItem -LiteralPath $install -Recurse -Force -Filter 'THIRD-PARTY-NOTICES.txt').Count 0 'Package with Licenses: -ConfigOnly copies no licence text into the installation'
 	Reset-Fixture
 	Write-LicenceFolder @('LICENSE.md', 'third-party-notices.TXT')
@@ -405,6 +465,8 @@ try {
 	Assert-Equal ($installText.IndexOf('If($ConfigOnly)') -lt $installText.IndexOf('$TrustMode = Resolve-SelfXTrustMode')) $true 'The -ConfigOnly branch comes before the trust mode of the full installation'
 	$uninstallText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Uninstall.ps1'))
 	Assert-Equal ($uninstallText.Contains('.ConfigStage') -and $uninstallText.Contains('.ConfigOld')) $true 'Uninstall.ps1 removes the work folders of an interrupted -ConfigOnly'
+	foreach ($suffix in '.SystemConfigStage', '.SystemConfigOld', '.SystemConfigStage.Failed') { Assert-Equal $uninstallText.Contains("'$suffix'") $true "Uninstall.ps1 removes the private work folder $suffix of an interrupted -ConfigOnly" }
+	Assert-Equal ($branch.IndexOf('Invoke-SelfXConfigOnly') -ge 0 -or $installText.Contains('Invoke-SelfXConfigOnly -PackageFolder')) $true 'The -ConfigOnly branch runs Invoke-SelfXConfigOnly (with the private copy)'
 	foreach ($suffix in '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed') { Assert-Equal $uninstallText.Contains("'$suffix'") $true "R3: Uninstall.ps1 removes the work folder $suffix of an interrupted update" }
 }
 finally {

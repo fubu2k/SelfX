@@ -327,7 +327,7 @@ Get-ChildItem '.\SelfX Service' -Filter 'Test-*.ps1' | ForEach-Object {
 
 ## Uninstall
 
-`Uninstall.ps1` removes the service, `%ProgramFiles%\SelfX` (with `App` and `Config`), the shortcuts (the configured name, *SelfX Service* and the old
+`Uninstall.ps1` removes the service, `%ProgramFiles%\SelfX` (with `App`, `Config` and `System`), the shortcuts (the configured name, *SelfX Service* and the old
 default name; only plain shortcut files that point to `SelfX.exe` of the install folder), the entry under Apps
 & features, the autostart of the status icon, the status cache and the reports. Open SelfX
 windows and status icons are closed first. If another program keeps a file open, the uninstaller
@@ -414,7 +414,10 @@ a newer configuration app replaces an older one, the devices install the new one
 
 The folder `Config` is exchanged by renaming: the new folder is copied next to the install folder and checked there, then `Config` is renamed to
 `SelfX.ConfigOld` (next to the install folder) and the new folder to `Config`; an error puts the old folder back. The folders next to the install folder are called `SelfX.ConfigStage` and `SelfX.ConfigOld`
-(the service refuses to start scripts when the install folder holds anything but `App` and `Config`). A script of an action that is running holds files open: the
+(the service refuses to start scripts when the install folder holds anything but `App`, `Config` and `System`). Then the private copy `System\Config`
+that the service reads is exchanged the same way (`SelfX.SystemConfigStage`, `SelfX.SystemConfigOld`; created with the rights of the private copy). An
+installation without the folder `System` (before 3.1.2) is refused before anything changes: install the full package first. If only the private copy
+fails, the window already shows the new configuration and the service keeps the one of before until the package runs again. A script of an action that is running holds files open: the
 exchange waits and tries again for about 20 seconds, then it stops with exit code 1618 (transient failure) and Intune tries again later. The result is in
 `%ProgramData%\SelfX\Logs\Install.log`.
 
@@ -699,14 +702,16 @@ code 1 and the existing installation stays unchanged. Then:
    `App` (code: programs, libraries, scripts and language files of the project, `Uninstall.ps1`,
    the licence texts in `App\Licenses`, `SelfX.Code.json`) and `Config` (configuration: the settings files, `Branding`, your own
    scripts and language files, `SelfX.Config.json`). Users may only read and run there; SYSTEM
-   and administrators have full control (the same rights as before).
+   and administrators have full control (the same rights as before). It also writes a private copy of both folders into
+   `System\App` and `System\Config`, which only SYSTEM and administrators can open; the service reads and starts only this copy,
+   so a user who holds a file of `App` or `Config` open cannot stop its actions. The copy takes the same disk space again.
 3. It installs `SelfXService.exe` (the service) and `SelfX.exe` (a small starter without a
    console window that starts SelfX or the status icon with a hidden PowerShell 7) into `App`.
    For the status icon `SelfX.exe` keeps running as long as the icon runs: the icon belongs to its
    hidden window, so Windows calls it *SelfX Service* in the taskbar settings (one process per
    signed-in user, about 7 MB private memory and 26 MB working set, measured on Windows 11 26H2;
    on a terminal server multiply by the users with the status icon).
-   It checks the installed files against both lists once more; besides `App` and `Config`
+   It checks the installed files and the private copy against both lists once more; besides `App`, `Config` and `System`
    nothing may be left in `%ProgramFiles%\SelfX`.
 4. It registers and starts the service `SelfXService` (LocalSystem, automatic start, restart
    after a failure) and limits its rights.
@@ -763,13 +768,13 @@ failure, and when a second run is needed, is listed below. The order:
 1. **Check without a change.** Windows, the signatures in the trust mode signature, the programs in `Bin`, both lists of the
    package, the version, `Tool_Config.xml` and PowerShell 7. A failure ends with exit code 1 before `%ProgramData%\SelfX` or the
    install folder is touched; the reason is shown on the console, not in `Install.log` (the log starts after these checks).
-2. **Stage.** The new `App` and `Config` are copied into `%ProgramFiles%\SelfX.UpdateStage` (next to the install folder, same drive)
+2. **Stage.** The new `App`, `Config` and the private copy `System` are copied into `%ProgramFiles%\SelfX.UpdateStage` (next to the install folder, same drive)
    and checked there. The folder gets its rights when it is created: SYSTEM and administrators full control, users read and
    execute. The installed version and its service keep running. A failure here changes nothing on the installed version.
 3. **Exchange.** Only now the service stops and every SelfX process ends (windows and status icons of all users, checks and actions
    of the service; a running action is ended too). The state of before (layout, trust anchor, version in Apps & features) is written
    to `%ProgramFiles%\SelfX.UpdateOld\SelfX.Update.json` and flushed to the disk. Then the content of `%ProgramFiles%\SelfX` is moved
-   into `SelfX.UpdateOld` and the new `App` and `Config` are moved in. These are renames on the same drive, so they take moments.
+   into `SelfX.UpdateOld` and the new `App`, `Config` and `System` are moved in. These are renames on the same drive, so they take moments.
    Locked entries are retried for 20 seconds. The folder `%ProgramFiles%\SelfX` itself stays, so `App\SelfX.exe` keeps its path:
    the entry of the status icon in the taskbar settings and the choice "always show" stay.
 4. **Finish.** Rights, a second check of the installed files, event log, trust anchor, debug key, service, shortcuts, Apps &

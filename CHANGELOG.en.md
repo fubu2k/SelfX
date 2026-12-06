@@ -32,6 +32,19 @@ workflow checks that tag and `Version.txt` match.
   removed, and no longer by path at the end. A user can create that folder (for example again before the next try after exit code
   1618) and could swap a folder in it for a junction while it was deleted. Without the helper (install folder already gone) the
   folder stays. `Uninstall.log` then ends before the folder is deleted.
+- The service reads and starts only a private copy of the installation, `%ProgramFiles%\SelfX\System\App` and `System\Config`,
+  which only SYSTEM and administrators can open. Before, every user could read the files that the service checks and starts, so a
+  user could open one of them in a way that nobody else could read it (or lock a part of it), and then no SYSTEM action started for
+  any user. `Install.ps1` writes the copy with its final rights from the first moment and checks it with the same lists as `App` and
+  `Config`; the service checks before every start that no other account can open anything in it (event 4005 otherwise).
+- Changed behaviour: the installation takes about twice the disk space (each file is there twice). The window, the status icon and
+  the users keep using `App` and `Config`. A configuration package (`-ConfigOnly`) also exchanges `System\Config`; on an
+  installation without `System` (before 3.1.2) it stops without a change: install the full package first. Detection reports SelfX
+  as not installed when the private copy is missing or holds another version, so Intune installs the full package again.
+  `Uninstall.ps1` also removes the new work folders `SelfX.SystemConfigStage` and `SelfX.SystemConfigOld`.
+- Not tried on a device: installation, update from 3.1.1, `-ConfigOnly`, uninstallation and Autopilot with the private copy, and a
+  lock of a second signed-in user on a file of `App` or `Config` while an action starts (the tests without administrator rights
+  passed, the lock test with the account of the test).
 
 ## 3.1.1 (2026-12-05)
 

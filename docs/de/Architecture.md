@@ -902,8 +902,20 @@ Paket                                     Gerät (%ProgramFiles%\SelfX)
   Projekts mit gleichem Namen hat immer Vorrang. `HealthStatus.ps1` wendet dieselbe Regel auf
   eigene Prüfskripte an.
 - Die Dateiprüfung vergleicht `App` mit `SelfX.Code.json` und `Config` mit `SelfX.Config.json`; eine
-  Datei zählt nur im Ordner ihrer Liste. In `%ProgramFiles%\SelfX` selbst darf nichts außer den
-  zwei Ordnern liegen (ein leerer Ordner, den ein laufendes Programm noch nutzt, ist erlaubt).
+  Datei zählt nur im Ordner ihrer Liste. In `%ProgramFiles%\SelfX` selbst darf nichts außer
+  `App`, `Config` und `System` liegen (ein leerer Ordner, den ein laufendes Programm noch nutzt, ist erlaubt).
+- **Private Kopie für SYSTEM.** Wer eine Datei lesen darf, kann sie so öffnen, dass niemand sonst sie lesen kann, oder einen Teil
+  von ihr sperren; ein normaler Benutzer könnte so jede SYSTEM-Aktion aller Benutzer stoppen. Deshalb schreibt `Install.ps1` eine
+  zweite Kopie von `App` und `Config` nach `%ProgramFiles%\SelfX\System\App` und `System\Config`, die nur SYSTEM und
+  Administratoren öffnen können (Regeln per SID, nicht geerbt, Besitzer SYSTEM oder Administratoren). Jeder Ordner und jede Datei
+  dort wird im selben Aufruf mit diesen Rechten angelegt. Benutzer lesen `App` und `Config` (Fenster, Statussymbol, Katalog,
+  Sprachdateien); der Dienst liest, prüft, sperrt und startet nur `System\App` und `System\Config` (`GetSystemCodeRoot`), mit
+  denselben Listen. Vor jedem Start prüft er neben den Rechten der Installation, dass keine andere Identität in `System` eine
+  Zulassungsregel hat (auch keine nur für untergeordnete Einträge), dass dort nichts ein Link ist und dass der Besitzer vertraut
+  ist (`IsSystemCopyPrivate`, sonst Ereignis 4005 und kein Start, auch bei `Service_FileCheck` = `Audit`). Von `App` und `Config`
+  liest er nur die Rechte, die eine Sperre nicht blockieren kann. Eine Sperre eines Benutzers kann weiterhin PowerShell 7 selbst,
+  das Fenster und die Kopien eines Updates oder von `-ConfigOnly` blockieren, solange sie laufen; diese enden mit Exitcode 1618 und
+  Intune versucht es erneut.
 - Bilder in `Tool_Config.xml`: `Branding\...` liegt in `Config`, ein anderer relativer Wert ist ein
   Standardbild in `App`, ein vollständiger Pfad wird unverändert verwendet.
 - **Umstellung.** Eine Installation in einem älteren Aufbau (alles direkt in
@@ -916,7 +928,7 @@ Paket                                     Gerät (%ProgramFiles%\SelfX)
   als LocalSystem in einem eigenen Prozess läuft. Ein Fehler stellt alten Inhalt, Anker und Dienst in zwei Phasen wieder her
   (aus `SelfX.Update.json` wird `SelfX.Undo.json`, sobald jeder neue Eintrag draußen ist; ein späterer Lauf hält die alten
   Dateien so nie für neue). Das Update ist vollständig, sobald der leere geschützte Ordner `SelfX.UpdateDone` existiert. Die
-  Arbeitsordner liegen neben dem Installationsordner (der Dienst lehnt darin alles außer `App` und `Config` ab), haben feste
+  Arbeitsordner liegen neben dem Installationsordner (der Dienst lehnt darin alles außer `App`, `Config` und `System` ab), haben feste
   Namen und geschützte Rechte ab dem Anlegen; ein Arbeitsordner, der ein Link ist, nicht SYSTEM oder Administratoren gehört oder
-  für andere beschreibbar ist, wird nie benutzt. Darin läuft nichts: Der Dienst startet nur aus `%ProgramFiles%\SelfX\App` und
-  `Config`. Einzelheiten: [Installation](Installation.md#update-mit-rückweg).
+  für andere beschreibbar ist, wird nie benutzt. Darin läuft nichts: Der Dienst startet nur aus `%ProgramFiles%\SelfX\System\App` und
+  `System\Config`. Einzelheiten: [Installation](Installation.md#update-mit-rückweg).

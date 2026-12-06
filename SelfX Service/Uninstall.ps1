@@ -7,7 +7,7 @@
     waits up to thirty seconds for removal, deletes configured shortcuts from the public
     desktop and machine Start Menu, and removes the HKLM Apps & Features entry. Deletes
     the entire InstallFolder (default ProgramFiles\SelfX), including local customizations. Both layouts are removed: the
-    current one (InstallFolder\App and InstallFolder\Config) and the older one (all files directly in InstallFolder).
+    current one (InstallFolder\App, InstallFolder\Config and the private copy InstallFolder\System) and the older one (all files directly in InstallFolder).
     ProgramData\SelfX logs are retained unless -RemoveLogs deletes that directory too (with the delete helper, before the install
     folder is removed). Folders in ProgramData\SelfX are deleted without following junctions or symbolic links (a link is removed,
     never the folder it points to), because users can create links in their own Logs\Users folder.
@@ -32,7 +32,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.12
+    Version : 3.1.13
 
     History:
     Version  Date        Author               Change
@@ -82,6 +82,8 @@
                                               removed, never by path: a user can create that folder again after a run that ends with 1618 and swap a
                                               folder in it for a junction while it is deleted. Without the helper it is not deleted. Remove-SelfXTree
                                               (delete by path) removed; the transcript ends before the folder is deleted
+    3.1.13   2026-12-06  fubu2k               F15/F16/F24: also removes the work folders of the private copy of -ConfigOnly (InstallFolder.SystemConfigStage,
+                                              .SystemConfigOld, .SystemConfigStage.Failed); the private copy System is removed with the install folder
 #>
 
 [CmdletBinding()]
@@ -156,13 +158,14 @@ function Remove-SelfXTreeSafe
 	return $false
 }
 
-# Removes the work folders that Install.ps1 can leave next to the install folder (-ConfigOnly: .ConfigStage, .ConfigOld, .ConfigStage.Failed;
+# Removes the work folders that Install.ps1 can leave next to the install folder (-ConfigOnly: .ConfigStage, .ConfigOld, .ConfigStage.Failed and
+# for the private copy System\Config .SystemConfigStage, .SystemConfigOld, .SystemConfigStage.Failed;
 # update with a way back: .UpdateStage, .UpdateOld, .UpdateDone, .UpdateFailed) with the delete helper: a folder, a file, a junction or a
 # link at their place is removed, a link is never followed. Returns the paths that were found.
 function Remove-SelfXInstallWorkFolder
 {
 	param([Parameter(Mandatory = $true)][string]$InstallFolder, [Parameter(Mandatory = $true)][string]$SafeDeleteExe)
-	ForEach($Suffix in @('.ConfigStage', '.ConfigOld', '.ConfigStage.Failed', '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed'))
+	ForEach($Suffix in @('.ConfigStage', '.ConfigOld', '.ConfigStage.Failed', '.SystemConfigStage', '.SystemConfigOld', '.SystemConfigStage.Failed', '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed'))
 	{
 		$WorkFolder = $InstallFolder.TrimEnd('\') + $Suffix
 		If(Test-Path -LiteralPath $WorkFolder) { $null = Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $WorkFolder; $WorkFolder }

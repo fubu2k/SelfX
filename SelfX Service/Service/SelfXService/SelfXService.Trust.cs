@@ -575,7 +575,10 @@ namespace SelfX
         {
             bool missing;
             string reason;
-            if (IsInstallationProtected(installRoot, configRoot, installationStopForTest, installationTrustedForTest, out missing, out reason)) return true;
+            bool ok = IsInstallationProtected(installRoot, configRoot, installationStopForTest, installationTrustedForTest, out missing, out reason);
+            // The private copy: nobody but SYSTEM and Administrators (TrustedInstaller) may open any part of it (F15/F16/F24).
+            if (ok && systemCopy) ok = IsSystemCopyPrivate(installRoot, installationTrustedForTest, out missing, out reason);
+            if (ok) return true;
             if (missing)
             {
                 Log(ReasonTag(ReasonInstallationIncomplete) + "The installation is incomplete (" + reason + "; an update may be running); '" + scriptName + "' was not started.");
@@ -583,7 +586,7 @@ namespace SelfX
             }
             Log(ReasonTag(ReasonInstallationUnprotected) + "The installation is not protected: " + reason + "; '" + scriptName + "' was not started.");
             // Fixed text: the reason (it can name the SID of an account and a path) is written to the SelfX log only.
-            SecurityEvent(EventFilesChanged, EventLogEntryType.Error, "The SelfX installation folder or a file in it can be changed by normal users, or its rights cannot be read; SelfX actions as SYSTEM are not started (also with Service_FileCheck=Audit). Install SelfX again. See the SelfX log.");
+            SecurityEvent(EventFilesChanged, EventLogEntryType.Error, "The SelfX installation folder or a file in it can be changed by normal users, its private copy for SYSTEM can be opened by them, or its rights cannot be read; SelfX actions as SYSTEM are not started (also with Service_FileCheck=Audit). Install SelfX again. See the SelfX log.");
             return false;
         }
 
@@ -613,6 +616,109 @@ namespace SelfX
                     if (!IsProtectedAgainstChange(security, entry.FullName, DirectChangeRights, trustedSids, out reason)) return false;
                     if (subfolder != null) folders.Push(subfolder);
                 }
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// F15/F16/F24: the private copy (GetSystemCodeRoot) is what the service reads, hashes, pins and starts. Anyone who may open a
+        /// file can open it with share mode 0 or lock a byte range of it, and SYSTEM then cannot read it; the same holds for listing a
+        /// folder. So before every start the folder System and every file and folder below it must be owned by SYSTEM or Administrators
+        /// (TrustedInstaller; an owner may always change the rights) and no allow rule may name another identity, whatever the right and
+        /// also when it only applies to child items. A link below System is refused here (it is never followed). App and Config of the
+        /// users next to System are checked only as folders (DirectChangeRights): their rights are read with READ_CONTROL, which a lock
+        /// of a user does not block, and they are never listed or read. codeRoot is System\App. Returns false with missing = true when a
+        /// folder is not there (an update exchanges System by renames), otherwise with the reason; both start nothing. Tests only:
+        /// trustedSids as in IsPathChainProtected.
+        /// </summary>
+        static bool IsSystemCopyPrivate(string codeRoot, string[] trustedSids, out bool missing, out string reason)
+        {
+            missing = false;
+            reason = "";
+            if (trustedSids == null) trustedSids = TrustedWriterSids;
+            try
+            {
+                DirectoryInfo system = new DirectoryInfo(Path.GetFullPath(codeRoot).TrimEnd('\\')).Parent;
+                if (system == null || system.Parent == null || !string.Equals(system.Name, SystemCopyFolderName, StringComparison.OrdinalIgnoreCase))
+                {
+                    reason = "the code folder is not in the folder " + SystemCopyFolderName;
+                    return false;
+                }
+                foreach (string name in new[] { "App", "Config" })
+                {
+                    DirectoryInfo userCopy = new DirectoryInfo(Path.Combine(system.Parent.FullName, name));
+                    if (!userCopy.Exists)
+                    {
+                        missing = true;
+                        reason = "'" + userCopy.FullName + "' is missing";
+                        return false;
+                    }
+                    if (!IsProtectedAgainstChange(userCopy.GetAccessControl(), userCopy.FullName, DirectChangeRights, trustedSids, out reason)) return false;
+                }
+                if (!system.Exists)
+                {
+                    missing = true;
+                    reason = "'" + system.FullName + "' is missing";
+                    return false;
+                }
+                Stack<DirectoryInfo> folders = new Stack<DirectoryInfo>();
+                if (!IsEntryPrivate(system, trustedSids, out reason)) return false;
+                folders.Push(system);
+                while (folders.Count > 0)
+                {
+                    DirectoryInfo folder = folders.Pop();
+                    foreach (FileSystemInfo entry in folder.EnumerateFileSystemInfos())
+                    {
+                        if (!IsEntryPrivate(entry, trustedSids, out reason)) return false;
+                        DirectoryInfo subfolder = entry as DirectoryInfo;
+                        if (subfolder != null) folders.Push(subfolder);
+                    }
+                }
+                return true;
+            }
+            catch (DirectoryNotFoundException)
+            {
+                missing = true;
+                reason = "a folder disappeared during the check";
+                return false;
+            }
+            catch (FileNotFoundException)
+            {
+                missing = true;
+                reason = "a file disappeared during the check";
+                return false;
+            }
+            catch (Exception ex)
+            {
+                // Fail closed: when the rights cannot be read, nothing is started.
+                reason = "the rights could not be read (" + ex.GetType().Name + ")";
+                return false;
+            }
+        }
+
+        /// <summary>One entry of the private copy: no link, a trusted owner, no allow rule of another identity. Throws when the rights cannot be read.</summary>
+        static bool IsEntryPrivate(FileSystemInfo entry, string[] trustedSids, out string reason)
+        {
+            reason = "";
+            if ((entry.Attributes & FileAttributes.ReparsePoint) != 0)
+            {
+                reason = "'" + entry.FullName + "' is a link";
+                return false;
+            }
+            DirectoryInfo folder = entry as DirectoryInfo;
+            FileSystemSecurity security = folder != null ? (FileSystemSecurity)folder.GetAccessControl() : ((FileInfo)entry).GetAccessControl();
+            IdentityReference owner = security.GetOwner(typeof(SecurityIdentifier));
+            if (owner == null || Array.IndexOf(trustedSids, owner.Value) < 0)
+            {
+                reason = "'" + entry.FullName + "' of the private copy is owned by " + (owner == null ? "nobody" : owner.Value);
+                return false;
+            }
+            foreach (FileSystemAccessRule rule in security.GetAccessRules(true, true, typeof(SecurityIdentifier)))
+            {
+                if (rule.AccessControlType != AccessControlType.Allow) continue;
+                if (Array.IndexOf(trustedSids, rule.IdentityReference.Value) >= 0) continue;
+                reason = "'" + entry.FullName + "' of the private copy can be opened by normal users (" + rule.IdentityReference.Value + ")";
+                return false;
             }
             return true;
         }

@@ -95,9 +95,16 @@ Import-Module -Name (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Utility\Mic
 . (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\SelfXPackage.Common.ps1')
 # The placement rule of the generator keeps its own name; Install.ps1 has a copy of the same rule under the same name.
 ${function:Common_Test-SelfXListPlacement} = ${function:Test-SelfXListPlacement}
-foreach ($name in 'Get-SelfXFileSha256', 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Test-SelfXFileManifest', 'Get-SelfXPackageToolVersion', 'Test-SelfXInstalledFiles', 'Resolve-SelfXInstalledImage') {
+foreach ($name in 'Get-SelfXFileSha256', 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Test-SelfXFileManifest', 'Get-SelfXPackageToolVersion', 'Test-SelfXInstalledFiles', 'Resolve-SelfXInstalledImage',
+	'Get-SelfXPrivateSecurity', 'Get-SelfXPrivateProblem', 'New-SelfXPrivateFolder', 'Copy-SelfXPrivateFile', 'Copy-SelfXPrivateTree', 'Test-SelfXPrivateTree', 'Copy-SelfXSystemCopy') {
 	. ([scriptblock]::Create((Get-FunctionText (Join-Path $PSScriptRoot 'Install.ps1') $name)))
 }
+# F15/F16/F24: the private copy System is made and checked with the rights of the installation; this test runs without administrator
+# rights, so its own account is added to SYSTEM and the administrators (the parameters for the tests of these functions).
+$privateSids = @('S-1-5-18', 'S-1-5-32-544', [Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+$PSDefaultParameterValues['Copy-SelfXSystemCopy:FullControlSids'] = $privateSids
+$PSDefaultParameterValues['Copy-SelfXPrivateTree:FullControlSids'] = $privateSids
+$PSDefaultParameterValues['Test-SelfXInstalledFiles:PrivateSids'] = $privateSids
 
 $root = Join-Path ([IO.Path]::GetTempPath()) ('SelfXFileManifestTest_' + [guid]::NewGuid().ToString('N'))
 $pristine = Join-Path $root 'pristine'
@@ -157,9 +164,9 @@ function Get-ListFiles([string]$Path) {
 	return $files
 }
 # What Install.ps1 does: App\* (with SelfX.Code.json and Licenses), Uninstall.ps1, the programs from Bin, the DLLs from Bin\Audio, Bin\Disturb, Bin\Native and Bin\Search into
-# App, and Config\* (with SelfX.Config.json) into Config.
+# App, and Config\* (with SelfX.Config.json) into Config; then the private copy System\App and System\Config (Copy-SelfXSystemCopy).
 $installed = Join-Path $root 'installed'
-function New-InstalledCopy {
+function New-InstalledCopy([switch]$NoSystemCopy) {
 	if (Test-Path -LiteralPath $installed) { Remove-Item -LiteralPath $installed -Recurse -Force }
 	$app = Join-Path $installed 'App'
 	$config = Join-Path $installed 'Config'
@@ -172,6 +179,16 @@ function New-InstalledCopy {
 	Copy-Item -LiteralPath (Join-Path $pristine 'Bin\Disturb') -Destination (Join-Path $app 'Disturb') -Recurse
 	Copy-Item -LiteralPath (Join-Path $pristine 'Bin\Native') -Destination (Join-Path $app 'Native') -Recurse
 	Copy-Item -LiteralPath (Join-Path $pristine 'Bin\Search') -Destination (Join-Path $app 'Search') -Recurse
+	if (-not $NoSystemCopy) { $null = Copy-SelfXSystemCopy -InstallFolder $installed }
+}
+# Only the DACL is read and written (Set-Acl would also write the SACL, which needs SeSecurityPrivilege).
+function Add-AllowRule([string]$Path, [string]$Sid, [string]$Rights = 'Read') {
+	$item = Get-Item -LiteralPath $Path -Force
+	$sections = [Security.AccessControl.AccessControlSections]::Access
+	$acl = $(if ($PSVersionTable.PSEdition -eq 'Desktop') { $item.GetAccessControl($sections) } elseif ($item.PSIsContainer) { [IO.FileSystemAclExtensions]::GetAccessControl([IO.DirectoryInfo]$item, $sections) } else { [IO.FileSystemAclExtensions]::GetAccessControl([IO.FileInfo]$item, $sections) })
+	$rule = $(if ($item.PSIsContainer) { New-Object Security.AccessControl.FileSystemAccessRule((New-Object Security.Principal.SecurityIdentifier($Sid)), $Rights, 'ContainerInherit, ObjectInherit', 'InheritOnly', 'Allow') } else { New-Object Security.AccessControl.FileSystemAccessRule((New-Object Security.Principal.SecurityIdentifier($Sid)), $Rights, 'Allow') })
+	$acl.AddAccessRule($rule)
+	if ($PSVersionTable.PSEdition -eq 'Desktop') { $item.SetAccessControl($acl) } elseif ($item.PSIsContainer) { [IO.FileSystemAclExtensions]::SetAccessControl([IO.DirectoryInfo]$item, $acl) } else { [IO.FileSystemAclExtensions]::SetAccessControl([IO.FileInfo]$item, $acl) }
 }
 try {
 	New-Item -ItemType Directory -Path $pristine -Force | Out-Null
@@ -696,6 +713,49 @@ try {
 	Assert-Throws { Test-SelfXInstalledFiles -InstallFolder $installed } 'listed in both SelfX.Code.json and SelfX.Config.json' 'installed: a file in both lists is refused'
 	New-InstalledCopy; Add-Content -LiteralPath (Join-Path $installed 'Config\Branding\company_logo.png') -Value 'x'
 	Assert-Throws { Test-SelfXInstalledFiles -InstallFolder $installed } 'Branding/company_logo.png in the folder Config does not match its SHA256 in SelfX.Config.json' 'installed: a changed logo is reported against SelfX.Config.json'
+
+	# F15/F16/F24: the private copy System that the service reads.
+	New-InstalledCopy
+	Assert-Equal (@(Get-ChildItem -LiteralPath $installed -Force | ForEach-Object { $_.Name } | Sort-Object) -join ',') 'App,Config,System' 'private copy: the install folder holds App, Config and System'
+	Assert-Equal (@(Get-ChildItem -LiteralPath (Join-Path $installed 'System') -Force | ForEach-Object { $_.Name } | Sort-Object) -join ',') 'App,Config' 'private copy: System holds App and Config'
+	Assert-Equal ((Get-ChildItem -LiteralPath (Join-Path $installed 'System') -Recurse -Force -File).Count) ((Get-ChildItem -LiteralPath $installed -Recurse -Force -File).Count / 2) 'private copy: System holds a copy of every file'
+	Assert-Equal (Test-SelfXPrivateTree -Path (Join-Path $installed 'System') -TrustedSids $privateSids) '' 'private copy: every folder and file is private'
+	$systemAcl = Get-Acl -LiteralPath (Join-Path $installed 'System\Config\Issues_List.xml')
+	Assert-Equal $systemAcl.AreAccessRulesProtected $true 'private copy: the rules of a file are not inherited'
+	Assert-Equal (@($systemAcl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique) -join ',') (@($privateSids | Sort-Object) -join ',') 'private copy: a file names only SYSTEM, the administrators (and the account of the test)'
+	Assert-Equal ((Test-SelfXPrivateTree -Path (Join-Path $installed 'System') -TrustedSids @('S-1-5-18', 'S-1-5-32-544')) -like 'the folder itself: its owner is S-1-5-21-*') $true 'private copy: an owner other than SYSTEM or the administrators is refused (here the account of the test)'
+	Assert-Throws { Copy-SelfXSystemCopy -InstallFolder $installed } 'exists' 'private copy: an existing System is never taken over (created new only)'
+	New-InstalledCopy -NoSystemCopy
+	Assert-Throws { Test-SelfXInstalledFiles -InstallFolder $installed } 'The private copy System is missing in the installation folder' 'private copy: a missing System is refused'
+	New-InstalledCopy; Add-AllowRule (Join-Path $installed 'System\Config\Issues_List.xml') 'S-1-5-32-545'
+	Assert-Throws { Test-SelfXInstalledFiles -InstallFolder $installed } 'The private copy System is not private: Config/Issues_List.xml: S-1-5-32-545 may open it' 'private copy: a file that Users can read is refused'
+	New-InstalledCopy; Add-AllowRule (Join-Path $installed 'System\App') 'S-1-5-11'
+	Assert-Throws { Test-SelfXInstalledFiles -InstallFolder $installed } 'App: S-1-5-11 may open it' 'private copy: an inherit-only rule for Authenticated Users on a folder is refused'
+	New-InstalledCopy; Add-AllowRule (Join-Path $installed 'System') 'S-1-1-0'
+	Assert-Throws { Test-SelfXInstalledFiles -InstallFolder $installed } 'the folder itself: S-1-1-0 may open it' 'private copy: a rule for Everyone on System is refused'
+	New-InstalledCopy; [IO.File]::WriteAllText((Join-Path $installed 'System\Config\Issues_List.xml'), '<changed />')
+	Assert-Throws { Test-SelfXInstalledFiles -InstallFolder $installed } 'Issues_List.xml in the folder System\\Config does not match its SHA256 in SelfX.Config.json' 'private copy: a changed file in System is refused'
+	New-InstalledCopy; Remove-Item -LiteralPath (Join-Path $installed 'System\App\Scripts_to_run\SelfX_Device_SyncTime.ps1')
+	Assert-Throws { Test-SelfXInstalledFiles -InstallFolder $installed } 'SelfX_Device_SyncTime.ps1 is missing in the folder System\\App' 'private copy: a missing script in System is refused'
+	New-InstalledCopy; $null = Copy-SelfXPrivateFile -Source (Join-Path $installed 'App\Self_X.ps1') -Destination (Join-Path $installed 'System\App\Planted.ps1') -FullControlSids $privateSids
+	Assert-Throws { Test-SelfXInstalledFiles -InstallFolder $installed } 'System/App/Planted.ps1 is not listed in SelfX.Code.json' 'private copy: an unlisted file in System is refused'
+	New-InstalledCopy; New-SelfXPrivateFolder -Path (Join-Path $installed 'System\Extra') -FullControlSids $privateSids
+	Assert-Throws { Test-SelfXInstalledFiles -InstallFolder $installed } 'System\\Extra is not part of the private copy' 'private copy: another folder in System is refused'
+	New-InstalledCopy; $codeFiles = Get-ListFiles (Join-Path $installed 'System\App\SelfX.Code.json'); $codeFiles.Remove('Scripts_to_run/SelfX_Device_SyncTime.ps1'); Remove-Item -LiteralPath (Join-Path $installed 'System\App\Scripts_to_run\SelfX_Device_SyncTime.ps1')
+	Remove-Item -LiteralPath (Join-Path $installed 'System\App\SelfX.Code.json'); $listText = ([ordered]@{ ManifestVersion = 1; ToolVersion = (Get-SelfXPackageToolVersion -PackageFolder $installed); Files = $codeFiles } | ConvertTo-Json -Depth 4)
+	$listFile = Join-Path $root 'other.Code.json'; [IO.File]::WriteAllText($listFile, $listText); $null = Copy-SelfXPrivateFile -Source $listFile -Destination (Join-Path $installed 'System\App\SelfX.Code.json') -FullControlSids $privateSids
+	Assert-Throws { Test-SelfXInstalledFiles -InstallFolder $installed } 'System\\App\\SelfX.Code.json differs from App\\SelfX.Code.json: the private copy is not the installed version' 'private copy: another code list in System (consistent with its files) is refused'
+	New-InstalledCopy
+	$junctionTarget = Join-Path $root 'junction-target'; New-Item -ItemType Directory -Path $junctionTarget -Force | Out-Null
+	Remove-Item -LiteralPath (Join-Path $installed 'System\Config\Branding') -Recurse -Force
+	New-Item -ItemType Junction -Path (Join-Path $installed 'System\Config\Branding') -Target $junctionTarget | Out-Null
+	Assert-Throws { Test-SelfXInstalledFiles -InstallFolder $installed } 'Config/Branding is a junction or a link' 'private copy: a junction in System is refused'
+	[IO.Directory]::Delete((Join-Path $installed 'System\Config\Branding'))
+	Assert-Throws { Copy-SelfXPrivateTree -From $junctionTarget -To (Join-Path $installed 'System\Config') } 'exists' 'private copy: Copy-SelfXPrivateTree never writes into an existing folder'
+	New-InstalledCopy; $from = Join-Path $root 'with-link'; New-Item -ItemType Directory -Path $from -Force | Out-Null
+	New-Item -ItemType Junction -Path (Join-Path $from 'Linked') -Target $junctionTarget | Out-Null
+	Assert-Throws { Copy-SelfXPrivateTree -From $from -To (Join-Path $root 'with-link-copy') } 'link' 'private copy: Copy-SelfXPrivateTree does not follow a junction of the source'
+	[IO.Directory]::Delete((Join-Path $from 'Linked'))
 
 	# The icon rule of Install.ps1 (shortcuts) equals Get-SelfXImagePath of SelfXPaths.ps1 (window, status icon).
 	. (Join-Path $PSScriptRoot 'Sources\SelfXPaths.ps1')

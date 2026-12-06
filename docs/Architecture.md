@@ -865,7 +865,18 @@ Package                                   Device (%ProgramFiles%\SelfX)
   the same name always wins. `HealthStatus.ps1` applies the same rule to own health scripts.
 - The file check compares `App` with `SelfX.Code.json` and `Config` with `SelfX.Config.json`; a file
   is accepted only in the folder of its list. `%ProgramFiles%\SelfX` itself may hold nothing but
-  the two folders (an empty folder that a running program still uses is allowed).
+  `App`, `Config` and `System` (an empty folder that a running program still uses is allowed).
+- **Private copy for SYSTEM.** Anyone who may read a file can open it so that nobody else can read it, or lock a part of it; a
+  standard user could so stop every SYSTEM action of all users. So `Install.ps1` writes a second copy of `App` and `Config` into
+  `%ProgramFiles%\SelfX\System\App` and `System\Config`, which only SYSTEM and administrators can open (rules by SID, not
+  inherited, owner SYSTEM or Administrators). Every folder and file there is created with these rights in the same call. Users read
+  `App` and `Config` (window, status icon, catalog, language files); the service reads, checks, pins and starts only `System\App`
+  and `System\Config` (`GetSystemCodeRoot`), with the same lists. Before every start it checks, besides the rights of the
+  installation, that no other identity has any allow rule in `System` (also one only for child items), that nothing there is a link
+  and that its owner is trusted (`IsSystemCopyPrivate`, event 4005 and nothing starts otherwise, also with
+  `Service_FileCheck` = `Audit`). Of `App` and `Config` it reads only their rights, which a lock cannot block. A lock of a user
+  can still block PowerShell 7 itself, the window and the copies of an update or of `-ConfigOnly` while they run; these stop with
+  exit code 1618 and Intune tries again.
 - Images in `Tool_Config.xml`: `Branding\...` is in `Config`, another relative value is a default
   image in `App`, a full path is used as it is.
 - **Migration.** An installation in an older layout (everything directly in
@@ -878,6 +889,6 @@ Package                                   Device (%ProgramFiles%\SelfX)
   A failure puts the old content, the anchor and the service back in two phases (`SelfX.Update.json` becomes `SelfX.Undo.json`
   once every new entry is out, so a later run never takes the old files for new ones). The update is complete when the empty
   protected folder `SelfX.UpdateDone` exists. The work folders are next to the install folder (the service refuses anything
-  besides `App` and `Config` inside it), have fixed names and protected rights from the moment they are created; a work folder
+  besides `App`, `Config` and `System` inside it), have fixed names and protected rights from the moment they are created; a work folder
   that is a link, not owned by SYSTEM or administrators, or writable by others is never used. Nothing in them runs: the service
-  starts only from `%ProgramFiles%\SelfX\App` and `Config`. Details: [Installation](Installation.md#update-with-a-way-back).
+  starts only from `%ProgramFiles%\SelfX\System\App` and `System\Config`. Details: [Installation](Installation.md#update-with-a-way-back).

@@ -338,7 +338,7 @@ Get-ChildItem '.\SelfX Service' -Filter 'Test-*.ps1' | ForEach-Object {
 
 ## Deinstallation
 
-`Uninstall.ps1` entfernt den Dienst, `%ProgramFiles%\SelfX` (mit `App` und `Config`), die Verknüpfungen (der eingestellte Name, *SelfX Service* und der alte
+`Uninstall.ps1` entfernt den Dienst, `%ProgramFiles%\SelfX` (mit `App`, `Config` und `System`), die Verknüpfungen (der eingestellte Name, *SelfX Service* und der alte
 Standardname; nur einfache Verknüpfungsdateien, die auf `SelfX.exe` im Installationsordner zeigen), den Eintrag
 unter Apps & Features, den Autostart des Statussymbols, den Status-Cache und die Berichte.
 Offene SelfX-Fenster und Statussymbole werden vorher geschlossen. Hält ein anderes
@@ -429,7 +429,10 @@ Konfigurations-Apps: Eine neuere ersetzt eine ältere, die Geräte installieren 
 
 Der Ordner `Config` wird durch Umbenennen getauscht: Der neue Ordner wird neben den Installationsordner kopiert und dort geprüft, dann wird `Config` in `SelfX.ConfigOld` (neben dem Installationsordner) und der neue
 Ordner in `Config` umbenannt; bei einem Fehler kommt der alte Ordner zurück. Die Ordner neben dem Installationsordner heißen `SelfX.ConfigStage` und `SelfX.ConfigOld` (der Dienst startet
-keine Skripte, wenn der Installationsordner mehr als `App` und `Config` enthält). Das Skript einer laufenden Aktion hält Dateien offen: Der Austausch wartet und versucht es etwa
+keine Skripte, wenn der Installationsordner mehr als `App`, `Config` und `System` enthält). Danach wird die private Kopie `System\Config`, die der Dienst liest,
+auf dieselbe Weise getauscht (`SelfX.SystemConfigStage`, `SelfX.SystemConfigOld`; angelegt mit den Rechten der privaten Kopie). Eine Installation ohne den Ordner
+`System` (vor 3.1.2) wird abgelehnt, bevor sich etwas ändert: Installiere zuerst das vollständige Paket. Scheitert nur die private Kopie, zeigt das Fenster schon
+die neue Konfiguration, und der Dienst behält die bisherige, bis das Paket erneut läuft. Das Skript einer laufenden Aktion hält Dateien offen: Der Austausch wartet und versucht es etwa
 20 Sekunden lang erneut, dann endet er mit Exitcode 1618 (vorübergehender Fehler) und Intune versucht es später noch einmal. Das Ergebnis steht in `%ProgramData%\SelfX\Logs\Install.log`.
 
 **Erkennung und das vollständige Paket.** Nach einer neuen Code-Version ersetzt das vollständige Paket `Config` durch die Konfiguration seines eigenen Builds. Das Konfigurationspaket
@@ -729,15 +732,18 @@ und die bisherige Installation bleibt unverändert. Danach:
    `Uninstall.ps1`, die Lizenztexte in `App\Licenses`, `SelfX.Code.json`) und `Config` (Konfiguration: die Einstellungsdateien,
    `Branding`, deine eigenen Skripte und Sprachdateien, `SelfX.Config.json`). Benutzer dürfen
    dort nur lesen und ausführen; SYSTEM und Administratoren haben Vollzugriff (dieselben
-   Rechte wie bisher).
+   Rechte wie bisher). Außerdem schreibt es eine private Kopie beider Ordner nach `System\App` und
+   `System\Config`, die nur SYSTEM und Administratoren öffnen können; der Dienst liest und startet nur diese Kopie,
+   so kann ein Benutzer, der eine Datei von `App` oder `Config` offen hält, seine Aktionen nicht stoppen. Die Kopie belegt
+   denselben Platz noch einmal.
 3. Es installiert `SelfXService.exe` (den Dienst) und `SelfX.exe` (einen kleinen Starter
    ohne Konsolenfenster, der SelfX oder das Statussymbol mit einem versteckten
    PowerShell 7 startet) nach `App`. Für das Statussymbol läuft `SelfX.exe` weiter, solange
    das Symbol läuft: Das Symbol gehört zu seinem versteckten Fenster, deshalb nennt Windows es
    in den Einstellungen der Taskleiste *SelfX Service* (ein Prozess je angemeldetem Nutzer,
    etwa 7 MB privater Speicher und 26 MB Arbeitssatz, gemessen auf Windows 11 26H2; auf einem
-   Terminalserver mal der Zahl der Nutzer mit Statussymbol). Es prüft die installierten Dateien noch einmal gegen
-   beide Listen; außer `App` und `Config` darf in `%ProgramFiles%\SelfX` nichts übrig sein.
+   Terminalserver mal der Zahl der Nutzer mit Statussymbol). Es prüft die installierten Dateien und die private Kopie noch einmal gegen
+   beide Listen; außer `App`, `Config` und `System` darf in `%ProgramFiles%\SelfX` nichts übrig sein.
 4. Es registriert und startet den Dienst `SelfXService` (LocalSystem, automatischer Start,
    Neustart nach einem Fehler) und begrenzt seine Rechte.
 5. Es legt Verknüpfungen auf dem öffentlichen Desktop und im Startmenü an und einen
@@ -795,14 +801,14 @@ einem Fehler zurückkommt und wann ein zweiter Lauf nötig ist, steht unten. Die
 1. **Prüfen ohne Änderung.** Windows, im Vertrauensmodus Signatur die Signaturen, die Programme in `Bin`, beide Listen des Pakets,
    die Version, `Tool_Config.xml` und PowerShell 7. Ein Fehler endet mit Exitcode 1, bevor `%ProgramData%\SelfX` oder der
    Installationsordner berührt wird; den Grund zeigt die Konsole, nicht `Install.log` (das Log beginnt nach diesen Prüfungen).
-2. **Bereitstellen.** Das neue `App` und `Config` werden nach `%ProgramFiles%\SelfX.UpdateStage` kopiert (neben dem
+2. **Bereitstellen.** Das neue `App`, `Config` und die private Kopie `System` werden nach `%ProgramFiles%\SelfX.UpdateStage` kopiert (neben dem
    Installationsordner, dasselbe Laufwerk) und dort geprüft. Der Ordner bekommt seine Rechte schon beim Anlegen: SYSTEM und
    Administratoren Vollzugriff, Benutzer lesen und ausführen. Die installierte Version und ihr Dienst laufen weiter. Ein Fehler hier
    ändert an der installierten Version nichts.
 3. **Tauschen.** Erst jetzt stoppt der Dienst, und jeder SelfX-Prozess endet (Fenster und Statussymbole aller Nutzer, Prüfungen und
    Aktionen des Dienstes; auch eine laufende Aktion wird beendet). Der Stand von vorher (Aufbau, Vertrauensanker, Version in Apps &
    Features) wird nach `%ProgramFiles%\SelfX.UpdateOld\SelfX.Update.json` geschrieben und auf die Platte gebracht. Dann wandert der
-   Inhalt von `%ProgramFiles%\SelfX` nach `SelfX.UpdateOld`, das neue `App` und `Config` wandern hinein. Das sind Umbenennungen auf
+   Inhalt von `%ProgramFiles%\SelfX` nach `SelfX.UpdateOld`, das neue `App`, `Config` und `System` wandern hinein. Das sind Umbenennungen auf
    demselben Laufwerk und dauern Augenblicke. Gesperrte Einträge werden 20 Sekunden lang wiederholt. Der Ordner
    `%ProgramFiles%\SelfX` selbst bleibt, damit behält `App\SelfX.exe` seinen Pfad: Der Eintrag des Statussymbols in den
    Taskleisten-Einstellungen und die Wahl „immer anzeigen“ bleiben.

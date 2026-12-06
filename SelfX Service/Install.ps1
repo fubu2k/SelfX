@@ -22,6 +22,11 @@
     code 1. A run that stopped in the middle (power loss) is finished (UpdateDone) or undone (UpdateOld, with the phase of the way back in
     SelfX.Update.json / SelfX.Undo.json) at the next start; a work folder that is a junction, a link or not protected is never used and is
     removed with the delete helper.
+    Private copy for SYSTEM (F15/F16/F24): App and Config are written a second time into InstallFolder\System\App and System\Config,
+    with rights for SYSTEM and Administrators only (owner SYSTEM or Administrators, not inherited, no other identity), every folder and
+    file created with these rights in the same call. Users read App and Config (window, catalog, language files, user scripts); anyone
+    who can read a file can lock it, so the service reads, checks and starts only the private copy. Both copies must match the same lists
+    (Test-SelfXInstalledFiles); -ConfigOnly replaces Config and then System\Config.
     The package's App and Config end up in InstallFolder\App and InstallFolder\Config, with Uninstall.ps1 in App; Install.ps1 installs the service SelfXService.exe and the console-less
     starter SelfX.exe (SelfXLauncher.cs) used by the shortcuts and the status icon. Both are .NET 10
     programs (self-contained: no .NET runtime is needed on the device) that are built centrally by
@@ -81,7 +86,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.16
+    Version : 3.1.17
 
     History:
     Version  Date        Author               Change
@@ -197,6 +202,12 @@
                                               final owner and rights in one step, an existing folder is judged, locked and then cleaned on one handle; a
                                               link, a file, a folder of another owner or one that another account may change is deleted and created again;
                                               no Get-Item, New-Item or icacls on the path any more
+    3.1.17   2026-12-06  fubu2k               F15/F16/F24: private copy InstallFolder\System (System\App, System\Config) for the service, readable only by
+                                              SYSTEM and Administrators: Copy-SelfXSystemCopy (every folder and file created with its rights in one call,
+                                              a file checked on its own handle before it is written), Test-SelfXPrivateTree; Test-SelfXInstalledFiles
+                                              checks both copies against the same lists and allows System in the install folder; the update moves
+                                              System with App and Config; -ConfigOnly replaces Config and then System\Config (work folders
+                                              InstallFolder.SystemConfigStage and .SystemConfigOld) and refuses an installation without the private copy
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -864,53 +875,82 @@ function Test-SelfXInstalledFiles {
 	# (scripts, licence texts, Audio, Disturb, Native and Search libraries, SelfXService.exe, SelfX.exe, Uninstall.ps1; names relative to App), Config\SelfX.Config.json
 	# the configuration folder Config (names relative to Config). This closes the gap between the check of the package and the copy:
 	# every listed file must exist with the listed SHA256, in exactly one of the two lists; no file in App or Config may be unlisted;
-	# no link may be in the way; and the install folder itself may hold nothing but App and Config (no mixed state with an older
+	# no link may be in the way; and the install folder itself may hold nothing but App, Config and System (no mixed state with an older
 	# layout; an empty folder that a running process still uses as working folder is allowed). Throws at the first difference.
-	# Returns the number of checked files.
+	# F15/F16/F24: the private copy System (System\App, System\Config; Copy-SelfXSystemCopy) is checked the same way against its own copies
+	# of the two lists, which must be byte for byte the lists of App and Config (and so must the catalogs); it must be private
+	# (Test-SelfXPrivateTree: owner SYSTEM or Administrators, no right of another identity, no link) and hold nothing but App and Config.
+	# Returns the number of checked files of App and Config.
 	# With -SignedPackage (trust mode Signature) the signed catalog next to each list (App\SelfX.Code.cat, Config\SelfX.Config.cat)
 	# must exist and is not counted as an unlisted file; without the switch a catalog is refused like every unlisted file.
-	param([Parameter(Mandatory = $true)][string]$InstallFolder, [switch]$SignedPackage)
+	# PrivateSids is a parameter for the tests only (a test without administrator rights adds its own account).
+	param([Parameter(Mandatory = $true)][string]$InstallFolder, [switch]$SignedPackage, [string[]]$PrivateSids = @('S-1-5-18', 'S-1-5-32-544'))
 	$Root = [IO.Path]::GetFullPath($InstallFolder).TrimEnd('\')
+	$System = Join-Path $Root 'System'
 	$Count = 0
-	$Listed = @{}
-	ForEach($List in @(@{ Name = 'SelfX.Code.json'; Folder = 'App'; Catalog = 'SelfX.Code.cat' }, @{ Name = 'SelfX.Config.json'; Folder = 'Config'; Catalog = 'SelfX.Config.cat' }))
+	ForEach($Place in @(@{ Root = $Root; Shown = '' }, @{ Root = $System; Shown = 'System\' }))
 	{
-		$ListName = $List.Name
-		$FolderRoot = Join-Path $Root $List.Folder
-		$FolderItem = Get-Item -LiteralPath $FolderRoot -Force -ErrorAction SilentlyContinue
-		If(-not $FolderItem -or -not $FolderItem.PSIsContainer) { throw "The folder $($List.Folder) is missing in the installation folder." }
-		If($FolderItem.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "The folder $($List.Folder) in the installation folder is a link." }
-		$ManifestPath = Join-Path $FolderRoot $ListName
-		If(-not (Test-Path -LiteralPath $ManifestPath -PathType Leaf)) { throw "$($List.Folder)\$ListName is missing in the installation folder." }
-		If($SignedPackage -and -not (Test-Path -LiteralPath (Join-Path $FolderRoot $List.Catalog) -PathType Leaf)) { throw "$($List.Folder)\$($List.Catalog) is missing in the installation folder." }
-		ForEach($Entry in @(Read-SelfXFileList -Path $ManifestPath -ListName $ListName -Where 'the installation folder'))
+		If($Place.Shown)
 		{
-			$Relative = $Entry.Name
-			If($Listed.ContainsKey($Relative.ToLowerInvariant()))
+			# The private copy: its rights first, so nothing in it is read while another identity could open it.
+			$SystemItem = Get-Item -LiteralPath $System -Force -ErrorAction SilentlyContinue
+			If(-not $SystemItem -or -not $SystemItem.PSIsContainer) { throw 'The private copy System is missing in the installation folder.' }
+			If($SystemItem.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'The private copy System in the installation folder is a link.' }
+			$Problem = Test-SelfXPrivateTree -Path $System -TrustedSids $PrivateSids
+			If($Problem) { throw "The private copy System is not private: $Problem." }
+			ForEach($Item in @(Get-ChildItem -LiteralPath $System -Force)) { If(($Item.Name -ine 'App') -and ($Item.Name -ine 'Config')) { throw "System\$($Item.Name) is not part of the private copy." } }
+		}
+		$Shown = $Place.Shown
+		$ShownSlash = $Shown.Replace('\', '/')
+		$PlaceCount = 0
+		$Listed = @{}
+		ForEach($List in @(@{ Name = 'SelfX.Code.json'; Folder = 'App'; Catalog = 'SelfX.Code.cat' }, @{ Name = 'SelfX.Config.json'; Folder = 'Config'; Catalog = 'SelfX.Config.cat' }))
+		{
+			$ListName = $List.Name
+			$FolderRoot = Join-Path $Place.Root $List.Folder
+			$FolderItem = Get-Item -LiteralPath $FolderRoot -Force -ErrorAction SilentlyContinue
+			If(-not $FolderItem -or -not $FolderItem.PSIsContainer) { throw "The folder $Shown$($List.Folder) is missing in the installation folder." }
+			If($FolderItem.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "The folder $Shown$($List.Folder) in the installation folder is a link." }
+			$ManifestPath = Join-Path $FolderRoot $ListName
+			If(-not (Test-Path -LiteralPath $ManifestPath -PathType Leaf)) { throw "$Shown$($List.Folder)\$ListName is missing in the installation folder." }
+			If($SignedPackage -and -not (Test-Path -LiteralPath (Join-Path $FolderRoot $List.Catalog) -PathType Leaf)) { throw "$Shown$($List.Folder)\$($List.Catalog) is missing in the installation folder." }
+			ForEach($Entry in @(Read-SelfXFileList -Path $ManifestPath -ListName $ListName -Where 'the installation folder'))
 			{
-				If($Listed[$Relative.ToLowerInvariant()] -eq $ListName) { throw "$Relative is listed twice in $ListName." }
-				throw "$Relative is listed in both SelfX.Code.json and SelfX.Config.json."
+				$Relative = $Entry.Name
+				If($Listed.ContainsKey($Relative.ToLowerInvariant()))
+				{
+					If($Listed[$Relative.ToLowerInvariant()] -eq $ListName) { throw "$Relative is listed twice in $ListName." }
+					throw "$Relative is listed in both SelfX.Code.json and SelfX.Config.json."
+				}
+				$File = [IO.Path]::GetFullPath((Join-Path $FolderRoot $Relative.Replace('/', '\')))
+				If(-not $File.StartsWith($FolderRoot + '\', [StringComparison]::OrdinalIgnoreCase)) { throw "$Relative points outside the folder $Shown$($List.Folder)." }
+				If(-not (Test-Path -LiteralPath $File -PathType Leaf)) { throw "$Relative is missing in the folder $Shown$($List.Folder)." }
+				If((Get-SelfXFileSha256 -LiteralPath $File) -ne $Entry.Hash) { throw "$Relative in the folder $Shown$($List.Folder) does not match its SHA256 in $ListName." }
+				$Listed[$Relative.ToLowerInvariant()] = $ListName
+				$PlaceCount++
 			}
-			$File = [IO.Path]::GetFullPath((Join-Path $FolderRoot $Relative.Replace('/', '\')))
-			If(-not $File.StartsWith($FolderRoot + '\', [StringComparison]::OrdinalIgnoreCase)) { throw "$Relative points outside the folder $($List.Folder)." }
-			If(-not (Test-Path -LiteralPath $File -PathType Leaf)) { throw "$Relative is missing in the folder $($List.Folder)." }
-			If((Get-SelfXFileSha256 -LiteralPath $File) -ne $Entry.Hash) { throw "$Relative in the folder $($List.Folder) does not match its SHA256 in $ListName." }
-			$Listed[$Relative.ToLowerInvariant()] = $ListName
-			$Count++
+			ForEach($Item in @(Get-ChildItem -LiteralPath $FolderRoot -Recurse -Force))
+			{
+				$Relative = $Item.FullName.Substring($FolderRoot.Length + 1).Replace('\', '/')
+				If($Item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "$ShownSlash$($List.Folder)/$Relative is a link." }
+				If($Item.PSIsContainer -or ($Relative -ceq $ListName)) { continue }
+				If($SignedPackage -and ($Relative -ieq $List.Catalog)) { continue }
+				If($Listed[$Relative.ToLowerInvariant()] -ne $ListName) { throw "$ShownSlash$($List.Folder)/$Relative is not listed in $ListName." }
+			}
 		}
-		ForEach($Item in @(Get-ChildItem -LiteralPath $FolderRoot -Recurse -Force))
-		{
-			$Relative = $Item.FullName.Substring($FolderRoot.Length + 1).Replace('\', '/')
-			If($Item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "$($List.Folder)/$Relative is a link." }
-			If($Item.PSIsContainer -or ($Relative -ceq $ListName)) { continue }
-			If($SignedPackage -and ($Relative -ieq $List.Catalog)) { continue }
-			If($Listed[$Relative.ToLowerInvariant()] -ne $ListName) { throw "$($List.Folder)/$Relative is not listed in $ListName." }
-		}
+		If(-not $Shown) { $Count = $PlaceCount }
 	}
-	# The install folder itself: only App and Config. Anything else is left over from an older layout (mixed state).
+	# Both copies are bound to the same lists: the lists (and in the mode Signature the catalogs) of System are byte for byte those of App and Config.
+	$Bound = @('App\SelfX.Code.json', 'Config\SelfX.Config.json')
+	If($SignedPackage) { $Bound += @('App\SelfX.Code.cat', 'Config\SelfX.Config.cat') }
+	ForEach($Name in $Bound)
+	{
+		If((Get-SelfXFileSha256 -LiteralPath (Join-Path $System $Name)) -ne (Get-SelfXFileSha256 -LiteralPath (Join-Path $Root $Name))) { throw "System\$($Name) differs from $($Name): the private copy is not the installed version." }
+	}
+	# The install folder itself: only App, Config and System. Anything else is left over from an older layout (mixed state).
 	ForEach($Item in @(Get-ChildItem -LiteralPath $Root -Force))
 	{
-		If(($Item.Name -ieq 'App') -or ($Item.Name -ieq 'Config')) { continue }
+		If(($Item.Name -ieq 'App') -or ($Item.Name -ieq 'Config') -or ($Item.Name -ieq 'System')) { continue }
 		If($Item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "$($Item.Name) in the installation folder is a link." }
 		If(-not $Item.PSIsContainer) { throw "$($Item.Name) in the installation folder is left over from an older installation." }
 		$Left = @(Get-ChildItem -LiteralPath $Item.FullName -Recurse -Force | Where-Object { (-not $_.PSIsContainer) -or ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) })
@@ -1013,8 +1053,9 @@ function Get-SelfXRestartParentId {
 
 function Get-SelfXUpdateWorkFolder {
 	# R3: the work folders of an update. They lie next to the install folder (same volume, so a move is a rename; not in it: the service
-	# refuses to start a script when the install folder holds more than App and Config; never below %TEMP% or %ProgramData%). Fixed names:
-	#   Stage  : the new App and Config, copied and checked here while the old installation still runs
+	# refuses to start a script while its private copy System holds more than App and Config, and Install.ps1 refuses an install folder with
+	# more than App, Config and System; never below %TEMP% or %ProgramData%). Fixed names:
+	#   Stage  : the new App, Config and System (the private copy), copied and checked here while the old installation still runs
 	#   Old    : the former content of the install folder while it is exchanged, with the state to go back to (SelfX.Update.json; renamed
 	#            to SelfX.Undo.json as soon as every new entry was taken out of the install folder on the way back)
 	#   Done   : the mark of a complete update: an empty protected folder; while it exists the new version counts
@@ -1098,6 +1139,178 @@ function Remove-SelfXWorkFolder {
 	If(Test-Path -LiteralPath $Path) { throw "The work folder '$Path' could not be removed." }
 }
 
+function Get-SelfXPrivateSecurity {
+	# F15/F16/F24: the rights of the private copy InstallFolder\System (System\App and System\Config, what the service reads and starts as
+	# SYSTEM): SYSTEM (S-1-5-18) and Administrators (S-1-5-32-544) full control, not inherited, no other identity (by SID). Users cannot
+	# open anything there, so they cannot lock a file that SYSTEM reads. Folder: the rules also apply to new child items; file: no
+	# inheritance flags. FullControlSids is a parameter for the tests only (a test without administrator rights adds its own account).
+	param([switch]$Folder, [string[]]$FullControlSids = @('S-1-5-18', 'S-1-5-32-544'))
+	$Security = $(If($Folder) { New-Object System.Security.AccessControl.DirectorySecurity } Else { New-Object System.Security.AccessControl.FileSecurity })
+	$Security.SetAccessRuleProtection($true, $false)
+	$Inherit = $(If($Folder) { [System.Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit' } Else { [System.Security.AccessControl.InheritanceFlags]::None })
+	ForEach($Sid in $FullControlSids)
+	{
+		$Identity = New-Object System.Security.Principal.SecurityIdentifier($Sid)
+		$Security.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($Identity, [System.Security.AccessControl.FileSystemRights]::FullControl, $Inherit, [System.Security.AccessControl.PropagationFlags]::None, 'Allow')))
+	}
+	Return ,$Security
+}
+
+function Get-SelfXPrivateProblem {
+	# F15/F16/F24: is this security descriptor one of the private copy? Returns '' when the owner is one of TrustedSids, the rules are not
+	# inherited and every allow rule names one of TrustedSids (whatever the right, also a rule only for child items); otherwise the reason.
+	param([Parameter(Mandatory = $true)]$Security, [Parameter(Mandatory = $true)][string[]]$TrustedSids)
+	$Owner = $Security.GetOwner([System.Security.Principal.SecurityIdentifier])
+	If(($null -eq $Owner) -or ($TrustedSids -notcontains $Owner.Value)) { return "its owner is $(If($Owner) { $Owner.Value } Else { 'missing' })" }
+	If(-not $Security.AreAccessRulesProtected) { return 'its rights are inherited' }
+	ForEach($Rule in @($Security.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])))
+	{
+		If($Rule.AccessControlType -ne 'Allow') { continue }
+		If($TrustedSids -notcontains $Rule.IdentityReference.Value) { return "$($Rule.IdentityReference.Value) may open it" }
+	}
+	return ''
+}
+
+function New-SelfXPrivateFolder {
+	# F15/F16/F24: creates one folder of the private copy with its rights in the same call (Get-SelfXPrivateSecurity; no moment with
+	# inherited rights or a right of users). A name that is already taken is never used: the call throws. The caller checks the whole copy
+	# afterwards (Test-SelfXPrivateTree).
+	param([Parameter(Mandatory = $true)][string]$Path, [string[]]$FullControlSids = @('S-1-5-18', 'S-1-5-32-544'))
+	If(Test-Path -LiteralPath $Path) { throw "The folder '$Path' of the private copy already exists." }
+	$Security = Get-SelfXPrivateSecurity -Folder -FullControlSids $FullControlSids
+	# Windows PowerShell 5.1 (.NET Framework): Directory.CreateDirectory(path, security); PowerShell 7 (.NET): FileSystemAclExtensions.Create.
+	If('System.IO.FileSystemAclExtensions' -as [type]) { [System.IO.FileSystemAclExtensions]::Create((New-Object System.IO.DirectoryInfo($Path)), $Security) }
+	Else { [void][IO.Directory]::CreateDirectory($Path, $Security) }
+}
+
+function Copy-SelfXPrivateFile {
+	# F15/F16/F24: writes one file of the private copy on one handle: the file is created new (an existing file or link at the place
+	# throws) with its rights in the same call, its owner and rules are read back from that handle before the first byte is written
+	# (Get-SelfXPrivateProblem), then the content of Source is written through it. Returns the SHA256 of the bytes written (upper-case
+	# hexadecimal text, as Get-SelfXFileSha256). Source is read through one stream that others may read but not change.
+	param(
+		[Parameter(Mandatory = $true)][string]$Source,
+		[Parameter(Mandatory = $true)][string]$Destination,
+		[string[]]$FullControlSids = @('S-1-5-18', 'S-1-5-32-544')
+	)
+	$Security = Get-SelfXPrivateSecurity -FullControlSids $FullControlSids
+	$Rights = [System.Security.AccessControl.FileSystemRights]'Write, ReadPermissions, Synchronize'
+	If('System.IO.FileSystemAclExtensions' -as [type])
+	{
+		$Target = [System.IO.FileSystemAclExtensions]::Create((New-Object System.IO.FileInfo($Destination)), [IO.FileMode]::CreateNew, $Rights, [IO.FileShare]::None, 81920, [IO.FileOptions]::None, $Security)
+	}
+	Else { $Target = New-Object System.IO.FileStream($Destination, [IO.FileMode]::CreateNew, $Rights, [IO.FileShare]::None, 81920, [IO.FileOptions]::None, $Security) }
+	Try
+	{
+		$Written = $(If('System.IO.FileSystemAclExtensions' -as [type]) { [System.IO.FileSystemAclExtensions]::GetAccessControl($Target) } Else { $Target.GetAccessControl() })
+		$Problem = Get-SelfXPrivateProblem -Security $Written -TrustedSids $FullControlSids
+		If($Problem) { throw "The file '$Destination' of the private copy is not private after it was created: $Problem." }
+		$Reader = [System.IO.File]::Open($Source, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
+		$Sha = [System.Security.Cryptography.SHA256]::Create()
+		Try
+		{
+			$Buffer = New-Object byte[] 81920
+			While(($Read = $Reader.Read($Buffer, 0, $Buffer.Length)) -gt 0)
+			{
+				[void]$Sha.TransformBlock($Buffer, 0, $Read, $null, 0)
+				$Target.Write($Buffer, 0, $Read)
+			}
+			[void]$Sha.TransformFinalBlock((New-Object byte[] 0), 0, 0)
+			$Target.Flush($true)
+			Return ([System.BitConverter]::ToString($Sha.Hash) -replace '-', '')
+		}
+		Finally { $Sha.Dispose(); $Reader.Dispose() }
+	}
+	Finally { $Target.Dispose() }
+}
+
+function Copy-SelfXPrivateTree {
+	# F15/F16/F24: copies the folder From into the new folder To of the private copy: every folder is created with its rights
+	# (New-SelfXPrivateFolder), every file on one handle (Copy-SelfXPrivateFile). The walk is done by hand and never enters a junction or
+	# a link: one in From stops the copy. To must not exist. Returns the number of files.
+	param(
+		[Parameter(Mandatory = $true)][string]$From,
+		[Parameter(Mandatory = $true)][string]$To,
+		[string[]]$FullControlSids = @('S-1-5-18', 'S-1-5-32-544')
+	)
+	$FromItem = Get-Item -LiteralPath $From -Force -ErrorAction Stop
+	If(-not $FromItem.PSIsContainer -or ($FromItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "'$From' is not a folder that can be copied into the private copy." }
+	$FromRoot = $FromItem.FullName.TrimEnd('\')
+	$ToRoot = [IO.Path]::GetFullPath($To).TrimEnd('\')
+	New-SelfXPrivateFolder -Path $ToRoot -FullControlSids $FullControlSids
+	$Count = 0
+	$Pending = New-Object System.Collections.Generic.Stack[string]
+	$Pending.Push($FromRoot)
+	While($Pending.Count -gt 0)
+	{
+		$Folder = $Pending.Pop()
+		ForEach($Child in @(Get-ChildItem -LiteralPath $Folder -Force -ErrorAction Stop))
+		{
+			$Relative = $Child.FullName.Substring($FromRoot.Length + 1)
+			If($Child.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "$($Relative.Replace('\', '/')) is a link; it is not copied into the private copy." }
+			$Target = Join-Path $ToRoot $Relative
+			If($Child.PSIsContainer)
+			{
+				New-SelfXPrivateFolder -Path $Target -FullControlSids $FullControlSids
+				$Pending.Push($Child.FullName)
+			}
+			Else
+			{
+				$null = Copy-SelfXPrivateFile -Source $Child.FullName -Destination $Target -FullControlSids $FullControlSids
+				$Count++
+			}
+		}
+	}
+	Return $Count
+}
+
+function Test-SelfXPrivateTree {
+	# F15/F16/F24: may the private copy be used? Returns '' when Path and every file and folder below it are no junction or link, are owned
+	# by SYSTEM or Administrators, have rules that are not inherited and give no other identity any right (Get-SelfXPrivateProblem);
+	# otherwise the reason with the relative name. The walk is done by hand and never enters a junction or a link. The service checks the
+	# same before every start (IsSystemCopyPrivate). TrustedSids is a parameter for the tests only.
+	param([Parameter(Mandatory = $true)][string]$Path, [string[]]$TrustedSids = @('S-1-5-18', 'S-1-5-32-544'))
+	$Item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+	If($null -eq $Item) { return 'it does not exist' }
+	If($Item.Attributes -band [IO.FileAttributes]::ReparsePoint) { return 'it is a junction or a link' }
+	If(-not $Item.PSIsContainer) { return 'it is a file' }
+	$Root = $Item.FullName.TrimEnd('\')
+	$Problem = Get-SelfXPrivateProblem -Security (Get-Acl -LiteralPath $Root) -TrustedSids $TrustedSids
+	If($Problem) { return "the folder itself: $Problem" }
+	$Pending = New-Object System.Collections.Generic.Stack[string]
+	$Pending.Push($Root)
+	While($Pending.Count -gt 0)
+	{
+		$Folder = $Pending.Pop()
+		ForEach($Child in @(Get-ChildItem -LiteralPath $Folder -Force -ErrorAction Stop))
+		{
+			$Relative = $Child.FullName.Substring($Root.Length + 1).Replace('\', '/')
+			If($Child.Attributes -band [IO.FileAttributes]::ReparsePoint) { return "$Relative is a junction or a link" }
+			$Problem = Get-SelfXPrivateProblem -Security (Get-Acl -LiteralPath $Child.FullName) -TrustedSids $TrustedSids
+			If($Problem) { return "$($Relative): $Problem" }
+			If($Child.PSIsContainer) { $Pending.Push($Child.FullName) }
+		}
+	}
+	return ''
+}
+
+function Copy-SelfXSystemCopy {
+	# F15/F16/F24: writes the private copy of an install folder (a stage or the install folder itself): InstallFolder\System with App and
+	# Config, byte for byte the files of InstallFolder\App and InstallFolder\Config (with their lists and, in the mode Signature, their
+	# catalogs), readable only by SYSTEM and Administrators. Users read App and Config (window, catalog, language files); the service reads,
+	# checks and starts only the private copy, because anyone who can read a file can lock it. System must not exist. The copy is checked
+	# afterwards (Test-SelfXPrivateTree; Test-SelfXInstalledFiles compares it with the lists). Returns the number of files.
+	param([Parameter(Mandatory = $true)][string]$InstallFolder, [string[]]$FullControlSids = @('S-1-5-18', 'S-1-5-32-544'))
+	$Root = [IO.Path]::GetFullPath($InstallFolder).TrimEnd('\')
+	$System = Join-Path $Root 'System'
+	New-SelfXPrivateFolder -Path $System -FullControlSids $FullControlSids
+	$Count = 0
+	ForEach($Name in @('App', 'Config')) { $Count += Copy-SelfXPrivateTree -From (Join-Path $Root $Name) -To (Join-Path $System $Name) -FullControlSids $FullControlSids }
+	$Problem = Test-SelfXPrivateTree -Path $System -TrustedSids $FullControlSids
+	If($Problem) { throw "The private copy '$System' is not private after it was written: $Problem." }
+	Return $Count
+}
+
 function Move-SelfXFolderContent {
 	# R3: moves every entry of one folder into another (rename on the same volume; files and folders), each with the retry of
 	# Move-SelfXFolderWithRetry. Names in Exclude stay where they are. Returns the names that were moved. A failure throws; the entries
@@ -1162,12 +1375,12 @@ function Read-SelfXUpdateState {
 
 function Test-SelfXNewRootEntry {
 	# R3: is an entry of the install folder part of the new version (to be taken out when going back)? Yes when Old holds an entry of the
-	# same name (the old one was moved out, so this one came in), or when it is App or Config and Stage exists without it (it was moved
+	# same name (the old one was moved out, so this one came in), or when it is App, Config or System and Stage exists without it (it was moved
 	# in from there; also on a new installation, where Old is empty). An entry that was never moved out (the move stopped at a locked file)
 	# stays where it is. Only used before SelfX.Undo.json exists: after that every new entry is already in Failed.
 	param([Parameter(Mandatory = $true)]$Work, [Parameter(Mandatory = $true)][string]$Name)
 	If(Test-Path -LiteralPath (Join-Path $Work.Old $Name)) { return $true }
-	If((@('App', 'Config') -contains $Name) -and (Test-Path -LiteralPath $Work.Stage -PathType Container) -and -not (Test-Path -LiteralPath (Join-Path $Work.Stage $Name))) { return $true }
+	If((@('App', 'Config', 'System') -contains $Name) -and (Test-Path -LiteralPath $Work.Stage -PathType Container) -and -not (Test-Path -LiteralPath (Join-Path $Work.Stage $Name))) { return $true }
 	return $false
 }
 
@@ -1295,13 +1508,13 @@ function Get-SelfXUndoFailureText {
 function Invoke-SelfXPayloadExchange {
 	# R3: installs the checked package with a way back. Before the first step the package was checked completely (Bin, lists,
 	# signatures, Windows, Tool_Config.xml). Steps (each before the next):
-	#  1. Stage: a new protected folder next to the install folder; App and Config of the package are copied into it and checked
+	#  1. Stage: a new protected folder next to the install folder; App and Config of the package and the private copy System of both are copied into it and checked
 	#     (Test-SelfXInstalledFiles, in the mode Signature also the lists and catalogs). The old installation and its service keep running.
 	#  2. The service is stopped (Steps.StopService) and every SelfX process is ended (Steps.StopProcesses): they keep files of App open.
 	#  3. Old: a new protected folder with SelfX.Update.json (Saved: layout, anchor and Apps & Features of before, flushed to the disk), then
-	#     the whole content of the install folder is moved into it (renames) and App and Config of Stage are moved in. The install folder
+	#     the whole content of the install folder is moved into it (renames) and App, Config and System of Stage are moved in. The install folder
 	#     itself stays (it may be the working folder of another process), so the paths of SelfXService.exe and SelfX.exe do not change.
-	#  4. Rights of the install folder, App and Config (Set-SelfXInstallFolderRights), the installed files are checked again, then
+	#  4. Rights of the install folder, App and Config (Set-SelfXInstallFolderRights; System keeps its own rights), the installed files are checked again, then
 	#     Steps.Apply (event log, trust anchor, debug key, service, shortcuts, Apps & Features, Run entry).
 	#  5. Done: the empty protected folder Done is created; from this moment the new version counts. Then Old, Stage, Failed and Done are
 	#     deleted (a failure there is a warning; the next run finishes it).
@@ -1352,7 +1565,7 @@ function Invoke-SelfXPayloadExchange {
 		If(-not (Test-Path -LiteralPath $Work.Root)) { New-Item -ItemType Directory -Path $Work.Root | Out-Null }
 		$Exchanged = $true
 		$null = @(Move-SelfXFolderContent -From $Work.Root -To $Work.Old -Exclude @() -Attempts $Attempts -DelaySeconds $DelaySeconds)
-		ForEach($Name in @('App', 'Config')) { Move-SelfXFolderWithRetry -From (Join-Path $Work.Stage $Name) -To (Join-Path $Work.Root $Name) -Attempts $Attempts -DelaySeconds $DelaySeconds }
+		ForEach($Name in @('App', 'Config', 'System')) { Move-SelfXFolderWithRetry -From (Join-Path $Work.Stage $Name) -To (Join-Path $Work.Root $Name) -Attempts $Attempts -DelaySeconds $DelaySeconds }
 		Set-SelfXInstallFolderRights -InstallFolder $Work.Root
 		$Count = Test-SelfXInstalledFiles -InstallFolder $Work.Root -SignedPackage:$SignedPackage
 		If($SignedPackage) { Test-SelfXInstalledLists -InstallFolder $Work.Root -Verified $Verified }
@@ -1400,7 +1613,8 @@ function Invoke-SelfXPayloadExchange {
 function Copy-SelfXPayload {
 	# Copies the checked package into the emptied install folder: App\* (code, SelfX.Code.json), Uninstall.ps1, SelfXService.exe,
 	# SelfX.exe, Bin\Audio\SelfXAudio.dll, Bin\Disturb\SelfXDisturb.dll, Bin\Native\SelfXNative.dll and Bin\Search\SelfXSearch.dll into InstallFolder\App, and
-	# Config\* (configuration, SelfX.Config.json) into InstallFolder\Config. Nothing is copied to the install folder itself.
+	# Config\* (configuration, SelfX.Config.json) into InstallFolder\Config. Nothing is copied to the install folder itself. Then the
+	# private copy InstallFolder\System of both folders for the service (Copy-SelfXSystemCopy; System must not exist yet).
 	# With -SignedPackage (trust mode Signature) the two signed catalogs are installed next to their lists: SelfX.Code.cat from
 	# the top of the package into App, Config\SelfX.Config.cat into Config. The service checks the lists against them.
 	param(
@@ -1439,6 +1653,8 @@ function Copy-SelfXPayload {
 	$Search = Join-Path $App 'Search'
 	New-Item -ItemType Directory -Path $Search -Force | Out-Null
 	Copy-Item -LiteralPath (Join-Path (Join-Path $Bin 'Search') 'SelfXSearch.dll') -Destination $Search -Force
+	# F15/F16/F24: the private copy for SYSTEM (System\App and System\Config), from the files just copied.
+	$null = Copy-SelfXSystemCopy -InstallFolder $InstallFolder
 }
 
 function ConvertTo-SelfXTrustedSignerList {
@@ -1687,7 +1903,7 @@ function Test-SelfXInstalledLists {
 	# Trust mode Signature, after the copy: the installed lists are byte for byte the lists that the signed catalogs covered when
 	# the package was checked, and the installed catalogs are byte for byte the checked catalogs (no second look at the package; a
 	# list or catalog changed between check and copy is found here). Together with Test-SelfXInstalledFiles this binds every
-	# installed file to the signed package. Throws on a difference.
+	# installed file to the signed package, the private copy System included. Throws on a difference.
 	param(
 		[Parameter(Mandatory = $true)][string]$InstallFolder,
 		[Parameter(Mandatory = $true)]$Verified
@@ -1696,7 +1912,11 @@ function Test-SelfXInstalledLists {
 		@{ Path = (Join-Path (Join-Path $InstallFolder 'App') 'SelfX.Code.json'); Hash = "$($Verified.CodeListHash)"; Name = 'App\SelfX.Code.json' },
 		@{ Path = (Join-Path (Join-Path $InstallFolder 'Config') 'SelfX.Config.json'); Hash = "$($Verified.ConfigListHash)"; Name = 'Config\SelfX.Config.json' },
 		@{ Path = (Join-Path (Join-Path $InstallFolder 'App') 'SelfX.Code.cat'); Hash = "$($Verified.CodeCatalogHash)"; Name = 'App\SelfX.Code.cat' },
-		@{ Path = (Join-Path (Join-Path $InstallFolder 'Config') 'SelfX.Config.cat'); Hash = "$($Verified.ConfigCatalogHash)"; Name = 'Config\SelfX.Config.cat' }
+		@{ Path = (Join-Path (Join-Path $InstallFolder 'Config') 'SelfX.Config.cat'); Hash = "$($Verified.ConfigCatalogHash)"; Name = 'Config\SelfX.Config.cat' },
+		@{ Path = (Join-Path $InstallFolder 'System\App\SelfX.Code.json'); Hash = "$($Verified.CodeListHash)"; Name = 'System\App\SelfX.Code.json' },
+		@{ Path = (Join-Path $InstallFolder 'System\Config\SelfX.Config.json'); Hash = "$($Verified.ConfigListHash)"; Name = 'System\Config\SelfX.Config.json' },
+		@{ Path = (Join-Path $InstallFolder 'System\App\SelfX.Code.cat'); Hash = "$($Verified.CodeCatalogHash)"; Name = 'System\App\SelfX.Code.cat' },
+		@{ Path = (Join-Path $InstallFolder 'System\Config\SelfX.Config.cat'); Hash = "$($Verified.ConfigCatalogHash)"; Name = 'System\Config\SelfX.Config.cat' }
 	)
 	ForEach($List in $Lists)
 	{
@@ -2191,15 +2411,17 @@ function Move-SelfXFolderWithRetry {
 
 function Restore-SelfXInterruptedConfig {
 	# A run that stopped between the two renames leaves no Config and the old one in InstallFolder.ConfigOld: it is put back (the
-	# installation works again) before anything else is looked at.
-	param([Parameter(Mandatory = $true)][string]$InstallFolder, [int]$Attempts = 10, [int]$DelaySeconds = 2)
+	# installation works again) before anything else is looked at. -Private: the same for the private copy System\Config and
+	# InstallFolder.SystemConfigOld (only while the folder System is there).
+	param([Parameter(Mandatory = $true)][string]$InstallFolder, [int]$Attempts = 10, [int]$DelaySeconds = 2, [switch]$Private)
 	$Root = [IO.Path]::GetFullPath($InstallFolder).TrimEnd('\')
-	$Config = Join-Path $Root 'Config'
-	$Old = $Root + '.ConfigOld'
+	$Config = $(If($Private) { Join-Path $Root 'System\Config' } Else { Join-Path $Root 'Config' })
+	$Old = $Root + $(If($Private) { '.SystemConfigOld' } Else { '.ConfigOld' })
+	If($Private -and -not (Test-Path -LiteralPath (Join-Path $Root 'System') -PathType Container)) { return }
 	If(-not (Test-Path -LiteralPath $Config) -and (Test-Path -LiteralPath $Old))
 	{
 		Move-SelfXFolderWithRetry -From $Old -To $Config -Attempts $Attempts -DelaySeconds $DelaySeconds
-		Write-Host 'The configuration of an interrupted update was put back.'
+		Write-Host $(If($Private) { 'The private copy of the configuration of an interrupted update was put back.' } Else { 'The configuration of an interrupted update was put back.' })
 	}
 }
 
@@ -2212,8 +2434,13 @@ function Install-SelfXConfigFolder {
 	#  3. Config is renamed to ConfigOld, ConfigStage to Config (two renames, the only moment without a complete Config), rights are reset
 	#     to the inherited ones, and Config is checked again. Any error puts ConfigOld back as Config.
 	#  4. ConfigOld is deleted (link-safe, by the helper of the installation).
-	# The work folders are next to the install folder, not in it: the service refuses to start a script when the install folder holds
-	# more than App and Config. Returns the number of files of the new Config.
+	# The work folders are next to the install folder, not in it: Install.ps1 refuses an install folder with more than App, Config and
+	# System. Returns the number of files of the new Config.
+	# F15/F16/F24, -Private: the same steps for the private copy System\Config that the service reads (work folders
+	# InstallFolder.SystemConfigStage and .SystemConfigOld). The folder System must be there and private (Test-SelfXPrivateTree) or nothing
+	# is changed; the package folder Config is written into the stage with the rights of the private copy from the first moment
+	# (Copy-SelfXPrivateTree: every folder and file is created with them), checked there and after the renames also for its rights; the
+	# rights are not reset (they are not inherited). FullControlSids is a parameter for the tests only.
 	param(
 		[Parameter(Mandatory = $true)][string]$PackageFolder,
 		[Parameter(Mandatory = $true)][string]$InstallFolder,
@@ -2221,16 +2448,26 @@ function Install-SelfXConfigFolder {
 		[switch]$SignedPackage,
 		$Verified,
 		[int]$Attempts = 10,
-		[int]$DelaySeconds = 2
+		[int]$DelaySeconds = 2,
+		[switch]$Private,
+		[string[]]$FullControlSids = @('S-1-5-18', 'S-1-5-32-544')
 	)
 	$Root = [IO.Path]::GetFullPath($InstallFolder).TrimEnd('\')
-	$Config = Join-Path $Root 'Config'
-	$Stage = $Root + '.ConfigStage'
-	$Old = $Root + '.ConfigOld'
+	$Config = $(If($Private) { Join-Path $Root 'System\Config' } Else { Join-Path $Root 'Config' })
+	$Stage = $Root + $(If($Private) { '.SystemConfigStage' } Else { '.ConfigStage' })
+	$Old = $Root + $(If($Private) { '.SystemConfigOld' } Else { '.ConfigOld' })
+	$Shown = $(If($Private) { 'System\Config' } Else { 'Config' })
 	# 1. left over from an interrupted run
-	Restore-SelfXInterruptedConfig -InstallFolder $Root -Attempts $Attempts -DelaySeconds $DelaySeconds
+	Restore-SelfXInterruptedConfig -InstallFolder $Root -Attempts $Attempts -DelaySeconds $DelaySeconds -Private:$Private
+	If($Private)
+	{
+		$SystemItem = Get-Item -LiteralPath (Join-Path $Root 'System') -Force -ErrorAction SilentlyContinue
+		If(-not $SystemItem -or -not $SystemItem.PSIsContainer -or ($SystemItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'The private copy System of the installation is missing or a link (an installation of an older version). Install the full package. Nothing was changed.' }
+		$Problem = Test-SelfXPrivateTree -Path $SystemItem.FullName -TrustedSids $FullControlSids
+		If($Problem) { throw "The private copy System of the installation is not private ($Problem). Install the full package. Nothing was changed." }
+	}
 	$ConfigItem = Get-Item -LiteralPath $Config -Force -ErrorAction SilentlyContinue
-	If(-not $ConfigItem -or -not $ConfigItem.PSIsContainer -or ($ConfigItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'The folder Config of the installation is missing or a link. Install the full package. Nothing was changed.' }
+	If(-not $ConfigItem -or -not $ConfigItem.PSIsContainer -or ($ConfigItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "The folder $Shown of the installation is missing or a link. Install the full package. Nothing was changed." }
 	ForEach($Left in @($Stage, $Old))
 	{
 		If(Test-Path -LiteralPath $Left) { Invoke-SelfXSafeDelete -Exe $SafeDeleteExe -Arguments @("/removetree:$Left") }
@@ -2240,9 +2477,18 @@ function Install-SelfXConfigFolder {
 	Try
 	{
 		# 2. copy and check next to the install folder
-		New-Item -ItemType Directory -Path $Stage | Out-Null
-		Set-SelfXConfigFolderRights -Path $Stage
-		Copy-Item -Path (Join-Path (Join-Path $PackageFolder 'Config') '*') -Destination $Stage -Recurse -Force
+		If($Private)
+		{
+			$null = Copy-SelfXPrivateTree -From (Join-Path $PackageFolder 'Config') -To $Stage -FullControlSids $FullControlSids
+			$Problem = Test-SelfXPrivateTree -Path $Stage -TrustedSids $FullControlSids
+			If($Problem) { throw "The private copy of the configuration is not private after it was written: $Problem." }
+		}
+		Else
+		{
+			New-Item -ItemType Directory -Path $Stage | Out-Null
+			Set-SelfXConfigFolderRights -Path $Stage
+			Copy-Item -Path (Join-Path (Join-Path $PackageFolder 'Config') '*') -Destination $Stage -Recurse -Force
+		}
 		$Count = Test-SelfXConfigFolder -Folder $Stage -Where 'the copy of the package' -SignedPackage:$SignedPackage
 		If($SignedPackage) { Test-SelfXConfigListsMatch -Folder $Stage -Verified $Verified -Where 'the copy of the package' }
 		# 3. exchange
@@ -2250,7 +2496,12 @@ function Install-SelfXConfigFolder {
 		Try
 		{
 			[IO.Directory]::Move($Stage, $Config)
-			Reset-SelfXConfigFolderRights -Path $Config
+			If($Private)
+			{
+				$Problem = Test-SelfXPrivateTree -Path (Join-Path $Root 'System') -TrustedSids $FullControlSids
+				If($Problem) { throw "The private copy System is not private after the exchange: $Problem." }
+			}
+			Else { Reset-SelfXConfigFolderRights -Path $Config }
 			$null = Test-SelfXConfigFolder -Folder $Config -Where 'the installation folder' -SignedPackage:$SignedPackage
 			If($SignedPackage) { Test-SelfXConfigListsMatch -Folder $Config -Verified $Verified -Where 'the installation folder' }
 		}
@@ -2285,20 +2536,26 @@ function Invoke-SelfXConfigOnly {
 	#  - the package is Install.ps1 + Config (+ Detection.ps1 and the licence texts in Licenses); mode Signature: the signatures (signers of the anchor); mode Hash: no catalog;
 	#  - Config\SelfX.Config.json lists exactly the files of Config;
 	#  - MinCodeVersion is not newer than the installed code (App\SelfX.Code.json);
-	#  - the install-time settings of Tool_Config.xml are the installed ones.
-	# Then Install-SelfXConfigFolder. Throws with a plain text; returns an object with Version, MinCodeVersion, Files and Mode.
+	#  - the install-time settings of Tool_Config.xml are the installed ones;
+	#  - F15/F16/F24: the private copy System of the installation is there and private (an installation of an older version has none).
+	# Then Install-SelfXConfigFolder for Config (the users' copy) and then with -Private for System\Config (the copy that the service
+	# reads). Config goes first: a file of it that a user holds open stops the run before anything was changed, while nobody but SYSTEM
+	# and the administrators can open System\Config. Throws with a plain text; returns an object with Version, MinCodeVersion, Files and
+	# Mode. PrivateSids is a parameter for the tests only.
 	param(
 		[Parameter(Mandatory = $true)][string]$PackageFolder,
 		[Parameter(Mandatory = $true)][string]$InstallFolder,
 		$Anchor,
 		[int]$Attempts = 10,
-		[int]$DelaySeconds = 2
+		[int]$DelaySeconds = 2,
+		[string[]]$PrivateSids = @('S-1-5-18', 'S-1-5-32-544')
 	)
 	If($null -eq $Anchor) { throw '-ConfigOnly needs an installed SelfX with a trust anchor (HKLM\SOFTWARE\SelfX\Trust). Install the full package first. Nothing was changed.' }
 	# R3: an update that stopped in the middle is finished or undone only by the full package.
 	$UpdateWork = Get-SelfXUpdateWorkFolder -InstallFolder $InstallFolder
 	If((Test-Path -LiteralPath $UpdateWork.Old) -and -not (Test-Path -LiteralPath $UpdateWork.Done)) { throw 'An update of SelfX did not finish on this device. Install the full package first. Nothing was changed.' }
 	Restore-SelfXInterruptedConfig -InstallFolder $InstallFolder -Attempts $Attempts -DelaySeconds $DelaySeconds
+	Restore-SelfXInterruptedConfig -InstallFolder $InstallFolder -Attempts $Attempts -DelaySeconds $DelaySeconds -Private
 	$SignedPackage = ($Anchor.Mode -ceq 'Signature')
 	If(-not $SignedPackage -and ($Anchor.Mode -cne 'Hash')) { throw 'The trust anchor of the device has no valid mode. Install the full package again. Nothing was changed.' }
 	Test-SelfXConfigPackageLayout -PackageFolder $PackageFolder
@@ -2322,9 +2579,13 @@ function Invoke-SelfXConfigOnly {
 	If(-not (Test-Path -LiteralPath $InstalledToolConfig -PathType Leaf)) { throw 'The installation has no Config\Tool_Config.xml. Install the full package. Nothing was changed.' }
 	$Different = @(Compare-SelfXInstallTimeSettings -InstalledFile $InstalledToolConfig -PackageFile (Join-Path $PackageConfig 'Tool_Config.xml'))
 	If($Different.Count -gt 0) { throw "These settings are applied only by the full package, and the package changes them: $($Different -join ', '). Build and install the full package, or keep them as they are. Nothing was changed." }
+	$PrivateProblem = Test-SelfXPrivateTree -Path (Join-Path $InstallFolder 'System') -TrustedSids $PrivateSids
+	If($PrivateProblem) { throw "The private copy System of the installation cannot be used ($PrivateProblem). Install the full package first. Nothing was changed." }
 	$Helper = Get-SelfXInstalledDeleteHelper -InstallFolder $InstallFolder
 	Write-Host "Installed code version $Installed, the configuration needs $Minimum or newer."
 	$Files = Install-SelfXConfigFolder -PackageFolder $PackageFolder -InstallFolder $InstallFolder -SafeDeleteExe $Helper -SignedPackage:$SignedPackage -Verified $Verified -Attempts $Attempts -DelaySeconds $DelaySeconds
+	Try { $null = Install-SelfXConfigFolder -PackageFolder $PackageFolder -InstallFolder $InstallFolder -SafeDeleteExe $Helper -SignedPackage:$SignedPackage -Verified $Verified -Attempts $Attempts -DelaySeconds $DelaySeconds -Private -FullControlSids $PrivateSids }
+	Catch { throw "The configuration of the window was replaced, but its private copy for the service (System\Config) was not: $($_.Exception.Message) The service keeps the configuration of before until the package runs again." }
 	Return [pscustomobject]@{ Version = $Installed; MinCodeVersion = $Minimum; Files = $Files; Mode = $(If($SignedPackage) { 'Signature' } Else { 'Hash' }) }
 }
 

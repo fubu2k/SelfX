@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.26
+    Version : 3.1.27
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -195,6 +195,11 @@
                                               Tool_Config.xml themselves inside a request (Audit and Enforce changed after the first read, lists
                                               with Tool_Config.xml, a list error or a cut-off read nothing); no scope after a request that threw;
                                               HEALTH reads Tool_Config.xml once up to its first refusal
+    3.1.27   2026-12-06  fubu2k               F15/F16/F24: private copy System: GetSystemCodeRoot, IsSystemCopyPrivate (owner, every allow rule of
+                                              another identity also inherit only, link, unreadable rights, change rights of the users' App and
+                                              Config, missing folders), event 4005 before a start; share mode 0 handles and byte range locks of a
+                                              user on the users' copy block its reads but not the rights check, the file check, the path of the
+                                              script and the read of the catalog of the private copy
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -3691,6 +3696,153 @@ Assert-True ((Get-S1LogSince $logStart).Contains('The installation is incomplete
 [IO.Directory]::Move($s1ConfigAway, $s1Config)
 $ok = [bool]$checkRights.Invoke($s1Service, [object[]]@('SelfX_Test.ps1'))
 Assert-True ($ok -and $s1Events.Count -eq 0) 'S1: Config back: the start goes on, no event'
+
+# --- F15/F16/F24: the private copy System of the service ---------------------------------------------------------------------------
+# Users read App and Config (window, catalog, language files). Anyone who may open a file can open it with share mode 0 or lock a byte
+# range of it, and SYSTEM then cannot read it. So the service reads, checks and starts only System\App and System\Config, which only
+# SYSTEM and the administrators can open (here also the account of the test), and before every start it checks that nobody else can.
+$systemRootMethod = [SelfX.SelfXService].GetMethod('GetSystemCodeRoot', $staticFlags)
+$privateMethod = [SelfX.SelfXService].GetMethod('IsSystemCopyPrivate', $staticFlags)
+Assert-True ($null -ne $systemRootMethod -and $null -ne $privateMethod) 'F15: the service has GetSystemCodeRoot and IsSystemCopyPrivate'
+foreach ($case in @(@('C:\Program Files\SelfX\App', 'C:\Program Files\SelfX\System\App'), @('C:\Program Files\SelfX\app\', 'C:\Program Files\SelfX\System\App'), @('C:\Repo\SelfX Service\Sources', 'C:\Repo\SelfX Service\Sources'), @('C:\Program Files\SelfX\App\Sub', 'C:\Program Files\SelfX\App\Sub'))) {
+	Assert-True ($systemRootMethod.Invoke($null, [object[]]@($case[0])) -eq $case[1]) "F15: the code folder that the service reads for the program folder '$($case[0])' is '$($case[1])'"
+}
+Assert-True ($configRootMethod.Invoke($null, [object[]]@('C:\Program Files\SelfX\System\App')) -eq 'C:\Program Files\SelfX\System\Config') 'F15: the configuration folder of System\App is System\Config'
+$f15Ctor = $sourceText.Substring($sourceText.IndexOf('string programRoot = Path.GetFullPath(AppContext.BaseDirectory)'), 400)
+Assert-True ($f15Ctor.Contains('installRoot = GetSystemCodeRoot(programRoot);') -and $f15Ctor.Contains('configRoot = GetConfigRoot(installRoot);')) 'F15: the service takes its code and configuration folder from the private copy'
+Assert-True ($checkRightsBody.Contains('if (ok && systemCopy) ok = IsSystemCopyPrivate(installRoot, installationTrustedForTest, out missing, out reason);')) 'F15: before every start the private copy is checked after the rights of the installation'
+$f15Load = [SelfX.SelfXService].GetMethod('LoadSettingsDocument', $instanceFlags)
+$f15System = Join-Path $s1Install 'System'
+$f15App = Join-Path $f15System 'App'
+$f15Config = Join-Path $f15System 'Config'
+New-Item -ItemType Directory -Path $f15System | Out-Null
+& icacls.exe $f15System /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' "*$($currentSid):(OI)(CI)F" | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $f15App 'Scripts_to_run'), (Join-Path $f15Config 'Scripts_to_run') -Force | Out-Null
+function Test-PrivateCopy([string]$Code = $f15App, [string[]]$Trusted = $testTrusted) {
+	$arguments = [object[]]@([string]$Code, $Trusted, $false, $null)
+	$ok = [bool]$privateMethod.Invoke($null, $arguments)
+	return [pscustomobject]@{ Ok = $ok; Missing = [bool]$arguments[2]; Reason = [string]$arguments[3] }
+}
+function Assert-PrivateRefused([string]$Message, [string]$ReasonPart) {
+	$r = Test-PrivateCopy
+	Assert-True ((-not $r.Ok) -and (-not $r.Missing) -and $r.Reason.Contains($ReasonPart)) "F15: $Message (got Ok=$($r.Ok) Missing=$($r.Missing) '$($r.Reason)')"
+}
+# The same files in both copies, with their lists (the layout check of the service and the lock test below need them).
+foreach ($place in @($s1Install, $f15System)) {
+	Set-Content -LiteralPath (Join-Path $place 'App\Scripts_to_run\SelfX_Test.ps1') -Value 'exit 0'
+	Set-Content -LiteralPath (Join-Path $place 'App\HealthStatus.ps1') -Value 'Write-Output 1'
+	Set-Content -LiteralPath (Join-Path $place 'Config\Tool_Config.xml') -Value '<GUI_Config><Service_FileCheck>Audit</Service_FileCheck></GUI_Config>'
+	Set-Content -LiteralPath (Join-Path $place 'Config\Issues_List.xml') -Value '<Issues><Action Id="Test" Script="SelfX_Test.ps1" Context="System" /></Issues>'
+	Write-LayoutLists $place
+}
+$r = Test-PrivateCopy
+Assert-True ($r.Ok -and -not $r.Missing) "F15: a private copy that only SYSTEM, the administrators (and the account of the test) can open: accepted (got '$($r.Reason)')"
+$r = Test-PrivateCopy -Trusted $defaultTrusted
+Assert-True ((-not $r.Ok) -and (-not $r.Missing) -and $r.Reason.Contains($currentSid)) "F15: with the identities of a device the account of the test is refused (got '$($r.Reason)')"
+$entryMethod = [SelfX.SelfXService].GetMethod('IsEntryPrivate', $staticFlags)
+$arguments = [object[]]@([IO.FileSystemInfo](New-Object IO.DirectoryInfo($f15System)), $defaultTrusted, $null)
+Assert-True ((-not [bool]$entryMethod.Invoke($null, $arguments)) -and ([string]$arguments[2]).Contains('of the private copy is owned by ' + $currentSid)) "F15: an owner other than SYSTEM, the administrators or TrustedInstaller is refused, before any rule is read (got '$($arguments[2])')"
+$r = Test-PrivateCopy -Code $s1App
+Assert-True ((-not $r.Ok) -and (-not $r.Missing) -and $r.Reason.Contains('not in the folder System')) "F15: a code folder that is not System\App is refused (got '$($r.Reason)')"
+# Any allow rule of another identity counts, whatever the right: reading is enough to lock a file.
+foreach ($case in @(@((Join-Path $f15Config 'Issues_List.xml'), '*S-1-5-32-545:(R)', 'S-1-5-32-545', 'Users may read Issues_List.xml of the private copy: refused'),
+	@((Join-Path $f15App 'Scripts_to_run\SelfX_Test.ps1'), '*S-1-5-11:(RX)', 'S-1-5-11', 'Authenticated Users may read a script of the private copy: refused'),
+	@($f15System, '*S-1-1-0:(RD)', 'S-1-1-0', 'Everyone may list the folder System: refused'),
+	@($f15Config, '*S-1-5-32-545:(OI)(CI)(IO)R', 'S-1-5-32-545', 'a rule of Users for child items only (inherit only) on System\Config: refused'),
+	@((Join-Path $f15App 'Scripts_to_run'), '*S-1-5-4:(OI)(CI)R', 'S-1-5-4', 'Interactive users may read the folder Scripts_to_run of the private copy: refused'))) {
+	& icacls.exe $case[0] /grant $case[1] | Out-Null
+	Assert-PrivateRefused $case[3] $case[2]
+	& icacls.exe $case[0] /remove:g ('*' + $case[2]) | Out-Null
+}
+& icacls.exe (Join-Path $f15Config 'Issues_List.xml') /deny '*S-1-5-32-545:(R)' | Out-Null
+$r = Test-PrivateCopy
+Assert-True ($r.Ok) "F15: a deny rule is not an allow rule: accepted (got '$($r.Reason)')"
+& icacls.exe (Join-Path $f15Config 'Issues_List.xml') /remove:d '*S-1-5-32-545' | Out-Null
+$r = Test-PrivateCopy
+Assert-True ($r.Ok) "F15: after the rules are back: accepted (got '$($r.Reason)')"
+# A link below System is refused (never followed); the target keeps its rights and content.
+$f15Outside = Join-Path $s1Base 'F15Outside'
+New-Item -ItemType Directory -Path $f15Outside -Force | Out-Null
+$f15Link = Join-Path $f15Config 'Branding'
+New-Item -ItemType Junction -Path $f15Link -Target $f15Outside | Out-Null
+Assert-PrivateRefused 'a junction below System: refused' 'is a link'
+[IO.Directory]::Delete($f15Link)
+Assert-True (Test-Path -LiteralPath $f15Outside) 'F15: removing the test link left its target in place'
+# Rights that cannot be read (here a folder that the own account may not list): nothing starts.
+& icacls.exe (Join-Path $f15App 'Scripts_to_run') /deny "*$($currentSid):(RD)" | Out-Null
+Assert-PrivateRefused 'a folder of the private copy that cannot be listed: refused (fail closed)' 'could not be read'
+& icacls.exe (Join-Path $f15App 'Scripts_to_run') /remove:d "*$currentSid" | Out-Null
+# The folders of the users next to System are checked only for change rights (they are never listed or read by the check).
+& icacls.exe $s1Config /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
+Assert-PrivateRefused 'Users can modify the folder Config of the users: refused' 'S-1-5-32-545'
+& icacls.exe $s1Config /remove:g '*S-1-5-32-545' | Out-Null
+# Missing folders (an update exchanges System, App and Config by renames): refused as missing.
+foreach ($folder in @($f15System, $s1App)) {
+	[IO.Directory]::Move($folder, $folder + '.Away')
+	$r = Test-PrivateCopy
+	Assert-True ((-not $r.Ok) -and $r.Missing) "F15: $(Split-Path -Leaf $folder) missing: refused as missing (got Ok=$($r.Ok) Missing=$($r.Missing) '$($r.Reason)')"
+	[IO.Directory]::Move($folder + '.Away', $folder)
+}
+$r = Test-PrivateCopy
+Assert-True ($r.Ok) "F15: the folders back: accepted (got '$($r.Reason)')"
+
+# The check of an instance that reads the private copy: event 4005 (Error, fixed text) when the copy can be opened by users.
+$f15Service = New-Object SelfX.SelfXService(('SelfX.F15Test.' + [guid]::NewGuid().ToString('N')), $logDirectory)
+[SelfX.SelfXService].GetField('installRoot', $instanceFlags).SetValue($f15Service, [string]$f15App)
+[SelfX.SelfXService].GetField('configRoot', $instanceFlags).SetValue($f15Service, [string]$f15Config)
+[SelfX.SelfXService].GetField('systemCopy', $instanceFlags).SetValue($f15Service, $true)
+[SelfX.SelfXService].GetField('installationStopForTest', $instanceFlags).SetValue($f15Service, [string]$s1Base)
+[SelfX.SelfXService].GetField('installationTrustedForTest', $instanceFlags).SetValue($f15Service, $testTrusted)
+$f15Events = [System.Collections.Generic.List[object[]]]::new()
+[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($f15Service, $f15Events)
+[SelfX.SelfXService].GetField('eventClockForTest', $instanceFlags).SetValue($f15Service, [Nullable[datetime]]$evNow)
+$ok = [bool]$checkRights.Invoke($f15Service, [object[]]@('SelfX_Test.ps1'))
+Assert-True ($ok -and $f15Events.Count -eq 0) 'F15: protected installation with a private copy: the start goes on, no event'
+& icacls.exe (Join-Path $f15Config 'Issues_List.xml') /grant '*S-1-5-32-545:(R)' | Out-Null
+$logStart = Get-S1LogLength
+$ok = [bool]$checkRights.Invoke($f15Service, [object[]]@('SelfX_Test.ps1'))
+$f15Entry = @($f15Events | Where-Object { [int]$_[0] -eq 4005 })
+Assert-True ((-not $ok) -and $f15Entry.Count -eq 1 -and [string]$f15Entry[0][1] -ceq 'Error') 'F15: a private copy that Users can read: nothing starts, one event 4005 of type Error (also with Service_FileCheck=Audit)'
+Assert-True ($f15Entry.Count -eq 1 -and ([string]$f15Entry[0][2][0]).Contains('private copy for SYSTEM can be opened by them') -and -not ([string]$f15Entry[0][2][0]).Contains('S-1-5-32-545')) 'F15: the event has the fixed text, without SID and path'
+Assert-True ((Get-S1LogSince $logStart).Contains('of the private copy can be opened by normal users (S-1-5-32-545)')) 'F15: the SelfX log names the reason'
+& icacls.exe (Join-Path $f15Config 'Issues_List.xml') /remove:g '*S-1-5-32-545' | Out-Null
+[IO.Directory]::Move($f15System, $f15System + '.Away')
+$f15Events.Clear()
+$logStart = Get-S1LogLength
+$ok = [bool]$checkRights.Invoke($f15Service, [object[]]@('SelfX_Test.ps1'))
+Assert-True ((-not $ok) -and $f15Events.Count -eq 0 -and (Get-S1LogSince $logStart).Contains('The installation is incomplete')) 'F15: System missing (update): nothing starts, no security event, the log says incomplete'
+[IO.Directory]::Move($f15System + '.Away', $f15System)
+$ok = [bool]$checkRights.Invoke($f15Service, [object[]]@('SelfX_Test.ps1'))
+Assert-True ($ok -and $f15Events.Count -eq 0) 'F15: System back: the start goes on, no event'
+
+# The finding itself: a user holds the files of the users' copy open with share mode 0 (Issues_List.xml, the list of Config) and
+# locks a byte range of a script and of the code list. The same reads on the users' copy fail (the locks are real); on the private copy
+# the rights check, the layout and file check, the path of the script and the read of the catalog all go on.
+$f15Locks = @()
+try {
+	$f15Locks += [IO.File]::Open((Join-Path $s1Config 'Issues_List.xml'), 'Open', 'Read', 'None')
+	$f15Locks += [IO.File]::Open((Join-Path $s1Config 'SelfX.Config.json'), 'Open', 'Read', 'None')
+	foreach ($name in 'App\Scripts_to_run\SelfX_Test.ps1', 'App\SelfX.Code.json') {
+		$stream = [IO.File]::Open((Join-Path $s1Install $name), 'Open', 'Read', 'ReadWrite')
+		$stream.Lock(0, $stream.Length)
+		$f15Locks += $stream
+	}
+	$readBlocked = $false
+	try { [void][IO.File]::ReadAllBytes((Join-Path $s1Config 'Issues_List.xml')) } catch [IO.IOException] { $readBlocked = $true }
+	Assert-True $readBlocked 'F15: (control) the share mode 0 handle blocks a read of Config\Issues_List.xml'
+	$catalogBlocked = $false
+	try { [void]$f15Load.Invoke($f15Service, [object[]]@([string](Join-Path $s1Config 'Issues_List.xml'), $false)) } catch { $catalogBlocked = $true }
+	Assert-True $catalogBlocked "F15: (control) the service cannot read the catalog of the users' copy under the lock"
+	$ok = [bool]$checkRights.Invoke($f15Service, [object[]]@('SelfX_Test.ps1'))
+	Assert-True ($ok -and $f15Events.Count -eq 0) 'F15: under the locks of a user the rights check of the installation and of the private copy goes on'
+	$privateLayout = Test-Layout $f15System
+	Assert-True $privateLayout.Ok "F15: under the locks of a user the layout and file check of the private copy passes ($($privateLayout.Problems))"
+	$resolved = $resolveMethod.Invoke($null, [object[]]@([string]$f15App, [string]$f15Config, 'Scripts_to_run', 'SelfX_Test.ps1'))
+	Assert-True ($resolved -eq (Join-Path $f15App 'Scripts_to_run\SelfX_Test.ps1')) "F15: under the locks of a user the script resolves to the private copy ($resolved)"
+	$document = $f15Load.Invoke($f15Service, [object[]]@([string](Join-Path $f15Config 'Issues_List.xml'), $false))
+	Assert-True ($null -ne $document -and $document.SelectNodes('//Action').Count -eq 1) 'F15: under the locks of a user the service reads the catalog of the private copy'
+}
+finally { foreach ($handle in $f15Locks) { $handle.Dispose() } }
 
 # Install.ps1 repairs such a device: Set-SelfXInstallFolderRights (taken out of Install.ps1) on a layout with a rule of Authenticated
 # Users on the install folder and a rule of Users on App; afterwards the check passes with only the identities of a device (SYSTEM,

@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.18
+    Version : 3.1.19
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -116,6 +116,8 @@
                                               New-Item that switch the folder to a junction are never called); a junction to a folder that would be kept,
                                               a folder that users may change and a folder held open without share-delete; the kept folder of an
                                               installation of before; owner and protected rights of every prepared folder
+    3.1.19   2026-12-06  fubu2k               F15/F16/F24: Copy-SelfXPayload writes the private copy System (private, same files and catalogs); the
+                                              install folder holds App, Config and System after an update
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1611,11 +1613,17 @@ else {
 	# --- Layout App/Config (3.1.0): update from an installation in the old layout, update in the new layout, no mixed state ---
 	# The functions of the copy step are taken out of Install.ps1; the package is built like tools\New-SelfXIntuneWin.ps1 does it.
 	. (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\SelfXPackage.Common.ps1')
-	foreach ($name in 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Test-SelfXFileManifest', 'Get-SelfXPackageToolVersion', 'Test-SelfXInstalledFiles', 'Copy-SelfXPayload') {
+	foreach ($name in 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Test-SelfXFileManifest', 'Get-SelfXPackageToolVersion', 'Test-SelfXInstalledFiles', 'Copy-SelfXPayload',
+		'Get-SelfXPrivateSecurity', 'Get-SelfXPrivateProblem', 'New-SelfXPrivateFolder', 'Copy-SelfXPrivateFile', 'Copy-SelfXPrivateTree', 'Test-SelfXPrivateTree', 'Copy-SelfXSystemCopy') {
 		$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 		Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
 		if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
 	}
+	# F15/F16/F24: Copy-SelfXPayload writes the private copy System; this test runs without administrator rights, so its own account is
+	# added to SYSTEM and the administrators (the parameters for the tests of these functions).
+	$privateSids = @('S-1-5-18', 'S-1-5-32-544', [Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+	$PSDefaultParameterValues['Copy-SelfXSystemCopy:FullControlSids'] = $privateSids
+	$PSDefaultParameterValues['Test-SelfXInstalledFiles:PrivateSids'] = $privateSids
 	$layoutRoot = Join-Path $root 'layout'
 	$layoutPackage = Join-Path $layoutRoot 'package'
 	$layoutBin = Join-Path $layoutPackage 'Bin'
@@ -1655,7 +1663,9 @@ else {
 	New-OldLayout
 	Clear-TestDevice
 	Copy-SelfXPayload -PackageFolder $layoutPackage -InstallFolder $device
-	Assert-Equal (Get-TopEntries) 'App,Config' 'old layout -> new: the install folder holds only App and Config'
+	Assert-Equal (Get-TopEntries) 'App,Config,System' 'old layout -> new: the install folder holds only App, Config and the private copy System'
+	Assert-Equal (Test-SelfXPrivateTree -Path (Join-Path $device 'System') -TrustedSids $privateSids) '' 'F15: Copy-SelfXPayload writes a private copy (owner, rules by SID, not inherited, no link)'
+	Assert-Equal ((Get-SelfXFileSha256 -LiteralPath (Join-Path $device 'System\Config\Issues_List.xml')) -eq (Get-SelfXFileSha256 -LiteralPath (Join-Path $device 'Config\Issues_List.xml'))) $true 'F15: the private copy holds the same catalog'
 	try { $installedCount = Test-SelfXInstalledFiles -InstallFolder $device } catch { $installedCount = "refused: $($_.Exception.Message)" }
 	Assert-Equal $installedCount $packageCount 'old layout -> new: the installed folders match both lists'
 	foreach ($name in 'App\SelfXService.exe', 'App\SelfX.exe', 'App\Uninstall.ps1', 'App\SelfX.Code.json', 'App\SelfXPaths.ps1', 'App\Licenses\NOTICE.en.md', 'App\Licenses\THIRD-PARTY-NOTICES.txt', 'App\Licenses\dotnet-runtime.LICENSE.TXT', 'App\Audio\SelfXAudio.dll', 'App\Disturb\SelfXDisturb.dll', 'App\Native\SelfXNative.dll', 'App\Search\SelfXSearch.dll', 'App\Scripts_to_run\SelfX_Device_Restart.ps1', 'Config\Tool_Config.xml', 'Config\Issues_List.xml', 'Config\SelfX.Config.json', 'Config\Branding\company_logo.png') {
@@ -1759,7 +1769,7 @@ else {
 	$launcherBefore = Join-Path $device 'App\SelfX.exe'
 	Assert-Equal (Invoke-Update) "installed $packageCount" 'R3 update: installed and checked'
 	Assert-Equal (Get-DeviceVersion) '3.1.0' 'R3 update: the new version is in the install folder'
-	Assert-Equal (Get-TopEntries) 'App,Config' 'R3 update: the install folder holds App and Config only'
+	Assert-Equal (Get-TopEntries) 'App,Config,System' 'R3 update: the install folder holds App, Config and System only'
 	Assert-Equal (Test-Path -LiteralPath $launcherBefore -PathType Leaf) $true 'R3 update: SelfX.exe has the same path as before (taskbar entry of the status icon)'
 	Assert-Equal ([IO.File]::ReadAllText($launcherBefore)) 'binary SelfX.exe' 'R3 update: SelfX.exe at that path is the new one'
 	Assert-Equal ($script:x -join ';') 'StopService stage=True;StopProcesses;Rights;Apply 3.1.0' 'R3 update: the service stops only after the new version was staged; rights and service follow the exchange'
@@ -1847,7 +1857,7 @@ else {
 	New-OldLayout
 	$script:service = 'Running'; $script:x.Clear()
 	Assert-Equal (Invoke-Update) "installed $packageCount" 'R3 old layout -> new: installed'
-	Assert-Equal (Get-TopEntries) 'App,Config' 'R3 old layout -> new: only App and Config'
+	Assert-Equal (Get-TopEntries) 'App,Config,System' 'R3 old layout -> new: only App, Config and System'
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $device 'App\WinRT')) $false 'R3 old layout -> new: no WinRT folder'
 	# The old layout comes back completely after a failure.
 	New-OldLayout
@@ -1867,7 +1877,7 @@ else {
 	if ((Test-Path -LiteralPath $linked) -and ((Get-Item -LiteralPath $linked -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
 		Assert-Equal (Invoke-Update) "installed $packageCount" "R3 junction in the install folder ($($PSVersionTable.PSEdition)): installed"
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $outside 'keep.txt') -PathType Leaf) $true "R3 junction in the install folder ($($PSVersionTable.PSEdition)): not followed, the target file stays"
-		Assert-Equal (Get-TopEntries) 'App,Config' 'R3 junction in the install folder: removed with the old content'
+		Assert-Equal (Get-TopEntries) 'App,Config,System' 'R3 junction in the install folder: removed with the old content'
 	} else { Write-Output 'SKIP junction test (mklink /J did not create the junction)' }
 
 	# Work folders that are there before the run: a plain folder, a junction, a file; a stage folder is never used.
@@ -2407,7 +2417,7 @@ else {
 	# Junction in the install folder with the real steps: moved and removed as a link.
 	New-RealDevice
 	$null = & (Join-Path ([Environment]::SystemDirectory) 'cmd.exe') /c mklink /J "$(Join-Path $device 'Linked')" "$outside" 2>&1
-	Assert-Equal "$(Invoke-RealUpdate)|$(Test-Path -LiteralPath (Join-Path $outside 'keep.txt') -PathType Leaf)|$(Get-TopEntries)" "installed $packageCount|True|App,Config" 'R3-R4 real steps, junction in the install folder: not followed, removed with the old content'
+	Assert-Equal "$(Invoke-RealUpdate)|$(Test-Path -LiteralPath (Join-Path $outside 'keep.txt') -PathType Leaf)|$(Get-TopEntries)" "installed $packageCount|True|App,Config,System" 'R3-R4 real steps, junction in the install folder: not followed, removed with the old content'
 	if (Test-Path -LiteralPath $testKey) { Remove-Item -LiteralPath $testKey -Recurse -Force }
 	Remove-Item -LiteralPath $shortcutFolder -Recurse -Force -ErrorAction SilentlyContinue
 	Remove-Item -Path Function:\Get-Service, Function:\Stop-Service, Function:\Start-Service, Function:\Set-Service, Function:\New-Service, Function:\Start-Sleep, Function:\Invoke-SelfXServiceTool, Function:\Get-SelfXServiceConfig, Function:\Test-SelfXServicePrivilegeList, Function:\Initialize-SelfXEventLog, Function:\Set-SelfXTrustAnchor, Function:\Set-SelfXDiagnosticsKey, Function:\Set-SelfXServicePrivileges
@@ -2766,8 +2776,10 @@ else {
 	if (Test-Path -LiteralPath $device) { Remove-Item -LiteralPath $device -Recurse -Force }
 	Clear-TestDevice
 	Copy-SelfXPayload -PackageFolder $signedPackage -InstallFolder $device -SignedPackage
-	Assert-Equal (Get-TopEntries) 'App,Config' 'signed package: the install folder holds only App and Config'
-	Assert-Equal ((@(Get-ChildItem -LiteralPath $device -Recurse -File -Force -Filter '*.cat' | ForEach-Object { $_.FullName.Substring($device.Length + 1) }) | Sort-Object) -join ',') 'App\SelfX.Code.cat,Config\SelfX.Config.cat' 'signed package: both catalogs are installed next to their lists, nowhere else'
+	Assert-Equal (Get-TopEntries) 'App,Config,System' 'signed package: the install folder holds only App, Config and System'
+	Assert-Equal ((@(Get-ChildItem -LiteralPath $device -Recurse -File -Force -Filter '*.cat' | ForEach-Object { $_.FullName.Substring($device.Length + 1) }) | Sort-Object) -join ',') 'App\SelfX.Code.cat,Config\SelfX.Config.cat,System\App\SelfX.Code.cat,System\Config\SelfX.Config.cat' 'signed package: both catalogs are installed next to their lists (and in the private copy), nowhere else'
+	Assert-Equal ((Get-SelfXFileSha256 -LiteralPath (Join-Path $device 'System\App\SelfX.Code.cat')) -eq (Get-SelfXFileSha256 -LiteralPath (Join-Path $device 'App\SelfX.Code.cat'))) $true 'signed package: the private copy has the same code catalog'
+	Assert-Equal (Test-SelfXPrivateTree -Path (Join-Path $device 'System') -TrustedSids $privateSids) '' 'signed package: the private copy is private'
 	Assert-Equal (Get-SelfXFileSha256 -LiteralPath (Join-Path $device 'App\SelfX.Code.cat')) $verified.CodeCatalogHash 'signed package: the installed code catalog is the checked one'
 	Assert-Equal (Get-SelfXFileSha256 -LiteralPath (Join-Path $device 'Config\SelfX.Config.cat')) $verified.ConfigCatalogHash 'signed package: the installed configuration catalog is the checked one'
 	try { $installedCount = Test-SelfXInstalledFiles -InstallFolder $device -SignedPackage } catch { $installedCount = "refused: $($_.Exception.Message)" }
