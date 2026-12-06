@@ -4938,7 +4938,7 @@ Assert-True ($null -ne $openPinned -and $runScriptBody -match 'if \(pinnedPowerS
 $pinFile = Join-Path $dataRoot 'PinnedPwsh.exe'
 [IO.File]::WriteAllText($pinFile, 'test')
 $pinTest = New-C16Service
-$pinned = $openPinned.Invoke($pinTest.Service, [object[]]@($pinFile, 'Pin.ps1'))
+$pinned = $openPinned.Invoke($pinTest.Service, [object[]]@([string]$pinFile, 'Pin.ps1'))
 Assert-True ($null -ne $pinned) 'R42: a file that can be opened is returned'
 try {
 	foreach ($access in 'Write', 'Delete') {
@@ -4949,7 +4949,7 @@ try {
 } finally { if ($null -ne $pinned) { $pinned.Dispose() } }
 Assert-True ((Get-C16EventCount $pinTest 4003) -eq 0) 'R42: a file that can be opened writes no event 4003'
 $holder = [IO.File]::Open($pinFile, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
-try { $pinResults = @(foreach ($i in 1..12) { $null -eq $openPinned.Invoke($pinTest.Service, [object[]]@($pinFile, 'Pin.ps1')) }) } finally { $holder.Dispose() }
+try { $pinResults = @(foreach ($i in 1..12) { $null -eq $openPinned.Invoke($pinTest.Service, [object[]]@([string]$pinFile, 'Pin.ps1')) }) } finally { $holder.Dispose() }
 Assert-True ($pinResults.Count -eq 12 -and $pinResults -notcontains $false) 'R42: a file that another program holds without sharing is not opened'
 $pinEvents = @(@($pinTest.Events.ToArray()) | Where-Object { [int]$_[0] -eq 4003 })
 Assert-True ($pinEvents.Count -eq 10) "R42: 12 refused starts write 10 events 4003 (limit per event ID; got $($pinEvents.Count))"
@@ -4957,7 +4957,7 @@ Assert-True ($pinEvents.Count -gt 0 -and [string]$pinEvents[0][1] -eq 'Warning' 
 $pinAudit = @([IO.File]::ReadAllLines($pinTest.AuditLog) | Where-Object { $_.Contains('[R42]') })
 Assert-True ($pinAudit.Count -eq 1 -and $pinAudit[0].Contains("could not be opened for the signature check (IOException); 'Pin.ps1' was not started.")) "R42: the audit log names the reason once ($($pinAudit.Count) lines)"
 $pinMissing = New-C16Service
-Assert-True ($null -eq $openPinned.Invoke($pinMissing.Service, [object[]]@((Join-Path $dataRoot 'MissingPwsh.exe'), 'Pin.ps1')) -and (Get-C16EventCount $pinMissing 4003) -eq 1) 'R42: a file that is gone at the open writes event 4003 and starts nothing'
+Assert-True ($null -eq $openPinned.Invoke($pinMissing.Service, [object[]]@([string](Join-Path $dataRoot 'MissingPwsh.exe'), 'Pin.ps1')) -and (Get-C16EventCount $pinMissing 4003) -eq 1) 'R42: a file that is gone at the open writes event 4003 and starts nothing'
 # The job handle is a SafeHandle: no raw IntPtr of the job, closed by the runtime only; the stop marks the job before it ends it.
 Assert-True ($sourceText.Contains('internal sealed class SafeJobHandle : SafeHandleZeroOrMinusOneIsInvalid') -and $sourceText -notmatch 'IntPtr handle;\s*\r?\n\s*ChildJob\(' -and $sourceText -notmatch 'CloseHandle\(job\)' -and $sourceText -notmatch 'IntPtr job = CreateJobObjectW' -and $sourceText.Contains('static extern SafeJobHandle CreateJobObjectW(')) 'Job: the handle of the job object is a SafeHandle'
 Assert-True ($sourceText.Contains('AssignProcessToJobObject(handle, process.SafeHandle)')) 'Job: the process joins with its SafeHandle'
