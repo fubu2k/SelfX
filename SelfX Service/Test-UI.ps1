@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.18
+    Version: 3.1.19
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -124,6 +124,8 @@
                                        default language of the choice "Automatic" is the display language of Windows (Tool_Language Auto), not German.
     3.1.18 2026-12-05  fubu2k          V1: VlanID of the CIM adapter (ConvertTo-SelfXVlanId, Get-SelfXVlanIds): 1 to 4094 only, adapters that are up,
                                        sorted without duplicates; unusable values give no tag.
+    3.1.19 2026-12-06  fubu2k          B61: Get-SelfXDisplayTitle (Latin bracket groups in right-to-left titles, removed direction marks, left-to-right
+                                       unchanged), order of the drawn characters in a right-to-left TextBlock, card and row titles bind Title
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -821,6 +823,55 @@ try {
     Assert-Equal $list.Count @(Get-ChildItem -LiteralPath $languages -Filter '*.xml').Count 'Every language file is listed'
     Assert-Equal (($list | Where-Object Culture -eq 'de').Name) 'Deutsch' 'Languages are listed by their own name'
     Assert-Equal (($list | Where-Object Culture -eq 'ar').FlowDirection) 'RightToLeft' 'Right-to-left language'
+    # B61: titles of cards and rows in a right-to-left window. A Latin bracket group gets a left-to-right mark before and after it.
+    $lrm = [string][char]0x200E
+    $arXml = New-Object System.Xml.XmlDocument; $arXml.XmlResolver = $null
+    $arXml.Load((Join-Path $languages 'ar.xml'))
+    $arDisk = $arXml.SelectSingleNode('//Health_Disk').InnerText
+    Assert-Equal (Get-SelfXDisplayTitle -Text 'Disk (C:)' -FlowDirection 'LeftToRight') 'Disk (C:)' 'B61: left-to-right title unchanged'
+    Assert-Equal (Get-SelfXDisplayTitle -Text "a${lrm}b" -FlowDirection 'LeftToRight') "a${lrm}b" 'B61: left-to-right text is returned as it is'
+    Assert-Equal (Get-SelfXDisplayTitle -Text "$arDisk (C:)" -FlowDirection 'RightToLeft') "$arDisk $lrm(C:)$lrm" 'B61: Arabic title with a drive letter'
+    Assert-Equal (Get-SelfXDisplayTitle -Text 'BitLocker (C:)' -FlowDirection 'RightToLeft') "BitLocker $lrm(C:)$lrm" 'B61: Latin title with a drive letter in a right-to-left window'
+    Assert-Equal (Get-SelfXDisplayTitle -Text "$arDisk (chkdsk)" -FlowDirection 'RightToLeft') "$arDisk $lrm(chkdsk)$lrm" 'B61: Latin word in brackets'
+    $arGroup = '(' + [string][char]0x0645 + [string][char]0x0631 + ' Defender)'
+    Assert-Equal (Get-SelfXDisplayTitle -Text "$arDisk $arGroup" -FlowDirection 'RightToLeft') "$arDisk $arGroup" 'B61: a group with Arabic letters stays as it is'
+    Assert-Equal (Get-SelfXDisplayTitle -Text "$arDisk ( )" -FlowDirection 'RightToLeft') "$arDisk ( )" 'B61: a group without letters or digits stays as it is'
+    Assert-Equal (Get-SelfXDisplayTitle -Text $arDisk -FlowDirection 'RightToLeft') $arDisk 'B61: a title without brackets stays as it is'
+    Assert-Equal (Get-SelfXDisplayTitle -Text '' -FlowDirection 'RightToLeft') '' 'B61: empty title'
+    $bidiMarks = ([string][char]0x202E) + ([string][char]0x2066) + ([string][char]0x200F) + ([string][char]0x061C)
+    Assert-Equal (Get-SelfXDisplayTitle -Text "Service (Spo${bidiMarks}oler)" -FlowDirection 'RightToLeft') "Service $lrm(Spooler)$lrm" 'B61: direction marks of the input are removed'
+    Assert-Equal (Get-SelfXDisplayTitle -Text "Service ($lrm$lrm)" -FlowDirection 'RightToLeft') 'Service ()' 'B61: a group of only marks is no group'
+    # The drawn order: in a right-to-left TextBlock the colon of "C:" must stay right of the C, and the opening bracket left of both.
+    function Get-RtlCharacterX([string]$Text) {
+        $probeText = New-Object System.Windows.Controls.TextBlock
+        $probeText.FlowDirection = 'RightToLeft'; $probeText.FontFamily = 'Segoe UI'; $probeText.FontSize = 16; $probeText.Text = $Text
+        $probeHost = New-Object System.Windows.Window
+        $probeHost.Content = $probeText; $probeHost.Width = 600; $probeHost.Height = 120; $probeHost.ShowInTaskbar = $false
+        $probeHost.WindowStyle = 'None'; $probeHost.ShowActivated = $false; $probeHost.Left = -5000; $probeHost.Top = -5000
+        try {
+            $probeHost.Show(); $probeText.UpdateLayout()
+            $position = $probeText.ContentStart.GetInsertionPosition('Forward'); $x = @{}
+            for ($i = 0; $i -lt $Text.Length; $i++) {
+                $next = $position.GetNextInsertionPosition('Forward')
+                # Right-to-left element: the X axis is mirrored, a larger value is further left.
+                $x[$i] = - $position.GetCharacterRect('Forward').Left
+                $position = $next
+            }
+            return $x
+        } finally { $probeHost.Close() }
+    }
+    foreach ($case in @(@("$arDisk (C:)", 'Arabic title'), @('BitLocker (C:)', 'Latin title'))) {
+        $shown = Get-SelfXDisplayTitle -Text $case[0] -FlowDirection 'RightToLeft'
+        $x = Get-RtlCharacterX $shown
+        $open = $shown.IndexOf('('); $c = $shown.IndexOf('C:'); $close = $shown.IndexOf(')')
+        Assert-Equal ($x[$open] -lt $x[$c] -and $x[$c] -lt $x[$c + 1] -and $x[$c + 1] -lt $x[$close]) $true "B61: $($case[1]) with a drive letter is drawn as (C:) from left to right"
+        $raw = Get-RtlCharacterX $case[0]
+        $rawC = $case[0].IndexOf('C:')
+        Assert-Equal ($raw[$rawC] -lt $raw[$rawC + 1]) $false "B61: without the marks WPF draws the colon of $($case[1]) left of the C (the case that the fix covers)"
+    }
+    Assert-Equal ($Global:SelfX_TemplatesXaml -match '<TextBlock Text="\{Binding Title\}" Style="\{StaticResource CardTitle\}"/>') $true 'B61: the row title of the solutions binds Title'
+    Assert-Equal ($Global:SelfX_TemplatesXaml -match '<TextBlock Text="\{Binding Title\}" Style="\{StaticResource CardTitle\}" Margin="12,1,8,0"/>') $true 'B61: the card title of the device status binds Title'
+    Assert-Equal ($Global:SelfX_TemplatesXaml -match 'Binding Property\}" Style="\{StaticResource CardTitle\}"') $false 'B61: no card title binds the plain Property'
     Assert-Equal (($list | ForEach-Object { $_.Name.ToLowerInvariant() }) -join '|') (($list | ForEach-Object { $_.Name.ToLowerInvariant() } | Sort-Object) -join '|') 'Languages are sorted by name'
 
     $Global:SelfX_LanguageFolder = $languages

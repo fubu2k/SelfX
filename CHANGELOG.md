@@ -311,6 +311,10 @@ Paket-Assistenten. Sie wurden mit Claude Security gefunden und behoben. Der Absc
 
 ### Für Nutzer
 
+- Auf Arabisch, Persisch und Urdu stehen Titel mit einem lateinischen Teil in Klammern in den Karten des Gerätestatus und in der
+  Lösungsliste in der richtigen Reihenfolge, zum Beispiel ein Laufwerk (`(C:)`) oder ein Programmname (`(chkdsk)`). Vorher konnten der
+  Doppelpunkt oder eine Klammer auf der falschen Seite stehen. Screenreader, Logs und Berichte behalten den Text ohne Zusatzzeichen.
+  Getestet mit `Test-UI.ps1`, der auch die gezeichnete Reihenfolge der Zeichen misst; im Fenster eines installierten Geräts nicht angesehen.
 - In Französisch, Spanisch und Italienisch spricht SelfX den Nutzer in der Sie-Form an, wie es die Regel für diese Sprachen vorsieht.
   Sieben Texte hatten noch die vertraute Form: der Ticket-Hinweis (`Ticket_Row_Text`) in Französisch und Spanisch sowie einzelne
   Sätze in Spanisch und Italienisch. Die Bedeutung bleibt gleich.
