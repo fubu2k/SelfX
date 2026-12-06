@@ -176,6 +176,12 @@ workflow checks that tag and `Version.txt` match.
   keeps the window and the status icon away from the service. Event 4001 still means that the name was taken before the service
   could create its first instance. Not tried on a device (the automatic tests ran).
 
+### For users
+
+- In French, Spanish and Italian, SelfX addresses the user with the polite form, as the language rule says. Seven texts still
+  used the informal form: the ticket note (`Ticket_Row_Text`) in French and Spanish, and single sentences in Spanish and Italian.
+  The meaning does not change.
+
 ## 3.1.1 (2026-12-05)
 
 The first release of SelfX Service as a product of its own: a calm, guided window for users, a package wizard that
