@@ -61,6 +61,8 @@
 	                                            Texts of the session report proofread
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow programs and network, e-mail spellings, headset, missing program,
+	                                            other words for computer and password, everyday words)
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1170,6 +1172,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>restart Teams</Keyword>
 				<Keyword>clear Teams cache</Keyword>
 				<Keyword>cannot sign in to Teams</Keyword>
+				<Keyword>Teams broken</Keyword>
 			</Entry>
 			<Entry Id="Q_Word">
 				<Keyword>Word is frozen</Keyword>
@@ -1181,6 +1184,8 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>restart Word</Keyword>
 				<Keyword>cannot type in Word</Keyword>
 				<Keyword>Word stuck</Keyword>
+				<Keyword>Word is slow</Keyword>
+				<Keyword>Word acting up</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel is frozen</Keyword>
@@ -1192,6 +1197,8 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>restart Excel</Keyword>
 				<Keyword>cannot edit spreadsheet</Keyword>
 				<Keyword>Excel stuck</Keyword>
+				<Keyword>Excel is slow</Keyword>
+				<Keyword>Excel acting up</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook is frozen</Keyword>
@@ -1204,6 +1211,12 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>mailbox shows nothing</Keyword>
 				<Keyword>restart Outlook</Keyword>
 				<Keyword>cannot send email</Keyword>
+				<Keyword>Outlook is slow</Keyword>
+				<Keyword>Outlook takes forever to load</Keyword>
+				<Keyword>email program frozen</Keyword>
+				<Keyword>email not working</Keyword>
+				<Keyword>e-mail not working</Keyword>
+				<Keyword>Outlook acting up</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store will not start</Keyword>
@@ -1225,6 +1238,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>files do not appear</Keyword>
 				<Keyword>OneDrive cloud missing</Keyword>
 				<Keyword>sync stopped</Keyword>
+				<Keyword>OneDrive acting up</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Reset">
 				<Keyword>OneDrive still not working</Keyword>
@@ -1267,6 +1281,9 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>no space left</Keyword>
 				<Keyword>clean up PC</Keyword>
 				<Keyword>hard drive full</Keyword>
+				<Keyword>computer is slow</Keyword>
+				<Keyword>laptop is slow</Keyword>
+				<Keyword>PC is sluggish</Keyword>
 			</Entry>
 			<Entry Id="Q_Device_SyncTime">
 				<Keyword>wrong time</Keyword>
@@ -1287,6 +1304,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>device does not check in</Keyword>
 				<Keyword>Company Portal shows nothing</Keyword>
 				<Keyword>apps will not install</Keyword>
+				<Keyword>software does not arrive</Keyword>
 			</Entry>
 			<Entry Id="Q_Network_Restart">
 				<Keyword>Wi-Fi not working</Keyword>
@@ -1299,6 +1317,10 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>internet is gone</Keyword>
 				<Keyword>unstable connection</Keyword>
 				<Keyword>restart network adapter</Keyword>
+				<Keyword>Wi-Fi is slow</Keyword>
+				<Keyword>internet is slow</Keyword>
+				<Keyword>WiFi not working</Keyword>
+				<Keyword>wireless not working</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>OneDrive file locked</Keyword>
@@ -1381,6 +1403,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>wrong recipient</Keyword>
 				<Keyword>delete autocomplete</Keyword>
 				<Keyword>mail goes to wrong person</Keyword>
+				<Keyword>wrong e-mail address suggested</Keyword>
 			</Entry>
 			<Entry Id="D_Excel_NewInstance">
 				<Keyword>Excel two windows</Keyword>
@@ -1811,6 +1834,9 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>too quiet</Keyword>
 				<Keyword>PC is muted</Keyword>
 				<Keyword>volume gone</Keyword>
+				<Keyword>headset no sound</Keyword>
+				<Keyword>speakers no sound</Keyword>
+				<Keyword>computer is muted</Keyword>
 			</Entry>
 			<Entry Id="D_Device_SendLogs">
 				<Keyword>collect logs</Keyword>
@@ -1843,6 +1869,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>cannot sign in anymore</Keyword>
 				<Keyword>password does not work</Keyword>
 				<Keyword>new password</Keyword>
+				<Keyword>locked out of account</Keyword>
 			</Entry>
 			<Entry Id="D_Account_SecurityInfo">
 				<Keyword>new phone</Keyword>
@@ -1906,6 +1933,10 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>app does not download</Keyword>
 				<Keyword>app missing on device</Keyword>
 				<Keyword>try installation again</Keyword>
+				<Keyword>program missing</Keyword>
+				<Keyword>software missing</Keyword>
+				<Keyword>program will not install</Keyword>
+				<Keyword>software will not install</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>storage full</Keyword>

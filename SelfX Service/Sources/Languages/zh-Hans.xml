@@ -62,6 +62,8 @@
 	                                            Texts of the session report proofread
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1535,6 +1537,7 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Keyword>Word 不能用</Keyword>
 				<Keyword>重新启动 Word</Keyword>
 				<Keyword>无法在 Word 中输入</Keyword>
+				<Keyword>Word很慢</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel 卡住了</Keyword>
@@ -1545,6 +1548,7 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Keyword>Excel 不能用</Keyword>
 				<Keyword>重新启动 Excel</Keyword>
 				<Keyword>无法编辑表格</Keyword>
+				<Keyword>Excel很慢</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook 冻结了</Keyword>
@@ -1555,6 +1559,10 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Keyword>邮件收不到</Keyword>
 				<Keyword>邮件发不出去</Keyword>
 				<Keyword>重新启动 Outlook</Keyword>
+				<Keyword>Outlook很慢</Keyword>
+				<Keyword>Outlook一直在加载</Keyword>
+				<Keyword>邮件程序卡住</Keyword>
+				<Keyword>邮件用不了</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store 打不开</Keyword>
@@ -1614,6 +1622,7 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Keyword>磁盘已满</Keyword>
 				<Keyword>存储空间已满</Keyword>
 				<Keyword>清理电脑</Keyword>
+				<Keyword>笔记本很慢</Keyword>
 			</Entry>
 			<Entry Id="Q_Device_SyncTime">
 				<Keyword>时间不对</Keyword>
@@ -1644,6 +1653,8 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Keyword>重新启动 Wi-Fi</Keyword>
 				<Keyword>断网了</Keyword>
 				<Keyword>连接不稳定</Keyword>
+				<Keyword>Wi-Fi很慢</Keyword>
+				<Keyword>网速很慢</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>OneDrive 文件被锁定</Keyword>
@@ -2226,6 +2237,8 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Keyword>应用无法下载</Keyword>
 				<Keyword>设备上缺少应用</Keyword>
 				<Keyword>再试一次安装</Keyword>
+				<Keyword>程序不见了</Keyword>
+				<Keyword>缺少软件</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>存储空间已满</Keyword>

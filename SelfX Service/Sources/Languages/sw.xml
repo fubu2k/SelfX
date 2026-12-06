@@ -61,6 +61,8 @@
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1533,6 +1535,7 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Keyword>Word haifanyi kazi</Keyword>
 				<Keyword>siwezi kuandika kwenye Word</Keyword>
 				<Keyword>anzisha upya Word</Keyword>
+				<Keyword>Word ni polepole</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel imegandishwa</Keyword>
@@ -1542,6 +1545,7 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Keyword>Excel haifanyi kazi</Keyword>
 				<Keyword>siwezi kuhariri jedwali</Keyword>
 				<Keyword>anzisha upya Excel</Keyword>
+				<Keyword>Excel ni polepole</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook imegandishwa</Keyword>
@@ -1552,6 +1556,10 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Keyword>barua pepe hazifiki</Keyword>
 				<Keyword>barua pepe hazitumwi</Keyword>
 				<Keyword>anzisha upya Outlook</Keyword>
+				<Keyword>Outlook ni polepole</Keyword>
+				<Keyword>Outlook inachukua muda mrefu kufunguka</Keyword>
+				<Keyword>programu ya barua pepe imekwama</Keyword>
+				<Keyword>barua pepe haifanyi kazi</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store haianzi</Keyword>
@@ -1609,6 +1617,7 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Keyword>diski imejaa</Keyword>
 				<Keyword>hifadhi imejaa</Keyword>
 				<Keyword>safisha kompyuta</Keyword>
+				<Keyword>laptop ni polepole</Keyword>
 			</Entry>
 			<Entry Id="Q_Device_SyncTime">
 				<Keyword>saa si sahihi</Keyword>
@@ -1639,6 +1648,8 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Keyword>intaneti imepotea</Keyword>
 				<Keyword>muunganisho umekatika</Keyword>
 				<Keyword>anzisha upya adapta ya mtandao</Keyword>
+				<Keyword>Wi-Fi ni polepole</Keyword>
+				<Keyword>intaneti ni polepole</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>faili imefungwa kwenye OneDrive</Keyword>
@@ -2131,6 +2142,7 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Keyword>hakuna sauti kabisa</Keyword>
 				<Keyword>sauti imepotea</Keyword>
 				<Keyword>vipokea sauti havina sauti</Keyword>
+				<Keyword>hakuna sauti kwenye headset</Keyword>
 			</Entry>
 			<Entry Id="D_Device_SendLogs">
 				<Keyword>kusanya kumbukumbu</Keyword>
@@ -2219,6 +2231,8 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Keyword>programu haipakui</Keyword>
 				<Keyword>programu haipo kwenye kifaa</Keyword>
 				<Keyword>jaribu kusakinisha tena</Keyword>
+				<Keyword>programu haipo</Keyword>
+				<Keyword>software haipo</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>hifadhi imejaa</Keyword>

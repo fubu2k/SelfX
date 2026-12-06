@@ -61,6 +61,8 @@
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1535,6 +1537,7 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Keyword>Wordを再起動</Keyword>
 				<Keyword>Wordで入力できない</Keyword>
 				<Keyword>Wordが止まる</Keyword>
+				<Keyword>Wordが遅い</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excelが固まる</Keyword>
@@ -1545,6 +1548,7 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Keyword>Excelを再起動</Keyword>
 				<Keyword>表を編集できない</Keyword>
 				<Keyword>Excelが止まる</Keyword>
+				<Keyword>Excelが遅い</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlookが固まる</Keyword>
@@ -1555,6 +1559,10 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Keyword>メールが届かない</Keyword>
 				<Keyword>Outlookを再起動</Keyword>
 				<Keyword>メールを送れない</Keyword>
+				<Keyword>Outlookが遅い</Keyword>
+				<Keyword>Outlookの読み込みが終わらない</Keyword>
+				<Keyword>メールソフトが固まる</Keyword>
+				<Keyword>メールが使えない</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Storeが開かない</Keyword>
@@ -1614,6 +1622,8 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Keyword>ディスクがいっぱい</Keyword>
 				<Keyword>空き容量がない</Keyword>
 				<Keyword>PCを掃除する</Keyword>
+				<Keyword>パソコンが遅い</Keyword>
+				<Keyword>ノートパソコンが遅い</Keyword>
 			</Entry>
 			<Entry Id="Q_Device_SyncTime">
 				<Keyword>時刻がずれている</Keyword>
@@ -1644,6 +1654,8 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Keyword>ネットワークの問題</Keyword>
 				<Keyword>Wi-Fiを再起動</Keyword>
 				<Keyword>ネットワークアダプターを再起動</Keyword>
+				<Keyword>Wi-Fiが遅い</Keyword>
+				<Keyword>インターネットが遅い</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>OneDriveのファイルがロックされている</Keyword>
@@ -2138,6 +2150,7 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Keyword>ヘッドホンから音が出ない</Keyword>
 				<Keyword>音が小さすぎる</Keyword>
 				<Keyword>音量が消えた</Keyword>
+				<Keyword>ヘッドセットの音が出ない</Keyword>
 			</Entry>
 			<Entry Id="D_Device_SendLogs">
 				<Keyword>ログを収集</Keyword>
@@ -2226,6 +2239,8 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Keyword>アプリをダウンロードできない</Keyword>
 				<Keyword>端末にアプリがない</Keyword>
 				<Keyword>インストールをやり直す</Keyword>
+				<Keyword>プログラムがない</Keyword>
+				<Keyword>ソフトがない</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>ディスクがいっぱい</Keyword>

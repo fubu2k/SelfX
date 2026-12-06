@@ -61,6 +61,8 @@
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="pl" Name="Polish" NativeName="Polski" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1535,6 +1537,7 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>uruchom Word ponownie</Keyword>
 				<Keyword>nie mogę pisać w Word</Keyword>
 				<Keyword>Word stoi</Keyword>
+				<Keyword>Word wolno działa</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel się zawiesza</Keyword>
@@ -1545,6 +1548,7 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>uruchom Excel ponownie</Keyword>
 				<Keyword>nie mogę edytować arkusza</Keyword>
 				<Keyword>Excel stoi</Keyword>
+				<Keyword>Excel wolno działa</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook się zawiesza</Keyword>
@@ -1555,6 +1559,10 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>maile nie przychodzą</Keyword>
 				<Keyword>uruchom Outlook ponownie</Keyword>
 				<Keyword>nie mogę wysłać e-maila</Keyword>
+				<Keyword>Outlook wolno działa</Keyword>
+				<Keyword>Outlook długo się ładuje</Keyword>
+				<Keyword>program pocztowy się zawiesza</Keyword>
+				<Keyword>e-mail nie działa</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store się nie uruchamia</Keyword>
@@ -1614,6 +1622,8 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>pełny dysk</Keyword>
 				<Keyword>brak miejsca na dysku</Keyword>
 				<Keyword>wyczyść komputer</Keyword>
+				<Keyword>komputer wolno działa</Keyword>
+				<Keyword>laptop wolno działa</Keyword>
 			</Entry>
 			<Entry Id="Q_Device_SyncTime">
 				<Keyword>zła godzina</Keyword>
@@ -1644,6 +1654,8 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>problemy z siecią</Keyword>
 				<Keyword>uruchom Wi-Fi ponownie</Keyword>
 				<Keyword>uruchom kartę sieciową ponownie</Keyword>
+				<Keyword>wolne Wi-Fi</Keyword>
+				<Keyword>wolny internet</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>plik OneDrive jest zablokowany</Keyword>
@@ -2139,6 +2151,7 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>słuchawki bez dźwięku</Keyword>
 				<Keyword>za cicho</Keyword>
 				<Keyword>głośność zniknęła</Keyword>
+				<Keyword>brak dźwięku w słuchawkach</Keyword>
 			</Entry>
 			<Entry Id="D_Device_SendLogs">
 				<Keyword>zbierz logi</Keyword>
@@ -2227,6 +2240,8 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>aplikacja się nie pobiera</Keyword>
 				<Keyword>brak aplikacji na urządzeniu</Keyword>
 				<Keyword>spróbuj zainstalować ponownie</Keyword>
+				<Keyword>brak programu</Keyword>
+				<Keyword>brak oprogramowania</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>pełny dysk</Keyword>

@@ -64,6 +64,8 @@
 	                                            Texts of the session report proofread; "wird gleich angehängt" also in the texts of the device logs and the ticket
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow programs and network, e-mail spellings, headset, missing program,
+	                                            other words for computer and password, everyday words)
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1594,6 +1596,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>Teams neu starten</Keyword>
 				<Keyword>Teams Cache leeren</Keyword>
 				<Keyword>Teams Anmeldung klappt nicht</Keyword>
+				<Keyword>Teams kaputt</Keyword>
 			</Entry>
 			<Entry Id="Q_Word">
 				<Keyword>Word hängt</Keyword>
@@ -1606,6 +1609,8 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>Word antwortet nicht</Keyword>
 				<Keyword>Word neu starten</Keyword>
 				<Keyword>kann nicht tippen in Word</Keyword>
+				<Keyword>Word langsam</Keyword>
+				<Keyword>Word spinnt</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel hängt</Keyword>
@@ -1618,6 +1623,8 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>Excel antwortet nicht</Keyword>
 				<Keyword>Excel neu starten</Keyword>
 				<Keyword>Tabelle lässt sich nicht bearbeiten</Keyword>
+				<Keyword>Excel langsam</Keyword>
+				<Keyword>Excel spinnt</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook hängt</Keyword>
@@ -1631,6 +1638,12 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>Postfach zeigt nichts</Keyword>
 				<Keyword>Outlook neu starten</Keyword>
 				<Keyword>Outlook zeigt Mails nicht</Keyword>
+				<Keyword>Outlook langsam</Keyword>
+				<Keyword>Outlook lädt ewig</Keyword>
+				<Keyword>E-Mail-Programm hängt</Keyword>
+				<Keyword>Email geht nicht</Keyword>
+				<Keyword>E-Mail geht nicht</Keyword>
+				<Keyword>Outlook spinnt</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store startet nicht</Keyword>
@@ -1652,6 +1665,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>Dateien erscheinen nicht</Keyword>
 				<Keyword>OneDrive Wolke fehlt</Keyword>
 				<Keyword>Synchronisierung steht still</Keyword>
+				<Keyword>OneDrive spinnt</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Reset">
 				<Keyword>OneDrive geht immer noch nicht</Keyword>
@@ -1694,6 +1708,11 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>kein Speicherplatz</Keyword>
 				<Keyword>PC aufräumen</Keyword>
 				<Keyword>Festplatte voll</Keyword>
+				<Keyword>Rechner langsam</Keyword>
+				<Keyword>Computer langsam</Keyword>
+				<Keyword>Laptop langsam</Keyword>
+				<Keyword>PC lahm</Keyword>
+				<Keyword>Rechner lahm</Keyword>
 			</Entry>
 			<Entry Id="Q_Device_SyncTime">
 				<Keyword>Uhrzeit falsch</Keyword>
@@ -1714,6 +1733,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>Gerät meldet sich nicht bei Intune</Keyword>
 				<Keyword>Unternehmensportal zeigt nichts</Keyword>
 				<Keyword>Apps installieren sich nicht</Keyword>
+				<Keyword>Software kommt nicht an</Keyword>
 			</Entry>
 			<Entry Id="Q_Network_Restart">
 				<Keyword>WLAN geht nicht</Keyword>
@@ -1726,6 +1746,10 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>Internet weg</Keyword>
 				<Keyword>Verbindung instabil</Keyword>
 				<Keyword>Netzwerkadapter neu starten</Keyword>
+				<Keyword>WLAN langsam</Keyword>
+				<Keyword>Internet langsam</Keyword>
+				<Keyword>WLAN spinnt</Keyword>
+				<Keyword>WiFi geht nicht</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>OneDrive Datei gesperrt</Keyword>
@@ -1808,6 +1832,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>Empfänger falsch</Keyword>
 				<Keyword>Autovervollständigen löschen</Keyword>
 				<Keyword>Mail geht an falsche Person</Keyword>
+				<Keyword>Email-Adresse falsch vorgeschlagen</Keyword>
 			</Entry>
 			<Entry Id="D_Excel_NewInstance">
 				<Keyword>Excel zwei Fenster</Keyword>
@@ -2239,6 +2264,9 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>zu leise</Keyword>
 				<Keyword>PC ist stumm</Keyword>
 				<Keyword>Lautstärke weg</Keyword>
+				<Keyword>Headset kein Ton</Keyword>
+				<Keyword>Lautsprecher kein Ton</Keyword>
+				<Keyword>Computer ist stumm</Keyword>
 			</Entry>
 			<Entry Id="D_Device_SendLogs">
 				<Keyword>Logs sammeln</Keyword>
@@ -2271,6 +2299,8 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>nicht mehr anmelden</Keyword>
 				<Keyword>Passwort geht nicht</Keyword>
 				<Keyword>neues Passwort</Keyword>
+				<Keyword>Kennwort abgelaufen</Keyword>
+				<Keyword>Kennwort zurücksetzen</Keyword>
 			</Entry>
 			<Entry Id="D_Account_SecurityInfo">
 				<Keyword>neues Handy</Keyword>
@@ -2334,6 +2364,10 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>App lädt nicht herunter</Keyword>
 				<Keyword>App fehlt auf dem Gerät</Keyword>
 				<Keyword>Installation erneut versuchen</Keyword>
+				<Keyword>Programm fehlt</Keyword>
+				<Keyword>Software fehlt</Keyword>
+				<Keyword>Programm installiert sich nicht</Keyword>
+				<Keyword>Software installiert sich nicht</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>Speicher voll</Keyword>

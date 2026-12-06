@@ -62,6 +62,8 @@
 	                                            Texts of the session report proofread
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1535,6 +1537,7 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Keyword>Word не працює</Keyword>
 				<Keyword>перезапустити Word</Keyword>
 				<Keyword>не можу писати в Word</Keyword>
+				<Keyword>Word гальмує</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel завис</Keyword>
@@ -1545,6 +1548,7 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Keyword>Excel не працює</Keyword>
 				<Keyword>перезапустити Excel</Keyword>
 				<Keyword>не можу редагувати таблицю</Keyword>
+				<Keyword>Excel гальмує</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook завис</Keyword>
@@ -1555,6 +1559,10 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Keyword>листи не приходять</Keyword>
 				<Keyword>листи не надсилаються</Keyword>
 				<Keyword>перезапустити Outlook</Keyword>
+				<Keyword>Outlook гальмує</Keyword>
+				<Keyword>Outlook довго завантажується</Keyword>
+				<Keyword>поштова програма зависає</Keyword>
+				<Keyword>пошта не працює</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store не запускається</Keyword>
@@ -1644,6 +1652,8 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Keyword>перезапустити Wi-Fi</Keyword>
 				<Keyword>інтернет зник</Keyword>
 				<Keyword>нестабільне з’єднання</Keyword>
+				<Keyword>повільний Wi-Fi</Keyword>
+				<Keyword>повільний інтернет</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>файл OneDrive заблоковано</Keyword>
@@ -2138,6 +2148,7 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Keyword>немає аудіо</Keyword>
 				<Keyword>звук зник</Keyword>
 				<Keyword>навушники без звуку</Keyword>
+				<Keyword>немає звуку в гарнітурі</Keyword>
 			</Entry>
 			<Entry Id="D_Device_SendLogs">
 				<Keyword>зібрати журнали</Keyword>
@@ -2226,6 +2237,8 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Keyword>застосунок не завантажується</Keyword>
 				<Keyword>застосунок відсутній на пристрої</Keyword>
 				<Keyword>спробувати інсталяцію знову</Keyword>
+				<Keyword>немає програми</Keyword>
+				<Keyword>немає потрібного ПЗ</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>сховище заповнене</Keyword>

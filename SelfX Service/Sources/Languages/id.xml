@@ -61,6 +61,8 @@
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1535,6 +1537,7 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 				<Keyword>Word tidak berfungsi</Keyword>
 				<Keyword>restart Word</Keyword>
 				<Keyword>tidak bisa mengetik di Word</Keyword>
+				<Keyword>Word lambat</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel macet</Keyword>
@@ -1545,6 +1548,7 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 				<Keyword>Excel tidak berfungsi</Keyword>
 				<Keyword>restart Excel</Keyword>
 				<Keyword>tidak bisa mengedit tabel Excel</Keyword>
+				<Keyword>Excel lambat</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook macet</Keyword>
@@ -1555,6 +1559,10 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 				<Keyword>email tidak masuk</Keyword>
 				<Keyword>restart Outlook</Keyword>
 				<Keyword>tidak bisa mengirim email</Keyword>
+				<Keyword>Outlook lambat</Keyword>
+				<Keyword>Outlook lama sekali memuat</Keyword>
+				<Keyword>program email macet</Keyword>
+				<Keyword>email tidak berfungsi</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store tidak bisa dibuka</Keyword>
@@ -1614,6 +1622,8 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 				<Keyword>penyimpanan penuh</Keyword>
 				<Keyword>ruang kosong habis</Keyword>
 				<Keyword>bersihkan PC</Keyword>
+				<Keyword>komputer lambat</Keyword>
+				<Keyword>laptop lambat</Keyword>
 			</Entry>
 			<Entry Id="Q_Device_SyncTime">
 				<Keyword>jam salah</Keyword>
@@ -1644,6 +1654,8 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 				<Keyword>masalah jaringan</Keyword>
 				<Keyword>restart Wi-Fi</Keyword>
 				<Keyword>restart adaptor jaringan</Keyword>
+				<Keyword>Wi-Fi lambat</Keyword>
+				<Keyword>internet lambat</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>file OneDrive terkunci</Keyword>
@@ -2137,6 +2149,7 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 				<Keyword>headphone tidak ada suara</Keyword>
 				<Keyword>terlalu pelan</Keyword>
 				<Keyword>volume hilang</Keyword>
+				<Keyword>headset tidak ada suara</Keyword>
 			</Entry>
 			<Entry Id="D_Device_SendLogs">
 				<Keyword>kumpulkan log</Keyword>
@@ -2225,6 +2238,8 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 				<Keyword>aplikasi tidak bisa diunduh</Keyword>
 				<Keyword>aplikasi hilang di perangkat</Keyword>
 				<Keyword>coba pasang lagi</Keyword>
+				<Keyword>program tidak ada</Keyword>
+				<Keyword>software tidak ada</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>penyimpanan penuh</Keyword>

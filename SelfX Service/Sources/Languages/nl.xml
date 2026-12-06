@@ -61,6 +61,8 @@
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1535,6 +1537,7 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Keyword>Word opnieuw starten</Keyword>
 				<Keyword>typen in Word lukt niet</Keyword>
 				<Keyword>Word loopt vast</Keyword>
+				<Keyword>Word traag</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel hangt</Keyword>
@@ -1545,6 +1548,7 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Keyword>Excel opnieuw starten</Keyword>
 				<Keyword>spreadsheet niet kunnen bewerken</Keyword>
 				<Keyword>Excel loopt vast</Keyword>
+				<Keyword>Excel traag</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook hangt</Keyword>
@@ -1555,6 +1559,10 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Keyword>mail komt niet binnen</Keyword>
 				<Keyword>Outlook opnieuw starten</Keyword>
 				<Keyword>e-mail versturen lukt niet</Keyword>
+				<Keyword>Outlook traag</Keyword>
+				<Keyword>Outlook laadt eindeloos</Keyword>
+				<Keyword>mailprogramma hangt</Keyword>
+				<Keyword>e-mail werkt niet</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store start niet</Keyword>
@@ -1614,6 +1622,8 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Keyword>schijf vol</Keyword>
 				<Keyword>geen opslagruimte meer</Keyword>
 				<Keyword>pc opschonen</Keyword>
+				<Keyword>computer traag</Keyword>
+				<Keyword>laptop traag</Keyword>
 			</Entry>
 			<Entry Id="Q_Device_SyncTime">
 				<Keyword>verkeerde tijd</Keyword>
@@ -1644,6 +1654,8 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Keyword>netwerkproblemen</Keyword>
 				<Keyword>wifi opnieuw starten</Keyword>
 				<Keyword>netwerkadapter opnieuw starten</Keyword>
+				<Keyword>wifi traag</Keyword>
+				<Keyword>internet traag</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>OneDrive-bestand vergrendeld</Keyword>
@@ -2139,6 +2151,7 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Keyword>koptelefoon geeft geen geluid</Keyword>
 				<Keyword>te zacht</Keyword>
 				<Keyword>volume weg</Keyword>
+				<Keyword>headset geen geluid</Keyword>
 			</Entry>
 			<Entry Id="D_Device_SendLogs">
 				<Keyword>logs verzamelen</Keyword>
@@ -2227,6 +2240,8 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Keyword>app downloadt niet</Keyword>
 				<Keyword>app ontbreekt op apparaat</Keyword>
 				<Keyword>installatie opnieuw proberen</Keyword>
+				<Keyword>programma ontbreekt</Keyword>
+				<Keyword>software ontbreekt</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>schijf vol</Keyword>

@@ -62,6 +62,8 @@
 	                                            Texts of the session report proofread
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -1521,6 +1523,7 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Keyword>Word کام نہیں کر رہا</Keyword>
 				<Keyword>Word دوبارہ شروع کریں</Keyword>
 				<Keyword>Word میں ٹائپ نہیں ہو رہا</Keyword>
+				<Keyword>Word سست ہے</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel جم گیا ہے</Keyword>
@@ -1531,6 +1534,7 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Keyword>Excel کام نہیں کر رہا</Keyword>
 				<Keyword>Excel دوبارہ شروع کریں</Keyword>
 				<Keyword>ٹیبل میں ترمیم نہیں ہو رہی</Keyword>
+				<Keyword>Excel سست ہے</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook جم گیا ہے</Keyword>
@@ -1541,6 +1545,10 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Keyword>ای میلز نہیں آ رہیں</Keyword>
 				<Keyword>ای میلز نہیں جا رہیں</Keyword>
 				<Keyword>Outlook دوبارہ شروع کریں</Keyword>
+				<Keyword>Outlook سست ہے</Keyword>
+				<Keyword>Outlook لوڈ ہونے میں بہت وقت لیتا ہے</Keyword>
+				<Keyword>ای میل پروگرام اٹک گیا</Keyword>
+				<Keyword>ای میل کام نہیں کر رہی</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store شروع نہیں ہو رہا</Keyword>
@@ -1600,6 +1608,7 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Keyword>ڈسک بھری ہوئی ہے</Keyword>
 				<Keyword>اسٹوریج بھری ہوئی ہے</Keyword>
 				<Keyword>PC صاف کریں</Keyword>
+				<Keyword>کمپیوٹر سست ہے</Keyword>
 			</Entry>
 			<Entry Id="Q_Device_SyncTime">
 				<Keyword>غلط وقت</Keyword>
@@ -1630,6 +1639,8 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Keyword>نیٹ ورک کے مسائل</Keyword>
 				<Keyword>Wi-Fi دوبارہ شروع کریں</Keyword>
 				<Keyword>انٹرنیٹ ختم ہو گیا</Keyword>
+				<Keyword>وائی فائی سست ہے</Keyword>
+				<Keyword>انٹرنیٹ سست ہے</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>OneDrive فائل لاک ہے</Keyword>
@@ -2124,6 +2135,7 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Keyword>کوئی آڈیو نہیں</Keyword>
 				<Keyword>آواز چلی گئی</Keyword>
 				<Keyword>ہیڈ فون میں آواز نہیں</Keyword>
+				<Keyword>ہیڈسیٹ میں آواز نہیں</Keyword>
 			</Entry>
 			<Entry Id="D_Device_SendLogs">
 				<Keyword>لاگز جمع کریں</Keyword>
@@ -2212,6 +2224,8 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Keyword>ایپ ڈاؤن لوڈ نہیں ہو رہی</Keyword>
 				<Keyword>ڈیوائس پر ایپ غائب ہے</Keyword>
 				<Keyword>انسٹالیشن دوبارہ کوشش کریں</Keyword>
+				<Keyword>پروگرام موجود نہیں</Keyword>
+				<Keyword>سافٹ ویئر موجود نہیں</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>اسٹوریج بھری ہوئی ہے</Keyword>

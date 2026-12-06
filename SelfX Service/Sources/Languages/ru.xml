@@ -62,6 +62,8 @@
 	                                            Texts of the session report proofread
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="ru" Name="Russian" NativeName="Русский" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1534,6 +1536,7 @@ SelfX не удаляет и не изменяет файлы. Если Defender
 				<Keyword>Word не работает</Keyword>
 				<Keyword>не могу печатать в Word</Keyword>
 				<Keyword>перезапустить Word</Keyword>
+				<Keyword>Word тормозит</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel зависло</Keyword>
@@ -1543,6 +1546,7 @@ SelfX не удаляет и не изменяет файлы. Если Defender
 				<Keyword>Excel не работает</Keyword>
 				<Keyword>не могу редактировать таблицу</Keyword>
 				<Keyword>перезапустить Excel</Keyword>
+				<Keyword>Excel тормозит</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook зависает</Keyword>
@@ -1553,6 +1557,10 @@ SelfX не удаляет и не изменяет файлы. Если Defender
 				<Keyword>письма не приходят</Keyword>
 				<Keyword>письма не отправляются</Keyword>
 				<Keyword>перезапустить Outlook</Keyword>
+				<Keyword>Outlook тормозит</Keyword>
+				<Keyword>Outlook долго загружается</Keyword>
+				<Keyword>почтовая программа зависает</Keyword>
+				<Keyword>почта не работает</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store не запускается</Keyword>
@@ -1610,6 +1618,7 @@ SelfX не удаляет и не изменяет файлы. Если Defender
 				<Keyword>диск переполнен</Keyword>
 				<Keyword>память диска полна</Keyword>
 				<Keyword>очистить ПК</Keyword>
+				<Keyword>компьютер тормозит</Keyword>
 			</Entry>
 			<Entry Id="Q_Device_SyncTime">
 				<Keyword>неверное время</Keyword>
@@ -1640,6 +1649,8 @@ SelfX не удаляет и не изменяет файлы. Если Defender
 				<Keyword>перезапустить Wi-Fi</Keyword>
 				<Keyword>пропал интернет</Keyword>
 				<Keyword>перезапустить сетевой адаптер</Keyword>
+				<Keyword>медленный Wi-Fi</Keyword>
+				<Keyword>медленный интернет</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>файл заблокирован в OneDrive</Keyword>
@@ -2132,6 +2143,7 @@ SelfX не удаляет и не изменяет файлы. Если Defender
 				<Keyword>нет аудио</Keyword>
 				<Keyword>звук исчез</Keyword>
 				<Keyword>наушники без звука</Keyword>
+				<Keyword>нет звука в гарнитуре</Keyword>
 			</Entry>
 			<Entry Id="D_Device_SendLogs">
 				<Keyword>собрать журналы</Keyword>
@@ -2220,6 +2232,8 @@ SelfX не удаляет и не изменяет файлы. Если Defender
 				<Keyword>приложение не скачивается</Keyword>
 				<Keyword>приложение отсутствует на устройстве</Keyword>
 				<Keyword>повторить установку</Keyword>
+				<Keyword>нет программы</Keyword>
+				<Keyword>нет нужного ПО</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>память переполнена</Keyword>

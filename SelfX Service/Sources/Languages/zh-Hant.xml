@@ -62,6 +62,8 @@
 	                                            Texts of the session report proofread
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1535,6 +1537,7 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 				<Keyword>Word 不能用</Keyword>
 				<Keyword>重新啟動 Word</Keyword>
 				<Keyword>無法在 Word 中輸入</Keyword>
+				<Keyword>Word很慢</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel 卡住了</Keyword>
@@ -1545,6 +1548,7 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 				<Keyword>Excel 不能用</Keyword>
 				<Keyword>重新啟動 Excel</Keyword>
 				<Keyword>無法編輯試算表</Keyword>
+				<Keyword>Excel很慢</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook 凍結了</Keyword>
@@ -1555,6 +1559,10 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 				<Keyword>郵件收不到</Keyword>
 				<Keyword>郵件寄不出去</Keyword>
 				<Keyword>重新啟動 Outlook</Keyword>
+				<Keyword>Outlook很慢</Keyword>
+				<Keyword>Outlook一直在載入</Keyword>
+				<Keyword>郵件程式卡住</Keyword>
+				<Keyword>郵件不能用</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store 打不開</Keyword>
@@ -1614,6 +1622,7 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 				<Keyword>磁碟已滿</Keyword>
 				<Keyword>儲存空間已滿</Keyword>
 				<Keyword>清理電腦</Keyword>
+				<Keyword>筆電很慢</Keyword>
 			</Entry>
 			<Entry Id="Q_Device_SyncTime">
 				<Keyword>時間不對</Keyword>
@@ -1644,6 +1653,8 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 				<Keyword>重新啟動 Wi-Fi</Keyword>
 				<Keyword>斷網了</Keyword>
 				<Keyword>連線不穩定</Keyword>
+				<Keyword>Wi-Fi很慢</Keyword>
+				<Keyword>網路很慢</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>OneDrive 檔案被鎖定</Keyword>
@@ -2226,6 +2237,8 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 				<Keyword>應用程式無法下載</Keyword>
 				<Keyword>裝置上缺少應用程式</Keyword>
 				<Keyword>再試一次安裝</Keyword>
+				<Keyword>程式不見了</Keyword>
+				<Keyword>缺少軟體</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>儲存空間已滿</Keyword>

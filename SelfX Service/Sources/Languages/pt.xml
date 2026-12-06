@@ -61,6 +61,8 @@
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1533,6 +1535,7 @@ Pretende continuar?</Alerte_MSG>
 				<Keyword>Word fecha-se sozinho</Keyword>
 				<Keyword>não consigo escrever no Word</Keyword>
 				<Keyword>reiniciar Word</Keyword>
+				<Keyword>Word lento</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel congelado</Keyword>
@@ -1542,6 +1545,7 @@ Pretende continuar?</Alerte_MSG>
 				<Keyword>Excel bloqueado</Keyword>
 				<Keyword>não consigo editar a folha</Keyword>
 				<Keyword>reiniciar Excel</Keyword>
+				<Keyword>Excel lento</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook congelado</Keyword>
@@ -1552,6 +1556,10 @@ Pretende continuar?</Alerte_MSG>
 				<Keyword>emails não chegam</Keyword>
 				<Keyword>emails não saem</Keyword>
 				<Keyword>reiniciar Outlook</Keyword>
+				<Keyword>Outlook lento</Keyword>
+				<Keyword>Outlook demora muito a carregar</Keyword>
+				<Keyword>programa de e-mail bloqueado</Keyword>
+				<Keyword>e-mail não funciona</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Loja não arranca</Keyword>
@@ -1639,6 +1647,8 @@ Pretende continuar?</Alerte_MSG>
 				<Keyword>reiniciar Wi-Fi</Keyword>
 				<Keyword>perdi a internet</Keyword>
 				<Keyword>reiniciar adaptador de rede</Keyword>
+				<Keyword>Wi-Fi lento</Keyword>
+				<Keyword>internet lenta</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>ficheiro bloqueado no OneDrive</Keyword>
@@ -2219,6 +2229,8 @@ Pretende continuar?</Alerte_MSG>
 				<Keyword>app não descarrega</Keyword>
 				<Keyword>app em falta no dispositivo</Keyword>
 				<Keyword>tentar instalar de novo</Keyword>
+				<Keyword>falta um programa</Keyword>
+				<Keyword>falta software</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>armazenamento cheio</Keyword>

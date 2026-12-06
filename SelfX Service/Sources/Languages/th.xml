@@ -60,6 +60,8 @@
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1532,6 +1534,7 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Keyword>Word ใช้ไม่ได้</Keyword>
 				<Keyword>พิมพ์ใน Word ไม่ได้</Keyword>
 				<Keyword>รีสตาร์ต Word</Keyword>
+				<Keyword>Word ช้า</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel ค้าง</Keyword>
@@ -1541,6 +1544,7 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Keyword>Excel ใช้ไม่ได้</Keyword>
 				<Keyword>แก้ไขตารางไม่ได้</Keyword>
 				<Keyword>รีสตาร์ต Excel</Keyword>
+				<Keyword>Excel ช้า</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook ค้าง</Keyword>
@@ -1551,6 +1555,10 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Keyword>อีเมลไม่เข้า</Keyword>
 				<Keyword>อีเมลส่งไม่ออก</Keyword>
 				<Keyword>รีสตาร์ต Outlook</Keyword>
+				<Keyword>Outlook ช้า</Keyword>
+				<Keyword>Outlook โหลดนานมาก</Keyword>
+				<Keyword>โปรแกรมอีเมลค้าง</Keyword>
+				<Keyword>อีเมลใช้ไม่ได้</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store เปิดไม่ติด</Keyword>
@@ -1638,6 +1646,8 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Keyword>อินเทอร์เน็ตหายไป</Keyword>
 				<Keyword>การเชื่อมต่อหลุด</Keyword>
 				<Keyword>รีสตาร์ตอแด็ปเตอร์เครือข่าย</Keyword>
+				<Keyword>Wi-Fi ช้า</Keyword>
+				<Keyword>อินเทอร์เน็ตช้า</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>ไฟล์ OneDrive ถูกล็อก</Keyword>
@@ -2217,6 +2227,8 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Keyword>ดาวน์โหลดแอปไม่ได้</Keyword>
 				<Keyword>ไม่มีแอปในอุปกรณ์</Keyword>
 				<Keyword>ลองติดตั้งอีกครั้ง</Keyword>
+				<Keyword>ไม่มีโปรแกรม</Keyword>
+				<Keyword>ไม่มีซอฟต์แวร์</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>พื้นที่เก็บข้อมูลเต็ม</Keyword>

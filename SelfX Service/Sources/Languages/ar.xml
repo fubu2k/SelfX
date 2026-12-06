@@ -61,6 +61,8 @@
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -1534,6 +1536,7 @@
 				<Keyword>Word لا يعمل</Keyword>
 				<Keyword>أعد تشغيل Word</Keyword>
 				<Keyword>لا أستطيع الكتابة في Word</Keyword>
+				<Keyword>Word بطيء</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel متجمّد</Keyword>
@@ -1544,6 +1547,7 @@
 				<Keyword>Excel لا يعمل</Keyword>
 				<Keyword>أعد تشغيل Excel</Keyword>
 				<Keyword>لا أستطيع تحرير جدول البيانات</Keyword>
+				<Keyword>Excel بطيء</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook متجمّد</Keyword>
@@ -1554,6 +1558,10 @@
 				<Keyword>الرسائل لا تصل</Keyword>
 				<Keyword>الرسائل لا تُرسل</Keyword>
 				<Keyword>أعد تشغيل Outlook</Keyword>
+				<Keyword>Outlook بطيء</Keyword>
+				<Keyword>Outlook يستغرق وقتًا طويلًا للتحميل</Keyword>
+				<Keyword>برنامج البريد معلّق</Keyword>
+				<Keyword>البريد الإلكتروني لا يعمل</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store لا يبدأ</Keyword>
@@ -1613,6 +1621,7 @@
 				<Keyword>القرص ممتلئ</Keyword>
 				<Keyword>التخزين ممتلئ</Keyword>
 				<Keyword>لا توجد مساحة</Keyword>
+				<Keyword>اللابتوب بطيء</Keyword>
 			</Entry>
 			<Entry Id="Q_Device_SyncTime">
 				<Keyword>الوقت خاطئ</Keyword>
@@ -1643,6 +1652,8 @@
 				<Keyword>مشكلات في الشبكة</Keyword>
 				<Keyword>أعد تشغيل Wi-Fi</Keyword>
 				<Keyword>اختفى الإنترنت</Keyword>
+				<Keyword>الواي فاي بطيء</Keyword>
+				<Keyword>الإنترنت بطيء</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>ملف OneDrive مقفل</Keyword>
@@ -2136,6 +2147,7 @@
 				<Keyword>لا يوجد صوت إطلاقًا</Keyword>
 				<Keyword>الصوت اختفى</Keyword>
 				<Keyword>السماعات لا تصدر صوتًا</Keyword>
+				<Keyword>سماعة الرأس بلا صوت</Keyword>
 			</Entry>
 			<Entry Id="D_Device_SendLogs">
 				<Keyword>اجمع السجلات</Keyword>
@@ -2224,6 +2236,8 @@
 				<Keyword>التطبيق لا يُنزَّل</Keyword>
 				<Keyword>التطبيق غير موجود على الجهاز</Keyword>
 				<Keyword>أعد محاولة التثبيت</Keyword>
+				<Keyword>برنامج مفقود</Keyword>
+				<Keyword>تطبيق مفقود</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>التخزين ممتلئ</Keyword>

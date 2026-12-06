@@ -61,6 +61,8 @@
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -1534,6 +1536,7 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Keyword>Word کار نمی‌کند</Keyword>
 				<Keyword>Word را دوباره راه‌اندازی کنید</Keyword>
 				<Keyword>در Word نمی‌توانم تایپ کنم</Keyword>
+				<Keyword>Word کند است</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel یخ زده است</Keyword>
@@ -1544,6 +1547,7 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Keyword>Excel کار نمی‌کند</Keyword>
 				<Keyword>Excel را دوباره راه‌اندازی کنید</Keyword>
 				<Keyword>نمی‌توانم صفحه‌گسترده را ویرایش کنم</Keyword>
+				<Keyword>Excel کند است</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook یخ زده است</Keyword>
@@ -1554,6 +1558,10 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Keyword>ایمیل‌ها نمی‌رسند</Keyword>
 				<Keyword>ایمیل‌ها ارسال نمی‌شوند</Keyword>
 				<Keyword>Outlook را دوباره راه‌اندازی کنید</Keyword>
+				<Keyword>Outlook کند است</Keyword>
+				<Keyword>Outlook خیلی دیر باز می‌شود</Keyword>
+				<Keyword>برنامه ایمیل هنگ کرده</Keyword>
+				<Keyword>ایمیل کار نمی‌کند</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store شروع نمی‌شود</Keyword>
@@ -1643,6 +1651,8 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Keyword>مشکلات شبکه</Keyword>
 				<Keyword>Wi-Fi را دوباره راه‌اندازی کنید</Keyword>
 				<Keyword>اینترنت رفته</Keyword>
+				<Keyword>وای‌فای کند است</Keyword>
+				<Keyword>اینترنت کند است</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>فایل OneDrive قفل است</Keyword>
@@ -2136,6 +2146,7 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Keyword>صدایی نیست</Keyword>
 				<Keyword>صدا رفته</Keyword>
 				<Keyword>هدفون صدا ندارد</Keyword>
+				<Keyword>هدست صدا ندارد</Keyword>
 			</Entry>
 			<Entry Id="D_Device_SendLogs">
 				<Keyword>جمع‌آوری لاگ‌ها</Keyword>
@@ -2224,6 +2235,8 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Keyword>برنامه دانلود نمی‌شود</Keyword>
 				<Keyword>برنامه روی دستگاه نیست</Keyword>
 				<Keyword>نصب را دوباره امتحان کنید</Keyword>
+				<Keyword>برنامه وجود ندارد</Keyword>
+				<Keyword>نرم‌افزار وجود ندارد</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>فضای ذخیره‌سازی پر است</Keyword>

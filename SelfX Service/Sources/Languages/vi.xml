@@ -62,6 +62,8 @@
 	                                            Texts of the session report proofread
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1535,6 +1537,7 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Keyword>Word không hoạt động</Keyword>
 				<Keyword>khởi động lại Word</Keyword>
 				<Keyword>không gõ được trong Word</Keyword>
+				<Keyword>Word chậm</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel bị treo</Keyword>
@@ -1545,6 +1548,7 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Keyword>Excel không hoạt động</Keyword>
 				<Keyword>khởi động lại Excel</Keyword>
 				<Keyword>không sửa được bảng tính</Keyword>
+				<Keyword>Excel chậm</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook bị treo</Keyword>
@@ -1555,6 +1559,10 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Keyword>email không đến</Keyword>
 				<Keyword>email không gửi được</Keyword>
 				<Keyword>khởi động lại Outlook</Keyword>
+				<Keyword>Outlook chậm</Keyword>
+				<Keyword>Outlook tải rất lâu</Keyword>
+				<Keyword>chương trình email bị treo</Keyword>
+				<Keyword>email không hoạt động</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store không mở được</Keyword>
@@ -1614,6 +1622,8 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Keyword>ổ đĩa đầy</Keyword>
 				<Keyword>hết dung lượng</Keyword>
 				<Keyword>dọn dẹp máy tính</Keyword>
+				<Keyword>máy tính chậm</Keyword>
+				<Keyword>laptop chậm</Keyword>
 			</Entry>
 			<Entry Id="Q_Device_SyncTime">
 				<Keyword>sai giờ</Keyword>
@@ -1644,6 +1654,8 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Keyword>khởi động lại Wi-Fi</Keyword>
 				<Keyword>mất internet</Keyword>
 				<Keyword>kết nối chập chờn</Keyword>
+				<Keyword>Wi-Fi chậm</Keyword>
+				<Keyword>internet chậm</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>tệp OneDrive bị khóa</Keyword>
@@ -2226,6 +2238,8 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Keyword>ứng dụng không tải xuống</Keyword>
 				<Keyword>thiếu ứng dụng trên thiết bị</Keyword>
 				<Keyword>thử cài đặt lại</Keyword>
+				<Keyword>thiếu chương trình</Keyword>
+				<Keyword>thiếu phần mềm</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>bộ nhớ đầy</Keyword>
