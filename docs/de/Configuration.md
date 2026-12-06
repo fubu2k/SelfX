@@ -1622,7 +1622,7 @@ Get-WinEvent -FilterHashtable @{ LogName = 'SelfX'; Id = 4010, 4011, 4012 } |
 ```
 
 **Was sie nicht ist.** Sie ist nicht die Nummer deines Ticketsystems. Die Hintergrundprüfung und `HEALTH` haben auch
-Vorgangsnummern, aber nur in den Logs, nie in einem Ticket. Sie ersetzt nicht die Geräteprotokolle, die *Protokolle an den Support senden* sammelt.
+Vorgangsnummern, aber nur in den Logs, nie in einem Ticket. Sie ersetzt nicht die Geräteprotokolle, die *Protokolle deines Geräts sammeln und per E-Mail an den Support senden* sammelt.
 
 <a id="debug-mode"></a>
 ## Debug-Modus
@@ -1668,7 +1668,7 @@ Ordner eine Verknüpfung oder hat ein anderes Konto ein Recht darauf, entsteht k
 Die Grenze von 200 Lauf-Dateien gilt für alle Läufe aller Nutzer: Viele Läufe verdrängen ältere Dateien. Start und Ende jedes
 Laufs bleiben in `SelfXService.log`.
 
-*Protokolle an den Support senden* nimmt je Protokolldatei nur die letzten 2 MB auf. Für einen erhöhten Administrator nimmt es auch
+*Protokolle deines Geräts sammeln und per E-Mail an den Support senden* nimmt je Protokolldatei nur die letzten 2 MB auf. Für einen erhöhten Administrator nimmt es auch
 `SelfXService.Requests.log`, die älteren Dateien beider Dienstprotokolle und die Lauf-Dateien aus `Logs\Runs` auf (ungefiltert, siehe [Geräteprotokolle für den Support](#geräteprotokolle-für-den-support)).
 Ein normaler Nutzer bekommt beides nicht; sein Bericht enthält nur die eigenen Aktionen, gefiltert.
 
