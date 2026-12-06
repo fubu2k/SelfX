@@ -10,8 +10,16 @@ workflow checks that tag and `Version.txt` match.
 
 ## 3.1.2 (unreleased)
 
+### Documentation
+
+- The README and the user manual now have a section on accessibility: contrast mode, text size, scaling, keyboard use,
+  screen reader names and status shown without colour. It lists what is checked on a device and what is not yet tested.
+
 ### Service and security
 
+- Policies: `Tool_Color`, `Brand_TitleBar_Color`, `Brand_Run_Button_Color` and `Brand_Info_Button_Color` are listed as settings
+  that a policy never sets; the check in `Test-Policy.ps1` covers them. `TerminalServer_Tray` is not a policy value, and the
+  policy help and the policy documentation say so. Only the documentation and the list of names changed, not the behaviour.
 - The data folder `%ProgramData%\SelfX` is prepared in one step by the delete helper of the package (`SelfXService.exe /securedata:`),
   on one handle of the folder that does not follow a link, so no link can be swapped in between. A missing folder is created with its
   final owner (Administrators) and rights (SYSTEM and administrators full control, not inherited). An existing folder is kept only when
@@ -175,6 +183,12 @@ workflow checks that tag and `Version.txt` match.
   with the rejected requests, no event) instead of a `Listener error` line. A program that connects and closes in a loop no longer
   keeps the window and the status icon away from the service. Event 4001 still means that the name was taken before the service
   could create its first instance. Not tried on a device (the automatic tests ran).
+
+### For users
+
+- In French, Spanish and Italian, SelfX addresses the user with the polite form, as the language rule says. Seven texts still
+  used the informal form: the ticket note (`Ticket_Row_Text`) in French and Spanish, and single sentences in Spanish and Italian.
+  The meaning does not change.
 
 ## 3.1.1 (2026-12-05)
 

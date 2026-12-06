@@ -65,6 +65,24 @@ More pictures are in the [user manual](docs/User-Manual.md) and in the [package 
 - **Your own actions and checks** in XML files.
 - **Remote Help or Quick Assist** from the help dialog.
 
+## Accessibility
+
+SelfX Service is built to work with the keyboard and a screen reader. The goal is WCAG 2.1 and 2.2, level AA.
+Here is what is tested on a device so far. Anything else is listed as not yet tested.
+
+- **Contrast mode:** the window follows the Windows contrast setting and changes while it is open. The package
+  wizard follows it when it starts.
+- **Text size:** Windows text size works up to 200 %. The layout was checked at 200 %. A live change was checked up to 150 %.
+- **Scaling:** SelfX follows the scaling of each monitor (PerMonitorV2). A live change was checked at 150 %.
+- **Keyboard:** Tab moves through the package wizard in order. In the search, Ctrl+F sets the focus and Esc clears it.
+  In a confirmation, Enter does nothing and Esc cancels. Focus goes back to the button you came from. F1 opens the help in the package wizard.
+- **Screen reader:** lists, the device status, the help dialog and the status icon have names. Checked with Narrator.
+- **Status is not only colour:** the status icon shows its state with colour and shape.
+- **Transparency off:** the Windows transparency setting is respected.
+
+**Not yet tested on a device:** the Windows setting for animation effects, moving the window between monitors with
+different scaling, and Narrator with the expandable sections of the package wizard.
+
 ## Quick start
 
 1. **Download and check.** Open the [latest release](https://github.com/fubu2k/SelfX/releases/latest) and download

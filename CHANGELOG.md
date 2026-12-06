@@ -11,8 +11,16 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
 ## 3.1.2 (unveröffentlicht)
 
+### Dokumentation
+
+- README und Benutzerhandbuch haben jetzt einen Abschnitt zur Barrierefreiheit: Kontrastmodus, Textgröße, Skalierung,
+  Tastatur, Namen für Bildschirmleser und Status ohne Farbe. Er sagt, was auf einem Gerät geprüft ist und was noch nicht.
+
 ### Dienst und Sicherheit
 
+- Richtlinien: `Tool_Color`, `Brand_TitleBar_Color`, `Brand_Run_Button_Color` und `Brand_Info_Button_Color` stehen auf der Liste
+  der Einstellungen, die eine Richtlinie nie setzt; die Prüfung in `Test-Policy.ps1` erfasst sie. `TerminalServer_Tray` ist keine
+  Richtlinie; das sagen Hilfetext und Richtliniendoku jetzt ausdrücklich. Nur Doku und Namensliste haben sich geändert, nicht das Verhalten.
 - Der Datenordner `%ProgramData%\SelfX` wird in einem Schritt vom Löschhelfer des Pakets vorbereitet (`SelfXService.exe /securedata:`),
   über ein Handle des Ordners, das keinem Link folgt; so kann dazwischen kein Link untergeschoben werden. Ein fehlender Ordner wird gleich
   mit seinem endgültigen Besitzer (Administratoren) und seinen Rechten angelegt (SYSTEM und Administratoren Vollzugriff, nicht geerbt).
@@ -193,6 +201,12 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   `Listener error`. Ein Programm, das sich in einer Schleife verbindet und trennt, hält das Fenster und das Statussymbol nicht mehr
   vom Dienst fern. Ereignis 4001 bedeutet weiterhin, dass der Name belegt war, bevor der Dienst seine erste Instanz anlegen konnte.
   Nicht auf einem Gerät ausprobiert (die automatischen Tests liefen).
+
+### Für Nutzer
+
+- In Französisch, Spanisch und Italienisch spricht SelfX den Nutzer in der Sie-Form an, wie es die Regel für diese Sprachen vorsieht.
+  Sieben Texte hatten noch die vertraute Form: der Ticket-Hinweis (`Ticket_Row_Text`) in Französisch und Spanisch sowie einzelne
+  Sätze in Spanisch und Italienisch. Die Bedeutung bleibt gleich.
 
 ## 3.1.1 (05.12.2026)
 

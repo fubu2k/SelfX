@@ -58,8 +58,9 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.2    2026-12-06  fubu2k               Anrede auf die Sie-Form angeglichen: Ticket_Row_Text, Explanation, What und Keeps (je nach Datei)
 -->
-<SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.0">
+<SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
 		<Health_Fix>Ripari</Health_Fix>
 		<Health_Fix_Confirm>Eseguire la riparazione configurata per {0}? Salvare il lavoro: applicazioni, servizi o connessioni potrebbero essere interrotti. Lo stato verrà poi controllato di nuovo.</Health_Fix_Confirm>
@@ -1360,7 +1361,7 @@ Continuare?</Alerte_MSG>
 				<Yes>Sì, avvii OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">
-				<What>Avvio una scansione rapida con Microsoft Defender. Controlla i nascondigli più comuni del malware.</What>
+				<What>Avvio una scansione rapida con Microsoft Defender. Controlli i nascondigli più comuni del malware.</What>
 				<Why>Così scopre se il dispositivo contiene malware.</Why>
 				<Keeps>Non elimino né modifico alcun file. Può continuare a lavorare.</Keeps>
 				<Loses Nothing="true" />

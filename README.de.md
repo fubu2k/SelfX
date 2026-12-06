@@ -67,6 +67,25 @@ Weitere Bilder stehen im [Benutzerhandbuch](docs/de/User-Manual.md) und in der A
 - **Eigene Aktionen und Prüfungen** in XML-Dateien.
 - **Remote Help oder Quick Assist** direkt aus dem Hilfe-Fenster.
 
+## Barrierefreiheit
+
+SelfX Service ist so gebaut, dass du es mit der Tastatur und einem Bildschirmleser bedienen kannst. Ziel ist
+WCAG 2.1 und 2.2, Stufe AA. Unten steht, was bisher auf einem Gerät geprüft ist. Alles andere steht als noch nicht geprüft da.
+
+- **Kontrastmodus:** Das Fenster folgt der Windows-Kontrasteinstellung und ändert sich, während es offen ist. Der
+  Paket-Assistent folgt ihr beim Start.
+- **Textgröße:** Die Windows-Textgröße funktioniert bis 200 %. Das Layout wurde bei 200 % geprüft. Eine Änderung im laufenden
+  Betrieb wurde bis 150 % geprüft.
+- **Skalierung:** SelfX folgt der Skalierung jedes Monitors (PerMonitorV2). Eine Änderung im laufenden Betrieb wurde bei 150 % geprüft.
+- **Tastatur:** Mit Tab gehst du im Paket-Assistenten der Reihe nach weiter. In der Suche setzt Strg+F den Fokus, Esc leert sie.
+  Bei einer Bestätigung tut Enter nichts, Esc bricht ab. Der Fokus springt zurück zu dem Knopf, von dem du kamst. F1 öffnet im Paket-Assistenten die Hilfe.
+- **Bildschirmleser:** Listen, der Gerätestatus, das Hilfe-Fenster und das Statussymbol haben Namen. Geprüft mit Narrator.
+- **Status nicht nur über Farbe:** Das Statussymbol zeigt seinen Zustand mit Farbe und Form.
+- **Transparenz aus:** Die Windows-Einstellung für Transparenz wird beachtet.
+
+**Noch nicht auf einem Gerät geprüft:** die Windows-Einstellung „Animationen aus“, das Verschieben des Fensters zwischen
+Monitoren mit unterschiedlicher Skalierung und Narrator bei den aufklappbaren Bereichen des Paket-Assistenten.
+
 ## Schnellstart
 
 1. **Laden und prüfen.** Öffne das [neueste Release](https://github.com/fubu2k/SelfX/releases/latest) und lade
