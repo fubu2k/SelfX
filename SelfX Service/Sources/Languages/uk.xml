@@ -61,6 +61,7 @@
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	                                            Texts of the session report proofread
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
+	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -433,7 +434,7 @@
 		<StatusHead_Partial_Many>Пристрій працює. Я не можу перевірити кілька пунктів ({0}).</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>вибрано</Problem_Chip_Selected>
 		<Search_NoResults_Text>Для цього я не бачу рішення. Спробуйте інше слово, наприклад назву програми. Якщо це не допоможе, відкрийте «Довідка й підтримка».</Search_NoResults_Text>
-		<Search_Partial_Text>Немає рішення, яке підходить до всіх слів – ці підходять до деяких із них</Search_Partial_Text>
+		<Search_Partial_Text>Немає рішення, яке підходить до всіх слів – ці підходять до деяких із них.</Search_Partial_Text>
 		<Search_Clear_Button>Очистити пошук</Search_Clear_Button>
 		<Search_Status_Text>Це ви знайдете на сторінці «Стан пристрою».</Search_Status_Text>
 		<Search_Status_Button>Відкрити стан пристрою</Search_Status_Button>

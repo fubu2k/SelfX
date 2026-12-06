@@ -60,6 +60,7 @@
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
+	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -432,7 +433,7 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<StatusHead_Partial_Many>Perangkat Anda berfungsi. Saya tidak dapat memeriksa {0} hal.</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>dipilih</Problem_Chip_Selected>
 		<Search_NoResults_Text>Saya tidak menemukan solusi untuk itu. Coba kata lain, misalnya nama programnya. Jika itu tidak membantu, buka "Bantuan dan dukungan".</Search_NoResults_Text>
-		<Search_Partial_Text>Tidak ada solusi yang cocok dengan semua kata – ini cocok dengan beberapa di antaranya</Search_Partial_Text>
+		<Search_Partial_Text>Tidak ada solusi yang cocok dengan semua kata – ini cocok dengan beberapa di antaranya.</Search_Partial_Text>
 		<Search_Clear_Button>Hapus pencarian</Search_Clear_Button>
 		<Search_Status_Text>Anda menemukan ini di halaman Status perangkat.</Search_Status_Text>
 		<Search_Status_Button>Buka status perangkat</Search_Status_Button>

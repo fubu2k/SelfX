@@ -61,6 +61,7 @@
 	  3.1.2    2026-12-06  fubu2k               Anrede auf die Sie-Form angeglichen: Ticket_Row_Text, Explanation, What und Keeps (je nach Datei)
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
+	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -433,7 +434,7 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<StatusHead_Partial_Many>Votre appareil fonctionne. Je n’ai pas pu vérifier {0} éléments.</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>sélectionné</Problem_Chip_Selected>
 		<Search_NoResults_Text>Je n’ai pas trouvé de solution pour cela. Essayez un autre mot, par exemple le nom du programme. Si cela ne vous aide pas, ouvrez « Aide et support ».</Search_NoResults_Text>
-		<Search_Partial_Text>Aucune solution ne correspond à tous les mots – celles-ci correspondent à certains d’entre eux</Search_Partial_Text>
+		<Search_Partial_Text>Aucune solution ne correspond à tous les mots – celles-ci correspondent à certains d’entre eux.</Search_Partial_Text>
 		<Search_Clear_Button>Effacer la recherche</Search_Clear_Button>
 		<Search_Status_Text>Vous trouverez cela sur la page État de l’appareil.</Search_Status_Text>
 		<Search_Status_Button>Ouvrir l’état de l’appareil</Search_Status_Button>

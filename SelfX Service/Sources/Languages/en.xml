@@ -60,6 +60,7 @@
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	                                            Texts of the session report proofread
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
+	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -477,7 +478,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<StatusHead_Partial_Many>Your device works. I could not check {0} items.</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>selected</Problem_Chip_Selected>
 		<Search_NoResults_Text>I found no solution for that. Try another word, for example the name of the program. If that does not help, open "Help and support".</Search_NoResults_Text>
-		<Search_Partial_Text>No solution matches all the words – these match some of them</Search_Partial_Text>
+		<Search_Partial_Text>No solution matches all the words – these match some of them.</Search_Partial_Text>
 		<Search_Clear_Button>Clear the search</Search_Clear_Button>
 		<Search_Status_Text>You find this on the device status page.</Search_Status_Text>
 		<Search_Status_Button>Open the device status</Search_Status_Button>

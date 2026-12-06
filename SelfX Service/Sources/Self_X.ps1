@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.36
+    Version : 3.1.37
 
     History:
     Version  Date        Author               Change
@@ -331,6 +331,13 @@
     3.1.36   2026-12-06  fubu2k               F7: when no solution fits all words of a search, the search looks for any of the words
                                               (Get-SelfXActionView, Partial) and lists the solutions with the most matching words first (Get-SelfXActionWordHits);
                                               the hint says so (Search_Partial_Text); one word, a hit for all words or no hit at all stay as they were
+    3.1.37   2026-12-06  fubu2k               F7 review (R1, R2, R5, R6, R8): the search for any word uses each word once
+                                              (Get-SelfXAnyWords), ignores a word that fits more than half of the offered solutions (from 10
+                                              solutions on) and lists rare words first among equal counts (Get-SelfXActionWordHits reads every text once);
+                                              the hint for some words also offers "Help and support"; the pointer to the device status stands above the
+                                              hint (also for Tab and screen readers)
+                                              Every search (also with all words) uses only words with a letter or a digit (Get-SelfXSearchWords): a word of
+                                              only signs or invisible characters fitted every solution; a search of only such words counts as empty
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -1784,10 +1791,17 @@ __TEMPLATES__
               <WrapPanel Name="ProblemChips" KeyboardNavigation.DirectionalNavigation="Cycle"/>
 
               <TextBlock Name="Actions_Count" Foreground="{DynamicResource TextSecondary}" Margin="0,10,0,8"/>
-              <!-- Hint of the search (Get-SelfXSearchHint): no solution found, and a pointer to a repair of the device status. Texts only from
+              <!-- Hint of the search (Get-SelfXSearchHint): a pointer to a repair of the device status first, then no solution found or only some words. Texts only from
                    the language files; the buttons only clear the search, open the help window or show the device status page. -->
               <Border Name="SearchHintPanel" Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,10" Visibility="Collapsed">
                 <StackPanel>
+                  <DockPanel Name="StatusPointerPanel">
+                    <Button Name="Btn_SearchStatus" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" VerticalAlignment="Center" Margin="12,0,0,0" AutomationProperties.Name="{Binding Text, ElementName=Btn_SearchStatus_Text}">
+                      <TextBlock Name="Btn_SearchStatus_Text" TextWrapping="Wrap"/>
+                    </Button>
+                    <TextBlock Style="{StaticResource Glyph}" Text="&#xEB51;" FontSize="16" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="{DynamicResource AccentText}"/>
+                    <TextBlock Name="StatusPointer_Text" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                  </DockPanel>
                   <StackPanel Name="NoResultsPanel">
                     <DockPanel>
                       <TextBlock Style="{StaticResource Glyph}" Text="&#xE721;" FontSize="{DynamicResource IconNav}" VerticalAlignment="Top" Margin="0,2,12,0" Foreground="{DynamicResource TextSecondary}"/>
@@ -1805,13 +1819,6 @@ __TEMPLATES__
                       </Button>
                     </WrapPanel>
                   </StackPanel>
-                  <DockPanel Name="StatusPointerPanel">
-                    <Button Name="Btn_SearchStatus" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" VerticalAlignment="Center" Margin="12,0,0,0" AutomationProperties.Name="{Binding Text, ElementName=Btn_SearchStatus_Text}">
-                      <TextBlock Name="Btn_SearchStatus_Text" TextWrapping="Wrap"/>
-                    </Button>
-                    <TextBlock Style="{StaticResource Glyph}" Text="&#xEB51;" FontSize="16" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="{DynamicResource AccentText}"/>
-                    <TextBlock Name="StatusPointer_Text" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
-                  </DockPanel>
                 </StackPanel>
               </Border>
               <ItemsControl Name="ActionsList" ItemTemplate="{StaticResource ActionTemplate}" ItemContainerStyle="{StaticResource ActionItemContainer}" Focusable="False"/>
@@ -2984,11 +2991,18 @@ Function Initialize-SelfXActionDetails
 	}
 Initialize-SelfXActionDetails -Actions @($Global:SelfX_Quick_Actions + $Global:SelfX_Detailed_Actions) -Mode "$($Global:SelfX_Environment.Mode)"
 
-# Words of a search: split at white space, at most 8 (the rest is ignored). Empty or only spaces = no words. Callers collect with @().
+# Words of a search: split at white space, only words with at least one letter or digit, at most 8 of them (the rest is ignored). A word
+# of only signs or invisible characters (for example "-", a soft hyphen, a zero width space or a control character) is left out: the
+# comparison of the current culture ignores such characters, so the word would fit every text. Empty, only spaces or only such words =
+# no words. Callers collect with @().
 Function Get-SelfXSearchWords
 	{
 		param([string]$Search)
-		@("$Search" -split '\s+' | Where-Object { $_ }) | Select-Object -First 8
+		$Words = foreach($Word in @("$Search" -split '\s+'))
+			{
+				for($Index = 0; $Index -lt $Word.Length; $Index++) { If([char]::IsLetterOrDigit($Word, $Index)) { $Word; break } }
+			}
+		@($Words) | Select-Object -First 8
 	}
 
 # True when every word of the search is part of the name, the short text or a search word of the action; the words may stand in
@@ -3009,27 +3023,47 @@ Function Test-SelfXActionMatch
 		return $True
 	}
 
-# Number of different words of the search (at most 8, the same word twice counts once) that are part of the name, the short text or a
-# search word of the action: the same fields and the same comparison as Test-SelfXActionMatch. It only orders the solutions of the search
-# for any word (Get-SelfXActionView); it grants and starts nothing.
+# Words of the search for any word (Get-SelfXActionView): the words of Get-SelfXSearchWords (at most 8, each with a letter or a digit),
+# each once (case does not matter, the comparison of the current culture).
+Function Get-SelfXAnyWords
+	{
+		param([string]$Search)
+		$Seen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::CurrentCultureIgnoreCase)
+		foreach($Word in @(Get-SelfXSearchWords -Search $Search)) { If($Seen.Add($Word)) { $Word } }
+	}
+
+# For every word, the positions (in $Actions) of the actions that it fits: part of the name, the short text or a search word, the same
+# fields and the same comparison as Test-SelfXActionMatch (no pattern is built from the search text). The texts of every action are read
+# once. Only reads: it grants and starts nothing. Result: one int array per word, in the order of $Words.
 Function Get-SelfXActionWordHits
 	{
-		param($Action, [string]$Search)
-		$Seen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::CurrentCultureIgnoreCase)
-		$Words = @(Get-SelfXSearchWords -Search $Search | Where-Object { $Seen.Add("$_") })
-		$Fields = @(@("$($Action.Name)", "$($Action.ShortExplanation)") + @($Action.Keywords | ForEach-Object { "$_" }) | Where-Object { $_ })
-		$Hits = 0
-		foreach($Word in $Words)
+		param([object[]]$Actions, [string[]]$Words)
+		$Fields = New-Object 'System.Collections.Generic.List[string[]]'
+		foreach($Action in @($Actions))
 			{
-				foreach($Field in $Fields) { If($Field.IndexOf($Word, [StringComparison]::CurrentCultureIgnoreCase) -ge 0) { $Hits++; break } }
+				If($null -eq $Action) { $Fields.Add([string[]]@()); continue }
+				$Fields.Add([string[]]@(@("$($Action.Name)", "$($Action.ShortExplanation)") + @($Action.Keywords | ForEach-Object { "$_" }) | Where-Object { $_ }))
 			}
-		return $Hits
+		$Result = New-Object 'System.Collections.Generic.List[int[]]'
+		foreach($Word in @($Words))
+			{
+				$Hits = New-Object 'System.Collections.Generic.List[int]'
+				for($Index = 0; $Index -lt $Fields.Count; $Index++)
+					{
+						foreach($Field in $Fields[$Index]) { If($Field.IndexOf("$Word", [StringComparison]::CurrentCultureIgnoreCase) -ge 0) { $Hits.Add($Index); break } }
+					}
+				$Result.Add([int[]]$Hits.ToArray())
+			}
+		return ,$Result.ToArray()
 	}
 
 # What the list shows. Without a search: the simple solutions (Quick_Solution of the catalogue) and, when "Show more solutions" is open,
-# the more specific ones (Detailed_Solution). With a search: every solution of both lists that matches; the button is hidden. When no
-# solution fits all words of a search with more than one word, the list shows every solution that fits at least one word (Partial), the
-# ones with the most matching words first and in the order of the lists among equals; with one word, or when no word fits, nothing changes.
+# the more specific ones (Detailed_Solution). With a search: every solution of both lists that matches; the button is hidden.
+# Search for any word (Partial): when no solution fits all words of a search with more than one word, the list shows the solutions that fit
+# at least one word (Get-SelfXAnyWords). A word that fits more than half of the offered solutions says nothing about the problem ("not",
+# "is") and is left out, but only from 10 offered solutions on. Order: more matching words first; among equal counts the rarer words first
+# (sum of log(solutions / solutions that the word fits), rounded, so equal sums stay equal); then the order of the lists. When no word is
+# left or no solution fits, the list is empty and Partial is false. The search with one word and a hit for all words do not change.
 # Solutions with the same name and script are shown once (the first one, a simple one before a more specific one); the one that is left
 # out gives its search words to the one that is shown, so the search still finds it.
 Function Get-SelfXActionView
@@ -3064,15 +3098,29 @@ Function Get-SelfXActionView
 				# No solution fits all words: any of the words. Only with more than one word (with one word both searches are the same).
 				If((-not $Shown.Count) -and ($WordCount -gt 1))
 					{
-						$Ranked = New-Object System.Collections.Generic.List[object]
-						$Position = 0
-						foreach($Candidate in $Candidates)
+						# A word that fits more than this share of the offered solutions is left out ...
+						$CommonWordMaxShare = 0.5
+						# ... but only when at least this many solutions are offered.
+						$CommonWordMinSolutions = 10
+						$Words = [string[]]@(Get-SelfXAnyWords -Search $Search)
+						$WordHits = Get-SelfXActionWordHits -Actions $Candidates -Words $Words
+						$Total = $Candidates.Count
+						$Count = New-Object 'int[]' $Total
+						$Rarity = New-Object 'double[]' $Total
+						for($WordIndex = 0; $WordIndex -lt $Words.Count; $WordIndex++)
 							{
-								$Hits = Get-SelfXActionWordHits -Action $Candidate -Search $Search
-								If($Hits -gt 0) { $Ranked.Add([pscustomobject]@{ Action = $Candidate; Hits = $Hits; Position = $Position }) }
-								$Position++
+								$Fits = $WordHits[$WordIndex]
+								If($Fits.Length -eq 0) { continue }
+								If(($Total -ge $CommonWordMinSolutions) -and ($Fits.Length -gt ($Total * $CommonWordMaxShare))) { continue }
+								$Weight = [Math]::Log($Total / $Fits.Length)
+								foreach($Index in $Fits) { $Count[$Index]++; $Rarity[$Index] += $Weight }
 							}
-						$Shown = @($Ranked | Sort-Object -Property @{ Expression = 'Hits'; Descending = $True }, @{ Expression = 'Position'; Descending = $False } | ForEach-Object { $_.Action })
+						$Ranked = New-Object System.Collections.Generic.List[object]
+						for($Index = 0; $Index -lt $Total; $Index++)
+							{
+								If($Count[$Index] -gt 0) { $Ranked.Add([pscustomobject]@{ Action = $Candidates[$Index]; Hits = $Count[$Index]; Rarity = [Math]::Round($Rarity[$Index], 3); Position = $Index }) }
+							}
+						$Shown = @($Ranked | Sort-Object -Property @{ Expression = 'Hits'; Descending = $True }, @{ Expression = 'Rarity'; Descending = $True }, @{ Expression = 'Position'; Descending = $False } | ForEach-Object { $_.Action })
 						$Partial = [bool]$Shown.Count
 					}
 				return [pscustomobject]@{ Shown = $Shown; MoreCount = $More.Count; ShowMore = $False; Expanded = $Expanded; Searching = $True; Partial = $Partial }
@@ -3094,16 +3142,17 @@ Function Get-SelfXFixSearchRows
 			}
 	}
 
-# Hint below the list: with a search and no solution "I found nothing ..." (with "Clear the search" and, when help is shown, "Help and
-# support"); when the list shows solutions that fit only some of the words (Partial of Get-SelfXActionView), the text that says so (with
-# "Clear the search"); when the search finds a repair of the device status and that page is shown, also a pointer to it. Display only.
+# Hint below the list: with a search and no solution "I found nothing ..."; when the list shows solutions that fit only some of the words
+# (Partial of Get-SelfXActionView), the text that says so. Both with "Clear the search" and, when help is shown, "Help and support".
+# When a repair of the device status fits all words and that page is shown, a pointer to it stands above them. Display only.
 Function Get-SelfXSearchHint
 	{
 		param([string]$Search, [int]$ShownCount, [object[]]$FixRows, [bool]$StatusShown, [bool]$HelpShown, [bool]$Partial = $False)
 		If(-not @(Get-SelfXSearchWords -Search $Search).Count) { return [pscustomobject]@{ NoResults = $False; Status = $False; Help = $False; Partial = $False } }
 		$Status = $StatusShown -and [bool]@($FixRows | Where-Object { ($null -ne $_) -and (Test-SelfXActionMatch -Action $_ -Search $Search) }).Count
 		$None = ($ShownCount -eq 0)
-		return [pscustomobject]@{ NoResults = $None; Status = $Status; Help = ($None -and $HelpShown); Partial = ($Partial -and -not $None) }
+		$Some = ($Partial -and -not $None)
+		return [pscustomobject]@{ NoResults = $None; Status = $Status; Help = (($None -or $Some) -and $HelpShown); Partial = $Some }
 	}
 
 # Problem chips: a fixed list in the code, the texts come from the language files (Problem_Chip_<Id>). A chip is shown only when its text
@@ -3242,7 +3291,7 @@ Function Update-SelfXSearchHintPanel
 		$NoResultsPanel.Visibility = $(If($Hint.NoResults -or $Hint.Partial) { 'Visible' } Else { 'Collapsed' })
 		$Btn_SearchHelp.Visibility = $(If($Hint.Help) { 'Visible' } Else { 'Collapsed' })
 		$StatusPointerPanel.Visibility = $(If($Hint.Status) { 'Visible' } Else { 'Collapsed' })
-		$StatusPointerPanel.Margin = $(If(($Hint.NoResults -or $Hint.Partial) -and $Hint.Status) { [System.Windows.Thickness]::new(0, 12, 0, 0) } Else { [System.Windows.Thickness]::new(0) })
+		$NoResultsPanel.Margin = $(If(($Hint.NoResults -or $Hint.Partial) -and $Hint.Status) { [System.Windows.Thickness]::new(0, 12, 0, 0) } Else { [System.Windows.Thickness]::new(0) })
 		$NoResults_Text.Text = $(If($Hint.NoResults) { [string](Get-SelfXString 'Search_NoResults_Text') } ElseIf($Hint.Partial) { [string](Get-SelfXString 'Search_Partial_Text') } Else { '' })
 		$StatusPointer_Text.Text = $(If($Hint.Status) { [string](Get-SelfXString 'Search_Status_Text') } Else { '' })
 	}

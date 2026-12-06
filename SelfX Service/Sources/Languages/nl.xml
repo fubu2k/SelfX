@@ -60,6 +60,7 @@
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
+	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -432,7 +433,7 @@ Beschrijving van het probleem:</SessionReport_Mail_Body_Manual>
 		<StatusHead_Partial_Many>Uw apparaat werkt. Ik kon {0} onderdelen niet controleren.</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>geselecteerd</Problem_Chip_Selected>
 		<Search_NoResults_Text>Ik heb daarvoor geen oplossing gevonden. Probeer een ander woord, bijvoorbeeld de naam van het programma. Helpt dat niet, open dan "Hulp en ondersteuning".</Search_NoResults_Text>
-		<Search_Partial_Text>Geen enkele oplossing past bij alle woorden – deze passen bij een aantal ervan</Search_Partial_Text>
+		<Search_Partial_Text>Geen enkele oplossing past bij alle woorden – deze passen bij een aantal ervan.</Search_Partial_Text>
 		<Search_Clear_Button>Zoekopdracht wissen</Search_Clear_Button>
 		<Search_Status_Text>Dit vindt u op de pagina "Apparaatstatus".</Search_Status_Text>
 		<Search_Status_Button>Apparaatstatus openen</Search_Status_Button>
