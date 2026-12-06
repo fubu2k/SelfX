@@ -263,6 +263,10 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   eine Zeit in der Zukunft auf die Zeit der Aufnahme; `docs/de/Monitoring.md` empfiehlt, die Regel nur Geräten mit installiertem SelfX
   zuzuordnen. Zeilen eines Geräts, auf dem SelfX nie installiert war, bleiben nicht vertrauenswürdig. Die Transformation einer
   bestehenden Regel von Hand ändern.
+- Das Protokoll der SelfX-Teile, die als SYSTEM oder als Administrator laufen (`%ProgramData%\SelfX\Logs`), prüft jede Zeile an der
+  offenen Datei: Datenordner und `Logs` werden vor und nach dem Öffnen geprüft (keine Verknüpfung, Besitzer SYSTEM oder die
+  Administratoren, kein anderes Konto darf sie ändern), dazu Besitzer und Rechte der offenen Datei selbst. Schlägt eine Prüfung fehl,
+  wird die Zeile nicht geschrieben. Vorher wurden die Ordner einmal beim Start über ihren Pfad geprüft.
 - Nicht auf einem Gerät ausprobiert: ein offener Bericht während eines Updates, ein verschobener *Downloads*-Ordner auf einem zweiten
   Laufwerk, `-RemoveLogs` unter Intune und die neue Transformation in einem Log-Analytics-Arbeitsbereich (die automatischen Tests liefen).
 

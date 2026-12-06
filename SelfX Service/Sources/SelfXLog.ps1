@@ -52,7 +52,7 @@
     Name    : SelfXLog.ps1
     Package : SelfX Service
     Context : User and System (dot-sourced)
-    Version : 3.1.5
+    Version : 3.1.6
 
     History:
     Version  Date        Author               Change
@@ -84,6 +84,10 @@
                                               folders that SYSTEM, administrators or this account own and that no other account may change
                                               (Test-SelfXLogMachineFolder); otherwise nothing is logged. Logs is created only in a data folder that passed
                                               the check
+    3.1.6    2026-12-06  fubu2k               Machine log: every line is written only through a check on the open file. Write-SelfXLog checks
+                                              ProgramData\SelfX and Logs before and after it opens the file (no link, trusted owner, no other account may
+                                              change them), and the owner and rules of the open file at its handle (Test-SelfXLogStream); otherwise the
+                                              line is not written. Before, the folders were checked once at the start by path
 #>
 
 $Script:SelfXLogState = $null
@@ -160,6 +164,28 @@ function Test-SelfXLogMachineFolder {
 			if ($rule.AccessControlType -ne [Security.AccessControl.AccessControlType]::Allow) { continue }
 			# WriteData, AppendData, WriteExtendedAttributes, DeleteSubdirectoriesAndFiles, WriteAttributes, Delete, ChangePermissions,
 			# TakeOwnership and the generic rights MAXIMUM_ALLOWED, GENERIC_ALL, GENERIC_WRITE.
+			if (([int]$rule.FileSystemRights -band 0x520D0156) -eq 0) { continue }
+			if ($trusted -notcontains $rule.IdentityReference.Value) { return $false }
+		}
+		return $true
+	} catch { return $false }
+}
+
+# Machine log: true when the open log file belongs to SYSTEM, the administrators or the account of this process and gives no other SID a
+# right to change it (same mask as Test-SelfXLogMachineFolder). Read at the handle of the open file (no second look by path); in PowerShell 7
+# the file must not be a link either. A file that cannot be checked is not written.
+function Test-SelfXLogStream {
+	param([Parameter(Mandatory = $true)][IO.FileStream]$Stream)
+	try {
+		$trusted = @('S-1-5-18', 'S-1-5-32-544', [Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+		if ($PSVersionTable.PSEdition -eq 'Core') {
+			if ([IO.File]::GetAttributes($Stream.SafeFileHandle) -band [IO.FileAttributes]::ReparsePoint) { return $false }
+			$acl = [IO.FileSystemAclExtensions]::GetAccessControl($Stream)
+		} else { $acl = $Stream.GetAccessControl() }
+		$owner = $acl.GetOwner([Security.Principal.SecurityIdentifier])
+		if ($null -eq $owner -or $trusted -notcontains $owner.Value) { return $false }
+		foreach ($rule in $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
+			if ($rule.AccessControlType -ne [Security.AccessControl.AccessControlType]::Allow) { continue }
 			if (([int]$rule.FileSystemRights -band 0x520D0156) -eq 0) { continue }
 			if ($trusted -notcontains $rule.IdentityReference.Value) { return $false }
 		}
@@ -405,7 +431,8 @@ function Initialize-SelfXLog {
 		$debug = $false
 		if ($system) { $debug = ([Environment]::GetEnvironmentVariable('SELFX_DEBUG', 'Process') -ceq '1') }
 		else { $debug = ($null -ne (Get-SelfXUserVerboseUntil)) }
-		$Script:SelfXLogState = [pscustomobject]@{ Folder = $folder; Component = $name; User = $identity.Name; Sid = $sid; RunId = $runId.Value; Debug = $debug; DebugChecked = [datetime]::UtcNow; UserLog = $userFolder }
+		# DataRoot: the machine log checks it with Logs again for every line (Write-SelfXLog).
+		$Script:SelfXLogState = [pscustomobject]@{ Folder = $folder; Component = $name; User = $identity.Name; Sid = $sid; RunId = $runId.Value; Debug = $debug; DebugChecked = [datetime]::UtcNow; UserLog = $userFolder; DataRoot = $(if ($system) { $DataRoot } else { '' }) }
 		# R1 user switch: the runspaces of the window and the status icon (requests to the service) write their lines of the level Debug
 		# into this log (Write-SelfXServiceDebug). Only a user log is shared in the process, never a log of the machine folder.
 		if ($userFolder) { [AppDomain]::CurrentDomain.SetData('SelfX.UserLogState', $Script:SelfXLogState) }
@@ -456,11 +483,17 @@ function Write-SelfXLog {
 		$text = $prefix + (ConvertTo-SelfXLogText $Message)
 		$line = '{0} | {1,-7} | {2,6} | {3}' -f $now.ToString('yyyy-MM-dd HH:mm:ss.fff'), $Level, $PID, $text
 		$bytes = [Text.Encoding]::UTF8.GetBytes($line + "`r`n")
+		# Machine log: ProgramData\SelfX and Logs are checked before the file is opened and again after it is open, and the open file at its
+		# handle. Only SYSTEM and the administrators can change a folder that passes, so no other account can swap it for a link between the
+		# checks and the write; a check that fails writes nothing. A user log is written with the rights of the user (no check needed here).
+		$machine = -not $state.UserLog -and $state.PSObject.Properties['DataRoot'] -and $state.DataRoot
+		if ($machine -and -not ((Test-SelfXLogMachineFolder -Path $state.DataRoot) -and (Test-SelfXLogMachineFolder -Path $state.Folder))) { return }
 		# Several SelfX processes can write at the same time: retry briefly while another one appends.
 		for ($attempt = 0; $attempt -lt 10; $attempt++) {
 			try {
 				$stream = [IO.FileStream]::new($path, [IO.FileMode]::Append, [IO.FileAccess]::Write, [IO.FileShare]::Read)
 				try {
+					if ($machine -and -not ((Test-SelfXLogMachineFolder -Path $state.DataRoot) -and (Test-SelfXLogMachineFolder -Path $state.Folder) -and (Test-SelfXLogStream -Stream $stream))) { return }
 					# A new file starts with the UTF-8 byte order mark, so every viewer shows umlauts correctly.
 					if ($stream.Length -eq 0) { $stream.Write([byte[]](0xEF, 0xBB, 0xBF), 0, 3) }
 					$stream.Write($bytes, 0, $bytes.Length)

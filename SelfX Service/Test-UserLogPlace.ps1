@@ -12,7 +12,7 @@
 .NOTES
     Name    : Test-UserLogPlace.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.1.2
+    Version : 1.1.3
 
     History:
     Version  Date        Author  Change
@@ -27,6 +27,9 @@
     1.1.2    2026-12-06  fubu2k  F1 (data folder): the machine branch logs nothing when Logs may be changed by Users, when the data folder
                                  is a junction (Logs is not created in the target) or when Logs is a junction; Test-SelfXLogMachineFolder
                                  with a file and a missing folder
+    1.1.3    2026-12-06  fubu2k  Machine log on the open file: a line is written only while the data folder, Logs and the open file pass
+                                 (a file that Users may change, Logs that becomes changeable or a junction after the start); Test-SelfXLogStream;
+                                 static order of the check before the write
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -328,6 +331,61 @@ try {
 	Assert-Equal ($null -eq $Script:SelfXLogState) $true 'F1: Logs that is a junction: no log state'
 	Write-SelfXLog 'must not be written'
 	Assert-Equal (@(Get-ChildItem -LiteralPath $fTarget -Force).Count) 0 'F1: Logs that is a junction: nothing written into the target'
+
+	# --- Machine log on the open file: every line is checked again (folders before and after the open, the file at its handle) ----
+	function Add-TestUsersModify([string]$Path) {
+		$item = Get-Item -LiteralPath $Path -Force
+		$rule = New-Object System.Security.AccessControl.FileSystemAccessRule((New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-545')), 'Modify', 'Allow')
+		if ($PSVersionTable.PSEdition -eq 'Core') { $acl = [System.IO.FileSystemAclExtensions]::GetAccessControl($item) } else { $acl = $item.GetAccessControl() }
+		$acl.AddAccessRule($rule)
+		if ($PSVersionTable.PSEdition -eq 'Core') { [System.IO.FileSystemAclExtensions]::SetAccessControl($item, $acl) } else { $item.SetAccessControl($acl) }
+	}
+	$hData = Join-Path $temp 'Data-Handle'
+	$hLogs = Join-Path $hData 'Logs'
+	Initialize-SelfXLog -Component 'HandleLog' -DataRoot $hData -ConfigPath (Join-Path $temp 'none.xml') -Mode System
+	Assert-Equal ([bool]$Script:SelfXLogState -and $Script:SelfXLogState.DataRoot -eq $hData) $true 'handle: the machine state keeps the data folder'
+	Write-SelfXLog 'first line'
+	$hFile = @(Get-ChildItem -LiteralPath $hLogs -Filter 'HandleLog_*' -Force)
+	Assert-Equal $hFile.Count 1 'handle: a safe machine folder is written'
+	$hPath = $hFile[0].FullName
+	Assert-Equal ([IO.File]::ReadAllText($hPath) -match 'first line') $true 'handle: the first line is in the file'
+	# Test-SelfXLogStream on an open file: a file of this account passes, a file that Users may change does not.
+	$sFile = Join-Path $hLogs 'Stream.txt'
+	[IO.File]::WriteAllText($sFile, 'x')
+	$s = [IO.FileStream]::new($sFile, [IO.FileMode]::Append, [IO.FileAccess]::Write, [IO.FileShare]::Read)
+	try { Assert-Equal (Test-SelfXLogStream -Stream $s) $true 'handle: an open file of this account passes' } finally { $s.Dispose() }
+	Add-TestUsersModify $sFile
+	$s = [IO.FileStream]::new($sFile, [IO.FileMode]::Append, [IO.FileAccess]::Write, [IO.FileShare]::Read)
+	try { Assert-Equal (Test-SelfXLogStream -Stream $s) $false 'handle: an open file that Users may change does not pass' } finally { $s.Dispose() }
+	# The log file itself gets a rule for Users: the next line is not appended.
+	Add-TestUsersModify $hPath
+	$before = (Get-Item -LiteralPath $hPath -Force).Length
+	Write-SelfXLog 'must not be written'
+	Assert-Equal (Get-Item -LiteralPath $hPath -Force).Length $before 'handle: a log file that Users may change is not appended to'
+	[IO.File]::Delete($hPath)
+	Write-SelfXLog 'after the file was removed'
+	Assert-Equal ((Test-Path -LiteralPath $hPath) -and ([IO.File]::ReadAllText($hPath) -match 'after the file was removed')) $true 'handle: a new file of this account is written again'
+	# Logs becomes changeable for Users after the start: nothing more is written.
+	$before = (Get-Item -LiteralPath $hPath -Force).Length
+	Add-TestUsersModify $hLogs
+	Write-SelfXLog 'must not be written'
+	Assert-Equal (Get-Item -LiteralPath $hPath -Force).Length $before 'handle: Logs that becomes changeable for Users after the start is not written'
+	# Logs is replaced by a junction after the start: nothing is written into the target.
+	$h2Data = Join-Path $temp 'Data-Handle2'
+	$h2Logs = Join-Path $h2Data 'Logs'
+	Initialize-SelfXLog -Component 'HandleLog' -DataRoot $h2Data -ConfigPath (Join-Path $temp 'none.xml') -Mode System
+	Assert-Equal ([bool]$Script:SelfXLogState) $true 'handle: second machine folder is used'
+	[IO.Directory]::Delete($h2Logs, $true)
+	$h2Target = Join-Path $temp 'Handle-Target'
+	[void][IO.Directory]::CreateDirectory($h2Target)
+	New-TestJunction $h2Logs $h2Target
+	Write-SelfXLog 'must not be written'
+	Assert-Equal (@(Get-ChildItem -LiteralPath $h2Target -Force).Count) 0 'handle: Logs replaced by a junction after the start: nothing written into the target'
+	# Static: in Write-SelfXLog the check of the open file comes before the first write to it.
+	$logText = [IO.File]::ReadAllText((Join-Path $sources 'SelfXLog.ps1'))
+	$writeBody = $logText.Substring($logText.IndexOf('function Write-SelfXLog'))
+	$checkAt = $writeBody.IndexOf('Test-SelfXLogStream -Stream $stream')
+	Assert-Equal ($checkAt -gt 0 -and $checkAt -lt $writeBody.IndexOf('$stream.Write(')) $true 'handle: Write-SelfXLog checks the open file before it writes'
 
 	# --- Static: no SYSTEM part reads or follows a path in the profile --------------------------
 	$commentless = {

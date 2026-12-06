@@ -238,6 +238,10 @@ workflow checks that tag and `Version.txt` match.
   The sample rule `SelfX-Inventory-DCR.json` now drops rows of another schema and sets a time in the future to the time of ingestion;
   `docs/Monitoring.md` says to associate the rule only with devices that have SelfX installed. Rows of a device where SelfX was never
   installed still cannot be trusted. Change the transformation of an existing rule by hand.
+- The log of SelfX parts that run as SYSTEM or as an administrator (`%ProgramData%\SelfX\Logs`) checks every line on the open file:
+  the data folder and `Logs` are checked before and after the file is opened (no link, owner SYSTEM or the administrators, no other
+  account may change them), and the owner and rights of the open file itself. When a check fails, the line is not written. Before,
+  the folders were checked once at the start by their path.
 - Not tried on a device: a report held open during an update, a moved *Downloads* folder on a second drive, `-RemoveLogs` under
   Intune and the new transformation in a Log Analytics workspace (the automatic tests ran).
 
