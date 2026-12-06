@@ -17,6 +17,9 @@ workflow checks that tag and `Version.txt` match.
 
 ### Service and security
 
+- Policies: `Tool_Color`, `Brand_TitleBar_Color`, `Brand_Run_Button_Color` and `Brand_Info_Button_Color` are listed as settings
+  that a policy never sets; the check in `Test-Policy.ps1` covers them. `TerminalServer_Tray` is not a policy value, and the
+  policy help and the policy documentation say so. Only the documentation and the list of names changed, not the behaviour.
 - The data folder `%ProgramData%\SelfX` is prepared in one step by the delete helper of the package (`SelfXService.exe /securedata:`),
   on one handle of the folder that does not follow a link, so no link can be swapped in between. A missing folder is created with its
   final owner (Administrators) and rights (SYSTEM and administrators full control, not inherited). An existing folder is kept only when

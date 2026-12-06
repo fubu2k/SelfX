@@ -27,7 +27,7 @@
     Name    : SelfXPolicy.ps1
     Package : SelfX Service
     Context : User and System, dot-sourced
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -38,7 +38,9 @@
                                               Get-SelfXPolicyUnknownIds (Ids that no catalogue entry carries), Test-SelfXPolicyRepairBlocked
                                               (no repair of the device status whose script is blocked), Test-SelfXPolicyNoteShown (the note
                                               "managed by your organization" for every applied value and BlockedActions)
-    3.1.3    2026-12-06  fubu2k               F22: Health_IME, Health_BitLocker and Health_Defender are read by the service too (Service = $true): a
+    3.1.3    2026-12-06  fubu2k               Tool_Color, Brand_TitleBar_Color, Brand_Run_Button_Color and Brand_Info_Button_Color added to
+                                              the forbidden names: they stay in the package, a policy never sets them (Test-Policy.ps1 checks the list)
+    3.1.4    2026-12-06  fubu2k               F22: Health_IME, Health_BitLocker and Health_Defender are read by the service too (Service = $true): a
                                               check that is off has no repair as SYSTEM
 #>
 
@@ -140,7 +142,8 @@ $Script:SelfXPolicyDefinitions = @(
 $Script:SelfXPolicyForbiddenNames = @(
 	'Service_FileCheck', 'Service_Privileges', 'Environment_Mode', 'TerminalServer_Tray', 'TerminalServer_Copilot', 'Brand_Logo',
 	'Brand_Icon', 'About_Logo', 'Brand_Logo_Height', 'Shortcut_Desktop', 'Shortcut_StartMenu', 'Shortcut_Name',
-	'SystemInfo_Internet_Test_Host', 'SystemInfo_Internet_Test_Port', 'Link_PasswordReset', 'Link_SecurityInfo', 'Trust', 'Signers', 'Mode'
+	'SystemInfo_Internet_Test_Host', 'SystemInfo_Internet_Test_Port', 'Link_PasswordReset', 'Link_SecurityInfo', 'Trust', 'Signers', 'Mode',
+	'Tool_Color', 'Brand_TitleBar_Color', 'Brand_Run_Button_Color', 'Brand_Info_Button_Color'
 )
 
 function Get-SelfXPolicyDefinition {
