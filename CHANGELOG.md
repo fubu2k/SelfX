@@ -202,6 +202,12 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   vom Dienst fern. Ereignis 4001 bedeutet weiterhin, dass der Name belegt war, bevor der Dienst seine erste Instanz anlegen konnte.
   Nicht auf einem Gerät ausprobiert (die automatischen Tests liefen).
 
+### Für Nutzer
+
+- In Französisch, Spanisch und Italienisch spricht SelfX den Nutzer in der Sie-Form an, wie es die Regel für diese Sprachen vorsieht.
+  Sieben Texte hatten noch die vertraute Form: der Ticket-Hinweis (`Ticket_Row_Text`) in Französisch und Spanisch sowie einzelne
+  Sätze in Spanisch und Italienisch. Die Bedeutung bleibt gleich.
+
 ## 3.1.1 (05.12.2026)
 
 Das erste Release von SelfX Service als eigenständiges Produkt: ein ruhiges, geführtes Fenster für Nutzer, ein
