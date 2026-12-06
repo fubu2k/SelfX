@@ -179,7 +179,7 @@ has a unique `Id`. The translations are linked through this `Id`.
 | `TerminalServer` | Required. `Show`: the action only affects the own session or profile and is offered on a terminal server (Windows Server). `Hide`: it affects the whole device or all users and is hidden there. Use the same value on every entry of the same script. |
 | `Disruptive` | Optional. `True` marks an action that closes a program, restarts the network adapters or restarts the device and can therefore end a meeting. Only the value `True` is valid. Use the same value on every entry of a script (`Test-Catalog.ps1` checks this). See [Hint before disruptive actions](#hint-before-disruptive-actions). |
 | `Environment` | Optional. `TerminalServer`: the entry is offered only on a terminal server (Windows Server), never on a PC. Only for `User` actions with `TerminalServer` = `Show`. Without the element the entry is offered in both modes. Any other value is never offered. |
-| `Post_Action` | `MailReport` (only for `System`) opens an e-mail to support with the report after a successful run. `MailSessionReport` (only for `User` with `Environment` = `TerminalServer`) does the same with the session report of the own account, see [Terminal server](#terminal-server-windows-server). |
+| `Post_Action` | `MailReport` (only for `System`) opens an e-mail to support with the report after a successful run; its subject starts with `[SelfX]` (for example `[SelfX] Device logs from <device>`). `MailSessionReport` (only for `User` with `Environment` = `TerminalServer`) does the same with the session report of the own account, see [Terminal server](#terminal-server-windows-server). |
 
 Example:
 

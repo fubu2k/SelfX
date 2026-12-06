@@ -263,6 +263,8 @@ workflow checks that tag and `Version.txt` match.
   the device with its Cc, with the subject of a ticket (`[<Ticket_Tag> Session logs] <server>`) and the fixed fields of a ticket
   above the text. With the ticket off, it goes to `Support_Mail` as before; its subject now starts with `[SelfX]`, so the
   e-mail can be recognized and filtered. New text `SessionReport_Ticket_Kind` in all 24 languages.
+- The subject of the device logs e-mail now starts with `[SelfX]` too (for example `[SelfX] Device logs from PC-0815`). A
+  helpdesk rule that matched the old subject must be adjusted.
 - The texts of the session report were proofread in all 24 languages. German: "Mit dem klassischen Outlook wird der Bericht
   gleich angehängt" (also in the texts of the device logs and the ticket).
 - Not tried on a device: the e-mail of the session report with the ticket on and ticket routing on a terminal server (the

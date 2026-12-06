@@ -289,6 +289,8 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   festen Feldern eines Tickets über dem Text. Mit ausgeschaltetem Ticket geht sie wie bisher an `Support_Mail`; ihr Betreff
   beginnt jetzt mit `[SelfX]`, damit man die E-Mail erkennt und filtern kann. Neuer Text
   `SessionReport_Ticket_Kind` in allen 24 Sprachen.
+- Der Betreff der E-Mail mit den Geräteprotokollen beginnt jetzt auch mit `[SelfX]` (zum Beispiel
+  `[SelfX] Geräteprotokolle von PC-0815`). Eine Regel im Helpdesk, die auf den alten Betreff prüft, muss angepasst werden.
 - Die Texte des Sitzungsberichts wurden in allen 24 Sprachen gegengelesen. Deutsch: „Mit dem klassischen Outlook wird der
   Bericht gleich angehängt“ (auch in den Texten der Geräteprotokolle und des Tickets).
 - Nicht auf einem Gerät ausprobiert: die E-Mail des Sitzungsberichts mit eingeschaltetem Ticket und Ticket-Zuordnung auf einem

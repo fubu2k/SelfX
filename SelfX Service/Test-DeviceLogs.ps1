@@ -10,7 +10,7 @@
     Module autoloading is disabled and SystemRoot points to a non-existent folder.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DeviceLogs.ps1
 .NOTES
-    Version: 3.1.12
+    Version: 3.1.13
     History:
     3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
                                        Support_Mail); an address that is not one plain address is not used.
@@ -47,6 +47,7 @@
     3.1.12 2026-12-06  fubu2k          Read-SelfXUserLogText uses the check of the session report (Open-SelfXOwnLogFile): AllowedRoots, a path outside,
                                        a folder, a file link and a file of another owner are refused with the fixed reasons; both report kinds
                                        pass the own folders (static)
+    3.1.13 2026-12-06  fubu2k          The subject of the device logs e-mail starts with the fixed marker [SelfX] (static and in the run)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -855,6 +856,8 @@ try {
     # Write-SelfXLog stays as a stub: Start-SelfXSystemAction (tested below) logs the request.
     Remove-Item -LiteralPath Function:\Get-SelfXText, Function:\Select-SelfXLinkActions
     Assert-Equal (Get-SelfXString 'Report_Mail_Subject' 'PC1') 'Geräteprotokolle von PC1' 'German subject'
+    $guiMailText = [IO.File]::ReadAllText((Join-Path $sources 'Self_X.ps1'))
+    Assert-Equal ($guiMailText.Contains("Subject     = '[SelfX] ' + [string](Get-SelfXString 'Report_Mail_Subject' `$env:COMPUTERNAME)")) $true 'The subject of the device logs e-mail starts with the fixed marker [SelfX]'
     $timeout = $catalog.SelectSingleNode("//Action[@Id='Q_Device_SendLogs']/TimeoutSeconds").InnerText
     Assert-Equal $timeout '1800' 'Timeout of the collection'
 
@@ -909,7 +912,7 @@ try {
     $Global:SvcAction_PS.Dispose(); $Global:SvcAction_Runspace.Dispose(); $Global:SvcAction_Running = $false
     Assert-Equal $result.Report.To '' 'A recipient that is not one plain address is not used'
     $Report_Mail = 'help@contoso.com'
-    Assert-Equal $result.Report.Subject ("Geräteprotokolle von $env:COMPUTERNAME") 'Localized subject with computer name'
+    Assert-Equal $result.Report.Subject ("[SelfX] Geräteprotokolle von $env:COMPUTERNAME") 'Localized subject with computer name, after the fixed marker [SelfX]'
     Assert-Equal ($result.Report.Body -like "Hallo,*im Anhang*$env:COMPUTERNAME*Beschreibung des Problems:`r`n`r`n") $true 'Localized body (Outlook, attached) ends with an empty line for the user'
     Assert-Equal ($result.Report.ManualBody -like "Hallo,*$env:COMPUTERNAME*als Datei an.*Beschreibung des Problems:`r`n`r`n") $true 'Localized body for mailto says that the file is added by the user'
     Assert-Equal ($result.Report.ManualBody -match 'Anhang') $false 'Body for mailto does not say that the file is attached'

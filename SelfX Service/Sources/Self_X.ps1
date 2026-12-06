@@ -321,7 +321,8 @@
     3.1.33   2026-12-06  fubu2k               Ticket path of the session report: with the ticket on, the e-mail of the session report goes to the ticket
                                               address with its Cc, the subject of a ticket (SessionReport_Ticket_Kind) and the fixed fields of a ticket
                                               in front of the text (New-SelfXTicket); with the ticket off it goes to Support_Mail with its own
-                                              subject, which now starts with the fixed marker [SelfX]
+                                              subject, which now starts with the fixed marker [SelfX]; the subject of the device logs e-mail starts
+                                              with [SelfX] as well
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -4612,7 +4613,8 @@ Function Start-SelfXSystemAction
 						# Body says that the report is attached (Outlook attaches it); ManualBody is for mailto, where the user attaches it.
 						$Global:SvcAction_Runspace.SessionStateProxy.SetVariable('SelfXMail', @{
 							To          = $(If(Test-SelfXTicketAddress ("$Report_Mail".Trim())) { "$Report_Mail".Trim() } Else { '' })
-							Subject     = Get-SelfXString 'Report_Mail_Subject' $env:COMPUTERNAME
+							# The subject starts with the fixed marker [SelfX] (not part of the language text, so no translation can drop it).
+							Subject     = '[SelfX] ' + [string](Get-SelfXString 'Report_Mail_Subject' $env:COMPUTERNAME)
 							Body        = (Get-SelfXString 'Report_Mail_Body' $env:COMPUTERNAME $Mail_Time) + "`r`n`r`n"
 							ManualBody  = (Get-SelfXString 'Report_Mail_Body_Manual' $env:COMPUTERNAME $Mail_Time) + "`r`n`r`n"
 							CutNote     = [string](Get-SelfXString 'Mail_Cut_Text')
