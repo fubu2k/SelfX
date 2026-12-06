@@ -1138,6 +1138,15 @@ Hilfe-Dialog die Zeile *Problem melden* mit der Schaltfläche *Ticket erstellen*
 Gerätekategorie ist es `[<Ticket_Subject_Tag> <Art>] <Kategorie> - <Gerät>`. Die Art ist ein Wort in der Sprache des
 Fensters (*Störung*, *Incident*, *Incidencia* ...). Das hilft bei Filtern.
 
+Hat eine Zuordnung aus `Ticket_Config.xml` gegriffen, nennt der Betreff sie nach dem Gerätenamen: bei einer `GroupTag`-Regel (auch
+mit `Category`) den Group Tag des Geräts, bei einer `OU`-Regel den ersten `OU=`-Teil der OU des Geräts, zum Beispiel
+`[SelfX Störung] PC-0815 – DE-IT1-BER` oder `[SelfX Störung] PC-0815 – Berlin` bei `OU=Berlin,OU=Clients,DC=contoso,DC=com`.
+Ohne passende Regel (Standard-Empfänger, eine am Gerät gesetzte Adresse oder die Adresse der Organisation aus der Richtlinie) und
+auf einem Terminalserver wird nichts angehängt. Der Name einer Entra-Gruppe wird nie verwendet. Der Wert ist nur ein einfacher Name:
+Buchstaben und Ziffern jeder Sprache, `.`, `_`, `-` und Leerzeichen, höchstens 64 Zeichen; ein OU-Name mit anderen Zeichen (zum
+Beispiel `&`, `%` oder einem maskierten Komma) wird weggelassen. Der Betreff nennt nie die Aktion oder die Vorgangsnummer; die stehen
+als Felder im Text.
+
 **Text der E-Mail:** Die Bezeichnungen (*Zeitpunkt*, *Computer*, *Windows-Build*, *SelfX-Version*, *Vorgangsnummer* und
 die übrigen) und die Überschriften *Nutzerbeschreibung* und *Geräteinformation* stehen in der Sprache des Fensters.
 Der Zeitpunkt ist die Ortszeit des PCs mit dem Versatz zu UTC, im Datumsformat der Fenstersprache, zum Beispiel

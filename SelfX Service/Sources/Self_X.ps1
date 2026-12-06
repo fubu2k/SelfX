@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.32
+    Version : 3.1.33
 
     History:
     Version  Date        Author               Change
@@ -318,6 +318,8 @@
                                               the service (-WaitForTurn: the background runspace asks again every 5 s while the answer is BUSY); while
                                               they wait, the message bar, the note of a guided run (Get-SelfXFlowRunNote, Flow_Timer) and the line
                                               below the title of the status page say so (Service_Waiting_Text); "Fix all problems" waits as well
+    3.1.33   2026-12-06  fubu2k               F2: the ticket subject names the assignment that the routing used after the device name
+                                              (-SubjectAssignment from Assignment of Get-SelfXResponsibleTarget); nothing without a matching rule
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -5872,7 +5874,7 @@ Function Show-SelfXTicketDialog
 				{
 					$Items = @(Get-SelfXReportItems)
 					$Info_Text = If($Items.Count) { ConvertTo-SelfXSystemInfoText -Items $Items } Else { Get-SelfXString 'Ticket_No_Info_Text' }
-					$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'Ticket_Kind_Text') -DeviceName $env:COMPUTERNAME -Unit $Global:SelfX_TicketTarget.Unit -RoutingSource $Global:SelfX_TicketTarget.Source -GroupTag $Global:SelfX_TicketTarget.GroupTag -Category $Global:SelfX_TicketTarget.Category -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -RunId $Global:SelfX_TicketRun.RunId -RunActionName $Global:SelfX_TicketRun.Name -Texts (Get-SelfXTicketTexts) -Culture "$($SelfX_UI_Language.Culture)" -UserText $Dlg.FindName('TicketText').Text -DeviceInfoText $Info_Text -CopilotTried:([bool]($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible' -and $Dlg.FindName('TicketCopilotTried').IsChecked))
+					$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'Ticket_Kind_Text') -DeviceName $env:COMPUTERNAME -Unit $Global:SelfX_TicketTarget.Unit -RoutingSource $Global:SelfX_TicketTarget.Source -GroupTag $Global:SelfX_TicketTarget.GroupTag -Category $Global:SelfX_TicketTarget.Category -SubjectAssignment "$($Global:SelfX_TicketTarget.Assignment)" -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -RunId $Global:SelfX_TicketRun.RunId -RunActionName $Global:SelfX_TicketRun.Name -Texts (Get-SelfXTicketTexts) -Culture "$($SelfX_UI_Language.Culture)" -UserText $Dlg.FindName('TicketText').Text -DeviceInfoText $Info_Text -CopilotTried:([bool]($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible' -and $Dlg.FindName('TicketCopilotTried').IsChecked))
 					$Result.Text = (Invoke-SelfXTicketSend -Ticket $Ticket -Rows $Items.Count).Text
 					If($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible') { Write-SelfXLog "Ticket from Copilot Chat: note set: $([bool]$Dlg.FindName('TicketCopilotTried').IsChecked)" }
 				}

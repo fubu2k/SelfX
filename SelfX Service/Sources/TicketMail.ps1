@@ -41,7 +41,7 @@
     Name    : TicketMail.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user), functions only
-    Version : 3.1.5
+    Version : 3.1.6
 
     History:
     Version  Date        Author               Change
@@ -73,6 +73,9 @@
                                               -Ticket; comment on the second copy of the address pattern
     3.1.5    2026-12-04  fubu2k               R4: ConvertTo-SelfXTicketAssignmentText: Source Policy (address of the organization from the policy)
                                               gives the fixed text "Policy"
+    3.1.6    2026-12-06  fubu2k               F2: Resolve-SelfXTicketUnit returns Assignment, the value of the device that the matching rule used (the
+                                              group tag, or the first OU= component of the OU through ConvertTo-SelfXTicketDeviceValue -Kind OUName);
+                                              New-SelfXTicket writes it after the device name in the subject
 #>
 
 function ConvertTo-SelfXTicketAssignmentText {
@@ -201,10 +204,12 @@ function New-SelfXTicket {
         Builds the ticket: Subject (one line) and Body (fixed fields, then the free text and the device information).
         Subject: [<Tag> <type>] <category> - <device> (the category only when there is one). Tag is the subject marker from the
         configuration (letters, digits . _ -, up to 20, otherwise SelfX). KindText is the short type in the language of the user.
-        SubjectAssignment is the place after the device name for the assignment of the device (" - <value>"); the window does not
-        fill it yet, so it stays empty. A value that is not one plain name (letters, marks and digits of any script, . _ - and a plain
-        space, up to 64 characters) is left out. The feature that fills the place (F2) supplies the value; this check only keeps the
-        subject one clean line.
+        SubjectAssignment is the place after the device name for the assignment of the device (" - <value>"): the window passes the
+        value of the device that the matching rule used (Assignment of Get-SelfXTicketTarget: the group tag or the first OU= component of
+        the OU); without a matching rule (default recipient, address of the device or of the policy) it is empty and nothing is added.
+        A value that is not one plain name (letters, marks and digits of any script, . _ - and a plain space, up to 64 characters) is
+        left out. The subject never names the action or the run ID: those are only fields of the body, so subject and body cannot
+        name them differently.
         Texts holds the labels, the values "tried" and "address set on this device" and the time format in the language of the window
         (Get-SelfXTicketTexts); a text that is missing or empty is English, a text is cleaned to one line of at most 60 characters.
         Timestamp is the moment in UTC; the ticket shows it as local time of TimeZone (default: the PC) with the offset from UTC,
@@ -263,9 +268,9 @@ function New-SelfXTicket {
     $subject = "[$Tag $kind] "
     if ($categoryText) { $subject += "$categoryText - " }
     $subject += $computer
-    # Place for the assignment of the device (feature V7): one plain name or nothing.
-    # F2 supplies the value; this check only keeps the subject one clean line: letters, marks and digits of any script, . _ - and a
-    # plain space. Format and control characters, other white space (no-break space), separators and line breaks are refused as they
+    # Place for the assignment of the device (feature V7, F2): one plain name or nothing.
+    # The value comes from ConvertTo-SelfXTicketDeviceValue (Resolve-SelfXTicketUnit); this check keeps the subject one clean line:
+    # letters, marks and digits of any script, . _ - and a plain space. Format and control characters, other white space (no-break space), separators and line breaks are refused as they
     # are (not cleaned into something valid). The subject is encoded by EscapeDataString in the mailto link.
     $place = "$SubjectAssignment".Trim()
     if ($place -cmatch '^[\p{L}\p{M}\p{Nd}._ -]{1,64}\z') { $subject += ' ' + [char]0x2013 + ' ' + $place }
@@ -406,7 +411,20 @@ function ConvertTo-SelfXTicketMailto {
 
 function ConvertTo-SelfXTicketDeviceValue {
     # Value read from the device (group tag, category, OU) for the routing: invalid values become empty.
-    param($Value, [ValidateSet('GroupTag', 'Category', 'OU')][string]$Kind)
+    # Kind OUName: the value of the first OU= component of an OU (OU=Berlin,OU=Sites,DC=... gives Berlin) for the subject of the ticket;
+    # control characters are removed and the result is cut to 64 characters. '' when the text is no OU or has no OU= component.
+    param($Value, [ValidateSet('GroupTag', 'Category', 'OU', 'OUName')][string]$Kind)
+    if ($Kind -eq 'OUName') {
+        $ou = ConvertTo-SelfXTicketDeviceValue $Value 'OU'
+        if (-not $ou) { return '' }
+        $components = Split-SelfXDistinguishedName $ou
+        if ($null -eq $components) { return '' }
+        $first = @($components) | Where-Object { [string]::Equals("$($_.Type)", 'OU', [StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+        if (-not $first) { return '' }
+        $name = [regex]::Replace("$($first.Value)", '[\x00-\x1F\x7F]+', '').Trim()
+        if ($name.Length -gt 64) { $name = $name.Substring(0, 64).TrimEnd() }
+        return $name
+    }
     $text = "$Value".Trim()
     $pattern = if ($Kind -eq 'OU') { '^[^\x00-\x1F\x7F]{1,400}\z' } else { '^[A-Za-z0-9._ -]{1,64}\z' }
     if ($text -match $pattern) { return $text }
@@ -605,8 +623,9 @@ function Read-SelfXTicketConfig {
 function Resolve-SelfXTicketUnit {
     # Two passes: first every rule with Category, then every rule without; in each pass the order of the file counts and the first
     # matching rule wins. A rule with Category matches only when its source and the category of the device both match, so it wins over
-    # the same rule without Category wherever it stands. Returns Unit, Mail, Cc, Phone, Hours, Source and WithCategory, or $null
-    # (default recipient).
+    # the same rule without Category wherever it stands. Returns Unit, Mail, Cc, Phone, Hours, Source, WithCategory and Assignment, or
+    # $null (default recipient). Assignment is the value of the device the rule used, for the subject: the group tag, or the first OU=
+    # component of the OU (ConvertTo-SelfXTicketDeviceValue -Kind OUName); the category never, it has its own place in the subject.
     param([Parameter(Mandatory = $true)]$Config, [string]$GroupTag, [string]$Category, [string]$OU)
     $values = @{
         GroupTag = ConvertTo-SelfXTicketDeviceValue $GroupTag 'GroupTag'
@@ -641,9 +660,10 @@ function Resolve-SelfXTicketUnit {
             if ($unitId -and $Config.Units.ContainsKey($unitId)) {
                 $unit = $Config.Units[$unitId]
                 $label = if ($withCategory) { "$($rule.Source)+Category" } else { "$($rule.Source)" }
+                $assignment = if ($rule.Source -eq 'OU') { ConvertTo-SelfXTicketDeviceValue $values.OU 'OUName' } else { $values.GroupTag }
                 return [pscustomobject]@{
                     Unit = $unit.Id; Mail = $unit.Mail; Cc = $unit.Cc; Phone = "$($unit.Phone)"; Hours = "$($unit.Hours)"
-                    Source = "Rule $($rule.Index) ($label)"; WithCategory = [bool]$withCategory
+                    Source = "Rule $($rule.Index) ($label)"; WithCategory = [bool]$withCategory; Assignment = "$assignment"
                 }
             }
         }
