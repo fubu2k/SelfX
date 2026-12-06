@@ -1103,6 +1103,14 @@ the row *Report a problem* with the button *Create ticket*.
 category it is `[<Ticket_Subject_Tag> <type>] <category> - <device>`. The type is one word in the language of the window
 (*Incident*, *Störung*, *Incidencia* ...). This helps with filters.
 
+When an assignment of `Ticket_Config.xml` matched, the subject names it after the device name: the group tag of the device for a
+`GroupTag` rule (also with `Category`), or the first `OU=` part of the OU of the device for an `OU` rule, for example
+`[SelfX Incident] PC-0815 – DE-IT1-BER` or `[SelfX Incident] PC-0815 – Berlin` for `OU=Berlin,OU=Clients,DC=contoso,DC=com`.
+Without a matching rule (default recipient, an address set on the device or the address of the organization from the policy) and
+on a terminal server nothing is added. The name of an Entra group is never used. The value is only one plain name: letters and
+digits of any language, `.`, `_`, `-` and spaces, at most 64 characters; an OU name with other characters (for example `&`, `%` or
+an escaped comma) is left out. The subject never names the action or the run ID; those are fields of the text.
+
 **Text of the e-mail:** The labels (*Time*, *Computer*, *Windows build*, *SelfX version*, *Run ID* and the others), the
 headings *Description of the user* and *Device information* are in the language of the window, in German for example
 *Zeitpunkt*, *Computer*, *Windows-Build*, *SelfX-Version*, *Vorgangsnummer*, *Nutzerbeschreibung* and
