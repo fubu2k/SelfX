@@ -10,7 +10,7 @@
     Module autoloading is disabled and SystemRoot points to a non-existent folder.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DeviceLogs.ps1
 .NOTES
-    Version: 3.1.9
+    Version: 3.1.10
     History:
     3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
                                        Support_Mail); an address that is not one plain address is not used.
@@ -40,6 +40,8 @@
                                        missing folder
     3.1.9  2026-12-06  fubu2k          F8 (two service logs): SelfXService.Requests.log and the older files .old, .2.old, .3.old of both logs are
                                        always in the administrator report, no other name
+    3.1.10 2026-12-06  fubu2k          F26: the user folder of the test gets the own SID as owner; Read-SelfXUserLogText refuses a file of another
+                                       owner at the handle; the owner check of Logs\Users\<SID> comes before the listing (static)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -679,6 +681,8 @@ try {
     $usersRoot = Join-Path $logRoot 'Users'
     New-LogFile "Users\$me\old_2026-09-01.log" 30 'old user log'
     New-LogFile "Users\$me\notes.txt" 0 'not a log'
+    # F26: the folder of the own SID is read only when that SID owns it (an elevated test creates folders owned by Administrators).
+    Set-TestOwner (Join-Path $usersRoot $me)
     $mine = @(Get-SelfXUserLogFiles -UsersRoot $usersRoot -Sid $me -Days 7 | ForEach-Object { $_.Entry })
     Assert-Equal ($mine -join ';') "SelfX-Logs\User\SelfX_$logDay.log" 'User logs: only *.log of the last days from the folder of the own SID'
     # Files that another account owns in a folder (for example planted in a folder created in advance) are skipped.
@@ -693,6 +697,16 @@ try {
         Assert-Equal (ConvertTo-SelfXLogDays $case[0]) $case[1] "Days '$($case[0])'"
     }
     $tail = Read-SelfXUserLogText -Path (Join-Path $logRoot "Big_$logDay.log")
+    # F26: the owner is checked at the open handle: a file of another owner is not read.
+    $refused = $false
+    try { $null = Read-SelfXUserLogText -Path (Join-Path $usersRoot "$me\SelfX_$logDay.log") -Sid 'S-1-5-21-9-9-9-1001' } catch [Security.SecurityException] { $refused = $true }
+    Assert-Equal $refused $true 'F26: Read-SelfXUserLogText refuses a file that another account owns'
+    Assert-Equal (Read-SelfXUserLogText -Path (Join-Path $usersRoot "$me\SelfX_$logDay.log") -Sid $me) 'my gui log' 'F26: Read-SelfXUserLogText reads a file of the own SID'
+    $supportText = [IO.File]::ReadAllText((Join-Path $sources 'SupportReport.ps1'))
+    $listStart = $supportText.IndexOf('function Get-SelfXUserLogFiles {')
+    $listBody = $supportText.Substring($listStart, $supportText.IndexOf("`n}", $listStart) - $listStart)
+    Assert-Equal ($listBody.IndexOf('if ($folderOwner -ne $Sid) { return $files }') -ge 0 -and $listBody.IndexOf('if ($folderOwner -ne $Sid) { return $files }') -lt $listBody.IndexOf('Get-ChildItem -LiteralPath $folder')) $true 'F26: the owner of Logs\Users\<SID> is checked before the folder is listed'
+    Assert-Equal ([regex]::Matches($supportText, 'Read-SelfXUserLogText -Path \$log\.Path -Sid \$Sid').Count) 2 'F26: both report kinds read the user logs with the SID of the user'
     Assert-Equal ($tail.StartsWith('[... only the last 2 MB') -and $tail.Length -lt 2.2MB) $true 'User logs: only the last 2 MB of a large file'
 
     # zip copy: the user log is added as SelfX-Logs\User\<name>, other users' logs never

@@ -165,6 +165,10 @@ namespace SelfX
             }
             int remediationCount = remediations == null ? 0 : remediations.Count;
             if (action == null && remediationCount == 0) return false;
+            // F22: a remediation of a check that is switched off (policy Health_<Id> = 0 or Enabled="false" in Health_Config.xml) does not
+            // count: the window shows no row and no repair for it, so no caller can start its script through it.
+            PolicySnapshot policy = remediationCount > 0 ? ReadCurrentPolicy() : null;
+            int activeRemediations = 0;
 
             bool remediationBlock = false;
             bool remediationHide = false;
@@ -172,6 +176,8 @@ namespace SelfX
             for (int i = 0; i < remediationCount; i++)
             {
                 XmlElement remediation = remediations[i] as XmlElement;
+                if (remediation != null && IsHealthCheckSwitchedOff(remediation.GetAttribute("Id").Trim(), health, policy)) continue;
+                activeRemediations++;
                 if (remediation == null) { remediationHide = true; remediationBlock = true; continue; }
                 if (remediation.GetAttribute("OtherSessions").Trim() == "Block") remediationBlock = true;
                 if (!remediation.HasAttribute("TerminalServer") || remediation.GetAttribute("TerminalServer").Trim() != "Show") remediationHide = true;
@@ -184,6 +190,7 @@ namespace SelfX
                 }
             }
 
+            if (action == null && activeRemediations == 0) return false;
             if (action == null)
             {
                 blockOtherSessions = remediationBlock;
@@ -229,16 +236,20 @@ namespace SelfX
                 if (health == null) return false;
                 XmlNodeList remediations = health.SelectNodes("/HealthConfig/Remediations/Remediation[@Script='" + scriptName + "']");
                 if (remediations.Count == 0) return false;
+                // F22: remediations of a check that is switched off do not count (as in TryGetSystemAction).
+                PolicySnapshot policy = ReadCurrentPolicy();
                 List<string> ids = new List<string>();
                 List<string> names = new List<string>();
                 foreach (XmlNode node in remediations)
                 {
                     XmlElement remediation = node as XmlElement;
                     if (remediation == null) return false;
+                    if (IsHealthCheckSwitchedOff(remediation.GetAttribute("Id").Trim(), health, policy)) continue;
                     if (remediation.GetAttribute("When").Trim() != "NotOK") return true;
                     ids.Add(remediation.GetAttribute("Id").Trim());
                     names.Add(remediation.HasAttribute("Name") ? remediation.GetAttribute("Name") : null);
                 }
+                if (ids.Count == 0) return false;
                 string cached = ReadFreshHealthCache(TimeSpan.FromMinutes(RemediationCacheMaxAgeMinutes));
                 // F14: the write time of the file is not the age of a row. A single check of any row (every user can ask for one)
                 // rewrites the whole file and keeps every other row as it was, so the age of the row that shows the problem decides.

@@ -17,7 +17,7 @@
     Name    : Test-Detection.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.3
+    Version : 3.1.4
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -35,6 +35,8 @@
                                               a Users write rule on the data folder or a Logs junction gets no line
     3.1.3    2026-12-06  fubu2k               F15/F16/F24: private copy System: missing, other version, other code or configuration list,
                                               missing list with the placeholders; the configuration package compares System\Config too
+    3.1.4    2026-12-06  fubu2k               F3: no log line while the install folder is missing; Test-SelfXDetectionLogStream reads the owner of the open
+                                              file; Write-DetectionLog checks both folders again after the open (static)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -389,7 +391,10 @@ try {
 	# F1: the log line of the detection is written only into ProgramData\SelfX\Logs (here: a test folder) when the data folder and Logs are
 	# real folders of SYSTEM, the administrators or this account and no other account may change them. Rights are set with icacls on the
 	# test folder only (this account owns it; no administrator rights needed).
-	Import-DetectionFunction $detectionScript @('Test-SelfXDetectionLogFolder', 'Write-DetectionLog')
+	Import-DetectionFunction $detectionScript @('Test-SelfXDetectionLogFolder', 'Test-SelfXDetectionLogStream', 'Write-DetectionLog')
+	# F3: Write-DetectionLog writes only while the install folder exists (here: a test folder).
+	$InstallFolder = Join-Path $temp 'InstallRoot\SelfX'
+	[void][IO.Directory]::CreateDirectory($InstallFolder)
 	$icaclsExe = Join-Path ([Environment]::SystemDirectory) 'icacls.exe'
 	$me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 	$dataRoot = Join-Path $temp 'DataRoot\SelfX'
@@ -403,7 +408,19 @@ try {
 	Det_Write-DetectionLog 'F1 test line'
 	$written = @(Get-ChildItem -LiteralPath $LogFolder -Filter 'Detection_*.log' -Force)
 	Assert-Equal $written.Count 1 'F1: the log line is written into a protected Logs folder'
-	foreach ($file in $written) { Remove-Item -LiteralPath $file.FullName -Force }
+	# F3: the owner of the open log file is read through its handle; this account owns the file it wrote.
+	foreach ($file in $written) {
+		$stream = New-Object IO.FileStream($file.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+		try { Assert-Equal (Det_Test-SelfXDetectionLogStream -Stream $stream) $true 'F3: the open log file of this account passes the owner check' } finally { $stream.Dispose() }
+		Assert-Equal ([IO.File]::ReadAllText($file.FullName).Contains('F1 test line')) $true 'F3: the line is in the log file'
+		Remove-Item -LiteralPath $file.FullName -Force
+	}
+	Assert-Equal (Det_Test-SelfXDetectionLogStream -Stream $null) $false 'F3: a stream that cannot be checked does not pass'
+	# F3: without the install folder (before the first installation, after an uninstallation) no line, also in a protected Logs folder.
+	[IO.Directory]::Delete($InstallFolder)
+	Det_Write-DetectionLog 'F3 test line'
+	Assert-Equal @(Get-ChildItem -LiteralPath $LogFolder -Filter 'Detection_*.log' -Force).Count 0 'F3: no log line while the install folder is missing'
+	[void][IO.Directory]::CreateDirectory($InstallFolder)
 	# Users (S-1-5-32-545) may change the data folder: no line, also not in Logs below it.
 	$null = & $icaclsExe $dataRoot /grant '*S-1-5-32-545:(OI)(CI)M' 2>&1
 	Assert-Equal $LASTEXITCODE 0 'F1: the Users rule of the test is set'
@@ -424,7 +441,15 @@ try {
 		Assert-Equal @(Get-ChildItem -LiteralPath $linkTarget -Force).Count 0 'F1: no log line through a Logs junction'
 	} finally { [IO.Directory]::Delete($LogFolder) }
 	$detectionText = [IO.File]::ReadAllText($detectionScript)
-	Assert-Equal $detectionText.Contains("if (-not (Test-SelfXDetectionLogFolder -Path (Split-Path -Path `$LogFolder -Parent)) -or -not (Test-SelfXDetectionLogFolder -Path `$LogFolder)) { return }") $true 'F1: Write-DetectionLog checks the data folder and Logs before it writes'
+	$logStart = $detectionText.IndexOf('function Write-DetectionLog {')
+	$logBody = $detectionText.Substring($logStart, $detectionText.IndexOf("`n}", $logStart) - $logStart)
+	$folderCheck = "if (-not (Test-SelfXDetectionLogFolder -Path `$dataFolder) -or -not (Test-SelfXDetectionLogFolder -Path `$LogFolder)) { return }"
+	$openAt = $logBody.IndexOf('New-Object IO.FileStream(')
+	Assert-Equal ([regex]::Matches($logBody, [regex]::Escape($folderCheck)).Count) 2 'F1/F3: Write-DetectionLog checks the data folder and Logs before and after the open'
+	Assert-Equal ($logBody.IndexOf($folderCheck) -lt $openAt -and $logBody.LastIndexOf($folderCheck) -gt $openAt) $true 'F3: one folder check before the open, one after it'
+	Assert-Equal ($logBody.IndexOf('Test-SelfXDetectionLogStream -Stream $stream') -gt $openAt -and $logBody.IndexOf('Test-SelfXDetectionLogStream -Stream $stream') -lt $logBody.IndexOf('$stream.Write(')) $true 'F3: the owner of the open file is checked before the first write'
+	Assert-Equal ($logBody.IndexOf('Test-Path -LiteralPath $InstallFolder -PathType Container') -ge 0 -and $logBody.IndexOf('Test-Path -LiteralPath $InstallFolder -PathType Container') -lt $openAt) $true 'F3: no log line without the install folder'
+	Assert-Equal ($logBody -match 'AppendAllText') $false 'F3: the log line is not written by path'
 } finally {
 	Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }

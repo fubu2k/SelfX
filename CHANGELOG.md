@@ -193,6 +193,35 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   `Listener error`. Ein Programm, das sich in einer Schleife verbindet und trennt, hält das Fenster und das Statussymbol nicht mehr
   vom Dienst fern. Ereignis 4001 bedeutet weiterhin, dass der Name belegt war, bevor der Dienst seine erste Instanz anlegen konnte.
   Nicht auf einem Gerät ausprobiert (die automatischen Tests liefen).
+- Eine Reparatur des Gerätestatus als SYSTEM startet nicht mehr, solange ihre Prüfung abgeschaltet ist. Vorher konnte ein Nutzer
+  die Reparatur der Prüfung IME, Defender oder BitLocker über den Dienst starten, obwohl die Richtlinie (`Health_IME`,
+  `Health_Defender`, `Health_BitLocker` = 0) oder `Enabled="false"` in `Health_Config.xml` die Prüfung abgeschaltet hatte und das
+  Fenster keine Reparatur zeigte. Der Dienst nutzt jetzt dieselbe Regel wie das Fenster: zuerst die Richtlinie, dann die Datei.
+  Geändertes Verhalten: Ein gesetzter, aber ungültiger Wert dieser drei Richtlinien oder ein Richtlinienschlüssel, der nicht gelesen
+  werden kann, schaltet die Prüfung für den Dienst ab (sicherer Ausfall); ein Skript, das der Katalog auch als System-Aktion führt,
+  ist nicht betroffen.
+- Die Erkennung (`Detection.ps1`) schreibt ihre Protokollzeile nur, solange der Installationsordner besteht. Sie öffnet zuerst die
+  Protokolldatei, prüft dann `ProgramData\SelfX` und `Logs` erneut und liest den Besitzer der geöffneten Datei, bevor sie schreibt.
+  Vorher blieb ein Ordner unbemerkt, der zwischen Prüfung und Schreiben ausgetauscht wurde. Geändertes Verhalten: Vor der ersten
+  Installation und nach einer Deinstallation schreibt die Erkennung kein Protokoll.
+- `Uninstall.ps1` schreibt `Uninstall.log` nur, wenn `ProgramData\SelfX` und `Logs` echte Ordner sind, die nur SYSTEM und die
+  Administratoren ändern können. Mit `-RemoveLogs` wird der Datenordner auch bei einem Lauf gelöscht, der mit 1618 endet; vor dem
+  nächsten Versuch konnte ein Standardnutzer `Logs` anlegen und zu einer Verknüpfung machen, der das Transkript von SYSTEM folgte.
+  Geändertes Verhalten: Ein solcher Lauf schreibt kein `Uninstall.log`.
+- *Protokolle an den Support senden* liest die Protokolle eines Nutzers aus `Logs\Users\<SID>` nur, wenn dieser Nutzer den Ordner
+  besitzt (dieselbe Regel wie beim Schreiben), und prüft den Besitzer jeder Protokolldatei an der geöffneten Datei, bevor es sie liest.
+  Vorher konnte ein anderer lokaler Nutzer den Ordner einer SID zuerst anlegen und Dateien seiner Wahl in den Bericht dieses Nutzers
+  bringen.
+- Paket-Assistent: Der Arbeitsordner eines Builds wird mit Rechten nur für das eigene Konto, SYSTEM und die Administratoren angelegt.
+  Arbeitsordner, früherer Ausgabeordner und temporäre Nutzlast werden gelöscht, ohne einer Verknüpfung zu folgen, und nur, wenn kein
+  anderes Konto sie ändern kann. Vorher folgte Windows PowerShell 5.1 einer Junction, die ein anderer Nutzer der Build-Maschine im
+  Ausgabeordner angelegt hatte, und löschte Dateien außerhalb davon. Geändertes Verhalten: Ein Ausgabeordner einer früheren Version,
+  den andere Konten ändern können, wird nicht gelöscht; er wird neben dem Ausgabeordner in `.selfx-old-<id>` umbenannt, und eine
+  Warnung nennt ihn, damit er von Hand geprüft und gelöscht wird. Einen neuen Ausgabeordner können nur das eigene Konto, SYSTEM und
+  die Administratoren öffnen.
+- Nicht auf einem Gerät ausprobiert: Erkennung und Deinstallation unter Intune, ein erneuter Versuch der Deinstallation nach 1618 mit
+  einem vorbereiteten Ordner, ein Bericht auf einem Gerät mit zwei Nutzern und der Assistent auf einer gemeinsam genutzten
+  Build-Maschine (die automatischen Tests liefen, in Windows PowerShell 5.1 und PowerShell 7).
 
 ## 3.1.1 (05.12.2026)
 

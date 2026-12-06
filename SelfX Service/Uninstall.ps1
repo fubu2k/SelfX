@@ -32,7 +32,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.14
+    Version : 3.1.15
 
     History:
     Version  Date        Author               Change
@@ -85,6 +85,8 @@
     3.1.13   2026-12-06  fubu2k               F15/F16/F24: also removes the work folders of the private copy of -ConfigOnly (InstallFolder.SystemConfigStage,
                                               .SystemConfigOld, .SystemConfigStage.Failed); the private copy System is removed with the install folder
     3.1.14   2026-12-06  fubu2k               F9: removes HKLM\SOFTWARE\SelfX\Service (key in which the service publishes its pipe name, created by Install.ps1)
+    3.1.15   2026-12-06  fubu2k               F25: Uninstall.log is written only when ProgramData\SelfX and Logs are real folders that SYSTEM, administrators or
+                                              this account own and that no other account may change (Test-SelfXUninstallLogFolder)
 #>
 
 [CmdletBinding()]
@@ -171,6 +173,37 @@ function Remove-SelfXInstallWorkFolder
 		$WorkFolder = $InstallFolder.TrimEnd('\') + $Suffix
 		If(Test-Path -LiteralPath $WorkFolder) { $null = Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $WorkFolder; $WorkFolder }
 	}
+}
+
+# F25: true for a real folder (no link) that SYSTEM, the administrators or the account of this process own and that gives no other SID a
+# right to change it (write, append, delete, change rights or owner; every allow rule counts). By SID; a folder that cannot be checked is
+# not used. -RemoveLogs deletes ProgramData\SelfX even when the run ends with 1618, so before the retry a standard user can create
+# ProgramData\SelfX\Logs (owned by that user) and turn it into a link: the transcript of SYSTEM would follow it. Same rule as
+# Test-SelfXDetectionLogFolder in Detection.ps1.
+function Test-SelfXUninstallLogFolder
+{
+	param([Parameter(Mandatory = $true)][string]$Path)
+	Try
+	{
+		$Item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+		If(-not $Item.PSIsContainer -or ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $false }
+		$Trusted = @('S-1-5-18', 'S-1-5-32-544', [Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+		$Sections = [Security.AccessControl.AccessControlSections]'Owner, Access'
+		If($PSVersionTable.PSEdition -eq 'Core') { $Acl = [IO.FileSystemAclExtensions]::GetAccessControl([IO.DirectoryInfo]::new($Path), $Sections) }
+		Else { $Acl = [IO.Directory]::GetAccessControl($Path, $Sections) }
+		$Owner = $Acl.GetOwner([Security.Principal.SecurityIdentifier])
+		If($null -eq $Owner -or $Trusted -notcontains $Owner.Value) { return $false }
+		ForEach($Rule in $Acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]))
+		{
+			If($Rule.AccessControlType -ne [Security.AccessControl.AccessControlType]::Allow) { continue }
+			# WriteData, AppendData, WriteExtendedAttributes, DeleteSubdirectoriesAndFiles, WriteAttributes, Delete, ChangePermissions,
+			# TakeOwnership and the generic rights MAXIMUM_ALLOWED, GENERIC_ALL, GENERIC_WRITE.
+			If(([int]$Rule.FileSystemRights -band 0x520D0156) -eq 0) { continue }
+			If($Trusted -notcontains $Rule.IdentityReference.Value) { return $false }
+		}
+		return $true
+	}
+	Catch { return $false }
 }
 
 # Name of the log in which an event source is registered, '' when it is not registered (same as in Install.ps1).
@@ -582,9 +615,10 @@ If($PSVersionTable.PSEdition -eq 'Desktop') { Write-Warning $PowerShellRunLine }
 $IsAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 If(-not $IsAdmin) { Write-Output 'Uninstall.ps1 must run with administrator rights.'; exit $script:SelfXExitFailed }
 
-# Log next to Install.log (the folder exists after an installation and is readable only by administrators)
+# Log next to Install.log (the folder exists after an installation and is readable only by administrators). F25: only when ProgramData\SelfX
+# and Logs are protected folders (Test-SelfXUninstallLogFolder); otherwise the uninstallation runs without its log.
 $Transcript = $false
-If(Test-Path -LiteralPath (Join-Path $DataFolder 'Logs'))
+If((Test-Path -LiteralPath (Join-Path $DataFolder 'Logs')) -and (Test-SelfXUninstallLogFolder -Path $DataFolder) -and (Test-SelfXUninstallLogFolder -Path (Join-Path $DataFolder 'Logs')))
 {
 	Try { Start-Transcript -Path (Join-Path $DataFolder 'Logs\Uninstall.log') -Append | Out-Null; $Transcript = $true } Catch {}
 }

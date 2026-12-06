@@ -64,6 +64,8 @@
                                               or this account own and that no other account may change (Test-SelfXDetectionLogFolder)
     3.1.1    2026-12-06  fubu2k               F15/F16/F24: the private copy System\App and System\Config must hold the same version and lists as App and
                                               Config (with the placeholders: both lists must exist); otherwise not detected
+    3.1.1    2026-12-06  fubu2k               F3: a log line is written only while the install folder exists; the log file is opened first, then both folders
+                                              are checked again and the owner of the open file is checked through its handle, and only then the line is written
 #>
 
 $ExpectedVersion = '3.1.1'
@@ -105,17 +107,43 @@ function Test-SelfXDetectionLogFolder {
 	} catch { return $false }
 }
 
+# F3: true when the open log file is owned by SYSTEM, the administrators or the account of this process, read through the handle of the
+# stream (not by path again). A file that cannot be checked is not used.
+function Test-SelfXDetectionLogStream {
+	param([IO.FileStream]$Stream)
+	try {
+		$trusted = @('S-1-5-18', 'S-1-5-32-544', [Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+		If($PSVersionTable.PSEdition -eq 'Core') { $acl = [IO.FileSystemAclExtensions]::GetAccessControl($Stream) }
+		Else { $acl = $Stream.GetAccessControl() }
+		$owner = $acl.GetOwner([Security.Principal.SecurityIdentifier])
+		return ($null -ne $owner -and $trusted -contains $owner.Value)
+	} catch { return $false }
+}
+
 # Detection runs standalone (without the package files): small own logger, only when SelfX was installed
 # (the Logs folder exists and is protected by Install.ps1). Never creates folders, never fails detection.
 # F1: nothing is written when ProgramData\SelfX or Logs is a link or another account owns it or may change it.
+# F3: nothing is written while the install folder is missing (before the first installation and after an uninstallation a standard user
+# can create ProgramData\SelfX). The file is opened first; then both folders are checked again and the owner of the open file is read
+# through its handle, so a folder or file swapped in between the first check and the open is seen and nothing is written.
 function Write-DetectionLog {
 	param([string]$Message)
 	try {
+		if (-not (Test-Path -LiteralPath $InstallFolder -PathType Container)) { return }
 		if (-not (Test-Path -LiteralPath $LogFolder -PathType Container)) { return }
-		if (-not (Test-SelfXDetectionLogFolder -Path (Split-Path -Path $LogFolder -Parent)) -or -not (Test-SelfXDetectionLogFolder -Path $LogFolder)) { return }
+		$dataFolder = Split-Path -Path $LogFolder -Parent
+		if (-not (Test-SelfXDetectionLogFolder -Path $dataFolder) -or -not (Test-SelfXDetectionLogFolder -Path $LogFolder)) { return }
 		$path = Join-Path $LogFolder ('Detection_{0:yyyy-MM-dd}.log' -f [datetime]::Now)
 		$line = '{0} | {1,-7} | {2,6} | {3}' -f [datetime]::Now.ToString('yyyy-MM-dd HH:mm:ss.fff'), 'Info', $PID, $Message
-		[IO.File]::AppendAllText($path, $line + "`r`n", [Text.Encoding]::UTF8)
+		$stream = New-Object IO.FileStream($path, [IO.FileMode]::Append, [IO.FileAccess]::Write, [IO.FileShare]::Read)
+		try {
+			if (-not (Test-SelfXDetectionLogFolder -Path $dataFolder) -or -not (Test-SelfXDetectionLogFolder -Path $LogFolder)) { return }
+			if (-not (Test-SelfXDetectionLogStream -Stream $stream)) { return }
+			$encoding = New-Object Text.UTF8Encoding($true)
+			$bytes = $encoding.GetBytes($line + "`r`n")
+			if ($stream.Length -eq 0) { $preamble = $encoding.GetPreamble(); $stream.Write($preamble, 0, $preamble.Length) }
+			$stream.Write($bytes, 0, $bytes.Length)
+		} finally { $stream.Dispose() }
 	} catch { }
 }
 

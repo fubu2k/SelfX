@@ -35,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.34
+    Version : 3.1.35
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -258,6 +258,9 @@
                                               the listener (next instance first, FirstPipeInstance once, no pause after ERROR_NO_DATA)
     3.1.34   2026-12-06  fubu2k               F9: the key of another owner is unsafe also when the test runs elevated (the owner is then Administrators
                                               and the rule of the own account makes the key unsafe): either reason, nothing is written
+    3.1.35   2026-12-06  fubu2k               F22: a remediation of a check that is switched off (Enabled="false", policy Health_IME = 0, a value that is not
+                                              valid, a key that cannot be read) is no System action and not needed; policy 1 before the file; an
+                                              unprotected key and the window rules (Enabled="False", two elements) leave the check on; RUN is refused
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2850,6 +2853,62 @@ try {
 	Reset-R4
 	Assert-True ([int]$readDays.Invoke($rcService, $null) -eq 90) 'R4: without the value the file applies again'
 	Set-Content -LiteralPath (Join-Path $envConfig 'Tool_Config.xml') -Value '<GUI_Config />'
+
+	# F22: a remediation of a check that is switched off (IME, Defender, BitLocker) is no System action, the same rule as the window: the
+	# policy decides first (0 off, 1 on, a value that is not valid off), then exactly one element with Enabled="false" in the file.
+	$f22Health = Join-Path $envConfig 'Health_Config.xml'
+	$f22Saved = $(if (Test-Path -LiteralPath $f22Health) { [IO.File]::ReadAllText($f22Health) } else { $null })
+	$f22Lookup = [SelfX.SelfXService].GetMethod('TryGetSystemAction', $instanceFlags)
+	$f22Needed = [SelfX.SelfXService].GetMethod('IsRemediationNeeded', $instanceFlags)
+	function Set-F22Health([string]$Switch) {
+		Set-Content -LiteralPath $f22Health -Value ('<HealthConfig>' + $Switch + '<Remediations><Remediation Id="IME" Script="F22_Fix.ps1" TerminalServer="Show" /><Remediation Id="Defender" Script="F22_Both.ps1" TerminalServer="Show" /><Remediation Id="Disk" Name="C:" Script="F22_Both.ps1" TerminalServer="Show" /></Remediations></HealthConfig>')
+	}
+	function Test-F22([string]$Script) { return [bool]$f22Lookup.Invoke($rcService, [object[]]@($Script, 0, $false, $false)) }
+	try {
+		$f22Cases = @(
+			@{ Name = 'no switch'; Switch = ''; Values = @{}; Expected = $true }
+			@{ Name = 'Enabled="true"'; Switch = '<IME Enabled="true" />'; Values = @{}; Expected = $true }
+			@{ Name = 'Enabled="false" in the file'; Switch = '<IME Enabled="false" />'; Values = @{}; Expected = $false }
+			@{ Name = 'Enabled="False" (not exactly false: the window shows the check)'; Switch = '<IME Enabled="False" />'; Values = @{}; Expected = $true }
+			@{ Name = 'two elements (the window shows the check)'; Switch = '<IME Enabled="false" /><IME Enabled="false" />'; Values = @{}; Expected = $true }
+			@{ Name = 'policy Health_IME = 0'; Switch = ''; Values = @{ Health_IME = @(0, 'DWord') }; Expected = $false }
+			@{ Name = 'policy Health_IME = 1 before Enabled="false" of the file'; Switch = '<IME Enabled="false" />'; Values = @{ Health_IME = @(1, 'DWord') }; Expected = $true }
+			@{ Name = 'policy Health_IME as a text (not valid: off)'; Switch = ''; Values = @{ Health_IME = @('1', 'String') }; Expected = $false }
+			@{ Name = 'policy Health_IME = 2 (not valid: off)'; Switch = ''; Values = @{ Health_IME = @(2, 'DWord') }; Expected = $false }
+			@{ Name = 'policy Health_Defender = 0 (another check)'; Switch = ''; Values = @{ Health_Defender = @(0, 'DWord') }; Expected = $true }
+		)
+		foreach ($case in $f22Cases) {
+			Set-F22Health $case.Switch
+			Reset-R4 -Values $case.Values
+			Assert-True ((Test-F22 'F22_Fix.ps1') -eq $case.Expected) "F22: $($case.Name): the repair of IME is a System action: $($case.Expected)"
+		}
+		# A script with a second remediation of a check that is on stays a System action; the one that is off does not count.
+		Set-F22Health '<Defender Enabled="false" />'
+		Reset-R4
+		Assert-True (Test-F22 'F22_Both.ps1') 'F22: a script with another remediation that is on stays a System action'
+		Assert-True ([bool]$f22Needed.Invoke($rcService, [object[]]@('F22_Both.ps1'))) 'F22: the remediation that is on decides IsRemediationNeeded'
+		Set-F22Health '<IME Enabled="false" />'
+		Assert-True (-not [bool]$f22Needed.Invoke($rcService, [object[]]@('F22_Fix.ps1'))) 'F22: IsRemediationNeeded is false for the repair of a check that is off'
+		# An unprotected policy is not used (no policy applies): the file decides.
+		Set-F22Health ''
+		Reset-R4 -Values @{ Health_IME = @(0, 'DWord') }
+		Set-R4Rights -Extra @{ 'S-1-5-32-545' = 'SetValue' }
+		Assert-True (Test-F22 'F22_Fix.ps1') 'F22: an unprotected policy key switches no check off (the file decides)'
+		# RUN of a normal user: refused like a script that is not allowed.
+		Set-F22Health '<IME Enabled="false" />'
+		Reset-R4
+		$answer = [string]$processMethod.Invoke($rcService, [object[]]@('RUN F22_Fix.ps1', 'TEST\user', 'S-1-5-21-1-2-3-1001', $false, [long]-1))
+		Assert-True ($answer -ceq 'ERROR Action is not allowed') "F22: RUN of the repair of a check that is off is refused (got '$answer')"
+	} finally {
+		if ($null -ne $f22Saved) { [IO.File]::WriteAllText($f22Health, $f22Saved) } else { Remove-Item -LiteralPath $f22Health -ErrorAction SilentlyContinue }
+	}
+	# A policy key that cannot be read switches the three checks off (fail closed); other Ids never.
+	$f22Off = [SelfX.SelfXService].GetMethod('IsHealthCheckSwitchedOff', $staticFlags)
+	$f22SnapshotType = [SelfX.SelfXService].GetNestedType('PolicySnapshot', [Reflection.BindingFlags]'NonPublic')
+	$f22Failed = [Activator]::CreateInstance($f22SnapshotType)
+	$f22SnapshotType.GetField('ReadFailed').SetValue($f22Failed, $true)
+	Assert-True ([bool]$f22Off.Invoke($null, [object[]]@('IME', $null, $f22Failed)) -and [bool]$f22Off.Invoke($null, [object[]]@('BitLocker', $null, $f22Failed))) 'F22: a policy key that cannot be read switches the check off'
+	Assert-True (-not [bool]$f22Off.Invoke($null, [object[]]@('Disk', $null, $f22Failed))) 'F22: only IME, Defender and BitLocker can be switched off'
 	[SelfX.SelfXService].GetField('policyKeyForTest', $instanceFlags).SetValue($rcService, $null)
 
 	# e) Static: the names of the service equal Service = $true of SelfXPolicy.ps1; one key path; 4019 is a security event.

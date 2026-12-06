@@ -27,7 +27,7 @@
     Name    : SelfXPolicy.ps1
     Package : SelfX Service
     Context : User and System, dot-sourced
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -38,6 +38,8 @@
                                               Get-SelfXPolicyUnknownIds (Ids that no catalogue entry carries), Test-SelfXPolicyRepairBlocked
                                               (no repair of the device status whose script is blocked), Test-SelfXPolicyNoteShown (the note
                                               "managed by your organization" for every applied value and BlockedActions)
+    3.1.3    2026-12-06  fubu2k               F22: Health_IME, Health_BitLocker and Health_Defender are read by the service too (Service = $true): a
+                                              check that is off has no repair as SYSTEM
 #>
 
 # The key of the policies (64-bit view of HKLM) and its sub key with the blocked actions.
@@ -115,9 +117,9 @@ $Script:SelfXPolicyDefinitions = @(
 	@{ Name = 'Wiki_Url'; Kind = 'Url'; Length = 2000; Target = 'Tool'; Category = 'Wiki' }
 	@{ Name = 'Wiki_Name'; Kind = 'Text'; Length = 40; Target = 'Tool'; Category = 'Wiki' }
 	# Device status and network measurements
-	@{ Name = 'Health_IME'; Kind = 'Bool'; Target = 'Health'; Element = 'IME'; Category = 'Health' }
-	@{ Name = 'Health_BitLocker'; Kind = 'Bool'; Target = 'Health'; Element = 'BitLocker'; Category = 'Health' }
-	@{ Name = 'Health_Defender'; Kind = 'Bool'; Target = 'Health'; Element = 'Defender'; Category = 'Health' }
+	@{ Name = 'Health_IME'; Kind = 'Bool'; Target = 'Health'; Element = 'IME'; Category = 'Health'; Service = $true }
+	@{ Name = 'Health_BitLocker'; Kind = 'Bool'; Target = 'Health'; Element = 'BitLocker'; Category = 'Health'; Service = $true }
+	@{ Name = 'Health_Defender'; Kind = 'Bool'; Target = 'Health'; Element = 'Defender'; Category = 'Health'; Service = $true }
 	@{ Name = 'Health_Inventory'; Kind = 'Bool'; Target = 'Health'; Element = 'Inventory'; Category = 'Health'; Service = $true }
 	@{ Name = 'Network_Enabled'; Kind = 'Bool'; Target = 'Network'; Element = 'Enabled'; Category = 'Network' }
 	@{ Name = 'Network_Microsoft'; Kind = 'Bool'; Target = 'Network'; Element = 'Microsoft'; Category = 'Network' }

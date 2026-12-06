@@ -171,7 +171,9 @@ Hinweise:
   beheben* weg. Im gelieferten Paket hat keine Reparatur einen Katalogeintrag, `BlockedActions` sperrt also keine davon. Beispiel:
   Eine Firma, die die Reparatur `IME` (`SelfX_Intune_RestartService.ps1`) in `Health_Config.xml` einträgt, sperrt sie mit
   `Q_Intune_Restart` oder `D_Intune_Sync`. Eine ganze Prüfung samt Reparatur schaltest du mit `Health_IME`, `Health_BitLocker` oder
-  `Health_Defender` ab.
+  `Health_Defender` ab. Der Dienst hält sich an denselben Schalter: Solange eine Prüfung aus ist (durch die Richtlinie oder durch
+  `Enabled="false"` in `Health_Config.xml`), startet er für keinen Benutzer eine Reparatur dieser Prüfung. Ein gesetzter, aber
+  ungültiger Wert dieser drei oder ein Richtlinienschlüssel, der nicht gelesen werden kann, gilt für den Dienst ebenfalls als aus.
 - **Gesundheitsprüfungen.** Das Abschalten von BitLocker oder Defender blendet einen Sicherheitszustand nur in SelfX aus. Die
   Intune-Konformität ändert sich nicht.
 - **Ausführliche Protokolle.** `User_Verbose_Log_Allowed` deaktiviert graut den Schalter *Ausführliche Protokolle (24 Stunden)* für
