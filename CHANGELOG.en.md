@@ -20,6 +20,10 @@ package wizard. They were found and fixed with Claude Security. The section *Ser
 
 ### Service and security
 
+- The log line of a device status row in the machine log (`%ProgramData%\SelfX\Logs`) names the drive or service in brackets,
+  for example `Disk (C:): OK - ...`. Before, a drive letter was followed by the colon of the line (`Disk C:: ...`). Only the log text
+  changed; the detail, the status cache, the inventory and the detection script of Intune Remediations stay the same. Tested with
+  `Test-HealthStatus.ps1`; not looked at in the log of an installed device.
 - Policies: `Tool_Color`, `Brand_TitleBar_Color`, `Brand_Run_Button_Color` and `Brand_Info_Button_Color` are listed as settings
   that a policy never sets; the check in `Test-Policy.ps1` covers them. `TerminalServer_Tray` is not a policy value, and the
   policy help and the policy documentation say so. Only the documentation and the list of names changed, not the behaviour.

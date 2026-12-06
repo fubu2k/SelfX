@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.17
+    Version: 3.1.18
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -81,6 +81,8 @@
                                               the window waits with System actions, app retries and checks (not the cached status), the status
                                               icon with its full check and says so with Tray_Waiting_Text (the text of the window without the
                                               sentence about the window, checked in every language file)
+    3.1.18   2026-12-06  fubu2k               B63: log line of a row (Format-SelfXHealthLogLine): drive and service name in brackets, no "C::",
+                                              row without name, a name with a closing bracket or a line break, the detail stays unchanged
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -2264,6 +2266,17 @@ try {
     Assert-Equal $diskResult.Detail 'C: 80.0% used; 100.0 GB free' 'B22: the disk detail names the drive once (no "C::")'
     Assert-Equal (Get-SelfXBitLockerHealth).Detail 'C: Protection=Off; Encryption=FullyDecrypted' 'B22: the BitLocker detail names the drive once (no "C::")'
     Assert-Equal (Get-SelfXDiskHealth 90 20).Name 'C:' 'B22: the name of the row is still the drive'
+
+    # B63: the log line of a row (SYSTEM log) names the drive once, in brackets; the detail and the name of the row do not change.
+    Assert-Equal (Format-SelfXHealthLogLine $diskResult) 'Disk (C:): OK - C: 80.0% used; 100.0 GB free' 'B63: log line of the disk row names the drive in brackets'
+    Assert-Equal (Format-SelfXHealthLogLine (Get-SelfXBitLockerHealth)) 'BitLocker (C:): Error - C: Protection=Off; Encryption=FullyDecrypted' 'B63: log line of the BitLocker row names the drive in brackets'
+    Assert-Equal ((Format-SelfXHealthLogLine $diskResult) -match '::') $false 'B63: no "C::" in the log line of the disk row'
+    Assert-Equal ((Format-SelfXHealthLogLine (Get-SelfXBitLockerHealth)) -match '::') $false 'B63: no "C::" in the log line of the BitLocker row'
+    Assert-Equal (Format-SelfXHealthLogLine (New-SelfXHealthResult PendingReboot OK 'No restart pending.')) 'PendingReboot: OK - No restart pending.' 'B63: a row without a name has no brackets'
+    Assert-Equal (Format-SelfXHealthLogLine (New-SelfXHealthResult Service OK 'Spooler : Running (expected Running)' 'Spooler')) 'Service (Spooler): OK - Spooler : Running (expected Running)' 'B63: a service row names the service in brackets'
+    Assert-Equal (Format-SelfXHealthLogLine (New-SelfXHealthResult Service Error 'x' 'a)b')) 'Service (a)b): Error - x' 'B63: a name with a closing bracket is written as it is (no parsing of the line)'
+    Assert-Equal (Format-SelfXHealthLogLine (New-SelfXHealthResult Service Error 'x' "a`r`nb")) "Service (a`r`nb): Error - x" 'B63: the line is passed unchanged to Write-SelfXLog, which cleans line breaks'
+    Assert-Equal $diskResult.Detail 'C: 80.0% used; 100.0 GB free' 'B63: the detail of the row is unchanged by the log line'
 
     # The cache schema does not change: the service delivers no sentence of the window and no new field.
     $cacheRows = @(Get-SelfXHealth -Root $temp)

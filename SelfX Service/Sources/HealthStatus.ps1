@@ -14,7 +14,7 @@
     -CacheFile (set by the service) also stores the result for the background status cache:
     a full collection replaces the file, a single check replaces only its own rows.
 .NOTES
-    Version: 3.1.9
+    Version: 3.1.10
     History:
     3.1.0  2026-11-27  fubu2k          Health_Config.xml from the configuration folder; own health scripts of the company only from
                                        Config\HealthChecks with an entry in SelfX.Config.json (SelfXPaths.ps1)
@@ -62,6 +62,9 @@
                                        text or the type of the exception, no key path and no user object ID.
     3.1.9  2026-12-04  fubu2k          R4: policy of SelfX (HKLM\SOFTWARE\Policies\SelfX, SelfXPolicy.ps1): Health_IME, Health_BitLocker, Health_Defender
                                        and Health_Inventory come before Health_Config.xml (written into the loaded document in memory only)
+    3.1.10 2026-12-06  fubu2k          B63: the log line of a row names the name of the row in brackets ("Disk (C:): OK - ..."), as the window
+                                       does; before, a drive letter and the colon of the line gave "Disk C:: ...". Only the log text changed
+                                       (Format-SelfXHealthLogLine); detail, cache and JSON response stay the same.
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -998,6 +1001,14 @@ function Update-SelfXHealthCache {
     Move-Item -LiteralPath $temp -Destination $Path -Force
 }
 
+function Format-SelfXHealthLogLine {
+    # Text of the log line of one row. The name (drive, service, app) is in brackets, so a drive letter such as "C:" is not followed
+    # by the colon of the line ("Disk C:: ..."). Only the log text; Detail, cache and JSON keep their form.
+    param([object]$Result)
+    $label = $(if ("$($Result.Name)") { "$($Result.Id) ($($Result.Name))" } else { "$($Result.Id)" })
+    '{0}: {1} - {2}' -f $label, $Result.Status, $Result.Detail
+}
+
 if ($Collect) {
     $ErrorActionPreference = 'Stop'
     [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)
@@ -1010,9 +1021,8 @@ if ($Collect) {
     $results = @(Get-SelfXHealth -Root $PSScriptRoot -OnlyId $OnlyId -OnlyName $name)
     if (-not $results.Count) { $results = @(New-SelfXHealthResult Collection Unknown 'The requested check is no longer configured or returned no result.' $name) }
     foreach ($result in $results) {
-        $label = $(if ($result.Name) { "$($result.Id) $($result.Name)" } else { "$($result.Id)" })
         $level = $(if ($result.Status -eq 'Error') { 'Warning' } else { 'Info' })
-        Write-SelfXLog ("{0}: {1} - {2}" -f $label, $result.Status, $result.Detail) $level
+        Write-SelfXLog (Format-SelfXHealthLogLine $result) $level
     }
     if ($CacheFile) {
         # The cache is an optimization; a failure must not change the response.
