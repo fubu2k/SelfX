@@ -545,7 +545,7 @@ In drei Fällen beendet der Dienst den ganzen Job und damit jeden Prozess des La
 |---|---|---|
 | Zeitüberschreitung | beendet den Job | `TIMEOUT <Vorgangsnummer>`, Ereignis 4012 `Timeout` (unverändert) |
 | PowerShell beendet, Prozesse des Laufs laufen noch | zählt alle 50 ms neu, höchstens 500 ms lang (`DescendantSettleMs`, `DescendantSettleStepMs`); beendet den Job, wenn danach noch Prozesse laufen | Ergebnis bleibt der Exitcode (4011 oder 4012 unverändert); Logzeile `[R33] Run <Vorgangsnummer> of '<Skript>': <n> process(es) of the run still ran after PowerShell had ended; the service ended them (job object).`; die Endzeile (bzw. die Zusammenfassung der Hintergrundprüfung) endet mit `, R33: <n> processes ended)`; im Debug-Modus zusätzlich die Zeile `Processes ended: <n> (R33, ...)` in der Lauf-Datei |
-| Dienst stoppt | beendet die Jobs aller laufenden Läufe; neue Läufe werden abgelehnt (`R21`) | Antwort, Ergebnis und Ereignis wie bisher (`DONE 1 <Vorgangsnummer>`, 4012 `ExitCode` 1, weil der Job seine Prozesse mit Exitcode 1 beendet); Logzeile `[R21] Run <Vorgangsnummer> of '<Skript>' was ended because the service is stopping.` |
+| Dienst stoppt | beendet die Jobs aller laufenden Läufe; neue Läufe werden abgelehnt (`R21`) | Antwort `DONE 1 <Vorgangsnummer>` (der Job beendet seine Prozesse mit Exitcode 1); Ereignis 4012 mit dem Ergebnis `ServiceStopped` ohne Exitcode; Logzeile `[R21] Run <Vorgangsnummer> of '<Skript>' was ended because the service is stopping.` |
 
 Die Wartezeit hat zwei Folgen. Ein Prozess, der innerhalb von 500 ms nach PowerShell von selbst endet (zum Beispiel ein
 kurzes Werkzeug, auf das das Skript nicht gewartet hat), wird weder beendet noch gemeldet. Bleiben Prozesse übrig, dauert der
@@ -752,7 +752,7 @@ Name und kein Text einer Anfrage davor geraten kann. Hintergrundläufe haben kei
 
 - `SelfXService.log` ist die Prüfspur: Zeilen des Dienstes (Start, Stopp, Richtlinie, Debug-Modus, Hintergrundprüfung), die Start- und
   die Endzeile jeder Aktion (`RUN`, `APPRETRY`, Reparatur) mit der SID des Aufrufers und der Vorgangsnummer, und die Probleme der
-  Prüfungen vor einem Start (R21 bis R30, R32). Die Endzeile trägt höchstens 8 Zeilen und 256 Zeichen der Ausgabe; ist die Ausgabe
+  Prüfungen vor einem Start (R21 bis R30, R32, R42). Die Endzeile trägt höchstens 8 Zeilen und 256 Zeichen der Ausgabe; ist die Ausgabe
   länger, folgt die Zeile `[output shortened; the whole output of run <Vorgangsnummer> is in SelfXService.Requests.log]`.
 - `SelfXService.Requests.log` nimmt auf, was eine Anfrage beliebig oft auslösen kann: jede Ablehnung (auch `BUSY`), Fehler einer
   Anfrage (R31), Verbindungs- und Listener-Fehler, die Zeile einer Verbindung ohne vollständige Anfrage, die Start- und Endzeilen der
@@ -760,7 +760,7 @@ Name und kein Text einer Anfrage davor geraten kann. Hintergrundläufe haben kei
   (`Output of run <Vorgangsnummer> of '<Skript>' for <SID>: <n> characters.` mit den Ausgabezeilen darunter).
 
 Die Zeilen der Anfragen teilen sich eine Grenze von 20 Zeilen je Minute; der Rest wird in einer Summenzeile gezählt. Ein Problem der
-Prüfungen vor einem Start (R21 bis R30, R32) kommt höchstens einmal je Grundcode und Stunde ins Prüfprotokoll, gleich wer es ausgelöst
+Prüfungen vor einem Start (R21 bis R30, R32, R42) kommt höchstens einmal je Grundcode und Stunde ins Prüfprotokoll, gleich wer es ausgelöst
 hat (eine Aktion, eine `HEALTH`-Anfrage, die Hintergrundprüfung) und gleich mit welchem Text (anderes Skript, andere Datei, andere
 Vorgangsnummer); jede weitere Zeile dieses Codes in der Stunde kommt ins Anfrageprotokoll. Eine Datei der Prüfung, die ein anderes
 Programm offen hält (jeder Nutzer, der eine installierte Datei lesen darf, kann sie ohne Freigabe öffnen), ist R40: eine Zeile mit festem
@@ -797,7 +797,7 @@ seiner Logzeile (`[R15] Request for '<Skript>' from <SID> (<user>) refused: anot
 jeder andere `ERROR`-Text kommt im Fenster als allgemeiner Fehler an. Ein Code behält seine Bedeutung; ein neuer Grund bekommt die nächste freie Nummer. Ablehnungen, die höchstens
 20-mal je Minute in `SelfXService.Requests.log` kommen (Drosselung), sind mit *gedrosselt* markiert (jede Ablehnung einer Anfrage, auch `BUSY`). Der Rest wird gezählt und spätestens etwa 15 Sekunden nach der Minute und beim
 Stoppen des Dienstes in einer Logzeile genannt; eine Ablehnung mit Ereignis (4002) schreibt es auch, wenn ihre Zeile ausgelassen wird (das Ereignisprotokoll hat
-eine eigene Grenze, danach 4099). R21 bis R30 und R32 sind Probleme der Prüfungen vor einem Start: Die erste Zeile jedes Codes in einer
+eine eigene Grenze, danach 4099). R21 bis R30, R32 und R42 sind Probleme der Prüfungen vor einem Start: Die erste Zeile jedes Codes in einer
 Stunde steht in `SelfXService.log`, jede weitere in `SelfXService.Requests.log` (gedrosselt); R40 steht nur in `SelfXService.Requests.log`
 (gedrosselt), siehe [Zwei Dienstprotokolle](#two-service-logs).
 

@@ -518,7 +518,7 @@ The service ends the whole job, and so every process of the run, in three cases:
 |---|---|---|
 | Timeout | ends the job | `TIMEOUT <run id>`, event 4012 `Timeout` (unchanged) |
 | PowerShell ended, processes of the run still run | counts again every 50 ms for at most 500 ms (`DescendantSettleMs`, `DescendantSettleStepMs`); ends the job when processes are left after that | result stays the exit code (4011 or 4012 unchanged); log line `[R33] Run <run id> of '<script>': <n> process(es) of the run still ran after PowerShell had ended; the service ended them (job object).`; the end line (or the summary of the background check) ends with `, R33: <n> processes ended)`; in debug mode also the line `Processes ended: <n> (R33, ...)` in the run file |
-| Service stops | ends the jobs of all runs in progress; new runs are refused (`R21`) | answer, result and event as before (`DONE 1 <run id>`, 4012 `ExitCode` 1, because the job ends its processes with exit code 1); log line `[R21] Run <run id> of '<script>' was ended because the service is stopping.` |
+| Service stops | ends the jobs of all runs in progress; new runs are refused (`R21`) | answer `DONE 1 <run id>` (the job ends its processes with exit code 1); event 4012 with the result `ServiceStopped` and no exit code; log line `[R21] Run <run id> of '<script>' was ended because the service is stopping.` |
 
 The settle time has two effects. A process that ends by itself within 500 ms after PowerShell (for example a short tool
 that the script did not wait for) is neither ended nor reported. When processes are left, the run takes up to 500 ms longer,
@@ -713,7 +713,7 @@ name and no text of a request can stand in front of it. Background runs have no 
 
 - `SelfXService.log` is the audit trail: lines of the service (start, stop, policy, debug mode, background check), the start and the
   end line of every action (`RUN`, `APPRETRY`, repair) with the SID of the caller and the run ID, and the problems of the checks before
-  a start (R21 to R30, R32). The end line carries at most 8 lines and 256 characters of the output; when the output is longer, the line
+  a start (R21 to R30, R32, R42). The end line carries at most 8 lines and 256 characters of the output; when the output is longer, the line
   `[output shortened; the whole output of run <run id> is in SelfXService.Requests.log]` follows.
 - `SelfXService.Requests.log` takes what a request can cause at will: every refusal (also `BUSY`), request errors (R31), connection
   and listener errors, the line of a connection without a complete request, the start and end lines of `HEALTH` runs of a request, the
@@ -721,7 +721,7 @@ name and no text of a request can stand in front of it. Background runs have no 
   the output lines below it).
 
 The lines of requests share one limit of 20 lines a minute; the rest is counted in one summary line. A problem of the checks before a
-start (R21 to R30, R32) goes to the audit log at most once per reason code and hour, whoever caused it (an action, a `HEALTH` request,
+start (R21 to R30, R32, R42) goes to the audit log at most once per reason code and hour, whoever caused it (an action, a `HEALTH` request,
 the background check) and whatever its text (another script, file or run ID); every further line of that code in the hour goes to the
 request log. A file of the check that another program holds (every user who may read an installed file can open it without sharing) is
 R40: one line of fixed text in the request log, never in the audit log; the start is refused as before. One caller SID can start at
@@ -756,7 +756,7 @@ log line (`[R15] Request for '<script>' from <SID> (<user>) refused: another use
 `ERROR` text reaches the window as a plain error. A code keeps its meaning; a new reason gets the next free number. Refusals that are logged at most 20 times per minute (rate
 limit) in `SelfXService.Requests.log` are marked with *limited* (every refusal of a request, also `BUSY`). The rest is counted and named in one log line about 15 seconds after the minute at the latest and when the
 service stops; a refusal with an event (4002) writes it also when its line is left out (the event log has its own limit, then 4099). R21 to
-R30 and R32 are problems of the checks before a start: the first line of each code in an hour is in `SelfXService.log`, every further
+R30, R32 and R42 are problems of the checks before a start: the first line of each code in an hour is in `SelfXService.log`, every further
 one in `SelfXService.Requests.log` (limited); R40 is only in `SelfXService.Requests.log` (limited), see
 [Two service logs](#two-service-logs).
 

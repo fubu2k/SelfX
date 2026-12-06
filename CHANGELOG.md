@@ -9,11 +9,24 @@ Die Version ist die eine Zeile von `SelfX Service\Version.txt`. `Detection.ps1` 
 sonst erkennt Intune das Update nicht (das Paketieren prüft das). Ein Release bekommt das Tag `v<Version>`; der
 Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
-## 3.1.2 (unveröffentlicht)
+## 3.1.2 (07.12.2026)
 
 Diese Version behebt Sicherheitsfunde im Dienst, in der Installation, der Erkennung, der Deinstallation, den Berichten und im
 Paket-Assistenten. Sie wurden mit Claude Security gefunden und behoben. Der Abschnitt *Dienst und Sicherheit* beschreibt die
 Änderungen.
+
+### Vor dem Update
+
+1. **Installiere das vollständige Paket.** Ein Konfigurationspaket (`-ConfigOnly`) bricht auf einer Installation vor 3.1.2 ohne
+   Änderung ab.
+2. **Lade das neue Erkennungsskript** zusammen mit der neuen `.intunewin` hoch. Die Installation belegt etwa doppelt so viel Platz.
+3. **Passe Regeln im Helpdesk an**, die den Betreff einer E-Mail vergleichen: Der Betreff der E-Mail mit den
+   Geräteprotokollen beginnt mit `[SelfX]`. Der Sitzungsbericht eines Terminalservers hat bei eingeschaltetem Ticket den Betreff eines
+   Tickets (`[<Ticket_Tag> Sitzungsprotokolle] <Server>`), sonst beginnt auch er mit `[SelfX]`. Der Betreff eines Tickets kann den
+   Group Tag oder die OU nennen.
+4. **Ändere eine vorhandene Datensammlungsregel von Hand**, wenn du das Beispiel `SelfX-Inventory-DCR.json` nutzt.
+5. **Beginne mit einer Pilotgruppe.** Die Punkte, die unten als nicht auf einem Gerät ausprobiert markiert sind, haben nur die
+   automatischen Tests geprüft.
 
 ### Dokumentation
 
@@ -125,7 +138,7 @@ Paket-Assistenten. Sie wurden mit Claude Security gefunden und behoben. Der Absc
   geschrieben; so konnte ein Benutzer, dessen eigene Aktion den Aktionsplatz belegte, `SelfXService.log` in Minuten füllen und rotieren
   und die Start- und Endzeilen der eigenen Aktionen daraus verdrängen.
 - Alle Zeilen von Anfragen teilen sich die Grenze von 20 Zeilen je Minute; der Rest wird in einer Summenzeile gezählt. Ein Problem der
-  Prüfungen vor einem Start (Grundcodes R21 bis R30 und R32) kommt höchstens einmal je Grundcode und Stunde in die Prüfspur, gleich wer
+  Prüfungen vor einem Start (Grundcodes R21 bis R30, R32 und R42) kommt höchstens einmal je Grundcode und Stunde in die Prüfspur, gleich wer
   es ausgelöst hat (eine Aktion, eine Statusprüfung des Fensters, die Hintergrundprüfung) und gleich mit welchem Text; jede weitere Zeile
   dieses Codes in der Stunde kommt ins Anfrageprotokoll. Vorher schrieb jeder Versuch seine Zeile in `SelfXService.log`.
 - Neuer Grundcode R40: Eine installierte Datei, die die Prüfung vor einem Start lesen muss, ist von einem anderen Programm belegt (jeder
@@ -143,9 +156,9 @@ Paket-Assistenten. Sie wurden mit Claude Security gefunden und behoben. Der Absc
   oder nicht die Form hat, die der Dienst schreibt, wird nicht verwendet: Beide Grenzen beginnen leer, und eine Zeile der Prüfspur nennt
   das.
 - Die Rechnung: Eine Aktion fügt der Prüfspur etwa 1 KB hinzu (etwa 1,5 KB mit Ausgabe außerhalb von ASCII), höchstens 20 je Stunde und
-  Benutzer, also etwa 20 KB je Stunde (30 KB). Die Prüfprobleme fügen für alle Benutzer zusammen höchstens 11 Zeilen je Stunde hinzu,
-  etwa 7 KB (etwa 20 KB mit Text außerhalb von ASCII); Statusprüfungen, Ablehnungen und Fehler fügen nichts hinzu. Das sind höchstens etwa
-  27 KB je Stunde oder 650 KB am Tag. Beide Protokolle rotieren bei 5 MB und behalten drei ältere Dateien (`.old`, `.2.old`, `.3.old`),
+  Benutzer, also etwa 20 KB je Stunde (30 KB). Die Prüfprobleme fügen für alle Benutzer zusammen höchstens 12 Zeilen je Stunde hinzu,
+  etwa 7,5 KB (etwa 22 KB mit Text außerhalb von ASCII); Statusprüfungen, Ablehnungen und Fehler fügen nichts hinzu. Das sind höchstens etwa
+  28 KB je Stunde oder 670 KB am Tag. Beide Protokolle rotieren bei 5 MB und behalten drei ältere Dateien (`.old`, `.2.old`, `.3.old`),
   auf der Platte höchstens 40 MB. Eine Zeile der Prüfspur wird erst nach mindestens 15 MB späterer Zeilen verdrängt: Ein Benutzer, der
   ohne Pause Anfragen sendet, braucht dafür etwa 23 Tage (etwa 12 Tage mit Text außerhalb von ASCII). Ein Neustart des Geräts fügt etwa
   1 KB Start- und Stoppzeilen des Dienstes hinzu und dauert etwa eine Minute: Ein Benutzer, der zusätzlich das Gerät ohne Pause neu

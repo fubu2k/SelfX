@@ -120,8 +120,8 @@ variables of the service environment do not reach the script.
   [Installation](../docs/Installation.md#step-2-create-the-package).
 - Text from requests is cleaned before it is logged (control characters and line separators become `?`, long text
   is shortened). Every line that a request can cause (refusals, *busy*, request and connection errors, status
-  checks, files of the check that another program holds, R38) goes to `SelfXService.Requests.log`, at most 20 lines per
-  minute. One user can start at most 20 actions as SYSTEM per hour (then *busy*, R36), and each problem of the checks
+  checks, files of the check that another program holds, R40) goes to `SelfXService.Requests.log`, at most 20 lines per
+  minute. One user can start at most 20 actions as SYSTEM per hour (then *busy*, R39), and each problem of the checks
   before a start reaches the audit log `SelfXService.log` at most once per reason code and hour; both limits are kept over
   a restart (`%ProgramData%\SelfX\Cache\AuditLimits.json`). So the audit log grows by at most about 480 KB a day per
   user, plus at most about 170 KB a day of check problems for all users together: a user cannot forge log lines, and
