@@ -57,7 +57,7 @@ den Konfigurationsdateien des Pakets. Die Seite richtet sich an Administratoren.
   angelegt hat, sonst sobald der Nutzer SelfX öffnet. Deaktiviert: Das Symbol startet nicht; ein schon laufendes Symbol endet mit
   der Abmeldung. Auf einem Terminalserver entscheidet zusätzlich `TerminalServer_Tray` des Pakets. Die Richtlinie legt den
   Autostart-Eintrag (`SelfXTray` unter `HKLM\...\CurrentVersion\Run`) weder an noch entfernt sie ihn: Ihn setzt die Installation
-  aus dem Paket. Ist die Richtlinie deaktiviert und der Eintrag vorhanden, startet SelfX bei der Anmeldung trotzdem, liest die
+  aus dem Paket. `TerminalServer_Tray` ist keine Richtlinie: Nur das Paket setzt sie. Ist die Richtlinie deaktiviert und der Eintrag vorhanden, startet SelfX bei der Anmeldung trotzdem, liest die
   Richtlinie und beendet sich sofort ohne Symbol. `Show_Status_Page` deaktiviert nimmt den Gerätestatus auch aus dem Symbol:
   neutrales Symbol, nur der Name als Text, kein Status im Menü, keine Benachrichtigungen über Probleme; ein Doppelklick öffnet die
   Startseite. Der Hinweis nach einem Update bleibt.
