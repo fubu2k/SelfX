@@ -183,7 +183,7 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
 | Script timeout | default 900 s, maximum 7200 s; health 240 s |
 | Rejected requests in the log | 20 per minute (every line a request can cause, also *busy*, request and connection errors, in `SelfXService.Requests.log`); log text cleaned and shortened to 600 characters; the text of an invalid name (R11) to 64 characters and its length |
 | System actions (`RUN` and `APPRETRY`) per caller SID | 20 in a sliding hour (`MaxActionStartsPerUserPerHour`, also administrators; more get *busy*, R39), kept over a restart in `Cache\AuditLimits.json`; a caller without a readable SID gets only `PING` and `STATUS` (R36, see above) |
-| Check problems in the audit log | one line per reason code (R21 to R30, R32, R42: `CheckProblemReasons`) and hour (`CheckProblemRepeatInterval`), in every scope and whatever the text, kept over a restart in `Cache\AuditLimits.json`; the rest in `SelfXService.Requests.log`. A file of the check in use by another program is R38, only in `SelfXService.Requests.log` |
+| Check problems in the audit log | one line per reason code (R21 to R30, R32, R42: `CheckProblemReasons`) and hour (`CheckProblemRepeatInterval`), in every scope and whatever the text, kept over a restart in `Cache\AuditLimits.json`; the rest in `SelfXService.Requests.log`. A file of the check in use by another program is R40, only in `SelfXService.Requests.log` |
 | Service logs | `SelfXService.log` (audit trail: service, start and end of every action with at most 8 lines / 256 characters of output, check problems) and `SelfXService.Requests.log`; each rotates at 5 MB and keeps 3 older files (40 MB together) |
 
 - Pipe ACL: network access denied, local authenticated users only. The client checks that the pipe server is the
@@ -482,8 +482,8 @@ Rules for tests:
   `SelfX.Service`: then the service uses the fallback name of 3.3 (the fixed name stays the normal name). `LICENSE.md` stays untouched, `NOTICE*` keeps the
   names of the origin. The old default name (until 3.1.0) appears only in the changelogs and in the cleanup
   constant of `Install.ps1` and `Uninstall.ps1` (`Test-ProductName.ps1` checks that).
-- **Changelog:** new entries go into the section of the next version in both changelog files (3.1.1 is
-  released; the first change after it opens `3.1.2 (unreleased)` at the top of both files, German `(unveröffentlicht)`), sorted into its topics: what
+- **Changelog:** new entries go into the section of the next version in both changelog files (3.1.2 is
+  released; the first change after it opens `<next version> (unreleased)` at the top of both files, German `(unveröffentlicht)`), sorted into its topics: what
   changed, changed behaviour, and what was not tried on a device, in plain language. Facts only; no file versions
   (they are in the file headers).
 - **Public texts** (commits, pull requests, issues, code, docs): no personal data, no names of persons, no

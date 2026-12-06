@@ -8,10 +8,19 @@ The version is the one line of `SelfX Service\Version.txt`. `Detection.ps1` must
 Intune does not detect the update (the packaging checks this). A release gets the tag `v<version>`; the release
 workflow checks that tag and `Version.txt` match.
 
-## 3.1.2 (unreleased)
+## 3.1.2 (2026-12-07)
 
 This version fixes security findings in the service, the installation, the detection, the uninstallation, the reports and the
 package wizard. They were found and fixed with Claude Security. The section *Service and security* describes the changes.
+
+### Before you update
+
+1. **Install the full package.** A configuration package (`-ConfigOnly`) stops without a change on an installation before 3.1.2.
+2. **Upload the new detection script** together with the new `.intunewin`. The installation takes about twice the disk space.
+3. **Adjust helpdesk rules** that compare the subject of an e-mail: the subjects of the log e-mails start with `[SelfX]`, and the
+   subject of a ticket can name the group tag or the OU.
+4. **Change an existing data collection rule by hand** when you use the sample `SelfX-Inventory-DCR.json`.
+5. **Start with a pilot group.** The points marked *Not tried on a device* below were only covered by the automatic tests.
 
 ### Documentation
 
@@ -111,7 +120,7 @@ package wizard. They were found and fixed with Claude Security. The section *Ser
   action. Before, a *busy* refusal, a request error and a connection error were written without a limit, so one user whose own action
   held the run slot could fill and rotate `SelfXService.log` in minutes and push the start and end lines of the own actions out of it.
 - All lines of requests share the limit of 20 lines a minute; the rest is counted in one summary line. A problem of the checks before
-  a start (reason codes R21 to R30 and R32) is written to the audit log at most once per reason code and hour, whoever caused it (an
+  a start (reason codes R21 to R30, R32 and R42) is written to the audit log at most once per reason code and hour, whoever caused it (an
   action, a status check of the window, the background check) and whatever its text; every further line of that code in the hour
   goes to the request log. Before, every try wrote its line to `SelfXService.log`.
 - New reason code R40: an installed file that the check before a start must read is in use by another program (every user who may
@@ -128,8 +137,8 @@ package wizard. They were found and fixed with Claude Security. The section *Ser
   only; SIDs, reason codes and times, nothing else) and reads it once when it starts. A record that cannot be read or is not in the
   form that the service writes is not used: both limits start empty, and one line of the audit log says so.
 - The arithmetic: an action adds about 1 KB to the audit log (about 1.5 KB with output outside ASCII), at most 20 per hour and user,
-  so about 20 KB an hour (30 KB). The check problems add at most 11 lines an hour for all users together, about 7 KB (about 20 KB
-  with text outside ASCII); status checks, refusals and errors add nothing. That is at most about 27 KB an hour or 650 KB a day.
+  so about 20 KB an hour (30 KB). The check problems add at most 12 lines an hour for all users together, about 7.5 KB (about 22 KB
+  with text outside ASCII); status checks, refusals and errors add nothing. That is at most about 28 KB an hour or 670 KB a day.
   Both logs rotate at 5 MB and keep three older files (`.old`, `.2.old`, `.3.old`), at most 40 MB on the disk. A line of the audit log
   is pushed out only after at least 15 MB of later lines: one user who sends requests nonstop needs about 23 days for that (about
   12 days with text outside ASCII). A restart of the device adds about 1 KB of start and stop lines of the service and takes about a
