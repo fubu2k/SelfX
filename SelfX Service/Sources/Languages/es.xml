@@ -60,6 +60,10 @@
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 	  3.1.2    2026-12-06  fubu2k               Anrede auf die Sie-Form angeglichen: Ticket_Row_Text, Explanation, What und Keeps (je nach Datei)
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
+	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
+	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -432,6 +436,7 @@ Descripción del problema:</SessionReport_Mail_Body_Manual>
 		<StatusHead_Partial_Many>Su dispositivo funciona. No pude revisar {0} elementos.</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>seleccionado</Problem_Chip_Selected>
 		<Search_NoResults_Text>No encontré ninguna solución para eso. Pruebe con otra palabra, por ejemplo el nombre del programa. Si eso no le ayuda, abra «Ayuda y soporte».</Search_NoResults_Text>
+		<Search_Partial_Text>Ninguna solución coincide con todas las palabras – estas coinciden con algunas de ellas.</Search_Partial_Text>
 		<Search_Clear_Button>Borrar la búsqueda</Search_Clear_Button>
 		<Search_Status_Text>Esto lo encontrará en la página Estado del dispositivo.</Search_Status_Text>
 		<Search_Status_Button>Abrir el estado del dispositivo</Search_Status_Button>
@@ -1532,6 +1537,7 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 				<Keyword>Word no funciona</Keyword>
 				<Keyword>reiniciar Word</Keyword>
 				<Keyword>no puedo escribir en Word</Keyword>
+				<Keyword>Word lento</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel no responde</Keyword>
@@ -1542,6 +1548,7 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 				<Keyword>Excel no funciona</Keyword>
 				<Keyword>reiniciar Excel</Keyword>
 				<Keyword>no puedo editar la hoja de cálculo</Keyword>
+				<Keyword>Excel lento</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook se congela</Keyword>
@@ -1552,6 +1559,10 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 				<Keyword>no se envían correos</Keyword>
 				<Keyword>no puedo enviar correos</Keyword>
 				<Keyword>reiniciar Outlook</Keyword>
+				<Keyword>Outlook lento</Keyword>
+				<Keyword>Outlook tarda mucho en cargar</Keyword>
+				<Keyword>el correo se cuelga</Keyword>
+				<Keyword>el correo no funciona</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store no arranca</Keyword>
@@ -1611,6 +1622,8 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 				<Keyword>almacenamiento lleno</Keyword>
 				<Keyword>no queda espacio</Keyword>
 				<Keyword>limpiar el PC</Keyword>
+				<Keyword>ordenador lento</Keyword>
+				<Keyword>portátil lento</Keyword>
 			</Entry>
 			<Entry Id="Q_Device_SyncTime">
 				<Keyword>hora incorrecta</Keyword>
@@ -1641,6 +1654,8 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 				<Keyword>problemas de red</Keyword>
 				<Keyword>reiniciar Wi-Fi</Keyword>
 				<Keyword>conexión inestable</Keyword>
+				<Keyword>wifi lento</Keyword>
+				<Keyword>internet lento</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>archivo de OneDrive bloqueado</Keyword>
@@ -2134,6 +2149,7 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 				<Keyword>sin audio</Keyword>
 				<Keyword>se fue el sonido</Keyword>
 				<Keyword>los auriculares no suenan</Keyword>
+				<Keyword>auriculares sin sonido</Keyword>
 			</Entry>
 			<Entry Id="D_Device_SendLogs">
 				<Keyword>recoger registros</Keyword>
@@ -2222,6 +2238,8 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 				<Keyword>la app no se descarga</Keyword>
 				<Keyword>app que falta en el dispositivo</Keyword>
 				<Keyword>volver a intentar la instalación</Keyword>
+				<Keyword>falta un programa</Keyword>
+				<Keyword>falta software</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>almacenamiento lleno</Keyword>

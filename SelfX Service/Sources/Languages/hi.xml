@@ -59,6 +59,10 @@
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
+	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
+	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -431,6 +435,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<StatusHead_Partial_Many>आपका डिवाइस चल रहा है। मैं {0} चीज़ों की जाँच नहीं कर सका।</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>चुना गया</Problem_Chip_Selected>
 		<Search_NoResults_Text>इसके लिए मुझे कोई समाधान नहीं मिला। कोई दूसरा शब्द आज़माएँ, जैसे प्रोग्राम का नाम। इससे मदद न मिले तो "सहायता और समर्थन" खोलें।</Search_NoResults_Text>
+		<Search_Partial_Text>कोई समाधान सभी शब्दों से मेल नहीं खाता – ये कुछ शब्दों से मेल खाते हैं।</Search_Partial_Text>
 		<Search_Clear_Button>खोज मिटाएँ</Search_Clear_Button>
 		<Search_Status_Text>यह आपको डिवाइस की स्थिति वाले पेज पर मिलेगा।</Search_Status_Text>
 		<Search_Status_Button>डिवाइस की स्थिति खोलें</Search_Status_Button>
@@ -1531,6 +1536,7 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Keyword>Word काम नहीं कर रहा</Keyword>
 				<Keyword>Word दोबारा चालू करें</Keyword>
 				<Keyword>Word में टाइप नहीं हो रहा</Keyword>
+				<Keyword>Word धीमा है</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel जम गया है</Keyword>
@@ -1541,6 +1547,7 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Keyword>Excel काम नहीं कर रहा</Keyword>
 				<Keyword>Excel दोबारा चालू करें</Keyword>
 				<Keyword>स्प्रेडशीट बदली नहीं जा रही</Keyword>
+				<Keyword>Excel धीमा है</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook जम गया है</Keyword>
@@ -1551,6 +1558,10 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Keyword>मेल नहीं आ रहे</Keyword>
 				<Keyword>मेल नहीं जा रहे</Keyword>
 				<Keyword>Outlook दोबारा चालू करें</Keyword>
+				<Keyword>Outlook धीमा है</Keyword>
+				<Keyword>Outlook लोड होने में बहुत समय लेता है</Keyword>
+				<Keyword>ईमेल प्रोग्राम अटक गया</Keyword>
+				<Keyword>ईमेल काम नहीं कर रहा</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store शुरू नहीं होता</Keyword>
@@ -1610,6 +1621,7 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Keyword>डिस्क भरी है</Keyword>
 				<Keyword>स्टोरेज भरा है</Keyword>
 				<Keyword>जगह नहीं बची</Keyword>
+				<Keyword>कंप्यूटर धीमा है</Keyword>
 			</Entry>
 			<Entry Id="Q_Device_SyncTime">
 				<Keyword>गलत समय</Keyword>
@@ -1640,6 +1652,8 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Keyword>नेटवर्क की समस्या</Keyword>
 				<Keyword>Wi-Fi दोबारा चालू करें</Keyword>
 				<Keyword>इंटरनेट चला गया</Keyword>
+				<Keyword>वाई-फ़ाई धीमा है</Keyword>
+				<Keyword>इंटरनेट धीमा है</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>OneDrive फ़ाइल लॉक है</Keyword>
@@ -2133,6 +2147,7 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Keyword>कोई ऑडियो नहीं</Keyword>
 				<Keyword>आवाज़ चली गई</Keyword>
 				<Keyword>हेडफ़ोन में आवाज़ नहीं</Keyword>
+				<Keyword>हेडसेट में आवाज़ नहीं</Keyword>
 			</Entry>
 			<Entry Id="D_Device_SendLogs">
 				<Keyword>लॉग इकट्ठा करें</Keyword>
@@ -2221,6 +2236,8 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Keyword>ऐप डाउनलोड नहीं हो रहा</Keyword>
 				<Keyword>डिवाइस पर ऐप नहीं है</Keyword>
 				<Keyword>इंस्टॉलेशन फिर से आज़माएँ</Keyword>
+				<Keyword>प्रोग्राम नहीं है</Keyword>
+				<Keyword>सॉफ़्टवेयर नहीं है</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>स्टोरेज भरा है</Keyword>

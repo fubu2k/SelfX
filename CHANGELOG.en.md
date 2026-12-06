@@ -292,6 +292,22 @@ package wizard. They were found and fixed with Claude Security. The section *Ser
 - In French, Spanish and Italian, SelfX addresses the user with the polite form, as the language rule says. Seven texts still
   used the informal form: the ticket note (`Ticket_Row_Text`) in French and Spanish, and single sentences in Spanish and Italian.
   The meaning does not change.
+- The search with several words now looks for any of the words when no solution fits all of them. It still shows only the solutions
+  that fit all words when there are some. Otherwise it lists the solutions that fit at least one word, and a hint says that no solution
+  fits all words; it also offers *Help and support*. A word that fits more than half of the offered solutions (for example *not*) does
+  not count, from 10 solutions on. Solutions with more matching words come first, then those with rarer words. A pointer to the device
+  status stands above the hint. A search with one word, a search without any hit and an empty search work as before. New text
+  `Search_Partial_Text` in all 24 language files.
+- Changed behaviour: a word without a letter or a digit (a sign such as `-`, or an invisible character) no longer counts in any search.
+  Before, such a word fitted every solution: alone it listed the whole catalogue, and next to a word without a hit it listed everything.
+  A search of only such words now shows the normal list. The pointer to the device status now also stands above the text "I found
+  nothing".
+- New search words in all 24 languages: slow Outlook, Word, Excel, Wi-Fi, internet and computer, an e-mail program that hangs, e-mail
+  that does not work, no sound in the headset, a missing program or software. In German and English also other words for computer and
+  password, spellings of e-mail and everyday words.
+- Tested with `Test-GuidedStart.ps1` (searches of the delivered catalogue in German and English, the rule for common words, the order,
+  signs and invisible characters, a blocked action) and `Test-UI.ps1` (the hint at 200 % text size in German and French); not tried in
+  the window of an installed device, not tried with Narrator.
 
 ### For IT
 

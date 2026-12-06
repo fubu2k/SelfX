@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.19
+    Version: 3.1.20
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -126,6 +126,9 @@
                                        sorted without duplicates; unusable values give no tag.
     3.1.19 2026-12-06  fubu2k          B61: Get-SelfXDisplayTitle (Latin bracket groups in right-to-left titles, removed direction marks, left-to-right
                                        unchanged), order of the drawn characters in a right-to-left TextBlock, card and row titles bind Title
+    3.1.20 2026-12-06  fubu2k          F7: hint of the search for some words in a drawn window at 200 % text size (German, French): the pointer to
+                                       the device status above the hint (position and order for screen readers), names, live regions, help
+                                       button, wrapping, no pointer without a device status, the focus stays in the search field
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -721,6 +724,53 @@ try {
         Assert-Equal ($sentence.ActualWidth -ge ($case[0] - 32) / 2) $true "Status head at 200 %, $($case[0]) pixels: the sentence keeps at least half of the width ($([int]$sentence.ActualWidth))"
         $headWindow.Close()
     }
+    # F7: hint of the search for some words in a drawn window (out of view, never activated) at 200 % text size, German and French: the
+    # pointer to the device status stands above the hint, also in the order for screen readers; names and live regions; the help button;
+    # the text wraps inside the card; without a device status no pointer; the keyboard focus stays in the search field.
+    foreach ($hintFunction in 'Get-SelfXSearchWords', 'Test-SelfXActionMatch', 'Get-SelfXSearchHint', 'Update-SelfXSearchHintPanel') { . ([scriptblock]::Create((Get-FunctionText $gui $hintFunction))) }
+    foreach ($hintCase in @(@('de', 'update hängt'), @('fr', 'mise à jour bloquée'))) {
+        [void](Initialize-SelfXLanguage -LanguageFolder "$sources\Languages" -Language $hintCase[0])
+        $hintWindow = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader ([xml]$main)))
+        $hintWindow.Resources.MergedDictionaries.Add($wideDictionary)
+        $hintWindow.WindowStyle = 'None'; $hintWindow.ShowActivated = $false; $hintWindow.ShowInTaskbar = $false; $hintWindow.WindowStartupLocation = 'Manual'
+        $hintWindow.Left = -20000; $hintWindow.Top = -20000; $hintWindow.Width = 520; $hintWindow.Height = 1400
+        foreach ($hintName in 'FilterTextBox', 'Nav_Status', 'Btn_Help', 'SearchHintPanel', 'NoResultsPanel', 'Btn_SearchHelp', 'StatusPointerPanel', 'NoResults_Text', 'StatusPointer_Text',
+            'Btn_SearchClear', 'Btn_SearchStatus', 'Btn_SearchClear_Text', 'Btn_SearchHelp_Text', 'Btn_SearchStatus_Text') { Set-Variable -Name $hintName -Value $hintWindow.FindName($hintName) }
+        $Btn_SearchClear_Text.Text = Get-SelfXString 'Search_Clear_Button'; $Btn_SearchHelp_Text.Text = Get-SelfXString 'Nav_Help_Text'; $Btn_SearchStatus_Text.Text = Get-SelfXString 'Search_Status_Button'
+        $Nav_Status.Visibility = 'Visible'; $Btn_Help.Visibility = 'Visible'
+        $Global:SelfX_FixSearchRows = @([pscustomobject]@{ Id = 'Fix_Updates'; Name = ''; ShortExplanation = ''; Keywords = [string[]]@($hintCase[1]) })
+        $FilterTextBox.Text = $hintCase[1]
+        $hintWindow.Show()
+        [System.Windows.Input.FocusManager]::SetFocusedElement($hintWindow, $FilterTextBox)
+        Update-SelfXSearchHintPanel -ShownCount 5 -Partial $true
+        $hintWindow.UpdateLayout()
+        $label = "Search hint for some words ($($hintCase[0]), 200 %)"
+        Assert-Equal "$($SearchHintPanel.IsVisible)|$($StatusPointerPanel.IsVisible)|$($NoResultsPanel.IsVisible)|$($Btn_SearchHelp.IsVisible)" 'True|True|True|True' "$label`: card, pointer, hint and help button are shown"
+        Assert-Equal $NoResults_Text.Text ([string](Get-SelfXString 'Search_Partial_Text')) "$label`: the text for some words"
+        $pointerTop = $StatusPointerPanel.TranslatePoint([System.Windows.Point]::new(0, 0), $SearchHintPanel).Y
+        $hintTop = $NoResultsPanel.TranslatePoint([System.Windows.Point]::new(0, 0), $SearchHintPanel).Y
+        Assert-Equal ($pointerTop + $StatusPointerPanel.ActualHeight -le $hintTop) $true "$label`: the pointer stands above the hint ($([int]$pointerTop) / $([int]$hintTop))"
+        # A Border and a StackPanel have no peer of their own: UI Automation and Tab follow the order of the visual tree below them.
+        $owners = New-Object System.Collections.Generic.List[object]
+        $walk = { param($Node) $owners.Add($Node); for ($c = 0; $c -lt [System.Windows.Media.VisualTreeHelper]::GetChildrenCount($Node); $c++) { & $walk ([System.Windows.Media.VisualTreeHelper]::GetChild($Node, $c)) } }
+        & $walk $SearchHintPanel
+        $owners = $owners.ToArray()
+        Assert-Equal ([array]::IndexOf($owners, $Btn_SearchStatus) -ge 0 -and [array]::IndexOf($owners, $Btn_SearchStatus) -lt [array]::IndexOf($owners, $NoResults_Text) -and [array]::IndexOf($owners, $NoResults_Text) -lt [array]::IndexOf($owners, $Btn_SearchHelp)) $true "$label`: order for screen readers and Tab: pointer, hint, buttons"
+        foreach ($hintButton in @(@($Btn_SearchStatus, 'Search_Status_Button'), @($Btn_SearchClear, 'Search_Clear_Button'), @($Btn_SearchHelp, 'Nav_Help_Text'))) {
+            Assert-Equal ([System.Windows.Automation.Peers.UIElementAutomationPeer]::CreatePeerForElement($hintButton[0]).GetName()) ([string](Get-SelfXString $hintButton[1])) "$label`: name of $($hintButton[0].Name) for screen readers"
+        }
+        Assert-Equal "$([System.Windows.Automation.AutomationProperties]::GetLiveSetting($NoResults_Text))|$([System.Windows.Automation.AutomationProperties]::GetLiveSetting($StatusPointer_Text))" 'Polite|Polite' "$label`: both texts are live regions"
+        $lineHeight = $NoResults_Text.FontSize * $NoResults_Text.FontFamily.LineSpacing
+        Assert-Equal ($NoResults_Text.ActualHeight -ge 1.8 * $lineHeight -and $NoResults_Text.ActualWidth -le $NoResultsPanel.ActualWidth + 0.5) $true "$label`: the text wraps inside the card ($([int]$NoResults_Text.ActualWidth) px, $([Math]::Round($NoResults_Text.ActualHeight / $lineHeight, 1)) lines)"
+        foreach ($hintText in $Btn_SearchClear_Text, $Btn_SearchHelp_Text, $Btn_SearchStatus_Text) { Assert-Equal ($hintText.ActualWidth -gt 0 -and ($hintText.DesiredSize.Width - $hintText.Margin.Left - $hintText.Margin.Right) -le $hintText.ActualWidth + 1) $true "$label`: $($hintText.Name) is not cut off" }
+        Assert-Equal ([System.Windows.Input.FocusManager]::GetFocusedElement($hintWindow) -eq $FilterTextBox) $true "$label`: the focus stays in the search field"
+        $Nav_Status.Visibility = 'Collapsed'
+        Update-SelfXSearchHintPanel -ShownCount 5 -Partial $true
+        $hintWindow.UpdateLayout()
+        Assert-Equal "$($StatusPointerPanel.IsVisible)|$($NoResultsPanel.IsVisible)|$($NoResultsPanel.Margin.Top)" 'False|True|0' "$label`: without a device status no pointer and no space above the hint"
+        $hintWindow.Close()
+    }
+    [void](Initialize-SelfXLanguage -LanguageFolder "$sources\Languages" -Language 'en')
     # B44-R: "Fix all problems" in the banner of the device status at 200 % text size: below the text in a narrow page (the text keeps
     # at least half of the width), right of it in a wide one. Same rule as the status head (Get-SelfXStatusHeadLayout).
     . ([scriptblock]::Create((Get-FunctionText $gui 'Update-SelfXBannerLayout')))

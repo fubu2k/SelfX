@@ -59,6 +59,10 @@
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
+	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
+	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -431,6 +435,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<StatusHead_Partial_Many>আপনার ডিভাইস চলছে। আমি {0}টি বিষয় পরীক্ষা করতে পারিনি।</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>নির্বাচিত</Problem_Chip_Selected>
 		<Search_NoResults_Text>এর জন্য আমি কোনো সমাধান পাইনি। অন্য একটি শব্দ দিয়ে চেষ্টা করুন, যেমন প্রোগ্রামের নাম। তাতে কাজ না হলে "সহায়তা ও সমর্থন" খুলুন।</Search_NoResults_Text>
+		<Search_Partial_Text>সব শব্দের সঙ্গে মেলে এমন কোনো সমাধান নেই – এগুলো কিছু শব্দের সঙ্গে মেলে।</Search_Partial_Text>
 		<Search_Clear_Button>অনুসন্ধান মুছুন</Search_Clear_Button>
 		<Search_Status_Text>আপনি এটি ডিভাইসের অবস্থা পাতায় পাবেন।</Search_Status_Text>
 		<Search_Status_Button>ডিভাইসের অবস্থা খুলুন</Search_Status_Button>
@@ -1531,6 +1536,7 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Keyword>Word কাজ করছে না</Keyword>
 				<Keyword>Word আবার চালু করুন</Keyword>
 				<Keyword>Word এ টাইপ করা যাচ্ছে না</Keyword>
+				<Keyword>Word ধীর</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel আটকে গেছে</Keyword>
@@ -1541,6 +1547,7 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Keyword>Excel কাজ করছে না</Keyword>
 				<Keyword>Excel আবার চালু করুন</Keyword>
 				<Keyword>স্প্রেডশিট বদলানো যাচ্ছে না</Keyword>
+				<Keyword>Excel ধীর</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook জমে গেছে</Keyword>
@@ -1551,6 +1558,10 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Keyword>মেইল আসছে না</Keyword>
 				<Keyword>মেইল যাচ্ছে না</Keyword>
 				<Keyword>Outlook আবার চালু করুন</Keyword>
+				<Keyword>Outlook ধীর</Keyword>
+				<Keyword>Outlook লোড হতে অনেক সময় নেয়</Keyword>
+				<Keyword>ইমেল প্রোগ্রাম আটকে গেছে</Keyword>
+				<Keyword>ইমেল কাজ করছে না</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store শুরু হচ্ছে না</Keyword>
@@ -1610,6 +1621,7 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Keyword>ডিস্ক ভর্তি</Keyword>
 				<Keyword>স্টোরেজ ভর্তি</Keyword>
 				<Keyword>PC পরিষ্কার করুন</Keyword>
+				<Keyword>কম্পিউটার ধীর</Keyword>
 			</Entry>
 			<Entry Id="Q_Device_SyncTime">
 				<Keyword>ভুল সময়</Keyword>
@@ -1640,6 +1652,8 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Keyword>নেটওয়ার্কের সমস্যা</Keyword>
 				<Keyword>Wi-Fi আবার চালু করুন</Keyword>
 				<Keyword>ইন্টারনেট চলে গেছে</Keyword>
+				<Keyword>ওয়াই-ফাই ধীর</Keyword>
+				<Keyword>ইন্টারনেট ধীর</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>OneDrive ফাইল লক করা</Keyword>
@@ -2133,6 +2147,7 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Keyword>কোনো অডিও নেই</Keyword>
 				<Keyword>শব্দ চলে গেছে</Keyword>
 				<Keyword>হেডফোনে শব্দ নেই</Keyword>
+				<Keyword>হেডসেটে শব্দ নেই</Keyword>
 			</Entry>
 			<Entry Id="D_Device_SendLogs">
 				<Keyword>লগ সংগ্রহ করুন</Keyword>
@@ -2221,6 +2236,8 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Keyword>অ্যাপ ডাউনলোড হচ্ছে না</Keyword>
 				<Keyword>ডিভাইসে অ্যাপ নেই</Keyword>
 				<Keyword>ইনস্টল আবার চেষ্টা করুন</Keyword>
+				<Keyword>প্রোগ্রাম নেই</Keyword>
+				<Keyword>সফটওয়্যার নেই</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>স্টোরেজ ভর্তি</Keyword>

@@ -60,6 +60,10 @@
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	                                            Texts of the session report proofread
+	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
+	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -432,6 +436,7 @@ Sorunun açıklaması:</SessionReport_Mail_Body_Manual>
 		<StatusHead_Partial_Many>Cihazınız çalışıyor. {0} öğeyi kontrol edemedim.</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>seçili</Problem_Chip_Selected>
 		<Search_NoResults_Text>Bunun için bir çözüm bulamadım. Başka bir kelime deneyin, örneğin programın adını. Bu da yardımcı olmazsa "Yardım ve destek" bölümünü açın.</Search_NoResults_Text>
+		<Search_Partial_Text>Hiçbir çözüm tüm sözcüklerle eşleşmiyor – bunlar bazılarıyla eşleşiyor.</Search_Partial_Text>
 		<Search_Clear_Button>Aramayı temizleyin</Search_Clear_Button>
 		<Search_Status_Text>Bunu Cihaz durumu sayfasında bulabilirsiniz.</Search_Status_Text>
 		<Search_Status_Button>Cihaz durumunu açın</Search_Status_Button>
@@ -1531,6 +1536,7 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 				<Keyword>Word çalışmıyor</Keyword>
 				<Keyword>Word'e yazamıyorum</Keyword>
 				<Keyword>Word'ü yeniden başlat</Keyword>
+				<Keyword>Word yavaş</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel donmuş</Keyword>
@@ -1540,6 +1546,7 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 				<Keyword>Excel çalışmıyor</Keyword>
 				<Keyword>tabloyu düzenleyemiyorum</Keyword>
 				<Keyword>Excel'i yeniden başlat</Keyword>
+				<Keyword>Excel yavaş</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook donmuş</Keyword>
@@ -1550,6 +1557,10 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 				<Keyword>e-postalar gelmiyor</Keyword>
 				<Keyword>e-postalar gönderilmiyor</Keyword>
 				<Keyword>Outlook'u yeniden başlat</Keyword>
+				<Keyword>Outlook yavaş</Keyword>
+				<Keyword>Outlook çok geç yükleniyor</Keyword>
+				<Keyword>e-posta programı takıldı</Keyword>
+				<Keyword>e-posta çalışmıyor</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store açılmıyor</Keyword>
@@ -1637,6 +1648,8 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 				<Keyword>internet gitti</Keyword>
 				<Keyword>bağlantı koptu</Keyword>
 				<Keyword>ağ bağdaştırıcısını yeniden başlat</Keyword>
+				<Keyword>Wi-Fi yavaş</Keyword>
+				<Keyword>internet yavaş</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>OneDrive dosyası kilitli</Keyword>
@@ -2217,6 +2230,8 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 				<Keyword>uygulama indirilmiyor</Keyword>
 				<Keyword>uygulama cihazda yok</Keyword>
 				<Keyword>yüklemeyi yeniden dene</Keyword>
+				<Keyword>program eksik</Keyword>
+				<Keyword>yazılım eksik</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>depolama alanı dolu</Keyword>

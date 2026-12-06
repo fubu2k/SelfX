@@ -59,6 +59,10 @@
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
+	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
+	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
+	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
+	                                            missing program)
 -->
 <SelfX_Language Culture="pl" Name="Polish" NativeName="Polski" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -431,6 +435,7 @@ Opis problemu:</SessionReport_Mail_Body_Manual>
 		<StatusHead_Partial_Many>Widzę, że urządzenie działa. Nie mogę sprawdzić pozycji ({0}).</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>wybrany</Problem_Chip_Selected>
 		<Search_NoResults_Text>Nie mam dla tego rozwiązania. Spróbuj innego słowa, na przykład nazwy programu. Jeśli to nie pomoże, otwórz „Pomoc i wsparcie”.</Search_NoResults_Text>
+		<Search_Partial_Text>Żadne rozwiązanie nie pasuje do wszystkich słów – te pasują do niektórych z nich.</Search_Partial_Text>
 		<Search_Clear_Button>Wyczyść wyszukiwanie</Search_Clear_Button>
 		<Search_Status_Text>Znajdziesz to na stronie „Stan urządzenia”.</Search_Status_Text>
 		<Search_Status_Button>Otwórz stan urządzenia</Search_Status_Button>
@@ -1532,6 +1537,7 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>uruchom Word ponownie</Keyword>
 				<Keyword>nie mogę pisać w Word</Keyword>
 				<Keyword>Word stoi</Keyword>
+				<Keyword>Word wolno działa</Keyword>
 			</Entry>
 			<Entry Id="Q_Excel">
 				<Keyword>Excel się zawiesza</Keyword>
@@ -1542,6 +1548,7 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>uruchom Excel ponownie</Keyword>
 				<Keyword>nie mogę edytować arkusza</Keyword>
 				<Keyword>Excel stoi</Keyword>
+				<Keyword>Excel wolno działa</Keyword>
 			</Entry>
 			<Entry Id="Q_Outlook">
 				<Keyword>Outlook się zawiesza</Keyword>
@@ -1552,6 +1559,10 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>maile nie przychodzą</Keyword>
 				<Keyword>uruchom Outlook ponownie</Keyword>
 				<Keyword>nie mogę wysłać e-maila</Keyword>
+				<Keyword>Outlook wolno działa</Keyword>
+				<Keyword>Outlook długo się ładuje</Keyword>
+				<Keyword>program pocztowy się zawiesza</Keyword>
+				<Keyword>e-mail nie działa</Keyword>
 			</Entry>
 			<Entry Id="Q_Store">
 				<Keyword>Store się nie uruchamia</Keyword>
@@ -1611,6 +1622,8 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>pełny dysk</Keyword>
 				<Keyword>brak miejsca na dysku</Keyword>
 				<Keyword>wyczyść komputer</Keyword>
+				<Keyword>komputer wolno działa</Keyword>
+				<Keyword>laptop wolno działa</Keyword>
 			</Entry>
 			<Entry Id="Q_Device_SyncTime">
 				<Keyword>zła godzina</Keyword>
@@ -1641,6 +1654,8 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>problemy z siecią</Keyword>
 				<Keyword>uruchom Wi-Fi ponownie</Keyword>
 				<Keyword>uruchom kartę sieciową ponownie</Keyword>
+				<Keyword>wolne Wi-Fi</Keyword>
+				<Keyword>wolny internet</Keyword>
 			</Entry>
 			<Entry Id="Q_OneDrive_Chkdsk">
 				<Keyword>plik OneDrive jest zablokowany</Keyword>
@@ -2136,6 +2151,7 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>słuchawki bez dźwięku</Keyword>
 				<Keyword>za cicho</Keyword>
 				<Keyword>głośność zniknęła</Keyword>
+				<Keyword>brak dźwięku w słuchawkach</Keyword>
 			</Entry>
 			<Entry Id="D_Device_SendLogs">
 				<Keyword>zbierz logi</Keyword>
@@ -2224,6 +2240,8 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>aplikacja się nie pobiera</Keyword>
 				<Keyword>brak aplikacji na urządzeniu</Keyword>
 				<Keyword>spróbuj zainstalować ponownie</Keyword>
+				<Keyword>brak programu</Keyword>
+				<Keyword>brak oprogramowania</Keyword>
 			</Entry>
 			<Entry Id="Fix_Disk">
 				<Keyword>pełny dysk</Keyword>
