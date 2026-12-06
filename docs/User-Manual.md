@@ -353,6 +353,19 @@ Under **i** you find the version of SelfX.
 
 ![Settings dialog with language, appearance, color and status icon](images/selfx-settings-en.png)
 
+## Accessibility
+
+SelfX works with the keyboard and with a screen reader. The goal is WCAG 2.1 and 2.2, level AA.
+
+- **Contrast and text size:** The window follows the Windows contrast setting. Text size works up to 200 %.
+- **Keyboard:** Tab moves in order through the package wizard. In the search, Ctrl+F puts the cursor in the search field
+  and Esc clears it. In a confirmation, Esc cancels. F1 opens the help in the package wizard.
+- **Screen reader:** The main parts have names. Checked with Narrator.
+- **Colour:** The status icon also uses its shape, so a status is not only shown by colour.
+
+Not yet tested on a device: the Windows setting for animation effects and moving the window between monitors with
+different scaling. The full list of what was checked is in the [README](../README.md#accessibility).
+
 ## Important notes
 
 - **Save your work** before you start a solution. Some solutions restart or close programs. A restart affects all
