@@ -1385,6 +1385,7 @@ beginnt.
 | Die Kategorie wirkt nicht | Skript fehlt oder Gruppe falsch | Wert `Category` prüfen; Gruppenregel `device.deviceCategory -eq "…"` prüfen |
 | Altes Team nach Umzug in eine andere OU | OU ist veraltet (siehe [oben](#multi-org-ou)) | VPN, `gpupdate /target:computer` oder den Group Tag nutzen |
 | OU ist leer | Gerät ist nur Entra-verbunden | den Group Tag nutzen |
+| Tickets eines neuen Geräts gehen an das Standard-Postfach | das Gerät hat noch keinen Group Tag (Skript nicht gelaufen oder `OrderID` passt nicht zur Gruppenregel) und keine OU | Gerät in der dynamischen Gruppe und die Skript-Zuweisung prüfen; siehe [Installation](Installation.md#ticket-zuordnung-per-intune) |
 | Telefon und Servicezeiten fehlen | `TicketMail` ist von Hand in der Registry gesetzt | `TicketMail` / `TicketCc` entfernen, wenn die Zuordnung gelten soll |
 | Alter Wert nach Wechsel von Group Tag oder Kategorie | ein Skript setzt seinen Wert und entfernt ihn nie | alten Wert entfernen; siehe [Installation](Installation.md#ticket-zuordnung-per-intune) |
 | Ein Wert wird nicht beachtet | ungültiger Wert (Buchstaben, Ziffern, Leerzeichen, `. _ -`, bis 64 Zeichen) | Wert korrigieren; Umlaute sind nicht erlaubt |
