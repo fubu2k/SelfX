@@ -215,6 +215,27 @@ workflow checks that tag and `Version.txt` match.
   by 60 seconds. An unprotected policy key (event 4019) still lifts every block at once. Not tried on a device: a block during
   `gpupdate /force` with a real group policy; the tests build the states of the list in a test key.
 
+- A report that a user holds open in a program (or a folder of theirs in `ProgramData\SelfX\Reports`) no longer stops the
+  installation and every update. Before, the clean-up of the data folder asked for the right to delete every entry, also an entry it
+  keeps, and a file held open without share-delete ended the installation with exit code 1. Now an entry of SYSTEM or the
+  administrators is checked without that right; an entry to remove that is in use in a folder that its user may change anyway is
+  kept and named in the log of the installation (`SELFX-SAFEDELETE-INUSE`), the rest is removed. Elsewhere an entry in use is still an
+  error. Not changed: a `ProgramData\SelfX` that a standard user created before the first installation and holds open still stops the
+  installation (delete it as an administrator, or sign out that user).
+- *Send logs to support* and the ticket use the folder in *Downloads* only when *Downloads* lies inside the profile of the user, with
+  no link between the profile and it, and only while no other account has a right on the folder. A new folder is created with rights
+  for the user, SYSTEM and the administrators only. Before, a *Downloads* folder moved to another drive (for example `D:\Downloads`)
+  passed the checks, and the reports there took the rights of that drive, which often let other users read them. Changed behaviour:
+  such a *Downloads* folder is not used; SelfX takes `%LOCALAPPDATA%\SelfX\Reports` (with the same checks). Files that an earlier
+  version wrote there stay as they are; delete them by hand when other accounts can read the folder.
+- `Uninstall.ps1 -RemoveLogs` leaves an empty `%ProgramData%\SelfX` that only SYSTEM and the administrators can open. Before, a
+  standard user could create the folder after the uninstallation and write an inventory file that a data collection rule took in.
+  The sample rule `SelfX-Inventory-DCR.json` now drops rows of another schema and sets a time in the future to the time of ingestion;
+  `docs/Monitoring.md` says to associate the rule only with devices that have SelfX installed. Rows of a device where SelfX was never
+  installed still cannot be trusted. Change the transformation of an existing rule by hand.
+- Not tried on a device: a report held open during an update, a moved *Downloads* folder on a second drive, `-RemoveLogs` under
+  Intune and the new transformation in a Log Analytics workspace (the automatic tests ran).
+
 ## 3.1.1 (2026-12-05)
 
 The first release of SelfX Service as a product of its own: a calm, guided window for users, a package wizard that

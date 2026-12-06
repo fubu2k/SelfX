@@ -387,6 +387,11 @@ Notes:
                                               a policy value that is not valid or cannot be read, or <IME|Defender|BitLocker Enabled="false" /> in
                                               Health_Config.xml) no longer makes its script a System action (IsHealthCheckSwitchedOff in
                                               TryGetSystemAction and IsRemediationNeeded); PolicyServiceValueNames names the three values
+    3.1.1    2026-12-06  fubu2k               F17: the clean-up of the data folder (/securedata:, /cleandata:, SafeTree.CleanFolder) opens every entry first
+                                              without DELETE and keeps an entry of a trusted owner without asking for DELETE, so a report that a
+                                              user holds open without share-delete no longer stops every installation and update; an entry to remove
+                                              is opened again with DELETE and judged again on that handle; when it is in use in a folder that a user
+                                              may change anyway (Reports\<SID>) it is kept and named (SELFX-SAFEDELETE-INUSE), elsewhere an error
     3.1.1    2026-12-06  fubu2k               F20: BlockedActions no longer lifts its block while group policy writes the list again (it deletes every
                                               value first, also with gpupdate /force without a change) or while the key cannot be read. A protected
                                               reading is settled only when BlockedActions was last written at least PolicyListSettleSeconds (60 s)

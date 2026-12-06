@@ -237,6 +237,30 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   Sperre sofort auf. Nicht auf einem Gerät ausprobiert: eine Sperre während `gpupdate /force` mit einer echten Gruppenrichtlinie; die
   Tests bauen die Zustände der Liste in einem Testschlüssel nach.
 
+- Ein Bericht, den ein Nutzer in einem Programm offen hält (oder ein Ordner von ihm in `ProgramData\SelfX\Reports`), stoppt die
+  Installation und jedes Update nicht mehr. Vorher verlangte das Aufräumen des Datenordners für jeden Eintrag das Recht zum Löschen,
+  auch für Einträge, die es behält, und eine Datei, die ohne Freigabe zum Löschen offen war, beendete die Installation mit Exit-Code 1.
+  Jetzt wird ein Eintrag von SYSTEM oder den Administratoren ohne dieses Recht geprüft; ein zu entfernender Eintrag, der in einem
+  Ordner in Benutzung ist, den sein Nutzer ohnehin ändern darf, bleibt und wird im Protokoll der Installation genannt
+  (`SELFX-SAFEDELETE-INUSE`), der Rest wird entfernt. Anderswo bleibt ein Eintrag in Benutzung ein Fehler. Nicht geändert: Ein
+  `ProgramData\SelfX`, den ein Standardnutzer vor der ersten Installation angelegt hat und offen hält, stoppt die Installation weiterhin
+  (als Administrator löschen oder diesen Nutzer abmelden).
+- *Protokolle an den Support senden* und das Ticket nutzen den Ordner in *Downloads* nur, wenn *Downloads* im Profil des Nutzers liegt,
+  ohne Verknüpfung zwischen Profil und *Downloads*, und nur, solange kein anderes Konto ein Recht auf den Ordner hat. Ein neuer Ordner
+  wird mit Rechten nur für den Nutzer, SYSTEM und die Administratoren angelegt. Vorher bestand ein auf ein anderes Laufwerk verschobener
+  *Downloads*-Ordner (zum Beispiel `D:\Downloads`) die Prüfungen, und die Berichte dort erbten die Rechte dieses Laufwerks, mit denen
+  andere Nutzer sie oft lesen konnten. Geändertes Verhalten: Ein solcher *Downloads*-Ordner wird nicht genutzt; SelfX nimmt
+  `%LOCALAPPDATA%\SelfX\Reports` (mit denselben Prüfungen). Dateien, die eine frühere Version dort geschrieben hat, bleiben; lösche sie von
+  Hand, wenn andere Konten den Ordner lesen können.
+- `Uninstall.ps1 -RemoveLogs` lässt einen leeren `%ProgramData%\SelfX` zurück, den nur SYSTEM und die Administratoren öffnen können.
+  Vorher konnte ein Standardnutzer den Ordner nach der Deinstallation anlegen und eine Inventardatei schreiben, die eine
+  Datensammlungsregel übernahm. Die Beispielregel `SelfX-Inventory-DCR.json` verwirft jetzt Zeilen mit einem anderen Schema und setzt
+  eine Zeit in der Zukunft auf die Zeit der Aufnahme; `docs/de/Monitoring.md` empfiehlt, die Regel nur Geräten mit installiertem SelfX
+  zuzuordnen. Zeilen eines Geräts, auf dem SelfX nie installiert war, bleiben nicht vertrauenswürdig. Die Transformation einer
+  bestehenden Regel von Hand ändern.
+- Nicht auf einem Gerät ausprobiert: ein offener Bericht während eines Updates, ein verschobener *Downloads*-Ordner auf einem zweiten
+  Laufwerk, `-RemoveLogs` unter Intune und die neue Transformation in einem Log-Analytics-Arbeitsbereich (die automatischen Tests liefen).
+
 ## 3.1.1 (05.12.2026)
 
 Das erste Release von SelfX Service als eigenständiges Produkt: ein ruhiges, geführtes Fenster für Nutzer, ein
