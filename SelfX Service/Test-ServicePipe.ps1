@@ -3740,8 +3740,10 @@ Assert-True ($r.Ok -and -not $r.Missing) "F15: a private copy that only SYSTEM, 
 $r = Test-PrivateCopy -Trusted $defaultTrusted
 Assert-True ((-not $r.Ok) -and (-not $r.Missing) -and $r.Reason.Contains($currentSid)) "F15: with the identities of a device the account of the test is refused (got '$($r.Reason)')"
 $entryMethod = [SelfX.SelfXService].GetMethod('IsEntryPrivate', $staticFlags)
-$arguments = [object[]]@([IO.FileSystemInfo](New-Object IO.DirectoryInfo($f15System)), $defaultTrusted, $null)
-Assert-True ((-not [bool]$entryMethod.Invoke($null, $arguments)) -and ([string]$arguments[2]).Contains('of the private copy is owned by ' + $currentSid)) "F15: an owner other than SYSTEM, the administrators or TrustedInstaller is refused, before any rule is read (got '$($arguments[2])')"
+# The owner is the account of the test, or Administrators when the test runs elevated (CI): it is left out of the trusted identities.
+$f15Owner = (Get-Acl -LiteralPath $f15System).GetOwner([Security.Principal.SecurityIdentifier]).Value
+$arguments = [object[]]@([IO.FileSystemInfo](New-Object IO.DirectoryInfo($f15System)), [string[]]@($testTrusted | Where-Object { $_ -ne $f15Owner }), $null)
+Assert-True ((-not [bool]$entryMethod.Invoke($null, $arguments)) -and ([string]$arguments[2]).EndsWith('of the private copy is owned by ' + $f15Owner)) "F15: an owner other than SYSTEM, the administrators or TrustedInstaller is refused, before any rule is read (got '$($arguments[2])')"
 $r = Test-PrivateCopy -Code $s1App
 Assert-True ((-not $r.Ok) -and (-not $r.Missing) -and $r.Reason.Contains('not in the folder System')) "F15: a code folder that is not System\App is refused (got '$($r.Reason)')"
 # Any allow rule of another identity counts, whatever the right: reading is enough to lock a file.

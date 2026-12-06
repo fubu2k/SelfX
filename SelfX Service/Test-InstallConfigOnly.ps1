@@ -177,7 +177,9 @@ try {
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $install 'System\Config\Branding\old.png')) $false 'Private copy: a file of the old configuration is gone from System\Config'
 	Assert-Equal (Test-SelfXPrivateTree -Path (Join-Path $install 'System') -TrustedSids $privateSids) '' 'Private copy: System is private after the exchange'
 	Assert-Equal ((Test-Path -LiteralPath ($install + '.SystemConfigStage')) -or (Test-Path -LiteralPath ($install + '.SystemConfigOld'))) $false 'Private copy: no private work folder is left'
-	Assert-Equal ((Test-SelfXPrivateTree -Path (Join-Path $install 'System') -TrustedSids @('S-1-5-18', 'S-1-5-32-544')) -like 'the folder itself: its owner is S-1-5-21-*') $true 'Private copy: an owner other than SYSTEM or the administrators is refused (here the account of the test)'
+	# The owner is the account of the test, or Administrators when the test runs elevated (CI): it is left out of the trusted identities.
+	$systemOwner = (Get-Acl -LiteralPath (Join-Path $install 'System')).GetOwner([Security.Principal.SecurityIdentifier]).Value
+	Assert-Equal (Test-SelfXPrivateTree -Path (Join-Path $install 'System') -TrustedSids @($privateSids | Where-Object { $_ -ne $systemOwner })) "the folder itself: its owner is $systemOwner" 'Private copy: an owner outside the trusted identities is refused'
 	Reset-Fixture
 	Remove-Item -LiteralPath (Join-Path $install 'System') -Recurse -Force
 	Assert-Equal ((Invoke-Config) -like 'refused: The private copy System of the installation cannot be used*Install the full package first. Nothing was changed.') $true 'Private copy missing (installation before 3.1.2): refused'

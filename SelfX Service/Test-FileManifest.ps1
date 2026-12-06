@@ -723,7 +723,10 @@ try {
 	$systemAcl = Get-Acl -LiteralPath (Join-Path $installed 'System\Config\Issues_List.xml')
 	Assert-Equal $systemAcl.AreAccessRulesProtected $true 'private copy: the rules of a file are not inherited'
 	Assert-Equal (@($systemAcl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique) -join ',') (@($privateSids | Sort-Object) -join ',') 'private copy: a file names only SYSTEM, the administrators (and the account of the test)'
-	Assert-Equal ((Test-SelfXPrivateTree -Path (Join-Path $installed 'System') -TrustedSids @('S-1-5-18', 'S-1-5-32-544')) -like 'the folder itself: its owner is S-1-5-21-*') $true 'private copy: an owner other than SYSTEM or the administrators is refused (here the account of the test)'
+	# The owner of new files is the account of the test, or Administrators when the test runs elevated (CI): that owner is left out of
+	# the trusted identities, and exactly it is refused (the owner is checked before any rule).
+	$systemOwner = (Get-Acl -LiteralPath (Join-Path $installed 'System')).GetOwner([Security.Principal.SecurityIdentifier]).Value
+	Assert-Equal (Test-SelfXPrivateTree -Path (Join-Path $installed 'System') -TrustedSids @($privateSids | Where-Object { $_ -ne $systemOwner })) "the folder itself: its owner is $systemOwner" 'private copy: an owner outside the trusted identities is refused'
 	Assert-Throws { Copy-SelfXSystemCopy -InstallFolder $installed } 'exists' 'private copy: an existing System is never taken over (created new only)'
 	New-InstalledCopy -NoSystemCopy
 	Assert-Throws { Test-SelfXInstalledFiles -InstallFolder $installed } 'The private copy System is missing in the installation folder' 'private copy: a missing System is refused'
