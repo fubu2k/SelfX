@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.33
+    Version : 3.1.34
 
     History:
     Version  Date        Author               Change
@@ -318,7 +318,12 @@
                                               the service (-WaitForTurn: the background runspace asks again every 5 s while the answer is BUSY); while
                                               they wait, the message bar, the note of a guided run (Get-SelfXFlowRunNote, Flow_Timer) and the line
                                               below the title of the status page say so (Service_Waiting_Text); "Fix all problems" waits as well
-    3.1.33   2026-12-06  fubu2k               F2: the ticket subject names the assignment that the routing used after the device name
+    3.1.33   2026-12-06  fubu2k               Ticket path of the session report: with the ticket on, the e-mail of the session report goes to the ticket
+                                              address with its Cc, the subject of a ticket (SessionReport_Ticket_Kind) and the fixed fields of a ticket
+                                              in front of the text (New-SelfXTicket); with the ticket off it goes to Support_Mail with its own
+                                              subject, which now starts with the fixed marker [SelfX]; the subject of the device logs e-mail starts
+                                              with [SelfX] as well
+    3.1.34   2026-12-06  fubu2k               F2: the ticket subject names the assignment that the routing used after the device name
                                               (-SubjectAssignment from Assignment of Get-SelfXResponsibleTarget); nothing without a matching rule
 #>
 param(
@@ -4610,7 +4615,8 @@ Function Start-SelfXSystemAction
 						# Body says that the report is attached (Outlook attaches it); ManualBody is for mailto, where the user attaches it.
 						$Global:SvcAction_Runspace.SessionStateProxy.SetVariable('SelfXMail', @{
 							To          = $(If(Test-SelfXTicketAddress ("$Report_Mail".Trim())) { "$Report_Mail".Trim() } Else { '' })
-							Subject     = Get-SelfXString 'Report_Mail_Subject' $env:COMPUTERNAME
+							# The subject starts with the fixed marker [SelfX] (not part of the language text, so no translation can drop it).
+							Subject     = '[SelfX] ' + [string](Get-SelfXString 'Report_Mail_Subject' $env:COMPUTERNAME)
 							Body        = (Get-SelfXString 'Report_Mail_Body' $env:COMPUTERNAME $Mail_Time) + "`r`n`r`n"
 							ManualBody  = (Get-SelfXString 'Report_Mail_Body_Manual' $env:COMPUTERNAME $Mail_Time) + "`r`n`r`n"
 							CutNote     = [string](Get-SelfXString 'Mail_Cut_Text')
@@ -4708,10 +4714,15 @@ Function Get-SelfXReportFolderText
 
 # Mail step of the session report of a terminal server (Post_Action MailSessionReport): finds the newest own SessionLogs file in the folder of the
 # user and opens the e-mail for it (Send-SelfXSessionReport, SupportReport.ps1). Nothing is sent. The log names only the status.
+# Ticket path: with the ticket on, the e-mail goes the way of a ticket: the ticket address and its Cc (Update-SelfXHelpContact, the same target
+# as the ticket dialog), the subject of a ticket ([<Ticket_Tag> <SessionReport_Ticket_Kind>] <device>, New-SelfXTicket) and the fixed fields of a
+# ticket (time, device, assignment, Windows build on a server, SelfX version) in front of the text. No free text and no device information:
+# the package itself holds the filtered data of the session. With the ticket off the e-mail goes to Support_Mail with its own subject,
+# which starts with [SelfX].
 Function Invoke-SelfXSessionReportMail
 	{
 		param([datetime]$Since)
-		$null = Update-SelfXHelpContact
+		$Contact = Update-SelfXHelpContact
 		$Global:SelfX_ReportFolder = Get-SelfXUserReportFolder
 		If(-not "$($Global:SelfX_ReportFolder.Path)")
 			{
@@ -4719,11 +4730,25 @@ Function Invoke-SelfXSessionReportMail
 				return [pscustomobject]@{ Status = 'NoFolder'; Path = $null; Message = ''; UserLogs = 0 }
 			}
 		$Mail_Time = (ConvertTo-SelfXUserTime ([datetime]::UtcNow)).ToString('g')
+		# Without the ticket the subject starts with the fixed marker [SelfX] (not part of the language text, so no translation can drop
+		# it); with the ticket on, the subject of a ticket starts with its own marker (Ticket_Subject_Tag, default SelfX).
+		$Subject = '[SelfX] ' + [string](Get-SelfXString 'SessionReport_Mail_Subject' $env:COMPUTERNAME)
+		$Ticket_Head = ''
+		$Cc = ''
+		If($Ticket_Available -and $Contact -and $Contact.Target)
+			{
+				$Target = $Contact.Target
+				$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'SessionReport_Ticket_Kind') -DeviceName $env:COMPUTERNAME -Unit $Target.Unit -RoutingSource $Target.Source -GroupTag $Target.GroupTag -Category $Target.Category -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -Texts (Get-SelfXTicketTexts) -Culture "$($SelfX_UI_Language.Culture)"
+				$Subject = $Ticket.Subject
+				$Ticket_Head = $Ticket.HeadBody + "`r`n`r`n"
+				If(Test-SelfXTicketAddress "$($Target.Cc)") { $Cc = "$($Target.Cc)" }
+				Write-SelfXLog "Session report e-mail: ticket path ($(If($Target.Source -ceq 'Default') { 'default recipient' } Else { 'assignment of the device: ' + (ConvertTo-SelfXTicketAssignmentText -Unit $Target.Unit -Source $Target.Source) }))."
+			}
 		Try
 			{
-				$Result = Send-SelfXSessionReport -Folder "$($Global:SelfX_ReportFolder.Path)" -To $(If(Test-SelfXTicketAddress ("$Report_Mail".Trim())) { "$Report_Mail".Trim() } Else { '' }) `
-					-Subject (Get-SelfXString 'SessionReport_Mail_Subject' $env:COMPUTERNAME) -Body ((Get-SelfXString 'SessionReport_Mail_Body' $env:COMPUTERNAME $Mail_Time) + "`r`n`r`n") `
-					-ManualBody ((Get-SelfXString 'SessionReport_Mail_Body_Manual' $env:COMPUTERNAME $Mail_Time) + "`r`n`r`n") -CutNote ([string](Get-SelfXString 'Mail_Cut_Text')) -Since $Since.AddMinutes(-2)
+				$Result = Send-SelfXSessionReport -Folder "$($Global:SelfX_ReportFolder.Path)" -To $(If(Test-SelfXTicketAddress ("$Report_Mail".Trim())) { "$Report_Mail".Trim() } Else { '' }) -Cc $Cc `
+					-Subject $Subject -Body ($Ticket_Head + (Get-SelfXString 'SessionReport_Mail_Body' $env:COMPUTERNAME $Mail_Time) + "`r`n`r`n") `
+					-ManualBody ($Ticket_Head + (Get-SelfXString 'SessionReport_Mail_Body_Manual' $env:COMPUTERNAME $Mail_Time) + "`r`n`r`n") -CutNote ([string](Get-SelfXString 'Mail_Cut_Text')) -Since $Since.AddMinutes(-2)
 			}
 		Catch
 			{

@@ -121,7 +121,12 @@ line to `%ProgramData%\SelfX\Inventory\SelfX.Inventory.json` after every full ch
   `.old` is deleted. The name `.old` does not match the file pattern of the collector, so no line is read twice.
 - Windows Server: nothing is written while `TerminalServer_Health` is `Off` (the default). With `AdminOnly` the
   file is written.
-- Uninstall removes the folder.
+- Uninstall removes the folder. With `-RemoveLogs` an empty `%ProgramData%\SelfX` stays that only SYSTEM and the
+  administrators can open, so no standard user can create the inventory file there afterwards.
+- Trust: the agent reads the file by its path and does not check who wrote it. On a device where SelfX was never
+  installed, `%ProgramData%\SelfX` does not exist, and a standard user can create it (default rights of `ProgramData`) and
+  write lines of their choice. Rows of such a device cannot be trusted. Associate the rule only with devices that have
+  SelfX installed where you can, and compare a row with the installation state in Intune before you act on it.
 
 **Schema version 1** (every field in every line, in this order):
 
@@ -174,7 +179,9 @@ The steps follow Microsoft Learn (checked on 2026-11-28). They were **not tried*
    endpoint (the samples of Microsoft Learn for JSON files contain `dataCollectionEndpointId`). The data source is
    `logFiles` with `format` `json` and the exact file pattern
    `C:\ProgramData\SelfX\Inventory\SelfX.Inventory.json`. In the portal: data source *Custom JSON Logs*,
-   table `SelfXInventory_CL`, transformation `source`.
+   table `SelfXInventory_CL`, transformation: copy `transformKql` of the file. It drops rows of another schema (schema
+   version, mode, status values, length of `FailedApps`) and sets a time in the future to the time of ingestion; it keeps
+   `Computer` as the agent writes it. The transformation `source` of earlier versions takes every row as it is.
 5. **Association.** Windows Server: associate the rule with the machines. Windows 11: associate the rule with the
    monitored object of the tenant.
 6. **Check.** The table `Heartbeat` shows the agent; after the next full check of SelfX (default every 15 minutes)

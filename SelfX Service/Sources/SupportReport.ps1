@@ -31,7 +31,7 @@
     Name    : SupportReport.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user)
-    Version : 3.1.7
+    Version : 3.1.9
 
 
     History:
@@ -58,6 +58,16 @@
                                               SelfXEnvironment.ps1); without Get-SelfXUserLogOrder only the exact mode Client reads Logs\Users first
     3.1.7    2026-12-06  fubu2k               F26: Logs\Users\<SID> is read only when that user owns the folder (as the writer); Read-SelfXUserLogText checks
                                               the owner of the open file (and in PowerShell 7 its attributes) at the handle before it reads
+    3.1.8    2026-12-06  fubu2k               F21: the folder of the user is used only inside the profile (Downloads and the fallback), with no link
+                                              between the profile and it, and only while nobody but the user, SYSTEM and the administrators has a
+                                              right on it (Test-SelfXFolderPrivate, also rules that only new files inherit; else SharedFolder or
+                                              OutsideProfile); a new folder is created with that protected DACL in one step (New-SelfXPrivateUserFolder)
+    3.1.9    2026-12-06  fubu2k               One check for every user log that a report reads (Open-SelfXOwnLogFile, also used by the session report): below
+                                              the own log folders, no folder and no link by the path, then at the open handle a plain file owned by the
+                                              user; Read-SelfXUserLogText takes AllowedRoots (the own folder Logs\Users\<SID> and the folder in the
+                                              profile) and refuses with the fixed reasons of the session report (outside, notfile, link, owner). PowerShell
+                                              7 only (the attributes of the handle); Get-SelfXStreamOwnerSid moved here from SessionReport.ps1.
+                                              Send-SelfXReportMail and Send-SelfXSessionReport take Cc (the ticket path of the session report)
 #>
 
 function ConvertTo-SelfXMailtoLink {
@@ -163,23 +173,98 @@ function Get-SelfXItemOwnerSid {
     return $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value
 }
 
+function Get-SelfXPrivateFolderSids {
+    # F21: the accounts that may have a right on a folder of the user: the user, SYSTEM, the administrators, and the placeholders
+    # CREATOR OWNER (S-1-3-0) and OWNER RIGHTS (S-1-3-4), which stand for the owner of a file or folder (the user who creates it).
+    param([Parameter(Mandatory = $true)][string]$Sid)
+    return @($Sid, 'S-1-5-18', 'S-1-5-32-544', 'S-1-3-0', 'S-1-3-4')
+}
+
+function Test-SelfXFolderPrivate {
+    # F21: '' when no account other than the user, SYSTEM and the administrators has a right on the folder that reads, writes, deletes
+    # or changes anything; also rules that only new files and folders inherit count (a new report would get them). Deny rules are not
+    # needed for this. Otherwise 'SharedFolder'; rules that cannot be read are 'SharedFolder' too (fail closed).
+    param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][string]$Sid)
+    # ReadData/ListDirectory, WriteData, AppendData, WriteExtendedAttributes, DeleteSubdirectoriesAndFiles, WriteAttributes, Delete,
+    # ChangePermissions, TakeOwnership and the generic rights (GENERIC_ALL, GENERIC_EXECUTE, GENERIC_WRITE, GENERIC_READ).
+    $relevant = [long]0xF00D0157
+    try {
+        $sections = [Security.AccessControl.AccessControlSections]::Access
+        if ($PSVersionTable.PSEdition -eq 'Core') {
+            $acl = [IO.FileSystemAclExtensions]::GetAccessControl((New-Object IO.DirectoryInfo $Path), $sections)
+        } else {
+            $acl = [IO.Directory]::GetAccessControl($Path, $sections)
+        }
+        $allowed = Get-SelfXPrivateFolderSids -Sid $Sid
+        foreach ($rule in $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
+            if ($rule.AccessControlType -ne [Security.AccessControl.AccessControlType]::Allow) { continue }
+            $mask = ([long][int]$rule.FileSystemRights) -band [long]4294967295
+            if (($mask -band $relevant) -eq 0) { continue }
+            if ($allowed -notcontains $rule.IdentityReference.Value) { return 'SharedFolder' }
+        }
+    } catch {
+        return 'SharedFolder'
+    }
+    return ''
+}
+
+function New-SelfXPrivateUserFolder {
+    # F21: creates the folder (the folders above it must exist) with its final, protected DACL in one step: the user, SYSTEM and the
+    # administrators full control, nothing inherited from above. So no other account can open it in the moment after it was created.
+    param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][string]$Sid)
+    $security = New-Object Security.AccessControl.DirectorySecurity
+    $security.SetAccessRuleProtection($true, $false)
+    $inherit = [Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit'
+    foreach ($account in @($Sid, 'S-1-5-18', 'S-1-5-32-544')) {
+        $identity = New-Object Security.Principal.SecurityIdentifier $account
+        $security.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($identity, [Security.AccessControl.FileSystemRights]::FullControl, $inherit, [Security.AccessControl.PropagationFlags]::None, [Security.AccessControl.AccessControlType]::Allow)))
+    }
+    if ($PSVersionTable.PSEdition -eq 'Core') {
+        [IO.FileSystemAclExtensions]::Create((New-Object IO.DirectoryInfo $Path), $security)
+    } else {
+        $null = [IO.Directory]::CreateDirectory($Path, $security)
+    }
+}
+
+function Test-SelfXPathInProfile {
+    # F21: '' when Path lies below the profile folder and no folder between the profile and Path (Path included) is a junction or a
+    # link: then no other account can rename or replace a folder above it. Otherwise 'OutsideProfile' or 'ReparsePoint'.
+    param([Parameter(Mandatory = $true)][string]$Path, [AllowNull()][AllowEmptyString()][string]$ProfileRoot)
+    if ("$ProfileRoot" -notmatch '^[A-Za-z]:\\') { return 'OutsideProfile' }
+    $profileFull = [IO.Path]::GetFullPath($ProfileRoot).TrimEnd('\')
+    $full = [IO.Path]::GetFullPath($Path).TrimEnd('\')
+    if (-not $full.StartsWith($profileFull + '\', [StringComparison]::OrdinalIgnoreCase)) { return 'OutsideProfile' }
+    $current = $full
+    while ($current.Length -gt $profileFull.Length) {
+        $info = New-Object IO.DirectoryInfo $current
+        if ([int]$info.Attributes -ne -1 -and ($info.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return 'ReparsePoint' }
+        $current = [IO.Path]::GetDirectoryName($current)
+        if (-not $current) { return 'OutsideProfile' }
+    }
+    return ''
+}
+
 function Initialize-SelfXOwnFolder {
-    # Makes the folder when it is missing and checks it: a folder, no junction or link, owned by Sid (when Sid is given).
-    # Returns '' when the folder can be used, otherwise the reason (ReparsePoint, NotFolder, CreateFailed, NotOwner).
-    param([Parameter(Mandatory = $true)][string]$Path, [string]$Sid = '')
+    # Makes the folder when it is missing and checks it: a folder, no junction or link, owned by Sid or by one of Owners, and (F21)
+    # nobody but the user, SYSTEM and the administrators has a right on it. A missing folder is created with that protected DACL in
+    # one step; the folders above it are created as usual (they inherit the rights of the profile).
+    # Returns '' when the folder can be used, otherwise the reason (ReparsePoint, NotFolder, CreateFailed, NotOwner, SharedFolder).
+    param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][string]$Sid, [string[]]$Owners = @())
     $info = New-Object IO.DirectoryInfo $Path
     if ([int]$info.Attributes -eq -1) {
-        try { $info = [IO.Directory]::CreateDirectory($Path) } catch { return 'CreateFailed' }
+        try {
+            $parent = [IO.Path]::GetDirectoryName($info.FullName)
+            if ($parent) { $null = [IO.Directory]::CreateDirectory($parent) }
+            New-SelfXPrivateUserFolder -Path $info.FullName -Sid $Sid
+        } catch { return 'CreateFailed' }
         $info.Refresh()
     }
     if ($info.Attributes -band [IO.FileAttributes]::ReparsePoint) { return 'ReparsePoint' }
     if (-not ($info.Attributes -band [IO.FileAttributes]::Directory)) { return 'NotFolder' }
-    if ($Sid) {
-        $owner = ''
-        try { $owner = Get-SelfXItemOwnerSid -Path $info.FullName } catch { $owner = '' }
-        if ($owner -ne $Sid) { return 'NotOwner' }
-    }
-    return ''
+    $owner = ''
+    try { $owner = Get-SelfXItemOwnerSid -Path $info.FullName } catch { $owner = '' }
+    if (-not $owner -or (@($Sid) + @($Owners)) -notcontains $owner) { return 'NotOwner' }
+    return (Test-SelfXFolderPrivate -Path $info.FullName -Sid $Sid)
 }
 
 function Resolve-SelfXUserReportFolder {
@@ -187,17 +272,21 @@ function Resolve-SelfXUserReportFolder {
     # checked by Get-SelfXReportFolderName). Everything is in the profile of the signed-in user and runs with the rights of the user.
     # The folder is used only when
     #   - the Downloads folder is a local folder on a fixed drive (no UNC path, no \?\ path, no network or removable drive),
-    #   - neither the Downloads folder nor the folder below it is a junction or a link,
+    #   - F21: the Downloads folder lies inside the profile of the user (ProfileRoot), so no other account can rename a folder above it,
+    #   - neither the Downloads folder, nor a folder between the profile and it, nor the folder below it is a junction or a link,
     #   - the Downloads folder is not inside a OneDrive folder (CloudRoots; the report holds logs and should not be synchronized),
-    #   - the folder below it belongs to the user (Sid).
-    # Otherwise the fallback %LOCALAPPDATA%\SelfX\Reports is used (Fallback = $true, Reason says why; not a junction there either).
+    #   - the folder below it belongs to the user (Sid) and (F21) nobody but the user, SYSTEM and the administrators has a right on it
+    #     (a new folder is created with these rights only).
+    # Otherwise the fallback %LOCALAPPDATA%\SelfX\Reports is used (Fallback = $true, Reason says why) when it passes the same checks (in
+    # the profile, no link, rights; its owner may also be the administrators: an elevated window creates it so); otherwise Path is ''.
     # Returns Path ('' when no folder can be used), Display (Downloads > <name>, without the profile path), Fallback, Reason.
     param(
         [AllowNull()][AllowEmptyString()][string]$Name,
         [AllowNull()][AllowEmptyString()][string]$KnownFolder = (Get-SelfXDownloadsFolder),
         [string]$Fallback = (Join-Path $env:LOCALAPPDATA 'SelfX\Reports'),
         [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value),
-        [string[]]$CloudRoots = @($env:OneDrive, $env:OneDriveCommercial, $env:OneDriveConsumer)
+        [string[]]$CloudRoots = @($env:OneDrive, $env:OneDriveCommercial, $env:OneDriveConsumer),
+        [AllowNull()][AllowEmptyString()][string]$ProfileRoot = ([Environment]::GetFolderPath('UserProfile'))
     )
     $folderName = Get-SelfXReportFolderName $Name
     $known = "$KnownFolder".Trim()
@@ -212,6 +301,7 @@ function Resolve-SelfXUserReportFolder {
         try { $drive = New-Object IO.DriveInfo ($full.Substring(0, 3)) } catch { $drive = $null }
         if (-not $drive -or $drive.DriveType -ne [IO.DriveType]::Fixed) { $reason = 'NotLocal' }
         elseif ((New-Object IO.DirectoryInfo $full).Attributes -band [IO.FileAttributes]::ReparsePoint) { $reason = 'ReparsePoint' }
+        elseif (Test-SelfXPathInProfile -Path $full -ProfileRoot $ProfileRoot) { $reason = Test-SelfXPathInProfile -Path $full -ProfileRoot $ProfileRoot }
         else {
             foreach ($cloud in @($CloudRoots | Where-Object { "$_" -match '^[A-Za-z]:\\' })) {
                 $cloudFull = [IO.Path]::GetFullPath("$cloud").TrimEnd('\')
@@ -227,7 +317,8 @@ function Resolve-SelfXUserReportFolder {
         }
     }
     $fallbackPath = ''
-    if ("$Fallback" -match '^[A-Za-z]:\\' -and -not (Initialize-SelfXOwnFolder -Path $Fallback)) { $fallbackPath = $Fallback }
+    if ("$Fallback" -match '^[A-Za-z]:\\' -and -not (Test-SelfXPathInProfile -Path $Fallback -ProfileRoot $ProfileRoot) -and
+        -not (Initialize-SelfXOwnFolder -Path $Fallback -Sid $Sid -Owners @('S-1-5-32-544'))) { $fallbackPath = $Fallback }
     return [pscustomobject]@{ Path = $fallbackPath; Display = ''; Fallback = $true; Reason = $reason }
 }
 
@@ -403,28 +494,84 @@ function Get-SelfXUserLogFiles {
     return $files
 }
 
-function Read-SelfXUserLogText {
-    # Reads a log file that may still be written (shared read), at most the last MaxBytes bytes, as text.
-    # F26: checked at the open handle, not again by the path: owned by Sid and, where .NET offers it (PowerShell 7), a plain file. A file
-    # that was swapped after the listing (for example for a link to another file) is not read; the caller logs or shows the error.
-    param([string]$Path, [long]$MaxBytes = 2MB, [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value))
-    $stream = [IO.FileStream]::new($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
+function New-SelfXLogSkip {
+    # SecurityException with one of the fixed reasons of Open-SelfXOwnLogFile (a user log that a report does not read; the session report
+    # names the reason in Notes.txt).
+    param([Parameter(Mandatory = $true)][ValidateSet('outside', 'notfile', 'link', 'owner')][string]$Reason)
+    return [Security.SecurityException]::new($Reason)
+}
+
+function Test-SelfXReportPathInside {
+    # $true when Path lies below Root (normalized, case ignored). A relative path, a path with .. and a UNC path to another root are
+    # normalized first, so they cannot pass for a path below Root. A path that cannot be normalized is not inside.
+    param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][string]$Root)
     try {
-        if ($PSVersionTable.PSEdition -eq 'Core') {
-            $attributes = [IO.File]::GetAttributes($stream.SafeFileHandle)
-            if ($attributes -band ([IO.FileAttributes]::Directory -bor [IO.FileAttributes]::ReparsePoint)) { throw [Security.SecurityException]::new('The log file is not a plain file.') }
-            $acl = [IO.FileSystemAclExtensions]::GetAccessControl($stream)
-        } else { $acl = $stream.GetAccessControl() }
-        if ($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $Sid) { throw [Security.SecurityException]::new('The log file belongs to another account.') }
-        $start = [Math]::Max(0, $stream.Length - $MaxBytes)
-        [void]$stream.Seek($start, [IO.SeekOrigin]::Begin)
-        $buffer = [byte[]]::new($stream.Length - $start)
-        $read = 0
-        while ($read -lt $buffer.Length) { $n = $stream.Read($buffer, $read, $buffer.Length - $read); if ($n -le 0) { break }; $read += $n }
-        $text = [Text.Encoding]::UTF8.GetString($buffer, 0, $read).TrimStart([char]0xFEFF)
-        if ($start -gt 0) { $text = "[... only the last $([Math]::Round($MaxBytes / 1MB)) MB of this file ...]`r`n" + $text }
-        return $text
-    } finally { $stream.Dispose() }
+        $full = [IO.Path]::GetFullPath($Path)
+        $base = [IO.Path]::GetFullPath($Root).TrimEnd('\') + '\'
+    } catch { return $false }
+    return $full.StartsWith($base, [StringComparison]::OrdinalIgnoreCase)
+}
+
+function Get-SelfXStreamOwnerSid {
+    # Owner of the file behind an open stream, read at the handle (not again by the path; FileSystemAclExtensions of .NET).
+    param([Parameter(Mandatory = $true)][IO.FileStream]$Stream)
+    return ([IO.FileSystemAclExtensions]::GetAccessControl($Stream)).GetOwner([Security.Principal.SecurityIdentifier]).Value
+}
+
+function Open-SelfXOwnLogFile {
+    # The one check of a user log before a report reads it (device logs report: Read-SelfXUserLogText; session report: Read-SelfXSessionLog).
+    # By the path: below one of AllowedRoots (normalized), no folder, no link. Then the file is opened once (shared read, so a log that is
+    # still written can be read) and checked at the open handle: a plain file (File.GetAttributes(SafeFileHandle): no folder, no reparse
+    # point) owned by Sid. A file that was swapped after the listing (for example for a link to another file) is not read. Returns the open
+    # stream (the caller reads from it and closes it); a refused file throws a SecurityException with one of the fixed reasons outside,
+    # notfile, link or owner. PowerShell 7 only.
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string[]]$AllowedRoots,
+        [Parameter(Mandatory = $true)][string]$Sid
+    )
+    $inside = $false
+    foreach ($root in $AllowedRoots) { if ($root -and (Test-SelfXReportPathInside -Path $Path -Root $root)) { $inside = $true; break } }
+    if (-not $inside) { throw (New-SelfXLogSkip 'outside') }
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+    if ($item.PSIsContainer) { throw (New-SelfXLogSkip 'notfile') }
+    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw (New-SelfXLogSkip 'link') }
+    $stream = [IO.FileStream]::new($item.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
+    $keep = $false
+    try {
+        $attributes = [IO.File]::GetAttributes($stream.SafeFileHandle)
+        if ($attributes -band ([IO.FileAttributes]::Directory -bor [IO.FileAttributes]::ReparsePoint)) { throw (New-SelfXLogSkip 'link') }
+        if ((Get-SelfXStreamOwnerSid -Stream $stream) -ne $Sid) { throw (New-SelfXLogSkip 'owner') }
+        $keep = $true
+        return $stream
+    } finally { if (-not $keep) { $stream.Dispose() } }
+}
+
+function Read-SelfXLogTail {
+    # The last MaxBytes bytes of an open log as text (UTF-8, without the byte order mark); a note in front when the file was longer.
+    param([Parameter(Mandatory = $true)][IO.FileStream]$Stream, [long]$MaxBytes = 2MB)
+    $start = [Math]::Max(0, $Stream.Length - $MaxBytes)
+    [void]$Stream.Seek($start, [IO.SeekOrigin]::Begin)
+    $buffer = [byte[]]::new($Stream.Length - $start)
+    $read = 0
+    while ($read -lt $buffer.Length) { $n = $Stream.Read($buffer, $read, $buffer.Length - $read); if ($n -le 0) { break }; $read += $n }
+    $text = [Text.Encoding]::UTF8.GetString($buffer, 0, $read).TrimStart([char]0xFEFF)
+    if ($start -gt 0) { $text = "[... only the last $([Math]::Round($MaxBytes / 1MB)) MB of this file ...]`r`n" + $text }
+    return $text
+}
+
+function Read-SelfXUserLogText {
+    # Reads a user log for the device logs report (R2: the report goes through the privacy filter afterwards), at most the last MaxBytes
+    # bytes, as text. The same checks as the session report (Open-SelfXOwnLogFile): below AllowedRoots, no folder, no link, and at the open
+    # handle a plain file owned by Sid. A refused file throws a SecurityException with a fixed reason; the caller logs or shows it.
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string[]]$AllowedRoots,
+        [long]$MaxBytes = 2MB,
+        [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+    )
+    $stream = Open-SelfXOwnLogFile -Path $Path -AllowedRoots $AllowedRoots -Sid $Sid
+    try { return (Read-SelfXLogTail -Stream $stream -MaxBytes $MaxBytes) } finally { $stream.Dispose() }
 }
 
 function Add-SelfXUserLogsToReport {
@@ -447,6 +594,8 @@ function Add-SelfXUserLogsToReport {
         if ($logs.Count) { break }
     }
     if (-not $logs.Count) { return 0 }
+    # The folders the listing used: the own folder of the SID in Logs\Users and the folder in the profile. A path outside them is not read.
+    $roots = @((Join-Path $UsersRoot $Sid), $LocalRoot)
     $added = 0
     $total = 0L
     $totalLimit = 30MB
@@ -457,7 +606,7 @@ function Add-SelfXUserLogsToReport {
             foreach ($log in $logs) {
                 if ($total -ge $totalLimit) { break }
                 try {
-                    $bytes = [Text.Encoding]::UTF8.GetBytes((Read-SelfXUserLogText -Path $log.Path -Sid $Sid))
+                    $bytes = [Text.Encoding]::UTF8.GetBytes((Read-SelfXUserLogText -Path $log.Path -AllowedRoots $roots -Sid $Sid))
                     $entry = $archive.CreateEntry($log.Entry, [IO.Compression.CompressionLevel]::Optimal)
                     $stream = $entry.Open()
                     try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
@@ -472,7 +621,7 @@ function Add-SelfXUserLogsToReport {
         foreach ($log in $logs) {
             if ($total -ge $totalLimit) { [void]$section.AppendLine('[limit of 30 MB reached, further user logs not added]'); break }
             try {
-                $text = Read-SelfXUserLogText -Path $log.Path -Sid $Sid
+                $text = Read-SelfXUserLogText -Path $log.Path -AllowedRoots $roots -Sid $Sid
                 [void]$section.AppendLine().AppendLine("----- $($log.Entry) -----").AppendLine($text)
                 $total += $text.Length
                 $added++
@@ -532,11 +681,11 @@ function Start-SelfXOutlookCommandLine {
 function Start-SelfXManualMail {
     # Default mail app with recipient, subject and text, plus the file selected in Explorer. mailto cannot attach a file: the user
     # attaches it from the Explorer window. CutNote ({0} = name of the file) ends a text that was too long for the link.
-    param([string]$To, [string]$Subject, [string]$Body, [string]$Attachment, [string]$CutNote = '')
+    param([string]$To, [string]$Subject, [string]$Body, [string]$Attachment, [string]$CutNote = '', [string]$Cc = '')
     try {
         # The address keeps its @ readable; some mail apps do not decode %40 in the recipient.
         $note = "$CutNote".Replace('{0}', (Split-Path -Leaf "$Attachment"))
-        $mailto = ConvertTo-SelfXMailtoLink -To "$To" -Subject "$Subject" -Body "$Body" -CutNote $note
+        $mailto = ConvertTo-SelfXMailtoLink -To "$To" -Cc "$Cc" -Subject "$Subject" -Body "$Body" -CutNote $note
         Start-Process -FilePath $mailto
     } catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Support report: the mail program could not be started with the prepared mail ({0}).') -f $_.Exception.GetType().Name) 'Warning' } }
     Show-SelfXFileInFolder -Path $Attachment
@@ -591,7 +740,8 @@ function Send-SelfXReportMail {
         Opens a new e-mail for a report file that lies in the folder of the user: classic Outlook (file attached), then outlook.exe /a,
         then the default mail program with the file selected in Explorer. Returns Status (Outlook, OutlookCommandLine, Manual or Error),
         Path (the file), Message and UserLogs (always 0 here). Nothing is sent. Used by the device logs report (Send-SelfXSupportReport)
-        and the session report of a terminal server (Send-SelfXSessionReport).
+        and the session report of a terminal server (Send-SelfXSessionReport). Cc (the ticket path of the session report: the Cc of the
+        ticket target) is empty or one plain address; anything else is left out.
     #>
     param(
         [Parameter(Mandatory = $true)][string]$File,
@@ -599,11 +749,14 @@ function Send-SelfXReportMail {
         [string]$Subject,
         [string]$Body,
         [string]$ManualBody = '',
-        [string]$CutNote = ''
+        [string]$CutNote = '',
+        [string]$Cc = ''
     )
+    # Same pattern as ConvertTo-SelfXMailtoLink (this file also runs without TicketMail.ps1 in the background runspace).
+    if ($Cc -and $Cc -notmatch '^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}\z') { $Cc = '' }
     $errors = @()
     try {
-        New-SelfXOutlookMail -To $To -Subject $Subject -Body $Body -Attachment $File
+        New-SelfXOutlookMail -To $To -Cc $Cc -Subject $Subject -Body $Body -Attachment $File
         return [pscustomobject]@{ Status = 'Outlook'; Path = $File; Message = ''; UserLogs = 0 }
     } catch { $errors += "Outlook: $($_.Exception.Message)" }
     try {
@@ -611,7 +764,7 @@ function Send-SelfXReportMail {
         return [pscustomobject]@{ Status = 'OutlookCommandLine'; Path = $File; Message = ($errors -join ' / '); UserLogs = 0 }
     } catch { $errors += "outlook.exe: $($_.Exception.Message)" }
     try {
-        Start-SelfXManualMail -To $To -Subject $Subject -Body $(if ($ManualBody) { $ManualBody } else { $Body }) -Attachment $File -CutNote $CutNote
+        Start-SelfXManualMail -To $To -Cc $Cc -Subject $Subject -Body $(if ($ManualBody) { $ManualBody } else { $Body }) -Attachment $File -CutNote $CutNote
         return [pscustomobject]@{ Status = 'Manual'; Path = $File; Message = ($errors -join ' / '); UserLogs = 0 }
     } catch {
         $errors += "Explorer: $($_.Exception.Message)"
@@ -658,9 +811,10 @@ function Send-SelfXSessionReport {
         [string]$Body,
         [string]$ManualBody = '',
         [string]$CutNote = '',
-        [datetime]$Since = [datetime]::MinValue
+        [datetime]$Since = [datetime]::MinValue,
+        [string]$Cc = ''
     )
     $report = Get-SelfXLatestSessionReport -Folder $Folder -Since $Since
     if (-not $report) { return [pscustomobject]@{ Status = 'NotFound'; Path = $null; Message = 'The session report was not found.'; UserLogs = 0 } }
-    return (Send-SelfXReportMail -File $report.FullName -To $To -Subject $Subject -Body $Body -ManualBody $ManualBody -CutNote $CutNote)
+    return (Send-SelfXReportMail -File $report.FullName -To $To -Cc $Cc -Subject $Subject -Body $Body -ManualBody $ManualBody -CutNote $CutNote)
 }

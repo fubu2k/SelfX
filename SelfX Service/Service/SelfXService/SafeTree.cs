@@ -178,11 +178,18 @@ namespace SelfX
         sealed class Result
         {
             public int Failed;
+            public int KeptInUse;
             public readonly List<string> Messages = new List<string>();
             public void Fail(string path, int error)
             {
                 Failed++;
                 if (Messages.Count < 20) Messages.Add("SELFX-SAFEDELETE-ERROR: " + path + " (Windows error " + error + ")");
+            }
+            // F17: an entry of another owner that is in use (no share-delete) in a folder that a user may change anyway: kept, no failure.
+            public void KeepInUse(string path)
+            {
+                KeptInUse++;
+                if (Messages.Count < 20) Messages.Add("SELFX-SAFEDELETE-INUSE: " + path + " (in use in a folder that a user can change; kept)");
             }
         }
 
@@ -339,8 +346,11 @@ namespace SelfX
 
         // Deletes the object behind the open handle: a link or file directly, a folder after its content. list is a handle of the same
         // object with FILE_LIST_DIRECTORY, or null when the entry was not listed as a folder.
-        static void RemoveOpen(SafeFileHandle handle, SafeFileHandle list, string path, Result result)
+        // F17: keepInUse (only below a folder that a user may change anyway): an entry that another handle holds without share-delete is
+        // kept and named instead of an error, and so is the folder that still holds it.
+        static void RemoveOpen(SafeFileHandle handle, SafeFileHandle list, string path, Result result, bool keepInUse = false)
         {
+            int keptBefore = result.KeptInUse;
             uint attributes;
             int error;
             if (!GetAttributes(handle, out attributes)) { result.Fail(path, Marshal.GetLastWin32Error()); return; }
@@ -354,16 +364,17 @@ namespace SelfX
                     List<Entry> children = new List<Entry>();
                     int listError;
                     if (!ListChildren(list, children, out listError)) { result.Fail(path, listError); return; }
-                    foreach (Entry child in children) RemoveEntry(list, path, child, result);
+                    foreach (Entry child in children) RemoveEntry(list, path, child, result, keepInUse);
                 }
                 if (DeleteByHandle(handle, out error)) return;
+                if (keepInUse && isFolder && error == ERROR_DIR_NOT_EMPTY && result.KeptInUse > keptBefore) { result.KeepInUse(path); return; }
                 // Someone added entries meanwhile: go through the folder again (bounded).
                 if (!(isFolder && error == ERROR_DIR_NOT_EMPTY && result.Failed == 0)) { result.Fail(path, error); return; }
             }
             result.Fail(path, ERROR_DIR_NOT_EMPTY);
         }
 
-        static void RemoveEntry(SafeFileHandle folder, string folderPath, Entry entry, Result result)
+        static void RemoveEntry(SafeFileHandle folder, string folderPath, Entry entry, Result result, bool keepInUse = false)
         {
             string path;
             bool listable, redirected;
@@ -373,38 +384,119 @@ namespace SelfX
                 if (redirected) { result.Fail(path, ERROR_CANT_RESOLVE_FILENAME); return; }
                 if (handle.IsInvalid)
                 {
+                    if (error == ERROR_SHARING_VIOLATION && keepInUse) { result.KeepInUse(path); return; }
                     if (error != ERROR_FILE_NOT_FOUND && error != ERROR_PATH_NOT_FOUND) result.Fail(path, error);
                     return;
                 }
-                RemoveOpen(handle, listable ? handle : null, path, result);
+                RemoveOpen(handle, listable ? handle : null, path, result, keepInUse);
+            }
+        }
+
+        // F17: true only when owner and rules of the folder could be read and an account that is not trusted owns it or may change it (for
+        // example Reports\<SID>, which its user may change). Such a user can put any entry there again right after a clean-up, so an
+        // entry of theirs that is in use there is kept instead of stopping the whole run. Rules that cannot be read count as false (strict).
+        static bool OthersCanChange(SafeFileHandle folder, HashSet<string> trusted)
+        {
+            // The owner of a folder can always change its rules, so an owner that is not trusted counts as well.
+            string problem = DataFolderProblem(folder, trusted);
+            return problem != null && (problem.StartsWith("can be changed by ", StringComparison.Ordinal) || problem == "is owned by an account that is not trusted");
+        }
+
+        // F17: true when the folder (held by another handle without share-read, so it cannot be listed) is a real folder of a trusted owner
+        // whose rules let an account that is not trusted change it (an area of a user, as Reports\<SID>); judged on a handle without
+        // FILE_LIST_DIRECTORY that does not follow a link.
+        static bool BusyFolderOthersCanChange(SafeFileHandle folder, string path, Entry entry, HashSet<string> trusted)
+        {
+            int error;
+            using (SafeFileHandle handle = OpenRelative(folder, entry.Name, READ_CONTROL | FILE_READ_ATTRIBUTES, FILE_DIRECTORY_FILE, out error))
+            {
+                uint attributes;
+                if (handle.IsInvalid || !PathMatches(handle, path) || !GetAttributes(handle, out attributes)) return false;
+                if ((attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0 || (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0) return false;
+                string owner = GetOwnerSid(handle);
+                return owner != null && trusted.Contains(owner) && OthersCanChange(handle, trusted);
+            }
+        }
+
+        // Judges an entry on the handle it is opened with: a link, an owner that cannot be read or an owner that is not trusted means it
+        // is removed. Returns false when the attributes cannot be read (error in result).
+        static bool MustRemove(SafeFileHandle handle, string path, HashSet<string> trusted, Result result, out bool remove)
+        {
+            remove = false;
+            uint attributes;
+            if (!GetAttributes(handle, out attributes)) { result.Fail(path, Marshal.GetLastWin32Error()); return false; }
+            string owner = GetOwnerSid(handle);
+            remove = (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0 || owner == null || !trusted.Contains(owner);
+            return true;
+        }
+
+        // F17: an entry that the first look judged for removal is opened again with DELETE and judged again on THAT handle, which then
+        // deletes it (a trusted entry that took its place meanwhile is kept). When another handle holds it without share-delete
+        // (ERROR_SHARING_VIOLATION) in a folder that a user may change anyway, it is kept and named; anywhere else that is an error.
+        static void RemoveJudged(SafeFileHandle folder, string folderPath, Entry entry, HashSet<string> trusted, bool othersCanChange, Result result)
+        {
+            string child;
+            bool listable, redirected;
+            int error;
+            using (SafeFileHandle handle = OpenChild(folder, folderPath, entry, DELETE | READ_CONTROL | FILE_READ_ATTRIBUTES, out child, out listable, out redirected, out error))
+            {
+                if (redirected) { result.Fail(child, ERROR_CANT_RESOLVE_FILENAME); return; }
+                if (handle.IsInvalid)
+                {
+                    if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) return;
+                    if (error == ERROR_SHARING_VIOLATION && othersCanChange) { result.KeepInUse(child); return; }
+                    result.Fail(child, error);
+                    return;
+                }
+                bool remove;
+                if (!MustRemove(handle, child, trusted, result, out remove) || !remove) return;
+                RemoveOpen(handle, listable ? handle : null, child, result, othersCanChange);
             }
         }
 
         // Folders and files that belong to a trusted owner are kept; links and entries of other owners are deleted. folder is a handle
-        // of folderPath with FILE_LIST_DIRECTORY.
+        // of folderPath with FILE_LIST_DIRECTORY and READ_CONTROL.
+        // F17: every entry is first opened without DELETE, so an entry of a trusted owner that a user holds open without share-delete (a
+        // report of their own in Reports\<SID>, opened in a program) no longer stops the clean-up and so every installation and update.
+        // DELETE is asked for only for an entry that is removed (RemoveJudged).
         static void CleanFolder(SafeFileHandle folder, string folderPath, HashSet<string> trusted, string skipFolder, Result result)
         {
             List<Entry> children = new List<Entry>();
             int listError;
             if (!ListChildren(folder, children, out listError)) { result.Fail(folderPath, listError); return; }
+            bool? othersCanChange = null;
             foreach (Entry entry in children)
             {
                 string child;
                 bool listable, redirected;
                 int error;
-                using (SafeFileHandle handle = OpenChild(folder, folderPath, entry, DELETE | READ_CONTROL | FILE_READ_ATTRIBUTES, out child, out listable, out redirected, out error))
+                using (SafeFileHandle handle = OpenChild(folder, folderPath, entry, READ_CONTROL | FILE_READ_ATTRIBUTES, out child, out listable, out redirected, out error))
                 {
                     if (redirected) { result.Fail(child, ERROR_CANT_RESOLVE_FILENAME); continue; }
                     if (handle.IsInvalid)
                     {
-                        if (error != ERROR_FILE_NOT_FOUND && error != ERROR_PATH_NOT_FOUND) result.Fail(child, error);
+                        if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) continue;
+                        // F17: a folder that another handle holds without share-read cannot be listed. It is kept and named when a user
+                        // may change it or the folder around it anyway; anywhere else that is an error.
+                        if (error == ERROR_SHARING_VIOLATION && listable)
+                        {
+                            if (othersCanChange == null) othersCanChange = OthersCanChange(folder, trusted);
+                            if (othersCanChange.Value || BusyFolderOthersCanChange(folder, child, entry, trusted)) { result.KeepInUse(child); continue; }
+                        }
+                        result.Fail(child, error);
                         continue;
                     }
+                    bool remove;
+                    if (!MustRemove(handle, child, trusted, result, out remove)) continue;
                     uint attributes;
                     if (!GetAttributes(handle, out attributes)) { result.Fail(child, Marshal.GetLastWin32Error()); continue; }
-                    string owner = GetOwnerSid(handle);
-                    bool isLink = (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
-                    if (isLink || owner == null || !trusted.Contains(owner)) { RemoveOpen(handle, listable ? handle : null, child, result); continue; }
+                    if (remove)
+                    {
+                        if (othersCanChange == null) othersCanChange = OthersCanChange(folder, trusted);
+                        handle.Dispose();
+                        RemoveJudged(folder, folderPath, entry, trusted, othersCanChange.Value, result);
+                        continue;
+                    }
                     if ((attributes & FILE_ATTRIBUTE_DIRECTORY) != 0 && !string.Equals(child.TrimEnd('\\'), skipFolder, StringComparison.OrdinalIgnoreCase))
                     {
                         if (!listable) { result.Fail(child, ERROR_DIRECTORY); continue; }
@@ -839,7 +931,7 @@ namespace SelfX
                             return 1;
                         }
                     }
-                    else using (SafeFileHandle handle = Open(full, FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY))
+                    else using (SafeFileHandle handle = Open(full, READ_CONTROL | FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY))
                     {
                         uint attributes;
                         if (handle.IsInvalid) { result.Fail(full, Marshal.GetLastWin32Error()); }

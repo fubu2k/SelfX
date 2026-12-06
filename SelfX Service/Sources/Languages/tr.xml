@@ -58,6 +58,8 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
+	                                            Texts of the session report proofread
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -189,7 +191,7 @@ ekte, {0} üzerindeki oturumuma ait günlükler yer alıyor; SelfX Service taraf
 Sorunun açıklaması:</SessionReport_Mail_Body>
 		<SessionReport_Mail_Body_Manual>Merhaba,
 
-{0} üzerindeki oturumuma ait günlükleri, SelfX Service tarafından {1} tarihinde toplanmış olarak, dosya halinde ekliyorum.
+SelfX Service tarafından {1} tarihinde toplanan, {0} üzerindeki oturumuma ait günlükleri dosya olarak ekliyorum.
 
 Sorunun açıklaması:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Cihaz günlüklerinin eklendiği bir e-posta açıldı. Sorununuzu açıklayın ve e-postayı gönderin.</Report_Mail_Opened_Text>
@@ -294,6 +296,7 @@ Sorunun açıklaması:</SessionReport_Mail_Body_Manual>
 		<Ticket_Info_Text>Bilet her zaman bu bilgisayarın cihaz bilgilerini (sistem bilgileri ve cihaz durumu) içerir. Tüm metni bir dosya olarak da kaydediyorum. Klasik Outlook'ta bilgiler e-postada yer alır ve dosya otomatik olarak eklenir. Başka bir e-posta programında bilgiler yalnızca dosyada bulunur; bu dosyayı siz kendiniz eklersiniz. E-postayı göndermeden önce her şeyi kontrol edebilirsiniz. Hiçbir şey otomatik olarak gönderilmez.</Ticket_Info_Text>
 		<Ticket_Open_Button>E-postayı açın</Ticket_Open_Button>
 		<Ticket_Kind_Text>Olay</Ticket_Kind_Text>
+		<SessionReport_Ticket_Kind>Oturum günlükleri</SessionReport_Ticket_Kind>
 		<Ticket_No_Info_Text>Cihaz bilgileri henüz toplanmadı.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>E-posta, cihaz bilgileri ekli olarak açıldı. Kontrol edip gönderin.</Ticket_Opened_Text>
 		<Ticket_Manual_Text>E-posta programınız açıldı. E-postada henüz ek yok: "{0}" dosyasını ekleyin. Dosya {1} konumunda; klasör zaten açık ve dosya seçili. E-postayı kontrol edip gönderin.</Ticket_Manual_Text>
@@ -701,7 +704,7 @@ Devam etmek istiyor musunuz?</Message>
 			<Message Id="Msg_SendSessionLogs_Explanation">Destek, bir sorunu bulmak için bu sunucudaki oturumunuzun günlüklerine ihtiyaç duyar. Eylem yalnızca kendi oturumunuzun verilerini ve kendi SelfX günlüklerinizi toplar. Diğer kullanıcılardan hiçbir şey okumaz ve sunucunun günlüklerini almaz. Desteğe yeni bir e-posta açılır. Klasik Outlook ile rapor otomatik eklenir. Başka bir posta programıyla rapor klasörü açılır ve dosyayı kendiniz eklersiniz. Hiçbir şey otomatik olarak gönderilmez. Rapor, sunucunun adını, oturumunuza ait bilgileri ve kendi SelfX günlüklerinizi içerir. Kullanıcı adları, adresler ve tanınabilen gizli bilgiler değiştirilir.</Message>
 			<Message Id="Msg_SendSessionLogs">SelfX şimdi kendi oturumunuzun günlüklerini topluyor. Bu kısa sürer. İndirilenler klasörünüzdeki yeni rapor dışında hiçbir şey değişmez.
 
-Rapor, sunucunun adını, oturumunuza ait bilgileri ve kendi SelfX günlüklerinizi içerir. Kullanıcı adları, adresler ve tanınabilen gizli bilgiler değiştirilir. Diğer kullanıcılardan hiçbir şey ve sunucu günlükleri içermez. Hazır olduğunda desteğe yeni bir e-posta açılır. Klasik Outlook ile rapor otomatik eklenir. Başka bir posta programıyla rapor klasörü de açılır: dosyayı kendiniz ekleyin. Sorununuzu açıklayın ve e-postayı gönderin.
+Rapor, sunucunun adını, oturumunuza ait bilgileri ve kendi SelfX günlüklerinizi içerir. Kullanıcı adları, adresler ve tanınabilen gizli bilgiler değiştirilir. Diğer kullanıcılara ait hiçbir veri ve sunucu günlüğü içermez. Hazır olduğunda desteğe yeni bir e-posta açılır. Klasik Outlook ile rapor otomatik eklenir. Başka bir posta programıyla rapor klasörü de açılır: dosyayı kendiniz ekleyin. Sorununuzu açıklayın ve e-postayı gönderin.
 
 Devam etmek istiyor musunuz?</Message>
 		</Messages>

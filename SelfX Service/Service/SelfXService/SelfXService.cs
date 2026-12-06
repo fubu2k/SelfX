@@ -387,6 +387,29 @@ Notes:
                                               a policy value that is not valid or cannot be read, or <IME|Defender|BitLocker Enabled="false" /> in
                                               Health_Config.xml) no longer makes its script a System action (IsHealthCheckSwitchedOff in
                                               TryGetSystemAction and IsRemediationNeeded); PolicyServiceValueNames names the three values
+    3.1.1    2026-12-06  fubu2k               F17: the clean-up of the data folder (/securedata:, /cleandata:, SafeTree.CleanFolder) opens every entry first
+                                              without DELETE and keeps an entry of a trusted owner without asking for DELETE, so a report that a
+                                              user holds open without share-delete no longer stops every installation and update; an entry to remove
+                                              is opened again with DELETE and judged again on that handle; when it is in use in a folder that a user
+                                              may change anyway (Reports\<SID>) it is kept and named (SELFX-SAFEDELETE-INUSE), elsewhere an error
+    3.1.1    2026-12-06  fubu2k               F20: BlockedActions no longer lifts its block while group policy writes the list again (it deletes every
+                                              value first, also with gpupdate /force without a change) or while the key cannot be read. A protected
+                                              reading is settled only when BlockedActions was last written at least PolicyListSettleSeconds (60 s)
+                                              before it (RegQueryInfoKeyW on the open key, read after the values; a time in the future is not
+                                              settled), or, without the sub key or the key, when the readings found it missing without a break for
+                                              the window (TickCount64; without the sub key the policy key must also be written before the window).
+                                              A settled reading replaces the kept Ids; any other reading adds its Ids, and RUN and APPRETRY of a
+                                              script of a kept Id are refused with R41 (rate limited, event 4002) for every caller. An unprotected
+                                              key still blocks nothing; an Id that the administrator removed is allowed at the first settled reading
+    3.1.1    2026-12-06  fubu2k               The job object of a run is held in a SafeHandle (SafeJobHandle): closed exactly once, never used after the
+                                              close and never while its number could belong to another handle; AssignProcessToJobObject takes the
+                                              SafeHandle of the process. A run that the stop of the service ended (EndRunJobs, TerminateForStop) gives
+                                              event 4012 with the result ServiceStopped and no exit code (a run that ended with 0 before stays a success);
+                                              the answer stays DONE with the exit code. PowerShell 7 is checked for its signature before every start, as
+                                              Install.ps1 does: a valid embedded Authenticode signature, a chain that ends in one of the two Microsoft roots
+                                              and the signer Microsoft Corporation (CN and O, exact), read through a handle that stays open without write
+                                              and delete sharing until the script has ended (no revocation check, offline); otherwise nothing starts (R42,
+                                              event 4003, answer ERROR PowerShell 7 is not trusted)
 */
 
 using System;
@@ -465,6 +488,8 @@ namespace SelfX
         const string ReasonPowerShellMissing = "R23";
         const string ReasonPowerShellUnprotected = "R24";
         const string ReasonPowerShellTooOld = "R25";
+        // PowerShell 7 has no valid signature of Microsoft Corporation under a fixed Microsoft root, or it cannot be opened for the check.
+        const string ReasonPowerShellUntrusted = "R42";
         const string ReasonInstallationUnprotected = "R26";
         const string ReasonInstallationIncomplete = "R27";
         const string ReasonTrustAnchor = "R28";
@@ -489,6 +514,9 @@ namespace SelfX
         // F10: RUN or APPRETRY while a health run (of a user or the background check) is in progress and another caller waits in the queue
         // for an action before this one; without such a caller the action runs next to the check, as before.
         const string ReasonActionWaitsForHealth = "R38";
+        // F20: the policy as read now does not block the script, but BlockedActions is not settled (changed or missing less than
+        // PolicyListSettle ago, written in the future, or it cannot be read) and an Id of a protected reading blocks it; refused for every caller.
+        const string ReasonPolicyHeld = "R41";
 
         // F8: the caller already started MaxActionStartsPerUserPerHour System actions (RUN and APPRETRY together) in the last
         // ActionStartWindow. The answer is BUSY (the window waits and tries again, as with R18 and R19).
@@ -577,8 +605,8 @@ namespace SelfX
         // F8: at most this many System actions (RUN and APPRETRY together) start for one caller SID in ActionStartWindow (sliding);
         // a further request is BUSY (R36). The start times are kept over a restart (AuditLimitsFileName). What one user can add to the
         // audit log in an hour: 20 actions of about 1 KB (1.5 KB with output outside ASCII) = 20 KB; the check problems of all users
-        // together (CheckProblemReasons) at most about 7 KB (20 KB); HEALTH, refusals and errors nothing. That is at most about 27 KB an
-        // hour, 650 KB a day (50 KB, 1.2 MB): a line of the audit log is pushed out only after at least 15 MB of later lines (the audit
+        // together (CheckProblemReasons) at most about 7.5 KB (22 KB); HEALTH, refusals and errors nothing. That is at most about 28 KB an
+        // hour, 670 KB a day (52 KB, 1.25 MB): a line of the audit log is pushed out only after at least 15 MB of later lines (the audit
         // log and its three older files hold 20 MB), after about 23 days at the earliest (about 12 days). A restart of the device adds
         // the start and stop lines of the service, about 1 KB, and resets neither limit; a restart takes about a minute, so a user who
         // also restarts the device without a pause adds at most about 60 KB more an hour: about 2 MB a day in all, about 7 days at the
@@ -592,11 +620,11 @@ namespace SelfX
         // CheckProblemRepeatInterval, whoever caused it (RUN, APPRETRY, HEALTH, background check); every further line of that code goes
         // to RequestLogName through the rate limit. The key is the fixed code, never the text, so the table holds at most
         // CheckProblemReasons.Length entries and is never cleared; the times are kept over a restart (AuditLimitsFileName). Bound:
-        // 11 codes x 1 line an hour x at most MaxLogMessageLength (600) characters = at most about 7 KB an hour (about 20 KB with text
+        // 12 codes x 1 line an hour x at most MaxLogMessageLength (600) characters = at most about 7.5 KB an hour (about 22 KB with text
         // outside ASCII). A file in use (R38) is never a line of the audit log.
         static readonly TimeSpan CheckProblemRepeatInterval = TimeSpan.FromHours(1);
         static readonly string[] CheckProblemReasons = { ReasonServiceStopping, ReasonDataFolderUnsafe, ReasonPowerShellMissing, ReasonPowerShellUnprotected,
-            ReasonPowerShellTooOld, ReasonInstallationUnprotected, ReasonInstallationIncomplete, ReasonTrustAnchor, ReasonSignature, ReasonFilesDiffer, ReasonJobUnavailable };
+            ReasonPowerShellTooOld, ReasonPowerShellUntrusted, ReasonInstallationUnprotected, ReasonInstallationIncomplete, ReasonTrustAnchor, ReasonSignature, ReasonFilesDiffer, ReasonJobUnavailable };
         readonly Dictionary<string, DateTime> checkProblemLogged = new Dictionary<string, DateTime>(StringComparer.Ordinal);
         // F8: the record of both limits of the audit log (the start times of actionStarts and the times of checkProblemLogged), so a
         // restart of the service or the device gives nobody new starts or new lines: Cache\AuditLimits.json (SYSTEM and administrators
@@ -712,6 +740,8 @@ namespace SelfX
         const string LoadDriverPrivilege = "SeLoadDriverPrivilege";
         // Result field of event 4012 when the privilege could not be removed from a child (the run is ended, fail closed).
         const string PrivilegeErrorResult = "PrivilegeError";
+        // Result field of event 4012 when the stop of the service ended the run (EndRunJobs); the exit code field is "-".
+        const string ServiceStoppedResult = "ServiceStopped";
         // Longest wait for a child to end after its job was ended or after Kill (EndChild).
         const int ChildEndWaitMs = 10000;
         // R6a: answer when the job object of a run cannot be created or PowerShell cannot join it (R32). A plain error for the window.

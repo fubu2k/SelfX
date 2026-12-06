@@ -58,6 +58,7 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -294,6 +295,7 @@
 		<Ticket_Info_Text>ตั๋วแจ้งปัญหาจะมีข้อมูลอุปกรณ์ของพีซีเครื่องนี้ (ข้อมูลระบบและสถานะอุปกรณ์) เสมอ ฉันบันทึกข้อความทั้งหมดเป็นไฟล์ด้วย ใน Outlook แบบคลาสสิก ข้อมูลจะอยู่ในอีเมลและไฟล์จะถูกแนบให้อัตโนมัติ กับโปรแกรมอีเมลอื่น ข้อมูลจะอยู่ในไฟล์เท่านั้น ซึ่งคุณต้องแนบเอง คุณตรวจสอบทุกอย่างได้ก่อนส่งอีเมล ไม่มีสิ่งใดถูกส่งโดยอัตโนมัติ</Ticket_Info_Text>
 		<Ticket_Open_Button>เปิดอีเมล</Ticket_Open_Button>
 		<Ticket_Kind_Text>เหตุการณ์</Ticket_Kind_Text>
+		<SessionReport_Ticket_Kind>บันทึกเซสชัน</SessionReport_Ticket_Kind>
 		<Ticket_No_Info_Text>ยังไม่ได้รวบรวมข้อมูลอุปกรณ์</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>เปิดอีเมลพร้อมแนบข้อมูลอุปกรณ์แล้ว โปรดตรวจสอบและส่ง</Ticket_Opened_Text>
 		<Ticket_Manual_Text>เปิดโปรแกรมอีเมลของคุณแล้ว อีเมลยังไม่มีไฟล์แนบ โปรดแนบไฟล์ "{0}" ไฟล์อยู่ใน {1} โฟลเดอร์เปิดอยู่แล้วและเลือกไฟล์ไว้แล้ว โปรดตรวจสอบอีเมลแล้วส่ง</Ticket_Manual_Text>

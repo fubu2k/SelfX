@@ -21,7 +21,7 @@
     Name    : Test-SafeDelete.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.3
+    Version : 3.1.4
     Exit code: 0 = all checks passed (or skipped), 1 = errors found
 
     History:
@@ -37,6 +37,9 @@
                                               the service (partial files)
     3.1.3    2026-12-06  fubu2k               F1: /securedata: wrong arguments, a held folder of another owner (refused, unchanged), a junction as the data
                                               folder (target neither locked nor cleaned), one handle for every decision (static)
+    3.1.4    2026-12-06  fubu2k               F17: a file and a folder of a trusted owner held open without share-delete are kept without an error; an
+                                              entry to remove that is held in a folder that a user may change is kept and named (INUSE), the other
+                                              entries go; the first open of an entry has no DELETE (static)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -138,6 +141,29 @@ try {
 	Assert-Equal (Test-Path -LiteralPath $data -PathType Container) $true 'cleandata: the folder itself is kept'
 	$r = Invoke-Helper @("/cleandata:$(Join-Path $temp 'Data')", "/trusted:$me")
 	Assert-Equal $r.Ok $true 'cleandata on an empty folder'
+
+	# 6a. F17: a user holds an entry open without share-delete (a report of their own, opened in a program). An entry of a trusted owner
+	# is kept without an error; an entry to remove in a folder that a user may change (here: the account of the test is not trusted, and
+	# the folder gives it full control) is kept and named, the other entries are removed, and the result stays ok.
+	$busy = Join-Path $temp 'Busy'
+	[void][IO.Directory]::CreateDirectory((Join-Path $busy 'Reports\S-1-5-21-1-2-3-1001'))
+	$report = Join-Path $busy 'Reports\S-1-5-21-1-2-3-1001\DeviceLogs-PC-1-20261206-101010.zip'
+	[IO.File]::WriteAllText($report, 'report')
+	$stream = [IO.File]::Open($report, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+	try { $r = Invoke-Helper @("/cleandata:$busy", "/trusted:$me") } finally { $stream.Dispose() }
+	Assert-Equal "$($r.Ok)/$($r.Output -match 'INUSE')" 'True/False' "F17: a held file of a trusted owner is kept without an error ($($r.Output))"
+	Assert-Equal (Test-Path -LiteralPath $report) $true 'F17: the held file of a trusted owner stays'
+	Push-Location -LiteralPath (Join-Path $busy 'Reports\S-1-5-21-1-2-3-1001')
+	try { $r = Invoke-Helper @("/cleandata:$busy", "/trusted:$me") } finally { Pop-Location }
+	Assert-Equal "$($r.Ok)/$($r.Output -match 'INUSE')" 'True/False' "F17: a held folder of a trusted owner is kept and cleaned without an error ($($r.Output))"
+	[IO.File]::WriteAllText((Join-Path $busy 'other.txt'), 'x')
+	$stream = [IO.File]::Open($report, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+	try { $r = Invoke-Helper @("/cleandata:$busy", '/trusted:S-1-5-99-1') } finally { $stream.Dispose() }
+	Assert-Equal $r.Ok $true "F17: an entry in use in a folder that a user may change does not stop the clean-up ($($r.Output))"
+	Assert-Equal ($r.Output -match [regex]::Escape("SELFX-SAFEDELETE-INUSE: $report")) $true "F17: the entry in use is named ($($r.Output))"
+	Assert-Equal "$(Test-Path -LiteralPath $report)/$(Test-Path -LiteralPath (Join-Path $busy 'other.txt'))" 'True/False' 'F17: the entry in use stays, the other entry is removed'
+	$r = Invoke-Helper @("/cleandata:$busy", '/trusted:S-1-5-99-1')
+	Assert-Equal "$($r.Ok)/$(Test-Path -LiteralPath (Join-Path $busy 'Reports'))" 'True/False' "F17: once it is closed, the entry is removed ($($r.Output))"
 
 	# 6b. F1, /securedata: (the data folder of Install.ps1). A folder can get the owner Administrators only with administrator rights, so
 	#     a run without them checks what needs no such right; Test-InstallBinaries.ps1 runs Initialize-SelfXDataFolder with them.
@@ -472,7 +498,16 @@ public static class SelfXTestReparse
 	# R7: the helper is the file Service\SelfXService\SafeTree.cs (from its class to the end of the file).
 	$serviceSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXService\SafeTree.cs') -Raw
 	$safeTree = $serviceSource.Substring($serviceSource.IndexOf('public static class SafeTree'))
-	Assert-Equal ([regex]::Matches($safeTree, 'OpenChild\(').Count) 5 'in-place race: RemoveEntry, CleanFolder, CleanOld and CleanRunFiles (R1) open children with OpenChild'
+	Assert-Equal ([regex]::Matches($safeTree, 'OpenChild\(').Count) 6 'in-place race: RemoveEntry, CleanFolder, RemoveJudged (F17), CleanOld and CleanRunFiles (R1) open children with OpenChild'
+	# F17: the first open of an entry in CleanFolder asks for no DELETE; only RemoveJudged does, and judges the entry again on that handle.
+	$cleanBody = [regex]::Match($safeTree, '(?s)static void CleanFolder\(.*?
+        }?
+').Value
+	Assert-Equal ($cleanBody.Contains('OpenChild(folder, folderPath, entry, READ_CONTROL | FILE_READ_ATTRIBUTES,') -and -not $cleanBody.Contains('DELETE')) $true 'F17: CleanFolder opens an entry without DELETE'
+	$judgedBody = [regex]::Match($safeTree, '(?s)static void RemoveJudged\(.*?
+        }?
+').Value
+	Assert-Equal ($judgedBody.Contains('OpenChild(folder, folderPath, entry, DELETE | READ_CONTROL | FILE_READ_ATTRIBUTES,') -and $judgedBody.IndexOf('MustRemove(handle') -lt $judgedBody.IndexOf('RemoveOpen(handle')) $true 'F17: RemoveJudged judges the entry again on the handle that deletes it'
 	Assert-Equal ([regex]::Matches($safeTree, '(?m)^\s+using \(SafeFileHandle handle = Open\((child|path),').Count) 0 'in-place race: no child is opened by its path'
 	Assert-Equal ($safeTree -match 'EnumerateFileSystemEntries|Directory\.Get|new DirectoryInfo') $false 'relative open: no folder is listed by its path'
 	Assert-Equal ($safeTree.Contains('RootDirectory = folder.DangerousGetHandle()') -and $safeTree.Contains('FILE_OPEN_REPARSE_POINT_OPTION') -and $safeTree.Contains('FileFullDirectoryRestartInfo')) $true 'relative open: entries are listed through the folder handle and opened relative to it without following a link'

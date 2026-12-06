@@ -179,7 +179,7 @@ has a unique `Id`. The translations are linked through this `Id`.
 | `TerminalServer` | Required. `Show`: the action only affects the own session or profile and is offered on a terminal server (Windows Server). `Hide`: it affects the whole device or all users and is hidden there. Use the same value on every entry of the same script. |
 | `Disruptive` | Optional. `True` marks an action that closes a program, restarts the network adapters or restarts the device and can therefore end a meeting. Only the value `True` is valid. Use the same value on every entry of a script (`Test-Catalog.ps1` checks this). See [Hint before disruptive actions](#hint-before-disruptive-actions). |
 | `Environment` | Optional. `TerminalServer`: the entry is offered only on a terminal server (Windows Server), never on a PC. Only for `User` actions with `TerminalServer` = `Show`. Without the element the entry is offered in both modes. Any other value is never offered. |
-| `Post_Action` | `MailReport` (only for `System`) opens an e-mail to support with the report after a successful run. `MailSessionReport` (only for `User` with `Environment` = `TerminalServer`) does the same with the session report of the own account, see [Terminal server](#terminal-server-windows-server). |
+| `Post_Action` | `MailReport` (only for `System`) opens an e-mail to support with the report after a successful run; its subject starts with `[SelfX]` (for example `[SelfX] Device logs from <device>`). `MailSessionReport` (only for `User` with `Environment` = `TerminalServer`) does the same with the session report of the own account, see [Terminal server](#terminal-server-windows-server). |
 
 Example:
 
@@ -255,6 +255,11 @@ cuts ends with a fixed line; `Notes.txt` in the package says which limit was rea
 other reports in `Downloads\<Report_Folder_Name>` of the user (with `DeviceLogs_Compress` = `False` as `.txt`);
 own reports older than 14 days are deleted there. SelfX opens the e-mail to support; nothing is sent automatically.
 The ticket does not carry the package; the user attaches the file to the e-mail of the report.
+With the ticket on (`Ticket_Enabled`), this e-mail goes the way of a ticket: to the ticket address of the device
+(`Ticket_Mail` or the address of its [assignment](#ticket-by-e-mail)) with its Cc, with the subject of a ticket
+(`[<Ticket_Tag> Session logs] <server>`) and the fixed fields of a ticket (time, server, assignment, Windows build, SelfX version)
+above the text. It carries no free text and no device information; the package holds the filtered data of the session.
+With the ticket off, it goes to `Support_Mail` with its own subject, which starts with `[SelfX]` (for example `[SelfX] Session logs from <server>`).
 
 The check of other signed-in sessions (`OtherSessions`, active or disconnected) works the same in both modes.
 
@@ -901,12 +906,17 @@ describes the problem and sends the e-mail themselves.
 *Downloads › SelfX Reports*, never the whole path of the profile.
 
 - The folder is used only when the *Downloads* folder is a local folder on a fixed drive (no network path, no network
-  or removable drive), when neither *Downloads* nor the folder below it is a junction or a link, when *Downloads* is not
-  inside a OneDrive folder (the report holds logs and should not be synchronized) and when the user owns the folder.
-  Otherwise SelfX uses `%LOCALAPPDATA%\SelfX\Reports`, says "a SelfX folder in your user profile" and writes the reason
-  (not the path) to the user log.
-- Rights: the folder inherits the rights of the profile (the user, SYSTEM, administrators). Everything runs with the
-  rights of the signed-in user; no SYSTEM process writes there.
+  or removable drive) inside the profile of the user, when neither *Downloads*, nor a folder between the profile and it,
+  nor the folder below it is a junction or a link, when *Downloads* is not inside a OneDrive folder (the report holds logs
+  and should not be synchronized), when the user owns the folder and when no other account has a right on it.
+  Otherwise SelfX uses `%LOCALAPPDATA%\SelfX\Reports` (with the same checks), says "a SelfX folder in your user profile"
+  and writes the reason (not the path) to the user log. A *Downloads* folder that was moved out of the profile (for example
+  to `D:\Downloads`) is therefore not used: there other accounts can often read new folders.
+- Rights: SelfX creates the folder with rights for the user, SYSTEM and the administrators only, not inherited from above.
+  An existing folder where another account has a right (also a rule that only new files would inherit) is not used. Everything
+  runs with the rights of the signed-in user; no SYSTEM process writes there.
+- Files that an earlier version wrote into a folder that SelfX now refuses stay there with their rights; SelfX does not
+  delete or change them. Delete them by hand when the folder can be read by other accounts.
 - Files are written as new files; SelfX never follows a link there. When the user creates the next ticket or report, SelfX
   deletes its own files of these two name patterns that are older than 14 days, in this folder and in the former folder
   `%LOCALAPPDATA%\SelfX\Reports`; never other files, folders or files of another account, and nothing through a link.

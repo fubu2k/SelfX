@@ -58,6 +58,8 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
+	                                            Texts of the session report proofread
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -189,7 +191,7 @@
 問題描述：</SessionReport_Mail_Body>
 		<SessionReport_Mail_Body_Manual>您好，
 
-我將我在 {0} 上的工作階段記錄以檔案形式附上，由 SelfX Service 於 {1} 收集。
+現以檔案形式附上我在 {0} 上的工作階段記錄（由 SelfX Service 於 {1} 收集）。
 
 問題描述：</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>已開啟一封附有裝置記錄的電子郵件。請描述您的問題並傳送電子郵件。</Report_Mail_Opened_Text>
@@ -294,6 +296,7 @@
 		<Ticket_Info_Text>工單一律包含這台電腦的裝置資訊（系統資訊和裝置狀態）。我會把完整文字儲存為一個檔案。使用傳統版 Outlook 時，資訊會在郵件中，檔案會自動附加；使用其他郵件程式時，資訊只在檔案中，需要您自行附加。傳送前您可以檢查所有內容。不會自動傳送任何內容。</Ticket_Info_Text>
 		<Ticket_Open_Button>開啟電子郵件</Ticket_Open_Button>
 		<Ticket_Kind_Text>事件</Ticket_Kind_Text>
+		<SessionReport_Ticket_Kind>工作階段記錄</SessionReport_Ticket_Kind>
 		<Ticket_No_Info_Text>尚未收集裝置資訊。</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>已開啟電子郵件，並附上裝置資訊。請檢查後傳送。</Ticket_Opened_Text>
 		<Ticket_Manual_Text>已開啟您的郵件程式。郵件中還沒有附件：請附加檔案「{0}」。該檔案位於 {1}，資料夾已開啟，檔案已選取。請檢查郵件後傳送。</Ticket_Manual_Text>

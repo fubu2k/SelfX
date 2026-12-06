@@ -230,6 +230,76 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Nicht auf einem Gerät ausprobiert: Erkennung und Deinstallation unter Intune, ein erneuter Versuch der Deinstallation nach 1618 mit
   einem vorbereiteten Ordner, ein Bericht auf einem Gerät mit zwei Nutzern und der Assistent auf einer gemeinsam genutzten
   Build-Maschine (die automatischen Tests liefen, in Windows PowerShell 5.1 und PowerShell 7).
+- Eine gesperrte Aktion (`BlockedActions` der Richtlinie) bleibt gesperrt, während die Gruppenrichtlinie die Liste neu schreibt. Die
+  Gruppenrichtlinie löscht die Werte der Liste und schreibt sie neu, jedes Mal wenn sie die Richtlinie anwendet, mit `gpupdate /force`
+  auch ohne Änderung; eine Anfrage in diesem Moment fand keine Sperre, und der Dienst startete die gesperrte Aktion als SYSTEM. Jetzt
+  nimmt der Dienst ein Lesen der Liste erst dann als endgültig, wenn die Liste zuletzt vor mindestens 60 Sekunden geschrieben wurde,
+  und eine fehlende Liste oder einen fehlenden Richtlinienschlüssel erst, wenn er sie 60 Sekunden lang ohne Unterbrechung fehlend
+  gefunden hat. Bis dahin bleibt jede ID gesperrt, die der Dienst vorher in der Liste gelesen hat, auch solange die Liste leer, erst zum
+  Teil geschrieben, nicht vorhanden oder nicht lesbar ist. Eine solche Anfrage wird für jeden Nutzer abgelehnt, mit dem Grundcode `R41`
+  in `SelfXService.Requests.log`.
+- Geändertes Verhalten: Eine ID, die ein Administrator aus `BlockedActions` entfernt, ist erlaubt, sobald die Liste 60 Sekunden lang
+  nicht geschrieben wurde, oder höchstens etwa anderthalb Minuten, nachdem die ganze Liste oder der Richtlinienschlüssel entfernt wurde
+  (vorher sofort); solange die Gruppenrichtlinie die Liste weiter schreibt oder der Schlüssel nicht lesbar ist, bleibt sie gesperrt. Wird die Uhr des Geräts zurückgestellt, liegt die Zeit des letzten Schreibens in der Zukunft, und die IDs bleiben
+  gesperrt, bis die Uhr sie um 60 Sekunden überschritten hat. Ein ungeschützter Richtlinienschlüssel (Ereignis 4019) hebt weiter jede
+  Sperre sofort auf. Nicht auf einem Gerät ausprobiert: eine Sperre während `gpupdate /force` mit einer echten Gruppenrichtlinie; die
+  Tests bauen die Zustände der Liste in einem Testschlüssel nach.
+
+- Ein Bericht, den ein Nutzer in einem Programm offen hält (oder ein Ordner von ihm in `ProgramData\SelfX\Reports`), stoppt die
+  Installation und jedes Update nicht mehr. Vorher verlangte das Aufräumen des Datenordners für jeden Eintrag das Recht zum Löschen,
+  auch für Einträge, die es behält, und eine Datei, die ohne Freigabe zum Löschen offen war, beendete die Installation mit Exit-Code 1.
+  Jetzt wird ein Eintrag von SYSTEM oder den Administratoren ohne dieses Recht geprüft; ein zu entfernender Eintrag, der in einem
+  Ordner in Benutzung ist, den sein Nutzer ohnehin ändern darf, bleibt und wird im Protokoll der Installation genannt
+  (`SELFX-SAFEDELETE-INUSE`), der Rest wird entfernt. Anderswo bleibt ein Eintrag in Benutzung ein Fehler. Nicht geändert: Ein
+  `ProgramData\SelfX`, den ein Standardnutzer vor der ersten Installation angelegt hat und offen hält, stoppt die Installation weiterhin
+  (als Administrator löschen oder diesen Nutzer abmelden).
+- *Protokolle an den Support senden* und das Ticket nutzen den Ordner in *Downloads* nur, wenn *Downloads* im Profil des Nutzers liegt,
+  ohne Verknüpfung zwischen Profil und *Downloads*, und nur, solange kein anderes Konto ein Recht auf den Ordner hat. Ein neuer Ordner
+  wird mit Rechten nur für den Nutzer, SYSTEM und die Administratoren angelegt. Vorher bestand ein auf ein anderes Laufwerk verschobener
+  *Downloads*-Ordner (zum Beispiel `D:\Downloads`) die Prüfungen, und die Berichte dort erbten die Rechte dieses Laufwerks, mit denen
+  andere Nutzer sie oft lesen konnten. Geändertes Verhalten: Ein solcher *Downloads*-Ordner wird nicht genutzt; SelfX nimmt
+  `%LOCALAPPDATA%\SelfX\Reports` (mit denselben Prüfungen). Dateien, die eine frühere Version dort geschrieben hat, bleiben; lösche sie von
+  Hand, wenn andere Konten den Ordner lesen können.
+- `Uninstall.ps1 -RemoveLogs` lässt einen leeren `%ProgramData%\SelfX` zurück, den nur SYSTEM und die Administratoren öffnen können.
+  Vorher konnte ein Standardnutzer den Ordner nach der Deinstallation anlegen und eine Inventardatei schreiben, die eine
+  Datensammlungsregel übernahm. Die Beispielregel `SelfX-Inventory-DCR.json` verwirft jetzt Zeilen mit einem anderen Schema und setzt
+  eine Zeit in der Zukunft auf die Zeit der Aufnahme; `docs/de/Monitoring.md` empfiehlt, die Regel nur Geräten mit installiertem SelfX
+  zuzuordnen. Zeilen eines Geräts, auf dem SelfX nie installiert war, bleiben nicht vertrauenswürdig. Die Transformation einer
+  bestehenden Regel von Hand ändern.
+- Das Protokoll der SelfX-Teile, die als SYSTEM oder als Administrator laufen (`%ProgramData%\SelfX\Logs`), prüft jede Zeile an der
+  offenen Datei: Datenordner und `Logs` werden vor und nach dem Öffnen geprüft (keine Verknüpfung, Besitzer SYSTEM oder die
+  Administratoren, kein anderes Konto darf sie ändern), dazu Besitzer und Rechte der offenen Datei selbst. Schlägt eine Prüfung fehl,
+  wird die Zeile nicht geschrieben. Vorher wurden die Ordner einmal beim Start über ihren Pfad geprüft.
+- SYSTEM-Aktionen starten nur mit einem von Microsoft signierten PowerShell 7. Vor jedem Start prüft der Dienst jetzt die Signatur
+  von `pwsh.exe` so, wie `Install.ps1` es tut: eine gültige Signatur, eines der zwei Microsoft-Stammzertifikate und den Signierer
+  Microsoft Corporation. Die Datei bleibt bis zum Ende des Skripts gegen Änderungen gesperrt. Sonst startet nichts: Die Antwort ist
+  `ERROR PowerShell 7 is not trusted`, der Grundcode R42, das Ereignis 4003. Die Prüfung arbeitet offline und prüft daher nicht, ob
+  ein Zertifikat gesperrt wurde.
+- Eine SYSTEM-Aktion, die der Stopp des Dienstes beendet, meldet jetzt Ereignis 4012 mit dem Ergebnis `ServiceStopped` und ohne
+  Exitcode. Vorher zeigte es den Exitcode 1, den Windows beim Beenden des Prozesses setzt.
+- `Install.ps1` läuft nur einmal gleichzeitig. Ein zweiter Lauf, zum Beispiel Intune und ein Lauf von Hand, ändert nichts, solange
+  der erste noch läuft, und endet mit Exitcode 1618, damit Intune es später erneut versucht. Die Sperre ist die Datei
+  `<Installationsordner>.InstallLock` neben dem Installationsordner. Sie verschwindet, wenn der Lauf endet.
+- Der Dienst hält das Job-Objekt eines Laufs in einem Handle-Typ, den Windows genau einmal schließt. Am Verhalten ändert sich nichts.
+- Nicht auf einem Gerät ausprobiert: ein Update von PowerShell 7 während der Dienst läuft, ein Stopp des Dienstes während einer
+  Aktion und zwei gleichzeitige Läufe von `Install.ps1` unter Intune (die automatischen Tests liefen).
+- Der Bericht der Geräteprotokolle liest die eigenen Nutzerprotokolle mit derselben Prüfung wie der Sitzungsbericht: nur unter
+  den eigenen Protokollordnern, kein Ordner und kein Link, und an der geöffneten Datei eine einfache Datei des Nutzers. Vorher
+  wurde an der geöffneten Datei nur der Eigentümer geprüft.
+- Der Sitzungsbericht arbeitet nur in PowerShell 7, wie das Fenster. Die Zweige für Windows PowerShell 5.1 wurden entfernt.
+- Mit eingeschaltetem Ticket geht die E-Mail des Sitzungsberichts auf einem Terminalserver den Weg eines Tickets: an die
+  Ticket-Adresse des Geräts mit ihrem Cc, mit dem Betreff eines Tickets (`[<Ticket_Tag> Sitzungsprotokolle] <Server>`) und den
+  festen Feldern eines Tickets über dem Text. Mit ausgeschaltetem Ticket geht sie wie bisher an `Support_Mail`; ihr Betreff
+  beginnt jetzt mit `[SelfX]`, damit man die E-Mail erkennt und filtern kann. Neuer Text
+  `SessionReport_Ticket_Kind` in allen 24 Sprachen.
+- Der Betreff der E-Mail mit den Geräteprotokollen beginnt jetzt auch mit `[SelfX]` (zum Beispiel
+  `[SelfX] Geräteprotokolle von PC-0815`). Eine Regel im Helpdesk, die auf den alten Betreff prüft, muss angepasst werden.
+- Die Texte des Sitzungsberichts wurden in allen 24 Sprachen gegengelesen. Deutsch: „Mit dem klassischen Outlook wird der
+  Bericht gleich angehängt“ (auch in den Texten der Geräteprotokolle und des Tickets).
+- Nicht auf einem Gerät ausprobiert: die E-Mail des Sitzungsberichts mit eingeschaltetem Ticket und Ticket-Zuordnung auf einem
+  Terminalserver (die automatischen Tests liefen).
+- Nicht auf einem Gerät ausprobiert: ein offener Bericht während eines Updates, ein verschobener *Downloads*-Ordner auf einem zweiten
+  Laufwerk, `-RemoveLogs` unter Intune und die neue Transformation in einem Log-Analytics-Arbeitsbereich (die automatischen Tests liefen).
 
 ### Für Nutzer
 

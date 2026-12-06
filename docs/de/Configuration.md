@@ -184,7 +184,7 @@ Aktion hat eine eindeutige `Id`. Die Übersetzungen werden über diese `Id` zuge
 | `TerminalServer` | Pflicht. `Show`: Die Aktion betrifft nur die eigene Sitzung oder das eigene Profil und wird auf einem Terminalserver (Windows Server) angeboten. `Hide`: Sie betrifft das ganze Gerät oder alle Nutzer und wird dort ausgeblendet. Verwende bei allen Einträgen desselben Skripts denselben Wert. |
 | `Disruptive` | Optional. `True` kennzeichnet eine Aktion, die ein Programm schließt, die Netzwerkadapter neu startet oder das Gerät neu startet und damit eine Besprechung beenden kann. Gültig ist nur der Wert `True`. Bei allen Einträgen eines Skripts derselbe Wert (`Test-Catalog.ps1` prüft das). Siehe [Hinweis vor störenden Aktionen](#hinweis-vor-störenden-aktionen). |
 | `Environment` | Optional. `TerminalServer`: Der Eintrag wird nur auf einem Terminalserver (Windows Server) angeboten, nie auf einem PC. Nur bei `User`-Aktionen mit `TerminalServer` = `Show`. Ohne das Element wird der Eintrag in beiden Modi angeboten. Jeder andere Wert wird nie angeboten. |
-| `Post_Action` | `MailReport` (nur bei `System`) öffnet nach einem erfolgreichen Lauf eine E-Mail an den Support mit dem Bericht. `MailSessionReport` (nur bei `User` mit `Environment` = `TerminalServer`) tut das mit dem Sitzungsbericht des eigenen Kontos, siehe [Terminalserver](#terminalserver-windows-server). |
+| `Post_Action` | `MailReport` (nur bei `System`) öffnet nach einem erfolgreichen Lauf eine E-Mail an den Support mit dem Bericht; ihr Betreff beginnt mit `[SelfX]` (zum Beispiel `[SelfX] Geräteprotokolle von <Gerät>`). `MailSessionReport` (nur bei `User` mit `Environment` = `TerminalServer`) tut das mit dem Sitzungsbericht des eigenen Kontos, siehe [Terminalserver](#terminalserver-windows-server). |
 
 Beispiel:
 
@@ -266,6 +266,11 @@ wurde. Das Paket wird wie die anderen Berichte in `Downloads\<Report_Folder_Name
 `DeviceLogs_Compress` = `False` als `.txt`); eigene Berichte, die älter als 14 Tage sind, werden dort gelöscht.
 SelfX öffnet die E-Mail an den Support; es wird nichts automatisch gesendet. Das Ticket trägt das Paket nicht; der
 Nutzer hängt die Datei an die E-Mail des Berichts.
+Mit eingeschaltetem Ticket (`Ticket_Enabled`) geht diese E-Mail den Weg eines Tickets: an die Ticket-Adresse des Geräts
+(`Ticket_Mail` oder die Adresse seiner [Zuordnung](#ticket-per-e-mail)) mit ihrem Cc, mit dem Betreff eines Tickets
+(`[<Ticket_Tag> Sitzungsprotokolle] <Server>`) und den festen Feldern eines Tickets (Zeit, Server, Zuordnung, Windows-Build,
+SelfX-Version) über dem Text. Sie trägt keinen freien Text und keine Geräteinformationen; das Paket enthält die gefilterten Daten
+der Sitzung. Mit ausgeschaltetem Ticket geht sie an `Support_Mail` mit ihrem eigenen Betreff, der mit `[SelfX]` beginnt (zum Beispiel `[SelfX] Sitzungsprotokolle von <Server>`).
 
 Die Prüfung anderer angemeldeter Sitzungen (`OtherSessions`, aktiv oder getrennt) gilt in beiden Modi gleich.
 
@@ -937,13 +942,19 @@ Nutzer beschreibt das Problem und sendet die E-Mail selbst.
 auf Deutsch, `SelfX Reports` auf Englisch (UI-Schlüssel `Report_Folder_Name` der Fenstersprache). Das Ergebnis nennt nur
 die Datei und *Downloads › SelfX-Berichte*, nie den ganzen Pfad des Profils.
 
-- Der Ordner wird nur genutzt, wenn *Downloads* ein lokaler Ordner auf einem festen Laufwerk ist (kein Netzwerkpfad, kein
-  Netz- oder Wechsellaufwerk), wenn weder *Downloads* noch der Ordner darunter eine Junction oder ein Link ist, wenn
-  *Downloads* nicht in einem OneDrive-Ordner liegt (der Bericht enthält Protokolle und soll nicht synchronisiert werden)
-  und wenn der Ordner dem Nutzer gehört. Sonst nimmt SelfX `%LOCALAPPDATA%\SelfX\Reports`, nennt „einem SelfX-Ordner
-  deines Benutzerprofils“ und schreibt den Grund (nicht den Pfad) ins Nutzerlog.
-- Rechte: Der Ordner erbt die Rechte des Profils (der Nutzer, SYSTEM, Administratoren). Alles läuft mit den Rechten des
-  angemeldeten Nutzers; kein SYSTEM-Prozess schreibt dort.
+- Der Ordner wird nur genutzt, wenn *Downloads* ein lokaler Ordner auf einem festen Laufwerk (kein Netzwerkpfad, kein
+  Netz- oder Wechsellaufwerk) im Profil des Nutzers ist, wenn weder *Downloads* noch ein Ordner zwischen Profil und
+  *Downloads* noch der Ordner darunter eine Junction oder ein Link ist, wenn *Downloads* nicht in einem OneDrive-Ordner liegt
+  (der Bericht enthält Protokolle und soll nicht synchronisiert werden), wenn der Ordner dem Nutzer gehört und wenn kein
+  anderes Konto ein Recht darauf hat. Sonst nimmt SelfX `%LOCALAPPDATA%\SelfX\Reports` (mit denselben Prüfungen), nennt
+  „einem SelfX-Ordner deines Benutzerprofils“ und schreibt den Grund (nicht den Pfad) ins Nutzerlog. Ein *Downloads*-Ordner,
+  der aus dem Profil verschoben wurde (zum Beispiel nach `D:\Downloads`), wird deshalb nicht genutzt: Dort können andere Konten
+  neue Ordner oft lesen.
+- Rechte: SelfX legt den Ordner mit Rechten nur für den Nutzer, SYSTEM und die Administratoren an, nicht von oben geerbt. Ein
+  vorhandener Ordner, auf den ein anderes Konto ein Recht hat (auch eine Regel, die nur neue Dateien erben würden), wird nicht
+  genutzt. Alles läuft mit den Rechten des angemeldeten Nutzers; kein SYSTEM-Prozess schreibt dort.
+- Dateien, die eine frühere Version in einen Ordner geschrieben hat, den SelfX jetzt ablehnt, bleiben dort mit ihren Rechten;
+  SelfX löscht oder ändert sie nicht. Lösche sie von Hand, wenn andere Konten den Ordner lesen können.
 - Dateien werden als neue Dateien geschrieben; SelfX folgt dort nie einem Link. Beim nächsten Ticket oder Bericht löscht
   SelfX eigene Dateien dieser beiden Namensmuster, die älter als 14 Tage sind, in diesem Ordner und im früheren Ordner
   `%LOCALAPPDATA%\SelfX\Reports`; nie andere Dateien, Ordner oder Dateien eines anderen Kontos und nichts durch einen Link.

@@ -253,9 +253,16 @@ namespace SelfX
 
             // R4: a script that the policy blocks (BlockedActions) is refused for every caller, also for elevated administrators. The
             // window hides it, but the window is no security boundary. The answer is the one of a script that is not allowed.
-            if (IsBlockedByPolicy(scriptName, ReadCurrentPolicy()))
+            PolicySnapshot policy = ReadCurrentPolicy();
+            if (IsBlockedByPolicy(scriptName, policy))
             {
                 return Refuse(ReasonPolicyBlocked, "ERROR Action is not allowed", "Request for '" + scriptName + "' from " + LogSid(callerSid) + " (" + user + ") refused: the action is blocked by the policy (BlockedActions).", RefusalLog.Rejected);
+            }
+            // F20: while group policy writes BlockedActions again (or the key cannot be read) the reading above may miss the Id; an Id that
+            // a protected reading listed still blocks the script until a settled reading no longer lists it, for every caller.
+            if (IsHeldByPolicy(scriptName, policy))
+            {
+                return Refuse(ReasonPolicyHeld, "ERROR Action is not allowed", "Request for '" + scriptName + "' from " + LogSid(callerSid) + " (" + user + ") refused: BlockedActions of the policy listed the action and is not settled (changed or missing less than " + PolicyListSettleSeconds + " s ago, written in the future, or it cannot be read).", RefusalLog.Rejected);
             }
 
             // Mode TerminalServer (from Windows, IsTerminalServer): an action that is not classified TerminalServer Show is refused for
@@ -357,9 +364,15 @@ namespace SelfX
             }
             // R4: the app retry is refused while the policy blocks its script (as RUN). This works as soon as a catalog entry names the
             // script; the delivered catalog has none, so there the app retry cannot be blocked through BlockedActions.
-            if (IsBlockedByPolicy(AppRetryScript, ReadCurrentPolicy()))
+            PolicySnapshot policy = ReadCurrentPolicy();
+            if (IsBlockedByPolicy(AppRetryScript, policy))
             {
                 return Refuse(ReasonPolicyBlocked, "ERROR Action is not allowed", "App retry from " + user + " refused: the action is blocked by the policy (BlockedActions).", RefusalLog.Rejected);
+            }
+            // F20: as RUN, a kept Id still blocks the script while the list is not settled.
+            if (IsHeldByPolicy(AppRetryScript, policy))
+            {
+                return Refuse(ReasonPolicyHeld, "ERROR Action is not allowed", "App retry from " + user + " refused: BlockedActions of the policy listed the action and is not settled (changed or missing less than " + PolicyListSettleSeconds + " s ago, written in the future, or it cannot be read).", RefusalLog.Rejected);
             }
             // Intune installs no apps on Windows Server; the repair is classified Hide there and refused for every caller.
             if (hideOnTerminalServer && IsTerminalServer())

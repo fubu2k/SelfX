@@ -21,7 +21,7 @@
     Name    : Test-ExitCodes.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.3
+    Version : 3.1.4
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -34,6 +34,10 @@
                                               for a service that sc.exe cannot delete; Install.ps1 and Uninstall.ps1 with a relative path end with 1 as
                                               their own processes; Start-SelfXPowerShell7 passes 1618 on
     3.1.3    2026-12-04  fubu2k               R6b-R12: a fourth place of the transient failure (the service stop after its time limit)
+    3.1.4    2026-12-06  fubu2k               Lock of Install.ps1 (Enter-SelfXInstallLock): a second run while the first holds it gets $null (exit 1618),
+                                              the lock goes with the first run, a file left at the name is replaced, a folder or a junction at the name
+                                              throws and is not followed; the protected DACL; the call stands after the administrator check and before
+                                              -ConfigOnly and exits with the retry code
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -190,6 +194,58 @@ Try
 	Else { Write-Output "SKIP: PowerShell 7 not found at $Pwsh (restart case)" }
 }
 Finally { Remove-Item -LiteralPath $Temp -Recurse -Force -ErrorAction SilentlyContinue }
+
+# One run of Install.ps1 at a time: Enter-SelfXInstallLock, taken out of Install.ps1, in a folder of its own.
+$InstallAst = [Management.Automation.Language.Parser]::ParseInput($InstallText, [ref]$null, [ref]$null)
+. ([scriptblock]::Create((Get-FunctionText -Ast $InstallAst -Name 'Get-SelfXPrivateSecurity') + "`n" + (Get-FunctionText -Ast $InstallAst -Name 'Enter-SelfXInstallLock')))
+$LockRoot = Join-Path ([IO.Path]::GetTempPath()) ('SelfXLock_' + [guid]::NewGuid().ToString('N'))
+[void][IO.Directory]::CreateDirectory($LockRoot)
+$Me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$LockSids = @('S-1-5-18', 'S-1-5-32-544', $Me)
+$LockInstall = Join-Path $LockRoot 'SelfX'
+$LockPath = $LockInstall + '.InstallLock'
+$LockJunction = ''
+Try
+{
+	$First = Enter-SelfXInstallLock -InstallFolder $LockInstall -FullControlSids $LockSids
+	Assert-Equal ($null -ne $First -and (Test-Path -LiteralPath $LockPath -PathType Leaf)) $true 'Lock: the first run takes the lock (InstallFolder.InstallLock)'
+	$LockAcl = $(If('System.IO.FileSystemAclExtensions' -as [type]) { [System.IO.FileSystemAclExtensions]::GetAccessControl($First) } Else { $First.GetAccessControl() })
+	$LockRules = @($LockAcl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier]) | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique)
+	Assert-Equal ($LockAcl.AreAccessRulesProtected -and (($LockRules -join ',') -eq ((@($LockSids | Sort-Object -Unique)) -join ','))) $true "Lock: created with protected rights for SYSTEM and Administrators only ($($LockRules -join ', '))"
+	Assert-Equal ($null -eq (Enter-SelfXInstallLock -InstallFolder $LockInstall -FullControlSids $LockSids)) $true 'Lock: a second run while the first holds the lock gets none'
+	Assert-Equal (Test-Path -LiteralPath $LockPath -PathType Leaf) $true 'Lock: the second run leaves the lock of the first'
+	$First.Dispose()
+	Assert-Equal (Test-Path -LiteralPath $LockPath) $false 'Lock: the lock goes with the end of the first run (DeleteOnClose)'
+	$Again = Enter-SelfXInstallLock -InstallFolder $LockInstall -FullControlSids $LockSids
+	Assert-Equal ($null -ne $Again) $true 'Lock: after the first run a new run takes the lock'
+	$Again.Dispose()
+	[IO.File]::WriteAllText($LockPath, 'left')
+	$Left = Enter-SelfXInstallLock -InstallFolder $LockInstall -FullControlSids $LockSids
+	Assert-Equal ($null -ne $Left) $true 'Lock: a file left at the name (power loss) is replaced by a new lock'
+	If($Left) { $Left.Dispose() }
+	[void][IO.Directory]::CreateDirectory($LockPath)
+	$Thrown = $false
+	Try { $null = Enter-SelfXInstallLock -InstallFolder $LockInstall -FullControlSids $LockSids } Catch { $Thrown = $_.Exception.Message -like '*a folder or a junction has that name*' }
+	Assert-Equal $Thrown $true 'Lock: a folder at the name stops the run'
+	[IO.Directory]::Delete($LockPath)
+	$LockTarget = Join-Path $LockRoot 'Target'
+	[void][IO.Directory]::CreateDirectory($LockTarget)
+	$LockJunction = $LockPath
+	$null = & cmd.exe /d /c mklink /J "$LockJunction" "$LockTarget" 2>&1
+	$Thrown = $false
+	Try { $null = Enter-SelfXInstallLock -InstallFolder $LockInstall -FullControlSids $LockSids } Catch { $Thrown = $_.Exception.Message -like '*a folder or a junction has that name*' }
+	Assert-Equal "$Thrown/$(@(Get-ChildItem -LiteralPath $LockTarget -Force).Count)" 'True/0' 'Lock: a junction at the name stops the run and nothing is created behind it'
+}
+Finally
+{
+	# The junction is removed by itself (a non-recursive delete removes the link, never the target) before the folder is removed.
+	If($LockJunction -and (Test-Path -LiteralPath $LockJunction)) { [IO.Directory]::Delete($LockJunction) }
+	Remove-Item -LiteralPath $LockRoot -Recurse -Force -ErrorAction SilentlyContinue
+}
+$AdminAt = $InstallText.IndexOf("If(-not `$IsAdmin) { throw 'Install.ps1 must run with administrator rights.' }")
+$LockAt = $InstallText.IndexOf('$script:SelfXInstallLock = Enter-SelfXInstallLock -InstallFolder $InstallFolder')
+Assert-Equal ($AdminAt -gt 0 -and $LockAt -gt $AdminAt -and $LockAt -lt $InstallText.IndexOf("`nIf(`$ConfigOnly)")) $true 'Lock: Install.ps1 takes the lock after the administrator check and before -ConfigOnly'
+Assert-Equal ($InstallText.Substring($LockAt, 400).Contains('exit $script:SelfXExitRetry')) $true 'Lock: a run that finds the lock held ends with the retry code'
 
 If($script:errors.Count -gt 0)
 {

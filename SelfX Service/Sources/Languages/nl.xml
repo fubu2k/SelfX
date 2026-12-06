@@ -58,6 +58,7 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -294,6 +295,7 @@ Beschrijving van het probleem:</SessionReport_Mail_Body_Manual>
 		<Ticket_Info_Text>Het ticket bevat altijd de apparaatgegevens van deze pc (systeeminformatie en apparaatstatus). Ik sla de volledige tekst ook op als bestand. Met de klassieke Outlook staan de gegevens in de e-mail en wordt het bestand automatisch bijgevoegd. Met een ander e-mailprogramma staan de gegevens alleen in het bestand, dat u zelf bijvoegt. U kunt alles controleren voordat u de e-mail verstuurt. Er wordt niets automatisch verzonden.</Ticket_Info_Text>
 		<Ticket_Open_Button>E-mail openen</Ticket_Open_Button>
 		<Ticket_Kind_Text>Storing</Ticket_Kind_Text>
+		<SessionReport_Ticket_Kind>Sessielogboeken</SessionReport_Ticket_Kind>
 		<Ticket_No_Info_Text>De apparaatgegevens zijn nog niet verzameld.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>De e-mail is geopend met de apparaatgegevens als bijlage. Controleer de e-mail en verzend deze.</Ticket_Opened_Text>
 		<Ticket_Manual_Text>Uw e-mailprogramma is geopend. De e-mail heeft nog geen bijlage: voeg het bestand "{0}" toe. Het staat in {1}; de map is al geopend en het bestand is geselecteerd. Controleer de e-mail en verstuur hem.</Ticket_Manual_Text>
