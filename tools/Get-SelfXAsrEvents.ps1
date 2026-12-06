@@ -13,7 +13,8 @@
       Mode           Block (event 1121) or Audit (event 1122)
       File           the file that was blocked, or would be blocked (field "Path" of the event)
       StartedBy      the process that wanted to start it (field "Process Name")
-      InSelfXFolder  True when the path contains the program folder of SelfX (...\SelfX\App\...)
+      InSelfXFolder  True when the path contains the program folder of SelfX (...\SelfX\App\... or its private copy for SYSTEM
+                     ...\SelfX\System\App\...)
 
     What the script does not do: it changes nothing (no setting, no exclusion, no file, no registry value), starts no program,
     sends nothing and reads no other log. It reads the event log and, to hide user names, the list of local profile folders in the
@@ -38,7 +39,7 @@
     Maximum number of events shown, the newest first (1 to 1000). Default: 100.
 
 .PARAMETER SelfXOnly
-    Shows only events whose file is in the program folder of SelfX (path contains \SelfX\App\).
+    Shows only events whose file is in the program folder of SelfX (path contains \SelfX\App\ or \SelfX\System\App\).
 
 .EXAMPLE
     .\Get-SelfXAsrEvents.ps1 | Format-Table -AutoSize
@@ -52,7 +53,7 @@
     Name    : Get-SelfXAsrEvents.ps1
     Package : tools
     Context : Test or pilot device (administrator if the log cannot be read otherwise; not installed, not shipped)
-    Version : 3.1.1
+    Version : 3.1.2
 
     The field names of the events (ID, Path, Process Name) are not described in the documentation of Microsoft; they come from the
     event XML of a real event 1121 of this rule. An event without a readable field ID is not assigned to a rule: it is not shown
@@ -63,6 +64,7 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-27  fubu2k               Initial version
     3.1.1    2026-12-03  fubu2k               B-9b: the error line is Yellow ($script:AsrErrorColor); Red reaches only 3.8 to 3.9:1 on the blue of Windows PowerShell 5.1
+    3.1.2    2026-12-06  fubu2k               F15/F16/F24: a file of the private copy for SYSTEM (\SelfX\System\App\) counts as a SelfX file
 #>
 [CmdletBinding()]
 param(
@@ -189,7 +191,7 @@ function Get-SelfXAsrEvent {
 
         $path = if ($fields.ContainsKey('Path')) { ConvertTo-SelfXAsrSafePath -Value $fields['Path'] -ProfileRoot $ProfileRoot } else { '' }
         $process = if ($fields.ContainsKey('Process Name')) { ConvertTo-SelfXAsrSafePath -Value $fields['Process Name'] -ProfileRoot $ProfileRoot } else { '' }
-        $inSelfX = ($path -match '(?i)\\SelfX\\App\\')
+        $inSelfX = ($path -match '(?i)\\SelfX\\(System\\)?App\\')
         if ($SelfXOnly -and -not $inSelfX) { continue }
         $found.Add([pscustomobject][ordered]@{
                 Time          = $entry.TimeCreated

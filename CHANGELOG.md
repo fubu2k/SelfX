@@ -36,6 +36,20 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   entfernt wird, und nicht mehr am Ende über den Pfad. Ein Benutzer kann diesen Ordner anlegen (zum Beispiel erneut vor dem nächsten
   Versuch nach Exitcode 1618) und konnte beim Löschen einen Ordner darin gegen eine Junction tauschen. Ohne den Helfer
   (Installationsordner schon entfernt) bleibt der Ordner. `Uninstall.log` endet dann, bevor der Ordner gelöscht wird.
+- Der Dienst liest und startet nur eine private Kopie der Installation, `%ProgramFiles%\SelfX\System\App` und `System\Config`, die nur
+  SYSTEM und Administratoren öffnen können. Bisher konnte jeder Benutzer die Dateien lesen, die der Dienst prüft und startet. Ein
+  Benutzer konnte eine davon so öffnen, dass niemand sonst sie lesen konnte (oder einen Teil davon sperren), und dann startete für
+  keinen Benutzer mehr eine SYSTEM-Aktion. `Install.ps1` schreibt die Kopie vom ersten Moment an mit ihren endgültigen Rechten und
+  prüft sie mit denselben Listen wie `App` und `Config`; der Dienst prüft vor jedem Start, dass kein anderes Konto darin etwas öffnen
+  kann (sonst Ereignis 4005).
+- Geändertes Verhalten: Die Installation belegt etwa doppelt so viel Platz (jede Datei liegt zweimal da). Fenster, Statussymbol und
+  Benutzer nutzen weiter `App` und `Config`. Ein Konfigurationspaket (`-ConfigOnly`) tauscht auch `System\Config`; auf einer
+  Installation ohne `System` (vor 3.1.2) endet es ohne Änderung: Installiere zuerst das vollständige Paket. Die Erkennung meldet SelfX
+  als nicht installiert, wenn die private Kopie fehlt oder eine andere Version enthält, dann installiert Intune das vollständige Paket
+  erneut. `Uninstall.ps1` entfernt auch die neuen Arbeitsordner `SelfX.SystemConfigStage` und `SelfX.SystemConfigOld`.
+- Nicht auf einem Gerät ausprobiert: Installation, Update von 3.1.1, `-ConfigOnly`, Deinstallation und Autopilot mit der privaten
+  Kopie, und die Sperre eines zweiten angemeldeten Benutzers auf einer Datei von `App` oder `Config`, während eine Aktion startet (die
+  Tests ohne Administratorrechte liefen durch, der Sperrtest mit dem Konto des Tests).
 
 ## 3.1.1 (05.12.2026)
 

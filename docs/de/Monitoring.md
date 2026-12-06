@@ -79,7 +79,7 @@ Das Ergebnis steht im Paket unter *Gerätestatus*, Spalte *Erkennungsausgabe vor
   lautet `SelfX Unavailable | status cache is older than ...` (Exitcode 1).
 - Verweigert der Dienst jeden Start, laufen auch die Hintergrundprüfungen nicht, und die Zeile lautet genauso. Den
   Grund nennt das Ereignisprotokoll SelfX (siehe [Windows-Ereignisprotokoll](Installation.md#windows-ereignisprotokoll)),
-  zum Beispiel Ereignis 4005, wenn normale Nutzer die Installation ändern dürfen, 4006 oder 4007.
+  zum Beispiel Ereignis 4005, wenn normale Nutzer die Installation ändern oder ihre private Kopie `System` öffnen dürfen, 4006 oder 4007.
 - Eine Aktion als SYSTEM schreibt 4010 und danach 4011 oder 4012. Seit Protokoll 1.3.0 ist das letzte Feld dieser drei
   Ereignisse die Vorgangsnummer des Laufs (Feld 5 von 4010, Feld 7 von 4011 und 4012; die älteren Felder behalten ihren
   Platz). Dieselbe Nummer steht in `SelfXService.log`, in jeder Zeile des Skriptlogs (`[Run <Vorgangsnummer>]`, siehe

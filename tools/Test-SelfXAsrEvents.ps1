@@ -18,7 +18,7 @@
     Name    : Test-SelfXAsrEvents.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.0
+    Version : 3.1.1
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -30,6 +30,7 @@
     3.1.0    2026-11-29  fubu2k               Seven SelfX files for the exclusion (SelfX.Assist.exe added)
     3.1.0    2026-11-29  fubu2k               Six SelfX files again (SelfX.Assist.exe removed with the on-premises AI interface)
     3.1.0    2026-11-29  fubu2k               Five SelfX files (SelfXWinRT.dll removed with the Windows SDK projection)
+    3.1.1    2026-12-06  fubu2k               F15/F16/F24: a file below ...\SelfX\System\App\ counts as a SelfX file, ...\SelfX\System\Config\ does not
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -218,11 +219,14 @@ $script:FakeEvents = @(
     (New-FakeEvent -Id 1121 -Time $now.AddMinutes(-2) -Data (New-AsrData -Path 'C:\Program Files\Other\App\x.exe')),
     (New-FakeEvent -Id 1121 -Time $now.AddMinutes(-3) -Data (New-AsrData -Path 'C:\Program Files\SelfX\Config\x.exe')),
     (New-FakeEvent -Id 1121 -Time $now.AddMinutes(-4) -Data (New-AsrData -Path 'C:\Tools\SelfX\App\copy.exe')),
-    (New-FakeEvent -Id 1122 -Time $now.AddMinutes(-5) -Data (New-AsrData -Path $SelfXFiles[3]))
+    (New-FakeEvent -Id 1122 -Time $now.AddMinutes(-5) -Data (New-AsrData -Path $SelfXFiles[3])),
+    (New-FakeEvent -Id 1121 -Time $now.AddMinutes(-6) -Data (New-AsrData -Path 'C:\Program Files\SelfX\System\App\Search\SelfXSearch.dll')),
+    (New-FakeEvent -Id 1121 -Time $now.AddMinutes(-7) -Data (New-AsrData -Path 'C:\Program Files\SelfX\System\Config\x.exe'))
 )
 $r = @(Get-SelfXAsrEvent -SelfXOnly)
-Assert ($r.Count -eq 3 -and @($r | Where-Object { -not $_.InSelfXFolder }).Count -eq 0) '-SelfXOnly keeps the files below ...\SelfX\App\ only'
-Assert (@($r | Where-Object { $_.File -match 'Config|Other' }).Count -eq 0) 'negative: ...\SelfX\Config\ and another program folder do not count'
+Assert ($r.Count -eq 4 -and @($r | Where-Object { -not $_.InSelfXFolder }).Count -eq 0) '-SelfXOnly keeps the files below ...\SelfX\App\ and ...\SelfX\System\App\ only'
+Assert (@($r | Where-Object { $_.File -match 'System\\App\\Search' }).Count -eq 1) 'a file of the private copy for SYSTEM (...\SelfX\System\App\) counts as a SelfX file'
+Assert (@($r | Where-Object { $_.File -match 'Config|Other' }).Count -eq 0) 'negative: ...\SelfX\Config\, ...\SelfX\System\Config\ and another program folder do not count'
 $r = @(Get-SelfXAsrEvent -MaxEvents 2)
 Assert ($r.Count -eq 2 -and $r[0].Time -gt $r[1].Time) '-MaxEvents limits the output to the newest events'
 $script:FakeEvents = @(1..60 | ForEach-Object { New-FakeEvent -Id 1121 -Time $now.AddMinutes(-$_) -Data (New-AsrData -Path "C:\Tools\f$_.exe") })

@@ -11,11 +11,14 @@ Description:
     present under the installed Scripts_to_run folder; user actions are not elevated.
     Layout: the service runs from the code folder App; the configuration (Tool_Config.xml,
     Issues_List.xml, Health_Config.xml, Branding, own scripts, language files and text
-    overrides of the company) is in the folder Config next to it (GetConfigRoot). A script of the project is
+    overrides of the company) is in the folder Config next to it (GetConfigRoot). Users read App and Config. The service
+    reads, checks and starts only the private copy System\App and System\Config (GetSystemCodeRoot; the names below are
+    relative to it), which Install.ps1 writes with the same files and lists and which only SYSTEM and Administrators can
+    open: anyone who can read a file can lock it, so nothing that SYSTEM reads may be readable by users. A script of the project is
     started from App\Scripts_to_run; an own script of the company from Config\Scripts_to_run
     only when it is listed in Config\SelfX.Config.json with its current SHA256 (also with
     Service_FileCheck=Audit). The file check compares App with SelfX.Code.json and Config with
-    SelfX.Config.json; the install folder above them may hold nothing but App and Config. Before the file check only SYSTEM,
+    SelfX.Config.json; the folder above them (System) may hold nothing but App and Config. Before the file check only SYSTEM,
     Administrators and TrustedInstaller may change the install folder, App, Config and every entry below them, and nobody
     else may remove or take over a folder above them (IsInstallationProtected; event 4005, also with Service_FileCheck=Audit).
     Trust mode (docs\Architecture.md): before every start the service reads the anchor HKLM\SOFTWARE\SelfX\Trust that
@@ -303,6 +306,12 @@ Notes:
                                               protected rules on that handle and is then cleaned like /cleandata:; a link, a file, a folder of another
                                               owner or one that another account may change is deleted through that handle and created again; a folder
                                               in use that cannot be deleted is an error. An empty /trusted: is refused
+    3.1.1    2026-12-06  fubu2k               F15/F16/F24: the service reads, checks and starts only the private copy that Install.ps1 writes for SYSTEM
+                                              (InstallFolder\System\App and System\Config, GetSystemCodeRoot). A user who can read a file can lock it
+                                              (share mode 0, byte-range lock) and so stopped every action as SYSTEM for all users; users cannot open
+                                              the private copy. Before every start every entry of the copy must be owned by SYSTEM or Administrators
+                                              and give no other account any right; a link is refused (IsSystemCopyPrivate). App and Config of the
+                                              users are only checked as folders (their rights, read without opening their data; never listed)
 */
 
 using System;
@@ -518,8 +527,12 @@ namespace SelfX
         /// <summary>One entry of the IME cache: app ID (lower case), EnforcementState and ErrorCode of its EnforcementStateMessage.</summary>
         sealed class AppState { public string Id; public int State; public long ErrorCode; }
 
-        // installRoot is the code folder (App on a device), configRoot the configuration folder (Config next to App).
+        // installRoot is the code folder that the service reads (System\App on a device: the private copy, GetSystemCodeRoot), configRoot
+        // the configuration folder (System\Config next to it). The program itself runs from App, which users can read.
         readonly string installRoot;
+        // True when installRoot is the private copy of an installation (the program runs from a folder named App): the copy must then be
+        // private before every start (IsSystemCopyPrivate). False in the flat layout of tests (code folder = program folder).
+        readonly bool systemCopy;
         readonly string configRoot;
         readonly string scriptsRoot;
         readonly string catalogPath;
@@ -672,7 +685,9 @@ namespace SelfX
             // The entries go to the own log SelfX (WriteEventRecord); AutoLog would write to the Application log with the same source.
             AutoLog = false;
 
-            installRoot = AppContext.BaseDirectory.TrimEnd('\\');
+            string programRoot = Path.GetFullPath(AppContext.BaseDirectory).TrimEnd('\\');
+            installRoot = GetSystemCodeRoot(programRoot);
+            systemCopy = !string.Equals(installRoot, programRoot, StringComparison.OrdinalIgnoreCase);
             configRoot = GetConfigRoot(installRoot);
             scriptsRoot = Path.Combine(installRoot, "Scripts_to_run");
             catalogPath = GetConfigFilePath("Issues_List.xml");

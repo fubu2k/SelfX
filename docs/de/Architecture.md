@@ -471,9 +471,9 @@ Siehe [Installation](Installation.md#app-control-for-business-wdac).
 
 | Komponente | Läuft als | Heute | Ziel |
 |---|---|---|---|
-| `Install.ps1` | SYSTEM, von Intune mit Windows PowerShell 5.1 gestartet, läuft in PowerShell 7 weiter ([PowerShell 7 zuerst](#powershell-7-zuerst)) | vergleicht das Paket vor dem Kopieren und den installierten Ordner nach dem Kopieren mit beiden Listen; setzt die Rechte des Installationsordners, von `App` und `Config` neu (Regeln anderer Identitäten von früher werden entfernt) | dasselbe mit beiden Listen; im Modus Signatur zusätzlich die Signaturen und der Signierer |
-| `SelfXService.exe` | SYSTEM | prüft vor jedem Start, dass nur SYSTEM, Administratoren und TrustedInstaller den Installationsordner, `App`, `Config` und jede Datei und jeden Ordner darunter ändern dürfen und dass niemand sonst einen Ordner darüber entfernen oder übernehmen darf (Ereignis 4005, auch mit `Service_FileCheck` = `Audit`); vergleicht danach `App` mit `SelfX.Code.json` und `Config` mit `SelfX.Config.json`; keine Datei ohne Eintrag, keine Datei neben den zwei Ordnern und keine Verknüpfung darf im Weg sein (Ereignis 4005); ein eigenes Skript unter `Config` nur mit Eintrag und aktuellem SHA256 | liest vor jedem Start den Vertrauensanker (Ereignis 4006). Modus Signatur: Listen gegen die signierten Kataloge, eingebettete Signatur jedes gelisteten Skripts und jeder Bibliothek, Einstellungsdateien gegen `SelfX.Config.cat`, alles über Handles, die während des Laufs offen bleiben (Ereignis 4007) |
-| `Detection.ps1` | Intune, Windows PowerShell 5.1 | Version und die Digests beider Listen | Code-Version und Konfigurations-Digest, getrennt |
+| `Install.ps1` | SYSTEM, von Intune mit Windows PowerShell 5.1 gestartet, läuft in PowerShell 7 weiter ([PowerShell 7 zuerst](#powershell-7-zuerst)) | vergleicht das Paket vor dem Kopieren und den installierten Ordner nach dem Kopieren mit beiden Listen; setzt die Rechte des Installationsordners, von `App` und `Config` neu (Regeln anderer Identitäten von früher werden entfernt); schreibt die private Kopie `System` (nur SYSTEM und Administratoren) und prüft sie mit denselben Listen | dasselbe mit beiden Listen; im Modus Signatur zusätzlich die Signaturen und der Signierer |
+| `SelfXService.exe` | SYSTEM | prüft vor jedem Start, dass nur SYSTEM, Administratoren und TrustedInstaller den Installationsordner, `App`, `Config` und jede Datei und jeden Ordner darunter ändern dürfen dass niemand sonst einen Ordner darüber entfernen oder übernehmen darf und dass niemand sonst etwas in der privaten Kopie `System` öffnen darf (Ereignis 4005, auch mit `Service_FileCheck` = `Audit`); vergleicht danach `System\App` mit `SelfX.Code.json` und `System\Config` mit `SelfX.Config.json` und liest und startet nur von dort; keine Datei ohne Eintrag, keine Datei neben den zwei Ordnern und keine Verknüpfung darf im Weg sein (Ereignis 4005); ein eigenes Skript unter `Config` nur mit Eintrag und aktuellem SHA256 | liest vor jedem Start den Vertrauensanker (Ereignis 4006). Modus Signatur: Listen gegen die signierten Kataloge, eingebettete Signatur jedes gelisteten Skripts und jeder Bibliothek, Einstellungsdateien gegen `SelfX.Config.cat`, alles über Handles, die während des Laufs offen bleiben (Ereignis 4007) |
+| `Detection.ps1` | Intune, Windows PowerShell 5.1 | Version und die Digests beider Listen, in `App` / `Config` und in der privaten Kopie `System` | Code-Version und Konfigurations-Digest, getrennt |
 | SelfX-Fenster, Statussymbol | der angemeldete Nutzer | nur lesend | nur lesend |
 
 Nutzer können dem Dienst weder Pfad noch Befehl, Argument oder Code übergeben. Der Dienst startet
@@ -729,7 +729,7 @@ eine eigene Grenze, danach 4099).
 | R23 | `ERROR PowerShell 7 is not installed` | `pwsh.exe` fehlt |
 | R24 | `ERROR PowerShell 7 is not protected` | normale Nutzer dürfen PowerShell 7 ändern (Ereignis 4003) |
 | R25 | `ERROR Your PowerShell 7 is too old` | PowerShell 7 älter als die Mindestversion ([Installation, 3.2](Installation.md#32-powershell-7-als-eigene-win32-app)); die Logzeile nennt die gefundene und die Mindestversion |
-| R26 | `ERROR Installed files are not intact` | normale Nutzer dürfen die Installation ändern (Ereignis 4005) |
+| R26 | `ERROR Installed files are not intact` | normale Nutzer dürfen die Installation ändern oder ihre private Kopie `System` öffnen (Ereignis 4005) |
 | R27 | `ERROR Installed files are not intact` | Installation unvollständig, zum Beispiel `Config` während eines Updates |
 | R28 | `ERROR Installed files are not intact` | Vertrauensanker fehlt, ist ungültig oder nicht geschützt (Ereignis 4006) |
 | R29 | `ERROR Installed files are not intact` | Vertrauensmodus Signatur: Signaturprüfung fehlgeschlagen (Ereignis 4007) |
@@ -902,8 +902,20 @@ Paket                                     Gerät (%ProgramFiles%\SelfX)
   Projekts mit gleichem Namen hat immer Vorrang. `HealthStatus.ps1` wendet dieselbe Regel auf
   eigene Prüfskripte an.
 - Die Dateiprüfung vergleicht `App` mit `SelfX.Code.json` und `Config` mit `SelfX.Config.json`; eine
-  Datei zählt nur im Ordner ihrer Liste. In `%ProgramFiles%\SelfX` selbst darf nichts außer den
-  zwei Ordnern liegen (ein leerer Ordner, den ein laufendes Programm noch nutzt, ist erlaubt).
+  Datei zählt nur im Ordner ihrer Liste. In `%ProgramFiles%\SelfX` selbst darf nichts außer
+  `App`, `Config` und `System` liegen (ein leerer Ordner, den ein laufendes Programm noch nutzt, ist erlaubt).
+- **Private Kopie für SYSTEM.** Wer eine Datei lesen darf, kann sie so öffnen, dass niemand sonst sie lesen kann, oder einen Teil
+  von ihr sperren; ein normaler Benutzer könnte so jede SYSTEM-Aktion aller Benutzer stoppen. Deshalb schreibt `Install.ps1` eine
+  zweite Kopie von `App` und `Config` nach `%ProgramFiles%\SelfX\System\App` und `System\Config`, die nur SYSTEM und
+  Administratoren öffnen können (Regeln per SID, nicht geerbt, Besitzer SYSTEM oder Administratoren). Jeder Ordner und jede Datei
+  dort wird im selben Aufruf mit diesen Rechten angelegt. Benutzer lesen `App` und `Config` (Fenster, Statussymbol, Katalog,
+  Sprachdateien); der Dienst liest, prüft, sperrt und startet nur `System\App` und `System\Config` (`GetSystemCodeRoot`), mit
+  denselben Listen. Vor jedem Start prüft er neben den Rechten der Installation, dass keine andere Identität in `System` eine
+  Zulassungsregel hat (auch keine nur für untergeordnete Einträge), dass dort nichts ein Link ist und dass der Besitzer vertraut
+  ist (`IsSystemCopyPrivate`, sonst Ereignis 4005 und kein Start, auch bei `Service_FileCheck` = `Audit`). Von `App` und `Config`
+  liest er nur die Rechte, die eine Sperre nicht blockieren kann. Eine Sperre eines Benutzers kann weiterhin PowerShell 7 selbst,
+  das Fenster und die Kopien eines Updates oder von `-ConfigOnly` blockieren, solange sie laufen; diese enden mit Exitcode 1618 und
+  Intune versucht es erneut.
 - Bilder in `Tool_Config.xml`: `Branding\...` liegt in `Config`, ein anderer relativer Wert ist ein
   Standardbild in `App`, ein vollständiger Pfad wird unverändert verwendet.
 - **Umstellung.** Eine Installation in einem älteren Aufbau (alles direkt in
@@ -916,7 +928,7 @@ Paket                                     Gerät (%ProgramFiles%\SelfX)
   als LocalSystem in einem eigenen Prozess läuft. Ein Fehler stellt alten Inhalt, Anker und Dienst in zwei Phasen wieder her
   (aus `SelfX.Update.json` wird `SelfX.Undo.json`, sobald jeder neue Eintrag draußen ist; ein späterer Lauf hält die alten
   Dateien so nie für neue). Das Update ist vollständig, sobald der leere geschützte Ordner `SelfX.UpdateDone` existiert. Die
-  Arbeitsordner liegen neben dem Installationsordner (der Dienst lehnt darin alles außer `App` und `Config` ab), haben feste
+  Arbeitsordner liegen neben dem Installationsordner (der Dienst lehnt darin alles außer `App`, `Config` und `System` ab), haben feste
   Namen und geschützte Rechte ab dem Anlegen; ein Arbeitsordner, der ein Link ist, nicht SYSTEM oder Administratoren gehört oder
-  für andere beschreibbar ist, wird nie benutzt. Darin läuft nichts: Der Dienst startet nur aus `%ProgramFiles%\SelfX\App` und
-  `Config`. Einzelheiten: [Installation](Installation.md#update-mit-rückweg).
+  für andere beschreibbar ist, wird nie benutzt. Darin läuft nichts: Der Dienst startet nur aus `%ProgramFiles%\SelfX\System\App` und
+  `System\Config`. Einzelheiten: [Installation](Installation.md#update-mit-rückweg).

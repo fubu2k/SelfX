@@ -447,9 +447,9 @@ version. See [Installation](Installation.md#app-control-for-business-wdac).
 
 | Component | Runs as | Today | Target |
 |---|---|---|---|
-| `Install.ps1` | SYSTEM, started by Intune with Windows PowerShell 5.1, goes on in PowerShell 7 ([PowerShell 7 first](#powershell-7-first)) | compares the package with both lists before copying and the installed folder after copying; sets the rights of the install folder, `App` and `Config` anew (rules of other identities from before are removed) | the same with both lists; in mode signature also the signatures and the signer |
-| `SelfXService.exe` | SYSTEM | checks before every start that only SYSTEM, Administrators and TrustedInstaller may change the install folder, `App`, `Config` and every file and folder below them, and that nobody else may remove or take over a folder above them (event 4005, also with `Service_FileCheck` = `Audit`); then compares `App` with `SelfX.Code.json` and `Config` with `SelfX.Config.json` before every start; no file without an entry, no file next to the two folders and no link may be in the way (event 4005); an own script below `Config` only with its entry and current SHA256 | reads the trust anchor before every start (event 4006). Mode signature: lists against the signed catalogs, embedded signature of every listed script and library, settings files against `SelfX.Config.cat`, all through handles that stay open during the run (event 4007) |
-| `Detection.ps1` | Intune, Windows PowerShell 5.1 | version and the digests of both lists | code version and configuration digest, separately |
+| `Install.ps1` | SYSTEM, started by Intune with Windows PowerShell 5.1, goes on in PowerShell 7 ([PowerShell 7 first](#powershell-7-first)) | compares the package with both lists before copying and the installed folder after copying; sets the rights of the install folder, `App` and `Config` anew (rules of other identities from before are removed); writes the private copy `System` (SYSTEM and administrators only) and checks it with the same lists | the same with both lists; in mode signature also the signatures and the signer |
+| `SelfXService.exe` | SYSTEM | checks before every start that only SYSTEM, Administrators and TrustedInstaller may change the install folder, `App`, `Config` and every file and folder below them, and that nobody else may remove or take over a folder above them, and that nobody else may open anything in the private copy `System` (event 4005, also with `Service_FileCheck` = `Audit`); then compares `System\App` with `SelfX.Code.json` and `System\Config` with `SelfX.Config.json` before every start and reads and starts only from there; no file without an entry, no file next to the two folders and no link may be in the way (event 4005); an own script below `Config` only with its entry and current SHA256 | reads the trust anchor before every start (event 4006). Mode signature: lists against the signed catalogs, embedded signature of every listed script and library, settings files against `SelfX.Config.cat`, all through handles that stay open during the run (event 4007) |
+| `Detection.ps1` | Intune, Windows PowerShell 5.1 | version and the digests of both lists, in `App` / `Config` and in the private copy `System` | code version and configuration digest, separately |
 | SelfX window, status icon | the signed-in user | read only | read only |
 
 Users cannot pass a path, a command, an argument or code to the service. The service starts only
@@ -695,7 +695,7 @@ service stops; a refusal with an event (4002) writes it also when its line is le
 | R23 | `ERROR PowerShell 7 is not installed` | `pwsh.exe` missing |
 | R24 | `ERROR PowerShell 7 is not protected` | normal users may change PowerShell 7 (event 4003) |
 | R25 | `ERROR Your PowerShell 7 is too old` | PowerShell 7 older than the minimum version ([Installation, 3.2](Installation.md#32-powershell-7-as-its-own-win32-app)); the log line names the found and the minimum version |
-| R26 | `ERROR Installed files are not intact` | normal users may change the installation (event 4005) |
+| R26 | `ERROR Installed files are not intact` | normal users may change the installation or open its private copy `System` (event 4005) |
 | R27 | `ERROR Installed files are not intact` | installation incomplete, for example `Config` during an update |
 | R28 | `ERROR Installed files are not intact` | trust anchor missing, invalid or not protected (event 4006) |
 | R29 | `ERROR Installed files are not intact` | trust mode Signature: signature check failed (event 4007) |
@@ -865,7 +865,18 @@ Package                                   Device (%ProgramFiles%\SelfX)
   the same name always wins. `HealthStatus.ps1` applies the same rule to own health scripts.
 - The file check compares `App` with `SelfX.Code.json` and `Config` with `SelfX.Config.json`; a file
   is accepted only in the folder of its list. `%ProgramFiles%\SelfX` itself may hold nothing but
-  the two folders (an empty folder that a running program still uses is allowed).
+  `App`, `Config` and `System` (an empty folder that a running program still uses is allowed).
+- **Private copy for SYSTEM.** Anyone who may read a file can open it so that nobody else can read it, or lock a part of it; a
+  standard user could so stop every SYSTEM action of all users. So `Install.ps1` writes a second copy of `App` and `Config` into
+  `%ProgramFiles%\SelfX\System\App` and `System\Config`, which only SYSTEM and administrators can open (rules by SID, not
+  inherited, owner SYSTEM or Administrators). Every folder and file there is created with these rights in the same call. Users read
+  `App` and `Config` (window, status icon, catalog, language files); the service reads, checks, pins and starts only `System\App`
+  and `System\Config` (`GetSystemCodeRoot`), with the same lists. Before every start it checks, besides the rights of the
+  installation, that no other identity has any allow rule in `System` (also one only for child items), that nothing there is a link
+  and that its owner is trusted (`IsSystemCopyPrivate`, event 4005 and nothing starts otherwise, also with
+  `Service_FileCheck` = `Audit`). Of `App` and `Config` it reads only their rights, which a lock cannot block. A lock of a user
+  can still block PowerShell 7 itself, the window and the copies of an update or of `-ConfigOnly` while they run; these stop with
+  exit code 1618 and Intune tries again.
 - Images in `Tool_Config.xml`: `Branding\...` is in `Config`, another relative value is a default
   image in `App`, a full path is used as it is.
 - **Migration.** An installation in an older layout (everything directly in
@@ -878,6 +889,6 @@ Package                                   Device (%ProgramFiles%\SelfX)
   A failure puts the old content, the anchor and the service back in two phases (`SelfX.Update.json` becomes `SelfX.Undo.json`
   once every new entry is out, so a later run never takes the old files for new ones). The update is complete when the empty
   protected folder `SelfX.UpdateDone` exists. The work folders are next to the install folder (the service refuses anything
-  besides `App` and `Config` inside it), have fixed names and protected rights from the moment they are created; a work folder
+  besides `App`, `Config` and `System` inside it), have fixed names and protected rights from the moment they are created; a work folder
   that is a link, not owned by SYSTEM or administrators, or writable by others is never used. Nothing in them runs: the service
-  starts only from `%ProgramFiles%\SelfX\App` and `Config`. Details: [Installation](Installation.md#update-with-a-way-back).
+  starts only from `%ProgramFiles%\SelfX\System\App` and `System\Config`. Details: [Installation](Installation.md#update-with-a-way-back).

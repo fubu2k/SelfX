@@ -100,6 +100,29 @@ namespace SelfX
             return code;
         }
 
+        // F15/F16/F24: the private copy of the installation. Install.ps1 writes every file of App and Config a second time into
+        // InstallFolder\System\App and System\Config (same names, same lists), with rights for SYSTEM and Administrators only. Users
+        // must read App and Config (window, catalog, language files), and anyone who can read a file can open it with share mode 0 or
+        // lock a byte range of it; SYSTEM then could not read it, and no action as SYSTEM started for anybody. Users cannot open a
+        // file of the private copy at all, so they cannot lock it.
+        const string SystemCopyFolderName = "System";
+
+        /// <summary>
+        /// The code folder that the service reads, checks and starts from: System\App next to the program folder when the program runs
+        /// from a folder named App (installation), otherwise the program folder itself (flat layout of tests). Same rule of names as
+        /// GetConfigRoot; nothing that a user can set (environment, registry, request) takes part in it.
+        /// </summary>
+        static string GetSystemCodeRoot(string programRoot)
+        {
+            string program = Path.GetFullPath(programRoot).TrimEnd('\\');
+            if (string.Equals(Path.GetFileName(program), "App", StringComparison.OrdinalIgnoreCase))
+            {
+                string parent = Path.GetDirectoryName(program);
+                if (!string.IsNullOrEmpty(parent)) return Path.Combine(Path.Combine(parent, SystemCopyFolderName), "App");
+            }
+            return program;
+        }
+
         /// <summary>
         /// The only way the service builds the path of a settings file: one of the fixed names in the configuration folder.
         /// Any other name throws (no path from a request or a file can reach this method).

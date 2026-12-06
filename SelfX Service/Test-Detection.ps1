@@ -17,7 +17,7 @@
     Name    : Test-Detection.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.2
+    Version : 3.1.3
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -33,6 +33,8 @@
     3.1.1    2026-12-04  fubu2k               P7-R9: Detection.ps1 has no function of the restart and starts no pwsh.exe (static)
     3.1.2    2026-12-06  fubu2k               F1: Test-SelfXDetectionLogFolder and Write-DetectionLog in a test folder: protected folder passes and gets the line;
                                               a Users write rule on the data folder or a Logs junction gets no line
+    3.1.3    2026-12-06  fubu2k               F15/F16/F24: private copy System: missing, other version, other code or configuration list,
+                                              missing list with the placeholders; the configuration package compares System\Config too
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -161,14 +163,19 @@ try {
 	$configInstalled = [ordered]@{ 'Tool_Config.xml' = 'bb22'; 'Branding/logo.png' = 'ee55' }
 	$digestCode = Get-SelfXFilesDigest -Files $codeInstalled
 	$digestConfig = Get-SelfXFilesDigest -Files $configInstalled
-	function New-InstalledFolder([string]$ToolVersion, $CodeFiles, $ConfigFiles, [string]$LegacyToolConfigVersion) {
+	function New-InstalledFolder([string]$ToolVersion, $CodeFiles, $ConfigFiles, [string]$LegacyToolConfigVersion, [switch]$NoSystemCopy) {
 		$dir = Join-Path $temp ('inst-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
-		# Layout of the installation: SelfX.Code.json in App, SelfX.Config.json and Tool_Config.xml in Config.
-		[void][IO.Directory]::CreateDirectory((Join-Path $dir 'App'))
-		[void][IO.Directory]::CreateDirectory((Join-Path $dir 'Config'))
-		$codeList = [ordered]@{ ManifestVersion = 1; ToolVersion = $ToolVersion; Files = $CodeFiles }
-		[IO.File]::WriteAllText((Join-Path $dir 'App\SelfX.Code.json'), ($codeList | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding($false)))
-		if ($ConfigFiles) { Write-List (Join-Path $dir 'Config\SelfX.Config.json') $ConfigFiles }
+		# Layout of the installation: SelfX.Code.json in App, SelfX.Config.json and Tool_Config.xml in Config, and the same two lists in the
+		# private copy System\App and System\Config (F15/F16/F24) unless -NoSystemCopy (an installation before 3.1.2).
+		$places = @($dir)
+		if (-not $NoSystemCopy) { $places += (Join-Path $dir 'System') }
+		foreach ($place in $places) {
+			[void][IO.Directory]::CreateDirectory((Join-Path $place 'App'))
+			[void][IO.Directory]::CreateDirectory((Join-Path $place 'Config'))
+			$codeList = [ordered]@{ ManifestVersion = 1; ToolVersion = $ToolVersion; Files = $CodeFiles }
+			[IO.File]::WriteAllText((Join-Path $place 'App\SelfX.Code.json'), ($codeList | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding($false)))
+			if ($ConfigFiles) { Write-List (Join-Path $place 'Config\SelfX.Config.json') $ConfigFiles }
+		}
 		if ($LegacyToolConfigVersion) { [IO.File]::WriteAllText((Join-Path $dir 'Config\Tool_Config.xml'), "<GUI_Config><Tool_Version>$LegacyToolConfigVersion</Tool_Version></GUI_Config>") }
 		return $dir
 	}
@@ -177,6 +184,21 @@ try {
 	}
 	$installedOk = New-InstalledFolder '3.0.2' $codeInstalled $configInstalled
 	Assert-Equal $null (Test-Installed $installedOk).Reason 'installed: the expected version and both digests are accepted'
+	# F15/F16/F24: the private copy System of the service must hold the same version and lists.
+	Assert-Equal (Test-Installed (New-InstalledFolder '3.0.2' $codeInstalled $configInstalled -NoSystemCopy)).Reason 'no private copy System\App\SelfX.Code.json' 'private copy: an installation without System (before 3.1.2) is not detected'
+	$systemOld = New-InstalledFolder '3.0.2' $codeInstalled $configInstalled
+	[IO.File]::WriteAllText((Join-Path $systemOld 'System\App\SelfX.Code.json'), (([ordered]@{ ManifestVersion = 1; ToolVersion = '3.0.1'; Files = $codeInstalled }) | ConvertTo-Json -Depth 4))
+	Assert-Equal (Test-Installed $systemOld).Reason 'private copy of version 3.0.1' 'private copy: another code version in System is not detected'
+	$systemCode = New-InstalledFolder '3.0.2' $codeInstalled $configInstalled
+	[IO.File]::WriteAllText((Join-Path $systemCode 'System\App\SelfX.Code.json'), (([ordered]@{ ManifestVersion = 1; ToolVersion = '3.0.2'; Files = [ordered]@{ 'Self_X.ps1' = 'aa12' } }) | ConvertTo-Json -Depth 4))
+	Assert-Equal (Test-Installed $systemCode).Reason 'private copy: SelfX.Code.json differs from the package' 'private copy: other code files in System are not detected'
+	$systemConfig = New-InstalledFolder '3.0.2' $codeInstalled $configInstalled
+	Write-List (Join-Path $systemConfig 'System\Config\SelfX.Config.json') ([ordered]@{ 'Tool_Config.xml' = 'bb22'; 'Branding/logo.png' = 'ee56' })
+	Assert-Equal (Test-Installed $systemConfig).Reason 'private copy: SelfX.Config.json differs from the package' 'private copy: another configuration in System is not detected'
+	Assert-Equal (Det_Test-SelfXInstalledPackage -InstallFolder $systemConfig -ExpectedVersion '3.0.2' -ExpectedCodeHash $digestCode -ExpectedConfigHash $digestConfig -Kind ConfigOnly).Reason 'private copy: SelfX.Config.json differs from the package' 'private copy: the configuration package compares System\Config too'
+	Remove-Item -LiteralPath (Join-Path $systemConfig 'System\Config\SelfX.Config.json')
+	Assert-Equal (Test-Installed $systemConfig -CodeDigest '__SELFX_CODE_HASH__' -ConfigDigest '__SELFX_CONFIG_HASH__').Reason 'private copy: SelfX.Config.json missing' 'private copy: with the placeholders the lists of System must exist'
+	Assert-Equal (Test-Installed $installedOk -CodeDigest '__SELFX_CODE_HASH__' -ConfigDigest '__SELFX_CONFIG_HASH__').Reason $null 'private copy: with the placeholders a complete installation is accepted'
 	# R3-R9: the work folders of an update next to the install folder, one case per row of the state table that Detection can see.
 	$updateBase = [IO.Path]::GetFullPath($installedOk).TrimEnd('\')
 	foreach ($case in @(

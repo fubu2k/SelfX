@@ -118,7 +118,10 @@ code (`R01` ...) in its log line only. Answers that a window or the status icon 
 
 The repository keeps `Sources`. The package build sorts its files by class into `App` (code, listed in
 `SelfX.Code.json`) and `Config` (configuration and company scripts, listed in `SelfX.Config.json`); on the device
-they are `%ProgramFiles%\SelfX\App` and `%ProgramFiles%\SelfX\Config`. The class of a file is decided in one
+they are `%ProgramFiles%\SelfX\App` and `%ProgramFiles%\SelfX\Config`, read by users. `Install.ps1` writes a byte-for-byte private copy
+of both into `%ProgramFiles%\SelfX\System\App` and `System\Config` (`Copy-SelfXSystemCopy`), which only SYSTEM and administrators can
+open; the service reads, checks and starts only that copy (`GetSystemCodeRoot`), so a user who locks a file of `App` or `Config` cannot
+block a SYSTEM action. The class of a file is decided in one
 place: `Get-SelfXFileClass` in `tools\SelfXPackage.Common.ps1`. Details: `docs\Architecture.md`.
 
 ## 3. Security rules (not negotiable)
@@ -191,7 +194,14 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
   `Inventory`: SYSTEM and administrators only. `Reports\<SID>`: SYSTEM, administrators and that user.
   The service checks the install folder, `App`, `Config`, every entry below them and the folders above them before
   every start (`IsInstallationProtected`, same rules as for PowerShell 7; event 4005, also with
-  `Service_FileCheck` = `Audit`). `Install.ps1` resets the rights of the install folder, `App` and `Config` one folder
+  `Service_FileCheck` = `Audit`).
+- Private copy `%ProgramFiles%\SelfX\System` (`System\App`, `System\Config`): owner SYSTEM or Administrators, protected DACL with
+  only `S-1-5-18` and `S-1-5-32-544`, every folder and file created with these rights in the same call (`New-SelfXPrivateFolder`,
+  `Copy-SelfXPrivateFile`: create new, read the rights back from the same handle, then write). Before every start the service checks
+  that no other identity has any allow rule there (whatever the right, also inherit-only), that nothing is a link and that the owner
+  is trusted (`IsSystemCopyPrivate`, event 4005, fail closed); of the users' `App` and `Config` it reads only their rights. Never
+  give users a right on `System`, never let the service read a file from `App` or `Config`, and keep both copies bound to the same
+  lists (`Test-SelfXInstalledFiles`, `Detection.ps1`). The install folder holds nothing but `App`, `Config` and `System`. `Install.ps1` resets the rights of the install folder, `App` and `Config` one folder
   at a time: never `icacls /reset /T` or `/T` on a folder a user could have written to as SYSTEM (`/T` follows junctions).
 - Work folders of an update (`Install.ps1`): fixed names next to the install folder (`<InstallFolder>.UpdateStage`, `.UpdateOld`,
   `.UpdateDone`, `.UpdateFailed`), never below `%TEMP%` or `%ProgramData%`. They are created with SYSTEM and administrators full
@@ -199,7 +209,10 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
   owned by someone else, inheriting rights or writable for others is never used or followed; it is removed with the delete helper.
   `-ConfigOnly` uses `<InstallFolder>.ConfigStage` and `.ConfigOld` without these checks: the stage folder is created and then given
   its rights; a left-over `.ConfigOld` is renamed back to `Config` only when `Config` is missing (a `Config` that is then a link stops
-  the run), and every other rest is removed with the delete helper (no link is followed). Nothing runs from a work folder.
+  the run), and every other rest is removed with the delete helper (no link is followed). Then it exchanges `System\Config` the same
+  way through `<InstallFolder>.SystemConfigStage` and `.SystemConfigOld`, written with the rights of the private copy from the first
+  moment and checked with `Test-SelfXPrivateTree`; an installation without a private `System` is refused before any change.
+  `Uninstall.ps1` removes all these work folders. Nothing runs from a work folder.
 - Accounts and groups **always by SID**, never by name (names are localized: "Everyone" is "Jeder" on German
   Windows): `S-1-1-0`, `S-1-5-18`, `S-1-5-32-544`, `S-1-5-32-545`. This holds for ACLs, icacls, AppLocker, pipe
   rights and group comparisons, in PowerShell and in C#.

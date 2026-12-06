@@ -18,7 +18,9 @@
     placeholder is a problem).
     The copy in the repository still has the placeholders: it checks the version only and logs that.
     An installation in the layout of an older version (all files directly in ProgramFiles\SelfX) is not detected, so Intune
-    installs the update.
+    installs the update. The private copy of the service (System\App\SelfX.Code.json and System\Config\SelfX.Config.json, readable by
+    SYSTEM and Administrators only) must hold the same lists: the same version and the same digests as App and Config (with the
+    placeholders: the two lists must exist); an installation without it (before 3.1.2) or with another copy is not detected.
     The trust anchor that Install.ps1 writes must exist: HKLM\SOFTWARE\SelfX\Trust (64-bit view) with the value Mode = Hash or
     Signature. The mode itself is not a problem (both are valid and it is only written to the log); a missing key or another
     value is "not detected", so an installation of a version without the anchor is installed again.
@@ -60,6 +62,8 @@
     3.1.1    2026-12-05  fubu2k               Detect version 3.1.1 (first release)
     3.1.1    2026-12-06  fubu2k               F1: the log line is written only when ProgramData\SelfX and Logs are real folders that SYSTEM, administrators
                                               or this account own and that no other account may change (Test-SelfXDetectionLogFolder)
+    3.1.1    2026-12-06  fubu2k               F15/F16/F24: the private copy System\App and System\Config must hold the same version and lists as App and
+                                              Config (with the placeholders: both lists must exist); otherwise not detected
 #>
 
 $ExpectedVersion = '3.1.1'
@@ -190,6 +194,10 @@ function Test-SelfXInstalledPackage {
 		$installedVersion = Get-SelfXInstalledVersion -Path (Join-Path $InstallFolder 'App\SelfX.Code.json')
 		If($null -eq $installedVersion) { return [pscustomobject]@{ Reason = 'no code version in SelfX.Code.json'; Notes = $notes.ToArray() } }
 		If($installedVersion -ne $ExpectedVersion) { return [pscustomobject]@{ Reason = "installed version $installedVersion"; Notes = $notes.ToArray() } }
+		# F15/F16/F24: the private copy that the service reads has the same code version.
+		$systemVersion = Get-SelfXInstalledVersion -Path (Join-Path $InstallFolder 'System\App\SelfX.Code.json')
+		If($null -eq $systemVersion) { return [pscustomobject]@{ Reason = 'no private copy System\App\SelfX.Code.json'; Notes = $notes.ToArray() } }
+		If($systemVersion -ne $ExpectedVersion) { return [pscustomobject]@{ Reason = "private copy of version $systemVersion"; Notes = $notes.ToArray() } }
 	}
 	# The two file lists of the package: changed files without a new version are an update too.
 	$checks = @(
@@ -201,12 +209,21 @@ function Test-SelfXInstalledPackage {
 		If(($Kind -eq 'ConfigOnly') -and ($check.File -eq 'SelfX.Code.json')) { continue }
 		If(($Kind -eq 'FullWithoutConfig') -and ($check.File -eq 'SelfX.Config.json')) { $notes.Add('The configuration is delivered by a separate package: SelfX.Config.json is not compared here.'); continue }
 		If(($Kind -eq 'ConfigOnly') -and ($check.Expected -ceq $check.Placeholder)) { return [pscustomobject]@{ Reason = 'no digest of SelfX.Config.json in this script (it is not a script of the assistant)'; Notes = $notes.ToArray() } }
+		# F15/F16/F24: the list of App or Config and its private copy in System for the service.
+		$paths = @((Join-Path (Join-Path $InstallFolder $check.Folder) $check.File), (Join-Path (Join-Path (Join-Path $InstallFolder 'System') $check.Folder) $check.File))
 		If($check.Expected -match '^[0-9A-Fa-f]{64}\z')
 		{
-			$problem = Test-SelfXFilesList -Path (Join-Path (Join-Path $InstallFolder $check.Folder) $check.File) -ExpectedHash $check.Expected
-			If($problem) { return [pscustomobject]@{ Reason = $problem; Notes = $notes.ToArray() } }
+			ForEach($path in $paths)
+			{
+				$problem = Test-SelfXFilesList -Path $path -ExpectedHash $check.Expected
+				If($problem) { return [pscustomobject]@{ Reason = $(If($path -ceq $paths[1]) { "private copy: $problem" } Else { $problem }); Notes = $notes.ToArray() } }
+			}
 		}
-		ElseIf($check.Expected -ceq $check.Placeholder) { $notes.Add("No digest of $($check.File) embedded (script not created by New-SelfXIntuneWin.ps1): version check only.") }
+		ElseIf($check.Expected -ceq $check.Placeholder)
+		{
+			$notes.Add("No digest of $($check.File) embedded (script not created by New-SelfXIntuneWin.ps1): version check only.")
+			If(-not (Test-Path -LiteralPath $paths[1] -PathType Leaf)) { return [pscustomobject]@{ Reason = "private copy: $($check.File) missing"; Notes = $notes.ToArray() } }
+		}
 		Else { return [pscustomobject]@{ Reason = "invalid digest of $($check.File) in this script"; Notes = $notes.ToArray() } }
 	}
 	return [pscustomobject]@{ Reason = $null; Notes = $notes.ToArray() }
