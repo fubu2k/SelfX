@@ -88,11 +88,14 @@ variables of the service environment do not reach the script.
 - The pipe denies network access, so only local, authenticated users can connect.
 - Before a request is sent, the client checks that the process behind the pipe is the running `SelfXService`
   (process ID of the pipe server compared with the process ID from the service control manager). If the service is
-  stopped, a user process that created the pipe name is refused. If the check itself cannot run, the request is
-  still sent. In the troubleshooting console mode of the service the check refuses the pipe.
-- All requests and script output are logged to `%ProgramData%\SelfX\Logs\SelfXService.log`, together with the
-  requesting user; every script also writes its own log. Only SYSTEM and administrators can read the logs; users
-  can read only their own folder under `Logs\Users`.
+  stopped, a user process that created the pipe name is refused. If the check itself cannot run (for example
+  `SelfXNative.dll` is not loaded), no request is sent, also no status request, and SelfX shows the service as not
+  available. In the troubleshooting console mode of the service the check refuses the pipe.
+- The service writes two logs in `%ProgramData%\SelfX\Logs`: `SelfXService.log` is the audit trail (lines of the
+  service, the start and end line of every action as SYSTEM with the SID of the requesting user and a short part of the
+  output); `SelfXService.Requests.log` holds the refusals and errors of requests, the status checks and the whole script
+  output. Every script also writes its own log. Only SYSTEM and administrators can read the logs; users can read only
+  their own folder under `Logs\Users`.
 - Users can write in their own folder under `Logs\Users`, so SYSTEM never reads it: the device logs report contains
   only the machine logs from `%ProgramData%\SelfX\Logs`. The SelfX window adds the own user logs to its copy of the
   report with the rights of the user.
@@ -116,8 +119,14 @@ variables of the service environment do not reach the script.
   AppLocker hash rules. Nothing is compiled on the device. See
   [Installation](../docs/Installation.md#step-2-create-the-package).
 - Text from requests is cleaned before it is logged (control characters and line separators become `?`, long text
-  is shortened), and rejected requests are logged at most 20 times per minute, so a user cannot forge log lines or
-  push older entries out of the log by flooding it.
+  is shortened). Every line that a request can cause (refusals, *busy*, request and connection errors, status
+  checks, files of the check that another program holds, R38) goes to `SelfXService.Requests.log`, at most 20 lines per
+  minute. One user can start at most 20 actions as SYSTEM per hour (then *busy*, R36), and each problem of the checks
+  before a start reaches the audit log `SelfXService.log` at most once per reason code and hour; both limits are kept over
+  a restart (`%ProgramData%\SelfX\Cache\AuditLimits.json`). So the audit log grows by at most about 480 KB a day per
+  user, plus at most about 170 KB a day of check problems for all users together: a user cannot forge log lines, and
+  needs at least about three weeks of nonstop requests (about 12 days with output outside ASCII; about a week when the
+  user also restarts the device without a pause) to push an older entry out of the audit log.
 - Every System action can be started by any signed-in user. Add only scripts to the catalogue that are safe for
   everyone to run.
 - The status cache of the background checks (`%ProgramData%\SelfX\Cache`) can be read only by SYSTEM and

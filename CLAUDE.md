@@ -90,7 +90,8 @@ OneDrive, Outlook, Intune, Windows Update, network) and send device logs to the 
 | `tools\Intune\Detect-SelfXHealth.ps1` (detection script of Intune Remediations, uploaded by the administrator, not part of the package) | **Windows PowerShell 5.1**, plain ASCII, read only | SYSTEM (Intune Management Extension) |
 | `tools\*.ps1` | Windows PowerShell 5.1 and PowerShell 7 | build machine / CI |
 
-Flow of a System action: window -> named pipe `\\.\pipe\SelfX.Service` (local only) -> service checks the
+Flow of a System action: window -> named pipe `\\.\pipe\SelfX.Service` (local only; while another process holds that name,
+the fallback name that the service published in `HKLM\SOFTWARE\SelfX\Service`, see 3.3) -> service checks the
 installed catalogue and the files -> `pwsh.exe -File <script>.ps1` as SYSTEM. Pipe requests: `PING`, `STATUS`,
 `HEALTH [<Id> [<base64 name>]]`, `RUN <script>.ps1`, `APPRETRY <app id>` (retry of one Intune app). Answers of the pipe
 (protocol 1.3.0, `PING` answers `PONG 1.3.0`): `RUN` and `APPRETRY` end with `DONE <exit code> <run id>` or
@@ -168,11 +169,18 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
 | Response write / client close | 10 s / 10 s |
 | Request length | 512 characters |
 | Pause per user after a check / before the same action again | 3 s / 15 s |
-| System actions at the same time | 1 (others get *busy*) |
-| Health runs at the same time / waiting `HEALTH` requests | 1 / 1 (`MaxWaitingHealthRequests`; more get *busy*, R34). `HEALTH` does not use the slot of `RUN` and is refused (R06) while a repair runs |
+| System actions at the same time | 1 (others get *busy*, R19); next to a running check only while no other caller waits in the queue for an action before it (otherwise *busy*, R38); every refusal at the slot is rate limited |
+| Queue of the slot (`RUN`, `APPRETRY`, `HEALTH`, background check) | a caller refused because the slot is busy joins the queue: key = SID, one entry per SID, at most 16 (`TurnQueueMaxLength`); an entry ends 20 s after the last request (`TurnEntryExpirySeconds`); the free slot is kept 20 s for the first caller (`TurnReservationSeconds`; others get *busy*, R37); the holder never joins by its own requests |
+| Background check in the queue | joins after 3 busy tries in a row (`BackgroundTurnAfterPostponements`); starts without the load check after 5 load postponements in a row (`BackgroundMaxLoadPostponements`) and on its turn |
+| Client waits for its turn | `RUN`, `APPRETRY`, `HEALTH` sent again every 5 s while *busy* (`SelfXTurnRetryMs`), at most 130 min (`SelfXTurnMaxWaitSeconds`), `SelfXServiceClient.ps1` |
+| Caller without a readable SID | only `PING` and `STATUS`; every other request is refused (R36). No limit has a fallback key by name |
+| Health runs at the same time / waiting `HEALTH` requests | 1 / 1 (`MaxWaitingHealthRequests`; more get *busy*, R34; the waiting place goes only to the first caller of the queue). `HEALTH` is refused (R06) while a repair runs |
 | `HEALTH` requests in progress per user (running or waiting) | 1 (`MaxHealthRequestsPerUser`; a further one gets *busy* at once, R05) |
 | Script timeout | default 900 s, maximum 7200 s; health 240 s |
-| Rejected requests in the log | 20 per minute; log text cleaned and shortened to 600 characters |
+| Rejected requests in the log | 20 per minute (every line a request can cause, also *busy*, request and connection errors, in `SelfXService.Requests.log`); log text cleaned and shortened to 600 characters; the text of an invalid name (R11) to 64 characters and its length |
+| System actions (`RUN` and `APPRETRY`) per caller SID | 20 in a sliding hour (`MaxActionStartsPerUserPerHour`, also administrators; more get *busy*, R39), kept over a restart in `Cache\AuditLimits.json`; a caller without a readable SID gets only `PING` and `STATUS` (R36, see above) |
+| Check problems in the audit log | one line per reason code (R21 to R30, R32: `CheckProblemReasons`) and hour (`CheckProblemRepeatInterval`), in every scope and whatever the text, kept over a restart in `Cache\AuditLimits.json`; the rest in `SelfXService.Requests.log`. A file of the check in use by another program is R38, only in `SelfXService.Requests.log` |
+| Service logs | `SelfXService.log` (audit trail: service, start and end of every action with at most 8 lines / 256 characters of output, check problems) and `SelfXService.Requests.log`; each rotates at 5 MB and keeps 3 older files (40 MB together) |
 
 - Pipe ACL: network access denied, local authenticated users only. The client checks that the pipe server is the
   running `SelfXService` (process ID from the service control manager).
@@ -182,8 +190,8 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
   user switching the other session is disconnected, its work stays open); elevated administrators are not;
   when the sessions cannot be read, the action is blocked. A new disturbing action gets `OtherSessions` = `Block`.
 - The device logs report contains only the data of the requesting user unless an elevated administrator asks. Own actions
-  of a user are assigned only by the SID that the service wrote (run file head, start and end lines and refusals of
-  `SelfXService.log`), never by an account name.
+  of a user are assigned only by the SID that the service wrote (run file head, start and end lines of `SelfXService.log`,
+  refusals and the whole output in `SelfXService.Requests.log`, all older files of both), never by an account name.
 
 **3.3 File system and registry**
 - SYSTEM never reads from a folder a user can write (`%ProgramData%\SelfX\Logs\Users\<SID>`, `%TEMP%`,
@@ -218,6 +226,15 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
   rights and group comparisons, in PowerShell and in C#.
 - Paths come from one resolver: `Sources\SelfXPaths.ps1` in PowerShell, `GetConfigRoot` / `GetConfigFilePath` /
   `ResolveScriptPath` in the service. No environment variable, registry value or request may influence them.
+- Pipe name and service key `HKLM\SOFTWARE\SelfX\Service` (value `PipeName`): the normal name is the fixed `SelfX.Service`. When
+  another process holds it, the service listens on a fallback name `SelfX.Service.` + 32 lower-case hexadecimal characters (128 bits
+  of `RandomNumberGenerator`, `FirstPipeInstance`, the same ACL; a new name on a collision) and publishes the current name only after
+  its instance exists (on the fixed name it publishes the fixed name). `Install.ps1` creates the key with the rights of the trust
+  anchor (`Set-SelfXServiceKey`; a key that is not as expected is deleted and created again with its rights in one step);
+  `Uninstall.ps1` removes it. The service never creates the key and writes it only while it is protected (`IsKeyProtected` on the
+  handle it writes through); otherwise it publishes nothing, with a log line and event 4020. The client (`SelfXServiceClient.ps1`)
+  reads it only while it is protected and uses only an exact match of the form; anything else means the fixed name. No request,
+  environment variable, file or user-writable place may influence the name.
 - Read XML without DTD. Read a file once and check what was read (no second look by path).
 
 **3.4 No compiling on the device; integrity**
@@ -313,8 +330,15 @@ still breaks one of them is an open finding: do not copy it, and do not take it 
   moment without an instance in which a user could create the name. The client checks that the server is the running
   `SelfXService` for **every** request (also `PING`, `STATUS`, `HEALTH`). When that cannot be checked, it refuses the
   answer (fail closed).
+- The service never depends on getting the fixed pipe name: a held name leads to the fallback name of 3.3, never to a retry loop
+  without a way out. On a published fallback name the client sends nothing unless the server is confirmed (state 1) for every request;
+  it may try the fixed name once when nothing was sent. The service connects to a pipe only to end its own wait at a stop: on its
+  current name and with `TokenImpersonationLevel.Anonymous` (a client without a level allows full impersonation).
 - Every log line that a request can cause goes through the rate limit of rejected requests: refusals, *busy*, connection and
-  request errors. A loop of one user must never be able to rotate `SelfXService.log`.
+  request errors; they go to `SelfXService.Requests.log`. Only lines whose number is bounded per user (start and end of an
+  action, under the hourly start limit), per fixed reason code and hour (check problems, never keyed by text) or by the service
+  itself go to the audit log `SelfXService.log`; a limit that a restart would reset is kept in `Cache\AuditLimits.json`. A loop
+  of one user must never be able to rotate `SelfXService.log`.
 - Limits per user use the caller's SID from the token. There is no shared fallback key such as `user:unknown`: a caller
   without a readable SID is refused.
 - A file that the service reads before a start can be opened, and so locked, by a user who can read it. Read it with
@@ -445,7 +469,8 @@ Rules for tests:
   understandable without IT knowledge.
 - **Product name:** the display name is **SelfX Service**. In each page (README, doc, window text) the first mention
   says `SelfX Service`; after that `SelfX` is allowed. Technical names never change: service `SelfXService`,
-  pipe, folders, registry keys, event log, files, functions. `LICENSE.md` stays untouched, `NOTICE*` keeps the
+  pipe, folders, registry keys, event log, files, functions. The one exception is the pipe name while another process holds
+  `SelfX.Service`: then the service uses the fallback name of 3.3 (the fixed name stays the normal name). `LICENSE.md` stays untouched, `NOTICE*` keeps the
   names of the origin. The old default name (until 3.1.0) appears only in the changelogs and in the cleanup
   constant of `Install.ps1` and `Uninstall.ps1` (`Test-ProductName.ps1` checks that).
 - **Changelog:** new entries go into the section of the next version in both changelog files (3.1.1 is

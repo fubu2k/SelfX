@@ -10,7 +10,7 @@
     Module autoloading is disabled and SystemRoot points to a non-existent folder.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DeviceLogs.ps1
 .NOTES
-    Version: 3.1.8
+    Version: 3.1.9
     History:
     3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
                                        Support_Mail); an address that is not one plain address is not used.
@@ -38,6 +38,8 @@
     3.1.8  2026-12-06  fubu2k          F1 (data folder): Reports or the user folder that Users may change is refused (exit code 1, nothing written
                                        or deleted); the cleaning leaves such a folder of another user alone; Test-SafeFolder with a file and a
                                        missing folder
+    3.1.9  2026-12-06  fubu2k          F8 (two service logs): SelfXService.Requests.log and the older files .old, .2.old, .3.old of both logs are
+                                       always in the administrator report, no other name
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -338,6 +340,16 @@ try {
     Assert-Equal ((Get-Command Get-SelfXServiceLogFiles).Parameters.ContainsKey('CallerSid')) $false 'SelfX logs: the System function has no user (SID) parameter'
     $tail = Read-SelfXLogText -Path (Join-Path $logRoot "Big_$logDay.log")
     Assert-Equal ($tail.StartsWith('[... only the last 2 MB') -and $tail.Length -lt 2.2MB) $true 'SelfX logs: only the last 2 MB of a large file'
+    # F8: the request log of the service and the older files of both service logs are always added, also when they are older than
+    # DeviceLogs_Days (own folder, so the counts above stay).
+    $savedLogRoot = $logRoot
+    $logRoot = Join-Path $temp 'SelfXLogsF8'
+    foreach ($f8Name in @('SelfXService.log', 'SelfXService.log.old', 'SelfXService.log.2.old', 'SelfXService.log.3.old', 'SelfXService.Requests.log',
+            'SelfXService.Requests.log.old', 'SelfXService.Requests.log.2.old', 'SelfXService.Requests.log.3.old')) { New-LogFile $f8Name 40 $f8Name }
+    New-LogFile 'SelfXService.Requests.log.4.old' 0 'not a generation of the service'
+    $f8Selected = @(Get-SelfXServiceLogFiles -LogRoot $logRoot -Days 7 | ForEach-Object { $_.Entry })
+    Assert-Equal ($f8Selected -join ';') 'SelfX-Logs\SelfXService.log;SelfX-Logs\SelfXService.log.2.old;SelfX-Logs\SelfXService.log.3.old;SelfX-Logs\SelfXService.log.old;SelfX-Logs\SelfXService.Requests.log;SelfX-Logs\SelfXService.Requests.log.2.old;SelfX-Logs\SelfXService.Requests.log.3.old;SelfX-Logs\SelfXService.Requests.log.old' 'F8: both service logs and their three older files are always added (40 days old), no other name'
+    $logRoot = $savedLogRoot
     $env:SELFX_CALLER_SID = $me
     $meFolder = Join-Path $root $me
     $script:aclCalls = @()

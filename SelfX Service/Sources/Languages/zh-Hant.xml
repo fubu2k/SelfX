@@ -57,6 +57,7 @@
 	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
+	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -140,6 +141,7 @@
 		<Service_Running_Text>SelfX 服務正在執行：帶盾牌圖示的操作將以管理員許可權執行。</Service_Running_Text>
 		<Service_Unavailable_Text>SelfX 服務未執行：帶盾牌圖示的操作不可用。</Service_Unavailable_Text>
 		<Service_Busy_Text>另一項操作仍在執行。請等待其完成。</Service_Busy_Text>
+		<Service_Waiting_Text>此裝置上正在執行另一項工作。您的要求正在排隊，輪到時會自動開始。請保持此視窗開啟。</Service_Waiting_Text>
 		<Service_OtherSessions_Text>其他使用者登入此裝置時，無法執行此操作。請聯絡 IT 支援，或在您是唯一使用者時重試。</Service_OtherSessions_Text>
 		<Service_TerminalServer_Text>此電腦由多人同時使用，因此無法使用此操作。請聯絡 IT 支援。</Service_TerminalServer_Text>
 		<Service_NotNeeded_Text>檢查結果已恢復正常，因此現在不需要此修復。如果問題仍然存在，請重新檢查。</Service_NotNeeded_Text>
@@ -372,6 +374,7 @@
 		<Tray_Hidden_Text>圖示已隱藏。您可以在 SelfX 的「設定」中重新顯示。</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service 已更新。如有需要，請重新開啟。</Tray_Updated_Text>
 		<Tray_Checking_Text>正在檢查裝置狀態 ...</Tray_Checking_Text>
+		<Tray_Waiting_Text>此裝置上正在執行另一項工作。您的要求正在排隊，輪到時會自動開始。</Tray_Waiting_Text>
 		<Plain_What_Label>操作內容</Plain_What_Label>
 		<Plain_Why_Label>為何有幫助</Plain_Why_Label>
 		<Plain_Keeps_Label>保持不變的內容</Plain_Keeps_Label>

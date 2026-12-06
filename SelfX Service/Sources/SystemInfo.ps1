@@ -24,7 +24,7 @@
     Name    : SystemInfo.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1, run in a background runspace)
-    Version : 3.1.9
+    Version : 3.1.10
 
     History:
     Version  Date        Author               Change
@@ -60,6 +60,9 @@
                                               last full check is neither shown nor counted
     3.1.9    2026-12-05  fubu2k               V1: row "VLAN ID" in the Network category (VLAN tags 1 to 4094 of the adapters that are up, Get-SelfXVlanIds); no row
                                               without a tag or when the adapters cannot be read; a row of the class Server like the addresses
+    3.1.10   2026-12-06  fubu2k               F10: Get-SelfXStatusData (Full, Single) and Get-SelfXHealthCheckInfo take -WaitForTurn and -WaitState and
+                                              pass them to Get-SelfXServiceHealthReport only when given: the check waits for its turn in the queue of
+                                              the service instead of ending with BUSY
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -659,10 +662,14 @@ function Set-SelfXInfoText {
 function Get-SelfXHealthCheckInfo {
     # Re-runs one health check through the local service and returns its row(s).
     # A failure returns one Unknown row that keeps the check identity so it can be retried.
-    param([string]$Id, [string]$Name = '', [hashtable]$Text = @{})
+    # F10: -WaitForTurn (and -WaitState) are passed to the client only when given: the request then waits for its turn in the queue of the
+    # service (Get-SelfXServiceHealthReport sends it again while the answer is BUSY).
+    param([string]$Id, [string]$Name = '', [hashtable]$Text = @{}, [switch]$WaitForTurn, [System.Collections.IDictionary]$WaitState = $null)
     Set-SelfXInfoText $Text
+    $turn = @{}
+    if ($WaitForTurn) { $turn['WaitForTurn'] = $true; $turn['WaitState'] = $WaitState }
     try {
-        ConvertTo-SelfXHealthInfo -Results @(Get-SelfXServiceHealthReport -Id $Id -Name $Name)
+        ConvertTo-SelfXHealthInfo -Results @(Get-SelfXServiceHealthReport -Id $Id -Name $Name @turn)
     } catch {
         $property = Get-SelfXInfoText "Health_$Id"
         if ($Name) { $property += " ($Name)" }
@@ -700,8 +707,12 @@ function Get-SelfXStatusData {
     #   Single = one check now. Returns Mode, Ok, Items (status rows), CollectedAt, IntervalMinutes,
     #   State, Id, Name and Message (error text when Ok is false).
     # SwitchedOff (Get-SelfXHealthSwitchedOff): checks that are switched off; their rows are dropped, also from an older status cache.
-    param([ValidateSet('Cached', 'Full', 'Single')][string]$Mode, [string]$Id = '', [string]$Name = '', [hashtable]$Text = @{}, [string[]]$SwitchedOff = @())
+    # F10: -WaitForTurn (Full and Single): the request waits for its turn in the queue of the service; WaitState tells the window that it waits.
+    param([ValidateSet('Cached', 'Full', 'Single')][string]$Mode, [string]$Id = '', [string]$Name = '', [hashtable]$Text = @{}, [string[]]$SwitchedOff = @(),
+        [switch]$WaitForTurn, [System.Collections.IDictionary]$WaitState = $null)
     Set-SelfXInfoText $Text
+    $turn = @{}
+    if ($WaitForTurn) { $turn['WaitForTurn'] = $true; $turn['WaitState'] = $WaitState }
     $data = [pscustomobject]@{ Mode = $Mode; Ok = $true; Items = @(); CollectedAt = $null; IntervalMinutes = 0; State = ''; Id = $Id; Name = $Name; Message = '' }
     try {
         switch ($Mode) {
@@ -714,11 +725,11 @@ function Get-SelfXStatusData {
                 if ($cached.Count) { $data.Items = @(ConvertTo-SelfXHealthInfo -Results $cached) }
             }
             'Full' {
-                $data.Items = @(ConvertTo-SelfXHealthInfo -Results @(Get-SelfXServiceHealthReport))
+                $data.Items = @(ConvertTo-SelfXHealthInfo -Results @(Get-SelfXServiceHealthReport @turn))
                 $data.CollectedAt = [datetime]::UtcNow
             }
             'Single' {
-                $data.Items = @(Get-SelfXHealthCheckInfo -Id $Id -Name $Name -Text $Text)
+                $data.Items = @(Get-SelfXHealthCheckInfo -Id $Id -Name $Name -Text $Text @turn)
                 $data.CollectedAt = [datetime]::UtcNow
             }
         }

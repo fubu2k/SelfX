@@ -328,7 +328,8 @@ namespace SelfX
                 catch (Exception ex)
                 {
                     if (!(ex is IOException) && !(ex is UnauthorizedAccessException)) throw;
-                    problems.Add("signature: " + name + " (not readable)");
+                    // F8 (R38): a list or catalog that another program holds.
+                    problems.Add("signature: " + name + (IsFileInUse(ex) ? InUseSignatureSuffix : " (not readable)"));
                     return null;
                 }
             }
@@ -581,10 +582,10 @@ namespace SelfX
             if (ok) return true;
             if (missing)
             {
-                Log(ReasonTag(ReasonInstallationIncomplete) + "The installation is incomplete (" + reason + "; an update may be running); '" + scriptName + "' was not started.");
+                LogCheckProblem(ReasonInstallationIncomplete, ReasonTag(ReasonInstallationIncomplete) + "The installation is incomplete (" + reason + "; an update may be running); '" + scriptName + "' was not started.");
                 return false;
             }
-            Log(ReasonTag(ReasonInstallationUnprotected) + "The installation is not protected: " + reason + "; '" + scriptName + "' was not started.");
+            LogCheckProblem(ReasonInstallationUnprotected, ReasonTag(ReasonInstallationUnprotected) + "The installation is not protected: " + reason + "; '" + scriptName + "' was not started.");
             // Fixed text: the reason (it can name the SID of an account and a path) is written to the SelfX log only.
             SecurityEvent(EventFilesChanged, EventLogEntryType.Error, "The SelfX installation folder or a file in it can be changed by normal users, its private copy for SYSTEM can be opened by them, or its rights cannot be read; SelfX actions as SYSTEM are not started (also with Service_FileCheck=Audit). Install SelfX again. See the SelfX log.");
             return false;

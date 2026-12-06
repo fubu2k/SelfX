@@ -45,6 +45,136 @@ workflow checks that tag and `Version.txt` match.
 - Not tried on a device: installation, update from 3.1.1, `-ConfigOnly`, uninstallation and Autopilot with the private copy, and a
   lock of a second signed-in user on a file of `App` or `Config` while an action starts (the tests without administrator rights
   passed, the lock test with the account of the test).
+- A repair with `When="NotOK"` starts for a normal user only while the row that shows the problem was itself checked in the last 60
+  minutes (its own time in the status cache). Before, the write time of the whole status cache decided: a check of a single other row
+  gives the file a new time but keeps the old rows, so a row that was not OK hours ago could still unlock its repair.
+- Changed behaviour: a not-OK row that is older than 60 minutes no longer unlocks its repair, also when the status cache itself is new;
+  a row without a readable time counts as old. The window then says that the repair is not needed now and to run the check again; a
+  new check of the row offers the repair again while the problem is still there. Elevated administrators are not restricted. Not tried
+  on a device: a repair after a check of a single other row on a device that runs on battery.
+- Device logs report of a normal user: the section `Win32Apps state of the analyzed apps` shows only the keys of the device and of the
+  requesting user. The Intune Management Extension names the keys of a user by the Entra object ID of that user, not by the SID, so
+  the keys of other users (with their object IDs, app states and error codes) were part of the report before. The own object ID is
+  computed on the device from the own Entra SID (`S-1-12-1-...`), without a lookup; a key of any other form is left out, and the count
+  of the keys names only the own and the device keys.
+- Changed behaviour: for a local or domain account (also on a hybrid joined device) the object ID is not known on the device, so the
+  report of that user shows in this section only the device keys and keys named by the own SID. Administrators still get every key.
+  Not tried on a device: a shared device with several Entra users and a hybrid joined device (the tests use made-up keys).
+- The window and the status icon send `PING`, `STATUS` and `HEALTH` only when the pipe server is confirmed as the running
+  `SelfXService`, as actions already did. Before, these requests were still sent when the check could not run (`SelfXNative.dll` not
+  loaded, the service cannot be queried): a local user who created the pipe name while the service was stopped could show another
+  user a false device status with text of their own.
+- Changed behaviour: when the check cannot run, SelfX shows the service as not available and shows no device status (before, the
+  status was read and only actions were blocked). Not tried on a device: a window or status icon without `SelfXNative.dll`.
+- The pipe name `SelfX.Service` can no longer be blocked by another user. Windows does not protect pipe names, so any user could
+  create a pipe under it while the service was stopped (update, restart, crash); the service then accepted no connections at all,
+  for every user, until that pipe was gone. Now the service listens on a fallback name instead (`SelfX.Service.` and 32 random
+  hexadecimal characters, created with the same rights and never joining a pipe of another process) and publishes it in the new key
+  `HKLM\SOFTWARE\SelfX\Service` (value `PipeName`). `Install.ps1` creates the key with the rights of the trust anchor (owner
+  Administrators, SYSTEM and administrators full control, users read); `Uninstall.ps1` removes it. The service writes only into this
+  key and only while it is protected; the window and the status icon read it only then and accept only the exact form of a fallback
+  name. On a published name the window and the status icon send a request only when the pipe server is confirmed as the running service,
+  also for the status; when that fails before anything was sent, they try the fixed name once. No request, file or environment
+  variable can choose the name.
+- The service now also creates every further instance of its pipe while one of its own instances still exists, so the name is never
+  free between two connections.
+- When the service stops, it ends its wait for a connection with a connection that allows only the anonymous token (impersonation
+  level `Anonymous`) and only to its own current name. Before, that connection allowed full impersonation, so a pipe of another
+  process under the name could have acted with the account of the service.
+- Changed behaviour: when the fixed name is held, event 4001 says that the service accepts connections on a fallback name (before: no
+  connections until the name is free). New event 4020 (warning): the key `HKLM\SOFTWARE\SelfX\Service` is not protected or cannot be
+  written; the name is not published. Windows and status icons that were already running before the update use the fixed name until
+  they are restarted (sign out and in, or restart the device); while another process holds the fixed name they cannot reach the
+  service. When the service is stopped and has published a fallback name, a window waits up to twice the connection time before it
+  reports that the service is not available.
+- Not tried on a device: a second signed-in user who holds the pipe name during an update, the publication in `HKLM` under the Service
+  Control Manager, and the window and the status icon on a fallback name (the tests use a test pipe and a test key below `HKCU`).
+- The service writes two logs in `%ProgramData%\SelfX\Logs`. `SelfXService.log` is the audit trail: lines of the service, the start
+  and end line of every action as SYSTEM (with the SID of the caller and the run ID) and the problems of the checks before a start.
+  The new `SelfXService.Requests.log` takes everything a request can cause: every refusal, also *busy* (R19), request errors (R31),
+  connection and listener errors, the status checks of the window (`HEALTH`), the trace of the debug mode and the whole output of every
+  action. Before, a *busy* refusal, a request error and a connection error were written without a limit, so one user whose own action
+  held the run slot could fill and rotate `SelfXService.log` in minutes and push the start and end lines of the own actions out of it.
+- All lines of requests share the limit of 20 lines a minute; the rest is counted in one summary line. A problem of the checks before
+  a start (reason codes R21 to R30 and R32) is written to the audit log at most once per reason code and hour, whoever caused it (an
+  action, a status check of the window, the background check) and whatever its text; every further line of that code in the hour
+  goes to the request log. Before, every try wrote its line to `SelfXService.log`.
+- New reason code R40: an installed file that the check before a start must read is in use by another program (every user who may
+  read the file can open it so that nobody else can read it). One line of fixed text without the file name goes to the request log
+  (limited, no event of its own; events 4005 and 4007 of the check are written as before). Before, such a file was "not readable" and
+  its line (R30, R29 in trust mode Signature) went to the audit log on every try. The start is refused as before (with
+  `Service_FileCheck` = `Audit` a listed file is started anyway, as before). While a user holds a file, no action as SYSTEM and no
+  status check starts; that was the same before.
+- New limit: one caller SID can start at most 20 actions as SYSTEM (`RUN` and *Try again* of an app together) in a sliding hour. A
+  further request gets *busy* (reason code R39, event 4002). A caller whose SID cannot be read gets nothing but `PING` and `STATUS`
+  (R36, see below); no limit per user falls back to the user name.
+- Both hourly limits are kept over a restart of the service or of the device: the service writes the start times per caller SID and
+  the time of each check problem line in the audit log to `%ProgramData%\SelfX\Cache\AuditLimits.json` (SYSTEM and administrators
+  only; SIDs, reason codes and times, nothing else) and reads it once when it starts. A record that cannot be read or is not in the
+  form that the service writes is not used: both limits start empty, and one line of the audit log says so.
+- The arithmetic: an action adds about 1 KB to the audit log (about 1.5 KB with output outside ASCII), at most 20 per hour and user,
+  so about 20 KB an hour (30 KB). The check problems add at most 11 lines an hour for all users together, about 7 KB (about 20 KB
+  with text outside ASCII); status checks, refusals and errors add nothing. That is at most about 27 KB an hour or 650 KB a day.
+  Both logs rotate at 5 MB and keep three older files (`.old`, `.2.old`, `.3.old`), at most 40 MB on the disk. A line of the audit log
+  is pushed out only after at least 15 MB of later lines: one user who sends requests nonstop needs about 23 days for that (about
+  12 days with text outside ASCII). A restart of the device adds about 1 KB of start and stop lines of the service and takes about a
+  minute: a user who also restarts the device without a pause needs about 7 days (about 6 days). `Log_Retention_Days` (default 90)
+  deletes older files as before.
+- *Send logs to support* reads both logs and all their older files. The own actions of a user are still assigned only by the SID; the
+  whole output of an own action comes from the request log. The administrator report always holds `SelfXService.Requests.log` and the
+  older files of both logs.
+- Changed behaviour: the end line of an action in `SelfXService.log` keeps at most 8 lines and 256 characters of the output, then the
+  line `[output shortened; the whole output of run <run id> is in SelfXService.Requests.log]`. Refusals, the lines of `HEALTH` and the
+  trace are no longer in `SelfXService.log`. A refused invalid name (R11) shows 64 characters of the request and its length (before up
+  to 600 characters). *Busy*, request, connection and listener errors are left out above 20 lines a minute (still counted). An elevated
+  administrator is limited to 20 actions per hour too. The debug mode no longer makes the log larger (16 MB per file before); the older
+  files `.2.old` and `.3.old` now stay until `Log_Retention_Days` instead of 14 days after the debug mode. The text of the events 4002
+  and 4008 names `SelfXService.Requests.log`. Answers that the window compares, event IDs and the meaning of the reason codes did not
+  change.
+- Changed behaviour: a user who started 20 actions as SYSTEM in the last hour gets *busy* (R39) until the oldest start is one hour old,
+  also after a restart of the service or of the device; before, there was no such limit. A check problem of the same reason code is in `SelfXService.log`
+  only once an hour (also for actions and after a restart); its further lines are in `SelfXService.Requests.log`, where at most 20
+  lines a minute are kept. A file in use by another program is logged as R40 instead of R30 or R29, in `SelfXService.Requests.log`
+  only. The service writes the new file `Cache\AuditLimits.json`.
+- Not tried on a device: a flood of requests against the installed service, the hourly limit with the window of a normal user (the
+  window shows *busy* and tries again as with R18 and R19), the hourly limit over a real restart of the device, a caller whose token
+  gives no SID, an installed file held open by another program (R40), and *Send logs to support* with both logs after a rotation. The
+  tests of `Test-ServicePipe.ps1`, `Test-OwnRuns.ps1`, `Test-DeviceLogs.ps1` and `Test-HealthStatus.ps1` passed.
+- One user can no longer keep the service to themselves by starting the next long action (for example the quick scan) right after the
+  last one. System actions, app retries and checks of the device status now wait in one queue, in the order in which they asked: one
+  place per user, at most 16 users. When the running action or check ends, the first one in the queue has 20 seconds to start; every
+  other request gets *busy* then (log code `R37`) and joins the queue at the end. The user who just had a turn comes after everyone who
+  waits. A place in the queue ends when its user does not ask again within 20 seconds. The background check joins the queue after it
+  found the service busy three times in a row; it no longer waits for a low processor load when it is its turn or after it was postponed
+  five times in a row because of the load.
+- A repair still starts while a check of the device status runs, as before, when nobody waits for a System action. Only while another
+  user waits for a System action before it, it waits for its turn (log code `R38`), so the free place goes to the user who waits and not
+  to the one who asks again fastest. Users who wait for a check do not hold a repair back.
+- The log line of a System action or app retry that is refused because another action runs (log code `R19`) now counts towards the
+  limit of 20 refused requests per minute, like every other refusal; the rest is counted in one line. Before, it was written every time,
+  so a window that asks again every 5 seconds could fill `SelfXService.log`.
+- Changed behaviour: the window and the status icon wait for their turn. While a System action, an app retry or a check of the device
+  status waits, the window says "Something else is running on this device right now. Your request waits for its turn and then starts by
+  itself. Please keep this window open." and the status icon says "Something else is running on this device right now. Your request
+  waits for its turn and then starts by itself." (both in all 24 languages). Both ask the service again every 5 seconds, for at most 130
+  minutes; *busy* is shown only after that. *Fix all problems* waits as well instead of stopping. A check may also have to wait for
+  actions of other users, so the window cannot start a repair and the status shown is not refreshed while it waits.
+- A request to the service from a program whose user cannot be identified (pipe client at the impersonation level `Anonymous`) gets
+  nothing but `PING` and `STATUS`; every other request is refused (log code `R36`, event 4002). Before, such a caller was counted by a
+  name instead of a SID. The window and the status icon are identified as before.
+- Not tried on a device: two signed-in users at the same time (fast user switching or a terminal server) where one starts long actions
+  one after the other and the other waits; the waiting text in the window and the status icon; the background check under a high
+  processor load.
+- Another program can no longer take over the pipe of the service while the service runs. Before, the service closed its only
+  waiting pipe instance and paused for one second when a program connected and closed again at once, and it closed a refused
+  connection before it created the next instance. In that moment any program of a signed-in user could create a pipe of its own
+  under the name `SelfX.Service`, and the service stayed unreachable for every user, without event 4001. Now the service always
+  holds a pipe instance of its own: the next one exists before a connection is handled, refused or closed, and an instance whose
+  program closed before the service accepted it waits again at once, without a pause. Changed behaviour: such a connection gets the
+  log line `A connection was closed by its client before the service accepted it; the pipe waits again.` (rate limited together
+  with the rejected requests, no event) instead of a `Listener error` line. A program that connects and closes in a loop no longer
+  keeps the window and the status icon away from the service. Event 4001 still means that the name was taken before the service
+  could create its first instance. Not tried on a device (the automatic tests ran).
 
 ## 3.1.1 (2026-12-05)
 
@@ -144,6 +274,334 @@ under Apps & features are named *SelfX Service*.
 - No third-party DLL on the device. The programs are built once (.NET 10, self-contained) and checked by hash; NuGet
   packages come only from nuget.org with a required signature.
 - Every package carries the licence texts (`App\Licenses`, `Licenses` in the configuration package).
+- The source of the service is now the folder `Service\SelfXService`: one class in several files, split by task (pipe, requests,
+  rules, file check, trust, script start, job, events, housekeeping, debug mode, policies), plus `SafeTree.cs`, `SelfXTrust.cs` and
+  `Program.cs`. The service does the same as before: the same types, methods, constants and limits; a comparison of the built
+  programs found the same code in every method (only the order of independent assignments of the static fields differs). `SelfX.Binaries.json` lists every file of the folder. `Install.ps1`, the package
+  build and the package wizard refuse a package with a changed, missing or additional file in that folder, a sub folder, another file
+  or a link there. Not tried on a device: installation and update with a package built this way (the checks ran in the tests).
+- During one request the service reads `Issues_List.xml`, `Health_Config.xml` and `Tool_Config.xml` at most once (before, a `RUN` of a
+  normal user read the catalog and `Health_Config.xml` twice each and `Tool_Config.xml` up to twice). All checks of the request see the
+  same state of a file and decide as before, in the same order. A new configuration applies from the next request: a running request
+  keeps the values of `Tool_Config.xml` that it read at its start. The file check before a start reads the files on the disk, and the
+  two settings used after that check are read from the file again (`Service_FileCheck`, and `TerminalServer_Health` for the inventory
+  file). Outside a request (background check, housekeeping) every reader reads the file itself, as before.
+- Event 4013 no longer reports known errors again after each restart of the service. After every check the service records the rows that it
+  reported in `ProgramData\SelfX\Cache\Health.reported.json` (type, name and status only) and takes that file over at its next start when it
+  is at most 24 hours old, so only rows that changed since then are reported. An error that was never reported (the service stopped between
+  the check and the event, or the rate limit left the event out) is still reported after the restart. Event 4014 works the same way:
+  the service records the last state per Intune app in `ProgramData\SelfX\Cache\Apps.reported.json` (app ID and state only), so an app that is
+  still failed is not reported again after a restart, and an app whose event was left out is reported by the next check. An app that the
+  cache no longer lists is forgotten, so the limit of 200 apps never blocks a new one. The background check now writes a line once after a start
+  when it does not run yet because the last full check is younger than the interval, with the time of the next check; after the first
+  background run of the service the line is not written again. `StartDelaySeconds` is the earliest time of the first check, which is due
+  one interval after the last full check (now described in `Health_Config.xml` and the configuration guide). A single check of one row by a user
+  no longer delays the background check: the interval counts from the last background check or full check of a user, and after the start of
+  the service from the time of the last status. Not tried on a device.
+
+- A `HEALTH` request no longer takes the slot of `RUN`. Before, repeated `HEALTH <Id>` requests of several users could keep
+  the slot busy so that a repair of another user got `BUSY`. `HEALTH` now has its own slot; one request may wait for a
+  health run in progress, every further one gets `BUSY` at once (log code `R34`, limit `MaxWaitingHealthRequests`). A
+  running repair still keeps `HEALTH` away. A filtered `HEALTH` is never taken from the cache, so the status after a repair
+  stays fresh. Each user has at most one `HEALTH` request in progress (running or waiting, limit `MaxHealthRequestsPerUser`); a
+  further request of the same user gets `BUSY` at once (log code `R05`, event 4002), so one account cannot hold the running check
+  and the waiting place together. A request that waited is refused (`R06`) when a repair started during its wait. Not tried on a device with two signed-in users.
+
+- The report of a normal user now holds the user's own actions (`Own-Actions.txt`) and a problem report
+  (`SelfX-Problembericht.md`). An action belongs to a user only by the SID that the service wrote: in the head of a run file of
+  the debug mode, or in the start line, the end line and the refusals of `SelfXService.log`. Other users, background runs and
+  status checks never appear. One privacy filter (`SelfXPrivacy.ps1`), also used by the text for Copilot Chat, replaces
+  profile paths, accounts, SIDs (*User-1*, *User-2*), IP and MAC addresses, the server of a UNC path, host names of the own domain
+  and secrets; it has a time limit of 30 seconds per report. The filter is not complete; the guides list what can stay.
+  New issue form `bug_report.yml`; SelfX never creates an issue itself.
+- Changed behaviour: the start line, the end line and the refusals of an action in `SelfXService.log` name the SID of the
+  caller before the account name (`for <SID>`, `from <SID>`). Tools that read these lines must take the new form. Lines of an
+  older service have no SID and are never assigned to a user.
+- Changed behaviour: *Send logs to support* gives an elevated administrator also `SelfXService.log.2.old`, `.3.old`, the run
+  files of `Logs\Runs` (unfiltered, within the 30 MB) and the problem report of the own account. `Logs` and `Logs\Runs` are read
+  only when only SYSTEM and administrators can change them. The problem report takes the SelfX version from `SelfX.Code.json`
+  and names the rule that chose the action. Its field "Mode" now shows `Client` or `TerminalServer`; it always showed `unknown` before.
+- Tried on one Windows 11 device with one account: the report with and without the debug mode, the report of an elevated
+  administrator and the new log lines of the service. Not tried on a device yet: two accounts on one device (also two accounts
+  with the same name), `DeviceLogs_Compress` = `False`, a terminal server.
+- Changed behaviour: *Retry app installations* and *Defender quick scan* name nothing of other users any more. The output of the app
+  retry gives only the number of apps; its log gives the app ID, the kind of key (device or user), the state and the error code, no app
+  name and no user object ID. The quick scan gives the number of threats and points to Windows Security; its log gives only the number,
+  no threat name. Errors give only the type of the exception, never its text (a registry path, a file path). Exit
+  codes do not change. The text *Not needed any more* of the app retry is unchanged. Lines that an older version wrote to the script
+  log can still hold names; they stay in the report of the user who started the action (filtered) until `DeviceLogs_Days` has passed.
+- Changed behaviour: the row *Company apps* of the device status names only apps of the device and apps that `Health_Config.xml` names.
+  Every other app of a user account is counted as *App of a user account* with its error code and is no longer offered for the retry
+  of one app (*Fix all problems* still retries all failed apps). Before, the row also named apps of other users. The same applies to
+  the text for Copilot Chat. A key of the Intune cache that SelfX does not recognize, or a cache that cannot be read, now gives a fixed
+  text in the row instead of the key path.
+- Also not tried on a device yet: the app retry with a failed app (also in the cache of a second account), the retry of one app from the status
+  row, the Defender quick scan with a test file in the profile of a second account, the report after these actions, the row *Company apps*
+  with an app of a second account.
+- The service runs only scripts that are listed as system actions in the installed catalogue. Users can never pass
+  a path, code or arguments.
+- Before every script start the service checks the rights of the installation and the installed files against the
+  file lists. Code and configuration are in two folders (`App` and `Config`) with their own file lists.
+- Trust by hash or by signature; AppLocker publisher rules and App Control for Business (WDAC) are supported.
+- The pipe accepts only local users, limits connections per user and gives every request one deadline. The window
+  checks that it talks to the real service and sends actions only to a confirmed service.
+- Several users on one device: disturbing actions are blocked while another user is signed in (also in a
+  disconnected session); the device logs report contains only the own data of the requesting user.
+- The delete helper never follows junctions, also not when a folder is swapped while it is open.
+- The service keeps `SeLoadDriverPrivilege` only for restarting the network adapters: right after every start it
+  removes the right from every other script it runs; a script that still has it is ended (event 4012 with the result
+  `PrivilegeError`).
+- *Restart the network adapters* restarts the physical adapters that are connected or disconnected (cable and Wi-Fi,
+  not disabled, VPN or Hyper-V adapters), waits up to 60 seconds until those that were connected are connected again
+  and reports success only when at least one adapter is connected again. The confirmation names the adapters of the
+  device (cable and Wi-Fi) instead of all adapters.
+- Own Windows event log *SelfX* with run ID, reason codes and times for actions as SYSTEM, for Defender for Endpoint
+  or a SIEM.
+- Rate limited events: 4099 with the number of entries left out is written about 15 seconds after the window has
+  ended, also when no further event of that ID follows, and for every open count at once when the service stops or
+  Windows shuts down. Before, the count was written only with the next event of the same ID and was lost on a stop.
+  Limits and event IDs are unchanged. Not yet tried on a device: the timer, the restart of the service and the
+  shutdown of Windows.
+- Rejected requests in monitoring: 4099 counts every rejected request, also those that `SelfXService.log` does not
+  write one by one because of its limit of 20 lines per minute (25 rejected requests give 10 x 4002 and one 4099 with
+  15 instead of 10). The line `Rate limit: n further rejected request(s) ...` in the log comes about 15 seconds after
+  the end of the minute at the latest and when the service stops, not only with the next rejection, and is no longer
+  lost on a restart. Limits, event IDs, texts and answers are unchanged; the event log gets no more entries than
+  before. Not yet tried on a device with the installed package.
+- `SelfXService.log` is readable: the service starts every PowerShell it runs with `NO_COLOR=1` and without an inherited
+  `TERM`, `COLORTERM`, `FORCE_COLOR` or `CLICOLOR_FORCE`, so errors and other output of PowerShell are plain text and no
+  longer show up as `?[31;1m` and `?[0m`. A program that a script starts inherits `NO_COLOR` too; one that ignores it can
+  still write colour codes, which show up as `?[...`. An escape character in a script's output is still replaced by `?`. Not
+  yet tried on a device: a failing action (for example restarting the Intune service) in the log of an installed service.
+- The run ID is in the script logs too: every script that the service starts gets it in `SELFX_RUN_ID`, and every line
+  of a script log that `Write-SelfXLog` writes in `%ProgramData%\SelfX\Logs` starts its message with `[Run <run id>]`, also
+  for *Send logs to support*. Only the collector `Collect-DeviceLogs.ps1`, which that action starts as a child process,
+  writes no log of its own; its report has no run ID. A script log now belongs to its run without comparing times. The service first removes every `SELFX_*` variable of its own environment, so only its
+  own values reach a script; a value in another form is ignored with a warning line. User logs stay as they were. Not
+  yet tried on a device: an action and the background check with an installed service.
+- One message is one entry in the logs of the window, the status icon and the scripts (`Write-SelfXLog`). Like in
+  `SelfXService.log`, ESC, every other control character, U+0085, U+2028 and U+2029 are replaced by `?`, so a text with
+  one of them can no longer break an entry or fake one of its own (before, a viewer could show it as a new line with its
+  own time). A line break (also a CR alone, which was dropped before) still continues on an indented line. The tab stays
+  and the length is not cut. One function does this for all of them. Not yet tried on a device: the window and an
+  installed service with a message that holds such characters (for example the French restart hint).
+- Licence texts on every device in `App\Licenses`. The .NET runtime inside the two single-file programs is under the Microsoft
+  .NET Library License; its text is shipped and the notice files explain which parts are MIT and which are Microsoft's terms.
+  `THIRD-PARTY-NOTICES.txt` in the repository holds the licenses of the third-party parts with their texts. It is installed into `App\Licenses` and is part of the payload archive. Whoever downloads,
+  installs, uses or passes on SelfX Service accepts them.
+- Every package carries the licence texts: the full package in `App\Licenses`, the configuration package in `Licenses`
+  (not installed; the device keeps the texts of the full package). The package wizard builds no package from a payload
+  without them, and the release build stops when one is missing.
+- The files that are handed out on their own name their licence too: the release file with the administrative templates
+  holds `LICENSE.md`, and the detection script and `tools\Intune\Detect-SelfXHealth.ps1` name the MIT License and the source
+  repository in their header.
+- No third-party DLL and no Windows SDK projection on the device. NuGet packages of the build come only from
+  nuget.org with a required repository signature.
+- Debug mode for a limited time. An administrator switches it on with `DebugUntilUtc` in
+  `HKLM\SOFTWARE\SelfX\Diagnostics` (a time in UTC, for example with an Intune script). The installation creates this key with
+  the rights of the trust anchor (a repair of unsafe rights also deletes the value) and the uninstallation removes it, so only
+  the value has to be set. The service uses the key
+  only when SYSTEM and Administrators are the only accounts that may change it, and for at most 72 hours after its last
+  change; then it ends by itself. While it is on, every action as SYSTEM gets a run file in `Logs\Runs` (output, exit code,
+  caller, times; 1 MB, 200 files for all runs, 14 days; only SYSTEM and Administrators can read it), every request to the
+  service gets a trace line without its text (20 per minute), and `SelfXService.log` keeps 16 MB with three older files (the
+  two extra ones are deleted 14 days after the debug mode). The service sets `SELFX_DEBUG` = `1` and `Write-SelfXLog` knows
+  the level `Debug`; the scripts that come with SelfX write no lines of this level yet, own scripts of the company can.
+  Events 4016 (on), 4017 (off) and 4018 (key not protected). No request to the service can switch it, and nothing that is
+  allowed changes. *Send logs to support* does not collect the extra log files and the run files; administrators read them
+  in `%ProgramData%\SelfX\Logs`. Not yet tried on a device: the switch with an Intune script, a failing action with its run
+  file, the end after the time, the key after installation, update and uninstallation.
+- Detailed logging for users. In *Settings* every user can switch on *Detailed logging (24 hours)*. Then the window and the
+  status icon write lines of the level `Debug` into the user's own logs: every request to the service (kind, script of an
+  action, kind of the answer, exit code, duration, never its values or the text of the answer), the change of a page and the
+  answer of an action. The switch is stored in `HKCU\Software\SelfX`, ends by itself after 24 hours and never switches the
+  service. Not yet tried on a device: the switch as a normal user and on a terminal server, the end after 24 hours in an open
+  window.
+- The status message of the window and the tray (error text of the status job) replaces U+0080 to U+009F like the other control characters. Before, all of them passed except U+0085. Plain text is unchanged.
+- Processes that a System action starts directly no longer outlive its run. Every run (action, app retry, health check,
+  background check) has its own job object; processes that a script starts directly (and their descendants) belong to it,
+  and a start with `CREATE_BREAKAWAY_FROM_JOB` fails in it. At a timeout and when the service stops, the service ends the
+  job and with it every process of the run, also one whose parent has already ended (before, `taskkill` found only
+  processes below a living parent). Changed behaviour: processes of the run that still run 500 ms after PowerShell ended are
+  ended; the log line has the reason code `R33` and the run ID, the end line ends with `, R33: <n> processes ended`, the
+  result stays the exit code. A process that ends by itself within the 500 ms is not reported; with a rest the run takes up
+  to 500 ms longer. A run that the stop ends gets the log line `[R21] Run <run id> ... was ended because the service is
+  stopping.` (answer and event unchanged). A service that a script restarts, a scheduled task and a process that WMI or
+  another component starts for the script are not in the job and keep running. A run whose job object cannot be created
+  does not start (`R32`, answer *Process control is not available*). The service no longer starts `taskkill`
+  (`HealthStatus.ps1` still ends a check over its time limit with it). Details:
+  [Architecture](docs/Architecture.md#job-object-per-run). Tried on a device with the installed package, except *Free up
+  space* with a short time limit.
+- The own actions in the device logs report show `R33: <n> processes ended` when the service ended processes of an action
+  after PowerShell had ended (from the end line of the service log and from the run file). A run file with this line is
+  taken; without this change it would have been skipped. Tried on a device with the installed package.
+
+### Installation and operation
+
+- Policies: a group policy or Intune can set settings of SelfX without a new package. New administrative template
+  `SelfX.admx` with `en-US` and `de-DE` (release file `SelfX-Service-<version>-policy.zip`, also in the payload archive). The
+  values are below `HKLM\SOFTWARE\Policies\SelfX` (computer only) and come before the configuration files: support contact and
+  hours, the phone numbers on or off (new setting `Show_Support_Phone`, also in `Tool_Config.xml` and the package wizard), ticket
+  on or off and its addresses, an own support address per organization (`Ticket_Org_Mail`, `Ticket_Org_Cc`: one group policy per
+  organizational unit or one Intune profile per device group; after an address set on the device, before the assignments of
+  `Ticket_Config.xml`), the pages and switches of the window, language, design and accent (Pink or Blue), the status icon, Copilot
+  Chat with its address, the company wiki, the checks of the Intune Management Extension, BitLocker and Defender, the inventory, the
+  network measurements, the log retention, the device logs, the SID in the events, detailed logging of the users on or off, the
+  debug mode of the service and a list of blocked actions. Each value is checked like the value of the file; an invalid value is
+  dropped. The key counts only when SYSTEM and Administrators are the only accounts that own it or may change it (the check of the
+  trust anchor); otherwise no policy applies and the service writes the new event 4019. A policy never adds a script, a path or
+  an action: a blocked action is hidden in the window and refused by the service for every user, also for administrators (log
+  code `R35`); terminal server settings can only be set to `Off`. The debug mode of a policy lasts at most 72 hours from the first
+  time the service sees the value (`ProgramData\SelfX\Cache\Policy.debug.txt`). The window shows *Some settings are managed by
+  your organization* in the settings. See [Policies](docs/Policies.md).
+- Policies, follow-up: a repair of the device status whose script or part of the user is blocked is no longer offered (no button,
+  not in *Fix all problems*, not counted). Only actions of the catalogue can be blocked; in the delivered package no repair has a
+  catalogue entry, so `BlockedActions` blocks none of them (a whole check is switched off with `Health_IME`, `Health_BitLocker`
+  or `Health_Defender`). Ids of `BlockedActions` are compared without case, in the window and in the service; an Id that no
+  catalogue entry carries blocks nothing and is named once in the logs. The note *Some settings are managed by your
+  organization* now shows for every value of the policy (also the checks, the network, the organization address and the debug
+  mode); language, design, color and the status icon stay defaults that users can change. *Settings* are always shown in the
+  navigation, also when appearance, status icon and information are switched off (before, the switch *Detailed logging* and the
+  language could not be reached then). The record of the first time of `DebugUntilUtc` that exists but cannot be read, or is not
+  in its fixed form, keeps the debug mode of the policy off; before, it was replaced and the 72 hours started again. Event 4019
+  that the rate limit of the security events left out is written at a later check.
+- Policies, second follow-up. Changed behaviour: with *Design choice for users* (`Show_Theme_Button`) disabled, only `Tool_Theme`
+  and `Ui_Accent` apply, in the window and the status icon; a design or color that a user saved before is ignored (not deleted).
+  Changed behaviour: with *Device status page* (`Show_Status_Page`) disabled, the status icon shows no device status either
+  (neutral icon, only the name, no status in its menu, no status query, no notifications about problems); a double click and a
+  click on a notification open the start page; the notice after an update stays. The four number fields of the template offer the
+  value of the package (90, 7, 60 and 180). The help texts say what *Disabled* and *Not configured* do, name other settings by
+  their display name, say which package colors stay, and describe the start of the status icon correctly. An empty record of the
+  first time of `DebugUntilUtc` counts as missing: the service writes a new one and the 72 hours start then. The service reads the
+  catalogue for unknown Ids of `BlockedActions` again only after a change of the list or of the file; the files of reported states
+  reach the disk before they are renamed. A check of IME, Defender or BitLocker that a policy or `Health_Config.xml` switches off
+  leaves the window and the status icon at once: its rows are dropped from the stored status too (before, they stayed until the next
+  full check, up to 15 minutes, and were counted as errors).
+- The delivered language is `Auto` (the Windows display language of the user); before it was `de`.
+- `Install.ps1` and `Uninstall.ps1` now end with a clear exit code for Intune: 0 for success, 1618 for a transient failure and 1 for every
+  other failure. Transient are only a folder that cannot be renamed because a file in it is open or the access is refused (a missing
+  folder or a target that exists is not), a service that does not stop within 60 seconds or does not disappear at the installation, and files that
+  other programs still hold at the uninstallation. Intune treats 1618 as *Retry* (three tries, five minutes apart). A refused package,
+  a wrong signature or hash, an unsupported Windows, unsafe rights of a folder, a service that `sc.exe` cannot delete at the
+  uninstallation and a way back that fails in the same run are never transient; Intune offers a required app that failed with 1 again
+  within about 24 hours. When a later run continues an interrupted update and its way back stops at a folder or the service in use, it
+  ends with 1618 and the next try continues. A missing PowerShell 7 still leaves the installation in Windows PowerShell 5.1 with exit
+  code 0. The build output, the guide of the package wizard and the installation guide name the codes; the guide also says where the
+  reason of a failure is (the checks before the log starts write no log). Not tried on a device: the retry in Intune after a locked
+  folder, an update and an uninstallation with an open file.
+
+- **PowerShell 7 first.** `Install.ps1`, `Uninstall.ps1` and `Collect-DeviceLogs.ps1` are still started with Windows
+  PowerShell 5.1, but go on in PowerShell 7 when it is there: once, at the fixed path `%ProgramFiles%\PowerShell\7\pwsh.exe`,
+  only when it has the minimum version, safe rights, no link and a valid signature of the signer Microsoft Corporation under one
+  of two Microsoft roots, and only when it starts and answers in a short probe just before (`-Version`, 30 seconds), with a fixed
+  command line, in `System32`, and with the exit code of PowerShell 7 for Intune. A path parameter (`-InstallFolder`,
+  `-OutputPath`) is passed on only as a full path. A 32-bit Windows PowerShell never starts PowerShell 7. Without a usable PowerShell 7 the run stays in Windows PowerShell 5.1 with a warning;
+  an unsafe PowerShell 7 still stops the installation. `Install.log`, `Uninstall.log` and the device logs report name the
+  PowerShell of the run. The Intune install command does not change.
+- **Installation by hand from a PowerShell 7 window.** Windows PowerShell 5.1 started from PowerShell 7 through `Start-Process`
+  or `cmd.exe` inherits the module folders of PowerShell 7; the installer then stopped with "Get-FileHash … not recognized".
+  The scripts now compute SHA256 through .NET and load `Microsoft.PowerShell.Security` from the folder of Windows PowerShell
+  itself, so this works. The CI runs the installer tests in this situation too.
+- The Windows event log *SelfX* is prepared and removed through .NET (PowerShell 7 has no `New-EventLog`); the registration is
+  the same as before (message file of the .NET Framework).
+- `Uninstall.ps1` started from the install folder (`%ProgramFiles%\SelfX\App`) leaves the folder before it goes on in
+  PowerShell 7, so the folder can be deleted. `Install.ps1` no longer ends the waiting Windows PowerShell 5.1 when the package
+  lies below the install folder.
+- New option in the guide: the install command can start `pwsh.exe` directly (with PowerShell 7 as a dependency); the default
+  stays `powershell.exe`.
+- `Install.ps1` and `Uninstall.ps1` stop when `-InstallFolder` is not a full path (for example `.` or `SelfX`). Before,
+  `Uninstall.ps1` read such a path in the Windows folder and deleted there.
+- `Install.ps1` and `Uninstall.ps1` also stop before any change when `-InstallFolder` names a drive or share root, the Windows folder
+  or a folder below it, Program Files, Program Files (x86), ProgramData, a path with `.` or `..` segments, `/` or a device prefix, or
+  an existing folder with other content than SelfX. Before, the uninstallation deleted such a folder and an update moved its whole
+  content aside and deleted it. A folder that does not exist, is empty, holds SelfX, has a work folder of an update next to it or is
+  named in Apps & Features is accepted.
+
+- **Update with a way back.** An update copies and checks the new version next to the installed one first; only then the service
+  stops and the files are exchanged by renames. When a later step fails, the version of before comes back with its service and
+  status icon, and the installation ends with exit code 1. A run that stopped in the middle (power loss) is undone or finished by
+  the next run; while it is unfinished, the detection reports "not installed". The path of `SelfX.exe` stays the same, so the
+  taskbar entry of the status icon and "always show" stay. The service stays registered when its path is the same and it runs as
+  LocalSystem in its own process; another account or type registers it anew. A way back that stops (for example at the service) is
+  continued by the next run without taking the old files for new ones; a state file that cannot be read never counts as "no
+  installation". The update counts as complete once the protected folder `SelfX.UpdateDone` exists. After an interrupted update the
+  package is compared with the trust mode the device goes back to. Every check that changes nothing runs before
+  `%ProgramData%\SelfX` is prepared. A configuration package is refused while an update did not finish. Uninstall removes the work
+  folders.
+- The status icon shows no "updated" notice when the installed version is older than the one the user saw last (an older
+  package, or the version of before after a failed update).
+- The configuration package resets the rights of the folder `Config` only, no longer of everything below it.
+
+- The detection check of the package test suite is reported as skipped on a device with SelfX installed; the other checks run. Without installation the check stays active.
+
+- The service and the starter are .NET 10 programs (self-contained). They are built once with
+  `tools\Build-SelfXBinaries.ps1` and checked by hash during installation.
+- **Several organizations:** tickets go to the right team by Autopilot group tag or OU, optionally narrowed by an
+  Intune device category. Each assignment has its own mailbox, Cc, phone and hours. The wizard writes the
+  configuration and one Intune platform script per group tag and per category.
+- **Terminal servers (preview):** Windows Server 2022 and 2025 as a session host. SelfX takes the mode from Windows,
+  offers only actions for the own session and can use one fixed support address. Installed without Intune.
+- **Terminal servers: logs of the own session.** The device logs (*Send logs to support* as a system action) stay
+  hidden on a terminal server, and the service refuses them. A new user action *Send the logs of your session to the
+  support* builds a package only from the own account and session: the name of the server, the system information of
+  the session without the other server rows, the own SelfX logs, the SelfX version and the mode. No machine logs, no
+  event logs, nothing of other users, no call to the service. On a terminal server the button and the tile *Send logs
+  to support* open this action and say so in their tooltip. The privacy filter runs over every line, the newest logs
+  first; it replaces user names, addresses and recognizable secrets, keeps the name of the server and works with
+  patterns, so it does not find everything (for example the name of a person in a text). Limits: 1 MB per log, 10 MB
+  in total, the 40 newest files and 30 seconds of filtering for the whole package; on a test PC the 30 seconds were
+  reached after about 1 MB of log text, so the newest logs come complete and older ones are cut. `Notes.txt` in the
+  package names every limit that was reached and every log that was left out (for example a log that changed while it
+  was read). The package is saved in *Downloads › SelfX Reports* like the other reports (retention 14 days) and handed
+  over by e-mail as before; without a usable folder the result says so. The ticket does not carry the package. New
+  optional catalogue element `Environment` (`TerminalServer`): such an entry is never offered on a PC. Texts in all 24
+  languages. New test `Test-SessionLogs.ps1`. Not tried on a terminal server with two sessions.
+- **Terminal servers: status icon off by default, user log in the profile (changed behaviour).** On Windows Server the status icon
+  no longer starts by default: no Run entry `SelfXTray`, no automatic start from the window, and `SelfX_Tray.ps1` ends at once. The new
+  setting `TerminalServer_Tray` = `On` in `Tool_Config.xml` brings the icon back as before; the package wizard asks for it in a package for
+  Windows Server (default `Off`). The status icon of a PC is unchanged. After an update the Run entry of a terminal server is removed unless
+  the setting is `On`; an update ends the running icons in all sessions, and without `On` they do not start again. Also on a terminal server the user log (window, status icon, actions of the
+  user) goes to `%LOCALAPPDATA%\SelfX\Logs` of the user, so Citrix Profile Management and FSLogix can take it along; on a PC it stays in
+  `ProgramData\SelfX\Logs\Users\<SID>`. One function decides the order for the writer and for both reports; a link in the place of the
+  folder or of `SelfX` above it is rejected by the writer and by both reports, and SYSTEM never reads or deletes in the profile. A session of the
+  user also deletes old logs (after `Log_Retention_Days`) at the other place, for example the logs of an earlier version in `Logs\Users\<SID>`,
+  only when that folder exists and passes the same checks; nothing is created there and no link is followed. Changed on a PC too: the device
+  report adds the user's own logs from `%LOCALAPPDATA%\SelfX\Logs` when `Logs\Users\<SID>` has no log of the period. If the mode text is
+  unexpected, SelfX treats it as a terminal server (fail closed). New tests
+  `Test-TrayDefault.ps1` and `Test-UserLogPlace.ps1`. Documentation (English and German): the setting, the log place, published applications
+  and a section on Citrix Profile Management and FSLogix with the statements of the vendor documentation. Not tested on a session host: there
+  are no measured values from a session host, no published application, no Citrix Profile Management and no FSLogix session; the question of the
+  wizard and the housekeeping of the other place were not tried on a session host either.
+- `tools\New-SelfXDefaultIcon.ps1` and its test load `PresentationFramework`: without it, reading `SelfX_Styles.xaml` failed whenever no
+  other part of the process had loaded the assembly, and the tool ended with an error.
+- Device status in Intune Remediations (`tools\Intune\Detect-SelfXHealth.ps1`) and an inventory file for Log
+  Analytics.
+- The checks Intune service (IME), Defender and BitLocker can be switched off in `Health_Config.xml`
+  (`<IME Enabled="false" />` and so on). The package wizard asks for them (default on; the Intune service is off by default
+  for a Windows Server package) and adds a missing element. A check that is off has no row in the device status and no
+  repair button, the status icon does not count it, its field in the inventory file stays empty, and the detection script
+  leaves its type out. Before, devices without the Intune Management Extension, without a BitLocker requirement or with the
+  antivirus of another vendor always had a red status icon. A missing or invalid value, or the element twice, keeps the
+  check on (with a warning in the log). The compliance row checks the enrollment, BitLocker and Defender itself and stays
+  *Pending* until `$Require` in `Check-Compliance.ps1` matches. A recheck of a row whose check was switched off meanwhile
+  starts a full check after the short pause of the service, so it is not refused. Not tried on a device yet: the status
+  icon *OK* and *Warning* with a configuration package that switches the checks off (automatic tests only).
+- An update or uninstall closes the open windows and status icons first; the uninstall removes all SelfX
+  shortcuts.
+- After an update the status icon shows each user one short notification, *SelfX Service was updated. Open it
+  again if you need it.* (B55). An update ends an open window and does not open it again. The icon compares its version
+  with the one the user saw last (`HKCU\Software\SelfX\LastSeenVersion`) and shows the notice about half a minute after
+  it started, once per update. There is none when nothing is stored for the user (a user who never used SelfX, or the
+  first start of a version that knows the value), so a device updated from a version without this value shows no notice
+  the first time. The uninstaller keeps the settings of the users, so the notice can also come after an uninstall and a
+  new installation of another version. There is none when notifications are switched off (the version is remembered
+  anyway). With the icon hidden (`TrayIcon` = `0`) nothing is remembered and the notice comes late, when the icon is shown
+  again. The window is not opened. New text
+  `Tray_Updated_Text` in all 24 language files. With a manual installation as administrator the icon starts at the next
+  sign-in and shows the notice then. Not tried on a device: the update as SYSTEM with an open window (device test of the
+  step), the roll-out of an update through Intune, the notice with several signed-in users and in other languages.
+- Releases are built by the release workflow with `tools\SelfXRelease.Common.ps1`: the payload archive
+  `SelfX-Service-<version>-payload.zip`, `SHA256SUMS.txt` and the release notes from this file.
 
 ### Documentation
 

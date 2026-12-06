@@ -98,10 +98,14 @@ The result is in the package under *Device status*, column *Pre-remediation dete
   security events left it out.
 - Many rejected requests in a short time (4002) are rate limited: after 10 entries in 10 minutes the service writes
   4099 with the event ID and the number left out, about 15 seconds after the window has ended and also when the
-  service stops. Every rejected request counts, also one whose line `SelfXService.log` leaves out (that log keeps
+  service stops. Every rejected request counts, also one whose line `SelfXService.Requests.log` leaves out (that log keeps
   at most 20 rejected requests per minute and names the rest in one line `Rate limit: n further rejected request(s) ...`,
   at the latest about 15 seconds after that minute and when the service stops). A SIEM rule on 4002 should therefore
-  also count field 3 of 4099 with field 2 = `4002`.
+  also count field 3 of 4099 with field 2 = `4002`. A user who starts more than 20 actions as SYSTEM in one hour gets `BUSY`
+  (R39), also after a restart of the device, and a caller whose SID cannot be read gets `ERROR Action is not allowed`
+  (R36); both write 4002. A file of the check before a start that another program holds is R40 (one line in
+  `SelfXService.Requests.log`, no event of its own; 4005 or 4007 of the check as before). The start and end lines of the
+  actions stay in `SelfXService.log` (see [Two service logs](Architecture.md#two-service-logs)).
 - The file is plain ASCII, so Intune reads it as UTF-8 also with an enforced signature check.
 - Microsoft Learn: [Remediations](https://learn.microsoft.com/intune/device-management/tools/deploy-remediations)
   (licenses, settings, the limit of 2048 characters).

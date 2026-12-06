@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.19
+    Version : 3.1.20
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -118,6 +118,9 @@
                                               installation of before; owner and protected rights of every prepared folder
     3.1.19   2026-12-06  fubu2k               F15/F16/F24: Copy-SelfXPayload writes the private copy System (private, same files and catalogs); the
                                               install folder holds App, Config and System after an update
+    3.1.20   2026-12-06  fubu2k               F9: the service key (Set-SelfXServiceKey, Test-SelfXServiceKeyState): created with owner and rights, PipeName kept
+                                              on a clean key, foreign values and sub keys, unsafe and inherited rights and CREATOR OWNER lead to a key
+                                              created again (PipeName gone), a failed check stops; called once after the diagnostics key, not in -ConfigOnly
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2214,6 +2217,8 @@ else {
 	function Initialize-SelfXEventLog { $script:svc.Log.Add('EventLog'); return 'ok' }
 	function Set-SelfXTrustAnchor { param([string]$Mode, [string[]]$Signers) $script:svc.Log.Add("Anchor $Mode") }
 	function Set-SelfXDiagnosticsKey { $script:svc.Log.Add('Diagnostics'); return 'unchanged' }
+	# F9: the service key (tested in 11c); no entry in the log, so the expected logs of these cases stay as they were.
+	function Set-SelfXServiceKey { return 'unchanged' }
 	$testKey = 'HKCU:\Software\SelfXTestR3R'
 	$uninstallTest = "$testKey\Uninstall"
 	$runTest = "$testKey\Run"
@@ -2420,7 +2425,7 @@ else {
 	Assert-Equal "$(Invoke-RealUpdate)|$(Test-Path -LiteralPath (Join-Path $outside 'keep.txt') -PathType Leaf)|$(Get-TopEntries)" "installed $packageCount|True|App,Config,System" 'R3-R4 real steps, junction in the install folder: not followed, removed with the old content'
 	if (Test-Path -LiteralPath $testKey) { Remove-Item -LiteralPath $testKey -Recurse -Force }
 	Remove-Item -LiteralPath $shortcutFolder -Recurse -Force -ErrorAction SilentlyContinue
-	Remove-Item -Path Function:\Get-Service, Function:\Stop-Service, Function:\Start-Service, Function:\Set-Service, Function:\New-Service, Function:\Start-Sleep, Function:\Invoke-SelfXServiceTool, Function:\Get-SelfXServiceConfig, Function:\Test-SelfXServicePrivilegeList, Function:\Initialize-SelfXEventLog, Function:\Set-SelfXTrustAnchor, Function:\Set-SelfXDiagnosticsKey, Function:\Set-SelfXServicePrivileges
+	Remove-Item -Path Function:\Get-Service, Function:\Stop-Service, Function:\Start-Service, Function:\Set-Service, Function:\New-Service, Function:\Start-Sleep, Function:\Invoke-SelfXServiceTool, Function:\Get-SelfXServiceConfig, Function:\Test-SelfXServicePrivilegeList, Function:\Initialize-SelfXEventLog, Function:\Set-SelfXTrustAnchor, Function:\Set-SelfXDiagnosticsKey, Function:\Set-SelfXServiceKey, Function:\Set-SelfXServicePrivileges
 
 	if (Test-Path -LiteralPath $work.Old) { Remove-Item -LiteralPath $work.Old -Force -Recurse -ErrorAction SilentlyContinue }
 	Remove-Item -LiteralPath $outside -Recurse -Force
@@ -2449,7 +2454,7 @@ else {
 	# --- Trust mode Signature: -TrustedSigner, signatures of the package, signed catalogs, trust anchor, downgrade ---
 	# Part 1 replaces Get-AuthenticodeSignature and Test-FileCatalog by functions of this test (a function is found before a cmdlet),
 	# so every status can be produced without a certificate. Part 2 (further down) uses real test certificates.
-	foreach ($name in 'ConvertTo-SelfXTrustedSignerList', 'Get-SelfXTrustAnchor', 'Resolve-SelfXTrustMode', 'Test-SelfXFileSignature', 'Test-SelfXPackageCatalog', 'Test-SelfXUnsignedPackageFile', 'Test-SelfXPackageSignatures', 'Test-SelfXInstalledLists', 'Set-SelfXTrustAnchor', 'Test-SelfXTrustAnchorState', 'Test-SelfXDiagnosticsKeyState', 'Set-SelfXDiagnosticsKey') {
+	foreach ($name in 'ConvertTo-SelfXTrustedSignerList', 'Get-SelfXTrustAnchor', 'Resolve-SelfXTrustMode', 'Test-SelfXFileSignature', 'Test-SelfXPackageCatalog', 'Test-SelfXUnsignedPackageFile', 'Test-SelfXPackageSignatures', 'Test-SelfXInstalledLists', 'Set-SelfXTrustAnchor', 'Test-SelfXTrustAnchorState', 'Test-SelfXDiagnosticsKeyState', 'Set-SelfXDiagnosticsKey', 'Test-SelfXServiceKeyState', 'Set-SelfXServiceKey') {
 		$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 		Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
 		if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
@@ -2949,6 +2954,76 @@ else {
 	$configOnlyFunction = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Invoke-SelfXConfigOnly' }, $true)
 	Assert-Equal ($null -ne $configOnlyFunction -and -not $configOnlyFunction.Extent.Text.Contains('Diagnostics')) $true 'diagnostics: the path -ConfigOnly does not touch the key'
 
+	# 11c. F9: the service key HKLM\SOFTWARE\SelfX\Service (the service publishes the name of its pipe in PipeName), in a test key of the
+	#      current user with the rights of the trust anchor; the current user is the owner and a writer here (Install.ps1: Administrators).
+	$svcKey = $trustTestRoot + '\Service'
+	$svcPlace = @{ Hive = 'CurrentUser'; SubKey = $svcKey }
+	$svcWrite = @{ Hive = 'CurrentUser'; SubKey = $svcKey; OwnerSid = $me; FullControlSids = @('S-1-5-18', 'S-1-5-32-544', $me) }
+	function Set-SvcRules([hashtable]$Extra = @{}, [bool]$Protect = $true) {
+		$security = New-Object System.Security.AccessControl.RegistrySecurity
+		$security.SetAccessRuleProtection($Protect, $false)
+		foreach ($sid in 'S-1-5-18', 'S-1-5-32-544', $me) { $security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier($sid)), [System.Security.AccessControl.RegistryRights]::FullControl, 'ContainerInherit', 'None', 'Allow'))) }
+		foreach ($sid in $Extra.Keys) { $security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier($sid)), [System.Security.AccessControl.RegistryRights]$Extra[$sid][0], 'ContainerInherit', $Extra[$sid][1], 'Allow'))) }
+		$key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($svcKey, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [System.Security.AccessControl.RegistryRights]'ChangePermissions, ReadKey')
+		try { $key.SetAccessControl($security) } finally { $key.Dispose() }
+	}
+	function Get-SvcValueNames { $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($svcKey, $false); try { return ((@($key.GetValueNames()) | Sort-Object) -join ',') } finally { $key.Dispose() } }
+	function Set-SvcValue([string]$Name, [string]$Value) { $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($svcKey, $true); try { $key.SetValue($Name, $Value, [Microsoft.Win32.RegistryValueKind]::String) } finally { $key.Dispose() } }
+	Assert-Equal (Test-SelfXServiceKeyState -TrustedSids $trusted @svcPlace) 'the key is missing' 'service key: a missing key is found'
+	Assert-Equal (Set-SelfXServiceKey @svcWrite) 'created' 'service key: the installation creates the key'
+	$rawKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($svcKey, $false)
+	try {
+		$acl = $rawKey.GetAccessControl([Security.AccessControl.AccessControlSections]'Access, Owner')
+		Assert-Equal $acl.AreAccessRulesProtected $true 'service key: the rights are not inherited'
+		Assert-Equal $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value $me 'service key: the owner is set when the key is created (Install.ps1: Administrators, S-1-5-32-544)'
+		$rules = @($acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]))
+		Assert-Equal ((@($rules | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique)) -join ',') ((@('S-1-5-18', 'S-1-5-32-544', 'S-1-5-32-545', $me) | Sort-Object -Unique) -join ',') 'service key: rules only for SYSTEM, Administrators, Users (and the test user), all by SID'
+		$userRule = @($rules | Where-Object { $_.IdentityReference.Value -eq 'S-1-5-32-545' })
+		Assert-Equal ($userRule.Count -eq 1 -and [int]$userRule[0].RegistryRights -eq [int][Security.AccessControl.RegistryRights]::ReadKey) $true 'service key: Users can only read'
+		Assert-Equal (@($rawKey.GetValueNames()).Count + @($rawKey.GetSubKeyNames()).Count) 0 'service key: a new key holds no value and no sub key'
+	} finally { $rawKey.Dispose() }
+	Assert-Equal ($null -eq (Test-SelfXServiceKeyState -TrustedSids $trusted @svcPlace)) $true 'service key: the state check accepts what was written'
+	Assert-Equal ((Test-SelfXServiceKeyState @svcPlace) -match "is owned by $me|can be changed by $me") $true 'service key: an owner or a writer other than SYSTEM and Administrators is found'
+	# The value of the service stays on an update of a clean key; anything else in the key is not expected.
+	Set-SvcValue 'PipeName' 'SelfX.Service'
+	Assert-Equal (Set-SelfXServiceKey @svcWrite) 'unchanged' 'service key: an update leaves a clean key with PipeName untouched'
+	Assert-Equal (Get-SvcValueNames) 'PipeName' 'service key: PipeName stays on an update of a clean key'
+	Set-SvcValue 'Other' 'x'
+	Assert-Equal (Test-SelfXServiceKeyState -TrustedSids $trusted @svcPlace) "the key holds the value 'Other'" 'service key: a foreign value is found'
+	Assert-Equal (Set-SelfXServiceKey @svcWrite) 'repaired' 'service key: a key with a foreign value is repaired'
+	Assert-Equal (Get-SvcValueNames) '' 'service key: a repair removes every value (the service publishes its name again at its start)'
+	$rawKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($svcKey, $true)
+	try { $rawKey.CreateSubKey('Sub').Dispose() } finally { $rawKey.Dispose() }
+	Assert-Equal (Test-SelfXServiceKeyState -TrustedSids $trusted @svcPlace) 'the key has a sub key' 'service key: a sub key is found'
+	Assert-Equal (Set-SelfXServiceKey @svcWrite) 'repaired' 'service key: a key with a sub key is repaired'
+	$rawKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($svcKey, $false)
+	try { Assert-Equal @($rawKey.GetSubKeyNames()).Count 0 'service key: the sub key is removed' } finally { $rawKey.Dispose() }
+	# Unsafe rights: Users with SetValue, CREATOR OWNER (only inherited further, as below HKLM\SOFTWARE), inherited rights. The key is deleted
+	# with a value another account could have written and created again with its owner and rights in one step.
+	foreach ($unsafe in @(
+			@{ Extra = @{ 'S-1-5-32-545' = @('SetValue', 'None') }; Protect = $true; Name = 'Users with SetValue'; Problem = 'the key can be changed by S-1-5-32-545' },
+			@{ Extra = @{ 'S-1-3-0' = @('FullControl', 'InheritOnly') }; Protect = $true; Name = 'the rule of CREATOR OWNER'; Problem = 'the key can be changed by S-1-3-0' },
+			@{ Extra = @{}; Protect = $false; Name = 'inherited rights'; Problem = 'the rights are inherited' })) {
+		Set-SvcRules -Extra $unsafe.Extra -Protect $unsafe.Protect
+		Set-SvcValue 'PipeName' 'SelfX.Service.0123456789abcdef0123456789abcdef'
+		Assert-Equal (Test-SelfXServiceKeyState -TrustedSids $trusted @svcPlace) $unsafe.Problem "service key: $($unsafe.Name) is found"
+		Assert-Equal (Set-SelfXServiceKey @svcWrite) 'repaired' "service key: $($unsafe.Name) is repaired"
+		Assert-Equal "$(Get-SvcValueNames)|$($null -eq (Test-SelfXServiceKeyState -TrustedSids $trusted @svcPlace))" '|True' "service key: after the repair of $($unsafe.Name) the key is as expected and PipeName is gone"
+	}
+	# A key that is still wrong after writing stops the installation (the check after writing is replaced for this case only).
+	$svcCheck = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Test-SelfXServiceKeyState' }, $true)
+	Set-SvcRules -Extra @{ 'S-1-5-32-545' = @('SetValue', 'None') }
+	function Test-SelfXServiceKeyState { param($Hive, $SubKey, $TrustedSids) return 'the key can be changed by S-1-5-32-545' }
+	Assert-Equal ((Get-Refusal { Set-SelfXServiceKey @svcWrite }) -match '^The service key was written but is not as expected: the key can be changed by S-1-5-32-545') $true 'service key: a key that is still unsafe after writing stops the installation'
+	. ([scriptblock]::Create($svcCheck.Extent.Text))
+	Assert-Equal ($null -eq (Test-SelfXServiceKeyState -TrustedSids $trusted @svcPlace)) $true 'service key: the key was created again before the stop'
+	# Called once, after the diagnostics key and before the service is registered (the service writes the key at its start); never in -ConfigOnly.
+	$svcCallAt = $installText.IndexOf('(Set-SelfXServiceKey)')
+	Assert-Equal (([regex]::Matches($installText, 'Set-SelfXServiceKey\)')).Count -eq 1 -and $svcCallAt -gt $installText.IndexOf('(Set-SelfXDiagnosticsKey)') -and $svcCallAt -lt $installText.IndexOf('	Set-SelfXServiceRegistration -Name $ServiceName -DisplayName $ServiceDisplayName -ServiceExe $ServiceExe')) $true 'service key: Install.ps1 creates the key once, after the diagnostics key and before the service is registered'
+	Assert-Equal ($null -ne $configOnlyFunction -and -not $configOnlyFunction.Extent.Text.Contains('SelfXServiceKey') -and -not $configOnlyFunction.Extent.Text.Contains('SelfX\Service')) $true 'service key: the path -ConfigOnly does not touch the key'
+	$svcSetText = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Set-SelfXServiceKey' }, $true).Extent.Text
+	Assert-Equal ($svcSetText.Contains('$Base.CreateSubKey($SubKey, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, $Security)') -and $svcSetText.IndexOf('$Base.DeleteSubKeyTree($SubKey, $false)') -lt $svcSetText.IndexOf('$Base.CreateSubKey(') -and -not $svcSetText.Contains('SetAccessControl')) $true 'service key: a key that is not as expected is deleted and created with its rights in one step (no change of the rights of an existing key)'
+
 	# 12. The main part of Install.ps1: order of the steps and the parameters.
 	$parameters = @{}
 	foreach ($parameter in $ast.ParamBlock.Parameters) { $parameters[$parameter.Name.VariablePath.UserPath] = $parameter.StaticType.Name }
@@ -2978,7 +3053,7 @@ else {
 	# Inside Install-SelfXRegistration: event log and anchor before the service (the service reads the anchor when it starts).
 	$applyText = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Install-SelfXRegistration' }, $true).Extent.Text
 	$position = -1
-	foreach ($step in @('"Windows event log: " + (Initialize-SelfXEventLog)', 'Set-SelfXTrustAnchor -Mode $TrustMode -Signers $AllowedSigners', '(Set-SelfXDiagnosticsKey)', 'Set-SelfXServiceRegistration -Name $ServiceName', 'Set-SelfXTrayRunEntry -LauncherExe $LauncherExe')) {
+	foreach ($step in @('"Windows event log: " + (Initialize-SelfXEventLog)', 'Set-SelfXTrustAnchor -Mode $TrustMode -Signers $AllowedSigners', '(Set-SelfXDiagnosticsKey)', '(Set-SelfXServiceKey)', 'Set-SelfXServiceRegistration -Name $ServiceName', 'Set-SelfXTrayRunEntry -LauncherExe $LauncherExe')) {
 		$found = $applyText.IndexOf($step, [StringComparison]::Ordinal)
 		Assert-Equal ($found -gt $position) $true "Install-SelfXRegistration: '$step' comes after the step before it"
 		if ($found -gt $position) { $position = $found }

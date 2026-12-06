@@ -147,6 +147,15 @@ namespace SelfX
         }
 
         /// <summary>
+        /// F10: true when the background check has been postponed BackgroundMaxLoadPostponements times in a row because of the processor
+        /// load; it then starts without the check of the load, so a busy loop of a user above MaxCpuPercent cannot postpone it for good.
+        /// </summary>
+        static bool IsBackgroundLoadCapReached(int loadPostponementsInRow)
+        {
+            return loadPostponementsInRow >= BackgroundMaxLoadPostponements;
+        }
+
+        /// <summary>
         /// R6b-R6: says once after the start of the service why the background check does not run yet, with the time of the next check. Only
         /// until the first background run of this service process; afterwards the interval is normal and the line is not written again.
         /// "last" is the last full check (GetLastFullCheck): a full run of this process or, after the start, the time of the status cache.
@@ -200,16 +209,19 @@ namespace SelfX
                         // is ignored. The housekeeping above still runs.
                         backgroundState = "Disabled";
                         LogBackgroundNote("Background health checks are off: terminal server (mode TerminalServer) with TerminalServer_Health Off.");
+                        WithdrawBackgroundTurn();
                     }
                     else if (!settings.Enabled)
                     {
                         backgroundState = "Disabled";
                         LogBackgroundNote("Background health checks are disabled in Health_Config.xml.");
+                        WithdrawBackgroundTurn();
                     }
                     else if (settings.PauseOnBattery && IsOnBattery())
                     {
                         backgroundState = "Battery";
                         LogBackgroundNote("Background health checks paused: the device runs on battery.");
+                        WithdrawBackgroundTurn();
                     }
                     else
                     {
@@ -220,31 +232,60 @@ namespace SelfX
                             // R6b: say once why nothing runs after a start (the status cache is younger than the interval); R6b-R6: only until
                             // the first background run of this process.
                             NoteBackgroundNotDue(last, settings.IntervalMinutes);
+                            WithdrawBackgroundTurn();
                         }
                         else
                         {
+                            // F10: the background check passes the gate of the slot like a request (TryEnterSlot, key BackgroundTurnKey):
+                            // it counts the tries that found the slot busy and joins the queue after BackgroundTurnAfterPostponements of
+                            // them; its turn is cleared only when it takes the slot. The processor load is measured only while the slot is
+                            // free and kept for nobody: on its turn of the queue the check starts without it, and after
+                            // BackgroundMaxLoadPostponements postponements for the load in a row it starts without it as well.
                             string postpone = null;
-                            int cpu = settings.MaxCpuPercent < 100 ? GetCpuPercent() : 0;
-                            if (stopping) return;
-                            if (cpu > settings.MaxCpuPercent) postpone = "processor load " + cpu + " %";
-                            else if (runLock.CurrentCount == 0) postpone = "a repair is running";
-                            else if (!healthLock.Wait(0)) postpone = "a health check is running";
-                            if (postpone == null)
+                            int slotState = PeekBackgroundSlot();
+                            if (slotState == 0 && settings.MaxCpuPercent < 100)
                             {
-                                try
+                                if (IsBackgroundLoadCapReached(backgroundLoadPostponements))
                                 {
-                                    lastBackgroundAttempt = DateTime.UtcNow;
-                                    backgroundRunStarted = true;
-                                    string healthScript = Path.Combine(installRoot, "HealthStatus.ps1");
-                                    if (File.Exists(healthScript))
+                                    LogBackgroundNote("Background health check starts without the check of the processor load: it was postponed " + backgroundLoadPostponements + " times in a row because of the processor load.");
+                                }
+                                else
+                                {
+                                    int cpu = GetCpuPercent();
+                                    if (stopping) return;
+                                    // The slot can have become the turn of the background check during the measurement: then it starts.
+                                    if (cpu > settings.MaxCpuPercent && PeekBackgroundSlot() != 1)
                                     {
-                                        LogBackgroundNote("Background health checks active (every " + settings.IntervalMinutes + " minutes).");
-                                        RunScript(healthScript, "HealthStatus.ps1", HealthTimeoutSeconds, "background", true, "", null, true);
+                                        postpone = "processor load " + cpu + " %";
+                                        backgroundLoadPostponements++;
                                     }
                                 }
-                                finally { healthLock.Release(); }
                             }
-                            else
+                            if (postpone == null)
+                            {
+                                bool queueFull;
+                                SlotResult slot = TryEnterSlot(BackgroundTurnKey, SlotKind.Background, out queueFull);
+                                if (slot == SlotResult.Taken)
+                                {
+                                    try
+                                    {
+                                        backgroundLoadPostponements = 0;
+                                        lastBackgroundAttempt = DateTime.UtcNow;
+                                        backgroundRunStarted = true;
+                                        string healthScript = Path.Combine(installRoot, "HealthStatus.ps1");
+                                        if (File.Exists(healthScript))
+                                        {
+                                            LogBackgroundNote("Background health checks active (every " + settings.IntervalMinutes + " minutes).");
+                                            RunScript(healthScript, "HealthStatus.ps1", HealthTimeoutSeconds, "background", true, "", null, true);
+                                        }
+                                    }
+                                    finally { LeaveSlot(BackgroundTurnKey, SlotKind.Background); }
+                                }
+                                else if (slot == SlotResult.ActionRunning) postpone = "a repair is running";
+                                else if (slot == SlotResult.HealthRunning) postpone = "a health check is running";
+                                else postpone = "the free slot is kept for the turn of another caller";
+                            }
+                            if (postpone != null)
                             {
                                 LogBackgroundNote("Background health check postponed: " + postpone + ".");
                                 wait = TimeSpan.FromSeconds(120);
@@ -256,7 +297,9 @@ namespace SelfX
                 {
                     Log("Background health check error: " + ex.Message);
                 }
-                if (stopEvent.WaitOne(wait)) return;
+                // F10: when the free slot is kept for the background check (backgroundTurn, set by ReserveForFirstLocked) the loop runs again
+                // at once, so the check starts within TurnReservationSeconds; otherwise it waits as before.
+                if (WaitHandle.WaitAny(new WaitHandle[] { stopEvent, backgroundTurn }, wait) == 0) return;
             }
         }
     }

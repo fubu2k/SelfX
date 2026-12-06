@@ -40,7 +40,7 @@ namespace SelfX
         }
 
         /// <summary>
-        /// Write a security-relevant event (4001-4008, 4018, 4019) to the log SelfX: one field, a fixed text. Returns true only when the
+        /// Write a security-relevant event (4001-4008, 4018, 4019, 4020) to the log SelfX: one field, a fixed text. Returns true only when the
         /// entry was written (see WriteEventRecord).
         /// </summary>
         bool SecurityEvent(int id, EventLogEntryType type, string message)
@@ -49,7 +49,7 @@ namespace SelfX
         }
 
         /// <summary>True for the operational events 4010-4014 and (R1) 4016-4017 (own rate limit), false for the security events
-        /// (4001-4008, 4018, 4019).</summary>
+        /// (4001-4008, 4018, 4019, 4020).</summary>
         static bool IsOperationalEvent(int id)
         {
             return (id >= EventActionStarted && id <= EventAppInstallFailed) || id == EventDebugOn || id == EventDebugOff;
@@ -183,7 +183,7 @@ namespace SelfX
 
         /// <summary>
         /// Callback of the timer (thread pool): reports windows that are over, of the event log and (B60) of the rejected lines of
-        /// SelfXService.log. Never throws (it would end the process).
+        /// SelfXService.Requests.log. Never throws (it would end the process).
         /// </summary>
         void OnSuppressedEventTimer(object state)
         {
@@ -251,7 +251,7 @@ namespace SelfX
                 if (!eventLogWriteFailed)
                 {
                     eventLogWriteFailed = true;
-                    Log("Warning: an entry could not be written to the event log " + EventLogName + " (" + ex.GetType().Name + "). Install SelfX again.");
+                    LogAudit("Warning: an entry could not be written to the event log " + EventLogName + " (" + ex.GetType().Name + "). Install SelfX again.");
                 }
                 return false;
             }

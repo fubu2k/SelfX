@@ -17,12 +17,24 @@
     "TIMEOUT <run id>"); older services answer without it. Both are understood. A run ID must be
     exactly 8 characters of the fixed alphabet of the service; any other text there makes the
     answer an error. The result has RunId (empty without one). The client never sends a run ID.
+    Every request on the pipe of the service (also PING, STATUS and HEALTH) is sent only when the pipe server is
+    confirmed as the running SelfX service; otherwise the request fails and the caller shows the service as not available.
+    When another process holds the name "SelfX.Service", the service listens on a fallback name
+    ("SelfX.Service." and 32 lower-case hexadecimal characters) and publishes it in the value PipeName
+    of HKLM\SOFTWARE\SelfX\Service. A request to the default name goes first to that published name,
+    but only when the key can be changed by SYSTEM and Administrators alone and the value has exactly
+    this form; the server there must be confirmed as the running service for every request. When
+    nothing was sent on the published name, the fixed name is tried once.
+    The service keeps one slot for System actions and checks with a queue in the order of arrival (F10): a RUN, APPRETRY or HEALTH
+    that gets BUSY keeps its place only while it asks again. With -WaitForTurn these requests are sent again every 5 seconds while
+    the answer is BUSY, at most 130 minutes (the longest run the service allows plus a reserve); -WaitState tells the window that the
+    request waits for its turn (Test-SelfXServiceTurnWaiting). Without -WaitForTurn one request is sent, as before.
 
 .NOTES
     Name    : SelfXServiceClient.ps1
     Package : SelfX Service
     Context : GUI helper
-    Version : 3.1.4
+    Version : 3.1.7
 
     History:
     Version  Date        Author               Change
@@ -55,10 +67,30 @@
                                               script of RUN, kind of the answer, exit code of DONE, duration; never a HEALTH value, an app ID or the
                                               text of an answer; in a runspace without a log of its own the user log shared by the window or the
                                               status icon
+    3.1.5    2026-12-06  fubu2k               F11: PING, STATUS and HEALTH also need a confirmed pipe server, like RUN and APPRETRY; an undetermined
+                                              state (SelfXNative.dll not loaded, the service cannot be queried) or a failed check refuses the
+                                              request before anything is sent (fail closed), so no other process can show its own device status
+    3.1.6    2026-12-06  fubu2k               F9: a request to the default pipe name goes first to the fallback name that the service published in
+                                              HKLM\SOFTWARE\SelfX\Service (PipeName), read only when the key is protected (owner and every writer
+                                              SYSTEM or Administrators) and only in the exact form SelfX.Service.<32 hex>; there the pipe server must
+                                              be confirmed for every request; when nothing was sent there, the fixed name is tried once
+    3.1.7    2026-12-06  fubu2k               F10: Invoke-SelfXSystemAction, Invoke-SelfXAppRetry and Get-SelfXServiceHealthReport with -WaitForTurn send the
+                                              request again every 5 s (SelfXTurnRetryMs) while the service answers BUSY, at most 130 minutes
+                                              (SelfXTurnMaxWaitSeconds), so the caller keeps its place in the queue of the service and takes its turn;
+                                              -WaitState (synchronized hashtable) gets the time of the last BUSY; Test-SelfXServiceTurnWaiting tells
+                                              the window that the request waits. Answers and their meaning unchanged; without -WaitForTurn one request
+                                              is sent, as before
 #>
 
 $Script:SelfXDefaultPipeName = 'SelfX.Service'
 $Script:SelfXDefaultServiceName = 'SelfXService'
+# F9: the service publishes the name it listens on in this key (Install.ps1 creates it with the rights of the trust anchor). Only a
+# fallback name of this exact form is used (NewFallbackPipeName in the service: the fixed name, a dot, 32 lower-case hexadecimal
+# characters); anything else, also the fixed name itself, means the fixed name.
+$Script:SelfXServiceKeyPath = 'SOFTWARE\SelfX\Service'
+$Script:SelfXPipeNameValueName = 'PipeName'
+$Script:SelfXServiceKeyWriterSids = @('S-1-5-18', 'S-1-5-32-544')
+$Script:SelfXFallbackPipeNamePattern = '^SelfX\.Service\.[0-9a-f]{32}\z'
 
 function Get-SelfXPipeServerState {
 	# 1 = the pipe is served by the running service, 0 = it is not, -1 = cannot be determined.
@@ -77,15 +109,15 @@ function Get-SelfXPipeServerState {
 }
 
 function Test-SelfXPipeServer {
-	# Throws when the pipe is definitely not served by the SelfX service. An error while checking (for example SelfXNative.dll
-	# was not loaded) does not stop a request that only reads (PING, STATUS, HEALTH).
-	# -RequireConfirmed (RUN, APPRETRY: the user confirmed an action): the server must be confirmed as the service,
-	# otherwise a process that took over the pipe name while the service was stopped could fake "done".
-	param([Parameter(Mandatory = $true)]$Pipe, [switch]$RequireConfirmed)
+	# Throws unless the pipe is confirmed as served by the running SelfX service, for every request (PING, STATUS, HEALTH, RUN,
+	# APPRETRY): a process that took over the pipe name while the service was stopped could otherwise fake "done" or show a device
+	# status with its own text in the window and the status icon of another user. An undetermined state or an error while checking
+	# (for example SelfXNative.dll was not loaded) refuses the request too (fail closed); the callers then show the service as not available.
+	param([Parameter(Mandatory = $true)]$Pipe)
 	$state = -1
 	try { $state = [int](Get-SelfXPipeServerState -Pipe $Pipe) } catch { $state = -1 }
 	if ($state -eq 0) { throw 'The pipe is not served by the running SelfX service.' }
-	if ($RequireConfirmed -and $state -ne 1) { throw 'The pipe server could not be confirmed as the running SelfX service.' }
+	if ($state -ne 1) { throw 'The pipe server could not be confirmed as the running SelfX service.' }
 }
 
 function Get-SelfXPowerShellPath {
@@ -155,11 +187,92 @@ function Write-SelfXServiceDebug {
 	Write-SelfXLog ('Service request {0}: answer {1} ({2} ms).' -f $kind, $answer, $Milliseconds) 'Debug'
 }
 
+function Get-SelfXServiceKeyProblem {
+	# F9: $null when the service key is protected (owner in WriterSids, no other identity may change it), otherwise the reason. The rule of
+	# IsKeyProtected in the service and of Get-SelfXPolicyKeyProblem; .NET only, read from the handle of the key that is then read.
+	param([Parameter(Mandatory = $true)]$Key, [string[]]$WriterSids = $Script:SelfXServiceKeyWriterSids)
+	$sections = [System.Security.AccessControl.AccessControlSections]::Owner -bor [System.Security.AccessControl.AccessControlSections]::Access
+	$security = $Key.GetAccessControl($sections)
+	$owner = $security.GetOwner([System.Security.Principal.SecurityIdentifier])
+	if ($null -eq $owner -or $WriterSids -notcontains $owner.Value) { return 'the key is not owned by SYSTEM or Administrators' }
+	$rights = [System.Security.AccessControl.RegistryRights]
+	$write = [int]($rights::SetValue -bor $rights::CreateSubKey -bor $rights::CreateLink -bor $rights::Delete -bor $rights::ChangePermissions -bor $rights::TakeOwnership) -bor 0x10000000 -bor 0x40000000
+	foreach ($rule in $security.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])) {
+		if ($rule.AccessControlType -ne [System.Security.AccessControl.AccessControlType]::Allow) { continue }
+		if ((([int]$rule.RegistryRights) -band $write) -eq 0) { continue }
+		if ($WriterSids -contains $rule.IdentityReference.Value) { continue }
+		return ('the key can be changed by ' + $rule.IdentityReference.Value)
+	}
+	return $null
+}
+
+function Get-SelfXPublishedPipeName {
+	# F9: the fallback name that the service published, or $null (then the fixed name is used). The key is opened read-only once; its
+	# rights and its value are read through that handle. $null when the key is missing or not protected, the value is missing, not
+	# REG_SZ or not exactly of the form SelfX.Service.<32 lower-case hexadecimal characters>, or anything cannot be read. Hive, KeyPath
+	# and WriterSids are parameters for the tests only (a test key below HKCU); the window and the status icon use the defaults.
+	param(
+		[Microsoft.Win32.RegistryHive]$Hive = [Microsoft.Win32.RegistryHive]::LocalMachine,
+		[string]$KeyPath = $Script:SelfXServiceKeyPath,
+		[string[]]$WriterSids = $Script:SelfXServiceKeyWriterSids
+	)
+	$base = $null
+	$key = $null
+	try {
+		$base = [Microsoft.Win32.RegistryKey]::OpenBaseKey($Hive, [Microsoft.Win32.RegistryView]::Registry64)
+		$key = $base.OpenSubKey($KeyPath, $false)
+		if ($null -eq $key) { return $null }
+		if ($null -ne (Get-SelfXServiceKeyProblem -Key $key -WriterSids $WriterSids)) { return $null }
+		if ($key.GetValueNames() -notcontains $Script:SelfXPipeNameValueName) { return $null }
+		if ($key.GetValueKind($Script:SelfXPipeNameValueName) -ne [Microsoft.Win32.RegistryValueKind]::String) { return $null }
+		$value = $key.GetValue($Script:SelfXPipeNameValueName, $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+		if ($value -isnot [string] -or $value -cnotmatch $Script:SelfXFallbackPipeNamePattern) { return $null }
+		return $value
+	}
+	catch {
+		# A key or value that cannot be read publishes nothing: the fixed name is used, under the check of the pipe server.
+		return $null
+	}
+	finally {
+		if ($null -ne $key) { $key.Dispose() }
+		if ($null -ne $base) { $base.Dispose() }
+	}
+}
+
 function Invoke-SelfXServiceRequest {
+	# F9: a request to the default name goes first to the fallback name that the service published (Get-SelfXPublishedPipeName), with
+	# the server confirmed as the running service for every request. When that fails before anything was sent (the name is stale,
+	# or its server is not the service), the fixed name is tried once, under its own check. A failure after the request was sent is
+	# not repeated (the service may have received it). Any other PipeName (tests, console mode) is used as given.
 	param(
 		[Parameter(Mandatory = $true)][string]$Request,
 		[string]$PipeName = $Script:SelfXDefaultPipeName,
 		[int]$ConnectTimeoutMs = 3000
+	)
+	if ($PipeName -eq $Script:SelfXDefaultPipeName) {
+		$published = Get-SelfXPublishedPipeName
+		if ($published) {
+			$sent = $false
+			try {
+				return (Invoke-SelfXPipeRequest -Request $Request -PipeName $published -ConnectTimeoutMs $ConnectTimeoutMs -Published -Sent ([ref]$sent))
+			}
+			catch {
+				if ($sent) { throw }
+			}
+		}
+	}
+	return (Invoke-SelfXPipeRequest -Request $Request -PipeName $PipeName -ConnectTimeoutMs $ConnectTimeoutMs)
+}
+
+function Invoke-SelfXPipeRequest {
+	# One request on one pipe name. -Published: the name came from the service key; nothing is sent unless the server is confirmed as the
+	# running service (state 1), also for PING, STATUS and HEALTH. -Sent becomes $true just before the request is written.
+	param(
+		[Parameter(Mandatory = $true)][string]$Request,
+		[Parameter(Mandatory = $true)][string]$PipeName,
+		[int]$ConnectTimeoutMs = 3000,
+		[switch]$Published,
+		[ref]$Sent
 	)
 	$watch = [System.Diagnostics.Stopwatch]::StartNew()
 	$response = $null
@@ -169,13 +282,15 @@ function Invoke-SelfXServiceRequest {
 		[System.IO.Pipes.PipeOptions]::None, [System.Security.Principal.TokenImpersonationLevel]::Identification)
 	try {
 		$pipe.Connect($ConnectTimeoutMs)
-		# Nothing is sent before the server is known: only the real service may answer on the default pipe.
-		if ($PipeName -eq $Script:SelfXDefaultPipeName) { Test-SelfXPipeServer -Pipe $pipe -RequireConfirmed:($Request -match '^(RUN|APPRETRY) ') }
+		# Nothing is sent before the server is confirmed: only the real service may answer on the default pipe or a published name
+		# (every request).
+		if ($Published -or $PipeName -eq $Script:SelfXDefaultPipeName) { Test-SelfXPipeServer -Pipe $pipe }
 		# A BOM-free UTF-8 line matches the service protocol; flush before waiting for a reply.
 		$encoding = New-Object System.Text.UTF8Encoding($false)
 		$writer = New-Object System.IO.StreamWriter($pipe, $encoding, 1024, $true)
 		$writer.AutoFlush = $true
 		$reader = New-Object System.IO.StreamReader($pipe, $encoding, $false, 1024, $true)
+		if ($null -ne $Sent) { $Sent.Value = $true }
 		$writer.WriteLine($Request)
 		# ConnectTimeoutMs does not limit this blocking read; RUN is bounded by the service.
 		$response = $reader.ReadLine()
@@ -191,6 +306,42 @@ function Invoke-SelfXServiceRequest {
 	}
 }
 
+# F10: the service keeps one slot for System actions and checks. A RUN, APPRETRY or HEALTH that gets BUSY is put in a queue in the order of
+# arrival and keeps its place only while its user asks again within 20 seconds (TurnEntryExpirySeconds in SelfXService.cs); the free slot
+# is kept for the first caller of the queue for 20 seconds (TurnReservationSeconds). A request with -WaitForTurn therefore asks again every
+# SelfXTurnRetryMs, well within both times. SelfXTurnMaxWaitSeconds covers the longest run that the service allows (7200 seconds,
+# MaxTimeoutSeconds) and a reserve, so a user who waits behind the longest action still gets the turn after it; the window stays usable
+# meanwhile (the request runs in a background runspace).
+$Script:SelfXTurnRetryMs = 5000
+$Script:SelfXTurnMaxWaitSeconds = 7800
+
+function Invoke-SelfXServiceTurnRequest {
+	# Sends the request; while the answer is exactly BUSY and the maximum time is not over, waits SelfXTurnRetryMs and sends it again.
+	# Returns the last answer (also BUSY after the maximum time). An error of the connection ends the wait (the caller handles it as
+	# before). WaitState (optional, a synchronized hashtable shared with the window) gets LastBusyUtc, the time of the last BUSY.
+	param(
+		[Parameter(Mandatory = $true)][string]$Request,
+		[string]$PipeName = $Script:SelfXDefaultPipeName,
+		[System.Collections.IDictionary]$WaitState = $null
+	)
+	$watch = [System.Diagnostics.Stopwatch]::StartNew()
+	while ($true) {
+		$response = Invoke-SelfXServiceRequest -Request $Request -PipeName $PipeName
+		if ("$response" -cne 'BUSY') { return $response }
+		if ($null -ne $WaitState) { $WaitState['LastBusyUtc'] = [datetime]::UtcNow }
+		if (($watch.ElapsedMilliseconds + $Script:SelfXTurnRetryMs) -gt ($Script:SelfXTurnMaxWaitSeconds * 1000)) { return $response }
+		Start-Sleep -Milliseconds $Script:SelfXTurnRetryMs
+	}
+}
+
+function Test-SelfXServiceTurnWaiting {
+	# True while a request with -WaitForTurn waits for its turn: its last BUSY is younger than the time to the next try plus a reserve.
+	# Once the service has taken the request no further BUSY comes, so the value turns false a few seconds later.
+	param([System.Collections.IDictionary]$WaitState)
+	if ($null -eq $WaitState -or $WaitState['LastBusyUtc'] -isnot [datetime]) { return $false }
+	return (([datetime]::UtcNow - [datetime]$WaitState['LastBusyUtc']).TotalMilliseconds -lt ($Script:SelfXTurnRetryMs + 3000))
+}
+
 function Test-SelfXService {
 	param([string]$PipeName = $Script:SelfXDefaultPipeName)
 	try {
@@ -204,10 +355,14 @@ function Test-SelfXService {
 function Invoke-SelfXSystemAction {
 	param(
 		[Parameter(Mandatory = $true)][string]$Script,
-		[string]$PipeName = $Script:SelfXDefaultPipeName
+		[string]$PipeName = $Script:SelfXDefaultPipeName,
+		# F10: wait for the turn in the queue of the service (send again while the answer is BUSY).
+		[switch]$WaitForTurn,
+		[System.Collections.IDictionary]$WaitState = $null
 	)
 	try {
-		$response = Invoke-SelfXServiceRequest -Request "RUN $Script" -PipeName $PipeName
+		if ($WaitForTurn) { $response = Invoke-SelfXServiceTurnRequest -Request "RUN $Script" -PipeName $PipeName -WaitState $WaitState }
+		else { $response = Invoke-SelfXServiceRequest -Request "RUN $Script" -PipeName $PipeName }
 	}
 
 	catch {
@@ -221,10 +376,14 @@ function Invoke-SelfXAppRetry {
 	# the IME cache lists the app as not installed, and starts the fixed repair SelfX_Apps_RetryInstall.ps1 for this app.
 	param(
 		[Parameter(Mandatory = $true)][ValidatePattern('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\z')][string]$AppId,
-		[string]$PipeName = $Script:SelfXDefaultPipeName
+		[string]$PipeName = $Script:SelfXDefaultPipeName,
+		# F10: wait for the turn in the queue of the service (send again while the answer is BUSY).
+		[switch]$WaitForTurn,
+		[System.Collections.IDictionary]$WaitState = $null
 	)
 	try {
-		$response = Invoke-SelfXServiceRequest -Request ('APPRETRY ' + $AppId.ToLowerInvariant()) -PipeName $PipeName
+		if ($WaitForTurn) { $response = Invoke-SelfXServiceTurnRequest -Request ('APPRETRY ' + $AppId.ToLowerInvariant()) -PipeName $PipeName -WaitState $WaitState }
+		else { $response = Invoke-SelfXServiceRequest -Request ('APPRETRY ' + $AppId.ToLowerInvariant()) -PipeName $PipeName }
 	}
 	catch {
 		return [pscustomobject]@{ Status = 'Unavailable'; ExitCode = $null; Message = $_.Exception.Message; RunId = '' }
@@ -273,7 +432,10 @@ function Get-SelfXServiceHealthReport {
     param(
         [ValidateSet('', 'IME', 'Defender', 'Compliance', 'Applications', 'Disk', 'BitLocker', 'PendingReboot', 'Updates', 'Service', 'Custom')]
         [string]$Id = '',
-        [ValidateLength(0, 200)][string]$Name = ''
+        [ValidateLength(0, 200)][string]$Name = '',
+        # F10: wait for the turn in the queue of the service (send again while the answer is BUSY).
+        [switch]$WaitForTurn,
+        [System.Collections.IDictionary]$WaitState = $null
     )
     $request = 'HEALTH'
     if ($Id) {
@@ -284,7 +446,8 @@ function Get-SelfXServiceHealthReport {
             $request += ' ' + [Convert]::ToBase64String($bytes)
         }
     }
-    $response = Invoke-SelfXServiceRequest -Request $request
+    if ($WaitForTurn) { $response = Invoke-SelfXServiceTurnRequest -Request $request -WaitState $WaitState }
+    else { $response = Invoke-SelfXServiceRequest -Request $request }
     # Environment_Mode TerminalServer: the service gives no device status to this caller (TerminalServer_Health).
     if ("$response" -ceq 'UNAVAILABLE TerminalServer') { throw 'The device status is not available on this terminal server.' }
     # -match (not -notmatch) fills $Matches with the base64 group used below.

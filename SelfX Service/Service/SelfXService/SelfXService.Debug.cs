@@ -39,8 +39,8 @@ namespace SelfX
         // the last change of the key (time of the registry, survives a restart of the service) and never longer than MaxDebugDuration
         // from now; a later time is cut. When the time is over, debug mode ends by itself (checked every DebugCheckInterval).
         // While it is on: SELFX_DEBUG=1 for every started script except the background check (Write-SelfXLog then writes the level
-        // Debug), a run file per action in Logs\Runs, one trace line per pipe request and a larger SelfXService.log with more
-        // generations (D4). It never changes what is allowed: no limit, no check and no answer of the pipe depends on it.
+        // Debug), a run file per action in Logs\Runs and one trace line per pipe request in SelfXService.Requests.log (F8: both logs
+        // rotate as in normal mode). It never changes what is allowed: no limit, no check and no answer of the pipe depends on it.
         const string DiagnosticsKeyPath = @"SOFTWARE\SelfX\Diagnostics";
         const string DebugUntilValueName = "DebugUntilUtc";
         const string DebugUntilFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'";
@@ -57,13 +57,9 @@ namespace SelfX
         const int EventDebugOn = 4016;
         const int EventDebugOff = 4017;
         const int EventDiagnosticsUnsafe = 4018;
-        // D4: SelfXService.log in debug mode. Normal mode keeps MaxLogBytes (5 MB) and one .old file. A run in the log takes about
-        // 1.5 KB (start and end line, about ten output lines); the trace adds at most MaxTraceLogsPerWindow lines of about 130 bytes per
-        // minute, that is 2.6 KB per minute, 3.7 MB per day and 11.2 MB in the longest debug time of 72 hours. With 16 MB per file and
-        // three older files (SelfXService.log.old, .2.old, .3.old) the log holds 64 MB: the whole debug time with the trace at its
-        // limit and about 10,000 runs (650 runs per MB) besides, and the 5 MB from before debug mode are not rotated out by the trace.
-        const long MaxDebugLogBytes = 16 * 1024 * 1024;
-        const int DebugLogOldFiles = 3;
+        // D4, F8: the trace adds at most MaxTraceLogsPerWindow lines of about 130 bytes per minute to SelfXService.Requests.log, that
+        // is 2.6 KB per minute, 3.7 MB per day and 11.2 MB in the longest debug time of 72 hours; the request log and its three older
+        // files (LogOldFiles, 5 MB each) hold 20 MB. The trace never reaches the audit log SelfXService.log.
         // Run files (Logs\Runs\<yyyyMMddTHHmmssZ>-<run id>-<script>.log): one per action (RUN, APPRETRY) in debug mode. Every file is at
         // most MaxRunFileBytes; at most MaxRunFiles files and MaxRunFileDays days are kept (checked before every new file and in the
         // daily housekeeping, link-safe through SafeTree.CleanRunFiles). Worst case on the disk: 200 MB.
@@ -73,7 +69,7 @@ namespace SelfX
         const int MaxRunFileDays = 14;
         // One output line in a run file is cut at this length (the service log cuts at MaxOutputLineLength).
         const int MaxRunFileLineLength = 4000;
-        // Pipe trace in debug mode: at most MaxTraceLogsPerWindow lines per minute in SelfXService.log; the rest is counted and named
+        // Pipe trace in debug mode: at most MaxTraceLogsPerWindow lines per minute in SelfXService.Requests.log; the rest is counted and named
         // in one summary line (like the rejected requests of B60). A trace line holds the kind of request (a fixed word), its
         // length, the kind of answer (a fixed word), the reason code of a refusal and the time; never the text of a request.
         const int MaxTraceLogsPerWindow = 20;
@@ -293,12 +289,13 @@ namespace SelfX
                     reportOff = true;
                 }
             }
+            // F8: lines of a change go to the audit log also when a request noticed the change (IsDebugActive).
             if (reportUnsafe)
             {
-                Log("The diagnostics key HKLM\\" + DiagnosticsKeyPath + " is not used (" + setting.Problem + "); debug mode stays off.");
+                LogAudit("The diagnostics key HKLM\\" + DiagnosticsKeyPath + " is not used (" + setting.Problem + "); debug mode stays off.");
                 SecurityEvent(EventDiagnosticsUnsafe, EventLogEntryType.Warning, "The SelfX diagnostics key HKLM\\" + DiagnosticsKeyPath + " can be changed by an account other than SYSTEM or Administrators; debug mode stays off. See the SelfX log.");
             }
-            foreach (string line in lines) Log(line);
+            foreach (string line in lines) LogAudit(line);
             if (reportOn)
             {
                 WriteEventRecord(EventDebugOn, EventLogEntryType.Information, new string[] {

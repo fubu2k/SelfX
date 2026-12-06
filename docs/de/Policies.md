@@ -204,7 +204,7 @@ ein Gerät, eine Richtlinie beschreibt eine Gruppe.
   jeden verworfenen Wert mit Grund.
 - **Ereignis 4019** im Protokoll *SelfX*: Ein anderes Konto darf den Schlüssel ändern; es gilt keine Richtlinie. Rechte korrigieren
   (SYSTEM und Administratoren Vollzugriff, Benutzer lesen).
-- **Eine gesperrte Aktion** steht in `SelfXService.log` mit `[R35]`. Eine ID aus `BlockedActions`, die der Katalog nicht hat, steht
+- **Eine gesperrte Aktion** steht in `SelfXService.Requests.log` (dem Protokoll der Anfragen) mit `[R35]`. Eine ID aus `BlockedActions`, die der Katalog nicht hat, steht
   einmal in `SelfXService.log` und im Protokoll des Fensters (*no catalog entry carries*).
 - **Sperren ohne Richtlinie.** Ereignis 4019 und ein nicht lesbarer Schlüssel heben jede Sperre auf. Der Registry-Teil der
   Gruppenrichtlinie löscht seine Werte und schreibt sie neu, wenn er eine geänderte Richtlinie anwendet (standardmäßig alle

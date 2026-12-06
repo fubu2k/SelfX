@@ -50,6 +50,149 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Nicht auf einem Gerät ausprobiert: Installation, Update von 3.1.1, `-ConfigOnly`, Deinstallation und Autopilot mit der privaten
   Kopie, und die Sperre eines zweiten angemeldeten Benutzers auf einer Datei von `App` oder `Config`, während eine Aktion startet (die
   Tests ohne Administratorrechte liefen durch, der Sperrtest mit dem Konto des Tests).
+- Eine Reparatur mit `When="NotOK"` startet für einen normalen Nutzer nur, solange die Zeile, die das Problem zeigt, selbst in den
+  letzten 60 Minuten geprüft wurde (ihre eigene Zeit im Status-Cache). Vorher entschied die Schreibzeit des ganzen Status-Caches: Eine
+  Prüfung einer einzelnen anderen Zeile gibt der Datei eine neue Zeit, behält aber die alten Zeilen; so konnte eine Zeile, die vor
+  Stunden nicht in Ordnung war, ihre Reparatur weiter freigeben.
+- Geändertes Verhalten: Eine Zeile, die nicht in Ordnung ist und älter als 60 Minuten ist, gibt ihre Reparatur nicht mehr frei, auch
+  wenn der Status-Cache selbst neu ist; eine Zeile ohne lesbare Zeit gilt als alt. Das Fenster sagt dann, dass die Reparatur gerade
+  nicht nötig ist und die Prüfung erneut laufen soll; eine neue Prüfung der Zeile bietet die Reparatur wieder an, solange das Problem
+  noch besteht. Administratoren mit erhöhten Rechten sind nicht eingeschränkt. Nicht auf einem Gerät ausprobiert: eine Reparatur nach
+  der Prüfung einer einzelnen anderen Zeile auf einem Gerät im Akkubetrieb.
+- Bericht mit den Geräteprotokollen eines normalen Benutzers: Der Abschnitt `Win32Apps state of the analyzed apps` zeigt nur noch die
+  Schlüssel des Geräts und des anfragenden Benutzers. Die Intune Management Extension benennt die Schlüssel eines Benutzers nach seiner
+  Entra-Objekt-ID, nicht nach der SID; deshalb standen die Schlüssel anderer Benutzer (mit ihren Objekt-IDs, App-Zuständen und
+  Fehlercodes) bisher im Bericht. Die eigene Objekt-ID wird auf dem Gerät aus der eigenen Entra-SID (`S-1-12-1-...`) berechnet, ohne
+  Abfrage; ein Schlüssel jeder anderen Form bleibt weg, und die Anzahl der Schlüssel zählt nur die eigenen und die des Geräts.
+- Geändertes Verhalten: Für ein lokales oder ein Domänenkonto (auch auf einem hybrid eingebundenen Gerät) ist die Objekt-ID auf dem
+  Gerät nicht bekannt; der Bericht dieses Benutzers zeigt in diesem Abschnitt dann nur die Schlüssel des Geräts und Schlüssel mit der
+  eigenen SID im Namen. Administratoren bekommen weiter alle Schlüssel. Nicht auf einem Gerät ausprobiert: ein geteiltes Gerät mit
+  mehreren Entra-Benutzern und ein hybrid eingebundenes Gerät (die Tests nutzen erfundene Schlüssel).
+- Das Fenster und das Statussymbol senden `PING`, `STATUS` und `HEALTH` nur noch, wenn der Pipe-Server als der laufende
+  `SelfXService` bestätigt ist, wie es für Aktionen schon galt. Vorher wurden diese Anfragen trotzdem gesendet, wenn sich die Prüfung
+  nicht ausführen ließ (`SelfXNative.dll` nicht geladen, der Dienst lässt sich nicht abfragen): Ein lokaler Benutzer, der den
+  Pipe-Namen anlegte, während der Dienst gestoppt war, konnte einem anderen Benutzer einen falschen Gerätestatus mit eigenem Text zeigen.
+- Geändertes Verhalten: Lässt sich die Prüfung nicht ausführen, zeigt SelfX den Dienst als nicht verfügbar und keinen Gerätestatus
+  (vorher wurde der Status gelesen, nur Aktionen waren gesperrt). Nicht auf einem Gerät ausprobiert: ein Fenster oder Statussymbol
+  ohne `SelfXNative.dll`.
+- Der Pipe-Name `SelfX.Service` kann nicht mehr von einem anderen Benutzer blockiert werden. Windows schützt Pipe-Namen nicht; jeder
+  Benutzer konnte darunter eine Pipe anlegen, solange der Dienst gestoppt war (Update, Neustart, Absturz), und der Dienst nahm dann für
+  alle Benutzer keine Verbindung mehr an, bis diese Pipe weg war. Jetzt lauscht der Dienst stattdessen auf einem Ersatznamen
+  (`SelfX.Service.` und 32 zufällige hexadezimale Zeichen, mit denselben Rechten angelegt und nie einer Pipe eines anderen Prozesses
+  beigetreten) und veröffentlicht ihn im neuen Schlüssel `HKLM\SOFTWARE\SelfX\Service` (Wert `PipeName`). `Install.ps1` legt den
+  Schlüssel mit den Rechten des Vertrauensankers an (Besitzer Administratoren, SYSTEM und Administratoren Vollzugriff, Benutzer lesen);
+  `Uninstall.ps1` entfernt ihn. Der Dienst schreibt nur in diesen Schlüssel und nur, solange er geschützt ist; Fenster und Status-Symbol
+  lesen ihn nur dann und nehmen nur die genaue Form eines Ersatznamens an. Auf einem veröffentlichten Namen senden Fenster und
+  Status-Symbol eine Anfrage nur, wenn der Pipe-Server als der laufende Dienst bestätigt ist, auch für den Status; scheitert das, bevor
+  etwas gesendet wurde, versuchen sie einmal den festen Namen. Keine Anfrage, keine Datei und keine Umgebungsvariable kann den Namen
+  wählen.
+- Der Dienst legt jetzt auch jede weitere Instanz seiner Pipe an, solange noch eine eigene Instanz besteht; so ist der Name zwischen zwei
+  Verbindungen nie frei.
+- Beim Stoppen beendet der Dienst sein Warten auf eine Verbindung mit einer Verbindung, die nur das anonyme Token erlaubt
+  (Identitätsstufe `Anonymous`), und nur zu seinem eigenen aktuellen Namen. Vorher erlaubte diese Verbindung volle Identitätsübernahme;
+  eine Pipe eines anderen Prozesses unter dem Namen hätte so mit dem Konto des Dienstes handeln können.
+- Geändertes Verhalten: Hält ein anderer Prozess den festen Namen, sagt Ereignis 4001, dass der Dienst Verbindungen auf einem
+  Ersatznamen annimmt (vorher: keine Verbindungen, bis der Name frei ist). Neues Ereignis 4020 (Warnung): Der Schlüssel
+  `HKLM\SOFTWARE\SelfX\Service` ist nicht geschützt oder lässt sich nicht schreiben; der Name wird nicht veröffentlicht. Fenster und
+  Status-Symbole, die schon vor dem Update liefen, nutzen den festen Namen, bis sie neu gestartet werden (ab- und wieder anmelden oder
+  das Gerät neu starten); solange ein anderer Prozess den festen Namen hält, erreichen sie den Dienst nicht. Ist der Dienst gestoppt und
+  hat er einen Ersatznamen veröffentlicht, wartet ein Fenster bis zur doppelten Verbindungszeit, bevor es meldet, dass der Dienst nicht
+  verfügbar ist.
+- Nicht auf einem Gerät ausprobiert: ein zweiter angemeldeter Benutzer, der während eines Updates den Pipe-Namen hält, die
+  Veröffentlichung in `HKLM` unter dem Dienststeuerungs-Manager, und Fenster und Status-Symbol auf einem Ersatznamen (die Tests nutzen
+  eine Test-Pipe und einen Testschlüssel unter `HKCU`).
+- Der Dienst schreibt zwei Protokolle in `%ProgramData%\SelfX\Logs`. `SelfXService.log` ist die Prüfspur: Zeilen des Dienstes, die
+  Start- und Endzeile jeder Aktion als SYSTEM (mit der SID des Aufrufers und der Vorgangsnummer) und die Probleme der Prüfungen vor
+  einem Start. Das neue `SelfXService.Requests.log` nimmt alles auf, was eine Anfrage auslösen kann: jede Ablehnung, auch *busy* (R19),
+  Fehler einer Anfrage (R31), Verbindungs- und Listener-Fehler, die Statusprüfungen des Fensters (`HEALTH`), den Trace des Debug-Modus
+  und die ganze Ausgabe jeder Aktion. Vorher wurden eine *busy*-Ablehnung, ein Anfragefehler und ein Verbindungsfehler ohne Grenze
+  geschrieben; so konnte ein Benutzer, dessen eigene Aktion den Aktionsplatz belegte, `SelfXService.log` in Minuten füllen und rotieren
+  und die Start- und Endzeilen der eigenen Aktionen daraus verdrängen.
+- Alle Zeilen von Anfragen teilen sich die Grenze von 20 Zeilen je Minute; der Rest wird in einer Summenzeile gezählt. Ein Problem der
+  Prüfungen vor einem Start (Grundcodes R21 bis R30 und R32) kommt höchstens einmal je Grundcode und Stunde in die Prüfspur, gleich wer
+  es ausgelöst hat (eine Aktion, eine Statusprüfung des Fensters, die Hintergrundprüfung) und gleich mit welchem Text; jede weitere Zeile
+  dieses Codes in der Stunde kommt ins Anfrageprotokoll. Vorher schrieb jeder Versuch seine Zeile in `SelfXService.log`.
+- Neuer Grundcode R40: Eine installierte Datei, die die Prüfung vor einem Start lesen muss, ist von einem anderen Programm belegt (jeder
+  Benutzer, der die Datei lesen darf, kann sie so öffnen, dass niemand sonst sie lesen kann). Eine Zeile mit festem Text ohne Dateinamen
+  kommt ins Anfrageprotokoll (gedrosselt, kein eigenes Ereignis; die Ereignisse 4005 und 4007 der Prüfung werden wie bisher
+  geschrieben). Vorher galt eine solche Datei als nicht lesbar, und ihre Zeile (R30, im Vertrauensmodus Signatur R29) kam bei jedem Versuch
+  in die Prüfspur. Der Start wird wie bisher abgelehnt (mit `Service_FileCheck` = `Audit` startet eine gelistete Datei wie bisher
+  trotzdem). Solange ein Benutzer eine Datei belegt, startet keine Aktion als SYSTEM und keine Statusprüfung; das war vorher genauso.
+- Neue Grenze: Eine Aufrufer-SID kann in einer gleitenden Stunde höchstens 20 Aktionen als SYSTEM starten (`RUN` und *Erneut versuchen*
+  einer App zusammen). Eine weitere Anfrage bekommt *busy* (Grundcode R39, Ereignis 4002). Ein Aufrufer, dessen SID nicht lesbar ist,
+  bekommt nur `PING` und `STATUS` (R36, siehe unten); keine Grenze je Benutzer weicht auf den Benutzernamen aus.
+- Beide Stundengrenzen gelten über einen Neustart des Dienstes oder des Geräts hinweg: Der Dienst schreibt die Startzeiten je
+  Aufrufer-SID und die Zeit jeder Zeile eines Prüfproblems in der Prüfspur nach `%ProgramData%\SelfX\Cache\AuditLimits.json` (nur SYSTEM
+  und Administratoren; SIDs, Grundcodes und Zeiten, sonst nichts) und liest die Datei einmal beim Start. Eine Datei, die nicht lesbar ist
+  oder nicht die Form hat, die der Dienst schreibt, wird nicht verwendet: Beide Grenzen beginnen leer, und eine Zeile der Prüfspur nennt
+  das.
+- Die Rechnung: Eine Aktion fügt der Prüfspur etwa 1 KB hinzu (etwa 1,5 KB mit Ausgabe außerhalb von ASCII), höchstens 20 je Stunde und
+  Benutzer, also etwa 20 KB je Stunde (30 KB). Die Prüfprobleme fügen für alle Benutzer zusammen höchstens 11 Zeilen je Stunde hinzu,
+  etwa 7 KB (etwa 20 KB mit Text außerhalb von ASCII); Statusprüfungen, Ablehnungen und Fehler fügen nichts hinzu. Das sind höchstens etwa
+  27 KB je Stunde oder 650 KB am Tag. Beide Protokolle rotieren bei 5 MB und behalten drei ältere Dateien (`.old`, `.2.old`, `.3.old`),
+  auf der Platte höchstens 40 MB. Eine Zeile der Prüfspur wird erst nach mindestens 15 MB späterer Zeilen verdrängt: Ein Benutzer, der
+  ohne Pause Anfragen sendet, braucht dafür etwa 23 Tage (etwa 12 Tage mit Text außerhalb von ASCII). Ein Neustart des Geräts fügt etwa
+  1 KB Start- und Stoppzeilen des Dienstes hinzu und dauert etwa eine Minute: Ein Benutzer, der zusätzlich das Gerät ohne Pause neu
+  startet, braucht etwa 7 Tage (etwa 6 Tage). `Log_Retention_Days` (Standard 90) löscht ältere Dateien wie bisher.
+- *Protokolle an den Support senden* liest beide Protokolle und alle ihre älteren Dateien. Die eigenen Aktionen eines Benutzers werden
+  weiter nur über die SID zugeordnet; die ganze Ausgabe einer eigenen Aktion kommt aus dem Anfrageprotokoll. Der Bericht eines
+  Administrators enthält immer `SelfXService.Requests.log` und die älteren Dateien beider Protokolle.
+- Geändertes Verhalten: Die Endzeile einer Aktion in `SelfXService.log` behält höchstens 8 Zeilen und 256 Zeichen der Ausgabe, dann folgt
+  die Zeile `[output shortened; the whole output of run <Vorgangsnummer> is in SelfXService.Requests.log]`. Ablehnungen, die Zeilen von
+  `HEALTH` und der Trace stehen nicht mehr in `SelfXService.log`. Ein abgelehnter ungültiger Name (R11) zeigt 64 Zeichen der Anfrage und
+  ihre Länge (vorher bis zu 600 Zeichen). *Busy*, Anfrage-, Verbindungs- und Listener-Fehler werden über 20 Zeilen je Minute ausgelassen
+  (weiter gezählt). Auch ein erhöhter Administrator ist auf 20 Aktionen je Stunde begrenzt. Der Debug-Modus macht das Protokoll nicht
+  mehr größer (vorher 16 MB je Datei); die älteren Dateien `.2.old` und `.3.old` bleiben jetzt bis `Log_Retention_Days` statt 14 Tage
+  nach dem Debug-Modus. Der Text der Ereignisse 4002 und 4008 nennt `SelfXService.Requests.log`. Antworten, die das Fenster vergleicht,
+  Ereignis-IDs und die Bedeutung der Grundcodes sind unverändert.
+- Geändertes Verhalten: Ein Benutzer, der in der letzten Stunde 20 Aktionen als SYSTEM gestartet hat, bekommt *busy* (R39), bis der
+  älteste Start eine Stunde alt ist, auch nach einem Neustart des Dienstes oder des Geräts; vorher gab es diese Grenze nicht. Ein Prüfproblem desselben Grundcodes steht nur einmal je Stunde in `SelfXService.log` (auch für Aktionen und nach
+  einem Neustart); seine weiteren Zeilen stehen in `SelfXService.Requests.log`, das höchstens 20 Zeilen je Minute behält. Eine von einem
+  anderen Programm belegte Datei wird als R40 statt R30 oder R29 protokolliert, nur in `SelfXService.Requests.log`. Der Dienst schreibt die
+  neue Datei `Cache\AuditLimits.json`.
+- Nicht auf einem Gerät ausprobiert: eine Flut von Anfragen gegen den installierten Dienst, die Stundengrenze mit dem Fenster eines
+  normalen Benutzers (das Fenster zeigt *busy* und versucht es erneut wie bei R18 und R19), die Stundengrenze über einen echten Neustart
+  des Geräts, ein Aufrufer, dessen Token keine SID liefert, eine installierte Datei, die ein anderes Programm offen hält (R40), und
+  *Protokolle an den Support senden* mit beiden Protokollen nach einer Rotation. Die Tests von `Test-ServicePipe.ps1`,
+  `Test-OwnRuns.ps1`, `Test-DeviceLogs.ps1` und `Test-HealthStatus.ps1` liefen durch.
+- Ein Nutzer kann den Dienst nicht mehr für sich behalten, indem er die nächste lange Aktion (zum Beispiel die Schnellprüfung) gleich
+  nach der letzten startet. System-Aktionen, App-Wiederholungen und Prüfungen des Gerätestatus warten jetzt in einer Warteschlange, in
+  der Reihenfolge, in der sie gefragt haben: ein Platz je Nutzer, höchstens 16 Nutzer. Endet die laufende Aktion oder Prüfung, hat der
+  Erste der Warteschlange 20 Sekunden Zeit zu starten; jede andere Anfrage bekommt dann *beschäftigt* (Logcode `R37`) und stellt sich
+  hinten an. Wer gerade dran war, kommt nach allen, die warten. Ein Platz in der Warteschlange endet, wenn sein Nutzer nicht innerhalb
+  von 20 Sekunden erneut fragt. Die Hintergrundprüfung stellt sich an, nachdem sie den Dienst dreimal in Folge beschäftigt vorfand; sie
+  wartet nicht mehr auf eine niedrige Prozessorlast, wenn sie an der Reihe ist oder fünfmal in Folge wegen der Last verschoben wurde.
+- Eine Reparatur startet weiterhin, während eine Prüfung des Gerätestatus läuft, wie bisher, wenn niemand auf eine System-Aktion wartet.
+  Nur solange ein anderer Nutzer vor ihr auf eine System-Aktion wartet, wartet sie, bis sie an der Reihe ist (Logcode `R38`); so bekommt
+  der wartende Nutzer den freien Platz und nicht der, der am schnellsten erneut fragt. Nutzer, die auf eine Prüfung warten, halten keine
+  Reparatur auf.
+- Die Logzeile einer System-Aktion oder App-Wiederholung, die abgelehnt wird, weil eine andere Aktion läuft (Logcode `R19`), zählt jetzt
+  wie jede andere Ablehnung zur Grenze von 20 abgelehnten Anfragen je Minute; der Rest wird in einer Zeile gezählt. Vorher wurde sie
+  jedes Mal geschrieben, sodass ein Fenster, das alle 5 Sekunden erneut fragt, `SelfXService.log` füllen konnte.
+- Geändertes Verhalten: Fenster und Statussymbol warten, bis sie an der Reihe sind. Solange eine System-Aktion, eine App-Wiederholung oder
+  eine Prüfung des Gerätestatus wartet, zeigt das Fenster „Auf diesem Gerät läuft gerade etwas anderes. Deine Anfrage wartet, bis sie an
+  der Reihe ist, und startet dann von selbst. Bitte lass dieses Fenster offen.“ und das Statussymbol „Auf diesem Gerät läuft gerade etwas
+  anderes. Deine Anfrage wartet, bis sie an der Reihe ist, und startet dann von selbst.“ (beide in allen 24 Sprachen). Beide fragen den
+  Dienst alle 5 Sekunden erneut, höchstens 130 Minuten lang; erst danach erscheint *beschäftigt*. *Alle Probleme beheben* wartet ebenso,
+  statt anzuhalten. Auch eine Prüfung kann auf Aktionen anderer Nutzer warten müssen; solange sie wartet, kann das Fenster keine
+  Reparatur starten, und der angezeigte Status wird nicht aufgefrischt.
+- Eine Anfrage an den Dienst von einem Programm, dessen Benutzer nicht erkannt werden kann (Pipe-Client mit der Identitätsstufe
+  `Anonymous`), bekommt nur `PING` und `STATUS`; jede andere Anfrage wird abgelehnt (Logcode `R36`, Ereignis 4002). Vorher wurde ein solcher
+  Aufrufer über einen Namen statt über eine SID gezählt. Fenster und Statussymbol werden wie bisher erkannt.
+- Nicht auf einem Gerät ausprobiert: zwei gleichzeitig angemeldete Nutzer (schneller Benutzerwechsel oder ein Terminalserver), von denen
+  einer lange Aktionen nacheinander startet und der andere wartet; der Wartetext in Fenster und Statussymbol; die Hintergrundprüfung bei
+  hoher Prozessorlast.
+- Ein anderes Programm kann die Pipe des Dienstes nicht mehr übernehmen, während der Dienst läuft. Vorher schloss der Dienst seine
+  einzige wartende Pipe-Instanz und pausierte eine Sekunde, wenn ein Programm sich verband und sofort wieder trennte, und er schloss
+  eine abgelehnte Verbindung, bevor er die nächste Instanz anlegte. In diesem Moment konnte jedes Programm eines angemeldeten Nutzers
+  eine eigene Pipe unter dem Namen `SelfX.Service` anlegen, und der Dienst blieb für alle Nutzer unerreichbar, ohne Ereignis 4001.
+  Jetzt hält der Dienst immer eine eigene Pipe-Instanz: Die nächste besteht, bevor eine Verbindung bearbeitet, abgelehnt oder
+  geschlossen wird, und eine Instanz, deren Programm sich vor der Annahme schon getrennt hat, wartet sofort wieder, ohne Pause.
+  Geändertes Verhalten: Eine solche Verbindung bekommt die Protokollzeile `A connection was closed by its client before the service
+  accepted it; the pipe waits again.` (zusammen mit den abgelehnten Anfragen begrenzt, kein Ereignis) statt einer Zeile
+  `Listener error`. Ein Programm, das sich in einer Schleife verbindet und trennt, hält das Fenster und das Statussymbol nicht mehr
+  vom Dienst fern. Ereignis 4001 bedeutet weiterhin, dass der Name belegt war, bevor der Dienst seine erste Instanz anlegen konnte.
+  Nicht auf einem Gerät ausprobiert (die automatischen Tests liefen).
 
 ## 3.1.1 (05.12.2026)
 
@@ -157,6 +300,359 @@ aus. Verknüpfung und Eintrag unter Apps & Features heißen *SelfX Service*.
 - Keine Fremd-DLL auf dem Gerät. Die Programme werden einmal gebaut (.NET 10, eigenständig) und per Hash geprüft;
   NuGet-Pakete kommen nur von nuget.org mit Signaturpflicht.
 - Jedes Paket enthält die Lizenztexte (`App\Licenses`, `Licenses` im Konfigurationspaket).
+- Der Quelltext des Dienstes ist jetzt der Ordner `Service\SelfXService`: eine Klasse in mehreren Dateien, nach Aufgaben geteilt (Pipe,
+  Anfragen, Regeln, Dateiprüfung, Vertrauen, Skriptstart, Job, Ereignisse, Aufräumen, Debug-Modus, Richtlinien), dazu `SafeTree.cs`,
+  `SelfXTrust.cs` und `Program.cs`. Der Dienst tut dasselbe wie vorher: dieselben Typen, Methoden, Konstanten und Grenzwerte; ein Vergleich
+  der gebauten Programme fand in jeder Methode denselben Code (nur die Reihenfolge unabhängiger Zuweisungen der statischen Felder ist anders). `SelfX.Binaries.json` nennt jede Datei des Ordners. `Install.ps1`, der
+  Paketbau und der Paket-Assistent lehnen ein Paket mit einer geänderten, fehlenden oder zusätzlichen Datei in diesem Ordner, einem
+  Unterordner, einer anderen Datei oder einem Link dort ab. Nicht auf einem Gerät ausprobiert: Installation und Update mit so gebautem
+  Paket (die Prüfungen liefen in den Tests).
+- Während einer Anfrage liest der Dienst `Issues_List.xml`, `Health_Config.xml` und `Tool_Config.xml` höchstens einmal (vorher las ein `RUN`
+  eines normalen Nutzers den Katalog und `Health_Config.xml` je zweimal und `Tool_Config.xml` bis zu zweimal). Alle Prüfungen der Anfrage
+  sehen denselben Stand einer Datei und entscheiden wie vorher, in derselben Reihenfolge. Eine neue Konfiguration gilt ab der nächsten
+  Anfrage: Eine laufende Anfrage behält die Werte aus `Tool_Config.xml`, die sie zu ihrem Beginn gelesen hat. Die Dateiprüfung vor einem
+  Start liest die Dateien von der Platte, und die zwei Einstellungen, die nach dieser Prüfung gebraucht werden, werden dann neu aus der Datei
+  gelesen (`Service_FileCheck`, und `TerminalServer_Health` für die Inventardatei). Außerhalb einer Anfrage (Hintergrundprüfung, Aufräumen)
+  liest jeder Leser die Datei selbst, wie bisher.
+- Ereignis 4013 meldet bekannte Fehler nach einem Neustart des Dienstes nicht mehr erneut. Nach jeder Prüfung hält der Dienst die gemeldeten Zeilen in
+  `ProgramData\SelfX\Cache\Health.reported.json` fest (Art, Name und Status) und übernimmt die Datei beim nächsten Start, wenn sie höchstens 24 Stunden
+  alt ist; gemeldet werden nur Zeilen, die sich seitdem geändert haben. Ein Fehler, der nie gemeldet wurde (der Dienst endete zwischen Prüfung und
+  Ereignis, oder die Drosselung hat das Ereignis ausgelassen), wird nach dem Neustart weiter gemeldet. Ereignis 4014 arbeitet genauso: Der
+  Dienst hält den letzten Zustand je Intune-App in `ProgramData\SelfX\Cache\Apps.reported.json` fest (nur App-ID und Zustand), eine weiter
+  fehlgeschlagene App wird nach einem Neustart nicht erneut gemeldet, und eine App, deren Ereignis ausgelassen wurde, meldet die nächste Prüfung. Eine App, die der
+  Cache nicht mehr führt, vergisst der Dienst; die Grenze von 200 Apps hält so keine neue App auf. Die Hintergrundprüfung schreibt nach dem Start einmal eine
+  Zeile, wenn sie noch nicht läuft, weil die letzte volle Prüfung jünger als das Intervall ist (nach dem ersten Lauf der Hintergrundprüfung nicht mehr;
+  `StartDelaySeconds` ist der früheste Zeitpunkt der ersten Prüfung, fällig ist sie ein Intervall nach der letzten vollen Prüfung, jetzt in
+  `Health_Config.xml` und der Konfigurationsanleitung beschrieben), mit dem Zeitpunkt der nächsten Prüfung. Eine Einzelprüfung einer Zeile durch einen
+  Nutzer verschiebt die Hintergrundprüfung nicht mehr: Das Intervall zählt ab der letzten Hintergrundprüfung oder vollen Prüfung eines Nutzers, nach dem
+  Start des Dienstes ab der Zeit des letzten Status. Nicht auf einem Gerät ausprobiert.
+
+- Eine `HEALTH`-Anfrage belegt nicht mehr den Platz von `RUN`. Vorher konnten wiederholte `HEALTH <Id>`-Anfragen mehrerer
+  Nutzer den Platz so lange besetzen, dass eine Reparatur eines anderen Nutzers `BUSY` bekam. `HEALTH` hat jetzt einen
+  eigenen Platz; eine Anfrage darf auf eine laufende Prüfung warten, jede weitere bekommt sofort `BUSY` (Logcode `R34`,
+  Grenze `MaxWaitingHealthRequests`). Eine laufende Reparatur hält `HEALTH` weiterhin fern. Ein gefiltertes `HEALTH` kommt
+  nie aus dem Cache, der Status nach einer Reparatur bleibt also frisch. Jeder Nutzer hat höchstens eine `HEALTH`-Anfrage in Arbeit
+  (laufend oder wartend, Grenze `MaxHealthRequestsPerUser`); eine weitere Anfrage desselben Nutzers bekommt sofort `BUSY` (Logcode
+  `R05`, Ereignis 4002), ein Konto kann also nicht die laufende Prüfung und den Warteplatz zugleich halten. Eine Anfrage, die gewartet hat,
+  wird abgelehnt (`R06`), wenn während ihrer Wartezeit eine Reparatur gestartet ist. Nicht mit zwei
+  angemeldeten Nutzern auf einem Gerät ausprobiert.
+
+- Der Bericht eines normalen Nutzers enthält jetzt die eigenen Aktionen des Nutzers (`Own-Actions.txt`) und einen Problembericht
+  (`SelfX-Problembericht.md`). Eine Aktion gehört einem Nutzer nur über die SID, die der Dienst geschrieben hat: im Kopf einer Lauf-Datei
+  des Debug-Modus oder in Start-, End- und Ablehnungszeile von `SelfXService.log`. Andere Nutzer, Hintergrundläufe und Statusprüfungen
+  erscheinen nie. Ein Datenschutzfilter (`SelfXPrivacy.ps1`), den auch der Text für Copilot Chat nutzt, ersetzt Profilpfade, Konten, SIDs
+  (*User-1*, *User-2*), IP- und MAC-Adressen, den Server eines UNC-Pfads, Hostnamen der eigenen Domäne und Geheimnisse; er hat je Bericht
+  ein Zeitlimit von 30 Sekunden. Der Filter ist nicht vollständig; die Anleitungen nennen, was stehen bleiben kann. Neues Issue-Formular
+  `bug_report.yml`; SelfX erstellt selbst nie ein Issue.
+- Geändertes Verhalten: Start-, End- und Ablehnungszeile einer Aktion in `SelfXService.log` nennen die SID des Aufrufers vor dem
+  Kontonamen (`for <SID>`, `from <SID>`). Werkzeuge, die diese Zeilen lesen, müssen die neue Form nehmen. Zeilen eines älteren Dienstes
+  haben keine SID und werden nie einem Nutzer zugeordnet.
+- Geändertes Verhalten: *Protokolle an den Support senden* gibt einem erhöhten Administrator auch `SelfXService.log.2.old`, `.3.old`, die
+  Lauf-Dateien aus `Logs\Runs` (ungefiltert, innerhalb der 30 MB) und den Problembericht des eigenen Kontos. `Logs` und `Logs\Runs` werden
+  nur gelesen, wenn nur SYSTEM und Administratoren sie ändern können. Der Problembericht nimmt die SelfX-Version aus `SelfX.Code.json` und
+  nennt die Regel, nach der die Aktion gewählt wurde. Sein Feld „Mode“ zeigt jetzt `Client` oder `TerminalServer`; vorher stand dort immer `unknown`.
+- Auf einem Gerät mit Windows 11 und einem Konto geprüft: der Bericht mit und ohne Debug-Modus, der Bericht eines erhöhten
+  Administrators und die neuen Logzeilen des Dienstes. Noch nicht auf einem Gerät geprüft: zwei Konten auf einem Gerät (auch zwei
+  Konten mit gleichem Namen), `DeviceLogs_Compress` = `False`, ein Terminalserver.
+- Geändertes Verhalten: *App-Installationen erneut versuchen* und *Defender-Schnellscan* nennen nichts mehr von anderen Nutzern. Die
+  Ausgabe der App-Wiederholung nennt nur die Anzahl der Apps; ihr Protokoll nennt die App-ID, die Art des Schlüssels (Gerät oder Nutzer),
+  den Zustand und den Fehlercode, keinen App-Namen und keine Nutzer-Objekt-ID. Der Schnellscan nennt die Anzahl der Bedrohungen und
+  verweist auf die Windows-Sicherheit; sein Protokoll nennt nur die Anzahl, keinen Bedrohungsnamen. Fehler
+  nennen nur den Typ der Ausnahme, nie ihren Text (einen Registrypfad, einen Dateipfad). Die Exitcodes ändern sich nicht. Der Text
+  *Nicht mehr nötig* der App-Wiederholung bleibt gleich. Zeilen, die eine ältere Version ins Skriptprotokoll geschrieben hat, können noch
+  Namen enthalten; sie bleiben (gefiltert) im Bericht des Nutzers, der die Aktion gestartet hat, bis `DeviceLogs_Days` vergangen ist.
+- Geändertes Verhalten: Die Zeile *Firmen-Apps* des Gerätestatus nennt nur Apps des Geräts und Apps, die `Health_Config.xml` benennt.
+  Jede andere App eines Nutzerkontos wird als *App of a user account* mit ihrem Fehlercode gezählt und wird nicht mehr für den Neuversuch
+  einer einzelnen App angeboten (*Alle Probleme beheben* versucht weiterhin alle fehlgeschlagenen Apps). Vorher nannte die Zeile auch Apps
+  anderer Nutzer. Dasselbe gilt für den Text für Copilot Chat. Ein Schlüssel des Intune-Caches, den SelfX nicht erkennt, oder ein Cache,
+  der nicht gelesen werden kann, ergibt jetzt einen festen Text in der Zeile statt des Schlüsselpfads.
+- Zusätzlich noch nicht auf einem Gerät geprüft: die App-Wiederholung mit einer fehlgeschlagenen App (auch im Cache eines zweiten Kontos),
+  der Neuversuch einer App aus der Statuszeile, der Defender-Schnellscan mit einer Testdatei im Profil eines zweiten Kontos, der Bericht
+  nach diesen Aktionen, die Zeile *Firmen-Apps* mit einer App eines zweiten Kontos.
+- Der Dienst startet nur Skripte, die im installierten Katalog als Systemaktion stehen. Nutzer können nie einen
+  Pfad, Code oder Argumente übergeben.
+- Vor jedem Skriptstart prüft der Dienst die Rechte der Installation und die installierten Dateien gegen die
+  Dateilisten. Code und Konfiguration liegen in zwei Ordnern (`App` und `Config`) mit eigenen Dateilisten.
+- Vertrauen per Hash oder per Signatur; AppLocker-Herausgeberregeln und App Control for Business (WDAC) werden
+  unterstützt.
+- Die Pipe nimmt nur lokale Nutzer an, begrenzt die Verbindungen je Nutzer und gibt jeder Anfrage eine Frist. Das
+  Fenster prüft, dass es mit dem echten Dienst spricht, und schickt Aktionen nur an einen bestätigten Dienst.
+- Mehrere Nutzer auf einem Gerät: Störende Aktionen sind gesperrt, solange ein anderer Nutzer angemeldet ist (auch
+  in einer getrennten Sitzung); der Bericht mit den Geräteprotokollen enthält nur die eigenen Daten des anfragenden
+  Nutzers.
+- Der Lösch-Helfer folgt nie Junctions, auch nicht, wenn ein Ordner getauscht wird, während er offen ist.
+- Der Dienst behält `SeLoadDriverPrivilege` nur für den Neustart der Netzwerkadapter: Direkt nach jedem Start
+  entfernt er das Recht aus jedem anderen Skript, das er ausführt; ein Skript, das es noch hat, wird beendet
+  (Ereignis 4012 mit dem Ergebnis `PrivilegeError`).
+- *Netzwerkverbindung neu starten* startet die physischen Adapter neu, die verbunden oder getrennt sind (Kabel und
+  WLAN, keine abgeschalteten, VPN- oder Hyper-V-Adapter), wartet bis zu 60 Sekunden, bis die vorher verbundenen
+  wieder verbunden sind, und meldet nur Erfolg, wenn mindestens ein Adapter wieder verbunden ist. Die Bestätigung
+  nennt die Adapter des Geräts (Kabel und WLAN) statt aller Adapter.
+- Eigenes Windows-Ereignisprotokoll *SelfX* mit Vorgangsnummer, Gründen und Zeiten für Aktionen als SYSTEM, für
+  Defender for Endpoint oder ein SIEM.
+- Begrenzte Ereignisse: 4099 mit der Zahl der ausgelassenen Einträge wird etwa 15 Sekunden nach dem Ende des
+  Zeitfensters geschrieben, auch wenn kein weiteres Ereignis dieser ID folgt, und für jede offene Zahl sofort, wenn
+  der Dienst stoppt oder Windows herunterfährt. Vorher kam die Zahl erst mit dem nächsten Ereignis derselben ID und
+  ging beim Stoppen verloren. Grenzen und Ereignis-IDs bleiben gleich. Noch nicht auf einem Gerät geprüft: der
+  Zeitgeber, der Neustart des Dienstes und das Herunterfahren von Windows.
+- Abgelehnte Anfragen im Monitoring: 4099 zählt jede abgelehnte Anfrage, auch die, die `SelfXService.log` wegen seiner
+  Grenze von 20 Zeilen je Minute nicht einzeln schreibt (25 abgelehnte Anfragen ergeben 10× 4002 und ein 4099 mit 15
+  statt 10). Die Zeile `Rate limit: n further rejected request(s) ...` im Log kommt spätestens etwa 15 Sekunden nach
+  dem Ende der Minute und beim Stoppen des Dienstes, nicht erst mit der nächsten Ablehnung, und geht beim Neustart
+  nicht mehr verloren. Grenzen, Ereignis-IDs, Texte und Antworten bleiben gleich; das Ereignisprotokoll bekommt nicht
+  mehr Einträge als vorher. Noch nicht auf einem Gerät mit installiertem Paket geprüft.
+- `SelfXService.log` ist lesbar: Der Dienst startet jede PowerShell mit `NO_COLOR=1` und ohne geerbtes `TERM`, `COLORTERM`,
+  `FORCE_COLOR` oder `CLICOLOR_FORCE`; Fehler und Ausgabe von PowerShell stehen als Klartext im Protokoll und nicht mehr als
+  `?[31;1m` und `?[0m`. Ein Programm, das ein Skript startet, erbt `NO_COLOR` ebenfalls; eines, das es ignoriert, kann weiter
+  Farbcodes schreiben, die als `?[...` erscheinen. Ein Escape-Zeichen in der Ausgabe eines Skripts wird weiterhin durch `?` ersetzt. Noch nicht auf einem Gerät geprüft: eine fehlschlagende Aktion (zum Beispiel Neustart des Intune-Dienstes) im
+  Protokoll eines installierten Dienstes.
+- Die Vorgangsnummer steht auch in den Skriptlogs: Jedes Skript, das der Dienst startet, bekommt sie in `SELFX_RUN_ID`,
+  und jede Zeile eines Skriptlogs, das `Write-SelfXLog` in `%ProgramData%\SelfX\Logs` schreibt, beginnt die Meldung mit
+  `[Run <Vorgangsnummer>]`, auch bei *Protokolle an den Support senden*. Nur der Sammler `Collect-DeviceLogs.ps1`, den diese
+  Aktion als Unterprozess startet, schreibt kein eigenes Log; sein Bericht trägt keine Nummer. Ein Skriptlog gehört damit
+  ohne Uhrzeitvergleich zu seinem Lauf. Der Dienst entfernt vorher jede `SELFX_*`-Variable aus
+  seiner eigenen Umgebung, damit nur seine eigenen Werte ein Skript erreichen; ein Wert in anderer Form wird mit einer
+  Warnzeile ignoriert. Nutzerlogs bleiben, wie sie sind. Noch nicht auf einem Gerät geprüft: eine Aktion und die
+  Hintergrundprüfung mit installiertem Dienst.
+- Eine Meldung ist ein Eintrag in den Logs des Fensters, des Statussymbols und der Skripte (`Write-SelfXLog`). Wie in
+  `SelfXService.log` werden ESC, jedes andere Steuerzeichen, U+0085, U+2028 und U+2029 durch `?` ersetzt. Ein Text mit
+  einem davon kann dadurch keinen Eintrag mehr zerreißen oder einen eigenen vortäuschen (vorher konnte ein Anzeigeprogramm
+  ihn als neue Zeile mit eigener Uhrzeit zeigen). Ein Zeilenumbruch (auch ein einzelnes CR, das vorher weggelassen wurde)
+  geht weiter in einer eingerückten Zeile. Der Tabulator bleibt, die Länge wird nicht gekürzt. Eine Funktion erledigt das
+  für alle. Noch nicht auf einem Gerät geprüft: das Fenster und ein installierter Dienst mit einer Meldung, die solche
+  Zeichen enthält (zum Beispiel der französische Neustart-Hinweis).
+- Lizenztexte auf jedem Gerät in `App\Licenses`. Die .NET-Laufzeit in den beiden Single-File-Programmen steht unter der
+  Microsoft .NET Library License; ihr Text wird mitgeliefert, und die Hinweisdateien erklären, welche Teile MIT sind und welche
+  unter den Bedingungen von Microsoft stehen. `THIRD-PARTY-NOTICES.txt` im Repository enthält die Lizenzen der Teile anderer
+  Hersteller mit ihren Texten. Sie wird nach `App\Licenses` installiert und liegt im Nutzlast-Archiv. Wer SelfX Service herunterlädt, installiert, nutzt oder weitergibt, erkennt sie an.
+- Jedes Paket enthält die Lizenztexte: das vollständige Paket in `App\Licenses`, das Konfigurationspaket in `Licenses`
+  (wird nicht installiert; auf dem Gerät bleiben die Texte des vollständigen Pakets). Der Paket-Assistent baut kein Paket aus
+  einer Nutzlast ohne sie, und der Release-Build stoppt, wenn einer fehlt.
+- Auch die Dateien, die einzeln weitergegeben werden, nennen ihre Lizenz: Die Release-Datei mit den administrativen Vorlagen
+  enthält `LICENSE.md`, und das Erkennungsskript sowie `tools\Intune\Detect-SelfXHealth.ps1` nennen im Kopf die MIT-Lizenz und
+  das Quell-Repository.
+- Keine fremde DLL und keine Windows-SDK-Projektion auf dem Gerät. Die NuGet-Pakete des Builds kommen nur von
+  nuget.org mit Pflicht-Signatur des Repositorys.
+- Debug-Modus auf Zeit. Ein Administrator schaltet ihn mit `DebugUntilUtc` in `HKLM\SOFTWARE\SelfX\Diagnostics`
+  ein (ein Zeitpunkt in UTC, zum Beispiel per Intune-Skript). Die Installation legt diesen Schlüssel mit den Rechten des
+  Vertrauensankers an (eine Reparatur unsicherer Rechte löscht auch den Wert) und die Deinstallation entfernt ihn; es muss also
+  nur der Wert gesetzt werden. Der Dienst nutzt den
+  Schlüssel nur, wenn ausschließlich SYSTEM und Administratoren ihn ändern dürfen, und höchstens 72 Stunden nach seiner
+  letzten Änderung; danach endet er von selbst. Solange er an ist, bekommt jede Aktion als SYSTEM eine Lauf-Datei in
+  `Logs\Runs` (Ausgabe, Exitcode, Aufrufer, Zeiten; 1 MB, 200 Dateien für alle Läufe, 14 Tage; nur SYSTEM und
+  Administratoren können sie lesen), jede Anfrage an den Dienst eine Trace-Zeile ohne ihren Text (20 pro Minute), und
+  `SelfXService.log` hält 16 MB mit drei älteren Dateien (die zwei zusätzlichen werden 14 Tage nach dem Debug-Modus gelöscht).
+  Der Dienst setzt `SELFX_DEBUG` = `1`, und `Write-SelfXLog` kennt die Stufe `Debug`; die mitgelieferten Skripte schreiben
+  noch keine Zeilen dieser Stufe, eigene Skripte der Firma können sie nutzen. Ereignisse 4016 (ein), 4017 (aus) und 4018
+  (Schlüssel nicht geschützt). Keine Anfrage an den Dienst kann ihn schalten, und an dem, was erlaubt ist, ändert sich nichts.
+  *Protokolle an den Support senden* sammelt die zusätzlichen Protokolldateien und die Lauf-Dateien nicht; Administratoren
+  lesen sie in `%ProgramData%\SelfX\Logs`. Noch nicht auf einem Gerät geprüft: das Einschalten per Intune-Skript, eine
+  fehlschlagende Aktion mit ihrer Lauf-Datei, das Ende nach Ablauf der Zeit, der Schlüssel nach Installation, Update und
+  Deinstallation.
+- Ausführliche Protokolle für Nutzer. In den *Einstellungen* kann jeder Nutzer *Ausführlich protokollieren (24 Stunden)*
+  einschalten. Dann schreiben Fenster und Statussymbol Zeilen der Stufe `Debug` in die eigenen Protokolle des Nutzers: jede
+  Anfrage an den Dienst (Art, Skript einer Aktion, Art der Antwort, Exitcode, Dauer, nie ihre Werte oder der Text der Antwort),
+  den Wechsel einer Seite und die Antwort einer Aktion. Der Schalter liegt in `HKCU\Software\SelfX`, endet nach 24 Stunden von
+  selbst und schaltet nie den Dienst. Noch nicht auf einem Gerät geprüft: der Schalter als normaler Nutzer und auf einem
+  Terminalserver, das Ende nach 24 Stunden in einem offenen Fenster.
+- Die Statusmeldung des Fensters und des Tray-Symbols (Fehlertext des Statusjobs) ersetzt U+0080 bis U+009F wie die übrigen Steuerzeichen. Vorher ging alles außer U+0085 durch. Normaler Text bleibt unverändert.
+- Prozesse, die eine System-Aktion direkt startet, überleben ihren Lauf nicht mehr. Jeder Lauf (Aktion, erneute
+  App-Installation, Prüfung, Hintergrundprüfung) hat ein eigenes Job-Objekt; Prozesse, die ein Skript direkt startet (und ihre
+  Nachfahren), gehören dazu, und ein Start mit `CREATE_BREAKAWAY_FROM_JOB` scheitert darin. Bei einer Zeitüberschreitung und
+  beim Stoppen des Dienstes beendet der Dienst den Job und damit jeden Prozess des Laufs, auch einen, dessen Elternprozess
+  schon beendet ist (vorher fand `taskkill` nur Prozesse unter einem noch laufenden Elternprozess). Geändertes Verhalten:
+  Prozesse des Laufs, die 500 ms nach dem Ende von PowerShell noch laufen, werden beendet; die Logzeile hat den Grundcode
+  `R33` und die Vorgangsnummer, die Endzeile endet mit `, R33: <n> processes ended`, das Ergebnis bleibt der Exitcode. Ein
+  Prozess, der innerhalb der 500 ms von selbst endet, wird nicht gemeldet; mit Rest dauert der Lauf bis zu 500 ms länger. Ein
+  Lauf, den der Stopp beendet, bekommt die Logzeile `[R21] Run <Vorgangsnummer> ... was ended because the service is
+  stopping.` (Antwort und Ereignis unverändert). Ein Dienst, den ein Skript neu startet, eine geplante Aufgabe und ein Prozess,
+  den WMI oder eine andere Komponente für das Skript startet, sind nicht im Job und laufen weiter. Ein Lauf, dessen Job-Objekt
+  sich nicht anlegen lässt, startet nicht (`R32`, Antwort *Process control is not available*). Der Dienst startet `taskkill`
+  nicht mehr (`HealthStatus.ps1` beendet eine Prüfung über ihrem Zeitlimit weiter damit). Details:
+  [Architektur](docs/de/Architecture.md#job-objekt-je-lauf). Mit dem installierten Paket auf einem Gerät geprüft, außer
+  *Speicher freigeben* mit kurzem Zeitlimit.
+- Die eigenen Aktionen im Bericht der Geräteprotokolle zeigen `R33: <n> processes ended`, wenn der Dienst nach dem Ende von
+  PowerShell Prozesse einer Aktion beendet hat (aus der Endzeile des Dienstprotokolls und aus der Lauf-Datei). Eine Lauf-Datei mit
+  dieser Zeile wird übernommen; ohne diese Änderung wäre sie übersprungen worden. Mit dem installierten Paket auf einem Gerät
+  geprüft.
+
+### Installation und Betrieb
+
+- Richtlinien: Eine Gruppenrichtlinie oder Intune kann Einstellungen von SelfX ohne neues Paket setzen. Neue administrative Vorlage
+  `SelfX.admx` mit `en-US` und `de-DE` (Release-Datei `SelfX-Service-<Version>-policy.zip`, auch im Nutzlast-Archiv). Die Werte
+  liegen unter `HKLM\SOFTWARE\Policies\SelfX` (nur Computer) und gelten vor den Konfigurationsdateien: Support-Kontakt und
+  -Zeiten, Telefonnummern an oder aus (neue Einstellung `Show_Support_Phone`, auch in `Tool_Config.xml` und im Paket-Assistenten),
+  Ticket an oder aus und seine Adressen, eine eigene Support-Adresse je Organisation (`Ticket_Org_Mail`, `Ticket_Org_Cc`: je
+  Organisationseinheit eine Gruppenrichtlinie oder je Gerätegruppe ein Intune-Profil; nach einer am Gerät gesetzten Adresse, vor
+  den Zuordnungen aus `Ticket_Config.xml`), die Seiten und Schalter des Fensters, Sprache, Design und Akzent (Pink oder Blau), das
+  Statussymbol, Copilot Chat mit seiner Adresse, das Firmen-Wiki, die Prüfungen von Intune Management Extension, BitLocker und
+  Defender, das Inventar, die Netzwerkmessungen, die Aufbewahrung der Protokolle, die Geräteprotokolle, die SID in den Ereignissen,
+  ausführliche Protokolle der Nutzer an oder aus, der Debug-Modus des Dienstes und eine Liste gesperrter Aktionen. Jeder Wert wird
+  wie der Wert der Datei geprüft; ein ungültiger Wert wird verworfen. Der Schlüssel zählt nur, wenn ausschließlich SYSTEM und
+  Administratoren ihn besitzen oder ändern dürfen (die Prüfung des Vertrauensankers); sonst gilt keine Richtlinie, und der Dienst
+  schreibt das neue Ereignis 4019. Eine Richtlinie fügt nie ein Skript, einen Pfad oder eine Aktion hinzu: Eine gesperrte Aktion
+  blendet das Fenster aus, und der Dienst lehnt sie für jeden Nutzer ab, auch für Administratoren (Logcode `R35`);
+  Terminalserver-Einstellungen gehen nur auf `Off`. Der Debug-Modus einer Richtlinie gilt höchstens 72 Stunden ab dem ersten Mal,
+  an dem der Dienst den Wert sieht (`ProgramData\SelfX\Cache\Policy.debug.txt`). Das Fenster zeigt in den Einstellungen *Einige
+  Einstellungen werden von deiner Organisation verwaltet*. Siehe [Richtlinien](docs/de/Policies.md).
+- Richtlinien, Nacharbeit: Eine Reparatur des Gerätestatus, deren Skript oder Nutzerteil gesperrt ist, wird nicht mehr angeboten
+  (kein Knopf, nicht in *Alle Probleme beheben*, nicht gezählt). Sperrbar sind nur Aktionen des Katalogs; im gelieferten Paket hat
+  keine Reparatur einen Katalogeintrag, `BlockedActions` sperrt also keine davon (eine ganze Prüfung schaltest du mit `Health_IME`,
+  `Health_BitLocker` oder `Health_Defender` ab). IDs in `BlockedActions` werden ohne Groß- und Kleinschreibung verglichen, im
+  Fenster und im Dienst; eine ID, die kein Katalogeintrag trägt, sperrt nichts und steht einmal in den Protokollen. Der Hinweis
+  *Einige Einstellungen werden von deiner Organisation verwaltet* erscheint jetzt bei jedem Wert der Richtlinie (auch Prüfungen,
+  Netzwerk, Adresse der Organisation und Debug-Modus); Sprache, Design, Farbe und Statussymbol bleiben Vorgaben, die Nutzer ändern
+  können. Die *Einstellungen* stehen immer in der Navigation, auch wenn Darstellung, Statussymbol und Info abgeschaltet sind
+  (vorher waren der Schalter *Ausführliche Protokolle* und die Sprache dann nicht erreichbar). Ein Eintrag des ersten Sehens von
+  `DebugUntilUtc`, der da, aber nicht lesbar oder nicht in seiner festen Form ist, hält den Debug-Modus der Richtlinie aus; vorher
+  wurde er ersetzt, und die 72 Stunden begannen neu. Ereignis 4019, das die Drosselung der Sicherheitsereignisse weggelassen hat,
+  wird bei einer späteren Prüfung geschrieben.
+- Richtlinien, zweite Nacharbeit. Geändertes Verhalten: Ist *Designauswahl für Nutzer* (`Show_Theme_Button`) deaktiviert, gelten nur
+  `Tool_Theme` und `Ui_Accent`, im Fenster und im Statussymbol; ein vorher gespeichertes Design oder eine Farbe eines Nutzers wird
+  ignoriert (nicht gelöscht). Geändertes Verhalten: Ist *Seite Gerätestatus* (`Show_Status_Page`) deaktiviert, zeigt auch das
+  Statussymbol keinen Gerätestatus (neutrales Symbol, nur der Name, kein Status im Menü, keine Statusabfrage, keine Benachrichtigungen
+  über Probleme); ein Doppelklick und ein Klick auf eine Benachrichtigung öffnen die Startseite; der Hinweis nach einem Update bleibt.
+  Die vier Zahlenfelder der Vorlage bieten den Wert des Pakets an (90, 7, 60 und 180). Die Hilfetexte sagen, was *Deaktiviert* und
+  *Nicht konfiguriert* bewirken, nennen andere Einstellungen mit ihrem Anzeigenamen, sagen, welche Farben des Pakets bleiben, und
+  beschreiben den Start des Statussymbols richtig. Ein leerer Eintrag des ersten Mals von `DebugUntilUtc` gilt als fehlend: Der
+  Dienst schreibt einen neuen, und die 72 Stunden beginnen dann. Der Dienst liest den Katalog für unbekannte IDs von `BlockedActions`
+  nur nach einer Änderung der Liste oder der Datei neu; die Dateien gemeldeter Zustände liegen auf dem Datenträger, bevor sie
+  umbenannt werden. Eine Prüfung von IME, Defender oder BitLocker, die eine Richtlinie oder `Health_Config.xml` ausschaltet, verschwindet
+  sofort aus Fenster und Statussymbol: Ihre Zeilen fallen auch aus dem gespeicherten Status weg (vorher blieben sie bis zur nächsten
+  vollständigen Prüfung, bis zu 15 Minuten, und zählten als Fehler).
+- Die mitgelieferte Sprache ist `Auto` (die Anzeigesprache von Windows des Nutzers); vorher war es `de`.
+- `Install.ps1` und `Uninstall.ps1` enden jetzt mit einem klaren Exitcode für Intune: 0 für Erfolg, 1618 für einen vorübergehenden Fehler und 1 für
+  jeden anderen Fehler. Vorübergehend sind nur ein Ordner, der sich nicht umbenennen lässt, weil eine Datei darin offen ist oder der Zugriff
+  verweigert wird (ein fehlender Ordner oder ein vorhandenes Ziel nicht), ein Dienst, der bei der Installation nicht binnen 60 Sekunden stoppt oder nicht verschwindet,
+  und Dateien, die andere Programme bei der Deinstallation noch halten. Intune behandelt 1618 als *Wiederholen* (drei Versuche im Abstand von fünf
+  Minuten). Ein abgelehntes Paket, eine falsche Signatur oder ein falscher Hash, ein nicht unterstütztes Windows, unsichere Rechte eines Ordners, ein
+  Dienst, den `sc.exe` bei der Deinstallation nicht löschen kann, und ein Rückweg, der im selben Lauf scheitert, sind nie vorübergehend; eine
+  erforderliche App, die mit 1 scheiterte, bietet Intune innerhalb von etwa 24 Stunden erneut an. Setzt ein späterer Lauf ein unterbrochenes Update
+  fort und sein Rückweg scheitert an einem Ordner oder Dienst in Benutzung, endet er mit 1618, und der nächste Versuch setzt fort. Fehlt PowerShell 7,
+  bleibt die Installation in Windows PowerShell 5.1 mit Exitcode 0. Die Ausgabe des Builds, die Anleitung des Paketassistenten und die
+  Installationsanleitung nennen die Codes; die Anleitung sagt auch, wo der Grund eines Fehlers steht (die Prüfungen vor dem Start des Protokolls
+  schreiben kein Log). Nicht auf einem Gerät ausprobiert: der erneute Versuch in Intune nach einem gesperrten Ordner, ein Update und eine
+  Deinstallation mit offener Datei.
+
+- **PowerShell 7 zuerst.** `Install.ps1`, `Uninstall.ps1` und `Collect-DeviceLogs.ps1` werden weiter mit Windows PowerShell 5.1
+  gestartet, laufen aber in PowerShell 7 weiter, wenn es da ist: einmal, am festen Pfad `%ProgramFiles%\PowerShell\7\pwsh.exe`,
+  nur mit Mindestversion, sicheren Rechten, ohne Link und mit gültiger Signatur des Signierers Microsoft Corporation unter einer
+  von zwei Microsoft-Wurzeln, und nur wenn es in einer kurzen Probe direkt davor startet und antwortet (`-Version`, 30 Sekunden),
+  mit fester Befehlszeile, in `System32` und mit dem Exitcode von PowerShell 7 für Intune. Ein Pfad-Parameter (`-InstallFolder`,
+  `-OutputPath`) wird nur als vollständiger Pfad weitergegeben. Eine 32-Bit-Windows-PowerShell startet PowerShell 7 nie. Ohne nutzbares PowerShell 7 bleibt der Lauf mit einer Warnung in Windows PowerShell 5.1; ein
+  unsicheres PowerShell 7 stoppt die Installation weiterhin. `Install.log`, `Uninstall.log` und der Bericht der Geräteprotokolle
+  nennen die PowerShell des Laufs. Der Installationsbefehl in Intune bleibt gleich.
+- **Installation von Hand aus einem PowerShell-7-Fenster.** Windows PowerShell 5.1, aus PowerShell 7 über `Start-Process` oder
+  `cmd.exe` gestartet, erbt die Modulordner von PowerShell 7; der Installer brach dann mit „Get-FileHash … nicht erkannt“ ab.
+  Die Skripte berechnen SHA256 jetzt über .NET und laden `Microsoft.PowerShell.Security` aus dem Ordner von Windows PowerShell
+  selbst, damit klappt es. Die CI lässt die Installer-Tests auch in dieser Lage laufen.
+- Das Windows-Ereignisprotokoll *SelfX* wird über .NET angelegt und entfernt (PowerShell 7 hat kein `New-EventLog`); die
+  Registrierung ist dieselbe wie bisher (Nachrichtendatei von .NET Framework).
+- `Uninstall.ps1`, aus dem Installationsordner gestartet (`%ProgramFiles%\SelfX\App`), verlässt den Ordner, bevor es in
+  PowerShell 7 weiterläuft; so lässt sich der Ordner löschen. `Install.ps1` beendet die wartende Windows PowerShell 5.1 nicht mehr,
+  wenn das Paket unterhalb des Installationsordners liegt.
+- Neue Option in der Anleitung: Der Installationsbefehl kann `pwsh.exe` direkt starten (mit PowerShell 7 als Abhängigkeit);
+  Standard bleibt `powershell.exe`.
+- `Install.ps1` und `Uninstall.ps1` brechen ab, wenn `-InstallFolder` kein vollständiger Pfad ist (zum Beispiel `.` oder `SelfX`).
+  Vorher las `Uninstall.ps1` einen solchen Pfad im Windows-Ordner und löschte dort.
+- `Install.ps1` und `Uninstall.ps1` brechen außerdem vor jeder Änderung ab, wenn `-InstallFolder` eine Laufwerks- oder Freigabewurzel,
+  den Windows-Ordner oder einen Ordner darunter, Programme, Programme (x86), ProgramData, einen Pfad mit `.`- oder `..`-Abschnitten, `/`
+  oder Gerätepräfix oder einen vorhandenen Ordner mit anderem Inhalt als SelfX nennt. Vorher löschte die Deinstallation einen solchen
+  Ordner, und ein Update verschob seinen ganzen Inhalt und löschte ihn. Angenommen wird ein Ordner, der nicht existiert, leer ist, SelfX
+  enthält, einen Arbeitsordner eines Updates neben sich hat oder unter „Apps & Features“ genannt ist.
+
+- **Update mit Rückweg.** Ein Update kopiert und prüft die neue Version zuerst neben der installierten; erst dann stoppt der
+  Dienst, und die Dateien werden durch Umbenennen getauscht. Scheitert ein späterer Schritt, kommt die Version von vorher mit ihrem
+  Dienst und Statussymbol zurück, und die Installation endet mit Exitcode 1. Ein Lauf, der mittendrin stoppte (Strom weg), wird
+  beim nächsten Lauf zurückgenommen oder fertiggestellt; solange er nicht fertig ist, meldet die Erkennung „nicht installiert“. Der
+  Pfad von `SelfX.exe` bleibt gleich, damit bleiben der Taskleisten-Eintrag des Statussymbols und „immer anzeigen“. Der Dienst
+  bleibt angemeldet, wenn sein Pfad gleich ist und er als LocalSystem in einem eigenen Prozess läuft; ein anderes Konto oder ein
+  anderer Typ legt ihn neu an. Ein Rückweg, der stoppt (zum Beispiel am Dienst), setzt der nächste Lauf fort, ohne die alten
+  Dateien für neue zu halten; eine nicht lesbare Zustandsdatei gilt nie als „keine Installation“. Das Update gilt als vollständig,
+  sobald der geschützte Ordner `SelfX.UpdateDone` existiert. Nach einem abgebrochenen Update wird das Paket mit dem Vertrauensmodus
+  verglichen, zu dem das Gerät zurückkehrt. Jede Prüfung, die nichts ändert, läuft, bevor `%ProgramData%\SelfX` vorbereitet wird.
+  Ein Konfigurationspaket wird abgelehnt, solange ein Update nicht fertig ist. Die Deinstallation entfernt die Arbeitsordner.
+- Das Statussymbol zeigt keinen Hinweis „aktualisiert“, wenn die installierte Version älter ist als die, die der Nutzer zuletzt
+  gesehen hat (ein älteres Paket oder die Version von vorher nach einem gescheiterten Update).
+- Das Konfigurationspaket setzt die Rechte nur noch für den Ordner `Config` zurück, nicht mehr für alles darunter.
+
+- Die Erkennungsprüfung der Paket-Testsuite wird auf einem Gerät mit installiertem SelfX als übersprungen gemeldet; die übrigen Prüfungen laufen weiter. Ohne Installation bleibt die Prüfung aktiv.
+
+- Dienst und Starter sind .NET-10-Programme (eigenständig). Sie werden einmal mit `tools\Build-SelfXBinaries.ps1`
+  gebaut und bei der Installation per Hash geprüft.
+- **Mehrere Organisationen:** Tickets gehen per Autopilot-Group-Tag oder OU an das richtige Team, wahlweise
+  eingegrenzt durch eine Intune-Gerätekategorie. Jede Zuordnung hat ihr eigenes Postfach, Cc, Telefon und ihre
+  Servicezeiten. Der Assistent schreibt die Konfiguration und je Group Tag und je Kategorie ein
+  Intune-Plattformskript.
+- **Terminalserver (Vorschau):** Windows Server 2022 und 2025 als Sitzungshost. SelfX übernimmt den Modus von
+  Windows, bietet nur Aktionen für die eigene Sitzung an und kann eine feste Support-Adresse nutzen. Installation
+  ohne Intune.
+- **Terminalserver: Protokolle der eigenen Sitzung.** Die Geräteprotokolle (*Protokolle an den Support senden* als
+  Systemaktion) bleiben auf einem Terminalserver ausgeblendet, und der Dienst lehnt sie ab. Eine neue Nutzeraktion
+  *Protokolle deiner Sitzung an den Support senden* baut ein Paket nur aus dem eigenen Konto und der eigenen Sitzung: der
+  Name des Servers, die Systeminformationen der Sitzung ohne die übrigen Server-Zeilen, die eigenen SelfX-Protokolle, die
+  SelfX-Version und der Modus. Keine Protokolle der Maschine, keine Ereignisprotokolle, nichts von anderen Nutzern, kein
+  Aufruf des Dienstes. Auf einem Terminalserver öffnen der Knopf und die Kachel *Protokolle an Support senden* diese
+  Aktion und sagen das in ihrem Tooltip. Der Datenschutz-Filter läuft über jede Zeile, die neuesten Protokolle zuerst; er
+  ersetzt Benutzernamen, Adressen und erkennbare Geheimnisse, lässt den Namen des Servers stehen und arbeitet mit
+  Mustern, findet also nicht alles (zum Beispiel den Namen einer Person in einem Text). Grenzen: 1 MB je Protokoll, 10 MB
+  insgesamt, die 40 neuesten Dateien und 30 Sekunden Filterzeit für das ganze Paket; auf einem Test-PC waren die 30
+  Sekunden nach etwa 1 MB Protokolltext erreicht, die neuesten Protokolle kommen also vollständig, ältere gekürzt.
+  `Notes.txt` im Paket nennt jede erreichte Grenze und jedes ausgelassene Protokoll (zum Beispiel eines, das sich beim
+  Lesen geändert hat). Das Paket wird wie die anderen Berichte in *Downloads › SelfX-Berichte* gespeichert (Aufbewahrung
+  14 Tage) und wie bisher per E-Mail übergeben; ohne nutzbaren Ordner sagt das Ergebnis das. Das Ticket trägt das Paket
+  nicht. Neues optionales Katalogelement `Environment` (`TerminalServer`): Ein solcher Eintrag wird auf einem PC nie
+  angeboten. Texte in allen 24 Sprachen. Neuer Test `Test-SessionLogs.ps1`. Nicht auf einem Terminalserver mit zwei
+  Sitzungen geprüft.
+- **Terminalserver: Statussymbol standardmäßig aus, Nutzerprotokoll im Profil (geändertes Verhalten).** Auf Windows Server startet das
+  Statussymbol nicht mehr von selbst: kein Run-Eintrag `SelfXTray`, kein automatischer Start aus dem Fenster, und `SelfX_Tray.ps1` beendet sich sofort. Die neue
+  Einstellung `TerminalServer_Tray` = `On` in `Tool_Config.xml` bringt das Symbol wie bisher zurück; der Paket-Assistent fragt sie in einem Paket für
+  Windows Server ab (Standard `Off`). Das Statussymbol eines PCs bleibt unverändert. Nach einem Update wird der Run-Eintrag eines Terminalservers entfernt,
+  außer die Einstellung ist `On`; ein Update beendet laufende Symbole in allen Sitzungen, und ohne `On` starten sie nicht wieder. Ebenfalls auf dem Terminalserver geht das Nutzerprotokoll (Fenster, Statussymbol, Aktionen des
+  Nutzers) nach `%LOCALAPPDATA%\SelfX\Logs` des Nutzers, damit Citrix Profile Management und FSLogix es mitnehmen können; auf einem PC bleibt es in
+  `ProgramData\SelfX\Logs\Users\<SID>`. Eine Funktion legt die Reihenfolge für den Schreiber und beide Berichte fest; einen Link an der Stelle des
+  Ordners oder an der Stelle von `SelfX` darüber lehnen der Schreiber und beide Berichte ab, und SYSTEM liest oder löscht nie im Profil. Eine Sitzung des
+  Nutzers löscht alte Protokolle (nach `Log_Retention_Days`) auch am anderen Ort, zum Beispiel die einer früheren Version in `Logs\Users\<SID>`, nur wenn
+  der Ordner existiert und dieselben Prüfungen besteht; dort wird nichts angelegt und keinem Link gefolgt. Auch auf einem PC geändert: Der Gerätebericht
+  nimmt die eigenen Protokolle aus `%LOCALAPPDATA%\SelfX\Logs`, wenn `Logs\Users\<SID>` im Zeitraum kein Protokoll hat. Ist der Text des Modus
+  unerwartet, behandelt SelfX ihn wie einen Terminalserver (fail closed). Neue Tests
+  `Test-TrayDefault.ps1` und `Test-UserLogPlace.ps1`. Dokumentation (Deutsch und Englisch): die Einstellung, der Logort, veröffentlichte Anwendungen
+  und ein Abschnitt zu Citrix Profile Management und FSLogix mit den Aussagen der Herstellerdokumentation. Nicht auf einem Sitzungshost getestet: Es gibt
+  keine Messwerte von einem Sitzungshost, keine veröffentlichte Anwendung, kein Citrix Profile Management und keine FSLogix-Sitzung; auch die Frage des
+  Assistenten und das Aufräumen des anderen Orts wurden nicht auf einem Sitzungshost probiert.
+- `tools\New-SelfXDefaultIcon.ps1` und sein Test laden `PresentationFramework`: Ohne die Assembly scheiterte das Lesen von `SelfX_Styles.xaml`,
+  wenn kein anderer Teil des Prozesses sie geladen hatte, und das Werkzeug endete mit einem Fehler.
+- Gerätestatus in Intune-Remediations (`tools\Intune\Detect-SelfXHealth.ps1`) und eine Inventardatei für Log
+  Analytics.
+- Die Prüfungen Intune-Dienst (IME), Defender und BitLocker lassen sich in `Health_Config.xml` abschalten
+  (`<IME Enabled="false" />` usw.). Der Paket-Assistent fragt danach (Standard an; bei einem Paket für Windows Server ist
+  der Intune-Dienst standardmäßig aus) und legt ein fehlendes Element an. Eine abgeschaltete Prüfung hat keine Zeile im
+  Gerätestatus und keinen Reparatur-Knopf, das Statussymbol zählt sie nicht, ihr Feld in der Inventardatei bleibt leer,
+  und das Erkennungsskript lässt ihre Art weg. Vorher hatten Geräte ohne Intune Management Extension, ohne
+  BitLocker-Pflicht oder mit dem Virenschutz eines anderen Herstellers dauerhaft ein rotes Statussymbol. Ein fehlender oder
+  ungültiger Wert oder ein doppeltes Element lässt die Prüfung an (mit einer Warnung im Log). Die Zeile Firmenregeln prüft
+  Registrierung, BitLocker und Defender selbst und bleibt auf *Bald erledigen*, bis `$Require` in `Check-Compliance.ps1`
+  passt. Eine erneute Prüfung einer Zeile, deren Prüfung inzwischen abgeschaltet ist, startet nach der kurzen Pause des
+  Dienstes eine vollständige Prüfung, damit sie nicht abgelehnt wird. Noch nicht auf einem Gerät probiert: das
+  Statussymbol *OK* und *Warnung* mit einem Konfigurationspaket, das die Prüfungen abschaltet (nur automatische Tests).
+- Update und Deinstallation schließen vorher die offenen Fenster und Statussymbole; die Deinstallation entfernt alle
+  Verknüpfungen von SelfX.
+- Nach einem Update zeigt das Statussymbol jedem Nutzer einen kurzen Hinweis: *SelfX Service wurde aktualisiert. Öffne es
+  bei Bedarf erneut.* (B55). Ein Update beendet ein offenes Fenster und öffnet es nicht wieder. Das Symbol vergleicht seine
+  Version mit der, die der Nutzer zuletzt gesehen hat (`HKCU\Software\SelfX\LastSeenVersion`), und zeigt den Hinweis etwa
+  eine halbe Minute nach dem Start, einmal pro Update. Ist für den Nutzer nichts gespeichert (Nutzer, der SelfX nie benutzt
+  hat, oder erster Start einer Version, die den Wert kennt), kommt keiner; ein Gerät, das von einer Version ohne diesen Wert
+  aktualisiert wird, zeigt den Hinweis also beim ersten Mal nicht. Die Deinstallation lässt die Einstellungen der Nutzer
+  stehen, der Hinweis kann daher auch nach einer Deinstallation und Neuinstallation einer anderen Version kommen. Bei
+  ausgeschalteten Benachrichtigungen kommt keiner (die Version wird trotzdem gemerkt). Bei ausgeblendetem Symbol
+  (`TrayIcon` = `0`) wird nichts gemerkt, der Hinweis kommt verspätet, wenn das Symbol wieder eingeblendet wird.
+  Das Fenster wird nicht geöffnet. Neuer Text `Tray_Updated_Text` in allen 24 Sprachdateien. Bei einer manuellen
+  Installation als Administrator startet das Symbol bei der nächsten Anmeldung und zeigt den Hinweis dann. Nicht auf einem
+  Gerät geprüft: das Update als SYSTEM bei offenem Fenster (Gerätetest des Schritts), die Verteilung eines Updates über
+  Intune, der Hinweis mit mehreren angemeldeten Nutzern und in anderen Sprachen.
+- Releases baut der Release-Workflow mit `tools\SelfXRelease.Common.ps1`: das Nutzlast-Archiv
+  `SelfX-Service-<Version>-payload.zip`, `SHA256SUMS.txt` und die Versionshinweise aus dem englischen
+  Änderungsprotokoll.
 
 ### Dokumentation
 

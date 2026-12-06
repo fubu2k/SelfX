@@ -36,10 +36,25 @@ namespace SelfX
         /// </summary>
         string RunScript(string scriptPath, string scriptName, int timeoutSeconds, string user, bool health = false, string healthFilter = "", string callerSid = null, bool background = false, bool callerIsAdmin = false, string appId = null)
         {
+            // F8: the lines of an action go to the audit log, the lines of a HEALTH run of a request to SelfXService.Requests.log.
+            LogScope previousScope = EnterRunScope(health, background);
+            try
+            {
+                return RunScriptChecked(scriptPath, scriptName, timeoutSeconds, user, health, healthFilter, callerSid, background, callerIsAdmin, appId);
+            }
+            finally
+            {
+                logScope = previousScope;
+            }
+        }
+
+        /// <summary>The body of RunScript, in the log scope of the run.</summary>
+        string RunScriptChecked(string scriptPath, string scriptName, int timeoutSeconds, string user, bool health, string healthFilter, string callerSid, bool background, bool callerIsAdmin, string appId)
+        {
             // N6: no new process while the service stops (it would outlive the job object that was just ended).
             if (stopping)
             {
-                Log(ReasonTag(ReasonServiceStopping) + "The service is stopping; '" + scriptName + "' was not started.");
+                LogCheckProblem(ReasonServiceStopping, ReasonTag(ReasonServiceStopping) + "The service is stopping; '" + scriptName + "' was not started.");
                 return "ERROR Service is stopping";
             }
             // PowerShell 7 at its fixed machine-wide location (no PATH search, no user-writable folder). A missing
@@ -47,26 +62,26 @@ namespace SelfX
             if (health && !dataFolderSafe)
             {
                 // Log writes nothing while the data folder is not protected (event 4004 reports it); the line is kept for the list of codes.
-                Log(ReasonTag(ReasonDataFolderUnsafe) + "The data folder is not protected; '" + scriptName + "' was not started.");
+                LogCheckProblem(ReasonDataFolderUnsafe, ReasonTag(ReasonDataFolderUnsafe) + "The data folder is not protected; '" + scriptName + "' was not started.");
                 return "ERROR Data folder is not protected";
             }
             string powershell = PowerShellPath;
             if (!File.Exists(powershell))
             {
-                Log(ReasonTag(ReasonPowerShellMissing) + "PowerShell 7 not found at '" + powershell + "'; '" + scriptName + "' was not started.");
+                LogCheckProblem(ReasonPowerShellMissing, ReasonTag(ReasonPowerShellMissing) + "PowerShell 7 not found at '" + powershell + "'; '" + scriptName + "' was not started.");
                 return "ERROR PowerShell 7 is not installed";
             }
             string unprotectedReason;
             if (!IsPowerShellProtected(powershell, out unprotectedReason))
             {
-                Log(ReasonTag(ReasonPowerShellUnprotected) + "PowerShell 7 is not protected: " + unprotectedReason + "; '" + scriptName + "' was not started.");
+                LogCheckProblem(ReasonPowerShellUnprotected, ReasonTag(ReasonPowerShellUnprotected) + "PowerShell 7 is not protected: " + unprotectedReason + "; '" + scriptName + "' was not started.");
                 SecurityEvent(EventPowerShellUnprotected, EventLogEntryType.Warning, "PowerShell 7 is not protected against changes by normal users: " + unprotectedReason + ". SelfX actions as SYSTEM are not started.");
                 return "ERROR PowerShell 7 is not protected";
             }
             FileVersionInfo version = FileVersionInfo.GetVersionInfo(powershell);
             if (version.FileMajorPart < MinimumPowerShellMajor || (version.FileMajorPart == MinimumPowerShellMajor && version.FileMinorPart < MinimumPowerShellMinor))
             {
-                Log(ReasonTag(ReasonPowerShellTooOld) + "PowerShell " + version.FileMajorPart + "." + version.FileMinorPart + " found; " + MinimumPowerShellMajor + "." +
+                LogCheckProblem(ReasonPowerShellTooOld, ReasonTag(ReasonPowerShellTooOld) + "PowerShell " + version.FileMajorPart + "." + version.FileMinorPart + " found; " + MinimumPowerShellMajor + "." +
                     MinimumPowerShellMinor + " or newer is required; '" + scriptName + "' was not started.");
                 return "ERROR Your PowerShell 7 is too old";
             }
@@ -129,29 +144,38 @@ namespace SelfX
         /// </summary>
         string StartScript(string powershell, string scriptPath, string scriptName, int timeoutSeconds, string user, bool health, string healthFilter, string callerSid, bool background, bool callerIsAdmin, string appId, string checkNote)
         {
+            // F8: the same scope as RunScript (a test can call StartScript on its own).
+            LogScope previousScope = EnterRunScope(health, background);
             string runId = NewRunId();
-            // R6a: the job object of this run, before anything starts. Without it nothing starts (fail closed): processes of the
-            // script could not be ended at a timeout or a stop.
-            bool refusedStopping;
-            ChildJob runJob = OpenRunJob(out refusedStopping);
-            if (runJob == null)
-            {
-                if (refusedStopping)
-                {
-                    Log(ReasonTag(ReasonServiceStopping) + "The service is stopping; '" + scriptName + "' was not started (run " + runId + ").");
-                    return "ERROR Service is stopping";
-                }
-                Log(ReasonTag(ReasonJobUnavailable) + "The job object for run " + runId + " could not be created; '" + scriptName + "' was not started.");
-                return JobUnavailableAnswer;
-            }
             try
             {
-                return StartScriptInJob(runJob, runId, powershell, scriptPath, scriptName, timeoutSeconds, user, health, healthFilter, callerSid, background, callerIsAdmin, appId, checkNote);
+                // R6a: the job object of this run, before anything starts. Without it nothing starts (fail closed): processes of the
+                // script could not be ended at a timeout or a stop.
+                bool refusedStopping;
+                ChildJob runJob = OpenRunJob(out refusedStopping);
+                if (runJob == null)
+                {
+                    if (refusedStopping)
+                    {
+                        LogCheckProblem(ReasonServiceStopping, ReasonTag(ReasonServiceStopping) + "The service is stopping; '" + scriptName + "' was not started (run " + runId + ").");
+                        return "ERROR Service is stopping";
+                    }
+                    LogCheckProblem(ReasonJobUnavailable, ReasonTag(ReasonJobUnavailable) + "The job object for run " + runId + " could not be created; '" + scriptName + "' was not started.");
+                    return JobUnavailableAnswer;
+                }
+                try
+                {
+                    return StartScriptInJob(runJob, runId, powershell, scriptPath, scriptName, timeoutSeconds, user, health, healthFilter, callerSid, background, callerIsAdmin, appId, checkNote);
+                }
+                finally
+                {
+                    // Removes the job from the list and closes it; KILL_ON_JOB_CLOSE ends whatever might still be in it.
+                    CloseRunJob(runJob);
+                }
             }
             finally
             {
-                // Removes the job from the list and closes it; KILL_ON_JOB_CLOSE ends whatever might still be in it.
-                CloseRunJob(runJob);
+                logScope = previousScope;
             }
         }
 
@@ -470,7 +494,8 @@ namespace SelfX
                 return result;
             }
             // D1: the output follows the end line, one cleaned and indented line per output line. The JSON of a successful health run is
-            // the answer and the status cache; it is not copied into the log.
+            // the answer and the status cache; it is not copied into the log. F8: an action keeps a short part of the output in the audit
+            // log and its whole output in SelfXService.Requests.log (LogRunEnd).
             string endLine = "End '" + scriptName + "' for " + LogSid(callerSid) + " requested by " + user + ": " + result + " after " + (int)watch.Elapsed.TotalSeconds + " s (" + times + ").";
             if (health && result == "DONE 0" && !outputOverflow)
             {
@@ -478,7 +503,7 @@ namespace SelfX
             }
             else
             {
-                LogWithOutput(endLine, text, outputOverflow);
+                LogRunEnd(endLine, runId, scriptName, callerSid, text, outputOverflow);
             }
             if (health && result == "DONE 0")
             {

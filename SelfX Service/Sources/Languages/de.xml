@@ -59,6 +59,7 @@
 	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
+	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -144,6 +145,7 @@
 		<Service_Running_Text>Der SelfX-Dienst läuft. Lösungen mit Schild-Symbol können ausgeführt werden.</Service_Running_Text>
 		<Service_Unavailable_Text>Der SelfX-Dienst läuft nicht. Lösungen mit Schild-Symbol sind deshalb nicht möglich. Starte dein Gerät neu oder wende dich an den Support.</Service_Unavailable_Text>
 		<Service_Busy_Text>Es läuft gerade eine andere Lösung mit Schild-Symbol. Bitte warte, bis sie fertig ist, und versuche es dann noch einmal.</Service_Busy_Text>
+		<Service_Waiting_Text>Auf diesem Gerät läuft gerade etwas anderes. Deine Anfrage wartet, bis sie an der Reihe ist, und startet dann von selbst. Bitte lass dieses Fenster offen.</Service_Waiting_Text>
 		<Service_OtherSessions_Text>Diese Lösung ist gerade nicht möglich, weil noch eine andere Person an diesem Gerät angemeldet ist. Sie würde diese Person stören, zum Beispiel durch einen Neustart. Versuche es erneut, wenn du allein angemeldet bist, oder frage den Support.</Service_OtherSessions_Text>
 		<Service_TerminalServer_Text>Diese Lösung ist auf diesem Computer nicht verfügbar, weil ihn mehrere Personen gleichzeitig nutzen. Frage den Support.</Service_TerminalServer_Text>
 		<Service_NotNeeded_Text>Die Prüfung ist wieder in Ordnung, deshalb ist diese Reparatur gerade nicht nötig. Prüfe erneut, wenn das Problem weiter besteht.</Service_NotNeeded_Text>
@@ -417,6 +419,7 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<Tray_Hidden_Text>Das Symbol ist ausgeblendet. In SelfX unter Einstellungen kannst du es wieder einblenden.</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service wurde aktualisiert. Öffne es bei Bedarf erneut.</Tray_Updated_Text>
 		<Tray_Checking_Text>SelfX prüft den Gerätestatus …</Tray_Checking_Text>
+		<Tray_Waiting_Text>Auf diesem Gerät läuft gerade etwas anderes. Deine Anfrage wartet, bis sie an der Reihe ist, und startet dann von selbst.</Tray_Waiting_Text>
 		<Plain_What_Label>Das passiert</Plain_What_Label>
 		<Plain_Why_Label>Warum das hilft</Plain_Why_Label>
 		<Plain_Keeps_Label>Das bleibt unverändert</Plain_Keeps_Label>

@@ -213,8 +213,9 @@ namespace SelfX
         /// <summary>
         /// False only for a script that no System action of the catalog lists and whose remediations in Health_Config.xml all say
         /// When="NotOK", while the status cache (written by the service, at most RemediationCacheMaxAgeMinutes old) does not list one
-        /// of their rows (Id, and Name when the remediation names one) as not OK. A missing, old or unreadable cache counts as "not
-        /// needed" (fail closed): the window runs a check before it offers the repair, and that check writes the cache.
+        /// of their rows (Id, and Name when the remediation names one) as not OK with its own time (CheckedAt) of at most
+        /// RemediationCacheMaxAgeMinutes ago. A missing, old or unreadable cache or row time counts as "not needed" (fail closed): the
+        /// window runs a check before it offers the repair, and that check writes the cache.
         /// </summary>
         bool IsRemediationNeeded(string scriptName)
         {
@@ -239,7 +240,9 @@ namespace SelfX
                     names.Add(remediation.HasAttribute("Name") ? remediation.GetAttribute("Name") : null);
                 }
                 string cached = ReadFreshHealthCache(TimeSpan.FromMinutes(RemediationCacheMaxAgeMinutes));
-                return cached != null && AnyHealthRowNotOk(cached, ids.ToArray(), names.ToArray());
+                // F14: the write time of the file is not the age of a row. A single check of any row (every user can ask for one)
+                // rewrites the whole file and keeps every other row as it was, so the age of the row that shows the problem decides.
+                return cached != null && AnyHealthRowNotOk(cached, ids.ToArray(), names.ToArray(), DateTime.UtcNow, TimeSpan.FromMinutes(RemediationCacheMaxAgeMinutes));
             }
             catch (Exception e)
             {
@@ -249,12 +252,12 @@ namespace SelfX
         }
 
         /// <summary>
-        /// True when the health JSON (array of rows with Id, Name, Status) has a row whose Id is one of ids (and whose Name is the
-        /// name at the same position, when that is not null) and whose Status is not OK; for the row Applications only Error or
-        /// Pending counts (ApplicationsRowId). Invalid JSON = false (tested by
-        /// Test-ServicePipe.ps1).
+        /// True when the health JSON (array of rows with Id, Name, Status, CheckedAt) has a row whose Id is one of ids (and whose Name is
+        /// the name at the same position, when that is not null), whose Status is not OK and whose own time is at most maxAge before
+        /// nowUtc (IsHealthRowFresh); for the row Applications only Error or Pending counts (ApplicationsRowId). Invalid JSON = false
+        /// (tested by Test-ServicePipe.ps1).
         /// </summary>
-        static bool AnyHealthRowNotOk(string json, string[] ids, string[] names)
+        static bool AnyHealthRowNotOk(string json, string[] ids, string[] names, DateTime nowUtc, TimeSpan maxAge)
         {
             if (string.IsNullOrEmpty(json) || ids == null || names == null || ids.Length != names.Length) return false;
             try
@@ -277,13 +280,30 @@ namespace SelfX
                         {
                             if (!string.Equals(ids[i], id, StringComparison.Ordinal)) continue;
                             if (names[i] != null && !string.Equals(names[i], name, StringComparison.Ordinal)) continue;
-                            return true;
+                            // F14: an old row does not count, also when a later single check of another row gave the file a new time.
+                            if (IsHealthRowFresh(row, nowUtc, maxAge)) return true;
+                            break;
                         }
                     }
                 }
             }
             catch (JsonException) { return false; }
             return false;
+        }
+
+        /// <summary>
+        /// F14: true when the row carries its own time CheckedAt as a UTC time (HealthStatus.ps1 writes it as SYSTEM for every row; a
+        /// single check gives only its own rows a new time and keeps the time of every other row) that lies at most maxAge before nowUtc
+        /// and not after it. A missing, empty or unreadable time, a time that is not UTC and a time in the future count as old (fail closed).
+        /// </summary>
+        static bool IsHealthRowFresh(JsonElement row, DateTime nowUtc, TimeSpan maxAge)
+        {
+            string text = JsonText(row, "CheckedAt");
+            DateTime checkedAt;
+            if (text.Length == 0 || !DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out checkedAt)) return false;
+            if (checkedAt.Kind != DateTimeKind.Utc) return false;
+            TimeSpan age = nowUtc - checkedAt;
+            return age >= TimeSpan.Zero && age <= maxAge;
         }
 
         /// <summary>

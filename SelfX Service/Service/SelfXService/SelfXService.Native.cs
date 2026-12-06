@@ -33,6 +33,13 @@ namespace SelfX
     {
         [DllImport("kernel32.dll", SetLastError = true)]
         static extern bool CancelIoEx(SafePipeHandle handle, IntPtr overlapped);
+        // F7: a client that connects to a listening instance and closes it before ConnectNamedPipe leaves the instance in the
+        // closing state; ConnectNamedPipe then fails with ERROR_NO_DATA (232; .NET: IOException with this HResult) until the server
+        // calls DisconnectNamedPipe. NamedPipeServerStream.Disconnect refuses an instance that .NET never saw connected
+        // (InvalidOperationException), so the listener calls the function itself and then waits on the same instance again.
+        [DllImport("kernel32.dll", SetLastError = true)]
+        static extern bool DisconnectNamedPipe(SafePipeHandle pipe);
+        const int ErrorNoDataHResult = unchecked((int)0x800700E8);
         [DllImport("kernel32.dll", SetLastError = true)]
         static extern bool GetNamedPipeClientProcessId(SafePipeHandle pipe, out uint processId);
         [DllImport("kernel32.dll", SetLastError = true)]

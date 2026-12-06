@@ -794,7 +794,7 @@ The checks only read. For a row to show the *Fix* button, store a repair script 
 | `Name` | Optional. The exact technical name of the row. Without `Name` the repair applies to all rows of this kind. |
 | `Script` | Script in `Scripts_to_run`. Required unless `Settings` is set. |
 | `Settings` | Instead of `Script`: the button only opens a page of the Settings app **as the signed-in user**. Nothing runs as SYSTEM and the service is not asked. The value is a page of a fixed list in the code of SelfX (today only `windowsupdate-action`, the page *Check for updates*); SelfX builds the address `ms-settings:<page>` itself. Any other value stops the status collection with an error. Never together with `Script`, `UserScript`, `TimeoutSeconds` or `OtherSessions`; never part of *Fix all problems*. |
-| `When` | `NotOK`: offer only while the row is not OK. `Always` (default): always offer. With `NotOK` the service also refuses the repair for a normal user (answer `ERROR NotNeeded`, message in the window) unless the status cache of the last 60 minutes lists the row as not OK; elevated administrators and a script that is also a `System` action of the catalogue are not restricted. For the row `Applications`, "not OK" means only `Error` (a failed app or a stalled download) or `Pending`: with `Unknown` (no IME cache yet, installations still running) neither the window nor the service offers the app retry. |
+| `When` | `NotOK`: offer only while the row is not OK. `Always` (default): always offer. With `NotOK` the service also refuses the repair for a normal user (answer `ERROR NotNeeded`, message in the window) unless the status cache lists the row as not OK and that row itself was checked in the last 60 minutes (its own time in the cache, not the time of the file); elevated administrators and a script that is also a `System` action of the catalogue are not restricted. For the row `Applications`, "not OK" means only `Error` (a failed app or a stalled download) or `Pending`: with `Unknown` (no IME cache yet, installations still running) neither the window nor the service offers the app retry. |
 | `Causes` | Optional, only for `Id="Compliance"`, only with `Script`, never with `Settings`. The repair is offered only when `Check-Compliance.ps1` reports at least one of these causes (line `SELFX-CAUSES`). Values: `Enrollment`, `BitLocker`, `SecureBoot`, `Tpm`, `Firewall`, `Defender`, `Signatures`, `OsVersion`, comma-separated without spaces, no duplicates. Bundled: `Signatures`. An invalid value stops the collection of the device status, as with the other attributes. Without the attribute the repair is offered for every cause. |
 | `TimeoutSeconds` | Time limit, 1 to 7200 seconds. Default 900. |
 | `OtherSessions` | `Block` as for actions. The bundled configuration sets it for `PendingReboot`, `Applications` and `SearchIndex`. |
@@ -931,7 +931,7 @@ complete report. Normal users see:
 | Own SelfX user logs | yes | yes |
 | Own actions (`Own-Actions.txt`) | no (the administrator report holds the full logs) | yes, only the own actions, filtered |
 | Problem report (`SelfX-Problembericht.md`) | yes, for the own account, filtered | yes, filtered |
-| `SelfXService.log.2.old`, `.3.old` and run files of `Logs\Runs` (debug mode) | yes, unfiltered (run files: last `DeviceLogs_Days` days, 1 MB each, within 30 MB) | no |
+| `SelfXService.Requests.log`, the older files `.old`, `.2.old`, `.3.old` of both service logs, and run files of `Logs\Runs` (debug mode) | yes, unfiltered (run files: last `DeviceLogs_Days` days, 1 MB each, within 30 MB) | no |
 
 In user mode, e-mail addresses and foreign SIDs are replaced before writing, also in places that are not
 explicitly shortened. The omitted areas are noted in the report.
@@ -955,8 +955,9 @@ that the service read from the pipe client (`SELFX_CALLER_SID`); a request canno
   from `Logs\Runs` whose head line `Caller SID` equals the SID of the user (at most 20 actions of the last 7 days, 200 output lines
   each, 1 MB per file). The assignment comes from the content that the service wrote, never from a file name; a file
   whose name and content disagree, a link or a file of another user, of a background run or of a status check is skipped. Without the debug
-  mode there are no run files: the section then holds the end lines and refusals of the own actions from `SelfXService.log` (time, script,
-  result, run ID, reason code of a refusal; at most 30) and the lines of the script logs that carry one of these run IDs. When the service
+  mode there are no run files: the section then holds the end lines and refusals of the own actions from `SelfXService.log` and
+  `SelfXService.Requests.log` with their older files (time, script, result, run ID, reason code of a refusal; at most 30; the whole output of
+  an action from the request log) and the lines of the script logs that carry one of these run IDs. When the service
   ended processes of an action after PowerShell had ended, its line (or its run file) shows `R33: <n> processes ended`. The service writes
   the SID of the caller into these lines, before the account name (`for <SID>`, `from <SID>`); the collector compares only this SID. Lines
   without a SID are never assigned; a fixed line in the section says so. A run ID is used only when
@@ -1464,7 +1465,7 @@ Each line has the local time of the device:
 
 | Folder | Content | Readable by |
 |---|---|---|
-| `Logs` | Scripts as SYSTEM, `SelfXService.log`, `Install.log`, `Uninstall.log` | SYSTEM and administrators |
+| `Logs` | Scripts as SYSTEM, `SelfXService.log` (audit trail of the service), `SelfXService.Requests.log` (requests, refusals, whole output of the actions), `Install.log`, `Uninstall.log` | SYSTEM and administrators |
 | `Logs\Users\<SID>` | Scripts of the user: window, status icon, user actions (on a PC; on a terminal server only as a fallback) | the user, SYSTEM and administrators |
 | `%LOCALAPPDATA%\SelfX\Logs` | The same logs of the user on a terminal server (fallback on a PC); see [Place of the user log](#terminal-server-log-place) | the user and administrators (rights of the profile); SYSTEM never reads there |
 | `Logs\Runs` | Run files of the [debug mode](#debug-mode) (only while an administrator switched it on) | SYSTEM and administrators |
@@ -1486,7 +1487,16 @@ window, the status icon and every script.
 
 `Uninstall.ps1` keeps the logs. With `-RemoveLogs` they are deleted.
 
-**Finding an action as SYSTEM:** use the run ID. What it is and how it leads from a ticket to the run: [Run ID](#run-id). A refused request has a reason code at the start of its line in `SelfXService.log` (`[R15] ...`). List of the codes: [Architecture](Architecture.md#pipe-protocol).
+**Finding an action as SYSTEM:** use the run ID. What it is and how it leads from a ticket to the run: [Run ID](#run-id). A refused request has a reason code at the start of its line in `SelfXService.Requests.log` (`[R15] ...`). List of the codes: [Architecture](Architecture.md#pipe-protocol).
+
+**Two service logs:** `SelfXService.log` is the audit trail: lines of the service, the start and end line of every action as SYSTEM
+with at most 8 lines (256 characters) of its output, and the problems of the checks before a start. `SelfXService.Requests.log`
+holds what requests cause: refusals (20 lines a minute, the rest counted), errors of requests and connections, the status checks of the
+window and the whole output of every action. A user can start at most 20 System actions per hour (then `BUSY`, R39); each problem of
+the checks before a start reaches `SelfXService.log` at most once per reason code and hour, and both limits are kept over a restart
+(`Cache\AuditLimits.json`). Each file rotates at
+5 MB and keeps three older files (`.old`, `.2.old`, `.3.old`; at most 40 MB together). Details and arithmetic:
+[Architecture](Architecture.md#two-service-logs).
 
 **Windows event log:** The service also writes events to its own log *SelfX* (Event Viewer: *Applications and
 Services Logs*): security events, actions as SYSTEM (started, succeeded, failed) and health rows that change to
@@ -1517,7 +1527,8 @@ A ticket from the help window or the navigation, or after a user action, carries
 **From the ticket to the run.** Take the number from the ticket, then:
 
 1. `SelfXService.log` in `%ProgramData%\SelfX\Logs` has a start line and an end line of the run. They name the script,
-   who asked, the time, the exit code and the run time, and the times of the file or signature check.
+   who asked, the time, the exit code and the run time, and the times of the file or signature check. When the output was longer
+   than 8 lines or 256 characters, the whole output is in `SelfXService.Requests.log` below `Output of run K7M2QX4P ...`.
 2. Every line that the script itself wrote starts with `[Run K7M2QX4P]`. They are in the script log
    `<script>_<date>.log` in the same folder and show what the script did and where it failed.
 3. The events 4010 (start), 4011 (success) and 4012 (failure) in the Windows log *SelfX* carry the number in their
@@ -1527,9 +1538,10 @@ A ticket from the help window or the navigation, or after a user action, carries
 The machine logs in `Logs` need an administrator. The events can be read by every user.
 
 ```powershell
-# Start and end line of the run in the service log (as administrator).
+# Start and end line of the run in the service log, and its whole output in the request log (as administrator).
 $runId = 'K7M2QX4P'
 Select-String -LiteralPath (Join-Path $env:ProgramData 'SelfX\Logs\SelfXService.log') -Pattern "run $runId" -SimpleMatch
+Select-String -LiteralPath (Join-Path $env:ProgramData 'SelfX\Logs\SelfXService.Requests.log') -Pattern "Output of run $runId" -SimpleMatch -Context 0, 40
 
 # What the script wrote: every script log of the folder (as administrator).
 Get-ChildItem -LiteralPath (Join-Path $env:ProgramData 'SelfX\Logs') -Filter '*.log' -File |
@@ -1573,26 +1585,24 @@ While it is on:
 | What | Where | Limit |
 |---|---|---|
 | One run file per action as SYSTEM: standard and error output, exit code, SID of the caller, times | `Logs\Runs\<time>-<run id>-<script>.log` | 1 MB per file, 200 files, 14 days |
-| One trace line per request to the service: kind of request, length, answer, reason code, time | `SelfXService.log` | 20 lines per minute, the rest in one summary line |
+| One trace line per request to the service: kind of request, length, answer, reason code, time | `SelfXService.Requests.log` | 20 lines per minute, the rest in one summary line |
 | The service sets `SELFX_DEBUG` = `1` for the scripts, and `Write-SelfXLog` knows the level `Debug`. The scripts that come with SelfX write no lines of this level yet; own scripts of the company can use it. | `Logs\<script>_<date>.log` | as every log |
-| A larger service log | `SelfXService.log` with `.old`, `.2.old`, `.3.old` | 16 MB per file instead of 5 MB |
 
 The background check gets no debug mode. A run that started in debug mode keeps it until it ends. Old run files are
-deleted once a day, also after the debug mode has ended. The older service log files of the debug mode (`.2.old`, `.3.old`)
-are deleted 14 days after their last change once the debug mode is off; `SelfXService.log.old` stays with
-`Log_Retention_Days`. Only SYSTEM and Administrators can read `Logs\Runs`; when the folder is a link or another account has
+deleted once a day, also after the debug mode has ended. The service logs keep their size in debug mode (5 MB per file, three
+older files each, in every mode); the older files stay with `Log_Retention_Days`. Only SYSTEM and Administrators can read `Logs\Runs`; when the folder is a link or another account has
 a right on it, no run file is written (one line in `SelfXService.log`).
 
 The limit of 200 run files counts all runs, from every user: many runs push older files out. The start and the end of every
 run stay in `SelfXService.log`.
 
-*Send logs to support* takes only the last 2 MB of each log file. For an elevated administrator it also takes `.2.old`, `.3.old`
-and the run files of `Logs\Runs` (unfiltered, see [Device logs for support](#device-logs-for-support)). A normal user gets neither; the
+*Send logs to support* takes only the last 2 MB of each log file. For an elevated administrator it also takes `SelfXService.Requests.log`,
+the older files of both service logs and the run files of `Logs\Runs` (unfiltered, see [Device logs for support](#device-logs-for-support)). A normal user gets neither; the
 report of a normal user holds only the own actions, filtered.
 
-Size: a run takes about 1.5 KB in the service log, so about 650 runs fit into 1 MB. The trace adds at most 2.6 KB per
-minute, 11.2 MB in 72 hours. 16 MB per file and three older files hold that and the log from before the debug mode. On
-the disk that is at most 64 MB for the service log and 200 MB for run files.
+Size: a run takes about 1 KB in `SelfXService.log` (about 1.5 KB with output outside ASCII). The trace adds at most 2.6 KB per
+minute to `SelfXService.Requests.log`, 11.2 MB in 72 hours; that file and its three older files (5 MB each) hold it. On the disk
+that is at most 40 MB for both service logs and 200 MB for run files.
 
 **For users: detailed logging.** In *Settings* every user can switch on *Detailed logging (24 hours)*. Then the window and
 the status icon of this user also write the level `Debug` into the user's own logs in `Logs\Users\<SID>`, which the user can

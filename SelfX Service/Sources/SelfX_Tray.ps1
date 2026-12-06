@@ -37,7 +37,7 @@
     Name    : SelfX_Tray.ps1
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
-    Version : 3.1.15
+    Version : 3.1.16
 
     History:
     Version  Date        Author               Change
@@ -107,6 +107,9 @@
                                               the start page (Get-SelfXStatusOpenPage); the notice after an update stays. With Show_Theme_Button = False
                                               only Ui_Accent counts, the accent of the user is not read; rows of switched-off checks are dropped from the
                                               status cache (Get-SelfXHealthSwitchedOff)
+    3.1.16   2026-12-06  fubu2k               F10: "Check now" waits for its turn at the service (Get-SelfXStatusData -WaitForTurn: asks again every 5 s while
+                                              the answer is BUSY) and says once that it waits (Tray_Waiting_Text: the text of the window without "keep this
+                                              window open", the status icon has no window); the cached status takes no turn
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -845,6 +848,10 @@ Function Start-TrayStatusJob
 		$Global:Tray_Job_Mode = $Mode
 		$Global:Tray_PS = [PowerShell]::Create()
 		[void]$Global:Tray_PS.AddScript($Global:Tray_Job_Script).AddStatement().AddCommand('Get-SelfXStatusData').AddParameter('Mode', $Mode).AddParameter('Text', $Global:Tray_Texts).AddParameter('SwitchedOff', [string[]]$Global:Tray_HealthSwitchedOff)
+		# F10: a full check asks again while the service answers BUSY (its turn comes after the action or check that runs).
+		$Global:Tray_WaitState = [hashtable]::Synchronized(@{})
+		$Global:Tray_WaitShown = $false
+		If($Mode -eq 'Full') { [void]$Global:Tray_PS.AddParameter('WaitForTurn', $true).AddParameter('WaitState', $Global:Tray_WaitState) }
 		$Global:Tray_Job = $Global:Tray_PS.BeginInvoke()
 	}
 
@@ -1074,6 +1081,13 @@ $Global:Tray_Timer.Add_Tick({
 				}
 		}
 
+	# F10: a check started from the menu that waits for its turn at the service says so once. Tray_Waiting_Text, not the text of the window:
+	# the status icon has no window to keep open, and its check goes on while the icon runs.
+	If($Global:Tray_Job -and -not $Global:Tray_Job.IsCompleted -and -not $Global:Tray_WaitShown -and (Test-SelfXServiceTurnWaiting -WaitState $Global:Tray_WaitState))
+		{
+			$Global:Tray_WaitShown = $true
+			If($Global:Tray_Show_Result) { Show-TrayBalloon 5000 $Global:Tray_Tool_Name (Get-SelfXString 'Tray_Waiting_Text') }
+		}
 	If($Global:Tray_Job -and $Global:Tray_Job.IsCompleted)
 		{
 			Try { $Data = @($Global:Tray_PS.EndInvoke($Global:Tray_Job)) | Select-Object -Last 1 } Catch { $Data = Get-TrayStatusFailure $_.Exception }

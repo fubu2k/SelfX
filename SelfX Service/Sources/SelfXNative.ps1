@@ -44,7 +44,7 @@
     Get-SelfXWindowBoundsDip  pure: position and size of a window in device independent units from physical pixels and the DPI.
 
     Without the library: the window has no own taskbar identity, the status icon keeps old icon handles until it ends, and the pipe
-    client cannot confirm the service (SelfXServiceClient.ps1), so it sends no action (RUN, APPRETRY) but still reads the status. The
+    client cannot confirm the service (SelfXServiceClient.ps1), so it sends no request and shows the service as not available. The
     window and the status icon stay system aware (sharp at the start, stretched by Windows after a change of the scaling), the window
     has no Mica and uses its opaque colors.
 
@@ -52,7 +52,7 @@
     Name    : SelfXNative.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1; also by the package wizard and Test-NativeLoad.ps1)
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -70,6 +70,7 @@
                                               Test-SelfXLayoutFit (layout of the window after a change of the display scaling);
                                               Get-SelfXWindowBoundsDip (size saved on closing after such a change).
     3.1.2    2026-12-03  fubu2k               B67: Invoke-SelfXMaximizedResync (a maximized window gets its own WM_SIZE through ResendMaximizedSize).
+    3.1.3    2026-12-06  fubu2k               F11: description only: without the library the pipe client sends no request (also no status request).
 #>
 
 # Open file handle of the checked DLL; it stays open until the process ends (see above).

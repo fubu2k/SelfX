@@ -57,6 +57,7 @@
 	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
+	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -140,6 +141,7 @@
 		<Service_Running_Text>Il servizio SelfX è in esecuzione: le azioni con lo scudo vengono eseguite con diritti di amministratore.</Service_Running_Text>
 		<Service_Unavailable_Text>Il servizio SelfX non è in esecuzione: le azioni con lo scudo non sono disponibili.</Service_Unavailable_Text>
 		<Service_Busy_Text>È in esecuzione un’altra azione. Attenda che sia terminata.</Service_Busy_Text>
+		<Service_Waiting_Text>Su questo dispositivo è in corso un’altra attività. La Sua richiesta attende il proprio turno e poi si avvia automaticamente. Tenga aperta questa finestra.</Service_Waiting_Text>
 		<Service_OtherSessions_Text>Questa azione non è possibile mentre un altro utente è connesso a questo dispositivo. Si rivolga al supporto IT oppure riprovi quando è l’unico utente.</Service_OtherSessions_Text>
 		<Service_TerminalServer_Text>Questa azione non è disponibile su questo computer, perché più persone lo usano contemporaneamente. Si rivolga al supporto IT.</Service_TerminalServer_Text>
 		<Service_NotNeeded_Text>Il controllo è di nuovo a posto, quindi questa riparazione ora non serve. Ripeta il controllo se il problema persiste.</Service_NotNeeded_Text>
@@ -372,6 +374,7 @@ Descrizione del problema:</SessionReport_Mail_Body_Manual>
 		<Tray_Hidden_Text>L’icona è nascosta. È possibile mostrarla di nuovo in SelfX in Impostazioni.</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service è stato aggiornato. Riaprirlo se necessario.</Tray_Updated_Text>
 		<Tray_Checking_Text>Controllo dello stato del dispositivo ...</Tray_Checking_Text>
+		<Tray_Waiting_Text>Su questo dispositivo è in corso un’altra attività. La Sua richiesta attende il proprio turno e poi si avvia automaticamente.</Tray_Waiting_Text>
 		<Plain_What_Label>Cosa succede</Plain_What_Label>
 		<Plain_Why_Label>Perché questo aiuta</Plain_Why_Label>
 		<Plain_Keeps_Label>Cosa resta invariato</Plain_Keeps_Label>

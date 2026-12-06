@@ -57,6 +57,7 @@
 	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
+	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -140,6 +141,7 @@
 		<Service_Running_Text>SelfX 서비스가 실행 중입니다. 방패 아이콘이 표시된 작업은 관리자 권한으로 실행됩니다.</Service_Running_Text>
 		<Service_Unavailable_Text>SelfX 서비스가 실행되고 있지 않습니다. 방패 아이콘이 표시된 작업은 사용할 수 없습니다.</Service_Unavailable_Text>
 		<Service_Busy_Text>다른 작업이 아직 실행 중입니다. 완료될 때까지 기다려 주세요.</Service_Busy_Text>
+		<Service_Waiting_Text>현재 이 장치에서 다른 작업이 실행 중입니다. 요청은 차례를 기다린 후 자동으로 시작됩니다. 이 창을 닫지 마세요.</Service_Waiting_Text>
 		<Service_OtherSessions_Text>다른 사용자가 이 장치에 로그인해 있는 동안에는 이 작업을 할 수 없습니다. IT 지원팀에 문의하거나 본인만 사용 중일 때 다시 시도하세요.</Service_OtherSessions_Text>
 		<Service_TerminalServer_Text>이 컴퓨터는 여러 사람이 동시에 사용하므로 이 작업을 사용할 수 없습니다. IT 지원팀에 문의하세요.</Service_TerminalServer_Text>
 		<Service_NotNeeded_Text>검사 결과가 다시 정상이므로 지금은 이 복구가 필요하지 않습니다. 문제가 계속되면 다시 검사하세요.</Service_NotNeeded_Text>
@@ -372,6 +374,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<Tray_Hidden_Text>아이콘이 숨겨졌습니다. SelfX의 설정에서 다시 표시할 수 있습니다.</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service가 업데이트되었습니다. 필요하면 다시 열어 주세요.</Tray_Updated_Text>
 		<Tray_Checking_Text>장치 상태를 확인하는 중 ...</Tray_Checking_Text>
+		<Tray_Waiting_Text>현재 이 장치에서 다른 작업이 실행 중입니다. 요청은 차례를 기다린 후 자동으로 시작됩니다.</Tray_Waiting_Text>
 		<Plain_What_Label>일어나는 일</Plain_What_Label>
 		<Plain_Why_Label>이 방법이 도움이 되는 이유</Plain_Why_Label>
 		<Plain_Keeps_Label>변경되지 않는 것</Plain_Keeps_Label>

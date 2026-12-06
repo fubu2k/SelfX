@@ -5,7 +5,8 @@
 
 .DESCRIPTION
     Functions only. They run as SYSTEM inside SelfX_Device_CollectLogs.ps1 and read only what SYSTEM and administrators may read:
-    Logs\Runs (run files of the debug mode), SelfXService.log and the script logs directly in Logs. Before anything is read, Logs and
+    Logs\Runs (run files of the debug mode), SelfXService.log, SelfXService.Requests.log (each with its older files) and the script logs
+    directly in Logs. Before anything is read, Logs and
     Logs\Runs must be folders (no link) that only SYSTEM, administrators and the account of this process own and may change
     (Test-SelfXProtectedLogFolder); otherwise nothing is read. Everything that is handed to the user passes ConvertTo-SelfXPrivacyText
     (SelfXPrivacy.ps1) first. Parses in Windows PowerShell 5.1; runs in PowerShell 7.
@@ -49,6 +50,9 @@
     3.1.2    2026-12-04  fubu2k               R33 (job object per run): the head line "Processes ended" of a run file is a known head line (a run file with it
                                               was skipped before); the number of ended processes from the run file and from ", R33: <n> processes ended" at
                                               the end of an end line is shown in the section (ProcessesEnded)
+    3.1.2    2026-12-06  fubu2k               F8 (two service logs): reads SelfXService.log and SelfXService.Requests.log with three older files each
+                                              (.old, .2.old, .3.old); the whole output of an own run ("Output of run <id> of '<script>' for <SID>")
+                                              replaces the shortened output of its end line; still assigned by the SID only
 #>
 
 # The alphabet of the run IDs of the service (RunIdAlphabet in SelfXService.cs): 8 characters without 0, 1, I, L, O and U.
@@ -71,6 +75,12 @@ $Script:SelfXOwnMaxScriptLogFiles = 40       # script log files that are looked 
 $Script:SelfXOwnMaxSectionLines = 3000       # all lines of the section together
 $Script:SelfXOwnMaxSectionChars = 1MB        # and its size (characters)
 $Script:SelfXProblemLines = 80               # log lines of the problem report
+# F8: the logs of the service, every file in the order it is read: the audit log (start and end lines of the actions) and its older
+# files, then the request log (refusals, the whole output of the actions) and its older files, each from the oldest file to the current
+# one (LogOldFiles = 3 of the service).
+$Script:SelfXOwnServiceLogNames = @(
+    'SelfXService.log.3.old', 'SelfXService.log.2.old', 'SelfXService.log.old', 'SelfXService.log',
+    'SelfXService.Requests.log.3.old', 'SelfXService.Requests.log.2.old', 'SelfXService.Requests.log.old', 'SelfXService.Requests.log')
 # The script name of the service log: a plain file name of the catalogue.
 $Script:SelfXOwnScriptClass = '[A-Za-z0-9_.\-]{1,100}\.ps1'
 # Status checks of the window (HEALTH): no action of the user, never listed and never chosen for the problem report.
@@ -243,11 +253,13 @@ function Get-SelfXOwnRunFiles {
 function Get-SelfXOwnServiceEvents {
     <#
     .SYNOPSIS
-        The actions of the user with this SID in the service log (SelfXService.log.old and SelfXService.log): end lines with their output,
-        start times and refused requests, in the order of the log, at most MaxEvents (the newest). Kind 'Run' (Script, Result, ExitCode,
-        RunId, Time, StartTime, Output) or 'Refused' (Script, ReasonCode, Time). Only lines that name this SID at the fixed place count;
-        lines of other users, of the background checks, of status checks, lines without a SID and every line that is not in the fixed form
-        are ignored.
+        The actions of the user with this SID in the two logs of the service and their older files (SelfXOwnServiceLogNames: the audit
+        log SelfXService.log with start and end lines, the request log SelfXService.Requests.log with the refusals and the whole output
+        of the actions): end lines with their output, start times and refused requests, in time order, at most MaxEvents (the newest).
+        Kind 'Run' (Script, Result, ExitCode, RunId, Time, StartTime, Output) or 'Refused' (Script, ReasonCode, Time). Only lines that
+        name this SID at the fixed place count; lines of other users, of the background checks, of status checks, lines without a SID
+        and every line that is not in the fixed form are ignored. The output of a run is the output below its end line; when the request
+        log holds "Output of run <id> of '<script>' for <SID>: .." with the same run ID, script and SID, that whole output is used.
     .PARAMETER Stats
         Optional hashtable; OldForm gets the number of start, end and refusal lines without a SID (written by an older service).
     #>
@@ -271,9 +283,12 @@ function Get-SelfXOwnServiceEvents {
     $endPattern = "^End '(?<script>$scriptClass)' for (?<sid>$sidClass|-) requested by .*: (?<result>DONE -?\d{1,10}|TIMEOUT) after \d+ s \(run (?<id>$id)[,)]"
     $refusedPattern = "^\[(?<code>R\d{2})\] (?:Request|Rate limit: request|Busy: request) for '(?<script>$scriptClass)' from (?<sid>$sidClass|-) \("
     $oldPattern = "^(?:Start '$scriptClass' requested by |End '$scriptClass' requested by |\[R\d{2}\] (?:Request|Rate limit: request|Busy: request) from )"
+    # F8: the whole output of an action in the request log (LogRunEnd of the service); the output lines follow it indented.
+    $outputPattern = "^Output of run (?<id>$id) of '(?<script>$scriptClass)' for (?<sid>$sidClass|-): \d+ characters\.\z"
     $starts = @{}
+    $fullOutput = @{}
     $current = $null
-    foreach ($name in @('SelfXService.log.old', 'SelfXService.log')) {
+    foreach ($name in $Script:SelfXOwnServiceLogNames) {
         # Every file starts without a current run: indented lines at the start of a file (or of its cut tail) belong to an end line
         # that is not in what was read, maybe of another user, and are never added to a run of this user.
         $current = $null
@@ -288,7 +303,13 @@ function Get-SelfXOwnServiceEvents {
                 if ($time -lt $limit) { continue }
                 $stamp = $Matches['time']
                 $message = $Matches['message']
-                if ($message -cmatch $startPattern) {
+                if ($message -cmatch $outputPattern) {
+                    if ($Matches['sid'] -ceq $Sid -and $Script:SelfXOwnStatusScripts -notcontains $Matches['script']) {
+                        # Collected like the output below an end line; used only for a run of this user with the same ID and script.
+                        $current = [pscustomobject]@{ Script = $Matches['script']; Output = (New-Object System.Collections.Generic.List[string]) }
+                        $fullOutput[$Matches['id']] = $current
+                    }
+                } elseif ($message -cmatch $startPattern) {
                     if ($Matches['sid'] -ceq $Sid) { $starts[$Matches['id']] = $stamp }
                 } elseif ($message -cmatch $endPattern) {
                     # Read the groups first: the next -cmatch replaces $Matches.
@@ -302,13 +323,14 @@ function Get-SelfXOwnServiceEvents {
                         $ended = 0
                         if ($message -cmatch $Script:SelfXOwnEndedEndLine) { $ended = [int]$Matches[1] }
                         $current = [pscustomobject]@{ Kind = 'Run'; Time = $stamp; Script = $endScript; Result = $result; ExitCode = $exit; RunId = $endId; ProcessesEnded = $ended
-                            StartTime = $(if ($starts.ContainsKey($endId)) { $starts[$endId] } else { '' }); ReasonCode = ''; Output = (New-Object System.Collections.Generic.List[string]) }
+                            StartTime = $(if ($starts.ContainsKey($endId)) { $starts[$endId] } else { '' }); ReasonCode = ''; Output = (New-Object System.Collections.Generic.List[string])
+                            Order = $events.Count }
                         $events.Add($current)
                     }
                 } elseif ($message -cmatch $refusedPattern) {
                     if ($Matches['sid'] -ceq $Sid -and $Script:SelfXOwnStatusScripts -notcontains $Matches['script']) {
                         $events.Add([pscustomobject]@{ Kind = 'Refused'; Time = $stamp; Script = $Matches['script']; Result = 'REFUSED'; ExitCode = $null; RunId = ''
-                                StartTime = ''; ReasonCode = $Matches['code']; Output = (New-Object System.Collections.Generic.List[string]) })
+                                StartTime = ''; ReasonCode = $Matches['code']; Output = (New-Object System.Collections.Generic.List[string]); Order = $events.Count })
                     }
                 } elseif ($null -ne $Stats -and $message -cmatch $oldPattern) {
                     $Stats['OldForm'] = [int]$Stats['OldForm'] + 1
@@ -321,7 +343,17 @@ function Get-SelfXOwnServiceEvents {
             }
         }
     }
-    $list = @($events.ToArray() | ForEach-Object { $_.Output = [string[]]$_.Output.ToArray(); $_ })
+    foreach ($item in $events) {
+        # F8: the whole output from the request log, only with the same run ID, script and SID (the SID was compared when it was read).
+        if ($item.Kind -eq 'Run' -and $fullOutput.ContainsKey($item.RunId) -and $fullOutput[$item.RunId].Script -ceq $item.Script -and $fullOutput[$item.RunId].Output.Count) {
+            $item.Output = $fullOutput[$item.RunId].Output
+        }
+    }
+    # Time order of both logs (the time of the line, then the order in which the lines were read: audit log before request log, older
+    # files before newer ones).
+    $list = @($events.ToArray() | Sort-Object -Property Time, Order | ForEach-Object {
+            [pscustomobject]@{ Kind = $_.Kind; Time = $_.Time; Script = $_.Script; Result = $_.Result; ExitCode = $_.ExitCode; RunId = $_.RunId
+                ProcessesEnded = $_.ProcessesEnded; StartTime = $_.StartTime; ReasonCode = $_.ReasonCode; Output = [string[]]$_.Output.ToArray() } })
     if ($list.Count -gt $MaxEvents) { $list = @($list | Select-Object -Last $MaxEvents) }
     return $list
 }

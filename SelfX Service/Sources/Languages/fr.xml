@@ -57,6 +57,7 @@
 	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
+	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -140,6 +141,7 @@
 		<Service_Running_Text>Le service SelfX est en cours d’exécution : les actions avec un bouclier sont exécutées avec des droits d’administrateur.</Service_Running_Text>
 		<Service_Unavailable_Text>Le service SelfX n’est pas en cours d’exécution : les actions avec un bouclier ne sont pas disponibles.</Service_Unavailable_Text>
 		<Service_Busy_Text>Une autre action est en cours. Veuillez attendre qu’elle se termine.</Service_Busy_Text>
+		<Service_Waiting_Text>Une autre tâche est en cours sur cet appareil. Votre demande attend son tour, puis démarre automatiquement. Veuillez garder cette fenêtre ouverte.</Service_Waiting_Text>
 		<Service_OtherSessions_Text>Cette action est impossible tant qu’un autre utilisateur est connecté à cet appareil. Contactez le support informatique ou réessayez lorsque vous serez le seul utilisateur.</Service_OtherSessions_Text>
 		<Service_TerminalServer_Text>Cette action n’est pas disponible sur cet ordinateur, car plusieurs personnes l’utilisent en même temps. Contactez le support informatique.</Service_TerminalServer_Text>
 		<Service_NotNeeded_Text>La vérification est de nouveau correcte, cette réparation n’est donc pas nécessaire pour le moment. Relancez la vérification si le problème persiste.</Service_NotNeeded_Text>
@@ -372,6 +374,7 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<Tray_Hidden_Text>L’icône est masquée. Vous pouvez l’afficher à nouveau dans SelfX sous Paramètres.</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service a été mis à jour. Rouvrez-le si nécessaire.</Tray_Updated_Text>
 		<Tray_Checking_Text>Vérification de l’état de l’appareil ...</Tray_Checking_Text>
+		<Tray_Waiting_Text>Une autre tâche est en cours sur cet appareil. Votre demande attend son tour, puis démarre automatiquement.</Tray_Waiting_Text>
 		<Plain_What_Label>Ce qui se passe</Plain_What_Label>
 		<Plain_Why_Label>Pourquoi cela aide</Plain_Why_Label>
 		<Plain_Keeps_Label>Ce qui reste inchangé</Plain_Keeps_Label>

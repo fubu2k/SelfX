@@ -38,6 +38,9 @@ namespace SelfX
         /// </summary>
         string ProcessRequest(string request, string user, string callerSid, bool callerIsAdmin, long callerSession)
         {
+            // F8: the lines of a request go to SelfXService.Requests.log (rate limited); RunScript sets the scope of an action run.
+            LogScope outerScope = logScope;
+            logScope = LogScope.Request;
             // R7 (Q2): Issues_List.xml, Health_Config.xml and Tool_Config.xml are read at most once during this request
             // (LoadSettingsDocument). The results live only until the request ends; the next request reads the files again.
             Dictionary<string, SettingsRead> outer = requestSettings;
@@ -49,7 +52,19 @@ namespace SelfX
             finally
             {
                 requestSettings = outer;
+                logScope = outerScope;
             }
+        }
+
+        /// <summary>
+        /// F8: the text of an invalid request for its log line (R11): cleaned, at most MaxRequestTextLogLength characters in quotes,
+        /// and the length when it was longer.
+        /// </summary>
+        static string QuoteRequestText(string text)
+        {
+            if (text == null) text = "";
+            string shown = "'" + CleanLogLine(text, MaxRequestTextLogLength) + "'";
+            return text.Length > MaxRequestTextLogLength ? shown + " (" + text.Length.ToString(CultureInfo.InvariantCulture) + " characters)" : shown;
         }
 
         string ProcessOneRequest(string request, string user, string callerSid, bool callerIsAdmin, long callerSession)
@@ -68,6 +83,15 @@ namespace SelfX
                 // No log line here: the status icon of every signed-in user asks regularly.
                 if (!IsHealthAllowed(callerIsAdmin)) return HealthUnavailableResponse;
                 return GetStatusResponse();
+            }
+            // F10: every limit per user (pauses, HEALTH in progress) and the queue of the slot are keyed by the SID of the caller's token.
+            // A caller whose SID cannot be read (a client at the impersonation level Anonymous, a failed impersonation) would otherwise get
+            // a second set of limits and a second place in the queue next to its own; it gets nothing but PING and STATUS, which take no
+            // slot and have no limit per user. The window connects at the level Identification (SelfXServiceClient.ps1), at which the SID
+            // can be read.
+            if (!IsCallerSidKnown(callerSid))
+            {
+                return Refuse(ReasonCallerWithoutSid, "ERROR Action is not allowed", "Rejected request from a caller without a readable SID (" + user + ").", RefusalLog.Rejected);
             }
             Match healthMatch = HealthRequestPattern.Match(request);
             if (healthMatch.Success)
@@ -105,7 +129,7 @@ namespace SelfX
                     if (cached != null) return "HEALTH " + Convert.ToBase64String(Encoding.UTF8.GetBytes(cached));
                 }
                 // Per user, a short pause after each check.
-                string healthKey = "HEALTH|" + LimitKey(user, callerSid);
+                string healthKey = "HEALTH|" + LimitKey(callerSid);
                 if (InCooldown(healthKey))
                 {
                     return Refuse(ReasonHealthRateLimit, "BUSY", "Rate limit: HEALTH request from " + user + " refused.", RefusalLog.Rejected);
@@ -118,42 +142,62 @@ namespace SelfX
                 }
                 try
                 {
-                    // R6b (S5): HEALTH does not take the run slot (runLock) of RUN and APPRETRY. It has its own slot (healthLock), so no
-                    // number of HEALTH requests of any users can push a repair out. A repair that is running still keeps HEALTH away (as
-                    // before); a repair that starts while a check runs is not refused because of the check. A single-check request has no
-                    // cache (the status after a repair must be fresh), so a limit of its own is needed: one run and at most
-                    // MaxWaitingHealthRequests waiting request, every other request is BUSY at once (no pipe connection waits for minutes).
-                    if (runLock.CurrentCount == 0)
+                    // R6b (S5): HEALTH does not take the run slot (runLock) of RUN and APPRETRY. It has its own slot (healthLock). A repair
+                    // that is running keeps HEALTH away (as before). A single-check request has no cache (the status after a repair must be
+                    // fresh), so a limit of its own is needed: one run and at most MaxWaitingHealthRequests waiting request, every other
+                    // request is BUSY at once (no pipe connection waits for minutes).
+                    // F10: HEALTH passes the same gate as RUN and APPRETRY (TryEnterSlot): it is refused while an action runs (R06) and while
+                    // the free slot is kept for another caller (R37), and it waits for its turn in the same queue. A repair still runs next
+                    // to a check, unless another caller waits in the queue for an action before it (R38), so neither can push the other out
+                    // for good. The waiting place behind a health run goes only to the first caller of the queue (otherwise R34).
+                    string healthTurnKey = LimitKey(callerSid);
+                    bool healthQueueFull;
+                    SlotResult healthSlot = TryEnterSlot(healthTurnKey, SlotKind.Health, out healthQueueFull);
+                    string healthFull = healthQueueFull ? TurnQueueFullNote() : "";
+                    if (healthSlot == SlotResult.TurnOfAnother)
                     {
-                        return Refuse(ReasonHealthSlotBusy, "BUSY", "Busy: HEALTH request from " + user + " refused (an action is running).", RefusalLog.Quiet);
+                        return Refuse(ReasonTurnOfAnother, "BUSY", "Busy: HEALTH request from " + user + " refused (the free slot is kept for another caller for at most " + TurnReservationSeconds + " s)." + healthFull, RefusalLog.Quiet);
                     }
-                    bool healthSlotTaken = healthLock.Wait(0);
-                    if (!healthSlotTaken)
+                    if (healthSlot == SlotResult.ActionRunning)
                     {
-                        // A health run (of a user or the background check) is in progress: wait for it, but only in the one waiting place.
-                        if (!healthWaiting.Wait(0))
-                        {
-                            return Refuse(ReasonHealthWaitingFull, "BUSY", "Busy: HEALTH request from " + user + " refused (a health run is in progress and another request already waits).", RefusalLog.Quiet);
-                        }
+                        return Refuse(ReasonHealthSlotBusy, "BUSY", "Busy: HEALTH request from " + user + " refused (an action is running)." + healthFull, RefusalLog.Quiet);
+                    }
+                    if (healthSlot == SlotResult.HealthRunning)
+                    {
+                        return Refuse(ReasonHealthWaitingFull, "BUSY", "Busy: HEALTH request from " + user + " refused (a health run is in progress; the waiting place is taken or other callers wait before this one)." + healthFull, RefusalLog.Quiet);
+                    }
+                    if (healthSlot == SlotResult.WaitForHealth)
+                    {
+                        // A health run (of a user or the background check) is in progress: wait for it in the one waiting place, as the first
+                        // caller of the queue.
+                        bool acquired = false;
                         try
                         {
                             // A running background collection finishes first (at most HealthTimeoutSeconds).
-                            healthSlotTaken = healthLock.Wait(TimeSpan.FromSeconds(HealthTimeoutSeconds + 10));
+                            acquired = healthLock.Wait(TimeSpan.FromSeconds(HealthTimeoutSeconds + 10));
                         }
-                        finally { healthWaiting.Release(); }
-                        if (!healthSlotTaken)
+                        finally
+                        {
+                            healthWaiting.Release();
+                            healthSlot = FinishHealthWait(healthTurnKey, acquired);
+                        }
+                        if (healthSlot == SlotResult.HealthRunning)
                         {
                             StartCooldown(healthKey, HealthCooldownSeconds);
                             return Refuse(ReasonHealthLockTimeout, "BUSY", "Busy: HEALTH request from " + user + " refused (a health run did not end in time).", RefusalLog.Quiet);
                         }
-                    }
-                    // A request that waited for the slot checks again: a repair may have started meanwhile (RUN does not wait for the
-                    // health slot). A running repair keeps HEALTH away (R06), also after the wait.
-                    if (runLock.CurrentCount == 0)
-                    {
-                        healthLock.Release();
-                        StartCooldown(healthKey, HealthCooldownSeconds);
-                        return Refuse(ReasonHealthSlotBusy, "BUSY", "Busy: HEALTH request from " + user + " refused (an action started while the request waited).", RefusalLog.Quiet);
+                        // A request that waited for the slot checks again (FinishHealthWait): a repair keeps HEALTH away (R06), also after the
+                        // wait, and so does the turn of another caller (R37).
+                        if (healthSlot == SlotResult.ActionRunning)
+                        {
+                            StartCooldown(healthKey, HealthCooldownSeconds);
+                            return Refuse(ReasonHealthSlotBusy, "BUSY", "Busy: HEALTH request from " + user + " refused (an action started while the request waited).", RefusalLog.Quiet);
+                        }
+                        if (healthSlot != SlotResult.Taken)
+                        {
+                            StartCooldown(healthKey, HealthCooldownSeconds);
+                            return Refuse(ReasonTurnOfAnother, "BUSY", "Busy: HEALTH request from " + user + " refused (the free slot is kept for another caller for at most " + TurnReservationSeconds + " s).", RefusalLog.Quiet);
+                        }
                     }
                     try
                     {
@@ -161,7 +205,7 @@ namespace SelfX
                     }
                     finally
                     {
-                        healthLock.Release();
+                        LeaveSlot(healthTurnKey, SlotKind.Health);
                         StartCooldown(healthKey, HealthCooldownSeconds);
                     }
                 }
@@ -194,7 +238,8 @@ namespace SelfX
             string scriptName = request.Substring(4).Trim();
             if (!ScriptNamePattern.IsMatch(scriptName) || scriptName.Contains(".."))
             {
-                return Refuse(ReasonInvalidScriptName, "ERROR Invalid action", "Rejected invalid request from " + user + ": '" + scriptName + "'.", RefusalLog.Rejected);
+                // F8: only the start of the text (MaxRequestTextLogLength) and its length.
+                return Refuse(ReasonInvalidScriptName, "ERROR Invalid action", "Rejected invalid request from " + user + ": " + QuoteRequestText(scriptName) + ".", RefusalLog.Rejected);
             }
 
             int timeoutSeconds;
@@ -220,7 +265,7 @@ namespace SelfX
             {
                 return Refuse(ReasonTerminalServer, "ERROR TerminalServer",
                     "Request for '" + scriptName + "' from " + LogSid(callerSid) + " (" + user + ") refused: the action is not available on a terminal server (mode TerminalServer).",
-                    RefusalLog.Rejected, EventTerminalServerRefused, "A SelfX action that is not available on a terminal server or session host (mode TerminalServer) was requested and refused. Details are in SelfXService.log in the protected log folder.");
+                    RefusalLog.Rejected, EventTerminalServerRefused, "A SelfX action that is not available on a terminal server or session host (mode TerminalServer) was requested and refused. Details are in SelfXService.Requests.log in the protected log folder.");
             }
 
             // The script of the project (App\Scripts_to_run) or an own script of the company that SelfX.Config.json lists with its
@@ -252,24 +297,45 @@ namespace SelfX
             }
 
             // The same user cannot start the same action again right after it ended (the run slot is shared by all users).
-            string runKey = "RUN|" + LimitKey(user, callerSid) + "|" + scriptName.ToLowerInvariant();
+            string runKey = "RUN|" + LimitKey(callerSid) + "|" + scriptName.ToLowerInvariant();
             if (InCooldown(runKey))
             {
                 return Refuse(ReasonRunRateLimit, "BUSY", "Rate limit: request for '" + scriptName + "' from " + LogSid(callerSid) + " (" + user + ") refused.", RefusalLog.Rejected);
             }
-            // Refuse concurrent repairs rather than queueing potentially conflicting changes.
-            if (!runLock.Wait(0))
+            // F8: at most MaxActionStartsPerUserPerHour starts of System actions per caller SID in the last hour; each start adds its lines
+            // to the audit log. Checked before the run slot (a refused caller does not hold it) and taken with it.
+            string limitLine = "Rate limit: request for '" + scriptName + "' from " + LogSid(callerSid) + " (" + user + ") refused: at most " +
+                MaxActionStartsPerUserPerHour + " System actions per hour.";
+            if (!TryTakeActionStart(LimitKey(callerSid), false))
             {
-                return Refuse(ReasonRunSlotBusy, "BUSY", "Busy: request for '" + scriptName + "' from " + LogSid(callerSid) + " (" + user + ") refused.", RefusalLog.Busy);
+                return Refuse(ReasonActionStartLimit, "BUSY", limitLine, RefusalLog.Rejected);
             }
+            // Refuse concurrent repairs rather than queueing potentially conflicting changes. F10: one gate for actions and checks; a
+            // caller refused because the slot is busy waits in the queue for its turn (TryEnterSlot), so one user cannot keep the slot by
+            // starting the next action right after the last one.
+            string turnKey = LimitKey(callerSid);
+            bool queueFull;
+            SlotResult slot = TryEnterSlot(turnKey, SlotKind.Action, out queueFull);
+            if (slot != SlotResult.Taken)
+            {
+                return RefuseActionSlot(slot, queueFull, "request for '" + scriptName + "' from " + LogSid(callerSid) + " (" + user + ")");
+            }
+            // The start is taken inside the try block, so the slot is freed (LeaveSlot) on every way out.
+            bool started = false;
             try
             {
+                if (!TryTakeActionStart(turnKey, true))
+                {
+                    // Another request of the same caller took the last start meanwhile.
+                    return Refuse(ReasonActionStartLimit, "BUSY", limitLine, RefusalLog.Rejected);
+                }
+                started = true;
                 return RunScript(scriptPath, scriptName, timeoutSeconds, user, false, "", callerSid, false, callerIsAdmin);
             }
             finally
             {
-                runLock.Release();
-                StartCooldown(runKey, RunCooldownSeconds);
+                LeaveSlot(turnKey, SlotKind.Action);
+                if (started) StartCooldown(runKey, RunCooldownSeconds);
             }
         }
 
@@ -300,7 +366,7 @@ namespace SelfX
             {
                 return Refuse(ReasonTerminalServer, "ERROR TerminalServer",
                     "App retry from " + user + " refused: the action is not available on a terminal server (mode TerminalServer).",
-                    RefusalLog.Rejected, EventTerminalServerRefused, "A SelfX action that is not available on a terminal server or session host (mode TerminalServer) was requested and refused. Details are in SelfXService.log in the protected log folder.");
+                    RefusalLog.Rejected, EventTerminalServerRefused, "A SelfX action that is not available on a terminal server or session host (mode TerminalServer) was requested and refused. Details are in SelfXService.Requests.log in the protected log folder.");
             }
             string scriptPath = ResolveScriptPath(installRoot, configRoot, "Scripts_to_run", AppRetryScript);
             if (scriptPath == null)
@@ -318,7 +384,7 @@ namespace SelfX
                 }
             }
             // Same pause key as RUN of this script: a user cannot restart the IME every few seconds through the other request.
-            string runKey = "RUN|" + LimitKey(user, callerSid) + "|" + AppRetryScript.ToLowerInvariant();
+            string runKey = "RUN|" + LimitKey(callerSid) + "|" + AppRetryScript.ToLowerInvariant();
             if (InCooldown(runKey))
             {
                 return Refuse(ReasonRunRateLimit, "BUSY", "Rate limit: app retry from " + user + " refused.", RefusalLog.Rejected);
@@ -329,19 +395,37 @@ namespace SelfX
             {
                 return Refuse(ReasonUnknownApp, "ERROR Unknown app", "App retry from " + user + " refused: app " + requestedId + " is not in the IME cache or does not need a retry.", RefusalLog.Rejected);
             }
-            if (!runLock.Wait(0))
+            // F8: the same start limit per caller SID as RUN (both together).
+            string limitLine = "Rate limit: app retry from " + LogSid(callerSid) + " (" + user + ") refused: at most " + MaxActionStartsPerUserPerHour + " System actions per hour.";
+            if (!TryTakeActionStart(LimitKey(callerSid), false))
             {
-                return Refuse(ReasonRunSlotBusy, "BUSY", "Busy: app retry from " + user + " refused.", RefusalLog.Busy);
+                return Refuse(ReasonActionStartLimit, "BUSY", limitLine, RefusalLog.Rejected);
             }
+            // F10: the same gate and queue of the slot as RUN.
+            string turnKey = LimitKey(callerSid);
+            bool queueFull;
+            SlotResult slot = TryEnterSlot(turnKey, SlotKind.Action, out queueFull);
+            if (slot != SlotResult.Taken)
+            {
+                return RefuseActionSlot(slot, queueFull, "app retry from " + user);
+            }
+            // The start is taken inside the try block, so the slot is freed (LeaveSlot) on every way out.
+            bool started = false;
             try
             {
-                Log("App retry for " + appId + " requested by " + user + ".");
+                if (!TryTakeActionStart(turnKey, true))
+                {
+                    return Refuse(ReasonActionStartLimit, "BUSY", limitLine, RefusalLog.Rejected);
+                }
+                started = true;
+                // F8: part of the start of an action (bounded by the start limit), so in the audit log.
+                LogAudit("App retry for " + appId + " requested by " + user + ".");
                 return RunScript(scriptPath, AppRetryScript, timeoutSeconds, user, false, "", callerSid, false, callerIsAdmin, appId);
             }
             finally
             {
-                runLock.Release();
-                StartCooldown(runKey, RunCooldownSeconds);
+                LeaveSlot(turnKey, SlotKind.Action);
+                if (started) StartCooldown(runKey, RunCooldownSeconds);
             }
         }
 

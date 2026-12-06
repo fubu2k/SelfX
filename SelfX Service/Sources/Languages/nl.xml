@@ -57,6 +57,7 @@
 	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
+	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -140,6 +141,7 @@
 		<Service_Running_Text>De SelfX-service wordt uitgevoerd: acties met een schild worden uitgevoerd met beheerdersrechten.</Service_Running_Text>
 		<Service_Unavailable_Text>De SelfX-service wordt niet uitgevoerd: acties met een schild zijn niet beschikbaar.</Service_Unavailable_Text>
 		<Service_Busy_Text>Er wordt nog een andere actie uitgevoerd. Wacht tot deze is voltooid.</Service_Busy_Text>
+		<Service_Waiting_Text>Op dit apparaat wordt op dit moment iets anders uitgevoerd. Uw verzoek wacht op zijn beurt en start daarna vanzelf. Laat dit venster geopend.</Service_Waiting_Text>
 		<Service_OtherSessions_Text>Deze actie is niet mogelijk zolang een andere gebruiker is aangemeld op dit apparaat. Neem contact op met de IT-support of probeer het opnieuw wanneer u de enige gebruiker bent.</Service_OtherSessions_Text>
 		<Service_TerminalServer_Text>Deze actie is niet beschikbaar op deze computer, omdat meerdere personen hem tegelijk gebruiken. Neem contact op met de IT-support.</Service_TerminalServer_Text>
 		<Service_NotNeeded_Text>De controle is weer in orde, daarom is deze reparatie nu niet nodig. Controleer opnieuw als het probleem blijft.</Service_NotNeeded_Text>
@@ -372,6 +374,7 @@ Beschrijving van het probleem:</SessionReport_Mail_Body_Manual>
 		<Tray_Hidden_Text>Het pictogram is verborgen. U kunt het in SelfX onder Instellingen weer tonen.</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service is bijgewerkt. Open het zo nodig opnieuw.</Tray_Updated_Text>
 		<Tray_Checking_Text>De apparaatstatus wordt gecontroleerd ...</Tray_Checking_Text>
+		<Tray_Waiting_Text>Op dit apparaat wordt op dit moment iets anders uitgevoerd. Uw verzoek wacht op zijn beurt en start daarna vanzelf.</Tray_Waiting_Text>
 		<Plain_What_Label>Dit gebeurt er</Plain_What_Label>
 		<Plain_Why_Label>Waarom dit helpt</Plain_Why_Label>
 		<Plain_Keeps_Label>Dit blijft ongewijzigd</Plain_Keeps_Label>
