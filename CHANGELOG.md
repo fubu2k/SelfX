@@ -231,6 +231,12 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   einem vorbereiteten Ordner, ein Bericht auf einem Gerät mit zwei Nutzern und der Assistent auf einer gemeinsam genutzten
   Build-Maschine (die automatischen Tests liefen, in Windows PowerShell 5.1 und PowerShell 7).
 
+### Für Nutzer
+
+- In Französisch, Spanisch und Italienisch spricht SelfX den Nutzer in der Sie-Form an, wie es die Regel für diese Sprachen vorsieht.
+  Sieben Texte hatten noch die vertraute Form: der Ticket-Hinweis (`Ticket_Row_Text`) in Französisch und Spanisch sowie einzelne
+  Sätze in Spanisch und Italienisch. Die Bedeutung bleibt gleich.
+
 ## 3.1.1 (05.12.2026)
 
 Das erste Release von SelfX Service als eigenständiges Produkt: ein ruhiges, geführtes Fenster für Nutzer, ein
