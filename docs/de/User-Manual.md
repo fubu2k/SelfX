@@ -377,6 +377,19 @@ Unter **i** findest du die Version von SelfX.
 
 ![Einstellungen mit Sprache, Darstellung, Farbe und Statussymbol](../images/selfx-settings-de.png)
 
+## Barrierefreiheit
+
+SelfX lässt sich mit der Tastatur und mit einem Bildschirmleser bedienen. Ziel ist WCAG 2.1 und 2.2, Stufe AA.
+
+- **Kontrast und Textgröße:** Das Fenster folgt der Windows-Kontrasteinstellung. Die Textgröße funktioniert bis 200 %.
+- **Tastatur:** Mit Tab gehst du im Paket-Assistenten der Reihe nach weiter. In der Suche setzt Strg+F den Cursor ins Suchfeld,
+  Esc leert es. Bei einer Bestätigung bricht Esc ab. F1 öffnet im Paket-Assistenten die Hilfe.
+- **Bildschirmleser:** Die wichtigsten Bereiche haben Namen. Geprüft mit Narrator.
+- **Farbe:** Das Statussymbol nutzt zusätzlich seine Form. Ein Status wird also nicht nur über Farbe gezeigt.
+
+Noch nicht auf einem Gerät geprüft: die Windows-Einstellung „Animationen aus“ und das Verschieben des Fensters zwischen
+Monitoren mit unterschiedlicher Skalierung. Die vollständige Liste, was geprüft ist, steht in der [README](../../README.de.md#barrierefreiheit).
+
 ## Wichtige Hinweise
 
 - **Speichere deine Arbeit**, bevor du eine Lösung startest. Manche Lösungen starten Programme neu
