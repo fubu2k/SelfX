@@ -10,7 +10,7 @@
     Module autoloading is disabled and SystemRoot points to a non-existent folder.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DeviceLogs.ps1
 .NOTES
-    Version: 3.1.10
+    Version: 3.1.11
     History:
     3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
                                        Support_Mail); an address that is not one plain address is not used.
@@ -42,6 +42,8 @@
                                        always in the administrator report, no other name
     3.1.10 2026-12-06  fubu2k          F26: the user folder of the test gets the own SID as owner; Read-SelfXUserLogText refuses a file of another
                                        owner at the handle; the owner check of Logs\Users\<SID> comes before the listing (static)
+    3.1.11 2026-12-06  fubu2k          F26: the large test log gets the own SID as owner before Read-SelfXUserLogText reads it (an elevated run
+                                       creates files owned by Administrators)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -696,6 +698,8 @@ try {
     foreach ($case in @(@('99', 7), @('0', 7), @('abc', 7), @('', 7), @('14', 14), @('1', 1), @('60', 60))) {
         Assert-Equal (ConvertTo-SelfXLogDays $case[0]) $case[1] "Days '$($case[0])'"
     }
+    # F26: Read-SelfXUserLogText accepts only a file of the own SID (an elevated run creates files owned by Administrators).
+    Set-TestOwner (Join-Path $logRoot "Big_$logDay.log")
     $tail = Read-SelfXUserLogText -Path (Join-Path $logRoot "Big_$logDay.log")
     # F26: the owner is checked at the open handle: a file of another owner is not read.
     $refused = $false
