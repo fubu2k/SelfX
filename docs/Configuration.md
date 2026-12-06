@@ -1333,6 +1333,7 @@ The SelfX log names the result, never the address: `Ticket recipient: assignment
 | The category has no effect | script missing or wrong group | check the value `Category`; check the group rule `device.deviceCategory -eq "…"` |
 | Old team after a move to another OU | OU is outdated (see [above](#multi-org-ou)) | VPN, `gpupdate /target:computer`, or use the group tag |
 | OU is empty | device is Entra joined only | use the group tag |
+| Tickets of a new device go to the default mailbox | the device has no group tag yet (script not run, or `OrderID` does not match the group rule) and no OU | check the device in the dynamic group and the script assignment; see [Installation](Installation.md#ticket-routing-with-intune) |
 | Phone and hours are missing | `TicketMail` is set by hand in the registry | remove `TicketMail` / `TicketCc` if the assignment should apply |
 | Old value after a change of group tag or category | a script sets its value and never removes it | remove the old value; see [Installation](Installation.md#ticket-routing-with-intune) |
 | A value is ignored | invalid value (letters, digits, space, `. _ -`, up to 64 characters) | correct the value; umlauts are not allowed |

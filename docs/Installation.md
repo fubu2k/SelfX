@@ -436,6 +436,11 @@ are in `HKLM\SOFTWARE\SelfX\Support`:
 
 Hybrid devices are assigned by the OU of the computer account; nothing has to be set for that.
 
+**Devices without a group tag:** a new Autopilot device has no group tag until its platform script has run on it. Until then
+no assignment matches, and tickets go to the default mailbox (`Ticket_Mail` / `Support_Mail`). The subject of the ticket then
+names no assignment. Check that the device is in the dynamic group (its `OrderID` must match the rule) and that the script
+is assigned to that group. An Entra-only device has no OU, so the group tag is the only way to route it.
+
 The package wizard writes the scripts: **one** `Set-SelfXGroupTag-<tag>.ps1` **per group tag** and **one**
 `Set-SelfXCategory-<category>.ps1` **per category**. Each script sets exactly its one value and touches no other.
 There are no scripts for combinations, and no two scripts overwrite each other.
