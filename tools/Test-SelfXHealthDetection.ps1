@@ -20,7 +20,7 @@
     Name    : Test-SelfXHealthDetection.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.2
+    Version : 3.1.3
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -29,6 +29,8 @@
     3.1.0    2026-11-28  fubu2k               Initial version
     3.1.1    2026-12-03  fubu2k               B54: IME, Defender and BitLocker switched off: the line has no such type, OK and Pending with exit 0
     3.1.2    2026-12-04  fubu2k               P7-R9: no function of the restart in PowerShell 7 and no start of pwsh.exe (static)
+    3.1.3    2026-12-06  fubu2k               F19: the sample data collection rule drops rows of another schema, sets a time in the future to the time of
+                                              ingestion and never sets Computer from the file (static)
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -216,6 +218,21 @@ try {
     $r = Invoke-Test
     Assert (([regex]::Matches($r.Line, ':0x80070643')).Count -eq 20 -and $r.Line.EndsWith('(+130 more)')) 'at most 20 apps, the others counted'
     Assert ((New-SelfXDetectResult -Line ('x' * 3000) -ExitCode 0).Line.Length -eq 2000) 'every line is cut at 2000 characters'
+
+    Write-Host 'Sample data collection rule of the inventory (F19, static)'
+    $dcr = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Intune\SelfX-Inventory-DCR.json') -Raw | ConvertFrom-Json
+    $flow = @($dcr.properties.dataFlows)
+    Assert ($flow.Count -eq 1) 'the rule has one data flow'
+    $kql = "$($flow[0].transformKql)"
+    Assert ($kql -ne 'source' -and $kql.StartsWith('source | where SchemaVersion == 1 and ')) 'the transformation filters the schema version first'
+    Assert ($kql -match "Mode in \('Client', 'TerminalServer'\)" -and $kql -match "Overall in \('OK', 'Unknown', 'Pending', 'Error'\)") 'the transformation keeps only the modes and status values of SelfX'
+    foreach ($column in 'IME', 'Defender', 'Compliance', 'Applications', 'Disk', 'BitLocker', 'PendingReboot', 'Updates', 'Service', 'Custom') {
+        Assert ($kql.Contains("$column in ('OK', 'Unknown', 'Pending', 'Error', '')")) "the transformation checks the status values of $column"
+    }
+    Assert ($kql.Contains('strlen(FailedApps) <= 2048')) 'the transformation limits the length of FailedApps'
+    Assert ($kql.Contains('TimeGenerated = iif(isnull(TimeGenerated) or TimeGenerated > now(), now(), TimeGenerated)')) 'a time in the future becomes the time of ingestion'
+    Assert ($kql -notmatch 'extend[^|]*\bComputer\s*=' -and $kql -notmatch 'project-rename') 'Computer is never set from the file'
+    Assert ($kql.Contains('| project TimeGenerated, Computer, FilePath, SchemaVersion, Mode, Overall,')) 'the output has the columns of the table only'
 
     Write-Host 'Own process (read only, the real paths of this device)'
     $output = @(& $hostExe -NoProfile -ExecutionPolicy Bypass -File $Target)

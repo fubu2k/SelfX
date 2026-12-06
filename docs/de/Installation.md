@@ -345,8 +345,8 @@ unter Apps & Features, den Autostart des Statussymbols, den Status-Cache und die
 Offene SelfX-Fenster und Statussymbole werden vorher geschlossen. Hält ein anderes
 Programm eine Datei offen, versucht der Deinstaller es bis zu 90 Sekunden lang erneut.
 
-- Die Protokolle bleiben erhalten. Mit `-RemoveLogs` wird auch `%ProgramData%\SelfX`
-  gelöscht.
+- Die Protokolle bleiben erhalten. Mit `-RemoveLogs` wird auch der Inhalt von `%ProgramData%\SelfX`
+  gelöscht; der leere Ordner bleibt, und nur SYSTEM und die Administratoren können ihn öffnen.
 - Einstellungen einzelner Nutzer (`HKCU\Software\SelfX`, `%LOCALAPPDATA%\SelfX`) und der Ordner des Nutzers in
   *Downloads* (`SelfX-Berichte`, `SelfX Reports` ...) werden nicht entfernt.
 - Das Ergebnis steht in `%ProgramData%\SelfX\Logs\Uninstall.log`.
