@@ -184,7 +184,7 @@ Aktion hat eine eindeutige `Id`. Die Übersetzungen werden über diese `Id` zuge
 | `TerminalServer` | Pflicht. `Show`: Die Aktion betrifft nur die eigene Sitzung oder das eigene Profil und wird auf einem Terminalserver (Windows Server) angeboten. `Hide`: Sie betrifft das ganze Gerät oder alle Nutzer und wird dort ausgeblendet. Verwende bei allen Einträgen desselben Skripts denselben Wert. |
 | `Disruptive` | Optional. `True` kennzeichnet eine Aktion, die ein Programm schließt, die Netzwerkadapter neu startet oder das Gerät neu startet und damit eine Besprechung beenden kann. Gültig ist nur der Wert `True`. Bei allen Einträgen eines Skripts derselbe Wert (`Test-Catalog.ps1` prüft das). Siehe [Hinweis vor störenden Aktionen](#hinweis-vor-störenden-aktionen). |
 | `Environment` | Optional. `TerminalServer`: Der Eintrag wird nur auf einem Terminalserver (Windows Server) angeboten, nie auf einem PC. Nur bei `User`-Aktionen mit `TerminalServer` = `Show`. Ohne das Element wird der Eintrag in beiden Modi angeboten. Jeder andere Wert wird nie angeboten. |
-| `Post_Action` | `MailReport` (nur bei `System`) öffnet nach einem erfolgreichen Lauf eine E-Mail an den Support mit dem Bericht. `MailSessionReport` (nur bei `User` mit `Environment` = `TerminalServer`) tut das mit dem Sitzungsbericht des eigenen Kontos, siehe [Terminalserver](#terminalserver-windows-server). |
+| `Post_Action` | `MailReport` (nur bei `System`) öffnet nach einem erfolgreichen Lauf eine E-Mail an den Support mit dem Bericht; ihr Betreff beginnt mit `[SelfX]` (zum Beispiel `[SelfX] Geräteprotokolle von <Gerät>`). `MailSessionReport` (nur bei `User` mit `Environment` = `TerminalServer`) tut das mit dem Sitzungsbericht des eigenen Kontos, siehe [Terminalserver](#terminalserver-windows-server). |
 
 Beispiel:
 
@@ -266,6 +266,11 @@ wurde. Das Paket wird wie die anderen Berichte in `Downloads\<Report_Folder_Name
 `DeviceLogs_Compress` = `False` als `.txt`); eigene Berichte, die älter als 14 Tage sind, werden dort gelöscht.
 SelfX öffnet die E-Mail an den Support; es wird nichts automatisch gesendet. Das Ticket trägt das Paket nicht; der
 Nutzer hängt die Datei an die E-Mail des Berichts.
+Mit eingeschaltetem Ticket (`Ticket_Enabled`) geht diese E-Mail den Weg eines Tickets: an die Ticket-Adresse des Geräts
+(`Ticket_Mail` oder die Adresse seiner [Zuordnung](#ticket-per-e-mail)) mit ihrem Cc, mit dem Betreff eines Tickets
+(`[<Ticket_Tag> Sitzungsprotokolle] <Server>`) und den festen Feldern eines Tickets (Zeit, Server, Zuordnung, Windows-Build,
+SelfX-Version) über dem Text. Sie trägt keinen freien Text und keine Geräteinformationen; das Paket enthält die gefilterten Daten
+der Sitzung. Mit ausgeschaltetem Ticket geht sie an `Support_Mail` mit ihrem eigenen Betreff, der mit `[SelfX]` beginnt (zum Beispiel `[SelfX] Sitzungsprotokolle von <Server>`).
 
 Die Prüfung anderer angemeldeter Sitzungen (`OtherSessions`, aktiv oder getrennt) gilt in beiden Modi gleich.
 

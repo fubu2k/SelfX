@@ -58,6 +58,7 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -294,6 +295,7 @@ Maelezo ya tatizo:</SessionReport_Mail_Body_Manual>
 		<Ticket_Info_Text>Tiketi daima ina taarifa za kifaa cha kompyuta hii (taarifa za mfumo na hali ya kifaa). Ninahifadhi maandishi yote kama faili pia. Kwa Outlook ya kawaida, taarifa ziko kwenye barua pepe na faili huambatishwa kiotomatiki. Kwa programu nyingine ya barua pepe, taarifa ziko kwenye faili pekee, ambalo wewe mwenyewe unaliambatisha. Unaweza kukagua kila kitu kabla ya kutuma barua pepe. Hakuna chochote kinachotumwa kiotomatiki.</Ticket_Info_Text>
 		<Ticket_Open_Button>Fungua barua pepe</Ticket_Open_Button>
 		<Ticket_Kind_Text>Tukio</Ticket_Kind_Text>
+		<SessionReport_Ticket_Kind>Kumbukumbu za kipindi</SessionReport_Ticket_Kind>
 		<Ticket_No_Info_Text>Taarifa za kifaa bado hazijakusanywa.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>Barua pepe imefunguliwa ikiwa na taarifa za kifaa zilizoambatishwa. Ikague kisha uitume.</Ticket_Opened_Text>
 		<Ticket_Manual_Text>Programu yako ya barua pepe imefunguliwa. Barua pepe bado haina kiambatisho: ambatisha faili "{0}". Iko kwenye {1}, folda tayari imefunguliwa na faili imechaguliwa. Ikague barua pepe kisha uitume.</Ticket_Manual_Text>

@@ -58,6 +58,8 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
+	                                            Texts of the session report proofread
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -189,7 +191,7 @@ Mô tả sự cố:</Report_Mail_Body_Manual>
 Mô tả sự cố:</SessionReport_Mail_Body>
 		<SessionReport_Mail_Body_Manual>Xin chào,
 
-Tôi đính kèm dưới dạng tệp nhật ký phiên làm việc của tôi trên {0}, do SelfX Service thu thập vào {1}.
+Tôi gửi kèm tệp nhật ký phiên làm việc của tôi trên {0}, do SelfX Service thu thập vào {1}.
 
 Mô tả sự cố:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Một email có đính kèm nhật ký thiết bị đã được mở. Hãy mô tả sự cố của bạn và gửi email.</Report_Mail_Opened_Text>
@@ -294,6 +296,7 @@ Mô tả sự cố:</SessionReport_Mail_Body_Manual>
 		<Ticket_Info_Text>Yêu cầu hỗ trợ luôn bao gồm thông tin thiết bị của máy tính này (thông tin hệ thống và trạng thái thiết bị). Tôi cũng lưu toàn bộ nội dung thành một tệp. Với Outlook cổ điển, thông tin nằm trong thư và tệp được đính kèm tự động. Với chương trình thư khác, thông tin chỉ có trong tệp mà bạn tự đính kèm. Bạn có thể kiểm tra mọi thứ trước khi gửi thư. Không có gì được gửi tự động.</Ticket_Info_Text>
 		<Ticket_Open_Button>Mở thư</Ticket_Open_Button>
 		<Ticket_Kind_Text>Sự cố</Ticket_Kind_Text>
+		<SessionReport_Ticket_Kind>Nhật ký phiên</SessionReport_Ticket_Kind>
 		<Ticket_No_Info_Text>Thông tin thiết bị chưa được thu thập.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>Thư đã được mở kèm thông tin thiết bị. Hãy kiểm tra và gửi thư.</Ticket_Opened_Text>
 		<Ticket_Manual_Text>Chương trình thư của bạn đã được mở. Thư chưa có tệp đính kèm: hãy đính kèm tệp "{0}". Tệp nằm trong {1}; thư mục đã mở sẵn và tệp đã được chọn. Hãy kiểm tra thư rồi gửi.</Ticket_Manual_Text>

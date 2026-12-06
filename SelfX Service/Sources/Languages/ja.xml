@@ -58,6 +58,7 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -294,6 +295,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Ticket_Info_Text>チケットには、このPCのデバイス情報（システム情報とデバイスの状態）が必ず含まれます。テキスト全体もファイルとして保存します。従来のOutlookでは、情報はメールに入り、ファイルは自動的に添付されます。ほかのメールソフトでは、情報はファイルにのみ含まれるため、ご自身で添付してください。送信前にすべて確認できます。自動で送信されるものはありません。</Ticket_Info_Text>
 		<Ticket_Open_Button>メールを開く</Ticket_Open_Button>
 		<Ticket_Kind_Text>インシデント</Ticket_Kind_Text>
+		<SessionReport_Ticket_Kind>セッションログ</SessionReport_Ticket_Kind>
 		<Ticket_No_Info_Text>デバイス情報はまだ収集されていません。</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>デバイス情報を添付したメールを開きました。内容を確認して送信してください。</Ticket_Opened_Text>
 		<Ticket_Manual_Text>メール プログラムを開きました。メールにはまだ添付ファイルがありません。ファイル「{0}」を添付してください。ファイルは {1} にあり、フォルダーは開いた状態でファイルが選択されています。メールを確認して送信してください。</Ticket_Manual_Text>

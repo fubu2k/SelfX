@@ -10,7 +10,7 @@
     Module autoloading is disabled and SystemRoot points to a non-existent folder.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DeviceLogs.ps1
 .NOTES
-    Version: 3.1.11
+    Version: 3.1.13
     History:
     3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
                                        Support_Mail); an address that is not one plain address is not used.
@@ -44,6 +44,10 @@
                                        owner at the handle; the owner check of Logs\Users\<SID> comes before the listing (static)
     3.1.11 2026-12-06  fubu2k          F26: the large test log gets the own SID as owner before Read-SelfXUserLogText reads it (an elevated run
                                        creates files owned by Administrators)
+    3.1.12 2026-12-06  fubu2k          Read-SelfXUserLogText uses the check of the session report (Open-SelfXOwnLogFile): AllowedRoots, a path outside,
+                                       a folder, a file link and a file of another owner are refused with the fixed reasons; both report kinds
+                                       pass the own folders (static)
+    3.1.13 2026-12-06  fubu2k          The subject of the device logs e-mail starts with the fixed marker [SelfX] (static and in the run)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -700,17 +704,32 @@ try {
     }
     # F26: Read-SelfXUserLogText accepts only a file of the own SID (an elevated run creates files owned by Administrators).
     Set-TestOwner (Join-Path $logRoot "Big_$logDay.log")
-    $tail = Read-SelfXUserLogText -Path (Join-Path $logRoot "Big_$logDay.log")
+    $tail = Read-SelfXUserLogText -Path (Join-Path $logRoot "Big_$logDay.log") -AllowedRoots @($logRoot)
     # F26: the owner is checked at the open handle: a file of another owner is not read.
-    $refused = $false
-    try { $null = Read-SelfXUserLogText -Path (Join-Path $usersRoot "$me\SelfX_$logDay.log") -Sid 'S-1-5-21-9-9-9-1001' } catch [Security.SecurityException] { $refused = $true }
-    Assert-Equal $refused $true 'F26: Read-SelfXUserLogText refuses a file that another account owns'
-    Assert-Equal (Read-SelfXUserLogText -Path (Join-Path $usersRoot "$me\SelfX_$logDay.log") -Sid $me) 'my gui log' 'F26: Read-SelfXUserLogText reads a file of the own SID'
+    $ownRoots = @((Join-Path $usersRoot $me))
+    function Get-RefusalReason([scriptblock]$Read) { try { $null = & $Read; return 'read' } catch [Security.SecurityException] { return $_.Exception.Message } catch { return $_.Exception.GetType().Name } }
+    Assert-Equal (Get-RefusalReason { Read-SelfXUserLogText -Path (Join-Path $usersRoot "$me\SelfX_$logDay.log") -AllowedRoots $ownRoots -Sid 'S-1-5-21-9-9-9-1001' }) 'owner' 'F26: Read-SelfXUserLogText refuses a file that another account owns'
+    Assert-Equal (Read-SelfXUserLogText -Path (Join-Path $usersRoot "$me\SelfX_$logDay.log") -AllowedRoots $ownRoots -Sid $me) 'my gui log' 'F26: Read-SelfXUserLogText reads a file of the own SID'
+    # The check of the session report (Open-SelfXOwnLogFile): only below the own folders, no folder, no link.
+    Assert-Equal (Get-RefusalReason { Read-SelfXUserLogText -Path (Join-Path $usersRoot "$me\SelfX_$logDay.log") -AllowedRoots @((Join-Path $temp 'Elsewhere')) -Sid $me }) 'outside' 'Report: a log outside the own folders is not read'
+    Assert-Equal (Get-RefusalReason { Read-SelfXUserLogText -Path (Join-Path $usersRoot ("$me\..\$me" + 'x\SelfX.log')) -AllowedRoots $ownRoots -Sid $me }) 'outside' 'Report: a path with .. out of the own folder is not read'
+    Assert-Equal (Get-RefusalReason { Read-SelfXUserLogText -Path (Join-Path $usersRoot $me) -AllowedRoots @($usersRoot) -Sid $me }) 'notfile' 'Report: a folder is not read'
+    $fileLink = Join-Path $usersRoot "$me\Link_$logDay.log"
+    $linkMade = $false
+    try { $null = New-Item -ItemType SymbolicLink -Path $fileLink -Target (Join-Path $usersRoot "$me\SelfX_$logDay.log") -ErrorAction Stop; $linkMade = $true } catch { Write-Output "SKIP: a file link needs the right to create symbolic links ($($_.Exception.GetType().Name))" }
+    if ($linkMade) {
+        Assert-Equal (Get-RefusalReason { Read-SelfXUserLogText -Path $fileLink -AllowedRoots $ownRoots -Sid $me }) 'link' 'Report: a file link is not read'
+        [IO.File]::Delete($fileLink)
+    }
     $supportText = [IO.File]::ReadAllText((Join-Path $sources 'SupportReport.ps1'))
     $listStart = $supportText.IndexOf('function Get-SelfXUserLogFiles {')
     $listBody = $supportText.Substring($listStart, $supportText.IndexOf("`n}", $listStart) - $listStart)
     Assert-Equal ($listBody.IndexOf('if ($folderOwner -ne $Sid) { return $files }') -ge 0 -and $listBody.IndexOf('if ($folderOwner -ne $Sid) { return $files }') -lt $listBody.IndexOf('Get-ChildItem -LiteralPath $folder')) $true 'F26: the owner of Logs\Users\<SID> is checked before the folder is listed'
-    Assert-Equal ([regex]::Matches($supportText, 'Read-SelfXUserLogText -Path \$log\.Path -Sid \$Sid').Count) 2 'F26: both report kinds read the user logs with the SID of the user'
+    Assert-Equal ([regex]::Matches($supportText, 'Read-SelfXUserLogText -Path \$log\.Path -AllowedRoots \$roots -Sid \$Sid').Count) 2 'F26: both report kinds read the user logs with the SID of the user and the own folders'
+    $readBody = $supportText.Substring($supportText.IndexOf('function Read-SelfXUserLogText {'), 1200)
+    Assert-Equal ($readBody.Contains('Open-SelfXOwnLogFile -Path $Path -AllowedRoots $AllowedRoots -Sid $Sid') -and $readBody -notmatch 'FileStream\]::new') $true 'Report: Read-SelfXUserLogText opens the log only through Open-SelfXOwnLogFile'
+    $sessionText = [IO.File]::ReadAllText((Join-Path $sources 'SessionReport.ps1'))
+    Assert-Equal ($sessionText.Contains('$stream = Open-SelfXOwnLogFile -Path $Path -AllowedRoots $AllowedRoots -Sid $Sid') -and $sessionText -notmatch 'FileStream\]::new|PSEdition') $true 'Report: the session report uses the same check and has no branch for Windows PowerShell 5.1'
     Assert-Equal ($tail.StartsWith('[... only the last 2 MB') -and $tail.Length -lt 2.2MB) $true 'User logs: only the last 2 MB of a large file'
 
     # zip copy: the user log is added as SelfX-Logs\User\<name>, other users' logs never
@@ -837,6 +856,8 @@ try {
     # Write-SelfXLog stays as a stub: Start-SelfXSystemAction (tested below) logs the request.
     Remove-Item -LiteralPath Function:\Get-SelfXText, Function:\Select-SelfXLinkActions
     Assert-Equal (Get-SelfXString 'Report_Mail_Subject' 'PC1') 'Geräteprotokolle von PC1' 'German subject'
+    $guiMailText = [IO.File]::ReadAllText((Join-Path $sources 'Self_X.ps1'))
+    Assert-Equal ($guiMailText.Contains("Subject     = '[SelfX] ' + [string](Get-SelfXString 'Report_Mail_Subject' `$env:COMPUTERNAME)")) $true 'The subject of the device logs e-mail starts with the fixed marker [SelfX]'
     $timeout = $catalog.SelectSingleNode("//Action[@Id='Q_Device_SendLogs']/TimeoutSeconds").InnerText
     Assert-Equal $timeout '1800' 'Timeout of the collection'
 
@@ -891,7 +912,7 @@ try {
     $Global:SvcAction_PS.Dispose(); $Global:SvcAction_Runspace.Dispose(); $Global:SvcAction_Running = $false
     Assert-Equal $result.Report.To '' 'A recipient that is not one plain address is not used'
     $Report_Mail = 'help@contoso.com'
-    Assert-Equal $result.Report.Subject ("Geräteprotokolle von $env:COMPUTERNAME") 'Localized subject with computer name'
+    Assert-Equal $result.Report.Subject ("[SelfX] Geräteprotokolle von $env:COMPUTERNAME") 'Localized subject with computer name, after the fixed marker [SelfX]'
     Assert-Equal ($result.Report.Body -like "Hallo,*im Anhang*$env:COMPUTERNAME*Beschreibung des Problems:`r`n`r`n") $true 'Localized body (Outlook, attached) ends with an empty line for the user'
     Assert-Equal ($result.Report.ManualBody -like "Hallo,*$env:COMPUTERNAME*als Datei an.*Beschreibung des Problems:`r`n`r`n") $true 'Localized body for mailto says that the file is added by the user'
     Assert-Equal ($result.Report.ManualBody -match 'Anhang') $false 'Body for mailto does not say that the file is attached'

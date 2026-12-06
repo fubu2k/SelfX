@@ -287,6 +287,21 @@ Paket-Assistenten. Sie wurden mit Claude Security gefunden und behoben. Der Absc
 - Der Dienst hält das Job-Objekt eines Laufs in einem Handle-Typ, den Windows genau einmal schließt. Am Verhalten ändert sich nichts.
 - Nicht auf einem Gerät ausprobiert: ein Update von PowerShell 7 während der Dienst läuft, ein Stopp des Dienstes während einer
   Aktion und zwei gleichzeitige Läufe von `Install.ps1` unter Intune (die automatischen Tests liefen).
+- Der Bericht der Geräteprotokolle liest die eigenen Nutzerprotokolle mit derselben Prüfung wie der Sitzungsbericht: nur unter
+  den eigenen Protokollordnern, kein Ordner und kein Link, und an der geöffneten Datei eine einfache Datei des Nutzers. Vorher
+  wurde an der geöffneten Datei nur der Eigentümer geprüft.
+- Der Sitzungsbericht arbeitet nur in PowerShell 7, wie das Fenster. Die Zweige für Windows PowerShell 5.1 wurden entfernt.
+- Mit eingeschaltetem Ticket geht die E-Mail des Sitzungsberichts auf einem Terminalserver den Weg eines Tickets: an die
+  Ticket-Adresse des Geräts mit ihrem Cc, mit dem Betreff eines Tickets (`[<Ticket_Tag> Sitzungsprotokolle] <Server>`) und den
+  festen Feldern eines Tickets über dem Text. Mit ausgeschaltetem Ticket geht sie wie bisher an `Support_Mail`; ihr Betreff
+  beginnt jetzt mit `[SelfX]`, damit man die E-Mail erkennt und filtern kann. Neuer Text
+  `SessionReport_Ticket_Kind` in allen 24 Sprachen.
+- Der Betreff der E-Mail mit den Geräteprotokollen beginnt jetzt auch mit `[SelfX]` (zum Beispiel
+  `[SelfX] Geräteprotokolle von PC-0815`). Eine Regel im Helpdesk, die auf den alten Betreff prüft, muss angepasst werden.
+- Die Texte des Sitzungsberichts wurden in allen 24 Sprachen gegengelesen. Deutsch: „Mit dem klassischen Outlook wird der
+  Bericht gleich angehängt“ (auch in den Texten der Geräteprotokolle und des Tickets).
+- Nicht auf einem Gerät ausprobiert: die E-Mail des Sitzungsberichts mit eingeschaltetem Ticket und Ticket-Zuordnung auf einem
+  Terminalserver (die automatischen Tests liefen).
 - Nicht auf einem Gerät ausprobiert: ein offener Bericht während eines Updates, ein verschobener *Downloads*-Ordner auf einem zweiten
   Laufwerk, `-RemoveLogs` unter Intune und die neue Transformation in einem Log-Analytics-Arbeitsbereich (die automatischen Tests liefen).
 

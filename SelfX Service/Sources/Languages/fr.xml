@@ -59,6 +59,7 @@
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 	  3.1.2    2026-12-06  fubu2k               Anrede auf die Sie-Form angeglichen: Ticket_Row_Text, Explanation, What und Keeps (je nach Datei)
+	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -295,6 +296,7 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<Ticket_Info_Text>Le ticket contient toujours les informations de cet ordinateur (informations système et état de l’appareil). J’enregistre aussi le texte complet dans un fichier. Avec l’Outlook classique, les informations figurent dans l’e-mail et le fichier est joint automatiquement ; sinon, vous le joignez vous-même. Vous pouvez tout vérifier avant d’envoyer l’e-mail. Rien n’est envoyé automatiquement.</Ticket_Info_Text>
 		<Ticket_Open_Button>Ouvrir l’e-mail</Ticket_Open_Button>
 		<Ticket_Kind_Text>Incident</Ticket_Kind_Text>
+		<SessionReport_Ticket_Kind>Journaux de session</SessionReport_Ticket_Kind>
 		<Ticket_No_Info_Text>Les informations de l’appareil n’ont pas encore été collectées.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>L’e-mail a été ouvert avec les informations de l’appareil en pièce jointe. Vérifiez-le et envoyez-le.</Ticket_Opened_Text>
 		<Ticket_Manual_Text>Votre programme de messagerie a été ouvert. L’e-mail ne contient pas encore de pièce jointe : joignez le fichier « {0} ». Il se trouve dans {1} ; le dossier est déjà ouvert et le fichier sélectionné. Vérifiez l’e-mail et envoyez-le.</Ticket_Manual_Text>
