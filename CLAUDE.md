@@ -154,6 +154,9 @@ file a user can write and every environment variable as hostile.
   at most 24 hours) is on; it affects only the logs of that user.
 - Every System action can be started by every user. Add one only when it is safe for everyone and on devices
   with several users. One script has one context: never list a script as `User` and as `System`.
+- Before every start the service checks the rights of `pwsh.exe` and then its embedded signature (Microsoft Corporation under one of
+  the two Microsoft roots that `Install.ps1` pins, no revocation check) in every trust mode, and keeps the file open without write and
+  delete sharing until the script has ended. Otherwise nothing starts (`R42`, event 4003).
 - Every run (`RUN`, `APPRETRY`, `HEALTH`, background check) has its own job object without breakaway (`KILL_ON_JOB_CLOSE` only);
   without a job nothing starts (`R32`). Never allow breakaway and never start a script outside `StartScript`.
 - Configuration never contains executable code; it only selects which listed script runs. A file without a class
@@ -179,7 +182,7 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
 | Script timeout | default 900 s, maximum 7200 s; health 240 s |
 | Rejected requests in the log | 20 per minute (every line a request can cause, also *busy*, request and connection errors, in `SelfXService.Requests.log`); log text cleaned and shortened to 600 characters; the text of an invalid name (R11) to 64 characters and its length |
 | System actions (`RUN` and `APPRETRY`) per caller SID | 20 in a sliding hour (`MaxActionStartsPerUserPerHour`, also administrators; more get *busy*, R39), kept over a restart in `Cache\AuditLimits.json`; a caller without a readable SID gets only `PING` and `STATUS` (R36, see above) |
-| Check problems in the audit log | one line per reason code (R21 to R30, R32: `CheckProblemReasons`) and hour (`CheckProblemRepeatInterval`), in every scope and whatever the text, kept over a restart in `Cache\AuditLimits.json`; the rest in `SelfXService.Requests.log`. A file of the check in use by another program is R38, only in `SelfXService.Requests.log` |
+| Check problems in the audit log | one line per reason code (R21 to R30, R32, R42: `CheckProblemReasons`) and hour (`CheckProblemRepeatInterval`), in every scope and whatever the text, kept over a restart in `Cache\AuditLimits.json`; the rest in `SelfXService.Requests.log`. A file of the check in use by another program is R38, only in `SelfXService.Requests.log` |
 | Service logs | `SelfXService.log` (audit trail: service, start and end of every action with at most 8 lines / 256 characters of output, check problems) and `SelfXService.Requests.log`; each rotates at 5 MB and keeps 3 older files (40 MB together) |
 
 - Pipe ACL: network access denied, local authenticated users only. The client checks that the pipe server is the
@@ -221,6 +224,11 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
   way through `<InstallFolder>.SystemConfigStage` and `.SystemConfigOld`, written with the rights of the private copy from the first
   moment and checked with `Test-SelfXPrivateTree`; an installation without a private `System` is refused before any change.
   `Uninstall.ps1` removes all these work folders. Nothing runs from a work folder.
+- One run of `Install.ps1` at a time: every run (also `-ConfigOnly`) holds the lock file `<InstallFolder>.InstallLock`
+  (`Enter-SelfXInstallLock`) from the administrator check to its end, before any change. It is created new, without sharing, with
+  `DeleteOnClose` and the rights of the private copy in the same call. While another run holds it, the run changes nothing and ends
+  with 1618. A left-over file is deleted without following a link; a folder or a junction at that name is an error. Never change
+  anything before the lock is held.
 - Accounts and groups **always by SID**, never by name (names are localized: "Everyone" is "Jeder" on German
   Windows): `S-1-1-0`, `S-1-5-18`, `S-1-5-32-544`, `S-1-5-32-545`. This holds for ACLs, icacls, AppLocker, pipe
   rights and group comparisons, in PowerShell and in C#.
