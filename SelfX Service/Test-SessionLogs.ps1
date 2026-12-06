@@ -31,7 +31,7 @@
                                               at the handle, the same fixed reasons (static)
     3.1.5    2026-12-06  fubu2k               Ticket path of the session report: Send-SelfXSessionReport passes Cc to Outlook and to the mailto fallback, an
                                               invalid Cc is left out; the window uses the ticket subject, the head of a ticket and the Cc of the target
-                                              only with the ticket on (static)
+                                              only with the ticket on (static); without the ticket the subject starts with [SelfX] (static)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -595,6 +595,8 @@ try {
 	Assert-Equal ($mailBody.Contains("New-SelfXTicket -Tag `$Ticket_Tag -KindText (Get-SelfXString 'SessionReport_Ticket_Kind')")) $true 'ticket path: the subject is built like a ticket with its own short type'
 	Assert-Equal ($mailBody -notmatch '-UserText|-DeviceInfoText') $true 'ticket path: no free text and no device information in the e-mail text'
 	Assert-Equal ($mailBody -match '-Cc \$Cc') $true 'ticket path: the Cc of the target is passed'
+	Assert-Equal ($mailBody.Contains("`$Subject = '[SelfX] ' + [string](Get-SelfXString 'SessionReport_Mail_Subject' `$env:COMPUTERNAME)")) $true 'ticket off: the subject starts with the fixed marker [SelfX]'
+	Assert-Equal ($mailBody.IndexOf("`$Subject = '[SelfX] '") -lt $mailBody.IndexOf('$Subject = $Ticket.Subject')) $true 'ticket on: the subject of the ticket replaces it (its own marker Ticket_Subject_Tag)'
 	Assert-Equal $script:pipeCalled $false 'pipe: the service was not called in the whole test'
 } finally {
 	Get-ChildItem -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint } | ForEach-Object { try { [IO.Directory]::Delete($_.FullName) } catch { try { [IO.File]::Delete($_.FullName) } catch { } } }

@@ -270,7 +270,7 @@ Mit eingeschaltetem Ticket (`Ticket_Enabled`) geht diese E-Mail den Weg eines Ti
 (`Ticket_Mail` oder die Adresse seiner [Zuordnung](#ticket-per-e-mail)) mit ihrem Cc, mit dem Betreff eines Tickets
 (`[<Ticket_Tag> Sitzungsprotokolle] <Server>`) und den festen Feldern eines Tickets (Zeit, Server, Zuordnung, Windows-Build,
 SelfX-Version) über dem Text. Sie trägt keinen freien Text und keine Geräteinformationen; das Paket enthält die gefilterten Daten
-der Sitzung. Mit ausgeschaltetem Ticket geht sie an `Support_Mail` mit ihrem eigenen Betreff.
+der Sitzung. Mit ausgeschaltetem Ticket geht sie an `Support_Mail` mit ihrem eigenen Betreff, der mit `[SelfX]` beginnt (zum Beispiel `[SelfX] Sitzungsprotokolle von <Server>`).
 
 Die Prüfung anderer angemeldeter Sitzungen (`OtherSessions`, aktiv oder getrennt) gilt in beiden Modi gleich.
 

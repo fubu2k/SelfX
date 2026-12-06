@@ -286,7 +286,8 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Der Sitzungsbericht arbeitet nur in PowerShell 7, wie das Fenster. Die Zweige für Windows PowerShell 5.1 wurden entfernt.
 - Mit eingeschaltetem Ticket geht die E-Mail des Sitzungsberichts auf einem Terminalserver den Weg eines Tickets: an die
   Ticket-Adresse des Geräts mit ihrem Cc, mit dem Betreff eines Tickets (`[<Ticket_Tag> Sitzungsprotokolle] <Server>`) und den
-  festen Feldern eines Tickets über dem Text. Mit ausgeschaltetem Ticket bleibt sie wie bisher. Neuer Text
+  festen Feldern eines Tickets über dem Text. Mit ausgeschaltetem Ticket geht sie wie bisher an `Support_Mail`; ihr Betreff
+  beginnt jetzt mit `[SelfX]`, damit man die E-Mail erkennt und filtern kann. Neuer Text
   `SessionReport_Ticket_Kind` in allen 24 Sprachen.
 - Die Texte des Sitzungsberichts wurden in allen 24 Sprachen gegengelesen. Deutsch: „Mit dem klassischen Outlook wird der
   Bericht gleich angehängt“ (auch in den Texten der Geräteprotokolle und des Tickets).

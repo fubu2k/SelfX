@@ -320,7 +320,8 @@
                                               below the title of the status page say so (Service_Waiting_Text); "Fix all problems" waits as well
     3.1.33   2026-12-06  fubu2k               Ticket path of the session report: with the ticket on, the e-mail of the session report goes to the ticket
                                               address with its Cc, the subject of a ticket (SessionReport_Ticket_Kind) and the fixed fields of a ticket
-                                              in front of the text (New-SelfXTicket); with the ticket off it stays as before
+                                              in front of the text (New-SelfXTicket); with the ticket off it goes to Support_Mail with its own
+                                              subject, which now starts with the fixed marker [SelfX]
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -4712,7 +4713,8 @@ Function Get-SelfXReportFolderText
 # Ticket path: with the ticket on, the e-mail goes the way of a ticket: the ticket address and its Cc (Update-SelfXHelpContact, the same target
 # as the ticket dialog), the subject of a ticket ([<Ticket_Tag> <SessionReport_Ticket_Kind>] <device>, New-SelfXTicket) and the fixed fields of a
 # ticket (time, device, assignment, Windows build on a server, SelfX version) in front of the text. No free text and no device information:
-# the package itself holds the filtered data of the session. With the ticket off the e-mail stays as before (Support_Mail, own subject).
+# the package itself holds the filtered data of the session. With the ticket off the e-mail goes to Support_Mail with its own subject,
+# which starts with [SelfX].
 Function Invoke-SelfXSessionReportMail
 	{
 		param([datetime]$Since)
@@ -4724,7 +4726,9 @@ Function Invoke-SelfXSessionReportMail
 				return [pscustomobject]@{ Status = 'NoFolder'; Path = $null; Message = ''; UserLogs = 0 }
 			}
 		$Mail_Time = (ConvertTo-SelfXUserTime ([datetime]::UtcNow)).ToString('g')
-		$Subject = [string](Get-SelfXString 'SessionReport_Mail_Subject' $env:COMPUTERNAME)
+		# Without the ticket the subject starts with the fixed marker [SelfX] (not part of the language text, so no translation can drop
+		# it); with the ticket on, the subject of a ticket starts with its own marker (Ticket_Subject_Tag, default SelfX).
+		$Subject = '[SelfX] ' + [string](Get-SelfXString 'SessionReport_Mail_Subject' $env:COMPUTERNAME)
 		$Ticket_Head = ''
 		$Cc = ''
 		If($Ticket_Available -and $Contact -and $Contact.Target)

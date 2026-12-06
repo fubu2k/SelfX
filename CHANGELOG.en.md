@@ -261,7 +261,8 @@ workflow checks that tag and `Version.txt` match.
 - The session report works only in PowerShell 7, like the window. The branches for Windows PowerShell 5.1 were removed.
 - With the ticket on, the e-mail of the session report on a terminal server goes the way of a ticket: to the ticket address of
   the device with its Cc, with the subject of a ticket (`[<Ticket_Tag> Session logs] <server>`) and the fixed fields of a ticket
-  above the text. With the ticket off, it stays as before. New text `SessionReport_Ticket_Kind` in all 24 languages.
+  above the text. With the ticket off, it goes to `Support_Mail` as before; its subject now starts with `[SelfX]`, so the
+  e-mail can be recognized and filtered. New text `SessionReport_Ticket_Kind` in all 24 languages.
 - The texts of the session report were proofread in all 24 languages. German: "Mit dem klassischen Outlook wird der Bericht
   gleich angehängt" (also in the texts of the device logs and the ticket).
 - Not tried on a device: the e-mail of the session report with the ticket on and ticket routing on a terminal server (the
