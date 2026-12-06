@@ -320,11 +320,21 @@ Paket-Assistenten. Sie wurden mit Claude Security gefunden und behoben. Der Absc
   Sieben Texte hatten noch die vertraute Form: der Ticket-Hinweis (`Ticket_Row_Text`) in Französisch und Spanisch sowie einzelne
   Sätze in Spanisch und Italienisch. Die Bedeutung bleibt gleich.
 - Die Suche mit mehreren Wörtern sucht nach einem der Wörter, wenn keine Lösung zu allen passt. Gibt es Lösungen, die zu allen Wörtern
-  passen, zeigt sie weiterhin nur diese. Sonst listet sie die Lösungen, die zu mindestens einem Wort passen, die mit den meisten
-  Treffer-Wörtern zuerst, und ein Hinweis sagt, dass keine Lösung zu allen Wörtern passt. Eine Suche mit einem Wort, eine Suche ganz
-  ohne Treffer und eine leere Suche arbeiten wie bisher. Neuer Text `Search_Partial_Text` in allen 24 Sprachdateien. Getestet mit
-  `Test-GuidedStart.ps1` (auch `outlook slow` und das deutsche Gegenstück, ein Wort, kein Treffer auch bei ODER); im Fenster eines
-  installierten Geräts nicht ausprobiert.
+  passen, zeigt sie weiterhin nur diese. Sonst listet sie die Lösungen, die zu mindestens einem Wort passen, und ein Hinweis sagt, dass
+  keine Lösung zu allen Wörtern passt; er bietet auch *Hilfe und Support* an. Ein Wort, das zu mehr als der Hälfte der angebotenen
+  Lösungen passt (zum Beispiel *nicht*), zählt ab 10 Lösungen nicht. Lösungen mit mehr Treffer-Wörtern stehen zuerst, dann die mit
+  selteneren Wörtern. Ein Verweis auf den Gerätestatus steht über dem Hinweis. Eine Suche mit einem Wort, eine Suche ganz ohne Treffer
+  und eine leere Suche arbeiten wie bisher. Neuer Text `Search_Partial_Text` in allen 24 Sprachdateien.
+- Geändertes Verhalten: Ein Wort ohne Buchstabe oder Ziffer (ein Zeichen wie `-` oder ein unsichtbares Zeichen) zählt in keiner Suche
+  mehr. Vorher passte ein solches Wort zu jeder Lösung: Allein zeigte es den ganzen Katalog, neben einem Wort ohne Treffer alles. Eine
+  Suche nur aus solchen Wörtern zeigt jetzt die normale Liste. Der Verweis auf den Gerätestatus steht jetzt auch über dem Text „Dazu habe
+  ich keine Lösung gefunden“.
+- Neue Suchwörter in allen 24 Sprachen: Outlook, Word, Excel, WLAN, Internet und Computer langsam, E-Mail-Programm hängt, E-Mail geht
+  nicht, kein Ton im Headset, Programm oder Software fehlt. Auf Deutsch und Englisch auch andere Wörter für Computer und Passwort,
+  Schreibweisen von E-Mail und Alltagswörter.
+- Getestet mit `Test-GuidedStart.ps1` (Suchen im ausgelieferten Katalog auf Deutsch und Englisch, die Regel für häufige Wörter, die
+  Reihenfolge, Zeichen und unsichtbare Zeichen, eine gesperrte Aktion) und `Test-UI.ps1` (der Hinweis bei 200 % Textgröße auf Deutsch
+  und Französisch); im Fenster eines installierten Geräts nicht ausprobiert, mit der Sprachausgabe nicht ausprobiert.
 
 ### Für die IT
 
