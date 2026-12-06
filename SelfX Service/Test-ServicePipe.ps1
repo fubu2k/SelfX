@@ -262,7 +262,8 @@
                                               valid, a key that cannot be read) is no System action and not needed; policy 1 before the file; an
                                               unprotected key and the window rules (Enabled="False", two elements) leave the check on; RUN is refused
     3.1.38   2026-12-06  fubu2k               R42: a pwsh.exe that cannot be opened (held without sharing, missing) gives one log line and event 4003,
-                                              at most 10 events in a window; a file that can be opened stays locked against write and delete
+                                              at most 10 events in a window; a file that can be opened stays locked against write and delete; the open
+                                              comes before the version check (a held file has the version 0.0)
     3.1.37   2026-12-06  fubu2k               Job handle as SafeHandle (static); 4012 with ServiceStopped for a run that the stop ended (runtime and
                                               static); signature of PowerShell 7 in the service (R42): the real pwsh.exe passes, an unsigned copy,
                                               a verdict under another root, another signer and a subject with quotation marks fail; the roots and the
@@ -4931,7 +4932,9 @@ $signedAt = $runScriptBody.IndexOf('IsPowerShellSigned(powershell, pinnedPowerSh
 $runAt = $runScriptBody.IndexOf('return RunCheckedScript(')
 $disposeAt = $runScriptBody.IndexOf('finally { pinnedPowerShell.Dispose(); }')
 Assert-True ($runScriptBody.IndexOf('IsPowerShellProtected(powershell') -lt $pinAt -and $pinAt -lt $signedAt -and $signedAt -lt $runAt -and $runAt -lt $disposeAt) 'R42: RunScript checks the signature of PowerShell 7 at its pinned handle after the rights and before the start, and closes the handle afterwards'
-Assert-True ($runScriptBody.LastIndexOf('return "ERROR PowerShell 7 is not trusted";') -gt $signedAt -and $runScriptBody.LastIndexOf('SecurityEvent(EventPowerShellUnprotected') -gt $signedAt) 'R42: a refused signature answers an error and writes event 4003'
+Assert-True ($runScriptBody.LastIndexOf('return "ERROR PowerShell 7 is not trusted";') -gt $signedAt -and $runScriptBody.IndexOf('SecurityEvent(EventPowerShellUnprotected, EventLogEntryType.Warning, "PowerShell 7 is not signed by Microsoft as expected: "') -gt $signedAt) 'R42: a refused signature answers an error and writes event 4003'
+$versionAt = $runScriptBody.IndexOf('FileVersionInfo.GetVersionInfo(powershell)')
+Assert-True ($pinAt -gt 0 -and $versionAt -gt $pinAt -and $versionAt -lt $signedAt) 'R42: the file is opened before its version is read, so a held pwsh.exe is R42 with event 4003 and not "too old" (R25)'
 # R42: pwsh.exe that cannot be opened for the check (a file of the test stands for it; the installed pwsh.exe is never locked).
 $openPinned = [SelfX.SelfXService].GetMethod('OpenPinnedPowerShell', $instanceFlags)
 Assert-True ($null -ne $openPinned -and $runScriptBody -match 'if \(pinnedPowerShell == null\)\s*\{\s*return "ERROR PowerShell 7 is not trusted";') 'R42: RunScript starts nothing when pwsh.exe cannot be opened'
@@ -4948,6 +4951,16 @@ try {
 	}
 } finally { if ($null -ne $pinned) { $pinned.Dispose() } }
 Assert-True ((Get-C16EventCount $pinTest 4003) -eq 0) 'R42: a file that can be opened writes no event 4003'
+# Why the order matters: Windows gives no version of a file that is held without sharing, and the right one while the service holds it.
+$versionCopy = [string](Join-Path $dataRoot 'VersionCopy.exe')
+[IO.File]::Copy((Join-Path $env:SystemRoot 'System32\cmd.exe'), $versionCopy)
+$versionFree = [Diagnostics.FileVersionInfo]::GetVersionInfo($versionCopy).FileMajorPart
+$versionPin = $openPinned.Invoke($pinTest.Service, [object[]]@($versionCopy, 'Pin.ps1'))
+try { $versionPinned = [Diagnostics.FileVersionInfo]::GetVersionInfo($versionCopy).FileMajorPart } finally { if ($null -ne $versionPin) { $versionPin.Dispose() } }
+Assert-True ($null -ne $versionPin -and $versionFree -gt 0 -and $versionPinned -eq $versionFree) "R42: the version can be read while the service holds the file ($versionFree / $versionPinned)"
+$versionHolder = [IO.File]::Open($versionCopy, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+try { $versionHeld = [Diagnostics.FileVersionInfo]::GetVersionInfo($versionCopy).FileMajorPart } finally { $versionHolder.Dispose() }
+Assert-True ($versionHeld -eq 0) "R42: a file held without sharing has no version ($versionHeld)"
 $holder = [IO.File]::Open($pinFile, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
 try { $pinResults = @(foreach ($i in 1..12) { $null -eq $openPinned.Invoke($pinTest.Service, [object[]]@([string]$pinFile, 'Pin.ps1')) }) } finally { $holder.Dispose() }
 Assert-True ($pinResults.Count -eq 12 -and $pinResults -notcontains $false) 'R42: a file that another program holds without sharing is not opened'

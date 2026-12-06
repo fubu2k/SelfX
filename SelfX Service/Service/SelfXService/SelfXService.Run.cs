@@ -78,16 +78,10 @@ namespace SelfX
                 SecurityEvent(EventPowerShellUnprotected, EventLogEntryType.Warning, "PowerShell 7 is not protected against changes by normal users: " + unprotectedReason + ". SelfX actions as SYSTEM are not started.");
                 return "ERROR PowerShell 7 is not protected";
             }
-            FileVersionInfo version = FileVersionInfo.GetVersionInfo(powershell);
-            if (version.FileMajorPart < MinimumPowerShellMajor || (version.FileMajorPart == MinimumPowerShellMajor && version.FileMinorPart < MinimumPowerShellMinor))
-            {
-                LogCheckProblem(ReasonPowerShellTooOld, ReasonTag(ReasonPowerShellTooOld) + "PowerShell " + version.FileMajorPart + "." + version.FileMinorPart + " found; " + MinimumPowerShellMajor + "." +
-                    MinimumPowerShellMinor + " or newer is required; '" + scriptName + "' was not started.");
-                return "ERROR Your PowerShell 7 is too old";
-            }
             // PowerShell 7 must be signed by Microsoft (the same rule as Install.ps1). The file is opened once without write and delete
             // sharing; the signature is read through that handle, and the handle stays open until the script has ended, so nobody can
-            // exchange pwsh.exe between the check and the start.
+            // exchange pwsh.exe between the check and the start. The open comes before the version check: Windows reads version 0.0 from a
+            // file that another program holds without sharing, which would look like an old PowerShell 7 (R25) and write no event.
             FileStream pinnedPowerShell = OpenPinnedPowerShell(powershell, scriptName);
             if (pinnedPowerShell == null)
             {
@@ -95,6 +89,13 @@ namespace SelfX
             }
             try
             {
+                FileVersionInfo version = FileVersionInfo.GetVersionInfo(powershell);
+                if (version.FileMajorPart < MinimumPowerShellMajor || (version.FileMajorPart == MinimumPowerShellMajor && version.FileMinorPart < MinimumPowerShellMinor))
+                {
+                    LogCheckProblem(ReasonPowerShellTooOld, ReasonTag(ReasonPowerShellTooOld) + "PowerShell " + version.FileMajorPart + "." + version.FileMinorPart + " found; " + MinimumPowerShellMajor + "." +
+                        MinimumPowerShellMinor + " or newer is required; '" + scriptName + "' was not started.");
+                    return "ERROR Your PowerShell 7 is too old";
+                }
                 string signatureReason;
                 if (!IsPowerShellSigned(powershell, pinnedPowerShell, out signatureReason))
                 {
