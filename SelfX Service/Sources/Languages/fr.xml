@@ -58,9 +58,10 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.2    2026-12-06  fubu2k               Anrede auf die Sie-Form angeglichen: Ticket_Row_Text, Explanation, What und Keeps (je nach Datei)
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 -->
-<SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.0">
+<SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
 		<Health_Fix>Réparer</Health_Fix>
 		<Health_Fix_Confirm>Exécuter la réparation configurée pour {0} ? Enregistrez votre travail : des applications, services ou connexions peuvent être interrompus. L’état sera ensuite vérifié à nouveau.</Health_Fix_Confirm>
@@ -285,7 +286,7 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<Service_Short_Running>Service SelfX actif</Service_Short_Running>
 		<Service_Short_Unavailable>Service SelfX indisponible</Service_Short_Unavailable>
 		<Ticket_Row_Label>Signaler un problème</Ticket_Row_Label>
-		<Ticket_Row_Text>Ouvre un e-mail au support informatique. Votre description et les informations de cet ordinateur sont toujours jointes, dans l’e-mail ou sous forme de fichier.</Ticket_Row_Text>
+		<Ticket_Row_Text>Ouvrez un e-mail au support informatique. Votre description et les informations de cet ordinateur sont toujours jointes, dans l’e-mail ou sous forme de fichier.</Ticket_Row_Text>
 		<Ticket_Button>Créer un ticket</Ticket_Button>
 		<Help_Ticket_Text>Ouvrir un ticket auprès du support informatique</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Ouvrez un e-mail au support informatique, déjà préparé avec votre description et les informations de l'appareil. Rien n'est envoyé avant que vous cliquiez sur « Envoyer ».</Help_Ticket_Tooltip>

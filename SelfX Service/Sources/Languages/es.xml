@@ -58,9 +58,10 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.2    2026-12-06  fubu2k               Anrede auf die Sie-Form angeglichen: Ticket_Row_Text, Explanation, What und Keeps (je nach Datei)
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 -->
-<SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.0">
+<SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
 		<Health_Fix>Reparar</Health_Fix>
 		<Health_Fix_Confirm>¿Ejecutar la reparación configurada para {0}? Guarde su trabajo: pueden interrumpirse aplicaciones, servicios o conexiones. Después se comprobará de nuevo el estado.</Health_Fix_Confirm>
@@ -285,7 +286,7 @@ Descripción del problema:</SessionReport_Mail_Body_Manual>
 		<Service_Short_Running>Servicio SelfX activo</Service_Short_Running>
 		<Service_Short_Unavailable>Servicio SelfX no disponible</Service_Short_Unavailable>
 		<Ticket_Row_Label>Notificar un problema</Ticket_Row_Label>
-		<Ticket_Row_Text>Abre un correo para el soporte informático. La descripción que usted escriba y la información de este equipo siempre van incluidas, en el correo o como archivo.</Ticket_Row_Text>
+		<Ticket_Row_Text>Abra un correo para el soporte informático. La descripción que usted escriba y la información de este equipo siempre van incluidas, en el correo o como archivo.</Ticket_Row_Text>
 		<Ticket_Button>Crear ticket</Ticket_Button>
 		<Help_Ticket_Text>Abrir un ticket con el soporte de TI</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Abra un correo al soporte de TI con la descripción y la información del equipo ya preparadas. No se envía nada hasta que haga clic en «Enviar».</Help_Ticket_Tooltip>
@@ -960,7 +961,7 @@ Este paso restablece el cliente de OneDrive. Restablecer el cliente de OneDrive 
 			</Action>
 			<Action Id="D_Teams_MessageContent">
 				<Name>No puedo ver el contenido de un mensaje de Teams</Name>
-				<Explanation>Ve la notificación y la vista previa del mensaje, pero no su contenido.</Explanation>
+				<Explanation>Vea la notificación y la vista previa del mensaje, pero no su contenido.</Explanation>
 			</Action>
 			<Action Id="D_Teams_PasswordChange">
 				<Name>Problemas de conexión después de cambiar la contraseña</Name>
@@ -1270,7 +1271,7 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 			<Group Id="Edge_Cache">
 				<What>Cierro Edge de inmediato. Después borro la caché del perfil predeterminado.</What>
 				<Why>Una caché antigua suele mostrar páginas web desactualizadas o rotas.</Why>
-				<Keeps>Las cookies, el historial, las contraseñas y los marcadores se conservan. Sigue con la sesión iniciada.</Keeps>
+				<Keeps>Las cookies, el historial, las contraseñas y los marcadores se conservan. Siga con la sesión iniciada.</Keeps>
 				<Loses>Lo que haya escrito en páginas web y no haya guardado se pierde.</Loses>
 				<Duration>Esto tarda unos segundos.</Duration>
 				<Running>Estoy cerrando Edge y borrando la caché.</Running>
@@ -1362,7 +1363,7 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 				<Yes>Sí, iniciar OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">
-				<What>Inicio un análisis rápido con Microsoft Defender. Revisa los escondites más comunes del software malicioso.</What>
+				<What>Inicio un análisis rápido con Microsoft Defender. Revise los escondites más comunes del software malicioso.</What>
 				<Why>Esto le indica si su dispositivo tiene software malicioso.</Why>
 				<Keeps>No borro ni cambio ningún archivo. Puede seguir trabajando.</Keeps>
 				<Loses Nothing="true" />
@@ -1376,7 +1377,7 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 			<Group Id="Device_GpUpdate">
 				<What>Hago que Windows vuelva a aplicar las directivas de grupo de su empresa.</What>
 				<Why>Así llegan a su dispositivo los ajustes de la empresa, por ejemplo las unidades de red y las impresoras.</Why>
-				<Keeps>Sigue con la sesión iniciada. Windows no se reinicia. No cambio ninguna directiva yo mismo.</Keeps>
+				<Keeps>Siga con la sesión iniciada. Windows no se reinicia. No cambio ninguna directiva yo mismo.</Keeps>
 				<Loses Nothing="true" />
 				<Duration>Esto tarda hasta cinco minutos.</Duration>
 				<Running>Windows está aplicando las directivas. Espero.</Running>
