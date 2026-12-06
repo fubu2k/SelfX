@@ -111,6 +111,11 @@
                                        only as a full path, no restart from a 32-bit PowerShell (same functions as Install.ps1).
     1.3.10   fubu2k                    P7-N2: Test-SelfXSignerSubject (same functions as Install.ps1): a subject of the signer with a quotation
                                        mark is refused.
+    1.3.11   fubu2k                    F13: the user view shows only the Win32Apps keys of the device (00000000-...) and of the caller (own SID,
+                                       or the Entra object ID that the own Entra SID S-1-12-1-... encodes; Test-OwnWin32AppsKey). Keys of other
+                                       users (their object IDs), unknown forms and the old layout without a user segment are left out, and the
+                                       key count names only these keys. For a local or domain account (no Entra SID) the object ID is not known:
+                                       only the device keys and keys named by the own SID stay (fail closed).
 #>
 
 [CmdletBinding()]
@@ -426,7 +431,7 @@ if ($PowerShellRun.Restart) {
 }
 if ($PSVersionTable.PSEdition -eq 'Desktop') { Write-Warning $PowerShellRun.Line }
 
-$ScriptVersion = '1.3.10'
+$ScriptVersion = '1.3.11'
 if ($UserView) {
     try { $null = [Security.Principal.SecurityIdentifier]::new("$CallerSid") } catch { Write-Error 'The user view needs a valid -CallerSid.'; exit 2 }
     # Only the SID of a user account (local/domain S-1-5-21-..., Entra ID S-1-12-1-...), never a group or a well-known SID.
@@ -504,10 +509,13 @@ $script:Problems = New-Object System.Collections.Generic.List[string]
 # User view: names, SIDs and profile folders of the other local users never reach the report.
 $script:OtherUserPattern = $null
 $script:CallerName = ''
+$script:CallerObjectId = ''
 function Initialize-UserView {
     param([string]$Sid)
     $caller = ([Security.Principal.SecurityIdentifier]::new($Sid)).Value
     $script:CallerSid = $caller
+    # The Entra object ID names the Win32Apps keys of the caller (Test-OwnWin32AppsKey); empty for a local or domain account.
+    $script:CallerObjectId = ConvertTo-EntraObjectId -Sid $caller
     try { $script:CallerName = ([Security.Principal.SecurityIdentifier]::new($caller)).Translate([Security.Principal.NTAccount]).Value } catch { $script:CallerName = '' }
     $tokens = New-Object System.Collections.Generic.HashSet[string] ([StringComparer]::OrdinalIgnoreCase)
     $ownLeaf = ''
@@ -550,6 +558,36 @@ function Hide-OtherUsers {
 function Test-ForeignUserSid {
     param([string]$Text)
     foreach ($match in $script:UserViewSidPattern.Matches("$Text")) { if ("$script:CallerSid" -ine $match.Value) { return $true } }
+    return $false
+}
+# The Entra object ID of an Entra ID account: its SID S-1-12-1-a-b-c-d holds the 16 bytes of the object ID as four 32-bit numbers
+# (little endian, the byte order of [guid]). Computed offline from the SID; any other SID gives '' (no object ID known).
+function ConvertTo-EntraObjectId {
+    param([string]$Sid)
+    $match = [regex]::Match("$Sid", '^S-1-12-1-(\d+)-(\d+)-(\d+)-(\d+)$')
+    if (-not $match.Success) { return '' }
+    $bytes = New-Object System.Collections.Generic.List[byte]
+    foreach ($index in 1..4) {
+        $part = [uint32]0
+        if (-not [uint32]::TryParse($match.Groups[$index].Value, [ref]$part)) { return '' }
+        $partBytes = [BitConverter]::GetBytes([uint32]$part)
+        if (-not [BitConverter]::IsLittleEndian) { [array]::Reverse($partBytes) }
+        $bytes.AddRange($partBytes)
+    }
+    return ([guid]::new([byte[]]$bytes.ToArray())).ToString()
+}
+# User view (F13): the IME cache keeps the apps of every user below Win32Apps\<user segment>\..., where the user segment is the Entra
+# object ID of the user and 00000000-0000-0000-0000-000000000000 the device. True only for a key below the device or below the own
+# object ID or own SID. Any other user segment (another object ID, another SID, an unknown form, the old layout without a user segment)
+# and any other path is left out (fail closed): the object IDs of other users are GUIDs, which Test-ForeignUserSid does not see.
+function Test-OwnWin32AppsKey {
+    param([string]$Name)
+    $match = [regex]::Match("$Name", '^HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\IntuneManagementExtension\\Win32Apps\\([^\\]+)', 'IgnoreCase')
+    if (-not $match.Success) { return $false }
+    $segment = $match.Groups[1].Value
+    if ($segment -match '^0{8}(-0{4}){3}-0{12}$') { return $true }
+    if ("$script:CallerSid" -and $segment -ieq "$script:CallerSid") { return $true }
+    if ("$script:CallerObjectId" -and $segment -ieq "$script:CallerObjectId") { return $true }
     return $false
 }
 function Add-Line { param([string]$Text) $writer.WriteLine((Hide-OtherUsers $Text)) }
@@ -1197,7 +1235,8 @@ Invoke-Safe 'Win32Apps registry' {
     'Win32Apps state of the analyzed apps (ComplianceStateMessage / EnforcementStateMessage contain the error code):'
     $dumped = 0
     foreach ($key in @(Get-ChildItem -LiteralPath $root -Recurse -ErrorAction SilentlyContinue)) {
-        if ($UserView -and (Test-ForeignUserSid $key.Name)) { continue }
+        # User view: only the keys of the device and of the caller; the user segment of the other keys is the object ID of another user.
+        if ($UserView -and ((Test-ForeignUserSid $key.Name) -or -not (Test-OwnWin32AppsKey $key.Name))) { continue }
         $isLanguageApp = $false
         foreach ($id in $languageAppIds) { if ($key.PSChildName -like "*$id*" -or $key.Name -like "*$id*") { $isLanguageApp = $true } }
         if ($isLanguageApp) {
@@ -1205,7 +1244,11 @@ Invoke-Safe 'Win32Apps registry' {
             Get-RegistryValues -Path $key.PSPath -MaxValueLength 1500 | ForEach-Object { $_ -replace '^Microsoft\.PowerShell\.Core\\Registry::', '' }
         }
     }
-    if (-not $dumped) { '(no Win32Apps key for a language app found; apps in the registry: ' + (@(Get-ChildItem -LiteralPath $root -ErrorAction SilentlyContinue).Count) + ' user/device keys)' }
+    if (-not $dumped) {
+        # The user view counts only the own and the device keys: the number of the other keys is the number of the other users.
+        $topKeys = @(Get-ChildItem -LiteralPath $root -ErrorAction SilentlyContinue | Where-Object { -not $UserView -or (Test-OwnWin32AppsKey $_.Name) })
+        '(no Win32Apps key for a language app found; apps in the registry: ' + $topKeys.Count + $(if ($UserView) { ' own/device keys)' } else { ' user/device keys)' })
+    }
 }
 Invoke-Safe 'IMECache' {
     foreach ($folder in "$env:SystemRoot\IMECache", "${env:ProgramFiles(x86)}\Microsoft Intune Management Extension\Content\Incoming") {

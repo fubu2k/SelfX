@@ -301,6 +301,7 @@ Check on the device:
 Get-Service SelfXService
 Get-Content "$env:ProgramData\SelfX\Logs\Install.log" -Tail 20          # as administrator
 Get-Content "$env:ProgramData\SelfX\Logs\SelfXService.log" -Tail 20     # as administrator
+Get-Content "$env:ProgramData\SelfX\Logs\SelfXService.Requests.log" -Tail 20     # as administrator
 ```
 
 Run the tests of the repository like this (each test ends with exit code 1 if it finds an
@@ -714,7 +715,10 @@ code 1 and the existing installation stays unchanged. Then:
    It checks the installed files and the private copy against both lists once more; besides `App`, `Config` and `System`
    nothing may be left in `%ProgramFiles%\SelfX`.
 4. It registers and starts the service `SelfXService` (LocalSystem, automatic start, restart
-   after a failure) and limits its rights.
+   after a failure) and limits its rights. Before, it creates the key `HKLM\SOFTWARE\SelfX\Service` (owner Administrators;
+   SYSTEM and Administrators full control, users read; not inherited), in which the service publishes the name of its pipe
+   when another process holds the fixed name (see [Architecture](Architecture.md#pipe-protocol)). A key that is not as
+   expected is deleted and created again. `Uninstall.ps1` removes it.
 5. It creates shortcuts on the public desktop and in the Start menu and an entry under Apps &
    features (name: *SelfX Service*). On an update it removes the shortcut of the old default name
    in these two places, but only a plain shortcut file that points to
@@ -847,13 +851,22 @@ folders `App` and `Config` instead of `Sources`; build it with `tools\New-SelfXI
 | Log | Location | Who can read it |
 |---|---|---|
 | Installation | `%ProgramData%\SelfX\Logs\Install.log` | administrators, SYSTEM |
-| Service | `%ProgramData%\SelfX\Logs\SelfXService.log` (rotates at 5 MB to `.old`) | administrators, SYSTEM |
+| Service (audit trail) | `%ProgramData%\SelfX\Logs\SelfXService.log` (rotates at 5 MB, keeps `.old`, `.2.old`, `.3.old`) | administrators, SYSTEM |
+| Service (requests) | `%ProgramData%\SelfX\Logs\SelfXService.Requests.log` (rotates at 5 MB, keeps `.old`, `.2.old`, `.3.old`) | administrators, SYSTEM |
 | Scripts | `%ProgramData%\SelfX\Logs` (one file per script and day) | administrators, SYSTEM |
 | Window, status icon, user actions | `%ProgramData%\SelfX\Logs\Users\<SID>` (on a terminal server `%LOCALAPPDATA%\SelfX\Logs`, see [Configuration](Configuration.md#terminal-server-log-place)) | each user only their own folder |
 
-`SelfXService.log` has one entry per line, starting with date and time. Below the end line of an
-action follows the output of the script (standard output and errors, at most 20,000 characters),
-one indented line per output line. The service starts every PowerShell 7 child with `NO_COLOR=1` and without an
+Both service logs have one entry per line, starting with date and time. `SelfXService.log` is the audit trail: lines of the
+service, the start and end line of every action and the problems of the checks before a start. Below the end line of an action
+follow at most 8 lines and 256 characters of the output of the script; when the output is longer, a line
+`[output shortened; the whole output of run <run id> is in SelfXService.Requests.log]` follows. `SelfXService.Requests.log` holds
+the refusals and errors of requests (at most 20 lines a minute, the rest counted in one line), the status checks of the window and the
+whole output of every action (standard output and errors, at most 20,000 characters) below `Output of run <run id> of '<script>' for
+<SID>: <n> characters.`, one indented line per output line. A user can start at most 20 actions as SYSTEM per hour (then `BUSY`,
+reason code R39), each problem of the checks before a start (R21 to R30, R32) reaches `SelfXService.log` at most once per code and
+hour, and both limits are kept over a restart in `%ProgramData%\SelfX\Cache\AuditLimits.json`, so no user can push the start and end
+lines of actions out of `SelfXService.log` in a short time (details: [Architecture](Architecture.md#two-service-logs)). A file of the
+check that another program holds is R40, one line in `SelfXService.Requests.log`. The service starts every PowerShell 7 child with `NO_COLOR=1` and without an
 inherited `TERM`, `COLORTERM`, `FORCE_COLOR` or `CLICOLOR_FORCE`, so PowerShell's own output (errors, warnings,
 formatting) is plain text. A program that a script starts inherits `NO_COLOR` too, but only one that respects it writes
 without colour; the colour codes of any other show up as `?[...`. Every line is still cleaned (control characters and
@@ -862,8 +875,9 @@ Cut output ends with `[output cut at 20000 characters]`. Text from a request sta
 most 600 characters. The status data of a successful health run is not copied into the log. When a
 process started by a script keeps the output open after PowerShell has ended, the service waits at
 most 10 seconds, logs `Output of '<script>' is still open ...`, keeps the output read until then and
-reports the exit code of the script; the run slot is free again. One file of 5 MB holds about 240
-runs with the full 20,000 characters of output (fewer with non-ASCII text) and many more usual runs.
+reports the exit code of the script; the run slot is free again. One file of 5 MB of `SelfXService.Requests.log` holds about 240
+runs with the full 20,000 characters of output (fewer with non-ASCII text) and many more usual runs; one file of
+`SelfXService.log` holds about 5,000 runs.
 
 Files older than `Log_Retention_Days` (default 90) are deleted automatically (see
 [Logs and retention](Configuration.md#logs-and-retention)).
@@ -874,7 +888,7 @@ The service writes its events to its own log **SelfX** (Event Viewer: *Applicati
 Logs* > *SelfX*, source `SelfXService`), so that Defender for Endpoint, Intune or a SIEM can
 evaluate them. `Install.ps1` creates the log (at most 20 MB, the oldest entries are overwritten
 when it is full); `Uninstall.ps1` removes it. When the log cannot be created, the installation continues with a warning in
-`Install.log`; the service then writes only `SelfXService.log`.
+`Install.log`; the service then writes only its two logs `SelfXService.log` and `SelfXService.Requests.log`.
 
 Like the Application log, the log can be read by every signed-in user. Therefore the entries
 contain no request texts, no user names, no paths from user profiles and no detail texts of the
@@ -891,13 +905,13 @@ that ID follows. When the service stops (also on a restart or when Windows shuts
 every window that still holds a count; an entry that is limited while the service stops gets a second 4099 of that
 ID (the sum is the number left out). Each count is reported once. At a shutdown of Windows the report is not
 guaranteed: Windows gives services only a short time to stop and may already have stopped the event log. The same events are written on Windows 11 and on a terminal
-server. Every rejected request counts for 4002 and 4099, also when `SelfXService.log` leaves its line out: that log
+server. Every rejected request counts for 4002 and 4099, also when `SelfXService.Requests.log` leaves its line out: that log
 keeps at most 20 rejected requests per minute and names the rest in one line (`Rate limit: n further rejected
 request(s) ...`) about 15 seconds after that minute at the latest and when the service stops.
 
 | ID | Level | Meaning |
 |---|---|---|
-| 4001 | Error | The pipe name already belongs to another process; the service accepts no connections until it is free. |
+| 4001 | Error | The pipe name already belongs to another process. The service accepts connections on a fallback name and publishes it in `HKLM\SOFTWARE\SelfX\Service` (see [Architecture](Architecture.md#pipe-protocol)); windows and status icons that do not read it reach the service only after a restart. When no fallback name can be created either, the service accepts no connections and tries again every second. The SelfX log names both names. |
 | 4002 | Warning | A request or connection was rejected (invalid, not allowed, limit). |
 | 4003 | Warning | PowerShell 7 is not protected against changes by users; actions as SYSTEM are not started. |
 | 4004 | Error | `%ProgramData%\SelfX` is not protected (link or foreign owner); the service writes nothing there until an administrator repairs it (reinstall SelfX). |
@@ -916,6 +930,7 @@ request(s) ...`) about 15 seconds after that minute at the latest and when the s
 | 4017 | Information | Debug mode of the service is off. |
 | 4018 | Warning | The key `HKLM\SOFTWARE\SelfX\Diagnostics` can be changed by an account other than SYSTEM and Administrators (or such an account owns it); debug mode stays off. Written once until the key is protected again. |
 | 4019 | Warning | The policy key `HKLM\SOFTWARE\Policies\SelfX` (or its sub key `BlockedActions`) can be changed by an account other than SYSTEM and Administrators (or such an account owns it); no policy applies, also no blocked action ([Policies](Policies.md)). Written once until the key is protected again; when the rate limit left it out, it is written at the next check. |
+| 4020 | Warning | The service key `HKLM\SOFTWARE\SelfX\Service` can be changed by an account other than SYSTEM and Administrators (or such an account owns it), or the service cannot write it; the service does not publish its pipe name there. Windows and status icons then use the fixed name. Written when the service starts listening; install SelfX again to repair the key. |
 | 4099 | Warning | Further events of one ID were not written (rate limit). Written about 15 seconds after the window has ended, and when the service stops for every count that is still open (at a shutdown of Windows not guaranteed). |
 
 #### Fields for a SIEM
@@ -938,6 +953,7 @@ a fixed English text; the order of the fields does not change: a new field is on
 | 4017 | fixed text | reason: `Expired`, `Removed`, `Invalid` or `Unsafe` | - | - | - | - | - |
 | 4018 | fixed text | - | - | - | - | - | - |
 | 4019 | fixed text | - | - | - | - | - | - |
+| 4020 | fixed text | - | - | - | - | - | - |
 | 4099 | fixed text | event ID that was limited (for example `4002`) | number of entries left out in that window | - | - | - | - |
 
 The run ID (8 characters such as `K7M2QX4P`) is the same value as in the start and end line of `SelfXService.log`, in

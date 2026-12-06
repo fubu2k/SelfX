@@ -88,11 +88,14 @@ sie in das Skriptlog. Andere `SELFX_*`-Variablen aus der Umgebung des Dienstes e
 - Die Pipe verweigert Netzwerkzugriff; nur lokale, angemeldete Nutzer können sich verbinden.
 - Bevor eine Anfrage gesendet wird, prüft der Client, dass hinter der Pipe der laufende `SelfXService` steht
   (Prozess-ID des Pipe-Servers verglichen mit der Prozess-ID aus der Dienststeuerung). Ist der Dienst gestoppt, wird
-  ein Nutzerprozess abgelehnt, der den Pipe-Namen angelegt hat. Lässt sich die Prüfung selbst nicht ausführen, wird
-  die Anfrage trotzdem gesendet. Im Konsolenmodus des Dienstes zur Fehlersuche lehnt die Prüfung die Pipe ab.
-- Alle Anfragen und Skriptausgaben stehen in `%ProgramData%\SelfX\Logs\SelfXService.log`, zusammen mit dem
-  anfragenden Nutzer; jedes Skript schreibt außerdem sein eigenes Protokoll. Nur SYSTEM und Administratoren können
-  die Protokolle lesen; Nutzer lesen nur ihren eigenen Ordner unter `Logs\Users`.
+  ein Nutzerprozess abgelehnt, der den Pipe-Namen angelegt hat. Lässt sich die Prüfung selbst nicht ausführen (zum
+  Beispiel ist `SelfXNative.dll` nicht geladen), wird keine Anfrage gesendet, auch keine Abfrage des Status, und SelfX
+  zeigt den Dienst als nicht verfügbar. Im Konsolenmodus des Dienstes zur Fehlersuche lehnt die Prüfung die Pipe ab.
+- Der Dienst schreibt zwei Protokolle in `%ProgramData%\SelfX\Logs`: `SelfXService.log` ist die Prüfspur (Zeilen des
+  Dienstes, die Start- und Endzeile jeder Aktion als SYSTEM mit der SID des anfragenden Nutzers und einem kurzen Teil der
+  Ausgabe); `SelfXService.Requests.log` enthält die Ablehnungen und Fehler von Anfragen, die Statusprüfungen und die ganze
+  Skriptausgabe. Jedes Skript schreibt außerdem sein eigenes Protokoll. Nur SYSTEM und Administratoren können die
+  Protokolle lesen; Nutzer lesen nur ihren eigenen Ordner unter `Logs\Users`.
 - Nutzer können in ihren eigenen Ordner unter `Logs\Users` schreiben, deshalb liest SYSTEM ihn nie: Der Bericht mit
   den Geräteprotokollen enthält nur die Geräteprotokolle aus `%ProgramData%\SelfX\Logs`. Das SelfX-Fenster fügt die
   eigenen Nutzerprotokolle mit den Rechten des Nutzers seiner Kopie des Berichts hinzu.
@@ -117,8 +120,16 @@ sie in das Skriptlog. Andere `SELFX_*`-Variablen aus der Umgebung des Dienstes e
   werden sie mit AppLocker-Hash-Regeln. Auf dem Gerät wird nichts kompiliert. Siehe
   [Installation](../docs/de/Installation.md#schritt-2-paket-erstellen).
 - Text aus Anfragen wird vor dem Protokollieren bereinigt (Steuerzeichen und Zeilentrenner werden zu `?`, langer
-  Text wird gekürzt), und abgelehnte Anfragen werden höchstens 20-mal pro Minute protokolliert. So kann ein Nutzer
-  keine Protokollzeilen fälschen und ältere Einträge nicht durch Fluten verdrängen.
+  Text wird gekürzt). Jede Zeile, die eine Anfrage auslösen kann (Ablehnungen, *busy*, Fehler von Anfragen und
+  Verbindungen, Statusprüfungen, Dateien der Prüfung, die ein anderes Programm offen hält, R38), kommt in
+  `SelfXService.Requests.log`, höchstens 20 Zeilen pro Minute. Ein Nutzer kann höchstens 20 Aktionen als SYSTEM je Stunde
+  starten (dann *busy*, R36), und jedes Problem der Prüfungen vor einem Start kommt höchstens einmal je Grundcode und Stunde
+  in die Prüfspur `SelfXService.log`; beide Grenzen gelten über einen Neustart hinweg
+  (`%ProgramData%\SelfX\Cache\AuditLimits.json`). So wächst die Prüfspur je Nutzer um höchstens etwa 480 KB am Tag,
+  dazu höchstens etwa 170 KB am Tag an Prüfproblemen für alle Nutzer zusammen: Ein Nutzer kann keine Protokollzeilen
+  fälschen und braucht mindestens etwa drei Wochen ununterbrochener Anfragen (etwa 12 Tage bei Ausgabe außerhalb von
+  ASCII; etwa eine Woche, wenn er zusätzlich das Gerät ohne Pause neu startet), um einen älteren Eintrag aus der Prüfspur
+  zu verdrängen.
 - Jede System-Aktion kann jeder angemeldete Nutzer starten. Nimm nur Skripte in den Katalog auf, die für alle
   sicher sind.
 - Den Status-Cache der Hintergrundprüfungen (`%ProgramData%\SelfX\Cache`) können nur SYSTEM und Administratoren

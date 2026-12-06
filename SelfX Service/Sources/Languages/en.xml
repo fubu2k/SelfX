@@ -56,6 +56,7 @@
 	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
+	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -141,6 +142,7 @@
 		<Service_Running_Text>The SelfX service is running: actions marked with a shield run with administrator rights.</Service_Running_Text>
 		<Service_Unavailable_Text>The SelfX service is not running: actions marked with a shield are not available.</Service_Unavailable_Text>
 		<Service_Busy_Text>Another action is still running. Please wait until it is finished.</Service_Busy_Text>
+		<Service_Waiting_Text>Something else is running on this device right now. Your request waits for its turn and then starts by itself. Please keep this window open.</Service_Waiting_Text>
 		<Service_OtherSessions_Text>This action is not possible while another user is signed in to this device. Ask your IT support or try again when you are the only user.</Service_OtherSessions_Text>
 		<Service_TerminalServer_Text>This action is not available on this computer, because several people use it at the same time. Ask your IT support.</Service_TerminalServer_Text>
 		<Service_NotNeeded_Text>The check is OK again, so this repair is not needed now. Run the check again if the problem is still there.</Service_NotNeeded_Text>
@@ -416,6 +418,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Tray_Hidden_Text>The icon is hidden. You can show it again in SelfX under Settings.</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service was updated. Open it again if you need it.</Tray_Updated_Text>
 		<Tray_Checking_Text>Checking the device status ...</Tray_Checking_Text>
+		<Tray_Waiting_Text>Something else is running on this device right now. Your request waits for its turn and then starts by itself.</Tray_Waiting_Text>
 		<Plain_What_Label>What happens</Plain_What_Label>
 		<Plain_Why_Label>Why this helps</Plain_Why_Label>
 		<Plain_Keeps_Label>What stays unchanged</Plain_Keeps_Label>

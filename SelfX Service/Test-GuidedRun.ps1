@@ -26,7 +26,7 @@
     Name    : Test-GuidedRun.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.1
+    Version : 3.1.2
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -53,6 +53,8 @@
                                               and the folder of the user, not the whole path
     3.1.1    2026-12-03  fubu2k               B-2-R: the message of a report e-mail that was not prepared is logged without its path (ConvertTo-SelfXStatusMessage)
     3.1.1    2026-12-03  fubu2k               B62: exit code 3 of the app retry with the group Fix_Applications is not needed (no ticket, no retry, no run ID)
+    3.1.2    2026-12-06  fubu2k               F10: Get-SelfXFlowRunNote (the note of a running flow says when its System action or its check waits for
+                                              its turn at the service); the window waits for its turn (-WaitForTurn of the action and of the check)
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
@@ -585,7 +587,7 @@ try {
     # --- Functions of the window with own mocks ------------------------------------------------------------------------------------
     & {
         foreach ($name in 'Complete-SelfXFlow', 'Get-SelfXFlowText', 'New-SelfXFlowRecord', 'Start-SelfXSystemAction', 'Get-SelfXRepairTextGroup', 'Test-SelfXCardCanStart',
-            'Set-SelfXRowFlowView', 'Get-SelfXFlowElapsedText', 'Close-SelfXStaleConfirm', 'Test-SelfXCardKeyPresent', 'Close-SelfXConfirm', 'Test-SelfXRunActive',
+            'Set-SelfXRowFlowView', 'Get-SelfXFlowRunNote', 'Get-SelfXFlowElapsedText', 'Close-SelfXStaleConfirm', 'Test-SelfXCardKeyPresent', 'Close-SelfXConfirm', 'Test-SelfXRunActive',
             'Confirm-SelfXFlow', 'Get-SelfXFlowPlain', 'Get-SelfXReportMailText', 'Get-SelfXReportFolderText', 'Update-SelfXRunBar', 'Invoke-SelfXFlowButton', 'Get-SelfXCardKey', 'Get-SelfXActionKey',
             'Open-SelfXFixAllConfirm', 'Close-SelfXFixAllConfirm', 'Close-SelfXStaleFixAllConfirm', 'Confirm-SelfXFixAll') {
             . ([scriptblock]::Create((& $fn $name)))
@@ -795,6 +797,40 @@ try {
         Assert-Equal $action.NextRetry $true 'Try again in the list of solutions'
         # S7: title and sentence together for screen readers.
         Assert-Equal $action.ResultSpeech "$($action.ResultTitle) $($action.ResultText)" 'Result: title and sentence in one name'
+        # F10: the note below a running flow says when its System action or its check waits for its turn at the service (another user's
+        # action or a check runs first); otherwise a System action says that it cannot be stopped and a user action has no note.
+        function Test-SelfXServiceTurnWaiting { param($WaitState) [bool]($WaitState -and $WaitState['Waiting']) }
+        $savedNote = @($Global:SvcAction_Running, $Global:SvcAction_FlowKey, $Global:SvcAction_WaitState, $Global:Health_Busy, $Global:Health_WaitState)
+        $noteFlow = & $newFlow 'H:IME|'
+        $noteFlow.System = $true
+        $Global:SvcAction_Running = $true; $Global:SvcAction_FlowKey = 'H:IME|'; $Global:SvcAction_WaitState = @{ Waiting = $true }
+        $Global:Health_Busy = $false; $Global:Health_WaitState = @{ Waiting = $false }
+        Assert-Equal (Get-SelfXFlowRunNote $noteFlow) 'Service_Waiting_Text|' 'F10: a System action that waits for its turn says so in its row'
+        $noteRow = [pscustomobject]@{ HealthId = 'IME'; HealthName = '' }
+        Set-SelfXRowFlowView -Row $noteRow -Flow $noteFlow
+        Assert-Equal $noteRow.RunNote 'Service_Waiting_Text|' 'F10: the row shows the waiting text'
+        $Global:SvcAction_FlowKey = 'H:Other|'
+        Assert-Equal (Get-SelfXFlowRunNote $noteFlow) 'Plain_NoCancel|' 'F10: the wait of another flow is not shown in this row'
+        $Global:SvcAction_FlowKey = 'H:IME|'; $Global:SvcAction_WaitState = @{ Waiting = $false }
+        Assert-Equal (Get-SelfXFlowRunNote $noteFlow) 'Plain_NoCancel|' 'F10: a System action that runs cannot be stopped (as before)'
+        $Global:SvcAction_WaitState = @{ Waiting = $true }; $Global:SvcAction_Running = $false
+        Assert-Equal (Get-SelfXFlowRunNote $noteFlow) 'Plain_NoCancel|' 'F10: no waiting text when no System action is in progress'
+        $noteFlow.State = New-SelfXFlowState -Phase Checking -Checks $true
+        $Global:Health_Busy = $true; $Global:Health_WaitState = @{ Waiting = $true }
+        Assert-Equal (Get-SelfXFlowRunNote $noteFlow) 'Service_Waiting_Text|' 'F10: the check after the action waits for its turn'
+        $Global:Health_Busy = $false
+        Assert-Equal (Get-SelfXFlowRunNote $noteFlow) 'Plain_NoCancel|' 'F10: no waiting text when no check is in progress'
+        $noteFlow.State = New-SelfXFlowState -Phase Result -Kind Success
+        $Global:Health_Busy = $true; $Global:SvcAction_Running = $true
+        Assert-Equal (Get-SelfXFlowRunNote $noteFlow) 'Plain_NoCancel|' 'F10: a result never shows the waiting text'
+        $noteFlow.System = $false
+        $noteFlow.State = New-SelfXFlowState -Phase Checking -Checks $true
+        Assert-Equal (Get-SelfXFlowRunNote $noteFlow) 'Service_Waiting_Text|' 'F10: the check after a user action waits for its turn as well'
+        $Global:Health_WaitState = @{ Waiting = $false }
+        Assert-Equal (Get-SelfXFlowRunNote $noteFlow) '' 'F10: a user action has no note (as before)'
+        Assert-Equal (Get-SelfXFlowRunNote $null) '' 'F10: no flow, no note'
+        $Global:SelfX_Flows.Remove('H:IME|')
+        $Global:SvcAction_Running, $Global:SvcAction_FlowKey, $Global:SvcAction_WaitState, $Global:Health_Busy, $Global:Health_WaitState = $savedNote
         # The button of a blocked card opens nothing and writes a log line.
         $StatusCards = [pscustomobject]@{ ItemsSource = @((& $card 'Cooldown')) }
         $script:opened = 0

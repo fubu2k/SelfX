@@ -11,7 +11,7 @@
     hash and a list without SelfXNative.dll are refused and leave no handle open; the same for the list of the programs
     (SelfX.Binaries.json, -List Binaries, used by the package wizard); Import-SelfXNative refuses before it loads
     anything; Initialize-SelfXNative returns $false when the check fails; without the library the pipe client cannot confirm
-    the service (no action is sent, a reading request is); the window, the status icon and the pipe client use the library
+    the service (no request is sent, also no reading one); the window, the status icon and the pipe client use the library
     only after Initialize-SelfXNative and compile nothing on the device. With a built Bin\Native\SelfXNative.dll the real
     library is also loaded and its invalid inputs are checked (nothing is changed: no window, no icon, no service).
     The window helpers of SelfXNative.ps1: Get-SelfXMaterialMode (table of all fallback cases), Get-SelfXTransparencyEnabled
@@ -27,7 +27,7 @@
     Name    : Test-NativeLoad.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI; not installed)
-    Version : 3.1.2
+    Version : 3.1.4
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -59,6 +59,9 @@
                                               values measured for B34.
     3.1.2    2026-12-03  fubu2k               B67: seventeen methods (ResendMaximizedSize): refuses zero, invalid, foreign, other-thread and not maximized
                                               windows; a maximized window of this thread gets WM_SIZE and stays maximized at its size.
+    3.1.3    2026-12-06  fubu2k               F11: without the library the pipe client sends no request at all (also no PING, STATUS or HEALTH).
+    3.1.4    2026-12-06  fubu2k               F9: without the library a request to a published pipe name (-Published) is refused before anything is
+                                              sent, also PING, and counts as not sent; control without -Published on a test pipe (network denied)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -228,17 +231,55 @@ try {
 	Close-Handle
 	Assert-Equal ($null -eq ('SelfX.SelfXNative' -as [type])) $true 'no type SelfX.SelfXNative was created by the stand-in tests'
 
-	# --- the pipe client without the library: the server cannot be confirmed (-1), so no action is sent ---
+	# --- the pipe client without the library: the server cannot be confirmed (-1), so no request is sent (F11: also no PING, STATUS, HEALTH) ---
 	. (Join-Path $sources 'SelfXServiceClient.ps1')
 	$unconnected = New-Object System.IO.Pipes.NamedPipeClientStream('.', ('SelfX.Test.' + [guid]::NewGuid().ToString('N')), [System.IO.Pipes.PipeDirection]::InOut)
 	try {
 		Assert-Equal (Get-SelfXPipeServerState -Pipe $unconnected) -1 'pipe client: without SelfXNative.dll the state cannot be determined'
-		Assert-Throws { Test-SelfXPipeServer -Pipe $unconnected -RequireConfirmed } 'could not be confirmed' 'pipe client: without SelfXNative.dll an action is not sent'
-		$readAllowed = $true
-		try { Test-SelfXPipeServer -Pipe $unconnected } catch { $readAllowed = $false }
-		Assert-Equal $readAllowed $true 'pipe client: without SelfXNative.dll a reading request is still sent'
+		Assert-Throws { Test-SelfXPipeServer -Pipe $unconnected } 'could not be confirmed' 'pipe client: without SelfXNative.dll no request is sent (an action, PING, STATUS or HEALTH)'
 	}
 	finally { $unconnected.Dispose() }
+
+	# F9: a name published in the service key (-Published) needs the confirmed service for every request, also PING: without the library
+	# nothing is sent and the request counts as not sent (the client may then try the fixed name). Control: the same pipe without
+	# -Published (a test name) gets the request. The server is a pipe of this test (network access denied) in a thread of its own.
+	Add-Type -AssemblyName System.IO.Pipes.AccessControl
+	$f9Server = {
+		param([string]$Name, [string]$Sid)
+		$security = New-Object System.IO.Pipes.PipeSecurity
+		$security.AddAccessRule((New-Object System.IO.Pipes.PipeAccessRule((New-Object System.Security.Principal.SecurityIdentifier('S-1-5-2')), [System.IO.Pipes.PipeAccessRights]::FullControl, [System.Security.AccessControl.AccessControlType]::Deny)))
+		$security.AddAccessRule((New-Object System.IO.Pipes.PipeAccessRule((New-Object System.Security.Principal.SecurityIdentifier($Sid)), [System.IO.Pipes.PipeAccessRights]::FullControl, [System.Security.AccessControl.AccessControlType]::Allow)))
+		$server = [System.IO.Pipes.NamedPipeServerStreamAcl]::Create($Name, [System.IO.Pipes.PipeDirection]::InOut, 1, [System.IO.Pipes.PipeTransmissionMode]::Byte, [System.IO.Pipes.PipeOptions]'Asynchronous, FirstPipeInstance', 0, 0, $security)
+		try {
+			if (-not $server.WaitForConnectionAsync().Wait(10000)) { return 'no connection' }
+			$buffer = New-Object byte[] 64
+			$read = $server.ReadAsync($buffer, 0, $buffer.Length)
+			if (-not $read.Wait(3000) -or $read.Result -le 0) { return '' }
+			$text = [Text.Encoding]::UTF8.GetString($buffer, 0, $read.Result)
+			$answer = [Text.Encoding]::UTF8.GetBytes("PONG 1.3.0`n")
+			$server.Write($answer, 0, $answer.Length)
+			$server.Flush()
+			$server.WaitForPipeDrain()
+			return $text.Trim()
+		}
+		finally { $server.Dispose() }
+	}
+	$f9Sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+	$f9Name = 'SelfX.Test.F9.' + [guid]::NewGuid().ToString('N')
+	$f9Job = Start-ThreadJob -ScriptBlock $f9Server -ArgumentList $f9Name, $f9Sid
+	$f9Sent = $false
+	$f9Error = ''
+	try { [void](Invoke-SelfXPipeRequest -Request 'PING' -PipeName $f9Name -ConnectTimeoutMs 5000 -Published -Sent ([ref]$f9Sent)) } catch { $f9Error = $_.Exception.Message }
+	$f9Received = "$(Receive-Job -Job $f9Job -Wait -AutoRemoveJob)"
+	Assert-Equal ($f9Error -match 'could not be confirmed') $true "pipe client (F9): without SelfXNative.dll a PING to a published name is refused ($f9Error)"
+	Assert-Equal "$f9Sent/$f9Received" 'False/' 'pipe client (F9): nothing is sent to a published name that is not confirmed, and the request counts as not sent'
+	$f9Name = 'SelfX.Test.F9.' + [guid]::NewGuid().ToString('N')
+	$f9Job = Start-ThreadJob -ScriptBlock $f9Server -ArgumentList $f9Name, $f9Sid
+	$f9Sent = $false
+	$f9Answer = ''
+	try { $f9Answer = Invoke-SelfXPipeRequest -Request 'PING' -PipeName $f9Name -ConnectTimeoutMs 5000 -Sent ([ref]$f9Sent) } catch { $f9Answer = 'error: ' + $_.Exception.Message }
+	$f9Received = "$(Receive-Job -Job $f9Job -Wait -AutoRemoveJob)"
+	Assert-Equal "$f9Sent/$f9Received/$f9Answer" 'True/PING/PONG 1.3.0' 'pipe client (F9, control): a test name without -Published gets the request and the flag "sent"'
 
 	# --- window helpers without the library: nothing happens, the window stays opaque ---
 	Assert-Equal ($null -eq ('SelfX.SelfXNative' -as [type])) $true 'helpers: the library is not loaded yet'

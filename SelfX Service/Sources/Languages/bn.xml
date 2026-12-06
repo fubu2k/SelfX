@@ -57,6 +57,7 @@
 	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
+	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -140,6 +141,7 @@
 		<Service_Running_Text>SelfX পরিষেবা চলছে: প্রশাসকের অধিকার সহ একটি ঢাল দ্বারা চিহ্নিত ক্রিয়াকলাপ।</Service_Running_Text>
 		<Service_Unavailable_Text>SelfX পরিষেবা চলছে না: একটি ঢাল দ্বারা চিহ্নিত ক্রিয়াগুলি উপলব্ধ নেই৷</Service_Unavailable_Text>
 		<Service_Busy_Text>আরেকটি কার্যক্রম এখনো চলছে। এটি শেষ না হওয়া পর্যন্ত অপেক্ষা করুন.</Service_Busy_Text>
+		<Service_Waiting_Text>এই ডিভাইসে এখন অন্য একটি কাজ চলছে। আপনার অনুরোধ তার পালার অপেক্ষা করছে এবং তারপর নিজে থেকেই শুরু হবে। অনুগ্রহ করে এই উইন্ডোটি খোলা রাখুন।</Service_Waiting_Text>
 		<Service_OtherSessions_Text>অন্য কোনো ব্যবহারকারী এই ডিভাইসে সাইন ইন থাকলে এই কাজটি করা যায় না। আইটি সহায়তার সঙ্গে যোগাযোগ করুন অথবা আপনি একমাত্র ব্যবহারকারী হলে আবার চেষ্টা করুন।</Service_OtherSessions_Text>
 		<Service_TerminalServer_Text>এই কম্পিউটারে এই কাজটি পাওয়া যায় না, কারণ একসঙ্গে কয়েকজন এটি ব্যবহার করেন। আইটি সহায়তার সঙ্গে যোগাযোগ করুন।</Service_TerminalServer_Text>
 		<Service_NotNeeded_Text>পরীক্ষা আবার ঠিক আছে, তাই এখন এই মেরামতের দরকার নেই। সমস্যা থেকে গেলে আবার পরীক্ষা করুন।</Service_NotNeeded_Text>
@@ -372,6 +374,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Tray_Hidden_Text>আইকনটি লুকানো হয়েছে। আপনি SelfX-এর সেটিংসে এটি আবার দেখাতে পারেন।</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service আপডেট করা হয়েছে। প্রয়োজনে আবার খুলুন।</Tray_Updated_Text>
 		<Tray_Checking_Text>ডিভাইসের অবস্থা পরীক্ষা করা হচ্ছে ...</Tray_Checking_Text>
+		<Tray_Waiting_Text>এই ডিভাইসে এখন অন্য একটি কাজ চলছে। আপনার অনুরোধ তার পালার অপেক্ষা করছে এবং তারপর নিজে থেকেই শুরু হবে।</Tray_Waiting_Text>
 		<Plain_What_Label>কী ঘটবে</Plain_What_Label>
 		<Plain_Why_Label>কেন এটি সাহায্য করে</Plain_Why_Label>
 		<Plain_Keeps_Label>কী অপরিবর্তিত থাকে</Plain_Keeps_Label>

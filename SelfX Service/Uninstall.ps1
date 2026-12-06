@@ -32,7 +32,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.13
+    Version : 3.1.14
 
     History:
     Version  Date        Author               Change
@@ -84,6 +84,7 @@
                                               (delete by path) removed; the transcript ends before the folder is deleted
     3.1.13   2026-12-06  fubu2k               F15/F16/F24: also removes the work folders of the private copy of -ConfigOnly (InstallFolder.SystemConfigStage,
                                               .SystemConfigOld, .SystemConfigStage.Failed); the private copy System is removed with the install folder
+    3.1.14   2026-12-06  fubu2k               F9: removes HKLM\SOFTWARE\SelfX\Service (key in which the service publishes its pipe name, created by Install.ps1)
 #>
 
 [CmdletBinding()]
@@ -657,6 +658,13 @@ Try
 	Try { $DiagnosticsBase.DeleteSubKeyTree('SOFTWARE\SelfX\Diagnostics', $false) } Finally { $DiagnosticsBase.Dispose() }
 }
 Catch { Write-Output "HKLM\SOFTWARE\SelfX\Diagnostics could not be removed: $($_.Exception.GetType().Name)" }
+# F9: the service key (PipeName, the pipe name that the service published; created by Install.ps1; 64-bit view).
+Try
+{
+	$ServiceKeyBase = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
+	Try { $ServiceKeyBase.DeleteSubKeyTree('SOFTWARE\SelfX\Service', $false) } Finally { $ServiceKeyBase.Dispose() }
+}
+Catch { Write-Output "HKLM\SOFTWARE\SelfX\Service could not be removed: $($_.Exception.GetType().Name)" }
 
 # Close open SelfX windows and status icons of all signed-in users: they use the install folder (working
 # directory, scripts) and would otherwise make the uninstallation fail. SelfX.exe /tray runs as long as the status icon runs

@@ -254,44 +254,13 @@ namespace SelfX
                     catch { }
                 }
                 if (deleted > 0) Log("Log housekeeping: " + deleted + " log file(s) older than " + days + " days deleted.");
-                deleted += CleanupDebugLogFiles();
+                // F8: SelfXService.log.2.old and .3.old are older files of the normal rotation now (LogOldFiles in every mode) and stay
+                // with Log_Retention_Days like .old (before: deleted 14 days after debug mode, R1-A1).
             }
             catch (Exception ex)
             {
                 Log("Log housekeeping error: " + ex.Message);
             }
-            return deleted;
-        }
-
-        /// <summary>
-        /// R1-A1: the older files that only debug mode makes (SelfXService.log.2.old up to the number DebugLogOldFiles) are deleted
-        /// MaxRunFileDays after their last change once debug mode is off, like the run files; the normal rotation never touches them
-        /// and Log_Retention_Days (default 90) would keep them much longer. SelfXService.log.old is the file of the normal mode and
-        /// stays with the retention. Only plain files (no link), under logLock (no rotation meanwhile). Returns the number deleted.
-        /// </summary>
-        int CleanupDebugLogFiles()
-        {
-            if (!dataFolderSafe || debugActive) return 0;
-            DateTime limit = (debugClockForTest ?? DateTime.UtcNow).AddDays(-MaxRunFileDays);
-            string path = Path.Combine(logDirectory, "SelfXService.log");
-            int deleted = 0;
-            lock (logLock)
-            {
-                for (int number = 2; number <= DebugLogOldFiles; number++)
-                {
-                    try
-                    {
-                        FileInfo file = new FileInfo(DebugLogOldName(path, number));
-                        if (!file.Exists || (file.Attributes & FileAttributes.ReparsePoint) != 0) continue;
-                        if (file.LastWriteTimeUtc >= limit) continue;
-                        file.Delete();
-                        deleted++;
-                    }
-                    catch (IOException) { }
-                    catch (UnauthorizedAccessException) { }
-                }
-            }
-            if (deleted > 0) Log("Log housekeeping: " + deleted + " older file(s) of the debug mode deleted (" + MaxRunFileDays + " days after their last change).");
             return deleted;
         }
 

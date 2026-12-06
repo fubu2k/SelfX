@@ -305,7 +305,7 @@ installation.
 | Signed package without `-TrustedSigner` | Refused (the catalog in `Config` is in no list), with a hint to the parameter. |
 | Catalogs on the device | In the mode signature both catalogs are installed next to their lists: `SelfX.Code.cat` (top of the package) into `App`, `Config\SelfX.Config.cat` into `Config`. The service checks the lists against them before every start. In the mode hash no catalog is installed. |
 | `Detection.ps1` | The anchor must exist with `Mode` = `Hash` or `Signature`; the mode itself is not judged. An installation without the anchor is not detected and is installed again. |
-| `Uninstall.ps1` | Removes `HKLM\SOFTWARE\SelfX\Trust` (and `HKLM\SOFTWARE\SelfX\Diagnostics`, the key of the [debug mode](#debug-mode-service)). |
+| `Uninstall.ps1` | Removes `HKLM\SOFTWARE\SelfX\Trust` (and `HKLM\SOFTWARE\SelfX\Diagnostics`, the key of the [debug mode](#debug-mode-service), and `HKLM\SOFTWARE\SelfX\Service`, the key of the [pipe name](#pipe-protocol)). |
 | Message of a refusal | The signature check runs before the log folder is prepared, so its message is not in `Install.log`. It is written to the error stream; run the install command in an elevated console to read it. |
 
 **Revocation.** `Install.ps1` uses the check of Windows (`Get-AuthenticodeSignature`). The address of the
@@ -571,12 +571,65 @@ access denied). One request is one line of at most 512 characters; the service a
 | `RUN <script>.ps1` | `DONE <exit code> <run id>`, `TIMEOUT <run id>`, `BUSY` or `ERROR <reason>` |
 | `APPRETRY <app id>` | as `RUN` |
 
+**Pipe name.** Windows does not protect pipe names: while the service is stopped (update, restart, crash) any signed-in user
+can create a pipe named `SelfX.Service`. The service never joins such a pipe: its first instance is always created with
+`FirstPipeInstance`, and every further instance only while an instance of the service still exists. When another process
+holds the fixed name, the service listens on a fallback name instead: `SelfX.Service.` followed by 32 lower-case hexadecimal
+characters (128 bits from the cryptographic random number generator of .NET), created with `FirstPipeInstance` and the same
+rights; a name that is taken too is replaced by a new one. It writes the log line and event 4001 (the fixed text names the
+fallback, not the name). After the instance exists, the service publishes its name in the value `PipeName` of
+`HKLM\SOFTWARE\SelfX\Service` (on the fixed name it publishes the fixed name). `Install.ps1` creates this key with the rights
+of the trust anchor (owner Administrators; SYSTEM and Administrators full control, users read; not inherited; all by SID);
+`Uninstall.ps1` removes it. The service never creates the key and writes only while the key is protected (the rule of the
+trust anchor); otherwise it publishes nothing, logs the reason and writes event 4020 (rate limited). The window and the status
+icon (`SelfXServiceClient.ps1`) read the value only when the key is protected and only in exactly the form of a fallback name;
+anything else means the fixed name. On a published name the pipe server must be confirmed as the running service for every
+request, also `PING`, `STATUS` and `HEALTH`; when that fails before anything was sent, the client tries the fixed name once,
+under its usual check. No request, file, environment variable or place that a user can write influences the name. Windows
+and status icons that were started before an update with this change know only the fixed name until they are restarted. To
+end its wait for a connection at a stop, the service connects to its own current name with the impersonation level
+`Anonymous`, so a pipe of another process under that name could never act with the token of the service.
+
 **HEALTH next to RUN.** `HEALTH` has a slot of its own and one waiting place; a further request is `BUSY` at once (R34), and each user
 has at most one `HEALTH` request running or waiting (R05). While a repair runs, `HEALTH` is refused (R06), also a request that waited
 for the health slot and finds a repair running when its turn comes. A repair that starts while a check runs is not held back and runs next to it, each in its own job object. A check in the middle of a repair can therefore show for a
-moment a status from before the repair; the window asks the row again after the repair. The health runs themselves stay one at a time
+moment a status from before the repair; the window asks the row again after the repair. The one exception: while another caller waits in
+the queue for an action before it, the repair waits for its turn (R38, [One slot with a queue](#pipe-protocol)). The health runs themselves stay one at a time
 (`healthLock`, also the background check), so the status cache `Health.json`, `Health.reported.json`, `Apps.reported.json` and the inventory file have one
 writer at a time.
+
+**One slot with a queue.** One System action (`RUN`, `APPRETRY`) and one check (`HEALTH`, background check) run at a time: `RUN` and
+`APPRETRY` are `BUSY` while an action runs (R19), `HEALTH` while an action runs (R06); behind a running check one `HEALTH` request may wait
+in the waiting place. While a check runs, an action runs next to it as before; it is `BUSY` (R38) only while another caller waits in the
+queue for an action (`RUN`, `APPRETRY`) before it, because the free run slot would otherwise go to the caller that asks again fastest.
+Callers that wait for a check do not hold an action back. So that one user cannot keep the slot by starting the next long action right after the
+last one, a caller that gets `BUSY` because the slot is busy is put at the end of a queue (key: the SID of its token, one entry per SID,
+at most 16 callers, `TurnQueueMaxLength`); the answer stays `BUSY`. A caller that finds the queue full is refused as before, with a note in
+the log line. An entry ends when its caller does not ask again within 20 seconds (`TurnEntryExpirySeconds`). When the slot becomes free,
+it is kept for the first caller of the queue for at most 20 seconds (`TurnReservationSeconds`); every other `RUN`, `APPRETRY` and `HEALTH`
+is `BUSY` then (R37) and is put in the queue. The reservation ends when that caller takes the slot; a reservation that is not used in time
+goes to the next caller. While an action runs next to a check, the end of the first of the two keeps nothing; the free slot is kept when
+the second ends. A caller that holds the action slot or the health slot is never put in the queue by its own requests: when it asks again after its run,
+it comes after every caller that waits. The waiting place of `HEALTH` goes only to the first caller of the queue (otherwise R34). The
+window and the status icon send `RUN`, `APPRETRY` and `HEALTH` again every 5 seconds while the answer is `BUSY` (`SelfXTurnRetryMs` in
+`SelfXServiceClient.ps1`, for at most 130 minutes, `SelfXTurnMaxWaitSeconds`: longer than the longest action) and say that the request
+waits for its turn; *Fix all problems* waits as well. `STATUS` and `PING` take no turn. A user who starts one long action after the other
+and a user who waits therefore take turns, one action each: the waiting user waits at most for the rest of the running action (at most
+its timeout, 7200 s) and one turn for each caller before it in the queue. Every refusal at the slot (R06, R07, R19, R34, R37, R38) goes
+through the rate limit of the log (*limited* in the list of reason codes) and writes no event, so a window that asks again every 5 seconds
+cannot fill `SelfXService.log`.
+
+The background check joins the queue after three tries in a row that found the slot busy (`BackgroundTurnAfterPostponements`, one try
+every 120 seconds); its entry has a fixed key and does not end. When the slot is kept for it, the service wakes it, and it starts without
+the check of the processor load: it already waited behind the actions of the queue. After five tries in a row that were postponed because
+of the processor load (`MaxCpuPercent` of `Health_Config.xml`, `BackgroundMaxLoadPostponements`, about 10 minutes) it starts without that
+check, so a busy loop above the limit cannot postpone the check of the device for good. A background check that is not due, switched off
+or on battery leaves the queue.
+
+**Caller without a SID.** Every limit per user (pauses, `HEALTH` in progress, the queue of the slot) uses the SID of the caller's token,
+never the account name; there is no shared key for callers without a SID. A caller whose SID cannot be read (for example a client that
+connects at the impersonation level `Anonymous`) gets nothing but `PING` and `STATUS`; every other request is refused with R36. The window
+and the status icon connect at the level `Identification` (`SelfXServiceClient.ps1`), at which the service reads the SID.
 
 **Run ID.** Every run (`RUN`, `APPRETRY`, `HEALTH`, background check) gets a run ID: 8 characters of the alphabet
 `23456789ABCDEFGHJKMNPQRSTVWXYZ` (no 0, 1, I, L, O, U, which are easy to mix up), drawn from the cryptographic random
@@ -634,7 +687,7 @@ change the key are SYSTEM or Administrators; a rule that is only inherited furth
 after the last change of the key; a last change more than 5 minutes in the future is invalid. While it is on, the service sets
 `SELFX_DEBUG` = `1` for every start except the background check (after the removal of the inherited `SELFX_*` values), writes
 a run file per action into `%ProgramData%\SelfX\Logs\Runs` (SYSTEM and administrators only, the rights of `Logs`), a trace
-line per pipe request into `SelfXService.log` and keeps that log larger. Events: 4016 (on), 4017 (off), 4018 (key not
+line per pipe request into `SelfXService.Requests.log` (20 lines a minute; the logs keep their size). Events: 4016 (on), 4017 (off), 4018 (key not
 protected). A policy can switch it on too (`DebugUntilUtc` in `HKLM\SOFTWARE\Policies\SelfX`; 72 hours from the first time
 the service sees the value; event 4019 when the policy key is not protected). No request switches the debug mode and nothing that is allowed depends on it. `Write-SelfXLog` writes the level
 `Debug` in the machine folder only with `SELFX_DEBUG` = `1`; in a user log only while the user switch in `HKCU`
@@ -655,6 +708,42 @@ The start line, the end line and the refusals of a checked script name (`[Rnn] R
 name and no text of a request can stand in front of it. Background runs have no start line and no SID. The SID is new in
 `SelfXService.log` (only SYSTEM and administrators read it); the script log and the run file already had it.
 
+<a id="two-service-logs"></a>
+**Two service logs.** The service writes two files into `%ProgramData%\SelfX\Logs` (the same folder with the same checks):
+
+- `SelfXService.log` is the audit trail: lines of the service (start, stop, policy, debug mode, background check), the start and the
+  end line of every action (`RUN`, `APPRETRY`, repair) with the SID of the caller and the run ID, and the problems of the checks before
+  a start (R21 to R30, R32). The end line carries at most 8 lines and 256 characters of the output; when the output is longer, the line
+  `[output shortened; the whole output of run <run id> is in SelfXService.Requests.log]` follows.
+- `SelfXService.Requests.log` takes what a request can cause at will: every refusal (also `BUSY`), request errors (R31), connection
+  and listener errors, the line of a connection without a complete request, the start and end lines of `HEALTH` runs of a request, the
+  trace of the debug mode, and the whole output of an action (`Output of run <run id> of '<script>' for <SID>: <n> characters.` with
+  the output lines below it).
+
+The lines of requests share one limit of 20 lines a minute; the rest is counted in one summary line. A problem of the checks before a
+start (R21 to R30, R32) goes to the audit log at most once per reason code and hour, whoever caused it (an action, a `HEALTH` request,
+the background check) and whatever its text (another script, file or run ID); every further line of that code in the hour goes to the
+request log. A file of the check that another program holds (every user who may read an installed file can open it without sharing) is
+R40: one line of fixed text in the request log, never in the audit log; the start is refused as before. One caller SID can start at
+most 20 System actions (`RUN` and `APPRETRY` together) in a sliding hour, also an elevated administrator; a further request gets `BUSY`
+(R39). A caller whose SID cannot be read gets nothing but `PING` and `STATUS` (R36): every limit per user is keyed by that
+SID, there is no shared key. Both hourly limits are kept over a restart of the service or of the device: the service writes the start
+times and the time of each check problem line to `%ProgramData%\SelfX\Cache\AuditLimits.json` (SYSTEM and administrators only; SIDs,
+reason codes and times, nothing else) and reads it once when it starts. A record that cannot be read or is not in the form that the
+service writes is not used: both limits start empty and one line of the audit log says so. Each file rotates at 5 MB and keeps three
+older files (`.old`, `.2.old`, `.3.old`), in every mode: at most 40 MB together (plus one entry per file). `Log_Retention_Days`
+deletes older files as before.
+
+What a standard user can do to the audit log in one hour: 20 actions of about 1 KB each (start line, end line, 256 characters of
+output, marker; about 1.5 KB with output outside ASCII), so about 20 KB (30 KB). The problems of the checks add at most 11 lines an
+hour for all users together (11 codes, at most 600 characters each): about 7 KB (about 20 KB with text outside ASCII). `HEALTH`
+requests, refusals and errors add nothing. That is at most about 27 KB an hour or 650 KB a day (about 50 KB and 1.2 MB). The audit log
+and its three older files hold 20 MB; a line is pushed out only after at least 15 MB of later lines, so after about 23 days at the
+earliest (about 12 days with text outside ASCII). A restart of the device does not reset the limits, but adds the start and stop
+lines of the service (about 1 KB) and takes about a minute: a user who also restarts the device without a pause adds at most about
+60 KB an hour more, about 2 MB a day in all, and needs about 7 days (about 6 days). The report of *Send logs to support* reads both
+files and all older files and assigns lines only by the SID.
+
 **Older windows and services.** The client accepts `DONE <code>` and `TIMEOUT` without a run ID (service before 1.3.0)
 and with one; after the code only a run ID in the exact form is allowed, anything else makes the answer an error. A window
 before 1.3.0 reads `DONE <code> <run id>` as an error and `TIMEOUT <run id>` still as a timeout. This mix does not occur in
@@ -665,8 +754,11 @@ included, before it copies the new version.
 log line (`[R15] Request for '<script>' from <SID> (<user>) refused: another user is signed in.`). Answers that a window or the status icon compares (`PONG`, `STATUS`,
 `HEALTH`, `UNAVAILABLE`, `DONE`, `TIMEOUT`, `BUSY`, `ERROR OtherSessions`, `ERROR TerminalServer`, `ERROR NotNeeded`, `ERROR Unknown app`) never change; every other
 `ERROR` text reaches the window as a plain error. A code keeps its meaning; a new reason gets the next free number. Refusals that are logged at most 20 times per minute (rate
-limit) are marked with *limited*. The rest is counted and named in one log line about 15 seconds after the minute at the latest and when the
-service stops; a refusal with an event (4002) writes it also when its line is left out (the event log has its own limit, then 4099).
+limit) in `SelfXService.Requests.log` are marked with *limited* (every refusal of a request, also `BUSY`). The rest is counted and named in one log line about 15 seconds after the minute at the latest and when the
+service stops; a refusal with an event (4002) writes it also when its line is left out (the event log has its own limit, then 4099). R21 to
+R30 and R32 are problems of the checks before a start: the first line of each code in an hour is in `SelfXService.log`, every further
+one in `SelfXService.Requests.log` (limited); R40 is only in `SelfXService.Requests.log` (limited), see
+[Two service logs](#two-service-logs).
 
 | Code | Answer | Reason |
 |---|---|---|
@@ -688,7 +780,7 @@ service stops; a refusal with an event (4002) writes it also when its line is le
 | R16 | `ERROR OtherSessions` | `OtherSessions` = `Block` and the sessions cannot be read (limited, event 4002) |
 | R17 | `ERROR NotNeeded` | repair with `When="NotOK"` whose check is OK in the status cache (limited, event 4002) |
 | R18 | `BUSY` | the same action again within the pause of 15 s (limited, event 4002) |
-| R19 | `BUSY` | another action is running |
+| R19 | `BUSY` | another action is running (limited) |
 | R20 | `ERROR Unknown app` | `APPRETRY`: the app is not in the IME cache or needs no retry (limited, event 4002) |
 | R21 | `ERROR Service is stopping` | the service is stopping |
 | R22 | `ERROR Data folder is not protected` | `%ProgramData%\SelfX` is not protected (nothing is written to the log then; event 4004) |
@@ -700,11 +792,16 @@ service stops; a refusal with an event (4002) writes it also when its line is le
 | R28 | `ERROR Installed files are not intact` | trust anchor missing, invalid or not protected (event 4006) |
 | R29 | `ERROR Installed files are not intact` | trust mode Signature: signature check failed (event 4007) |
 | R30 | `ERROR Installed files are not intact` | files differ from `SelfX.Code.json` / `SelfX.Config.json` (event 4005) |
-| R31 | `ERROR Internal error` | unexpected error while a request was processed (type and cleaned message in the log) |
+| R31 | `ERROR Internal error` | unexpected error while a request was processed (type and cleaned message in the log; limited) |
 | R32 | `ERROR Process control is not available` | the job object of the run could not be created, or PowerShell could not join it (the run does not start or is ended; [Job object per run](#job-object-per-run)) |
 | R33 | as the run (`DONE <code> <run id>`) | no refusal: processes of the run still ran 500 ms after PowerShell had ended and were ended with the job (log line with the run ID, `, R33: <n> processes ended` in the end line) |
-| R34 | `BUSY` | a `HEALTH` request while a health run is in progress and the one waiting place (`MaxWaitingHealthRequests` = 1) is taken |
+| R34 | `BUSY` | a `HEALTH` request while a health run is in progress and the one waiting place (`MaxWaitingHealthRequests` = 1) is taken, or other callers wait before it in the queue of the slot ([One slot with a queue](#pipe-protocol)) (limited) |
 | R35 | `ERROR Action is not allowed` | `RUN` or `APPRETRY` of a script that the policy blocks (`BlockedActions` in `HKLM\SOFTWARE\Policies\SelfX`); for every caller, also for elevated administrators ([Policies](Policies.md)) |
+| R36 | `ERROR Action is not allowed` | a request other than `PING` and `STATUS` from a caller whose SID cannot be read from its token, for example a client at the impersonation level `Anonymous` ([Caller without a SID](#pipe-protocol)) (limited, event 4002) |
+| R37 | `BUSY` | `RUN`, `APPRETRY` or `HEALTH` while the free slot is kept for another caller of the queue for at most 20 s ([One slot with a queue](#pipe-protocol)) (limited) |
+| R38 | `BUSY` | `RUN` or `APPRETRY` while a check of the device status runs (of a user or the background check) and another caller waits in the queue for an action before it ([One slot with a queue](#pipe-protocol)) (limited) |
+| R39 | `BUSY` | `RUN` or `APPRETRY` when the caller SID already started 20 System actions in the last hour (`MaxActionStartsPerUserPerHour`, sliding; also elevated administrators) (limited, event 4002) |
+| R40 | `ERROR Installed files are not intact` | a file of the check before a start is in use: another program holds it open without read sharing or locks a part of it, so it cannot be read; the start is refused as before (with `Service_FileCheck` = `Audit` a listed file is started anyway, as before). One line of fixed text without the file name (limited; no event of its own, event 4005 or 4007 of the check as before) |
 
 `STATUS` answers `UNAVAILABLE TerminalServer` without a code and without a log line: it is the normal state answer on a
 terminal server, and the status icon of every user asks regularly.

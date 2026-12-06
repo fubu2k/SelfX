@@ -218,16 +218,17 @@ namespace SelfX
                 if (joined != policyProblemsLogged) { policyProblemsLogged = joined; problems = joined; }
                 if (unknown != policyUnknownIdsLogged) { policyUnknownIdsLogged = unknown; reportUnknown = unknown != null; }
             }
-            if (reportUnsafe) Log("The policy key HKLM\\" + PolicyKeyPath + " is not used (" + policy.Problem + "); no policy applies.");
+            // F8: once per change, so always in the audit log (also when a request noticed the change).
+            if (reportUnsafe) LogAudit("The policy key HKLM\\" + PolicyKeyPath + " is not used (" + policy.Problem + "); no policy applies.");
             if (writeUnsafeEvent &&
                 !SecurityEvent(EventPolicyUnsafe, EventLogEntryType.Warning, "The SelfX policy key HKLM\\" + PolicyKeyPath + " can be changed by an account other than SYSTEM or Administrators; no policy applies. See the SelfX log."))
             {
                 // Not written: the next report tries again (only while the key is still unprotected).
                 lock (policyReportLock) { policyUnsafeEventWritten = false; }
             }
-            if (protectedAgain) Log("The policy key HKLM\\" + PolicyKeyPath + " is protected again.");
-            if (problems != null) Log("Policy: values not used: " + problems + ".");
-            if (reportUnknown) Log("Policy: BlockedActions names Ids that no entry of the catalog carries (they block nothing): " + unknown + ".");
+            if (protectedAgain) LogAudit("The policy key HKLM\\" + PolicyKeyPath + " is protected again.");
+            if (problems != null) LogAudit("Policy: values not used: " + problems + ".");
+            if (reportUnknown) LogAudit("Policy: BlockedActions names Ids that no entry of the catalog carries (they block nothing): " + unknown + ".");
         }
 
         /// <summary>

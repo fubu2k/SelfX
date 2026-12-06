@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.12
+    Version: 3.1.17
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -63,6 +63,24 @@
                                               adapters cannot be read, terminal server only with the rows of the class Server)
     3.1.12   2026-12-05  fubu2k               R7: the service is the folder Service\SelfXService (partial files): built from there, the pause of
                                               the service is read from all its files
+    3.1.13   2026-12-06  fubu2k               F14: CheckedAt of a row is UTC; a single check of another row keeps the own time of an old not-OK row, so
+                                              the rule of the service for When="NotOK" (AnyHealthRowNotOk) does not count it; a single check of the
+                                              row itself gives it a new time (still not OK counts, OK again does not)
+    3.1.14   2026-12-06  fubu2k               F11: the pipe server check refuses every request (also PING, STATUS, HEALTH) when the server is undetermined,
+                                              the check fails or the state is unexpected; STATUS, HEALTH, a single check and PING then show "not available"
+                                              and the answer is not read
+    3.1.15   2026-12-06  fubu2k               F9: the published pipe name (test key below HKCU): only from a protected key, only REG_SZ in the exact
+                                              form of a fallback name; the choice of the name with mocks (published name first, the fixed name once
+                                              when nothing was sent, no repeat after a request was sent, another pipe name as given)
+    3.1.16   2026-12-06  fubu2k               F8: rejected requests are in SelfXService.Requests.log (not in SelfXService.log); LimitKey takes the SID only
+                                              and has no key for a caller without SID
+    3.1.17   2026-12-06  fubu2k               F10: the limit key is the SID only (no fallback by user name); with -WaitForTurn the client sends
+                                              HEALTH, RUN and APPRETRY again while the answer is BUSY (interval, maximum time, WaitState, only BUSY
+                                              is sent again, an error of the connection ends the wait); without it one request as before;
+                                              Get-SelfXHealthCheckInfo and Get-SelfXStatusData pass -WaitForTurn and -WaitState only when given;
+                                              the window waits with System actions, app retries and checks (not the cached status), the status
+                                              icon with its full check and says so with Tray_Waiting_Text (the text of the window without the
+                                              sentence about the window, checked in every language file)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -935,6 +953,92 @@ try {
     Assert-Throws { Get-SelfXServiceHealthReport -Id Service -Name ('ä' * 150) } 'Overlong check name rejected'
     $script:response = 'BUSY'
     Assert-Throws { Get-SelfXServiceHealthReport } 'Busy is explicit'
+    # F10: the service keeps a user's place in the queue of its slot only while the user asks again. With -WaitForTurn the client sends
+    # HEALTH, RUN and APPRETRY again while the answer is exactly BUSY, every SelfXTurnRetryMs and at most SelfXTurnMaxWaitSeconds; WaitState
+    # gets the time of the last BUSY (the window shows a waiting text with it). The times are made short here.
+    Assert-Equal "$Script:SelfXTurnRetryMs/$Script:SelfXTurnMaxWaitSeconds" '5000/7800' 'F10: the client asks again every 5 s for at most 130 minutes'
+    & {
+        $savedRetryMs = $Script:SelfXTurnRetryMs
+        $savedMaxWait = $Script:SelfXTurnMaxWaitSeconds
+        $Script:SelfXTurnRetryMs = 20
+        try {
+            function Invoke-SelfXServiceRequest { param($Request, $PipeName) $script:turnRequests.Add("$Request"); if ($script:turnAnswers.Count -gt 0) { $script:turnAnswers.Dequeue() } else { 'BUSY' } }
+            function New-TurnAnswers([string[]]$Answers) { $script:turnRequests = [System.Collections.Generic.List[string]]::new(); $script:turnAnswers = [System.Collections.Generic.Queue[string]]::new([string[]]@($Answers)) }
+            $turnOk = 'HEALTH ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('[{"Id":"IME","Name":"","Status":"OK","Detail":"Running"}]'))
+            $waitState = [hashtable]::Synchronized(@{})
+            New-TurnAnswers @('BUSY', 'BUSY', $turnOk)
+            Assert-Equal (@(Get-SelfXServiceHealthReport -Id IME -WaitForTurn -WaitState $waitState)[0].Status) OK 'F10: HEALTH with WaitForTurn returns the answer of its turn'
+            Assert-Equal ($script:turnRequests -join '|') 'HEALTH IME|HEALTH IME|HEALTH IME' 'F10: HEALTH with WaitForTurn is sent again while the answer is BUSY'
+            Assert-Equal ($waitState['LastBusyUtc'] -is [datetime]) $true 'F10: WaitState gets the time of the last BUSY'
+            Assert-Equal (Test-SelfXServiceTurnWaiting -WaitState $waitState) $true 'F10: the window sees that the request waits for its turn'
+            $waitState['LastBusyUtc'] = [datetime]::UtcNow.AddMinutes(-1)
+            Assert-Equal (Test-SelfXServiceTurnWaiting -WaitState $waitState) $false 'F10: an old BUSY does not count as waiting'
+            Assert-Equal (Test-SelfXServiceTurnWaiting -WaitState $null) $false 'F10: without WaitState nothing waits'
+            New-TurnAnswers @('BUSY', $turnOk)
+            Assert-Throws { Get-SelfXServiceHealthReport -Id IME } 'F10: without WaitForTurn BUSY is explicit'
+            Assert-Equal $script:turnRequests.Count 1 'F10: without WaitForTurn the request is sent once'
+            New-TurnAnswers @('BUSY', 'BUSY', 'DONE 0')
+            $turnResult = Invoke-SelfXSystemAction -Script 'X_Fix.ps1' -WaitForTurn -WaitState $waitState
+            Assert-Equal "$($turnResult.Status)|$($script:turnRequests -join '|')" 'Success|RUN X_Fix.ps1|RUN X_Fix.ps1|RUN X_Fix.ps1' 'F10: RUN with WaitForTurn is sent again while BUSY and returns DONE'
+            New-TurnAnswers @('BUSY', 'DONE 0')
+            Assert-Equal "$((Invoke-SelfXSystemAction -Script 'X_Fix.ps1').Status)|$($script:turnRequests.Count)" 'Busy|1' 'F10: RUN without WaitForTurn: one request, BUSY as before'
+            New-TurnAnswers @('BUSY', 'ERROR Unknown app')
+            $turnResult = Invoke-SelfXAppRetry -AppId '11111111-2222-3333-4444-555555555555' -WaitForTurn
+            Assert-Equal "$($turnResult.Status)|$($script:turnRequests -join '|')" 'AppGone|APPRETRY 11111111-2222-3333-4444-555555555555|APPRETRY 11111111-2222-3333-4444-555555555555' 'F10: APPRETRY with WaitForTurn is sent again while BUSY'
+            # Only exactly BUSY is sent again: every other answer ends the wait at once.
+            foreach ($other in @('ERROR OtherSessions', 'ERROR Action is not allowed', 'BUSY now', 'TIMEOUT')) {
+                New-TurnAnswers @($other, 'DONE 0')
+                [void](Invoke-SelfXSystemAction -Script 'X_Fix.ps1' -WaitForTurn)
+                Assert-Equal $script:turnRequests.Count 1 "F10: the answer '$other' is not sent again"
+            }
+            # After the maximum time the last BUSY is the answer (the window shows its busy message).
+            $Script:SelfXTurnMaxWaitSeconds = 0
+            New-TurnAnswers @('BUSY', 'BUSY', 'DONE 0')
+            Assert-Equal "$((Invoke-SelfXSystemAction -Script 'X_Fix.ps1' -WaitForTurn).Status)|$($script:turnRequests.Count)" 'Busy|1' 'F10: after the maximum time the client stops asking and reports BUSY'
+            $Script:SelfXTurnMaxWaitSeconds = $savedMaxWait
+            # The status job of the window (Get-SelfXStatusData Full and Single) asks again while BUSY when it is given -WaitForTurn.
+            New-TurnAnswers @('BUSY', $turnOk)
+            $turnData = Get-SelfXStatusData -Mode Full -WaitForTurn -WaitState $waitState
+            Assert-Equal "$($turnData.Ok)|$($script:turnRequests -join '|')" 'True|HEALTH|HEALTH' 'F10: the full status of the window waits for its turn'
+            New-TurnAnswers @('BUSY', $turnOk)
+            $turnData = Get-SelfXStatusData -Mode Single -Id IME -WaitForTurn -WaitState $waitState
+            Assert-Equal "$($turnData.Ok)|$(@($turnData.Items)[0].Status)|$($script:turnRequests -join '|')" 'True|OK|HEALTH IME|HEALTH IME' 'F10: the single check of the window waits for its turn'
+            New-TurnAnswers @('BUSY', $turnOk)
+            $turnData = Get-SelfXStatusData -Mode Full
+            Assert-Equal "$($turnData.Ok)|$($script:turnRequests.Count)" 'False|1' 'F10: without WaitForTurn the status job asks once, as before'
+            # An error of the connection ends the wait: the action reports the service as unavailable, as before.
+            function Invoke-SelfXServiceRequest { param($Request, $PipeName) $script:turnRequests.Add("$Request"); throw [System.TimeoutException]::new('no pipe') }
+            New-TurnAnswers @()
+            Assert-Equal "$((Invoke-SelfXSystemAction -Script 'X_Fix.ps1' -WaitForTurn).Status)|$($script:turnRequests.Count)" 'Unavailable|1' 'F10: an error of the connection ends the wait'
+            # Older mocks and callers know only Id and Name: without -WaitForTurn nothing else is passed.
+            function Get-SelfXServiceHealthReport { param($Id, $Name) [pscustomobject]@{ Id = $Id; Name = $Name; Status = 'OK'; Detail = 'x'; Remediation = '' } }
+            Assert-Equal (@(Get-SelfXHealthCheckInfo -Id Disk -Name 'C:')[0].Status) OK 'F10: without WaitForTurn Get-SelfXHealthCheckInfo passes only Id and Name'
+        }
+        finally {
+            $Script:SelfXTurnRetryMs = $savedRetryMs
+            $Script:SelfXTurnMaxWaitSeconds = $savedMaxWait
+        }
+    }
+    # F10: the window waits for its turn with every System action, app retry and check (Full, Single), not with the cached status (STATUS);
+    # the status icon waits with its full check ("Check now") only.
+    $windowTurnSource = [IO.File]::ReadAllText("$sources\Self_X.ps1")
+    Assert-Equal $windowTurnSource.Contains("'Invoke-SelfXSystemAction -Script `$SelfXRunScript -WaitForTurn -WaitState `$SelfXWaitState'") $true 'F10: the window waits for the turn of a System action'
+    Assert-Equal $windowTurnSource.Contains("'Invoke-SelfXAppRetry -AppId `$SelfXRetryAppId -WaitForTurn -WaitState `$SelfXWaitState'") $true 'F10: the window waits for the turn of an app retry'
+    Assert-Equal $windowTurnSource.Contains("If(`$Mode -ne 'Cached') { [void]`$Global:Health_PS.AddParameter('WaitForTurn', `$True).AddParameter('WaitState', `$Global:Health_WaitState) }") $true 'F10: the checks of the window wait for their turn, the cached status does not'
+    $trayTurnSource = [IO.File]::ReadAllText("$sources\SelfX_Tray.ps1")
+    Assert-Equal $trayTurnSource.Contains("If(`$Mode -eq 'Full') { [void]`$Global:Tray_PS.AddParameter('WaitForTurn', `$true).AddParameter('WaitState', `$Global:Tray_WaitState) }") $true 'F10: the full check of the status icon waits for its turn, the cached status does not'
+    Assert-Equal $trayTurnSource.Contains("Show-TrayBalloon 5000 `$Global:Tray_Tool_Name (Get-SelfXString 'Tray_Waiting_Text')") $true 'F10: the status icon says once that its check waits'
+    Assert-Equal $trayTurnSource.Contains("Get-SelfXString 'Service_Waiting_Text'") $false 'F10: the status icon does not use the text of the window (it asks to keep a window open)'
+    # The text of the status icon is the text of the window without its last sentence ("Please keep this window open."), in every language.
+    $trayTextProblems = @(foreach ($languageFile in @(Get-ChildItem -LiteralPath "$sources\Languages" -Filter '*.xml' -File)) {
+        $languageXml = New-Object System.Xml.XmlDocument
+        $languageXml.XmlResolver = $null
+        $languageXml.Load($languageFile.FullName)
+        $windowText = [string]$languageXml.SelectSingleNode('/SelfX_Language/UI/Service_Waiting_Text').InnerText
+        $trayText = [string]$languageXml.SelectSingleNode('/SelfX_Language/UI/Tray_Waiting_Text').InnerText
+        if (-not $trayText -or -not $windowText -or $trayText.Length -ge $windowText.Length -or -not $windowText.StartsWith($trayText, [StringComparison]::Ordinal)) { $languageFile.Name }
+    })
+    Assert-Equal ($trayTextProblems -join ', ') '' 'F10: Tray_Waiting_Text is the text of the window without the sentence about the window, in every language file'
     $script:response = 'HEALTH ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('[{"Id":"IME","Status":"Green","Detail":""}]'))
     Assert-Throws { Get-SelfXServiceHealthReport } 'Invalid status rejected'
     $script:response = 'HEALTH ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('not json'))
@@ -1525,13 +1629,17 @@ try {
             $long = [string]$clean.Invoke($null,@('x' * 5000))
             Assert-Equal "$($long.Length)/$($long.EndsWith('...'))" '603/True' 'Log text: long text shortened'
             # Rejected requests are rate limited: 100 rejected requests write at most 20 lines, none with a line break inside.
-            $logFile = Join-Path $temp 'SelfXService.log'
+            # F8: in the request log of the service, not in the audit log SelfXService.log.
+            $logFile = Join-Path $temp 'SelfXService.Requests.log'
             if (Test-Path -LiteralPath $logFile) { [IO.File]::Delete($logFile) }
             $logRejected = $type.GetMethod('LogRejected',$flags)
             foreach ($i in 1..100) { [void]$logRejected.Invoke($instance,@("Rejected invalid request from TEST: 'x$i`r`nINJECTED'.", 4002, $null)) }
             $lines = @([IO.File]::ReadAllLines($logFile))
             Assert-Equal $lines.Count 20 'Rejected requests: only 20 log lines per minute'
             Assert-Equal @($lines | Where-Object { $_ -notmatch '^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d  Rejected invalid request from TEST' }).Count 0 'Rejected requests: no injected log lines'
+            $auditFile = Join-Path $temp 'SelfXService.log'
+            $auditText = if ([IO.File]::Exists($auditFile)) { [IO.File]::ReadAllText($auditFile) } else { '' }
+            Assert-Equal $auditText.Contains('Rejected invalid request') $false 'Rejected requests: nothing in the audit log SelfXService.log (F8)'
             # Pipe limits (F3): per-user connection limit, pause after an action, key of the limits.
             $static = [Reflection.BindingFlags]'Static,NonPublic'
             $enter = $type.GetMethod('EnterUser',$flags); $leave = $type.GetMethod('LeaveUser',$flags)
@@ -1549,8 +1657,9 @@ try {
             [void]$startCooldown.Invoke($instance,@('RUN|c',-1))
             Assert-Equal $inCooldown.Invoke($instance,@('RUN|c')) $false 'Pause: an expired pause ends'
             $limitKey = $type.GetMethod('LimitKey',$static)
-            Assert-Equal $limitKey.Invoke($null,@('DOM\bob','S-1-5-21-1-1-1-1001')) 'S-1-5-21-1-1-1-1001' 'Limit key: SID of the client token'
-            Assert-Equal $limitKey.Invoke($null,@('DOM\bob',$null)) 'user:DOM\bob' 'Limit key: user name when the SID is unknown'
+            Assert-Equal $limitKey.Invoke($null,[object[]]@('S-1-5-21-1-1-1-1001')) 'S-1-5-21-1-1-1-1001' 'Limit key: SID of the client token'
+            # F10: no fallback by name (CLAUDE.md 3.6); a caller without a SID is refused before any limit (R36), a null SID here fails closed.
+            Assert-Throws { $limitKey.Invoke($null,[object[]]@($null)) } 'Limit key: no key without a SID (no fallback by name)'
             # Pipe deadlines (A4) are tested with the real listener in Test-ServicePipe.ps1.
         } finally { $instance.Dispose() }
     }
@@ -1611,29 +1720,67 @@ try {
         Assert-Equal ([IO.File]::ReadAllText($cache)) $before 'Collection placeholder is not stored'
         [IO.File]::Delete($cache)
 
-        # Pipe server check (F4): a process that is not the running service must be refused before a request is sent.
+        # F14: every row keeps its own time (CheckedAt). A single check of another row rewrites the whole file but not the time of the
+        # old rows, so the rule of the service for When="NotOK" (AnyHealthRowNotOk) does not count an old not-OK row as fresh.
+        $rowRule = [SelfX.SelfXService].GetMethod('AnyHealthRowNotOk', [Reflection.BindingFlags]'NonPublic,Static')
+        Assert-Equal ($null -ne $rowRule) $true 'F14: the service has the rule for the status rows'
+        function Test-RowRule([string]$Name, [int]$MaxAgeMinutes = 60) {
+            return [bool]$rowRule.Invoke($null, [object[]]@([IO.File]::ReadAllText($cache), [string[]]@('Disk'), [string[]]@($Name), [datetime]::UtcNow, [TimeSpan]::FromMinutes($MaxAgeMinutes)))
+        }
+        $oldDisk = New-SelfXHealthResult Disk Error 'full' 'C:'
+        Assert-Equal ([datetime]::Parse($oldDisk.CheckedAt, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind).Kind) ([DateTimeKind]::Utc) 'F14: New-SelfXHealthResult writes CheckedAt as a UTC time'
+        # The last full collection was 90 minutes ago.
+        $oldDisk.CheckedAt = [datetime]::UtcNow.AddMinutes(-90).ToString('o')
+        Update-SelfXHealthCache -Path $cache -Results @((New-SelfXHealthResult IME OK 'a'), $oldDisk)
+        Assert-Equal (Test-RowRule 'C:') $false 'F14: a not-OK row of a full collection 90 minutes ago does not count'
+        Update-SelfXHealthCache -Path $cache -Results @(New-SelfXHealthResult IME OK 'again') -OnlyId IME
+        Assert-Equal (Test-RowRule 'C:') $false 'F14: a single check of another row does not make the old not-OK row count'
+        Assert-Equal (Test-RowRule 'C:' 120) $true 'F14: the old row keeps its own time through the single check of another row'
+        Update-SelfXHealthCache -Path $cache -Results @(New-SelfXHealthResult Disk Error 'still full' 'C:') -OnlyId Disk -OnlyName 'C:'
+        Assert-Equal (Test-RowRule 'C:') $true 'F14: a single check of the row itself that is still not OK gives it a new time'
+        Update-SelfXHealthCache -Path $cache -Results @(New-SelfXHealthResult Disk OK 'free' 'C:') -OnlyId Disk -OnlyName 'C:'
+        Assert-Equal (Test-RowRule 'C:') $false 'F14: a single check of the row itself that is OK again ends the repair'
+        [IO.File]::Delete($cache)
+
+        # Pipe server check (F4, F11): only a server confirmed as the running service gets a request; every other state is refused
+        # before anything is sent, for every request (PING, STATUS, HEALTH, RUN, APPRETRY).
         function Get-SelfXPipeServerState { param($Pipe, $ServiceName) if ($script:pipeStateFails) { throw 'Mock failure' }; $script:pipeState }
         $script:pipeStateFails = $false
         $script:pipeState = 1
-        Test-SelfXPipeServer -Pipe 'pipe'
+        $accepted = $true
+        try { Test-SelfXPipeServer -Pipe 'pipe' } catch { $accepted = $false }
+        Assert-Equal $accepted $true 'Pipe server check: a confirmed server is accepted'
         Assert-Throws { $script:pipeState = 0; Test-SelfXPipeServer -Pipe 'pipe' } 'Pipe server check: a process that is not the service is refused'
-        $script:pipeState = -1
-        Test-SelfXPipeServer -Pipe 'pipe'
-        $script:pipeState = 1; $script:pipeStateFails = $true
-        Test-SelfXPipeServer -Pipe 'pipe'
+        # F11: an undetermined state (SelfXNative.dll not loaded, the service cannot be queried) and a failed check refuse the request (fail closed).
+        Assert-Throws { $script:pipeState = -1; Test-SelfXPipeServer -Pipe 'pipe' } 'F11: pipe server check: an undetermined server is refused'
+        Assert-Throws { $script:pipeState = 1; $script:pipeStateFails = $true; Test-SelfXPipeServer -Pipe 'pipe' } 'F11: pipe server check: a failed check is refused'
         $script:pipeStateFails = $false
-        Assert-Equal $true $true 'Pipe server check: undetermined state and errors do not stop a reading request'
-        # An action (RUN, APPRETRY) needs a confirmed server: undetermined or failed = refused, confirmed = sent.
-        $script:pipeState = 1
-        Test-SelfXPipeServer -Pipe 'pipe' -RequireConfirmed
-        Assert-Throws { $script:pipeState = -1; Test-SelfXPipeServer -Pipe 'pipe' -RequireConfirmed } 'Pipe server check: an action is not sent when the server is undetermined'
-        Assert-Throws { $script:pipeState = 1; $script:pipeStateFails = $true; Test-SelfXPipeServer -Pipe 'pipe' -RequireConfirmed } 'Pipe server check: an action is not sent when the check fails'
-        $script:pipeStateFails = $false
-        Assert-Throws { $script:pipeState = 0; Test-SelfXPipeServer -Pipe 'pipe' -RequireConfirmed } 'Pipe server check: an action is not sent to another process'
+        Assert-Throws { $script:pipeState = 2; Test-SelfXPipeServer -Pipe 'pipe' } 'F11: pipe server check: an unexpected state is refused'
+        $refusal = ''
+        try { $script:pipeState = -1; Test-SelfXPipeServer -Pipe 'pipe' } catch { $refusal = $_.Exception.Message }
+        Assert-Equal $refusal 'The pipe server could not be confirmed as the running SelfX service.' 'F11: pipe server check: an undetermined server gives the refusal "could not be confirmed"'
         $clientText = [IO.File]::ReadAllText("$sources\SelfXServiceClient.ps1")
         Assert-Equal ($clientText.IndexOf('Test-SelfXPipeServer -Pipe $pipe') -gt 0 -and $clientText.IndexOf('Test-SelfXPipeServer -Pipe $pipe') -lt $clientText.IndexOf('$writer.WriteLine($Request)')) $true 'Pipe server check runs before the request is written'
         Assert-Equal ($clientText.Contains('[SelfX.SelfXNative]::GetPipeServerState($Pipe.SafePipeHandle, $ServiceName)')) $true 'Pipe server check compares the pipe server and service process IDs (SelfXNative.dll)'
-        Assert-Equal ($clientText.Contains("Test-SelfXPipeServer -Pipe `$pipe -RequireConfirmed:(`$Request -match '^(RUN|APPRETRY) ')")) $true 'Pipe server check: RUN and APPRETRY require a confirmed server'
+        Assert-Equal ($clientText.Contains('if ($Published -or $PipeName -eq $Script:SelfXDefaultPipeName) { Test-SelfXPipeServer -Pipe $pipe }')) $true 'F11: pipe server check: every request on the pipe of the service (the default or the published name, F9) needs a confirmed server'
+        Assert-Equal ((-not $clientText.Contains('RequireConfirmed')) -and $clientText.Contains('if ($state -ne 1) { throw ')) $true 'F11: pipe server check: no exception for reading requests'
+        # F11: what the window and the status icon show when the server is not confirmed. The request stops at the check (as in
+        # Invoke-SelfXServiceRequest), so the answer of a process that took over the pipe name is never read; the status is "not available".
+        $script:answerRead = $false
+        $script:pipeAnswer = 'STATUS 2026-11-04T10:15:00Z 15 Active ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('[{"Id":"Custom","Name":"Forged","Status":"OK","Detail":"FORGED-TEXT","DetailSource":"Script"}]'))
+        function Invoke-SelfXServiceRequest { param($Request, $PipeName, $ConnectTimeoutMs) Test-SelfXPipeServer -Pipe 'pipe'; $script:answerRead = $true; $script:pipeAnswer }
+        $script:pipeState = -1
+        $data = Get-SelfXStatusData -Mode Cached -Text @{}
+        Assert-Equal "$($data.Ok)/$(@($data.Items).Count)/$($script:answerRead)" 'False/0/False' 'F11: STATUS with an undetermined server: no rows, the answer is not read'
+        Assert-Equal $data.Message 'The pipe server could not be confirmed as the running SelfX service.' 'F11: STATUS with an undetermined server: the status job names the refusal'
+        $data = Get-SelfXStatusData -Mode Full -Text @{}
+        Assert-Equal "$($data.Ok)/$(@($data.Items).Count)/$($script:answerRead)" 'False/0/False' 'F11: HEALTH with an undetermined server: no rows, the answer is not read'
+        $single = @(Get-SelfXHealthCheckInfo -Id Custom -Name 'Forged' -Text @{})
+        Assert-Equal "$($single.Count)/$($single[0].Status)/$("$($single[0].Detail)".Contains('FORGED-TEXT'))/$($script:answerRead)" '1/Unknown/False/False' 'F11: a single check with an undetermined server: one Unknown row, the answer is not read'
+        Assert-Equal "$(Test-SelfXService)/$($script:answerRead)" 'False/False' 'F11: PING with an undetermined server: the service is shown as not available'
+        $script:pipeState = 1
+        $data = Get-SelfXStatusData -Mode Cached -Text @{}
+        Assert-Equal "$($data.Ok)/$(@($data.Items).Count)/$($script:answerRead)" 'True/1/True' 'F11: STATUS with a confirmed server is read'
         Remove-Item Function:\Get-SelfXPipeServerState
 
         # STATUS client: validated cache answer of the service, no request reaches a real pipe.
@@ -1686,6 +1833,117 @@ try {
         $windowText = [IO.File]::ReadAllText("$sources\Self_X.ps1")
         Assert-Equal $windowText.Contains('Message = (ConvertTo-SelfXStatusMessage $_.Exception.Message); Items = @() }') $true 'Window: the EndInvoke catch of the status job cleans the error text'
         Assert-Equal $windowText.Contains('Ok = $False; Message = $_.Exception.Message') $false 'Window: no raw exception text in the status data'
+    }
+    & {
+        # F9: the pipe name that the service published (HKLM\SOFTWARE\SelfX\Service, value PipeName). Tested in a key below HKCU with the
+        # rule of the client: the key must be protected, the value must have exactly the form of a fallback name of SelfX.Service.
+        . "$sources\SelfXServiceClient.ps1"
+        $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+        $writers = [string[]]@('S-1-5-18', 'S-1-5-32-544', $me)
+        $root = 'Software\SelfXHealthTest_' + [guid]::NewGuid().ToString('N')
+        $keyPath = "$root\Service"
+        $hkcu = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::CurrentUser, [Microsoft.Win32.RegistryView]::Registry64)
+        function Set-TestServiceKey([hashtable]$Extra = @{}, $Value = $null, [Microsoft.Win32.RegistryValueKind]$Kind = [Microsoft.Win32.RegistryValueKind]::String) {
+            try { $hkcu.DeleteSubKeyTree($keyPath, $false) } catch { Write-Verbose "F9: no key to remove ($($_.Exception.GetType().Name))." }
+            $key = $hkcu.CreateSubKey($keyPath)
+            try { if ($null -ne $Value) { $key.SetValue('PipeName', $Value, $Kind) } } finally { $key.Dispose() }
+            $security = New-Object System.Security.AccessControl.RegistrySecurity
+            $security.SetAccessRuleProtection($true, $false)
+            foreach ($sid in $writers) {
+                $security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier($sid)), [System.Security.AccessControl.RegistryRights]::FullControl, 'ContainerInherit', 'None', 'Allow')))
+            }
+            $security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-545')), [System.Security.AccessControl.RegistryRights]::ReadKey, 'ContainerInherit', 'None', 'Allow')))
+            foreach ($sid in $Extra.Keys) {
+                $security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier($sid)), [System.Security.AccessControl.RegistryRights]$Extra[$sid], 'ContainerInherit', 'None', 'Allow')))
+            }
+            $key = $hkcu.OpenSubKey($keyPath, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [System.Security.AccessControl.RegistryRights]'ChangePermissions, ReadKey')
+            try { $key.SetAccessControl($security) } finally { $key.Dispose() }
+        }
+        function Read-TestPipeName([string[]]$WriterSids = $writers) { Get-SelfXPublishedPipeName -Hive CurrentUser -KeyPath $keyPath -WriterSids $WriterSids }
+        $valid = 'SelfX.Service.0123456789abcdef0123456789abcdef'
+        try {
+            Assert-Equal $Script:SelfXFallbackPipeNamePattern '^SelfX\.Service\.[0-9a-f]{32}\z' 'F9 client: the form of a fallback name is fixed'
+            Assert-Equal "$($Script:SelfXServiceKeyPath)|$($Script:SelfXPipeNameValueName)|$($Script:SelfXServiceKeyWriterSids -join ',')" 'SOFTWARE\SelfX\Service|PipeName|S-1-5-18,S-1-5-32-544' 'F9 client: the key, the value and the writers of the trust anchor are fixed'
+            Assert-Equal ($null -eq (Read-TestPipeName)) $true 'F9 client: a missing key gives no name (the fixed name is used)'
+            Set-TestServiceKey -Value $valid
+            Assert-Equal (Read-TestPipeName) $valid 'F9 client: a protected key with a fallback name gives that name'
+            Assert-Equal ($null -eq (Read-TestPipeName -WriterSids ([string[]]@('S-1-5-18', 'S-1-5-32-544')))) $true 'F9 client: a key owned by a normal account gives no name'
+            foreach ($unsafe in @(@('S-1-5-32-545', 'SetValue'), @('S-1-5-11', 'FullControl'), @('S-1-1-0', 'CreateSubKey'), @('S-1-5-32-545', 'TakeOwnership'))) {
+                Set-TestServiceKey -Extra @{ $unsafe[0] = $unsafe[1] } -Value $valid
+                Assert-Equal ($null -eq (Read-TestPipeName)) $true "F9 client: $($unsafe[0]) with $($unsafe[1]) makes the key unsafe, no name"
+            }
+            $badValues = [ordered]@{
+                'the fixed name'                 = 'SelfX.Service'
+                'upper-case hexadecimal'         = 'SelfX.Service.0123456789ABCDEF0123456789ABCDEF'
+                '31 characters'                  = 'SelfX.Service.0123456789abcdef0123456789abcde'
+                '33 characters'                  = 'SelfX.Service.0123456789abcdef0123456789abcdef0'
+                'a suffix'                       = ($valid + '.x')
+                'a line end'                     = ($valid + "`n")
+                'a path'                         = ('\\server\pipe\' + $valid)
+                'a backslash'                    = ('SelfX.Service.0123456789abcdef0123456789abcd\x')
+                'another prefix'                 = 'SelfX.Other.0123456789abcdef0123456789abcdef'
+                'a prefix in another case'       = 'selfx.service.0123456789abcdef0123456789abcdef'
+                'not hexadecimal'                = 'SelfX.Service.0123456789abcdef0123456789abcdeg'
+                'an empty text'                  = ''
+            }
+            foreach ($case in $badValues.Keys) {
+                Set-TestServiceKey -Value $badValues[$case]
+                Assert-Equal ($null -eq (Read-TestPipeName)) $true "F9 client: $case is not used"
+            }
+            Set-TestServiceKey -Value $valid -Kind ExpandString
+            Assert-Equal ($null -eq (Read-TestPipeName)) $true 'F9 client: an expandable text (REG_EXPAND_SZ) is not used'
+            Set-TestServiceKey -Value ([string[]]@($valid)) -Kind MultiString
+            Assert-Equal ($null -eq (Read-TestPipeName)) $true 'F9 client: a list (REG_MULTI_SZ) is not used'
+            Set-TestServiceKey -Value 1 -Kind DWord
+            Assert-Equal ($null -eq (Read-TestPipeName)) $true 'F9 client: a number (REG_DWORD) is not used'
+            Set-TestServiceKey
+            Assert-Equal ($null -eq (Read-TestPipeName)) $true 'F9 client: a protected key without the value gives no name'
+        }
+        finally {
+            try { $hkcu.DeleteSubKeyTree($root, $false) } catch { Write-Verbose "F9: test key not removed ($($_.Exception.GetType().Name))." }
+            $hkcu.Dispose()
+        }
+
+        # Choice of the name (Invoke-SelfXServiceRequest) with mocks: no pipe is opened.
+        $script:published = $null
+        $script:pipeCalls = New-Object System.Collections.Generic.List[string]
+        $script:pipeFail = @{}
+        function Get-SelfXPublishedPipeName { $script:publishedReads++; $script:published }
+        function Invoke-SelfXPipeRequest {
+            param([string]$Request, [string]$PipeName, [int]$ConnectTimeoutMs, [switch]$Published, [ref]$Sent)
+            $script:pipeCalls.Add("$PipeName|$([bool]$Published)|$ConnectTimeoutMs")
+            $mode = $script:pipeFail[$PipeName]
+            if ($mode -eq 'before') { throw 'Mock: the server is not the service.' }
+            if ($mode -eq 'after') { $Sent.Value = $true; throw 'Mock: the answer was lost.' }
+            return "PONG 1.3.0 via $PipeName"
+        }
+        $script:publishedReads = 0
+        Assert-Equal (Invoke-SelfXServiceRequest -Request 'PING' -ConnectTimeoutMs 1000) 'PONG 1.3.0 via SelfX.Service' 'F9 client: without a published name the fixed name is used'
+        Assert-Equal (($script:pipeCalls -join ';') + "|$script:publishedReads") 'SelfX.Service|False|1000|1' 'F9 client: one request on the fixed name, the key is read once'
+        $script:pipeCalls.Clear(); $script:published = $valid
+        Assert-Equal (Invoke-SelfXServiceRequest -Request 'STATUS') "PONG 1.3.0 via $valid" 'F9 client: a published name is used'
+        Assert-Equal ($script:pipeCalls -join ';') "$valid|True|3000" 'F9 client: the published name is used with the confirmed server check (-Published), once'
+        $script:pipeCalls.Clear(); $script:pipeFail = @{ $valid = 'before' }
+        Assert-Equal (Invoke-SelfXServiceRequest -Request 'RUN SelfX_Device_SyncTime.ps1') 'PONG 1.3.0 via SelfX.Service' 'F9 client: when nothing was sent on the published name, the fixed name is tried once'
+        Assert-Equal ($script:pipeCalls -join ';') "$valid|True|3000;SelfX.Service|False|3000" 'F9 client: the published name first, then the fixed name with its own check'
+        $script:pipeCalls.Clear(); $script:pipeFail = @{ $valid = 'after' }
+        Assert-Throws { Invoke-SelfXServiceRequest -Request 'RUN SelfX_Device_SyncTime.ps1' } 'F9 client: a failure after the request was sent is not repeated on the fixed name'
+        Assert-Equal ($script:pipeCalls -join ';') "$valid|True|3000" 'F9 client: no second request after a request was sent'
+        $script:pipeCalls.Clear(); $script:pipeFail = @{ $valid = 'before'; 'SelfX.Service' = 'before' }
+        Assert-Throws { Invoke-SelfXServiceRequest -Request 'PING' } 'F9 client: both names failing is an error'
+        Assert-Equal $script:pipeCalls.Count 2 'F9 client: at most one try on the fixed name'
+        $script:pipeCalls.Clear(); $script:pipeFail = @{}; $script:publishedReads = 0
+        Assert-Equal (Invoke-SelfXServiceRequest -Request 'PING' -PipeName 'SelfX.Test.1') 'PONG 1.3.0 via SelfX.Test.1' 'F9 client: another pipe name is used as given'
+        Assert-Equal (($script:pipeCalls -join ';') + "|$script:publishedReads") 'SelfX.Test.1|False|3000|0' 'F9 client: another pipe name reads no key'
+
+        # Source text: on a published name the server must be confirmed for every request; the flag "sent" is set after the check, just
+        # before the request is written.
+        $clientText = [IO.File]::ReadAllText("$sources\SelfXServiceClient.ps1")
+        $check = $clientText.IndexOf('if ($Published -or $PipeName -eq $Script:SelfXDefaultPipeName) { Test-SelfXPipeServer -Pipe $pipe }')
+        $sentAt = $clientText.IndexOf('if ($null -ne $Sent) { $Sent.Value = $true }')
+        $writeAt = $clientText.IndexOf('$writer.WriteLine($Request)')
+        Assert-Equal ($check -gt 0 -and $sentAt -gt $check -and $writeAt -gt $sentAt -and $clientText.Substring($sentAt, $writeAt - $sentAt) -notmatch 'Test-SelfXPipeServer|Connect') $true 'F9 client: published name = confirmed server for every request; "sent" is set after the check, right before the request'
+        Assert-Equal ($clientText.Contains('$key = $base.OpenSubKey($KeyPath, $false)') -and $clientText.Contains('Get-SelfXServiceKeyProblem -Key $key -WriterSids $WriterSids')) $true 'F9 client: the key is opened read-only once; its rights are read from that handle'
     }
     & {
         # Background settings and STATUS answer of the service: reflection only, the service is never started.

@@ -57,6 +57,7 @@
 	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
+	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -140,6 +141,7 @@
 		<Service_Running_Text>Layanan SelfX sedang berjalan: tindakan bertanda perisai dijalankan dengan hak administrator.</Service_Running_Text>
 		<Service_Unavailable_Text>Layanan SelfX tidak berjalan: tindakan bertanda perisai tidak tersedia.</Service_Unavailable_Text>
 		<Service_Busy_Text>Tindakan lain masih berjalan. Tunggu hingga selesai.</Service_Busy_Text>
+		<Service_Waiting_Text>Tugas lain sedang berjalan di perangkat ini. Permintaan Anda menunggu gilirannya, lalu dimulai secara otomatis. Biarkan jendela ini tetap terbuka.</Service_Waiting_Text>
 		<Service_OtherSessions_Text>Tindakan ini tidak dapat dilakukan saat pengguna lain masuk di perangkat ini. Hubungi dukungan TI atau coba lagi saat Anda menjadi satu-satunya pengguna.</Service_OtherSessions_Text>
 		<Service_TerminalServer_Text>Tindakan ini tidak tersedia di komputer ini, karena beberapa orang menggunakannya pada saat yang sama. Hubungi dukungan TI.</Service_TerminalServer_Text>
 		<Service_NotNeeded_Text>Pemeriksaan sudah OK lagi, jadi perbaikan ini tidak diperlukan sekarang. Periksa lagi jika masalah masih ada.</Service_NotNeeded_Text>
@@ -372,6 +374,7 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<Tray_Hidden_Text>Ikon disembunyikan. Anda dapat menampilkannya lagi di SelfX pada Pengaturan.</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service telah diperbarui. Buka kembali jika diperlukan.</Tray_Updated_Text>
 		<Tray_Checking_Text>Memeriksa status perangkat ...</Tray_Checking_Text>
+		<Tray_Waiting_Text>Tugas lain sedang berjalan di perangkat ini. Permintaan Anda menunggu gilirannya, lalu dimulai secara otomatis.</Tray_Waiting_Text>
 		<Plain_What_Label>Yang terjadi</Plain_What_Label>
 		<Plain_Why_Label>Mengapa ini membantu</Plain_Why_Label>
 		<Plain_Keeps_Label>Yang tetap tidak berubah</Plain_Keeps_Label>

@@ -824,7 +824,7 @@ es in `Health_Config.xml` ein:
 | `Name` | Optional. Der genaue technische Name der Zeile. Ohne `Name` gilt die Reparatur für alle Zeilen dieser Art. |
 | `Script` | Skript in `Scripts_to_run`. Pflicht, außer `Settings` ist gesetzt. |
 | `Settings` | Statt `Script`: Der Button öffnet nur eine Seite der Einstellungen-App **als angemeldeter Nutzer**. Nichts läuft als SYSTEM, der Dienst wird nicht gefragt. Der Wert ist eine Seite aus einer festen Liste im Code von SelfX (heute nur `windowsupdate-action`, die Seite *Nach Updates suchen*); die Adresse `ms-settings:<Seite>` baut SelfX selbst. Jeder andere Wert lässt die Statusprüfung mit einem Fehler enden. Nie zusammen mit `Script`, `UserScript`, `TimeoutSeconds` oder `OtherSessions`; nie Teil von *Alle Probleme beheben*. |
-| `When` | `NotOK`: nur anbieten, solange die Zeile nicht in Ordnung ist. `Always` (Standard): immer anbieten. Bei `NotOK` lehnt auch der Dienst die Reparatur für einen normalen Nutzer ab (Antwort `ERROR NotNeeded`, Hinweis im Fenster), außer der Status-Cache der letzten 60 Minuten führt die Zeile als nicht in Ordnung; Administratoren mit erhöhten Rechten und ein Skript, das zugleich `System`-Aktion des Katalogs ist, sind nicht eingeschränkt. Bei der Zeile `Applications` heißt „nicht in Ordnung“ nur `Error` (eine fehlgeschlagene App oder ein hängender Download) oder `Pending`: Bei `Unknown` (noch kein IME-Cache, Installationen laufen noch) bieten weder das Fenster noch der Dienst die App-Wiederholung an. |
+| `When` | `NotOK`: nur anbieten, solange die Zeile nicht in Ordnung ist. `Always` (Standard): immer anbieten. Bei `NotOK` lehnt auch der Dienst die Reparatur für einen normalen Nutzer ab (Antwort `ERROR NotNeeded`, Hinweis im Fenster), außer der Status-Cache führt die Zeile als nicht in Ordnung und diese Zeile selbst wurde in den letzten 60 Minuten geprüft (ihre eigene Zeit im Cache, nicht die Zeit der Datei); Administratoren mit erhöhten Rechten und ein Skript, das zugleich `System`-Aktion des Katalogs ist, sind nicht eingeschränkt. Bei der Zeile `Applications` heißt „nicht in Ordnung“ nur `Error` (eine fehlgeschlagene App oder ein hängender Download) oder `Pending`: Bei `Unknown` (noch kein IME-Cache, Installationen laufen noch) bieten weder das Fenster noch der Dienst die App-Wiederholung an. |
 | `Causes` | Optional, nur für `Id="Compliance"`, nur mit `Script`, nie mit `Settings`. Die Reparatur wird nur angeboten, wenn `Check-Compliance.ps1` mindestens eine dieser Ursachen meldet (Zeile `SELFX-CAUSES`). Werte: `Enrollment`, `BitLocker`, `SecureBoot`, `Tpm`, `Firewall`, `Defender`, `Signatures`, `OsVersion`, mit Komma ohne Leerzeichen, keine Doppelten. Mitgeliefert: `Signatures`. Ein ungültiger Wert stoppt die Statussammlung wie bei den anderen Attributen. Ohne das Attribut wird die Reparatur bei jeder Ursache angeboten. |
 | `TimeoutSeconds` | Zeitlimit, 1 bis 7200 Sekunden. Standard 900. |
 | `OtherSessions` | `Block` wie bei Aktionen. Die mitgelieferte Konfiguration setzt es für `PendingReboot`, `Applications` und `SearchIndex`. |
@@ -970,7 +970,7 @@ erhöhten Rechten erhalten den vollständigen Bericht. Normale Nutzer sehen:
 | Eigene SelfX-Nutzerprotokolle | ja | ja |
 | Eigene Aktionen (`Own-Actions.txt`) | nein (der Administrator-Bericht enthält die vollständigen Protokolle) | ja, nur die eigenen Aktionen, gefiltert |
 | Problembericht (`SelfX-Problembericht.md`) | ja, für das eigene Konto, gefiltert | ja, gefiltert |
-| `SelfXService.log.2.old`, `.3.old` und Lauf-Dateien aus `Logs\Runs` (Debug-Modus) | ja, ungefiltert (Lauf-Dateien: letzte `DeviceLogs_Days` Tage, je 1 MB, innerhalb der 30 MB) | nein |
+| `SelfXService.Requests.log`, die älteren Dateien `.old`, `.2.old`, `.3.old` beider Dienstprotokolle und Lauf-Dateien aus `Logs\Runs` (Debug-Modus) | ja, ungefiltert (Lauf-Dateien: letzte `DeviceLogs_Days` Tage, je 1 MB, innerhalb der 30 MB) | nein |
 
 Im Nutzermodus werden E-Mail-Adressen und fremde SIDs vor dem Schreiben ersetzt, auch an
 Stellen, die nicht ausdrücklich gekürzt werden. Die ausgelassenen Bereiche sind im Bericht
@@ -996,7 +996,8 @@ Der Nutzer ist der, den der Dienst am Pipe-Client gelesen hat (`SELFX_CALLER_SID
   je 200 Ausgabezeilen, 1 MB je Datei). Die Zuordnung kommt aus dem Inhalt, den der Dienst geschrieben hat, nie aus einem Dateinamen;
   eine Datei, deren Name und Inhalt nicht zusammenpassen, ein Link oder eine Datei eines anderen Nutzers, eines Hintergrundlaufs oder einer
   Statusprüfung wird übersprungen. Ohne Debug-Modus gibt es keine Lauf-Dateien: Der Abschnitt enthält dann die End- und Ablehnungszeilen der
-  eigenen Aktionen aus `SelfXService.log` (Zeit, Skript, Ergebnis, Vorgangsnummer, Grundcode einer Ablehnung; höchstens 30) und die Zeilen der
+  eigenen Aktionen aus `SelfXService.log` und `SelfXService.Requests.log` mit ihren älteren Dateien (Zeit, Skript, Ergebnis, Vorgangsnummer,
+  Grundcode einer Ablehnung; höchstens 30; die ganze Ausgabe einer Aktion aus dem Anfrageprotokoll) und die Zeilen der
   Skriptprotokolle mit einer dieser Vorgangsnummern. Hat der Dienst nach dem Ende von PowerShell Prozesse einer Aktion beendet, zeigt ihre
   Zeile (oder ihre Lauf-Datei) `R33: <n> processes ended`. Der Dienst schreibt die SID des Aufrufers vor dem Kontonamen in diese Zeilen (`for <SID>`,
   `from <SID>`); das Sammelskript vergleicht nur diese SID. Zeilen ohne SID werden nie
@@ -1527,7 +1528,7 @@ SelfX schreibt Protokolle nach `%ProgramData%\SelfX\Logs`. Es gibt pro Skript un
 
 | Ordner | Inhalt | Lesbar für |
 |---|---|---|
-| `Logs` | Skripte als SYSTEM, `SelfXService.log`, `Install.log`, `Uninstall.log` | SYSTEM und Administratoren |
+| `Logs` | Skripte als SYSTEM, `SelfXService.log` (Prüfspur des Dienstes), `SelfXService.Requests.log` (Anfragen, Ablehnungen, ganze Ausgabe der Aktionen), `Install.log`, `Uninstall.log` | SYSTEM und Administratoren |
 | `Logs\Users\<SID>` | Skripte des Nutzers: Fenster, Statussymbol, Nutzeraktionen (auf einem PC; auf dem Terminalserver nur als Rückfall) | der Nutzer, SYSTEM und Administratoren |
 | `%LOCALAPPDATA%\SelfX\Logs` | Dieselben Protokolle des Nutzers auf dem Terminalserver (Rückfall auf einem PC); siehe [Ort des Nutzerprotokolls](#terminal-server-log-place) | der Nutzer und Administratoren (Rechte des Profils); SYSTEM liest dort nie |
 | `Logs\Runs` | Lauf-Dateien des [Debug-Modus](#debug-mode) (nur solange ein Administrator ihn eingeschaltet hat) | SYSTEM und Administratoren |
@@ -1551,7 +1552,16 @@ gelöscht:
 
 `Uninstall.ps1` behält die Protokolle. Mit `-RemoveLogs` werden sie gelöscht.
 
-**Eine Aktion als SYSTEM wiederfinden:** über die Vorgangsnummer. Was sie ist und wie sie vom Ticket zum Lauf führt: [Vorgangsnummer](#vorgangsnummer). Eine abgelehnte Anfrage hat am Anfang ihrer Zeile in `SelfXService.log` einen Grundcode (`[R15] ...`). Liste der Codes: [Architektur](Architecture.md#pipe-protokoll).
+**Eine Aktion als SYSTEM wiederfinden:** über die Vorgangsnummer. Was sie ist und wie sie vom Ticket zum Lauf führt: [Vorgangsnummer](#vorgangsnummer). Eine abgelehnte Anfrage hat am Anfang ihrer Zeile in `SelfXService.Requests.log` einen Grundcode (`[R15] ...`). Liste der Codes: [Architektur](Architecture.md#pipe-protokoll).
+
+**Zwei Dienstprotokolle:** `SelfXService.log` ist die Prüfspur: Zeilen des Dienstes, die Start- und Endzeile jeder Aktion als SYSTEM
+mit höchstens 8 Zeilen (256 Zeichen) ihrer Ausgabe und die Probleme der Prüfungen vor einem Start. `SelfXService.Requests.log` enthält,
+was Anfragen auslösen: Ablehnungen (20 Zeilen je Minute, der Rest gezählt), Fehler von Anfragen und Verbindungen, die Statusprüfungen des
+Fensters und die ganze Ausgabe jeder Aktion. Ein Nutzer kann höchstens 20 System-Aktionen je Stunde starten (dann `BUSY`, R39); jedes
+Problem der Prüfungen vor einem Start kommt höchstens einmal je Grundcode und Stunde in `SelfXService.log`, und beide Grenzen gelten über
+einen Neustart hinweg (`Cache\AuditLimits.json`). Jede Datei
+rotiert bei 5 MB und behält drei ältere Dateien (`.old`, `.2.old`, `.3.old`; zusammen höchstens 40 MB). Details und Rechnung:
+[Architektur](Architecture.md#two-service-logs).
 
 **Windows-Ereignisprotokoll:** Der Dienst schreibt außerdem Ereignisse in ein eigenes Protokoll *SelfX*
 (Ereignisanzeige: *Anwendungs- und Dienstprotokolle*): Sicherheitsereignisse, Aktionen als SYSTEM (gestartet,
@@ -1584,7 +1594,8 @@ einer Nutzeraktion trägt keine.
 **Vom Ticket zum Lauf.** Nimm die Nummer aus dem Ticket, dann:
 
 1. `SelfXService.log` in `%ProgramData%\SelfX\Logs` hat eine Start- und eine Endzeile des Laufs. Sie nennen das Skript,
-   wer es angefordert hat, die Zeit, den Exitcode und die Laufzeit sowie die Zeiten der Datei- bzw. Signaturprüfung.
+   wer es angefordert hat, die Zeit, den Exitcode und die Laufzeit sowie die Zeiten der Datei- bzw. Signaturprüfung. War die Ausgabe
+   länger als 8 Zeilen oder 256 Zeichen, steht die ganze Ausgabe in `SelfXService.Requests.log` unter `Output of run K7M2QX4P ...`.
 2. Jede Zeile, die das Skript selbst geschrieben hat, beginnt mit `[Run K7M2QX4P]`. Sie stehen im Skriptlog
    `<Skript>_<Datum>.log` im selben Ordner und zeigen, was das Skript getan hat und wo es scheiterte.
 3. Die Ereignisse 4010 (Start), 4011 (Erfolg) und 4012 (Fehlschlag) im Windows-Protokoll *SelfX* tragen die Nummer in
@@ -1594,9 +1605,10 @@ einer Nutzeraktion trägt keine.
 Die Maschinenlogs in `Logs` kannst du nur als Administrator lesen. Die Ereignisse kann jeder Nutzer lesen.
 
 ```powershell
-# Start- und Endzeile des Laufs im Dienstlog (als Administrator).
+# Start- und Endzeile des Laufs im Dienstlog und seine ganze Ausgabe im Anfrageprotokoll (als Administrator).
 $runId = 'K7M2QX4P'
 Select-String -LiteralPath (Join-Path $env:ProgramData 'SelfX\Logs\SelfXService.log') -Pattern "run $runId" -SimpleMatch
+Select-String -LiteralPath (Join-Path $env:ProgramData 'SelfX\Logs\SelfXService.Requests.log') -Pattern "Output of run $runId" -SimpleMatch -Context 0, 40
 
 # Was das Skript geschrieben hat: alle Skriptlogs des Ordners (als Administrator).
 Get-ChildItem -LiteralPath (Join-Path $env:ProgramData 'SelfX\Logs') -Filter '*.log' -File |
@@ -1643,26 +1655,25 @@ Solange er an ist:
 | Was | Wo | Grenze |
 |---|---|---|
 | Eine Lauf-Datei je Aktion als SYSTEM: Standard- und Fehlerausgabe, Exitcode, SID des Aufrufers, Zeiten | `Logs\Runs\<Zeit>-<Vorgangsnummer>-<Skript>.log` | 1 MB je Datei, 200 Dateien, 14 Tage |
-| Eine Trace-Zeile je Anfrage an den Dienst: Art der Anfrage, Länge, Antwort, Grundcode, Dauer | `SelfXService.log` | 20 Zeilen pro Minute, der Rest in einer Summenzeile |
+| Eine Trace-Zeile je Anfrage an den Dienst: Art der Anfrage, Länge, Antwort, Grundcode, Dauer | `SelfXService.Requests.log` | 20 Zeilen pro Minute, der Rest in einer Summenzeile |
 | Der Dienst setzt für die Skripte `SELFX_DEBUG` = `1`, und `Write-SelfXLog` kennt die Stufe `Debug`. Die mitgelieferten Skripte schreiben noch keine Zeilen dieser Stufe; eigene Skripte der Firma können sie nutzen. | `Logs\<Skript>_<Datum>.log` | wie jedes Protokoll |
-| Ein größeres Dienstprotokoll | `SelfXService.log` mit `.old`, `.2.old`, `.3.old` | 16 MB je Datei statt 5 MB |
 
 Die Hintergrundprüfung bekommt keinen Debug-Modus. Ein Lauf, der im Debug-Modus begonnen hat, behält ihn bis zu seinem Ende.
-Alte Lauf-Dateien werden einmal am Tag gelöscht, auch nach dem Ende des Debug-Modus. Die älteren Dienstprotokolle des
-Debug-Modus (`.2.old`, `.3.old`) werden 14 Tage nach ihrer letzten Änderung gelöscht, sobald der Debug-Modus aus ist;
-`SelfXService.log.old` bleibt bei `Log_Retention_Days`. Nur SYSTEM und Administratoren können `Logs\Runs` lesen; ist der
+Alte Lauf-Dateien werden einmal am Tag gelöscht, auch nach dem Ende des Debug-Modus. Die Dienstprotokolle behalten im
+Debug-Modus ihre Größe (5 MB je Datei, je drei ältere Dateien, in jedem Modus); die älteren Dateien bleiben bei
+`Log_Retention_Days`. Nur SYSTEM und Administratoren können `Logs\Runs` lesen; ist der
 Ordner eine Verknüpfung oder hat ein anderes Konto ein Recht darauf, entsteht keine Lauf-Datei (eine Zeile in `SelfXService.log`).
 
 Die Grenze von 200 Lauf-Dateien gilt für alle Läufe aller Nutzer: Viele Läufe verdrängen ältere Dateien. Start und Ende jedes
 Laufs bleiben in `SelfXService.log`.
 
 *Protokolle an den Support senden* nimmt je Protokolldatei nur die letzten 2 MB auf. Für einen erhöhten Administrator nimmt es auch
-`.2.old`, `.3.old` und die Lauf-Dateien aus `Logs\Runs` auf (ungefiltert, siehe [Geräteprotokolle für den Support](#geräteprotokolle-für-den-support)).
+`SelfXService.Requests.log`, die älteren Dateien beider Dienstprotokolle und die Lauf-Dateien aus `Logs\Runs` auf (ungefiltert, siehe [Geräteprotokolle für den Support](#geräteprotokolle-für-den-support)).
 Ein normaler Nutzer bekommt beides nicht; sein Bericht enthält nur die eigenen Aktionen, gefiltert.
 
-Größe: Ein Lauf belegt im Dienstprotokoll etwa 1,5 KB, also passen etwa 650 Läufe in 1 MB. Der Trace fügt höchstens 2,6 KB
-pro Minute hinzu, 11,2 MB in 72 Stunden. 16 MB je Datei und drei ältere Dateien fassen das und das Protokoll von vor dem
-Debug-Modus. Auf der Platte sind das höchstens 64 MB für das Dienstprotokoll und 200 MB für Lauf-Dateien.
+Größe: Ein Lauf belegt in `SelfXService.log` etwa 1 KB (etwa 1,5 KB mit Ausgabe außerhalb von ASCII). Der Trace fügt
+`SelfXService.Requests.log` höchstens 2,6 KB pro Minute hinzu, 11,2 MB in 72 Stunden; diese Datei und ihre drei älteren Dateien
+(je 5 MB) fassen das. Auf der Platte sind das höchstens 40 MB für beide Dienstprotokolle und 200 MB für Lauf-Dateien.
 
 **Für Nutzer: ausführlich protokollieren.** In den *Einstellungen* kann jeder Nutzer *Ausführlich protokollieren (24 Stunden)*
 einschalten. Dann schreiben Fenster und Statussymbol dieses Nutzers zusätzlich die Stufe `Debug` in seine eigenen Protokolle in

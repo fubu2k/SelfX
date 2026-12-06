@@ -17,7 +17,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.9
+    Version : 3.1.10
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -45,6 +45,7 @@
     3.1.9    2026-12-06  fubu2k               -RemoveLogs: ProgramData\SelfX is deleted only by the delete helper, before the install folder, and not at
                                               all without the helper or when the user data could not be removed; no Remove-SelfXTree (delete by path)
                                               any more, its tests are covered by Test-SafeDelete.ps1 (junction inside, junction as the folder, missing folder).
+    3.1.10   2026-12-06  fubu2k               F9: HKLM\SOFTWARE\SelfX\Service (key of the published pipe name) is removed in the 64-bit view (static check).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -105,6 +106,8 @@ Assert-Equal $uninstallSource.Contains("`$SearchBase.DeleteSubKeyTree('SOFTWARE\
 Assert-Equal ([regex]::IsMatch($uninstallSource, "(?m)^[^#\r\n]*SearchBase = \[Microsoft\.Win32\.RegistryKey\]::OpenBaseKey\(\[Microsoft\.Win32\.RegistryHive\]::LocalMachine, \[Microsoft\.Win32\.RegistryView\]::Registry64\)")) $true 'SearchIndex: 64-bit view of HKLM'
 Assert-Equal $uninstallSource.Contains("`$DiagnosticsBase.DeleteSubKeyTree('SOFTWARE\SelfX\Diagnostics', `$false)") $true 'R1-R: HKLM\SOFTWARE\SelfX\Diagnostics (key of the debug mode) is removed'
 Assert-Equal ([regex]::IsMatch($uninstallSource, "(?m)^[^#\r\n]*DiagnosticsBase = \[Microsoft\.Win32\.RegistryKey\]::OpenBaseKey\(\[Microsoft\.Win32\.RegistryHive\]::LocalMachine, \[Microsoft\.Win32\.RegistryView\]::Registry64\)")) $true 'R1-R: Diagnostics: 64-bit view of HKLM'
+Assert-Equal $uninstallSource.Contains("`$ServiceKeyBase.DeleteSubKeyTree('SOFTWARE\SelfX\Service', `$false)") $true 'F9: HKLM\SOFTWARE\SelfX\Service (key of the published pipe name) is removed'
+Assert-Equal ([regex]::IsMatch($uninstallSource, "(?m)^[^#\r\n]*ServiceKeyBase = \[Microsoft\.Win32\.RegistryKey\]::OpenBaseKey\(\[Microsoft\.Win32\.RegistryHive\]::LocalMachine, \[Microsoft\.Win32\.RegistryView\]::Registry64\)")) $true 'F9: Service: 64-bit view of HKLM'
 Assert-Equal ([regex]::IsMatch($uninstallSource, "(?m)^[^#\r\n]*(DeleteSubKey(Tree)?|Remove-Item)[^\r\n]*SelfX\\Support")) $false 'HKLM\SOFTWARE\SelfX\Support is not removed'
 
 # Both layouts (3.1.0): App\ and Config\ and, for an installation of an older version, everything directly in the install folder.

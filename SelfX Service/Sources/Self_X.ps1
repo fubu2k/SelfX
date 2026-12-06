@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.31
+    Version : 3.1.32
 
     History:
     Version  Date        Author               Change
@@ -314,6 +314,10 @@
                                               shared rule of window and status icon (Test-SelfXStatusPageShown)
     3.1.31   2026-12-04  fubu2k               R4-R2: rows of checks switched off by the policy or Health_Config.xml are dropped from the status cache
                                               (Get-SelfXHealthSwitchedOff, Get-SelfXStatusData -SwitchedOff): not shown and not counted before the next full check
+    3.1.32   2026-12-06  fubu2k               F10: System actions, app retries and the checks of the device status (Full, Single) wait for their turn at
+                                              the service (-WaitForTurn: the background runspace asks again every 5 s while the answer is BUSY); while
+                                              they wait, the message bar, the note of a guided run (Get-SelfXFlowRunNote, Flow_Timer) and the line
+                                              below the title of the status page say so (Service_Waiting_Text); "Fix all problems" waits as well
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -3620,6 +3624,21 @@ $Global:SelfX_ResultColors = @{ Success = 'OkFg'; NotNeeded = 'OkFg'; Failed = '
 $Global:SelfX_ResultTitleKeys = @{ Success = 'Plain_Result_Success_Title'; Partial = 'Flow_Result_Partial'; Failed = 'Plain_Result_Failure_Title'; Timeout = 'Flow_Result_Timeout'
 	Busy = 'Flow_Result_Busy'; NotPossible = 'Flow_Result_NotPossible'; NotNeeded = 'Flow_Result_NotNeeded'; Attention = 'Flow_Result_Attention' }
 
+# F10: the note below a running flow. The service runs one System action or check at a time and gives the slot to the callers in the order in
+# which they asked. While the System action of the flow (or the check after it) waits for its turn, the note says so in plain words;
+# otherwise a System action says that it cannot be stopped.
+Function Get-SelfXFlowRunNote
+	{
+		param($Flow)
+		If(-not $Flow) { return '' }
+		$Phase = "$($Flow.State.Phase)"
+		$Action_Waits = ($Phase -ceq 'Running') -and $Global:SvcAction_Running -and ("$Global:SvcAction_FlowKey" -ceq "$($Flow.Key)") -and (Test-SelfXServiceTurnWaiting -WaitState $Global:SvcAction_WaitState)
+		$Check_Waits = ($Phase -ceq 'Checking') -and $Global:Health_Busy -and (Test-SelfXServiceTurnWaiting -WaitState $Global:Health_WaitState)
+		If($Action_Waits -or $Check_Waits) { return [string](Get-SelfXString 'Service_Waiting_Text') }
+		If($Flow.System) { return [string](Get-SelfXString 'Plain_NoCancel') }
+		return ''
+	}
+
 # Copies the state of a flow into the properties the row template binds to (PowerShell objects do not notify WPF; the caller draws again).
 Function Set-SelfXRowFlowView
 	{
@@ -3660,7 +3679,7 @@ Function Set-SelfXRowFlowView
 				$Values.RunText = "$($Flow.RunText)"
 				$Values.ElapsedText = Get-SelfXFlowElapsedText $Flow
 				$Values.ExpectedText = "$($Flow.Expected)"
-				$Values.RunNote = $(If($Flow.System) { [string](Get-SelfXString 'Plain_NoCancel') } Else { '' })
+				$Values.RunNote = Get-SelfXFlowRunNote $Flow
 			}
 		If($Flow -and $Flow.Result -and ($Phase -ceq 'Result'))
 			{
@@ -4016,6 +4035,14 @@ $Flow_Timer.Add_Tick({
 						{
 							$Element = $Container.ContentTemplate.FindName('FlowElapsed', $Container)
 							If($Element -and ($Element.Text -cne $Text)) { $Element.Text = $Text }
+							# F10: the note says when the action or its check waits for its turn at the service (in place, the focus stays).
+							$Note = Get-SelfXFlowRunNote $Flow
+							$Note_Element = $Container.ContentTemplate.FindName('RunNote', $Container)
+							If($Note_Element -and ($Note_Element.Text -cne $Note))
+								{
+									$Note_Element.Text = $Note
+									$Note_Element.Visibility = $(If($Note) { 'Visible' } Else { 'Collapsed' })
+								}
 						}
 				}
 			ElseIf(($Phase -ceq 'Result') -and -not $Flow.State.Viewed) { $Active = $True }
@@ -4169,6 +4196,9 @@ $ActionsList.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEv
 #******************************************************************************
 $Global:SvcAction_Running = $False
 $Global:SvcAction_FlowKey = ''
+# F10: the shared table of the running System action (time of its last BUSY) and whether the window shows that it waits for its turn.
+$Global:SvcAction_WaitState = $null
+$Global:SvcAction_WaitShown = $False
 # The run ID of a System run (DONE <code> <run id>, TIMEOUT <run id>) is kept with the flow of its result (Flow.RunId, B46) and goes into
 # the ticket opened from that result only, so the support finds that run in SelfXService.log. Only a value checked by
 # ConvertFrom-SelfXActionResponse and Get-SelfXFlowRunIdText is kept.
@@ -4362,8 +4392,13 @@ $Global:SelfX_ScanScript = 'SelfX_Defender_QuickScan.ps1'
 $SvcAction_Timer = New-Object System.Windows.Threading.DispatcherTimer
 $SvcAction_Timer.Interval = [TimeSpan]::FromMilliseconds(500)
 $SvcAction_Timer.Add_Tick({
-	If(-not $Global:SvcAction_Handle.IsCompleted) { return }
+	If(-not $Global:SvcAction_Handle.IsCompleted)
+		{
+			Update-SelfXActionWaitView
+			return
+		}
 	$SvcAction_Timer.Stop()
+	$Global:SvcAction_WaitShown = $False
 	Try
 		{
 			$Result = @($Global:SvcAction_PS.EndInvoke($Global:SvcAction_Handle)) | Select-Object -Last 1
@@ -4453,7 +4488,8 @@ $SvcAction_Timer.Add_Tick({
 	$Global:SvcAction_AppId = ''
 	$Global:SvcAction_AppName = ''
 	if ($Global:FixAll_Active) {
-		# "Fix all problems": count the result, stop when the service is gone or busy, then run the next repair.
+		# "Fix all problems": count the result, stop when the service is gone or busy, then run the next repair. F10: every repair waits for its
+		# turn at the service (another user's action or a check runs first); BUSY comes only after the longest wait.
 		If($Result.Status -eq 'Success') { $Global:FixAll_Success++ } Else { $Global:FixAll_Failed.Add($Global:FixAll_Current) }
 		If($Result.Status -in @('Unavailable', 'Busy'))
 			{
@@ -4471,6 +4507,20 @@ $SvcAction_Timer.Add_Tick({
 		Start-SysInfoHealthCheck -Id $Global:SvcAction_HealthId -Name $Global:SvcAction_HealthName
 	}
 })
+
+# F10: the message bar of a System action without a guided run ("Fix all problems"): while the action waits for its turn at the service, the
+# bar says so instead of "Action running"; the window stays usable (the request runs in the background runspace). A guided run shows it in
+# its row (Get-SelfXFlowRunNote).
+Function Update-SelfXActionWaitView
+	{
+		If($Global:SvcAction_FlowKey) { return }
+		$Waiting = [bool](Test-SelfXServiceTurnWaiting -WaitState $Global:SvcAction_WaitState)
+		If($Waiting -eq [bool]$Global:SvcAction_WaitShown) { return }
+		$Global:SvcAction_WaitShown = $Waiting
+		$msgbar.Clear()
+		If($Waiting) { $msgbar.SetInformationAlert((Get-SelfXString 'Service_Waiting_Text')) }
+		Else { $msgbar.SetInformationAlert((Get-SelfXString 'Action_Running_Text' $Global:SvcAction_Name)) }
+	}
 
 # Background runspace of a System action. STA lets the MailReport step use the Outlook COM interface in the background.
 Function New-SelfXActionRunspace
@@ -4535,12 +4585,16 @@ Function Start-SelfXSystemAction
 				$Global:SvcAction_Runspace = New-SelfXActionRunspace
 				# Values go into the background runspace as variables, never as text of the command.
 				$Global:SvcAction_Runspace.SessionStateProxy.SetVariable('SelfXRunScript', $Script)
-				$Run_Command = 'Invoke-SelfXSystemAction -Script $SelfXRunScript'
+				# F10: the request waits for its turn at the service (asks again while BUSY); the shared table tells the window that it waits.
+				$Global:SvcAction_WaitState = [hashtable]::Synchronized(@{})
+				$Global:SvcAction_WaitShown = $False
+				$Global:SvcAction_Runspace.SessionStateProxy.SetVariable('SelfXWaitState', $Global:SvcAction_WaitState)
+				$Run_Command = 'Invoke-SelfXSystemAction -Script $SelfXRunScript -WaitForTurn -WaitState $SelfXWaitState'
 				# The ID (checked above) goes into the background runspace as a variable, not as text of the command.
 				If($AppId)
 					{
 						$Global:SvcAction_Runspace.SessionStateProxy.SetVariable('SelfXRetryAppId', $AppId)
-						$Run_Command = 'Invoke-SelfXAppRetry -AppId $SelfXRetryAppId'
+						$Run_Command = 'Invoke-SelfXAppRetry -AppId $SelfXRetryAppId -WaitForTurn -WaitState $SelfXWaitState'
 						Write-SelfXLog "Retry of one app requested: $AppId"
 					}
 				If($PostAction -eq 'MailReport')
@@ -4801,6 +4855,9 @@ $Global:Health_AutoFull = $False
 # SelfXService.cs: BUSY with R05 and a security event 4002). A full check that follows a single check waits this long plus a reserve.
 $Global:SelfX_HealthRetryDelayMs = 4000
 $Global:Health_FullPending = $False
+# F10: a check (Full, Single) waits for its turn at the service; the shared table tells the window that it waits (status page, guided run).
+$Global:Health_WaitState = [hashtable]::Synchronized(@{})
+$Global:Health_WaitShown = $False
 
 # Runs Get-SelfXStatusData (SystemInfo.ps1) in a background runspace: Cached, Full or Single.
 Function Start-SelfXHealthJob
@@ -4815,6 +4872,11 @@ Function Start-SelfXHealthJob
 		$Global:Health_Job = $Mode
 		$Global:Health_PS = [PowerShell]::Create()
 		[void]$Global:Health_PS.AddScript($Global:SysInfo_Script).AddStatement().AddCommand('Get-SelfXStatusData').AddParameter('Mode', $Mode).AddParameter('Id', $Id).AddParameter('Name', $Name).AddParameter('Text', $Global:SysInfo_Texts).AddParameter('SwitchedOff', [string[]]$Global:SelfX_HealthSwitchedOff)
+		# F10: a check asks again while the service answers BUSY (its turn comes after the action or check that runs); the cached status
+		# (STATUS) takes no turn.
+		$Global:Health_WaitState = [hashtable]::Synchronized(@{})
+		$Global:Health_WaitShown = $False
+		If($Mode -ne 'Cached') { [void]$Global:Health_PS.AddParameter('WaitForTurn', $True).AddParameter('WaitState', $Global:Health_WaitState) }
 		$Global:Health_Handle = $Global:Health_PS.BeginInvoke()
 		$Health_Timer.Start()
 		Update-SelfXStatusView
@@ -4866,7 +4928,8 @@ Function Merge-SysInfoHealthItems
 	}
 
 # One full check after the pause of the service per user (B54 review). No second automatic try: when the service still answers BUSY
-# (for example an action runs), the window shows the failed check as for any other check.
+# (for example an action runs), the window shows the failed check as for any other check. F10: the check itself waits for its turn
+# (-WaitForTurn, Start-SelfXHealthJob); BUSY comes only after the longest wait.
 $Health_Full_Timer = New-Object System.Windows.Threading.DispatcherTimer
 $Health_Full_Timer.Interval = [TimeSpan]::FromMilliseconds($Global:SelfX_HealthRetryDelayMs)
 $Health_Full_Timer.Add_Tick({
@@ -4885,8 +4948,19 @@ $Health_Full_Timer.Add_Tick({
 $Health_Timer = New-Object System.Windows.Threading.DispatcherTimer
 $Health_Timer.Interval = [TimeSpan]::FromMilliseconds(300)
 $Health_Timer.Add_Tick({
-	If(-not $Global:Health_Handle.IsCompleted) { return }
+	If(-not $Global:Health_Handle.IsCompleted)
+		{
+			# F10: the status page is drawn again when the check starts or stops waiting for its turn at the service.
+			$Waiting = [bool](Test-SelfXServiceTurnWaiting -WaitState $Global:Health_WaitState)
+			If($Waiting -ne [bool]$Global:Health_WaitShown)
+				{
+					$Global:Health_WaitShown = $Waiting
+					Update-SelfXStatusView
+				}
+			return
+		}
 	$Health_Timer.Stop()
+	$Global:Health_WaitShown = $False
 	Try { $Data = @($Global:Health_PS.EndInvoke($Global:Health_Handle)) | Select-Object -Last 1 }
 	Catch { $Data = [pscustomobject]@{ Mode = $Global:Health_Job; Ok = $False; Message = (ConvertTo-SelfXStatusMessage $_.Exception.Message); Items = @() } }
 	$Global:Health_PS.Dispose()
@@ -5288,6 +5362,8 @@ Function Update-SelfXStatusView
 				$Status_Subtitle.Text = $Sub
 			}
 		Else { $Status_Subtitle.Text = Get-SelfXString 'Status_NotChecked_Text' }
+		# F10: a check that waits for its turn at the service says so below the title.
+		If($Global:Health_WaitShown) { $Status_Subtitle.Text = [string](Get-SelfXString 'Service_Waiting_Text') }
 
 		$Banner = $null
 		If($Global:Health_Unavailable -and -not $Cards.Count) { $Banner = @('ErrBg', 'ErrFg', 0xEA39, $Service_Unavailable_Text, $Global:Health_Message) }

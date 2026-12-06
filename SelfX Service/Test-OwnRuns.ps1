@@ -14,7 +14,7 @@
     Name    : Test-OwnRuns.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -30,6 +30,8 @@
     3.1.2    2026-12-04  fubu2k               R6a-R: an end line with ", R33: <n> processes ended" after the times is assigned with its run ID and result
     3.1.3    2026-12-04  fubu2k               R33 in the report: number from the end line and from the run file head line "Processes ended" (such a run file
                                               is taken), shown at the action line and the run file; another form of the head line gives no number
+    3.1.4    2026-12-06  fubu2k               F8: two service logs with three older files each; the whole output of the request log replaces the
+                                              shortened one only with the same run ID, script and SID; R19 and R36 refusals assigned, R37 (no SID) not
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -305,6 +307,49 @@ $noExclude = Get-SelfXOwnRunsReport -Sid $sidA -LogRoot $noDebugForExclude -Cont
 Assert-Equal ($noExclude.Section.Contains('SelfX_Device_Restart.ps1  refused, reason R18')) $true 'CR-2: an empty ExcludeRunId keeps the refusals'
 $badExclude = Get-SelfXOwnRunsReport -Sid $sidA -LogRoot $noDebugForExclude -Context (New-SelfXPrivacyContext -OwnSid $sidA) -ExcludeRunId 'not-an-id'
 Assert-Equal ($badExclude.Section.Contains('refused, reason R18')) $true 'CR-2: an invalid ExcludeRunId keeps the refusals'
+
+# --- F8: two logs of the service (audit log and request log), each with three older files -------------------------------------
+$twoLogs = New-LogRoot 'TwoLogs'
+$fullLines = @(1..10 | ForEach-Object { "full line $_" })
+# The audit log: the end line with at most 8 lines of the output and the marker (LogRunEnd of the service), in the oldest older file.
+[IO.File]::WriteAllText((Join-Path $twoLogs 'SelfXService.log.3.old'), ((@(
+				"$(Stamp 301)  Start 'SelfX_Device_SyncTime.ps1' for $sidA requested by $nameA (timeout 900 s, run $idA1).",
+				"$(Stamp 300)  End 'SelfX_Device_SyncTime.ps1' for $sidA requested by $nameA`: DONE 1 after 3 s (run $idA1, process start 5 ms, run time 3000 ms).") +
+			@($fullLines[0..7] | ForEach-Object { "    $_" }) + @("    [output shortened; the whole output of run $idA1 is in SelfXService.Requests.log]")) -join "`r`n") + "`r`n", $utf8)
+[IO.File]::WriteAllText((Join-Path $twoLogs 'SelfXService.log'), (@(
+			"$(Stamp 100)  End 'SelfX_Device_GpUpdate.ps1' for $sidA requested by $nameA`: DONE 0 after 3 s (run $idA2, process start 5 ms, run time 3000 ms).",
+			"    audit line of A",
+			"$(Stamp 90)  End 'SelfX_Device_GpUpdate.ps1' for $sidB requested by $nameB`: DONE 1 after 3 s (run $idB1, process start 5 ms, run time 3000 ms).",
+			"    b audit line",
+			"    [output shortened; the whole output of run $idB1 is in SelfXService.Requests.log]") -join "`r`n") + "`r`n", $utf8)
+# The request log: the whole output of A in an older file, the refusals and the whole output of B in the current file.
+[IO.File]::WriteAllText((Join-Path $twoLogs 'SelfXService.Requests.log.2.old'), ((@("$(Stamp 300)  Output of run $idA1 of 'SelfX_Device_SyncTime.ps1' for $sidA`: 120 characters.") +
+			@($fullLines | ForEach-Object { "    $_" })) -join "`r`n") + "`r`n", $utf8)
+[IO.File]::WriteAllText((Join-Path $twoLogs 'SelfXService.Requests.log'), (@(
+			"$(Stamp 200)  [R19] Busy: request for 'SelfX_Device_Restart.ps1' from $sidA ($nameA) refused.",
+			"$(Stamp 95)  Output of run $idA2 of 'SelfX_Device_GpUpdate.ps1' for $sidB`: 30 characters.",
+			"    b forged output for the run ID of A",
+			"$(Stamp 94)  Output of run $idA2 of 'SelfX_Device_Other.ps1' for $sidA`: 30 characters.",
+			"    output of another script with the run ID of A",
+			"$(Stamp 90)  Output of run $idB1 of 'SelfX_Device_GpUpdate.ps1' for $sidB`: 40 characters.",
+			"    b secret 1",
+			"    b secret 2",
+			"$(Stamp 50)  [R36] Rate limit: request for 'SelfX_Device_Restart.ps1' from $sidA ($nameA) refused: at most 20 System actions per hour.",
+			"$(Stamp 49)  [R37] Request for 'SelfX_Device_Restart.ps1' from $nameA refused: the SID of the caller could not be read.",
+			"$(Stamp 48)  Output of run $idA1 of 'SelfX_Device_SyncTime.ps1' for -: 10 characters.",
+			"    background output") -join "`r`n") + "`r`n", $utf8)
+$twoStats = @{}
+$twoA = @(Get-SelfXOwnServiceEvents -LogRoot $twoLogs -Sid $sidA -Stats $twoStats)
+Assert-Equal (($twoA | ForEach-Object { "$($_.Kind):$($_.RunId):$($_.ReasonCode)" }) -join ';') "Run:$($idA1):;Refused::R19;Run:$($idA2):;Refused::R36" 'F8: both logs and the older files are read, in time order; the busy (R19) and the hourly limit (R36) refusals of A are assigned, the refusal without a SID (R37) is not'
+Assert-Equal ($twoA[0].Output -join '|') ($fullLines -join '|') 'F8: the whole output of the request log (older file) replaces the shortened output and the marker of the audit log'
+Assert-Equal ($twoA[2].Output -join '|') 'audit line of A' 'F8: an output entry with the run ID of A but the SID of B or another script is never used'
+Assert-Equal $twoA[0].StartTime (Stamp 301) 'F8: the start time from the oldest older file of the audit log'
+Assert-Equal $twoStats.OldForm 0 'F8: the R37 line is not counted as a line of an older service'
+$twoB = @(Get-SelfXOwnServiceEvents -LogRoot $twoLogs -Sid $sidB)
+Assert-Equal (($twoB | ForEach-Object { "$($_.RunId):$($_.Output -join '|')" }) -join ';') "$($idB1):b secret 1|b secret 2" 'F8: user B gets the own whole output, nothing of A'
+$twoReport = Get-SelfXOwnRunsReport -Sid $sidA -LogRoot $twoLogs -Context (New-SelfXPrivacyContext -OwnSid $sidA)
+Assert-Equal ($twoReport.Section.Contains('full line 10') -and -not $twoReport.Section.Contains('b secret') -and -not $twoReport.Section.Contains('b forged') -and -not $twoReport.Section.Contains('another script') -and -not $twoReport.Section.Contains('background output')) $true 'F8: the section of A has the whole own output and nothing of B, of another script or of a background run'
+Assert-Equal ($twoReport.Section.Contains('refused, reason R36')) $true 'F8: the section of A names the refusal by the hourly limit'
 
 # --- script logs -------------------------------------------------------------------------------------------------------
 $pad = ' ' * 49

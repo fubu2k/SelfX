@@ -195,7 +195,7 @@ device; a policy describes a group.
   dropped value with the reason.
 - **Event 4019** in the log *SelfX*: the key can be changed by another account; no policy applies. Correct the rights
   (SYSTEM and Administrators full control, users read).
-- **A blocked action** is in `SelfXService.log` with `[R35]`. An Id of `BlockedActions` that the catalogue does not have is named
+- **A blocked action** is in `SelfXService.Requests.log` (the log of the requests) with `[R35]`. An Id of `BlockedActions` that the catalogue does not have is named
   once in `SelfXService.log` and in the log of the window (*no catalog entry carries*).
 - **Blocks without a policy.** Event 4019 and a key that cannot be read lift every block. The registry part of group policy
   deletes and writes its values again when it applies a changed policy (by default every 90 minutes plus up to 30 minutes, and

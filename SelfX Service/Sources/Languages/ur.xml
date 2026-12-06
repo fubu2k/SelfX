@@ -57,6 +57,7 @@
 	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
+	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -140,6 +141,7 @@
 		<Service_Running_Text>SelfX سروس چل رہی ہے: ایڈمنسٹریٹر کے حقوق کے ساتھ چلنے والی شیلڈ کے ساتھ نشان زد ایکشن۔</Service_Running_Text>
 		<Service_Unavailable_Text>SelfX سروس نہیں چل رہی ہے: شیلڈ سے نشان زد ایکشن دستیاب نہیں ہیں۔</Service_Unavailable_Text>
 		<Service_Busy_Text>ایک اور کارروائی ابھی جاری ہے۔ براہ کرم اس کے مکمل ہونے تک انتظار کریں۔</Service_Busy_Text>
+		<Service_Waiting_Text>اس ڈیوائس پر اس وقت کوئی اور کام چل رہا ہے۔ آپ کی درخواست اپنی باری کا انتظار کر رہی ہے اور پھر خود بخود شروع ہو جائے گی۔ براہ کرم یہ ونڈو کھلی رکھیں۔</Service_Waiting_Text>
 		<Service_OtherSessions_Text>جب تک کوئی اور صارف اس آلے میں سائن اِن ہے، یہ کارروائی ممکن نہیں۔ IT سپورٹ سے رابطہ کریں یا جب آپ واحد صارف ہوں تو دوبارہ کوشش کریں۔</Service_OtherSessions_Text>
 		<Service_TerminalServer_Text>یہ کارروائی اس کمپیوٹر پر دستیاب نہیں، کیونکہ کئی لوگ اسے ایک ہی وقت میں استعمال کرتے ہیں۔ IT سپورٹ سے رابطہ کریں۔</Service_TerminalServer_Text>
 		<Service_NotNeeded_Text>جانچ دوبارہ درست ہے، اس لیے اس وقت یہ مرمت ضروری نہیں۔ اگر مسئلہ برقرار رہے تو دوبارہ جانچ کریں۔</Service_NotNeeded_Text>
@@ -372,6 +374,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Tray_Hidden_Text>آئیکن چھپا دیا گیا۔ آپ اسے SelfX میں ترتیبات کے تحت دوبارہ دکھا سکتے ہیں۔</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service اپ ڈیٹ ہو گیا ہے۔ ضرورت ہو تو اسے دوبارہ کھولیں۔</Tray_Updated_Text>
 		<Tray_Checking_Text>ڈیوائس کی حالت جانچی جا رہی ہے ...</Tray_Checking_Text>
+		<Tray_Waiting_Text>اس ڈیوائس پر اس وقت کوئی اور کام چل رہا ہے۔ آپ کی درخواست اپنی باری کا انتظار کر رہی ہے اور پھر خود بخود شروع ہو جائے گی۔</Tray_Waiting_Text>
 		<Plain_What_Label>کیا ہوتا ہے</Plain_What_Label>
 		<Plain_Why_Label>یہ کیوں مدد کرتا ہے</Plain_Why_Label>
 		<Plain_Keeps_Label>کیا جیسا ہے ویسا رہتا ہے</Plain_Keeps_Label>

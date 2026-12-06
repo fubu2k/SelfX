@@ -57,6 +57,7 @@
 	  3.1.1    2026-12-04  fubu2k               R4: UI keys Policy_Managed_Note (note in the settings) and Policy_Managed_Setting (a setting greyed out by the policy)
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
+	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 -->
 <SelfX_Language Culture="ru" Name="Russian" NativeName="Русский" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -140,6 +141,7 @@
 		<Service_Running_Text>Служба SelfX работает: действия со значком щита запускаются с правами администратора.</Service_Running_Text>
 		<Service_Unavailable_Text>Служба SelfX не работает: действия со значком щита недоступны.</Service_Unavailable_Text>
 		<Service_Busy_Text>Выполняется другое действие. Дождитесь его завершения.</Service_Busy_Text>
+		<Service_Waiting_Text>Сейчас на этом устройстве выполняется другая задача. Ваш запрос ждёт своей очереди и затем запустится автоматически. Не закрывайте это окно.</Service_Waiting_Text>
 		<Service_OtherSessions_Text>Это действие невозможно, пока на устройстве выполнен вход другого пользователя. Обратитесь в ИТ-поддержку или повторите попытку, когда вы будете единственным пользователем.</Service_OtherSessions_Text>
 		<Service_TerminalServer_Text>Это действие недоступно на этом компьютере, так как им одновременно пользуются несколько человек. Обратитесь в ИТ-поддержку.</Service_TerminalServer_Text>
 		<Service_NotNeeded_Text>Проверка снова в порядке, поэтому это исправление сейчас не нужно. Запустите проверку ещё раз, если проблема сохраняется.</Service_NotNeeded_Text>
@@ -372,6 +374,7 @@
 		<Tray_Hidden_Text>Значок скрыт. Его можно снова показать в SelfX в разделе «Параметры».</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service обновлён. При необходимости откройте его снова.</Tray_Updated_Text>
 		<Tray_Checking_Text>Проверка состояния устройства ...</Tray_Checking_Text>
+		<Tray_Waiting_Text>Сейчас на этом устройстве выполняется другая задача. Ваш запрос ждёт своей очереди и затем запустится автоматически.</Tray_Waiting_Text>
 		<Plain_What_Label>Что происходит</Plain_What_Label>
 		<Plain_Why_Label>Почему это помогает</Plain_Why_Label>
 		<Plain_Keeps_Label>Что остаётся без изменений</Plain_Keeps_Label>

@@ -67,6 +67,8 @@
     Creates the key of the debug mode HKLM\SOFTWARE\SelfX\Diagnostics with the rights of the trust anchor (owner Administrators,
     SYSTEM and Administrators full control, users read, not inherited); a value DebugUntilUtc stays, every other value and sub key
     is removed; a key that is already as expected is not touched (its last write time starts the 72 hours of the debug mode).
+    Creates the key HKLM\SOFTWARE\SelfX\Service with the same rights, in which the service publishes the name of its pipe (value
+    PipeName) when another process holds the fixed name; a key that is not as expected is deleted and created again.
     Restricts installed files against user modification and ProgramData\SelfX logs and the
     status cache to SYSTEM/administrators. Creates ProgramData\SelfX\Logs\Users, in which users
     may only create their own log folder (CREATOR OWNER) and cannot list or read other folders
@@ -86,7 +88,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.17
+    Version : 3.1.18
 
     History:
     Version  Date        Author               Change
@@ -208,6 +210,9 @@
                                               checks both copies against the same lists and allows System in the install folder; the update moves
                                               System with App and Config; -ConfigOnly replaces Config and then System\Config (work folders
                                               InstallFolder.SystemConfigStage and .SystemConfigOld) and refuses an installation without the private copy
+    3.1.18   2026-12-06  fubu2k               F9: creates HKLM\SOFTWARE\SelfX\Service (key in which the service publishes its pipe name) with the rights
+                                              of the trust anchor (Set-SelfXServiceKey, Test-SelfXServiceKeyState); a key that is not as expected is
+                                              deleted and created again with its owner and rights in one step; a clean key is not touched
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -2104,6 +2109,88 @@ function Set-SelfXDiagnosticsKey {
 	Return 'repaired'
 }
 
+function Test-SelfXServiceKeyState {
+	# F9: reads the service key back with the rule of the service (IsKeyProtected in SelfXService.cs), as Test-SelfXDiagnosticsKeyState: the
+	# owner is one of TrustedSids, the rights are not inherited, no identity other than TrustedSids has an Allow rule that may change the key,
+	# and the key holds no sub key and no value other than PipeName. Rules and the owner are read as SIDs. Returns $null or the problem.
+	param(
+		[ValidateSet('LocalMachine', 'CurrentUser')][string]$Hive = 'LocalMachine',
+		[string]$SubKey = 'SOFTWARE\SelfX\Service',
+		[string[]]$TrustedSids = @('S-1-5-18', 'S-1-5-32-544')
+	)
+	# SetValue, CreateSubKey, CreateLink, Delete, ChangePermissions, TakeOwnership, GENERIC_ALL (0x10000000), GENERIC_WRITE (0x40000000).
+	$Write = [int][System.Security.AccessControl.RegistryRights]'SetValue, CreateSubKey, CreateLink, Delete, ChangePermissions, TakeOwnership'
+	$Write = $Write -bor 0x10000000 -bor 0x40000000
+	$Base = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]$Hive, [Microsoft.Win32.RegistryView]::Registry64)
+	Try
+	{
+		$Key = $Base.OpenSubKey($SubKey, $false)
+		If($null -eq $Key) { return 'the key is missing' }
+		Try
+		{
+			$Acl = $Key.GetAccessControl([System.Security.AccessControl.AccessControlSections]'Access, Owner')
+			$Owner = $Acl.GetOwner([System.Security.Principal.SecurityIdentifier])
+			If(($null -eq $Owner) -or ($TrustedSids -notcontains $Owner.Value)) { return "the key is owned by $(If($Owner) { $Owner.Value } Else { 'an unknown identity' })" }
+			If(-not $Acl.AreAccessRulesProtected) { return 'the rights are inherited' }
+			ForEach($Rule in $Acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier]))
+			{
+				If($Rule.AccessControlType -ne 'Allow') { continue }
+				If(-not ([int]$Rule.RegistryRights -band $Write)) { continue }
+				If($TrustedSids -contains $Rule.IdentityReference.Value) { continue }
+				Return "the key can be changed by $($Rule.IdentityReference.Value)"
+			}
+			If(@($Key.GetSubKeyNames()).Count -gt 0) { return 'the key has a sub key' }
+			ForEach($Name in @($Key.GetValueNames())) { If($Name -cne 'PipeName') { return "the key holds the value '$Name'" } }
+		}
+		Finally { $Key.Dispose() }
+	}
+	Finally { $Base.Dispose() }
+	Return $null
+}
+
+function Set-SelfXServiceKey {
+	# F9: creates HKLM\SOFTWARE\SelfX\Service (64-bit view), the key in which the service publishes the name of its pipe (value PipeName)
+	# when another process holds the fixed name SelfX.Service; the window and the status icon read it only while it is protected. The
+	# service never creates the key and writes into it only while it is protected. Owner Administrators (S-1-5-32-544); rights not
+	# inherited: SYSTEM (S-1-5-18) and Administrators full control, users (S-1-5-32-545) read; all accounts by SID (the rights of the
+	# trust anchor). A key that already passes Test-SelfXServiceKeyState is not touched. Any other key is deleted with everything in it
+	# (another account could have written a value or still hold a handle that may write) and created again with its owner and rights in
+	# one step; the service publishes its name again at its start. Afterwards the key is read back; a difference throws. Returns
+	# 'created', 'repaired' or 'unchanged'. Hive, SubKey, OwnerSid and FullControlSids are parameters for the tests only.
+	param(
+		[ValidateSet('LocalMachine', 'CurrentUser')][string]$Hive = 'LocalMachine',
+		[string]$SubKey = 'SOFTWARE\SelfX\Service',
+		[string]$OwnerSid = 'S-1-5-32-544',
+		[string[]]$FullControlSids = @('S-1-5-18', 'S-1-5-32-544')
+	)
+	$Before = Test-SelfXServiceKeyState -Hive $Hive -SubKey $SubKey -TrustedSids $FullControlSids
+	If($null -eq $Before) { return 'unchanged' }
+	$Security = New-Object System.Security.AccessControl.RegistrySecurity
+	$Security.SetAccessRuleProtection($true, $false)
+	$Security.SetOwner((New-Object System.Security.Principal.SecurityIdentifier($OwnerSid)))
+	$Inherit = [System.Security.AccessControl.InheritanceFlags]::ContainerInherit
+	$Propagate = [System.Security.AccessControl.PropagationFlags]::None
+	$Allow = [System.Security.AccessControl.AccessControlType]::Allow
+	ForEach($Sid in $FullControlSids)
+	{
+		$Security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier($Sid)), [System.Security.AccessControl.RegistryRights]::FullControl, $Inherit, $Propagate, $Allow)))
+	}
+	$Security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-545')), [System.Security.AccessControl.RegistryRights]::ReadKey, $Inherit, $Propagate, $Allow)))
+	$Base = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]$Hive, [Microsoft.Win32.RegistryView]::Registry64)
+	Try
+	{
+		If($Before -ne 'the key is missing') { $Base.DeleteSubKeyTree($SubKey, $false) }
+		$Key = $Base.CreateSubKey($SubKey, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, $Security)
+		If($null -eq $Key) { throw 'The service key could not be created.' }
+		Try { $Key.Flush() } Finally { $Key.Dispose() }
+	}
+	Finally { $Base.Dispose() }
+	$Problem = Test-SelfXServiceKeyState -Hive $Hive -SubKey $SubKey -TrustedSids $FullControlSids
+	If($Problem) { throw "The service key was written but is not as expected: $Problem." }
+	If($Before -eq 'the key is missing') { return 'created' }
+	Return 'repaired'
+}
+
 # ------------------------------------------------------------------------------------------------ mode -ConfigOnly
 # A package of the assistant with only Install.ps1, Config and Detection.ps1 (not run, not installed) replaces the folder Config of an existing installation. The functions
 # below are called by Invoke-SelfXConfigOnly (Test-InstallConfigOnly.ps1 takes them out of this file and runs them in a temporary folder).
@@ -2936,6 +3023,8 @@ function Install-SelfXRegistration {
 	"Trust anchor written: HKLM\SOFTWARE\SelfX\Trust, Mode = $TrustMode."
 	# R1: the key of the debug mode, protected like the anchor (the service reads it only then). A value DebugUntilUtc stays.
 	"Diagnostics key HKLM\SOFTWARE\SelfX\Diagnostics: " + (Set-SelfXDiagnosticsKey) + "."
+	# F9: the key in which the service publishes the name of its pipe, protected like the anchor (the service writes it only then).
+	"Service key HKLM\SOFTWARE\SelfX\Service: " + (Set-SelfXServiceKey) + "."
 	Set-SelfXServiceRegistration -Name $ServiceName -DisplayName $ServiceDisplayName -ServiceExe $ServiceExe -PrivilegeMode $Settings.Service_Privileges -WaitSeconds $WaitSeconds
 	# Shortcuts for all users: SelfX.exe starts Self_X.ps1 without a console window.
 	$ShortcutTargets = @()

@@ -12,19 +12,19 @@
     in Tool_Config.xml. DeviceLogs_Days (1-60, default 7) sets the event log history.
 
     The machine logs of SelfX itself are added: the logs of the SelfX service and scripts in
-    ProgramData\SelfX\Logs (SelfXService.log, Install.log and Uninstall.log always, the other
-    *.log files of the last DeviceLogs_Days days). In the .zip they are separate files in the
+    ProgramData\SelfX\Logs (the two service logs SelfXService.log and SelfXService.Requests.log, Install.log and
+    Uninstall.log always, the other *.log files of the last DeviceLogs_Days days). In the .zip they are separate files in the
     folder SelfX-Logs; in a .txt report they are appended as the last section. At most the last
     2 MB of each file and 30 MB in total are added.
 
-    The debug generations SelfXService.log.2.old and .3.old are added like .old. An elevated administrator also gets the run files
+    The older files of both service logs (.old, .2.old and .3.old) are always added. An elevated administrator also gets the run files
     of the debug mode (Logs\Runs) unfiltered as SelfX-Logs\Runs\<name>: only names in the form of the service, no links, only of the
     last DeviceLogs_Days days, newest first, each at most 1 MB, within the 30 MB of the SelfX logs; Logs\Runs is read only when it is
     a folder that only SYSTEM and administrators own and may change.
 
     A normal user (not an elevated administrator) gets no machine logs, but the own actions, filtered by the privacy filter
     (SelfXPrivacy.ps1): the run files of the debug mode (Logs\Runs) whose content names the SID of the caller, the end lines and
-    refusals of the service log that name the SID of the caller (written by the service before the account name) and the script log
+    refusals of the two service logs that name the SID of the caller (written by the service before the account name) and the script log
     lines with the run IDs of these actions (SelfXOwnRuns.ps1), as SelfX-Logs\Own-Actions.txt in the .zip (a last section in a .txt
     report), and the problem report SelfX-Problembericht.md for the newest failed action. Nothing of other users, no background check
     and no status check is part of it. An elevated administrator gets the problem report for the actions of the own account too
@@ -71,7 +71,7 @@
     Name    : SelfX_Device_CollectLogs.ps1
     Package : SelfX Service
     Context : System
-    Version : 2.9.4
+    Version : 2.9.5
 
     History:
     Version  Date        Author               Change
@@ -87,6 +87,8 @@
     2.9.4    2026-12-06  fubu2k               F1: Reports and the folder of the user are used only when they are real folders that SYSTEM, administrators
                                               or this account own and that no other account may change (Test-SafeFolder, also after the creation);
                                               old reports are deleted only in such folders
+    2.9.5    2026-12-06  fubu2k               F8: the administrator report always has the request log of the service (SelfXService.Requests.log, .old,
+                                              .2.old, .3.old) next to SelfXService.log and its older files
 #>
 
 [CmdletBinding()]
@@ -215,8 +217,8 @@ function Test-SelfXCallerIsAdmin { return ("$env:SELFX_CALLER_ADMIN" -eq '1') }
 # SelfX machine logs for the report: the logs of the SelfX service and scripts (ProgramData\SelfX\Logs, written by
 # SYSTEM, readable only by SYSTEM and administrators). Only the files directly in that folder are listed: the
 # subfolder Logs\Users is user-writable and is never read as SYSTEM (the GUI adds the user's own logs instead).
-# Only *.log / *.log.old files changed in the last Days days; SelfXService.log, Install.log and Uninstall.log
-# are always added.
+# Only *.log / *.log.old files changed in the last Days days; the two service logs SelfXService.log and
+# SelfXService.Requests.log with their older files, Install.log and Uninstall.log are always added.
 function Get-SelfXServiceLogFiles {
     param([string]$LogRoot, [int]$Days = 7)
     $files = New-Object System.Collections.Generic.List[object]
@@ -224,10 +226,12 @@ function Get-SelfXServiceLogFiles {
     $root = Get-Item -LiteralPath $LogRoot -Force
     if ($root.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $files }
     $limit = (Get-Date).AddDays(-$Days)
-    $always = @('SelfXService.log', 'SelfXService.log.old', 'SelfXService.log.2.old', 'SelfXService.log.3.old', 'Install.log', 'Uninstall.log')
+    $always = @('SelfXService.log', 'SelfXService.log.old', 'SelfXService.log.2.old', 'SelfXService.log.3.old',
+        'SelfXService.Requests.log', 'SelfXService.Requests.log.old', 'SelfXService.Requests.log.2.old', 'SelfXService.Requests.log.3.old',
+        'Install.log', 'Uninstall.log')
     foreach ($file in @(Get-ChildItem -LiteralPath $LogRoot -File -Force -ErrorAction SilentlyContinue | Sort-Object Name)) {
         if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
-        # The debug generations of the service log have fixed names (written by the service only in debug mode).
+        # The older files of the two service logs have fixed names (.old, .2.old, .3.old; LogOldFiles of the service).
         if ($file.Name -notlike '*.log' -and $file.Name -notlike '*.log.old' -and $always -cnotcontains $file.Name) { continue }
         if ($always -notcontains $file.Name -and $file.LastWriteTime -lt $limit) { continue }
         $files.Add([pscustomobject]@{ Path = $file.FullName; Entry = "SelfX-Logs\$($file.Name)" })

@@ -321,7 +321,7 @@ Kataloge. Jede Abweichung bricht die Installation ab.
 | Signiertes Paket ohne `-TrustedSigner` | Wird abgelehnt (der Katalog in `Config` steht in keiner Liste), mit Hinweis auf den Parameter. |
 | Kataloge auf dem Gerät | Im Modus Signatur werden beide Kataloge neben ihren Listen installiert: `SelfX.Code.cat` (oben im Paket) nach `App`, `Config\SelfX.Config.cat` nach `Config`. Der Dienst prüft die Listen vor jedem Start gegen sie. Im Modus Hash wird kein Katalog installiert. |
 | `Detection.ps1` | Der Anker muss mit `Mode` = `Hash` oder `Signature` vorhanden sein; der Modus selbst wird nicht bewertet. Eine Installation ohne Anker wird nicht erkannt und erneut installiert. |
-| `Uninstall.ps1` | Entfernt `HKLM\SOFTWARE\SelfX\Trust` (und `HKLM\SOFTWARE\SelfX\Diagnostics`, den Schlüssel des [Debug-Modus](#debug-mode-service)). |
+| `Uninstall.ps1` | Entfernt `HKLM\SOFTWARE\SelfX\Trust` (und `HKLM\SOFTWARE\SelfX\Diagnostics`, den Schlüssel des [Debug-Modus](#debug-mode-service), und `HKLM\SOFTWARE\SelfX\Service`, den Schlüssel des [Pipe-Namens](#pipe-protokoll)). |
 | Meldung bei Ablehnung | Die Signaturprüfung läuft, bevor der Protokollordner vorbereitet wird; ihre Meldung steht deshalb nicht in `Install.log`. Sie geht in den Fehlerstrom; zum Lesen den Installationsbefehl in einer Konsole mit erhöhten Rechten ausführen. |
 
 **Sperrprüfung.** `Install.ps1` verwendet die Prüfung von Windows (`Get-AuthenticodeSignature`). Die
@@ -600,13 +600,72 @@ Protokollversion **1.3.0** (`PING` antwortet `PONG 1.3.0`).
 | `RUN <Skript>.ps1` | `DONE <Exitcode> <Vorgangsnummer>`, `TIMEOUT <Vorgangsnummer>`, `BUSY` oder `ERROR <Grund>` |
 | `APPRETRY <App-ID>` | wie `RUN` |
 
+**Pipe-Name.** Windows schützt Pipe-Namen nicht: Solange der Dienst gestoppt ist (Update, Neustart, Absturz), kann jeder angemeldete
+Nutzer eine Pipe mit dem Namen `SelfX.Service` anlegen. Der Dienst tritt einer solchen Pipe nie bei: Seine erste Instanz legt er immer mit
+`FirstPipeInstance` an, jede weitere nur, solange noch eine Instanz des Dienstes besteht. Hält ein anderer Prozess den festen Namen, lauscht
+der Dienst stattdessen auf einem Ersatznamen: `SelfX.Service.` und 32 hexadezimale Kleinbuchstaben und Ziffern (128 Bit aus dem
+kryptografischen Zufallszahlengenerator von .NET), angelegt mit `FirstPipeInstance` und denselben Rechten; ein Name, der ebenfalls belegt
+ist, wird durch einen neuen ersetzt. Er schreibt die Logzeile und Ereignis 4001 (der feste Text nennt den Ersatznamen als Vorgang, nicht den
+Namen selbst). Erst wenn die Instanz besteht, veröffentlicht der Dienst ihren Namen im Wert `PipeName` von `HKLM\SOFTWARE\SelfX\Service`
+(auf dem festen Namen veröffentlicht er den festen Namen). `Install.ps1` legt diesen Schlüssel mit den Rechten des Vertrauensankers an
+(Besitzer Administratoren; SYSTEM und Administratoren Vollzugriff, Benutzer lesen; nicht vererbt; alles per SID); `Uninstall.ps1` entfernt
+ihn. Der Dienst legt den Schlüssel nie an und schreibt nur, solange er geschützt ist (die Regel des Vertrauensankers); sonst veröffentlicht er
+nichts, schreibt den Grund ins Log und Ereignis 4020 (begrenzt). Fenster und Status-Symbol (`SelfXServiceClient.ps1`) lesen den Wert nur,
+wenn der Schlüssel geschützt ist, und nur genau in der Form eines Ersatznamens; alles andere bedeutet den festen Namen. Auf einem
+veröffentlichten Namen muss der Pipe-Server für jede Anfrage als der laufende Dienst bestätigt sein, auch für `PING`, `STATUS` und `HEALTH`;
+scheitert das, bevor etwas gesendet wurde, versucht der Client einmal den festen Namen, mit seiner üblichen Prüfung. Keine Anfrage, keine
+Datei, keine Umgebungsvariable und kein Ort, den ein Nutzer schreiben kann, beeinflusst den Namen. Fenster und Status-Symbole, die vor einem
+Update mit dieser Änderung gestartet wurden, kennen nur den festen Namen, bis sie neu gestartet werden. Um beim Stoppen sein Warten auf eine
+Verbindung zu beenden, verbindet sich der Dienst mit seinem eigenen aktuellen Namen mit der Identitätsstufe `Anonymous`; eine Pipe eines
+anderen Prozesses unter diesem Namen könnte so nie mit dem Token des Dienstes handeln.
+
 **HEALTH neben RUN.** `HEALTH` hat einen eigenen Platz und einen Warteplatz; eine weitere Anfrage bekommt sofort `BUSY` (R34), und jeder
 Nutzer hat höchstens eine `HEALTH`-Anfrage laufend oder wartend (R05). Während eine Reparatur läuft, wird `HEALTH` abgelehnt (R06), auch eine
 Anfrage, die auf den Prüfplatz gewartet hat und bei ihrem Zug eine laufende Reparatur vorfindet. Eine
 Reparatur, die während einer Prüfung startet, wird nicht aufgehalten und läuft neben ihr, jede mit eigenem Job-Objekt. Eine Prüfung mitten in
-einer Reparatur kann deshalb kurz einen Stand von vor der Reparatur zeigen; das Fenster fragt die Zeile nach der Reparatur neu ab. Die
+einer Reparatur kann deshalb kurz einen Stand von vor der Reparatur zeigen; das Fenster fragt die Zeile nach der Reparatur neu ab. Die eine
+Ausnahme: Solange ein anderer Aufrufer vor ihr in der Warteschlange auf eine Aktion wartet, wartet die Reparatur, bis sie an der Reihe ist
+(R38, [Ein Platz mit Warteschlange](#pipe-protokoll)). Die
 Prüfungen selbst laufen weiter nacheinander (`healthLock`, auch die Hintergrundprüfung), der Status-Cache `Health.json`,
 `Health.reported.json`, `Apps.reported.json` und die Inventardatei haben also immer nur einen Schreiber.
+
+**Ein Platz mit Warteschlange.** Es läuft immer nur eine System-Aktion (`RUN`, `APPRETRY`) oder eine Prüfung (`HEALTH`,
+Hintergrundprüfung): `RUN` und `APPRETRY` bekommen `BUSY`, während eine Aktion läuft (R19), `HEALTH`, während eine Aktion läuft (R06);
+hinter einer laufenden Prüfung darf eine `HEALTH`-Anfrage auf dem Warteplatz warten. Während eine Prüfung läuft, läuft eine Aktion wie bisher
+neben ihr; sie bekommt `BUSY` (R38) nur, solange ein anderer Aufrufer vor ihr in der Warteschlange auf eine Aktion (`RUN`, `APPRETRY`)
+wartet, weil der freie Aktionsplatz sonst an den Aufrufer ginge, der am schnellsten erneut fragt. Aufrufer, die auf eine Prüfung warten,
+halten keine Aktion auf. Damit ein Nutzer den Platz
+nicht behalten kann, indem er die nächste lange Aktion gleich nach der letzten startet, kommt ein Aufrufer, der `BUSY` bekommt, weil der
+Platz belegt ist, ans Ende einer Warteschlange (Schlüssel: die SID seines Tokens, ein Eintrag je SID, höchstens 16 Aufrufer,
+`TurnQueueMaxLength`); die Antwort bleibt `BUSY`. Wer die Warteschlange voll vorfindet, wird wie bisher abgelehnt, mit einem Hinweis in der
+Logzeile. Ein Eintrag endet, wenn sein Aufrufer nicht innerhalb von 20 Sekunden erneut fragt (`TurnEntryExpirySeconds`). Wird der Platz frei,
+bleibt er höchstens 20 Sekunden für den ersten Aufrufer der Warteschlange reserviert (`TurnReservationSeconds`); jedes andere `RUN`,
+`APPRETRY` und `HEALTH` bekommt dann `BUSY` (R37) und kommt in die Warteschlange. Die Reservierung endet, sobald dieser Aufrufer den Platz
+nimmt; eine Reservierung, die nicht rechtzeitig genutzt wird, geht an den nächsten Aufrufer. Läuft eine Aktion neben einer Prüfung, wird beim
+Ende der ersten der beiden nichts reserviert; der freie Platz wird reserviert, wenn die zweite endet. Wer den Aktionsplatz oder den Prüfplatz
+hält, kommt durch seine eigenen Anfragen nie in die Warteschlange: Fragt er nach seinem Lauf erneut, kommt er nach jedem Aufrufer, der wartet. Den Warteplatz von `HEALTH`
+bekommt nur der erste Aufrufer der Warteschlange (sonst R34). Fenster und Statussymbol senden `RUN`, `APPRETRY` und `HEALTH` alle 5 Sekunden
+erneut, solange die Antwort `BUSY` ist (`SelfXTurnRetryMs` in `SelfXServiceClient.ps1`, höchstens 130 Minuten, `SelfXTurnMaxWaitSeconds`:
+länger als die längste Aktion), und zeigen, dass die Anfrage wartet, bis sie an der Reihe ist; *Alle Probleme beheben* wartet ebenso.
+`STATUS` und `PING` stehen nicht an. Ein Nutzer, der eine lange Aktion nach der anderen startet, und ein Nutzer, der wartet, sind also
+abwechselnd dran, je eine Aktion: Der wartende Nutzer wartet höchstens den Rest der laufenden Aktion (höchstens ihre Zeitgrenze, 7200 s)
+und je eine Runde für jeden Aufrufer vor ihm in der Warteschlange. Jede Ablehnung am Platz (R06, R07, R19, R34, R37, R38) geht durch die
+Drosselung des Logs (*gedrosselt* in der Liste der Grundcodes) und schreibt kein Ereignis, damit ein Fenster, das alle 5 Sekunden erneut
+fragt, `SelfXService.log` nicht füllen kann.
+
+Die Hintergrundprüfung kommt in die Warteschlange, nachdem sie dreimal in Folge den Platz belegt vorfand
+(`BackgroundTurnAfterPostponements`, ein Versuch alle 120 Sekunden); ihr Eintrag hat einen festen Schlüssel und endet nicht. Ist der Platz
+für sie reserviert, weckt der Dienst sie, und sie startet ohne die Prüfung der Prozessorlast: Sie hat schon hinter den Aktionen der
+Warteschlange gewartet. Nach fünf Versuchen in Folge, die wegen der Prozessorlast verschoben wurden (`MaxCpuPercent` aus
+`Health_Config.xml`, `BackgroundMaxLoadPostponements`, etwa 10 Minuten), startet sie ohne diese Prüfung; eine Dauerschleife über der Grenze
+kann die Prüfung des Geräts also nicht für immer verschieben. Eine Hintergrundprüfung, die nicht fällig, ausgeschaltet oder im Akkubetrieb
+ist, verlässt die Warteschlange.
+
+**Aufrufer ohne SID.** Jede Grenze je Nutzer (Pausen, laufende `HEALTH`-Anfrage, Warteschlange des Platzes) nutzt die SID aus dem Token des
+Aufrufers, nie den Kontonamen; es gibt keinen gemeinsamen Schlüssel für Aufrufer ohne SID. Ein Aufrufer, dessen SID nicht lesbar ist (zum
+Beispiel ein Client, der sich mit der Identitätsstufe `Anonymous` verbindet), bekommt nur `PING` und `STATUS`; jede andere Anfrage wird mit
+R36 abgelehnt. Fenster und Statussymbol verbinden sich mit der Stufe `Identification` (`SelfXServiceClient.ps1`), bei der der Dienst die SID
+liest.
 
 **Vorgangsnummer.** Jeder Lauf (`RUN`, `APPRETRY`, `HEALTH`, Hintergrundprüfung) bekommt eine Vorgangsnummer: 8 Zeichen
 aus dem Alphabet `23456789ABCDEFGHJKMNPQRSTVWXYZ` (ohne 0, 1, I, L, O, U, die man leicht verwechselt), gezogen aus dem
@@ -666,7 +725,7 @@ die nur weitervererbt wird, zählt mit). Er gilt höchstens 72 Stunden nach der 
 Änderung mehr als 5 Minuten in der Zukunft ist ungültig. Solange er an ist, setzt der Dienst für jeden Start außer der
 Hintergrundprüfung `SELFX_DEBUG` = `1` (nach dem Entfernen der geerbten `SELFX_*`-Werte), schreibt je Aktion eine Lauf-Datei
 nach `%ProgramData%\SelfX\Logs\Runs` (nur SYSTEM und Administratoren, die Rechte von `Logs`), je Pipe-Anfrage eine
-Trace-Zeile in `SelfXService.log` und hält dieses Log größer. Ereignisse: 4016 (ein), 4017 (aus), 4018 (Schlüssel nicht
+Trace-Zeile in `SelfXService.Requests.log` (20 Zeilen je Minute; die Logs behalten ihre Größe). Ereignisse: 4016 (ein), 4017 (aus), 4018 (Schlüssel nicht
 geschützt). Auch eine Richtlinie kann ihn einschalten (`DebugUntilUtc` in `HKLM\SOFTWARE\Policies\SelfX`; 72 Stunden ab dem
 ersten Sehen des Werts; Ereignis 4019, wenn der Richtlinienschlüssel nicht geschützt ist). Keine Anfrage schaltet den Debug-Modus, und nichts, was erlaubt ist, hängt von ihm ab. `Write-SelfXLog` schreibt
 die Stufe `Debug` im Maschinenordner nur mit `SELFX_DEBUG` = `1`; in einem Nutzerlog nur, solange der Nutzer-Schalter in `HKCU`
@@ -688,6 +747,44 @@ Startzeile, Endzeile und die Ablehnungen eines geprüften Skriptnamens (`[Rnn] R
 Name und kein Text einer Anfrage davor geraten kann. Hintergrundläufe haben keine Startzeile und keine SID. Die SID steht neu in
 `SelfXService.log` (nur SYSTEM und Administratoren lesen es); im Skriptlog und in der Lauf-Datei stand sie schon.
 
+<a id="two-service-logs"></a>
+**Zwei Dienstprotokolle.** Der Dienst schreibt zwei Dateien nach `%ProgramData%\SelfX\Logs` (derselbe Ordner mit denselben Prüfungen):
+
+- `SelfXService.log` ist die Prüfspur: Zeilen des Dienstes (Start, Stopp, Richtlinie, Debug-Modus, Hintergrundprüfung), die Start- und
+  die Endzeile jeder Aktion (`RUN`, `APPRETRY`, Reparatur) mit der SID des Aufrufers und der Vorgangsnummer, und die Probleme der
+  Prüfungen vor einem Start (R21 bis R30, R32). Die Endzeile trägt höchstens 8 Zeilen und 256 Zeichen der Ausgabe; ist die Ausgabe
+  länger, folgt die Zeile `[output shortened; the whole output of run <Vorgangsnummer> is in SelfXService.Requests.log]`.
+- `SelfXService.Requests.log` nimmt auf, was eine Anfrage beliebig oft auslösen kann: jede Ablehnung (auch `BUSY`), Fehler einer
+  Anfrage (R31), Verbindungs- und Listener-Fehler, die Zeile einer Verbindung ohne vollständige Anfrage, die Start- und Endzeilen der
+  `HEALTH`-Läufe einer Anfrage, den Trace des Debug-Modus und die ganze Ausgabe einer Aktion
+  (`Output of run <Vorgangsnummer> of '<Skript>' for <SID>: <n> characters.` mit den Ausgabezeilen darunter).
+
+Die Zeilen der Anfragen teilen sich eine Grenze von 20 Zeilen je Minute; der Rest wird in einer Summenzeile gezählt. Ein Problem der
+Prüfungen vor einem Start (R21 bis R30, R32) kommt höchstens einmal je Grundcode und Stunde ins Prüfprotokoll, gleich wer es ausgelöst
+hat (eine Aktion, eine `HEALTH`-Anfrage, die Hintergrundprüfung) und gleich mit welchem Text (anderes Skript, andere Datei, andere
+Vorgangsnummer); jede weitere Zeile dieses Codes in der Stunde kommt ins Anfrageprotokoll. Eine Datei der Prüfung, die ein anderes
+Programm offen hält (jeder Nutzer, der eine installierte Datei lesen darf, kann sie ohne Freigabe öffnen), ist R40: eine Zeile mit festem
+Text im Anfrageprotokoll, nie im Prüfprotokoll; der Start wird wie bisher abgelehnt. Eine Aufrufer-SID kann in einer gleitenden Stunde
+höchstens 20 System-Aktionen starten (`RUN` und `APPRETRY` zusammen), auch ein erhöhter Administrator; eine weitere Anfrage bekommt
+`BUSY` (R39). Ein Aufrufer, dessen SID nicht lesbar ist, bekommt nur `PING` und `STATUS` (R36): Jede Grenze je Nutzer
+hängt an dieser SID, es gibt keinen gemeinsamen Schlüssel. Beide Stundengrenzen gelten über einen Neustart des Dienstes oder des Geräts
+hinweg: Der Dienst schreibt die Startzeiten und die Zeit jeder Zeile eines Prüfproblems nach `%ProgramData%\SelfX\Cache\AuditLimits.json`
+(nur SYSTEM und Administratoren; SIDs, Grundcodes und Zeiten, sonst nichts) und liest die Datei einmal beim Start. Eine Datei, die nicht
+lesbar ist oder nicht die Form hat, die der Dienst schreibt, wird nicht verwendet: Beide Grenzen beginnen leer, und eine Zeile im
+Prüfprotokoll nennt das. Jede Datei rotiert bei 5 MB und behält drei ältere Dateien (`.old`, `.2.old`, `.3.old`), in jedem Modus:
+zusammen höchstens 40 MB (plus ein Eintrag je Datei). `Log_Retention_Days` löscht ältere Dateien wie bisher.
+
+Was ein Standardnutzer dem Prüfprotokoll in einer Stunde antun kann: 20 Aktionen mit je etwa 1 KB (Startzeile, Endzeile, 256 Zeichen
+Ausgabe, Hinweis; etwa 1,5 KB mit Ausgabe außerhalb von ASCII), also etwa 20 KB (30 KB). Die Probleme der Prüfungen fügen für alle Nutzer
+zusammen höchstens 11 Zeilen je Stunde hinzu (11 Codes, je höchstens 600 Zeichen): etwa 7 KB (etwa 20 KB mit Text außerhalb von ASCII).
+`HEALTH`-Anfragen, Ablehnungen und Fehler fügen nichts hinzu. Das sind höchstens etwa 27 KB je Stunde oder 650 KB am Tag (etwa 50 KB und
+1,2 MB). Das Prüfprotokoll und seine drei älteren Dateien fassen 20 MB; eine Zeile wird erst nach mindestens 15 MB späterer Zeilen
+hinausgeschoben, also frühestens nach etwa 23 Tagen (etwa 12 Tage mit Text außerhalb von ASCII). Ein Neustart des Geräts setzt die Grenzen
+nicht zurück, fügt aber die Start- und Stoppzeilen des Dienstes hinzu (etwa 1 KB) und dauert etwa eine Minute: Ein Nutzer, der zusätzlich
+das Gerät ohne Pause neu startet, fügt höchstens etwa 60 KB je Stunde mehr hinzu, insgesamt etwa 2 MB am Tag, und braucht etwa 7 Tage
+(etwa 6 Tage). Der Bericht von *Protokolle an den Support senden* liest beide Dateien und alle älteren Dateien und ordnet Zeilen nur über
+die SID zu.
+
 **Ältere Fenster und Dienste.** Der Client versteht `DONE <Code>` und `TIMEOUT` ohne Vorgangsnummer (Dienst vor 1.3.0)
 und mit ihr; nach dem Code ist nur eine Vorgangsnummer in genau der festen Form erlaubt, alles andere macht die Antwort zum
 Fehler. Ein Fenster vor 1.3.0 liest `DONE <Code> <Vorgangsnummer>` als Fehler und `TIMEOUT <Vorgangsnummer>` weiter als
@@ -698,9 +795,11 @@ und beendet alle SelfX-Prozesse aller Nutzer, auch offene Fenster, bevor es die 
 seiner Logzeile (`[R15] Request for '<Skript>' from <SID> (<user>) refused: another user is signed in.`). Antworten, die ein Fenster oder das Statussymbol vergleicht (`PONG`,
 `STATUS`, `HEALTH`, `UNAVAILABLE`, `DONE`, `TIMEOUT`, `BUSY`, `ERROR OtherSessions`, `ERROR TerminalServer`, `ERROR NotNeeded`, `ERROR Unknown app`), ändern sich nie;
 jeder andere `ERROR`-Text kommt im Fenster als allgemeiner Fehler an. Ein Code behält seine Bedeutung; ein neuer Grund bekommt die nächste freie Nummer. Ablehnungen, die höchstens
-20-mal je Minute ins Log kommen (Drosselung), sind mit *gedrosselt* markiert. Der Rest wird gezählt und spätestens etwa 15 Sekunden nach der Minute und beim
+20-mal je Minute in `SelfXService.Requests.log` kommen (Drosselung), sind mit *gedrosselt* markiert (jede Ablehnung einer Anfrage, auch `BUSY`). Der Rest wird gezählt und spätestens etwa 15 Sekunden nach der Minute und beim
 Stoppen des Dienstes in einer Logzeile genannt; eine Ablehnung mit Ereignis (4002) schreibt es auch, wenn ihre Zeile ausgelassen wird (das Ereignisprotokoll hat
-eine eigene Grenze, danach 4099).
+eine eigene Grenze, danach 4099). R21 bis R30 und R32 sind Probleme der Prüfungen vor einem Start: Die erste Zeile jedes Codes in einer
+Stunde steht in `SelfXService.log`, jede weitere in `SelfXService.Requests.log` (gedrosselt); R40 steht nur in `SelfXService.Requests.log`
+(gedrosselt), siehe [Zwei Dienstprotokolle](#two-service-logs).
 
 | Code | Antwort | Grund |
 |---|---|---|
@@ -722,7 +821,7 @@ eine eigene Grenze, danach 4099).
 | R16 | `ERROR OtherSessions` | `OtherSessions` = `Block` und die Sitzungen sind nicht lesbar (gedrosselt, Ereignis 4002) |
 | R17 | `ERROR NotNeeded` | Reparatur mit `When="NotOK"`, deren Prüfung im Statuscache OK ist (gedrosselt, Ereignis 4002) |
 | R18 | `BUSY` | dieselbe Aktion erneut innerhalb der Pause von 15 s (gedrosselt, Ereignis 4002) |
-| R19 | `BUSY` | eine andere Aktion läuft |
+| R19 | `BUSY` | eine andere Aktion läuft (gedrosselt) |
 | R20 | `ERROR Unknown app` | `APPRETRY`: die App steht nicht im IME-Cache oder braucht keinen neuen Versuch (gedrosselt, Ereignis 4002) |
 | R21 | `ERROR Service is stopping` | der Dienst wird beendet |
 | R22 | `ERROR Data folder is not protected` | `%ProgramData%\SelfX` ist nicht geschützt (dann wird nichts ins Log geschrieben; Ereignis 4004) |
@@ -734,11 +833,16 @@ eine eigene Grenze, danach 4099).
 | R28 | `ERROR Installed files are not intact` | Vertrauensanker fehlt, ist ungültig oder nicht geschützt (Ereignis 4006) |
 | R29 | `ERROR Installed files are not intact` | Vertrauensmodus Signatur: Signaturprüfung fehlgeschlagen (Ereignis 4007) |
 | R30 | `ERROR Installed files are not intact` | Dateien weichen von `SelfX.Code.json` / `SelfX.Config.json` ab (Ereignis 4005) |
-| R31 | `ERROR Internal error` | unerwarteter Fehler bei der Bearbeitung einer Anfrage (Typ und gesäuberte Meldung im Log) |
+| R31 | `ERROR Internal error` | unerwarteter Fehler bei der Bearbeitung einer Anfrage (Typ und gesäuberte Meldung im Log; gedrosselt) |
 | R32 | `ERROR Process control is not available` | das Job-Objekt des Laufs ließ sich nicht anlegen, oder PowerShell kam nicht hinein (der Lauf startet nicht oder wird beendet; [Job-Objekt je Lauf](#job-objekt-je-lauf)) |
 | R33 | wie der Lauf (`DONE <Code> <Vorgangsnummer>`) | keine Ablehnung: Prozesse des Laufs liefen 500 ms nach dem Ende von PowerShell noch und wurden mit dem Job beendet (Logzeile mit der Vorgangsnummer, `, R33: <n> processes ended` in der Endzeile) |
-| R34 | `BUSY` | eine `HEALTH`-Anfrage, während eine Gesundheitsprüfung läuft und der eine Warteplatz (`MaxWaitingHealthRequests` = 1) belegt ist |
+| R34 | `BUSY` | eine `HEALTH`-Anfrage, während eine Gesundheitsprüfung läuft und der eine Warteplatz (`MaxWaitingHealthRequests` = 1) belegt ist oder andere Aufrufer vor ihr in der Warteschlange des Platzes warten ([Ein Platz mit Warteschlange](#pipe-protokoll)) (gedrosselt) |
 | R35 | `ERROR Action is not allowed` | `RUN` oder `APPRETRY` eines Skripts, das die Richtlinie sperrt (`BlockedActions` in `HKLM\SOFTWARE\Policies\SelfX`); für jeden Aufrufer, auch für erhöhte Administratoren ([Richtlinien](Policies.md)) |
+| R36 | `ERROR Action is not allowed` | eine Anfrage außer `PING` und `STATUS` von einem Aufrufer, dessen SID aus dem Token nicht lesbar ist, zum Beispiel ein Client mit der Identitätsstufe `Anonymous` ([Aufrufer ohne SID](#pipe-protokoll)) (gedrosselt, Ereignis 4002) |
+| R37 | `BUSY` | `RUN`, `APPRETRY` oder `HEALTH`, während der freie Platz höchstens 20 s für einen anderen Aufrufer der Warteschlange reserviert ist ([Ein Platz mit Warteschlange](#pipe-protokoll)) (gedrosselt) |
+| R38 | `BUSY` | `RUN` oder `APPRETRY`, während eine Prüfung des Gerätestatus läuft (eines Nutzers oder die Hintergrundprüfung) und ein anderer Aufrufer vor ihr in der Warteschlange auf eine Aktion wartet ([Ein Platz mit Warteschlange](#pipe-protokoll)) (gedrosselt) |
+| R39 | `BUSY` | `RUN` oder `APPRETRY`, wenn die Aufrufer-SID in der letzten Stunde schon 20 System-Aktionen gestartet hat (`MaxActionStartsPerUserPerHour`, gleitend; auch erhöhte Administratoren) (gedrosselt, Ereignis 4002) |
+| R40 | `ERROR Installed files are not intact` | eine Datei der Prüfung vor einem Start ist in Benutzung: Ein anderes Programm hält sie ohne Lesefreigabe offen oder sperrt einen Teil, sie ist nicht lesbar; der Start wird wie bisher abgelehnt (mit `Service_FileCheck` = `Audit` startet eine gelistete Datei wie bisher trotzdem). Eine Zeile mit festem Text ohne Dateinamen (gedrosselt; kein eigenes Ereignis, Ereignis 4005 oder 4007 der Prüfung wie bisher) |
 
 `STATUS` antwortet `UNAVAILABLE TerminalServer` ohne Code und ohne Logzeile: Das ist die normale Zustandsantwort auf einem
 Terminalserver, und das Status-Symbol jedes Nutzers fragt regelmäßig.

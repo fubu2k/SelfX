@@ -3,8 +3,9 @@
     Tests the user view (-UserView) of the device log collector: what a normal user never sees in the report.
 
 .DESCRIPTION
-    Takes the functions Protect-UserViewText, Hide-OtherUsers, Test-ForeignUserSid, Get-EventSummary and Test-TrustedLogFile and the two
-    patterns out of Sources\Scripts_to_run\Collect-DeviceLogs.ps1 (the collector itself is never run) and checks
+    Takes the functions Protect-UserViewText, Hide-OtherUsers, Test-ForeignUserSid, ConvertTo-EntraObjectId, Test-OwnWin32AppsKey,
+    Get-EventSummary and Test-TrustedLogFile, the two patterns and the Win32Apps registry section (run with mocked registry commands)
+    out of Sources\Scripts_to_run\Collect-DeviceLogs.ps1 (the collector itself is never run) and checks
     them with made-up data: e-mail addresses (UPN) become <hidden>, SIDs of other users become <other user> (the own
     SID stays), event message texts are replaced in the user view and unchanged for administrators. A static check
     makes sure that every area that must not be part of the user report (enrollment account, Autopilot / ESP
@@ -17,7 +18,7 @@
     Name    : Test-UserView.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 2.8.25
+    Version : 2.8.26
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -27,6 +28,9 @@
     2.8.23   2026-12-04  fubu2k               Collect-DeviceLogs.ps1 1.3.8 (P7: PowerShell 7 first).
     2.8.24   2026-12-04  fubu2k               Collect-DeviceLogs.ps1 1.3.9 (P7-R: review fixes of the restart).
     2.8.25   2026-12-04  fubu2k               Collect-DeviceLogs.ps1 1.3.10 (P7-N2: subject of the signer).
+    2.8.26   2026-12-06  fubu2k               Collect-DeviceLogs.ps1 1.3.11 (F13): ConvertTo-EntraObjectId, Test-OwnWin32AppsKey and the
+                                              Win32Apps section with made-up keys: keys of other users named by their object ID (GUID),
+                                              unknown forms and the old layout are left out, the key count names only own and device keys.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -44,7 +48,7 @@ $ast = [Management.Automation.Language.Parser]::ParseFile($collector, [ref]$toke
 Assert-Equal @($parseErrors).Count 0 'Collect-DeviceLogs.ps1 parses'
 
 # Load only the needed functions and the two patterns, never the rest of the collector.
-foreach ($name in 'Protect-UserViewText', 'Hide-OtherUsers', 'Test-ForeignUserSid', 'Get-EventSummary', 'Test-TrustedLogFile') {
+foreach ($name in 'Protect-UserViewText', 'Hide-OtherUsers', 'Test-ForeignUserSid', 'ConvertTo-EntraObjectId', 'Test-OwnWin32AppsKey', 'Get-EventSummary', 'Test-TrustedLogFile') {
 	$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }, $true)
 	Assert-Equal ($null -ne $definition) $true "Collect-DeviceLogs.ps1 defines $name"
 	if (-not $definition) { $script:errors | ForEach-Object { Write-Output "FAIL: $_" }; exit 1 }
@@ -93,6 +97,97 @@ Assert-Equal (Test-ForeignUserSid 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\IntuneM
 Assert-Equal (Test-ForeignUserSid 'Device') $false 'ESP device phase'
 Assert-Equal (Test-ForeignUserSid $otherSid) $true 'ESP phase of another user'
 Assert-Equal (Test-ForeignUserSid "$ownSid\x $otherSid") $true 'own and foreign SID in one path'
+
+# 3b. F13: Win32Apps keys are named by the Entra object ID of the user (a GUID), not by a SID. Made-up IDs only.
+$entraOwnSid = 'S-1-12-1-1475654384-1227296500-500781995-4255511636'
+$entraOwnObjectId = '57f4b2f0-0ef4-4927-ab53-d91d54f4a5fd'
+$otherObjectId = '9d3c1a2b-4e5f-4a6b-8c7d-0e1f2a3b4c5d'
+$deviceId = '00000000-0000-0000-0000-000000000000'
+$appId = '11111111-2222-3333-4444-555555555555'
+$imeBase = 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\IntuneManagementExtension\Win32Apps'
+Assert-Equal (ConvertTo-EntraObjectId $entraOwnSid) $entraOwnObjectId 'Entra SID -> object ID (fixed vector)'
+$roundTrip = [guid]::NewGuid()
+$roundTripBytes = $roundTrip.ToByteArray()
+$roundTripSid = 'S-1-12-1-' + ((0, 4, 8, 12 | ForEach-Object { [BitConverter]::ToUInt32($roundTripBytes, $_) }) -join '-')
+Assert-Equal (ConvertTo-EntraObjectId $roundTripSid) $roundTrip.ToString() 'Entra SID -> object ID (round trip)'
+Assert-Equal (ConvertTo-EntraObjectId $ownSid) '' 'local or domain SID: no object ID'
+Assert-Equal (ConvertTo-EntraObjectId 'S-1-12-1-1-2-3') '' 'Entra SID with three parts: no object ID'
+Assert-Equal (ConvertTo-EntraObjectId 'S-1-12-1-4294967296-1-2-3') '' 'Entra SID with a part above 32 bits: no object ID'
+Assert-Equal (ConvertTo-EntraObjectId "$entraOwnSid-5") '' 'Entra SID with five parts: no object ID'
+Assert-Equal (ConvertTo-EntraObjectId '') '' 'empty SID: no object ID'
+
+# Local or domain caller: the object ID is not known, so only the device keys and keys named by the own SID belong to the report.
+$script:CallerSid = $ownSid
+$script:CallerObjectId = ''
+Assert-Equal (Test-OwnWin32AppsKey "$imeBase\$deviceId") $true 'device key'
+Assert-Equal (Test-OwnWin32AppsKey "$imeBase\$deviceId\$($appId)_1") $true 'app below the device key'
+Assert-Equal (Test-OwnWin32AppsKey "$imeBase\$ownSid\$($appId)_1") $true 'key named by the own SID'
+Assert-Equal (Test-OwnWin32AppsKey "$imeBase\$otherObjectId\$($appId)_1") $false 'key of another user (object ID)'
+Assert-Equal (Test-OwnWin32AppsKey "$imeBase\$($otherObjectId.ToUpperInvariant())") $false 'key of another user (object ID, upper case)'
+Assert-Equal (Test-OwnWin32AppsKey "$imeBase\$entraOwnObjectId\$($appId)_1") $false 'local caller: no object ID key is the own one (fail closed)'
+Assert-Equal (Test-OwnWin32AppsKey "$imeBase\$otherSid\$($appId)_1") $false 'key of another user (SID)'
+Assert-Equal (Test-OwnWin32AppsKey "$imeBase\Reporting\$deviceId\$appId") $false 'unknown user segment'
+Assert-Equal (Test-OwnWin32AppsKey "$imeBase\{$deviceId}\$($appId)_1") $false 'device ID in an unusual form'
+Assert-Equal (Test-OwnWin32AppsKey "$imeBase\$($appId)_1") $false 'old layout without a user segment'
+Assert-Equal (Test-OwnWin32AppsKey $imeBase) $false 'the Win32Apps key itself'
+Assert-Equal (Test-OwnWin32AppsKey "HKEY_LOCAL_MACHINE\SOFTWARE\Other\Win32Apps\$deviceId") $false 'a key outside the IME cache'
+Assert-Equal (Test-OwnWin32AppsKey '') $false 'empty name'
+# Entra caller: the own object ID comes from the own SID.
+$script:CallerSid = $entraOwnSid
+$script:CallerObjectId = ConvertTo-EntraObjectId $entraOwnSid
+Assert-Equal (Test-OwnWin32AppsKey "$imeBase\$entraOwnObjectId\$($appId)_1") $true 'Entra caller: key of the own object ID'
+Assert-Equal (Test-OwnWin32AppsKey "$imeBase\$($entraOwnObjectId.ToUpperInvariant())\$($appId)_1") $true 'Entra caller: own object ID without regard to case'
+Assert-Equal (Test-OwnWin32AppsKey "$imeBase\$entraOwnSid\$($appId)_1") $true 'Entra caller: key named by the own SID'
+Assert-Equal (Test-OwnWin32AppsKey "$imeBase\$deviceId\$($appId)_1") $true 'Entra caller: device key'
+Assert-Equal (Test-OwnWin32AppsKey "$imeBase\$otherObjectId\$($appId)_1") $false 'Entra caller: key of another user (object ID)'
+
+# The Win32Apps section of the collector, run with mocked registry commands (nothing is read from the device).
+$win32Call = $ast.Find({ param($node) $node -is [Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Invoke-Safe' -and $node.CommandElements.Count -ge 3 -and $node.CommandElements[1] -is [Management.Automation.Language.StringConstantExpressionAst] -and $node.CommandElements[1].Value -eq 'Win32Apps registry' }, $true)
+Assert-Equal ($null -ne $win32Call) $true 'Collect-DeviceLogs.ps1 has the Win32Apps registry section'
+if (-not $win32Call) { $script:errors | ForEach-Object { Write-Output "FAIL: $_" }; exit 1 }
+. ([scriptblock]::Create('$win32Section = ' + $win32Call.CommandElements[2].Extent.Text))
+$script:fakeWin32Keys = @(
+	"$imeBase\$deviceId", "$imeBase\$deviceId\$($appId)_1",
+	"$imeBase\$entraOwnObjectId", "$imeBase\$entraOwnObjectId\$($appId)_1",
+	"$imeBase\$otherObjectId", "$imeBase\$otherObjectId\$($appId)_1", "$imeBase\$otherObjectId\GRS\$appId",
+	"$imeBase\$otherSid", "$imeBase\$otherSid\$($appId)_1",
+	"$imeBase\Reporting", "$imeBase\Reporting\$otherObjectId\$appId",
+	"$imeBase\$($appId)_1")
+function Invoke-Win32Section([bool]$View, [string]$Sid, [string[]]$AppIds) {
+	function Get-ChildItem {
+		param([string]$LiteralPath, [switch]$Recurse, $ErrorAction)
+		foreach ($name in $script:fakeWin32Keys) {
+			if (-not $Recurse -and $name.Substring($imeBase.Length + 1).Contains('\')) { continue }
+			[pscustomobject]@{ Name = $name; PSChildName = ($name -split '\\')[-1]; PSPath = "Microsoft.PowerShell.Core\Registry::$name" }
+		}
+	}
+	function Get-RegistryValues {
+		param([string]$Path, [int]$MaxValueLength)
+		"$Path : EnforcementStateMessage = {""ErrorCode"":-2016345060}"
+	}
+	$UserView = [switch]::new($View)
+	$script:CallerSid = $Sid
+	$script:CallerObjectId = ConvertTo-EntraObjectId $Sid
+	$languageAppIds = New-Object System.Collections.Generic.HashSet[string]
+	foreach ($id in $AppIds) { $null = $languageAppIds.Add($id) }
+	return @(& $win32Section)
+}
+foreach ($case in @(@($ownSid, "$deviceId\$($appId)_1"), @($entraOwnSid, "$deviceId\$($appId)_1|$entraOwnObjectId\$($appId)_1"))) {
+	$out = @(Invoke-Win32Section -View $true -Sid $case[0] -AppIds @($appId))
+	$shown = @($out | Select-Object -Skip 1 | ForEach-Object { ([regex]::Match($_, '\\Win32Apps\\(.+?) : ')).Groups[1].Value })
+	Assert-Equal ($shown -join '|') $case[1] "user view ($($case[0])): only the keys of the device and of the caller are shown"
+	Assert-Equal (($out -join "`n") -match "$otherObjectId|$otherSid|Reporting") $false "user view ($($case[0])): no key, object ID or SID of another user"
+}
+$out = @(Invoke-Win32Section -View $true -Sid $entraOwnSid -AppIds @('99999999-9999-9999-9999-999999999999'))
+Assert-Equal $out[-1] '(no Win32Apps key for a language app found; apps in the registry: 2 own/device keys)' 'user view: the key count names only the own and the device keys'
+$out = @(Invoke-Win32Section -View $true -Sid $ownSid -AppIds @('99999999-9999-9999-9999-999999999999'))
+Assert-Equal $out[-1] '(no Win32Apps key for a language app found; apps in the registry: 1 own/device keys)' 'user view, local caller: the key count names only the device key'
+$out = @(Invoke-Win32Section -View $false -Sid '' -AppIds @($appId))
+Assert-Equal (@($out | Select-Object -Skip 1).Count) 7 'administrator: every key of the analyzed app is shown (unchanged)'
+$out = @(Invoke-Win32Section -View $false -Sid '' -AppIds @('99999999-9999-9999-9999-999999999999'))
+Assert-Equal $out[-1] '(no Win32Apps key for a language app found; apps in the registry: 6 user/device keys)' 'administrator: the key count is unchanged'
+$script:CallerSid = $ownSid
+$script:CallerObjectId = ''
 
 # 4. Get-EventSummary: no message text in the user view
 function Get-WinEvent {
@@ -154,14 +249,15 @@ Test-Pattern "\`$shownProfileName = if \(\`$UserView\) \{ '\(administrators only
 Test-Pattern "if \(\`$UserView\) \{ \`$cmd = '\(administrators only\)' \}" 'process command lines are hidden'
 Test-Pattern "(?s)if \(-not \`$app\.Id\) \{ continue \}\s*if \(\`$UserView\) \{[^}]*continue \}" 'IME log lines of failed apps are omitted'
 Test-Pattern "(?s)Invoke-Safe 'IME filtered' \{\s*if \(\`$UserView\) \{[^}]*\breturn\s*\}" 'IME log contents are omitted'
-Test-Pattern 'if \(\$UserView -and \(Test-ForeignUserSid \$key\.Name\)\) \{ continue \}' 'Win32Apps keys of other users are skipped'
+Test-Pattern 'if \(\$UserView -and \(\(Test-ForeignUserSid \$key\.Name\) -or -not \(Test-OwnWin32AppsKey \$key\.Name\)\)\) \{ continue \}' 'Win32Apps keys of other users (SID or object ID) are skipped'
+Test-Pattern '\$script:CallerObjectId = ConvertTo-EntraObjectId -Sid \$caller' 'the user view takes the own object ID from the own SID'
 Test-Pattern "(?s)\`$wer = Join-Path.*?if \(\`$UserView\) \{[^}]*break \}" 'crash report contents are omitted'
 Test-Pattern "(?s)if \(\`$UserView -and \`$logs\.Count\).*?foreach \(\`$log in @\(\`$logs \| Select-Object -First 2\)\) \{\s*if \(\`$UserView\) \{ break \}" 'Teams installer log contents are omitted'
 Test-Pattern 'Write-Host "  \$\(Hide-OtherUsers \$finding\)"' 'console output of the findings passes through the filter'
 Test-Pattern 'function Add-Line \{ param\(\[string\]\$Text\) \$writer\.WriteLine\(\(Hide-OtherUsers \$Text\)\) \}' 'every report line passes through Hide-OtherUsers'
 Test-Pattern 'function Add-FileTail \{\s*param[^\r\n]*\s*Add-Line ''''\s*#[^\r\n]*\s*if \(\$UserView\) \{[^}]*return \}' 'file tails (IME, CBS, DISM, setup, Windows Update) are omitted'
 Test-Pattern 'function Add-FilteredLines \{\s*param[^\r\n]*\s*if \(\$UserView\) \{[^}]*return \}' 'filtered log lines are omitted'
-Test-Pattern "\`$ScriptVersion = '1\.3\.10'" 'script version 1.3.10'
+Test-Pattern "\`$ScriptVersion = '1\.3\.11'" 'script version 1.3.11'
 Test-Pattern "(?s)Invoke-Safe 'Teams bootstrapper logs'.*?Test-TrustedLogFile -File \`$candidate -Root \`$folder -TrustedOwnerSids \`$trustedOwners" 'Teams installer logs: only trusted files (owner, links) are listed and read'
 
 if ($script:errors.Count) {

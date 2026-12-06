@@ -311,6 +311,7 @@ Prüfen auf dem Gerät:
 Get-Service SelfXService
 Get-Content "$env:ProgramData\SelfX\Logs\Install.log" -Tail 20          # als Administrator
 Get-Content "$env:ProgramData\SelfX\Logs\SelfXService.log" -Tail 20     # als Administrator
+Get-Content "$env:ProgramData\SelfX\Logs\SelfXService.Requests.log" -Tail 20     # als Administrator
 ```
 
 Die Tests des Repositorys führst du so aus (jeder Test endet mit Exitcode 1, wenn er einen
@@ -745,7 +746,10 @@ und die bisherige Installation bleibt unverändert. Danach:
    Terminalserver mal der Zahl der Nutzer mit Statussymbol). Es prüft die installierten Dateien und die private Kopie noch einmal gegen
    beide Listen; außer `App`, `Config` und `System` darf in `%ProgramFiles%\SelfX` nichts übrig sein.
 4. Es registriert und startet den Dienst `SelfXService` (LocalSystem, automatischer Start,
-   Neustart nach einem Fehler) und begrenzt seine Rechte.
+   Neustart nach einem Fehler) und begrenzt seine Rechte. Vorher legt es den Schlüssel `HKLM\SOFTWARE\SelfX\Service` an
+   (Besitzer Administratoren; SYSTEM und Administratoren Vollzugriff, Benutzer lesen; nicht vererbt), in dem der Dienst den
+   Namen seiner Pipe veröffentlicht, wenn ein anderer Prozess den festen Namen hält (siehe [Architektur](Architecture.md#pipe-protokoll)).
+   Ein Schlüssel, der nicht wie erwartet ist, wird gelöscht und neu angelegt. `Uninstall.ps1` entfernt ihn.
 5. Es legt Verknüpfungen auf dem öffentlichen Desktop und im Startmenü an und einen
    Eintrag unter Apps & Features (Name: *SelfX Service*). Bei einem Update entfernt es die
    Verknüpfung des alten Standardnamens an diesen beiden Stellen, aber nur
@@ -884,13 +888,24 @@ Drittanbieter-Hinweisen und der Microsoft .NET Library License, `System.ServiceP
 | Protokoll | Ort | Wer liest |
 |---|---|---|
 | Installation | `%ProgramData%\SelfX\Logs\Install.log` | Administratoren, SYSTEM |
-| Dienst | `%ProgramData%\SelfX\Logs\SelfXService.log` (rotiert bei 5 MB nach `.old`) | Administratoren, SYSTEM |
+| Dienst (Prüfspur) | `%ProgramData%\SelfX\Logs\SelfXService.log` (rotiert bei 5 MB, behält `.old`, `.2.old`, `.3.old`) | Administratoren, SYSTEM |
+| Dienst (Anfragen) | `%ProgramData%\SelfX\Logs\SelfXService.Requests.log` (rotiert bei 5 MB, behält `.old`, `.2.old`, `.3.old`) | Administratoren, SYSTEM |
 | Skripte | `%ProgramData%\SelfX\Logs` (eine Datei pro Skript und Tag) | Administratoren, SYSTEM |
 | Fenster, Statussymbol, Nutzeraktionen | `%ProgramData%\SelfX\Logs\Users\<SID>` (auf dem Terminalserver `%LOCALAPPDATA%\SelfX\Logs`, siehe [Konfiguration](Configuration.md#terminal-server-log-place)) | jeder Nutzer nur den eigenen Ordner |
 
-`SelfXService.log` hat einen Eintrag pro Zeile, vorne Datum und Uhrzeit. Unter der Endzeile einer
-Aktion steht die Ausgabe des Skripts (Standardausgabe und Fehler, höchstens 20.000 Zeichen), eine
-eingerückte Zeile pro Ausgabezeile. Der Dienst startet jeden PowerShell-7-Kindprozess mit `NO_COLOR=1` und ohne
+Beide Dienstprotokolle haben einen Eintrag pro Zeile, vorne Datum und Uhrzeit. `SelfXService.log` ist die Prüfspur: Zeilen des
+Dienstes, die Start- und Endzeile jeder Aktion und die Probleme der Prüfungen vor einem Start. Unter der Endzeile einer Aktion
+stehen höchstens 8 Zeilen und 256 Zeichen der Ausgabe des Skripts; ist die Ausgabe länger, folgt die Zeile
+`[output shortened; the whole output of run <Vorgangsnummer> is in SelfXService.Requests.log]`. `SelfXService.Requests.log` enthält
+die Ablehnungen und Fehler von Anfragen (höchstens 20 Zeilen je Minute, der Rest in einer Zeile gezählt), die Statusprüfungen des
+Fensters und die ganze Ausgabe jeder Aktion (Standardausgabe und Fehler, höchstens 20.000 Zeichen) unter
+`Output of run <Vorgangsnummer> of '<Skript>' for <SID>: <n> characters.`, eine eingerückte Zeile pro Ausgabezeile. Ein Nutzer kann
+höchstens 20 Aktionen als SYSTEM je Stunde starten (dann `BUSY`, Grundcode R39), jedes Problem der Prüfungen vor einem Start (R21 bis
+R30, R32) kommt höchstens einmal je Code und Stunde in `SelfXService.log`, und beide Grenzen gelten über einen Neustart hinweg
+(`%ProgramData%\SelfX\Cache\AuditLimits.json`), so dass kein Nutzer die Start- und Endzeilen von Aktionen in kurzer Zeit aus
+`SelfXService.log` hinausschieben kann (Details: [Architektur](Architecture.md#two-service-logs)). Eine Datei der Prüfung, die ein
+anderes Programm offen hält, ist R40, eine Zeile in `SelfXService.Requests.log`. Der
+Dienst startet jeden PowerShell-7-Kindprozess mit `NO_COLOR=1` und ohne
 geerbtes `TERM`, `COLORTERM`, `FORCE_COLOR` oder `CLICOLOR_FORCE`; die eigene Ausgabe von PowerShell (Fehler,
 Warnungen, Formatierung) ist damit Klartext. Ein Programm, das ein Skript startet, erbt `NO_COLOR` ebenfalls, aber nur eines,
 das es beachtet, schreibt ohne Farbe; die Farbcodes jedes anderen erscheinen als `?[...`. Jede Zeile wird weiterhin
@@ -900,9 +915,9 @@ Anfrage bleibt eine Zeile mit höchstens 600 Zeichen. Die Statusdaten eines erfo
 Gerätestatus-Laufs werden nicht ins Protokoll kopiert. Hält ein vom Skript gestarteter Prozess die
 Ausgabe nach dem Ende von PowerShell offen, wartet der Dienst höchstens 10 Sekunden, protokolliert
 `Output of '<Skript>' is still open ...`, behält die bis dahin gelesene Ausgabe und meldet den
-Exitcode des Skripts; der Aktionsplatz ist danach wieder frei. Eine Datei mit 5 MB fasst etwa 240
+Exitcode des Skripts; der Aktionsplatz ist danach wieder frei. Eine Datei mit 5 MB von `SelfXService.Requests.log` fasst etwa 240
 Läufe mit den vollen 20.000 Zeichen Ausgabe (weniger bei Text außerhalb von ASCII) und sehr viel
-mehr gewöhnliche Läufe.
+mehr gewöhnliche Läufe; eine Datei von `SelfXService.log` fasst etwa 5.000 Läufe.
 
 Dateien, die älter sind als `Log_Retention_Days` (Standard 90), werden automatisch gelöscht
 (siehe [Protokolle und Aufbewahrung](Configuration.md#protokolle-und-aufbewahrung)).
@@ -914,7 +929,7 @@ Der Dienst schreibt seine Ereignisse in ein eigenes Protokoll **SelfX** (Ereigni
 Endpoint, Intune oder ein SIEM sie auswerten können. `Install.ps1` legt das Protokoll an (höchstens
 20 MB, wenn es voll ist, werden die ältesten Einträge überschrieben); `Uninstall.ps1` entfernt es. Lässt sich
 das Protokoll nicht anlegen, läuft die Installation mit einer Warnung in `Install.log` weiter; der
-Dienst schreibt dann nur `SelfXService.log`.
+Dienst schreibt dann nur seine zwei Protokolle `SelfXService.log` und `SelfXService.Requests.log`.
 
 Wie das Protokoll Anwendung kann jeder angemeldete Nutzer das Protokoll lesen. Deshalb enthalten
 die Einträge keine Anfragetexte, keine Nutzernamen, keine Pfade aus Nutzerprofilen und keine
@@ -932,13 +947,13 @@ für jedes Zeitfenster, das noch eine Zahl hat; ein Eintrag, der während des St
 4099 dieser ID (die Summe ist die Zahl der ausgelassenen). Jede Zahl wird einmal gemeldet. Beim Herunterfahren von
 Windows ist die Meldung nicht garantiert: Windows gibt Diensten nur kurz Zeit zum Beenden und hat das
 Ereignisprotokoll unter Umständen schon beendet. Auf Windows 11 und auf einem Terminalserver entstehen dieselben Ereignisse.
-Jede abgelehnte Anfrage zählt für 4002 und 4099, auch wenn `SelfXService.log` ihre Zeile auslässt: Das Log hält höchstens
+Jede abgelehnte Anfrage zählt für 4002 und 4099, auch wenn `SelfXService.Requests.log` ihre Zeile auslässt: Das Log hält höchstens
 20 abgelehnte Anfragen je Minute fest und nennt den Rest in einer Zeile (`Rate limit: n further rejected request(s) ...`),
 spätestens etwa 15 Sekunden nach dieser Minute und beim Stoppen des Dienstes.
 
 | ID | Stufe | Bedeutung |
 |---|---|---|
-| 4001 | Fehler | Der Pipe-Name gehört schon einem anderen Prozess; der Dienst nimmt keine Verbindungen an, bis er frei ist. |
+| 4001 | Fehler | Der Pipe-Name gehört schon einem anderen Prozess. Der Dienst nimmt Verbindungen auf einem Ersatznamen an und veröffentlicht ihn in `HKLM\SOFTWARE\SelfX\Service` (siehe [Architektur](Architecture.md#pipe-protokoll)); Fenster und Status-Symbole, die ihn nicht lesen, erreichen den Dienst erst nach einem Neustart. Lässt sich auch kein Ersatzname anlegen, nimmt der Dienst keine Verbindungen an und versucht es jede Sekunde neu. Das SelfX-Log nennt beide Namen. |
 | 4002 | Warnung | Eine Anfrage oder Verbindung wurde abgelehnt (ungültig, nicht erlaubt, Begrenzung). |
 | 4003 | Warnung | PowerShell 7 ist nicht gegen Änderungen durch Nutzer geschützt; Aktionen als SYSTEM werden nicht gestartet. |
 | 4004 | Fehler | `%ProgramData%\SelfX` ist nicht geschützt (Verknüpfung oder fremder Besitzer); der Dienst schreibt dort nichts, bis ein Administrator es repariert (SelfX neu installieren). |
@@ -957,6 +972,7 @@ spätestens etwa 15 Sekunden nach dieser Minute und beim Stoppen des Dienstes.
 | 4017 | Information | Der Debug-Modus des Dienstes ist aus. |
 | 4018 | Warnung | Den Schlüssel `HKLM\SOFTWARE\SelfX\Diagnostics` darf ein anderes Konto als SYSTEM und Administratoren ändern (oder ein solches Konto besitzt ihn); der Debug-Modus bleibt aus. Einmal geschrieben, bis der Schlüssel wieder geschützt ist. |
 | 4019 | Warnung | Den Richtlinienschlüssel `HKLM\SOFTWARE\Policies\SelfX` (oder seinen Unterschlüssel `BlockedActions`) darf ein anderes Konto als SYSTEM und Administratoren ändern (oder ein solches Konto besitzt ihn); es gilt keine Richtlinie, auch keine Sperre ([Richtlinien](Policies.md)). Einmal geschrieben, bis der Schlüssel wieder geschützt ist; hat die Drosselung es weggelassen, wird es bei der nächsten Prüfung geschrieben. |
+| 4020 | Warnung | Den Dienstschlüssel `HKLM\SOFTWARE\SelfX\Service` darf ein anderes Konto als SYSTEM und Administratoren ändern (oder ein solches Konto besitzt ihn), oder der Dienst kann ihn nicht schreiben; der Dienst veröffentlicht dort seinen Pipe-Namen nicht. Fenster und Status-Symbole nutzen dann den festen Namen. Geschrieben, wenn der Dienst zu lauschen beginnt; SelfX neu installieren repariert den Schlüssel. |
 | 4099 | Warnung | Weitere Ereignisse einer ID wurden nicht geschrieben (Begrenzung). Geschrieben etwa 15 Sekunden nach dem Ende des Zeitfensters und beim Stoppen des Dienstes für jede noch offene Zahl (beim Herunterfahren von Windows nicht garantiert). |
 
 #### Felder für ein SIEM
@@ -979,6 +995,7 @@ ans Ende (seit Protokoll 1.3.0 die Vorgangsnummer in 4010-4012). Die Ereignisanz
 | 4017 | fester Text | Grund: `Expired`, `Removed`, `Invalid` oder `Unsafe` | - | - | - | - | - |
 | 4018 | fester Text | - | - | - | - | - | - |
 | 4019 | fester Text | - | - | - | - | - | - |
+| 4020 | fester Text | - | - | - | - | - | - |
 | 4099 | fester Text | begrenzte Ereignis-ID (zum Beispiel `4002`) | Zahl der ausgelassenen Einträge in diesem Zeitfenster | - | - | - | - |
 
 Die Vorgangsnummer (8 Zeichen wie `K7M2QX4P`) ist derselbe Wert wie in der Start- und Endzeile von `SelfXService.log`,

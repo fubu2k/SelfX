@@ -99,10 +99,15 @@ Das Ergebnis steht im Paket unter *Gerätestatus*, Spalte *Erkennungsausgabe vor
   Sicherheitsereignisse 4019 weggelassen, schreibt der Dienst es später erneut.
 - Viele abgelehnte Anfragen in kurzer Zeit (4002) werden begrenzt: Nach 10 Einträgen in 10 Minuten schreibt der Dienst
   4099 mit der Ereignis-ID und der Zahl der ausgelassenen, etwa 15 Sekunden nach dem Ende des Zeitfensters und
-  auch beim Stoppen des Dienstes. Jede abgelehnte Anfrage zählt, auch eine, deren Zeile `SelfXService.log` auslässt
+  auch beim Stoppen des Dienstes. Jede abgelehnte Anfrage zählt, auch eine, deren Zeile `SelfXService.Requests.log` auslässt
   (das Log hält höchstens 20 abgelehnte Anfragen je Minute fest und nennt den Rest in einer Zeile
   `Rate limit: n further rejected request(s) ...`, spätestens etwa 15 Sekunden nach dieser Minute und beim Stoppen des
-  Dienstes). Eine SIEM-Regel auf 4002 sollte deshalb auch Feld 3 von 4099 mit Feld 2 = `4002` zählen.
+  Dienstes). Eine SIEM-Regel auf 4002 sollte deshalb auch Feld 3 von 4099 mit Feld 2 = `4002` zählen. Ein Nutzer, der in einer
+  Stunde mehr als 20 Aktionen als SYSTEM startet, bekommt `BUSY` (R39), auch nach einem Neustart des Geräts, und ein Aufrufer,
+  dessen SID nicht lesbar ist, bekommt `ERROR Action is not allowed` (R36); beide schreiben 4002. Eine Datei der Prüfung
+  vor einem Start, die ein anderes Programm offen hält, ist R40 (eine Zeile in `SelfXService.Requests.log`, kein eigenes Ereignis;
+  4005 oder 4007 der Prüfung wie bisher). Die Start- und Endzeilen der Aktionen bleiben in `SelfXService.log` (siehe
+  [Zwei Dienstprotokolle](Architecture.md#two-service-logs)).
 - Die Datei ist reines ASCII; Intune liest sie deshalb auch mit erzwungener Signaturprüfung als UTF-8.
 - Microsoft Learn: [Remediations](https://learn.microsoft.com/intune/device-management/tools/deploy-remediations)
   (Lizenzen, Einstellungen, die Grenze von 2048 Zeichen).

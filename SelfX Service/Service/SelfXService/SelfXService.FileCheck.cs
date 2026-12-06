@@ -54,6 +54,30 @@ namespace SelfX
         static readonly string[] PriorityFiles = { "Tool_Config.xml", "Issues_List.xml" };
         // Last entry of the problem list when the check stopped at MaxFileProblems (the list is then incomplete).
         const string TruncatedProblem = "check stopped: more problems may exist";
+        // F8 (R38): problems of files that another program holds (IsFileInUse). A listed file is "in use: <name>" (before: "not readable:
+        // <name>"; Service_FileCheck decides as before); a file list is FileInUseCheckProblem (it starts with "check failed:", so
+        // Service_FileCheck=Audit is not used, as before with "check failed: IOException"); a list or catalog of the signature check ends
+        // with InUseSignatureSuffix (before: " (not readable)"). They are logged as one fixed line (LogFilesInUse), never in the audit log.
+        const string InUseProblemPrefix = "in use: ";
+        const string FileInUseCheckProblem = "check failed: a file is in use";
+        const string InUseSignatureSuffix = " (in use)";
+
+        /// <summary>
+        /// F8: true when an IOException says that another program holds the file: ERROR_SHARING_VIOLATION (32, the file is open without the
+        /// sharing this read needs) or ERROR_LOCK_VIOLATION (33, a part of it is locked). .NET gives both as the HResult 0x80070020 and
+        /// 0x80070021 (HRESULT_FROM_WIN32 of the Windows error).
+        /// </summary>
+        static bool IsFileInUse(Exception ex)
+        {
+            return ex is IOException && (ex.HResult == unchecked((int)0x80070020) || ex.HResult == unchecked((int)0x80070021));
+        }
+
+        /// <summary>F8: true for a problem of a file that another program holds (see InUseProblemPrefix).</summary>
+        static bool IsInUseProblem(string problem)
+        {
+            return problem.StartsWith(InUseProblemPrefix, StringComparison.Ordinal) || problem == FileInUseCheckProblem ||
+                (problem.StartsWith("signature: ", StringComparison.Ordinal) && problem.EndsWith(InUseSignatureSuffix, StringComparison.Ordinal));
+        }
 
         /// <summary>
         /// Placement rule (same as Test-SelfXListPlacement in Install.ps1 and tools\SelfXPackage.Common.ps1): SelfX.Code.json may
@@ -318,7 +342,7 @@ namespace SelfX
                     if (IsLinkBelow(root, full)) { AddProblem(problems, "link: " + entry.Key, ref truncated); continue; }
                     string actual;
                     try { actual = pins == null ? HashFile(full) : pins.Open(full).Hash; }
-                    catch (IOException) { AddProblem(problems, "not readable: " + entry.Key, ref truncated); continue; }
+                    catch (IOException ex) { AddProblem(problems, (IsFileInUse(ex) ? InUseProblemPrefix : "not readable: ") + entry.Key, ref truncated); continue; }
                     if (!string.Equals(actual, entry.Value.Hash, StringComparison.OrdinalIgnoreCase)) AddProblem(problems, "changed: " + entry.Key, ref truncated);
                 }
                 bool signed = pins != null;
@@ -338,6 +362,12 @@ namespace SelfX
             catch (JsonException)
             {
                 problems.Add("file list: invalid JSON");
+                return false;
+            }
+            catch (IOException ex) when (IsFileInUse(ex))
+            {
+                // F8 (R38): another program holds a file list; fail closed as below.
+                problems.Add(FileInUseCheckProblem);
                 return false;
             }
             catch (Exception ex)
@@ -449,7 +479,7 @@ namespace SelfX
             TrustAnchor anchor = ReadTrustAnchor(RegistryHive.LocalMachine, TrustKeyPath, TrustAnchorWriterSids, out anchorProblem);
             if (anchor == null)
             {
-                Log(ReasonTag(ReasonTrustAnchor) + "The trust anchor HKLM\\" + TrustKeyPath + " cannot be used (" + anchorProblem + "); '" + scriptName + "' was not started.");
+                LogCheckProblem(ReasonTrustAnchor, ReasonTag(ReasonTrustAnchor) + "The trust anchor HKLM\\" + TrustKeyPath + " cannot be used (" + anchorProblem + "); '" + scriptName + "' was not started.");
                 // Fixed text: the reason (it can name the SID of an account) is written to the SelfX log only.
                 SecurityEvent(EventTrustAnchor, EventLogEntryType.Error, "The trust anchor HKLM\\" + TrustKeyPath + " is missing, invalid or can be changed by normal users; SelfX actions as SYSTEM are not started. Install SelfX again. See the SelfX log.");
                 return false;
@@ -462,12 +492,28 @@ namespace SelfX
             {
                 List<string> fileProblems, signatureProblems;
                 VerifySignedLayout(installRoot, configRoot, anchor.Signers, signatureCache, pins, out fileProblems, out signatureProblems);
-                // The script that is started must itself be one of the files whose signature was accepted.
-                if (signatureProblems.Count == 0 && !pins.IsSignatureChecked(scriptPath)) signatureProblems.Add("signature: " + scriptName + " (not checked)");
+                // The script that is started must itself be one of the files whose signature was accepted. F8: when it could not be
+                // opened because another program holds it (an "in use" problem of the file check names it), that is the reason (R38).
+                if (signatureProblems.Count == 0 && !pins.IsSignatureChecked(scriptPath))
+                {
+                    bool scriptInUse = pins.Find(scriptPath) == null && fileProblems.Exists(delegate(string p)
+                    {
+                        return p.StartsWith(InUseProblemPrefix, StringComparison.Ordinal) && (p.Substring(InUseProblemPrefix.Length).Equals(scriptName, StringComparison.OrdinalIgnoreCase) ||
+                            p.EndsWith("/" + scriptName, StringComparison.OrdinalIgnoreCase));
+                    });
+                    signatureProblems.Add("signature: " + scriptName + (scriptInUse ? InUseSignatureSuffix : " (not checked)"));
+                }
                 if (signatureProblems.Count > 0)
                 {
-                    string shown = string.Join("; ", signatureProblems.GetRange(0, Math.Min(5, signatureProblems.Count)));
-                    Log(ReasonTag(ReasonSignature) + "Trust mode Signature: the signature check failed (" + shown + (signatureProblems.Count > 5 ? "; and " + (signatureProblems.Count - 5) + " more" : "") + "). '" + scriptName + "' was not started.");
+                    // F8: lists, catalogs and the script that another program holds (R38) are one fixed line through the rate limit; the
+                    // other problems keep the line of R29 (once per code and hour in the audit log). Nothing starts either way.
+                    List<string> otherProblems = signatureProblems.FindAll(delegate(string p) { return !IsInUseProblem(p); });
+                    if (otherProblems.Count < signatureProblems.Count) LogFilesInUse(scriptName, false);
+                    if (otherProblems.Count > 0)
+                    {
+                        string shown = string.Join("; ", otherProblems.GetRange(0, Math.Min(5, otherProblems.Count)));
+                        LogCheckProblem(ReasonSignature, ReasonTag(ReasonSignature) + "Trust mode Signature: the signature check failed (" + shown + (otherProblems.Count > 5 ? "; and " + (otherProblems.Count - 5) + " more" : "") + "). '" + scriptName + "' was not started.");
+                    }
                     SecurityEvent(EventSignature, EventLogEntryType.Error, "Trust mode Signature: an installed SelfX file has no valid signature of an allowed signer, or a signed catalog is missing or does not match; SelfX actions as SYSTEM are not started. See the SelfX log.");
                     return false;
                 }
@@ -506,9 +552,16 @@ namespace SelfX
             // Tool_Config.xml before this check (TerminalServer_Health), and the setting must come from the file as it is now (as before R7).
             // Any error and a missing element mean "not Audit". Service_FileCheck is not a value of the policy (PolicyServiceValueNames).
             if (settingTrusted) audit = string.Equals(ReadToolConfigValueFromFile("Service_FileCheck"), "Audit", StringComparison.OrdinalIgnoreCase);
-            string shown = string.Join("; ", problems.GetRange(0, Math.Min(5, problems.Count)));
             string cutOff = truncated ? " The check stopped after " + MaxFileProblems + " problems; the list is incomplete." : "";
-            Log((audit ? "" : ReasonTag(ReasonFilesDiffer)) + "Installed files do not match " + CodeListName + " and " + ConfigListName + " (" + shown + ")." + cutOff + " '" + scriptName + (audit ? "' is started anyway (Service_FileCheck=Audit)." : "' was not started."));
+            // F8: files that another program holds (R38) are one fixed line through the rate limit; the other problems keep the line of
+            // R30 (once per code and hour in the audit log). The decision above uses all problems, as before.
+            List<string> otherProblems = problems.FindAll(delegate(string p) { return !IsInUseProblem(p); });
+            if (otherProblems.Count < problems.Count) LogFilesInUse(scriptName, audit);
+            if (otherProblems.Count > 0)
+            {
+                string shown = string.Join("; ", otherProblems.GetRange(0, Math.Min(5, otherProblems.Count)));
+                LogCheckProblem(ReasonFilesDiffer, (audit ? "" : ReasonTag(ReasonFilesDiffer)) + "Installed files do not match " + CodeListName + " and " + ConfigListName + " (" + shown + ")." + cutOff + " '" + scriptName + (audit ? "' is started anyway (Service_FileCheck=Audit)." : "' was not started."));
+            }
             SecurityEvent(EventFilesChanged, audit ? EventLogEntryType.Warning : EventLogEntryType.Error,
                 (audit ? "Installed SelfX files do not match SelfX.Code.json and SelfX.Config.json (Audit: actions as SYSTEM are still started). See the SelfX log."
                        : "Installed SelfX files do not match SelfX.Code.json and SelfX.Config.json; SelfX actions as SYSTEM are not started. See the SelfX log.") + cutOff);

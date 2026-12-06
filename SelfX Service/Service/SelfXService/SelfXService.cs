@@ -6,6 +6,10 @@ Description:
     Installed by Install.ps1 as SelfXService running as LOCAL SYSTEM. Accepts local
     authenticated users through the default named pipe "SelfX.Service"; network clients
     are denied and users cannot create additional server instances through its ACL.
+    When another process already holds that name (it was created while the service was stopped), the service listens on a
+    fallback name "SelfX.Service.<32 hexadecimal characters>" (random, created with FirstPipeInstance like the fixed name) and
+    publishes its current name in HKLM\SOFTWARE\SelfX\Service, value PipeName, only while that key of Install.ps1 is protected
+    like the trust anchor (event 4001 for the taken name, 4020 for a key that is not protected or cannot be written).
     PING returns PONG with the service protocol version. RUN accepts only a validated
     script filename listed with Context=System in the installed Issues_List.xml and
     present under the installed Scripts_to_run folder; user actions are not elevated.
@@ -36,7 +40,7 @@ Description:
     handle), so the health runs do not repeat the signature check of unchanged files.
     RUN children receive the SID of the requesting pipe client in SELFX_CALLER_SID, read
     from the client token (identification level), so scripts can deliver results only to
-    that user. The variable is absent when the caller cannot be identified.
+    that user. A caller whose SID cannot be read gets no answer but to PING and STATUS (R36).
     Every child gets the run ID of its start in SELFX_RUN_ID (the script log writes it into its lines). Every SELFX_* variable of the
     service environment is removed first; only the values that the service sets reach a script.
     APPRETRY <app id> retries one Intune app: the client sends only an ID in the form of a GUID. The service reads the
@@ -62,9 +66,11 @@ Description:
     the background state without running anything, so the GUI and the tray icon show the
     status immediately.
     Starts non-interactive PowerShell 7 (pwsh.exe) with the service identity and captures
-    bounded output in ProgramData\SelfX\Logs by default, rotating SelfXService.log. The output of an action is
-    written below its end line, one cleaned and indented line per output line, so it cannot look like an entry of
-    its own. After PowerShell has ended, the service waits at most OutputDrainTimeoutMs for the rest of the output
+    bounded output in ProgramData\SelfX\Logs by default, in two rotating logs: SelfXService.log (audit trail: service,
+    start and end of every action, problems of the checks before a start) and SelfXService.Requests.log (what a request
+    can cause at will: refusals, busy, errors, HEALTH runs, trace, the whole output of the actions). The output of an
+    action is written below its end line, one cleaned and indented line per output line, so it cannot look like an entry
+    of its own; the audit log keeps a short part of it (MaxAuditOutputChars). After PowerShell has ended, the service waits at most OutputDrainTimeoutMs for the rest of the output
     (a process that still holds the inherited handles) and then frees the run slot.
     Every run (RUN, APPRETRY, HEALTH, background check) gets its own job object without a name, created before PowerShell
     starts (a run whose job cannot be created does not start, R32). PowerShell joins it right after the start; a PowerShell
@@ -77,7 +83,12 @@ Description:
     Tool_Config.xml (1-3650, default 90). Subfolders such as Logs\Users are never cleaned by
     the service: users can create folders there, and SYSTEM must not follow links they could
     create (the users clean their own log folder, SelfXLog.ps1).
-    Runs one action at a time; concurrent requests return BUSY. The default timeout is
+    Runs one action and one health run at a time; concurrent requests return BUSY. An action runs next to a health run only
+    while no other caller waits in the queue for an action. A caller refused because the slot is busy waits
+    in a queue (one entry per SID, at most 16, an entry ends 20 s after the last request of its caller); the free slot is kept
+    for the first caller of the queue for 20 s, and the caller that held it comes after every waiting caller. The background
+    check joins the queue after three busy tries in a row. Every refusal at the slot is logged through the rate limit of the
+    rejected requests. The default timeout is
     900 seconds, with positive catalog overrides (and TimeoutSeconds on a Health_Config
     Remediation) capped at 7200 seconds. A timeout
     ends the job object of the run (PowerShell and every process it started) and returns TIMEOUT <run id>; completed actions
@@ -312,6 +323,66 @@ Notes:
                                               the private copy. Before every start every entry of the copy must be owned by SYSTEM or Administrators
                                               and give no other account any right; a link is refused (IsSystemCopyPrivate). App and Config of the
                                               users are only checked as folders (their rights, read without opening their data; never listed)
+    3.1.1    2026-12-06  fubu2k               F14: When="NotOK" for a normal user counts a not-OK row of the status cache only while its own time
+                                              (CheckedAt, UTC, written by HealthStatus.ps1 for every row) is at most RemediationCacheMaxAgeMinutes
+                                              old and not in the future (IsHealthRowFresh); a missing or unreadable time counts as old. Before, the
+                                              write time of the whole file decided, and a single check of another row gave old rows a new time
+    3.1.1    2026-12-06  fubu2k               F9: a process that holds the fixed pipe name no longer keeps the service unavailable: when the first
+                                              instance under SelfX.Service fails (FirstPipeInstance), the service creates it under a fallback name
+                                              (SelfX.Service.<32 hex>, RandomNumberGenerator, FirstPipeInstance, same ACL; a collision takes a new
+                                              name) and, once the instance exists, writes the current name (also the fixed one) to the value PipeName
+                                              of HKLM\SOFTWARE\SelfX\Service, only into the key of Install.ps1 and only while it is protected
+                                              (IsKeyProtected on the handle it writes through; otherwise a log line, and event 4020 when the key is
+                                              not protected or cannot be written). Event 4001 keeps its meaning (the fixed name is taken). A further
+                                              instance is created only while an own instance still exists, otherwise again as a first instance.
+                                              StopListening wakes the listener only on its own name and with the impersonation level Anonymous (before:
+                                              the fixed name without a level, that is full impersonation). Protocol, answers and limits unchanged
+    3.1.1    2026-12-06  fubu2k               F8: two logs. SelfXService.log is the audit trail: lines of the service, the start and end line of
+                                              every RUN and APPRETRY (end line with at most MaxAuditOutputChars of the output in at most
+                                              MaxAuditOutputLines lines) and the problem lines of the checks before a start. SelfXService.Requests.log
+                                              (RequestLogName, same folder and same checks) takes what a request causes at will: every refusal
+                                              (also BUSY R19), request errors (R31), connection and listener errors, "no complete request", the
+                                              lines of HEALTH runs, the pipe trace and the full output of every action. Refusals keep 20 lines a
+                                              minute; R11 shows at most MaxRequestTextLogLength (64) characters of the text and its length. The
+                                              routing follows the run (LogScope, [ThreadStatic]); a problem of the checks before a start (R21 to
+                                              R30, R32) reaches the audit log once per reason code and CheckProblemRepeatInterval in every scope
+                                              (keyed by the fixed code, never by the text; further lines rate limited in the request log). A file
+                                              of the check that another program holds (sharing or lock violation) is R38: one fixed line through
+                                              the rate limit, never in the audit log. At most MaxActionStartsPerUserPerHour (20) RUN and APPRETRY
+                                              starts per caller SID in a sliding hour (BUSY, R36). Both limits are kept over a restart in
+                                              Cache\AuditLimits.json (SeedAuditLimits at the start, written after every start and every check
+                                              problem in the audit log). A caller without a readable SID is refused for RUN, APPRETRY and HEALTH
+                                              (R37); no per-user key falls back to the user name. Both files rotate at MaxLogBytes (5 MB) in every
+                                              mode and keep LogOldFiles (3) older files (.old, .2.old, .3.old); the debug mode no longer enlarges
+                                              the log, and .2.old and .3.old stay with Log_Retention_Days. Answers that windows compare, event IDs
+                                              and the meaning of the codes unchanged
+    3.1.1    2026-12-06  fubu2k               F10: one slot with a queue for RUN, APPRETRY, HEALTH and the background check (TryEnterSlot, LeaveSlot,
+                                              FinishHealthWait): RUN and APPRETRY are refused while an action holds the slot (R19), and while a
+                                              health run holds it only when another caller waits in the queue for an action before them (R38;
+                                              otherwise the action runs next to the check, as before); HEALTH is refused while an action holds the
+                                              slot (R06); a refused caller is put at the end of the queue (key = SID,
+                                              one entry per SID, TurnQueueMaxLength 16, an entry ends TurnEntryExpirySeconds 20 after the last
+                                              request) and the free slot is kept for the first caller for TurnReservationSeconds 20 (others get BUSY
+                                              with R37, no event); a holder of the action slot or the health slot (actionHolder, healthHolder) is
+                                              never put in the queue by its own requests; check and
+                                              take in one step under limitLock, the reservation is set before the slot is released and ends only
+                                              with the take. The HEALTH waiting place goes only to the first caller of the queue (otherwise R34).
+                                              Every refusal at the slot (R06, R07, R19, R34, R37, R38) goes through the rate limit of the rejected
+                                              requests: R19 is no longer written without a limit (its unlimited log kind is removed), so a client that asks
+                                              again while it waits cannot rotate SelfXService.log.
+                                              The background check joins the queue after BackgroundTurnAfterPostponements (3) busy tries in a row,
+                                              is woken for its turn and starts on it without the check of the processor load; after
+                                              BackgroundMaxLoadPostponements (5) postponements for the processor load in a row it starts without
+                                              that check. A request other than PING and STATUS from a caller whose SID cannot be read is refused
+                                              (R36, ERROR Action is not allowed, rate limited, event 4002); LimitKey has no fallback by name
+    3.1.1    2026-12-06  fubu2k               F8/F10 together: one refusal for a caller without a readable SID (R36, every request but PING and
+                                              STATUS, also a SID of another form); the hourly start limit of F8 is R39 (checked before the gate of
+                                              the slot, taken inside the try block of the start, so the slot is always freed), a file of the check
+                                              that another program holds is R40
+    3.1.1    2026-12-06  fubu2k               F7: a client that connects and closes before the listener waits on the instance (ERROR_NO_DATA) no
+                                              longer costs a pause of 1 s: the instance is reset with DisconnectNamedPipe and waits again at once
+                                              (log line rate limited with the rejected requests, no event). Together with F9 the listener always
+                                              holds an instance of its own; a client that connected early (ERROR_PIPE_CONNECTED) is served
 */
 
 using System;
@@ -405,16 +476,62 @@ namespace SelfX
         const string ReasonHealthWaitingFull = "R34";
         // R4: the script is blocked by the policy of SelfX (BlockedActions in HKLM\SOFTWARE\Policies\SelfX); refused for every caller.
         const string ReasonPolicyBlocked = "R35";
+        // F10 (F8): a request other than PING and STATUS from a caller whose SID cannot be read from its token, or is not of the form
+        // of a SID (for example a client that connects at the impersonation level Anonymous). Every limit per user and the queue of
+        // the slot are keyed by that SID; there is no shared key by name.
+        const string ReasonCallerWithoutSid = "R36";
+        // F10: RUN, APPRETRY or HEALTH while the free slot is kept for the next caller in the queue (turn of another caller).
+        const string ReasonTurnOfAnother = "R37";
+        // F10: RUN or APPRETRY while a health run (of a user or the background check) is in progress and another caller waits in the queue
+        // for an action before this one; without such a caller the action runs next to the check, as before.
+        const string ReasonActionWaitsForHealth = "R38";
 
-        /// <summary>How a refusal is logged (Refuse).</summary>
+        // F8: the caller already started MaxActionStartsPerUserPerHour System actions (RUN and APPRETRY together) in the last
+        // ActionStartWindow. The answer is BUSY (the window waits and tries again, as with R18 and R19).
+        const string ReasonActionStartLimit = "R39";
+        // F8: a file of the check before a start is in use: another program holds it open without read sharing or locks a part of it
+        // (sharing or lock violation), so it cannot be read. Every user who may read the file can cause that. One line of fixed text
+        // (no file name) through the rate limit of the rejected requests in SelfXService.Requests.log, never in the audit log, no
+        // event of its own. The start is decided as before (refused; Service_FileCheck=Audit as before for a listed file).
+        const string ReasonFileInUse = "R40";
+
+        /// <summary>F10: the kind of a request at the slot (TryEnterSlot): RUN and APPRETRY, HEALTH of a user, the background check.</summary>
+        enum SlotKind
+        {
+            Action,
+            Health,
+            Background
+        }
+
+        /// <summary>F10: the result of TryEnterSlot.</summary>
+        enum SlotResult
+        {
+            // The caller holds the slot now (runLock for an action, healthLock for a check); free it with LeaveSlot.
+            Taken,
+            // An action holds the slot (R19 for RUN and APPRETRY, R06 for HEALTH).
+            ActionRunning,
+            // A health run holds the slot (R34 for a HEALTH request that cannot wait); for RUN and APPRETRY only while another caller waits
+            // in the queue for an action before them (R38).
+            HealthRunning,
+            // The free slot is kept for another caller (R37).
+            TurnOfAnother,
+            // HEALTH only: a health run holds the slot, the caller is the first in the queue and has the waiting place; it waits for
+            // healthLock and then calls FinishHealthWait.
+            WaitForHealth
+        }
+
+        /// <summary>
+        /// How a refusal is logged (Refuse). Every refusal goes through the rate limit of LogRejected: a request can cause no log line
+        /// without a limit (F10: the busy run slot R19 was written without one; a client that asks again every 5 s while it waits for its
+        /// turn could otherwise rotate SelfXService.log).
+        /// </summary>
         enum RefusalLog
         {
             // Rate limited (LogRejected) with a security event (4002 or the given ID).
             Rejected,
-            // Rate limited (LogRejected) without an event: refusals that were not logged before this list of codes.
-            Quiet,
-            // Always logged (Log), without an event: a busy run slot.
-            Busy
+            // Rate limited (LogRejected) without an event: refusals that were not logged before this list of codes, and the refusals of a
+            // busy or kept slot (the caller did nothing wrong).
+            Quiet
         }
 
         const int DefaultTimeoutSeconds = 900;
@@ -430,14 +547,62 @@ namespace SelfX
         const int MaxCacheLength = 60000;
         const int HealthTimeoutSeconds = 240;
         const long MaxLogBytes = 5 * 1024 * 1024;
+        // F8: the two log files of the service, both in logDirectory (ProgramData\SelfX\Logs) with the same checks. AuditLogName is
+        // the audit trail (service lines, start and end of every action, problems of the checks before a start); RequestLogName takes
+        // everything a request can cause at will (refusals, busy, request and connection errors, HEALTH runs, the pipe trace and the
+        // full output of the actions). Each file rotates at MaxLogBytes and keeps LogOldFiles older files (.old, .2.old, .3.old), so
+        // the files of the service use at most 2 x (1 + LogOldFiles) x MaxLogBytes = 40 MB (plus one entry over the size per file).
+        const string AuditLogName = "SelfXService.log";
+        const string RequestLogName = "SelfXService.Requests.log";
+        const int LogOldFiles = 3;
         // Log hardening: text from requests is shortened and cleaned; rejected requests are rate limited so that a user
-        // cannot flood the log and rotate older entries out (the log keeps only one .old file).
+        // cannot flood the log and rotate older entries out.
         const int MaxLogMessageLength = 600;
         const int MaxRejectedLogsPerWindow = 20;
         static readonly TimeSpan RejectedLogWindow = TimeSpan.FromMinutes(1);
         DateTime rejectedWindowStart = DateTime.MinValue;
         int rejectedInWindow = 0;
         int rejectedSuppressed = 0;
+        // F8: an invalid script name (R11) shows at most this many characters of the request text and its length.
+        const int MaxRequestTextLogLength = 64;
+        // F8: the end line of an action in the audit log carries at most this much of the script output (cleaned), in at most
+        // MaxAuditOutputLines lines; the full output goes to RequestLogName. One action so adds at most about 1 KB (1.5 KB with
+        // characters outside ASCII) to the audit log.
+        const int MaxAuditOutputChars = 256;
+        const int MaxAuditOutputLines = 8;
+        // F8: at most this many System actions (RUN and APPRETRY together) start for one caller SID in ActionStartWindow (sliding);
+        // a further request is BUSY (R36). The start times are kept over a restart (AuditLimitsFileName). What one user can add to the
+        // audit log in an hour: 20 actions of about 1 KB (1.5 KB with output outside ASCII) = 20 KB; the check problems of all users
+        // together (CheckProblemReasons) at most about 7 KB (20 KB); HEALTH, refusals and errors nothing. That is at most about 27 KB an
+        // hour, 650 KB a day (50 KB, 1.2 MB): a line of the audit log is pushed out only after at least 15 MB of later lines (the audit
+        // log and its three older files hold 20 MB), after about 23 days at the earliest (about 12 days). A restart of the device adds
+        // the start and stop lines of the service, about 1 KB, and resets neither limit; a restart takes about a minute, so a user who
+        // also restarts the device without a pause adds at most about 60 KB more an hour: about 2 MB a day in all, about 7 days at the
+        // earliest (about 6 days).
+        const int MaxActionStartsPerUserPerHour = 20;
+        static readonly TimeSpan ActionStartWindow = TimeSpan.FromHours(1);
+        // Above this number of SIDs the start times that left the window are removed (under limitLock).
+        const int MaxActionStartKeys = 500;
+        readonly Dictionary<string, Queue<DateTime>> actionStarts = new Dictionary<string, Queue<DateTime>>(StringComparer.Ordinal);
+        // F8: a problem of the checks before a start (R21 to R30, R32) reaches the audit log at most once per reason code in
+        // CheckProblemRepeatInterval, whoever caused it (RUN, APPRETRY, HEALTH, background check); every further line of that code goes
+        // to RequestLogName through the rate limit. The key is the fixed code, never the text, so the table holds at most
+        // CheckProblemReasons.Length entries and is never cleared; the times are kept over a restart (AuditLimitsFileName). Bound:
+        // 11 codes x 1 line an hour x at most MaxLogMessageLength (600) characters = at most about 7 KB an hour (about 20 KB with text
+        // outside ASCII). A file in use (R38) is never a line of the audit log.
+        static readonly TimeSpan CheckProblemRepeatInterval = TimeSpan.FromHours(1);
+        static readonly string[] CheckProblemReasons = { ReasonServiceStopping, ReasonDataFolderUnsafe, ReasonPowerShellMissing, ReasonPowerShellUnprotected,
+            ReasonPowerShellTooOld, ReasonInstallationUnprotected, ReasonInstallationIncomplete, ReasonTrustAnchor, ReasonSignature, ReasonFilesDiffer, ReasonJobUnavailable };
+        readonly Dictionary<string, DateTime> checkProblemLogged = new Dictionary<string, DateTime>(StringComparer.Ordinal);
+        // F8: the record of both limits of the audit log (the start times of actionStarts and the times of checkProblemLogged), so a
+        // restart of the service or the device gives nobody new starts or new lines: Cache\AuditLimits.json (SYSTEM and administrators
+        // only), written by the service only (WriteReportedFile: temporary file and rename, no link) after every start of an action and
+        // every check problem in the audit log, read once at the start (SeedAuditLimits). Unreadable or invalid: both limits start
+        // empty, one log line.
+        const string AuditLimitsFileName = "AuditLimits.json";
+        readonly string auditLimitsFile;
+        // Serializes the writes of the record (RUN and APPRETRY under runLock, health runs under healthLock, the background check).
+        readonly object auditLimitsWriteLock = new object();
         const int DefaultLogRetentionDays = 90;
         // Device log reports (Reports\<SID>) are kept for 7 days at most; the collect action applies the same limit.
         const int ReportRetentionDays = 7;
@@ -456,12 +621,46 @@ namespace SelfX
         // R6b (S5): HEALTH has its own slot (healthLock) and does not use the run slot of RUN and APPRETRY. While a health run is in progress
         // at most this many HEALTH requests wait for it (together with the one that runs: one more than this); every other request is BUSY
         // at once (R34). Without the run slot as a brake, many waiting requests would otherwise hold pipe connections for minutes.
+        // F10: the waiting place goes only to the first caller of the queue of the slot (TryEnterSlot), so it never jumps ahead of a caller
+        // that waits for its turn.
         const int MaxWaitingHealthRequests = 1;
         // R6b-R1: at most this many HEALTH requests of one user are in progress (running or waiting) at a time; every further request of that
         // user is BUSY at once (R05). Without it one account could hold the run and the waiting place without a gap (the pause per user
         // starts only at the end of a run) and every other user would get BUSY (R34). Counted under limitLock in healthRequestsPerUser.
         const int MaxHealthRequestsPerUser = 1;
-        // A repair with When="NotOK" starts for a normal user only while a status cache of at most this age lists its row as not OK.
+        // F10: one slot for System actions and checks, with a queue. One System action runs at a time (runLock) and one health run
+        // (healthLock); a user could otherwise start the next long action milliseconds after the last one ended and keep the slot for
+        // good, while every other RUN, APPRETRY and HEALTH got BUSY and the background check was postponed. Now RUN, APPRETRY and HEALTH
+        // pass one gate (TryEnterSlot): RUN and APPRETRY are refused while an action holds the slot (R19); while a health run holds it
+        // they run next to it as before (R6b: checks never push a repair out), unless another caller waits in the queue for an action
+        // before them (R38): the free run slot would otherwise go to the caller that asks fastest, not to the one that waits. HEALTH is
+        // refused while an action holds the slot (it waits behind a health run as before, in the one waiting place). A caller refused
+        // because the slot is busy is put in a queue in the order of arrival (key: the SID of its token, at most one entry per SID), or
+        // its entry is renewed; the answer stays BUSY. A caller that holds the action slot or the health slot is never put in the queue
+        // by its own requests, so it cannot get ahead of a caller that arrives after it. When both slots are free the free slot is kept
+        // for the first caller in the queue for TurnReservationSeconds;
+        // every other request is BUSY then (R37). The window and the status icon ask again every 5 s while they get BUSY
+        // (SelfXServiceClient.ps1), so a waiting user takes its turn long before the reservation or its entry runs out.
+        // At most this many callers wait in the queue. A device has few signed-in users and every SID has at most one entry; a caller
+        // that finds the queue full is refused as before (BUSY) and logged with the note, so one account cannot grow the list.
+        const int TurnQueueMaxLength = 16;
+        // An entry of the queue ends when its caller did not ask again for this long (the window asks every 5 s), so a caller that gave up
+        // or closed the window does not block the others.
+        const int TurnEntryExpirySeconds = 20;
+        // The free slot is kept for the first caller of the queue for at most this long; an unused reservation goes to the next caller.
+        const int TurnReservationSeconds = 20;
+        // After this many background checks in a row that found the slot busy (one try every 120 s), the background check joins the
+        // queue like a refused request (key BackgroundTurnKey; its entry does not expire) and is woken when the slot is kept for it.
+        const int BackgroundTurnAfterPostponements = 3;
+        // After this many background checks in a row that were postponed because of the processor load (MaxCpuPercent of
+        // Health_Config.xml; one try every 120 s, so about 10 minutes), the next one starts without the check of the load: a busy loop
+        // of a user above the limit cannot postpone the check of the device for good. A check that starts on its turn of the queue does
+        // not check the load either: it already waited behind the actions of the queue.
+        const int BackgroundMaxLoadPostponements = 5;
+        // The key of the background check in the queue; no SID has this form (a SID starts with "S-1-").
+        const string BackgroundTurnKey = "background";
+        // A repair with When="NotOK" starts for a normal user only while a status cache of at most this age lists its row as not OK and
+        // that row was checked at most this long ago (its own time CheckedAt, F14; not the write time of the file).
         const int RemediationCacheMaxAgeMinutes = 60;
         // The row of the Intune apps: When="NotOK" counts only its states Error and Pending (AnyHealthRowNotOk).
         const string ApplicationsRowId = "Applications";
@@ -469,6 +668,21 @@ namespace SelfX
         readonly Dictionary<string, int> connectionsPerUser = new Dictionary<string, int>();
         readonly Dictionary<string, DateTime> cooldowns = new Dictionary<string, DateTime>();
         readonly Dictionary<string, int> healthRequestsPerUser = new Dictionary<string, int>(StringComparer.Ordinal);
+        // F10, all under limitLock: the queue of the slot (in the order of arrival; Action = the caller was refused a RUN or APPRETRY), the
+        // keys that hold the action slot (runLock) and the health slot (healthLock) through the gate (null when free or taken outside the
+        // gate; an action may run next to a health run, so there are two), the key for which the free slot is kept and until when (UTC),
+        // and the background checks in a row that found the slot busy.
+        sealed class TurnEntry { public string Key; public DateTime LastSeenUtc; public bool Pinned; public bool Action; }
+        readonly List<TurnEntry> turnQueue = new List<TurnEntry>();
+        string actionHolder;
+        string healthHolder;
+        string turnReservedFor;
+        DateTime turnReservedUntil;
+        int backgroundBusyPostponements;
+        // F10: background checks in a row postponed because of the processor load (only the background thread uses it).
+        int backgroundLoadPostponements;
+        // F10: set when the free slot is kept for the background check; wakes BackgroundLoop, so it uses its turn in time.
+        readonly AutoResetEvent backgroundTurn = new AutoResetEvent(false);
         int activeConnections;
 
         // Grace period after CancelIoEx until the cancelled operation has completed; afterwards the handle is closed.
@@ -579,10 +793,17 @@ namespace SelfX
         // nothing is written there and no status cache is read or produced.
         volatile bool dataFolderSafe = true;
         static readonly string[] TrustedOwnerSids = { "S-1-5-18", "S-1-5-32-544", "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464" };
-        // The first pipe instance is created with FirstPipeInstance: when another process already owns the pipe
-        // name, the service does not join it but logs the problem and retries.
-        bool firstPipeInstanceCreated;
+        // The first pipe instance is created with FirstPipeInstance: the service never joins a name that another process already owns.
+        // F9: when another process holds the fixed name (pipeName), the first instance gets a fallback name instead (NewFallbackPipeName:
+        // the fixed name, a dot and FallbackPipeNameRandomLength lower-case hexadecimal characters, 128 bits from the cryptographic random
+        // number generator), again with FirstPipeInstance; a collision takes a new name, at most MaxFallbackPipeNameAttempts per round,
+        // then the round is repeated after one second. currentPipeName is the name of the own instances (the listener sets it; StopListening
+        // reads it); it never comes from a request, a file, the environment or the registry.
+        volatile bool firstPipeInstanceCreated;
+        volatile string currentPipeName;
         int pipeInUseFailures;
+        const int FallbackPipeNameRandomLength = 32;
+        const int MaxFallbackPipeNameAttempts = 3;
         // Windows event log: only when running under the Service Control Manager, fixed texts, rate limited per
         // event ID (the event log can be read by every user, so no request text and no user names go there).
         // Own classic log "SelfX" (Applications and Services Logs), source SelfXService; Install.ps1 creates both and moves
@@ -636,7 +857,7 @@ namespace SelfX
         // B50: a timer writes 4099 for a window that is over, also when no further event of that ID follows (otherwise a user
         // could cause 10 rejections and keep trying unseen). Every 15 s on the thread pool, so a count is reported about 15 s
         // after its window; StopListening writes the counts of the windows that are still open (stop and shutdown).
-        // B60: the same timer writes the summary line of rejected requests that SelfXService.log left out (ReportRejectedLogs).
+        // B60: the same timer writes the summary line of rejected requests that SelfXService.Requests.log left out (ReportRejectedLogs).
         static readonly TimeSpan SuppressedEventTimerInterval = TimeSpan.FromSeconds(15);
         Timer suppressedEventTimer;
         // Last status per health row (Id + name) seen by this service process, for event 4013 (change to Error).
@@ -698,6 +919,7 @@ namespace SelfX
             cacheFile = Path.Combine(Path.Combine(string.IsNullOrEmpty(dataRoot) ? logDirectory : dataRoot, "Cache"), "Health.json");
             healthReportedFile = Path.Combine(Path.GetDirectoryName(cacheFile), HealthReportedFileName);
             appsReportedFile = Path.Combine(Path.GetDirectoryName(cacheFile), AppsReportedFileName);
+            auditLimitsFile = Path.Combine(Path.GetDirectoryName(cacheFile), AuditLimitsFileName);
             inventoryFile = Path.Combine(Path.Combine(string.IsNullOrEmpty(dataRoot) ? logDirectory : dataRoot, "Inventory"), "SelfX.Inventory.json");
         }
 
@@ -733,6 +955,7 @@ namespace SelfX
             stopping = false;
             stopEvent.Reset();
             firstPipeInstanceCreated = false;
+            currentPipeName = pipeName;
             pipeInUseFailures = 0;
             VerifyDataFolder();
             if (dataFolderSafe)
@@ -743,6 +966,7 @@ namespace SelfX
             SeedReportedHealthRows();
             // The same for the apps of event 4014.
             SeedReportedAppStates();
+            SeedAuditLimits(); // F8: the hourly limits of the audit log
             listener = new Thread(ListenLoop);
             listener.IsBackground = true;
             listener.Name = "SelfXPipeListener";
@@ -773,7 +997,7 @@ namespace SelfX
             // it to 0).
             StopSuppressedEventTimer();
             ReportSuppressedEvents(true);
-            // B60: the same for the rejected requests that SelfXService.log left out (summary line, each count once).
+            // B60: the same for the rejected requests that SelfXService.Requests.log left out (summary line, each count once).
             ReportRejectedLogs(true);
             // R1: and for the trace lines of debug mode.
             ReportTraceLogs(true);
@@ -789,15 +1013,21 @@ namespace SelfX
             {
                 Log("An action was still running 3 s after the service stop was requested.");
             }
-            // Unblock WaitForConnection.
-            try
+            // Unblock WaitForConnection. F9: only when the listener has created an own instance, and on its name (currentPipeName: the fixed
+            // or the fallback name), never on a name that another process may hold. Impersonation level Anonymous (SECURITY_SQOS_PRESENT
+            // with SECURITY_ANONYMOUS): without a level the client allows full impersonation, so a server of another process under that
+            // name could act with the token of the service (SYSTEM).
+            if (firstPipeInstanceCreated)
             {
-                using (NamedPipeClientStream client = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut))
+                try
                 {
-                    client.Connect(1000);
+                    using (NamedPipeClientStream client = new NamedPipeClientStream(".", currentPipeName, PipeDirection.InOut, PipeOptions.None, TokenImpersonationLevel.Anonymous))
+                    {
+                        client.Connect(1000);
+                    }
                 }
+                catch { }
             }
-            catch { }
             if (listener != null)
             {
                 listener.Join(5000);
@@ -809,7 +1039,7 @@ namespace SelfX
             // B50: second report, only for entries that were rate limited while the service stopped (a request that was already
             // being handled). Two 4099 of one ID at a stop are possible; their sum is the number left out. Limit: connection
             // threads (HandleConnection) are not awaited and both Join calls have a time limit, so an entry limited after this
-            // report is not reported (SelfXService.log keeps rejected requests with its own limit).
+            // report is not reported (SelfXService.Requests.log keeps rejected requests with its own limit).
             ReportSuppressedEvents(true);
             ReportRejectedLogs(true);
             ReportTraceLogs(true);

@@ -15,8 +15,13 @@
       - A4: silent connections are closed by the service after the read deadline (5 s), and PING answers again.
       - A4: a client that sends slowly cannot extend the deadline (one deadline for the whole request).
       - An oversized request without a line end is cut and rejected, not answered with PONG.
-      - N3: when another process already owns the pipe name, the service does not join it (FirstPipeInstance), logs
-        the problem and serves as soon as the name is free.
+      - N3, F9: when another process already owns the pipe name, the service does not join it (FirstPipeInstance): it serves
+        on a fallback name (128 random bits, FirstPipeInstance), publishes it in the service key (a test key below HKCU) only
+        while the key is protected, logs it and writes 4001; the stop wakes the listener on its own name with the impersonation
+        level Anonymous and never connects to the other process.
+      - F7: once its first instance exists the service always holds a pipe instance (no other pipe can be created under its
+        name), also after a client closed before it was accepted (ERROR_NO_DATA: no pause, no listener error); a client that
+        connected early is served; while two loops connect and close, every PING is answered within the client timeout.
       - Trust mode: the service reads the anchor (tested in a key of the current user) only when it is valid and no
         normal account owns or may change it; files stay pinned (not writable, not replaceable) while they are checked;
         embedded signatures and the signed catalogs SelfX.Code.cat and SelfX.Config.cat are checked with test certificates
@@ -30,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.27
+    Version : 3.1.33
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -200,6 +205,57 @@
                                               Config, missing folders), event 4005 before a start; share mode 0 handles and byte range locks of a
                                               user on the users' copy block its reads but not the rights check, the file check, the path of the
                                               script and the read of the catalog of the private copy
+    3.1.28   2026-12-06  fubu2k               F14: When="NotOK" uses the own time of the row (CheckedAt): rows of the cases carry it; an old row in a new
+                                              file (single check of another row), a row of 60 minutes and 1 second, a future, missing, empty,
+                                              unreadable, number or null time, a time without zone or with an offset are refused; exactly 60
+                                              minutes and a fresh row of a second remediation count; administrators are not restricted
+    3.1.29   2026-12-06  fubu2k               F9: the fixed name held by another pipe (network denied, test names): fallback name of the form of the client,
+                                              published in a test key below HKCU (stale name replaced, the fixed name when it is free), log line and 4001;
+                                              a client of the fixed name reaches only the other pipe; the stop never connects to it; WritePipeName on a
+                                              missing, protected, unprotected and foreign-owned key; PublishPipeName with 4020; the key of Install.ps1;
+                                              the wake-up allows only the anonymous token (control with Impersonation); static checks of the order of the
+                                              instances; the client rule of the service key in the table of key rights; N3 runs on its own instance
+    3.1.30   2026-12-06  fubu2k               F8: two logs: refusals, BUSY, request, connection and listener errors, HEALTH runs and the whole output in
+                                              SelfXService.Requests.log (20 lines a minute: floods of R11, BUSY and connection errors), the audit log
+                                              SelfXService.log does not grow from requests; R11 with 64 characters and the length; the end line of an
+                                              action with at most 8 lines / 256 characters and the marker; the hourly limit of 20 System actions per
+                                              caller SID (R36, also administrators, sliding, another SID free, removal above 500 SIDs); a caller without
+                                              SID refused for RUN, APPRETRY and HEALTH (R37), LimitKey without a fallback; a check problem (R21 to R30,
+                                              R32) once per code and hour in the audit log in every scope and whatever its text (1056 lines of an hour
+                                              give 11 lines, at most 11 x 626 bytes), the rest in the request log; both limits kept over a restart in
+                                              Cache\AuditLimits.json (a new instance over the same log folder refuses the 21st start of the hour with
+                                              R36, another SID free, sliding; invalid, oversized, non-UTF-8 record or a folder: both limits empty and one
+                                              line; future and old times not taken; more callers than fit: the latest kept); a file held by another
+                                              program (sharing violation) is R38: one fixed line in the request log (20 a minute), nothing in the audit
+                                              log, nothing starts, 4005 as before, a real difference next to it keeps R30; both logs rotate with three
+                                              older files in every mode
+    3.1.31   2026-12-06  fubu2k               F10: one slot with a queue for RUN, APPRETRY, HEALTH and the background check (own instance): a refused
+                                              caller waits in the queue in the order of arrival, the holder never; the freed slot is kept 20 s for the
+                                              first caller, every other caller gets R37 (no event, form of the report, never names that caller); an
+                                              attacker who asks again at once after its action gets no turn before the waiting users (A, B, C
+                                              alternate); HEALTH has its turn in the same queue; with an empty queue a RUN runs next to a health run
+                                              as before, R38 only while another caller waits for an action before it (an attacker that asks again
+                                              while a check runs gets no turn before the waiting user); the
+                                              waiting place of HEALTH only for the first caller of the queue; the background check joins after 3 busy
+                                              tries, is woken, keeps its turn against a HEALTH right after DONE and ends it only with the take;
+                                              WithdrawBackgroundTurn passes the turn on, to a caller whose entry did not run out; entries and turns
+                                              run out (pinned background entry stays);
+                                              queue of 16 with a note in the line; cap of the postponements for the processor load; the app retry has
+                                              the same turn; a caller without a SID gets R36 for every request but PING and STATUS (event 4002, 20
+                                              lines a minute), also a real client at the level Anonymous; the window client uses Identification and
+                                              asks again within the times of the service; 100 requests of a waiting caller add 20 lines and one count
+                                              line for R19, R06, R37, R38 and R34 (no refusal without the rate limit, no RefusalLog.Busy), no event;
+                                              R6b, R6b-R1 and C17 keep their expectations (a repair is not BUSY while a HEALTH request waits); reason
+                                              codes R01 to R38 and 31 refusals; source checks of the locking
+    3.1.32   2026-12-06  fubu2k               F8/F10 together: reason codes R01 to R40 (R36 caller without a SID for every request but PING and
+                                              STATUS, R37 turn of another caller, R38 action waits for a check, R39 hourly start limit, R40 file in
+                                              use) and 35 refusals; a caller without a SID is logged in SelfXService.Requests.log with R36
+    3.1.33   2026-12-06  fubu2k               F7: a test instance with a pipe of its own: the HResult of ERROR_NO_DATA (constant of the service
+                                              and .NET); with the listener held at EnterUser (limitLock) a second client connects to the next
+                                              instance and closes; for 1.5 s afterwards no pipe can be created under the name with
+                                              FirstPipeInstance, PING answers, no listener error; a client that connected early is served; two
+                                              loops of connect and close, 5 of 5 PING answered, the log line is rate limited; static order of
+                                              the listener (next instance first, FirstPipeInstance once, no pause after ERROR_NO_DATA)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1259,7 +1315,8 @@ Assert-True ((Invoke-EnvRequest 'Ts_Hide.ps1') -ceq 'ERROR TerminalServer') 'Mod
 Assert-True ((Invoke-EnvRequest 'Ts_Show.ps1') -ceq 'ERROR Script not found') 'Mode TerminalServer: with an unreadable Tool_Config.xml an action classified Show still passes the check'
 Remove-Item -LiteralPath (Join-Path $envConfig 'Tool_Config.xml')
 Assert-True ((Invoke-EnvRequest 'Ts_Hide.ps1') -ceq 'ERROR TerminalServer') 'Mode TerminalServer: a missing Tool_Config.xml does not change the mode'
-$envLog = Join-Path $logDirectory 'SelfXService.log'
+# F8: refusals are in the request log of the service.
+$envLog = Join-Path $logDirectory 'SelfXService.Requests.log'
 Assert-True ((Test-Path -LiteralPath $envLog) -and ([IO.File]::ReadAllText($envLog) -match 'not available on a terminal server')) 'Mode TerminalServer: a refusal is logged'
 
 # --- Rebuild of the Windows search with the shipped Health_Config.xml and Issues_List.xml: the script is on the whitelist only as a
@@ -1282,7 +1339,12 @@ $whenFlags = [Reflection.BindingFlags]'NonPublic,Static'
 $rowRule = [SelfX.SelfXService].GetMethod('AnyHealthRowNotOk', $whenFlags)
 Assert-True ($null -ne $rowRule) 'When: the service has the rule for the status rows'
 if ($rowRule) {
-	$rows = '[{"Id":"Disk","Name":"C:","Status":"Error"},{"Id":"Disk","Name":"D:","Status":"OK"},{"Id":"Defender","Name":"","Status":"OK"},{"Id":"Compliance","Status":"Pending"}]'
+	# F14: every row carries its own time (CheckedAt, written by HealthStatus.ps1); a fixed "now" keeps the cases independent of the clock.
+	$whenNow = [datetime]::new(2030, 1, 1, 12, 0, 0, [DateTimeKind]::Utc)
+	$whenMaxAge = [TimeSpan]::FromMinutes(60)
+	$fresh = $whenNow.AddMinutes(-5).ToString('o')
+	$rows = '[{"Id":"Disk","Name":"C:","Status":"Error","CheckedAt":"' + $fresh + '"},{"Id":"Disk","Name":"D:","Status":"OK","CheckedAt":"' + $fresh + '"},{"Id":"Defender","Name":"","Status":"OK","CheckedAt":"' + $fresh + '"},{"Id":"Compliance","Status":"Pending","CheckedAt":"' + $fresh + '"}]'
+	function Get-WhenRow([string]$Status, [string]$CheckedAt, [string]$Id = 'Disk') { return '[{"Id":"' + $Id + '","Name":"C:","Status":"' + $Status + '","CheckedAt":' + $CheckedAt + '}]' }
 	foreach ($case in @(
 		@($rows, @('Disk'), @('C:'), $true, 'the row of the drive is not OK'),
 		@($rows, @('Disk'), @('D:'), $false, 'the row of another drive does not count'),
@@ -1290,21 +1352,36 @@ if ($rowRule) {
 		@($rows, @('Defender'), @($null), $false, 'an OK row does not count'),
 		@($rows, @('Defender', 'Compliance'), @($null, $null), $true, 'one of two remediations of the script is enough'),
 		@($rows, @('Updates'), @($null), $false, 'a check without a row does not count'),
-		@('{"Id":"Disk","Status":"Error"}', @('Disk'), @($null), $false, 'a cache that is no array does not count'),
+		@(('{"Id":"Disk","Status":"Error","CheckedAt":"' + $fresh + '"}'), @('Disk'), @($null), $false, 'a cache that is no array does not count'),
 		@('[{"Id":"Disk","Status":', @('Disk'), @($null), $false, 'broken JSON does not count'),
-		@('[{"Id":"Disk","Status":""}]', @('Disk'), @($null), $false, 'an empty status does not count'),
+		@(('[{"Id":"Disk","Status":"","CheckedAt":"' + $fresh + '"}]'), @('Disk'), @($null), $false, 'an empty status does not count'),
 		@('', @('Disk'), @($null), $false, 'an empty cache does not count'),
 		# B62: the row Applications counts only while an app failed or its download stalled (Error) or with a warning (Pending).
-		@('[{"Id":"Applications","Status":"Unknown"}]', @('Applications'), @($null), $false, 'Applications Unknown (no IME cache, installation running) does not count'),
-		@('[{"Id":"Applications","Status":"Error"}]', @('Applications'), @($null), $true, 'Applications Error (failed or stalled app) counts'),
-		@('[{"Id":"Applications","Status":"Pending"}]', @('Applications'), @($null), $true, 'Applications Pending counts'),
-		@('[{"Id":"Applications","Status":"Whatever"}]', @('Applications'), @($null), $false, 'Applications with another status does not count'),
-		@('[{"Id":"applications","Status":"Unknown"}]', @('applications'), @($null), $true, 'the rule is only for the exact Id Applications'),
-		@('[{"Id":"IME","Status":"Unknown"}]', @('IME'), @($null), $true, 'another row with Unknown still counts'))) {
+		@((Get-WhenRow 'Unknown' "`"$fresh`"" 'Applications'), @('Applications'), @($null), $false, 'Applications Unknown (no IME cache, installation running) does not count'),
+		@((Get-WhenRow 'Error' "`"$fresh`"" 'Applications'), @('Applications'), @($null), $true, 'Applications Error (failed or stalled app) counts'),
+		@((Get-WhenRow 'Pending' "`"$fresh`"" 'Applications'), @('Applications'), @($null), $true, 'Applications Pending counts'),
+		@((Get-WhenRow 'Whatever' "`"$fresh`"" 'Applications'), @('Applications'), @($null), $false, 'Applications with another status does not count'),
+		@((Get-WhenRow 'Unknown' "`"$fresh`"" 'applications'), @('applications'), @($null), $true, 'the rule is only for the exact Id Applications'),
+		@((Get-WhenRow 'Unknown' "`"$fresh`"" 'IME'), @('IME'), @($null), $true, 'another row with Unknown still counts'),
+		# F14: the age of the row decides, not the time of the file. An old, missing or unreadable time is old (fail closed).
+		@((Get-WhenRow 'Error' ('"' + $whenNow.AddMinutes(-60).ToString('o') + '"')), @('Disk'), @('C:'), $true, 'F14: a row checked exactly 60 minutes ago still counts'),
+		@((Get-WhenRow 'Error' ('"' + $whenNow.AddMinutes(-60).AddSeconds(-1).ToString('o') + '"')), @('Disk'), @('C:'), $false, 'F14: a row checked 60 minutes and 1 second ago does not count'),
+		@((Get-WhenRow 'Error' ('"' + $whenNow.AddDays(-3).ToString('o') + '"')), @('Disk'), @('C:'), $false, 'F14: a row of a collection three days ago does not count'),
+		@((Get-WhenRow 'Error' ('"' + $whenNow.AddMinutes(1).ToString('o') + '"')), @('Disk'), @('C:'), $false, 'F14: a row time in the future does not count'),
+		@((Get-WhenRow 'Error' '"2030-01-01T11:55:00"'), @('Disk'), @('C:'), $false, 'F14: a row time without a time zone does not count'),
+		@((Get-WhenRow 'Error' '"2030-01-01T12:55:00+01:00"'), @('Disk'), @('C:'), $false, 'F14: a row time that is not UTC does not count'),
+		@((Get-WhenRow 'Error' '"2030-01-01T11:55:00Z"'), @('Disk'), @('C:'), $true, 'F14: a UTC row time without fractions counts'),
+		@((Get-WhenRow 'Error' '"not a time"'), @('Disk'), @('C:'), $false, 'F14: an unreadable row time does not count'),
+		@((Get-WhenRow 'Error' '""'), @('Disk'), @('C:'), $false, 'F14: an empty row time does not count'),
+		@((Get-WhenRow 'Error' '1893499200'), @('Disk'), @('C:'), $false, 'F14: a row time that is a number does not count'),
+		@((Get-WhenRow 'Error' 'null'), @('Disk'), @('C:'), $false, 'F14: a row time null does not count'),
+		@('[{"Id":"Disk","Name":"C:","Status":"Error"}]', @('Disk'), @('C:'), $false, 'F14: a row without CheckedAt does not count'),
+		@(('[{"Id":"Disk","Name":"C:","Status":"Error","CheckedAt":"' + $whenNow.AddMinutes(-90).ToString('o') + '"},{"Id":"Defender","Status":"OK","CheckedAt":"' + $whenNow.ToString('o') + '"}]'), @('Disk'), @('C:'), $false, 'F14: an old not-OK row next to a fresh row of another check does not count'),
+		@(('[{"Id":"Defender","Status":"Error","CheckedAt":"' + $whenNow.AddMinutes(-90).ToString('o') + '"},{"Id":"Compliance","Status":"Pending","CheckedAt":"' + $fresh + '"}]'), @('Defender', 'Compliance'), @($null, $null), $true, 'F14: of two remediations of a script the fresh not-OK row counts'))) {
 		# A cast to [string[]] turns $null into '': the names are copied one by one so that "no name" stays null.
 		$names = [string[]]::new(@($case[2]).Count)
 		for ($i = 0; $i -lt $names.Length; $i++) { if ($null -ne @($case[2])[$i]) { $names[$i] = [string]@($case[2])[$i] } }
-		$result = $rowRule.Invoke($null, [object[]]@([string]$case[0], [string[]]@($case[1]), $names))
+		$result = $rowRule.Invoke($null, [object[]]@([string]$case[0], [string[]]@($case[1]), $names, $whenNow, $whenMaxAge))
 		Assert-True ($result -eq $case[3]) "When: $($case[4]) = $($case[3]) (got $result)"
 	}
 }
@@ -1338,8 +1415,9 @@ function Invoke-WhenRequest([string]$Request, [bool]$Admin = $false) {
 	$script:whenCaller++
 	return [string]$processMethod.Invoke($whenService, [object[]]@($Request, "TEST\w$script:whenCaller", "S-1-5-21-1-2-3-$script:whenCaller", $Admin, [long]-1))
 }
-function Set-WhenCache([string]$Json, [int]$AgeMinutes = 0) {
-	[IO.File]::WriteAllText($whenCache, $Json)
+function Set-WhenCache([string]$Json, [int]$AgeMinutes = 0, [int]$RowAgeMinutes = 0) {
+	# F14: "<checked>" stands for the own time of a row (CheckedAt, as HealthStatus.ps1 writes it), RowAgeMinutes before now.
+	[IO.File]::WriteAllText($whenCache, $Json.Replace('<checked>', [datetime]::UtcNow.AddMinutes(-$RowAgeMinutes).ToString('o')))
 	[IO.File]::SetLastWriteTimeUtc($whenCache, [datetime]::UtcNow.AddMinutes(-$AgeMinutes))
 }
 function Test-WhenAllowed([string]$Answer) { return ($Answer -cne 'ERROR NotNeeded' -and $Answer -notlike 'DONE*' -and $Answer -cne 'BUSY') }
@@ -1347,21 +1425,36 @@ Assert-True ((Invoke-WhenRequest 'RUN W_Disk.ps1') -ceq 'ERROR NotNeeded') 'When
 Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Disk.ps1' $true)) 'When: an elevated administrator is not restricted'
 Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Always.ps1')) 'When: a repair without When="NotOK" needs no cache'
 Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Cat.ps1')) 'When: a script that is also a System action of the catalog needs no cache'
-Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"Error"},{"Id":"Defender","Status":"OK"},{"Id":"Compliance","Status":"OK"}]'
+Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"Error","CheckedAt":"<checked>"},{"Id":"Defender","Status":"OK","CheckedAt":"<checked>"},{"Id":"Compliance","Status":"OK","CheckedAt":"<checked>"}]'
 Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Disk.ps1')) 'When: the row of the repair is not OK in the cache: allowed'
 Assert-True ((Invoke-WhenRequest 'RUN W_Two.ps1') -ceq 'ERROR NotNeeded') 'When: both rows of a script are OK: refused'
-Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"OK"},{"Id":"Disk","Name":"D:","Status":"Error"},{"Id":"Defender","Status":"OK"},{"Id":"Compliance","Status":"Pending"}]'
+Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"OK","CheckedAt":"<checked>"},{"Id":"Disk","Name":"D:","Status":"Error","CheckedAt":"<checked>"},{"Id":"Defender","Status":"OK","CheckedAt":"<checked>"},{"Id":"Compliance","Status":"Pending","CheckedAt":"<checked>"}]'
 Assert-True ((Invoke-WhenRequest 'RUN W_Disk.ps1') -ceq 'ERROR NotNeeded') 'When: only another drive is not OK: refused'
 Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Two.ps1')) 'When: one of the two rows of a script is not OK: allowed'
-Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"Error"}]' 90
+Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"Error","CheckedAt":"<checked>"}]' 90
 Assert-True ((Invoke-WhenRequest 'RUN W_Disk.ps1') -ceq 'ERROR NotNeeded') 'When: a cache older than 60 minutes does not count'
 Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"Error"}' 0
 Assert-True ((Invoke-WhenRequest 'RUN W_Disk.ps1') -ceq 'ERROR NotNeeded') 'When: a broken cache does not count'
+# F14: the file was just written (a single check of another row rewrites the whole file), but the not-OK row is from an old full
+# collection: its own time decides. Before the fix the time of the file decided and the repair was allowed.
+Set-WhenCache ('[{"Id":"Disk","Name":"C:","Status":"Error","CheckedAt":"<checked>"},{"Id":"Defender","Status":"OK","CheckedAt":"' + [datetime]::UtcNow.ToString('o') + '"}]') 0 90
+Assert-True ((Invoke-WhenRequest 'RUN W_Disk.ps1') -ceq 'ERROR NotNeeded') 'When (F14): an old not-OK row in a file that a single check of another row just wrote: refused'
+Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"Error","CheckedAt":"<checked>"}]' 0 61
+Assert-True ((Invoke-WhenRequest 'RUN W_Disk.ps1') -ceq 'ERROR NotNeeded') 'When (F14): a not-OK row checked 61 minutes ago in a new file: refused'
+Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"Error","CheckedAt":"<checked>"}]' 0 (-10)
+Assert-True ((Invoke-WhenRequest 'RUN W_Disk.ps1') -ceq 'ERROR NotNeeded') 'When (F14): a not-OK row with a time in the future: refused'
+Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"Error"}]'
+Assert-True ((Invoke-WhenRequest 'RUN W_Disk.ps1') -ceq 'ERROR NotNeeded') 'When (F14): a not-OK row without its own time: refused'
+Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"Error","CheckedAt":"yesterday"}]'
+Assert-True ((Invoke-WhenRequest 'RUN W_Disk.ps1') -ceq 'ERROR NotNeeded') 'When (F14): a not-OK row with an unreadable time: refused'
+Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Disk.ps1' $true)) 'When (F14): an old row does not restrict an elevated administrator'
+Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"Error","CheckedAt":"<checked>"}]' 0 59
+Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Disk.ps1')) 'When (F14): a not-OK row checked 59 minutes ago: allowed'
 # B62: the app retry through the pipe follows the rule of the window: Unknown is refused, Error is allowed, an administrator is free.
-Set-WhenCache '[{"Id":"Applications","Name":"","Status":"Unknown"}]'
+Set-WhenCache '[{"Id":"Applications","Name":"","Status":"Unknown","CheckedAt":"<checked>"}]'
 Assert-True ((Invoke-WhenRequest 'RUN W_Apps.ps1') -ceq 'ERROR NotNeeded') 'When: Applications Unknown (no IME cache): a normal user cannot start the app retry'
 Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Apps.ps1' $true)) 'When: Applications Unknown: an elevated administrator is not restricted'
-Set-WhenCache '[{"Id":"Applications","Name":"","Status":"Error"}]'
+Set-WhenCache '[{"Id":"Applications","Name":"","Status":"Error","CheckedAt":"<checked>"}]'
 Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Apps.ps1')) 'When: Applications Error (failed or stalled app): allowed'
 $whenSource = Get-SelfXServiceSourceText
 Assert-True ($whenSource -match '!callerIsAdmin && !IsRemediationNeeded\(scriptName\)') 'When: the check applies to normal users only'
@@ -1378,8 +1471,16 @@ Assert-True ((Invoke-WhenRequest 'HEALTH') -cne $expected) 'HEALTH: an older sta
 # The window therefore starts the full check after a single check only after this pause ($Global:SelfX_HealthRetryDelayMs).
 $cooldownEvents = [System.Collections.Generic.List[object[]]]::new()
 [SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($whenService, $cooldownEvents)
-$whenLog = Join-Path $whenLogs 'SelfXService.log'
+# F8: refusals (R05, R34) are in the request log; the lines of the service (background check) in the audit log.
+$whenLog = Join-Path $whenLogs 'SelfXService.Requests.log'
+$whenAuditLog = Join-Path $whenLogs 'SelfXService.log'
 $cooldownCaller = 'S-1-5-21-1-2-3-2999'
+# F8/F10: every refusal of the instance shares the limit of 20 lines a minute; the checks of the log below start a new minute.
+function Reset-WhenLogLimit {
+	[SelfX.SelfXService].GetField('rejectedWindowStart', $instanceFlags).SetValue($whenService, [datetime]::UtcNow)
+	[SelfX.SelfXService].GetField('rejectedInWindow', $instanceFlags).SetValue($whenService, 0)
+}
+Reset-WhenLogLimit
 function Invoke-CooldownRequest([string]$Request) { return [string]$processMethod.Invoke($whenService, [object[]]@($Request, 'TEST\cooldown', $cooldownCaller, $false, [long]-1)) }
 $first = Invoke-CooldownRequest 'HEALTH Disk'
 $logBefore = if (Test-Path -LiteralPath $whenLog) { [IO.File]::ReadAllText($whenLog).Length } else { 0 }
@@ -1408,14 +1509,34 @@ function Start-AsyncWhenRequest([string]$Request, [string]$User, [string]$Sid) {
 	[void]$shell.AddScript({ param($Method, $Service, $Text, $Account, $Caller) [string]$Method.Invoke($Service, [object[]]@($Text, $Account, $Caller, $false, [long]-1)) }).AddArgument($processMethod).AddArgument($whenService).AddArgument($Request).AddArgument($User).AddArgument($Sid)
 	return [pscustomobject]@{ Shell = $shell; Handle = $shell.BeginInvoke() }
 }
+# F10: the queue of the slot (one entry per SID) and the caller for which the freed slot is kept. A case of this test refuses callers that
+# never ask again; in the service their entries and a turn kept for one of them run out after 20 s (TurnEntryExpirySeconds,
+# TurnReservationSeconds). Clear-TurnState ends them at once instead of waiting, while no request is in progress, so the next case starts
+# with a free slot that is kept for nobody.
+$turnEntryType = [SelfX.SelfXService].GetNestedType('TurnEntry', [Reflection.BindingFlags]'NonPublic')
+$turnQueueField = [SelfX.SelfXService].GetField('turnQueue', $instanceFlags)
+$turnReservedForField = [SelfX.SelfXService].GetField('turnReservedFor', $instanceFlags)
+Assert-True ($null -ne $turnEntryType -and $null -ne $turnQueueField -and $null -ne $turnReservedForField) 'F10: the service has the queue of the slot (turnQueue, turnReservedFor)'
+function Get-TurnKeys($Service) { return @($turnQueueField.GetValue($Service) | ForEach-Object { [string]$turnEntryType.GetField('Key').GetValue($_) }) }
+function Get-TurnReserved($Service) { return [string]$turnReservedForField.GetValue($Service) }
+function Set-TurnEntryAge($Service, [string]$Key, [int]$Seconds) {
+	foreach ($entry in @($turnQueueField.GetValue($Service))) {
+		if ([string]$turnEntryType.GetField('Key').GetValue($entry) -ceq $Key) { $turnEntryType.GetField('LastSeenUtc').SetValue($entry, [datetime]::UtcNow.AddSeconds(-$Seconds)) }
+	}
+}
+function Clear-TurnState($Service) {
+	$turnQueueField.GetValue($Service).Clear()
+	$turnReservedForField.SetValue($Service, $null)
+}
 $maxWaitingField = [SelfX.SelfXService].GetField('MaxWaitingHealthRequests', $staticFlags)
 $maxWaiting = if ($null -ne $maxWaitingField) { [int]$maxWaitingField.GetValue($null) } else { -1 }
 Assert-True ($maxWaiting -eq 1) "R6b: at most one HEALTH request waits for a health run in progress (MaxWaitingHealthRequests = 1, got $maxWaiting)"
 $healthBranch = $sourceText.Substring($sourceText.IndexOf('Match healthMatch = HealthRequestPattern.Match(request);'))
 $healthBranch = $healthBranch.Substring(0, $healthBranch.IndexOf('if (request.StartsWith("HEALTH", StringComparison.Ordinal))'))
 Assert-True ($healthBranch -notmatch 'runLock\.Wait' -and $healthBranch -notmatch 'runLock\.Release') 'R6b: the HEALTH branch does not take or release the run slot (runLock)'
-Assert-True ($healthBranch -match 'runLock\.CurrentCount == 0' -and $healthBranch -match 'ReasonHealthSlotBusy') 'R6b: a running repair still keeps HEALTH away (R06)'
+Assert-True ($healthBranch -match 'TryEnterSlot\(healthTurnKey, SlotKind\.Health, out healthQueueFull\)' -and $healthBranch -match 'if \(healthSlot == SlotResult\.ActionRunning\)\s*\{\s*return Refuse\(ReasonHealthSlotBusy, "BUSY"' -and $sourceText -match 'else if \(runLock\.CurrentCount == 0\) result = SlotResult\.ActionRunning;') 'R6b: a running repair still keeps HEALTH away (R06; F10: through the gate TryEnterSlot)'
 Assert-True ($sourceText -match 'const string ReasonHealthWaitingFull = "R34";' -and $healthBranch -match 'Refuse\(ReasonHealthWaitingFull, "BUSY"') 'R6b: a HEALTH request behind a full waiting place is refused with R34 and the answer BUSY (the answers of the window stay)'
+Reset-WhenLogLimit
 $null = $healthLockWhen.Wait(0)
 $heldAsync = $null
 try {
@@ -1427,12 +1548,17 @@ try {
 	$other = Invoke-WhenRequest 'RUN W_Always.ps1'
 	Assert-True (Test-WhenAllowed $other) "R6b: a RUN of another user is not BUSY while a HEALTH request of user A holds its place (got '$other')"
 	Assert-True ($runLockWhen.CurrentCount -eq 1) 'R6b: the run slot is free while a HEALTH request waits'
+	# F10: the waiting HEALTH request is first in the queue (its place for the turn after the check); the RUN ran next to the check and has
+	# no entry: a caller that waits for a check does not hold a repair back (R38 only for a caller that waits for an action).
+	$queueNow = @(Get-TurnKeys $whenService)
+	Assert-True (($queueNow -join ',') -ceq 'S-1-5-21-1-2-3-3101') "R6b/F10: only the waiting HEALTH request is in the queue ($($queueNow -join ', '))"
 	$appRetry = Invoke-WhenRequest 'APPRETRY 11111111-1111-1111-1111-111111111111'
 	Assert-True ($appRetry -cne 'BUSY') "R6b: APPRETRY is not BUSY because of HEALTH (got '$appRetry')"
 	# A second HEALTH request of another user: the waiting place is taken, BUSY at once (no connection waits for minutes).
 	$watch.Restart()
 	$third = Invoke-WhenRequest 'HEALTH Disk'
 	$watch.Stop()
+	$thirdSid = "S-1-5-21-1-2-3-$script:whenCaller"
 	Assert-True ($third -ceq 'BUSY' -and $watch.ElapsedMilliseconds -lt 3000) "R6b: a further HEALTH request is BUSY at once (answer '$third', $($watch.ElapsedMilliseconds) ms)"
 	$thirdFull = Invoke-WhenRequest 'HEALTH'
 	Assert-True ($thirdFull -ceq 'BUSY' -or $thirdFull -like 'HEALTH *') "R6b: a full request is BUSY or answered from the cache, never queued (got '$thirdFull')"
@@ -1441,8 +1567,10 @@ try {
 	# Many users repeat HEALTH <Id>: none of them takes the place of a RUN.
 	$repeat = 0
 	for ($i = 0; $i -lt 6; $i++) { if ((Invoke-WhenRequest 'HEALTH Disk') -ceq 'BUSY') { $repeat++ } }
+	$queueHealth = @(Get-TurnKeys $whenService).Count
 	$afterRepeat = Invoke-WhenRequest 'RUN W_Cat.ps1'
 	Assert-True ($repeat -eq 6 -and (Test-WhenAllowed $afterRepeat)) "R6b: six more HEALTH requests of other users are BUSY and a RUN is still not BUSY (BUSY $repeat of 6, RUN answer '$afterRepeat')"
+	Assert-True ($queueHealth -ge 7) "R6b/F10: the refused HEALTH requests wait in the queue ($queueHealth entries), but they do not hold the repair back"
 }
 finally {
 	[void]$healthLockWhen.Release()
@@ -1454,11 +1582,19 @@ finally {
 }
 Assert-True ($healthLockWhen.CurrentCount -eq 1 -and $runLockWhen.CurrentCount -eq 1) 'R6b: after the request ended both slots are free'
 Assert-True (($null -ne $healthWaitingWhen) -and ($healthWaitingWhen.GetValue($whenService).CurrentCount -eq $maxWaiting)) 'R6b: the waiting place is free again after the waiting request ended'
+# F10: after the check of the waiting HEALTH request the freed slot is kept for the HEALTH request that was refused first (R34); its next
+# request (the window asks again every 5 s) starts it.
+$turnAfterHealth = Get-TurnReserved $whenService
+$thirdTurn = [string]$processMethod.Invoke($whenService, [object[]]@('HEALTH Disk', 'TEST\third', $thirdSid, $false, [long]-1))
+Assert-True ($turnAfterHealth -ceq $thirdSid -and $thirdTurn -cne 'BUSY') "F10: after the check the freed slot is kept for the HEALTH request refused first, which then runs (kept for '$turnAfterHealth', got '$thirdTurn')"
+Clear-TurnState $whenService
 # A repair that runs keeps HEALTH away as before (R06); after it ended HEALTH is allowed again.
 $null = $runLockWhen.Wait(0)
 try { $duringRepair = Invoke-WhenRequest 'HEALTH Disk' } finally { [void]$runLockWhen.Release() }
 Assert-True ($duringRepair -ceq 'BUSY') "R6b: HEALTH is BUSY while a repair runs (got '$duringRepair')"
 Assert-True ((Invoke-WhenRequest 'HEALTH Disk') -cne 'BUSY') 'R6b: HEALTH runs again after the repair ended (a fresh single check, no cache)'
+# F10: the HEALTH request refused above (R06) waits in the queue and would get the turn after this check; it does not ask again here.
+Clear-TurnState $whenService
 # B-4 and B-5: a sequence of repairs of one user with the check of a row in between: no step is refused because of the slot. The answers of
 # a refusal stay exactly BUSY (the window tells "service gone" and "check failed" apart by them).
 $sequenceUser = 'TEST\sequence'
@@ -1601,6 +1737,431 @@ finally {
 	Stop-AsyncRequest $waitW
 }
 Assert-True ($healthLockWhen.CurrentCount -eq 1 -and $runLockWhen.CurrentCount -eq 1 -and (Get-HealthInProgress) -eq 0) 'R6b-R review: after the refusal the health slot, the run slot and the entry of the user are free'
+# F10: user W waits in the queue after the refusal; it does not ask again here.
+Clear-TurnState $whenService
+
+# --- F10: one slot for actions and checks, with a queue. One user could keep the single run slot by starting the next long System action
+# milliseconds after the last one ended: RUN and APPRETRY of other users got BUSY (R19), HEALTH got BUSY (R06) and the background check was
+# postponed for as long as the loop ran. Now RUN, APPRETRY, HEALTH and the background check pass one gate (TryEnterSlot). A caller refused
+# because the slot is busy is put at the end of a queue (one entry per SID, at most TurnQueueMaxLength) and keeps its entry while it asks
+# again within TurnEntryExpirySeconds (the window asks again every 5 s). When the slot is freed it is kept for the first caller of the queue
+# for TurnReservationSeconds; every other caller gets BUSY (R37, rate limited, no event). The caller that holds the slot is never put in the
+# queue, so after its action it comes after every caller that waited. A RUN or APPRETRY while a health run is in progress runs next to it as
+# before, unless another caller waits in the queue for an action before it (R38). Every refusal at the slot is rate limited (R19 included).
+# The background check joins the queue after BackgroundTurnAfterPostponements busy tries in a row (pinned entry "background") and is woken
+# for its turn. A caller whose SID cannot be read gets nothing but PING and STATUS (R36). The test holds the slot through TryEnterSlot and
+# LeaveSlot, as RUN does around its script; a request that gets the slot ends at the file check of the test folder, so no script runs.
+$turnRoot = Join-Path $dataRoot ('Turn-' + [guid]::NewGuid().ToString('N'))
+$turnApp = Join-Path $turnRoot 'App'
+$turnConfig = Join-Path $turnRoot 'Config'
+$turnLogs = Join-Path $turnRoot 'Data\Logs'
+New-Item -ItemType Directory -Path (Join-Path $turnApp 'Scripts_to_run'), $turnConfig, $turnLogs -Force | Out-Null
+foreach ($name in 'T_Long.ps1', 'T_Other.ps1') { Set-Content -LiteralPath (Join-Path $turnApp "Scripts_to_run\$name") -Value 'exit 0' }
+Set-Content -LiteralPath (Join-Path $turnApp 'HealthStatus.ps1') -Value 'exit 0'
+Set-Content -LiteralPath (Join-Path $turnConfig 'Issues_List.xml') -Value ('<Actions><Quick_Solution><Action Id="T_Long"><Script>T_Long.ps1</Script><Context>System</Context><TerminalServer>Show</TerminalServer></Action>' +
+	'<Action Id="T_Other"><Script>T_Other.ps1</Script><Context>System</Context><TerminalServer>Show</TerminalServer></Action></Quick_Solution></Actions>')
+Set-Content -LiteralPath (Join-Path $turnConfig 'Health_Config.xml') -Value '<HealthConfig><Remediations /></HealthConfig>'
+$turnService = New-Object SelfX.SelfXService(('SelfX.TurnTest.' + [guid]::NewGuid().ToString('N')), $turnLogs)
+[SelfX.SelfXService].GetField('installRoot', $instanceFlags).SetValue($turnService, $turnApp)
+[SelfX.SelfXService].GetField('configRoot', $instanceFlags).SetValue($turnService, $turnConfig)
+[SelfX.SelfXService].GetField('catalogPath', $instanceFlags).SetValue($turnService, (Join-Path $turnConfig 'Issues_List.xml'))
+$terminalField.SetValue($turnService, [Nullable[bool]]$false)
+$turnEvents = [System.Collections.Generic.List[object[]]]::new()
+[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($turnService, $turnEvents)
+# F8: refusals are in the request log.
+$turnLog = Join-Path $turnLogs 'SelfXService.Requests.log'
+$slotKindType = [SelfX.SelfXService].GetNestedType('SlotKind', [Reflection.BindingFlags]'NonPublic')
+$tryEnterSlot = [SelfX.SelfXService].GetMethod('TryEnterSlot', $instanceFlags)
+$leaveSlot = [SelfX.SelfXService].GetMethod('LeaveSlot', $instanceFlags)
+$withdrawBackground = [SelfX.SelfXService].GetMethod('WithdrawBackgroundTurn', $instanceFlags)
+$peekBackground = [SelfX.SelfXService].GetMethod('PeekBackgroundSlot', $instanceFlags)
+$loadCapMethod = [SelfX.SelfXService].GetMethod('IsBackgroundLoadCapReached', $staticFlags)
+$reservedUntilField = [SelfX.SelfXService].GetField('turnReservedUntil', $instanceFlags)
+$backgroundTurnField = [SelfX.SelfXService].GetField('backgroundTurn', $instanceFlags)
+Assert-True ($null -ne $slotKindType -and $null -ne $tryEnterSlot -and $null -ne $leaveSlot -and $null -ne $withdrawBackground -and $null -ne $peekBackground -and $null -ne $loadCapMethod -and $null -ne $reservedUntilField -and $null -ne $backgroundTurnField) 'F10: the service has the gate of the slot (TryEnterSlot, LeaveSlot, PeekBackgroundSlot, WithdrawBackgroundTurn, IsBackgroundLoadCapReached)'
+$turnRunLock = [SelfX.SelfXService].GetField('runLock', $instanceFlags).GetValue($turnService)
+$turnHealthLock = [SelfX.SelfXService].GetField('healthLock', $instanceFlags).GetValue($turnService)
+$queueMax = [int][SelfX.SelfXService].GetField('TurnQueueMaxLength', $staticFlags).GetValue($null)
+$entryExpiry = [int][SelfX.SelfXService].GetField('TurnEntryExpirySeconds', $staticFlags).GetValue($null)
+$reservationSeconds = [int][SelfX.SelfXService].GetField('TurnReservationSeconds', $staticFlags).GetValue($null)
+$turnAfter = [int][SelfX.SelfXService].GetField('BackgroundTurnAfterPostponements', $staticFlags).GetValue($null)
+$loadCap = [int][SelfX.SelfXService].GetField('BackgroundMaxLoadPostponements', $staticFlags).GetValue($null)
+Assert-True ($queueMax -eq 16 -and $entryExpiry -eq 20 -and $reservationSeconds -eq 20 -and $turnAfter -eq 3 -and $loadCap -eq 5) "F10: queue of 16 callers, an entry lasts 20 s without a new request, the freed slot is kept 20 s, the background check joins after 3 busy tries and starts without the load check after 5 postponements for the load (got $queueMax, $entryExpiry s, $reservationSeconds s, $turnAfter, $loadCap)"
+# The window asks again well within both times of the service: the interval of the client plus the deadline of a request stays below them,
+# and the longest wait of the client covers the longest action the service allows (MaxTimeoutSeconds).
+$turnClientText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\SelfXServiceClient.ps1'))
+$clientRetryMs = if ($turnClientText -match '(?m)^\$Script:SelfXTurnRetryMs = (\d+)\r?$') { [int]$Matches[1] } else { -1 }
+$clientMaxWait = if ($turnClientText -match '(?m)^\$Script:SelfXTurnMaxWaitSeconds = (\d+)\r?$') { [int]$Matches[1] } else { -1 }
+$requestDeadlineMs = [int][SelfX.SelfXService].GetField('RequestReadTimeoutMs', $staticFlags).GetValue($null)
+$maxActionSeconds = [int][SelfX.SelfXService].GetField('MaxTimeoutSeconds', $staticFlags).GetValue($null)
+Assert-True ($clientRetryMs -gt 0 -and ($clientRetryMs + $requestDeadlineMs) -lt ([Math]::Min($entryExpiry, $reservationSeconds) * 1000)) "F10: the window asks again every $clientRetryMs ms; with the deadline of a request ($requestDeadlineMs ms) this stays below $entryExpiry s and $reservationSeconds s"
+Assert-True ($clientMaxWait -gt $maxActionSeconds) "F10: the window waits at most $clientMaxWait s for its turn, more than the longest action ($maxActionSeconds s)"
+function Invoke-Turn([string]$Request, [string]$Sid, [string]$User = 'TEST\turn') {
+	return [string]$processMethod.Invoke($turnService, [object[]]@($Request, $User, $Sid, $false, [long]-1))
+}
+function Enter-Slot([string]$Key, [string]$Kind = 'Action') {
+	$arguments = [object[]]@($Key, [Enum]::Parse($slotKindType, $Kind), $false)
+	$result = [string]$tryEnterSlot.Invoke($turnService, $arguments)
+	$script:lastQueueFull = [bool]$arguments[2]
+	return $result
+}
+function Exit-Slot([string]$Key, [string]$Kind = 'Action') { [void]$leaveSlot.Invoke($turnService, [object[]]@($Key, [Enum]::Parse($slotKindType, $Kind))) }
+function Get-TurnLogLength { if (Test-Path -LiteralPath $turnLog) { return [IO.File]::ReadAllText($turnLog).Length } else { return 0 } }
+function Get-TurnLogAdded([int]$From) { if (Test-Path -LiteralPath $turnLog) { return [IO.File]::ReadAllText($turnLog).Substring($From) } else { return '' } }
+# The rate limit of logged refusals (20 a minute) must not hide the lines that a case reads.
+function Reset-TurnLogLimit {
+	[SelfX.SelfXService].GetField('rejectedWindowStart', $instanceFlags).SetValue($turnService, [datetime]::UtcNow)
+	[SelfX.SelfXService].GetField('rejectedInWindow', $instanceFlags).SetValue($turnService, 0)
+}
+# A request that got the slot ends at the file check of the test folder: never BUSY, never a refusal of the whitelist.
+function Test-TurnStarted([string]$Answer) { return ($Answer -cne 'BUSY' -and $Answer -cne 'ERROR Action is not allowed' -and $Answer -notlike 'DONE*') }
+Assert-True (([int]$peekBackground.Invoke($turnService, @())) -eq 0) 'F10: a free slot that is kept for nobody is free for the background check (PeekBackgroundSlot 0)'
+
+# Case 1 (the finding, objection 1 to the second attempt): attacker A holds the slot and asks again at once after its action, faster than
+# the window of B (every 5 s). B is refused (R19) and put in the queue; A's own request while it holds the slot is R19 too but never puts A
+# in the queue. When A's action ends the slot is kept for B: A's requests right after its DONE (five in a row) and C's request are BUSY with
+# R37 and go to the end of the queue. B's next request takes the slot; then the turn goes to A (it asked before C), then to C: the users
+# take turns, one action each.
+$turnA = 'S-1-5-21-1-2-3-4101'; $turnB = 'S-1-5-21-1-2-3-4102'; $turnC = 'S-1-5-21-1-2-3-4103'
+Reset-TurnLogLimit
+$turnEvents.Clear()
+$from = Get-TurnLogLength
+$held = Enter-Slot $turnA
+$bBusy = Invoke-Turn 'RUN T_Other.ps1' $turnB
+$aOwn = Invoke-Turn 'RUN T_Other.ps1' $turnA
+$queueWhileHeld = @(Get-TurnKeys $turnService)
+$peekHeld = [int]$peekBackground.Invoke($turnService, @())
+Exit-Slot $turnA
+$reservedAfter = Get-TurnReserved $turnService
+$reservedUntil = [datetime]$reservedUntilField.GetValue($turnService)
+$aLoop = @(for ($i = 0; $i -lt 5; $i++) { Invoke-Turn 'RUN T_Long.ps1' $turnA })
+$cKept = Invoke-Turn 'RUN T_Long.ps1' $turnC
+$queueKept = @(Get-TurnKeys $turnService)
+$peekOther = [int]$peekBackground.Invoke($turnService, @())
+$added = Get-TurnLogAdded $from
+$r37Lines = @($added -split "`r`n" | Where-Object { $_ -match '\[R37\] ' })
+Assert-True ($held -ceq 'Taken' -and $bBusy -ceq 'BUSY' -and $aOwn -ceq 'BUSY' -and ([regex]::Matches($added, '\[R19\] Busy: request for ')).Count -eq 2) "F10: while A holds the slot, B and A's own second request get BUSY with R19 ($held, '$bBusy', '$aOwn')"
+Assert-True (($queueWhileHeld -join ',') -ceq $turnB) "F10: B waits in the queue; the holder A is never put in it while it holds the slot (queue '$($queueWhileHeld -join ', ')')"
+Assert-True ($reservedAfter -ceq $turnB -and $reservedUntil -gt [datetime]::UtcNow.AddSeconds($reservationSeconds - 10) -and $reservedUntil -le [datetime]::UtcNow.AddSeconds($reservationSeconds)) "F10: after A's action the freed slot is kept for B for $reservationSeconds s ('$reservedAfter' until $($reservedUntil.ToString('o')))"
+Assert-True (@($aLoop | Where-Object { $_ -cne 'BUSY' }).Count -eq 0 -and $cKept -ceq 'BUSY' -and $r37Lines.Count -eq 6) "F10: while the slot is kept for B, A's five requests right after its action and C's request are BUSY with R37 ($($aLoop -join ', '), '$cKept', $($r37Lines.Count) R37 lines)"
+Assert-True (($queueKept -join ',') -ceq "$turnA,$turnC") "F10: A and C wait behind the turn of B in the order of their first refusal (queue '$($queueKept -join ', ')')"
+Assert-True ($peekHeld -eq -1 -and $peekOther -eq -1) "F10: the background check sees the slot busy while it is taken or kept for a user ($peekHeld, $peekOther)"
+Assert-True (@($r37Lines | Where-Object { $_ -cmatch "\[R37\] Busy: request for 'T_Long\.ps1' from S-1-5-21-1-2-3-410[13] \(TEST\\turn\) refused \(the free slot is kept for another caller for at most $reservationSeconds s\)\." }).Count -eq 6) 'F10: the R37 line has the form of a refusal of the report (SID before the name)'
+Assert-True (@($r37Lines | Where-Object { $_.Contains($turnB) }).Count -eq 0) 'F10: an R37 line does not name the caller for which the slot is kept'
+Assert-True (@($turnEvents | Where-Object { [int]$_[0] -eq 4002 }).Count -eq 0) 'F10: R19 and R37 write no security event (the refused caller did nothing wrong)'
+$bTurn = Invoke-Turn 'RUN T_Other.ps1' $turnB
+$afterB = Get-TurnReserved $turnService
+$cWhileA = Invoke-Turn 'RUN T_Long.ps1' $turnC
+$aTurn = Invoke-Turn 'RUN T_Long.ps1' $turnA
+$afterA = Get-TurnReserved $turnService
+$cTurn = Invoke-Turn 'RUN T_Long.ps1' $turnC
+Assert-True ((Test-TurnStarted $bTurn) -and $afterB -ceq $turnA) "F10: B takes its turn (got '$bTurn'); then the freed slot is kept for A, which asked before C (kept for '$afterB')"
+Assert-True ($cWhileA -ceq 'BUSY' -and (Test-TurnStarted $aTurn) -and $afterA -ceq $turnC -and (Test-TurnStarted $cTurn)) "F10: C waits for the turn of A, then C gets the slot: A, B and C take turns ('$cWhileA', '$aTurn', kept for '$afterA', '$cTurn')"
+Assert-True ($turnRunLock.CurrentCount -eq 1 -and $turnHealthLock.CurrentCount -eq 1 -and (Get-TurnReserved $turnService) -ceq '' -and @(Get-TurnKeys $turnService).Count -eq 0) 'F10: after the case the slot is free, kept for nobody, and the queue is empty'
+
+# Case 2 (objection 2 to the second attempt): HEALTH has its turn in the same queue. While A holds the slot, D's HEALTH <Id> and E's full
+# HEALTH are BUSY with R06 and wait in the queue (before, a HEALTH request never got a turn). After A's action the slot is kept for D: A's
+# next action is BUSY (R37); D's HEALTH takes the slot, then E's, then A gets it.
+$turnA2 = 'S-1-5-21-1-2-3-4201'; $turnD2 = 'S-1-5-21-1-2-3-4202'; $turnE2 = 'S-1-5-21-1-2-3-4203'
+Reset-TurnLogLimit
+$from = Get-TurnLogLength
+$held = Enter-Slot $turnA2
+$healthSingle = Invoke-Turn 'HEALTH Disk' $turnD2
+$healthFull = Invoke-Turn 'HEALTH' $turnE2
+$queue2 = @(Get-TurnKeys $turnService)
+Exit-Slot $turnA2
+$kept2 = Get-TurnReserved $turnService
+$aAfter = Invoke-Turn 'RUN T_Long.ps1' $turnA2
+$dTurn = Invoke-Turn 'HEALTH Disk' $turnD2
+$kept2b = Get-TurnReserved $turnService
+$eTurn = Invoke-Turn 'HEALTH' $turnE2
+$aTurn2 = Invoke-Turn 'RUN T_Long.ps1' $turnA2
+$added = Get-TurnLogAdded $from
+Assert-True ($held -ceq 'Taken' -and $healthSingle -ceq 'BUSY' -and $healthFull -ceq 'BUSY' -and ([regex]::Matches($added, '\[R06\] ')).Count -eq 2 -and ($queue2 -join ',') -ceq "$turnD2,$turnE2") "F10: HEALTH while an action runs is BUSY with R06 and waits in the queue ('$healthSingle', '$healthFull', queue '$($queue2 -join ', ')')"
+Assert-True ($kept2 -ceq $turnD2 -and $aAfter -ceq 'BUSY' -and $added -match "\[R37\] Busy: request for 'T_Long\.ps1' from $turnA2 ") "F10: after A's action the freed slot is kept for D's HEALTH; A's next action is BUSY with R37 (kept for '$kept2', '$aAfter')"
+Assert-True ((Test-TurnStarted $dTurn) -and $kept2b -ceq $turnE2 -and (Test-TurnStarted $eTurn)) "F10: D's HEALTH takes its turn, then E's full HEALTH ('$dTurn', kept for '$kept2b', '$eTurn')"
+Assert-True ((Test-TurnStarted $aTurn2) -and (Get-TurnReserved $turnService) -ceq '') "F10: after the checks A gets the slot again (got '$aTurn2')"
+
+# Case 3 (objection 2 to the third attempt): a check and an action. While a health run is in progress (here the background check holds the
+# health slot) and nobody waits, A's action runs next to it, as before F10 (R6b: checks never push a repair out). B's RUN while A's action
+# runs is BUSY with R19 and waits for an action; D's HEALTH is BUSY with R06. When A's action ends the check still runs, so nothing is kept:
+# A asks again at once, but B waits for an action before A, so A is BUSY with R38 and goes to the end of the queue; the run slot stays free
+# for B. G's HEALTH is BUSY with R34 at once (the one waiting place behind a health run only for the first caller of the queue). B, the
+# first caller that waits for an action, runs next to the check; then A (D and G wait for a check and do not hold it back). After the
+# health run the slot is kept for D, then for G.
+$turnA3 = 'S-1-5-21-1-2-3-4301'; $turnB3 = 'S-1-5-21-1-2-3-4302'; $turnD3 = 'S-1-5-21-1-2-3-4303'; $turnG3 = 'S-1-5-21-1-2-3-4304'
+Reset-TurnLogLimit
+$turnEvents.Clear()
+$from = Get-TurnLogLength
+$held = Enter-Slot 'background' 'Background'
+$aAlong = Enter-Slot $turnA3
+$queueAlong = @(Get-TurnKeys $turnService)
+$b3 = Invoke-Turn 'RUN T_Other.ps1' $turnB3
+$d3 = Invoke-Turn 'HEALTH Disk' $turnD3
+Exit-Slot $turnA3
+$keptAfterA = Get-TurnReserved $turnService
+$a3Again = Invoke-Turn 'RUN T_Long.ps1' $turnA3
+$runFree3 = $turnRunLock.CurrentCount
+$g3 = Invoke-Turn 'HEALTH Disk' $turnG3
+$queue3 = @(Get-TurnKeys $turnService)
+$b3Turn = Invoke-Turn 'RUN T_Other.ps1' $turnB3
+$a3Turn = Invoke-Turn 'RUN T_Long.ps1' $turnA3
+$queue3b = @(Get-TurnKeys $turnService)
+$healthHeld3 = $turnHealthLock.CurrentCount
+Exit-Slot 'background' 'Background'
+$kept3 = Get-TurnReserved $turnService
+$g3Kept = Invoke-Turn 'HEALTH Disk' $turnG3
+$d3Turn = Invoke-Turn 'HEALTH Disk' $turnD3
+$kept3b = Get-TurnReserved $turnService
+$g3Turn = Invoke-Turn 'HEALTH Disk' $turnG3
+$added = Get-TurnLogAdded $from
+Assert-True ($held -ceq 'Taken' -and $aAlong -ceq 'Taken' -and $queueAlong.Count -eq 0) "F10: with an empty queue an action runs next to a health run, as before F10 ('$held', '$aAlong')"
+Assert-True ($b3 -ceq 'BUSY' -and $d3 -ceq 'BUSY' -and $added -match "\[R19\] Busy: request for 'T_Other\.ps1' from $turnB3 " -and $added -match '\[R06\] ' -and $keptAfterA -ceq '') "F10: while the action runs, B's RUN is BUSY with R19 and D's HEALTH with R06; nothing is kept while the check still runs ('$b3', '$d3', kept for '$keptAfterA')"
+Assert-True ($a3Again -ceq 'BUSY' -and $runFree3 -eq 1 -and $added -match "\[R38\] Busy: request for 'T_Long\.ps1' from $turnA3 \([^)]*\) refused \(a health run is in progress and another caller waits for an action before this one\)\.") "F10: A asks again at once after its action while the check runs: BUSY with R38, because B waits for an action before A; the run slot stays free ('$a3Again')"
+Assert-True ($g3 -ceq 'BUSY' -and $added -match '\[R34\] ' -and ($queue3 -join ',') -ceq "$turnB3,$turnD3,$turnA3,$turnG3") "F10: G's HEALTH is BUSY with R34 (the waiting place only for the first caller); the queue is in the order of arrival ('$g3', queue '$($queue3 -join ', ')')"
+Assert-True ((Test-TurnStarted $b3Turn) -and (Test-TurnStarted $a3Turn) -and ($queue3b -join ',') -ceq "$turnD3,$turnG3" -and $healthHeld3 -eq 0) "F10: B, then A run next to the check; D and G wait for a check and do not hold them back ('$b3Turn', '$a3Turn', queue '$($queue3b -join ', ')')"
+Assert-True ($kept3 -ceq $turnD3 -and $g3Kept -ceq 'BUSY' -and (Test-TurnStarted $d3Turn) -and $kept3b -ceq $turnG3 -and (Test-TurnStarted $g3Turn)) "F10: after the health run D gets its turn, then G (kept for '$kept3', '$g3Kept', '$d3Turn', kept for '$kept3b', '$g3Turn')"
+Assert-True (@($turnEvents | Where-Object { [int]$_[0] -eq 4002 }).Count -eq 0) 'F10: R19, R06, R38, R34 and R37 write no security event'
+Assert-True ($turnRunLock.CurrentCount -eq 1 -and $turnHealthLock.CurrentCount -eq 1 -and (Get-TurnReserved $turnService) -ceq '' -and @(Get-TurnKeys $turnService).Count -eq 0) 'F10: after case 3 the slot is free, kept for nobody, and the queue is empty'
+
+# Case 4 (objection 3 to the second attempt): the background check. While A holds the slot, the background check is postponed; after
+# BackgroundTurnAfterPostponements busy tries in a row it joins the queue, so B, who is refused after it, waits behind it. After A's action
+# the slot is kept for the background check and its loop is woken (backgroundTurn). A's HEALTH right after its DONE (which ended the turn of
+# the background check in the second attempt) is BUSY with R37 and the turn stays; so is B's RUN. The turn ends only when the background
+# check takes the slot; then B, then A get the slot. The count of busy tries starts again after a background run.
+$turnA4 = 'S-1-5-21-1-2-3-4401'; $turnB4 = 'S-1-5-21-1-2-3-4402'
+$turnWake = $backgroundTurnField.GetValue($turnService)
+[void]$turnWake.Reset()
+Reset-TurnLogLimit
+$from = Get-TurnLogLength
+$held = Enter-Slot $turnA4
+$tries = @()
+for ($i = 1; $i -le $turnAfter; $i++) { $tries += ,@((Enter-Slot 'background' 'Background'), (@(Get-TurnKeys $turnService) -join ',')) }
+$b4 = Invoke-Turn 'RUN T_Other.ps1' $turnB4
+$queue4 = @(Get-TurnKeys $turnService)
+Exit-Slot $turnA4
+$kept4 = Get-TurnReserved $turnService
+$woken = $turnWake.WaitOne(0)
+$peekTurn = [int]$peekBackground.Invoke($turnService, @())
+$aHealth = Invoke-Turn 'HEALTH' $turnA4
+$kept4AfterHealth = Get-TurnReserved $turnService
+$b4Kept = Invoke-Turn 'RUN T_Other.ps1' $turnB4
+$background4 = Enter-Slot 'background' 'Background'
+$kept4AfterTake = Get-TurnReserved $turnService
+Exit-Slot 'background' 'Background'
+$kept4AfterRun = Get-TurnReserved $turnService
+$b4Turn = Invoke-Turn 'RUN T_Other.ps1' $turnB4
+$kept4AfterB = Get-TurnReserved $turnService
+$a4Turn = Invoke-Turn 'HEALTH' $turnA4
+$added = Get-TurnLogAdded $from
+Assert-True (@($tries | Where-Object { $_[0] -cne 'ActionRunning' }).Count -eq 0 -and @($tries[0..($turnAfter - 2)] | Where-Object { $_[1] -cne '' }).Count -eq 0 -and $tries[$turnAfter - 1][1] -ceq 'background') "F10: the background check is postponed while the slot is taken and joins the queue after $turnAfter busy tries ($(@($tries | ForEach-Object { "$($_[0])/$($_[1])" }) -join ', '))"
+Assert-True ($b4 -ceq 'BUSY' -and ($queue4 -join ',') -ceq "background,$turnB4") "F10: a user refused after the background check joined waits behind it (queue '$($queue4 -join ', ')')"
+Assert-True ($kept4 -ceq 'background' -and $woken -and $peekTurn -eq 1) "F10: after the action the slot is kept for the background check and its loop is woken (kept for '$kept4', woken $woken, peek $peekTurn)"
+Assert-True ($aHealth -ceq 'BUSY' -and $kept4AfterHealth -ceq 'background' -and $b4Kept -ceq 'BUSY' -and $added -match '\[R37\] Busy: HEALTH request from TEST\\turn refused') "F10: A's HEALTH right after its DONE is BUSY with R37 and does not end the turn of the background check ('$aHealth', kept for '$kept4AfterHealth', '$b4Kept')"
+Assert-True ($background4 -ceq 'Taken' -and $kept4AfterTake -ceq '' -and $kept4AfterRun -ceq $turnB4 -and (Test-TurnStarted $b4Turn) -and $kept4AfterB -ceq $turnA4 -and (Test-TurnStarted $a4Turn)) "F10: the turn ends with the take of the background check; then B, then A get the slot ('$background4', '$kept4AfterTake', '$kept4AfterRun', '$b4Turn', '$kept4AfterB', '$a4Turn')"
+$held = Enter-Slot $turnA4
+$afterRun = Enter-Slot 'background' 'Background'
+$queueAfterRun = @(Get-TurnKeys $turnService)
+Exit-Slot $turnA4
+Assert-True ($afterRun -ceq 'ActionRunning' -and $queueAfterRun.Count -eq 0 -and (Get-TurnReserved $turnService) -ceq '') "F10: after a background run one busy try does not put it in the queue again (queue '$($queueAfterRun -join ', ')')"
+[void]$withdrawBackground.Invoke($turnService, @())
+
+# Case 5: a background check that no longer wants the slot (not due, switched off, on battery) gives its turn to the next caller at once
+# (WithdrawBackgroundTurn), and its count of busy tries starts again.
+$turnA5 = 'S-1-5-21-1-2-3-4501'; $turnB5 = 'S-1-5-21-1-2-3-4502'
+$held = Enter-Slot $turnA5
+for ($i = 1; $i -le $turnAfter; $i++) { [void](Enter-Slot 'background' 'Background') }
+$b5 = Invoke-Turn 'RUN T_Other.ps1' $turnB5
+Exit-Slot $turnA5
+$kept5 = Get-TurnReserved $turnService
+[void]$withdrawBackground.Invoke($turnService, @())
+$kept5After = Get-TurnReserved $turnService
+$queue5 = @(Get-TurnKeys $turnService)
+$b5Turn = Invoke-Turn 'RUN T_Other.ps1' $turnB5
+$held = Enter-Slot $turnA5
+$oneTry = Enter-Slot 'background' 'Background'
+$queue5b = @(Get-TurnKeys $turnService)
+Exit-Slot $turnA5
+Assert-True ($b5 -ceq 'BUSY' -and $kept5 -ceq 'background' -and $kept5After -ceq $turnB5 -and $queue5.Count -eq 0 -and (Test-TurnStarted $b5Turn)) "F10: WithdrawBackgroundTurn gives the turn of the background check to the next caller ('$kept5' -> '$kept5After', '$b5Turn')"
+Assert-True ($oneTry -ceq 'ActionRunning' -and $queue5b.Count -eq 0) "F10: after WithdrawBackgroundTurn the count of busy tries starts again (queue '$($queue5b -join ', ')')"
+[void]$withdrawBackground.Invoke($turnService, @())
+
+# Case 6: a caller that does not ask again within TurnEntryExpirySeconds (its window was closed) loses its entry; the entry of the background
+# check stays (pinned). A turn that is not used within TurnReservationSeconds goes to the next caller. (The times are moved here instead of
+# waiting.)
+$turnA6 = 'S-1-5-21-1-2-3-4601'; $turnB6 = 'S-1-5-21-1-2-3-4602'; $turnC6 = 'S-1-5-21-1-2-3-4603'; $turnD6 = 'S-1-5-21-1-2-3-4604'
+$held = Enter-Slot $turnA6
+foreach ($sid in $turnB6, $turnC6, $turnD6) { [void](Invoke-Turn 'RUN T_Other.ps1' $sid) }
+for ($i = 1; $i -le $turnAfter; $i++) { [void](Enter-Slot 'background' 'Background') }
+Set-TurnEntryAge $turnService $turnB6 ($entryExpiry + 1)
+Set-TurnEntryAge $turnService 'background' ($entryExpiry + 60)
+Exit-Slot $turnA6
+$kept6 = Get-TurnReserved $turnService
+$queue6 = @(Get-TurnKeys $turnService)
+$reservedUntilField.SetValue($turnService, [datetime]::UtcNow.AddSeconds(-1))
+$a6 = Invoke-Turn 'RUN T_Long.ps1' $turnA6
+$kept6b = Get-TurnReserved $turnService
+$b6Late = Invoke-Turn 'RUN T_Other.ps1' $turnB6
+$queue6b = @(Get-TurnKeys $turnService)
+Assert-True ($kept6 -ceq $turnC6 -and ($queue6 -join ',') -ceq "$turnD6,background") "F10: the entry of B ran out, the slot is kept for C; the pinned entry of the background check stays (kept for '$kept6', queue '$($queue6 -join ', ')')"
+Assert-True ($a6 -ceq 'BUSY' -and $kept6b -ceq $turnD6 -and $b6Late -ceq 'BUSY' -and ($queue6b -join ',') -ceq "background,$turnA6,$turnB6") "F10: the unused turn of C ran out and went to D; A and B, who ask again, wait at the end ('$a6', kept for '$kept6b', queue '$($queue6b -join ', ')')"
+[void]$withdrawBackground.Invoke($turnService, @())
+Clear-TurnState $turnService
+
+# Case 7: the queue holds at most TurnQueueMaxLength callers, one entry per SID (a user who asks again keeps its one place). A further caller
+# gets BUSY as before; its line says that it has no place, and it is not put in the queue.
+Reset-TurnLogLimit
+$from = Get-TurnLogLength
+$held = Enter-Slot 'S-1-5-21-1-2-3-4700'
+for ($i = 1; $i -le $queueMax; $i++) { [void](Invoke-Turn 'RUN T_Other.ps1' ('S-1-5-21-1-2-3-47{0:D2}' -f $i)) }
+$again7 = Invoke-Turn 'RUN T_Other.ps1' 'S-1-5-21-1-2-3-4701'
+$overflow = Invoke-Turn 'RUN T_Other.ps1' 'S-1-5-21-1-2-3-4799'
+$queue7 = @(Get-TurnKeys $turnService)
+Exit-Slot 'S-1-5-21-1-2-3-4700'
+$added = Get-TurnLogAdded $from
+Assert-True ($queue7.Count -eq $queueMax -and $queue7 -notcontains 'S-1-5-21-1-2-3-4799' -and @($queue7 | Select-Object -Unique).Count -eq $queueMax -and $queue7[0] -ceq 'S-1-5-21-1-2-3-4701') "F10: the queue holds $queueMax callers, one entry each; a caller who asks again keeps its place ($($queue7.Count) entries)"
+Assert-True ($again7 -ceq 'BUSY' -and $overflow -ceq 'BUSY' -and $added -match "\[R19\] Busy: request for 'T_Other\.ps1' from S-1-5-21-1-2-3-4799 \(TEST\\turn\) refused\. The queue of the slot is full \($queueMax callers wait\); the caller has no place in it\.") "F10: a caller behind a full queue is BUSY and its line says that it has no place ('$overflow')"
+Clear-TurnState $turnService
+
+# Case 8 (objection 4 to the second attempt): the background check postponed for the processor load. After BackgroundMaxLoadPostponements
+# postponements for the load in a row it starts without the check of the load, so a user who keeps the processor busy cannot postpone it
+# for good; on its turn of the queue it starts without the check of the load as well (source text below).
+for ($n = 0; $n -le $loadCap + 1; $n++) {
+	Assert-True (([bool]$loadCapMethod.Invoke($null, [object[]]@($n))) -eq ($n -ge $loadCap)) "F10: after $n postponements for the processor load the cap is reached = $($n -ge $loadCap)"
+}
+
+# Case 9 (objection to the first attempt): a caller whose SID cannot be read had a second key ("user:<name>") next to its own SID and could
+# take the slot again under it. Now every request but PING and STATUS is refused with R36 (rate limited, event 4002), also while the slot is
+# taken, so such a caller never gets the slot or a place in the queue.
+Reset-TurnLogLimit
+$turnEvents.Clear()
+$from = Get-TurnLogLength
+$noSidAnswers = [ordered]@{}
+foreach ($request in @('RUN T_Long.ps1', 'APPRETRY 11111111-1111-1111-1111-111111111111', 'HEALTH', 'HEALTH Disk', 'NOPE')) {
+	$noSidAnswers[$request] = [string]$processMethod.Invoke($turnService, [object[]]@($request, 'unknown', $null, $false, [long]-1))
+}
+$added = Get-TurnLogAdded $from
+foreach ($request in $noSidAnswers.Keys) {
+	Assert-True ($noSidAnswers[$request] -ceq 'ERROR Action is not allowed') "F10: '$request' from a caller without a SID is refused (got '$($noSidAnswers[$request])')"
+}
+Assert-True (([regex]::Matches($added, '\[R36\] Rejected request from a caller without a readable SID \(unknown\)\.')).Count -eq 5 -and ([regex]::Matches($added, '\[R\d\d\] ')).Count -eq 5) "F10: each refusal is logged with R36 and nothing else ($(([regex]::Matches($added, '\[R\d\d\] ')).Count) lines)"
+Assert-True (@($turnEvents | Where-Object { [int]$_[0] -eq 4002 }).Count -eq 5) "F10: each R36 refusal writes the security event 4002 ($(@($turnEvents | Where-Object { [int]$_[0] -eq 4002 }).Count))"
+Assert-True (([string]$processMethod.Invoke($turnService, [object[]]@('PING', 'unknown', $null, $false, [long]-1))) -ceq 'PONG 1.3.0') 'F10: PING still answers a caller without a SID (no slot, no limit per user)'
+Assert-True (([string]$processMethod.Invoke($turnService, [object[]]@('STATUS', 'unknown', $null, $false, [long]-1))) -like 'STATUS *') 'F10: STATUS still answers a caller without a SID (it reads the cache only)'
+$held = Enter-Slot 'S-1-5-21-1-2-3-4901'
+$noSidBusy = [string]$processMethod.Invoke($turnService, [object[]]@('RUN T_Other.ps1', 'unknown', $null, $false, [long]-1))
+$noSidQueue = @(Get-TurnKeys $turnService)
+Exit-Slot 'S-1-5-21-1-2-3-4901'
+Assert-True ($noSidBusy -ceq 'ERROR Action is not allowed' -and $noSidQueue.Count -eq 0 -and (Get-TurnReserved $turnService) -ceq '') "F10: a caller without a SID gets no place in the queue while the slot is taken ('$noSidBusy', queue '$($noSidQueue -join ', ')')"
+# A loop of such a caller cannot fill the log: 20 lines a minute.
+Reset-TurnLogLimit
+$from = Get-TurnLogLength
+for ($i = 0; $i -lt 30; $i++) { [void]$processMethod.Invoke($turnService, [object[]]@('RUN T_Long.ps1', 'unknown', $null, $false, [long]-1)) }
+$loopLines = ([regex]::Matches((Get-TurnLogAdded $from), '\[R36\] ')).Count
+Assert-True ($loopLines -eq 20) "F10: 30 refusals of a caller without a SID write 20 log lines in the minute (got $loopLines)"
+
+# Case 10 (objection 1 to the third attempt): the window asks again every 5 s while it waits for its turn, for up to 130 minutes. Every
+# refusal on the path of a turn goes through the rate limit of the rejected requests (MaxRejectedLogsPerWindow lines a minute, the rest is
+# counted in one summary line) and writes no event: R19 while an action runs (before, R19 was written without a limit), R06 for HEALTH while
+# an action runs, R37 while the free slot is kept for another caller, R38 while a check runs and another caller waits for an action, and R34
+# behind a running check. 100 requests of one waiting caller add at most that many lines, so a waiting user cannot rotate SelfXService.log;
+# the caller keeps one entry in the queue.
+$maxRejectedLines = [int][SelfX.SelfXService].GetField('MaxRejectedLogsPerWindow', $staticFlags).GetValue($null)
+$reportRejected = [SelfX.SelfXService].GetMethod('ReportRejectedLogs', $instanceFlags)
+Assert-True ($maxRejectedLines -eq 20 -and $null -ne $reportRejected) "F10: the rate limit of rejected requests is $maxRejectedLines lines a minute; ReportRejectedLogs writes the rest as a count"
+function Measure-TurnResend([string]$Request, [string]$Sid, [string]$Code) {
+	# A count left from an earlier case is written first, so the lines below belong to these 100 requests only.
+	[void]$reportRejected.Invoke($turnService, [object[]]@($true))
+	Reset-TurnLogLimit
+	$from = Get-TurnLogLength
+	$busy = 0
+	for ($i = 0; $i -lt 100; $i++) { if ((Invoke-Turn $Request $Sid) -ceq 'BUSY') { $busy++ } }
+	[void]$reportRejected.Invoke($turnService, [object[]]@($true))
+	$lines = @((Get-TurnLogAdded $from) -split "`r`n" | Where-Object { $_ -ne '' })
+	return [pscustomobject]@{
+		Busy = $busy
+		Lines = $lines.Count
+		Coded = @($lines | Where-Object { $_ -match "\[$Code\] " }).Count
+		Summary = @($lines | Where-Object { $_ -match "Rate limit: $(100 - $maxRejectedLines) further rejected request\(s\) in the last minute were not logged\." }).Count
+	}
+}
+function Test-TurnResend($Result) { return ($Result.Busy -eq 100 -and $Result.Coded -eq $maxRejectedLines -and $Result.Summary -eq 1 -and $Result.Lines -eq ($maxRejectedLines + 1)) }
+$turnA10 = 'S-1-5-21-1-2-3-5001'; $turnB10 = 'S-1-5-21-1-2-3-5002'; $turnC10 = 'S-1-5-21-1-2-3-5003'; $turnD10 = 'S-1-5-21-1-2-3-5004'
+$turnEvents.Clear()
+$held = Enter-Slot $turnA10
+$resend19 = Measure-TurnResend 'RUN T_Other.ps1' $turnB10 'R19'
+$resend06 = Measure-TurnResend 'HEALTH Disk' $turnD10 'R06'
+$queue10 = @(Get-TurnKeys $turnService)
+Exit-Slot $turnA10
+$resend37 = Measure-TurnResend 'RUN T_Other.ps1' $turnC10 'R37'
+Clear-TurnState $turnService
+$held = Enter-Slot 'background' 'Background'
+$along10 = Enter-Slot $turnA10
+[void](Invoke-Turn 'RUN T_Other.ps1' $turnB10)
+Exit-Slot $turnA10
+$resend38 = Measure-TurnResend 'RUN T_Long.ps1' $turnC10 'R38'
+$resend34 = Measure-TurnResend 'HEALTH Disk' $turnD10 'R34'
+$queue10b = @(Get-TurnKeys $turnService)
+Exit-Slot 'background' 'Background'
+Clear-TurnState $turnService
+foreach ($case in @(@('R19', $resend19, 'RUN while an action runs'), @('R06', $resend06, 'HEALTH while an action runs'), @('R37', $resend37, 'RUN while the slot is kept for another caller'),
+	@('R38', $resend38, 'RUN while a check runs and another caller waits for an action'), @('R34', $resend34, 'HEALTH behind a running check and another caller'))) {
+	$r = $case[1]
+	Assert-True (Test-TurnResend $r) "F10: 100 requests of a waiting caller ($($case[2])) are BUSY and add $maxRejectedLines lines with $($case[0]) and one count line (BUSY $($r.Busy), lines $($r.Lines), $($case[0]) $($r.Coded), count lines $($r.Summary))"
+}
+Assert-True (($queue10 -join ',') -ceq "$turnB10,$turnD10" -and ($queue10b -join ',') -ceq "$turnB10,$turnC10,$turnD10") "F10: a caller that asks 100 times keeps one entry in the queue ($($queue10 -join ', ') / $($queue10b -join ', '))"
+Assert-True ($along10 -ceq 'Taken' -and @($turnEvents | Where-Object { [int]$_[0] -eq 4002 }).Count -eq 0) "F10: the refusals of a waiting caller write no security event ($(@($turnEvents | Where-Object { [int]$_[0] -eq 4002 }).Count))"
+
+# Case 11 (objection 3 to the third attempt): WithdrawBackgroundTurn removes the entries that ran out before it passes the turn of the
+# background check on: the turn goes to C, who still asks, not to B, whose window was closed and whose entry ran out.
+$turnA11 = 'S-1-5-21-1-2-3-5101'; $turnB11 = 'S-1-5-21-1-2-3-5102'; $turnC11 = 'S-1-5-21-1-2-3-5103'
+$held = Enter-Slot $turnA11
+for ($i = 1; $i -le $turnAfter; $i++) { [void](Enter-Slot 'background' 'Background') }
+[void](Invoke-Turn 'RUN T_Other.ps1' $turnB11)
+[void](Invoke-Turn 'RUN T_Other.ps1' $turnC11)
+Exit-Slot $turnA11
+$kept11 = Get-TurnReserved $turnService
+Set-TurnEntryAge $turnService $turnB11 ($entryExpiry + 1)
+[void]$withdrawBackground.Invoke($turnService, @())
+$kept11After = Get-TurnReserved $turnService
+$queue11 = @(Get-TurnKeys $turnService)
+$c11Turn = Invoke-Turn 'RUN T_Other.ps1' $turnC11
+Assert-True ($kept11 -ceq 'background' -and $kept11After -ceq $turnC11 -and $queue11.Count -eq 0 -and (Test-TurnStarted $c11Turn)) "F10: the turn of the background check goes to the next caller that still waits, not to an entry that ran out (kept for '$kept11' -> '$kept11After', queue '$($queue11 -join ', ')', '$c11Turn')"
+Clear-TurnState $turnService
+
+Assert-True ($turnRunLock.CurrentCount -eq 1 -and $turnHealthLock.CurrentCount -eq 1) 'F10: after all cases both slots are free'
+[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($turnService, $null)
+
+# Source text: RUN, APPRETRY and HEALTH take and free the slot only through the gate; the check of the turn and the take are one step under
+# limitLock; the turn is set before the slot is free; R19, R37 and R38 are rate limited without an event; R36 comes after PING and STATUS and
+# before every other request; the background loop uses the same gate, measures the load only while the slot is free and kept for nobody,
+# and is woken for its turn.
+$turnSource = Get-SelfXServiceSourceText
+$turnProcess = $turnSource.Substring($turnSource.IndexOf('string ProcessOneRequest('), $turnSource.IndexOf('static bool IsRetryableAppState(') - $turnSource.IndexOf('string ProcessOneRequest('))
+Assert-True ($turnProcess -notmatch 'runLock\.Wait\(|runLock\.Release\(|healthLock\.Release\(' -and ([regex]::Matches($turnProcess, 'TryEnterSlot\(turnKey, SlotKind\.Action, out queueFull\)')).Count -eq 2 -and ([regex]::Matches($turnProcess, 'LeaveSlot\(turnKey, SlotKind\.Action\);')).Count -eq 2) 'F10: RUN and APPRETRY take and free the slot only through TryEnterSlot and LeaveSlot'
+Assert-True ($turnProcess -match 'TryEnterSlot\(healthTurnKey, SlotKind\.Health, out healthQueueFull\)' -and $turnProcess -match 'finally\s*\{\s*healthWaiting\.Release\(\);\s*healthSlot = FinishHealthWait\(healthTurnKey, acquired\);\s*\}' -and $turnProcess -match 'finally\s*\{\s*LeaveSlot\(healthTurnKey, SlotKind\.Health\);') 'F10: HEALTH passes the same gate, ends its wait through FinishHealthWait and frees the slot through LeaveSlot'
+$enterBody = $turnSource.Substring($turnSource.IndexOf('SlotResult TryEnterSlot('), $turnSource.IndexOf('SlotResult FinishHealthWait(') - $turnSource.IndexOf('SlotResult TryEnterSlot('))
+Assert-True ($enterBody.IndexOf('lock (limitLock)') -ge 0 -and $enterBody.IndexOf('lock (limitLock)') -lt $enterBody.IndexOf('turnReservedFor != null') -and $enterBody.IndexOf('turnReservedFor != null') -lt $enterBody.IndexOf('slot.Wait(0)') -and $enterBody -match 'if \(string\.Equals\(actionHolder, key, StringComparison\.Ordinal\) \|\| string\.Equals\(healthHolder, key, StringComparison\.Ordinal\)\) return result;') 'F10: the check of the turn and the take of the slot are one step under limitLock; a holder of the action slot or the health slot is never put in the queue'
+# Objection 2 to the third attempt: a running check refuses an action (R38) only while another caller waits in the queue for an action
+# before it; otherwise the action takes the run slot next to the check, as before F10.
+Assert-True ($enterBody -match 'else if \(healthLock\.CurrentCount == 0 && \(kind != SlotKind\.Action \|\| HasActionTurnBeforeLocked\(key\)\)\) result = SlotResult\.HealthRunning;' -and $enterBody -match 'queueFull = !QueueTurnLocked\(key, now, false, kind == SlotKind\.Action\);') 'F10: R38 only while another caller waits for an action before the caller; only a refused RUN or APPRETRY marks its entry as waiting for an action'
+# Objection 3 to the third attempt: WithdrawBackgroundTurn removes the entries that ran out before it passes the turn on.
+$withdrawBody = $turnSource.Substring($turnSource.IndexOf('void WithdrawBackgroundTurn()'), $turnSource.IndexOf('void PruneTurnsLocked(') - $turnSource.IndexOf('void WithdrawBackgroundTurn()'))
+Assert-True ($withdrawBody.IndexOf('PruneTurnsLocked(now);') -gt 0 -and $withdrawBody.IndexOf('PruneTurnsLocked(now);') -lt $withdrawBody.IndexOf('ReserveForFirstLocked(now);')) 'F10: WithdrawBackgroundTurn removes the entries that ran out before it keeps the slot for the next caller'
+# Objection 1 to the third attempt: no refusal is written without the rate limit; R19 is rate limited without an event like R37 and R38.
+$refuseBody = [regex]::Match($turnSource, '(?s)string Refuse\(string reasonCode, string answer, string message, RefusalLog log[^)]*\)\s*\{.*?\r?\n        \}').Value
+Assert-True ($turnSource -notmatch 'RefusalLog\.Busy' -and $refuseBody -match 'LogRejected\(line, log == RefusalLog\.Rejected \? eventId : 0, eventText\);' -and $refuseBody -notmatch '\bLog\(line\)' -and $turnSource -match 'Refuse\(ReasonRunSlotBusy, "BUSY", [^;]*RefusalLog\.Quiet\);') 'F10: every refusal goes through LogRejected (no RefusalLog.Busy); R19 is rate limited without an event'
+$leaveBody = $turnSource.Substring($turnSource.IndexOf('void LeaveSlot('), $turnSource.IndexOf('int PeekBackgroundSlot()') - $turnSource.IndexOf('void LeaveSlot('))
+Assert-True ($leaveBody.IndexOf('lock (limitLock)') -ge 0 -and $leaveBody.IndexOf('ReserveForFirstLocked(now);') -gt $leaveBody.IndexOf('lock (limitLock)') -and $leaveBody.IndexOf('ReserveForFirstLocked(now);') -lt $leaveBody.IndexOf('slot.Release();')) 'F10: the turn is set before the slot is free (nobody can take it in between)'
+Assert-True ($turnSource -match 'Refuse\(ReasonTurnOfAnother, "BUSY", [^;]*RefusalLog\.Quiet\);' -and $turnSource -match 'Refuse\(ReasonActionWaitsForHealth, "BUSY", [^;]*RefusalLog\.Quiet\);' -and ([regex]::Matches($turnProcess, 'RefuseActionSlot\(slot, queueFull, ')).Count -eq 2) 'F10: R37 and R38 answer BUSY and go through the rate limit without an event'
+$sidCheck = $turnProcess.IndexOf('if (!IsCallerSidKnown(callerSid))')
+Assert-True ($sidCheck -gt $turnProcess.IndexOf('return GetStatusResponse();') -and $sidCheck -lt $turnProcess.IndexOf('Match healthMatch = HealthRequestPattern.Match(request);') -and $turnProcess -match 'if \(!IsCallerSidKnown\(callerSid\)\)\s*\{\s*return Refuse\(ReasonCallerWithoutSid, "ERROR Action is not allowed", [^;]*RefusalLog\.Rejected\);') 'F10: R36 comes after PING and STATUS and before HEALTH, APPRETRY and RUN, rate limited with event 4002'
+Assert-True ($turnSource -notmatch '"user:"' -and $turnSource -match 'static string LimitKey\(string callerSid\)') 'F10: the limits per user have no key by name (no "user:" fallback)'
+$turnLoop = [regex]::Match($turnSource, '(?s)void BackgroundLoop\(\).*?\r?\n        \}').Value
+Assert-True ($turnLoop -match 'TryEnterSlot\(BackgroundTurnKey, SlotKind\.Background, out queueFull\)' -and $turnLoop -match 'finally \{ LeaveSlot\(BackgroundTurnKey, SlotKind\.Background\); \}' -and $turnLoop -notmatch 'healthLock\.|runLock\.' -and $turnLoop -match 'WaitHandle\.WaitAny\(new WaitHandle\[\] \{ stopEvent, backgroundTurn \}, wait\) == 0\) return;') 'F10: the background loop takes the slot through the gate and is woken by backgroundTurn'
+Assert-True ($turnLoop -match '(?s)if \(slotState == 0 && settings\.MaxCpuPercent < 100\)\s*\{\s*if \(IsBackgroundLoadCapReached\(backgroundLoadPostponements\)\).*?int cpu = GetCpuPercent\(\);' -and ([regex]::Matches($turnLoop, 'GetCpuPercent\(\)')).Count -eq 1 -and ([regex]::Matches($turnLoop, 'WithdrawBackgroundTurn\(\);')).Count -eq 4) 'F10: the processor load is measured only while the slot is free and kept for nobody and below the cap; the background check withdraws its turn when it does not want the slot'
+# The window connects at the level Identification, at which the service can read the SID (an Anonymous client would be refused, R36).
+Assert-True ($turnClientText -match "NamedPipeClientStream\('\.', \`$PipeName, \[System\.IO\.Pipes\.PipeDirection\]::InOut,\s*\[System\.IO\.Pipes\.PipeOptions\]::None, \[System\.Security\.Principal\.TokenImpersonationLevel\]::Identification\)") 'F10: the window connects at the impersonation level Identification (the service reads its SID)'
 
 # --- TerminalServer_Health: HEALTH and STATUS in the mode TerminalServer (Off = nobody, AdminOnly = elevated administrators) ---------
 $accessMethod = [SelfX.SelfXService].GetMethod('GetHealthAccess', $staticFlags)
@@ -1982,7 +2543,10 @@ exit 0
 '@
 $healthLogScript = $healthLogScript.Replace('__LIB__', ((Join-Path $PSScriptRoot 'Sources\SelfXLog.ps1') -replace "'", "''")).Replace('__ROOT__', ($healthLogRoot -replace "'", "''")).Replace('__CONFIG__', ((Join-Path $healthLogRoot 'none.xml') -replace "'", "''"))
 Set-Content -LiteralPath (Join-Path $evScripts 'Ev_HealthRunLog.ps1') -Value $healthLogScript -Encoding UTF8
-$healthOffset = if (Test-Path -LiteralPath (Join-Path $logDirectory 'SelfXService.log')) { (Get-Item -LiteralPath (Join-Path $logDirectory 'SelfXService.log')).Length } else { 0 }
+# F8: the lines of a health run go to the request log (rate limited; the window is emptied so the end line is written).
+$healthRequestLog = Join-Path $logDirectory 'SelfXService.Requests.log'
+$healthOffset = if (Test-Path -LiteralPath $healthRequestLog) { (Get-Item -LiteralPath $healthRequestLog).Length } else { 0 }
+[SelfX.SelfXService].GetField('rejectedInWindow', $instanceFlags).SetValue($evService, 0)
 $env:SELFX_RUN_ID = 'ZZZZZZZZ'
 $env:SELFX_CALLER_SID = 'S-1-5-21-9-9-9-9'
 $env:SELFX_APP_ID = '00000000-0000-0000-0000-000000000000'
@@ -1995,8 +2559,10 @@ finally {
 	Remove-Item Env:\SELFX_CALLER_SID -ErrorAction SilentlyContinue
 	Remove-Item Env:\SELFX_APP_ID -ErrorAction SilentlyContinue
 }
-$healthServiceLog = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes((Join-Path $logDirectory 'SelfXService.log')))
+$healthServiceLog = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($healthRequestLog))
 $healthServiceLog = $healthServiceLog.Substring([Math]::Min([int]$healthOffset, $healthServiceLog.Length))
+$healthAuditText = [IO.File]::ReadAllText((Join-Path $logDirectory 'SelfXService.log'))
+Assert-True ($healthAuditText -notmatch "End 'Ev_HealthRunLog\.ps1'") 'F8: the end line of a health run of a request is not in the audit log'
 $healthRunId = ''
 if ($healthServiceLog -cmatch ("End 'Ev_HealthRunLog\.ps1' for S-1-5-21-1-2-3-1001 requested by TEST\\user: DONE 0 after \d+ s \(run (" + $runIdRx + ")")) { $healthRunId = $Matches[1] }
 Assert-True ($healthAnswer -cmatch '^HEALTH [A-Za-z0-9+/]+={0,2}\z' -and $healthRunId -cmatch ('^' + $runIdRx + '\z') -and $healthRunId -cne 'ZZZZZZZZ') "B48: a start with health = true answers HEALTH without a run ID; the end line of the service log has one in the fixed form (got '$healthRunId')"
@@ -2009,11 +2575,11 @@ Assert-True (@($healthLines | Where-Object { $_ -cmatch 'caller=;app=;' }).Count
 # Reason codes: one list of constants, no code twice, every refusal of ProcessRequest and ProcessAppRetry has one.
 $reasonFields = @([SelfX.SelfXService].GetFields($staticFlags) | Where-Object { $_.IsLiteral -and $_.FieldType -eq [string] -and $_.Name -like 'Reason*' })
 $reasonCodes = @($reasonFields | ForEach-Object { [string]$_.GetRawConstantValue() })
-Assert-True ($reasonFields.Count -eq 35) "Reason codes: 35 codes (got $($reasonFields.Count))"
+Assert-True ($reasonFields.Count -eq 40) "Reason codes: 40 codes (F10: R36 caller without SID, R37 turn of another caller, R38 action waits for a check; F8: R39 start limit per user, R40 file in use; got $($reasonFields.Count))"
 Assert-True (@($reasonCodes | Where-Object { $_ -cnotmatch '^R\d{2}\z' }).Count -eq 0) 'Reason codes: every code has the form R and two digits'
 Assert-True (@($reasonCodes | Select-Object -Unique).Count -eq $reasonCodes.Count) "Reason codes: no code twice ($(($reasonCodes | Group-Object | Where-Object Count -gt 1 | ForEach-Object Name) -join ', '))"
-$expected = @(1..35 | ForEach-Object { 'R{0:D2}' -f $_ })
-Assert-True ((@($reasonCodes | Sort-Object) -join ',') -ceq ($expected -join ',')) 'Reason codes: R01 to R35 without a gap'
+$expected = @(1..40 | ForEach-Object { 'R{0:D2}' -f $_ })
+Assert-True ((@($reasonCodes | Sort-Object) -join ',') -ceq ($expected -join ',')) 'Reason codes: R01 to R40 without a gap'
 foreach ($field in $reasonFields) {
 	$uses = ([regex]::Matches($sourceText, '\b' + $field.Name + '\b')).Count
 	Assert-True ($uses -ge 2) "Reason codes: $($field.Name) is used (found $($uses - 1) use)"
@@ -2026,7 +2592,7 @@ Assert-True ($definitionStart -gt 0 -and $definitionEnd -gt $definitionStart -an
 Assert-True ($processText -cnotmatch 'return "(ERROR|BUSY|UNAVAILABLE)') 'Reason codes: no answer ERROR, BUSY or UNAVAILABLE without Refuse'
 Assert-True (([regex]::Matches($processText, 'return HealthUnavailableResponse;')).Count -eq 1 -and $processText.Contains('if (!IsHealthAllowed(callerIsAdmin)) return HealthUnavailableResponse;')) 'Reason codes: only STATUS answers UNAVAILABLE without a code'
 $refusals = @([regex]::Matches($processText, 'Refuse\((?<code>[^,]+), (?<answer>"[^"]*"|HealthUnavailableResponse)'))
-Assert-True ($refusals.Count -eq 30) "Reason codes: 30 refusals in ProcessRequest and ProcessAppRetry (R6b-R1: a second refusal with R05; review: a second R06 after the wait; R4: R35 in RUN and APPRETRY; got $($refusals.Count))"
+Assert-True ($refusals.Count -eq 35) "Reason codes: 35 refusals in ProcessRequest and ProcessAppRetry (R6b-R1: a second refusal with R05; review: a second R06 after the wait; R4: R35 in RUN and APPRETRY; F10: R36 once, R37 twice in HEALTH, the busy refusal of RUN and APPRETRY in RefuseActionSlot; F8: R39 before the slot and inside the start in RUN and APPRETRY; got $($refusals.Count))"
 Assert-True (@($refusals | Where-Object { $_.Groups['code'].Value -cnotmatch '^(Reason\w+|others < 0 \? ReasonSessionsUnreadable : ReasonOtherUserSignedIn)$' }).Count -eq 0) 'Reason codes: every Refuse names a code constant'
 # The answers to the client are the answers of protocol 1.2.0 (older windows keep working).
 $oldAnswers = @('"ERROR Empty request"', 'HealthUnavailableResponse', '"ERROR Health collector not installed"', '"ERROR Invalid health check name"', '"BUSY"', '"ERROR Invalid health request"',
@@ -2034,7 +2600,7 @@ $oldAnswers = @('"ERROR Empty request"', 'HealthUnavailableResponse', '"ERROR He
 	'"ERROR OtherSessions"', '"ERROR NotNeeded"', '"ERROR Unknown app"')
 $newAnswers = @($refusals | ForEach-Object { $_.Groups['answer'].Value } | Sort-Object -Unique)
 Assert-True ((@($oldAnswers | Sort-Object -Unique) -join '|') -ceq ($newAnswers -join '|')) "Reason codes: the answers to the client are unchanged ($($newAnswers -join ', '))"
-Assert-True ($sourceText.Contains('response = "ERROR Internal error";') -and $sourceText.Contains('Log(ReasonTag(ReasonInternalError) + "Request error (')) 'Reason codes: an unexpected exception keeps its answer and logs R31'
+Assert-True ($sourceText.Contains('response = "ERROR Internal error";') -and $sourceText.Contains('LogRejected(ReasonTag(ReasonInternalError) + "Request error (')) 'Reason codes: an unexpected exception keeps its answer and logs R31 (F8: rate limited)'
 foreach ($pair in @(@('ReasonPowerShellMissing', 'PowerShell 7 not found'), @('ReasonPowerShellUnprotected', 'PowerShell 7 is not protected'), @('ReasonPowerShellTooOld', '" found; " + MinimumPowerShellMajor + "." +'),
 		@('ReasonInstallationIncomplete', 'The installation is incomplete'), @('ReasonInstallationUnprotected', 'The installation is not protected'), @('ReasonTrustAnchor', 'The trust anchor HKLM'),
 		@('ReasonSignature', 'Trust mode Signature: the signature check failed'), @('ReasonFilesDiffer', 'Installed files do not match'), @('ReasonServiceStopping', 'The service is stopping'), @('ReasonDataFolderUnsafe', 'The data folder is not protected'))) {
@@ -2057,7 +2623,9 @@ $rcService = New-Object SelfX.SelfXService(('SelfX.ReasonTest.' + [guid]::NewGui
 $rcEvents = [System.Collections.Generic.List[object[]]]::new()
 [SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($rcService, $rcEvents)
 Set-Content -LiteralPath (Join-Path $envConfig 'Tool_Config.xml') -Value '<GUI_Config />'
+# F8: refusals are in the request log ($rcRequestLog); lines of the policy report in the audit log ($rcLog).
 $rcLog = Join-Path $reasonLogDir 'SelfXService.log'
+$rcRequestLog = Join-Path $reasonLogDir 'SelfXService.Requests.log'
 foreach ($case in @(
 		@('', $false, 'ERROR Empty request', 'R01', $false), @('HEALTH Nope', $false, 'ERROR Invalid health request', 'R08', $false),
 		@('APPRETRY C:\x', $false, 'ERROR Invalid app', 'R09', $true), @('NOPE', $false, 'ERROR Unknown command', 'R10', $false),
@@ -2065,10 +2633,10 @@ foreach ($case in @(
 		@('RUN SelfX_Search_ResetIndex.ps1', $true, 'ERROR TerminalServer', 'R13', $true), @('RUN SelfX_Defender_QuickScan.ps1', $false, 'ERROR Script not found', 'R14', $true),
 		@('RUN SelfX_Search_ResetIndex.ps1', $false, 'ERROR OtherSessions', 'R16', $true))) {
 	$terminalField.SetValue($rcService, [Nullable[bool]]$case[1])
-	$before = if (Test-Path -LiteralPath $rcLog) { [IO.File]::ReadAllText($rcLog).Length } else { 0 }
+	$before = if (Test-Path -LiteralPath $rcRequestLog) { [IO.File]::ReadAllText($rcRequestLog).Length } else { 0 }
 	$rcEvents.Clear()
 	$answer = [string]$processMethod.Invoke($rcService, [object[]]@([string]$case[0], 'TEST\user', 'S-1-5-21-1-2-3-1001', $false, [long]-1))
-	$text = if (Test-Path -LiteralPath $rcLog) { [IO.File]::ReadAllText($rcLog) } else { '' }
+	$text = if (Test-Path -LiteralPath $rcRequestLog) { [IO.File]::ReadAllText($rcRequestLog) } else { '' }
 	$added = @(($text.Substring([Math]::Min($before, $text.Length)) -split "`r`n") | Where-Object { $_ -ne '' })
 	Assert-True ($answer -ceq $case[2]) "Reason codes: '$($case[0])' keeps the answer '$($case[2])' (got '$answer')"
 	Assert-True ($added.Count -eq 1 -and $added[0] -match ('^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}  \[' + $case[3] + '\] ')) "Reason codes: '$($case[0])' logs one line that starts with [$($case[3])] ($($added -join ' | '))"
@@ -2217,11 +2785,14 @@ try {
 			$serviceOk = [bool]$r4Protected.Invoke($null, $args3)
 			$serviceReason = [string]$args3[2]
 			$scriptReason = Get-SelfXPolicyKeyProblem -Key $caseKey -WriterSids ([string[]]$caseWriters)
+			# F9: the client reads the service key with the same rule (Get-SelfXServiceKeyProblem in SelfXServiceClient.ps1).
+			$clientReason = Get-SelfXServiceKeyProblem -Key $caseKey -WriterSids ([string[]]$caseWriters)
 			$owner = $caseKey.GetAccessControl([System.Security.AccessControl.AccessControlSections]::Owner).GetOwner([System.Security.Principal.SecurityIdentifier]).Value
 		} finally { $caseKey.Dispose() }
 		$scriptOk = -not $scriptReason
 		$sameKind = ($serviceOk -and $scriptOk) -or (($serviceReason -match 'owned by') -and ($scriptReason -match 'owned by')) -or (($serviceReason -match 'changed by (S-[0-9-]+)$') -and $scriptReason.EndsWith('changed by ' + $Matches[1]))
 		Assert-True ($serviceOk -eq $case.Expected -and $scriptOk -eq $case.Expected -and $sameKind) "R4 rights: $($case.Name): service $serviceOk, script $scriptOk, expected $($case.Expected) (owner $owner; '$serviceReason' / '$scriptReason')"
+		Assert-True ("$clientReason" -ceq "$scriptReason") "F9 rights: $($case.Name): the client reads the service key with the rule of the policy key ('$clientReason' / '$scriptReason')"
 	}
 	try { $r4Hkcu.DeleteSubKeyTree($r4RightsKey, $false) } catch { Write-Verbose "R4 rights: key not removed ($($_.Exception.GetType().Name))." }
 
@@ -2231,9 +2802,9 @@ try {
 	[SelfX.SelfXService].GetField('policyWritersForTest', $instanceFlags).SetValue($rcService, $r4Writers)
 	Reset-R4 -Blocked @('D_Defender_QuickScan')
 	foreach ($admin in $false, $true) {
-		$before = if (Test-Path -LiteralPath $rcLog) { [IO.File]::ReadAllText($rcLog).Length } else { 0 }
+		$before = if (Test-Path -LiteralPath $rcRequestLog) { [IO.File]::ReadAllText($rcRequestLog).Length } else { 0 }
 		$answer = [string]$processMethod.Invoke($rcService, [object[]]@('RUN SelfX_Defender_QuickScan.ps1', 'TEST\user', 'S-1-5-21-1-2-3-1001', $admin, [long]-1))
-		$text = [IO.File]::ReadAllText($rcLog)
+		$text = [IO.File]::ReadAllText($rcRequestLog)
 		$added = @(($text.Substring([Math]::Min($before, $text.Length)) -split "`r`n") | Where-Object { $_ -ne '' })
 		Assert-True ($answer -ceq 'ERROR Action is not allowed' -and $added.Count -eq 1 -and $added[0] -match '\[R35\] .*blocked by the policy') "R4: a blocked script is refused with R35 (administrator: $admin; got '$answer', $($added -join ' | '))"
 	}
@@ -2245,9 +2816,9 @@ try {
 	# with R35 on the way of a repair too (RUN of the script), also for an administrator.
 	Reset-R4 -Blocked @('D_Intune_Sync')
 	foreach ($admin in $false, $true) {
-		$before = if (Test-Path -LiteralPath $rcLog) { [IO.File]::ReadAllText($rcLog).Length } else { 0 }
+		$before = if (Test-Path -LiteralPath $rcRequestLog) { [IO.File]::ReadAllText($rcRequestLog).Length } else { 0 }
 		$answer = [string]$processMethod.Invoke($rcService, [object[]]@('RUN SelfX_Intune_RestartService.ps1', 'TEST\user', 'S-1-5-21-1-2-3-1001', $admin, [long]-1))
-		$text = [IO.File]::ReadAllText($rcLog)
+		$text = [IO.File]::ReadAllText($rcRequestLog)
 		$added = @(($text.Substring([Math]::Min($before, $text.Length)) -split "`r`n") | Where-Object { $_ -ne '' })
 		Assert-True ($answer -ceq 'ERROR Action is not allowed' -and $added.Count -eq 1 -and $added[0] -match '\[R35\] ') "R4-R: the repair of the row IME is refused with R35 while D_Intune_Sync is blocked (administrator: $admin; got '$answer')"
 	}
@@ -2284,8 +2855,8 @@ try {
 	$serviceNames = @([SelfX.SelfXService].GetField('PolicyServiceValueNames', $staticFlags).GetValue($null))
 	$scriptNames = @($Script:SelfXPolicyDefinitions | Where-Object { $_.Service } | ForEach-Object { $_.Name })
 	Assert-True ((@($serviceNames | Sort-Object) -join ',') -ceq (@($scriptNames | Sort-Object) -join ',')) "R4: the values of the service are the values with Service = `$true in SelfXPolicy.ps1 ($($serviceNames -join ','))"
-	Assert-True ($sourceText.Contains('const string PolicyKeyPath = @"SOFTWARE\Policies\SelfX";') -and $sourceText.Contains('ReadPolicy(RegistryHive.LocalMachine, PolicyKeyPath, TrustAnchorWriterSids)') -and ([regex]::Matches($sourceText, 'IsKeyProtected\((key|blocked), writerSids, out problem\)')).Count -eq 4) 'R4: the service reads only HKLM\SOFTWARE\Policies\SelfX with the writers and the rights check of the trust anchor (key and BlockedActions)'
-	Assert-True ($sourceText.Contains('const int EventPolicyUnsafe = 4019;') -and -not [bool]$r1OperationalForR4.Invoke($null, [object[]]@(4019)) -and $sourceText.Contains('(4001-4008, 4018, 4019)')) 'R4: event 4019 has the rate limit of the security events (and the comment names it)'
+	Assert-True ($sourceText.Contains('const string PolicyKeyPath = @"SOFTWARE\Policies\SelfX";') -and $sourceText.Contains('ReadPolicy(RegistryHive.LocalMachine, PolicyKeyPath, TrustAnchorWriterSids)') -and ([regex]::Matches($sourceText, 'IsKeyProtected\((key|blocked), writerSids, out problem\)')).Count -eq 5) 'R4: the service reads only HKLM\SOFTWARE\Policies\SelfX with the writers and the rights check of the trust anchor (key and BlockedActions)'
+	Assert-True ($sourceText.Contains('const int EventPolicyUnsafe = 4019;') -and -not [bool]$r1OperationalForR4.Invoke($null, [object[]]@(4019)) -and $sourceText.Contains('(4001-4008, 4018, 4019, 4020)')) 'R4: event 4019 has the rate limit of the security events (and the comment names it)'
 	Assert-True ($sourceText.Contains('const int MaxPolicyServiceTextLength = 100;') -and $sourceText.Contains('text.Length > MaxPolicyServiceTextLength)') -and $sourceText.Contains('const int MaxPolicyDebugRecordBytes = 200;') -and $sourceText.Contains('stream.Length > MaxPolicyDebugRecordBytes)') -and -not $sourceText.Contains('text.Length > 100)') -and -not $sourceText.Contains('stream.Length > 200)')) 'R4-R: the limits of a policy text and of the debug record are constants'
 	Assert-True ($sourceText.Contains('bool SecurityEvent(int id, EventLogEntryType type, string message)') -and $sourceText.Contains('return WriteEventRecord(id, type, new string[] { message });')) 'R4-R: SecurityEvent returns whether the entry was written'
 	Assert-True ($sourceText -cnotmatch 'policyKeyForTest\s*=[^=]') 'R4: only a test sets the test key of the policy'
@@ -2495,6 +3066,15 @@ function Get-LogSince([long]$Offset) {
 	$bytes = [IO.File]::ReadAllBytes($runLog)
 	return [Text.Encoding]::UTF8.GetString($bytes, [int]$Offset, $bytes.Length - [int]$Offset)
 }
+# F8: the whole output of an action is in the request log (SelfXService.Requests.log) below "Output of run <id> of '<script>' for <SID>: ..";
+# the audit log keeps the end line with at most MaxAuditOutputChars of it.
+$runRequestLog = Join-Path $logDirectory 'SelfXService.Requests.log'
+function Get-RequestLogLength { if (Test-Path -LiteralPath $runRequestLog) { return (Get-Item -LiteralPath $runRequestLog).Length } return 0 }
+function Get-RequestLogSince([long]$Offset) {
+	if (-not (Test-Path -LiteralPath $runRequestLog)) { return '' }
+	$bytes = [IO.File]::ReadAllBytes($runRequestLog)
+	return [Text.Encoding]::UTF8.GetString($bytes, [int]$Offset, $bytes.Length - [int]$Offset)
+}
 # Lines of a log part; an entry line starts with the time stamp of Log(), every other line belongs to the entry above it.
 $stampPattern = '^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}  '
 # The comma keeps a single line as an array (a function would unroll it).
@@ -2515,18 +3095,30 @@ $multi = @(1..40 | ForEach-Object { "Write-Output 'Output line {0:D2} of the tes
 	"Write-Error 'Final error of the test script: access to the test key was denied'" + 'exit 3'
 Set-Content -LiteralPath (Join-Path $evScripts 'Out_Multi.ps1') -Value $multi
 $offset = Get-LogLength
+$requestOffset = Get-RequestLogLength
 $answer = Invoke-EventScript 'Out_Multi.ps1'
-$part = Get-LogSince $offset
+$auditPart = Get-LogSince $offset
+$auditLines = Get-EntryLines $auditPart
+$part = Get-RequestLogSince $requestOffset
 $lines = Get-EntryLines $part
 Assert-True (Test-Done $answer '3') "D1: the multi-line test script ends with DONE 3 (got '$answer')"
 $missing = @(1..40 | Where-Object { -not ($lines -contains ('    Output line {0:D2} of the test script with some more text to pass 600 characters' -f $_)) })
-Assert-True ($missing.Count -eq 0) "D1: all 40 lines of the output are in the log, each on its own indented line ($($missing.Count) missing)"
+Assert-True ($missing.Count -eq 0) "D1, F8: all 40 lines of the output are in the request log, each on its own indented line ($($missing.Count) missing)"
 Assert-True (@($lines | Where-Object { $_ -match '^    .*Final error of the test script: access to the test key was denied' }).Count -ge 1) 'D1: the error message of PowerShell at the end of the output is in the log'
-$endIndex = -1
-for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match ($stampPattern + "End 'Out_Multi\.ps1'")) { $endIndex = $i } }
-Assert-True ($endIndex -ge 0) 'D1: the end line of the run is in the log'
-Assert-True ($endIndex -ge 0 -and @($lines[($endIndex + 1)..($lines.Count - 1)] | Where-Object { $_ -notmatch '^    ' }).Count -eq 0) 'D1: every line after the end line is indented (part of the entry)'
+$headerIndex = -1
+for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -cmatch ($stampPattern + "Output of run " + (Get-RunId $answer) + " of 'Out_Multi\.ps1' for S-1-5-21-1-2-3-1001: \d+ characters\.$")) { $headerIndex = $i } }
+Assert-True ($headerIndex -ge 0) "F8: the request log names the run ID, the script and the SID above the whole output ($($lines | Select-Object -First 1))"
+Assert-True ($headerIndex -ge 0 -and @($lines[($headerIndex + 1)..($lines.Count - 1)] | Where-Object { $_ -notmatch '^    ' }).Count -eq 0) 'D1: every line after the head line of the output is indented (part of the entry)'
 Assert-True (-not ($part -match '\?Output line')) 'D1: line breaks of the output do not become ? any more'
+# F8: the audit log has the end line, at most 8 lines with at most 256 characters of the output and a line that points to the request log.
+$endIndex = -1
+for ($i = 0; $i -lt $auditLines.Count; $i++) { if ($auditLines[$i] -match ($stampPattern + "End 'Out_Multi\.ps1'")) { $endIndex = $i } }
+Assert-True ($endIndex -ge 0) 'D1: the end line of the run is in the audit log'
+$summary = @(if ($endIndex -ge 0 -and $endIndex -lt $auditLines.Count - 1) { $auditLines[($endIndex + 1)..($auditLines.Count - 1)] })
+$shown = @($summary | Where-Object { $_ -notmatch '^    \[output shortened' })
+Assert-True ($summary.Count -ge 2 -and @($summary | Where-Object { $_ -notmatch '^    ' }).Count -eq 0 -and $summary[-1] -ceq ('    [output shortened; the whole output of run ' + (Get-RunId $answer) + ' is in SelfXService.Requests.log]')) "F8: the end line in the audit log is followed by indented lines and the marker ($($summary.Count) lines)"
+Assert-True ($shown.Count -le 8 -and (($shown | ForEach-Object { $_.Substring(4).TrimEnd('.').Length }) | Measure-Object -Sum).Sum -le 256 -and $shown[0] -ceq '    Output line 01 of the test script with some more text to pass 600 characters') "F8: the audit log keeps at most 8 lines and 256 characters of the output, from its start ($($shown.Count) lines)"
+Assert-True ($auditPart -notmatch 'Output line 40' -and $auditPart -notmatch 'Final error of the test script') 'F8: the rest of the output is not in the audit log'
 
 # B51: the child writes plain text. PowerShell 7 colours its error output with ANSI sequences; the service shows a lone ESC as ?
 # ("?[31;1mGet-Service: ?[0m"), which makes the log hard to read. The service sets NO_COLOR (PowerShell then uses
@@ -2547,8 +3139,10 @@ try {
 		'exit 3')
 	Set-Content -LiteralPath (Join-Path $evScripts 'Out_Plain.ps1') -Value $plain
 	$offset = Get-LogLength
+	$requestOffset = Get-RequestLogLength
 	$answer = Invoke-EventScript 'Out_Plain.ps1'
-	$part = Get-LogSince $offset
+	# F8: the audit log and the whole output in the request log.
+	$part = (Get-LogSince $offset) + (Get-RequestLogSince $requestOffset)
 	$lines = Get-EntryLines $part
 } finally {
 	$env:TERM = $colorBackup.TERM
@@ -2560,7 +3154,7 @@ try {
 Assert-True (Test-Done $answer '3') "B51: the test script with error output ends with DONE 3 (got '$answer')"
 Assert-True (@($lines | Where-Object { $_ -match 'SelfX-B51-No-Such-Service' }).Count -ge 1 -and @($lines | Where-Object { $_ -match 'B51 explicit error of the test script' }).Count -ge 1) 'B51: both errors of the test script are in the log'
 Assert-True (-not ($part -match '\?\[[0-9;]*[A-Za-z]')) 'B51: the log has no ANSI sequence of the child (no ?[31;1m, no ?[0m)'
-Assert-True (@($lines | Where-Object { $_ -ceq '    COLORENV NO_COLOR=[1] TERM=[] COLORTERM=[] FORCE_COLOR=[] CLICOLOR_FORCE=[] RENDERING=[PlainText]' }).Count -eq 1) 'B51: the child gets NO_COLOR=1, none of the inherited TERM, COLORTERM, FORCE_COLOR, CLICOLOR_FORCE, and renders as PlainText'
+Assert-True (@($lines | Where-Object { $_ -ceq '    COLORENV NO_COLOR=[1] TERM=[] COLORTERM=[] FORCE_COLOR=[] CLICOLOR_FORCE=[] RENDERING=[PlainText]' }).Count -ge 1) 'B51: the child gets NO_COLOR=1, none of the inherited TERM, COLORTERM, FORCE_COLOR, CLICOLOR_FORCE, and renders as PlainText'
 # Defence in depth: CleanLogLine replaces every escape character, so this check was green before the fix too. It protects
 # CleanLogLine. Also the check on '?[...m' above stayed green without the fix when it was tried (test instance, console mode):
 # it guards against a regression, but only the COLORENV line shows the fix.
@@ -2579,17 +3173,22 @@ $inject = @(
 	'exit 0')
 Set-Content -LiteralPath (Join-Path $evScripts 'Out_Inject.ps1') -Value $inject
 $offset = Get-LogLength
+$requestOffset = Get-RequestLogLength
 $answer = Invoke-EventScript 'Out_Inject.ps1'
-$part = Get-LogSince $offset
+# F8: the audit log and the whole output in the request log.
+$part = (Get-LogSince $offset) + (Get-RequestLogSince $requestOffset)
 $lines = Get-EntryLines $part
-# Entry lines of the service itself: start, end and (test instances have no job object) the job warning.
+# Entry lines of the service itself: start, end, the head line of the whole output in the request log and (test instances have no job
+# object) the job warning.
 $stamped = @($lines | Where-Object { $_ -match $stampPattern })
-$foreign = @($stamped | Where-Object { $_ -notmatch "  (Start|End) 'Out_Inject\.ps1' for (S-1-5-21-1-2-3-1001|-) requested by TEST\\user|  Warning: 'Out_Inject\.ps1' is not in the job object" })
+$foreign = @($stamped | Where-Object { $_ -notmatch "  (Start|End) 'Out_Inject\.ps1' for (S-1-5-21-1-2-3-1001|-) requested by TEST\\user|  Output of run [A-Z0-9]{8} of 'Out_Inject\.ps1' for S-1-5-21-1-2-3-1001: \d+ characters\.$|  Warning: 'Out_Inject\.ps1' is not in the job object" })
 Assert-True (Test-Done $answer '0') "D1: the injection test script ends with DONE 0 (got '$answer')"
 Assert-True ($foreign.Count -eq 0 -and @($stamped | Where-Object { $_ -match "  End 'Out_Inject\.ps1'" }).Count -eq 1) "D1: output with line breaks and a time stamp makes no line of its own ($($foreign -join ' | '))"
 Assert-True (@($lines | Where-Object { $_ -match "^    2026-11-29 10:00:00  Start 'SelfX_Device_Restart" }).Count -ge 1) 'D1: a time stamp from the output stays an indented line of the entry'
-Assert-True (@($lines | Where-Object { $_ -match "^    third\?2026-11-29" }).Count -eq 1 -and @($lines | Where-Object { $_ -match "^    fourth\?2026-11-29" }).Count -eq 1 -and @($lines | Where-Object { $_ -match "^    fifth\?2026-11-29" }).Count -eq 1) 'D1: U+2028, U+2029 and U+0085 in the output become ? (no new line)'
-Assert-True (@($lines | Where-Object { $_ -ceq '    esc?[31mred?Tab?nul' }).Count -eq 1) 'D1: escape, tab and NUL in the output become ?'
+# The whole output (request log) holds every line once; the audit log may hold the start of the same lines.
+$outLines = Get-EntryLines (Get-RequestLogSince $requestOffset)
+Assert-True (@($outLines | Where-Object { $_ -match "^    third\?2026-11-29" }).Count -eq 1 -and @($outLines | Where-Object { $_ -match "^    fourth\?2026-11-29" }).Count -eq 1 -and @($outLines | Where-Object { $_ -match "^    fifth\?2026-11-29" }).Count -eq 1) 'D1: U+2028, U+2029 and U+0085 in the output become ? (no new line)'
+Assert-True (@($outLines | Where-Object { $_ -ceq '    esc?[31mred?Tab?nul' }).Count -eq 1) 'D1: escape, tab and NUL in the output become ?'
 Assert-True (-not ($part -match "[\u2028\u2029\u0085\u001b\t\u0000]")) 'D1: no control character or Unicode separator of the output reaches the log'
 
 # --- R2-R2: the SID of the caller stands in the start line, the end line and the three refusals of a checked script name, BEFORE the
@@ -2650,43 +3249,468 @@ $terminalField.SetValue($sidService, [Nullable[bool]]$false)
 [void](Invoke-SidRequest 'RUN Ts_Block.ps1')
 $limitKey = [SelfX.SelfXService].GetMethod('LimitKey', [Reflection.BindingFlags]'NonPublic,Static')
 $startCooldown = [SelfX.SelfXService].GetMethod('StartCooldown', $instanceFlags)
-[void]$startCooldown.Invoke($sidService, [object[]]@(('RUN|' + [string]$limitKey.Invoke($null, [object[]]@('TEST\user', 'S-1-5-21-1-2-3-1001')) + '|ts_hide.ps1'), 60))
+[void]$startCooldown.Invoke($sidService, [object[]]@(('RUN|' + [string]$limitKey.Invoke($null, [object[]]@('S-1-5-21-1-2-3-1001')) + '|ts_hide.ps1'), 60))
 Assert-True ((Invoke-SidRequest 'RUN Ts_Hide.ps1') -ceq 'BUSY') 'R2-R2: the pause after the same action answers BUSY'
 $sidLock = [SelfX.SelfXService].GetField('runLock', $instanceFlags).GetValue($sidService)
 [void]$sidLock.Wait(0)
-try { $busy = Invoke-SidRequest 'RUN Ts_Hide.ps1' 'TEST\other' $null } finally { [void]$sidLock.Release() }
+# F10: a caller without a readable SID is refused before the slot (R36); the busy refusal is tested with a caller that has one.
+try { $busy = Invoke-SidRequest 'RUN Ts_Hide.ps1' 'TEST\other' 'S-1-5-21-1-2-3-1003'; $noSid = [string]$processMethod.Invoke($sidService, [object[]]@('RUN Ts_Hide.ps1', 'TEST\nosid', $null, $false, [long]-1)) } finally { [void]$sidLock.Release() }
 Assert-True ($busy -ceq 'BUSY') "R2-R2: a running action answers BUSY ($busy)"
+Assert-True ($noSid -ceq 'ERROR Action is not allowed') "F10: a caller without a SID is refused before the run slot ($noSid)"
 $forgedRequest = Invoke-SidRequest 'RUN Ts_Hide.ps1 for S-1-5-21-9-9-9-9 requested by x'
 Remove-Item -LiteralPath $tsHide -Force
-$sidText = [IO.File]::ReadAllText((Join-Path $sidLogs 'SelfXService.log'))
+# F8: refusals are in the request log.
+$sidText = [IO.File]::ReadAllText((Join-Path $sidLogs 'SelfXService.Requests.log'))
 Assert-True ($sidText -cmatch "(?m)$($sidPattern)\[R\d\d\] Request for 'Ts_Hide\.ps1' from S-1-5-21-1-2-3-1001 \(TEST\\user\) refused: the action is not available on a terminal server") 'R2-R2: the terminal server refusal names the SID before the name'
 Assert-True ($sidText -cmatch "(?m)$($sidPattern)\[R\d\d\] Request for 'Ts_Block\.ps1' from S-1-5-21-1-2-3-1001 \(TEST\\user\) refused: sessions could not be checked") 'R2-R2: the refusal for other sessions names the SID before the name'
 Assert-True ($sidText -cmatch "(?m)$($sidPattern)\[R\d\d\] Rate limit: request for 'Ts_Hide\.ps1' from S-1-5-21-1-2-3-1001 \(TEST\\user\) refused\.") 'R2-R2: the rate limit refusal names the SID before the name'
-Assert-True ($sidText -cmatch "(?m)$($sidPattern)\[R\d\d\] Busy: request for 'Ts_Hide\.ps1' from - \(TEST\\other\) refused\.") 'R2-R2: the busy refusal names "-" for a caller without SID'
-$whenText = [IO.File]::ReadAllText((Join-Path $whenLogs 'SelfXService.log'))
+Assert-True ($sidText -cmatch "(?m)$($sidPattern)\[R19\] Busy: request for 'Ts_Hide\.ps1' from S-1-5-21-1-2-3-1003 \(TEST\\other\) refused\.") 'R2-R2: the busy refusal names the SID of the caller before the name'
+Assert-True ($sidText -cmatch "(?m)$($sidPattern)\[R36\] Rejected request from a caller without a readable SID \(TEST\\nosid\)\." -and $sidText -notmatch "from - \(TEST\\nosid\)") 'F10: a caller without a SID is logged with R36, never as "-" in a refusal of the slot'
+$whenText = [IO.File]::ReadAllText((Join-Path $whenLogs 'SelfXService.Requests.log'))
 Assert-True ($whenText -cmatch "(?m)$($sidPattern)\[R\d\d\] Request for 'W_Disk\.ps1' from S-1-5-21-1-2-3-\d+ \(TEST\\w\d+\) refused: the status cache") 'R2-R2: the refusal NotNeeded names the SID before the name'
 Assert-True ($forgedRequest -like 'ERROR*' -and @(Get-SelfXOwnServiceEvents -LogRoot $sidLogs -Sid 'S-1-5-21-9-9-9-9').Count -eq 0) "R2-R2: a request text with a SID is refused as an invalid name and assigned to nobody ($forgedRequest)"
 $sidEvents = @(Get-SelfXOwnServiceEvents -LogRoot $sidLogs -Sid 'S-1-5-21-1-2-3-1001' -MaxEvents 500)
 Assert-True (@($sidEvents | Where-Object { $_.Kind -eq 'Refused' -and $_.Script -ceq 'Ts_Hide.ps1' -and $_.ReasonCode -cmatch '^R\d\d$' }).Count -eq 2 -and @($sidEvents | Where-Object { $_.Script -ceq 'Ts_Block.ps1' }).Count -eq 1) "R2-R2: the report reads the refusals of the real service log by the SID ($($sidEvents.Count))"
 Assert-True (@(Get-SelfXOwnServiceEvents -LogRoot $sidLogs -Sid 'S-1-5-21-1-2-3-1002' -MaxEvents 500).Count -eq 0 -and @(Get-SelfXOwnServiceEvents -LogRoot $logDirectory -Sid 'S-1-5-21-1-2-3-1002' -MaxEvents 500).Count -eq 0) 'R2-R2: another SID gets nothing of the real service logs'
 
+# --- F8: no request can grow the audit log (SelfXService.log) at will. Refusals, busy, request, connection and listener errors go to
+# SelfXService.Requests.log through the limit of 20 lines a minute; at most 20 System actions per hour and caller SID (R39, BUSY); a
+# caller without a readable SID gets nothing but PING and STATUS (R36, F10). In the instance of R2-R2, with a test clock one day ahead
+# (so every rate window of the instance starts new).
+$f8RequestLog = Join-Path $sidLogs 'SelfXService.Requests.log'
+$f8AuditLog = Join-Path $sidLogs 'SelfXService.log'
+function Get-F8Length([string]$Path) { if (Test-Path -LiteralPath $Path) { return (Get-Item -LiteralPath $Path).Length } return 0 }
+function Get-F8Since([string]$Path, [long]$Offset) {
+	if (-not (Test-Path -LiteralPath $Path)) { return '' }
+	$bytes = [IO.File]::ReadAllBytes($Path)
+	# A new file starts with the byte order mark of File.AppendAllText.
+	return [Text.Encoding]::UTF8.GetString($bytes, [int]$Offset, $bytes.Length - [int]$Offset).TrimStart([char]0xFEFF)
+}
+$f8Events =[System.Collections.Generic.List[object[]]]::new()
+[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($sidService, $f8Events)
+$f8ClockField = [SelfX.SelfXService].GetField('eventClockForTest', $instanceFlags)
+$f8Now = [datetime]::new([datetime]::UtcNow.AddDays(1).Ticks - ([datetime]::UtcNow.Ticks % [TimeSpan]::TicksPerSecond), [DateTimeKind]::Utc)
+function Set-F8Clock([datetime]$Time) { $f8ClockField.SetValue($sidService, [Nullable[datetime]]$Time) }
+Set-F8Clock $f8Now
+$f8WindowCount = [SelfX.SelfXService].GetField('rejectedInWindow', $instanceFlags)
+$f8WindowStart = [SelfX.SelfXService].GetField('rejectedWindowStart', $instanceFlags)
+function Reset-F8Window { $f8WindowCount.SetValue($sidService, 0); $f8WindowStart.SetValue($sidService, [datetime]$f8ClockField.GetValue($sidService)) }
+$f8MaxRejected = [int][SelfX.SelfXService].GetField('MaxRejectedLogsPerWindow', $staticFlags).GetValue($null)
+$f8Lock = [SelfX.SelfXService].GetField('runLock', $instanceFlags).GetValue($sidService)
+Set-Content -LiteralPath $tsHide -Value 'exit 0'
+
+# Constants (CLAUDE.md 3.2).
+Assert-True ([int][SelfX.SelfXService].GetField('MaxActionStartsPerUserPerHour', $staticFlags).GetValue($null) -eq 20 -and [TimeSpan][SelfX.SelfXService].GetField('ActionStartWindow', $staticFlags).GetValue($null) -eq [TimeSpan]::FromHours(1)) 'F8: at most 20 System actions per caller SID in a sliding hour'
+Assert-True ([int][SelfX.SelfXService].GetField('LogOldFiles', $staticFlags).GetValue($null) -eq 3 -and [long][SelfX.SelfXService].GetField('MaxLogBytes', $staticFlags).GetValue($null) -eq 5MB) 'F8: each log rotates at 5 MB and keeps three older files (2 x 4 x 5 MB = 40 MB at most)'
+Assert-True ([string][SelfX.SelfXService].GetField('AuditLogName', $staticFlags).GetValue($null) -ceq 'SelfXService.log' -and [string][SelfX.SelfXService].GetField('RequestLogName', $staticFlags).GetValue($null) -ceq 'SelfXService.Requests.log') 'F8: the names of the audit log and of the request log'
+Assert-True ([int][SelfX.SelfXService].GetField('MaxRequestTextLogLength', $staticFlags).GetValue($null) -eq 64 -and [int][SelfX.SelfXService].GetField('MaxAuditOutputChars', $staticFlags).GetValue($null) -eq 256 -and [int][SelfX.SelfXService].GetField('MaxAuditOutputLines', $staticFlags).GetValue($null) -eq 8) 'F8: R11 shows 64 characters of the request; the audit log keeps 256 characters in 8 lines of the output'
+Assert-True ([string][SelfX.SelfXService].GetField('ReasonActionStartLimit', $staticFlags).GetValue($null) -ceq 'R39' -and [string][SelfX.SelfXService].GetField('ReasonCallerWithoutSid', $staticFlags).GetValue($null) -ceq 'R36') 'F8: the reason codes R39 (hourly limit) and R36 (caller without SID)'
+
+# a) A flood of invalid names (R11): 20 lines a minute, each with 64 characters of the text and its length; the audit log does not grow.
+Reset-F8Window
+$f8Events.Clear()
+$auditBefore = Get-F8Length $f8AuditLog
+$requestBefore = Get-F8Length $f8RequestLog
+$f8LongName = ('x' * 300) + '/'
+$r11Answers = @(1..30 | ForEach-Object { Invoke-SidRequest ("RUN $f8LongName") })
+$r11Lines = @((Get-EntryLines (Get-F8Since $f8RequestLog $requestBefore)) | Where-Object { $_ -match '\[R11\] ' })
+Assert-True (@($r11Answers | Where-Object { $_ -cne 'ERROR Invalid action' }).Count -eq 0) 'F8: 30 invalid names keep the answer ERROR Invalid action'
+Assert-True ($r11Lines.Count -eq $f8MaxRejected) "F8: of 30 invalid names $f8MaxRejected lines reach the request log ($($r11Lines.Count))"
+Assert-True (@($r11Lines | Where-Object { $_ -cnotmatch ("$($sidPattern)\[R11\] Rejected invalid request from TEST\\user: '" + ('x' * 64) + "\.\.\.' \(301 characters\)\.$") }).Count -eq 0) 'F8: an R11 line shows 64 characters of the text, "..." and the length'
+Assert-True ((Get-F8Length $f8AuditLog) -eq $auditBefore) 'F8: invalid names add nothing to the audit log'
+Assert-True (@($f8Events | Where-Object { [int]$_[0] -eq 4002 }).Count -ge 1) 'F8: R11 still writes the security event 4002'
+
+# b) A flood of BUSY (R19, F8 before: every line written without a limit): 20 lines a minute, the rest in the summary line.
+Reset-F8Window
+$auditBefore = Get-F8Length $f8AuditLog
+$requestBefore = Get-F8Length $f8RequestLog
+[void]$f8Lock.Wait(0)
+try { $busyAnswers = @(1..30 | ForEach-Object { Invoke-SidRequest 'RUN Ts_Hide.ps1' 'TEST\busy' 'S-1-5-21-1-2-3-1201' }) } finally { [void]$f8Lock.Release() }
+$busyLines = @((Get-EntryLines (Get-F8Since $f8RequestLog $requestBefore)) | Where-Object { $_ -match '\[R19\] ' })
+Assert-True (@($busyAnswers | Where-Object { $_ -cne 'BUSY' }).Count -eq 0) 'F8: 30 requests while the run slot is taken keep the answer BUSY'
+Assert-True ($busyLines.Count -eq $f8MaxRejected) "F8 (finding F8): of 30 BUSY refusals $f8MaxRejected lines reach the request log ($($busyLines.Count))"
+Assert-True ((Get-F8Length $f8AuditLog) -eq $auditBefore) 'F8: BUSY refusals add nothing to the audit log'
+Set-F8Clock $f8Now.AddSeconds(61)
+$requestBefore = Get-F8Length $f8RequestLog
+[void]$f8Lock.Wait(0)
+try { [void](Invoke-SidRequest 'RUN Ts_Hide.ps1' 'TEST\busy' 'S-1-5-21-1-2-3-1201') } finally { [void]$f8Lock.Release() }
+Assert-True ((Get-F8Since $f8RequestLog $requestBefore) -match 'Rate limit: \d+ further rejected request\(s\) in the last minute were not logged\.') 'F8: the BUSY lines left out are counted in the summary line'
+
+# c) Request, connection and listener errors (findings F12, F23) go through the same limit.
+Assert-True ($sourceText.Contains('LogRejected("Connection error (" + user + "): " + ex.Message, 0);') -and $sourceText.Contains('LogRejected("Listener error: " + ex.Message, 0);')) 'F8: connection and listener errors go through the limit of the rejected requests (no event)'
+Assert-True ($sourceText -notmatch '\bLog\("(Connection error|Listener error|Request error)' -and $sourceText -notmatch '\bLog\(ReasonTag\(ReasonInternalError\)') 'F8: no request, connection or listener error is written without the limit'
+Assert-True ($sourceText -match 'LogRejected\(line, log == RefusalLog\.Rejected \? eventId : 0, eventText\);' -and $sourceText -notmatch 'RefusalLog\.Busy\) Log\(') 'F8: every refusal (also BUSY) goes through the limit; only Rejected writes an event'
+Reset-F8Window
+$auditBefore = Get-F8Length $f8AuditLog
+$requestBefore = Get-F8Length $f8RequestLog
+$logRejectedMethod = [SelfX.SelfXService].GetMethod('LogRejected', $instanceFlags)
+foreach ($i in 1..30) { [void]$logRejectedMethod.Invoke($sidService, [object[]]@("Connection error (TEST\loop): pipe is broken $i", 0, $null)) }
+Assert-True (@((Get-EntryLines (Get-F8Since $f8RequestLog $requestBefore)) | Where-Object { $_ -match 'Connection error \(TEST\\loop\)' }).Count -eq $f8MaxRejected -and (Get-F8Length $f8AuditLog) -eq $auditBefore) 'F8: 30 connection errors give 20 lines in the request log and none in the audit log'
+
+# d) A line of the audit log is never left out, also when the limit of the request log is used up.
+$f8WindowCount.SetValue($sidService, $f8MaxRejected)
+$f8WindowStart.SetValue($sidService, [datetime]$f8ClockField.GetValue($sidService))
+$auditBefore = Get-F8Length $f8AuditLog
+$logAuditMethod = [SelfX.SelfXService].GetMethod('LogAudit', $instanceFlags)
+$logMethodF8 = [SelfX.SelfXService].GetMethod('Log', $instanceFlags)
+[void]$logAuditMethod.Invoke($sidService, [object[]]@('F8 audit line one'))
+[void]$logMethodF8.Invoke($sidService, [object[]]@('F8 service line two'))
+$auditPart = Get-F8Since $f8AuditLog $auditBefore
+Assert-True ($auditPart -cmatch "(?m)$($sidPattern)F8 audit line one\r?$" -and $auditPart -cmatch "(?m)$($sidPattern)F8 service line two\r?$") 'F8: lines of the service reach the audit log while the limit of the request log is used up'
+
+# e) The hourly limit of System actions per caller SID (R39): BUSY, a line in the request log, event 4002, the run slot stays free;
+#    elevated administrators too; another SID is not limited by it; the window slides.
+$takeStart = [SelfX.SelfXService].GetMethod('TryTakeActionStart', $instanceFlags)
+function Invoke-F8Take([string]$Sid, [bool]$Take = $true) { return [bool]$takeStart.Invoke($sidService, [object[]]@($Sid, $Take)) }
+# A new window of the security events (10 minutes): the R11 flood of a) used up the one before.
+Set-F8Clock $f8Now.AddMinutes(11)
+$f8Sid = 'S-1-5-21-1-2-3-1301'
+$f8Taken = @(1..20 | ForEach-Object { Invoke-F8Take $f8Sid })
+Assert-True (@($f8Taken | Where-Object { -not $_ }).Count -eq 0) 'F8: 20 starts of one SID are taken'
+Assert-True (-not (Invoke-F8Take $f8Sid $false) -and -not (Invoke-F8Take $f8Sid)) 'F8: the 21st start of the same SID within the hour is refused'
+Assert-True (Invoke-F8Take 'S-1-5-21-1-2-3-1302' $false) 'F8: another SID is not limited by the starts of the first'
+Reset-F8Window
+$f8Events.Clear()
+$auditBefore = Get-F8Length $f8AuditLog
+$requestBefore = Get-F8Length $f8RequestLog
+$r36Answer = Invoke-SidRequest 'RUN Ts_Hide.ps1' 'TEST\hourly' $f8Sid
+$r36Admin = [string]$processMethod.Invoke($sidService, [object[]]@('RUN Ts_Hide.ps1', 'TEST\hourly', $f8Sid, $true, [long]-1))
+$r36Part = Get-F8Since $f8RequestLog $requestBefore
+Assert-True ($r36Answer -ceq 'BUSY' -and $r36Admin -ceq 'BUSY') "F8: RUN above the hourly limit answers BUSY, also for an elevated administrator ($r36Answer / $r36Admin)"
+Assert-True ($r36Part -cmatch "(?m)$($sidPattern)\[R39\] Rate limit: request for 'Ts_Hide\.ps1' from S-1-5-21-1-2-3-1301 \(TEST\\hourly\) refused: at most 20 System actions per hour\.") 'F8: the refusal by the hourly limit is logged with R39 and the SID before the name'
+Assert-True (@($f8Events | Where-Object { [int]$_[0] -eq 4002 }).Count -eq 2) "F8: each R39 refusal writes the security event 4002 ($($f8Events.Count) event(s))"
+Assert-True ($f8Lock.CurrentCount -eq 1 -and (Get-F8Length $f8AuditLog) -eq $auditBefore) 'F8: an R39 refusal never holds the run slot and adds nothing to the audit log'
+$f8OwnRefusal = @(Get-SelfXOwnServiceEvents -LogRoot $sidLogs -Sid $f8Sid -MaxEvents 500 | Where-Object { $_.Kind -eq 'Refused' -and $_.ReasonCode -ceq 'R39' })
+Assert-True ($f8OwnRefusal.Count -ge 1) 'F8: the report of the user assigns the R39 refusal by the SID'
+$requestBefore = Get-F8Length $f8RequestLog
+[void]$f8Lock.Wait(0)
+try { $f8Other = Invoke-SidRequest 'RUN Ts_Hide.ps1' 'TEST\other2' 'S-1-5-21-1-2-3-1302' } finally { [void]$f8Lock.Release() }
+$f8OtherPart = Get-F8Since $f8RequestLog $requestBefore
+Assert-True ($f8Other -ceq 'BUSY' -and $f8OtherPart -match "\[R19\] Busy: request for 'Ts_Hide\.ps1' from S-1-5-21-1-2-3-1302" -and $f8OtherPart -notmatch '\[R39\]') 'F8: another SID passes the hourly limit (it reaches the check of the run slot, R19)'
+# The window slides: 10 starts at T, 10 at T + 30 minutes; at T + 59 minutes still full, at T + 60 minutes 10 are free again.
+$slideSid = 'S-1-5-21-1-2-3-1303'
+$slideT = $f8Now.AddMinutes(30)
+Set-F8Clock $slideT
+foreach ($i in 1..10) { [void](Invoke-F8Take $slideSid) }
+Set-F8Clock $slideT.AddMinutes(30)
+foreach ($i in 1..10) { [void](Invoke-F8Take $slideSid) }
+Assert-True (-not (Invoke-F8Take $slideSid $false)) 'F8: 20 starts in 30 minutes fill the hour'
+Set-F8Clock $slideT.AddMinutes(59)
+Assert-True (-not (Invoke-F8Take $slideSid $false)) 'F8: 59 minutes after the first start the hour is still full'
+Set-F8Clock $slideT.AddMinutes(60)
+$slideAgain = @(1..10 | ForEach-Object { Invoke-F8Take $slideSid })
+Assert-True (@($slideAgain | Where-Object { -not $_ }).Count -eq 0 -and -not (Invoke-F8Take $slideSid $false)) 'F8: after one hour the 10 first starts left the window (sliding), not more'
+# Above MaxActionStartKeys SIDs the ones without a start in the window are removed.
+$f8Starts = [SelfX.SelfXService].GetField('actionStarts', $instanceFlags).GetValue($sidService)
+$keyLimit = [int][SelfX.SelfXService].GetField('MaxActionStartKeys', $staticFlags).GetValue($null)
+Set-F8Clock $f8Now.AddHours(2)
+foreach ($i in 1..$keyLimit) { [void](Invoke-F8Take ('S-1-5-21-1-2-3-' + (5000 + $i))) }
+Assert-True ($f8Starts.Count -ge $keyLimit) "F8: $keyLimit SIDs with a start are kept"
+Set-F8Clock $f8Now.AddHours(3).AddMinutes(1)
+[void](Invoke-F8Take 'S-1-5-21-1-2-3-9001')
+Assert-True ($f8Starts.Count -eq 1) "F8: above $keyLimit SIDs the ones without a start in the hour are removed ($($f8Starts.Count) left)"
+Assert-True ($sourceText -match 'TryTakeActionStart\(LimitKey\(callerSid\), false\)[\s\S]{0,600}TryEnterSlot\(turnKey, SlotKind\.Action, out queueFull\)[\s\S]{0,600}try\s*\{\s*if \(!TryTakeActionStart\(turnKey, true\)\)' -and ([regex]::Matches($sourceText, 'if \(!TryTakeActionStart\(turnKey, true\)\)')).Count -eq 2) 'F8: RUN and APPRETRY check the hourly limit before the gate of the slot and take the start inside the try block of the start (the slot is always freed)'
+
+# f) A caller without a readable SID (R36): RUN, APPRETRY and HEALTH are refused with a fixed answer and event 4002; no shared key.
+Reset-F8Window
+$f8Events.Clear()
+$requestBefore = Get-F8Length $f8RequestLog
+$noSidHealth = Invoke-SidRequest 'HEALTH' 'TEST\nosid' $null
+$noSidApp = Invoke-SidRequest 'APPRETRY 11111111-1111-1111-1111-111111111111' 'TEST\nosid' $null
+$noSidName = Invoke-SidRequest 'RUN Ts_Hide.ps1' 'TEST\nosid' 'TEST\user'
+$noSidPart = Get-F8Since $f8RequestLog $requestBefore
+Assert-True ($noSidHealth -ceq 'ERROR Action is not allowed' -and $noSidApp -ceq 'ERROR Action is not allowed' -and $noSidName -ceq 'ERROR Action is not allowed') "F8: HEALTH, APPRETRY and RUN from a caller without a SID in the fixed form are refused ($noSidHealth / $noSidApp / $noSidName)"
+Assert-True (([regex]::Matches($noSidPart, "(?m)$($sidPattern)\[R36\] Rejected request from a caller without a readable SID \(TEST\\nosid\)\.")).Count -eq 3) 'F8: the refusals of a caller without SID are logged with R36'
+Assert-True (@($f8Events | Where-Object { [int]$_[0] -eq 4002 }).Count -eq 3) "F8: each R36 refusal writes the security event 4002 ($($f8Events.Count) event(s))"
+foreach ($badKey in @($null, '', 'TEST\user', 's-1-5-21-1-2-3-1001')) {
+	$threw = $false
+	try { [void]$limitKey.Invoke($null, [object[]]@($badKey)) } catch { $threw = $_.Exception.InnerException -is [InvalidOperationException] }
+	Assert-True $threw "F8: LimitKey has no fallback key for a caller without SID ('$badKey')"
+}
+Assert-True ([string]$limitKey.Invoke($null, [object[]]@('S-1-5-21-1-2-3-1001')) -ceq 'S-1-5-21-1-2-3-1001') 'F8: the key of the per-user limits is the SID of the caller'
+Assert-True ($sourceText -notmatch '"user:" \+') 'F8: no limit uses a key built from the user name'
+
+# g) A problem of the checks before a start (CheckProblemReasons: R21 to R30, R32) reaches the audit log at most once per reason code and
+#    hour in total, in every scope (service and background check, request, action run, health run) and whatever its text (another script,
+#    file or run ID); every further line goes to the request log through the rate limit. Bound: 11 codes x 1 line an hour x at most 600
+#    characters (+ "...", the time stamp and the line end) = at most 11 x 626 bytes, about 7 KB an hour with ASCII text.
+$scopeField = [SelfX.SelfXService].GetField('logScope', $staticFlags)
+$checkProblemMethod = [SelfX.SelfXService].GetMethod('LogCheckProblem', $instanceFlags)
+$checkReasons = @([string[]][SelfX.SelfXService].GetField('CheckProblemReasons', $staticFlags).GetValue($null))
+$checkExpected = @(@('ReasonServiceStopping', 'ReasonDataFolderUnsafe', 'ReasonPowerShellMissing', 'ReasonPowerShellUnprotected', 'ReasonPowerShellTooOld', 'ReasonInstallationUnprotected',
+	'ReasonInstallationIncomplete', 'ReasonTrustAnchor', 'ReasonSignature', 'ReasonFilesDiffer', 'ReasonJobUnavailable') | ForEach-Object { [string][SelfX.SelfXService].GetField($_, $staticFlags).GetRawConstantValue() })
+Assert-True ($checkReasons.Count -eq 11 -and (@($checkReasons | Sort-Object) -join ',') -ceq (@($checkExpected | Sort-Object) -join ',')) "F8: the budget of the audit log holds the 11 fixed codes of the checks before a start ($($checkReasons -join ','))"
+Assert-True ([TimeSpan][SelfX.SelfXService].GetField('CheckProblemRepeatInterval', $staticFlags).GetValue($null) -eq [TimeSpan]::FromHours(1)) 'F8: one line per code and hour in the audit log'
+Assert-True ($null -eq [SelfX.SelfXService].GetField('MaxCheckProblemTexts', $staticFlags) -and $sourceText -notmatch 'checkProblemLogged\.Clear\(\)' -and $sourceText -match 'void LogCheckProblem\(string reasonCode, string message\)') 'F8: the budget is keyed by the fixed code only (no table of texts) and is never cleared'
+$f8MaxLine = 21 + [int][SelfX.SelfXService].GetField('MaxLogMessageLength', $staticFlags).GetValue($null) + 3 + 2
+$f8Tail = 'y' * 700
+function Invoke-F8Problems([object]$Service, [string]$Label) {
+	foreach ($scope in 0..3) {
+		$scopeField.SetValue($null, [Enum]::ToObject($scopeField.FieldType, $scope))
+		try {
+			foreach ($code in $checkReasons) {
+				foreach ($i in 1..2) { [void]$checkProblemMethod.Invoke($Service, [object[]]@($code, "[$code] Check problem $Label-$scope-$i of 'Script$scope$i.ps1' (run ABCDEFG$i): $f8Tail")) }
+			}
+		} finally { $scopeField.SetValue($null, [Enum]::ToObject($scopeField.FieldType, 0)) }
+	}
+}
+function Get-F8ProblemLines([string]$Text) { return , @((Get-EntryLines $Text) | Where-Object { $_ -match '\[R\d\d\] Check problem ' }) }
+# A whole hour: every 5 minutes every code twice in each of the 4 scopes, each time with a new text (12 x 88 = 1056 lines).
+$f8HourStart = $f8Now.AddHours(4)
+$auditBefore = Get-F8Length $f8AuditLog
+$requestBefore = Get-F8Length $f8RequestLog
+foreach ($minute in 0..11) {
+	Set-F8Clock $f8HourStart.AddMinutes(5 * $minute)
+	Reset-F8Window
+	Invoke-F8Problems $sidService ('m' + $minute)
+}
+$hourAudit = Get-F8ProblemLines (Get-F8Since $f8AuditLog $auditBefore)
+$hourGrowth = (Get-F8Length $f8AuditLog) - $auditBefore
+$hourCodes = @($hourAudit | ForEach-Object { [regex]::Match($_, '\[(R\d\d)\]').Groups[1].Value } | Sort-Object -Unique)
+Assert-True ($hourAudit.Count -eq 11 -and $hourCodes.Count -eq 11 -and @($hourAudit | Where-Object { $_ -notmatch 'Check problem m0-0-1 ' }).Count -eq 0) "F8 (objection 1): 1056 check problems of one hour in every scope give 11 lines in the audit log, the first of each code ($($hourAudit.Count) lines)"
+Assert-True ($hourGrowth -le 11 * $f8MaxLine -and $hourGrowth -le 7KB) "F8 (objection 1): the check problems of one hour add at most 11 x $f8MaxLine bytes to the audit log ($hourGrowth bytes)"
+Assert-True ((Get-F8ProblemLines (Get-F8Since $f8RequestLog $requestBefore)).Count -eq 12 * $f8MaxRejected) "F8 (objection 1): the further check problems are in the request log, $f8MaxRejected lines a minute"
+$auditBefore = Get-F8Length $f8AuditLog
+Set-F8Clock $f8HourStart.AddMinutes(60)
+Reset-F8Window
+Invoke-F8Problems $sidService 'next'
+Assert-True ((Get-F8ProblemLines (Get-F8Since $f8AuditLog $auditBefore)).Count -eq 11) 'F8: one hour after its last line each code reaches the audit log once more'
+$auditBefore = Get-F8Length $f8AuditLog
+Set-F8Clock $f8HourStart.AddMinutes(200)
+Reset-F8Window
+[void]$checkProblemMethod.Invoke($sidService, [object[]]@('R31', '[R31] Check problem with a code that is not in the list.'))
+Assert-True ((Get-F8Length $f8AuditLog) -eq $auditBefore) 'F8: a code outside CheckProblemReasons never reaches the audit log through LogCheckProblem'
+
+# h) A loop of HEALTH requests (other users, own runs) adds nothing to the audit log after the first problem line of a code.
+$whenAuditBefore = Get-F8Length $whenAuditLog
+[void](Invoke-WhenRequest 'HEALTH Disk')
+$whenAuditFirst = Get-F8Length $whenAuditLog
+$whenRequestBefore = Get-F8Length $whenLog
+foreach ($i in 1..3) { [void](Invoke-WhenRequest 'HEALTH Disk') }
+Assert-True ((Get-F8Length $whenAuditLog) -eq $whenAuditFirst -and $whenAuditFirst - $whenAuditBefore -lt 2KB) "F8: repeated HEALTH requests add nothing to the audit log ($whenAuditBefore / $whenAuditFirst / $(Get-F8Length $whenAuditLog) bytes)"
+Assert-True ((Get-F8Length $whenLog) -gt $whenRequestBefore) 'F8: the lines of the HEALTH requests are in the request log'
+
+# i) Both limits of the audit log are kept over a restart of the service or of the device: Cache\AuditLimits.json next to the folder Logs
+#    (SYSTEM and administrators only), written by the service after every start it takes and every check problem in the audit log, read
+#    once when it starts. A new service instance over the same log folder refuses the 21st start of the hour (R39) and writes no second
+#    line of a check problem code in the hour. A data folder of its own, so no other instance of this test shares the record.
+$f8PersistRoot = Join-Path $dataRoot ('F8Persist' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$f8PersistLogs = Join-Path $f8PersistRoot 'Logs'
+New-Item -ItemType Directory -Path $f8PersistLogs -Force | Out-Null
+$f8Record = Join-Path $f8PersistRoot 'Cache\AuditLimits.json'
+$f8PersistAudit = Join-Path $f8PersistLogs 'SelfXService.log'
+$f8PersistRequests = Join-Path $f8PersistLogs 'SelfXService.Requests.log'
+$seedAuditLimits = [SelfX.SelfXService].GetMethod('SeedAuditLimits', $instanceFlags)
+Assert-True ([string][SelfX.SelfXService].GetField('AuditLimitsFileName', $staticFlags).GetValue($null) -ceq 'AuditLimits.json') 'F8: the record of the limits is Cache\AuditLimits.json'
+Assert-True ($sourceText -match 'VerifyDataFolder\(\);[\s\S]{0,600}SeedAuditLimits\(\);[\s\S]{0,100}listener = new Thread\(ListenLoop\)') 'F8: StartListening takes the limits from the record after the check of the data folder and before the listener'
+Assert-True ($sourceText.Contains('WriteReportedFile(auditLimitsFile, BuildAuditLimits(') -and ([regex]::Matches($sourceText, 'auditLimitsFile')).Count -eq 6) 'F8: the record is written only through WriteReportedFile (temporary file and rename, no link) and read only in SeedAuditLimits'
+function New-F8Instance([datetime]$Clock) {
+	$svc = New-Object SelfX.SelfXService(('SelfX.F8Persist.' + [guid]::NewGuid().ToString('N')), $f8PersistLogs)
+	[SelfX.SelfXService].GetField('installRoot', $instanceFlags).SetValue($svc, $sidApp)
+	[SelfX.SelfXService].GetField('configRoot', $instanceFlags).SetValue($svc, $sidConfig)
+	[SelfX.SelfXService].GetField('catalogPath', $instanceFlags).SetValue($svc, (Join-Path $sidConfig 'Issues_List.xml'))
+	$terminalField.SetValue($svc, [Nullable[bool]]$false)
+	[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($svc, [System.Collections.Generic.List[object[]]]::new())
+	$f8ClockField.SetValue($svc, [Nullable[datetime]]$Clock)
+	return $svc
+}
+function Get-F8Unix([datetime]$Time) { return [DateTimeOffset]::new([datetime]::SpecifyKind($Time, [DateTimeKind]::Utc)).ToUnixTimeSeconds() }
+$persistT = $f8Now.AddHours(10)
+$persistSid = 'S-1-5-21-1-2-3-1401'
+$f8A = New-F8Instance $persistT
+Assert-True (-not (Test-Path -LiteralPath $f8Record) -and [int]$seedAuditLimits.Invoke($f8A, $null) -eq 0 -and -not (Test-Path -LiteralPath $f8PersistAudit)) 'F8: without a record nothing is taken over and nothing is logged'
+$persistTaken = @(1..20 | ForEach-Object { [bool]$takeStart.Invoke($f8A, [object[]]@($persistSid, $true)) })
+[void]$checkProblemMethod.Invoke($f8A, [object[]]@('R30', '[R30] Installed files do not match (before the restart).'))
+$recordText = if (Test-Path -LiteralPath $f8Record -PathType Leaf) { [IO.File]::ReadAllText($f8Record) } else { '' }
+$record = if ($recordText) { $recordText | ConvertFrom-Json } else { $null }
+Assert-True (@($persistTaken | Where-Object { -not $_ }).Count -eq 0 -and $null -ne $record) 'F8: instance A takes 20 starts of one SID and writes the record'
+Assert-True ($null -ne $record -and @($record.ActionStarts.$persistSid).Count -eq 20 -and [long]$record.CheckProblems.R30 -eq (Get-F8Unix $persistT) -and $recordText -notmatch 'TEST|\.ps1|restart') "F8: the record holds the 20 start times of the SID and the time of R30, no name, script or text ($recordText)"
+# The restart: a new instance over the same log folder, ten minutes later, started as the service starts (StartListening, own test pipe).
+$f8B = New-F8Instance $persistT.AddMinutes(10)
+$f8BLock = [SelfX.SelfXService].GetField('runLock', $instanceFlags).GetValue($f8B)
+$requestBefore = Get-F8Length $f8PersistRequests
+$f8BAnswer = $null
+$f8BOther = $null
+$f8BAudit = ''
+try {
+	$f8B.StartListening()
+	$f8BAnswer = [string]$processMethod.Invoke($f8B, [object[]]@('RUN Ts_Hide.ps1', 'TEST\persist', $persistSid, $false, [long]-1))
+	[void]$f8BLock.Wait(0)
+	try { $f8BOther = [string]$processMethod.Invoke($f8B, [object[]]@('RUN Ts_Hide.ps1', 'TEST\other', 'S-1-5-21-1-2-3-1402', $false, [long]-1)) } finally { [void]$f8BLock.Release() }
+	$auditBefore = Get-F8Length $f8PersistAudit
+	[void]$checkProblemMethod.Invoke($f8B, [object[]]@('R30', '[R30] Installed files do not match (after the restart).'))
+	[void]$checkProblemMethod.Invoke($f8B, [object[]]@('R29', '[R29] Trust mode Signature: the signature check failed (after the restart).'))
+	$f8BAudit = Get-F8Since $f8PersistAudit $auditBefore
+}
+finally { try { $f8B.StopListening() } catch { Write-Warning "StopListening of the F8 test instance: $($_.Exception.Message)" } }
+$f8BRequest = Get-F8Since $f8PersistRequests $requestBefore
+Assert-True ($f8BAnswer -ceq 'BUSY' -and $f8BRequest -cmatch "(?m)$($sidPattern)\[R39\] Rate limit: request for 'Ts_Hide\.ps1' from S-1-5-21-1-2-3-1401 \(TEST\\persist\) refused: at most 20 System actions per hour\.") "F8 (objection 2): a new service instance over the same log folder refuses the 21st start within the hour with BUSY and R39 ($f8BAnswer)"
+Assert-True ($f8BOther -ceq 'BUSY' -and $f8BRequest -match "\[R19\] Busy: request for 'Ts_Hide\.ps1' from S-1-5-21-1-2-3-1402" -and $f8BRequest -notmatch '\[R39\][^\r\n]*1402') "F8 (objection 2): another SID is not limited by the record (it reaches the check of the run slot, R19; $f8BOther)"
+Assert-True ($f8BAudit -notmatch '\[R30\]' -and $f8BAudit -match '\[R29\] Trust mode Signature' -and $f8BRequest -match '\[R30\] Installed files do not match \(after the restart\)') 'F8 (objection 2): after the restart a code already in the audit log within the hour goes to the request log; another code reaches the audit log'
+# One hour after the starts of A the SID is free again (sliding over the restart); R30 left the hour, R29 of B did not.
+$f8C = New-F8Instance $persistT.AddMinutes(61)
+$seededC = [int]$seedAuditLimits.Invoke($f8C, $null)
+$auditBefore = Get-F8Length $f8PersistAudit
+[void]$checkProblemMethod.Invoke($f8C, [object[]]@('R30', '[R30] Installed files do not match (one hour later).'))
+[void]$checkProblemMethod.Invoke($f8C, [object[]]@('R29', '[R29] Trust mode Signature: the signature check failed (one hour later).'))
+$f8CAudit = Get-F8Since $f8PersistAudit $auditBefore
+Assert-True ($seededC -eq 1 -and [bool]$takeStart.Invoke($f8C, [object[]]@($persistSid, $false)) -and $f8CAudit -match '\[R30\] Installed files do not match \(one hour later\)' -and $f8CAudit -notmatch '\[R29\]') "F8: after one hour the starts of the SID and the line of R30 left the record; R29 of the instance before is kept ($seededC taken)"
+# Times after now (the clock was set back) and older than the hour are not taken; the record is valid, so no line.
+$future = Get-F8Unix $persistT.AddHours(5)
+$old = Get-F8Unix $persistT.AddHours(-5)
+[IO.File]::WriteAllText($f8Record, ('{"CheckProblems":{"R30":' + $future + ',"R29":' + $old + '},"ActionStarts":{"' + $persistSid + '":[' + ((@($future) * 10 + @($old) * 10) -join ',') + ']}}'), (New-Object Text.UTF8Encoding($false)))
+$f8D = New-F8Instance $persistT
+$auditBefore = Get-F8Length $f8PersistAudit
+Assert-True ([int]$seedAuditLimits.Invoke($f8D, $null) -eq 0 -and (Get-F8Length $f8PersistAudit) -eq $auditBefore -and [bool]$takeStart.Invoke($f8D, [object[]]@($persistSid, $false))) 'F8: times after now and older than the hour are not taken from the record (no line)'
+# Negative: a record that is not in the form that the service writes is not used; both limits start empty and one line says so.
+$unixT = Get-F8Unix $persistT
+$f8BadRecords = @(
+	@(('{"CheckProblems":{},"ActionStarts":{"' + $persistSid + '":[' + ((@($unixT) * 21) -join ',') + ']}}'), '21 starts of one SID'),
+	@(('{"CheckProblems":{"R99":' + $unixT + '},"ActionStarts":{}}'), 'a code that is not a check problem'),
+	@(('{"CheckProblems":{"R31":' + $unixT + '},"ActionStarts":{}}'), 'a code of a request error'),
+	@(('{"CheckProblems":{},"ActionStarts":{"TEST\\user":[' + $unixT + ']}}'), 'a user name instead of a SID'),
+	@(('{"CheckProblems":{},"ActionStarts":{"' + $persistSid + '":["' + $unixT + '"]}}'), 'a time as text'),
+	@(('{"CheckProblems":{},"ActionStarts":{"' + $persistSid + '":[' + $unixT + '.5]}}'), 'a time that is not a whole number'),
+	@(('{"CheckProblems":{},"ActionStarts":{"' + $persistSid + '":[-1]}}'), 'a time before 1970'),
+	@(('{"CheckProblems":{},"ActionStarts":{"' + $persistSid + '":[]}}'), 'a SID without a start'),
+	@(('{"CheckProblems":{},"ActionStarts":{"' + $persistSid + '":[' + $unixT + '],"' + $persistSid + '":[' + $unixT + ']}}'), 'a SID twice'),
+	@(('{"CheckProblems":{"R30":' + $unixT + ',"R30":' + $unixT + '},"ActionStarts":{}}'), 'a code twice'),
+	@('{"ActionStarts":{}}', 'no CheckProblems'),
+	@('{"CheckProblems":{},"ActionStarts":{},"Extra":{}}', 'a further part'),
+	@('{"CheckProblems":{},"CheckProblems":{},"ActionStarts":{}}', 'a part twice'),
+	@('[]', 'no object'),
+	@('{"CheckProblems":{', 'cut off text'),
+	@('', 'an empty file')
+)
+foreach ($bad in $f8BadRecords) {
+	[IO.File]::WriteAllText($f8Record, $bad[0], (New-Object Text.UTF8Encoding($false)))
+	$svc = New-F8Instance $persistT.AddMinutes(5)
+	$auditBefore = Get-F8Length $f8PersistAudit
+	$taken = [int]$seedAuditLimits.Invoke($svc, $null)
+	$line = Get-F8Since $f8PersistAudit $auditBefore
+	Assert-True ($taken -eq 0 -and $line -cmatch 'The record of the hourly limits of the audit log \(Cache\\AuditLimits\.json\) is not in the form that the service writes; both limits start empty\.' -and [bool]$takeStart.Invoke($svc, [object[]]@($persistSid, $false))) "F8: a record with $($bad[1]) is not used; both limits start empty and one line says so"
+}
+[IO.File]::WriteAllText($f8Record, ('{"CheckProblems":{},"ActionStarts":{}}' + (' ' * 60000)), (New-Object Text.UTF8Encoding($false)))
+$auditBefore = Get-F8Length $f8PersistAudit
+Assert-True ([int]$seedAuditLimits.Invoke((New-F8Instance $persistT), $null) -eq 0 -and (Get-F8Since $f8PersistAudit $auditBefore) -match 'is larger than 60000 bytes; both limits start empty\.') 'F8: a record larger than 60000 bytes is not read'
+# A byte 0xFF (Latin-1) is never valid in UTF-8.
+[IO.File]::WriteAllText($f8Record, ('{' + [char]0xFF + '}'), [Text.Encoding]::Latin1)
+$auditBefore = Get-F8Length $f8PersistAudit
+Assert-True ([int]$seedAuditLimits.Invoke((New-F8Instance $persistT), $null) -eq 0 -and (Get-F8Since $f8PersistAudit $auditBefore) -match 'is not readable \(DecoderFallbackException\); both limits start empty\.') 'F8: a record that is not UTF-8 is not used'
+Remove-Item -LiteralPath $f8Record -Force
+New-Item -ItemType Directory -Path $f8Record -Force | Out-Null
+$auditBefore = Get-F8Length $f8PersistAudit
+Assert-True ([int]$seedAuditLimits.Invoke((New-F8Instance $persistT), $null) -eq 0 -and (Get-F8Since $f8PersistAudit $auditBefore) -match 'is a link or a folder; both limits start empty\.') 'F8: a folder in place of the record is not used'
+Remove-Item -LiteralPath $f8Record -Force
+# More callers than fit into MaxCacheLength: the callers with the latest starts are kept, the record stays readable.
+$buildLimits = [SelfX.SelfXService].GetMethod('BuildAuditLimits', $staticFlags)
+$parseLimits = [SelfX.SelfXService].GetMethod('ParseAuditLimits', $staticFlags)
+$manyStarts = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[datetime]]]::new()
+foreach ($i in 1..500) {
+	$list = [System.Collections.Generic.List[datetime]]::new()
+	foreach ($j in 1..20) { $list.Add($persistT.AddSeconds(-60 * $j - $i)) }
+	$manyStarts[('S-1-5-21-1-2-3-' + (20000 + $i))] = $list
+}
+$manyBytes = [byte[]]$buildLimits.Invoke($null, [object[]]@($manyStarts, [System.Collections.Generic.Dictionary[string, datetime]]::new(), 60000))
+$parsedStarts = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.Queue[datetime]]]::new()
+$parsedProblems = [System.Collections.Generic.Dictionary[string, datetime]]::new()
+$parsedOk = [bool]$parseLimits.Invoke($null, [object[]]@([Text.Encoding]::UTF8.GetString($manyBytes), $persistT, $parsedStarts, $parsedProblems))
+Assert-True ($manyBytes.Length -le 60000 -and $parsedOk -and $parsedStarts.Count -gt 100 -and $parsedStarts.ContainsKey('S-1-5-21-1-2-3-20001') -and -not $parsedStarts.ContainsKey('S-1-5-21-1-2-3-20500')) "F8: with more callers than fit into 60000 bytes the record keeps the callers with the latest starts ($($manyBytes.Length) bytes, $($parsedStarts.Count) callers)"
+
+# j) R40: a file of the check that another program holds (every user who may read it can open it without sharing) is one line of fixed text
+#    with R40 in the request log through the rate limit, never a line of the audit log, in every scope; nothing starts (as before); event 4005
+#    as before. A real difference next to it keeps its line of R30 (with the budget of g).
+Assert-True ([string][SelfX.SelfXService].GetField('ReasonFileInUse', $staticFlags).GetValue($null) -ceq 'R40' -and $sourceText.Contains('LogRejected((started ? "" : ReasonTag(ReasonFileInUse)) + "An installed file of SelfX is in use by another program and could not be checked; ''')) 'F8: R40 is one line of fixed text through LogRejected'
+Assert-True ($sourceText -match 'ex\.HResult == unchecked\(\(int\)0x80070020\) \|\| ex\.HResult == unchecked\(\(int\)0x80070021\)') 'F8: a sharing violation (32) and a lock violation (33) are a file in use'
+$f8LockRoot = Join-Path $dataRoot ('F8Lock' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$f8LockInstall = Join-Path $f8LockRoot 'SelfX'
+$f8LockLogs = Join-Path $f8LockRoot 'Logs'
+foreach ($folder in 'SelfX\App\Scripts_to_run', 'SelfX\Config', 'Logs') { New-Item -ItemType Directory -Path (Join-Path $f8LockRoot $folder) -Force | Out-Null }
+Set-Content -LiteralPath (Join-Path $f8LockInstall 'App\Scripts_to_run\F8_Locked.ps1') -Value 'exit 0'
+Set-Content -LiteralPath (Join-Path $f8LockInstall 'App\HealthStatus.ps1') -Value 'exit 0'
+Set-Content -LiteralPath (Join-Path $f8LockInstall 'Config\Tool_Config.xml') -Value '<GUI_Config />'
+Write-LayoutLists $f8LockInstall
+$f8LockSvc = New-Object SelfX.SelfXService(('SelfX.F8Lock.' + [guid]::NewGuid().ToString('N')), $f8LockLogs)
+[SelfX.SelfXService].GetField('installRoot', $instanceFlags).SetValue($f8LockSvc, [string](Join-Path $f8LockInstall 'App'))
+[SelfX.SelfXService].GetField('configRoot', $instanceFlags).SetValue($f8LockSvc, [string](Join-Path $f8LockInstall 'Config'))
+$f8LockEvents = [System.Collections.Generic.List[object[]]]::new()
+[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($f8LockSvc, $f8LockEvents)
+$f8LockAudit = Join-Path $f8LockLogs 'SelfXService.log'
+$f8LockRequests = Join-Path $f8LockLogs 'SelfXService.Requests.log'
+$checkFilesMethod = [SelfX.SelfXService].GetMethod('CheckInstalledFiles', $instanceFlags, $null, [type[]]@([string]), $null)
+$f8LockClock = $f8Now.AddHours(12)
+$f8ClockField.SetValue($f8LockSvc, [Nullable[datetime]]$f8LockClock)
+Assert-True ([bool]$checkFilesMethod.Invoke($f8LockSvc, [object[]]@('F8_Locked.ps1'))) 'F8 (R40): the test installation passes the file check while no file is held'
+$f8R40Line = "^$($sidPattern.TrimStart('^'))\[R40\] An installed file of SelfX is in use by another program and could not be checked; 'F8_Locked\.ps1' was not started\.$"
+$f8HeldCases = @(@('App\Scripts_to_run\F8_Locked.ps1', 'in use: Scripts_to_run/F8_Locked.ps1'), @('Config\SelfX.Config.json', 'check failed: a file is in use'))
+foreach ($case in $f8HeldCases) {
+	# A new window of the security events (10 minutes) and of the request log for each case.
+	$f8LockClock = $f8LockClock.AddMinutes(11)
+	$f8ClockField.SetValue($f8LockSvc, [Nullable[datetime]]$f8LockClock)
+	$f8WindowCount.SetValue($f8LockSvc, 0)
+	$f8WindowStart.SetValue($f8LockSvc, [datetime]$f8LockClock)
+	$f8LockEvents.Clear()
+	$auditBefore = Get-F8Length $f8LockAudit
+	$requestBefore = Get-F8Length $f8LockRequests
+	$layoutArguments = [object[]]@([string](Join-Path $f8LockInstall 'App'), [string](Join-Path $f8LockInstall 'Config'), $null)
+	$held = [IO.File]::Open((Join-Path $f8LockInstall $case[0]), [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+	try {
+		$layoutOk = [bool]$layoutMethod.Invoke($null, $layoutArguments)
+		$heldResults = @(foreach ($scope in 0..3) {
+			$scopeField.SetValue($null, [Enum]::ToObject($scopeField.FieldType, $scope))
+			try { foreach ($i in 1..8) { [bool]$checkFilesMethod.Invoke($f8LockSvc, [object[]]@('F8_Locked.ps1')) } } finally { $scopeField.SetValue($null, [Enum]::ToObject($scopeField.FieldType, 0)) }
+		})
+	}
+	finally { $held.Dispose() }
+	$heldProblems = @($layoutArguments[2])
+	$r38Lines = @((Get-EntryLines (Get-F8Since $f8LockRequests $requestBefore)) | Where-Object { $_ -match '\[R40\] ' })
+	Assert-True (-not $layoutOk -and ($heldProblems -join '; ') -ceq $case[1]) "F8 (R40): a held $($case[0]) is the problem '$($case[1])' ($($heldProblems -join '; '))"
+	Assert-True ($heldResults.Count -eq 32 -and @($heldResults | Where-Object { $_ }).Count -eq 0) "F8 (R40): while another program holds $($case[0]) nothing starts (32 checks in 4 scopes)"
+	Assert-True ($r38Lines.Count -eq $f8MaxRejected -and @($r38Lines | Where-Object { $_ -cnotmatch $f8R40Line }).Count -eq 0) "F8 (R40): of 32 checks with $($case[0]) held $f8MaxRejected lines of fixed text reach the request log ($($r38Lines.Count))"
+	Assert-True ((Get-F8Length $f8LockAudit) -eq $auditBefore) "F8 (R40): a held $($case[0]) adds nothing to the audit log, in every scope"
+	Assert-True (@($f8LockEvents | Where-Object { [int]$_[0] -eq 4005 }).Count -ge 1) "F8 (R40): event 4005 is written as before ($($case[0]))"
+}
+Assert-True ([bool]$checkFilesMethod.Invoke($f8LockSvc, [object[]]@('F8_Locked.ps1'))) 'F8 (R40): the file check passes again when the handle is closed'
+# A real difference next to a held file: the R40 line, and the R30 line without the held file (once an hour in the audit log).
+Add-Content -LiteralPath (Join-Path $f8LockInstall 'App\HealthStatus.ps1') -Value '# changed'
+$f8LockClock = $f8LockClock.AddMinutes(11)
+$f8ClockField.SetValue($f8LockSvc, [Nullable[datetime]]$f8LockClock)
+$f8WindowCount.SetValue($f8LockSvc, 0)
+$f8WindowStart.SetValue($f8LockSvc, [datetime]$f8LockClock)
+$auditBefore = Get-F8Length $f8LockAudit
+$requestBefore = Get-F8Length $f8LockRequests
+$held = [IO.File]::Open((Join-Path $f8LockInstall 'App\Scripts_to_run\F8_Locked.ps1'), [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+try { $mixedResults = @(1..2 | ForEach-Object { [bool]$checkFilesMethod.Invoke($f8LockSvc, [object[]]@('F8_Locked.ps1')) }) } finally { $held.Dispose() }
+$mixedAudit = @((Get-EntryLines (Get-F8Since $f8LockAudit $auditBefore)) | Where-Object { $_ -match '\[R\d\d\] ' })
+$mixedRequest = Get-EntryLines (Get-F8Since $f8LockRequests $requestBefore)
+Assert-True (@($mixedResults | Where-Object { $_ }).Count -eq 0 -and $mixedAudit.Count -eq 1 -and $mixedAudit[0] -match "\[R30\] Installed files do not match SelfX\.Code\.json and SelfX\.Config\.json \(changed: HealthStatus\.ps1\)\. 'F8_Locked\.ps1' was not started\." -and $mixedAudit[0] -notmatch 'in use') "F8 (R40): a real difference next to a held file keeps its R30 line in the audit log, without the held file ($($mixedAudit -join ' / '))"
+Assert-True (@($mixedRequest | Where-Object { $_ -cmatch $f8R40Line }).Count -eq 2 -and @($mixedRequest | Where-Object { $_ -match '\[R30\] Installed files do not match' }).Count -eq 1) 'F8 (R40): both checks write the R40 line to the request log; the second R30 line goes there too (budget of the code)'
+
+[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($sidService, $null)
+$f8ClockField.SetValue($sidService, $null)
+Remove-Item -LiteralPath $tsHide -Force
+
 # Output above the limits: the collected output stays at MaxOutputLength and is marked as cut; a long line is cut at
 # MaxOutputLineLength and marked.
 $big = @('$row = "R" * 99', 'for ($i = 0; $i -lt 400; $i++) { Write-Output $row }', 'exit 0')
 Set-Content -LiteralPath (Join-Path $evScripts 'Out_Big.ps1') -Value $big
-$offset = Get-LogLength
+# F8: the whole output (up to MaxOutputLength) is in the request log; the audit log keeps a short part and the marker.
+$offset = Get-RequestLogLength
+$auditOffset = Get-LogLength
 $answer = Invoke-EventScript 'Out_Big.ps1'
-$part = Get-LogSince $offset
+$part = Get-RequestLogSince $offset
 $lines = Get-EntryLines $part
+$auditBig = Get-EntryLines (Get-LogSince $auditOffset)
+Assert-True (@($auditBig | Where-Object { $_ -ceq ('    ' + ('R' * 99)) }).Count -le 8 -and @($auditBig | Where-Object { $_ -match '^    \[output shortened; the whole output of run [23456789ABCDEFGHJKMNPQRSTVWXYZ]{8} is in SelfXService\.Requests\.log\]$' }).Count -eq 1) 'F8: the audit log keeps at most 8 lines of a large output and the marker'
 $rows = @($lines | Where-Object { $_ -ceq ('    ' + ('R' * 99)) })
 Assert-True (Test-Done $answer '0') "D1: the test script with too much output ends with DONE 0 (got '$answer')"
 Assert-True ($rows.Count -gt 150 -and ($rows.Count * 101) -le $outLimit) "D1: output above $outLimit characters is cut at the limit ($($rows.Count) of 400 lines logged)"
 Assert-True (@($lines | Where-Object { $_ -match "^    \[output cut at $outLimit characters\]$" }).Count -eq 1) 'D1: cut output is marked as cut in the log'
 $long = @(('Write-Output ("L" * {0})' -f ($lineLimit + 500)), 'exit 0')
 Set-Content -LiteralPath (Join-Path $evScripts 'Out_Long.ps1') -Value $long
-$offset = Get-LogLength
+$offset = Get-RequestLogLength
 [void](Invoke-EventScript 'Out_Long.ps1')
-$lines = Get-EntryLines (Get-LogSince $offset)
+$lines = Get-EntryLines (Get-RequestLogSince $offset)
 Assert-True ($lineLimit -gt 0 -and @($lines | Where-Object { $_ -ceq ('    ' + ('L' * $lineLimit) + '...') }).Count -eq 1) "D1: a line longer than MaxOutputLineLength ($lineLimit) is cut and marked with ..."
 $offset = Get-LogLength
 [void](Invoke-EventScript 'Ev_Ok.ps1')
@@ -2766,17 +3790,19 @@ try {
 	Assert-True (Test-Done $answer '0') "S2: the next action runs (got '$answer')"
 	Stop-HoldProcess
 
-	# HEALTH: the JSON of the script stays a valid HEALTH answer.
-	$offset = Get-LogLength
+	# HEALTH: the JSON of the script stays a valid HEALTH answer. F8: the lines of a HEALTH run of a request are in the request log
+	# (rate limited; the window is opened again for this check).
+	[SelfX.SelfXService].GetField('rejectedInWindow', $instanceFlags).SetValue($evService, 0)
+	$offset = Get-RequestLogLength
 	$watch = [Diagnostics.Stopwatch]::StartNew()
 	$answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'Out_HoldHealth.ps1'), 'HealthStatus.ps1', 60, 'TEST\user', $true, ' -OnlyId Disk', $null, $false, $false, $null, $null))
 	$watch.Stop()
-	$afterEnd = Get-AfterEndMs $watch.ElapsedMilliseconds (Get-LogSince $offset)
+	$afterEnd = Get-AfterEndMs $watch.ElapsedMilliseconds (Get-RequestLogSince $offset)
 	Assert-True ($afterEnd -lt $afterEndLimitMs) "R6a: a health run returns at once, the process that held the output was ended ($afterEnd ms after PowerShell ended)"
 	$json = $null
 	if ($answer -like 'HEALTH *') { try { $json = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($answer.Substring(7))) | ConvertFrom-Json } catch { $json = $null } }
 	Assert-True ($null -ne $json -and [string]@($json)[0].Id -ceq 'Disk') "S2: HEALTH still gives valid JSON (got '$($answer.Substring(0, [Math]::Min(40, $answer.Length)))')"
-	Assert-True ((Get-LogSince $offset) -match "\[R33\] Run [23456789ABCDEFGHJKMNPQRSTVWXYZ]{8} of 'HealthStatus\.ps1'") 'R6a: a health run ends the left process too (R33)'
+	Assert-True ((Get-RequestLogSince $offset) -match "\[R33\] Run [23456789ABCDEFGHJKMNPQRSTVWXYZ]{8} of 'HealthStatus\.ps1'") 'R6a: a health run ends the left process too (R33)'
 	Stop-HoldProcess
 
 	# Background check: the same wait, the summary line stays.
@@ -3020,7 +4046,8 @@ function New-C16Service {
 	$terminalField.SetValue($svc, [Nullable[bool]]$false)
 	$events = [System.Collections.Generic.List[object[]]]::new()
 	[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($svc, $events)
-	return [pscustomobject]@{ Service = $svc; Events = $events; Log = (Join-Path $folder 'SelfXService.log') }
+	# F8: rejected requests and their summary line are in the request log; "Service stopped." in the audit log.
+	return [pscustomobject]@{ Service = $svc; Events = $events; Log = (Join-Path $folder 'SelfXService.Requests.log'); AuditLog = (Join-Path $folder 'SelfXService.log') }
 }
 function Send-C16Rejected($Test, [int]$Count, [string]$Request = 'RUN Unknown.ps1') {
 	for ($i = 0; $i -lt $Count; $i++) { [void]$processMethod.Invoke($Test.Service, [object[]]@($Request, 'TEST\user', 'S-1-5-21-1-2-3-1060', $false, [long]-1)) }
@@ -3057,12 +4084,11 @@ try {
 finally { try { $c16b.Service.StopListening() } catch { } }
 Assert-True (((Get-C16Counts $c16b) -join ',') -ceq '4002:15') "B60 b: the stop writes one 4099 with 4002 and 15 (got $((Get-C16Counts $c16b) -join ','))"
 $stopLog = Get-C16Log $c16b
-$summaryAt = -1; $stoppedAt = -1
-for ($i = 0; $i -lt $stopLog.Count; $i++) {
-	if ($summaryAt -lt 0 -and $stopLog[$i] -match 'Rate limit: 5 further rejected request\(s\) in the last minute were not logged\.') { $summaryAt = $i }
-	if ($stopLog[$i] -match 'Service stopped\.') { $stoppedAt = $i }
-}
-Assert-True ($summaryAt -ge 0 -and $stoppedAt -gt $summaryAt) "B60 b: SelfXService.log has 'Rate limit: 5 further rejected request(s) ...' before 'Service stopped.' (lines $summaryAt and $stoppedAt)"
+$stopAudit = @(if (Test-Path -LiteralPath $c16b.AuditLog) { [IO.File]::ReadAllLines($c16b.AuditLog) })
+$summaryLine = @($stopLog | Where-Object { $_ -match 'Rate limit: 5 further rejected request\(s\) in the last minute were not logged\.' } | Select-Object -First 1)
+$stoppedLine = @($stopAudit | Where-Object { $_ -match 'Service stopped\.' } | Select-Object -Last 1)
+Assert-True ($summaryLine.Count -eq 1 -and $stoppedLine.Count -eq 1 -and $summaryLine[0].Substring(0, 19) -le $stoppedLine[0].Substring(0, 19)) "B60 b, F8: SelfXService.Requests.log has 'Rate limit: 5 further rejected request(s) ...' not later than 'Service stopped.' in SelfXService.log ($summaryLine / $stoppedLine)"
+Assert-True (@($stopAudit | Where-Object { $_ -match '\[R12\] |Rate limit: \d+ further' }).Count -eq 0) 'F8: no rejected request and no summary line of them reaches the audit log'
 Assert-True ((Get-C16Summaries $c16b).Count -eq 1) "B60 b: one summary line at the stop, the second stop writes none (got $((Get-C16Summaries $c16b) -join ','))"
 
 # c) 25 rejected RUN, the minute of the log is over, nothing more is sent: the timer writes the summary line, once.
@@ -3115,7 +4141,7 @@ $r1Read = [SelfX.SelfXService].GetMethod('ReadDebugSetting', $r1Flags)
 $r1Refresh = [SelfX.SelfXService].GetMethod('RefreshDebugMode', $instanceFlags)
 $r1IsActive = [SelfX.SelfXService].GetMethod('IsDebugActive', $instanceFlags)
 $r1Operational = [SelfX.SelfXService].GetMethod('IsOperationalEvent', $r1Flags)
-$r1Rotate = [SelfX.SelfXService].GetMethod('RotateDebugLog', $r1Flags)
+$r1Rotate = [SelfX.SelfXService].GetMethod('RotateLogFile', $r1Flags)
 $r1TraceLine = [SelfX.SelfXService].GetMethod('TraceLine', $r1Flags)
 $r1LogTrace = [SelfX.SelfXService].GetMethod('LogTrace', $instanceFlags)
 $r1ReportTrace = [SelfX.SelfXService].GetMethod('ReportTraceLogs', $instanceFlags)
@@ -3123,7 +4149,7 @@ $r1Clean = [SelfX.SafeTree].GetMethod('CleanRunFiles', $r1Flags)
 Assert-True ($null -ne $r1Read -and $null -ne $r1Refresh -and $null -ne $r1IsActive -and $null -ne $r1Rotate -and $null -ne $r1TraceLine -and $null -ne $r1LogTrace -and $null -ne $r1ReportTrace -and $null -ne $r1Clean) 'R1: the service has the functions of debug mode'
 
 # Static: one rights check of a trusted key, the fixed key, no pipe command, the variable after the removal, never in Tool_Config.xml.
-Assert-True (([regex]::Matches($sourceText, 'IsKeyProtected\(key, writerSids, out problem\)')).Count -eq 3 -and ([regex]::Matches($sourceText, 'foreach \(RegistryAccessRule rule in')).Count -eq 1) 'R1: the trust anchor and the diagnostics key share one rights check (IsKeyProtected, no second version)'
+Assert-True (([regex]::Matches($sourceText, 'IsKeyProtected\(key, writerSids, out problem\)')).Count -eq 4 -and ([regex]::Matches($sourceText, 'foreach \(RegistryAccessRule rule in')).Count -eq 1) 'R1: the trust anchor, the diagnostics key, the policy key and (F9) the service key share one rights check (IsKeyProtected, no second version)'
 Assert-True ($sourceText.Contains('const string DiagnosticsKeyPath = @"SOFTWARE\SelfX\Diagnostics";') -and $sourceText.Contains('ReadDebugSetting(RegistryHive.LocalMachine, DiagnosticsKeyPath, TrustAnchorWriterSids, now)')) 'R1: the service reads only HKLM\SOFTWARE\SelfX\Diagnostics with the writers of the trust anchor (SYSTEM, Administrators)'
 Assert-True ($sourceText.Contains('static readonly TimeSpan MaxDebugDuration = TimeSpan.FromHours(72);')) 'R1: at most 72 hours'
 $r1ProcessText = $sourceText.Substring($sourceText.IndexOf('string ProcessRequest('), $sourceText.IndexOf('static bool IsRetryableAppState(') - $sourceText.IndexOf('string ProcessRequest('))
@@ -3178,9 +4204,15 @@ function New-R1Service {
 	[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($svc, $events)
 	[SelfX.SelfXService].GetField('diagnosticsKeyForTest', $instanceFlags).SetValue($svc, [string]$r1Key)
 	[SelfX.SelfXService].GetField('diagnosticsWritersForTest', $instanceFlags).SetValue($svc, $r1Writers)
-	return [pscustomobject]@{ Service = $svc; Events = $events; Folder = $folder; Log = (Join-Path $folder 'SelfXService.log'); Runs = (Join-Path $folder 'Runs') }
+	return [pscustomobject]@{ Service = $svc; Events = $events; Folder = $folder; Log = (Join-Path $folder 'SelfXService.log'); RequestLog = (Join-Path $folder 'SelfXService.Requests.log'); Runs = (Join-Path $folder 'Runs') }
 }
-function Get-R1Log($Test) { if (Test-Path -LiteralPath $Test.Log) { return [IO.File]::ReadAllText($Test.Log, [Text.Encoding]::UTF8) } return '' }
+# F8: the audit log, then the request log (pipe trace, refusals, the whole output of an action).
+function Get-R1Log($Test) {
+	$text = ''
+	foreach ($path in $Test.Log, $Test.RequestLog) { if (Test-Path -LiteralPath $path) { $text += [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8) } }
+	return $text
+}
+function Get-R1AuditLog($Test) { if (Test-Path -LiteralPath $Test.Log) { return [IO.File]::ReadAllText($Test.Log, [Text.Encoding]::UTF8) } return '' }
 function Get-R1Events($Test, [int]$Id) { return , @(@($Test.Events.ToArray()) | Where-Object { [int]$_[0] -eq $Id }) }
 function Get-R1RunFiles($Test) { if (Test-Path -LiteralPath $Test.Runs) { return , @(Get-ChildItem -LiteralPath $Test.Runs -File) } return , @() }
 # Reads the key again at once (as after DebugCheckInterval).
@@ -3415,6 +4447,7 @@ try {
 	[void]$r1ReportTrace.Invoke($r1d.Service, [object[]]@($true))
 	$traceText = Get-R1Log $r1d
 	Assert-True (([regex]::Matches($traceText, 'Trace: request PING')).Count -eq 20 -and $traceText.Contains('Trace: 5 further request(s) in the last minute were not traced (limit).')) 'R1 trace: at most 20 lines per minute, the rest in one summary line (no way around the limits of C16)'
+	Assert-True ((Get-R1AuditLog $r1d) -notmatch 'Trace:') 'F8: the pipe trace and its summary line are in the request log, never in the audit log'
 	$handleText = $sourceText.Substring($sourceText.IndexOf('void HandleConnection('), $sourceText.IndexOf('static bool GetCallerIsAdmin(') - $sourceText.IndexOf('void HandleConnection('))
 	Assert-True ($handleText.Contains('LogTrace(TraceLine(request, response, lastRefusalCode, traceWatch.ElapsedMilliseconds));') -and ([regex]::Matches($sourceText, 'LogTrace\(')).Count -eq 2) 'R1 trace: written only in HandleConnection, through TraceLine'
 
@@ -3436,21 +4469,20 @@ try {
 	$order = @(@($r1e.Events.ToArray()) | Where-Object { [int]$_[0] -in 4016, 4017 } | ForEach-Object { [int]$_[0] })
 	Assert-True (($order -join ',') -ceq '4016,4017') "R1-A2: eight parallel readings write one 4016 and then one 4017 (got $($order -join ','))"
 
-	# k) R1-A1: SelfXService.log.2.old and .3.old go 14 days after their last change once debug mode is off; .old stays with the retention.
+	# k) F8 (before: R1-A1): SelfXService.log.2.old and .3.old, and the older files of SelfXService.Requests.log, are older files of the
+	#    normal rotation (three in every mode). They stay with Log_Retention_Days (default 90 days) like .old; nothing deletes them 14 days
+	#    after the debug mode any more.
 	$r1f = New-R1Service
-	foreach ($name in 'SelfXService.log.old', 'SelfXService.log.2.old', 'SelfXService.log.3.old') { [IO.File]::WriteAllText((Join-Path $r1f.Folder $name), $name) }
-	foreach ($name in 'SelfXService.log.old', 'SelfXService.log.2.old') { [IO.File]::SetLastWriteTimeUtc((Join-Path $r1f.Folder $name), [datetime]::UtcNow.AddDays(-15)) }
-	[IO.File]::SetLastWriteTimeUtc((Join-Path $r1f.Folder 'SelfXService.log.3.old'), [datetime]::UtcNow.AddDays(-13))
+	$r1fNames = @('SelfXService.log.old', 'SelfXService.log.2.old', 'SelfXService.log.3.old', 'SelfXService.Requests.log.old', 'SelfXService.Requests.log.2.old', 'SelfXService.Requests.log.3.old')
+	foreach ($name in $r1fNames) { [IO.File]::WriteAllText((Join-Path $r1f.Folder $name), $name); [IO.File]::SetLastWriteTimeUtc((Join-Path $r1f.Folder $name), [datetime]::UtcNow.AddDays(-15)) }
+	foreach ($name in 'SelfXService.log.3.old', 'SelfXService.Requests.log.3.old') { [IO.File]::SetLastWriteTimeUtc((Join-Path $r1f.Folder $name), [datetime]::UtcNow.AddDays(-100)) }
 	$cleanupLogs = [SelfX.SelfXService].GetMethod('CleanupLogs')
-	Set-R1Value ([datetime]::UtcNow.AddHours(1).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture))
-	[void](Update-R1 $r1f)
-	[void]$cleanupLogs.Invoke($r1f.Service, $null)
-	Assert-True ((Test-Path -LiteralPath (Join-Path $r1f.Folder 'SelfXService.log.2.old')) -and (Test-Path -LiteralPath (Join-Path $r1f.Folder 'SelfXService.log.3.old'))) 'R1-A1: while debug mode is on, its older files stay'
 	Set-R1Value $null
 	[void](Update-R1 $r1f)
 	[void]$cleanupLogs.Invoke($r1f.Service, $null)
-	Assert-True (-not (Test-Path -LiteralPath (Join-Path $r1f.Folder 'SelfXService.log.2.old')) -and (Test-Path -LiteralPath (Join-Path $r1f.Folder 'SelfXService.log.3.old')) -and (Test-Path -LiteralPath (Join-Path $r1f.Folder 'SelfXService.log.old'))) 'R1-A1: after debug mode .2.old (15 days) goes, .3.old (13 days) stays, .old stays with Log_Retention_Days'
-	Assert-True ((Get-R1Log $r1f) -match 'Log housekeeping: 1 older file\(s\) of the debug mode deleted \(14 days after their last change\)\.') 'R1-A1: the housekeeping names the deleted debug files'
+	$r1fLeft = @($r1fNames | Where-Object { Test-Path -LiteralPath (Join-Path $r1f.Folder $_) })
+	Assert-True (($r1fLeft -join ',') -ceq 'SelfXService.log.old,SelfXService.log.2.old,SelfXService.Requests.log.old,SelfXService.Requests.log.2.old') "F8: older files of 15 days stay after the debug mode, files older than Log_Retention_Days go (left: $($r1fLeft -join ', '))"
+	Assert-True ($null -eq [SelfX.SelfXService].GetMethod('CleanupDebugLogFiles', $instanceFlags) -and $sourceText -notmatch 'CleanupDebugLogFiles\s*\(') 'F8: the cleanup of the older files of the debug mode (R1-A1) is gone (only the history names it)'
 
 	# l) F3: a last change of the key in the future (the clock was turned back after the value was set) is invalid: off, the problem
 	#    logged once, no 4016 at every reading. Within 5 minutes it still counts (small clock differences).
@@ -3530,7 +4562,7 @@ try {
 	[SelfX.SelfXService].GetField('diagnosticsKeyForTest', $instanceFlags).SetValue($r1i.Service, [string]$r1InstallKey)
 	Assert-True ($created -eq 'created' -and (Update-R1 $r1i) -and (Get-R1Events $r1i 4016).Count -eq 1 -and (Get-R1Events $r1i 4018).Count -eq 0) "F2: the key of the installation with only the value set switches debug mode on without 4018 ($created)"
 
-	# i) D4: rotation in debug mode with three older files; normal mode unchanged.
+	# i) D4, F8: rotation with three older files, in every mode and for both logs.
 	$rotRoot = Join-Path $dataRoot ('R1Rotate' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 	New-Item -ItemType Directory -Path $rotRoot -Force | Out-Null
 	$rotLog = Join-Path $rotRoot 'SelfXService.log'
@@ -3540,7 +4572,22 @@ try {
 	[IO.File]::WriteAllText($rotLog, 'new')
 	[void]$r1Rotate.Invoke($null, [object[]]@([string]$rotLog))
 	Assert-True ([IO.File]::ReadAllText("$rotRoot\SelfXService.log.3.old") -ceq 'SelfXService.log.old' -and @(Get-ChildItem -LiteralPath $rotRoot).Count -eq 3) 'R1 rotation: never more than three older files'
-	Assert-True ($sourceText.Contains('const long MaxDebugLogBytes = 16 * 1024 * 1024;') -and $sourceText.Contains('const int DebugLogOldFiles = 3;') -and $sourceText.Contains('const long MaxLogBytes = 5 * 1024 * 1024;') -and $sourceText.Contains('info.Length > (debug ? MaxDebugLogBytes : MaxLogBytes)')) 'R1 rotation: 16 MB and three older files in debug mode, 5 MB and one .old otherwise (named constants)'
+	Assert-True (-not $sourceText.Contains('MaxDebugLogBytes') -and $sourceText.Contains('const int LogOldFiles = 3;') -and $sourceText.Contains('const long MaxLogBytes = 5 * 1024 * 1024;') -and $sourceText -match 'if \(info\.Exists && info\.Length > MaxLogBytes\)\s*\{\s*RotateLogFile\(path\);') 'F8: 5 MB and three older files in every mode (named constants), the debug mode does not enlarge the log'
+	# F8: both logs rotate through WriteLogEntry: a file above MaxLogBytes becomes .old, the older files move one number up.
+	$rotSvcRoot = Join-Path $dataRoot ('R1RotSvc' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+	New-Item -ItemType Directory -Path $rotSvcRoot -Force | Out-Null
+	$rotSvc = New-Object SelfX.SelfXService(('SelfX.F8Rotate.' + [guid]::NewGuid().ToString('N')), $rotSvcRoot)
+	$writeEntry = [SelfX.SelfXService].GetMethod('WriteLogEntry', $instanceFlags)
+	$maxLogBytes = [long][SelfX.SelfXService].GetField('MaxLogBytes', $staticFlags).GetValue($null)
+	foreach ($logName in 'SelfXService.log', 'SelfXService.Requests.log') {
+		$logPath = Join-Path $rotSvcRoot $logName
+		foreach ($n in '.old', '.2.old', '.3.old') { [IO.File]::WriteAllText("$logPath$n", "$logName$n") }
+		$stream = [IO.File]::Create($logPath); try { $stream.SetLength($maxLogBytes + 1) } finally { $stream.Dispose() }
+		[void]$writeEntry.Invoke($rotSvc, [object[]]@($logName, 'F8 rotation test'))
+		Assert-True ((Get-Item -LiteralPath "$logPath.old").Length -eq $maxLogBytes + 1 -and [IO.File]::ReadAllText("$logPath.2.old") -ceq "$logName.old" -and [IO.File]::ReadAllText("$logPath.3.old") -ceq "$logName.2.old" -and [IO.File]::ReadAllText($logPath) -match '  F8 rotation test\r?\n\z' -and -not (Test-Path -LiteralPath "$logPath.4.old")) "F8: $logName rotates at MaxLogBytes and keeps three older files"
+	}
+	$rotOther = @(Get-ChildItem -LiteralPath $rotSvcRoot -File | Where-Object { $_.Name -notlike 'SelfXService.log*' -and $_.Name -notlike 'SelfXService.Requests.log*' })
+	Assert-True ($rotOther.Count -eq 0) 'F8: the rotation writes no other file'
 }
 finally {
 	if ($null -eq $r1SavedDebug) { Remove-Item Env:\SELFX_DEBUG -ErrorAction SilentlyContinue } else { $env:SELFX_DEBUG = $r1SavedDebug }
@@ -3974,6 +5021,23 @@ try {
 	# The pause per user is shared with RUN of the same script.
 	Assert-True ((Invoke-AppRequest "APPRETRY $failedId") -ceq 'BUSY') 'APPRETRY: the same user must wait before the next retry'
 	Assert-True ((Invoke-AppRequest 'RUN SelfX_Apps_RetryInstall.ps1') -ceq 'BUSY') 'APPRETRY: the pause also applies to RUN of the script'
+	# F10: the app retry has the same gate and queue as RUN. B is refused (R19) while A holds the slot; after A's action the freed slot is
+	# kept for B: the app retry of C is BUSY with R37, the one of B passes the checks.
+	[SelfX.SelfXService].GetField('rejectedWindowStart', $instanceFlags).SetValue($appService, [datetime]::UtcNow)
+	[SelfX.SelfXService].GetField('rejectedInWindow', $instanceFlags).SetValue($appService, 0)
+	$appLogFile = Join-Path $logDirectory 'SelfXService.Requests.log'
+	$appLogFrom = [IO.File]::ReadAllText($appLogFile).Length
+	$appHeld = [string]$tryEnterSlot.Invoke($appService, [object[]]@('S-1-5-21-1-2-3-1005', [Enum]::Parse($slotKindType, 'Action'), $false))
+	$appB = Invoke-AppRequest "APPRETRY $failedId" $true 'TEST\appB' 'S-1-5-21-1-2-3-1006'
+	[void]$leaveSlot.Invoke($appService, [object[]]@('S-1-5-21-1-2-3-1005', [Enum]::Parse($slotKindType, 'Action')))
+	$appC = Invoke-AppRequest "APPRETRY $failedId" $true 'TEST\appC' 'S-1-5-21-1-2-3-1007'
+	$appBTurn = Invoke-AppRequest "APPRETRY $failedId" $true 'TEST\appB' 'S-1-5-21-1-2-3-1006'
+	$appAdded = [IO.File]::ReadAllText($appLogFile).Substring($appLogFrom)
+	Assert-True ($appHeld -ceq 'Taken' -and $appB -ceq 'BUSY' -and $appAdded -match '\[R19\] Busy: app retry from TEST\\appB refused\.') "F10: an app retry while the slot is taken is BUSY with R19 ('$appB')"
+	Assert-True ($appC -ceq 'BUSY' -and $appAdded -match '\[R37\] Busy: app retry from TEST\\appC refused \(the free slot is kept for another caller') "F10: while the slot is kept for B, the app retry of C is BUSY with R37 ('$appC')"
+	Assert-True ($appBTurn -cnotin $notStarted -and $appBTurn -notlike 'DONE*') "F10: B's app retry takes its turn and ends at the file check (got '$appBTurn')"
+	# C waits in the queue and does not ask again here.
+	Clear-TurnState $appService
 
 	# SELFX_APP_ID reaches the script only from the service, and only for an action with a valid ID; an inherited value is removed.
 	$appScript = 'if ("$env:SELFX_APP_ID" -ceq ''' + $failedId + ''') { exit 7 } elseif ("$env:SELFX_APP_ID") { exit 8 } else { exit 0 }'
@@ -4183,7 +5247,9 @@ Start-Sleep -Milliseconds (($pauseSeconds + 1) * 1000)
 $b15After = [string]$processMethod.Invoke($whenService, [object[]]@('HEALTH', 'TEST\b15', $b15User, $false, [long]-1))
 Assert-True ($b15After -cne 'BUSY') "R6b-R3 (B-15): the full check of the same user after the pause ($pauseSeconds s + 1 s) is not BUSY (got '$b15After')"
 # C17: the repair of the row Applications (When="NotOK") with the row in Error or Pending is started while a HEALTH request of another user
-# waits for a health run in progress (the test holds healthLock): the repair is not BUSY.
+# waits for a health run in progress (the test holds healthLock): the repair is not BUSY. F10: a caller that waits for a check does not hold a
+# repair back (R38 only while another caller waits for an action); the queue starts empty here.
+Clear-TurnState $whenService
 $null = $healthLockWhen.Wait(0)
 $c17Wait = $null
 try {
@@ -4191,7 +5257,7 @@ try {
 	Start-Sleep -Milliseconds 1000
 	Assert-True (-not $c17Wait.Handle.IsCompleted) 'R6b-R3 (C17): the HEALTH request of another user waits for the health run in progress'
 	foreach ($c17Status in 'Error', 'Pending') {
-		Set-WhenCache ('[{"Id":"Applications","Name":"","Status":"' + $c17Status + '"}]')
+		Set-WhenCache ('[{"Id":"Applications","Name":"","Status":"' + $c17Status + '","CheckedAt":"<checked>"}]')
 		$c17Run = Invoke-WhenRequest 'RUN W_Apps.ps1'
 		Assert-True (Test-WhenAllowed $c17Run) "R6b-R3 (C17): Applications $c17Status, the repair is started while a HEALTH request waits (got '$c17Run')"
 	}
@@ -4218,7 +5284,7 @@ if ($null -ne $dueMethod -and $null -ne $noteMethod -and $null -ne $runStartedFi
 		@([datetime]::MinValue, $t0, 15, $true, 'without any result'))) {
 		Assert-True (([bool]$dueMethod.Invoke($null, [object[]]@($case[0], $case[1], [int]$case[2]))) -eq $case[3]) "R6b-R6: due = $($case[3]) $($case[4])"
 	}
-	function Get-NotDueLines { if (-not (Test-Path -LiteralPath $whenLog)) { return @() }; return @([IO.File]::ReadAllLines($whenLog) | Where-Object { $_ -match 'Background health check not due yet' }) }
+	function Get-NotDueLines { if (-not (Test-Path -LiteralPath $whenAuditLog)) { return @() }; return @([IO.File]::ReadAllLines($whenAuditLog) | Where-Object { $_ -match 'Background health check not due yet' }) }
 	$runStartedField.SetValue($whenService, $false)
 	$notDueBefore = @(Get-NotDueLines).Count
 	[void]$noteMethod.Invoke($whenService, [object[]]@($t0, 15))
@@ -4259,9 +5325,10 @@ Assert-True ($loopText.Contains('DateTime last = GetLastFullCheck(lastBackground
 Assert-True (([regex]::Matches($loopText, 'GetLastWriteTimeUtc\(cacheFile\)')).Count -eq 1 -and $loopText.IndexOf('GetLastWriteTimeUtc(cacheFile)') -lt $loopText.IndexOf('while (!stopping)')) 'Background check: the time of the status cache is read once, before the loop'
 Assert-True ($sourceText -match 'if \(string\.IsNullOrEmpty\(healthFilter\)\)\s*\{\s*WriteInventory\(text\);\s*Interlocked\.Exchange\(ref lastFullHealthTicks, DateTime\.UtcNow\.Ticks\);\s*\}' -and ([regex]::Matches($sourceText, 'Interlocked\.Exchange\(ref lastFullHealthTicks')).Count -eq 1) 'Background check: only a successful full run sets the time of the last full check'
 
-# R6b-R9: HEALTH and RUN at the same time, with real processes. A health run takes healthLock as the HEALTH branch does and runs a test check
-# that needs five seconds; meanwhile a RUN of another user takes runLock as the RUN branch does and ends with DONE 0. Both runs have their
-# own job object, both slots are free afterwards, and the status cache is valid JSON (only the health run writes it).
+# R6b-R9: a health run and a repair run at the same time in StartScript, with real processes. A health run takes healthLock and runs a test
+# check that needs five seconds; meanwhile a repair takes runLock directly and ends with DONE 0. Both runs have their own job object, both
+# slots are free afterwards, and the status cache is valid JSON (only the health run writes it). (This test takes the locks itself and checks the run
+# level only; F10 test case 3 covers a RUN next to a check through the gate TryEnterSlot.)
 $healthLockEv = [SelfX.SelfXService].GetField('healthLock', $instanceFlags).GetValue($evService)
 $runLockEv = [SelfX.SelfXService].GetField('runLock', $instanceFlags).GetValue($evService)
 $runJobsEv = [SelfX.SelfXService].GetField('runJobs', $instanceFlags).GetValue($evService)
@@ -4700,24 +5767,263 @@ if ($null -ne $privType) {
 	$probe.Dispose()
 }
 
+# --- F9: the name of the pipe. Any local user can create a pipe under the fixed name while the service is stopped. The service never joins
+# it (FirstPipeInstance) and never depends on it: its first instance gets a fallback name (the fixed name, a dot, 32 lower-case hexadecimal
+# characters from the cryptographic random number generator; FirstPipeInstance and the same ACL) and the name is published in the service
+# key (tested in a key of the current user, protected like the trust anchor plus the test account). Every pipe of the test denies network
+# access (S-1-5-2) and allows only the current account; test pipe names only.
+Add-Type -AssemblyName System.IO.Pipes.AccessControl
+$f9Root = 'Software\SelfXServiceTest_' + [guid]::NewGuid().ToString('N')
+$f9Key = "$f9Root\Service"
+$f9Writers = [string[]]@('S-1-5-18', 'S-1-5-32-544', $currentSid)
+$f9Hkcu = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::CurrentUser, [Microsoft.Win32.RegistryView]::Registry64)
+$f9WriteName = [SelfX.SelfXService].GetMethod('WritePipeName', $staticFlags)
+$f9NewName = [SelfX.SelfXService].GetMethod('NewFallbackPipeName', $staticFlags)
+$f9Publish = [SelfX.SelfXService].GetMethod('PublishPipeName', $instanceFlags)
+Assert-True ($null -ne $f9WriteName -and $null -ne $f9NewName -and $null -ne $f9Publish) 'F9: the service has WritePipeName, NewFallbackPipeName and PublishPipeName'
+function New-F9PipeSecurity {
+	$security = New-Object System.IO.Pipes.PipeSecurity
+	$security.AddAccessRule((New-Object System.IO.Pipes.PipeAccessRule((New-Object System.Security.Principal.SecurityIdentifier('S-1-5-2')), [System.IO.Pipes.PipeAccessRights]::FullControl, [System.Security.AccessControl.AccessControlType]::Deny)))
+	$security.AddAccessRule((New-Object System.IO.Pipes.PipeAccessRule((New-Object System.Security.Principal.SecurityIdentifier($currentSid)), [System.IO.Pipes.PipeAccessRights]::FullControl, [System.Security.AccessControl.AccessControlType]::Allow)))
+	return $security
+}
+function New-F9ServerPipe([string]$Name, [int]$Instances = 1) {
+	# A pipe of "another process": created first (FirstPipeInstance), so nobody joins it unnoticed.
+	return [System.IO.Pipes.NamedPipeServerStreamAcl]::Create($Name, [IO.Pipes.PipeDirection]::InOut, $Instances, [IO.Pipes.PipeTransmissionMode]::Byte, [IO.Pipes.PipeOptions]'Asynchronous, FirstPipeInstance', 0, 0, (New-F9PipeSecurity))
+}
+function Set-F9Key([hashtable]$Extra = @{}, $Value = $null, [switch]$Missing) {
+	# The test key: rights like the trust anchor plus full control for the current account, Extra rules, and the value PipeName.
+	try { $f9Hkcu.DeleteSubKeyTree($f9Key, $false) } catch { Write-Verbose "F9: no key to remove ($($_.Exception.GetType().Name))." }
+	if ($Missing) { return }
+	$key = $f9Hkcu.CreateSubKey($f9Key)
+	try { if ($null -ne $Value) { $key.SetValue('PipeName', $Value, [Microsoft.Win32.RegistryValueKind]::String) } } finally { $key.Dispose() }
+	$security = New-Object System.Security.AccessControl.RegistrySecurity
+	$security.SetAccessRuleProtection($true, $false)
+	foreach ($sid in $f9Writers) {
+		$security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier($sid)), [System.Security.AccessControl.RegistryRights]::FullControl, 'ContainerInherit', 'None', 'Allow')))
+	}
+	$security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-545')), [System.Security.AccessControl.RegistryRights]::ReadKey, 'ContainerInherit', 'None', 'Allow')))
+	foreach ($sid in $Extra.Keys) {
+		$security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier($sid)), [System.Security.AccessControl.RegistryRights]$Extra[$sid], 'ContainerInherit', 'None', 'Allow')))
+	}
+	$key = $f9Hkcu.OpenSubKey($f9Key, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [System.Security.AccessControl.RegistryRights]'ChangePermissions, ReadKey')
+	try { $key.SetAccessControl($security) } finally { $key.Dispose() }
+}
+function Get-F9Value {
+	$key = $f9Hkcu.OpenSubKey($f9Key, $false)
+	if ($null -eq $key) { return $null }
+	try { return $key.GetValue('PipeName', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames) } finally { $key.Dispose() }
+}
+function Invoke-F9Write([string]$Name, [string[]]$Writers = $f9Writers) {
+	$arguments = [object[]]@([Microsoft.Win32.RegistryHive]::CurrentUser, [string]$f9Key, $Writers, $Name, $false)
+	$problem = $f9WriteName.Invoke($null, $arguments)
+	return [pscustomobject]@{ Problem = [string]$problem; Unsafe = [bool]$arguments[4] }
+}
+function New-F9Service([string]$Name, [switch]$NoKey) {
+	$folder = Join-Path $dataRoot ('F9Logs' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+	New-Item -ItemType Directory -Path $folder -Force | Out-Null
+	$svc = New-Object SelfX.SelfXService($Name, $folder)
+	$events = [System.Collections.Generic.List[object[]]]::new()
+	[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($svc, $events)
+	if (-not $NoKey) {
+		[SelfX.SelfXService].GetField('serviceKeyForTest', $instanceFlags).SetValue($svc, [string]$f9Key)
+		[SelfX.SelfXService].GetField('serviceKeyWritersForTest', $instanceFlags).SetValue($svc, $f9Writers)
+	}
+	return [pscustomobject]@{ Service = $svc; Events = $events; Log = (Join-Path $folder 'SelfXService.log') }
+}
+function Get-F9Log($Test) { if (Test-Path -LiteralPath $Test.Log) { return [IO.File]::ReadAllText($Test.Log, [Text.Encoding]::UTF8) } return '' }
+function Get-F9Events($Test, [int]$Id) { return , @(@($Test.Events.ToArray()) | Where-Object { [int]$_[0] -eq $Id }) }
+function Invoke-F9Request([string]$Name, [string]$Request) {
+	$client = $null
+	try {
+		$client = New-Object System.IO.Pipes.NamedPipeClientStream('.', $Name, [System.IO.Pipes.PipeDirection]::InOut,
+			[System.IO.Pipes.PipeOptions]::Asynchronous, [System.Security.Principal.TokenImpersonationLevel]::Identification)
+		$client.Connect(3000)
+		Send-TestBytes $client ($Request + "`n")
+		return Read-TestAnswer $client 5000
+	}
+	catch { return '' }
+	finally { if ($client) { $client.Dispose() } }
+}
+function Wait-F9Value([string]$Before, [int]$TimeoutMs = 8000) {
+	$watch = [Diagnostics.Stopwatch]::StartNew()
+	while ($watch.ElapsedMilliseconds -lt $TimeoutMs) {
+		$value = Get-F9Value
+		if ($null -ne $value -and "$value" -cne $Before) { return "$value" }
+		Start-Sleep -Milliseconds 100
+	}
+	return "$(Get-F9Value)"
+}
+
+# a) Static: the fallback name, the key, one rights check, the order of the instances and the wake-up.
+Assert-True ($sourceText.Contains('const string ServiceKeyPath = @"SOFTWARE\SelfX\Service";') -and $sourceText.Contains('const string PipeNameValueName = "PipeName";') -and $sourceText.Contains('const int EventServiceKeyUnsafe = 4020;')) 'F9: the key HKLM\SOFTWARE\SelfX\Service, the value PipeName and event 4020 are named constants'
+Assert-True ($sourceText.Contains('const int FallbackPipeNameRandomLength = 32;') -and $sourceText.Contains('RandomNumberGenerator.GetHexString(FallbackPipeNameRandomLength, true)') -and $sourceText.Contains('const int MaxFallbackPipeNameAttempts = 3;')) 'F9: a fallback name has 32 lower-case hexadecimal characters (128 bits) of the cryptographic random number generator; a collision takes a new name (at most 3 per round)'
+Assert-True ($sourceText.Contains('const PipeOptions firstOptions = PipeOptions.Asynchronous | PipeOptions.FirstPipeInstance;') -and ([regex]::Matches($sourceText, 'CreatePipeInstance\((pipeName|fallback), firstOptions, security\)')).Count -eq 2 -and ([regex]::Matches($sourceText, 'CreatePipeInstance\(')).Count -eq 4 -and ([regex]::Matches($sourceText, 'NamedPipeServerStreamAcl\.Create\(')).Count -eq 1) 'F9: the fixed name and every fallback name are created with FirstPipeInstance; one factory of instances'
+$f9Loop = $sourceText.Substring($sourceText.IndexOf('void ListenLoop()'), $sourceText.IndexOf('static NamedPipeServerStream CreatePipeInstance(') - $sourceText.IndexOf('void ListenLoop()'))
+$f9Next = $f9Loop.IndexOf('server = CreatePipeInstance(currentPipeName, PipeOptions.Asynchronous, security);')
+Assert-True ($f9Next -gt $f9Loop.IndexOf('current.WaitForConnection();') -and $f9Next -lt $f9Loop.IndexOf('current.Dispose();') -and $f9Next -lt $f9Loop.IndexOf('NamedPipeServerStream connection = current;') -and $f9Loop.Contains('server = CreateFirstPipeInstance(security);') -and $f9Loop.IndexOf('PublishPipeName();') -gt $f9Loop.IndexOf('server = CreateFirstPipeInstance(security);')) 'F9: a further instance is created only while the own instance still exists (also after a failed wait); without an own instance the next one is a first instance; the name is published after the instance exists'
+Assert-True ($sourceText.Contains('new NamedPipeClientStream(".", currentPipeName, PipeDirection.InOut, PipeOptions.None, TokenImpersonationLevel.Anonymous)') -and ([regex]::Matches($sourceText, 'new NamedPipeClientStream\(')).Count -eq 1) 'F9: the wake-up of StopListening connects to the own name with the impersonation level Anonymous (the only client of the service)'
+$f9WriteText = $sourceText.Substring($sourceText.IndexOf('static string WritePipeName('), 1200)
+Assert-True ($f9WriteText.Contains('baseKey.OpenSubKey(subKey, RegistryKeyPermissionCheck.ReadWriteSubTree, RegistryRights.ReadKey | RegistryRights.SetValue)') -and $f9WriteText.IndexOf('IsKeyProtected(key, writerSids, out problem)') -gt 0 -and $f9WriteText.IndexOf('IsKeyProtected(key, writerSids, out problem)') -lt $f9WriteText.IndexOf('key.SetValue(PipeNameValueName, name, RegistryValueKind.String);') -and -not $f9WriteText.Contains('CreateSubKey')) 'F9: the service writes the name only into an existing key, opened with the rights to read and to set a value only, after the rights check on the same handle; it never creates the key'
+Assert-True (([regex]::Matches($sourceText, 'RegistryKeyPermissionCheck\.ReadWriteSubTree')).Count -eq 1 -and ([regex]::Matches($sourceText, '\.SetValue\(')).Count -eq 1 -and $sourceText -notmatch 'CreateSubKey\(|DeleteValue\(|DeleteSubKey|\.SetAccessControl\(') 'F9: the value PipeName is the only registry value the service writes (one handle with write access, no key created, deleted or given other rights)'
+Assert-True ($sourceText.Contains('else if (securityEventsEnabled && string.Equals(pipeName, DefaultPipeName, StringComparison.Ordinal))') -and $sourceText.Contains('WritePipeName(RegistryHive.LocalMachine, ServiceKeyPath, TrustAnchorWriterSids, name, out unsafeKey)')) 'F9: only the service under the Service Control Manager with the fixed name writes HKLM, with the writers of the trust anchor'
+$f9ProcessText = $sourceText.Substring($sourceText.IndexOf('string ProcessRequest('), $sourceText.IndexOf('static bool IsRetryableAppState(') - $sourceText.IndexOf('string ProcessRequest('))
+Assert-True ($f9ProcessText -notmatch 'currentPipeName|PipeNameValueName|serviceKey|NewFallbackPipeName') 'F9: no request reads or sets the pipe name'
+$f9Assigned = @([regex]::Matches($sourceText, 'currentPipeName\s*=(?!=)\s*([^;]*);') | ForEach-Object { $_.Groups[1].Value })
+Assert-True ($f9Assigned.Count -eq 3 -and @($f9Assigned | Where-Object { $_ -cnotin @('pipeName', 'fallback') }).Count -eq 0) "F9: the name of the own instances is only the fixed name or a fallback name of the service ($($f9Assigned -join ', '))"
+Assert-True ($Script:SelfXFallbackPipeNamePattern -ceq '^SelfX\.Service\.[0-9a-f]{32}\z' -and $sourceText.Contains('public const string DefaultPipeName = "SelfX.Service";')) 'F9: the client accepts exactly the form of a fallback name of SelfX.Service'
+$f9Names = @(for ($i = 0; $i -lt 50; $i++) { [string]$f9NewName.Invoke($null, [object[]]@('SelfX.Service')) })
+Assert-True (@($f9Names | Where-Object { $_ -cmatch $Script:SelfXFallbackPipeNamePattern }).Count -eq 50 -and @($f9Names | Select-Object -Unique).Count -eq 50) "F9: 50 fallback names have the form of the client and are all different ($($f9Names[0]))"
+
+try {
+	# b) WritePipeName: a missing key is not created; a protected key gets the value; a key that another account may change or owns gets nothing.
+	Set-F9Key -Missing
+	$write = Invoke-F9Write 'SelfX.Service.0123456789abcdef0123456789abcdef'
+	$missingKey = $f9Hkcu.OpenSubKey($f9Key, $false)
+	Assert-True ($write.Problem -ceq 'the key is missing' -and -not $write.Unsafe -and $null -eq $missingKey) "F9 key: a missing key is a problem without 4020 and is not created ($($write.Problem))"
+	if ($missingKey) { $missingKey.Dispose() }
+	Set-F9Key
+	$write = Invoke-F9Write 'SelfX.Service.0123456789abcdef0123456789abcdef'
+	$valueKind = $null
+	$checkKey = $f9Hkcu.OpenSubKey($f9Key, $false)
+	try { $valueKind = $checkKey.GetValueKind('PipeName') } finally { $checkKey.Dispose() }
+	Assert-True ($write.Problem -eq '' -and -not $write.Unsafe -and (Get-F9Value) -ceq 'SelfX.Service.0123456789abcdef0123456789abcdef' -and $valueKind -eq [Microsoft.Win32.RegistryValueKind]::String) "F9 key: a protected key gets the name as REG_SZ ($($write.Problem))"
+	foreach ($unsafe in @(@('S-1-5-32-545', 'SetValue'), @('S-1-5-11', 'FullControl'), @('S-1-1-0', 'CreateSubKey'), @('S-1-5-32-545', 'ChangePermissions'))) {
+		Set-F9Key -Extra @{ $unsafe[0] = $unsafe[1] } -Value 'before'
+		$write = Invoke-F9Write 'SelfX.Service.0123456789abcdef0123456789abcdef'
+		Assert-True ($write.Unsafe -and $write.Problem -ceq "the key can be changed by $($unsafe[0])" -and (Get-F9Value) -ceq 'before') "F9 key: $($unsafe[0]) with $($unsafe[1]) makes the key unsafe, nothing is written ($($write.Problem))"
+	}
+	Set-F9Key -Value 'before'
+	$write = Invoke-F9Write 'SelfX.Service.0123456789abcdef0123456789abcdef' ([string[]]@('S-1-5-18', 'S-1-5-32-544'))
+	Assert-True ($write.Unsafe -and $write.Problem -match '^the key is owned by ' -and (Get-F9Value) -ceq 'before') "F9 key: a key owned by a normal account is unsafe, nothing is written ($($write.Problem))"
+
+	# c) PublishPipeName: an unsafe key gets nothing, one log line and 4020; a test instance without the test key (no Service Control
+	# Manager, a test pipe name) writes nothing at all.
+	Set-F9Key -Extra @{ 'S-1-5-32-545' = 'SetValue' } -Value 'before'
+	$f9c = New-F9Service ('SelfX.F9Test.' + [guid]::NewGuid().ToString('N'))
+	[SelfX.SelfXService].GetField('currentPipeName', $instanceFlags).SetValue($f9c.Service, 'SelfX.F9Test.0123456789abcdef0123456789abcdef')
+	[void]$f9Publish.Invoke($f9c.Service, $null)
+	$f9cEvents = Get-F9Events $f9c 4020
+	Assert-True ((Get-F9Value) -ceq 'before' -and $f9cEvents.Count -eq 1 -and "$($f9cEvents[0][1])" -eq 'Warning' -and [string]$f9cEvents[0][2][0] -match 'does not publish its pipe name' -and (Get-F9Log $f9c) -match 'is not published in HKLM\\SOFTWARE\\SelfX\\Service \(the key can be changed by S-1-5-32-545\)') "F9 publish: an unsafe key gets nothing, a log line and one 4020 (events: $($f9cEvents.Count))"
+	$f9n = New-F9Service ('SelfX.F9Test.' + [guid]::NewGuid().ToString('N')) -NoKey
+	[void]$f9Publish.Invoke($f9n.Service, $null)
+	Assert-True ((Get-F9Log $f9n) -notmatch 'published' -and (Get-F9Events $f9n 4020).Count -eq 0) 'F9 publish: a test instance (no Service Control Manager, a test pipe name) publishes nothing'
+
+	# d) Another process holds the fixed name (with a stale fallback name of an earlier start in the key). The service serves on a new
+	# fallback name, publishes it, logs it and writes 4001; a client of the fixed name reaches only the other process; the stop wakes the
+	# own listener on the fallback name and never connects to the other process.
+	$f9Pipe = 'SelfX.F9Test.' + [guid]::NewGuid().ToString('N')
+	$f9Stale = $f9Pipe + '.' + ('0' * 32)
+	Set-F9Key -Value $f9Stale
+	$squatter = New-F9ServerPipe $f9Pipe 4
+	$f9d = New-F9Service $f9Pipe
+	$f9dStopped = $false
+	try {
+		$f9d.Service.StartListening()
+		$published = Wait-F9Value $f9Stale
+		Assert-True ($published -cmatch ('^' + [regex]::Escape($f9Pipe) + '\.[0-9a-f]{32}\z') -and $published -cne $f9Stale) "F9: with the fixed name held, the service publishes a new fallback name ('$published')"
+		Assert-True ([string][SelfX.SelfXService].GetField('currentPipeName', $instanceFlags).GetValue($f9d.Service) -ceq $published) 'F9: the own instances use the published name'
+		Assert-True ((Invoke-F9Request $published 'PING') -like 'PONG *') 'F9: the service answers on the fallback name'
+		$f9dLog = Get-F9Log $f9d
+		Assert-True ($f9dLog.Contains("is already in use by another process or cannot be created (UnauthorizedAccessException); the service accepts connections on the fallback name '$published'.") -and $f9dLog.Contains("The pipe name '$published' is published in HKLM\SOFTWARE\SelfX\Service (PipeName).")) 'F9: the log names the held fixed name, the fallback name and its publication'
+		$f9dEvents = Get-F9Events $f9d 4001
+		Assert-True ($f9dEvents.Count -eq 1 -and "$($f9dEvents[0][1])" -eq 'Error' -and [string]$f9dEvents[0][2][0] -match 'already in use by another process; the service accepts connections on a fallback name' -and [string]$f9dEvents[0][2][0] -notmatch [regex]::Escape($published)) "F9: one 4001 with the fallback (fixed text, without the name; got $($f9dEvents.Count))"
+		$squatWait = $squatter.WaitForConnectionAsync()
+		$watch = [Diagnostics.Stopwatch]::StartNew()
+		$f9d.Service.StopListening()
+		$f9dStopped = $true
+		$listenerThread = [SelfX.SelfXService].GetField('listener', $instanceFlags).GetValue($f9d.Service)
+		Assert-True ($watch.ElapsedMilliseconds -lt 5000 -and $null -ne $listenerThread -and -not $listenerThread.IsAlive) "F9: the stop wakes the listener on the fallback name ($($watch.ElapsedMilliseconds) ms)"
+		Start-Sleep -Milliseconds 300
+		Assert-True (-not $squatWait.IsCompleted) 'F9: the stop never connects to the pipe of the other process'
+		$fixedClient = New-Object System.IO.Pipes.NamedPipeClientStream('.', $f9Pipe, [System.IO.Pipes.PipeDirection]::InOut, [System.IO.Pipes.PipeOptions]::None, [System.Security.Principal.TokenImpersonationLevel]::Identification)
+		try { $fixedClient.Connect(2000) } catch { Write-Verbose "F9: no connection to the fixed name ($($_.Exception.GetType().Name))." }
+		Assert-True ($squatWait.Wait(3000)) 'F9: a client of the fixed name reaches the other process (the window of an older version; the client of this version checks the server)'
+		$fixedClient.Dispose()
+	}
+	finally {
+		if (-not $f9dStopped) { try { $f9d.Service.StopListening() } catch { Write-Verbose "F9: stop failed ($($_.Exception.GetType().Name))." } }
+		$squatter.Dispose()
+	}
+
+	# e) The fixed name is free: the service uses it, publishes it in place of a stale fallback name, and writes no 4001.
+	$f9Free = 'SelfX.F9Test.' + [guid]::NewGuid().ToString('N')
+	Set-F9Key -Value ($f9Free + '.' + ('a' * 32))
+	$f9e = New-F9Service $f9Free
+	try {
+		$f9e.Service.StartListening()
+		$published = Wait-F9Value ($f9Free + '.' + ('a' * 32))
+		Assert-True ($published -ceq $f9Free -and (Invoke-F9Request $f9Free 'PING') -like 'PONG *' -and (Get-F9Events $f9e 4001).Count -eq 0) "F9: with the fixed name free, the service uses it and replaces a stale fallback name by it ('$published')"
+	}
+	finally { try { $f9e.Service.StopListening() } catch { Write-Verbose "F9: stop failed ($($_.Exception.GetType().Name))." } }
+
+	# f) The key that Install.ps1 creates (Set-SelfXServiceKey, here below HKCU with the test account as owner and writer) is accepted by the
+	# service and read by the client (Get-SelfXPublishedPipeName).
+	$f9InstallAst = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Install.ps1'), [ref]$null, [ref]$null)
+	foreach ($name in 'Test-SelfXServiceKeyState', 'Set-SelfXServiceKey') {
+		$definition = $f9InstallAst.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
+		Assert-True ($null -ne $definition) "F9: Install.ps1 defines $name"
+		if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
+	}
+	Set-F9Key -Missing
+	$created = Set-SelfXServiceKey -Hive CurrentUser -SubKey $f9Key -OwnerSid $currentSid -FullControlSids $f9Writers
+	$write = Invoke-F9Write 'SelfX.Service.0123456789abcdef0123456789abcdef'
+	$read = Get-SelfXPublishedPipeName -Hive CurrentUser -KeyPath $f9Key -WriterSids $f9Writers
+	Assert-True ($created -eq 'created' -and $write.Problem -eq '' -and $read -ceq 'SelfX.Service.0123456789abcdef0123456789abcdef') "F9: the key of Install.ps1 is written by the service and read by the client ($created, '$($write.Problem)', '$read')"
+}
+finally {
+	try { $f9Hkcu.DeleteSubKeyTree($f9Root, $false) } catch { Write-Verbose "F9: test key not removed ($($_.Exception.GetType().Name))." }
+	$f9Hkcu.Dispose()
+}
+
+# g) The wake-up of StopListening with the impersonation level Anonymous: a pipe under the name of the listener (here a test pipe and a test
+# instance that was not started) can impersonate the service only as the anonymous token, never as its account. Control: the same pipe with
+# a client of the level Impersonation gets the token of the account, so the check would see it.
+function Test-F9Impersonation($Server) {
+	$seen = @{ Ran = $false; Sid = ''; Level = ''; Refused = $false }
+	try {
+		$Server.RunAsClient({
+				$seen.Ran = $true
+				try {
+					$identity = [Security.Principal.WindowsIdentity]::GetCurrent($true)
+					if ($identity) { $seen.Sid = "$($identity.User.Value)"; $seen.Level = "$($identity.ImpersonationLevel)"; $identity.Dispose() }
+				}
+				catch [System.Security.SecurityException] { $seen.Refused = $true }
+			})
+	}
+	catch { Write-Verbose "F9: no impersonation ($($_.Exception.GetType().Name))." }
+	return [pscustomobject]$seen
+}
+$f9Control = 'SelfX.F9Wake.' + [guid]::NewGuid().ToString('N')
+$controlServer = New-F9ServerPipe $f9Control
+try {
+	$controlWait = $controlServer.WaitForConnectionAsync()
+	$controlClient = New-Object System.IO.Pipes.NamedPipeClientStream('.', $f9Control, [System.IO.Pipes.PipeDirection]::InOut, [System.IO.Pipes.PipeOptions]::None, [System.Security.Principal.TokenImpersonationLevel]::Impersonation)
+	$controlClient.Connect(2000); $controlClient.Dispose()
+	[void]$controlWait.Wait(3000)
+	$control = Test-F9Impersonation $controlServer
+	Assert-True ($control.Ran -and $control.Sid -ceq $currentSid -and $control.Level -eq 'Impersonation') "F9 control: a client of the level Impersonation lets the pipe act as its account ($($control.Sid), $($control.Level))"
+}
+finally { $controlServer.Dispose() }
+$f9Wake = 'SelfX.F9Wake.' + [guid]::NewGuid().ToString('N')
+$wakeServer = New-F9ServerPipe $f9Wake
+try {
+	$wakeService = (New-F9Service ('SelfX.F9Unused.' + [guid]::NewGuid().ToString('N')) -NoKey).Service
+	[SelfX.SelfXService].GetField('currentPipeName', $instanceFlags).SetValue($wakeService, $f9Wake)
+	[SelfX.SelfXService].GetField('firstPipeInstanceCreated', $instanceFlags).SetValue($wakeService, $true)
+	$wakeWait = $wakeServer.WaitForConnectionAsync()
+	$wakeService.StopListening()
+	Assert-True ($wakeWait.Wait(3000)) 'F9: StopListening connects to the current name of the listener (currentPipeName)'
+	$wake = Test-F9Impersonation $wakeServer
+	Assert-True ($wake.Ran -and $wake.Refused -and $wake.Sid -eq '' -and $wake.Level -eq '') "F9: the wake-up client allows only the anonymous token, never the account of the service (ran $($wake.Ran), sid '$($wake.Sid)', level '$($wake.Level)')"
+}
+finally { $wakeServer.Dispose() }
+
 $service = New-Object SelfX.SelfXService($pipeName, $logDirectory)
 $silent = New-Object System.Collections.Generic.List[object]
 try {
-	# 0. N3: another process already owns the pipe name. The service must not join it (FirstPipeInstance): it logs the
-	#    problem, keeps retrying, and serves as soon as the name is free.
-	$squatter = New-Object System.IO.Pipes.NamedPipeServerStream($pipeName, [IO.Pipes.PipeDirection]::InOut, 254, [IO.Pipes.PipeTransmissionMode]::Byte, [IO.Pipes.PipeOptions]::Asynchronous)
-	try {
-		$service.StartListening()
-		Start-Sleep -Milliseconds 2500
-		$logPath = Join-Path $logDirectory 'SelfXService.log'
-		$logText = if (Test-Path -LiteralPath $logPath) { [IO.File]::ReadAllText($logPath) } else { '' }
-		Assert-True ($logText -match 'already in use by another process') 'N3: the service logs that the pipe name is already in use'
-	}
-	finally { $squatter.Dispose() }
-	Start-Sleep -Milliseconds 2500
-	Assert-True ((Invoke-TestRequest 'PING') -like 'PONG *') 'N3: the service answers as soon as the pipe name is free'
-	$logText = [IO.File]::ReadAllText($logPath)
-	Assert-True ($logText -match 'is free now') 'N3: the service logs that the pipe name is free'
+	$service.StartListening()
+	Start-Sleep -Milliseconds 500
 
 	# 1. Basic answer.
 	Assert-True ((Invoke-TestRequest 'PING') -like 'PONG *') 'PING answers PONG'
@@ -4762,6 +6068,32 @@ try {
 	}
 	finally { $big.Dispose() }
 	Assert-True (($bigAnswer -ne $null) -and ($bigAnswer -notlike 'PONG*')) "An oversized request is rejected (answer: '$bigAnswer')"
+
+	# 5b. F10: a client at the impersonation level Anonymous. The service cannot read its SID, so it gets nothing but PING and STATUS (R36);
+	#     before, it got the shared key "user:unknown" next to its own SID and could take the run slot again under it. The window connects
+	#     at the level Identification (SelfXServiceClient.ps1), at which the service reads the SID (R10 for an unknown command, not R36).
+	[SelfX.SelfXService].GetField('rejectedWindowStart', $instanceFlags).SetValue($service, [datetime]::UtcNow)
+	[SelfX.SelfXService].GetField('rejectedInWindow', $instanceFlags).SetValue($service, 0)
+	$anonymousLog = Join-Path $logDirectory 'SelfXService.Requests.log'
+	$anonymousFrom = if (Test-Path -LiteralPath $anonymousLog) { [IO.File]::ReadAllText($anonymousLog).Length } else { 0 }
+	$anonymousAnswers = @{}
+	foreach ($request in @('RUN Unknown_F10.ps1', 'HEALTH', 'PING', 'STATUS')) {
+		$anonymous = New-Object System.IO.Pipes.NamedPipeClientStream('.', $pipeName, [System.IO.Pipes.PipeDirection]::InOut,
+			[System.IO.Pipes.PipeOptions]::Asynchronous, [System.Security.Principal.TokenImpersonationLevel]::Anonymous)
+		try {
+			$anonymous.Connect(3000)
+			Send-TestBytes $anonymous ($request + "`n")
+			$anonymousAnswers[$request] = Read-TestAnswer $anonymous 5000
+		}
+		catch { $anonymousAnswers[$request] = 'EXCEPTION ' + $_.Exception.GetType().Name }
+		finally { $anonymous.Dispose() }
+	}
+	$identifiedAnswer = Invoke-TestRequest 'NOPE_F10'
+	$anonymousAdded = [IO.File]::ReadAllText($anonymousLog).Substring($anonymousFrom)
+	Assert-True ($anonymousAnswers['RUN Unknown_F10.ps1'] -ceq 'ERROR Action is not allowed' -and $anonymousAnswers['HEALTH'] -ceq 'ERROR Action is not allowed') "F10: RUN and HEALTH of an Anonymous client are refused (RUN '$($anonymousAnswers['RUN Unknown_F10.ps1'])', HEALTH '$($anonymousAnswers['HEALTH'])')"
+	Assert-True (([regex]::Matches($anonymousAdded, '\[R36\] Rejected request from a caller without a readable SID')).Count -eq 2) "F10: both refusals of the Anonymous client are logged with R36 ($(([regex]::Matches($anonymousAdded, '\[R36\] ')).Count))"
+	Assert-True ($anonymousAnswers['PING'] -like 'PONG *' -and ($anonymousAnswers['STATUS'] -like 'STATUS *' -or $anonymousAnswers['STATUS'] -ceq 'UNAVAILABLE TerminalServer')) "F10: PING and STATUS still answer an Anonymous client (PING '$($anonymousAnswers['PING'])', STATUS '$("$($anonymousAnswers['STATUS'])".Split(' ')[0])')"
+	Assert-True ($identifiedAnswer -ceq 'ERROR Unknown command' -and $anonymousAdded -match '\[R10\] Rejected unknown command from ' -and ([regex]::Matches($anonymousAdded, '\[R36\] ')).Count -eq 2) "F10: a client at the level Identification (as the window) is identified: R10, not R36 ('$identifiedAnswer')"
 
 	# 6. The service still works.
 	Assert-True ((Invoke-TestRequest 'PING') -like 'PONG *') 'PING answers PONG at the end'
@@ -5068,6 +6400,180 @@ $answer = Invoke-Q2Request 'HEALTH Disk'
 Assert-True ($answer -like 'ERROR *' -and (Get-Q2Reads 'Tool_Config.xml') -eq 1) "R7-R: HEALTH reads Tool_Config.xml once up to its first refusal ($answer, $(Get-Q2Reads 'Tool_Config.xml') reads)"
 Assert-True ($null -eq $q2Scope.GetValue($null)) 'R7-R: the scope of a HEALTH request is removed'
 Remove-Item -LiteralPath (Join-Path $q2App 'HealthStatus.ps1')
+
+# --- F7: once its first instance exists, the listener always holds a pipe instance of its own, so no other process can create the
+# pipe under its name (FirstPipeInstance of the probe below fails). A client that connects and closes before the service waits on the
+# instance (ERROR_NO_DATA) costs no pause: the instance is reset (DisconnectNamedPipe) and waits again. Own test instance and pipe name;
+# the listener is held between the creation of the next instance and its wait by taking limitLock (EnterUser of the connection before).
+$f7Root = Join-Path ([IO.Path]::GetTempPath()) ('SelfXPipeTestF7_' + [guid]::NewGuid().ToString('N'))
+$f7Logs = Join-Path $f7Root 'Logs'
+New-Item -ItemType Directory -Path $f7Logs -Force | Out-Null
+$f7NoDataField = [SelfX.SelfXService].GetField('ErrorNoDataHResult', $staticFlags)
+$f7NoData = if ($null -ne $f7NoDataField) { [int]$f7NoDataField.GetValue($null) } else { 0 }
+Assert-True ($f7NoData -eq [int]0x800700E8) ('F7: the service has the HResult of ERROR_NO_DATA (0x800700E8, got 0x{0:X8})' -f $f7NoData)
+# .NET reports a client that connected and closed before the wait as IOException with that HResult (the listener catches exactly this).
+$f7ProbeName = 'SelfX.Test.' + [guid]::NewGuid().ToString('N')
+$f7ProbeServer = New-Object System.IO.Pipes.NamedPipeServerStream($f7ProbeName, [IO.Pipes.PipeDirection]::InOut, 1, [IO.Pipes.PipeTransmissionMode]::Byte, [IO.Pipes.PipeOptions]::Asynchronous)
+try {
+	$f7ProbeClient = New-Object System.IO.Pipes.NamedPipeClientStream('.', $f7ProbeName, [IO.Pipes.PipeDirection]::InOut)
+	$f7ProbeClient.Connect(3000)
+	$f7ProbeClient.Dispose()
+	$f7Thrown = $null
+	try { $f7ProbeServer.WaitForConnection() } catch { $f7Thrown = $_.Exception.GetBaseException() }
+	Assert-True ($f7Thrown -is [IO.IOException] -and $f7Thrown.HResult -eq $f7NoData) "F7: .NET reports a client that closed before the wait as IOException with ERROR_NO_DATA (got $(if ($f7Thrown) { $f7Thrown.GetType().Name + ' 0x' + $f7Thrown.HResult.ToString('X8') } else { 'no exception' }))"
+}
+finally { $f7ProbeServer.Dispose() }
+# 'held' when a pipe with FirstPipeInstance cannot be created under the name of the test instance (the service holds an instance),
+# 'free' when it can (the takeover of F7; the probe pipe is closed at once), otherwise the type of the error.
+function Test-F7PipeName {
+	try {
+		$probe = New-Object System.IO.Pipes.NamedPipeServerStream($pipeName, [IO.Pipes.PipeDirection]::InOut, [IO.Pipes.NamedPipeServerStream]::MaxAllowedServerInstances,
+			[IO.Pipes.PipeTransmissionMode]::Byte, ([IO.Pipes.PipeOptions]::Asynchronous -bor [IO.Pipes.PipeOptions]::FirstPipeInstance))
+		$probe.Dispose()
+		return 'free'
+	}
+	catch {
+		$base = $_.Exception.GetBaseException()
+		if ($base -is [UnauthorizedAccessException]) { return 'held' }
+		return $base.GetType().Name
+	}
+}
+# F8: the line of a closed client and listener errors go to SelfXService.Requests.log; both logs are read.
+function Get-F7Log {
+	$text = ''
+	foreach ($name in @('SelfXService.log', 'SelfXService.Requests.log')) {
+		$path = Join-Path $f7Logs $name
+		if (Test-Path -LiteralPath $path) { $text += [IO.File]::ReadAllText($path) }
+	}
+	return $text
+}
+# New-TestClient and Invoke-TestRequest use $pipeName: the test instance gets a name of its own, the main name is restored afterwards.
+$f7MainPipeName = $pipeName
+$pipeName = 'SelfX.Test.' + [guid]::NewGuid().ToString('N')
+$f7Service = New-Object SelfX.SelfXService($pipeName, $f7Logs)
+$f7LimitLock = [SelfX.SelfXService].GetField('limitLock', $instanceFlags).GetValue($f7Service)
+$f7Loops = New-Object System.Collections.Generic.List[object]
+$f7Stop = New-Object System.Threading.ManualResetEvent($false)
+try {
+	$f7Service.StartListening()
+	$f7Ready = $false
+	for ($i = 0; $i -lt 30 -and -not $f7Ready; $i++) { if ((Invoke-TestRequest 'PING' 2000) -like 'PONG *') { $f7Ready = $true } else { Start-Sleep -Milliseconds 100 } }
+	Assert-True $f7Ready 'F7: the test instance answers PING'
+	Assert-True ((Test-F7PipeName) -ceq 'held') 'F7: while the service listens, no other pipe can be created under its name'
+
+	# 1. ERROR_NO_DATA: connection A is held at EnterUser; a second client connects to the next instance and closes before the service
+	#    waits on it; A ends too. The next instance exists already (the second client connects), and after the release the service never
+	#    leaves the name without an instance (before: dispose and 1 s pause, during which the name was free).
+	$f7Held = $null
+	$f7Gap = $null
+	$f7GapConnected = $false
+	[Threading.Monitor]::Enter($f7LimitLock)
+	try {
+		$f7Held = New-TestClient
+		try { $f7Gap = New-TestClient; $f7GapConnected = $true } catch { $f7GapConnected = $false }
+		if ($f7Gap) { $f7Gap.Dispose(); $f7Gap = $null }
+		$f7Held.Dispose()
+		$f7Held = $null
+	}
+	finally {
+		[Threading.Monitor]::Exit($f7LimitLock)
+		if ($f7Gap) { $f7Gap.Dispose() }
+		if ($f7Held) { $f7Held.Dispose() }
+	}
+	Assert-True $f7GapConnected 'F7: the next instance exists before a connection is handed off (a second client connects while the first one is held)'
+	$f7States = New-Object System.Collections.Generic.List[string]
+	$watch = [Diagnostics.Stopwatch]::StartNew()
+	while ($watch.ElapsedMilliseconds -lt 1500) { $f7States.Add((Test-F7PipeName)); Start-Sleep -Milliseconds 30 }
+	$f7NotHeld = @($f7States | Where-Object { $_ -cne 'held' })
+	Assert-True ($f7States.Count -gt 10 -and $f7NotHeld.Count -eq 0) "F7: after a client closed before it was accepted the service holds its pipe name all the time ($($f7States.Count) probes over 1.5 s, not held: $($f7NotHeld -join ', '))"
+	$answer = Invoke-TestRequest 'PING' 3000
+	Assert-True ($answer -like 'PONG *') "F7: PING answers after a client closed before it was accepted (answer: '$answer')"
+	$f7Text = Get-F7Log
+	Assert-True ($f7Text -match 'A connection was closed by its client before the service accepted it; the pipe waits again\.') 'F7: the service logs the client that closed before it was accepted'
+	Assert-True ($f7Text -notmatch 'Listener error') 'F7: a client that closed before it was accepted is no listener error (no pause of 1 s)'
+
+	# 2. ERROR_PIPE_CONNECTED: a client connects to the next instance before the service waits on it and sends PING at once; it is a
+	#    good connection and is answered.
+	$f7Held = $null
+	$f7Early = $null
+	[Threading.Monitor]::Enter($f7LimitLock)
+	try {
+		$f7Held = New-TestClient
+		try { $f7Early = New-TestClient; Send-TestBytes $f7Early "PING`n" } catch { if ($f7Early) { $f7Early.Dispose() }; $f7Early = $null }
+		$f7Held.Dispose()
+		$f7Held = $null
+	}
+	finally {
+		[Threading.Monitor]::Exit($f7LimitLock)
+		if ($f7Held) { $f7Held.Dispose() }
+	}
+	$f7EarlyAnswer = $null
+	if ($f7Early) { try { $f7EarlyAnswer = Read-TestAnswer $f7Early 5000 } finally { $f7Early.Dispose() } }
+	Assert-True ($f7EarlyAnswer -like 'PONG *') "F7: a client that connected before the service waited on the instance is served (answer: '$f7EarlyAnswer')"
+
+	# 3. Two loops connect and close as fast as they can (the attack of F7 without a second pipe); every PING of a client with the
+	#    timeout of the window (Connect 3000 ms) is answered. The log line of the closed clients is rate limited.
+	for ($t = 0; $t -lt 2; $t++) {
+		$shell = [powershell]::Create()
+		[void]$shell.AddScript({
+			param($Name, $Stop)
+			$count = 0
+			while (-not $Stop.WaitOne(0)) {
+				$client = New-Object System.IO.Pipes.NamedPipeClientStream('.', $Name, [System.IO.Pipes.PipeDirection]::InOut)
+				try { $client.Connect(50); $count++ } catch { $null = $_ } finally { $client.Dispose() }
+			}
+			return $count
+		}).AddArgument($pipeName).AddArgument($f7Stop)
+		$f7Loops.Add([pscustomobject]@{ Shell = $shell; Handle = $shell.BeginInvoke() })
+	}
+	Start-Sleep -Milliseconds 300
+	$f7Pings = 0
+	$f7Slowest = 0
+	for ($i = 0; $i -lt 5; $i++) {
+		$watch = [Diagnostics.Stopwatch]::StartNew()
+		if ((Invoke-TestRequest 'PING' 5000) -like 'PONG *') { $f7Pings++ }
+		if ($watch.ElapsedMilliseconds -gt $f7Slowest) { $f7Slowest = $watch.ElapsedMilliseconds }
+		Start-Sleep -Milliseconds 200
+	}
+	[void]$f7Stop.Set()
+	$f7Opened = 0
+	foreach ($loop in $f7Loops) {
+		if ($loop.Handle.AsyncWaitHandle.WaitOne(10000)) { $f7Opened += [int](@($loop.Shell.EndInvoke($loop.Handle)) | Select-Object -Last 1) } else { $loop.Shell.Stop() }
+		$loop.Shell.Dispose()
+	}
+	$f7Loops.Clear()
+	Assert-True ($f7Opened -gt 50) "F7: the loops connected and closed ($f7Opened connections)"
+	Assert-True ($f7Pings -eq 5) "F7: while the loops connect and close, every PING is answered within the client timeout ($f7Pings of 5, slowest $f7Slowest ms)"
+	$f7Text = Get-F7Log
+	$f7ClosedLines = ([regex]::Matches($f7Text, 'closed by its client before the service accepted it')).Count
+	Assert-True ($f7Text -notmatch 'Listener error') 'F7: the loops cause no listener error and no pause'
+	Assert-True ($f7ClosedLines -ge 1 -and $f7ClosedLines -le 20) "F7: the line for a client that closed before it was accepted is rate limited (1 to 20 per minute, got $f7ClosedLines)"
+	Assert-True ((Test-F7PipeName) -ceq 'held') 'F7: after the loops the service still holds its pipe name'
+	Write-Output "F7: $f7Opened connections of two loops; 5 PING, the slowest in $f7Slowest ms."
+}
+finally {
+	[void]$f7Stop.Set()
+	foreach ($loop in $f7Loops) { try { [void]$loop.Handle.AsyncWaitHandle.WaitOne(10000); $loop.Shell.Dispose() } catch { $null = $_ } }
+	try { $f7Service.StopListening() } catch { $null = $_ }
+	$pipeName = $f7MainPipeName
+	Remove-Item -LiteralPath $f7Root -Recurse -Force -ErrorAction SilentlyContinue
+}
+# Static: the next instance is created before a connection is refused, closed or handed off and before an instance with another error is
+# closed; FirstPipeInstance only while the service holds no instance; the wait after ERROR_NO_DATA has no pause.
+function Get-F7Body([string]$Signature) {
+	$start = $sourceText.IndexOf($Signature, [StringComparison]::Ordinal)
+	if ($start -lt 0) { return '' }
+	$end = $sourceText.IndexOf("`n        }", $start, [StringComparison]::Ordinal)
+	if ($end -lt 0) { return '' }
+	return $sourceText.Substring($start, $end - $start)
+}
+$sourceText = Get-SelfXServiceSourceText
+$f7Listen = Get-F7Body 'void ListenLoop()'
+$f7Next = $f7Listen.IndexOf('server = CreatePipeInstance(currentPipeName, PipeOptions.Asynchronous, security);', [StringComparison]::Ordinal)
+Assert-True ($f7Next -gt 0 -and $f7Next -lt $f7Listen.IndexOf('Interlocked.Increment(ref activeConnections)', [StringComparison]::Ordinal) -and $f7Next -lt $f7Listen.IndexOf('connection.Dispose();', [StringComparison]::Ordinal) -and $f7Next -lt $f7Listen.IndexOf('new Thread(', [StringComparison]::Ordinal) -and $f7Next -lt $f7Listen.IndexOf('current.Dispose();', [StringComparison]::Ordinal)) 'F7: ListenLoop creates the next instance before a connection is refused, closed or handed off, and before an instance with a listener error is closed'
+Assert-True ($f7Listen -match 'if \(server == null\)\s*\{[^}]*server = CreateFirstPipeInstance\(security\);') 'F7: FirstPipeInstance only for the first instance, while the service holds none (F9: CreateFirstPipeInstance)'
+$f7NoDataPath = [regex]::Match($f7Listen, 'catch \(IOException ex\) when \(ex\.HResult == ErrorNoDataHResult && !stopping\)[\s\S]*?continue;').Value
+Assert-True ($f7NoDataPath.Contains('DisconnectNamedPipe(current.SafePipeHandle)') -and $f7NoDataPath.Contains('server = current;') -and $f7NoDataPath.Contains('LogRejected(') -and -not $f7NoDataPath.Contains('Sleep') -and -not $f7NoDataPath.Contains('Dispose')) 'F7: after ERROR_NO_DATA the instance is reset and waits again, without a pause and without closing it'
 
 if ($script:errors.Count -gt 0) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }
