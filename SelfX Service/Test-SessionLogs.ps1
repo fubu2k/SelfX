@@ -32,6 +32,7 @@
     3.1.5    2026-12-06  fubu2k               Ticket path of the session report: Send-SelfXSessionReport passes Cc to Outlook and to the mailto fallback, an
                                               invalid Cc is left out; the window uses the ticket subject, the head of a ticket and the Cc of the target
                                               only with the ticket on (static); without the ticket the subject starts with [SelfX] (static)
+    3.1.6    2026-12-06  fubu2k               Ticket path test: the owner of the test file comes from a stub (elevated runner); a report of another owner is not taken
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -574,6 +575,10 @@ try {
 	[IO.File]::WriteAllText($mailFile, 'report', $utf8)
 	& {
 		$script:outlookCalls = @(); $script:manualCalls = @(); $script:outlookFails = $false
+		# An elevated runner (CI) makes Administrators the owner of new files: the owner is given by a stub, so the test does not depend
+		# on how it runs; the last check below proves that a report of another owner is not taken.
+		$mailOwner = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+		function Get-SelfXItemOwnerSid { param($Path) if ($Path -eq $mailFile) { return $mailOwner }; throw 'unexpected path' }
 		function New-SelfXOutlookMail { param($To, $Subject, $Body, $Attachment, $Cc) if ($script:outlookFails) { throw 'no COM' }; $script:outlookCalls += [pscustomobject]@{ To = $To; Cc = $Cc; Subject = $Subject } }
 		function Start-SelfXManualMail { param($To, $Subject, $Body, $Attachment, $CutNote, $Cc) $script:manualCalls += [pscustomobject]@{ To = $To; Cc = $Cc; Subject = $Subject } }
 		$r = Send-SelfXSessionReport -Folder $mailFolder -To 'it@example.com' -Cc 'cc@example.com' -Subject '[SelfX Session logs] DEV1' -Body 'b'
@@ -589,6 +594,10 @@ try {
 		$script:manualCalls = @()
 		$null = Send-SelfXSessionReport -Folder $mailFolder -To 'it@example.com' -Subject 's' -Body 'b'
 		Assert-Equal "$($script:manualCalls[0].Cc)" '' 'ticket off: no Cc'
+		function Get-SelfXItemOwnerSid { param($Path) return 'S-1-5-21-1000-1000-1000-1001' }
+		$script:manualCalls = @(); $script:outlookCalls = @()
+		$r = Send-SelfXSessionReport -Folder $mailFolder -To 'it@example.com' -Subject 's' -Body 'b'
+		Assert-Equal "$($r.Status)|$($script:outlookCalls.Count)|$($script:manualCalls.Count)" 'NotFound|0|0' 'ticket path: a session report of another owner is not taken and no e-mail is opened'
 	}
 	$mailBody = $guiText.Substring($guiText.IndexOf('Function Invoke-SelfXSessionReportMail'), 3500)
 	Assert-Equal ($mailBody -match 'If\(\$Ticket_Available -and \$Contact -and \$Contact\.Target\)') $true 'ticket path: only with the ticket on'
