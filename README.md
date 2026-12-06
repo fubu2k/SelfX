@@ -124,6 +124,8 @@ SelfX Service can start scripts with SYSTEM rights, so it is built with care:
 - **Checked programs.** The service and the starter are built once and checked by hash during installation;
   nothing is compiled on the device. AppLocker hash rules and App Control for Business (WDAC) are supported.
 - **Tested.** Every pull request builds the programs and runs the tests and a security-focused script analysis.
+- **Findings fixed.** Version 3.1.2 fixes security findings that were found and fixed with Claude Security. The
+  [changelog](CHANGELOG.en.md) describes the changes.
 
 Details: [security model](SelfX%20Service/README.en.md#security-model) and [architecture](docs/Architecture.md).
 Report vulnerabilities privately as described in the [security policy](SECURITY.en.md).

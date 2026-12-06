@@ -128,6 +128,8 @@ SelfX Service kann Skripte mit SYSTEM-Rechten starten. Deshalb ist es mit Sorgfa
   Gerät wird nichts kompiliert. AppLocker-Hash-Regeln und App Control for Business (WDAC) werden unterstützt.
 - **Getestet.** Jeder Pull Request baut die Programme und führt die Tests und eine Skriptanalyse mit
   Sicherheitsregeln aus.
+- **Funde behoben.** Version 3.1.2 behebt Sicherheitsfunde, die mit Claude Security gefunden und behoben wurden. Das
+  [Änderungsprotokoll](CHANGELOG.md) beschreibt die Änderungen.
 
 Mehr dazu: [Sicherheitsmodell](SelfX%20Service/README.md#sicherheitsmodell) und [Architektur](docs/de/Architecture.md).
 Sicherheitslücken meldest du vertraulich, wie in der [Sicherheitsrichtlinie](SECURITY.md) beschrieben.
