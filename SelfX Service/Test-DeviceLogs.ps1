@@ -10,7 +10,7 @@
     Module autoloading is disabled and SystemRoot points to a non-existent folder.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DeviceLogs.ps1
 .NOTES
-    Version: 3.1.7
+    Version: 3.1.8
     History:
     3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
                                        Support_Mail); an address that is not one plain address is not used.
@@ -35,6 +35,9 @@
     3.1.6  2026-12-04  fubu2k          R5b-R: SelfX above the profile folder is a junction: the report adds nothing from it; the order of the
                                        places without SelfXEnvironment.ps1 (background runspace) comes from the mode of the caller, fail closed
     3.1.7  2026-12-05  fubu2k          The German name of Q_Device_SendLogs is the one of D_Device_SendLogs (one name per action, the list shows it once)
+    3.1.8  2026-12-06  fubu2k          F1 (data folder): Reports or the user folder that Users may change is refused (exit code 1, nothing written
+                                       or deleted); the cleaning leaves such a folder of another user alone; Test-SafeFolder with a file and a
+                                       missing folder
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -532,6 +535,40 @@ try {
     Assert-Equal @(Get-ChildItem -LiteralPath $target).Count 1 'Nothing written through the junction'
     [IO.Directory]::Delete($junction)
     $junction = $null
+
+    # F1: a folder that another account may change (here Users with Modify) is never used by SYSTEM: no report, nothing deleted.
+    # Folders of this account with inherited rules of the test folder pass (this account counts as trusted, like SYSTEM in production).
+    [void][IO.Directory]::CreateDirectory($userFolder)
+    Set-Content -LiteralPath (Join-Path $userFolder 'DeviceLogs-OLD-2.zip') -Value 'previous'
+    Assert-Equal (Test-SafeFolder -Path $userFolder) $true 'F1: a folder of this account without foreign write rights is safe'
+    Add-TestRule $userFolder 'S-1-5-32-545' 'Modify'
+    Assert-Equal (Test-SafeFolder -Path $userFolder) $false 'F1: a folder that Users may change is not safe'
+    Assert-Equal (Invoke-Wrapper) 1 'F1: a user folder that Users may change is refused'
+    Assert-Equal @(Get-ChildItem -LiteralPath $userFolder -Force).Count 1 'F1: nothing written to or deleted from a user folder that Users may change'
+    Remove-Item -LiteralPath $userFolder -Recurse -Force
+    Add-TestRule $root 'S-1-5-32-545' 'Modify'
+    Assert-Equal (Invoke-Wrapper) 1 'F1: a Reports folder that Users may change is refused'
+    Assert-Equal (Test-Path -LiteralPath $userFolder) $false 'F1: no user folder is created in a Reports folder that Users may change'
+    Remove-Item -LiteralPath $root -Recurse -Force
+    # The cleaning of old reports leaves a folder alone that another account may change (it would delete through a folder that a user
+    # controls); a safe folder of another user is cleaned as before.
+    [void][IO.Directory]::CreateDirectory($root)
+    $otherUnsafe = Join-Path $root 'S-1-5-21-1-2-3-1003'
+    $otherSafe = Join-Path $root 'S-1-5-21-1-2-3-1004'
+    foreach ($other in @($otherUnsafe, $otherSafe)) {
+        [void][IO.Directory]::CreateDirectory($other)
+        Set-Content -LiteralPath (Join-Path $other 'DeviceLogs-C.zip') -Value 'old'
+        (Get-Item -LiteralPath (Join-Path $other 'DeviceLogs-C.zip')).LastWriteTime = (Get-Date).AddDays(-20)
+    }
+    Add-TestRule $otherUnsafe 'S-1-5-32-545' 'Modify'
+    Assert-Equal (Invoke-Wrapper) 0 'F1: the report is made with a foreign-writable folder of another user in Reports'
+    Assert-Equal (Test-Path -LiteralPath (Join-Path $otherUnsafe 'DeviceLogs-C.zip')) $true 'F1: an old report in a folder that Users may change is not deleted'
+    Assert-Equal (Test-Path -LiteralPath $otherSafe) $false 'F1: an old report in a safe folder of another user is deleted with its folder'
+    # A file in the place of a folder is not a folder.
+    $plainFile = Join-Path $temp 'PlainFile'
+    Set-Content -LiteralPath $plainFile -Value 'x'
+    Assert-Equal (Test-SafeFolder -Path $plainFile) $false 'F1: a file is not a safe folder'
+    Assert-Equal (Test-SafeFolder -Path (Join-Path $temp 'MissingFolder')) $false 'F1: a missing folder is not safe'
     Assert-Throws { & $realSetReportAcl -Path $temp -ReaderSid $sid } 'Real icacls is not reachable in tests'
 
     # The other Send-SelfXSupportReport tests must not read the real ProgramData of the test machine.

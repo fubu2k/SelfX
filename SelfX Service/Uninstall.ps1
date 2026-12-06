@@ -8,8 +8,8 @@
     desktop and machine Start Menu, and removes the HKLM Apps & Features entry. Deletes
     the entire InstallFolder (default ProgramFiles\SelfX), including local customizations. Both layouts are removed: the
     current one (InstallFolder\App and InstallFolder\Config) and the older one (all files directly in InstallFolder).
-    ProgramData\SelfX logs are retained unless -RemoveLogs deletes that directory too. Folders in
-    ProgramData\SelfX are deleted without following junctions or symbolic links (a link is removed,
+    ProgramData\SelfX logs are retained unless -RemoveLogs deletes that directory too (with the delete helper, before the install
+    folder is removed). Folders in ProgramData\SelfX are deleted without following junctions or symbolic links (a link is removed,
     never the folder it points to), because users can create links in their own Logs\Users folder.
     Device logs reports (ProgramData\SelfX\Reports), the status cache (ProgramData\SelfX\Cache) and the inventory file
     (ProgramData\SelfX\Inventory) are always deleted (with Logs\Users on -RemoveLogs) by the helper of SelfXService.exe, which opens every entry
@@ -23,7 +23,7 @@
     an empty install folder that is still in use is left behind and
     does not count as failure. A service that is only marked for deletion (still opened by
     another program such as the Services console) does not count as failure either.
-    Writes ProgramData\SelfX\Logs\Uninstall.log when the Logs folder exists.
+    Writes ProgramData\SelfX\Logs\Uninstall.log when the Logs folder exists (with -RemoveLogs it ends before that folder is deleted).
     Service availability is interrupted; Windows is not restarted. Exits 1 for missing
     administrator rights or remaining files/service, and 0 otherwise. Several deletion
     errors are suppressed, so exit 0 does not verify every shortcut or registry removal.
@@ -32,7 +32,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.11
+    Version : 3.1.12
 
     History:
     Version  Date        Author               Change
@@ -78,6 +78,10 @@
     3.1.10   2026-12-04  fubu2k               R6b-R8, R6b-R10: a service that sc.exe cannot delete (other code than 0, 1060, 1072) ends with 1, files in use with
                                               1618; the early exits use SelfXExitFailed; the comment of the exit code block as in Install.ps1
     3.1.11   2026-12-04  fubu2k               R6b-R12: the service stop waits at most 60 s (stop without waiting, then a read of the state each second)
+    3.1.12   2026-12-06  fubu2k               -RemoveLogs deletes ProgramData\SelfX with the delete helper (/removetree:) before the install folder is
+                                              removed, never by path: a user can create that folder again after a run that ends with 1618 and swap a
+                                              folder in it for a junction while it is deleted. Without the helper it is not deleted. Remove-SelfXTree
+                                              (delete by path) removed; the transcript ends before the folder is deleted
 #>
 
 [CmdletBinding()]
@@ -90,9 +94,6 @@ $ServiceName = 'SelfXService'
 $UninstallKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\SelfX'
 $DataFolder = Join-Path $env:ProgramData 'SelfX'
 
-# Deletes a folder tree as SYSTEM without following junctions or symbolic links. Users own their subfolders of
-# Logs\Users and can create links there; a recursive delete could otherwise reach files outside the tree.
-# A link is removed itself (never its target); real files and folders are deleted bottom-up.
 function Remove-SelfXOwnShortcut {
 	# Removes the shortcut "<Name>.lnk" of a folder when, and only when, it is a plain shortcut file that points to a launcher program
 	# of SelfX (the install folder). Returns 'Removed', 'Absent' or 'Kept: <reason>'; never throws. SYSTEM runs this in folders that only
@@ -140,26 +141,6 @@ function Remove-SelfXAllShortcut {
 			If($State -ne 'Absent') { "Shortcut '$("$One".Trim())' in '$Place': $State." }
 		}
 	}
-}
-# Deletes a folder tree as SYSTEM without following junctions or symbolic links. Users own their subfolders of
-# Logs\Users and can create links there; a recursive delete could otherwise reach files outside the tree.
-# A link is removed itself (never its target); real files and folders are deleted bottom-up.
-function Remove-SelfXTree
-{
-	param([Parameter(Mandatory = $true)][string]$Path)
-	$item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
-	If(-not $item) { return }
-	If($item.Attributes -band [IO.FileAttributes]::ReparsePoint)
-	{
-		Try { If($item.PSIsContainer) { [IO.Directory]::Delete($Path) } Else { [IO.File]::Delete($Path) } } Catch {}
-		return
-	}
-	If($item.PSIsContainer)
-	{
-		Try { $children = @([IO.Directory]::EnumerateFileSystemEntries($Path)) } Catch { $children = @() }
-		ForEach($child in $children) { Remove-SelfXTree -Path $child }
-	}
-	Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
 }
 
 # Deletes folders as SYSTEM with the helper of SelfXService.exe (/removetree:, class SafeTree): every entry is opened once
@@ -718,6 +699,19 @@ ForEach($Folder in $DataFolders)
 }
 # Work folders of an interrupted configuration update (Install.ps1 -ConfigOnly) and of an interrupted update (R3) lie next to the install folder.
 $null = @(Remove-SelfXInstallWorkFolder -InstallFolder $InstallFolder -SafeDeleteExe $SafeDeleteExe)
+# -RemoveLogs: the rest of ProgramData\SelfX is deleted by the same helper, here, while it still exists in the install folder. It is never
+# deleted by path: users may create ProgramData\SelfX (default rights of ProgramData), for example again after a run that ended with 1618,
+# and could swap a folder in it for a junction while it is deleted. Without the helper nothing is deleted. The transcript (Logs\Uninstall.log,
+# deleted with the folder) ends first, so it does not keep its file open.
+If($RemoveLogs)
+{
+	If($DataFoldersSafe)
+	{
+		If($Transcript) { Stop-Transcript | Out-Null; $Transcript = $false }
+		ForEach($Line in @(Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder)) { If($Line -is [string]) { Write-Output $Line } }
+	}
+	Else { Write-Output "ProgramData\SelfX was not deleted because the user data could not be removed safely." }
+}
 
 # Other programs (e.g. an Explorer window) can still lock the folder or single files, so removal is retried
 # for up to 90 seconds.
@@ -754,11 +748,4 @@ If(($RemainingFiles.Count -gt 0) -or $ServiceLeft)
 }
 Else { Write-Output 'SelfX removed.' }
 If($Transcript) { Stop-Transcript | Out-Null }
-# What is left in ProgramData\SelfX belongs to SYSTEM and administrators only (the user folders were deleted above); the
-# link-safe delete by path is enough for it. If the helper could not delete the user data, nothing is deleted by path.
-If($RemoveLogs)
-{
-	If($DataFoldersSafe) { Remove-SelfXTree -Path $DataFolder }
-	Else { Write-Output "ProgramData\SelfX was not deleted because the user data could not be removed safely." }
-}
 exit $ExitCode

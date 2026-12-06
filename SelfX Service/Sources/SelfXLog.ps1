@@ -9,7 +9,9 @@
 
     Log files (one file per script and day, so the housekeeping can delete whole days):
       - SYSTEM and elevated administrators: %ProgramData%\SelfX\Logs\<Component>_<yyyy-MM-dd>.log
-        (only SYSTEM and administrators can read this folder).
+        (only SYSTEM and administrators can read this folder). Used only while ProgramData\SelfX and Logs are real folders that
+        SYSTEM, administrators or this account own and that no other account may change (Test-SelfXLogMachineFolder); otherwise
+        nothing is logged.
       - Users (SelfX window, status icon, user actions): the place depends on the mode (Get-SelfXUserLogOrder in SelfXEnvironment.ps1).
         Client (Windows 11): %ProgramData%\SelfX\Logs\Users\<SID>\...; Install.ps1 lets users create only their own folder (CREATOR
         OWNER) and not read the folders of other users. A folder that is a reparse point or belongs to another account is never used;
@@ -50,7 +52,7 @@
     Name    : SelfXLog.ps1
     Package : SelfX Service
     Context : User and System (dot-sourced)
-    Version : 3.1.4
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -78,6 +80,10 @@
     3.1.4    2026-12-04  fubu2k               R4: policy of SelfX (SelfXPolicy.ps1, HKLM\SOFTWARE\Policies\SelfX): Log_Retention_Days of the policy before
                                               Tool_Config.xml; User_Verbose_Log_Allowed = 0 switches the user switch off (the value in HKCU is ignored).
                                               SelfXPolicy.ps1 is loaded from the folder of this file when it is not loaded yet
+    3.1.5    2026-12-06  fubu2k               F1: the machine folder (SYSTEM, elevated administrators) is used only when ProgramData\SelfX and Logs are real
+                                              folders that SYSTEM, administrators or this account own and that no other account may change
+                                              (Test-SelfXLogMachineFolder); otherwise nothing is logged. Logs is created only in a data folder that passed
+                                              the check
 #>
 
 $Script:SelfXLogState = $null
@@ -133,6 +139,32 @@ function Get-SelfXLogRetentionDays {
 		}
 	} catch { }
 	return $days
+}
+
+# F1: true for a real folder (no link) that SYSTEM, the administrators or the account of this process own and that gives no other SID a
+# right to change it (write, append, delete, change rights or owner). Every allow rule counts, also one for the entries below it. By SID;
+# a folder that cannot be checked is not used. The machine folder of the logs (ProgramData\SelfX and Logs) is used only then: a user who
+# owned one of them could make SYSTEM append to a file of the user's choice through a link.
+function Test-SelfXLogMachineFolder {
+	param([string]$Path)
+	try {
+		$item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+		if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $false }
+		$trusted = @('S-1-5-18', 'S-1-5-32-544', [Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+		$sections = [Security.AccessControl.AccessControlSections]'Owner, Access'
+		if ($PSVersionTable.PSEdition -eq 'Core') { $acl = [IO.FileSystemAclExtensions]::GetAccessControl([IO.DirectoryInfo]::new($Path), $sections) }
+		else { $acl = [IO.Directory]::GetAccessControl($Path, $sections) }
+		$owner = $acl.GetOwner([Security.Principal.SecurityIdentifier])
+		if ($null -eq $owner -or $trusted -notcontains $owner.Value) { return $false }
+		foreach ($rule in $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
+			if ($rule.AccessControlType -ne [Security.AccessControl.AccessControlType]::Allow) { continue }
+			# WriteData, AppendData, WriteExtendedAttributes, DeleteSubdirectoriesAndFiles, WriteAttributes, Delete, ChangePermissions,
+			# TakeOwnership and the generic rights MAXIMUM_ALLOWED, GENERIC_ALL, GENERIC_WRITE.
+			if (([int]$rule.FileSystemRights -band 0x520D0156) -eq 0) { continue }
+			if ($trusted -notcontains $rule.IdentityReference.Value) { return $false }
+		}
+		return $true
+	} catch { return $false }
 }
 
 # True for LOCAL SYSTEM and for elevated administrators (they may write to ProgramData\SelfX\Logs).
@@ -344,7 +376,11 @@ function Initialize-SelfXLog {
 		$order = @()
 		$chosen = ''
 		if ($system) {
+			# F1: no logging (the state stays empty) when ProgramData\SelfX or Logs is a link or another account owns it or may change it;
+			# Logs is created only in a data folder that passed the check (a missing data folder is created as before and then checked).
+			if ((Get-Item -LiteralPath $DataRoot -Force -ErrorAction SilentlyContinue) -and -not (Test-SelfXLogMachineFolder -Path $DataRoot)) { return }
 			[void][IO.Directory]::CreateDirectory($logs)
+			if (-not (Test-SelfXLogMachineFolder -Path $DataRoot) -or -not (Test-SelfXLogMachineFolder -Path $logs)) { return }
 			$folder = $logs
 		} else {
 			# R5b: the first usable place of the order of the mode (terminal server: the profile first; client: Logs\Users first).

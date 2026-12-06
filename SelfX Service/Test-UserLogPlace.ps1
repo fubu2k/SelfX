@@ -12,7 +12,7 @@
 .NOTES
     Name    : Test-UserLogPlace.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.1.1
+    Version : 1.1.2
 
     History:
     Version  Date        Author  Change
@@ -24,6 +24,9 @@
                                  machine branch); the static SYSTEM list adds HealthStatus.ps1, Collect-DeviceLogs.ps1 and
                                  HealthChecks, a missing file is an error; machine and user branch without LOCALAPPDATA
     1.1.1    2026-12-05  fubu2k  R7: every file of Service\SelfXService (partial files of the service) is checked as a SYSTEM part
+    1.1.2    2026-12-06  fubu2k  F1 (data folder): the machine branch logs nothing when Logs may be changed by Users, when the data folder
+                                 is a junction (Logs is not created in the target) or when Logs is a junction; Test-SelfXLogMachineFolder
+                                 with a file and a missing folder
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -285,6 +288,46 @@ try {
 		Initialize-SelfXLog -Component 'UserLogPlace' -DataRoot $sData -ConfigPath (Join-Path $temp 'none.xml') -Mode System -LocalRoot $sLocal
 		Assert-Equal ((Test-Path -LiteralPath $sUserOld) -and (Test-Path -LiteralPath $sLocalOld)) $true "other place (system, $type): neither user place is touched"
 	}
+
+	# --- F1: the machine branch writes only into a data folder and Logs that no other account may change ----------------------
+	# Folders of the test account with the rules of the temporary folder pass (this account counts as trusted, like SYSTEM in production).
+	$fData = Join-Path $temp 'Data-F1'
+	$fLogs = Join-Path $fData 'Logs'
+	Initialize-SelfXLog -Component 'UserLogPlace' -DataRoot $fData -ConfigPath (Join-Path $temp 'none.xml') -Mode System
+	Assert-Equal ([bool]$Script:SelfXLogState -and $Script:SelfXLogState.Folder -eq $fLogs) $true 'F1: a new data folder of this account is used'
+	Assert-Equal (Test-SelfXLogMachineFolder -Path $fData) $true 'F1: a folder of this account without foreign write rights passes'
+	$fileInPlace = Join-Path $temp 'F1-File'
+	[IO.File]::WriteAllText($fileInPlace, 'x')
+	Assert-Equal (Test-SelfXLogMachineFolder -Path $fileInPlace) $false 'F1: a file is not a machine log folder'
+	Assert-Equal (Test-SelfXLogMachineFolder -Path (Join-Path $temp 'F1-Missing')) $false 'F1: a missing folder is not a machine log folder'
+	# Users (S-1-5-32-545) may change Logs: no log state, nothing written.
+	$fAcl = Get-Item -LiteralPath $fLogs -Force
+	$usersRule = New-Object System.Security.AccessControl.FileSystemAccessRule((New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-545')), 'Modify', 'Allow')
+	if ($PSVersionTable.PSEdition -eq 'Core') { $acl = [System.IO.FileSystemAclExtensions]::GetAccessControl($fAcl) } else { $acl = $fAcl.GetAccessControl() }
+	$acl.AddAccessRule($usersRule)
+	if ($PSVersionTable.PSEdition -eq 'Core') { [System.IO.FileSystemAclExtensions]::SetAccessControl($fAcl, $acl) } else { $fAcl.SetAccessControl($acl) }
+	Assert-Equal (Test-SelfXLogMachineFolder -Path $fLogs) $false 'F1: Logs that Users may change does not pass'
+	Initialize-SelfXLog -Component 'UserLogPlaceF1' -DataRoot $fData -ConfigPath (Join-Path $temp 'none.xml') -Mode System
+	Assert-Equal ($null -eq $Script:SelfXLogState) $true 'F1: Logs that Users may change: no log state'
+	Write-SelfXLog 'must not be written'
+	Assert-Equal (@(Get-ChildItem -LiteralPath $fLogs -Filter 'UserLogPlaceF1_*' -Force).Count) 0 'F1: Logs that Users may change: no file written'
+	# The data folder is a junction: Logs is not created in the target and nothing is written.
+	$fTarget = Join-Path $temp 'F1-Target'
+	[void][IO.Directory]::CreateDirectory($fTarget)
+	$fLink = Join-Path $temp 'Data-F1-Link'
+	New-TestJunction $fLink $fTarget
+	Initialize-SelfXLog -Component 'UserLogPlaceF1' -DataRoot $fLink -ConfigPath (Join-Path $temp 'none.xml') -Mode System
+	Assert-Equal ($null -eq $Script:SelfXLogState) $true 'F1: a data folder that is a junction: no log state'
+	Assert-Equal (@(Get-ChildItem -LiteralPath $fTarget -Force).Count) 0 'F1: a data folder that is a junction: Logs is not created in the target'
+	# Logs is a junction in a safe data folder: nothing is written into the target.
+	$fData2 = Join-Path $temp 'Data-F1b'
+	[void][IO.Directory]::CreateDirectory($fData2)
+	$fLogs2 = Join-Path $fData2 'Logs'
+	New-TestJunction $fLogs2 $fTarget
+	Initialize-SelfXLog -Component 'UserLogPlaceF1' -DataRoot $fData2 -ConfigPath (Join-Path $temp 'none.xml') -Mode System
+	Assert-Equal ($null -eq $Script:SelfXLogState) $true 'F1: Logs that is a junction: no log state'
+	Write-SelfXLog 'must not be written'
+	Assert-Equal (@(Get-ChildItem -LiteralPath $fTarget -Force).Count) 0 'F1: Logs that is a junction: nothing written into the target'
 
 	# --- Static: no SYSTEM part reads or follows a path in the profile --------------------------
 	$commentless = {

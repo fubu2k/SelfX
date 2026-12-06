@@ -1,6 +1,7 @@
 /*
 Summary:
-    Part of the service SelfXService.exe: Delete folder trees as SYSTEM without following links (installer helper /removetree: and /cleandata:).
+    Part of the service SelfXService.exe: Delete folder trees as SYSTEM without following links (installer helper /removetree:, /cleandata:
+    and /securedata:).
 
 Notes:
     The service is one class (SelfX.SelfXService, partial) in the files of this folder; all files of the folder are built
@@ -35,6 +36,7 @@ namespace SelfX
     /// Every entry is opened once with FILE_FLAG_OPEN_REPARSE_POINT (a link is opened itself, never its target), is
     /// judged on that handle (link, folder, owner) and is deleted through the same handle. A folder is held open
     /// (no share-delete) while its content is processed, so it cannot be renamed or replaced meanwhile.
+    /// /securedata: (Install.ps1, ProgramData\SelfX) judges, locks and cleans the data folder on one such handle (SecureData).
     /// </summary>
     public static class SafeTree
     {
@@ -88,6 +90,23 @@ namespace SelfX
         const int DirInfoAttributes = 56;
         const int DirInfoNameLength = 60;
         const int DirInfoName = 68;
+        // /securedata: (F1). The root is opened with the rights to read and set its owner and rules (and to delete it, when no other
+        // handle denies that) on the same handle that decides.
+        const uint WRITE_DAC = 0x00040000;
+        const uint WRITE_OWNER = 0x00080000;
+        const int ERROR_ALREADY_EXISTS = 183;
+        const int SE_FILE_OBJECT = 1;
+        const uint OWNER_SECURITY_INFORMATION = 0x00000001;
+        const uint DACL_SECURITY_INFORMATION = 0x00000004;
+        const uint PROTECTED_DACL_SECURITY_INFORMATION = 0x80000000;
+        // Full control (icacls F): the rights of SYSTEM and Administrators on the data folder.
+        const int FILE_ALL_ACCESS = 0x001F01FF;
+        // Rights that let an account add, change, delete or take over entries of a folder: FILE_ADD_FILE, FILE_ADD_SUBDIRECTORY,
+        // FILE_WRITE_EA, FILE_DELETE_CHILD, FILE_WRITE_ATTRIBUTES, DELETE, WRITE_DAC, WRITE_OWNER, MAXIMUM_ALLOWED, GENERIC_ALL, GENERIC_WRITE.
+        const int DataChangeRights = 0x00000002 | 0x00000004 | 0x00000010 | 0x00000040 | 0x00000100 | 0x00010000 | 0x00040000 | 0x00080000 |
+            0x02000000 | 0x10000000 | 0x40000000;
+        // Rounds of open, judge, replace and create. A folder that another account creates again after every delete stops the run.
+        const int SecureDataAttempts = 5;
 
         [StructLayout(LayoutKind.Sequential)]
         struct FILE_ATTRIBUTE_TAG_INFO { public uint FileAttributes; public uint ReparseTag; }
@@ -146,6 +165,15 @@ namespace SelfX
 
         [DllImport("kernel32.dll")]
         static extern IntPtr LocalFree(IntPtr memory);
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct SECURITY_ATTRIBUTES { public int Length; public IntPtr SecurityDescriptor; public int InheritHandle; }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern bool CreateDirectoryW(string name, ref SECURITY_ATTRIBUTES security);
+
+        [DllImport("advapi32.dll")]
+        static extern uint SetSecurityInfo(SafeFileHandle handle, int objectType, uint info, byte[] owner, IntPtr group, byte[] dacl, IntPtr sacl);
 
         sealed class Result
         {
@@ -618,8 +646,141 @@ namespace SelfX
             return full.Length > 3 ? full : null;
         }
 
+        // F1: the final owner and rules of the data folder, the same as the icacls calls of Install.ps1 before (/setowner *S-1-5-32-544,
+        // /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F): owner Administrators, rules not inherited, SYSTEM and
+        // Administrators full control on the folder, its folders and files. By SID. As SID, ACL and whole security descriptor.
+        static void DataFolderSecurity(out byte[] owner, out byte[] dacl, out byte[] descriptor)
+        {
+            SecurityIdentifier administrators = new SecurityIdentifier("S-1-5-32-544");
+            RawAcl acl = new RawAcl(GenericAcl.AclRevision, 2);
+            acl.InsertAce(0, new CommonAce(AceFlags.ObjectInherit | AceFlags.ContainerInherit, AceQualifier.AccessAllowed, FILE_ALL_ACCESS, new SecurityIdentifier("S-1-5-18"), false, null));
+            acl.InsertAce(1, new CommonAce(AceFlags.ObjectInherit | AceFlags.ContainerInherit, AceQualifier.AccessAllowed, FILE_ALL_ACCESS, administrators, false, null));
+            owner = new byte[administrators.BinaryLength];
+            administrators.GetBinaryForm(owner, 0);
+            dacl = new byte[acl.BinaryLength];
+            acl.GetBinaryForm(dacl, 0);
+            RawSecurityDescriptor security = new RawSecurityDescriptor(ControlFlags.DiscretionaryAclPresent | ControlFlags.DiscretionaryAclProtected, administrators, null, null, acl);
+            descriptor = new byte[security.BinaryLength];
+            security.GetBinaryForm(descriptor, 0);
+        }
+
+        // Creates the folder with its final security descriptor in one call (CreateDirectory with SECURITY_ATTRIBUTES): there is no
+        // moment in which it inherits the rules of ProgramData (users may create entries there). Returns 0 or the Windows error.
+        static int CreateProtectedFolder(string full, byte[] descriptor)
+        {
+            GCHandle pinned = GCHandle.Alloc(descriptor, GCHandleType.Pinned);
+            try
+            {
+                SECURITY_ATTRIBUTES security = new SECURITY_ATTRIBUTES { Length = Marshal.SizeOf(typeof(SECURITY_ATTRIBUTES)), SecurityDescriptor = pinned.AddrOfPinnedObject(), InheritHandle = 0 };
+                return CreateDirectoryW(Extended(full), ref security) ? 0 : Marshal.GetLastWin32Error();
+            }
+            finally { pinned.Free(); }
+        }
+
+        // F1: null when the folder behind the handle belongs to a trusted owner and its rules give no other SID a right to change it
+        // (add, write, delete, change rules or owner). Every allow rule counts, also one that only applies to the entries below the folder:
+        // it would let that account change them. Owner and rules come from one read of the handle, never from the path.
+        static string DataFolderProblem(SafeFileHandle handle, HashSet<string> trusted)
+        {
+            IntPtr owner, group, dacl, sacl, descriptor;
+            if (GetSecurityInfo(handle, SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION, out owner, out group, out dacl, out sacl, out descriptor) != 0)
+                return "has an owner and rules that cannot be read";
+            try
+            {
+                if (owner == IntPtr.Zero || !trusted.Contains(new SecurityIdentifier(owner).Value)) return "is owned by an account that is not trusted";
+                if (dacl == IntPtr.Zero) return "has no rules (everyone may change it)";
+                // ACL header: revision (1 byte), padding (1 byte), size of the whole ACL in bytes (2 bytes).
+                byte[] bytes = new byte[(ushort)Marshal.ReadInt16(dacl, 2)];
+                Marshal.Copy(dacl, bytes, 0, bytes.Length);
+                foreach (GenericAce ace in new RawAcl(bytes, 0))
+                {
+                    QualifiedAce rule = ace as QualifiedAce;
+                    if (rule == null) return "has a rule of an unknown kind";
+                    if (rule.AceQualifier != AceQualifier.AccessAllowed || (rule.AccessMask & DataChangeRights) == 0) continue;
+                    if (!trusted.Contains(rule.SecurityIdentifier.Value)) return "can be changed by " + rule.SecurityIdentifier.Value;
+                }
+                return null;
+            }
+            finally { if (descriptor != IntPtr.Zero) LocalFree(descriptor); }
+        }
+
+        /// <summary>
+        /// F1, /securedata: (Install.ps1, ProgramData\SelfX): the data folder gets its final owner and rules before anything below it is
+        /// cleaned. Every decision is taken on ONE handle that does not follow a link (FILE_FLAG_OPEN_REPARSE_POINT) and is held without
+        /// share-delete, so the folder cannot be renamed or replaced between the check, the lock and the clean-up; the path is never looked
+        /// at a second time:
+        ///   - kept: a real folder whose owner is trusted and whose rules let only trusted SIDs change it (for the folder itself SYSTEM and
+        ///     Administrators always count as trusted: they hold it in the end anyway). Owner and rules are set on that handle first, then
+        ///     links and entries of other owners below it are deleted (CleanFolder, through the same handle, with the list of the caller).
+        ///   - replaced: a link, a file, a folder of another owner or a folder that another account may change. Such an account can hold a
+        ///     handle on it that new rules do not take back, so it is deleted through the same handle (a link itself, never its target) and
+        ///     created again. When another handle denies the delete (no share-delete), it cannot be replaced: error, nothing changed.
+        ///   - missing: created in one call with its final owner and rules (CreateProtectedFolder), then opened and judged like above.
+        /// Returns null when the folder is ready, otherwise the reason.
+        /// </summary>
+        static string SecureData(string full, HashSet<string> trusted, string skip, Result result)
+        {
+            byte[] owner, dacl, descriptor;
+            DataFolderSecurity(out owner, out dacl, out descriptor);
+            // The folder itself may also belong to and be changed by the SIDs of its final rules (SYSTEM, Administrators); the list of
+            // the caller decides about the entries below it.
+            HashSet<string> rootTrusted = new HashSet<string>(trusted, StringComparer.OrdinalIgnoreCase) { "S-1-5-18", "S-1-5-32-544" };
+            const uint keepAccess = READ_CONTROL | WRITE_DAC | WRITE_OWNER | FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY;
+            for (int attempt = 0; attempt < SecureDataAttempts; attempt++)
+            {
+                bool canReplace = true, readable = true;
+                SafeFileHandle opened = Open(full, DELETE | keepAccess);
+                int error = opened.IsInvalid ? Marshal.GetLastWin32Error() : 0;
+                if (error == ERROR_SHARING_VIOLATION)
+                {
+                    // Another handle without share-delete (also a console window in the folder): the folder can be kept, not replaced.
+                    opened.Dispose();
+                    canReplace = false;
+                    opened = Open(full, keepAccess);
+                    error = opened.IsInvalid ? Marshal.GetLastWin32Error() : 0;
+                }
+                else if (error == ERROR_ACCESS_DENIED)
+                {
+                    // Rules that deny SYSTEM to read or change it (only another owner sets such rules): it is replaced. DELETE and
+                    // FILE_READ_ATTRIBUTES come from the rights on the folder above (FILE_DELETE_CHILD, FILE_LIST_DIRECTORY).
+                    opened.Dispose();
+                    readable = false;
+                    opened = Open(full, DELETE | FILE_READ_ATTRIBUTES);
+                    error = opened.IsInvalid ? Marshal.GetLastWin32Error() : 0;
+                }
+                using (SafeFileHandle handle = opened)
+                {
+                    if (handle.IsInvalid)
+                    {
+                        if (error != ERROR_FILE_NOT_FOUND) return full + " cannot be opened (Windows error " + error + ")";
+                        int createError = CreateProtectedFolder(full, descriptor);
+                        if (createError != 0 && createError != ERROR_ALREADY_EXISTS) return full + " cannot be created (Windows error " + createError + ")";
+                        // Created, or created by another account meanwhile: opened and judged in the next round.
+                        continue;
+                    }
+                    if (!PathMatches(handle, full)) return "a link lies in the path of " + full;
+                    uint attributes;
+                    if (!GetAttributes(handle, out attributes)) return full + " cannot be read (Windows error " + Marshal.GetLastWin32Error() + ")";
+                    bool isFolder = (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0 && (attributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0;
+                    string problem = !isFolder ? "is a link or a file" : !readable ? "cannot be read by this account" : DataFolderProblem(handle, rootTrusted);
+                    if (problem == null)
+                    {
+                        uint setError = SetSecurityInfo(handle, SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION, owner, IntPtr.Zero, dacl, IntPtr.Zero);
+                        if (setError != 0) return "owner and rules of " + full + " cannot be set (Windows error " + setError + ")";
+                        CleanFolder(handle, full, trusted, skip, result);
+                        return null;
+                    }
+                    if (!canReplace) return full + " " + problem + " and is in use: it cannot be replaced";
+                    RemoveOpen(handle, isFolder && readable ? handle : null, full, result);
+                    if (result.Failed > 0) return full + " " + problem + " and cannot be removed completely";
+                }
+            }
+            return full + " could not be prepared: another account created it again after every delete";
+        }
+
         /// <summary>mode "removetree": delete the path itself and everything below it; mode "cleandata": delete links and
-        /// foreign-owned entries below the path (the path itself is kept). Returns 0 only when everything worked.</summary>
+        /// foreign-owned entries below the path (the path itself is kept); mode "securedata": the same below a data folder that is first
+        /// made a real folder with its final owner and rules (SecureData). Returns 0 only when everything worked.</summary>
         public static int Run(string mode, string path, string trustedSids, string skipRelative)
         {
             string full = FullPathOrNull(path);
@@ -666,7 +827,19 @@ namespace SelfX
                         if (skipRelative.Contains("..") || Path.IsPathRooted(skipRelative)) { Console.WriteLine("SELFX-SAFEDELETE-ERROR: invalid /skip:."); return 2; }
                         skip = Path.GetFullPath(Path.Combine(full, skipRelative)).TrimEnd('\\');
                     }
-                    using (SafeFileHandle handle = Open(full, FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY))
+                    if (mode == "securedata")
+                    {
+                        // Without a trusted owner every data folder would be replaced (deleted) at every installation.
+                        if (trusted.Count == 0) { Console.WriteLine("SELFX-SAFEDELETE-ERROR: /securedata: needs /trusted:."); return 2; }
+                        string problem = SecureData(full, trusted, skip, result);
+                        if (problem != null)
+                        {
+                            foreach (string message in result.Messages) Console.WriteLine(message);
+                            Console.WriteLine("SELFX-SAFEDELETE-ERROR: " + problem);
+                            return 1;
+                        }
+                    }
+                    else using (SafeFileHandle handle = Open(full, FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY))
                     {
                         uint attributes;
                         if (handle.IsInvalid) { result.Fail(full, Marshal.GetLastWin32Error()); }

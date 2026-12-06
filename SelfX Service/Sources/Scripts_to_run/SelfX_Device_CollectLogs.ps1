@@ -71,7 +71,7 @@
     Name    : SelfX_Device_CollectLogs.ps1
     Package : SelfX Service
     Context : System
-    Version : 2.9.3
+    Version : 2.9.4
 
     History:
     Version  Date        Author               Change
@@ -84,6 +84,9 @@
     2.9.2    2026-12-04  fubu2k               The mode field of the problem report is the Mode text of Get-SelfXEnvironmentMode (it was always unknown)
     2.9.3    2026-12-04  fubu2k               R4: Get-ConfigValue: the policy of SelfX (SelfXPolicy.ps1, loaded with SelfXLog.ps1) comes before Tool_Config.xml
                                               (DeviceLogs_Days, DeviceLogs_Compress, Log_Retention_Days)
+    2.9.4    2026-12-06  fubu2k               F1: Reports and the folder of the user are used only when they are real folders that SYSTEM, administrators
+                                              or this account own and that no other account may change (Test-SafeFolder, also after the creation);
+                                              old reports are deleted only in such folders
 #>
 
 [CmdletBinding()]
@@ -137,16 +140,39 @@ function Get-ConfigValue {
     return $Default
 }
 
-# Creates a folder and refuses junctions or symbolic links, so SYSTEM never writes through a link.
+# F1: true for a real folder (no link) that SYSTEM, the administrators or the account of this process own and that gives no other SID a
+# right to change it (write, append, delete, change rights or owner; reading, as for the requesting user, is allowed). Every allow rule
+# counts, also one for the entries below it. By SID; a folder that cannot be checked is not safe. A user who owned Reports or a folder in it
+# could otherwise swap a junction in between the listing and the use, so that SYSTEM deletes files or sets rights elsewhere.
+function Test-SafeFolder {
+    param([string]$Path)
+    try {
+        $item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+        if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $false }
+        $trusted = @('S-1-5-18', 'S-1-5-32-544', [Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+        $sections = [Security.AccessControl.AccessControlSections]'Owner, Access'
+        if ($PSVersionTable.PSEdition -eq 'Core') { $acl = [IO.FileSystemAclExtensions]::GetAccessControl([IO.DirectoryInfo]::new($Path), $sections) }
+        else { $acl = [IO.Directory]::GetAccessControl($Path, $sections) }
+        $owner = $acl.GetOwner([Security.Principal.SecurityIdentifier])
+        if ($null -eq $owner -or $trusted -notcontains $owner.Value) { return $false }
+        foreach ($rule in $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
+            if ($rule.AccessControlType -ne [Security.AccessControl.AccessControlType]::Allow) { continue }
+            # WriteData, AppendData, WriteExtendedAttributes, DeleteSubdirectoriesAndFiles, WriteAttributes, Delete, ChangePermissions,
+            # TakeOwnership and the generic rights MAXIMUM_ALLOWED, GENERIC_ALL, GENERIC_WRITE.
+            if (([int]$rule.FileSystemRights -band 0x520D0156) -eq 0) { continue }
+            if ($trusted -notcontains $rule.IdentityReference.Value) { return $false }
+        }
+        return $true
+    } catch { return $false }
+}
+
+# Creates a folder and refuses junctions, symbolic links and folders that another account owns or may change (F1, Test-SafeFolder), so
+# SYSTEM never writes, deletes or sets rights through a link or in a folder that a user controls. The check also runs after the creation.
 function New-SafeFolder {
     param([string]$Path)
-    if (Test-Path -LiteralPath $Path) {
-        $item = Get-Item -LiteralPath $Path -Force
-        if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-            throw "'$Path' is not a normal folder."
-        }
-    } else {
-        New-Item -ItemType Directory -Path $Path -Force | Out-Null
+    if (-not (Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue)) { New-Item -ItemType Directory -Path $Path -Force | Out-Null }
+    if (-not (Test-SafeFolder -Path $Path)) {
+        throw "'$Path' is not a normal folder of SYSTEM and administrators (a link, or another account owns it or may change it)."
     }
 }
 
@@ -369,8 +395,9 @@ function Invoke-SelfXCollectLogs {
         # Only the latest report of a user is kept; old reports of all users are removed (privacy).
         Get-ChildItem -LiteralPath $userFolder -File -Force | Remove-Item -Force
         $limit = (Get-Date).AddDays(-$KeepDays)
+        # F1: only folders of SYSTEM and administrators (Test-SafeFolder); a link or a folder that another account owns or may change is left alone.
         foreach ($folder in @(Get-ChildItem -LiteralPath $ReportRoot -Directory -Force |
-                Where-Object { -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) })) {
+                Where-Object { -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -and (Test-SafeFolder -Path $_.FullName) })) {
             Get-ChildItem -LiteralPath $folder.FullName -File -Force | Where-Object { $_.LastWriteTime -lt $limit } | Remove-Item -Force
             if ($folder.FullName -ne $userFolder -and -not (Get-ChildItem -LiteralPath $folder.FullName -Force)) {
                 Remove-Item -LiteralPath $folder.FullName -Force

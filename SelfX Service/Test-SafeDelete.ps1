@@ -1,12 +1,15 @@
 <#
 .SYNOPSIS
-    Tests the handle-based delete helper of SelfXService.exe (/removetree:, /cleandata:; class SafeTree).
+    Tests the handle-based delete helper of SelfXService.exe (/removetree:, /cleandata:, /securedata:; class SafeTree).
 
 .DESCRIPTION
     Install.ps1 and Uninstall.ps1 delete folders as SYSTEM that users can write to (Logs\Users\<SID>). The helper opens every
     entry once without following links and deletes through that handle. This test checks in a temporary folder that
     junctions are removed and never followed (also when swapped while the helper runs), that read-only files and long paths are
     deleted, that /cleandata: keeps trusted entries and deletes foreign-owned ones, and that wrong arguments are refused.
+    /securedata: (F1, data folder of Install.ps1): a held folder that must be replaced is refused unchanged, a junction is removed and
+    its target neither locked nor cleaned, and the source decides through one handle (static); the rest needs administrator rights and
+    is in Test-InstallBinaries.ps1.
     /cleanold: (free up space, SelfX_Device_FreeSpace.ps1) is tested through /cleanoldpath: in the temporary folder only; the fixed
     folders (Windows\Temp, Intune content) are never cleaned by this test, only their names are checked.
     The helper is Bin\SelfXService.exe of the package (build it with tools\Build-SelfXBinaries.ps1) or the file named in
@@ -18,7 +21,7 @@
     Name    : Test-SafeDelete.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.2
+    Version : 3.1.3
     Exit code: 0 = all checks passed (or skipped), 1 = errors found
 
     History:
@@ -32,6 +35,8 @@
     3.1.1    2026-12-03  fubu2k               R1: CleanRunFiles (run files of the debug mode) is the fifth caller of OpenChild.
     3.1.2    2026-12-05  fubu2k               R7: the helper is read from Service\SelfXService\SafeTree.cs, the fixed folders from all files of
                                               the service (partial files)
+    3.1.3    2026-12-06  fubu2k               F1: /securedata: wrong arguments, a held folder of another owner (refused, unchanged), a junction as the data
+                                              folder (target neither locked nor cleaned), one handle for every decision (static)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -133,6 +138,41 @@ try {
 	Assert-Equal (Test-Path -LiteralPath $data -PathType Container) $true 'cleandata: the folder itself is kept'
 	$r = Invoke-Helper @("/cleandata:$(Join-Path $temp 'Data')", "/trusted:$me")
 	Assert-Equal $r.Ok $true 'cleandata on an empty folder'
+
+	# 6b. F1, /securedata: (the data folder of Install.ps1). A folder can get the owner Administrators only with administrator rights, so
+	#     a run without them checks what needs no such right; Test-InstallBinaries.ps1 runs Initialize-SelfXDataFolder with them.
+	$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+	$mySid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+	Assert-Equal (Invoke-Helper @("/securedata:$(Join-Path $temp 'SecureNone')")).Code 2 'securedata: without /trusted: refused (every data folder would be replaced)'
+	Assert-Equal (Invoke-Helper @("/securedata:$(Join-Path $temp 'SecureNone')", '/trusted:not-a-sid')).Code 2 'securedata: an invalid SID is refused'
+	Assert-Equal (Invoke-Helper @('/securedata:relative\path', '/trusted:S-1-5-18')).Code 2 'securedata: a relative path is refused'
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $temp 'SecureNone')) $false 'securedata: a refused call creates nothing'
+	# A folder of an owner that is not trusted, held open without share-delete (the working folder of the helper, as a user process could
+	# hold it): it cannot be replaced, so the call fails and nothing is changed; its rights are not set either.
+	$held = Join-Path $temp 'SecureHeld'
+	[void][IO.Directory]::CreateDirectory((Join-Path $held 'Cache'))
+	[IO.File]::WriteAllText((Join-Path $held 'Cache\Health.json'), '{}')
+	$heldSddl = (Get-Acl -LiteralPath $held).Sddl
+	Push-Location -LiteralPath $held
+	try { $r = Invoke-Helper @("/securedata:$held", '/trusted:S-1-5-99-1') } finally { Pop-Location }
+	Assert-Equal "$($r.Code)/$($r.Output -match 'in use: it cannot be replaced')" '1/True' "securedata: a held folder of an owner that is not trusted is refused ($($r.Output))"
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $held 'Cache\Health.json')) $true 'securedata: the held folder keeps its content'
+	Assert-Equal ((Get-Acl -LiteralPath $held).Sddl) $heldSddl 'securedata: the held folder keeps its owner and rights'
+	# The data folder is a junction to a folder that the list would keep (owner and every writer trusted): the decision is taken on the
+	# link itself, so only the link is removed; the target is neither locked nor cleaned (its own link stays). With administrator rights
+	# a new real folder takes the place of the link; without them it cannot get the owner Administrators and the call fails.
+	$secureTarget = Join-Path $temp 'SecureTarget'
+	[void][IO.Directory]::CreateDirectory($secureTarget)
+	New-TestJunction (Join-Path $secureTarget 'inner') $outside
+	$secureTargetSddl = (Get-Acl -LiteralPath $secureTarget).Sddl
+	$secureLink = Join-Path $temp 'SecureLink'
+	New-TestJunction $secureLink $secureTarget
+	$r = Invoke-Helper @("/securedata:$secureLink", "/trusted:$me;$mySid;S-1-5-18;S-1-5-32-544")
+	Assert-Equal $r.Ok $isAdmin "securedata on a junction: result ok only with administrator rights ($($r.Output))"
+	Assert-Equal ((Test-Path -LiteralPath $secureLink) -and -not ([IO.File]::GetAttributes($secureLink) -band [IO.FileAttributes]::ReparsePoint)) $isAdmin 'securedata on a junction: the link is gone (with administrator rights a real folder is there)'
+	Assert-Equal ((Get-Acl -LiteralPath $secureTarget).Sddl) $secureTargetSddl 'securedata on a junction: rights of the target are unchanged'
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $secureTarget 'inner')) $true 'securedata on a junction: the target is not cleaned'
+	Test-OutsideIntact 'securedata on a junction'
 
 	# 7. A user swaps folders for junctions while the helper runs: the outside folder must stay intact in every case.
 	$race = Join-Path $temp 'Race'
@@ -437,6 +477,14 @@ public static class SelfXTestReparse
 	Assert-Equal ($safeTree -match 'EnumerateFileSystemEntries|Directory\.Get|new DirectoryInfo') $false 'relative open: no folder is listed by its path'
 	Assert-Equal ($safeTree.Contains('RootDirectory = folder.DangerousGetHandle()') -and $safeTree.Contains('FILE_OPEN_REPARSE_POINT_OPTION') -and $safeTree.Contains('FileFullDirectoryRestartInfo')) $true 'relative open: entries are listed through the folder handle and opened relative to it without following a link'
 	Assert-Equal ($safeTree.Contains('if (handle.IsInvalid || PathMatches(handle, path)) return handle;')) $true 'relative open: the final path check stays as a second guard'
+	# F1: /securedata: judges, locks, cleans and replaces the data folder through the one handle it opened (never by its path again), and
+	# creates a missing folder with its final security descriptor in the same call.
+	$secureStart = $safeTree.IndexOf('static string SecureData(')
+	$secureCode = $safeTree.Substring($secureStart, $safeTree.IndexOf('public static int Run(') - $secureStart)
+	Assert-Equal ($secureStart -gt 0 -and $secureCode.Contains('DataFolderProblem(handle, rootTrusted)') -and $secureCode.Contains('SetSecurityInfo(handle, ') -and
+		$secureCode.Contains('CleanFolder(handle, full, ') -and $secureCode.Contains('RemoveOpen(handle, ')) $true 'F1 securedata: owner and rules are read, set, cleaned and removed through the same handle'
+	Assert-Equal ($secureCode -match 'GetAccessControl|SetAccessControl|NamedSecurityInfo|new DirectoryInfo|File\.GetAttributes|Directory\.Exists|Directory\.CreateDirectory') $false 'F1 securedata: no check or change by the path'
+	Assert-Equal ($safeTree.Contains('CreateDirectoryW(Extended(full), ref security)') -and $safeTree.Contains('ControlFlags.DiscretionaryAclProtected')) $true 'F1 securedata: a missing folder is created with its protected security descriptor in one call'
 
 } finally {
 	Get-ChildItem -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint } | ForEach-Object { Remove-TestJunction $_.FullName }

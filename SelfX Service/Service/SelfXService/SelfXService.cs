@@ -297,6 +297,12 @@ Notes:
                                               is kept for the next request; outside a request every reader reads the file itself; Service_FileCheck
                                               (ReportFileProblems) and TerminalServer_Health of the inventory (WriteInventory) run after the file
                                               check and read Tool_Config.xml themselves (ReadToolConfigValueFromFile)
+    3.1.1    2026-12-06  fubu2k               F1: SafeTree /securedata:<path> /trusted:<SIDs> /skip:<relative> (Install.ps1, ProgramData\SelfX): one handle
+                                              that does not follow a link decides; a missing folder is created with its final owner and rules in one
+                                              call; a real folder of a trusted owner that only trusted SIDs may change gets owner Administrators and
+                                              protected rules on that handle and is then cleaned like /cleandata:; a link, a file, a folder of another
+                                              owner or one that another account may change is deleted through that handle and created again; a folder
+                                              in use that cannot be deleted is an error. An empty /trusted: is refused
 */
 
 using System;
