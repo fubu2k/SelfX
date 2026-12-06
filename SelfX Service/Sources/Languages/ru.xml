@@ -58,6 +58,8 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
+	                                            Texts of the session report proofread
 -->
 <SelfX_Language Culture="ru" Name="Russian" NativeName="Русский" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -181,7 +183,7 @@
 Вкладываю журналы устройства {0}, собранные SelfX Service {1}, в виде файла.
 
 Описание проблемы:</Report_Mail_Body_Manual>
-		<SessionReport_Mail_Subject>Журналы сеанса с {0}</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Subject>Журналы сеанса на {0}</SessionReport_Mail_Subject>
 		<SessionReport_Mail_Body>Здравствуйте!
 
 Во вложении журналы моего сеанса на {0}, собранные SelfX Service {1}.
@@ -294,6 +296,7 @@
 		<Ticket_Info_Text>Обращение всегда содержит сведения об устройстве этого компьютера (сведения о системе и состояние устройства). Полный текст я также сохраняю в виде файла. В классическом Outlook сведения находятся в письме, а файл прикрепляется автоматически. В другой почтовой программе сведения есть только в файле, который вы прикрепляете сами. Перед отправкой всё можно проверить. Ничего не отправляется автоматически.</Ticket_Info_Text>
 		<Ticket_Open_Button>Открыть письмо</Ticket_Open_Button>
 		<Ticket_Kind_Text>Инцидент</Ticket_Kind_Text>
+		<SessionReport_Ticket_Kind>Журналы сеанса</SessionReport_Ticket_Kind>
 		<Ticket_No_Info_Text>Сведения об устройстве ещё не собраны.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>Письмо открыто, сведения об устройстве вложены. Проверьте его и отправьте.</Ticket_Opened_Text>
 		<Ticket_Manual_Text>Открыта ваша почтовая программа. В письме пока нет вложения: приложите файл «{0}». Он находится в {1}, папка уже открыта и файл выбран. Проверьте письмо и отправьте его.</Ticket_Manual_Text>

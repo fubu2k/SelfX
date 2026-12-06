@@ -266,6 +266,11 @@ wurde. Das Paket wird wie die anderen Berichte in `Downloads\<Report_Folder_Name
 `DeviceLogs_Compress` = `False` als `.txt`); eigene Berichte, die älter als 14 Tage sind, werden dort gelöscht.
 SelfX öffnet die E-Mail an den Support; es wird nichts automatisch gesendet. Das Ticket trägt das Paket nicht; der
 Nutzer hängt die Datei an die E-Mail des Berichts.
+Mit eingeschaltetem Ticket (`Ticket_Enabled`) geht diese E-Mail den Weg eines Tickets: an die Ticket-Adresse des Geräts
+(`Ticket_Mail` oder die Adresse seiner [Zuordnung](#ticket-per-e-mail)) mit ihrem Cc, mit dem Betreff eines Tickets
+(`[<Ticket_Tag> Sitzungsprotokolle] <Server>`) und den festen Feldern eines Tickets (Zeit, Server, Zuordnung, Windows-Build,
+SelfX-Version) über dem Text. Sie trägt keinen freien Text und keine Geräteinformationen; das Paket enthält die gefilterten Daten
+der Sitzung. Mit ausgeschaltetem Ticket geht sie an `Support_Mail` mit ihrem eigenen Betreff.
 
 Die Prüfung anderer angemeldeter Sitzungen (`OtherSessions`, aktiv oder getrennt) gilt in beiden Modi gleich.
 

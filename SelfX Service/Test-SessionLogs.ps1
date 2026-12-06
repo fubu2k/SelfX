@@ -15,7 +15,7 @@
     Name    : Test-SessionLogs.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -27,6 +27,11 @@
                                               Device line of the overview; the .. path out of the own folder is built as one child path
     3.1.2    2026-12-04  fubu2k               R5b: the places of the user log by mode (mock of the product type): terminal server = profile folder first, client = Logs\Users first; a link as the profile folder
     3.1.3    2026-12-04  fubu2k               R5b-R: SelfX above the profile folder is a junction: no entry of the profile folder
+    3.1.4    2026-12-06  fubu2k               The session report reads through the check of the device logs report (Open-SelfXOwnLogFile): attributes always
+                                              at the handle, the same fixed reasons (static)
+    3.1.5    2026-12-06  fubu2k               Ticket path of the session report: Send-SelfXSessionReport passes Cc to Outlook and to the mailto fallback, an
+                                              invalid Cc is left out; the window uses the ticket subject, the head of a ticket and the Cc of the target
+                                              only with the ticket on (static)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -520,7 +525,12 @@ try {
 		Assert-Equal ($(if ($tocTexts2 -is [System.Collections.IDictionary]) { Get-AllText $tocTexts2 } else { "$tocTexts2" }) -match 'OTHERMARK') $false 'toctou: a link put in place after the selection is not in the package'
 		Remove-Item -LiteralPath $tocLink -Force
 	}
-	Assert-Equal ([IO.File]::ReadAllText((Join-Path $sources 'SessionReport.ps1')) -match '\]::GetAttributes\(\$') $true 'handle: the attributes are read at the open handle where .NET offers it'
+	$openText = [IO.File]::ReadAllText((Join-Path $sources 'SupportReport.ps1'))
+	$openBody = $openText.Substring($openText.IndexOf('function Open-SelfXOwnLogFile {'), 2400)
+	Assert-Equal ($openBody.Contains('[IO.File]::GetAttributes($stream.SafeFileHandle)') -and $openBody -notmatch 'PSEdition' -and [IO.File]::ReadAllText((Join-Path $sources 'SessionReport.ps1')).Contains('Open-SelfXOwnLogFile -Path $Path -AllowedRoots $AllowedRoots -Sid $Sid')) $true 'handle: the attributes are always read at the open handle (Open-SelfXOwnLogFile, also for the device logs report)'
+	# The fixed reasons of the session report are the reasons of the shared check.
+	$skipSet = (Get-Command New-SelfXLogSkip).Parameters['Reason'].Attributes | Where-Object { $_ -is [System.Management.Automation.ValidateSetAttribute] }
+	Assert-Equal (@($skipSet.ValidValues) -join ',') ($Script:SelfXSessionSkipReasons -join ',') 'handle: the reasons of the session report are those of New-SelfXLogSkip'
 
 	# 7: no empty catch block in the two files.
 	foreach ($file in @($collectPath, (Join-Path $sources 'SessionReport.ps1'))) {
@@ -557,6 +567,34 @@ try {
 	Assert-Equal (Test-SelfXEntryInEnvironment -Mode 'TerminalServer' -Environment '') $true 'terminal server: an entry without the element is offered as before'
 	Assert-Equal (Test-SelfXEntryInEnvironment -Mode 'TerminalServer' -Environment 'terminalserver') $false 'environment: the value is case-sensitive'
 	Assert-Equal (Test-SelfXEntryInEnvironment -Mode 'Client' -Environment 'Anything') $false 'environment: an unknown value is never offered'
+	# --- ticket path of the e-mail ------------------------------------------------------------------------------------------------------
+	$mailFolder = Join-Path $temp 'MailFolder'
+	$null = New-Item -ItemType Directory -Path $mailFolder
+	$mailFile = Join-Path $mailFolder 'SessionLogs-DEV1-20261206-101010.txt'
+	[IO.File]::WriteAllText($mailFile, 'report', $utf8)
+	& {
+		$script:outlookCalls = @(); $script:manualCalls = @(); $script:outlookFails = $false
+		function New-SelfXOutlookMail { param($To, $Subject, $Body, $Attachment, $Cc) if ($script:outlookFails) { throw 'no COM' }; $script:outlookCalls += [pscustomobject]@{ To = $To; Cc = $Cc; Subject = $Subject } }
+		function Start-SelfXManualMail { param($To, $Subject, $Body, $Attachment, $CutNote, $Cc) $script:manualCalls += [pscustomobject]@{ To = $To; Cc = $Cc; Subject = $Subject } }
+		$r = Send-SelfXSessionReport -Folder $mailFolder -To 'it@example.com' -Cc 'cc@example.com' -Subject '[SelfX Session logs] DEV1' -Body 'b'
+		Assert-Equal ($r.Status -ne 'NotFound') $true 'ticket path: the session report is found'
+		Assert-Equal "$($script:outlookCalls[0].Cc)" 'cc@example.com' 'ticket path: Outlook gets the Cc of the ticket target'
+		Assert-Equal "$($script:outlookCalls[0].Subject)" '[SelfX Session logs] DEV1' 'ticket path: Outlook gets the subject of the ticket'
+		$script:outlookCalls = @()
+		$null = Send-SelfXSessionReport -Folder $mailFolder -To 'it@example.com' -Cc 'a@example.com;b@example.com' -Subject 's' -Body 'b'
+		Assert-Equal "$($script:outlookCalls[0].Cc)" '' 'ticket path: a Cc that is not one plain address is left out'
+		$script:outlookFails = $true
+		$null = Send-SelfXSessionReport -Folder $mailFolder -To 'it@example.com' -Cc 'cc@example.com' -Subject 's' -Body 'b'
+		Assert-Equal "$($script:manualCalls[0].Cc)" 'cc@example.com' 'ticket path: the mailto fallback gets the Cc too'
+		$script:manualCalls = @()
+		$null = Send-SelfXSessionReport -Folder $mailFolder -To 'it@example.com' -Subject 's' -Body 'b'
+		Assert-Equal "$($script:manualCalls[0].Cc)" '' 'ticket off: no Cc'
+	}
+	$mailBody = $guiText.Substring($guiText.IndexOf('Function Invoke-SelfXSessionReportMail'), 3500)
+	Assert-Equal ($mailBody -match 'If\(\$Ticket_Available -and \$Contact -and \$Contact\.Target\)') $true 'ticket path: only with the ticket on'
+	Assert-Equal ($mailBody.Contains("New-SelfXTicket -Tag `$Ticket_Tag -KindText (Get-SelfXString 'SessionReport_Ticket_Kind')")) $true 'ticket path: the subject is built like a ticket with its own short type'
+	Assert-Equal ($mailBody -notmatch '-UserText|-DeviceInfoText') $true 'ticket path: no free text and no device information in the e-mail text'
+	Assert-Equal ($mailBody -match '-Cc \$Cc') $true 'ticket path: the Cc of the target is passed'
 	Assert-Equal $script:pipeCalled $false 'pipe: the service was not called in the whole test'
 } finally {
 	Get-ChildItem -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint } | ForEach-Object { try { [IO.Directory]::Delete($_.FullName) } catch { try { [IO.File]::Delete($_.FullName) } catch { } } }

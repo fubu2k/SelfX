@@ -58,6 +58,7 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -294,6 +295,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Ticket_Info_Text>সহায়তা-টিকিটে সবসময় এই পিসির ডিভাইস তথ্য (সিস্টেম তথ্য ও ডিভাইসের অবস্থা) থাকে। পুরো লেখাটি আমি একটি ফাইল হিসেবে সংরক্ষণ করি। ক্লাসিক Outlook-এ তথ্য ইমেলে থাকে এবং ফাইলটি স্বয়ংক্রিয়ভাবে সংযুক্ত হয়। অন্য মেল প্রোগ্রামে তথ্য শুধু ফাইলে থাকে, যা আপনি নিজে সংযুক্ত করবেন। ইমেল পাঠানোর আগে আপনি সবকিছু দেখে নিতে পারেন। কিছুই স্বয়ংক্রিয়ভাবে পাঠানো হয় না।</Ticket_Info_Text>
 		<Ticket_Open_Button>ইমেল খুলুন</Ticket_Open_Button>
 		<Ticket_Kind_Text>ঘটনা</Ticket_Kind_Text>
+		<SessionReport_Ticket_Kind>সেশন লগ</SessionReport_Ticket_Kind>
 		<Ticket_No_Info_Text>ডিভাইস তথ্য এখনো সংগ্রহ করা হয়নি।</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>ডিভাইস তথ্য সংযুক্ত করে ইমেল খোলা হয়েছে। এটি যাচাই করে পাঠান।</Ticket_Opened_Text>
 		<Ticket_Manual_Text>আপনার মেল প্রোগ্রাম খোলা হয়েছে। ইমেলে এখনও কোনো সংযুক্তি নেই: ফাইল "{0}" সংযুক্ত করুন। ফাইলটি {1}-এ আছে, ফোল্ডারটি খোলা এবং ফাইলটি নির্বাচিত। ইমেলটি দেখে নিয়ে পাঠান।</Ticket_Manual_Text>

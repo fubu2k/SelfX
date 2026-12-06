@@ -58,6 +58,7 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -294,6 +295,7 @@ Descrição do problema:</SessionReport_Mail_Body_Manual>
 		<Ticket_Info_Text>O ticket inclui sempre as informações do dispositivo deste computador (informações do sistema e estado do dispositivo). Guardo também o texto completo como ficheiro. Com o Outlook clássico, as informações ficam no e-mail e o ficheiro é anexado automaticamente. Com outro programa de e-mail, as informações ficam apenas no ficheiro, que o senhor anexa. Pode verificar tudo antes de enviar o e-mail. Nada é enviado automaticamente.</Ticket_Info_Text>
 		<Ticket_Open_Button>Abrir e-mail</Ticket_Open_Button>
 		<Ticket_Kind_Text>Incidente</Ticket_Kind_Text>
+		<SessionReport_Ticket_Kind>Registos da sessão</SessionReport_Ticket_Kind>
 		<Ticket_No_Info_Text>As informações do dispositivo ainda não foram recolhidas.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>O e-mail foi aberto com as informações do dispositivo em anexo. Verifique-o e envie-o.</Ticket_Opened_Text>
 		<Ticket_Manual_Text>O seu programa de e-mail foi aberto. O e-mail ainda não tem anexo: anexe o ficheiro «{0}». Está em {1}; a pasta já está aberta e o ficheiro selecionado. Verifique o e-mail e envie-o.</Ticket_Manual_Text>

@@ -255,6 +255,11 @@ cuts ends with a fixed line; `Notes.txt` in the package says which limit was rea
 other reports in `Downloads\<Report_Folder_Name>` of the user (with `DeviceLogs_Compress` = `False` as `.txt`);
 own reports older than 14 days are deleted there. SelfX opens the e-mail to support; nothing is sent automatically.
 The ticket does not carry the package; the user attaches the file to the e-mail of the report.
+With the ticket on (`Ticket_Enabled`), this e-mail goes the way of a ticket: to the ticket address of the device
+(`Ticket_Mail` or the address of its [assignment](#ticket-by-e-mail)) with its Cc, with the subject of a ticket
+(`[<Ticket_Tag> Session logs] <server>`) and the fixed fields of a ticket (time, server, assignment, Windows build, SelfX version)
+above the text. It carries no free text and no device information; the package holds the filtered data of the session.
+With the ticket off, it goes to `Support_Mail` with its own subject.
 
 The check of other signed-in sessions (`OtherSessions`, active or disconnected) works the same in both modes.
 

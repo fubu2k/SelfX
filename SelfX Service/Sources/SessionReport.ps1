@@ -4,7 +4,7 @@
     SelfX_Device_CollectSessionLogs.ps1): sources, privacy filter, limits and the package file.
 
 .DESCRIPTION
-    Functions only, nothing runs when the file is loaded. Parses in Windows PowerShell 5.1 and runs in PowerShell 7. Context: User only (the
+    Functions only, nothing runs when the file is loaded. PowerShell 7 only (the script of the action runs in PowerShell 7). Context: User only (the
     script runs as its own process with the rights of the signed-in user; the service is not called).
 
     What the package holds, and nothing else:
@@ -32,7 +32,7 @@
     Name    : SessionReport.ps1
     Package : SelfX Service
     Context : User (own process of the action)
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -44,13 +44,17 @@
                                               no empty catch block (the type of the exception goes to the log)
     3.1.2    2026-12-04  fubu2k               R5b: the selection takes the places of the user log in the order of the mode (Get-SelfXUserLogPlaces; Mode only for tests)
     3.1.3    2026-12-04  fubu2k               R5b-R: the folder in the profile is refused when SelfX above Logs is a link, as by the writer (SelfXLog.ps1)
+    3.1.4    2026-12-06  fubu2k               Read-SelfXSessionLog uses the one check of SupportReport.ps1 (Open-SelfXOwnLogFile, also used by the device logs
+                                              report) and reads from that stream (Read-SelfXLogTail); no branch for Windows PowerShell 5.1 any more (the
+                                              attributes are always read at the handle); Get-SelfXStreamOwnerSid moved to SupportReport.ps1
 #>
 
 $Script:SelfXSessionMaxLogBytes = 1MB
 $Script:SelfXSessionMaxTotalBytes = 10MB
 $Script:SelfXSessionMaxFiles = 40
 $Script:SelfXSessionRead = New-Object System.Collections.Generic.List[string]
-# Fixed reasons of a log that is not added (shown in Notes.txt); any other failure shows the type of the exception only.
+# Fixed reasons of a log that is not added (shown in Notes.txt; the reasons of New-SelfXLogSkip in SupportReport.ps1); any other
+# failure shows the type of the exception only.
 $Script:SelfXSessionSkipReasons = @('outside', 'notfile', 'link', 'owner')
 
 function Clear-SelfXSessionReadLog { $Script:SelfXSessionRead.Clear() }
@@ -72,68 +76,26 @@ function Add-SelfXSessionRead {
 }
 
 function Test-SelfXSessionPathInside {
-    # $true when Path lies below Root (normalized, case ignored). A relative path, a path with .. and a UNC path to another
-    # root are normalized first, so they cannot pass for a path below Root.
+    # $true when Path lies below Root: Test-SelfXReportPathInside of SupportReport.ps1 (the check of Open-SelfXOwnLogFile).
     param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][string]$Root)
-    try {
-        $full = [IO.Path]::GetFullPath($Path)
-        $base = [IO.Path]::GetFullPath($Root).TrimEnd('\') + '\'
-    } catch {
-        Write-SelfXSessionWarning ('Session report: a path could not be normalized ({0}).' -f $_.Exception.GetType().Name)
-        return $false
-    }
-    return $full.StartsWith($base, [StringComparison]::OrdinalIgnoreCase)
-}
-
-function New-SelfXSessionSkip {
-    # Exception with one of the fixed reasons; New-SelfXSessionReport writes the reason into Notes.txt.
-    param([Parameter(Mandatory = $true)][ValidateSet('outside', 'notfile', 'link', 'owner')][string]$Reason)
-    return (New-Object Security.SecurityException $Reason)
-}
-
-function Get-SelfXStreamOwnerSid {
-    # Owner of the file behind an open stream, read at the handle (not again by the path). .NET Framework 4.8 (Windows PowerShell 5.1):
-    # FileStream.GetAccessControl(); .NET 10 (PowerShell 7): FileSystemAclExtensions.GetAccessControl(FileStream).
-    param([Parameter(Mandatory = $true)][IO.FileStream]$Stream)
-    if ($PSVersionTable.PSEdition -eq 'Core') { $acl = [IO.FileSystemAclExtensions]::GetAccessControl($Stream) } else { $acl = $Stream.GetAccessControl() }
-    return $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value
+    return (Test-SelfXReportPathInside -Path $Path -Root $Root)
 }
 
 function Read-SelfXSessionLog {
-    # The one function that reads a log of the package. The path must be below one of the allowed roots and is no folder and no link
-    # (checked by the path before the file is opened). The file is then opened once (shared read, as Read-SelfXUserLogText); at the open
-    # handle the owner must be Sid and, where .NET offers it (PowerShell 7), the attributes must show a plain file. The last MaxBytes
-    # bytes are read from the same stream. A refused file throws a SecurityException with a fixed reason; the read is registered
-    # (Get-SelfXSessionReadLog) only when every check passed.
+    # The one function that reads a log of the package. The checks are those of the device logs report (Open-SelfXOwnLogFile in
+    # SupportReport.ps1): below one of the allowed roots, no folder and no link by the path, then at the open handle a plain file owned by
+    # Sid. The last MaxBytes bytes are read from the same stream. A refused file throws a SecurityException with a fixed reason; the read
+    # is registered (Get-SelfXSessionReadLog) only when every check passed.
     param(
         [Parameter(Mandatory = $true)][string]$Path,
         [Parameter(Mandatory = $true)][string[]]$AllowedRoots,
         [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value),
         [long]$MaxBytes = $Script:SelfXSessionMaxLogBytes
     )
-    $inside = $false
-    foreach ($root in $AllowedRoots) { if (Test-SelfXSessionPathInside -Path $Path -Root $root) { $inside = $true; break } }
-    if (-not $inside) { throw (New-SelfXSessionSkip 'outside') }
-    $item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
-    if ($item.PSIsContainer) { throw (New-SelfXSessionSkip 'notfile') }
-    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw (New-SelfXSessionSkip 'link') }
-    $stream = [IO.FileStream]::new($item.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
+    $stream = Open-SelfXOwnLogFile -Path $Path -AllowedRoots $AllowedRoots -Sid $Sid
     try {
-        if ($PSVersionTable.PSEdition -eq 'Core') {
-            # .NET 7 and newer: the attributes of the opened object (File.GetAttributes(SafeFileHandle)); .NET Framework has no such call.
-            $attributes = [IO.File]::GetAttributes($stream.SafeFileHandle)
-            if ($attributes -band ([IO.FileAttributes]::Directory -bor [IO.FileAttributes]::ReparsePoint)) { throw (New-SelfXSessionSkip 'link') }
-        }
-        if ((Get-SelfXStreamOwnerSid -Stream $stream) -ne $Sid) { throw (New-SelfXSessionSkip 'owner') }
-        Add-SelfXSessionRead -Kind Log -Detail $item.FullName
-        $start = [Math]::Max(0, $stream.Length - $MaxBytes)
-        [void]$stream.Seek($start, [IO.SeekOrigin]::Begin)
-        $buffer = New-Object byte[] ($stream.Length - $start)
-        $read = 0
-        while ($read -lt $buffer.Length) { $n = $stream.Read($buffer, $read, $buffer.Length - $read); if ($n -le 0) { break }; $read += $n }
-        $text = [Text.Encoding]::UTF8.GetString($buffer, 0, $read).TrimStart([char]0xFEFF)
-        if ($start -gt 0) { $text = "[... only the last $([Math]::Round($MaxBytes / 1MB)) MB of this file ...]`r`n" + $text }
-        return $text
+        Add-SelfXSessionRead -Kind Log -Detail $stream.Name
+        return (Read-SelfXLogTail -Stream $stream -MaxBytes $MaxBytes)
     } finally { $stream.Dispose() }
 }
 

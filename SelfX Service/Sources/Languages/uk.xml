@@ -58,6 +58,8 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
+	                                            Texts of the session report proofread
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -181,7 +183,7 @@
 Додаю журнали пристрою {0}, зібрані SelfX Service {1}, як файл.
 
 Опис проблеми:</Report_Mail_Body_Manual>
-		<SessionReport_Mail_Subject>Журнали сеансу з {0}</SessionReport_Mail_Subject>
+		<SessionReport_Mail_Subject>Журнали сеансу на {0}</SessionReport_Mail_Subject>
 		<SessionReport_Mail_Body>Доброго дня!
 
 У вкладенні журнали мого сеансу на {0}, зібрані SelfX Service {1}.
@@ -294,6 +296,7 @@
 		<Ticket_Info_Text>Звернення завжди містить відомості про пристрій цього комп’ютера (відомості про систему та стан пристрою). Повний текст я також зберігаю як файл. У класичному Outlook відомості містяться в листі, а файл додається автоматично. В іншій поштовій програмі відомості є лише у файлі, який ви додаєте самостійно. Перед надсиланням ви можете все перевірити. Нічого не надсилається автоматично.</Ticket_Info_Text>
 		<Ticket_Open_Button>Відкрити лист</Ticket_Open_Button>
 		<Ticket_Kind_Text>Інцидент</Ticket_Kind_Text>
+		<SessionReport_Ticket_Kind>Журнали сеансу</SessionReport_Ticket_Kind>
 		<Ticket_No_Info_Text>Відомості про пристрій ще не зібрано.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>Лист відкрито, відомості про пристрій додано. Перевірте його й надішліть.</Ticket_Opened_Text>
 		<Ticket_Manual_Text>Відкрито вашу поштову програму. У листі ще немає вкладення: додайте до листа файл «{0}». Він у {1}; папка вже відкрита, а файл вибраний. Перевірте лист і надішліть його.</Ticket_Manual_Text>
