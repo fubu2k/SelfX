@@ -52,7 +52,7 @@ configuration files of the package. It is written for administrators.
 - **Status icon.** `Show_Tray_Icon` enabled: the icon starts at sign-in when the installation created its autostart entry, and
   otherwise as soon as the user opens SelfX. Disabled: the icon does not start; an icon that is already running ends at sign-out.
   On a terminal server `TerminalServer_Tray` of the package decides as well. The policy does not create or remove the autostart
-  entry (`SelfXTray` under `HKLM\...\CurrentVersion\Run`): the installation sets it from the package. When the policy is disabled
+  entry (`SelfXTray` under `HKLM\...\CurrentVersion\Run`): the installation sets it from the package. `TerminalServer_Tray` is not a policy value: only the package sets it. When the policy is disabled
   and the entry is there, SelfX still starts at sign-in, reads the policy and ends at once without an icon. `Show_Status_Page`
   disabled also takes the device status from the icon: a neutral icon, only the name as text, no status in its menu, no
   notifications about problems; a double click opens the start page. The notice after an update stays.
