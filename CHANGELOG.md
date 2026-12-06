@@ -11,6 +11,11 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
 ## 3.1.2 (unveröffentlicht)
 
+### Dokumentation
+
+- README und Benutzerhandbuch haben jetzt einen Abschnitt zur Barrierefreiheit: Kontrastmodus, Textgröße, Skalierung,
+  Tastatur, Namen für Bildschirmleser und Status ohne Farbe. Er sagt, was auf einem Gerät geprüft ist und was noch nicht.
+
 ### Dienst und Sicherheit
 
 - Der Datenordner `%ProgramData%\SelfX` wird in einem Schritt vom Löschhelfer des Pakets vorbereitet (`SelfXService.exe /securedata:`),
