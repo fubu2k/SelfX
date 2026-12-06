@@ -410,6 +410,9 @@ Notes:
                                               and the signer Microsoft Corporation (CN and O, exact), read through a handle that stays open without write
                                               and delete sharing until the script has ended (no revocation check, offline); otherwise nothing starts (R42,
                                               event 4003, answer ERROR PowerShell 7 is not trusted)
+    3.1.1    2026-12-06  fubu2k               Event 4003 also when pwsh.exe cannot be opened for the signature check (R42, OpenPinnedPowerShell); before,
+                                              only the log line. The file is opened before its version is read: a file that another program holds without
+                                              sharing has the version 0.0 for Windows and was reported as too old (R25) without an event
 */
 
 using System;

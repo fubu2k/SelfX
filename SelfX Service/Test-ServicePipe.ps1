@@ -35,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.37
+    Version : 3.1.38
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -261,6 +261,9 @@
     3.1.35   2026-12-06  fubu2k               F22: a remediation of a check that is switched off (Enabled="false", policy Health_IME = 0, a value that is not
                                               valid, a key that cannot be read) is no System action and not needed; policy 1 before the file; an
                                               unprotected key and the window rules (Enabled="False", two elements) leave the check on; RUN is refused
+    3.1.38   2026-12-06  fubu2k               R42: a pwsh.exe that cannot be opened (held without sharing, missing) gives one log line and event 4003,
+                                              at most 10 events in a window; a file that can be opened stays locked against write and delete; the open
+                                              comes before the version check (a held file has the version 0.0)
     3.1.37   2026-12-06  fubu2k               Job handle as SafeHandle (static); 4012 with ServiceStopped for a run that the stop ended (runtime and
                                               static); signature of PowerShell 7 in the service (R42): the real pwsh.exe passes, an unsigned copy,
                                               a verdict under another root, another signer and a subject with quotation marks fail; the roots and the
@@ -4924,12 +4927,50 @@ $runScriptStart = $sourceText.IndexOf('string RunScript(')
 $runScriptBody = $sourceText.Substring($runScriptStart, $sourceText.IndexOf('string StartScript(') - $runScriptStart)
 # R42: the signature of PowerShell 7 is read at a handle without write and delete sharing, after the rights check, and that handle stays
 # open around the checks of the installation and the start (RunCheckedScript); a failure starts nothing.
-$pinAt = $runScriptBody.IndexOf('pinnedPowerShell = new FileStream(powershell, FileMode.Open, FileAccess.Read, FileShare.Read)')
+$pinAt = $runScriptBody.IndexOf('FileStream pinnedPowerShell = OpenPinnedPowerShell(powershell, scriptName);')
 $signedAt = $runScriptBody.IndexOf('IsPowerShellSigned(powershell, pinnedPowerShell, out signatureReason)')
 $runAt = $runScriptBody.IndexOf('return RunCheckedScript(')
 $disposeAt = $runScriptBody.IndexOf('finally { pinnedPowerShell.Dispose(); }')
 Assert-True ($runScriptBody.IndexOf('IsPowerShellProtected(powershell') -lt $pinAt -and $pinAt -lt $signedAt -and $signedAt -lt $runAt -and $runAt -lt $disposeAt) 'R42: RunScript checks the signature of PowerShell 7 at its pinned handle after the rights and before the start, and closes the handle afterwards'
-Assert-True ($runScriptBody.LastIndexOf('return "ERROR PowerShell 7 is not trusted";') -gt $signedAt -and $runScriptBody.LastIndexOf('SecurityEvent(EventPowerShellUnprotected') -gt $signedAt) 'R42: a refused signature answers an error and writes event 4003'
+Assert-True ($runScriptBody.LastIndexOf('return "ERROR PowerShell 7 is not trusted";') -gt $signedAt -and $runScriptBody.IndexOf('SecurityEvent(EventPowerShellUnprotected, EventLogEntryType.Warning, "PowerShell 7 is not signed by Microsoft as expected: "') -gt $signedAt) 'R42: a refused signature answers an error and writes event 4003'
+$versionAt = $runScriptBody.IndexOf('FileVersionInfo.GetVersionInfo(powershell)')
+Assert-True ($pinAt -gt 0 -and $versionAt -gt $pinAt -and $versionAt -lt $signedAt) 'R42: the file is opened before its version is read, so a held pwsh.exe is R42 with event 4003 and not "too old" (R25)'
+# R42: pwsh.exe that cannot be opened for the check (a file of the test stands for it; the installed pwsh.exe is never locked).
+$openPinned = [SelfX.SelfXService].GetMethod('OpenPinnedPowerShell', $instanceFlags)
+Assert-True ($null -ne $openPinned -and $runScriptBody -match 'if \(pinnedPowerShell == null\)\s*\{\s*return "ERROR PowerShell 7 is not trusted";') 'R42: RunScript starts nothing when pwsh.exe cannot be opened'
+$pinFile = Join-Path $dataRoot 'PinnedPwsh.exe'
+[IO.File]::WriteAllText($pinFile, 'test')
+$pinTest = New-C16Service
+$pinned = $openPinned.Invoke($pinTest.Service, [object[]]@([string]$pinFile, 'Pin.ps1'))
+Assert-True ($null -ne $pinned) 'R42: a file that can be opened is returned'
+try {
+	foreach ($access in 'Write', 'Delete') {
+		$refused = $false
+		try { if ($access -eq 'Write') { [IO.File]::Open($pinFile, 'Open', 'Write', 'ReadWrite, Delete').Dispose() } else { [IO.File]::Delete($pinFile) } } catch { $refused = $true }
+		Assert-True $refused "R42: the open file is locked against $access"
+	}
+} finally { if ($null -ne $pinned) { $pinned.Dispose() } }
+Assert-True ((Get-C16EventCount $pinTest 4003) -eq 0) 'R42: a file that can be opened writes no event 4003'
+# Why the order matters: Windows gives no version of a file that is held without sharing, and the right one while the service holds it.
+$versionCopy = [string](Join-Path $dataRoot 'VersionCopy.exe')
+[IO.File]::Copy((Join-Path $env:SystemRoot 'System32\cmd.exe'), $versionCopy)
+$versionFree = [Diagnostics.FileVersionInfo]::GetVersionInfo($versionCopy).FileMajorPart
+$versionPin = $openPinned.Invoke($pinTest.Service, [object[]]@($versionCopy, 'Pin.ps1'))
+try { $versionPinned = [Diagnostics.FileVersionInfo]::GetVersionInfo($versionCopy).FileMajorPart } finally { if ($null -ne $versionPin) { $versionPin.Dispose() } }
+Assert-True ($null -ne $versionPin -and $versionFree -gt 0 -and $versionPinned -eq $versionFree) "R42: the version can be read while the service holds the file ($versionFree / $versionPinned)"
+$versionHolder = [IO.File]::Open($versionCopy, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+try { $versionHeld = [Diagnostics.FileVersionInfo]::GetVersionInfo($versionCopy).FileMajorPart } finally { $versionHolder.Dispose() }
+Assert-True ($versionHeld -eq 0) "R42: a file held without sharing has no version ($versionHeld)"
+$holder = [IO.File]::Open($pinFile, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+try { $pinResults = @(foreach ($i in 1..12) { $null -eq $openPinned.Invoke($pinTest.Service, [object[]]@([string]$pinFile, 'Pin.ps1')) }) } finally { $holder.Dispose() }
+Assert-True ($pinResults.Count -eq 12 -and $pinResults -notcontains $false) 'R42: a file that another program holds without sharing is not opened'
+$pinEvents = @(@($pinTest.Events.ToArray()) | Where-Object { [int]$_[0] -eq 4003 })
+Assert-True ($pinEvents.Count -eq 10) "R42: 12 refused starts write 10 events 4003 (limit per event ID; got $($pinEvents.Count))"
+Assert-True ($pinEvents.Count -gt 0 -and [string]$pinEvents[0][1] -eq 'Warning' -and [string]$pinEvents[0][2][0] -ceq 'PowerShell 7 could not be opened for the signature check (IOException). SelfX actions as SYSTEM are not started.') 'R42: event 4003 is a warning with a fixed text, without a path or a script name'
+$pinAudit = @([IO.File]::ReadAllLines($pinTest.AuditLog) | Where-Object { $_.Contains('[R42]') })
+Assert-True ($pinAudit.Count -eq 1 -and $pinAudit[0].Contains("could not be opened for the signature check (IOException); 'Pin.ps1' was not started.")) "R42: the audit log names the reason once ($($pinAudit.Count) lines)"
+$pinMissing = New-C16Service
+Assert-True ($null -eq $openPinned.Invoke($pinMissing.Service, [object[]]@([string](Join-Path $dataRoot 'MissingPwsh.exe'), 'Pin.ps1')) -and (Get-C16EventCount $pinMissing 4003) -eq 1) 'R42: a file that is gone at the open writes event 4003 and starts nothing'
 # The job handle is a SafeHandle: no raw IntPtr of the job, closed by the runtime only; the stop marks the job before it ends it.
 Assert-True ($sourceText.Contains('internal sealed class SafeJobHandle : SafeHandleZeroOrMinusOneIsInvalid') -and $sourceText -notmatch 'IntPtr handle;\s*\r?\n\s*ChildJob\(' -and $sourceText -notmatch 'CloseHandle\(job\)' -and $sourceText -notmatch 'IntPtr job = CreateJobObjectW' -and $sourceText.Contains('static extern SafeJobHandle CreateJobObjectW(')) 'Job: the handle of the job object is a SafeHandle'
 Assert-True ($sourceText.Contains('AssignProcessToJobObject(handle, process.SafeHandle)')) 'Job: the process joins with its SafeHandle'

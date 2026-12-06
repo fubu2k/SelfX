@@ -256,7 +256,8 @@ package wizard. They were found and fixed with Claude Security. The section *Ser
   `pwsh.exe` the same way `Install.ps1` does: a valid signature, one of the two Microsoft root certificates and the signer Microsoft
   Corporation. The file stays locked against changes until the script ends. Otherwise nothing starts: the answer is
   `ERROR PowerShell 7 is not trusted`, the reason code R42, event 4003. This check works offline, so it does not check whether a
-  certificate was revoked.
+  certificate was revoked. Event 4003 is also written when `pwsh.exe` cannot be opened for the check, for example because another
+  program holds it. Before, a `pwsh.exe` held this way was reported as too old (R25), without an event.
 - A SYSTEM action that the stop of the service ends now gives event 4012 with the result `ServiceStopped` and no exit code.
   Before, it showed the exit code 1 that Windows sets when it ends the process.
 - `Install.ps1` runs only once at a time. A second run, for example Intune and a run by hand, changes nothing while the first run is
