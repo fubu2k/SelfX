@@ -88,7 +88,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.18
+    Version : 3.1.19
 
     History:
     Version  Date        Author               Change
@@ -213,6 +213,11 @@
     3.1.18   2026-12-06  fubu2k               F9: creates HKLM\SOFTWARE\SelfX\Service (key in which the service publishes its pipe name) with the rights
                                               of the trust anchor (Set-SelfXServiceKey, Test-SelfXServiceKeyState); a key that is not as expected is
                                               deleted and created again with its owner and rights in one step; a clean key is not touched
+    3.1.19   2026-12-06  fubu2k               One run at a time (Enter-SelfXInstallLock): every run (also -ConfigOnly) creates InstallFolder.InstallLock
+                                              with CreateNew, no sharing, DeleteOnClose and the rights of the private copy in one call, and keeps it open
+                                              until it ends; while another run holds it, the run changes nothing and ends with 1618. A file left at the
+                                              name (power loss) is deleted (DeleteFile removes a link, never its target) and the lock is taken again; a
+                                              folder or a junction at the name stops the run (exit code 1)
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -1159,6 +1164,49 @@ function Get-SelfXPrivateSecurity {
 		$Security.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($Identity, [System.Security.AccessControl.FileSystemRights]::FullControl, $Inherit, [System.Security.AccessControl.PropagationFlags]::None, 'Allow')))
 	}
 	Return ,$Security
+}
+
+function Enter-SelfXInstallLock {
+	# One run of Install.ps1 at a time. Intune, a second assignment or an administrator by hand could start a second run while the first
+	# one exchanges the same folders, the service and the trust anchor. The lock is the file InstallFolder.InstallLock next to the install
+	# folder (fixed name, like the work folders of an update). It is created with CreateNew (an existing name, also a link, is never opened
+	# or followed), no sharing (nobody else can open it while it is held), DeleteOnClose (it goes when the run ends, also when the process
+	# is ended) and the rights of the private copy (SYSTEM and Administrators only) in the same call. Returns the open stream, which the
+	# caller keeps until the end of the run, or $null when another run holds the lock. A file left at the name (the device lost power during
+	# a run) is deleted and the lock is taken again: DeleteFile removes a link itself, never its target, and fails with a sharing violation
+	# while another run holds the file. A folder or a junction at the name throws (exit code 1): it is not ours and is never followed.
+	# FullControlSids is a parameter for the tests only.
+	param([Parameter(Mandatory = $true)][string]$InstallFolder, [string[]]$FullControlSids = @('S-1-5-18', 'S-1-5-32-544'))
+	$Path = [IO.Path]::GetFullPath($InstallFolder).TrimEnd('\') + '.InstallLock'
+	$Security = Get-SelfXPrivateSecurity -FullControlSids $FullControlSids
+	$Rights = [System.Security.AccessControl.FileSystemRights]::FullControl
+	For($Attempt = 0; $Attempt -lt 2; $Attempt++)
+	{
+		Try
+		{
+			# Windows PowerShell 5.1 (.NET Framework): the FileStream constructor with a FileSecurity; PowerShell 7 (.NET):
+			# FileSystemAclExtensions.Create. Both create the file with this security descriptor in one call.
+			If('System.IO.FileSystemAclExtensions' -as [type]) { return [System.IO.FileSystemAclExtensions]::Create((New-Object System.IO.FileInfo($Path)), [IO.FileMode]::CreateNew, $Rights, [IO.FileShare]::None, 4096, [IO.FileOptions]::DeleteOnClose, $Security) }
+			return New-Object System.IO.FileStream($Path, [IO.FileMode]::CreateNew, $Rights, [IO.FileShare]::None, 4096, [IO.FileOptions]::DeleteOnClose, $Security)
+		}
+		Catch
+		{
+			$CreateError = $_
+			$Item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+			If($null -eq $Item) { throw "The lock '$Path' could not be created: $($CreateError.Exception.Message)" }
+			If($Item.PSIsContainer) { throw "The lock '$Path' cannot be created: a folder or a junction has that name. Remove it as an administrator; it is not followed." }
+		}
+		Try { [IO.File]::Delete($Path) }
+		Catch
+		{
+			$Inner = $_.Exception
+			While($Inner.InnerException -and -not ($Inner -is [IO.IOException])) { $Inner = $Inner.InnerException }
+			# A sharing violation: another run holds the lock.
+			If($Inner -is [IO.IOException]) { return $null }
+			throw "The lock '$Path' is left from an earlier run and cannot be deleted: $($Inner.Message)"
+		}
+	}
+	throw "The lock '$Path' could not be created."
 }
 
 function Get-SelfXPrivateProblem {
@@ -3188,6 +3236,13 @@ $PowerShellRunLine = $(If($PSVersionTable.PSEdition -eq 'Desktop') { "Windows Po
 If($PSVersionTable.PSEdition -eq 'Desktop') { Write-Warning $PowerShellRunLine }
 $IsAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 If(-not $IsAdmin) { throw 'Install.ps1 must run with administrator rights.' }
+# One run at a time (also -ConfigOnly): the lock stays open until this process ends. Nothing has been changed on the device at this point.
+$script:SelfXInstallLock = Enter-SelfXInstallLock -InstallFolder $InstallFolder
+If($null -eq $script:SelfXInstallLock)
+{
+	Write-Output "Another run of Install.ps1 is in progress for '$InstallFolder'. Nothing was changed; the package is tried again later."
+	exit $script:SelfXExitRetry
+}
 $SelfXWindows = Test-SelfXWindowsSupport
 
 # Mode -ConfigOnly: only the folder Config of an existing installation is replaced (Invoke-SelfXConfigOnly). The trust mode is the one

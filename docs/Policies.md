@@ -29,9 +29,9 @@ configuration files of the package. It is written for administrators.
 - **Protection.** SelfX uses the key only when SYSTEM and Administrators are the only accounts that own it or may change it (the
   same check as for the trust anchor). A group policy creates it like that. For the Intune import this is not yet tried on a
   device. Otherwise no policy applies at all and the service writes event 4019.
-- **No policy, no block.** With event 4019, or when the key cannot be read, no value of the policy applies, also no blocked
-  action: blocked actions are allowed again, as without a policy. While Windows writes the policy again, this can hold for a
-  moment (see [Check and troubleshoot](#check-and-troubleshoot)).
+- **No policy, no block.** With event 4019 no value of the policy applies, also no blocked action: blocked actions are allowed
+  again, as without a policy. When the key cannot be read, the values of the files apply, but an action that the service read as
+  blocked before stays blocked, also while Windows writes the policy again (see [Check and troubleshoot](#check-and-troubleshoot)).
 - **Only settings.** A policy never adds a script, a path, a picture or an action. It can only block actions (also for
   administrators) and only switch a terminal server setting off.
 - **When it applies.** The window reads the policy each time it opens, the status icon at sign-in, the service with every request
@@ -198,14 +198,26 @@ device; a policy describes a group.
   dropped value with the reason.
 - **Event 4019** in the log *SelfX*: the key can be changed by another account; no policy applies. Correct the rights
   (SYSTEM and Administrators full control, users read).
-- **A blocked action** is in `SelfXService.Requests.log` (the log of the requests) with `[R35]`. An Id of `BlockedActions` that the catalogue does not have is named
-  once in `SelfXService.log` and in the log of the window (*no catalog entry carries*).
-- **Blocks without a policy.** Event 4019 and a key that cannot be read lift every block. The registry part of group policy
-  deletes and writes its values again when it applies a changed policy (by default every 90 minutes plus up to 30 minutes, and
-  only after a change; see [Group Policy processing](https://learn.microsoft.com/windows-server/identity/ad-ds/manage/group-policy/group-policy-processing#how-group-policy-processing-works)
-  and [Group policy processing considerations](https://learn.microsoft.com/windows/security/operating-system-security/network-security/windows-firewall/tools#group-policy-processing-considerations)).
-  In that moment a blocked action may be allowed once. A block narrows what users see and start; it adds no right that is not
-  there without a policy (every System action is meant to be safe for every user).
+- **A blocked action** is in `SelfXService.Requests.log` (the log of the requests) with `[R35]`, or with `[R41]` while the list is written again (see below). An Id
+  of `BlockedActions` that the catalogue does not have is named once in `SelfXService.log` and in the log of the window (*no catalog
+  entry carries*).
+- **Blocks without a policy.** Event 4019 lifts every block at once. The registry part of group policy deletes the values
+  of `BlockedActions` and writes them again each time it applies the policy (the list of `SelfX.admx` replaces the old values, it is
+  not additive): after a change, by default every 90 minutes plus up to 30 minutes (see [Group Policy processing](https://learn.microsoft.com/windows-server/identity/ad-ds/manage/group-policy/group-policy-processing#how-group-policy-processing-works)
+  and [Group policy processing considerations](https://learn.microsoft.com/windows/security/operating-system-security/network-security/windows-firewall/tools#group-policy-processing-considerations)),
+  and with `gpupdate /force` also without a change, because `/force` reapplies all policy settings
+  ([gpupdate](https://learn.microsoft.com/windows-server/administration/windows-commands/gpupdate)). So the service takes a reading of
+  the list as final only when Windows last wrote the registry key `BlockedActions` at least 60 seconds before. When `BlockedActions` or
+  the whole policy key is missing, the service takes that as final only when it has found it missing for 60 seconds without a break
+  (it reads the policy at least every 15 seconds; without `BlockedActions` the policy key must also be unchanged for 60 seconds).
+  Until then every Id that the service read in the list before stays blocked: while the list is empty, only partly written, missing
+  or cannot be read, the action stays blocked for every user, also for administrators, and the log line has `[R41]`. An Id that you
+  remove from the policy is allowed once the device has not written the list for 60 seconds (about a minute and a half at most when
+  you remove the whole list). When the clock of the device is set back, the last change lies in the future and the Ids stay blocked
+  until the clock passes it by 60 seconds. The service keeps the Ids in memory: when it starts
+  exactly while the list is written again, it knows them from the next reading that finds them. A window that opens in that moment
+  may show the action; the service refuses it. A block narrows what users see and start; it adds no right that is not there without
+  a policy (every System action is meant to be safe for every user).
 - **Limit:** a local administrator can write the key. That is outside the protection of SelfX (see
   [The limit: local administrator](Architecture.md#the-limit-local-administrator)); even then a policy can only set the values of
   this list.

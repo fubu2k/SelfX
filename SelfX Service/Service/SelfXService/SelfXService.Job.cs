@@ -264,16 +264,27 @@ namespace SelfX
                 public UIntPtr PeakJobMemoryUsed;
             }
 
+            /// <summary>
+            /// The handle of the job as a SafeHandle: the runtime closes it exactly once (also when a thread is aborted between
+            /// CreateJobObjectW and the store), and a call that uses it keeps it from being closed and its number reused by another
+            /// handle at the same time (reference count of SafeHandle). A raw IntPtr had neither.
+            /// </summary>
+            internal sealed class SafeJobHandle : SafeHandleZeroOrMinusOneIsInvalid
+            {
+                public SafeJobHandle() : base(true) { }
+                protected override bool ReleaseHandle() { return CloseHandle(handle); }
+            }
+
             [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-            static extern IntPtr CreateJobObjectW(IntPtr attributes, string name);
+            static extern SafeJobHandle CreateJobObjectW(IntPtr attributes, string name);
             [DllImport("kernel32.dll", SetLastError = true)]
-            static extern bool SetInformationJobObject(IntPtr job, int infoClass, IntPtr info, uint infoLength);
+            static extern bool SetInformationJobObject(SafeJobHandle job, int infoClass, IntPtr info, uint infoLength);
             [DllImport("kernel32.dll", SetLastError = true)]
-            static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+            static extern bool AssignProcessToJobObject(SafeJobHandle job, SafeProcessHandle process);
             [DllImport("kernel32.dll", SetLastError = true)]
-            static extern bool TerminateJobObject(IntPtr job, uint exitCode);
+            static extern bool TerminateJobObject(SafeJobHandle job, uint exitCode);
             [DllImport("kernel32.dll", SetLastError = true)]
-            static extern bool QueryInformationJobObject(IntPtr job, int infoClass, IntPtr info, uint infoLength, IntPtr returnLength);
+            static extern bool QueryInformationJobObject(SafeJobHandle job, int infoClass, IntPtr info, uint infoLength, IntPtr returnLength);
             const int JobObjectBasicAccountingInformationClass = 1;
             // JOBOBJECT_BASIC_ACCOUNTING_INFORMATION: four LARGE_INTEGER times (32 bytes), then TotalPageFaultCount,
             // TotalProcesses, ActiveProcesses and TotalTerminatedProcesses (DWORD each).
@@ -283,9 +294,14 @@ namespace SelfX
             static extern bool CloseHandle(IntPtr handle);
 
             readonly object sync = new object();
-            IntPtr handle;
+            SafeJobHandle handle;
+            // Set by TerminateForStop (EndRunJobs): the stop of the service ended this job, not the run itself.
+            volatile bool endedByStop;
 
-            ChildJob(IntPtr jobHandle) { handle = jobHandle; }
+            ChildJob(SafeJobHandle jobHandle) { handle = jobHandle; }
+
+            /// <summary>True when the stop of the service ended this job (EndRunJobs); the run then reports ServiceStopped (4012).</summary>
+            public bool EndedByStop { get { return endedByStop; } }
 
             /// <summary>
             /// Create the job with KILL_ON_JOB_CLOSE as its only limit (no breakaway). Returns null when Windows refuses; the run
@@ -293,8 +309,12 @@ namespace SelfX
             /// </summary>
             public static ChildJob Create()
             {
-                IntPtr job = CreateJobObjectW(IntPtr.Zero, null);
-                if (job == IntPtr.Zero) return null;
+                SafeJobHandle job = CreateJobObjectW(IntPtr.Zero, null);
+                if (job == null || job.IsInvalid)
+                {
+                    if (job != null) job.Dispose();
+                    return null;
+                }
                 ExtendedLimitInformation limits = new ExtendedLimitInformation();
                 limits.BasicLimitInformation.LimitFlags = JobObjectLimitKillOnJobClose;
                 int length = Marshal.SizeOf(typeof(ExtendedLimitInformation));
@@ -304,7 +324,7 @@ namespace SelfX
                     Marshal.StructureToPtr(limits, buffer, false);
                     if (!SetInformationJobObject(job, JobObjectExtendedLimitInformationClass, buffer, (uint)length))
                     {
-                        CloseHandle(job);
+                        job.Dispose();
                         return null;
                     }
                 }
@@ -319,8 +339,8 @@ namespace SelfX
             {
                 lock (sync)
                 {
-                    if (handle == IntPtr.Zero) return false;
-                    try { return AssignProcessToJobObject(handle, process.Handle); }
+                    if (handle == null || handle.IsClosed) return false;
+                    try { return AssignProcessToJobObject(handle, process.SafeHandle); }
                     catch (InvalidOperationException) { return false; }
                 }
             }
@@ -333,7 +353,7 @@ namespace SelfX
             {
                 lock (sync)
                 {
-                    if (handle == IntPtr.Zero) return -1;
+                    if (handle == null || handle.IsClosed) return -1;
                     IntPtr buffer = Marshal.AllocHGlobal(AccountingInformationLength);
                     try
                     {
@@ -353,12 +373,21 @@ namespace SelfX
             {
                 lock (sync)
                 {
-                    if (handle == IntPtr.Zero) return false;
+                    if (handle == null || handle.IsClosed) return false;
                     bool ended = TerminateJobObject(handle, 1);
-                    CloseHandle(handle);
-                    handle = IntPtr.Zero;
+                    handle.Dispose();
                     return ended;
                 }
+            }
+
+            /// <summary>
+            /// Terminate for the stop of the service (EndRunJobs): marks the job first, so the thread of the run, which wakes up when
+            /// PowerShell ends, already sees that the stop ended it.
+            /// </summary>
+            public bool TerminateForStop()
+            {
+                endedByStop = true;
+                return Terminate();
             }
         }
 
@@ -425,7 +454,7 @@ namespace SelfX
             }
             foreach (ChildJob job in jobs)
             {
-                job.Terminate();
+                job.TerminateForStop();
             }
         }
 

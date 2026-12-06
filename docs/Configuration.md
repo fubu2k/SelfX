@@ -901,12 +901,17 @@ describes the problem and sends the e-mail themselves.
 *Downloads › SelfX Reports*, never the whole path of the profile.
 
 - The folder is used only when the *Downloads* folder is a local folder on a fixed drive (no network path, no network
-  or removable drive), when neither *Downloads* nor the folder below it is a junction or a link, when *Downloads* is not
-  inside a OneDrive folder (the report holds logs and should not be synchronized) and when the user owns the folder.
-  Otherwise SelfX uses `%LOCALAPPDATA%\SelfX\Reports`, says "a SelfX folder in your user profile" and writes the reason
-  (not the path) to the user log.
-- Rights: the folder inherits the rights of the profile (the user, SYSTEM, administrators). Everything runs with the
-  rights of the signed-in user; no SYSTEM process writes there.
+  or removable drive) inside the profile of the user, when neither *Downloads*, nor a folder between the profile and it,
+  nor the folder below it is a junction or a link, when *Downloads* is not inside a OneDrive folder (the report holds logs
+  and should not be synchronized), when the user owns the folder and when no other account has a right on it.
+  Otherwise SelfX uses `%LOCALAPPDATA%\SelfX\Reports` (with the same checks), says "a SelfX folder in your user profile"
+  and writes the reason (not the path) to the user log. A *Downloads* folder that was moved out of the profile (for example
+  to `D:\Downloads`) is therefore not used: there other accounts can often read new folders.
+- Rights: SelfX creates the folder with rights for the user, SYSTEM and the administrators only, not inherited from above.
+  An existing folder where another account has a right (also a rule that only new files would inherit) is not used. Everything
+  runs with the rights of the signed-in user; no SYSTEM process writes there.
+- Files that an earlier version wrote into a folder that SelfX now refuses stay there with their rights; SelfX does not
+  delete or change them. Delete them by hand when the folder can be read by other accounts.
 - Files are written as new files; SelfX never follows a link there. When the user creates the next ticket or report, SelfX
   deletes its own files of these two name patterns that are older than 14 days, in this folder and in the former folder
   `%LOCALAPPDATA%\SelfX\Reports`; never other files, folders or files of another account, and nothing through a link.

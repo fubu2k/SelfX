@@ -29,9 +29,10 @@ den Konfigurationsdateien des Pakets. Die Seite richtet sich an Administratoren.
 - **Schutz.** SelfX nutzt den Schlüssel nur, wenn ausschließlich SYSTEM und Administratoren ihn besitzen oder ändern dürfen (dieselbe
   Prüfung wie beim Vertrauensanker). Eine Gruppenrichtlinie legt ihn so an. Für den Intune-Import ist das noch nicht auf einem Gerät
   probiert. Sonst gilt gar keine Richtlinie, und der Dienst schreibt Ereignis 4019.
-- **Keine Richtlinie, keine Sperre.** Bei Ereignis 4019 oder wenn der Schlüssel nicht lesbar ist, gilt kein Wert der Richtlinie, auch
-  keine Sperre: Gesperrte Aktionen sind dann wieder erlaubt wie ohne Richtlinie. Während Windows die Richtlinie neu schreibt, kann das
-  für einen Moment gelten (siehe [Prüfen und Fehler finden](#prüfen-und-fehler-finden)).
+- **Keine Richtlinie, keine Sperre.** Bei Ereignis 4019 gilt kein Wert der Richtlinie, auch keine Sperre: Gesperrte Aktionen sind dann
+  wieder erlaubt wie ohne Richtlinie. Ist der Schlüssel nicht lesbar, gelten die Werte der Dateien, aber eine Aktion, die der Dienst
+  vorher als gesperrt gelesen hat, bleibt gesperrt, auch während Windows die Richtlinie neu schreibt (siehe
+  [Prüfen und Fehler finden](#prüfen-und-fehler-finden)).
 - **Nur Einstellungen.** Eine Richtlinie fügt nie ein Skript, einen Pfad, ein Bild oder eine Aktion hinzu. Sie kann Aktionen nur
   sperren (auch für Administratoren) und Terminalserver-Einstellungen nur ausschalten.
 - **Wann sie gilt.** Das Fenster liest die Richtlinie bei jedem Öffnen, das Statussymbol bei der Anmeldung, der Dienst bei jeder
@@ -206,14 +207,27 @@ ein Gerät, eine Richtlinie beschreibt eine Gruppe.
   jeden verworfenen Wert mit Grund.
 - **Ereignis 4019** im Protokoll *SelfX*: Ein anderes Konto darf den Schlüssel ändern; es gilt keine Richtlinie. Rechte korrigieren
   (SYSTEM und Administratoren Vollzugriff, Benutzer lesen).
-- **Eine gesperrte Aktion** steht in `SelfXService.Requests.log` (dem Protokoll der Anfragen) mit `[R35]`. Eine ID aus `BlockedActions`, die der Katalog nicht hat, steht
-  einmal in `SelfXService.log` und im Protokoll des Fensters (*no catalog entry carries*).
-- **Sperren ohne Richtlinie.** Ereignis 4019 und ein nicht lesbarer Schlüssel heben jede Sperre auf. Der Registry-Teil der
-  Gruppenrichtlinie löscht seine Werte und schreibt sie neu, wenn er eine geänderte Richtlinie anwendet (standardmäßig alle
-  90 Minuten plus bis zu 30 Minuten, und nur nach einer Änderung; siehe [Group Policy processing](https://learn.microsoft.com/windows-server/identity/ad-ds/manage/group-policy/group-policy-processing#how-group-policy-processing-works)
-  und [Group policy processing considerations](https://learn.microsoft.com/windows/security/operating-system-security/network-security/windows-firewall/tools#group-policy-processing-considerations)).
-  In diesem Moment kann eine gesperrte Aktion einmal erlaubt sein. Eine Sperre schränkt ein, was Nutzer sehen und starten; sie gibt
-  kein Recht, das es ohne Richtlinie nicht gäbe (jede System-Aktion ist für jeden Nutzer gedacht).
+- **Eine gesperrte Aktion** steht in `SelfXService.Requests.log` (dem Protokoll der Anfragen) mit `[R35]`, oder mit `[R41]`, während die Liste neu geschrieben wird (siehe
+  unten). Eine ID aus `BlockedActions`, die der Katalog nicht hat, steht einmal in `SelfXService.log` und im Protokoll des Fensters
+  (*no catalog entry carries*).
+- **Sperren ohne Richtlinie.** Ereignis 4019 hebt jede Sperre sofort auf. Der Registry-Teil der Gruppenrichtlinie löscht die Werte von
+  `BlockedActions` und schreibt sie neu, jedes Mal wenn er die Richtlinie anwendet (die Liste von `SelfX.admx` ersetzt die alten Werte,
+  sie ergänzt sie nicht): nach einer Änderung, standardmäßig alle 90 Minuten plus bis zu 30 Minuten (siehe [Group Policy processing](https://learn.microsoft.com/windows-server/identity/ad-ds/manage/group-policy/group-policy-processing#how-group-policy-processing-works)
+  und [Group policy processing considerations](https://learn.microsoft.com/windows/security/operating-system-security/network-security/windows-firewall/tools#group-policy-processing-considerations)),
+  und mit `gpupdate /force` auch ohne Änderung, denn `/force` wendet alle Richtlinieneinstellungen neu an
+  ([gpupdate](https://learn.microsoft.com/windows-server/administration/windows-commands/gpupdate)). Deshalb nimmt der Dienst ein Lesen
+  der Liste erst dann als endgültig, wenn Windows den Registry-Schlüssel `BlockedActions` zuletzt vor mindestens 60 Sekunden geschrieben
+  hat. Fehlt `BlockedActions` oder der ganze Richtlinienschlüssel, nimmt der Dienst das erst dann als endgültig, wenn er ihn 60 Sekunden
+  lang ohne Unterbrechung fehlend gefunden hat (er liest die Richtlinie mindestens alle 15 Sekunden; ohne `BlockedActions` muss auch der
+  Richtlinienschlüssel 60 Sekunden lang unverändert sein). Bis dahin bleibt jede ID gesperrt, die der Dienst vorher in der Liste gelesen
+  hat: Solange die Liste leer, erst zum Teil geschrieben, nicht vorhanden oder nicht lesbar ist, bleibt die Aktion für jeden Nutzer
+  gesperrt, auch für Administratoren, und die Logzeile hat `[R41]`. Eine ID, die du aus der Richtlinie entfernst, ist erlaubt, sobald
+  das Gerät die Liste 60 Sekunden lang nicht geschrieben hat (höchstens etwa anderthalb Minuten, wenn du die ganze Liste entfernst).
+  Wird die Uhr des Geräts zurückgestellt, liegt die letzte Änderung in der Zukunft, und die IDs bleiben gesperrt, bis die Uhr sie um
+  60 Sekunden überschritten hat. Der Dienst hält die IDs im Speicher: Startet er genau, während die Liste neu geschrieben wird,
+  kennt er sie ab dem nächsten Lesen, das sie findet. Ein Fenster, das in diesem Moment öffnet, kann die Aktion zeigen; der Dienst
+  lehnt sie ab. Eine Sperre schränkt ein, was Nutzer sehen und starten; sie gibt kein Recht, das es ohne Richtlinie nicht gäbe (jede
+  System-Aktion ist für jeden Nutzer gedacht).
 - **Grenze:** Ein lokaler Administrator kann den Schlüssel schreiben. Das liegt außerhalb des Schutzes von SelfX (siehe
   [Die Grenze: lokaler Administrator](Architecture.md#die-grenze-lokaler-administrator)); auch dann kann eine Richtlinie nur die Werte
   dieser Liste setzen.

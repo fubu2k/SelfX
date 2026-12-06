@@ -85,6 +85,36 @@ namespace SelfX
                     MinimumPowerShellMinor + " or newer is required; '" + scriptName + "' was not started.");
                 return "ERROR Your PowerShell 7 is too old";
             }
+            // PowerShell 7 must be signed by Microsoft (the same rule as Install.ps1). The file is opened once without write and delete
+            // sharing; the signature is read through that handle, and the handle stays open until the script has ended, so nobody can
+            // exchange pwsh.exe between the check and the start.
+            FileStream pinnedPowerShell;
+            try { pinnedPowerShell = new FileStream(powershell, FileMode.Open, FileAccess.Read, FileShare.Read); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                LogCheckProblem(ReasonPowerShellUntrusted, ReasonTag(ReasonPowerShellUntrusted) + "PowerShell 7 is not trusted: it could not be opened for the signature check (" + ex.GetType().Name + "); '" + scriptName + "' was not started.");
+                return "ERROR PowerShell 7 is not trusted";
+            }
+            try
+            {
+                string signatureReason;
+                if (!IsPowerShellSigned(powershell, pinnedPowerShell, out signatureReason))
+                {
+                    LogCheckProblem(ReasonPowerShellUntrusted, ReasonTag(ReasonPowerShellUntrusted) + "PowerShell 7 is not trusted: " + signatureReason + "; '" + scriptName + "' was not started.");
+                    SecurityEvent(EventPowerShellUnprotected, EventLogEntryType.Warning, "PowerShell 7 is not signed by Microsoft as expected: " + signatureReason + ". SelfX actions as SYSTEM are not started.");
+                    return "ERROR PowerShell 7 is not trusted";
+                }
+                return RunCheckedScript(powershell, scriptPath, scriptName, timeoutSeconds, user, health, healthFilter, callerSid, background, callerIsAdmin, appId);
+            }
+            finally { pinnedPowerShell.Dispose(); }
+        }
+
+        /// <summary>
+        /// The checks of the installation and the start, after PowerShell 7 was checked and pinned (RunScript). Split from RunScript so
+        /// the handle of pwsh.exe stays open around both.
+        /// </summary>
+        string RunCheckedScript(string powershell, string scriptPath, string scriptName, int timeoutSeconds, string user, bool health, string healthFilter, string callerSid, bool background, bool callerIsAdmin, string appId)
+        {
             // Time of the rights and file check (trust mode Hash) or the rights and signature check (Signature), for the start line.
             Stopwatch checkWatch = Stopwatch.StartNew();
             // S1: only SYSTEM, Administrators and TrustedInstaller may change the installation. The file check below cannot tell a
@@ -419,7 +449,8 @@ namespace SelfX
                     }
                     else if (left < 0 && stopping)
                     {
-                        // R6a-R: the stop ended the job (EndRunJobs) and with it PowerShell. Answer, result and event stay as they are.
+                        // R6a-R: the stop ended the job (EndRunJobs) and with it PowerShell. The answer stays DONE with the exit code;
+                        // event 4012 names the result ServiceStopped (below).
                         Log(ReasonTag(ReasonServiceStopping) + "Run " + runId + " of '" + scriptName + "' was ended because the service is stopping.");
                     }
                     else if (left < 0)
@@ -467,6 +498,13 @@ namespace SelfX
                         Interlocked.Exchange(ref lastFullHealthTicks, DateTime.UtcNow.Ticks);
                     }
                 }
+            }
+            else if (result != "DONE 0" && runJob.EndedByStop)
+            {
+                // The stop of the service ended the run (EndRunJobs): the exit code is the one TerminateJobObject set, not one of the
+                // script, so 4012 says ServiceStopped without an exit code. A run that ended with 0 before the stop stays a success.
+                WriteEventRecord(EventActionFailed, EventLogEntryType.Warning,
+                    ActionEventFields(EventActionFailed, scriptName, ServiceStoppedResult, EventNoValue, seconds, eventSid, callerIsAdmin, runId));
             }
             else if (result == "DONE 0")
             {

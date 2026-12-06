@@ -15,7 +15,7 @@
     Name    : Test-ReportMail.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -27,6 +27,10 @@
     3.1.1    2026-12-03  fubu2k               B-2-R: passes in an elevated run too (Set-TestOwner, Test-ElevatedRun by the owner SID of a new file;
                                               the folder created by an elevated window gives NotOwner and the fallback, checked)
     3.1.1    2026-12-03  fubu2k               de: Mail_Cut_Text is in the Sie form (checked here instead of the Du check)
+    3.1.2    2026-12-06  fubu2k               F21: the test folder stands for the profile (ProfileRoot); a new folder gets a protected DACL of the user,
+                                              SYSTEM and the administrators; Downloads outside the profile, a junction between the profile and
+                                              Downloads, a rule of another account (also one that only new files inherit), a deny rule, a shared
+                                              fallback and a fallback outside the profile
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -211,6 +215,8 @@ try {
 	$downloads = Join-Path $root 'Downloads'
 	$fallback = Join-Path $root 'LocalAppData\SelfX\Reports'
 	[void][IO.Directory]::CreateDirectory($downloads)
+	# F21: the test folder stands for the profile of the user (the temporary folder can be a short 8.3 path on a CI runner).
+	$PSDefaultParameterValues['Resolve-SelfXUserReportFolder:ProfileRoot'] = $root
 
 	Assert-Equal (Get-SelfXReportFolderName (& $u 'SelfX-Berichte')) 'SelfX-Berichte' 'folder name: a plain name stays'
 	foreach ($badName in '', ' ', '..', '.', 'a\b', 'a/b', 'a:b', 'a*b', 'a?b', 'a"b', 'a<b', 'a>b', 'a|b', "a`nb", 'name.', 'name ', ('n' * 65), 'CON', 'nul') {
@@ -265,6 +271,53 @@ try {
 	Assert-Equal "$($foreignOwner.Fallback)|$($foreignOwner.Reason)" 'True|NotOwner' 'folder: a folder of another owner gives the fallback'
 	# Back to the real owner check; the stubs for Outlook stay.
 	if ($script:realOwner) { Set-Item -Path function:Get-SelfXItemOwnerSid -Value $script:realOwner } else { Remove-Item function:Get-SelfXItemOwnerSid }
+
+	# --- F21: only a private folder inside the profile ---------------------------------------------
+	$f21Sections = [Security.AccessControl.AccessControlSections]::Access
+	$f21Acl = { param($Path) if ($PSVersionTable.PSEdition -eq 'Core') { [IO.FileSystemAclExtensions]::GetAccessControl((New-Object IO.DirectoryInfo $Path), $f21Sections) } else { [IO.Directory]::GetAccessControl($Path, $f21Sections) } }
+	$acl = & $f21Acl $folder.Path
+	$ruleSids = @($acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique)
+	Assert-Equal $acl.AreAccessRulesProtected $true 'F21: a new folder of the user does not inherit the rights from above'
+	Assert-Equal ($ruleSids -join ',') ((@($me, 'S-1-5-18', 'S-1-5-32-544') | Sort-Object -Unique) -join ',') 'F21: a new folder of the user has rules of the user, SYSTEM and the administrators only'
+	$f21Fallback = & $f21Acl $fallback
+	Assert-Equal $f21Fallback.AreAccessRulesProtected $true 'F21: the fallback is created with a protected DACL'
+
+	# Downloads (and the fallback) outside the profile: neither is used.
+	$outside = Resolve-SelfXUserReportFolder -Name 'SelfX-Berichte' -KnownFolder $downloads -Fallback $fallback -Sid $me -CloudRoots @() -ProfileRoot (Join-Path $root 'OtherProfile')
+	Assert-Equal "$($outside.Fallback)|$($outside.Reason)|$($outside.Path)" 'True|OutsideProfile|' 'F21: Downloads and the fallback outside the profile are not used'
+	$noProfile = Resolve-SelfXUserReportFolder -Name 'SelfX-Berichte' -KnownFolder $downloads -Fallback $fallback -Sid $me -CloudRoots @() -ProfileRoot ''
+	Assert-Equal "$($noProfile.Fallback)|$($noProfile.Reason)|$($noProfile.Path)" 'True|OutsideProfile|' 'F21: without a profile folder nothing is used'
+	# A junction between the profile and Downloads (the folder it points at could be renamed by another account).
+	$hopTarget = Join-Path $root 'HopTarget'; [void][IO.Directory]::CreateDirectory((Join-Path $hopTarget 'Downloads'))
+	New-Item -ItemType Junction -Path (Join-Path $root 'Hop') -Value $hopTarget | Out-Null
+	$hop = Resolve-SelfXUserReportFolder -Name 'SelfX-Berichte' -KnownFolder (Join-Path $root 'Hop\Downloads') -Fallback $fallback -Sid $me -CloudRoots @()
+	Assert-Equal "$($hop.Fallback)|$($hop.Reason)|$($hop.Path)" "True|ReparsePoint|$fallback" 'F21: a junction between the profile and Downloads gives the fallback'
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $hopTarget 'Downloads\SelfX-Berichte')) $false 'F21: nothing is created behind the junction'
+
+	# A folder of the user with a rule of another account: not used (also a rule that only new files inherit); a deny rule does not count.
+	foreach ($case in @(
+		@('Shared', '*S-1-5-11:(R)', 'True|SharedFolder', 'a read rule of Authenticated Users'),
+		@('SharedNew', '*S-1-5-11:(OI)(IO)(M)', 'True|SharedFolder', 'a rule of Authenticated Users that only new files inherit'),
+		@('SharedUsers', '*S-1-5-32-545:(W)', 'True|SharedFolder', 'a write rule of the Users group'),
+		@('SharedGroup', '*S-1-3-1:(OI)(CI)(IO)(R)', 'True|SharedFolder', 'a rule of CREATOR GROUP'))) {
+		$path = Join-Path $downloads $case[0]; [void][IO.Directory]::CreateDirectory($path)
+		if ($script:elevated) { Set-TestOwner $path }
+		$null = & icacls.exe $path /grant $case[1]
+		$r = Resolve-SelfXUserReportFolder -Name $case[0] -KnownFolder $downloads -Fallback $fallback -Sid $me -CloudRoots @()
+		Assert-Equal "$($r.Fallback)|$($r.Reason)|$($r.Path)" "$($case[2])|$fallback" "F21: $($case[3]) gives the fallback"
+	}
+	$denied = Join-Path $downloads 'Denied'; [void][IO.Directory]::CreateDirectory($denied)
+	if ($script:elevated) { Set-TestOwner $denied }
+	$null = & icacls.exe $denied /deny '*S-1-5-11:(R)'
+	$r = Resolve-SelfXUserReportFolder -Name 'Denied' -KnownFolder $downloads -Fallback $fallback -Sid $me -CloudRoots @()
+	Assert-Equal "$($r.Fallback)|$($r.Path)" "False|$denied" 'F21: a deny rule of another account does not refuse the folder'
+	Assert-Equal (Test-SelfXFolderPrivate -Path (Join-Path $root 'NoSuchFolder') -Sid $me) 'SharedFolder' 'F21: rules that cannot be read count as shared (fail closed)'
+
+	# A fallback with a rule of another account is not used either: no folder at all.
+	$sharedFallback = Join-Path $root 'SharedLocal\SelfX\Reports'; [void][IO.Directory]::CreateDirectory($sharedFallback)
+	$null = & icacls.exe $sharedFallback /grant '*S-1-5-11:(R)'
+	$r = Resolve-SelfXUserReportFolder -Name 'SelfX-Berichte' -KnownFolder '' -Fallback $sharedFallback -Sid $me -CloudRoots @()
+	Assert-Equal "$($r.Fallback)|$($r.Reason)|$($r.Path)" 'True|KnownFolderMissing|' 'F21: a shared fallback is not used'
 
 	# --- cleanup: only own SelfX files older than the limit ---------------------------------------
 	$keep = Join-Path $folder.Path 'notes.txt'; [IO.File]::WriteAllText($keep, 'user file')

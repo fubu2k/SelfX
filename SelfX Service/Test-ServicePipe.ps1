@@ -35,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.35
+    Version : 3.1.37
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -261,6 +261,23 @@
     3.1.35   2026-12-06  fubu2k               F22: a remediation of a check that is switched off (Enabled="false", policy Health_IME = 0, a value that is not
                                               valid, a key that cannot be read) is no System action and not needed; policy 1 before the file; an
                                               unprotected key and the window rules (Enabled="False", two elements) leave the check on; RUN is refused
+    3.1.37   2026-12-06  fubu2k               Job handle as SafeHandle (static); 4012 with ServiceStopped for a run that the stop ended (runtime and
+                                              static); signature of PowerShell 7 in the service (R42): the real pwsh.exe passes, an unsigned copy,
+                                              a verdict under another root, another signer and a subject with quotation marks fail; the roots and the
+                                              signer equal Install.ps1; the handle stays open until the start; reason codes R01 to R42, 12 codes in
+                                              the budget of the audit log
+    3.1.36   2026-12-06  fubu2k               F20: a blocked Id stays blocked while BlockedActions is not settled (test clock policyClockForTest
+                                              against the real last write time of the test key, policyTicksForTest for the clock that only goes
+                                              forward): an empty list, a list written only in part, no sub key, no key and a key that cannot be
+                                              read give R41 for a normal user and an administrator; a last write time in the future gives R41; a
+                                              stable reading (60 s and more after the last write) without the Id allows the script at once and
+                                              drops the Id, also for later recent writes; 1 tick before the window ends R41, at its end allowed;
+                                              no sub key or no key is settled only when found without a break for the window (1 ms before R41, a
+                                              reading of the list in between starts it again, a policy key written just now keeps it); a loop of
+                                              deleting and writing the list never allows it; deleting a value moves the last write time of its
+                                              key; a script of no kept Id and an unprotected key are not blocked; static: Ids only from a reading,
+                                              the time read after the values, R41 in RUN and APPRETRY through Refuse; reason codes R01 to R41, 37
+                                              refusals
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -330,6 +347,57 @@ Assert-True (Test-ProtectionResult $fakeExe) 'Users can read and run: protected'
 Assert-True (Test-ProtectionResult $fakeExe) 'N3: CREATOR OWNER rule for child items only (inherit only): protected'
 & icacls.exe $fakeFolder /remove:g '*S-1-3-0' | Out-Null
 Assert-True (-not (Test-ProtectionResult (Join-Path $fakeFolder 'missing.exe'))) 'Rights cannot be read: not protected (fail closed)'
+
+# --- PowerShell 7 must be signed by Microsoft: the service checks the signature at the open handle before every start (R42) ---
+$sigFlags = [Reflection.BindingFlags]'NonPublic,Static'
+$psSignedMethod = [SelfX.SelfXService].GetMethod('IsPowerShellSigned', $sigFlags)
+$psVerdictMethod = [SelfX.SelfXService].GetMethod('IsPowerShellVerdictAccepted', $sigFlags)
+$verdictType = [SelfX.SelfXService].Assembly.GetType('SelfX.SelfXTrust+Verdict')
+Assert-True ($null -ne $psSignedMethod -and $null -ne $psVerdictMethod -and $null -ne $verdictType) 'PowerShell 7 signature: the service has the check'
+function Test-PwshFile([string]$Path) {
+	$stream = [IO.FileStream]::new($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+	try {
+		$arguments = [object[]]@($Path, $stream, $null)
+		$ok = [bool]$psSignedMethod.Invoke($null, $arguments)
+		return [pscustomobject]@{ Ok = $ok; Reason = [string]$arguments[2] }
+	} finally { $stream.Dispose() }
+}
+$realPwsh = Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe'
+if (Test-Path -LiteralPath $realPwsh -PathType Leaf) {
+	$real = Test-PwshFile $realPwsh
+	Assert-True $real.Ok "PowerShell 7 signature: the installed pwsh.exe passes ($($real.Reason))"
+} else { Write-Host "PowerShell 7 signature: no pwsh.exe at '$realPwsh'; the positive case is skipped." }
+$copy = Test-PwshFile $fakeExe
+Assert-True (-not $copy.Ok -and $copy.Reason -like 'it has no valid signature (*') "PowerShell 7 signature: a file without an embedded signature fails ($($copy.Reason))"
+function Test-PwshVerdict([string]$Reason, [string]$Root, [string]$Subject) {
+	$verdict = [Activator]::CreateInstance($verdictType)
+	$verdict.GetType().GetField('Reason').SetValue($verdict, $Reason)
+	$verdict.GetType().GetField('RootThumbprint').SetValue($verdict, $Root)
+	$verdict.GetType().GetField('SignerSubject').SetValue($verdict, $Subject)
+	$arguments = [object[]]@($verdict, $null)
+	$ok = [bool]$psVerdictMethod.Invoke($null, $arguments)
+	return [pscustomobject]@{ Ok = $ok; Reason = [string]$arguments[1] }
+}
+$msRoot = '8F43288AD272F3103B6FB1428485EA3014C0BCFE'
+$msSubject = "CN=Microsoft Corporation`r`nO=Microsoft Corporation`r`nL=Redmond`r`nS=Washington`r`nC=US"
+Assert-True (Test-PwshVerdict 'Ok' $msRoot $msSubject).Ok 'PowerShell 7 signature: Microsoft Corporation under a Microsoft root passes'
+Assert-True (Test-PwshVerdict 'Ok' '3B1EFD3A66EA28B16697394703A72CA340A05BD5' $msSubject).Ok 'PowerShell 7 signature: the second Microsoft root passes'
+Assert-True (-not (Test-PwshVerdict 'Ok' ('A' * 40) $msSubject).Ok) 'PowerShell 7 signature: another root fails'
+Assert-True (-not (Test-PwshVerdict 'Ok' '' $msSubject).Ok) 'PowerShell 7 signature: an unknown root fails'
+Assert-True (-not (Test-PwshVerdict 'Revoked' $msRoot $msSubject).Ok) 'PowerShell 7 signature: a signature that Windows does not accept fails'
+Assert-True (-not (Test-PwshVerdict 'Ok' $msRoot "CN=Contoso`r`nO=Microsoft Corporation").Ok) 'PowerShell 7 signature: another signer name fails'
+Assert-True (-not (Test-PwshVerdict 'Ok' $msRoot "CN=Microsoft Corporation`r`nO=Contoso").Ok) 'PowerShell 7 signature: another organization fails'
+Assert-True (-not (Test-PwshVerdict 'Ok' $msRoot "CN=Microsoft Corporation`r`nCN=Microsoft Corporation`r`nO=Microsoft Corporation").Ok) 'PowerShell 7 signature: two names fail'
+Assert-True (-not (Test-PwshVerdict 'Ok' $msRoot "CN=`"Contoso`nCN=Microsoft Corporation`"`r`nO=Microsoft Corporation").Ok) 'PowerShell 7 signature: a subject with quotation marks fails'
+Assert-True (-not (Test-PwshVerdict 'Ok' $msRoot "CN=microsoft corporation`r`nO=Microsoft Corporation").Ok) 'PowerShell 7 signature: the name is compared with case'
+Assert-True (-not (Test-PwshVerdict 'Ok' $msRoot $null).Ok) 'PowerShell 7 signature: a missing subject fails'
+# The roots and the signer are those of Install.ps1 (Test-SelfXPowerShell7Signature).
+$installText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1'))
+$installRoots = [regex]::Match($installText, "\[string\[\]\]\`$RootThumbprint = @\((?<list>[^)]*)\)").Groups['list'].Value
+$serviceRoots = @([string[]][SelfX.SelfXService].GetField('PowerShellRootThumbprints', $sigFlags).GetValue($null))
+Assert-True ((@([regex]::Matches($installRoots, "'([0-9A-F]{40})'") | ForEach-Object { $_.Groups[1].Value }) -join ',') -ceq ($serviceRoots -join ',')) "PowerShell 7 signature: the roots of the service are those of Install.ps1 ($($serviceRoots -join ', '))"
+Assert-True ($installText.Contains("[string]`$SignerName = 'Microsoft Corporation'") -and [string][SelfX.SelfXService].GetField('PowerShellSignerName', $sigFlags).GetRawConstantValue() -ceq 'Microsoft Corporation') 'PowerShell 7 signature: the signer of the service is the one of Install.ps1'
+
 # N3: the folders above pwsh.exe count too: a normal user who may delete items in a parent folder could replace the folder below it.
 $fakeParent = Join-Path ([IO.Path]::GetTempPath()) ('SelfXPwshParent_' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $fakeParent -Force | Out-Null
@@ -703,7 +771,8 @@ Assert-True ($serviceText.Contains('const string TrustKeyPath = @"SOFTWARE\SelfX
 Assert-True ($serviceText.Contains('static readonly string[] TrustAnchorWriterSids = { "S-1-5-18", "S-1-5-32-544" };')) 'Trust: only SYSTEM and Administrators may own or change the anchor (by SID)'
 Assert-True ($serviceText.Contains('if (!CheckInstalledFiles(scriptName, scriptPath, out pinned))')) 'Trust: every start goes through the check with the anchor'
 Assert-True ($serviceText.Contains('if (pinned != null) pinned.Dispose();')) 'Trust: the pinned files are released after the script has ended'
-Assert-True ($serviceText -match 'WTD_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT \| WTD_CACHE_ONLY_URL_RETRIEVAL') 'Trust: revocation is checked from the cache only (no network request)'
+Assert-True ($serviceText -match 'WTD_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT\) \| WTD_CACHE_ONLY_URL_RETRIEVAL') 'Trust: revocation is checked from the cache only (no network request)'
+Assert-True ($serviceText -match 'noRevocation \? WTD_REVOCATION_CHECK_NONE : WTD_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT' -and $serviceText.Contains('return VerifyEmbeddedCore(path, pinned, false);') -and ([regex]::Matches($serviceText, 'VerifyEmbeddedCore\(path, pinned, true\)')).Count -eq 1) 'Trust: only the check of PowerShell 7 leaves out the revocation check'
 Assert-True (($serviceText -split 'data\.dwUIChoice = WTD_UI_NONE;').Count -eq 2) 'Trust: WinVerifyTrust never shows a window'
 Assert-True ($serviceText -notmatch '(?i)"BUILTIN\\|"NT AUTHORITY|Administratoren') 'Trust: the service names accounts by SID only'
 
@@ -2580,11 +2649,11 @@ Assert-True (@($healthLines | Where-Object { $_ -cmatch 'caller=;app=;' }).Count
 # Reason codes: one list of constants, no code twice, every refusal of ProcessRequest and ProcessAppRetry has one.
 $reasonFields = @([SelfX.SelfXService].GetFields($staticFlags) | Where-Object { $_.IsLiteral -and $_.FieldType -eq [string] -and $_.Name -like 'Reason*' })
 $reasonCodes = @($reasonFields | ForEach-Object { [string]$_.GetRawConstantValue() })
-Assert-True ($reasonFields.Count -eq 40) "Reason codes: 40 codes (F10: R36 caller without SID, R37 turn of another caller, R38 action waits for a check; F8: R39 start limit per user, R40 file in use; got $($reasonFields.Count))"
+Assert-True ($reasonFields.Count -eq 42) "Reason codes: 42 codes (R42 PowerShell 7 not trusted; F20: R41 list of the policy not settled; F10: R36 caller without SID, R37 turn of another caller, R38 action waits for a check; F8: R39 start limit per user, R40 file in use; got $($reasonFields.Count))"
 Assert-True (@($reasonCodes | Where-Object { $_ -cnotmatch '^R\d{2}\z' }).Count -eq 0) 'Reason codes: every code has the form R and two digits'
 Assert-True (@($reasonCodes | Select-Object -Unique).Count -eq $reasonCodes.Count) "Reason codes: no code twice ($(($reasonCodes | Group-Object | Where-Object Count -gt 1 | ForEach-Object Name) -join ', '))"
-$expected = @(1..40 | ForEach-Object { 'R{0:D2}' -f $_ })
-Assert-True ((@($reasonCodes | Sort-Object) -join ',') -ceq ($expected -join ',')) 'Reason codes: R01 to R40 without a gap'
+$expected = @(1..42 | ForEach-Object { 'R{0:D2}' -f $_ })
+Assert-True ((@($reasonCodes | Sort-Object) -join ',') -ceq ($expected -join ',')) 'Reason codes: R01 to R42 without a gap'
 foreach ($field in $reasonFields) {
 	$uses = ([regex]::Matches($sourceText, '\b' + $field.Name + '\b')).Count
 	Assert-True ($uses -ge 2) "Reason codes: $($field.Name) is used (found $($uses - 1) use)"
@@ -2597,7 +2666,7 @@ Assert-True ($definitionStart -gt 0 -and $definitionEnd -gt $definitionStart -an
 Assert-True ($processText -cnotmatch 'return "(ERROR|BUSY|UNAVAILABLE)') 'Reason codes: no answer ERROR, BUSY or UNAVAILABLE without Refuse'
 Assert-True (([regex]::Matches($processText, 'return HealthUnavailableResponse;')).Count -eq 1 -and $processText.Contains('if (!IsHealthAllowed(callerIsAdmin)) return HealthUnavailableResponse;')) 'Reason codes: only STATUS answers UNAVAILABLE without a code'
 $refusals = @([regex]::Matches($processText, 'Refuse\((?<code>[^,]+), (?<answer>"[^"]*"|HealthUnavailableResponse)'))
-Assert-True ($refusals.Count -eq 35) "Reason codes: 35 refusals in ProcessRequest and ProcessAppRetry (R6b-R1: a second refusal with R05; review: a second R06 after the wait; R4: R35 in RUN and APPRETRY; F10: R36 once, R37 twice in HEALTH, the busy refusal of RUN and APPRETRY in RefuseActionSlot; F8: R39 before the slot and inside the start in RUN and APPRETRY; got $($refusals.Count))"
+Assert-True ($refusals.Count -eq 37) "Reason codes: 37 refusals (F20: two of R41) in ProcessRequest and ProcessAppRetry (R6b-R1: a second refusal with R05; review: a second R06 after the wait; R4: R35 in RUN and APPRETRY; F10: R36 once, R37 twice in HEALTH, the busy refusal of RUN and APPRETRY in RefuseActionSlot; F8: R39 before the slot and inside the start in RUN and APPRETRY; got $($refusals.Count))"
 Assert-True (@($refusals | Where-Object { $_.Groups['code'].Value -cnotmatch '^(Reason\w+|others < 0 \? ReasonSessionsUnreadable : ReasonOtherUserSignedIn)$' }).Count -eq 0) 'Reason codes: every Refuse names a code constant'
 # The answers to the client are the answers of protocol 1.2.0 (older windows keep working).
 $oldAnswers = @('"ERROR Empty request"', 'HealthUnavailableResponse', '"ERROR Health collector not installed"', '"ERROR Invalid health check name"', '"BUSY"', '"ERROR Invalid health request"',
@@ -2606,7 +2675,7 @@ $oldAnswers = @('"ERROR Empty request"', 'HealthUnavailableResponse', '"ERROR He
 $newAnswers = @($refusals | ForEach-Object { $_.Groups['answer'].Value } | Sort-Object -Unique)
 Assert-True ((@($oldAnswers | Sort-Object -Unique) -join '|') -ceq ($newAnswers -join '|')) "Reason codes: the answers to the client are unchanged ($($newAnswers -join ', '))"
 Assert-True ($sourceText.Contains('response = "ERROR Internal error";') -and $sourceText.Contains('LogRejected(ReasonTag(ReasonInternalError) + "Request error (')) 'Reason codes: an unexpected exception keeps its answer and logs R31 (F8: rate limited)'
-foreach ($pair in @(@('ReasonPowerShellMissing', 'PowerShell 7 not found'), @('ReasonPowerShellUnprotected', 'PowerShell 7 is not protected'), @('ReasonPowerShellTooOld', '" found; " + MinimumPowerShellMajor + "." +'),
+foreach ($pair in @(@('ReasonPowerShellMissing', 'PowerShell 7 not found'), @('ReasonPowerShellUnprotected', 'PowerShell 7 is not protected'), @('ReasonPowerShellUntrusted', 'PowerShell 7 is not trusted: '), @('ReasonPowerShellTooOld', '" found; " + MinimumPowerShellMajor + "." +'),
 		@('ReasonInstallationIncomplete', 'The installation is incomplete'), @('ReasonInstallationUnprotected', 'The installation is not protected'), @('ReasonTrustAnchor', 'The trust anchor HKLM'),
 		@('ReasonSignature', 'Trust mode Signature: the signature check failed'), @('ReasonFilesDiffer', 'Installed files do not match'), @('ReasonServiceStopping', 'The service is stopping'), @('ReasonDataFolderUnsafe', 'The data folder is not protected'))) {
 	Assert-True ($sourceText -match ('ReasonTag\(' + $pair[0] + '\)[^;]*' + [regex]::Escape($pair[1]))) "Reason codes: the log line '$($pair[1])' of RunScript has $($pair[0])"
@@ -2834,10 +2903,197 @@ try {
 	Set-R4Rights -Extra @{ 'S-1-5-32-545' = 'SetValue' }
 	$answer = [string]$processMethod.Invoke($rcService, [object[]]@('RUN SelfX_Defender_QuickScan.ps1', 'TEST\user', 'S-1-5-21-1-2-3-1001', $true, [long]-1))
 	Assert-True ($answer -ceq 'ERROR Script not found') "R4: an unprotected policy key blocks nothing (the next check answers; got '$answer')"
-	$appBlocked = $sourceText.Substring($sourceText.IndexOf('string ProcessAppRetry('), 1600)
-	Assert-True ($appBlocked.Contains('if (IsBlockedByPolicy(AppRetryScript, ReadCurrentPolicy()))') -and $appBlocked.Contains('Refuse(ReasonPolicyBlocked, "ERROR Action is not allowed"')) 'R4: the app retry checks the policy with R35 before the IME cache is read'
-	$runText = $sourceText.Substring($sourceText.IndexOf('if (!TryGetSystemAction(scriptName,'), 2400)
-	Assert-True ($runText.IndexOf('IsBlockedByPolicy(scriptName, ReadCurrentPolicy())') -gt 0 -and $runText.IndexOf('IsBlockedByPolicy(scriptName') -lt $runText.IndexOf('IsTerminalServer()') -and $runText -notmatch 'callerIsAdmin\s*&&\s*IsBlockedByPolicy|!callerIsAdmin\s*&&\s*IsBlockedByPolicy') 'R4: RUN checks the policy right after the whitelist, for every caller'
+
+	# F20: group policy deletes every value of BlockedActions and then writes the list again, also with gpupdate /force without a change. A
+	# reading is settled only when BlockedActions was last written at least PolicyListSettleSeconds before it, or, without the sub key or the
+	# key, when the readings found it missing without a break for that time; until then every Id that a protected reading listed blocks its
+	# script (R41), whatever the reading finds: an empty list, a list written only in part, no sub key, no key, a key that cannot be read, a
+	# last write time in the future. A settled reading replaces the kept Ids. The test clock of the service (policyClockForTest) is compared
+	# with the real last write time of the test key; policyTicksForTest replaces the clock that only goes forward.
+	$f20Clock = [SelfX.SelfXService].GetField('policyClockForTest', $instanceFlags)
+	$f20Ticks = [SelfX.SelfXService].GetField('policyTicksForTest', $instanceFlags)
+	$f20Seen = [SelfX.SelfXService].GetField('policyBlockedSeen', $instanceFlags)
+	$f20Settle = [int][SelfX.SelfXService].GetField('PolicyListSettleSeconds', $staticFlags).GetValue($null)
+	$f20WriteTime = [SelfX.SelfXService].GetMethod('ReadKeyWriteTime', $staticFlags)
+	$f20InWindow = [SelfX.SelfXService].GetField('rejectedInWindow', $instanceFlags)
+	Assert-True ($f20Settle -eq 60) "F20: the settle window of BlockedActions is 60 seconds (got $f20Settle)"
+	$f20Seen.GetValue($rcService).Clear()
+	$f20Clock.SetValue($rcService, $null)
+	$f20Ticks.SetValue($rcService, $null)
+	# One coded line per request: the rate limit of rejected lines (20 per minute) is emptied before each request, as in the tests above.
+	$f20Run = {
+		param([bool]$Admin, [string]$Script = 'SelfX_Defender_QuickScan.ps1')
+		$f20InWindow.SetValue($rcService, 0)
+		$before = if (Test-Path -LiteralPath $rcRequestLog) { [IO.File]::ReadAllText($rcRequestLog).Length } else { 0 }
+		$answer = [string]$processMethod.Invoke($rcService, [object[]]@("RUN $Script", 'TEST\user', 'S-1-5-21-1-2-3-1001', $Admin, [long]-1))
+		$text = [IO.File]::ReadAllText($rcRequestLog)
+		$lines = @(($text.Substring([Math]::Min($before, $text.Length)) -split "`r`n") | Where-Object { $_ -match '  \[R\d{2}\] ' })
+		return [pscustomobject]@{ Answer = $answer; Lines = $lines }
+	}
+	$f20SetClock = { param($When) $f20Clock.SetValue($rcService, $(if ($null -eq $When) { $null } else { [Nullable[datetime]][datetime]$When })) }
+	$f20Stable = { & $f20SetClock ([datetime]::UtcNow.AddSeconds($f20Settle + 60)) }
+	$f20SetTicks = { param($Ticks) $f20Ticks.SetValue($rcService, $(if ($null -eq $Ticks) { $null } else { [Nullable[long]][long]$Ticks })) }
+	$f20IsR41 = { param($r) $r.Answer -ceq 'ERROR Action is not allowed' -and $r.Lines.Count -eq 1 -and $r.Lines[0] -match "\[R41\] Request for 'SelfX_Defender_QuickScan\.ps1' from S-1-5-21-1-2-3-1001 .*is not settled \(changed or missing less than 60 s ago" }
+	$f20IsAllowed = { param($r) $r.Answer -ceq 'ERROR Script not found' -and $r.Lines.Count -eq 1 -and $r.Lines[0] -match '\[R14\] ' }
+	Reset-R4 -Blocked @('D_Defender_QuickScan', 'D_Intune_Sync')
+	$r = & $f20Run $true
+	Assert-True ($r.Answer -ceq 'ERROR Action is not allowed' -and $r.Lines.Count -eq 1 -and $r.Lines[0] -match '\[R35\] ') "F20: the list as read blocks with R35 (got '$($r.Answer)', $($r.Lines -join ' | '))"
+	# Recent writes (the real clocks right after the write): every state of a rewrite keeps the Id blocked.
+	$f20States = [ordered]@{
+		'BlockedActions without values (deleted, not written yet)' = { Reset-R4 -Blocked @() }
+		'a list written only in part (another Id first)'          = { Reset-R4 -Blocked @('D_Intune_Sync') }
+		'no sub key BlockedActions'                                = { Reset-R4 }
+		'no policy key'                                            = { try { $r4Hkcu.DeleteSubKeyTree($r4Key, $false) } catch { Write-Verbose "F20: no key to remove ($($_.Exception.GetType().Name))." } }
+	}
+	foreach ($state in $f20States.Keys) {
+		& $f20States[$state]
+		foreach ($admin in $false, $true) {
+			$r = & $f20Run $admin
+			Assert-True (& $f20IsR41 $r) "F20: $state, written just now, blocks with R41 (administrator: $admin; got '$($r.Answer)', $($r.Lines -join ' | '))"
+		}
+	}
+	# A key that cannot be read: a name that the registry refuses (longer than 255 characters) ends ReadPolicy in its catch, as an error of a
+	# key that group policy deletes at that moment does; both clocks say "long after any write", the reading is still not settled.
+	& $f20Stable
+	[SelfX.SelfXService].GetField('policyKeyForTest', $instanceFlags).SetValue($rcService, [string]('X' * 300))
+	& $f20SetTicks ([long]1000000000)
+	$r = & $f20Run $false
+	& $f20SetTicks ([long]1000000000 + 10 * $f20Settle * 1000)
+	$r2 = & $f20Run $false
+	& $f20SetTicks $null
+	[SelfX.SelfXService].GetField('policyKeyForTest', $instanceFlags).SetValue($rcService, [string]$r4Key)
+	Assert-True ((& $f20IsR41 $r) -and (& $f20IsR41 $r2)) "F20: a key that cannot be read blocks with R41, also long after (got '$($r.Answer)', '$($r2.Answer)', $($r.Lines -join ' | '), $($r2.Lines -join ' | '))"
+	# A last write time in the future (the clock of the device was set back) is not settled.
+	Reset-R4 -Blocked @()
+	& $f20SetClock ([datetime]::UtcNow.AddHours(-1))
+	$r = & $f20Run $true
+	Assert-True (& $f20IsR41 $r) "F20: a last write time in the future blocks with R41 (got '$($r.Answer)', $($r.Lines -join ' | '))"
+	# A stable reading (the list was last written more than the window ago) without the Id is the final state: allowed at once, the Id is
+	# dropped, and a later recent write without it does not bring it back.
+	& $f20Stable
+	$r = & $f20Run $true
+	Assert-True ((& $f20IsAllowed $r) -and $f20Seen.GetValue($rcService).Count -eq 0) "F20: a stable reading without the Id allows the script at once and drops the Id (got '$($r.Answer)', $($r.Lines -join ' | '), $($f20Seen.GetValue($rcService).Count) kept)"
+	Reset-R4 -Blocked @('D_Intune_Sync')
+	& $f20SetClock $null
+	$r = & $f20Run $false
+	Assert-True (& $f20IsAllowed $r) "F20: after a stable reading dropped the Id, a recent write without it does not block it (got '$($r.Answer)', $($r.Lines -join ' | '))"
+	# A script of no kept Id goes on to its next check while the list is not settled (normal user: R16 as in the list above).
+	$r = & $f20Run $false 'SelfX_Search_ResetIndex.ps1'
+	Assert-True ($r.Answer -ceq 'ERROR OtherSessions' -and $r.Lines.Count -eq 1 -and $r.Lines[0] -match '\[R16\] ') "F20: a script of no kept Id is not blocked (got '$($r.Answer)', $($r.Lines -join ' | '))"
+	# The window counts from the last write of the list: 1 tick before its end R41, at its end the reading is settled and the Id allowed.
+	Reset-R4 -Blocked @('D_Defender_QuickScan')
+	$r = & $f20Run $true
+	Assert-True ($r.Answer -ceq 'ERROR Action is not allowed' -and $r.Lines.Count -eq 1 -and $r.Lines[0] -match '\[R35\] ') "F20: listed again = R35 (got '$($r.Answer)', $($r.Lines -join ' | '))"
+	Reset-R4 -Blocked @()
+	$f20ListKey = $r4Hkcu.OpenSubKey("$r4Key\BlockedActions", $false)
+	try { $f20Written = $f20WriteTime.Invoke($null, [object[]]@($f20ListKey)) } finally { $f20ListKey.Dispose() }
+	Assert-True ($null -ne $f20Written -and [math]::Abs(([datetime]::UtcNow - [datetime]$f20Written).TotalSeconds) -lt 30) "F20: the last write time of the list is read from its key (got '$f20Written')"
+	& $f20SetClock (([datetime]$f20Written).AddSeconds($f20Settle).AddTicks(-1))
+	$r = & $f20Run $true
+	Assert-True (& $f20IsR41 $r) "F20: 1 tick before the end of the window R41 (got '$($r.Answer)', $($r.Lines -join ' | '))"
+	& $f20SetClock (([datetime]$f20Written).AddSeconds($f20Settle))
+	$r = & $f20Run $true
+	Assert-True ((& $f20IsAllowed $r) -and $f20Seen.GetValue($rcService).Count -eq 0) "F20: at the end of the window the reading is settled and the Id allowed (got '$($r.Answer)', $($r.Lines -join ' | '))"
+	# No sub key or no policy key: deleting a sub key does not move the last write time of the key above it, so such a state is settled only
+	# when the readings found it without a break for the window (policyTicksForTest); without the sub key the policy key must also be written
+	# before the window. A reading that finds the list in between starts the window again.
+	$f20Base = [long]1000000000
+	$f20Window = [long]$f20Settle * 1000
+	& $f20SetClock $null
+	& $f20SetTicks $f20Base
+	Reset-R4 -Blocked @('D_Defender_QuickScan')
+	$r = & $f20Run $true
+	Assert-True ($r.Answer -ceq 'ERROR Action is not allowed' -and $r.Lines[0] -match '\[R35\] ') "F20: missing states: the Id is listed first = R35 (got '$($r.Answer)', $($r.Lines -join ' | '))"
+	Reset-R4
+	& $f20Stable
+	$r = & $f20Run $true
+	Assert-True (& $f20IsR41 $r) "F20: no sub key found just now (policy key written before the window) = R41 (got '$($r.Answer)', $($r.Lines -join ' | '))"
+	& $f20SetTicks ($f20Base + $f20Window - 1)
+	$r = & $f20Run $true
+	Assert-True (& $f20IsR41 $r) "F20: no sub key found for 1 ms less than the window = R41 (got '$($r.Answer)', $($r.Lines -join ' | '))"
+	& $f20SetClock $null
+	Reset-R4 -Blocked @('D_Defender_QuickScan')
+	$r = & $f20Run $true
+	Reset-R4
+	& $f20Stable
+	& $f20SetTicks ($f20Base + $f20Window)
+	$r2 = & $f20Run $true
+	Assert-True ($r.Lines[0] -match '\[R35\] ' -and (& $f20IsR41 $r2)) "F20: a reading that finds the list starts the window of a missing sub key again (got '$($r.Answer)', '$($r2.Answer)', $($r2.Lines -join ' | '))"
+	& $f20SetTicks ($f20Base + 2 * $f20Window)
+	$r = & $f20Run $true
+	Assert-True ((& $f20IsAllowed $r) -and $f20Seen.GetValue($rcService).Count -eq 0) "F20: no sub key found without a break for the window, the policy key written before it: settled, the Id is dropped (got '$($r.Answer)', $($r.Lines -join ' | '))"
+	& $f20SetClock $null
+	Reset-R4 -Blocked @('D_Defender_QuickScan')
+	$r = & $f20Run $true
+	Reset-R4
+	& $f20SetTicks ($f20Base + 3 * $f20Window)
+	$r = & $f20Run $true
+	& $f20SetTicks ($f20Base + 5 * $f20Window)
+	$r2 = & $f20Run $true
+	Assert-True ((& $f20IsR41 $r) -and (& $f20IsR41 $r2)) "F20: no sub key for longer than the window, but the policy key written just now = R41 (got '$($r.Answer)', '$($r2.Answer)', $($r2.Lines -join ' | '))"
+	try { $r4Hkcu.DeleteSubKeyTree($r4Key, $false) } catch { Write-Verbose "F20: no key to remove ($($_.Exception.GetType().Name))." }
+	& $f20SetTicks ($f20Base + 6 * $f20Window)
+	$r = & $f20Run $true
+	& $f20SetTicks ($f20Base + 7 * $f20Window - 1)
+	$r2 = & $f20Run $true
+	Assert-True ((& $f20IsR41 $r) -and (& $f20IsR41 $r2)) "F20: no policy key found just now and for 1 ms less than the window = R41 (got '$($r.Answer)', '$($r2.Answer)', $($r2.Lines -join ' | '))"
+	& $f20SetTicks ($f20Base + 7 * $f20Window)
+	$r = & $f20Run $true
+	Assert-True ((& $f20IsAllowed $r) -and $f20Seen.GetValue($rcService).Count -eq 0) "F20: no policy key found without a break for the window: settled, the Id is dropped (got '$($r.Answer)', $($r.Lines -join ' | '))"
+	& $f20SetTicks $null
+	# gpupdate /force in a loop: a settled reading that lists the Id, then delete and write again three times; every request is refused.
+	Reset-R4 -Blocked @('D_Defender_QuickScan')
+	& $f20Stable
+	$r = & $f20Run $false
+	Assert-True ($r.Answer -ceq 'ERROR Action is not allowed' -and $r.Lines[0] -match '\[R35\] ') "F20: a settled reading that lists the Id = R35 (got '$($r.Answer)', $($r.Lines -join ' | '))"
+	& $f20SetClock $null
+	foreach ($round in 1..3) {
+		Reset-R4 -Blocked @()
+		$r = & $f20Run $false
+		Assert-True (& $f20IsR41 $r) "F20: loop $($round): the list deleted = R41 (got '$($r.Answer)', $($r.Lines -join ' | '))"
+		Reset-R4 -Blocked @('D_Defender_QuickScan')
+		$r = & $f20Run $false
+		Assert-True ($r.Answer -ceq 'ERROR Action is not allowed' -and $r.Lines.Count -eq 1 -and $r.Lines[0] -match '\[R35\] ') "F20: loop $($round): the list written again = R35 (got '$($r.Answer)', $($r.Lines -join ' | '))"
+	}
+	# An unprotected key blocks nothing, also not through the kept Ids (no policy applies, event 4019), as before F20.
+	Reset-R4 -Blocked @()
+	Set-R4Rights -Extra @{ 'S-1-5-32-545' = 'SetValue' }
+	$r = & $f20Run $true
+	Assert-True ((& $f20IsAllowed $r) -and $f20Seen.GetValue($rcService).Count -eq 1) "F20: an unprotected key blocks nothing and keeps the Ids for the next protected reading (got '$($r.Answer)', $($r.Lines -join ' | '))"
+	# The rule rests on Windows moving the last write time of a key when a value of it is deleted (the delete of group policy, **DelVals).
+	# Deleting a sub key does not move the time of the key above it: that is why a missing key is counted by the readings of the service.
+	$f20Probe = "$r4Root\F20Probe"
+	$f20Key = $r4Hkcu.CreateSubKey("$f20Probe\Child")
+	try { $f20Key.SetValue('1', 'D_Defender_QuickScan', [Microsoft.Win32.RegistryValueKind]::String) } finally { $f20Key.Dispose() }
+	$f20ReadProbe = { param([string]$Path) $k = $r4Hkcu.OpenSubKey($Path, $false); try { $f20WriteTime.Invoke($null, [object[]]@($k)) } finally { $k.Dispose() } }
+	$f20Before = & $f20ReadProbe "$f20Probe\Child"
+	$f20ParentBefore = & $f20ReadProbe $f20Probe
+	Start-Sleep -Milliseconds 200
+	$f20Key = $r4Hkcu.OpenSubKey("$f20Probe\Child", $true)
+	try { $f20Key.DeleteValue('1') } finally { $f20Key.Dispose() }
+	$f20After = & $f20ReadProbe "$f20Probe\Child"
+	Assert-True ($null -ne $f20Before -and $null -ne $f20After -and [datetime]$f20After -gt [datetime]$f20Before) "F20: deleting a value moves the last write time of its key ($f20Before -> $f20After)"
+	$r4Hkcu.DeleteSubKey("$f20Probe\Child")
+	$f20ParentAfter = & $f20ReadProbe $f20Probe
+	Write-Output "info: F20: last write time of a key before and after one of its sub keys was deleted: $(([datetime]$f20ParentBefore).ToString('o')) -> $(([datetime]$f20ParentAfter).ToString('o'))"
+	$r4Hkcu.DeleteSubKeyTree($f20Probe, $false)
+	$f20Clock.SetValue($rcService, $null)
+	$f20Ticks.SetValue($rcService, $null)
+	$f20InWindow.SetValue($rcService, 0)
+	$f20Seen.GetValue($rcService).Clear()
+	# Static: only a reading of a protected key adds an Id (one place, called by ReadCurrentPolicy only); the last write time is read after
+	# the values; both clocks after the key; only a test sets the test clocks; R41 goes through Refuse (rate limited, event 4002).
+	Assert-True (([regex]::Matches($sourceText, 'policyBlockedSeen\.Add\(')).Count -eq 1 -and $sourceText.Contains('foreach (string id in policy.Blocked) policyBlockedSeen.Add(id);') -and ([regex]::Matches($sourceText, 'UpdatePolicyHold\(')).Count -eq 2 -and $sourceText.Contains('UpdatePolicyHold(policy, now, ticks);')) 'F20: Ids are added at one place only, from a reading of the policy'
+	Assert-True ($sourceText.IndexOf('policy.ListWrittenUtc = ReadKeyWriteTime(blocked);') -gt $sourceText.IndexOf('foreach (string name in blocked.GetValueNames())') -and $sourceText.Contains('policy.ListState = PolicyListState.NoKey;') -and $sourceText.Contains('policy.ListState = PolicyListState.NoSubKey;')) 'F20: the last write time of the list is read after its values; no sub key and no key are states of their own'
+	$f20ReadText = $sourceText.Substring($sourceText.IndexOf('PolicySnapshot ReadCurrentPolicy()'), 900)
+	$f20HoldText = $sourceText.Substring($sourceText.IndexOf('void UpdatePolicyHold('), 2000)
+	Assert-True ($f20ReadText.IndexOf('DateTime now = policyClockForTest ?? DateTime.UtcNow;') -gt $f20ReadText.IndexOf('ReadPolicy(RegistryHive.LocalMachine') -and $f20ReadText.IndexOf('long ticks = PolicyTicks();') -gt $f20ReadText.IndexOf('ReadPolicy(RegistryHive.LocalMachine') -and $sourceText.Contains('return policyTicksForTest ?? Environment.TickCount64;') -and $sourceText -cnotmatch 'policyClockForTest\s*=[^=]' -and $sourceText -cnotmatch 'policyTicksForTest\s*=[^=]') 'F20: both clocks are read after the key; the missing state uses a clock that only goes forward; only a test sets the test clocks'
+	Assert-True ($f20HoldText.Contains('bool writtenBefore = policy.ListWrittenUtc.HasValue && policy.ListWrittenUtc.Value <= nowUtc - PolicyListSettle;') -and $f20HoldText.Contains('policy.Settled = policy.ListState == PolicyListState.Present ? writtenBefore') -and $f20HoldText.Contains(': policy.ListState == PolicyListState.NoSubKey ? writtenBefore && missingLongEnough') -and $f20HoldText.Contains(': policy.ListState == PolicyListState.NoKey && missingLongEnough;') -and $f20HoldText.Contains('if (!missing) policyListMissingSinceTicks = null;')) 'F20: settled only with a time of at least the window ago (a time in the future, none or a failed reading is not settled), a missing key only after the window without a break'
+	Assert-True (([regex]::Matches($sourceText, 'Refuse\(ReasonPolicyHeld, "ERROR Action is not allowed", [^;]+RefusalLog\.Rejected\);')).Count -eq 2) 'F20: R41 in RUN and APPRETRY, rate limited with event 4002, the answer of a script that is not allowed'
+	$appBlocked = $sourceText.Substring($sourceText.IndexOf('string ProcessAppRetry('), $sourceText.IndexOf('string appId = FindRetryableApp(') - $sourceText.IndexOf('string ProcessAppRetry('))
+	Assert-True ($appBlocked.Contains('PolicySnapshot policy = ReadCurrentPolicy();') -and $appBlocked.Contains('if (IsBlockedByPolicy(AppRetryScript, policy))') -and $appBlocked.Contains('Refuse(ReasonPolicyBlocked, "ERROR Action is not allowed"') -and $appBlocked.Contains('if (IsHeldByPolicy(AppRetryScript, policy))') -and $appBlocked.Contains('Refuse(ReasonPolicyHeld, "ERROR Action is not allowed"')) 'R4, F20: the app retry checks the policy (R35) and the kept Ids (R41) before the IME cache is read'
+	$runText = $sourceText.Substring($sourceText.IndexOf('if (!TryGetSystemAction(scriptName,'), 3600)
+	Assert-True ($runText.IndexOf('PolicySnapshot policy = ReadCurrentPolicy();') -gt 0 -and $runText.IndexOf('IsBlockedByPolicy(scriptName, policy)') -gt 0 -and $runText.IndexOf('IsBlockedByPolicy(scriptName') -lt $runText.IndexOf('IsHeldByPolicy(scriptName, policy)') -and $runText.IndexOf('IsHeldByPolicy(scriptName, policy)') -lt $runText.IndexOf('IsTerminalServer()') -and $runText -notmatch 'callerIsAdmin\s*&&\s*Is(Blocked|Held)ByPolicy|!callerIsAdmin\s*&&\s*Is(Blocked|Held)ByPolicy') 'R4, F20: RUN checks the policy and the kept Ids right after the whitelist, for every caller'
 
 	# d) Values of the policy before the file: Log_Retention_Days, EventLog_CallerSid, TerminalServer_Health (only Off), inventory.
 	Reset-R4 -Values @{ Log_Retention_Days = @(7, 'DWord'); EventLog_CallerSid = @(1, 'DWord'); TerminalServer_Health = @('Off', 'String'); Health_Inventory = @(1, 'DWord') }
@@ -3491,16 +3747,16 @@ foreach ($badKey in @($null, '', 'TEST\user', 's-1-5-21-1-2-3-1001')) {
 Assert-True ([string]$limitKey.Invoke($null, [object[]]@('S-1-5-21-1-2-3-1001')) -ceq 'S-1-5-21-1-2-3-1001') 'F8: the key of the per-user limits is the SID of the caller'
 Assert-True ($sourceText -notmatch '"user:" \+') 'F8: no limit uses a key built from the user name'
 
-# g) A problem of the checks before a start (CheckProblemReasons: R21 to R30, R32) reaches the audit log at most once per reason code and
+# g) A problem of the checks before a start (CheckProblemReasons: R21 to R30, R32, R42) reaches the audit log at most once per reason code and
 #    hour in total, in every scope (service and background check, request, action run, health run) and whatever its text (another script,
-#    file or run ID); every further line goes to the request log through the rate limit. Bound: 11 codes x 1 line an hour x at most 600
-#    characters (+ "...", the time stamp and the line end) = at most 11 x 626 bytes, about 7 KB an hour with ASCII text.
+#    file or run ID); every further line goes to the request log through the rate limit. Bound: 12 codes x 1 line an hour x at most 600
+#    characters (+ "...", the time stamp and the line end) = at most 12 x 626 bytes, about 7.5 KB an hour with ASCII text.
 $scopeField = [SelfX.SelfXService].GetField('logScope', $staticFlags)
 $checkProblemMethod = [SelfX.SelfXService].GetMethod('LogCheckProblem', $instanceFlags)
 $checkReasons = @([string[]][SelfX.SelfXService].GetField('CheckProblemReasons', $staticFlags).GetValue($null))
-$checkExpected = @(@('ReasonServiceStopping', 'ReasonDataFolderUnsafe', 'ReasonPowerShellMissing', 'ReasonPowerShellUnprotected', 'ReasonPowerShellTooOld', 'ReasonInstallationUnprotected',
+$checkExpected = @(@('ReasonServiceStopping', 'ReasonDataFolderUnsafe', 'ReasonPowerShellMissing', 'ReasonPowerShellUnprotected', 'ReasonPowerShellTooOld', 'ReasonPowerShellUntrusted', 'ReasonInstallationUnprotected',
 	'ReasonInstallationIncomplete', 'ReasonTrustAnchor', 'ReasonSignature', 'ReasonFilesDiffer', 'ReasonJobUnavailable') | ForEach-Object { [string][SelfX.SelfXService].GetField($_, $staticFlags).GetRawConstantValue() })
-Assert-True ($checkReasons.Count -eq 11 -and (@($checkReasons | Sort-Object) -join ',') -ceq (@($checkExpected | Sort-Object) -join ',')) "F8: the budget of the audit log holds the 11 fixed codes of the checks before a start ($($checkReasons -join ','))"
+Assert-True ($checkReasons.Count -eq 12 -and (@($checkReasons | Sort-Object) -join ',') -ceq (@($checkExpected | Sort-Object) -join ',')) "F8: the budget of the audit log holds the 12 fixed codes of the checks before a start ($($checkReasons -join ','))"
 Assert-True ([TimeSpan][SelfX.SelfXService].GetField('CheckProblemRepeatInterval', $staticFlags).GetValue($null) -eq [TimeSpan]::FromHours(1)) 'F8: one line per code and hour in the audit log'
 Assert-True ($null -eq [SelfX.SelfXService].GetField('MaxCheckProblemTexts', $staticFlags) -and $sourceText -notmatch 'checkProblemLogged\.Clear\(\)' -and $sourceText -match 'void LogCheckProblem\(string reasonCode, string message\)') 'F8: the budget is keyed by the fixed code only (no table of texts) and is never cleared'
 $f8MaxLine = 21 + [int][SelfX.SelfXService].GetField('MaxLogMessageLength', $staticFlags).GetValue($null) + 3 + 2
@@ -3528,14 +3784,14 @@ foreach ($minute in 0..11) {
 $hourAudit = Get-F8ProblemLines (Get-F8Since $f8AuditLog $auditBefore)
 $hourGrowth = (Get-F8Length $f8AuditLog) - $auditBefore
 $hourCodes = @($hourAudit | ForEach-Object { [regex]::Match($_, '\[(R\d\d)\]').Groups[1].Value } | Sort-Object -Unique)
-Assert-True ($hourAudit.Count -eq 11 -and $hourCodes.Count -eq 11 -and @($hourAudit | Where-Object { $_ -notmatch 'Check problem m0-0-1 ' }).Count -eq 0) "F8 (objection 1): 1056 check problems of one hour in every scope give 11 lines in the audit log, the first of each code ($($hourAudit.Count) lines)"
-Assert-True ($hourGrowth -le 11 * $f8MaxLine -and $hourGrowth -le 7KB) "F8 (objection 1): the check problems of one hour add at most 11 x $f8MaxLine bytes to the audit log ($hourGrowth bytes)"
+Assert-True ($hourAudit.Count -eq 12 -and $hourCodes.Count -eq 12 -and @($hourAudit | Where-Object { $_ -notmatch 'Check problem m0-0-1 ' }).Count -eq 0) "F8 (objection 1): 1056 check problems of one hour in every scope give 12 lines in the audit log, the first of each code ($($hourAudit.Count) lines)"
+Assert-True ($hourGrowth -le 12 * $f8MaxLine -and $hourGrowth -le 7.5KB) "F8 (objection 1): the check problems of one hour add at most 12 x $f8MaxLine bytes to the audit log ($hourGrowth bytes)"
 Assert-True ((Get-F8ProblemLines (Get-F8Since $f8RequestLog $requestBefore)).Count -eq 12 * $f8MaxRejected) "F8 (objection 1): the further check problems are in the request log, $f8MaxRejected lines a minute"
 $auditBefore = Get-F8Length $f8AuditLog
 Set-F8Clock $f8HourStart.AddMinutes(60)
 Reset-F8Window
 Invoke-F8Problems $sidService 'next'
-Assert-True ((Get-F8ProblemLines (Get-F8Since $f8AuditLog $auditBefore)).Count -eq 11) 'F8: one hour after its last line each code reaches the audit log once more'
+Assert-True ((Get-F8ProblemLines (Get-F8Since $f8AuditLog $auditBefore)).Count -eq 12) 'F8: one hour after its last line each code reaches the audit log once more'
 $auditBefore = Get-F8Length $f8AuditLog
 Set-F8Clock $f8HourStart.AddMinutes(200)
 Reset-F8Window
@@ -4666,6 +4922,30 @@ $checkRights = [SelfX.SelfXService].GetMethod('CheckInstallationRights', $instan
 Assert-True ($null -ne $installMethod -and $null -ne $checkRights) 'S1: the service has the rights check of the installation'
 $runScriptStart = $sourceText.IndexOf('string RunScript(')
 $runScriptBody = $sourceText.Substring($runScriptStart, $sourceText.IndexOf('string StartScript(') - $runScriptStart)
+# R42: the signature of PowerShell 7 is read at a handle without write and delete sharing, after the rights check, and that handle stays
+# open around the checks of the installation and the start (RunCheckedScript); a failure starts nothing.
+$pinAt = $runScriptBody.IndexOf('pinnedPowerShell = new FileStream(powershell, FileMode.Open, FileAccess.Read, FileShare.Read)')
+$signedAt = $runScriptBody.IndexOf('IsPowerShellSigned(powershell, pinnedPowerShell, out signatureReason)')
+$runAt = $runScriptBody.IndexOf('return RunCheckedScript(')
+$disposeAt = $runScriptBody.IndexOf('finally { pinnedPowerShell.Dispose(); }')
+Assert-True ($runScriptBody.IndexOf('IsPowerShellProtected(powershell') -lt $pinAt -and $pinAt -lt $signedAt -and $signedAt -lt $runAt -and $runAt -lt $disposeAt) 'R42: RunScript checks the signature of PowerShell 7 at its pinned handle after the rights and before the start, and closes the handle afterwards'
+Assert-True ($runScriptBody.LastIndexOf('return "ERROR PowerShell 7 is not trusted";') -gt $signedAt -and $runScriptBody.LastIndexOf('SecurityEvent(EventPowerShellUnprotected') -gt $signedAt) 'R42: a refused signature answers an error and writes event 4003'
+# The job handle is a SafeHandle: no raw IntPtr of the job, closed by the runtime only; the stop marks the job before it ends it.
+Assert-True ($sourceText.Contains('internal sealed class SafeJobHandle : SafeHandleZeroOrMinusOneIsInvalid') -and $sourceText -notmatch 'IntPtr handle;\s*\r?\n\s*ChildJob\(' -and $sourceText -notmatch 'CloseHandle\(job\)' -and $sourceText -notmatch 'IntPtr job = CreateJobObjectW' -and $sourceText.Contains('static extern SafeJobHandle CreateJobObjectW(')) 'Job: the handle of the job object is a SafeHandle'
+Assert-True ($sourceText.Contains('AssignProcessToJobObject(handle, process.SafeHandle)')) 'Job: the process joins with its SafeHandle'
+$endJobsBody = $sourceText.Substring($sourceText.IndexOf('void EndRunJobs()'), 400)
+Assert-True ($endJobsBody.Contains('job.TerminateForStop();') -and -not $endJobsBody.Contains('job.Terminate();')) 'Job: the stop of the service marks every job it ends'
+$stoppedAt = $sourceText.IndexOf('else if (result != "DONE 0" && runJob.EndedByStop)')
+Assert-True ($stoppedAt -gt 0 -and $stoppedAt -lt $sourceText.IndexOf('else if (result == "DONE 0")') -and $sourceText.Substring($stoppedAt, 600).Contains('ActionEventFields(EventActionFailed, scriptName, ServiceStoppedResult, EventNoValue,')) '4012: a run that the stop ended reports ServiceStopped without an exit code; a run that ended with 0 stays a success'
+$childJobType = [SelfX.SelfXService].GetNestedType('ChildJob', [Reflection.BindingFlags]'NonPublic,Public')
+$job = $childJobType.GetMethod('Create').Invoke($null, @())
+Assert-True ($null -ne $job -and -not $job.EndedByStop -and $job.ActiveProcesses() -eq 0) 'Job: a new job has no process and is not ended by the stop'
+Assert-True ($job.TerminateForStop() -and $job.EndedByStop) 'Job: TerminateForStop ends the job and marks it'
+Assert-True (-not $job.Terminate() -and $job.ActiveProcesses() -eq -1) 'Job: a closed job is not ended twice and has no count'
+$probe = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\cmd.exe') -ArgumentList '/c', 'exit 0' -WindowStyle Hidden -PassThru
+try { Assert-True (-not $job.Add($probe)) 'Job: no process joins a closed job' } finally { $probe.WaitForExit(5000) | Out-Null; $probe.Dispose() }
+$job2 = $childJobType.GetMethod('Create').Invoke($null, @())
+Assert-True ($job2.Terminate() -and -not $job2.EndedByStop) 'Job: an end that is not the stop leaves the mark off'
 Assert-True ($runScriptBody.IndexOf('IsPowerShellProtected(powershell') -gt 0 -and $runScriptBody.IndexOf('IsPowerShellProtected(powershell') -lt $runScriptBody.IndexOf('CheckInstallationRights(scriptName)') -and $runScriptBody.IndexOf('CheckInstallationRights(scriptName)') -lt $runScriptBody.IndexOf('CheckInstalledFiles(scriptName, scriptPath, out pinned)')) 'S1: RunScript checks the installation after PowerShell 7 and before the file check'
 Assert-True (([regex]::Matches($sourceText, '\bRunScript\(')).Count -eq 5 -and ([regex]::Matches($sourceText, '\bStartScript\(powershell')).Count -eq 1) 'S1: RUN, APPRETRY, HEALTH and the background check start only through RunScript (four calls), StartScript only from RunScript'
 $checkRightsStart = $sourceText.IndexOf('bool CheckInstallationRights(')

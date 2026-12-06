@@ -31,7 +31,7 @@
     Name    : SupportReport.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user)
-    Version : 3.1.7
+    Version : 3.1.8
 
 
     History:
@@ -58,6 +58,10 @@
                                               SelfXEnvironment.ps1); without Get-SelfXUserLogOrder only the exact mode Client reads Logs\Users first
     3.1.7    2026-12-06  fubu2k               F26: Logs\Users\<SID> is read only when that user owns the folder (as the writer); Read-SelfXUserLogText checks
                                               the owner of the open file (and in PowerShell 7 its attributes) at the handle before it reads
+    3.1.8    2026-12-06  fubu2k               F21: the folder of the user is used only inside the profile (Downloads and the fallback), with no link
+                                              between the profile and it, and only while nobody but the user, SYSTEM and the administrators has a
+                                              right on it (Test-SelfXFolderPrivate, also rules that only new files inherit; else SharedFolder or
+                                              OutsideProfile); a new folder is created with that protected DACL in one step (New-SelfXPrivateUserFolder)
 #>
 
 function ConvertTo-SelfXMailtoLink {
@@ -163,23 +167,98 @@ function Get-SelfXItemOwnerSid {
     return $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value
 }
 
+function Get-SelfXPrivateFolderSids {
+    # F21: the accounts that may have a right on a folder of the user: the user, SYSTEM, the administrators, and the placeholders
+    # CREATOR OWNER (S-1-3-0) and OWNER RIGHTS (S-1-3-4), which stand for the owner of a file or folder (the user who creates it).
+    param([Parameter(Mandatory = $true)][string]$Sid)
+    return @($Sid, 'S-1-5-18', 'S-1-5-32-544', 'S-1-3-0', 'S-1-3-4')
+}
+
+function Test-SelfXFolderPrivate {
+    # F21: '' when no account other than the user, SYSTEM and the administrators has a right on the folder that reads, writes, deletes
+    # or changes anything; also rules that only new files and folders inherit count (a new report would get them). Deny rules are not
+    # needed for this. Otherwise 'SharedFolder'; rules that cannot be read are 'SharedFolder' too (fail closed).
+    param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][string]$Sid)
+    # ReadData/ListDirectory, WriteData, AppendData, WriteExtendedAttributes, DeleteSubdirectoriesAndFiles, WriteAttributes, Delete,
+    # ChangePermissions, TakeOwnership and the generic rights (GENERIC_ALL, GENERIC_EXECUTE, GENERIC_WRITE, GENERIC_READ).
+    $relevant = [long]0xF00D0157
+    try {
+        $sections = [Security.AccessControl.AccessControlSections]::Access
+        if ($PSVersionTable.PSEdition -eq 'Core') {
+            $acl = [IO.FileSystemAclExtensions]::GetAccessControl((New-Object IO.DirectoryInfo $Path), $sections)
+        } else {
+            $acl = [IO.Directory]::GetAccessControl($Path, $sections)
+        }
+        $allowed = Get-SelfXPrivateFolderSids -Sid $Sid
+        foreach ($rule in $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
+            if ($rule.AccessControlType -ne [Security.AccessControl.AccessControlType]::Allow) { continue }
+            $mask = ([long][int]$rule.FileSystemRights) -band [long]4294967295
+            if (($mask -band $relevant) -eq 0) { continue }
+            if ($allowed -notcontains $rule.IdentityReference.Value) { return 'SharedFolder' }
+        }
+    } catch {
+        return 'SharedFolder'
+    }
+    return ''
+}
+
+function New-SelfXPrivateUserFolder {
+    # F21: creates the folder (the folders above it must exist) with its final, protected DACL in one step: the user, SYSTEM and the
+    # administrators full control, nothing inherited from above. So no other account can open it in the moment after it was created.
+    param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][string]$Sid)
+    $security = New-Object Security.AccessControl.DirectorySecurity
+    $security.SetAccessRuleProtection($true, $false)
+    $inherit = [Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit'
+    foreach ($account in @($Sid, 'S-1-5-18', 'S-1-5-32-544')) {
+        $identity = New-Object Security.Principal.SecurityIdentifier $account
+        $security.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($identity, [Security.AccessControl.FileSystemRights]::FullControl, $inherit, [Security.AccessControl.PropagationFlags]::None, [Security.AccessControl.AccessControlType]::Allow)))
+    }
+    if ($PSVersionTable.PSEdition -eq 'Core') {
+        [IO.FileSystemAclExtensions]::Create((New-Object IO.DirectoryInfo $Path), $security)
+    } else {
+        $null = [IO.Directory]::CreateDirectory($Path, $security)
+    }
+}
+
+function Test-SelfXPathInProfile {
+    # F21: '' when Path lies below the profile folder and no folder between the profile and Path (Path included) is a junction or a
+    # link: then no other account can rename or replace a folder above it. Otherwise 'OutsideProfile' or 'ReparsePoint'.
+    param([Parameter(Mandatory = $true)][string]$Path, [AllowNull()][AllowEmptyString()][string]$ProfileRoot)
+    if ("$ProfileRoot" -notmatch '^[A-Za-z]:\\') { return 'OutsideProfile' }
+    $profileFull = [IO.Path]::GetFullPath($ProfileRoot).TrimEnd('\')
+    $full = [IO.Path]::GetFullPath($Path).TrimEnd('\')
+    if (-not $full.StartsWith($profileFull + '\', [StringComparison]::OrdinalIgnoreCase)) { return 'OutsideProfile' }
+    $current = $full
+    while ($current.Length -gt $profileFull.Length) {
+        $info = New-Object IO.DirectoryInfo $current
+        if ([int]$info.Attributes -ne -1 -and ($info.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return 'ReparsePoint' }
+        $current = [IO.Path]::GetDirectoryName($current)
+        if (-not $current) { return 'OutsideProfile' }
+    }
+    return ''
+}
+
 function Initialize-SelfXOwnFolder {
-    # Makes the folder when it is missing and checks it: a folder, no junction or link, owned by Sid (when Sid is given).
-    # Returns '' when the folder can be used, otherwise the reason (ReparsePoint, NotFolder, CreateFailed, NotOwner).
-    param([Parameter(Mandatory = $true)][string]$Path, [string]$Sid = '')
+    # Makes the folder when it is missing and checks it: a folder, no junction or link, owned by Sid or by one of Owners, and (F21)
+    # nobody but the user, SYSTEM and the administrators has a right on it. A missing folder is created with that protected DACL in
+    # one step; the folders above it are created as usual (they inherit the rights of the profile).
+    # Returns '' when the folder can be used, otherwise the reason (ReparsePoint, NotFolder, CreateFailed, NotOwner, SharedFolder).
+    param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][string]$Sid, [string[]]$Owners = @())
     $info = New-Object IO.DirectoryInfo $Path
     if ([int]$info.Attributes -eq -1) {
-        try { $info = [IO.Directory]::CreateDirectory($Path) } catch { return 'CreateFailed' }
+        try {
+            $parent = [IO.Path]::GetDirectoryName($info.FullName)
+            if ($parent) { $null = [IO.Directory]::CreateDirectory($parent) }
+            New-SelfXPrivateUserFolder -Path $info.FullName -Sid $Sid
+        } catch { return 'CreateFailed' }
         $info.Refresh()
     }
     if ($info.Attributes -band [IO.FileAttributes]::ReparsePoint) { return 'ReparsePoint' }
     if (-not ($info.Attributes -band [IO.FileAttributes]::Directory)) { return 'NotFolder' }
-    if ($Sid) {
-        $owner = ''
-        try { $owner = Get-SelfXItemOwnerSid -Path $info.FullName } catch { $owner = '' }
-        if ($owner -ne $Sid) { return 'NotOwner' }
-    }
-    return ''
+    $owner = ''
+    try { $owner = Get-SelfXItemOwnerSid -Path $info.FullName } catch { $owner = '' }
+    if (-not $owner -or (@($Sid) + @($Owners)) -notcontains $owner) { return 'NotOwner' }
+    return (Test-SelfXFolderPrivate -Path $info.FullName -Sid $Sid)
 }
 
 function Resolve-SelfXUserReportFolder {
@@ -187,17 +266,21 @@ function Resolve-SelfXUserReportFolder {
     # checked by Get-SelfXReportFolderName). Everything is in the profile of the signed-in user and runs with the rights of the user.
     # The folder is used only when
     #   - the Downloads folder is a local folder on a fixed drive (no UNC path, no \?\ path, no network or removable drive),
-    #   - neither the Downloads folder nor the folder below it is a junction or a link,
+    #   - F21: the Downloads folder lies inside the profile of the user (ProfileRoot), so no other account can rename a folder above it,
+    #   - neither the Downloads folder, nor a folder between the profile and it, nor the folder below it is a junction or a link,
     #   - the Downloads folder is not inside a OneDrive folder (CloudRoots; the report holds logs and should not be synchronized),
-    #   - the folder below it belongs to the user (Sid).
-    # Otherwise the fallback %LOCALAPPDATA%\SelfX\Reports is used (Fallback = $true, Reason says why; not a junction there either).
+    #   - the folder below it belongs to the user (Sid) and (F21) nobody but the user, SYSTEM and the administrators has a right on it
+    #     (a new folder is created with these rights only).
+    # Otherwise the fallback %LOCALAPPDATA%\SelfX\Reports is used (Fallback = $true, Reason says why) when it passes the same checks (in
+    # the profile, no link, rights; its owner may also be the administrators: an elevated window creates it so); otherwise Path is ''.
     # Returns Path ('' when no folder can be used), Display (Downloads > <name>, without the profile path), Fallback, Reason.
     param(
         [AllowNull()][AllowEmptyString()][string]$Name,
         [AllowNull()][AllowEmptyString()][string]$KnownFolder = (Get-SelfXDownloadsFolder),
         [string]$Fallback = (Join-Path $env:LOCALAPPDATA 'SelfX\Reports'),
         [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value),
-        [string[]]$CloudRoots = @($env:OneDrive, $env:OneDriveCommercial, $env:OneDriveConsumer)
+        [string[]]$CloudRoots = @($env:OneDrive, $env:OneDriveCommercial, $env:OneDriveConsumer),
+        [AllowNull()][AllowEmptyString()][string]$ProfileRoot = ([Environment]::GetFolderPath('UserProfile'))
     )
     $folderName = Get-SelfXReportFolderName $Name
     $known = "$KnownFolder".Trim()
@@ -212,6 +295,7 @@ function Resolve-SelfXUserReportFolder {
         try { $drive = New-Object IO.DriveInfo ($full.Substring(0, 3)) } catch { $drive = $null }
         if (-not $drive -or $drive.DriveType -ne [IO.DriveType]::Fixed) { $reason = 'NotLocal' }
         elseif ((New-Object IO.DirectoryInfo $full).Attributes -band [IO.FileAttributes]::ReparsePoint) { $reason = 'ReparsePoint' }
+        elseif (Test-SelfXPathInProfile -Path $full -ProfileRoot $ProfileRoot) { $reason = Test-SelfXPathInProfile -Path $full -ProfileRoot $ProfileRoot }
         else {
             foreach ($cloud in @($CloudRoots | Where-Object { "$_" -match '^[A-Za-z]:\\' })) {
                 $cloudFull = [IO.Path]::GetFullPath("$cloud").TrimEnd('\')
@@ -227,7 +311,8 @@ function Resolve-SelfXUserReportFolder {
         }
     }
     $fallbackPath = ''
-    if ("$Fallback" -match '^[A-Za-z]:\\' -and -not (Initialize-SelfXOwnFolder -Path $Fallback)) { $fallbackPath = $Fallback }
+    if ("$Fallback" -match '^[A-Za-z]:\\' -and -not (Test-SelfXPathInProfile -Path $Fallback -ProfileRoot $ProfileRoot) -and
+        -not (Initialize-SelfXOwnFolder -Path $Fallback -Sid $Sid -Owners @('S-1-5-32-544'))) { $fallbackPath = $Fallback }
     return [pscustomobject]@{ Path = $fallbackPath; Display = ''; Fallback = $true; Reason = $reason }
 }
 

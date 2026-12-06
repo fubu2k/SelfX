@@ -42,15 +42,21 @@ namespace SelfX
         {
             public string Reason = "Error";
             public string Thumbprint = "";
+            // Thumbprint of the last certificate of the chain that WinVerifyTrust built for the signer (its root), and the subject of the
+            // signer as Decode(UseNewLines) gives it. Read for PowerShell 7 (VerifyEmbedded with noRevocation).
+            public string RootThumbprint = "";
+            public string SignerSubject = "";
         }
 
         static readonly Guid GenericVerifyV2 = new Guid("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");
         const uint WTD_UI_NONE = 2;
+        const uint WTD_REVOKE_NONE = 0;
         const uint WTD_REVOKE_WHOLECHAIN = 1;
         const uint WTD_CHOICE_FILE = 1;
         const uint WTD_CHOICE_CATALOG = 2;
         const uint WTD_STATEACTION_VERIFY = 1;
         const uint WTD_STATEACTION_CLOSE = 2;
+        const uint WTD_REVOCATION_CHECK_NONE = 0x10;
         const uint WTD_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT = 0x80;
         const uint WTD_CACHE_ONLY_URL_RETRIEVAL = 0x1000;
         const uint WTD_DISABLE_MD2_MD4 = 0x2000;
@@ -137,17 +143,28 @@ namespace SelfX
         }
 
         /// <summary>WinVerifyTrust with the state data kept, the thumbprint of the signer read, the state data closed.</summary>
-        static void Verify(uint choice, IntPtr info, Verdict verdict)
+        // CRYPT_PROVIDER_SGNR: DWORD cbStruct, FILETIME sftVerifyAsOf (two DWORDs), then DWORD csCertChain (number of certificates of the
+        // chain, the signer first and the root last). The offset is the same in 32-bit and 64-bit processes.
+        const int SignerChainCountOffset = 12;
+        // Most certificates read from one chain (a chain of Microsoft has three).
+        const int MaxChainLength = 16;
+
+        /// <summary>
+        /// WinVerifyTrust with the state data kept, the thumbprint of the signer read, the state data closed. noRevocation (PowerShell 7
+        /// only): no revocation check (WTD_REVOKE_NONE, WTD_REVOCATION_CHECK_NONE) and only the cache for URLs, so the check works the
+        /// same without a network; the subject of the signer and the thumbprint of the root are read too.
+        /// </summary>
+        static void Verify(uint choice, IntPtr info, Verdict verdict, bool noRevocation)
         {
             Guid action = GenericVerifyV2;
             WINTRUST_DATA data = new WINTRUST_DATA();
             data.cbStruct = (uint)Marshal.SizeOf(typeof(WINTRUST_DATA));
             data.dwUIChoice = WTD_UI_NONE;
-            data.fdwRevocationChecks = WTD_REVOKE_WHOLECHAIN;
+            data.fdwRevocationChecks = noRevocation ? WTD_REVOKE_NONE : WTD_REVOKE_WHOLECHAIN;
             data.dwUnionChoice = choice;
             data.pInfo = info;
             data.dwStateAction = WTD_STATEACTION_VERIFY;
-            data.dwProvFlags = WTD_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT | WTD_CACHE_ONLY_URL_RETRIEVAL | WTD_DISABLE_MD2_MD4;
+            data.dwProvFlags = (noRevocation ? WTD_REVOCATION_CHECK_NONE : WTD_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT) | WTD_CACHE_ONLY_URL_RETRIEVAL | WTD_DISABLE_MD2_MD4;
             IntPtr noWindow = new IntPtr(-1);
             try
             {
@@ -164,7 +181,21 @@ namespace SelfX
                         IntPtr context = Marshal.ReadIntPtr(providerCert, IntPtr.Size);
                         if (context != IntPtr.Zero)
                         {
-                            using (X509Certificate2 certificate = new X509Certificate2(context)) { thumbprint = certificate.Thumbprint.ToUpperInvariant(); }
+                            using (X509Certificate2 certificate = new X509Certificate2(context))
+                            {
+                                thumbprint = certificate.Thumbprint.ToUpperInvariant();
+                                if (noRevocation) verdict.SignerSubject = certificate.SubjectName.Decode(X500DistinguishedNameFlags.UseNewLines);
+                            }
+                        }
+                    }
+                    if (noRevocation && signer != IntPtr.Zero)
+                    {
+                        int count = Marshal.ReadInt32(signer, SignerChainCountOffset);
+                        IntPtr rootCert = count >= 2 && count <= MaxChainLength ? WTHelperGetProvCertFromChain(signer, (uint)(count - 1)) : IntPtr.Zero;
+                        IntPtr rootContext = rootCert == IntPtr.Zero ? IntPtr.Zero : Marshal.ReadIntPtr(rootCert, IntPtr.Size);
+                        if (rootContext != IntPtr.Zero)
+                        {
+                            using (X509Certificate2 root = new X509Certificate2(rootContext)) { verdict.RootThumbprint = root.Thumbprint.ToUpperInvariant(); }
                         }
                     }
                 }
@@ -185,6 +216,17 @@ namespace SelfX
         /// </summary>
         internal static Verdict VerifyEmbedded(string path, FileStream pinned)
         {
+            return VerifyEmbeddedCore(path, pinned, false);
+        }
+
+        /// <summary>VerifyEmbedded for PowerShell 7: no revocation check, with the root and the subject of the signer (see Verify).</summary>
+        internal static Verdict VerifyPowerShellEmbedded(string path, FileStream pinned)
+        {
+            return VerifyEmbeddedCore(path, pinned, true);
+        }
+
+        static Verdict VerifyEmbeddedCore(string path, FileStream pinned, bool noRevocation)
+        {
             Verdict verdict = new Verdict();
             IntPtr pathText = IntPtr.Zero, info = IntPtr.Zero;
             try
@@ -197,7 +239,7 @@ namespace SelfX
                 file.pcwszFilePath = pathText;
                 file.hFile = pinned.SafeFileHandle.DangerousGetHandle();
                 Marshal.StructureToPtr(file, info, false);
-                Verify(WTD_CHOICE_FILE, info, verdict);
+                Verify(WTD_CHOICE_FILE, info, verdict, noRevocation);
             }
             catch (Exception)
             {
@@ -250,7 +292,7 @@ namespace SelfX
                 catalog.hCatAdmin = admin;
                 info = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(WINTRUST_CATALOG_INFO)));
                 Marshal.StructureToPtr(catalog, info, false);
-                Verify(WTD_CHOICE_CATALOG, info, verdict);
+                Verify(WTD_CHOICE_CATALOG, info, verdict, false);
             }
             catch (Exception)
             {

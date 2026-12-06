@@ -124,7 +124,13 @@ jeder vollständigen Prüfung eine Zeile an `%ProgramData%\SelfX\Inventory\SelfX
   keine Zeile doppelt gelesen.
 - Windows Server: Es wird nichts geschrieben, solange `TerminalServer_Health` auf `Off` steht (Standard). Mit
   `AdminOnly` wird die Datei geschrieben.
-- Die Deinstallation entfernt den Ordner.
+- Die Deinstallation entfernt den Ordner. Mit `-RemoveLogs` bleibt ein leerer `%ProgramData%\SelfX`, den nur SYSTEM und
+  die Administratoren öffnen können; danach kann kein Standardnutzer dort die Inventardatei anlegen.
+- Vertrauen: Der Agent liest die Datei über ihren Pfad und prüft nicht, wer sie geschrieben hat. Auf einem Gerät, auf dem
+  SelfX nie installiert war, gibt es `%ProgramData%\SelfX` nicht, und ein Standardnutzer kann den Ordner anlegen
+  (Standardrechte von `ProgramData`) und Zeilen seiner Wahl schreiben. Zeilen eines solchen Geräts sind nicht vertrauenswürdig.
+  Ordne die Regel, wo möglich, nur Geräten mit installiertem SelfX zu, und vergleiche eine Zeile mit dem Installationsstand in
+  Intune, bevor du danach handelst.
 
 **Schemaversion 1** (jedes Feld in jeder Zeile, in dieser Reihenfolge):
 
@@ -178,7 +184,10 @@ Die Schritte folgen Microsoft Learn (geprüft am 28.11.2026). Sie wurden mit Sel
    und den Datensammlungsendpunkt (die Beispiele von Microsoft Learn für JSON-Dateien enthalten
    `dataCollectionEndpointId`). Die Datenquelle ist `logFiles` mit `format` `json` und dem genauen Dateimuster
    `C:\ProgramData\SelfX\Inventory\SelfX.Inventory.json`. Im Portal: Datenquelle *Benutzerdefinierte JSON-Protokolle*,
-   Tabelle `SelfXInventory_CL`, Transformation `source`.
+   Tabelle `SelfXInventory_CL`, Transformation: `transformKql` aus der Datei übernehmen. Sie verwirft Zeilen mit einem anderen
+   Schema (Schemaversion, Modus, Statuswerte, Länge von `FailedApps`) und setzt eine Zeit in der Zukunft auf die Zeit der
+   Aufnahme; `Computer` bleibt, wie der Agent es schreibt. Die Transformation `source` früherer Versionen übernimmt jede Zeile
+   unverändert.
 5. **Zuordnung.** Windows Server: die Regel den Maschinen zuordnen. Windows 11: die Regel dem überwachten Objekt des
    Mandanten zuordnen.
 6. **Kontrolle.** Die Tabelle `Heartbeat` zeigt den Agent; nach der nächsten vollständigen Prüfung von SelfX

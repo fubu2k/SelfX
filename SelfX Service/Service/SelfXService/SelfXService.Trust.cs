@@ -415,6 +415,63 @@ namespace SelfX
         const int MinimumPowerShellMajor = 7;
         const int MinimumPowerShellMinor = 6;
 
+        /// <summary>
+        /// The roots under which PowerShell 7 must be signed (Microsoft Root Certificate Authority 2011 and 2010, by thumbprint) and
+        /// the name of its signer: the same values as Test-SelfXPowerShell7Signature in Install.ps1, Uninstall.ps1 and
+        /// Collect-DeviceLogs.ps1 (Test-ServicePipe.ps1 compares them). When Microsoft signs PowerShell 7 under another root or
+        /// with another signer, the service starts nothing as SYSTEM (R42, event 4003) until these values are updated.
+        /// </summary>
+        static readonly string[] PowerShellRootThumbprints = { "8F43288AD272F3103B6FB1428485EA3014C0BCFE", "3B1EFD3A66EA28B16697394703A72CA340A05BD5" };
+        const string PowerShellSignerName = "Microsoft Corporation";
+
+        /// <summary>
+        /// '' when the subject of a signer certificate, as Decode(UseNewLines) gives it, has exactly one line CN=signerName and exactly
+        /// one line O=signerName (compared exactly, with case); otherwise the reason. A subject with a quotation mark is refused as a
+        /// whole: Windows puts a value with separators or a line break in quotation marks, and such a value can hold lines that look like
+        /// fields. Same rule as Test-SelfXSignerSubject in Install.ps1.
+        /// </summary>
+        static string SignerSubjectProblem(string subject, string signerName)
+        {
+            if (subject == null) return "its signer name cannot be read";
+            if (subject.IndexOf('"') >= 0) return "its signer name cannot be read safely";
+            int names = 0, organizations = 0;
+            bool nameMatches = false, organizationMatches = false;
+            foreach (string field in subject.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (field.StartsWith("CN=", StringComparison.Ordinal)) { names++; nameMatches = string.Equals(field, "CN=" + signerName, StringComparison.Ordinal); }
+                else if (field.StartsWith("O=", StringComparison.Ordinal)) { organizations++; organizationMatches = string.Equals(field, "O=" + signerName, StringComparison.Ordinal); }
+            }
+            return names == 1 && organizations == 1 && nameMatches && organizationMatches ? "" : "its signer is not " + signerName;
+        }
+
+        /// <summary>
+        /// The signature of PowerShell 7 at the open handle (the caller keeps it open without write and delete sharing until the
+        /// script has ended, so the file that is started is the file that was checked): a valid embedded Authenticode signature,
+        /// a chain that ends in one of PowerShellRootThumbprints and a signer named PowerShellSignerName. No revocation check and no
+        /// network: the service works offline, and the rights of PowerShell 7 are checked before (IsPowerShellProtected). Never
+        /// throws; false with the reason otherwise (fail closed).
+        /// </summary>
+        static bool IsPowerShellSigned(string path, FileStream pinned, out string reason)
+        {
+            SelfXTrust.Verdict verdict = SelfXTrust.VerifyPowerShellEmbedded(path, pinned);
+            return IsPowerShellVerdictAccepted(verdict, out reason);
+        }
+
+        /// <summary>The rule behind IsPowerShellSigned (tests: a verdict of any file).</summary>
+        static bool IsPowerShellVerdictAccepted(SelfXTrust.Verdict verdict, out string reason)
+        {
+            reason = "";
+            if (verdict == null || verdict.Reason != "Ok") { reason = "it has no valid signature (" + (verdict == null ? "Error" : verdict.Reason) + ")"; return false; }
+            if (Array.IndexOf(PowerShellRootThumbprints, verdict.RootThumbprint) < 0)
+            {
+                reason = "it is not signed under a Microsoft root of the list (root " + (verdict.RootThumbprint.Length == 0 ? "unknown" : verdict.RootThumbprint) + ")";
+                return false;
+            }
+            string problem = SignerSubjectProblem(verdict.SignerSubject, PowerShellSignerName);
+            if (problem.Length > 0) { reason = problem + " (root " + verdict.RootThumbprint + ")"; return false; }
+            return true;
+        }
+
         /// <summary>Fixed path of PowerShell 7 (machine-wide installation, writable only by administrators).</summary>
         static string PowerShellPath
         {

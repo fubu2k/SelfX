@@ -2,7 +2,7 @@
     "location": "<region of the workspace>",
     "kind": "Windows",
     "properties": {
-        "description": "SelfX inventory file (schema version 1): one JSON line per full health check of the SelfX service. See docs/Monitoring.md.",
+        "description": "SelfX inventory file (schema version 1): one JSON line per full health check of the SelfX service. Rows of another schema are dropped and a time in the future is set to the ingestion time. Associate the rule only with devices that have SelfX installed. See docs/Monitoring.md.",
         "dataCollectionEndpointId": "/subscriptions/<subscription-id>/resourceGroups/<resource-group>/providers/Microsoft.Insights/dataCollectionEndpoints/<dce-name>",
         "streamDeclarations": {
             "Custom-SelfXInventory": {
@@ -49,7 +49,7 @@
             {
                 "streams": [ "Custom-SelfXInventory" ],
                 "destinations": [ "SelfXWorkspace" ],
-                "transformKql": "source",
+                "transformKql": "source | where SchemaVersion == 1 and Mode in ('Client', 'TerminalServer') and Overall in ('OK', 'Unknown', 'Pending', 'Error') | where IME in ('OK', 'Unknown', 'Pending', 'Error', '') and Defender in ('OK', 'Unknown', 'Pending', 'Error', '') and Compliance in ('OK', 'Unknown', 'Pending', 'Error', '') and Applications in ('OK', 'Unknown', 'Pending', 'Error', '') and Disk in ('OK', 'Unknown', 'Pending', 'Error', '') and BitLocker in ('OK', 'Unknown', 'Pending', 'Error', '') and PendingReboot in ('OK', 'Unknown', 'Pending', 'Error', '') and Updates in ('OK', 'Unknown', 'Pending', 'Error', '') and Service in ('OK', 'Unknown', 'Pending', 'Error', '') and Custom in ('OK', 'Unknown', 'Pending', 'Error', '') and strlen(FailedApps) <= 2048 | extend TimeGenerated = iif(isnull(TimeGenerated) or TimeGenerated > now(), now(), TimeGenerated) | project TimeGenerated, Computer, FilePath, SchemaVersion, Mode, Overall, IME, Defender, Compliance, Applications, Disk, BitLocker, PendingReboot, Updates, Service, Custom, FailedApps",
                 "outputStream": "Custom-SelfXInventory_CL"
             }
         ]

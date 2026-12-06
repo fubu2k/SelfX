@@ -209,6 +209,57 @@ workflow checks that tag and `Version.txt` match.
 - Not tried on a device: the detection and the uninstallation under Intune, a retry of the uninstallation after 1618 with a planted
   folder, a report on a device with two users, and the wizard on a shared build machine (the automatic tests ran, in Windows
   PowerShell 5.1 and PowerShell 7).
+- A blocked action (`BlockedActions` of the policy) stays blocked while group policy writes the list again. Group policy deletes the
+  values of the list and writes them again each time it applies the policy, also with `gpupdate /force` without a change; a request
+  in that moment found no block, and the service ran the blocked action as SYSTEM. Now the service takes a reading of the list as
+  final only when the list was last written at least 60 seconds before, and a missing list or policy key only when it found it
+  missing for 60 seconds without a break. Until then every Id that the service read in the list before stays blocked, also while the
+  list is empty, only partly written, missing or cannot be read. Such a request is refused for every user with the reason code `R41`
+  in `SelfXService.Requests.log`.
+- Changed behaviour: an Id that an administrator removes from `BlockedActions` is allowed once the list has not been written for
+  60 seconds, or about a minute and a half at most after the whole list or policy key was removed (before: at once); while group
+  policy keeps writing the list, or while the key cannot be read, it stays blocked. When the
+  clock of the device is set back, the time of the last write lies in the future and the Ids stay blocked until the clock passes it
+  by 60 seconds. An unprotected policy key (event 4019) still lifts every block at once. Not tried on a device: a block during
+  `gpupdate /force` with a real group policy; the tests build the states of the list in a test key.
+
+- A report that a user holds open in a program (or a folder of theirs in `ProgramData\SelfX\Reports`) no longer stops the
+  installation and every update. Before, the clean-up of the data folder asked for the right to delete every entry, also an entry it
+  keeps, and a file held open without share-delete ended the installation with exit code 1. Now an entry of SYSTEM or the
+  administrators is checked without that right; an entry to remove that is in use in a folder that its user may change anyway is
+  kept and named in the log of the installation (`SELFX-SAFEDELETE-INUSE`), the rest is removed. Elsewhere an entry in use is still an
+  error. Not changed: a `ProgramData\SelfX` that a standard user created before the first installation and holds open still stops the
+  installation (delete it as an administrator, or sign out that user).
+- *Send logs to support* and the ticket use the folder in *Downloads* only when *Downloads* lies inside the profile of the user, with
+  no link between the profile and it, and only while no other account has a right on the folder. A new folder is created with rights
+  for the user, SYSTEM and the administrators only. Before, a *Downloads* folder moved to another drive (for example `D:\Downloads`)
+  passed the checks, and the reports there took the rights of that drive, which often let other users read them. Changed behaviour:
+  such a *Downloads* folder is not used; SelfX takes `%LOCALAPPDATA%\SelfX\Reports` (with the same checks). Files that an earlier
+  version wrote there stay as they are; delete them by hand when other accounts can read the folder.
+- `Uninstall.ps1 -RemoveLogs` leaves an empty `%ProgramData%\SelfX` that only SYSTEM and the administrators can open. Before, a
+  standard user could create the folder after the uninstallation and write an inventory file that a data collection rule took in.
+  The sample rule `SelfX-Inventory-DCR.json` now drops rows of another schema and sets a time in the future to the time of ingestion;
+  `docs/Monitoring.md` says to associate the rule only with devices that have SelfX installed. Rows of a device where SelfX was never
+  installed still cannot be trusted. Change the transformation of an existing rule by hand.
+- The log of SelfX parts that run as SYSTEM or as an administrator (`%ProgramData%\SelfX\Logs`) checks every line on the open file:
+  the data folder and `Logs` are checked before and after the file is opened (no link, owner SYSTEM or the administrators, no other
+  account may change them), and the owner and rights of the open file itself. When a check fails, the line is not written. Before,
+  the folders were checked once at the start by their path.
+- SYSTEM actions start only with a PowerShell 7 signed by Microsoft. Before every start the service now checks the signature of
+  `pwsh.exe` the same way `Install.ps1` does: a valid signature, one of the two Microsoft root certificates and the signer Microsoft
+  Corporation. The file stays locked against changes until the script ends. Otherwise nothing starts: the answer is
+  `ERROR PowerShell 7 is not trusted`, the reason code R42, event 4003. This check works offline, so it does not check whether a
+  certificate was revoked.
+- A SYSTEM action that the stop of the service ends now gives event 4012 with the result `ServiceStopped` and no exit code.
+  Before, it showed the exit code 1 that Windows sets when it ends the process.
+- `Install.ps1` runs only once at a time. A second run, for example Intune and a run by hand, changes nothing while the first run is
+  still going and ends with exit code 1618, so Intune tries again later. The lock is the file `<install folder>.InstallLock` next to
+  the install folder. It goes away when the run ends.
+- The service holds the job object of a run in a handle type that Windows closes exactly once. No behaviour changes.
+- Not tried on a device: a PowerShell 7 update while the service runs, a stop of the service during an action, and two runs of
+  `Install.ps1` at the same time under Intune (the automatic tests ran).
+- Not tried on a device: a report held open during an update, a moved *Downloads* folder on a second drive, `-RemoveLogs` under
+  Intune and the new transformation in a Log Analytics workspace (the automatic tests ran).
 
 ### For users
 

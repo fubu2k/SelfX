@@ -17,7 +17,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.11
+    Version : 3.1.12
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -48,6 +48,8 @@
     3.1.10   2026-12-06  fubu2k               F9: HKLM\SOFTWARE\SelfX\Service (key of the published pipe name) is removed in the 64-bit view (static check).
     3.1.11   2026-12-06  fubu2k               F25: Test-SelfXUninstallLogFolder in a test folder (protected, Users write rule, junction, missing) and
                                               Start-Transcript only after the check of ProgramData\SelfX and Logs (static check).
+    3.1.12   2026-12-06  fubu2k               F19: -RemoveLogs hands ProgramData\SelfX to /securedata: after the delete (helper missing: one line; replaced
+                                              helper: the path and the trusted SIDs; not when the user data could not be removed)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -201,9 +203,13 @@ try {
 	Assert-Equal ($uninstallText.IndexOf('Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder') -lt $uninstallText.IndexOf('Remove-Item -LiteralPath $InstallFolder -Recurse -Force')) $true '-RemoveLogs: ProgramData\SelfX is deleted before the install folder (with the helper) is removed'
 	$removeLogsStep = $ast.Find({ param($node) $node -is [Management.Automation.Language.IfStatementAst] -and $node.Clauses[0].Item1.Extent.Text -eq '$RemoveLogs' -and $node.Extent.Text.Contains('Remove-SelfXTreeSafe') }, $true)
 	$safeDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Remove-SelfXTreeSafe' }, $true)
+	$protectDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Protect-SelfXDataFolder' }, $true)
+	Assert-Equal ($null -ne $protectDefinition) $true 'F19: Uninstall.ps1 defines Protect-SelfXDataFolder'
+	Assert-Equal ($uninstallText.IndexOf('"/securedata:$Path" ''/trusted:S-1-5-18;S-1-5-32-544''') -gt 0) $true 'F19: the data folder is protected by the helper with SYSTEM and the administrators only'
+	Assert-Equal ($uninstallText.IndexOf('Protect-SelfXDataFolder -Exe $SafeDeleteExe -Path $DataFolder') -gt $uninstallText.IndexOf('Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder')) $true 'F19: the data folder is protected after it was deleted'
 	Assert-Equal ($null -ne $removeLogsStep) $true 'Uninstall.ps1 has the -RemoveLogs step for ProgramData\SelfX'
 	Assert-Equal ($null -ne $safeDefinition) $true 'Uninstall.ps1 defines Remove-SelfXTreeSafe'
-	if ($removeLogsStep -and $safeDefinition) {
+	if ($removeLogsStep -and $safeDefinition -and $protectDefinition) {
 		$data = Join-Path $temp 'ProgramData\SelfX'
 		[void][IO.Directory]::CreateDirectory((Join-Path $data 'Logs'))
 		[IO.File]::WriteAllText((Join-Path $data 'Logs\SelfXService.log'), 'machine log')
@@ -212,18 +218,20 @@ try {
 		function Stop-Transcript { $script:transcriptStops++ }
 		# The helper is missing (for example the install folder is gone already): nothing is deleted, the reason is written.
 		. ([scriptblock]::Create($safeDefinition.Extent.Text))
+		. ([scriptblock]::Create($protectDefinition.Extent.Text))
 		$RemoveLogs = $true; $DataFoldersSafe = $true; $Transcript = $true; $SafeDeleteExe = Join-Path $temp 'NoInstall\App\SelfXService.exe'
 		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $data 'Logs\SelfXService.log')) $true '-RemoveLogs without the delete helper: nothing is deleted'
-		Assert-Equal ($lines -join ' | ') "Not deleted (delete helper missing): $data" '-RemoveLogs without the delete helper: the reason is written'
+		Assert-Equal ($lines -join ' | ') "Not deleted (delete helper missing): $data | Not protected (helper missing): $data" '-RemoveLogs without the delete helper: the reasons are written'
 		Assert-Equal $script:transcriptStops 1 '-RemoveLogs: the transcript ends before ProgramData\SelfX is deleted'
 		Assert-Equal $Transcript $false '-RemoveLogs: the transcript is not ended a second time at the end'
 		# The helper is replaced: it gets the helper path and ProgramData\SelfX, once.
 		$script:helperCalls = New-Object System.Collections.Generic.List[string]
 		function Remove-SelfXTreeSafe { param([string]$Exe, [string]$Path) $script:helperCalls.Add("$Exe|$Path"); return $true }
+		function Protect-SelfXDataFolder { param([string]$Exe, [string]$Path) $script:helperCalls.Add("protect:$Exe|$Path"); return $true }
 		$SafeDeleteExe = 'C:\Program Files\SelfX\App\SelfXService.exe'; $Transcript = $false
 		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
-		Assert-Equal ($script:helperCalls -join ';') "C:\Program Files\SelfX\App\SelfXService.exe|$data" '-RemoveLogs: the delete helper gets ProgramData\SelfX'
+		Assert-Equal ($script:helperCalls -join ';') "C:\Program Files\SelfX\App\SelfXService.exe|$data;protect:C:\Program Files\SelfX\App\SelfXService.exe|$data" '-RemoveLogs: the delete helper gets ProgramData\SelfX, then F19 protects it'
 		Assert-Equal $lines.Count 0 '-RemoveLogs: no message when the helper deleted the folder'
 		Assert-Equal $script:transcriptStops 1 '-RemoveLogs: no transcript is ended when none runs'
 		# The user data could not be removed safely: ProgramData\SelfX is not handed to the helper.
@@ -236,7 +244,7 @@ try {
 		$script:helperCalls.Clear(); $RemoveLogs = $false; $DataFoldersSafe = $true
 		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
 		Assert-Equal "$($script:helperCalls.Count)|$($lines.Count)" '0|0' 'Without -RemoveLogs ProgramData\SelfX is not touched'
-		Remove-Item -Path Function:\Stop-Transcript, Function:\Remove-SelfXTreeSafe
+		Remove-Item -Path Function:\Stop-Transcript, Function:\Remove-SelfXTreeSafe, Function:\Protect-SelfXDataFolder
 	}
 
 	# R3-R9: the work folders next to the install folder, run in the temporary folder: a folder, a file and a junction to a folder outside are

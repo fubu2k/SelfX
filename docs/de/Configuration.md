@@ -937,13 +937,19 @@ Nutzer beschreibt das Problem und sendet die E-Mail selbst.
 auf Deutsch, `SelfX Reports` auf Englisch (UI-Schlüssel `Report_Folder_Name` der Fenstersprache). Das Ergebnis nennt nur
 die Datei und *Downloads › SelfX-Berichte*, nie den ganzen Pfad des Profils.
 
-- Der Ordner wird nur genutzt, wenn *Downloads* ein lokaler Ordner auf einem festen Laufwerk ist (kein Netzwerkpfad, kein
-  Netz- oder Wechsellaufwerk), wenn weder *Downloads* noch der Ordner darunter eine Junction oder ein Link ist, wenn
-  *Downloads* nicht in einem OneDrive-Ordner liegt (der Bericht enthält Protokolle und soll nicht synchronisiert werden)
-  und wenn der Ordner dem Nutzer gehört. Sonst nimmt SelfX `%LOCALAPPDATA%\SelfX\Reports`, nennt „einem SelfX-Ordner
-  deines Benutzerprofils“ und schreibt den Grund (nicht den Pfad) ins Nutzerlog.
-- Rechte: Der Ordner erbt die Rechte des Profils (der Nutzer, SYSTEM, Administratoren). Alles läuft mit den Rechten des
-  angemeldeten Nutzers; kein SYSTEM-Prozess schreibt dort.
+- Der Ordner wird nur genutzt, wenn *Downloads* ein lokaler Ordner auf einem festen Laufwerk (kein Netzwerkpfad, kein
+  Netz- oder Wechsellaufwerk) im Profil des Nutzers ist, wenn weder *Downloads* noch ein Ordner zwischen Profil und
+  *Downloads* noch der Ordner darunter eine Junction oder ein Link ist, wenn *Downloads* nicht in einem OneDrive-Ordner liegt
+  (der Bericht enthält Protokolle und soll nicht synchronisiert werden), wenn der Ordner dem Nutzer gehört und wenn kein
+  anderes Konto ein Recht darauf hat. Sonst nimmt SelfX `%LOCALAPPDATA%\SelfX\Reports` (mit denselben Prüfungen), nennt
+  „einem SelfX-Ordner deines Benutzerprofils“ und schreibt den Grund (nicht den Pfad) ins Nutzerlog. Ein *Downloads*-Ordner,
+  der aus dem Profil verschoben wurde (zum Beispiel nach `D:\Downloads`), wird deshalb nicht genutzt: Dort können andere Konten
+  neue Ordner oft lesen.
+- Rechte: SelfX legt den Ordner mit Rechten nur für den Nutzer, SYSTEM und die Administratoren an, nicht von oben geerbt. Ein
+  vorhandener Ordner, auf den ein anderes Konto ein Recht hat (auch eine Regel, die nur neue Dateien erben würden), wird nicht
+  genutzt. Alles läuft mit den Rechten des angemeldeten Nutzers; kein SYSTEM-Prozess schreibt dort.
+- Dateien, die eine frühere Version in einen Ordner geschrieben hat, den SelfX jetzt ablehnt, bleiben dort mit ihren Rechten;
+  SelfX löscht oder ändert sie nicht. Lösche sie von Hand, wenn andere Konten den Ordner lesen können.
 - Dateien werden als neue Dateien geschrieben; SelfX folgt dort nie einem Link. Beim nächsten Ticket oder Bericht löscht
   SelfX eigene Dateien dieser beiden Namensmuster, die älter als 14 Tage sind, in diesem Ordner und im früheren Ordner
   `%LOCALAPPDATA%\SelfX\Reports`; nie andere Dateien, Ordner oder Dateien eines anderen Kontos und nichts durch einen Link.

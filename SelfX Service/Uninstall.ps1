@@ -24,6 +24,7 @@
     does not count as failure. A service that is only marked for deletion (still opened by
     another program such as the Services console) does not count as failure either.
     Writes ProgramData\SelfX\Logs\Uninstall.log when the Logs folder exists (with -RemoveLogs it ends before that folder is deleted).
+    With -RemoveLogs an empty ProgramData\SelfX stays that only SYSTEM and the administrators can open (F19).
     Service availability is interrupted; Windows is not restarted. Exits 1 for missing
     administrator rights or remaining files/service, and 0 otherwise. Several deletion
     errors are suppressed, so exit 0 does not verify every shortcut or registry removal.
@@ -32,7 +33,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.15
+    Version : 3.1.16
 
     History:
     Version  Date        Author               Change
@@ -87,6 +88,9 @@
     3.1.14   2026-12-06  fubu2k               F9: removes HKLM\SOFTWARE\SelfX\Service (key in which the service publishes its pipe name, created by Install.ps1)
     3.1.15   2026-12-06  fubu2k               F25: Uninstall.log is written only when ProgramData\SelfX and Logs are real folders that SYSTEM, administrators or
                                               this account own and that no other account may change (Test-SelfXUninstallLogFolder)
+    3.1.16   2026-12-06  fubu2k               F19: -RemoveLogs leaves an empty ProgramData\SelfX that only SYSTEM and the administrators can open, made by the
+                                              helper of SelfXService.exe (/securedata:, Protect-SelfXDataFolder): a standard user cannot create
+                                              Inventory\SelfX.Inventory.json there for a data collection rule
 #>
 
 [CmdletBinding()]
@@ -158,6 +162,21 @@ function Remove-SelfXTreeSafe
 	$output = @(& $Exe "/removetree:$Path" 2>&1 | ForEach-Object { "$_" })
 	If(($LASTEXITCODE -eq 0) -and (@($output | Where-Object { $_ -eq 'SELFX-SAFEDELETE-OK' }).Count -eq 1)) { return $true }
 	Write-Output "Not deleted completely: $Path ($($output -join ' | '))"
+	return $false
+}
+
+# F19: after -RemoveLogs an empty ProgramData\SelfX stays that only SYSTEM and the administrators can open, made by the helper of
+# SelfXService.exe (/securedata:, SafeTree.SecureData: created in one call with its final owner and rules; an existing folder of another
+# owner or with other rules is replaced, a link is removed and never followed). Without it a standard user could create
+# ProgramData\SelfX\Inventory\SelfX.Inventory.json (default rights of ProgramData) and a data collection rule of the inventory would read it.
+# Returns $true only for exit code 0 with the marker line.
+function Protect-SelfXDataFolder
+{
+	param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)][string]$Path)
+	If(-not (Test-Path -LiteralPath $Exe -PathType Leaf)) { Write-Output "Not protected (helper missing): $Path"; return $false }
+	$output = @(& $Exe "/securedata:$Path" '/trusted:S-1-5-18;S-1-5-32-544' 2>&1 | ForEach-Object { "$_" })
+	If(($LASTEXITCODE -eq 0) -and (@($output | Where-Object { $_ -eq 'SELFX-SAFEDELETE-OK' }).Count -eq 1)) { return $true }
+	Write-Output "Not protected: $Path ($($output -join ' | '))"
 	return $false
 }
 
@@ -754,6 +773,8 @@ If($RemoveLogs)
 	{
 		If($Transcript) { Stop-Transcript | Out-Null; $Transcript = $false }
 		ForEach($Line in @(Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder)) { If($Line -is [string]) { Write-Output $Line } }
+		# F19: an empty, protected ProgramData\SelfX stays, so no standard user can create the inventory file of a collector there.
+		ForEach($Line in @(Protect-SelfXDataFolder -Exe $SafeDeleteExe -Path $DataFolder)) { If($Line -is [string]) { Write-Output $Line } }
 	}
 	Else { Write-Output "ProgramData\SelfX was not deleted because the user data could not be removed safely." }
 }
