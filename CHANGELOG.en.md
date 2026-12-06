@@ -285,6 +285,16 @@ package wizard. They were found and fixed with Claude Security. The section *Ser
   used the informal form: the ticket note (`Ticket_Row_Text`) in French and Spanish, and single sentences in Spanish and Italian.
   The meaning does not change.
 
+### For IT
+
+- The subject of a ticket names the assignment that the routing used, after the device name: the group tag of the device, or the
+  first `OU=` part of its OU (for example `[SelfX Incident] PC-0815 – DE-IT1-BER`). Without a matching rule of
+  `Ticket_Config.xml` (default recipient, address set on the device, address of the policy) nothing is added. Only a plain name of
+  at most 64 characters is used; an OU name with other characters is left out. The subject names neither the action nor the run ID.
+- Changed behaviour: filters of a ticket system that compare the whole subject must allow the added part.
+- Not tried on a device: the ticket draft in a mail program with a group tag, with an OU and without a match (the automatic tests
+  passed).
+
 ## 3.1.1 (2026-12-05)
 
 The first release of SelfX Service as a product of its own: a calm, guided window for users, a package wizard that

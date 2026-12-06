@@ -9,7 +9,7 @@
     Name    : Test-Ticket.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.4
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -40,6 +40,8 @@
     3.1.4    2026-12-03  fubu2k               B27: a cut mailto text leaves out the device block as a whole and ends with a note (no [...]); the ticket file
                                               holds the whole text; files younger than 14 days stay; -DeviceInfoText of Send-SelfXTicket removed
     3.1.4    2026-12-03  fubu2k               B-2-R: the tests never clean the real %LOCALAPPDATA%\SelfX\Reports (LegacyFolder in a temporary folder)
+    3.1.5    2026-12-06  fubu2k               F2: subject names the assignment of the routing (group tag, first OU= component, rule with category);
+                                              nothing without a match, for the registry or the policy; CR/LF, & %, long and Unicode values
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -875,6 +877,83 @@ try {
 } finally {
 	Remove-Item -LiteralPath $asgTemp -Recurse -Force -ErrorAction SilentlyContinue
 }
+# --- F2: the subject names the assignment that the routing used ------------------------------------
+# Group tag, first OU= component, rule with category, no match (default, registry, policy) and hostile values of the device.
+$f2Units = @{ IT1 = [pscustomobject]@{ Id = 'IT1'; Mail = 'it1@example.com'; Cc = '' }; IT2 = [pscustomobject]@{ Id = 'IT2'; Mail = 'it2@example.com'; Cc = '' } }
+$f2Ou = Split-SelfXDistinguishedName 'OU=Clients'
+$f2Cfg = [pscustomobject]@{
+	Units = $f2Units
+	Rules = @(
+		[pscustomobject]@{ Index = 1; Source = 'GroupTag'; Match = 'DE-IT1-BER'; MatchParts = @(); Regex = $null; Category = ''; Unit = 'IT1' }
+		[pscustomobject]@{ Index = 2; Source = 'GroupTag'; Match = 'DE-IT1-BER'; MatchParts = @(); Regex = $null; Category = 'Laptop'; Unit = 'IT2' }
+		[pscustomobject]@{ Index = 3; Source = 'OU'; Match = 'OU=Clients'; MatchParts = @($f2Ou); Regex = $null; Category = ''; Unit = 'IT2' }
+		[pscustomobject]@{ Index = 4; Source = 'GroupTag'; Match = ''; MatchParts = @(); Regex = (New-Object Text.RegularExpressions.Regex('^RX-', 'IgnoreCase')); Category = ''; Unit = 'IT1' }
+	)
+}
+$f2Target = { param($Tag, $Category, $OU, $Mail = '', $OrgMail = '') Get-SelfXTicketTarget -DefaultMail 'default@example.com' -Config $f2Cfg -DeviceValues ([pscustomobject]@{ GroupTag = $Tag; Category = $Category; OU = $OU; Mail = $Mail; Cc = ''; OrgMail = $OrgMail; OrgCc = '' }) }
+$f2Subject = { param($Target) (New-SelfXTicket -DeviceName 'PC-1' -Category $Target.Category -SubjectAssignment $Target.Assignment -Timestamp $timeUtc).Subject }
+$dash = ' ' + [char]0x2013 + ' '
+
+$t = & $f2Target 'DE-IT1-BER' '' ''
+Assert-Equal "$($t.Source)|$($t.Assignment)" 'Rule 1 (GroupTag)|DE-IT1-BER' 'F2: a group tag rule gives the group tag as the assignment'
+Assert-Equal (& $f2Subject $t) ('[SelfX Incident] PC-1' + $dash + 'DE-IT1-BER') 'F2: subject names the group tag after the device name'
+$t = & $f2Target 'RX-Muenchen' '' ''
+Assert-Equal "$($t.Source)|$($t.Assignment)" 'Rule 4 (GroupTag)|RX-Muenchen' 'F2: a Regex rule on the group tag gives the group tag'
+$t = & $f2Target 'DE-IT1-BER' 'Laptop' ''
+Assert-Equal "$($t.Source)|$($t.Assignment)" 'Rule 2 (GroupTag+Category)|DE-IT1-BER' 'F2: a rule with category gives the group tag, not the category'
+Assert-Equal (& $f2Subject $t) ('[SelfX Incident] Laptop - PC-1' + $dash + 'DE-IT1-BER') 'F2: subject with category: the category keeps its own place'
+$t = & $f2Target '' '' 'OU=Berlin,OU=Clients,DC=example,DC=com'
+Assert-Equal "$($t.Source)|$($t.Assignment)" 'Rule 3 (OU)|Berlin' 'F2: an OU rule gives the first OU= component of the device'
+Assert-Equal (& $f2Subject $t) ('[SelfX Incident] PC-1' + $dash + 'Berlin') 'F2: subject names the first OU= component'
+$t = & $f2Target '' '' 'CN=Computers,OU=Clients,DC=example,DC=com'
+Assert-Equal $t.Assignment 'Clients' 'F2: components before the first OU= are skipped'
+$t = & $f2Target 'OTHER' '' ''
+Assert-Equal "$($t.Source)|$($t.Assignment)" 'Default|' 'F2: no matching rule: no assignment'
+Assert-Equal (& $f2Subject $t) '[SelfX Incident] PC-1' 'F2: no matching rule: nothing is added to the subject'
+$t = & $f2Target 'DE-IT1-BER' '' '' 'func@example.com'
+Assert-Equal "$($t.Source)|$($t.Assignment)" 'Registry|' 'F2: address of the device in the registry: no assignment'
+$t = & $f2Target 'DE-IT1-BER' '' '' '' 'org@example.com'
+Assert-Equal "$($t.Source)|$($t.Assignment)" 'Policy|' 'F2: address of the policy: no assignment'
+$off = Get-SelfXResponsibleTarget -Contact ([pscustomobject]@{ SupportMail = 's@example.com'; TicketMail = ''; UseRouting = $true }) -TicketAvailable $false -Routing $f2Cfg -DeviceValues ([pscustomobject]@{ GroupTag = 'DE-IT1-BER' })
+Assert-Equal "$($off.Assignment)" '' 'F2: ticket off: no assignment'
+
+# Hostile values: a value the routing refuses never reaches the subject; an OU name that is not one plain name is left out.
+Assert-Equal (& $f2Target "DE-IT1-BER`r`nBcc: x@example.com" '' '').Assignment '' 'F2: CR/LF in the group tag: no match, no assignment'
+Assert-Equal (& $f2Target ('A' * 65) '' '').Assignment '' 'F2: a group tag longer than 64 characters is not used'
+Assert-Equal (ConvertTo-SelfXTicketDeviceValue 'RX-a&b=c%20' 'GroupTag') '' 'F2: & = % in a group tag are refused'
+Assert-Equal (ConvertTo-SelfXTicketDeviceValue "OU=Ber`r`nlin,OU=Clients" 'OUName') '' 'F2: an OU with CR/LF gives no name'
+Assert-Equal (ConvertTo-SelfXTicketDeviceValue ('OU=' + ('B' * 100) + ',OU=Clients') 'OUName') ('B' * 64) 'F2: a long OU name is cut to 64 characters'
+Assert-Equal (ConvertTo-SelfXTicketDeviceValue 'CN=PC-1,DC=example,DC=com' 'OUName') '' 'F2: a distinguished name without OU= gives no name'
+Assert-Equal (ConvertTo-SelfXTicketDeviceValue 'no distinguished name' 'OUName') '' 'F2: a text that is no distinguished name gives no name'
+$t = & $f2Target '' '' 'OU=R&D %41,OU=Clients,DC=example,DC=com'
+Assert-Equal $t.Assignment 'R&D %41' 'F2: the OU name of the device is read as it is'
+Assert-Equal (& $f2Subject $t) '[SelfX Incident] PC-1' 'F2: an OU name with & or % is left out of the subject'
+$t = & $f2Target '' '' 'OU=Berlin\, Nord,OU=Clients,DC=example,DC=com'
+Assert-Equal (& $f2Subject $t) '[SelfX Incident] PC-1' 'F2: an OU name with an escaped comma is left out of the subject'
+$t = & $f2Target '' '' ('OU=' + ('B' * 100) + ',OU=Clients,DC=example,DC=com')
+Assert-Equal (& $f2Subject $t) ('[SelfX Incident] PC-1' + $dash + ('B' * 64)) 'F2: a very long OU name is cut to 64 characters in the subject'
+$umlautOu = & $u 'M\u00fcnchen-S\u00fcd'
+$t = & $f2Target '' '' "OU=$umlautOu,OU=Clients,DC=example,DC=com"
+Assert-Equal (& $f2Subject $t) ('[SelfX Incident] PC-1' + $dash + $umlautOu) 'F2: an OU name with umlauts is kept'
+$cjkOu = & $u '\u90e8\u9580'
+$t = & $f2Target '' '' "OU=$cjkOu,OU=Clients,DC=example,DC=com"
+Assert-Equal (& $f2Subject $t) ('[SelfX Incident] PC-1' + $dash + $cjkOu) 'F2: an OU name in another script is kept'
+foreach ($hostile in @((& $u 'Ber\u202Elin'), (& $u 'Ber\u00A0lin'), (& $u 'Ber\u2028lin'), (& $u 'Ber\uFEFFlin'))) {
+	$t = & $f2Target '' '' "OU=$hostile,OU=Clients,DC=example,DC=com"
+	Assert-Equal (& $f2Subject $t) '[SelfX Incident] PC-1' "F2: an OU name with a format character, no-break space or line separator is left out ($([int][char]$hostile[3]))"
+}
+# The mailto link carries the subject encoded: no raw & ? % or line break of the assignment can start a parameter.
+$t = & $f2Target '' '' "OU=$umlautOu,OU=Clients,DC=example,DC=com"
+$f2Text = & $f2Subject $t
+$f2Link = ConvertTo-SelfXTicketMailto -To 'service-desk@example.com' -Subject $f2Text -Body 'x'
+Assert-Equal ($f2Link.Contains('subject=' + [uri]::EscapeDataString($f2Text))) $true 'F2: the subject with the assignment is encoded by EscapeDataString in the mailto link'
+Assert-Equal ([regex]::Matches($f2Link, '[?&]subject=').Count) 1 'F2: the mailto link has one subject'
+# The subject names neither the action nor the run ID: only the body does, so the two cannot contradict each other.
+$t = & $f2Target 'DE-IT1-BER' '' ''
+$withRun = New-SelfXTicket -DeviceName 'PC-1' -SubjectAssignment $t.Assignment -ActionId 'Q_Outlook' -ActionResult 'Failed' -RunId 'K7M2QX4P' -RunActionName 'Restart Outlook' -Timestamp $timeUtc
+Assert-Equal $withRun.Subject ('[SelfX Incident] PC-1' + $dash + 'DE-IT1-BER') 'F2: the subject does not name the action or the run ID'
+Assert-Equal ($withRun.Body -match 'K7M2QX4P \(Restart Outlook\)') $true 'F2: the body names the run ID with its action'
+
 # --- the file has no side effects ---------------------------------------------------------------
 $text = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\TicketMail.ps1'))
 foreach ($pattern in 'Start-Process', 'Invoke-Expression', '\biex\b', 'Set-ItemProperty', 'New-Item', 'Out-File', 'Set-Content', 'Invoke-WebRequest', 'Invoke-RestMethod', 'Get-ItemProperty') {
