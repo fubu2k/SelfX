@@ -10,6 +10,11 @@ workflow checks that tag and `Version.txt` match.
 
 ## 3.1.2 (unreleased)
 
+### Documentation
+
+- The README and the user manual now have a section on accessibility: contrast mode, text size, scaling, keyboard use,
+  screen reader names and status shown without colour. It lists what is checked on a device and what is not yet tested.
+
 ### Service and security
 
 - Policies: `Tool_Color`, `Brand_TitleBar_Color`, `Brand_Run_Button_Color` and `Brand_Info_Button_Color` are listed as settings
