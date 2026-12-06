@@ -156,7 +156,8 @@ file a user can write and every environment variable as hostile.
   with several users. One script has one context: never list a script as `User` and as `System`.
 - Before every start the service checks the rights of `pwsh.exe` and then its embedded signature (Microsoft Corporation under one of
   the two Microsoft roots that `Install.ps1` pins, no revocation check) in every trust mode, and keeps the file open without write and
-  delete sharing until the script has ended. Otherwise nothing starts (`R42`, event 4003).
+  delete sharing until the script has ended. When a check fails, nothing starts: rights `R24`, signature `R42` (both event 4003); a
+  file that cannot be opened for the check is `R42` without an event.
 - Every run (`RUN`, `APPRETRY`, `HEALTH`, background check) has its own job object without breakaway (`KILL_ON_JOB_CLOSE` only);
   without a job nothing starts (`R32`). Never allow breakaway and never start a script outside `StartScript`.
 - Configuration never contains executable code; it only selects which listed script runs. A file without a class
