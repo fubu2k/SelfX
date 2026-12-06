@@ -88,11 +88,9 @@ namespace SelfX
             // PowerShell 7 must be signed by Microsoft (the same rule as Install.ps1). The file is opened once without write and delete
             // sharing; the signature is read through that handle, and the handle stays open until the script has ended, so nobody can
             // exchange pwsh.exe between the check and the start.
-            FileStream pinnedPowerShell;
-            try { pinnedPowerShell = new FileStream(powershell, FileMode.Open, FileAccess.Read, FileShare.Read); }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            FileStream pinnedPowerShell = OpenPinnedPowerShell(powershell, scriptName);
+            if (pinnedPowerShell == null)
             {
-                LogCheckProblem(ReasonPowerShellUntrusted, ReasonTag(ReasonPowerShellUntrusted) + "PowerShell 7 is not trusted: it could not be opened for the signature check (" + ex.GetType().Name + "); '" + scriptName + "' was not started.");
                 return "ERROR PowerShell 7 is not trusted";
             }
             try
@@ -107,6 +105,22 @@ namespace SelfX
                 return RunCheckedScript(powershell, scriptPath, scriptName, timeoutSeconds, user, health, healthFilter, callerSid, background, callerIsAdmin, appId);
             }
             finally { pinnedPowerShell.Dispose(); }
+        }
+
+        /// <summary>
+        /// Open pwsh.exe for the signature check without write and delete sharing (RunScript keeps the handle until the script has ended).
+        /// Returns null when it cannot be opened, for example because another program holds it without sharing: log line R42 and event
+        /// 4003 (rate limited per event ID, so a user who holds the file in a loop cannot flood the event log).
+        /// </summary>
+        FileStream OpenPinnedPowerShell(string powershell, string scriptName)
+        {
+            try { return new FileStream(powershell, FileMode.Open, FileAccess.Read, FileShare.Read); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                LogCheckProblem(ReasonPowerShellUntrusted, ReasonTag(ReasonPowerShellUntrusted) + "PowerShell 7 is not trusted: it could not be opened for the signature check (" + ex.GetType().Name + "); '" + scriptName + "' was not started.");
+                SecurityEvent(EventPowerShellUnprotected, EventLogEntryType.Warning, "PowerShell 7 could not be opened for the signature check (" + ex.GetType().Name + "). SelfX actions as SYSTEM are not started.");
+                return null;
+            }
         }
 
         /// <summary>

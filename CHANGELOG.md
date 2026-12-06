@@ -278,7 +278,8 @@ Paket-Assistenten. Sie wurden mit Claude Security gefunden und behoben. Der Absc
   von `pwsh.exe` so, wie `Install.ps1` es tut: eine gültige Signatur, eines der zwei Microsoft-Stammzertifikate und den Signierer
   Microsoft Corporation. Die Datei bleibt bis zum Ende des Skripts gegen Änderungen gesperrt. Sonst startet nichts: Die Antwort ist
   `ERROR PowerShell 7 is not trusted`, der Grundcode R42, das Ereignis 4003. Die Prüfung arbeitet offline und prüft daher nicht, ob
-  ein Zertifikat gesperrt wurde.
+  ein Zertifikat gesperrt wurde. Das Ereignis 4003 kommt auch, wenn sich `pwsh.exe` für die Prüfung nicht öffnen lässt, zum Beispiel
+  weil ein anderes Programm es hält.
 - Eine SYSTEM-Aktion, die der Stopp des Dienstes beendet, meldet jetzt Ereignis 4012 mit dem Ergebnis `ServiceStopped` und ohne
   Exitcode. Vorher zeigte es den Exitcode 1, den Windows beim Beenden des Prozesses setzt.
 - `Install.ps1` läuft nur einmal gleichzeitig. Ein zweiter Lauf, zum Beispiel Intune und ein Lauf von Hand, ändert nichts, solange
