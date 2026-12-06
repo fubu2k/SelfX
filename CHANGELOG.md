@@ -22,6 +22,10 @@ Paket-Assistenten. Sie wurden mit Claude Security gefunden und behoben. Der Absc
 
 ### Dienst und Sicherheit
 
+- Die Logzeile einer Zeile des Gerätestatus im Maschinenlog (`%ProgramData%\SelfX\Logs`) nennt Laufwerk oder Dienst in Klammern,
+  zum Beispiel `Disk (C:): OK - ...`. Vorher folgte auf den Laufwerksbuchstaben der Doppelpunkt der Zeile (`Disk C:: ...`). Nur der
+  Logtext ist geändert; Detail, Status-Cache, Inventar und das Erkennungsskript für Intune-Remediations bleiben gleich. Getestet mit
+  `Test-HealthStatus.ps1`; im Log eines installierten Geräts nicht angesehen.
 - Richtlinien: `Tool_Color`, `Brand_TitleBar_Color`, `Brand_Run_Button_Color` und `Brand_Info_Button_Color` stehen auf der Liste
   der Einstellungen, die eine Richtlinie nie setzt; die Prüfung in `Test-Policy.ps1` erfasst sie. `TerminalServer_Tray` ist keine
   Richtlinie; das sagen Hilfetext und Richtliniendoku jetzt ausdrücklich. Nur Doku und Namensliste haben sich geändert, nicht das Verhalten.
