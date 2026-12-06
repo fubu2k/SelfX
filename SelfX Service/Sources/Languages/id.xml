@@ -58,6 +58,7 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -294,6 +295,7 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<Ticket_Info_Text>Tiket selalu berisi informasi perangkat PC ini (informasi sistem dan status perangkat). Saya juga menyimpan seluruh teks sebagai file. Dengan Outlook klasik, informasi ada di e-mail dan file dilampirkan otomatis. Dengan program e-mail lain, informasinya hanya ada di file, yang Anda lampirkan sendiri. Anda dapat memeriksa semuanya sebelum mengirim e-mail. Tidak ada yang dikirim secara otomatis.</Ticket_Info_Text>
 		<Ticket_Open_Button>Buka e-mail</Ticket_Open_Button>
 		<Ticket_Kind_Text>Insiden</Ticket_Kind_Text>
+		<SessionReport_Ticket_Kind>Log sesi</SessionReport_Ticket_Kind>
 		<Ticket_No_Info_Text>Informasi perangkat belum dikumpulkan.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>E-mail telah dibuka dengan informasi perangkat terlampir. Periksa lalu kirim.</Ticket_Opened_Text>
 		<Ticket_Manual_Text>Program email Anda telah dibuka. Email belum memiliki lampiran: lampirkan file "{0}". File tersebut ada di {1}; folder sudah terbuka dan file sudah dipilih. Periksa email lalu kirim.</Ticket_Manual_Text>

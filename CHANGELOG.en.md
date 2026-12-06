@@ -258,6 +258,20 @@ workflow checks that tag and `Version.txt` match.
 - The service holds the job object of a run in a handle type that Windows closes exactly once. No behaviour changes.
 - Not tried on a device: a PowerShell 7 update while the service runs, a stop of the service during an action, and two runs of
   `Install.ps1` at the same time under Intune (the automatic tests ran).
+- The device logs report reads the own user logs through the same check as the session report: only below the own log
+  folders, no folder and no link, and at the open file a plain file owned by the user. Before, only the owner was checked at
+  the open file.
+- The session report works only in PowerShell 7, like the window. The branches for Windows PowerShell 5.1 were removed.
+- With the ticket on, the e-mail of the session report on a terminal server goes the way of a ticket: to the ticket address of
+  the device with its Cc, with the subject of a ticket (`[<Ticket_Tag> Session logs] <server>`) and the fixed fields of a ticket
+  above the text. With the ticket off, it goes to `Support_Mail` as before; its subject now starts with `[SelfX]`, so the
+  e-mail can be recognized and filtered. New text `SessionReport_Ticket_Kind` in all 24 languages.
+- The subject of the device logs e-mail now starts with `[SelfX]` too (for example `[SelfX] Device logs from PC-0815`). A
+  helpdesk rule that matched the old subject must be adjusted.
+- The texts of the session report were proofread in all 24 languages. German: "Mit dem klassischen Outlook wird der Bericht
+  gleich angehängt" (also in the texts of the device logs and the ticket).
+- Not tried on a device: the e-mail of the session report with the ticket on and ticket routing on a terminal server (the
+  automatic tests ran).
 - Not tried on a device: a report held open during an update, a moved *Downloads* folder on a second drive, `-RemoveLogs` under
   Intune and the new transformation in a Log Analytics workspace (the automatic tests ran).
 

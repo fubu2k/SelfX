@@ -59,6 +59,7 @@
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 	  3.1.2    2026-12-06  fubu2k               Anrede auf die Sie-Form angeglichen: Ticket_Row_Text, Explanation, What und Keeps (je nach Datei)
+	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -295,6 +296,7 @@ Descripción del problema:</SessionReport_Mail_Body_Manual>
 		<Ticket_Info_Text>El ticket incluye siempre la información de este equipo (información del sistema y estado del dispositivo). Guardo todo el texto como archivo. Con el Outlook clásico, la información va en el correo y el archivo se adjunta automáticamente. Con otro programa de correo, la información solo está en el archivo, que usted adjunta. Puede revisar todo antes de enviar el correo. No se envía nada automáticamente.</Ticket_Info_Text>
 		<Ticket_Open_Button>Abrir correo</Ticket_Open_Button>
 		<Ticket_Kind_Text>Incidencia</Ticket_Kind_Text>
+		<SessionReport_Ticket_Kind>Registros de sesión</SessionReport_Ticket_Kind>
 		<Ticket_No_Info_Text>La información del dispositivo aún no se ha recopilado.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>Se ha abierto el correo con la información del dispositivo adjunta. Revíselo y envíelo.</Ticket_Opened_Text>
 		<Ticket_Manual_Text>Se ha abierto su programa de correo. El correo todavía no tiene adjunto: adjunte el archivo «{0}». Está en {1}, la carpeta ya está abierta y el archivo seleccionado. Revise el correo y envíelo.</Ticket_Manual_Text>

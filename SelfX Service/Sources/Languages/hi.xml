@@ -58,6 +58,7 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -294,6 +295,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Ticket_Info_Text>टिकट में हमेशा इस पीसी की डिवाइस जानकारी (सिस्टम जानकारी और डिवाइस की स्थिति) शामिल होती है। पूरा टेक्स्ट मैं एक फ़ाइल के रूप में सहेजता हूँ। क्लासिक Outlook में जानकारी ईमेल में होती है और फ़ाइल अपने-आप संलग्न हो जाती है। किसी दूसरे मेल प्रोग्राम में जानकारी केवल फ़ाइल में होती है, जिसे आप खुद संलग्न करते हैं। ईमेल भेजने से पहले आप सब कुछ जाँच सकते हैं। कुछ भी अपने-आप नहीं भेजा जाता।</Ticket_Info_Text>
 		<Ticket_Open_Button>ईमेल खोलें</Ticket_Open_Button>
 		<Ticket_Kind_Text>घटना</Ticket_Kind_Text>
+		<SessionReport_Ticket_Kind>सत्र लॉग</SessionReport_Ticket_Kind>
 		<Ticket_No_Info_Text>डिवाइस जानकारी अभी एकत्र नहीं की गई है।</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>डिवाइस जानकारी संलग्न करके ईमेल खोल दिया गया है। इसे जाँचें और भेजें।</Ticket_Opened_Text>
 		<Ticket_Manual_Text>आपका मेल प्रोग्राम खुल गया है। ईमेल में अभी कोई अटैचमेंट नहीं है: फ़ाइल "{0}" संलग्न करें। यह {1} में है; फ़ोल्डर पहले से खुला है और फ़ाइल चुनी हुई है। ईमेल जाँचें और भेजें।</Ticket_Manual_Text>

@@ -58,6 +58,8 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
+	                                            Texts of the session report proofread
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -189,7 +191,7 @@
 问题描述：</SessionReport_Mail_Body>
 		<SessionReport_Mail_Body_Manual>您好，
 
-我将我在 {0} 上的会话日志以文件形式附上，由 SelfX Service 于 {1} 收集。
+现以文件形式附上我在 {0} 上的会话日志（由 SelfX Service 于 {1} 收集）。
 
 问题描述：</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>已打开一封附有设备日志的电子邮件。请描述您的问题并发送电子邮件。</Report_Mail_Opened_Text>
@@ -294,6 +296,7 @@
 		<Ticket_Info_Text>工单始终包含这台电脑的设备信息（系统信息和设备状态）。我会把全部文本保存为一个文件。使用经典版 Outlook 时，信息在邮件中，文件会自动附加；使用其他邮件程序时，信息只在文件中，需要您自行附加。发送前您可以检查所有内容。不会自动发送任何内容。</Ticket_Info_Text>
 		<Ticket_Open_Button>打开电子邮件</Ticket_Open_Button>
 		<Ticket_Kind_Text>事件</Ticket_Kind_Text>
+		<SessionReport_Ticket_Kind>会话日志</SessionReport_Ticket_Kind>
 		<Ticket_No_Info_Text>尚未收集设备信息。</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>已打开电子邮件，并附上设备信息。请检查后发送。</Ticket_Opened_Text>
 		<Ticket_Manual_Text>已打开您的邮件程序。邮件中还没有附件：请附加文件“{0}”。该文件位于 {1}，文件夹已打开，文件已选中。请检查邮件后发送。</Ticket_Manual_Text>

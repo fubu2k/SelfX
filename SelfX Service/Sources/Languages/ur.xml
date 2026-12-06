@@ -58,6 +58,8 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
+	                                            Texts of the session report proofread
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -189,7 +191,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 مسئلے کی تفصیل:</SessionReport_Mail_Body>
 		<SessionReport_Mail_Body_Manual>السلام علیکم،
 
-{0} پر میرے سیشن کے لاگز، جو SelfX Service نے {1} کو جمع کیے، میں فائل کی صورت میں منسلک کر رہا ہوں۔
+{0} پر میرے سیشن کے لاگز، جو SelfX Service نے {1} کو جمع کیے، میں فائل کی صورت میں منسلک کر رہا/رہی ہوں۔
 
 مسئلے کی تفصیل:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>ڈیوائس لاگز کے ساتھ ایک ای میل کھول دی گئی ہے۔ اپنا مسئلہ بیان کریں اور ای میل بھیجیں۔</Report_Mail_Opened_Text>
@@ -294,6 +296,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Ticket_Info_Text>ٹکٹ میں ہمیشہ اس پی سی کی ڈیوائس کی معلومات (سسٹم کی معلومات اور ڈیوائس کی حالت) شامل ہوتی ہیں۔ پورا متن میں ایک فائل کے طور پر محفوظ کرتا ہوں۔ کلاسک Outlook میں معلومات ای میل میں ہوتی ہیں اور فائل خودبخود منسلک ہو جاتی ہے۔ کسی اور ای میل پروگرام میں معلومات صرف فائل میں ہوتی ہیں، جسے آپ خود منسلک کرتے ہیں۔ ای میل بھیجنے سے پہلے آپ سب کچھ جانچ سکتے ہیں۔ کچھ بھی خودکار طور پر نہیں بھیجا جاتا۔</Ticket_Info_Text>
 		<Ticket_Open_Button>ای میل کھولیں</Ticket_Open_Button>
 		<Ticket_Kind_Text>واقعہ</Ticket_Kind_Text>
+		<SessionReport_Ticket_Kind>سیشن لاگز</SessionReport_Ticket_Kind>
 		<Ticket_No_Info_Text>آلے کی معلومات ابھی جمع نہیں ہوئیں۔</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>آلے کی معلومات کے ساتھ ای میل کھل گئی ہے۔ اسے جانچیں اور بھیجیں۔</Ticket_Opened_Text>
 		<Ticket_Manual_Text>آپ کا میل پروگرام کھل گیا ہے۔ ای میل میں ابھی کوئی منسلکہ نہیں ہے: فائل "{0}" منسلک کریں۔ یہ {1} میں ہے؛ فولڈر پہلے سے کھلا ہے اور فائل منتخب ہے۔ ای میل جانچیں اور بھیجیں۔</Ticket_Manual_Text>

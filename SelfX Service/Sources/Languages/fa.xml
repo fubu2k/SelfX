@@ -58,6 +58,7 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -294,6 +295,7 @@
 		<Ticket_Info_Text>تیکت همیشه شامل اطلاعات دستگاه این رایانه (اطلاعات سیستم و وضعیت دستگاه) است. کل متن را به‌صورت فایل ذخیره می‌کنم. در Outlook کلاسیک، اطلاعات در ایمیل قرار دارد و فایل خودکار پیوست می‌شود. با برنامه ایمیل دیگر، اطلاعات فقط در فایل است که شما خودتان پیوست می‌کنید. پیش از ارسال می‌توانید همه‌چیز را بررسی کنید. هیچ چیزی به‌طور خودکار ارسال نمی‌شود.</Ticket_Info_Text>
 		<Ticket_Open_Button>باز کردن ایمیل</Ticket_Open_Button>
 		<Ticket_Kind_Text>رویداد</Ticket_Kind_Text>
+		<SessionReport_Ticket_Kind>گزارش‌های نشست</SessionReport_Ticket_Kind>
 		<Ticket_No_Info_Text>اطلاعات دستگاه هنوز جمع‌آوری نشده است.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>ایمیل همراه با اطلاعات دستگاه باز شد. آن را بررسی و ارسال کنید.</Ticket_Opened_Text>
 		<Ticket_Manual_Text>برنامه ایمیل شما باز شد. ایمیل هنوز پیوستی ندارد: فایل «{0}» را پیوست کنید. این فایل در {1} است؛ پوشه از قبل باز و فایل انتخاب شده است. ایمیل را بررسی و ارسال کنید.</Ticket_Manual_Text>

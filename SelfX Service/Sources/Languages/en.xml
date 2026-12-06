@@ -57,6 +57,8 @@
 	  3.1.1    2026-12-05  fubu2k               V1: SystemInfo key VLAN_ID
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
+	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
+	                                            Texts of the session report proofread
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -190,7 +192,7 @@ Please find attached the logs of my session on {0}, collected by SelfX Service o
 Description of the issue:</SessionReport_Mail_Body>
 		<SessionReport_Mail_Body_Manual>Hello,
 
-I am adding the logs of my session on {0} as a file, collected by SelfX Service on {1}.
+I am attaching the logs of my session on {0}, collected by SelfX Service on {1}, as a file.
 
 Description of the issue:</SessionReport_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>An e-mail with the device logs attached has been opened. Describe your issue and send the e-mail.</Report_Mail_Opened_Text>
@@ -293,6 +295,7 @@ Description of the issue:</SessionReport_Mail_Body_Manual>
 		<Ticket_Info_Text>Your ticket always includes the device information of this PC (system information and device status). I save the whole text as a file. With classic Outlook the information is in the e-mail and the file is attached for you. With another mail program it is only in the file, which you attach yourself. You can check everything before you send it. Nothing is sent automatically.</Ticket_Info_Text>
 		<Ticket_Open_Button>Open e-mail</Ticket_Open_Button>
 		<Ticket_Kind_Text>Incident</Ticket_Kind_Text>
+		<SessionReport_Ticket_Kind>Session logs</SessionReport_Ticket_Kind>
 		<Ticket_No_Info_Text>The device information has not been collected yet.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>The e-mail has been opened with the device information attached. Check it and send it.</Ticket_Opened_Text>
 		<Ticket_Manual_Text>Your mail program is open. The e-mail has no attachment yet: attach the file "{0}". It is in {1}; the folder is already open with the file selected. Check the e-mail and send it.</Ticket_Manual_Text>
