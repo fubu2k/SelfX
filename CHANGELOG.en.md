@@ -17,8 +17,9 @@ package wizard. They were found and fixed with Claude Security. The section *Ser
 
 1. **Install the full package.** A configuration package (`-ConfigOnly`) stops without a change on an installation before 3.1.2.
 2. **Upload the new detection script** together with the new `.intunewin`. The installation takes about twice the disk space.
-3. **Adjust helpdesk rules** that compare the subject of an e-mail: the subjects of the log e-mails start with `[SelfX]`, and the
-   subject of a ticket can name the group tag or the OU.
+3. **Adjust helpdesk rules** that compare the subject of an e-mail: the subject of the device logs e-mail starts with `[SelfX]`.
+   The session report of a terminal server has the subject of a ticket (`[<Ticket_Tag> Session logs] <server>`) while the ticket is
+   on, otherwise it starts with `[SelfX]` too. The subject of a ticket can name the group tag or the OU.
 4. **Change an existing data collection rule by hand** when you use the sample `SelfX-Inventory-DCR.json`.
 5. **Start with a pilot group.** The points marked *Not tried on a device* below were only covered by the automatic tests.
 

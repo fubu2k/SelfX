@@ -20,8 +20,10 @@ Paket-Assistenten. Sie wurden mit Claude Security gefunden und behoben. Der Absc
 1. **Installiere das vollständige Paket.** Ein Konfigurationspaket (`-ConfigOnly`) bricht auf einer Installation vor 3.1.2 ohne
    Änderung ab.
 2. **Lade das neue Erkennungsskript** zusammen mit der neuen `.intunewin` hoch. Die Installation belegt etwa doppelt so viel Platz.
-3. **Passe Regeln im Helpdesk an**, die den Betreff einer E-Mail vergleichen: Die Betreffe der Protokoll-Mails beginnen mit
-   `[SelfX]`, und der Betreff eines Tickets kann den Group Tag oder die OU nennen.
+3. **Passe Regeln im Helpdesk an**, die den Betreff einer E-Mail vergleichen: Der Betreff der E-Mail mit den
+   Geräteprotokollen beginnt mit `[SelfX]`. Der Sitzungsbericht eines Terminalservers hat bei eingeschaltetem Ticket den Betreff eines
+   Tickets (`[<Ticket_Tag> Sitzungsprotokolle] <Server>`), sonst beginnt auch er mit `[SelfX]`. Der Betreff eines Tickets kann den
+   Group Tag oder die OU nennen.
 4. **Ändere eine vorhandene Datensammlungsregel von Hand**, wenn du das Beispiel `SelfX-Inventory-DCR.json` nutzt.
 5. **Beginne mit einer Pilotgruppe.** Die Punkte, die unten als nicht auf einem Gerät ausprobiert markiert sind, haben nur die
    automatischen Tests geprüft.
