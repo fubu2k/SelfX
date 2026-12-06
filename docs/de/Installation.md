@@ -450,6 +450,12 @@ Sie stehen in `HKLM\SOFTWARE\SelfX\Support`:
 
 Hybrid-Geräte werden nach der OU des Computerkontos zugeordnet; dafür ist nichts zu setzen.
 
+**Geräte ohne Group Tag:** Ein neues Autopilot-Gerät hat keinen Group Tag, bis sein Plattform-Skript darauf gelaufen ist.
+Bis dahin passt keine Zuordnung, und Tickets gehen an das Standard-Postfach (`Ticket_Mail` / `Support_Mail`). Der Betreff
+des Tickets nennt dann keine Zuordnung. Prüfe, ob das Gerät in der dynamischen Gruppe steht (sein `OrderID` muss zur Regel
+passen) und ob das Skript dieser Gruppe zugewiesen ist. Ein reines Entra-Gerät hat keine OU; der Group Tag ist dann der
+einzige Weg zur Zuordnung.
+
 Der Paket-Assistent schreibt die Skripte: **je Group Tag ein** `Set-SelfXGroupTag-<Tag>.ps1` und **je Kategorie
 ein** `Set-SelfXCategory-<Kategorie>.ps1`. Jedes Skript setzt genau seinen einen Wert und fasst keinen anderen an.
 Es gibt keine Skripte für Kombinationen, und zwei Skripte überschreiben sich nicht.

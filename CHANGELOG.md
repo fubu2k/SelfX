@@ -18,6 +18,9 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
 ### Dienst und Sicherheit
 
+- Richtlinien: `Tool_Color`, `Brand_TitleBar_Color`, `Brand_Run_Button_Color` und `Brand_Info_Button_Color` stehen auf der Liste
+  der Einstellungen, die eine Richtlinie nie setzt; die Prüfung in `Test-Policy.ps1` erfasst sie. `TerminalServer_Tray` ist keine
+  Richtlinie; das sagen Hilfetext und Richtliniendoku jetzt ausdrücklich. Nur Doku und Namensliste haben sich geändert, nicht das Verhalten.
 - Der Datenordner `%ProgramData%\SelfX` wird in einem Schritt vom Löschhelfer des Pakets vorbereitet (`SelfXService.exe /securedata:`),
   über ein Handle des Ordners, das keinem Link folgt; so kann dazwischen kein Link untergeschoben werden. Ein fehlender Ordner wird gleich
   mit seinem endgültigen Besitzer (Administratoren) und seinen Rechten angelegt (SYSTEM und Administratoren Vollzugriff, nicht geerbt).
@@ -269,6 +272,12 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   wird die Zeile nicht geschrieben. Vorher wurden die Ordner einmal beim Start über ihren Pfad geprüft.
 - Nicht auf einem Gerät ausprobiert: ein offener Bericht während eines Updates, ein verschobener *Downloads*-Ordner auf einem zweiten
   Laufwerk, `-RemoveLogs` unter Intune und die neue Transformation in einem Log-Analytics-Arbeitsbereich (die automatischen Tests liefen).
+
+### Für Nutzer
+
+- In Französisch, Spanisch und Italienisch spricht SelfX den Nutzer in der Sie-Form an, wie es die Regel für diese Sprachen vorsieht.
+  Sieben Texte hatten noch die vertraute Form: der Ticket-Hinweis (`Ticket_Row_Text`) in Französisch und Spanisch sowie einzelne
+  Sätze in Spanisch und Italienisch. Die Bedeutung bleibt gleich.
 
 ## 3.1.1 (05.12.2026)
 
