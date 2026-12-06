@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.33
+    Version : 3.1.34
 
     History:
     Version  Date        Author               Change
@@ -323,6 +323,9 @@
                                               in front of the text (New-SelfXTicket); with the ticket off it goes to Support_Mail with its own
                                               subject, which now starts with the fixed marker [SelfX]; the subject of the device logs e-mail starts
                                               with [SelfX] as well
+    3.1.34   2026-12-06  fubu2k               B61: the cards of the device status and the rows of the solutions show Title (Get-SelfXDisplayTitle,
+                                              Localization.ps1): a Latin bracket group of a right-to-left title keeps its order; Property and Name
+                                              stay the plain text for screen readers, logs and repairs
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -1139,7 +1142,7 @@ $Global:SelfX_TemplatesXaml = @'
             <TextBlock Style="{StaticResource Glyph}" Text="{Binding Glyph}" FontSize="20" Foreground="{DynamicResource AccentText}"/>
           </Border>
           <StackPanel Grid.Column="1" Margin="16,0,12,0" VerticalAlignment="Center">
-            <TextBlock Text="{Binding Name}" Style="{StaticResource CardTitle}"/>
+            <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}"/>
             <!-- Two lines at a text size of 100 %, the whole text with a larger text size (ShortTextMaxHeight, Set-SelfXTypeResources). -->
             <TextBlock Text="{Binding ShortExplanation}" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="{DynamicResource ShortTextMaxHeight}"/>
             <!-- Action with the shield while the service does not answer: a lock and "Not possible right now: ..." (start button locked). -->
@@ -1225,7 +1228,7 @@ $Global:SelfX_TemplatesXaml = @'
               </StackPanel>
             </Border>
             <TextBlock Name="Icon" Style="{StaticResource Glyph}" Text="{Binding Glyph}" FontSize="20" VerticalAlignment="Top" Foreground="{DynamicResource OkFg}"/>
-            <TextBlock Text="{Binding Property}" Style="{StaticResource CardTitle}" Margin="12,1,8,0"/>
+            <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" Margin="12,1,8,0"/>
           </DockPanel>
           <!-- The whole detail, without a height limit (a larger text size never cuts it off). -->
           <TextBlock Grid.Row="1" Text="{Binding Detail}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,10,0,12"/>
@@ -2951,6 +2954,8 @@ Function Initialize-SelfXActionDetails
 				$Glyph = $Global:SelfX_CategoryGlyphs[[string]$Action.CategoryId]
 				If(-not $Glyph) { $Glyph = 0xE90F }
 				$Action | Add-Member -NotePropertyName Glyph -NotePropertyValue ([string][char]$Glyph) -Force
+				# Title of the row as shown (B61: Latin bracket groups in right-to-left languages); Name stays the plain text.
+				$Action | Add-Member -NotePropertyName Title -NotePropertyValue ([string](Get-SelfXDisplayTitle -Text "$($Action.Name)" -FlowDirection "$($SelfX_UI_Language.FlowDirection)")) -Force
 				$Short = (("$($Action.Explanation)" -split "\r?\n") | Where-Object { $_.Trim() } | Select-Object -First 1)
 				$Action | Add-Member -NotePropertyName ShortExplanation -NotePropertyValue "$Short".Trim() -Force
 				# Search words of the language file (Catalog/Search) as a flat list of texts; an Id that is not a plain name gets none.
@@ -5303,6 +5308,8 @@ Function Update-SelfXStatusView
 			$Flow_Busy = [bool]($Card_Flow -and ("$($Card_Flow.State.Phase)" -cin @('Running', 'Checking')))
 			[pscustomobject]@{
 				Property = $_.Property; Detail = $Card_Detail; Status = "$($_.Status)"
+				# Title of the card as shown (B61); Property stays the plain text for names, logs and the repair.
+				Title = [string](Get-SelfXDisplayTitle -Text "$($_.Property)" -FlowDirection "$($SelfX_UI_Language.FlowDirection)")
 				ItemName = $Card_Automation.ItemName; ItemHelp = $Card_Automation.ItemHelp; FixName = $Card_Automation.FixName; CheckName = $Card_Automation.CheckName
 				Remediation = $Remediation; UserRemediation = $UserRemediation; SettingsPage = $SettingsPage; HasFix = [bool]($Remediation -or $SettingsPage); HealthId = "$($_.HealthId)"; HealthName = "$($_.HealthName)"
 				# Card "Company apps": failed apps and apps with a stalled download, for the retry of one app.

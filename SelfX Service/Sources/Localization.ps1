@@ -35,7 +35,7 @@
     Name    : Localization.ps1
     Package : SelfX Service
     Context : GUI helper (dot-sourced by Self_X.ps1 as the signed-in user)
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -52,6 +52,8 @@
     3.1.1    2026-12-03  fubu2k               B18: Get-SelfXString formats whenever there is at least one argument; a single argument 0 or '' no longer
                                               leaves "{0}" in the text (the check no longer filters the array with -ne $null)
     3.1.2    2026-12-04  fubu2k               R8b: the catalogue object carries the field Environment
+    3.1.3    2026-12-06  fubu2k               B61: Get-SelfXDisplayTitle: a bracket group of Latin text in a right-to-left title ("(C:)", "(chkdsk)")
+                                              keeps its order (left-to-right marks around it); text direction marks of the input are removed
 #>
 
 $Script:SelfX_Language = $null
@@ -607,6 +609,27 @@ Function Format-SelfXText
 	If($Text -eq $null) { return $null }
 	$Lines = $Text -split "\r?\n" | ForEach-Object { $_.Trim() }
 	return (($Lines -join "`r`n").Trim())
+}
+
+Function Get-SelfXDisplayTitle
+{
+	<#
+	.SYNOPSIS
+		Returns a title as it is shown in a card of the window (device status, solutions).
+	.DESCRIPTION
+		In a right-to-left window (Arabic, Persian, Urdu) WPF puts a bracket group of Latin text at the end of a title in the wrong
+		order: "Disk (C:)" shows the colon in front of the drive letter, "BitLocker (C:)" moves the opening bracket. A left-to-right
+		mark (U+200E) before the opening and after the closing bracket of such a group keeps it in Latin order. A group with
+		right-to-left letters is left as it is. Text direction marks that are already in the text are removed first, so a name (for
+		example of a service in Health_Config.xml) cannot move the rest of the title. In a left-to-right window the text is returned
+		unchanged. Display only: names for screen readers, logs, reports and the status icon use the plain text.
+	#>
+	param([string]$Text, [string]$FlowDirection = 'LeftToRight')
+	If($FlowDirection -cne 'RightToLeft') { return $Text }
+	$Plain = $Text -replace '[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]', ''
+	# A group: no bracket and no right-to-left letter inside, at least one letter or digit.
+	$Group = '\((?=[^()]*[\p{L}\p{Nd}])[^()\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]+\)'
+	return [regex]::Replace($Plain, $Group, { param($Match) ([string][char]0x200E) + $Match.Value + ([string][char]0x200E) })
 }
 
 Function Get-SelfXString
