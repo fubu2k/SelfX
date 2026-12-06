@@ -21,9 +21,17 @@ eigenes Cloud-Backend braucht es nicht.
 
 ## So sieht es aus
 
+SelfX gibt es in einem hellen und einem dunklen Design. Du wechselst in den Einstellungen, und dort wählst du auch
+die Akzentfarbe, Pink oder Blau. Das Bild oben zeigt das helle Design mit Pink. Hier ist das dunkle Design mit Blau:
+
+![Seite Fehlerbehebung im dunklen Design mit der Akzentfarbe Blau](docs/images/selfx-home-dark-blue-de.png)
+
 | Erst bestätigen | Hat geklappt | Hat nicht geklappt |
 |---|---|---|
 | ![Bestätigung einer Aktion mit: Das passiert, Das bleibt unverändert, Das kann verloren gehen, So lange dauert es](docs/images/selfx-confirm-inline-de.png) | ![Ergebnis einer Lösung: Das hat geklappt, mit den Schritten Bestätigt, Läuft und Ergebnis](docs/images/selfx-result-success-de.png) | ![Ergebnis einer Lösung: Das hat nicht geklappt, mit Fehlercode und den Schaltflächen Ticket erstellen und Noch einmal versuchen](docs/images/selfx-result-failed-de.png) |
+
+Das Fenster sehen die Nutzer. Der Paket-Assistent ist für das IT-Team: Er baut das Intune-Paket, und jede seiner
+Seiten erklärt die Felder, nach denen sie fragt.
 
 | Gerätestatus | Paket-Assistent mit Erklärungen |
 |---|---|
