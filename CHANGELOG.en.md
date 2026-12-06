@@ -8,6 +8,31 @@ The version is the one line of `SelfX Service\Version.txt`. `Detection.ps1` must
 Intune does not detect the update (the packaging checks this). A release gets the tag `v<version>`; the release
 workflow checks that tag and `Version.txt` match.
 
+## 3.1.2 (unreleased)
+
+### Service and security
+
+- The data folder `%ProgramData%\SelfX` is prepared in one step by the delete helper of the package (`SelfXService.exe /securedata:`),
+  on one handle of the folder that does not follow a link, so no link can be swapped in between. A missing folder is created with its
+  final owner (Administrators) and rights (SYSTEM and administrators full control, not inherited). An existing folder is kept only when
+  it is a real folder that SYSTEM, the administrators or TrustedInstaller own and that no other account may change; then owner and
+  rights are set first and the content is cleaned after that (links and entries of other owners are deleted, `Logs\Users` stays).
+  Before, the folder was cleaned while users could still write to it, so a folder that a user created there (for example `Reports`)
+  could survive the installation and SYSTEM later worked in it.
+- Changed behaviour: a data folder that is a link or a file, that another account owns (also the own account of an administrator, for
+  example after taking ownership) or that another account may change is deleted with its content (logs, reports, cache, inventory) and
+  created new. When such a folder is in use by another program, the installation stops with an error.
+- SYSTEM uses `ProgramData\SelfX`, `Logs`, `Reports` and the report folder of a user only when it is a real folder that SYSTEM, the
+  administrators or the own account own and that no other account may change. Otherwise the logs of SYSTEM and of elevated
+  administrators (`SelfXLog.ps1`) write nothing, the detection (`Detection.ps1`) writes no log line, and the device logs report ends
+  with an error. The cleaning of old reports leaves such a folder of another user alone. Not tried on a device: installation and update
+  over a data folder of another owner or over a folder in use, and the checks of `Test-InstallBinaries.ps1` that need administrator
+  rights (the tests without administrator rights passed).
+- `Uninstall.ps1 -RemoveLogs` deletes `%ProgramData%\SelfX` with the delete helper of the service, before the install folder is
+  removed, and no longer by path at the end. A user can create that folder (for example again before the next try after exit code
+  1618) and could swap a folder in it for a junction while it was deleted. Without the helper (install folder already gone) the
+  folder stays. `Uninstall.log` then ends before the folder is deleted.
+
 ## 3.1.1 (2026-12-05)
 
 The first release of SelfX Service as a product of its own: a calm, guided window for users, a package wizard that

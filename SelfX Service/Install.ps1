@@ -81,7 +81,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.15
+    Version : 3.1.16
 
     History:
     Version  Date        Author               Change
@@ -193,6 +193,10 @@
     3.1.15   2026-12-05  fubu2k               R7: the source of SelfXService.exe is the folder Service\SelfXService (partial files); every .cs file of it
                                               must match SelfX.Binaries.json, and a source of the folder that the manifest lists but the package
                                               does not have, a sub folder, a link or another file in the folder stops the installation
+    3.1.16   2026-12-06  fubu2k               F1: Initialize-SelfXDataFolder is one call of the helper (/securedata:): ProgramData\SelfX is created with its
+                                              final owner and rights in one step, an existing folder is judged, locked and then cleaned on one handle; a
+                                              link, a file, a folder of another owner or one that another account may change is deleted and created again;
+                                              no Get-Item, New-Item or icacls on the path any more
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -2422,7 +2426,7 @@ function Initialize-SelfXEventLog {
 }
 
 function Invoke-SelfXSafeDelete {
-	# Runs the delete helper of SelfXService.exe (/removetree: or /cleandata:, class SafeTree). The helper opens every entry
+	# Runs the delete helper of SelfXService.exe (/removetree:, /cleandata: or /securedata:, class SafeTree). The helper opens every entry
 	# once without following links and deletes through that handle, so a folder that a user replaces by a junction between
 	# check and delete is never followed (no time window as with Get-Item + Remove-Item). Fail closed: anything but the
 	# exit code 0 together with the marker line is an error; there is no fallback to a delete by path.
@@ -2442,34 +2446,24 @@ function Invoke-SelfXSafeDelete {
 function Initialize-SelfXDataFolder {
 	# Prepares ProgramData\SelfX before anything is written there as SYSTEM. A user can create this folder
 	# (or a link in it) before the installation; the service later writes, rotates and deletes files in it as SYSTEM.
-	# Steps: a link at the folder itself or below it is removed (the link, never its target); entries that are not owned by
-	# SYSTEM, administrators or TrustedInstaller are deleted (link-safe); owner and rights of the folder are set again.
+	# F1: one call of the helper in SelfXService.exe (SafeDeleteExe, from the checked package; /securedata:, SafeTree.SecureData) does
+	# every step on ONE handle of the folder that does not follow a link and is held without share-delete. Nothing here looks at the
+	# path (no Get-Item, no New-Item, no icacls), so a user cannot switch the folder between a check and a use:
+	#   - a missing folder is created with its final owner and rights in one call (no moment in which users may open it);
+	#   - an existing folder is kept only when it is a real folder owned by SYSTEM, administrators or TrustedInstaller that no other
+	#     account may change. Owner (Administrators) and rights (SYSTEM and administrators full control, not inherited) are set first,
+	#     then links and entries of other owners below it are deleted (link-safe);
+	#   - a link, a file, a folder of another owner or a folder that another account may change is deleted (a link itself, never its
+	#     target) and created again: that account could keep a handle on it that new rights do not take back. When it is in use and
+	#     cannot be deleted, the installation stops.
 	# Logs\Users is the area of the users (their own folders are owned by them by design): it is neither entered nor changed.
-	# Deleting is done by the helper in SelfXService.exe (SafeDeleteExe, from the checked package): it works through handles,
-	# so a user cannot redirect the delete with a junction between check and delete.
 	param(
 		[Parameter(Mandatory = $true)][string]$Path,
 		[Parameter(Mandatory = $true)][string]$SafeDeleteExe,
 		[string[]]$TrustedOwnerSids = @('S-1-5-18', 'S-1-5-32-544', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'),
 		[string]$UserArea = 'Logs\Users'
 	)
-	$root = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
-	If($root -and (($root.Attributes -band [IO.FileAttributes]::ReparsePoint) -or -not $root.PSIsContainer))
-	{
-		# A link or a file instead of the folder: remove it (a link itself, never its target).
-		Invoke-SelfXSafeDelete -Exe $SafeDeleteExe -Arguments @("/removetree:$Path")
-		$root = $null
-	}
-	If(-not $root) { New-Item -ItemType Directory -Path $Path -Force | Out-Null }
-	Invoke-SelfXSafeDelete -Exe $SafeDeleteExe -Arguments @("/cleandata:$Path", "/trusted:$($TrustedOwnerSids -join ';')", "/skip:$UserArea")
-
-	# Owner first, then rights from scratch: explicit entries that a former owner added are removed by /reset.
-	& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $Path /setowner '*S-1-5-32-544' | Out-Null
-	If($LASTEXITCODE -ne 0) { throw "icacls /setowner failed for '$Path' (exit code $LASTEXITCODE)." }
-	& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $Path /reset | Out-Null
-	If($LASTEXITCODE -ne 0) { throw "icacls /reset failed for '$Path' (exit code $LASTEXITCODE)." }
-	& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $Path /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
-	If($LASTEXITCODE -ne 0) { throw "icacls failed for '$Path' (exit code $LASTEXITCODE)." }
+	Invoke-SelfXSafeDelete -Exe $SafeDeleteExe -Arguments @("/securedata:$Path", "/trusted:$($TrustedOwnerSids -join ';')", "/skip:$UserArea")
 }
 
 function Invoke-SelfXServiceTool {
@@ -2914,8 +2908,9 @@ Else { $CheckLines.Add('Trust mode Hash (no -TrustedSigner).') }
 If($null -ne $InterruptedTrust) { $CheckLines.Add("An update did not finish on this device: its trust mode of before ('$($InterruptedTrust.Mode)') was compared with the package.") }
 $CheckLines.Add("Package files checked against SelfX.Code.json and SelfX.Config.json ($CheckedFiles files; before the data folder was prepared).")
 
-# Logs may contain script output; only SYSTEM and administrators can read them. The folder is cleaned of links and
-# foreign-owned entries first, then owner and rights are set. The delete helper is the checked SelfXService.exe of the package.
+# Logs may contain script output; only SYSTEM and administrators can read them. F1: owner and rights of the folder are set first
+# (a missing folder is created with them), then links and foreign-owned entries are deleted, all on one handle of the folder. The
+# helper is the checked SelfXService.exe of the package.
 Initialize-SelfXDataFolder -Path $DataFolder -SafeDeleteExe (Join-Path $BinFolder 'SelfXService.exe')
 New-Item -ItemType Directory -Path $LogFolder -Force | Out-Null
 # The SelfX window, the status icon and the user actions log as the user into Logs\Users\<SID> (SelfXLog.ps1).

@@ -3,9 +3,10 @@
     Tests that the uninstall deletes the data folders without following junctions.
 
 .DESCRIPTION
-    Takes the function Remove-SelfXTree out of Uninstall.ps1 (the script itself is never run: it would uninstall
-    SelfX) and runs it in a temporary folder. A user can create a junction in a folder that SYSTEM deletes;
-    the junction must be removed, the folder it points to must stay untouched. Remove-SelfXEventLog is run with replaced
+    Takes single functions and steps out of Uninstall.ps1 (the script itself is never run: it would uninstall
+    SelfX) and runs them in a temporary folder. A user can create a junction in a folder that SYSTEM deletes;
+    the junction must be removed, the folder it points to must stay untouched. Uninstall.ps1 deletes nothing below ProgramData\SelfX
+    by path: with -RemoveLogs the folder goes to the delete helper (tested in Test-SafeDelete.ps1). Remove-SelfXEventLog is run with replaced
     registration commands (nothing is removed on the device). Static checks: Uninstall.ps1 handles the
     layout App/Config and the old layout (everything directly in the install folder). Running requests of the AI help are
     ended with a replaced Get-CimInstance and Stop-Process.
@@ -16,7 +17,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.8
+    Version : 3.1.9
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -41,6 +42,9 @@
     3.1.6    2026-12-04  fubu2k               P7-R1: Import-SelfXSecurityModule at the start (module path of PowerShell 7)
     3.1.7    2026-12-04  fubu2k               R6b-R2: the folder Cache (with Health.reported.json) is in the list of the delete helper (static check).
     3.1.8    2026-12-04  fubu2k               R6b-R12: the service stop of Uninstall.ps1 waits at most 60 s (static check).
+    3.1.9    2026-12-06  fubu2k               -RemoveLogs: ProgramData\SelfX is deleted only by the delete helper, before the install folder, and not at
+                                              all without the helper or when the user data could not be removed; no Remove-SelfXTree (delete by path)
+                                              any more, its tests are covered by Test-SafeDelete.ps1 (junction inside, junction as the folder, missing folder).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -50,15 +54,16 @@ function Assert-Equal($Actual, $Expected, $Message) {
 	if ("$Actual" -ne "$Expected") { $script:errors.Add("$Message (expected '$Expected', found '$Actual')") }
 }
 
-# Load only the function, never the rest of Uninstall.ps1.
+# Load only single functions and steps, never the rest of Uninstall.ps1.
 $tokens = $null
 $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Uninstall.ps1'), [ref]$tokens, [ref]$parseErrors)
 Assert-Equal @($parseErrors).Count 0 'Uninstall.ps1 parses'
+if (@($parseErrors).Count) { $script:errors | ForEach-Object { Write-Output "FAIL: $_" }; exit 1 }
+# The delete by path is gone: a user can create ProgramData\SelfX (default rights of ProgramData), also again after a run that ended with
+# 1618, and swap a folder in it for a junction while SYSTEM deletes it entry by entry.
 $definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Remove-SelfXTree' }, $true)
-Assert-Equal ($null -ne $definition) $true 'Uninstall.ps1 defines Remove-SelfXTree'
-if (-not $definition) { $script:errors | ForEach-Object { Write-Output "FAIL: $_" }; exit 1 }
-. ([scriptblock]::Create($definition.Extent.Text))
+Assert-Equal ($null -eq $definition) $true 'Uninstall.ps1 has no delete by path (Remove-SelfXTree)'
 # P7-R1: this process may be Windows PowerShell 5.1 with the module path of PowerShell 7 (CI step of service-ci.yml). Like Uninstall.ps1,
 # it loads Microsoft.PowerShell.Security from $PSHOME first.
 $securityDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Import-SelfXSecurityModule' }, $true)
@@ -184,32 +189,59 @@ try {
 	[IO.File]::WriteAllText((Join-Path $outside 'secret.log'), 'must survive')
 	[IO.File]::WriteAllText((Join-Path $outside 'Sub\deep.txt'), 'must survive too')
 
-	# Data folder like ProgramData\SelfX with a user folder that contains a junction to the outside folder.
-	$data = Join-Path $temp 'SelfX'
-	$userFolder = Join-Path $data 'Logs\Users\S-1-5-21-1-2-3-1001'
-	[void][IO.Directory]::CreateDirectory($userFolder)
-	[IO.File]::WriteAllText((Join-Path $data 'Logs\SelfXService.log'), 'machine log')
-	[IO.File]::WriteAllText((Join-Path $userFolder 'SelfX_2026-11-22.log'), 'user log')
-	(Get-Item -LiteralPath (Join-Path $userFolder 'SelfX_2026-11-22.log')).IsReadOnly = $true
-	New-Item -ItemType Junction -Path (Join-Path $userFolder 'Link') -Value $outside | Out-Null
-	Assert-Equal (Test-Path -LiteralPath (Join-Path $userFolder 'Link\secret.log')) $true 'Setup: the junction reaches the outside file'
-
-	Remove-SelfXTree -Path $data
-	Assert-Equal (Test-Path -LiteralPath $data) $false 'The data folder is deleted, also with a read-only file'
-	Assert-Equal (Test-Path -LiteralPath (Join-Path $outside 'secret.log')) $true 'The target of the junction is untouched (file)'
-	Assert-Equal (Test-Path -LiteralPath (Join-Path $outside 'Sub\deep.txt')) $true 'The target of the junction is untouched (subfolder)'
-	Assert-Equal ([IO.File]::ReadAllText((Join-Path $outside 'secret.log'))) 'must survive' 'The content of the target is unchanged'
-
-	# The folder itself is a junction (for example Reports replaced by a link): only the link is removed.
-	$linkRoot = Join-Path $temp 'Reports'
-	New-Item -ItemType Junction -Path $linkRoot -Value $outside | Out-Null
-	Remove-SelfXTree -Path $linkRoot
-	Assert-Equal (Test-Path -LiteralPath $linkRoot) $false 'A junction as the folder itself is removed'
-	Assert-Equal (Test-Path -LiteralPath (Join-Path $outside 'secret.log')) $true 'Its target is untouched'
+	# -RemoveLogs: the rest of ProgramData\SelfX is deleted only by the handle-based delete helper (/removetree:, never by path) and before the
+	# install folder with the helper is removed. The step of Uninstall.ps1 runs here with a data folder in the temporary folder.
+	Assert-Equal ([regex]::IsMatch($uninstallText, '(?m)^[^#\r\n]*(Remove-Item|\[IO\.(Directory|File)\]::Delete)[^\r\n]*\$DataFolder')) $false '-RemoveLogs: nothing below ProgramData\SelfX is deleted by path'
+	Assert-Equal ($uninstallText.IndexOf('Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder') -gt 0) $true '-RemoveLogs: ProgramData\SelfX is deleted by the delete helper'
+	Assert-Equal ($uninstallText.IndexOf('Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder') -lt $uninstallText.IndexOf('Remove-Item -LiteralPath $InstallFolder -Recurse -Force')) $true '-RemoveLogs: ProgramData\SelfX is deleted before the install folder (with the helper) is removed'
+	$removeLogsStep = $ast.Find({ param($node) $node -is [Management.Automation.Language.IfStatementAst] -and $node.Clauses[0].Item1.Extent.Text -eq '$RemoveLogs' -and $node.Extent.Text.Contains('Remove-SelfXTreeSafe') }, $true)
+	$safeDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Remove-SelfXTreeSafe' }, $true)
+	Assert-Equal ($null -ne $removeLogsStep) $true 'Uninstall.ps1 has the -RemoveLogs step for ProgramData\SelfX'
+	Assert-Equal ($null -ne $safeDefinition) $true 'Uninstall.ps1 defines Remove-SelfXTreeSafe'
+	if ($removeLogsStep -and $safeDefinition) {
+		$data = Join-Path $temp 'ProgramData\SelfX'
+		[void][IO.Directory]::CreateDirectory((Join-Path $data 'Logs'))
+		[IO.File]::WriteAllText((Join-Path $data 'Logs\SelfXService.log'), 'machine log')
+		$DataFolder = $data
+		$script:transcriptStops = 0
+		function Stop-Transcript { $script:transcriptStops++ }
+		# The helper is missing (for example the install folder is gone already): nothing is deleted, the reason is written.
+		. ([scriptblock]::Create($safeDefinition.Extent.Text))
+		$RemoveLogs = $true; $DataFoldersSafe = $true; $Transcript = $true; $SafeDeleteExe = Join-Path $temp 'NoInstall\App\SelfXService.exe'
+		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
+		Assert-Equal (Test-Path -LiteralPath (Join-Path $data 'Logs\SelfXService.log')) $true '-RemoveLogs without the delete helper: nothing is deleted'
+		Assert-Equal ($lines -join ' | ') "Not deleted (delete helper missing): $data" '-RemoveLogs without the delete helper: the reason is written'
+		Assert-Equal $script:transcriptStops 1 '-RemoveLogs: the transcript ends before ProgramData\SelfX is deleted'
+		Assert-Equal $Transcript $false '-RemoveLogs: the transcript is not ended a second time at the end'
+		# The helper is replaced: it gets the helper path and ProgramData\SelfX, once.
+		$script:helperCalls = New-Object System.Collections.Generic.List[string]
+		function Remove-SelfXTreeSafe { param([string]$Exe, [string]$Path) $script:helperCalls.Add("$Exe|$Path"); return $true }
+		$SafeDeleteExe = 'C:\Program Files\SelfX\App\SelfXService.exe'; $Transcript = $false
+		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
+		Assert-Equal ($script:helperCalls -join ';') "C:\Program Files\SelfX\App\SelfXService.exe|$data" '-RemoveLogs: the delete helper gets ProgramData\SelfX'
+		Assert-Equal $lines.Count 0 '-RemoveLogs: no message when the helper deleted the folder'
+		Assert-Equal $script:transcriptStops 1 '-RemoveLogs: no transcript is ended when none runs'
+		# The user data could not be removed safely: ProgramData\SelfX is not handed to the helper.
+		$script:helperCalls.Clear(); $DataFoldersSafe = $false; $Transcript = $true
+		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
+		Assert-Equal $script:helperCalls.Count 0 '-RemoveLogs: ProgramData\SelfX is not deleted when the user data could not be removed'
+		Assert-Equal ($lines -join ' | ') 'ProgramData\SelfX was not deleted because the user data could not be removed safely.' '-RemoveLogs: the reason is written'
+		Assert-Equal $Transcript $true '-RemoveLogs: the transcript goes on when nothing is deleted'
+		# Without -RemoveLogs nothing happens.
+		$script:helperCalls.Clear(); $RemoveLogs = $false; $DataFoldersSafe = $true
+		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
+		Assert-Equal "$($script:helperCalls.Count)|$($lines.Count)" '0|0' 'Without -RemoveLogs ProgramData\SelfX is not touched'
+		Remove-Item -Path Function:\Stop-Transcript, Function:\Remove-SelfXTreeSafe
+	}
 
 	# R3-R9: the work folders next to the install folder, run in the temporary folder: a folder, a file and a junction to a folder outside are
-	# removed; the target of the junction stays. The delete helper is replaced by Remove-SelfXTree of Uninstall.ps1 (link-safe as well).
-	function Remove-SelfXTreeSafe { param([string]$Exe, [string]$Path) if (Test-Path -LiteralPath $Path -PathType Leaf) { Remove-Item -LiteralPath $Path -Force } else { Remove-SelfXTree -Path $Path }; return $true }
+	# removed; the target of the junction stays. The delete helper is replaced by a delete that removes a link itself, never its target.
+	function Remove-SelfXTreeSafe {
+		param([string]$Exe, [string]$Path)
+		$item = Get-Item -LiteralPath $Path -Force
+		if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { [IO.Directory]::Delete($Path) } elseif ($item.PSIsContainer) { [IO.Directory]::Delete($Path, $true) } else { [IO.File]::Delete($Path) }
+		return $true
+	}
 	$install = Join-Path $temp 'SelfX'
 	New-Item -ItemType Directory -Path $install, ($install + '.UpdateOld\App'), ($install + '.ConfigStage') -Force | Out-Null
 	[IO.File]::WriteAllText(($install + '.UpdateOld\App\SelfX.exe'), 'old')
@@ -220,10 +252,6 @@ try {
 	foreach ($suffix in '.ConfigStage', '.ConfigOld', '.ConfigStage.Failed', '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed') { Assert-Equal (Test-Path -LiteralPath ($install + $suffix)) $false "R3-R9: $suffix is gone" }
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $outside 'secret.log')) $true 'R3-R9: the target of a junction at the place of a work folder is untouched'
 	Assert-Equal (Test-Path -LiteralPath $install) $true 'R3-R9: the install folder itself is not touched by this step'
-
-	# Missing folder: no error.
-	Remove-SelfXTree -Path (Join-Path $temp 'DoesNotExist')
-	Assert-Equal $true $true 'A missing folder is no error'
 } finally {
 	Get-ChildItem -LiteralPath $temp -Force -ErrorAction SilentlyContinue | ForEach-Object {
 		if ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) { try { [IO.Directory]::Delete($_.FullName) } catch {} }

@@ -49,6 +49,8 @@ namespace SelfX
             {
                 if (arg.StartsWith("/removetree:", StringComparison.OrdinalIgnoreCase)) { treeMode = "removetree"; treePath = arg.Substring(12); }
                 else if (arg.StartsWith("/cleandata:", StringComparison.OrdinalIgnoreCase)) { treeMode = "cleandata"; treePath = arg.Substring(11); }
+                // F1: the data folder (Install.ps1): judged, locked and cleaned on one handle (SafeTree.SecureData).
+                else if (arg.StartsWith("/securedata:", StringComparison.OrdinalIgnoreCase)) { treeMode = "securedata"; treePath = arg.Substring(12); }
                 else if (arg.StartsWith("/trusted:", StringComparison.OrdinalIgnoreCase)) { treeTrusted = arg.Substring(9); }
                 else if (arg.StartsWith("/skip:", StringComparison.OrdinalIgnoreCase)) { treeSkip = arg.Substring(6); }
             }

@@ -9,6 +9,34 @@ Die Version ist die eine Zeile von `SelfX Service\Version.txt`. `Detection.ps1` 
 sonst erkennt Intune das Update nicht (das Paketieren prüft das). Ein Release bekommt das Tag `v<Version>`; der
 Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
+## 3.1.2 (unveröffentlicht)
+
+### Dienst und Sicherheit
+
+- Der Datenordner `%ProgramData%\SelfX` wird in einem Schritt vom Löschhelfer des Pakets vorbereitet (`SelfXService.exe /securedata:`),
+  über ein Handle des Ordners, das keinem Link folgt; so kann dazwischen kein Link untergeschoben werden. Ein fehlender Ordner wird gleich
+  mit seinem endgültigen Besitzer (Administratoren) und seinen Rechten angelegt (SYSTEM und Administratoren Vollzugriff, nicht geerbt).
+  Ein vorhandener Ordner bleibt nur, wenn er ein echter Ordner ist, den SYSTEM, die Administratoren oder TrustedInstaller besitzen und
+  den kein anderes Konto ändern darf; dann werden zuerst Besitzer und Rechte gesetzt und erst danach wird der Inhalt bereinigt (Links und
+  Einträge anderer Besitzer werden gelöscht, `Logs\Users` bleibt). Vorher wurde der Ordner bereinigt, während Benutzer noch darin
+  schreiben konnten; so konnte ein Ordner, den ein Benutzer dort angelegt hatte (zum Beispiel `Reports`), die Installation überstehen,
+  und SYSTEM arbeitete später darin.
+- Geändertes Verhalten: Ein Datenordner, der ein Link oder eine Datei ist, den ein anderes Konto besitzt (auch das eigene Konto eines
+  Administrators, zum Beispiel nach einer Besitzübernahme) oder den ein anderes Konto ändern darf, wird mit seinem Inhalt (Protokolle,
+  Berichte, Cache, Inventar) gelöscht und neu angelegt. Ist ein solcher Ordner von einem anderen Programm geöffnet, bricht die
+  Installation mit einem Fehler ab.
+- SYSTEM nutzt `ProgramData\SelfX`, `Logs`, `Reports` und den Berichtsordner eines Benutzers nur, wenn er ein echter Ordner ist, den
+  SYSTEM, die Administratoren oder das eigene Konto besitzen und den kein anderes Konto ändern darf. Sonst schreiben die Protokolle von
+  SYSTEM und von erhöhten Administratoren (`SelfXLog.ps1`) nichts, die Erkennung (`Detection.ps1`) schreibt keine Protokollzeile, und
+  der Bericht mit den Geräteprotokollen endet mit einem Fehler. Das Aufräumen alter Berichte lässt einen solchen Ordner eines anderen
+  Benutzers in Ruhe. Nicht auf einem Gerät ausprobiert: Installation und Update über einem Datenordner eines anderen Besitzers oder
+  über einem geöffneten Ordner, und die Prüfungen von `Test-InstallBinaries.ps1`, die Administratorrechte brauchen (die Tests ohne
+  Administratorrechte liefen durch).
+- `Uninstall.ps1 -RemoveLogs` löscht `%ProgramData%\SelfX` mit dem Lösch-Helfer des Dienstes, bevor der Installationsordner
+  entfernt wird, und nicht mehr am Ende über den Pfad. Ein Benutzer kann diesen Ordner anlegen (zum Beispiel erneut vor dem nächsten
+  Versuch nach Exitcode 1618) und konnte beim Löschen einen Ordner darin gegen eine Junction tauschen. Ohne den Helfer
+  (Installationsordner schon entfernt) bleibt der Ordner. `Uninstall.log` endet dann, bevor der Ordner gelöscht wird.
+
 ## 3.1.1 (05.12.2026)
 
 Das erste Release von SelfX Service als eigenständiges Produkt: ein ruhiges, geführtes Fenster für Nutzer, ein

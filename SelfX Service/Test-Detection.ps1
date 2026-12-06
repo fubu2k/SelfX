@@ -17,7 +17,7 @@
     Name    : Test-Detection.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.1
+    Version : 3.1.2
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -31,6 +31,8 @@
     3.1.0    2026-12-03  fubu2k               R3-R: the check is part of Test-SelfXInstalledPackage and runs in the test folder for every row of the state table
     3.1.1    2026-12-04  fubu2k               P7-R1: Import-SelfXSecurityModule at the start (module path of PowerShell 7)
     3.1.1    2026-12-04  fubu2k               P7-R9: Detection.ps1 has no function of the restart and starts no pwsh.exe (static)
+    3.1.2    2026-12-06  fubu2k               F1: Test-SelfXDetectionLogFolder and Write-DetectionLog in a test folder: protected folder passes and gets the line;
+                                              a Users write rule on the data folder or a Logs junction gets no line
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -361,6 +363,46 @@ try {
 	Assert-Equal ($exitBody -match '(?m)^\s*exit 0\s*$' -and $exitBody -notmatch 'exit \$Code') $true 'Detection.ps1: every result ends with exit code 0'
 	Assert-Equal ($exitBody -match 'if \(\$Code -eq 0\) \{ Write-Output') $true 'Detection.ps1: only a detected installation writes to the output'
 	Assert-Equal ([regex]::Matches($anchorText, '(?m)^\s*exit\b').Count) 1 'Detection.ps1: Exit-Detection is the only place that ends the script'
+
+	# F1: the log line of the detection is written only into ProgramData\SelfX\Logs (here: a test folder) when the data folder and Logs are
+	# real folders of SYSTEM, the administrators or this account and no other account may change them. Rights are set with icacls on the
+	# test folder only (this account owns it; no administrator rights needed).
+	Import-DetectionFunction $detectionScript @('Test-SelfXDetectionLogFolder', 'Write-DetectionLog')
+	$icaclsExe = Join-Path ([Environment]::SystemDirectory) 'icacls.exe'
+	$me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+	$dataRoot = Join-Path $temp 'DataRoot\SelfX'
+	$LogFolder = Join-Path $dataRoot 'Logs'
+	[void][IO.Directory]::CreateDirectory($LogFolder)
+	$null = & $icaclsExe $dataRoot /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' "*$($me):(OI)(CI)F" 2>&1
+	Assert-Equal $LASTEXITCODE 0 'F1: the rights of the test data folder are set'
+	Assert-Equal (Det_Test-SelfXDetectionLogFolder -Path $dataRoot) $true 'F1: a protected data folder of this account passes'
+	Assert-Equal (Det_Test-SelfXDetectionLogFolder -Path $LogFolder) $true 'F1: Logs that inherits the protected rules passes'
+	Assert-Equal (Det_Test-SelfXDetectionLogFolder -Path (Join-Path $dataRoot 'Missing')) $false 'F1: a missing folder does not pass'
+	Det_Write-DetectionLog 'F1 test line'
+	$written = @(Get-ChildItem -LiteralPath $LogFolder -Filter 'Detection_*.log' -Force)
+	Assert-Equal $written.Count 1 'F1: the log line is written into a protected Logs folder'
+	foreach ($file in $written) { Remove-Item -LiteralPath $file.FullName -Force }
+	# Users (S-1-5-32-545) may change the data folder: no line, also not in Logs below it.
+	$null = & $icaclsExe $dataRoot /grant '*S-1-5-32-545:(OI)(CI)M' 2>&1
+	Assert-Equal $LASTEXITCODE 0 'F1: the Users rule of the test is set'
+	Assert-Equal (Det_Test-SelfXDetectionLogFolder -Path $dataRoot) $false 'F1: a data folder that Users may change does not pass'
+	Assert-Equal (Det_Test-SelfXDetectionLogFolder -Path $LogFolder) $false 'F1: Logs that inherits a Users write rule does not pass'
+	Det_Write-DetectionLog 'F1 test line'
+	Assert-Equal @(Get-ChildItem -LiteralPath $LogFolder -Filter 'Detection_*.log' -Force).Count 0 'F1: no log line when Users may change the data folder'
+	$null = & $icaclsExe $dataRoot /remove:g '*S-1-5-32-545' 2>&1
+	Assert-Equal (Det_Test-SelfXDetectionLogFolder -Path $dataRoot) $true 'F1: the data folder passes again without the Users rule'
+	# Logs is a link (junction) to a folder of the user's choice: no line in the target.
+	$linkTarget = Join-Path $temp 'LinkTarget'
+	[void][IO.Directory]::CreateDirectory($linkTarget)
+	[IO.Directory]::Delete($LogFolder)
+	$null = New-Item -ItemType Junction -Path $LogFolder -Value $linkTarget
+	try {
+		Assert-Equal (Det_Test-SelfXDetectionLogFolder -Path $LogFolder) $false 'F1: a Logs folder that is a junction does not pass'
+		Det_Write-DetectionLog 'F1 test line'
+		Assert-Equal @(Get-ChildItem -LiteralPath $linkTarget -Force).Count 0 'F1: no log line through a Logs junction'
+	} finally { [IO.Directory]::Delete($LogFolder) }
+	$detectionText = [IO.File]::ReadAllText($detectionScript)
+	Assert-Equal $detectionText.Contains("if (-not (Test-SelfXDetectionLogFolder -Path (Split-Path -Path `$LogFolder -Parent)) -or -not (Test-SelfXDetectionLogFolder -Path `$LogFolder)) { return }") $true 'F1: Write-DetectionLog checks the data folder and Logs before it writes'
 } finally {
 	Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }

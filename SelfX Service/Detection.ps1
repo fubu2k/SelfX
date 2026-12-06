@@ -58,6 +58,8 @@
                                               SelfX.UpdateOld means the update finished
     3.1.0    2026-12-05  fubu2k               Licence notice in the header (MIT, LICENSE.md, source repository): the file is uploaded to Intune on its own
     3.1.1    2026-12-05  fubu2k               Detect version 3.1.1 (first release)
+    3.1.1    2026-12-06  fubu2k               F1: the log line is written only when ProgramData\SelfX and Logs are real folders that SYSTEM, administrators
+                                              or this account own and that no other account may change (Test-SelfXDetectionLogFolder)
 #>
 
 $ExpectedVersion = '3.1.1'
@@ -74,12 +76,39 @@ $AppFolder = Join-Path $InstallFolder 'App'
 $ToolConfigFile = Join-Path $InstallFolder 'Config\Tool_Config.xml'
 $LogFolder = Join-Path $env:ProgramData 'SelfX\Logs'
 
+# F1: true for a real folder (no link) that SYSTEM, the administrators or the account of this process own and that gives no other SID a
+# right to change it (write, append, delete, change rights or owner; every allow rule counts). By SID. A folder that cannot be checked is
+# not used: a user who owned ProgramData\SelfX or Logs could otherwise make SYSTEM append to a file of the user's choice through a link.
+function Test-SelfXDetectionLogFolder {
+	param([string]$Path)
+	try {
+		$item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+		If(-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $false }
+		$trusted = @('S-1-5-18', 'S-1-5-32-544', [Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+		$sections = [Security.AccessControl.AccessControlSections]'Owner, Access'
+		If($PSVersionTable.PSEdition -eq 'Core') { $acl = [IO.FileSystemAclExtensions]::GetAccessControl([IO.DirectoryInfo]::new($Path), $sections) }
+		Else { $acl = [IO.Directory]::GetAccessControl($Path, $sections) }
+		$owner = $acl.GetOwner([Security.Principal.SecurityIdentifier])
+		If($null -eq $owner -or $trusted -notcontains $owner.Value) { return $false }
+		ForEach($rule in $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
+			If($rule.AccessControlType -ne [Security.AccessControl.AccessControlType]::Allow) { continue }
+			# WriteData, AppendData, WriteExtendedAttributes, DeleteSubdirectoriesAndFiles, WriteAttributes, Delete, ChangePermissions,
+			# TakeOwnership and the generic rights MAXIMUM_ALLOWED, GENERIC_ALL, GENERIC_WRITE.
+			If(([int]$rule.FileSystemRights -band 0x520D0156) -eq 0) { continue }
+			If($trusted -notcontains $rule.IdentityReference.Value) { return $false }
+		}
+		return $true
+	} catch { return $false }
+}
+
 # Detection runs standalone (without the package files): small own logger, only when SelfX was installed
 # (the Logs folder exists and is protected by Install.ps1). Never creates folders, never fails detection.
+# F1: nothing is written when ProgramData\SelfX or Logs is a link or another account owns it or may change it.
 function Write-DetectionLog {
 	param([string]$Message)
 	try {
 		if (-not (Test-Path -LiteralPath $LogFolder -PathType Container)) { return }
+		if (-not (Test-SelfXDetectionLogFolder -Path (Split-Path -Path $LogFolder -Parent)) -or -not (Test-SelfXDetectionLogFolder -Path $LogFolder)) { return }
 		$path = Join-Path $LogFolder ('Detection_{0:yyyy-MM-dd}.log' -f [datetime]::Now)
 		$line = '{0} | {1,-7} | {2,6} | {3}' -f [datetime]::Now.ToString('yyyy-MM-dd HH:mm:ss.fff'), 'Info', $PID, $Message
 		[IO.File]::AppendAllText($path, $line + "`r`n", [Text.Encoding]::UTF8)

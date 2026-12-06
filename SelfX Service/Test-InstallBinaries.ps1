@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.17
+    Version : 3.1.18
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -112,6 +112,10 @@
                                               its stop ends with 1618; the service mocks know -NoWait and a delayed stop
     3.1.17   2026-12-05  fubu2k               R7: the fake packages hold the source of the service as the folder Service\SelfXService (two parts);
                                               a changed, missing or extra part, a sub folder, another file, a link and an empty folder are refused
+    3.1.18   2026-12-06  fubu2k               F1: Initialize-SelfXDataFolder looks at no path itself (static; wrappers of Get-Item, Get-Acl, Test-Path and
+                                              New-Item that switch the folder to a junction are never called); a junction to a folder that would be kept,
+                                              a folder that users may change and a folder held open without share-delete; the kept folder of an
+                                              installation of before; owner and protected rights of every prepared folder
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1373,8 +1377,14 @@ foreach ($name in [IO.File]::ReadAllLines($Names)) {
 	$installText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1'))
 	Assert-Equal ($installText.IndexOf('$SelfXWindows = Test-SelfXWindowsSupport') -ge 0 -and $installText.IndexOf('$SelfXWindows = Test-SelfXWindowsSupport') -lt $installText.IndexOf('New-Item -ItemType Directory -Path $LogFolder')) $true 'The check of Windows runs before the installer changes anything'
 
-# Initialize-SelfXDataFolder: links and foreign-owned entries in ProgramData\SelfX are removed, owner and
-# rights are set again. Needs administrator rights (icacls /setowner); without them these checks are skipped.
+# Initialize-SelfXDataFolder (F1): one call of the helper (/securedata:) decides on one handle of ProgramData\SelfX. A missing folder is
+# created with owner Administrators and protected rights; a link, a folder that other accounts may change and a folder of another owner
+# are replaced; links and foreign-owned entries below a kept folder are removed. Needs administrator rights (owner Administrators);
+# without them these checks are skipped. The static check below runs always.
+$dataDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Initialize-SelfXDataFolder' }, $true)
+$dataCode = ((($dataDefinition.Extent.Text -split "`r?`n") | Where-Object { $_ -notmatch '^\s*#' }) -join "`n")
+Assert-Equal ($dataCode -match '(?i)\b(Get-Item|Get-Acl|Test-Path|New-Item|icacls)\b|/cleandata:|/removetree:') $false 'F1: Initialize-SelfXDataFolder does not look at the path itself (no Get-Item, Get-Acl, Test-Path, New-Item, icacls, /cleandata: or /removetree:)'
+Assert-Equal ($dataCode.Contains('"/securedata:$Path"')) $true 'F1: Initialize-SelfXDataFolder is one call of the helper with /securedata:'
 $isAdminTest = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 # The delete helper is SelfXService.exe of the build (Bin of the package, or SELFX_TEST_SAFEDELETE_EXE).
 $safeExe = $env:SELFX_TEST_SAFEDELETE_EXE
@@ -1390,36 +1400,81 @@ else {
 	$dataTest = Join-Path $root 'DataTests'
 	function New-TestJunction($Link, $Target) { $null = & cmd.exe /c mklink /J "`"$Link`"" "`"$Target`"" 2>&1; if ($LASTEXITCODE -ne 0) { throw "mklink failed for '$Link'." } }
 	function Get-TestOwner($Path) { (Get-Acl -LiteralPath $Path).GetOwner([Security.Principal.SecurityIdentifier]).Value }
+	$icaclsTest = Join-Path ([Environment]::SystemDirectory) 'icacls.exe'
+	# The rights of a prepared data folder: owner Administrators, not inherited, only SYSTEM and Administrators.
+	function Test-TestDataProtected($Path, $Label) {
+		$acl = Get-Acl -LiteralPath $Path
+		Assert-Equal (Get-TestOwner $Path) 'S-1-5-32-544' "$Label : owner is Administrators"
+		Assert-Equal $acl.AreAccessRulesProtected $true "$Label : rights are not inherited"
+		$rules = @($acl.Access)
+		Assert-Equal (@($rules | Where-Object { $_.IsInherited }).Count) 0 "$Label : no inherited rights"
+		Assert-Equal (@($rules | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value } | Sort-Object -Unique) -join ',') 'S-1-5-18,S-1-5-32-544' "$Label : only SYSTEM and Administrators"
+	}
 
 	# 1. A folder that does not exist is created; owner = Administrators, only SYSTEM and Administrators have explicit rights.
 	$data1 = Join-Path $dataTest 'new\SelfX'
 	New-Item -ItemType Directory -Path (Split-Path -Parent $data1) -Force | Out-Null
 	Initialize-SelfXDataFolder -Path $data1 -SafeDeleteExe $safeExe
 	Assert-Equal (Test-Path -LiteralPath $data1 -PathType Container) $true 'data folder is created'
-	Assert-Equal (Get-TestOwner $data1) 'S-1-5-32-544' 'data folder: owner is Administrators'
-	$rules = @((Get-Acl -LiteralPath $data1).Access)
-	Assert-Equal (@($rules | Where-Object { $_.IsInherited }).Count) 0 'data folder: no inherited rights'
-	Assert-Equal (@($rules | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value } | Sort-Object -Unique) -join ',') 'S-1-5-18,S-1-5-32-544' 'data folder: only SYSTEM and Administrators'
+	Test-TestDataProtected $data1 'data folder'
 
-	# 2. The data folder is a junction (created in advance): the link is removed, its target stays untouched.
+	# 2. The data folder is a junction (created in advance): the link is removed, its target stays untouched. The target would be kept if
+	#    the link were followed (owner Administrators, only SYSTEM and Administrators): then its rights would be set and the link in it removed.
 	$target2 = Join-Path $dataTest 'target2'
-	New-Item -ItemType Directory -Path $target2 -Force | Out-Null
+	New-Item -ItemType Directory -Path (Join-Path $target2 'innerTarget') -Force | Out-Null
 	Set-Content -LiteralPath (Join-Path $target2 'keep.txt') -Value 'x'
+	New-TestJunction (Join-Path $target2 'inner') (Join-Path $target2 'innerTarget')
+	& $icaclsTest $target2 /setowner '*S-1-5-32-544' | Out-Null
+	& $icaclsTest $target2 /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
 	$acl2Before = (Get-Acl -LiteralPath $target2).Sddl
 	$data2 = Join-Path $dataTest 'junction\SelfX'
 	New-Item -ItemType Directory -Path (Split-Path -Parent $data2) -Force | Out-Null
 	New-TestJunction $data2 $target2
 	Initialize-SelfXDataFolder -Path $data2 -SafeDeleteExe $safeExe
 	Assert-Equal (([IO.File]::GetAttributes($data2) -band [IO.FileAttributes]::ReparsePoint) -eq 0) $true 'junction as data folder: replaced by a real folder'
+	Test-TestDataProtected $data2 'junction as data folder, the new folder'
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $target2 'keep.txt')) $true 'junction as data folder: target content is kept'
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $target2 'inner')) $true 'junction as data folder: the target is not cleaned (its link stays)'
 	Assert-Equal ((Get-Acl -LiteralPath $target2).Sddl) $acl2Before 'junction as data folder: rights of the target are unchanged'
 
-	# 3. A link below the data folder (Logs\evil) is removed, its target stays; a folder and a file that are not owned by a trusted
-	#    owner are deleted; the user area Logs\Users is not entered; owned by a trusted owner: kept.
+	# 2b. F1: the folder is switched between a real folder and a junction (to target2, which would be kept) whenever a PowerShell command
+	#     looks at its path: Get-Item, Get-Acl, Test-Path and New-Item are replaced by wrappers that do the switch at that moment. Before F1
+	#     the installer looked at the path (Get-Item, New-Item) and then acted on it; now the helper decides on one handle, so no wrapper is
+	#     called for the folder, the switch never happens, the folder (users may change it) is replaced and target2 is not touched.
+	$data2b = Join-Path $dataTest 'switch\SelfX'
+	New-Item -ItemType Directory -Path $data2b -Force | Out-Null
+	Set-Content -LiteralPath (Join-Path $data2b 'user.txt') -Value 'x'
+	& $icaclsTest $data2b /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
+	$script:switchCalls = New-Object System.Collections.Generic.List[string]
+	function Invoke-TestSwitch([object[]]$Arguments) {
+		foreach ($argument in $Arguments) {
+			if ("$argument".TrimEnd('\') -ne $data2b) { continue }
+			$script:switchCalls.Add("$argument")
+			if (-not ([IO.File]::GetAttributes($data2b) -band [IO.FileAttributes]::ReparsePoint)) { [IO.Directory]::Move($data2b, $data2b + '.moved'); New-TestJunction $data2b $target2 }
+		}
+	}
+	function Get-Item { Invoke-TestSwitch $args; Microsoft.PowerShell.Management\Get-Item @args }
+	function Get-Acl { Invoke-TestSwitch $args; Microsoft.PowerShell.Security\Get-Acl @args }
+	function Test-Path { Invoke-TestSwitch $args; Microsoft.PowerShell.Management\Test-Path @args }
+	function New-Item { Invoke-TestSwitch $args; Microsoft.PowerShell.Management\New-Item @args }
+	try { Initialize-SelfXDataFolder -Path $data2b -SafeDeleteExe $safeExe }
+	finally { foreach ($name in 'Get-Item', 'Get-Acl', 'Test-Path', 'New-Item') { Remove-Item -LiteralPath "function:\$name" } }
+	Assert-Equal $script:switchCalls.Count 0 'F1: no PowerShell command looks at the path of the data folder (Get-Item, Get-Acl, Test-Path, New-Item)'
+	Assert-Equal (([IO.File]::GetAttributes($data2b) -band [IO.FileAttributes]::ReparsePoint) -eq 0) $true 'F1 switch: the data folder is a real folder'
+	Test-TestDataProtected $data2b 'F1 switch: the data folder'
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $data2b 'user.txt')) $false 'F1 switch: a folder that users may change is replaced (its content is gone)'
+	Assert-Equal ((Get-Acl -LiteralPath $target2).Sddl) $acl2Before 'F1 switch: rights of the junction target are unchanged'
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $target2 'inner')) $true 'F1 switch: the junction target is not cleaned'
+
+	# 3. An installation of before (the folder was prepared, it is kept): a link below the data folder (Logs\evil) is removed, its target
+	#    stays; a folder and a file that are not owned by a trusted owner are deleted; the user area Logs\Users is not entered; owned by a
+	#    trusted owner: kept.
 	$target3 = Join-Path $dataTest 'target3'
 	New-Item -ItemType Directory -Path $target3 -Force | Out-Null
 	Set-Content -LiteralPath (Join-Path $target3 'keep.txt') -Value 'x'
 	$data3 = Join-Path $dataTest 'tree\SelfX'
+	New-Item -ItemType Directory -Path (Split-Path -Parent $data3) -Force | Out-Null
+	Initialize-SelfXDataFolder -Path $data3 -SafeDeleteExe $safeExe
 	New-Item -ItemType Directory -Path (Join-Path $data3 'Logs\Users\S-1-5-21-1-2-3-1001'), (Join-Path $data3 'Cache'), (Join-Path $data3 'Reports\S-1-5-21-1-2-3-1001') -Force | Out-Null
 	New-TestJunction (Join-Path $data3 'Logs\evil') $target3
 	Set-Content -LiteralPath (Join-Path $data3 'Logs\Users\S-1-5-21-1-2-3-1001\user.log') -Value 'x'
@@ -1434,16 +1489,45 @@ else {
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $data3 'Reports\S-1-5-21-1-2-3-1001\r.txt')) $true 'trusted owner (default list): nested file is kept'
 	}
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $data3 'Logs\Users\S-1-5-21-1-2-3-1001\user.log')) $true 'user area: content is kept'
+	Test-TestDataProtected $data3 'kept data folder'
 
 	# 4. With a list that does not contain the owner of the test files, all of them count as foreign (also Logs, with the user
-	#    area below it) and are deleted; the data folder itself is kept.
+	#    area below it) and are deleted; the data folder itself is kept (owner Administrators, only SYSTEM and Administrators).
 	$ownerFile = Get-TestOwner (Join-Path $data3 'Cache\Health.json')
 	Initialize-SelfXDataFolder -Path $data3 -SafeDeleteExe $safeExe -TrustedOwnerSids @('S-1-5-99-1')
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $data3 'Cache')) $false "foreign-owned folder (owner $ownerFile): deleted"
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $data3 'Reports')) $false 'foreign-owned folder with content: deleted'
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $data3 'Logs')) $false 'foreign-owned Logs folder: deleted'
 	Assert-Equal (Test-Path -LiteralPath $data3 -PathType Container) $true 'data folder itself is kept (owner and rights are set again)'
-	Assert-Equal (Get-TestOwner $data3) 'S-1-5-32-544' 'data folder after cleaning: owner is Administrators'
+	Test-TestDataProtected $data3 'data folder after cleaning'
+
+	# 5. F1: a data folder of a trusted owner that other accounts may change (Users: modify) is replaced: such an account could keep a
+	#    handle on it that new rights do not take back. Its content is gone; the new folder is protected.
+	$data5 = Join-Path $dataTest 'open\SelfX'
+	New-Item -ItemType Directory -Path (Join-Path $data5 'Cache') -Force | Out-Null
+	Set-Content -LiteralPath (Join-Path $data5 'Cache\Health.json') -Value '{}'
+	& $icaclsTest $data5 /setowner '*S-1-5-32-544' | Out-Null
+	& $icaclsTest $data5 /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
+	Initialize-SelfXDataFolder -Path $data5 -SafeDeleteExe $safeExe
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $data5 'Cache')) $false 'F1: a data folder that users may change is replaced (its content is gone)'
+	Test-TestDataProtected $data5 'F1: a data folder that users may change, created again'
+
+	# 6. F1: a data folder that must be replaced but is held open without share-delete (here: the working folder of the helper, as a
+	#    user process could hold it): the installation stops and nothing is changed. A protected folder that is held open is prepared.
+	$data6 = Join-Path $dataTest 'held\SelfX'
+	New-Item -ItemType Directory -Path $data6 -Force | Out-Null
+	Set-Content -LiteralPath (Join-Path $data6 'keep.txt') -Value 'x'
+	& $icaclsTest $data6 /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
+	$heldError = ''
+	Push-Location -LiteralPath $data6
+	try { Initialize-SelfXDataFolder -Path $data6 -SafeDeleteExe $safeExe } catch { $heldError = "$($_.Exception.Message)" } finally { Pop-Location }
+	Assert-Equal ($heldError -match 'in use: it cannot be replaced') $true "F1: a data folder that must be replaced but is held open stops the installation ($heldError)"
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $data6 'keep.txt')) $true 'F1: the held data folder is not changed'
+	$keptError = ''
+	Push-Location -LiteralPath $data1
+	try { Initialize-SelfXDataFolder -Path $data1 -SafeDeleteExe $safeExe } catch { $keptError = "$($_.Exception.Message)" } finally { Pop-Location }
+	Assert-Equal $keptError '' 'F1: a protected data folder is prepared also while it is held open'
+	Test-TestDataProtected $data1 'F1: a protected data folder that is held open'
 }
 	# --- S1 and S4: rights of the install folder and of Logs\Users (functions of Install.ps1, real icacls below the test folder) ---
 	foreach ($name in 'Set-SelfXInstallFolderRights', 'Initialize-SelfXUserLogFolder') {

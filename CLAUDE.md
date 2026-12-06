@@ -52,6 +52,7 @@ Filesystem MCP server. Present but **never** to be used for this repository: `ho
 | Question about .NET 10, named pipes, ACLs, signatures, AppLocker, WDAC, ASR, Intune, Autopilot | `Microsoft Learn` | Look it up; do not answer from memory. Name the source in the pull request when a design decision rests on it. |
 | New or updated package, third-party DLL or binary, SDK, library or interface of another vendor | `Microsoft Learn`, `Windows-MCP` PowerShell | Licence check of section 3.5 **before** the code uses it; result in the pull request. |
 | Change to the pipe protocol, the trust check, `Install.ps1`, `Uninstall.ps1`, file or registry rights | `claude-security:claude-security` on the diff (or `:threat-model`) | In addition to the tests, before the pull request. |
+| Code that runs as SYSTEM or administrator and creates, writes, deletes or sets rights below `%ProgramData%\SelfX`, `%ProgramFiles%\SelfX` or a folder of the build; any new log line the pipe can cause; any new check that grants or refuses an action | Section 3.6, then `claude-security:claude-security` on the diff | Go through every rule of 3.6 and name in the pull request how the change keeps it. |
 | Pull request, issue, CI log | `gh api` after `add_repo` | Create a pull request with `gh api repos/fubu2k/SelfX/pulls -f title=... -f head=<branch> -f base=main -F body=@<file>`. Without access: write title and description into the chat and say that the pull request was not created. |
 | Tests | development PC only | Never run the PowerShell tests in the Linux cloud workspace: it has neither `pwsh` nor `dotnet`, and the code is Windows-only. |
 | Step of the architecture plan | `Projects` tool | Read the plan document and its addenda first. |
@@ -271,6 +272,55 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
   signing paths (`tools\SelfXSigning.ps1`, the signature mode of the package wizard) sign only files of this
   repository and refuse such a file (fail closed, `Test-SelfXForeignSignature`; any signer certificate counts, whatever the
   status). Never work around the check.
+
+**3.6 Patterns that a security scan found more than once.** These rules apply to every new or changed line. Code that
+still breaks one of them is an open finding: do not copy it, and do not take it as the pattern to follow.
+
+*File system as SYSTEM or administrator (also the tools on the build machine)*
+- `%ProgramData%\SelfX` and every folder below it can exist **before** SelfX is installed and **after** an uninstall,
+  created and owned by a standard user. Code that runs as SYSTEM never takes an existing folder or file there as safe
+  because of its name. Before it writes, appends, deletes or sets rights, it checks owner (SYSTEM or Administrators),
+  type (no reparse point) and DACL (nobody else can write) - also for `Start-Transcript`, log files and the files of Intune scripts.
+- Check and use on **one handle**: open without following links (`FILE_FLAG_OPEN_REPARSE_POINT`), read the attributes,
+  owner and DACL from that handle, and write, list and delete through it or relative to it (`SafeTree`). Two lookups by path
+  (`Get-Acl`, then `Get-Item`, then `AppendAllText`) are a race, not a check. Paths in PowerShell use `-LiteralPath`. Where only a
+  path is possible, take the full path with the `\\?\` prefix, so Windows does not change a name with trailing spaces or dots.
+- Lock first, then clean: a folder gets its final owner and its protected DACL in **one** step (create it with its security
+  descriptor, or `/setowner` and `/inheritance:r /grant:r`), **before** it is listed or cleaned. Never `icacls /reset` on a folder
+  that is already protected: the reset opens it to users again for a moment.
+- Taking over a folder that a user owns is not a fix, because a handle that the user opened earlier keeps its rights. Remove
+  such a folder with the delete helper and create it again.
+- Never `Remove-Item -Recurse` on a tree that someone else could have written to (Windows PowerShell 5.1 follows junctions
+  with `-Force`). This also applies to `tools\` and the package wizard. Use `SelfXService.exe /removetree:` on the device, and a
+  handle-based or `\\?\` delete that does not follow links on the build machine.
+- A run that ends with 1618 (retry) or with an error leaves nothing that a user could take over before the next run.
+
+*Pipe and service*
+- Every pipe instance is created with `FirstPipeInstance` or while an instance of the service still exists. There is never a
+  moment without an instance in which a user could create the name. The client checks that the server is the running
+  `SelfXService` for **every** request (also `PING`, `STATUS`, `HEALTH`). When that cannot be checked, it refuses the
+  answer (fail closed).
+- Every log line that a request can cause goes through the rate limit of rejected requests: refusals, *busy*, connection and
+  request errors. A loop of one user must never be able to rotate `SelfXService.log`.
+- Limits per user use the caller's SID from the token. There is no shared fallback key such as `user:unknown`: a caller
+  without a readable SID is refused.
+- A file that the service reads before a start can be opened, and so locked, by a user who can read it. Read it with
+  `FileShare.Read | FileShare.Delete`. Treat a sharing violation as an error with its own reason code and log line (rate
+  limited). In the pull request, name what a user's lock blocks. The service never waits on such a lock without a time limit.
+- One user must not be able to keep the single run slot or the health slot for good: a new action, check or wait queue
+  states how other users get their turn.
+
+*Decisions*
+- Fail closed on every check that grants a SYSTEM action: a policy, `BlockedActions`, `Health_Config.xml`, or a health check that
+  is switched off. When the value cannot be read (also while group policy is writing it), the action is blocked.
+- A repair with `When="NotOK"` uses the age of the row that shows the problem, never the write time of the whole file.
+
+*Data of other users*
+- Filters "only the data of this user" recognise every identity of the user: the SID, the Entra object ID and the UPN. An
+  unknown format is left out, never included.
+- A folder that receives a report, ticket or log of a user (also a redirected Downloads folder) is checked with its DACL:
+  nobody else may read it. A folder of a user (`Logs\Users\<SID>`) is used only when that user or SYSTEM owns it.
+- A Monitoring or Intune file (`tools\Intune\*`, DCR) reads only paths that only SYSTEM and administrators can create.
 
 State in every pull request that touches section 3: attack surface, rights context, misuse scenarios, the
 countermeasures, remaining risks and the tests.
