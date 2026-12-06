@@ -222,6 +222,20 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Nicht auf einem Gerät ausprobiert: Erkennung und Deinstallation unter Intune, ein erneuter Versuch der Deinstallation nach 1618 mit
   einem vorbereiteten Ordner, ein Bericht auf einem Gerät mit zwei Nutzern und der Assistent auf einer gemeinsam genutzten
   Build-Maschine (die automatischen Tests liefen, in Windows PowerShell 5.1 und PowerShell 7).
+- Eine gesperrte Aktion (`BlockedActions` der Richtlinie) bleibt gesperrt, während die Gruppenrichtlinie die Liste neu schreibt. Die
+  Gruppenrichtlinie löscht die Werte der Liste und schreibt sie neu, jedes Mal wenn sie die Richtlinie anwendet, mit `gpupdate /force`
+  auch ohne Änderung; eine Anfrage in diesem Moment fand keine Sperre, und der Dienst startete die gesperrte Aktion als SYSTEM. Jetzt
+  nimmt der Dienst ein Lesen der Liste erst dann als endgültig, wenn die Liste zuletzt vor mindestens 60 Sekunden geschrieben wurde,
+  und eine fehlende Liste oder einen fehlenden Richtlinienschlüssel erst, wenn er sie 60 Sekunden lang ohne Unterbrechung fehlend
+  gefunden hat. Bis dahin bleibt jede ID gesperrt, die der Dienst vorher in der Liste gelesen hat, auch solange die Liste leer, erst zum
+  Teil geschrieben, nicht vorhanden oder nicht lesbar ist. Eine solche Anfrage wird für jeden Nutzer abgelehnt, mit dem Grundcode `R41`
+  in `SelfXService.Requests.log`.
+- Geändertes Verhalten: Eine ID, die ein Administrator aus `BlockedActions` entfernt, ist erlaubt, sobald die Liste 60 Sekunden lang
+  nicht geschrieben wurde, oder höchstens etwa anderthalb Minuten, nachdem die ganze Liste oder der Richtlinienschlüssel entfernt wurde
+  (vorher sofort); solange die Gruppenrichtlinie die Liste weiter schreibt oder der Schlüssel nicht lesbar ist, bleibt sie gesperrt. Wird die Uhr des Geräts zurückgestellt, liegt die Zeit des letzten Schreibens in der Zukunft, und die IDs bleiben
+  gesperrt, bis die Uhr sie um 60 Sekunden überschritten hat. Ein ungeschützter Richtlinienschlüssel (Ereignis 4019) hebt weiter jede
+  Sperre sofort auf. Nicht auf einem Gerät ausprobiert: eine Sperre während `gpupdate /force` mit einer echten Gruppenrichtlinie; die
+  Tests bauen die Zustände der Liste in einem Testschlüssel nach.
 
 ## 3.1.1 (05.12.2026)
 

@@ -36,7 +36,8 @@ namespace SelfX
         // SYSTEM or Administrators), and so does its sub key BlockedActions; otherwise no policy applies at all and event 4019 is written once.
         // The service reads only the values below; the window and the status icon read the others (Sources\SelfXPolicy.ps1 holds the one
         // list of all values; Test-Policy.ps1 compares the names and the checks). A policy never adds a script, a path or a catalogue entry:
-        // it blocks actions (BlockedActions: RUN and APPRETRY refused for every caller, R35), sets the log retention, the SID in the events,
+        // it blocks actions (BlockedActions: RUN and APPRETRY refused for every caller, R35; F20: an Id of a reading before stays blocked
+        // while the list is not settled, R41), sets the log retention, the SID in the events,
         // the inventory, the debug mode (same 72-hour limit) and TerminalServer_Health only to Off. A value that is not valid is not used
         // (the file applies) and is logged once without its content.
         const string PolicyKeyPath = @"SOFTWARE\Policies\SelfX";
@@ -82,6 +83,46 @@ namespace SelfX
         string policyCatalogUnknown;
         // Number of catalog reads of the report (Test-ServicePipe.ps1 only; never read by the service).
         int policyCatalogReadsForTest;
+        // F20: group policy applies BlockedActions by deleting every value of the list (**DelVals: the list of SelfX.admx is not additive)
+        // and writing the values again. It does so after a change of the policy and, with gpupdate /force, which every user can run, also
+        // without one ("Reapplies all policy settings", Microsoft Learn, gpupdate). A reading in between finds the list empty or partly
+        // written, the sub key or the key missing, or it fails; before F20 that lifted the block for that moment. So a protected reading
+        // is the final state of the list (Settled) only when nothing has changed it for PolicyListSettleSeconds:
+        // - BlockedActions is there: its last write time (RegQueryInfoKeyW: "the last time that the key or any of its value entries is
+        //   modified", Microsoft Learn), read after its values, is at least the window before the reading.
+        // - No sub key BlockedActions, or no policy key: deleting a sub key does not change the last write time of the key above it
+        //   (Test-ServicePipe.ps1 shows that), so the time of the registry cannot tell a key that group policy deleted a moment ago. Such a
+        //   state is settled only when the readings of the service found it without a break for the window (PolicyTicks, a clock that only
+        //   goes forward; the service reads the policy at least every 15 s and with every request); a reading that finds anything else
+        //   starts it again. Without the sub key the policy key must also be written at least the window before.
+        // A settled reading replaces the Ids that the service keeps; any other reading (written within the window, a last write time in the
+        // future, a time that cannot be read, a missing key found for less than the window, a reading that failed) only adds its Ids, and
+        // every kept Id still blocks its script (R41). An Id is so held at most while writes go on (gpupdate /force in a loop) plus the
+        // window, or while the key cannot be read.
+        // Window: the delete and the values of the list (at most MaxPolicyBlockedActions) are written in the same pass of the registry
+        // part of group policy, so the list is complete again within that pass, which takes seconds at most even with every policy of a
+        // slow device; 60 s is many times that, and it is also the longest time an Id that an administrator removed stays blocked after
+        // the device last wrote the list. The time of the registry is the clock of the device (FILETIME, UTC): a last
+        // write time in the future (the clock was set back) counts as not settled, so a change of the clock never lifts a block early.
+        // Only Ids of a protected reading are kept: no request, user or file adds one, so the hold never blocks anything that the policy
+        // did not list, and one user cannot block an action for others with it. An unprotected key blocks nothing (no policy applies).
+        const int PolicyListSettleSeconds = 60;
+        static readonly TimeSpan PolicyListSettle = TimeSpan.FromSeconds(PolicyListSettleSeconds);
+        // Guards policyBlockedSeen and the missing state below.
+        readonly object policyBlockedSeenLock = new object();
+        // The Ids (without case, ordinal) of the last settled reading and of every reading after it that was not settled.
+        readonly HashSet<string> policyBlockedSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // The missing state (NoSubKey or NoKey) that the readings found without a break, and the PolicyTicks() of the first of them (null:
+        // the last reading found no missing state).
+        PolicyListState policyListMissingState;
+        long? policyListMissingSinceTicks;
+        // Tests only (Test-ServicePipe.ps1 sets them through reflection on a test instance): replace DateTime.UtcNow and
+        // Environment.TickCount64 for Settled; null in the service.
+        DateTime? policyClockForTest;
+        long? policyTicksForTest;
+
+        /// <summary>F20: where a reading found BlockedActions (ReadPolicy). Failed, the default, also for a reading that failed.</summary>
+        enum PolicyListState { Failed, Present, NoSubKey, NoKey }
 
         /// <summary>The values of the policy that the service uses (ReadPolicy).</summary>
         sealed class PolicySnapshot
@@ -105,6 +146,12 @@ namespace SelfX
             public bool ReadFailed;
             // Values that are not used (name and reason, never the value).
             public List<string> Problems = new List<string>();
+            // F20: where the reading found BlockedActions, and the last write time (UTC) of BlockedActions (Present, read after its values)
+            // or of the policy key (NoSubKey); null when it cannot be read.
+            public PolicyListState ListState;
+            public DateTime? ListWrittenUtc;
+            // F20: set by ReadCurrentPolicy (UpdatePolicyHold): the list of this protected reading is the final state.
+            public bool Settled;
         }
 
         /// <summary>
@@ -122,7 +169,11 @@ namespace SelfX
                 using (RegistryKey baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64))
                 using (RegistryKey key = baseKey.OpenSubKey(subKey, false))
                 {
-                    if (key == null) return policy;
+                    if (key == null)
+                    {
+                        policy.ListState = PolicyListState.NoKey;
+                        return policy;
+                    }
                     string problem;
                     if (!IsKeyProtected(key, writerSids, out problem)) return new PolicySnapshot { Unsafe = true, Problem = problem };
                     using (RegistryKey blocked = key.OpenSubKey(PolicyBlockedKeyName, false))
@@ -139,6 +190,14 @@ namespace SelfX
                                 // Ids without case (ordinal), as the window: D_X and d_x are one entry (the first written form stays).
                                 if (!policy.Blocked.Exists(b => string.Equals(b, id, StringComparison.OrdinalIgnoreCase))) policy.Blocked.Add(id);
                             }
+                            // F20: after the values, so a change that started before or while they were read is seen as recent.
+                            policy.ListState = PolicyListState.Present;
+                            policy.ListWrittenUtc = ReadKeyWriteTime(blocked);
+                        }
+                        else
+                        {
+                            policy.ListState = PolicyListState.NoSubKey;
+                            policy.ListWrittenUtc = ReadKeyWriteTime(key);
                         }
                     }
                     int number;
@@ -201,12 +260,70 @@ namespace SelfX
             return true;
         }
 
-        /// <summary>The policy as the service reads it now (the test key while a test sets one). Reports nothing; see ReportPolicy.</summary>
+        /// <summary>
+        /// F20: the last write time (UTC) of the key (RegQueryInfoKeyW on its handle, opened with KEY_READ, which holds KEY_QUERY_VALUE);
+        /// null when it cannot be read. A time beyond DateTime.MaxValue counts as DateTime.MaxValue (in the future: not settled).
+        /// </summary>
+        static DateTime? ReadKeyWriteTime(RegistryKey key)
+        {
+            long fileTime;
+            if (RegQueryInfoKeyW(key.Handle, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero,
+                IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, out fileTime) != 0 || fileTime <= 0)
+            {
+                return null;
+            }
+            return fileTime >= DateTime.MaxValue.ToFileTimeUtc() ? DateTime.MaxValue : DateTime.FromFileTimeUtc(fileTime);
+        }
+
+        /// <summary>
+        /// The policy as the service reads it now (the test key while a test sets one). Reports nothing; see ReportPolicy. F20: sets Settled
+        /// and keeps the Ids of BlockedActions (UpdatePolicyHold).
+        /// </summary>
         PolicySnapshot ReadCurrentPolicy()
         {
-            return policyKeyForTest == null
+            PolicySnapshot policy = policyKeyForTest == null
                 ? ReadPolicy(RegistryHive.LocalMachine, PolicyKeyPath, TrustAnchorWriterSids)
                 : ReadPolicy(RegistryHive.CurrentUser, policyKeyForTest, policyWritersForTest ?? TrustAnchorWriterSids);
+            // F20: both clocks are read after the key, so a write before the reading is never older than it is.
+            DateTime now = policyClockForTest ?? DateTime.UtcNow;
+            long ticks = PolicyTicks();
+            UpdatePolicyHold(policy, now, ticks);
+            return policy;
+        }
+
+        /// <summary>F20: milliseconds of a clock that only goes forward (Environment.TickCount64), so a change of the time of the device
+        /// cannot shorten the time a missing key must be found. The test value while a test sets one.</summary>
+        long PolicyTicks()
+        {
+            return policyTicksForTest ?? Environment.TickCount64;
+        }
+
+        /// <summary>
+        /// F20: decides whether the list of a protected reading is the final state (Settled, see PolicyListSettleSeconds) and keeps the Ids:
+        /// a settled reading replaces the kept Ids with its list (an Id that the administrator removed is no longer held); a protected
+        /// reading that is not settled adds its Ids. An unprotected key keeps the Ids (no policy applies; IsHeldByPolicy blocks nothing)
+        /// and, like every reading that finds no missing state, ends the missing state.
+        /// </summary>
+        void UpdatePolicyHold(PolicySnapshot policy, DateTime nowUtc, long ticks)
+        {
+            bool missing = !policy.Unsafe && (policy.ListState == PolicyListState.NoSubKey || policy.ListState == PolicyListState.NoKey);
+            bool writtenBefore = policy.ListWrittenUtc.HasValue && policy.ListWrittenUtc.Value <= nowUtc - PolicyListSettle;
+            lock (policyBlockedSeenLock)
+            {
+                if (!missing) policyListMissingSinceTicks = null;
+                else if (policyListMissingSinceTicks == null || policyListMissingState != policy.ListState)
+                {
+                    policyListMissingState = policy.ListState;
+                    policyListMissingSinceTicks = ticks;
+                }
+                bool missingLongEnough = missing && ticks - policyListMissingSinceTicks.Value >= PolicyListSettleSeconds * 1000L;
+                if (policy.Unsafe) return;
+                policy.Settled = policy.ListState == PolicyListState.Present ? writtenBefore
+                    : policy.ListState == PolicyListState.NoSubKey ? writtenBefore && missingLongEnough
+                    : policy.ListState == PolicyListState.NoKey && missingLongEnough;
+                if (policy.Settled) policyBlockedSeen.Clear();
+                foreach (string id in policy.Blocked) policyBlockedSeen.Add(id);
+            }
         }
 
         /// <summary>
@@ -333,7 +450,27 @@ namespace SelfX
         bool IsBlockedByPolicy(string scriptName, PolicySnapshot policy)
         {
             if (policy.Unsafe || policy.Blocked.Count == 0) return false;
-            HashSet<string> blocked = new HashSet<string>(policy.Blocked, StringComparer.OrdinalIgnoreCase);
+            return IsScriptOfBlockedIds(scriptName, policy.Blocked);
+        }
+
+        /// <summary>
+        /// F20 (R41): true when the reading is protected but not settled (the list was written less than PolicyListSettle ago or in the
+        /// future, its time cannot be read, the sub key or the key was found missing for less than the window, or the reading failed) and an
+        /// Id that the service keeps from a protected reading blocks the script. IsBlockedByPolicy comes first; an unprotected key blocks
+        /// nothing, as for R35 (no policy applies).
+        /// </summary>
+        bool IsHeldByPolicy(string scriptName, PolicySnapshot policy)
+        {
+            if (policy.Unsafe || policy.Settled) return false;
+            List<string> held;
+            lock (policyBlockedSeenLock) { held = new List<string>(policyBlockedSeen); }
+            return held.Count > 0 && IsScriptOfBlockedIds(scriptName, held);
+        }
+
+        /// <summary>True when an entry of the installed catalog whose Id is in ids (without case, ordinal) names the script.</summary>
+        bool IsScriptOfBlockedIds(string scriptName, IEnumerable<string> ids)
+        {
+            HashSet<string> blocked = new HashSet<string>(ids, StringComparer.OrdinalIgnoreCase);
             XmlDocument catalog = LoadPolicyCatalog();
             foreach (XmlNode node in catalog.SelectNodes("//Action"))
             {

@@ -387,6 +387,15 @@ Notes:
                                               a policy value that is not valid or cannot be read, or <IME|Defender|BitLocker Enabled="false" /> in
                                               Health_Config.xml) no longer makes its script a System action (IsHealthCheckSwitchedOff in
                                               TryGetSystemAction and IsRemediationNeeded); PolicyServiceValueNames names the three values
+    3.1.1    2026-12-06  fubu2k               F20: BlockedActions no longer lifts its block while group policy writes the list again (it deletes every
+                                              value first, also with gpupdate /force without a change) or while the key cannot be read. A protected
+                                              reading is settled only when BlockedActions was last written at least PolicyListSettleSeconds (60 s)
+                                              before it (RegQueryInfoKeyW on the open key, read after the values; a time in the future is not
+                                              settled), or, without the sub key or the key, when the readings found it missing without a break for
+                                              the window (TickCount64; without the sub key the policy key must also be written before the window).
+                                              A settled reading replaces the kept Ids; any other reading adds its Ids, and RUN and APPRETRY of a
+                                              script of a kept Id are refused with R41 (rate limited, event 4002) for every caller. An unprotected
+                                              key still blocks nothing; an Id that the administrator removed is allowed at the first settled reading
 */
 
 using System;
@@ -489,6 +498,9 @@ namespace SelfX
         // F10: RUN or APPRETRY while a health run (of a user or the background check) is in progress and another caller waits in the queue
         // for an action before this one; without such a caller the action runs next to the check, as before.
         const string ReasonActionWaitsForHealth = "R38";
+        // F20: the policy as read now does not block the script, but BlockedActions is not settled (changed or missing less than
+        // PolicyListSettle ago, written in the future, or it cannot be read) and an Id of a protected reading blocks it; refused for every caller.
+        const string ReasonPolicyHeld = "R41";
 
         // F8: the caller already started MaxActionStartsPerUserPerHour System actions (RUN and APPRETRY together) in the last
         // ActionStartWindow. The answer is BUSY (the window waits and tries again, as with R18 and R19).

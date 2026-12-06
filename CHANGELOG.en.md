@@ -201,6 +201,19 @@ workflow checks that tag and `Version.txt` match.
 - Not tried on a device: the detection and the uninstallation under Intune, a retry of the uninstallation after 1618 with a planted
   folder, a report on a device with two users, and the wizard on a shared build machine (the automatic tests ran, in Windows
   PowerShell 5.1 and PowerShell 7).
+- A blocked action (`BlockedActions` of the policy) stays blocked while group policy writes the list again. Group policy deletes the
+  values of the list and writes them again each time it applies the policy, also with `gpupdate /force` without a change; a request
+  in that moment found no block, and the service ran the blocked action as SYSTEM. Now the service takes a reading of the list as
+  final only when the list was last written at least 60 seconds before, and a missing list or policy key only when it found it
+  missing for 60 seconds without a break. Until then every Id that the service read in the list before stays blocked, also while the
+  list is empty, only partly written, missing or cannot be read. Such a request is refused for every user with the reason code `R41`
+  in `SelfXService.Requests.log`.
+- Changed behaviour: an Id that an administrator removes from `BlockedActions` is allowed once the list has not been written for
+  60 seconds, or about a minute and a half at most after the whole list or policy key was removed (before: at once); while group
+  policy keeps writing the list, or while the key cannot be read, it stays blocked. When the
+  clock of the device is set back, the time of the last write lies in the future and the Ids stay blocked until the clock passes it
+  by 60 seconds. An unprotected policy key (event 4019) still lifts every block at once. Not tried on a device: a block during
+  `gpupdate /force` with a real group policy; the tests build the states of the list in a test key.
 
 ## 3.1.1 (2026-12-05)
 
