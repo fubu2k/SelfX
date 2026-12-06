@@ -267,6 +267,19 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   offenen Datei: Datenordner und `Logs` werden vor und nach dem Öffnen geprüft (keine Verknüpfung, Besitzer SYSTEM oder die
   Administratoren, kein anderes Konto darf sie ändern), dazu Besitzer und Rechte der offenen Datei selbst. Schlägt eine Prüfung fehl,
   wird die Zeile nicht geschrieben. Vorher wurden die Ordner einmal beim Start über ihren Pfad geprüft.
+- SYSTEM-Aktionen starten nur mit einem von Microsoft signierten PowerShell 7. Vor jedem Start prüft der Dienst jetzt die Signatur
+  von `pwsh.exe` so, wie `Install.ps1` es tut: eine gültige Signatur, eines der zwei Microsoft-Stammzertifikate und den Signierer
+  Microsoft Corporation. Die Datei bleibt bis zum Ende des Skripts gegen Änderungen gesperrt. Sonst startet nichts: Die Antwort ist
+  `ERROR PowerShell 7 is not trusted`, der Grundcode R42, das Ereignis 4003. Die Prüfung arbeitet offline und prüft daher nicht, ob
+  ein Zertifikat gesperrt wurde.
+- Eine SYSTEM-Aktion, die der Stopp des Dienstes beendet, meldet jetzt Ereignis 4012 mit dem Ergebnis `ServiceStopped` und ohne
+  Exitcode. Vorher zeigte es den Exitcode 1, den Windows beim Beenden des Prozesses setzt.
+- `Install.ps1` läuft nur einmal gleichzeitig. Ein zweiter Lauf, zum Beispiel Intune und ein Lauf von Hand, ändert nichts, solange
+  der erste noch läuft, und endet mit Exitcode 1618, damit Intune es später erneut versucht. Die Sperre ist die Datei
+  `<Installationsordner>.InstallLock` neben dem Installationsordner. Sie verschwindet, wenn der Lauf endet.
+- Der Dienst hält das Job-Objekt eines Laufs in einem Handle-Typ, den Windows genau einmal schließt. Am Verhalten ändert sich nichts.
+- Nicht auf einem Gerät ausprobiert: ein Update von PowerShell 7 während der Dienst läuft, ein Stopp des Dienstes während einer
+  Aktion und zwei gleichzeitige Läufe von `Install.ps1` unter Intune (die automatischen Tests liefen).
 - Nicht auf einem Gerät ausprobiert: ein offener Bericht während eines Updates, ein verschobener *Downloads*-Ordner auf einem zweiten
   Laufwerk, `-RemoveLogs` unter Intune und die neue Transformation in einem Log-Analytics-Arbeitsbereich (die automatischen Tests liefen).
 

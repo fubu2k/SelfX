@@ -269,7 +269,7 @@ namespace SelfX
 
         /// <summary>
         /// Fields of 4010 (started): message, script, caller SID, caller elevated (True/False), run ID.
-        /// Fields of 4011 (succeeded) and 4012 (failed): message, script, result (ExitCode, Timeout, StartError, PrivilegeError), exit code
+        /// Fields of 4011 (succeeded) and 4012 (failed): message, script, result (ExitCode, Timeout, StartError, PrivilegeError, ServiceStopped), exit code
         /// ("-" without one), duration in whole seconds, caller SID, run ID. The run ID is the last field (added in protocol 1.3.0),
         /// so the order of the older fields stays; a value that is not a run ID becomes "-".
         /// </summary>

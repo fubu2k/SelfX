@@ -242,6 +242,19 @@ workflow checks that tag and `Version.txt` match.
   the data folder and `Logs` are checked before and after the file is opened (no link, owner SYSTEM or the administrators, no other
   account may change them), and the owner and rights of the open file itself. When a check fails, the line is not written. Before,
   the folders were checked once at the start by their path.
+- SYSTEM actions start only with a PowerShell 7 signed by Microsoft. Before every start the service now checks the signature of
+  `pwsh.exe` the same way `Install.ps1` does: a valid signature, one of the two Microsoft root certificates and the signer Microsoft
+  Corporation. The file stays locked against changes until the script ends. Otherwise nothing starts: the answer is
+  `ERROR PowerShell 7 is not trusted`, the reason code R42, event 4003. This check works offline, so it does not check whether a
+  certificate was revoked.
+- A SYSTEM action that the stop of the service ends now gives event 4012 with the result `ServiceStopped` and no exit code.
+  Before, it showed the exit code 1 that Windows sets when it ends the process.
+- `Install.ps1` runs only once at a time. A second run, for example Intune and a run by hand, changes nothing while the first run is
+  still going and ends with exit code 1618, so Intune tries again later. The lock is the file `<install folder>.InstallLock` next to
+  the install folder. It goes away when the run ends.
+- The service holds the job object of a run in a handle type that Windows closes exactly once. No behaviour changes.
+- Not tried on a device: a PowerShell 7 update while the service runs, a stop of the service during an action, and two runs of
+  `Install.ps1` at the same time under Intune (the automatic tests ran).
 - Not tried on a device: a report held open during an update, a moved *Downloads* folder on a second drive, `-RemoveLogs` under
   Intune and the new transformation in a Log Analytics workspace (the automatic tests ran).
 

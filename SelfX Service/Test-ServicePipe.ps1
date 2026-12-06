@@ -35,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.36
+    Version : 3.1.37
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -261,6 +261,11 @@
     3.1.35   2026-12-06  fubu2k               F22: a remediation of a check that is switched off (Enabled="false", policy Health_IME = 0, a value that is not
                                               valid, a key that cannot be read) is no System action and not needed; policy 1 before the file; an
                                               unprotected key and the window rules (Enabled="False", two elements) leave the check on; RUN is refused
+    3.1.37   2026-12-06  fubu2k               Job handle as SafeHandle (static); 4012 with ServiceStopped for a run that the stop ended (runtime and
+                                              static); signature of PowerShell 7 in the service (R42): the real pwsh.exe passes, an unsigned copy,
+                                              a verdict under another root, another signer and a subject with quotation marks fail; the roots and the
+                                              signer equal Install.ps1; the handle stays open until the start; reason codes R01 to R42, 12 codes in
+                                              the budget of the audit log
     3.1.36   2026-12-06  fubu2k               F20: a blocked Id stays blocked while BlockedActions is not settled (test clock policyClockForTest
                                               against the real last write time of the test key, policyTicksForTest for the clock that only goes
                                               forward): an empty list, a list written only in part, no sub key, no key and a key that cannot be
@@ -342,6 +347,57 @@ Assert-True (Test-ProtectionResult $fakeExe) 'Users can read and run: protected'
 Assert-True (Test-ProtectionResult $fakeExe) 'N3: CREATOR OWNER rule for child items only (inherit only): protected'
 & icacls.exe $fakeFolder /remove:g '*S-1-3-0' | Out-Null
 Assert-True (-not (Test-ProtectionResult (Join-Path $fakeFolder 'missing.exe'))) 'Rights cannot be read: not protected (fail closed)'
+
+# --- PowerShell 7 must be signed by Microsoft: the service checks the signature at the open handle before every start (R42) ---
+$sigFlags = [Reflection.BindingFlags]'NonPublic,Static'
+$psSignedMethod = [SelfX.SelfXService].GetMethod('IsPowerShellSigned', $sigFlags)
+$psVerdictMethod = [SelfX.SelfXService].GetMethod('IsPowerShellVerdictAccepted', $sigFlags)
+$verdictType = [SelfX.SelfXService].Assembly.GetType('SelfX.SelfXTrust+Verdict')
+Assert-True ($null -ne $psSignedMethod -and $null -ne $psVerdictMethod -and $null -ne $verdictType) 'PowerShell 7 signature: the service has the check'
+function Test-PwshFile([string]$Path) {
+	$stream = [IO.FileStream]::new($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+	try {
+		$arguments = [object[]]@($Path, $stream, $null)
+		$ok = [bool]$psSignedMethod.Invoke($null, $arguments)
+		return [pscustomobject]@{ Ok = $ok; Reason = [string]$arguments[2] }
+	} finally { $stream.Dispose() }
+}
+$realPwsh = Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe'
+if (Test-Path -LiteralPath $realPwsh -PathType Leaf) {
+	$real = Test-PwshFile $realPwsh
+	Assert-True $real.Ok "PowerShell 7 signature: the installed pwsh.exe passes ($($real.Reason))"
+} else { Write-Host "PowerShell 7 signature: no pwsh.exe at '$realPwsh'; the positive case is skipped." }
+$copy = Test-PwshFile $fakeExe
+Assert-True (-not $copy.Ok -and $copy.Reason -like 'it has no valid signature (*') "PowerShell 7 signature: a file without an embedded signature fails ($($copy.Reason))"
+function Test-PwshVerdict([string]$Reason, [string]$Root, [string]$Subject) {
+	$verdict = [Activator]::CreateInstance($verdictType)
+	$verdict.GetType().GetField('Reason').SetValue($verdict, $Reason)
+	$verdict.GetType().GetField('RootThumbprint').SetValue($verdict, $Root)
+	$verdict.GetType().GetField('SignerSubject').SetValue($verdict, $Subject)
+	$arguments = [object[]]@($verdict, $null)
+	$ok = [bool]$psVerdictMethod.Invoke($null, $arguments)
+	return [pscustomobject]@{ Ok = $ok; Reason = [string]$arguments[1] }
+}
+$msRoot = '8F43288AD272F3103B6FB1428485EA3014C0BCFE'
+$msSubject = "CN=Microsoft Corporation`r`nO=Microsoft Corporation`r`nL=Redmond`r`nS=Washington`r`nC=US"
+Assert-True (Test-PwshVerdict 'Ok' $msRoot $msSubject).Ok 'PowerShell 7 signature: Microsoft Corporation under a Microsoft root passes'
+Assert-True (Test-PwshVerdict 'Ok' '3B1EFD3A66EA28B16697394703A72CA340A05BD5' $msSubject).Ok 'PowerShell 7 signature: the second Microsoft root passes'
+Assert-True (-not (Test-PwshVerdict 'Ok' ('A' * 40) $msSubject).Ok) 'PowerShell 7 signature: another root fails'
+Assert-True (-not (Test-PwshVerdict 'Ok' '' $msSubject).Ok) 'PowerShell 7 signature: an unknown root fails'
+Assert-True (-not (Test-PwshVerdict 'Revoked' $msRoot $msSubject).Ok) 'PowerShell 7 signature: a signature that Windows does not accept fails'
+Assert-True (-not (Test-PwshVerdict 'Ok' $msRoot "CN=Contoso`r`nO=Microsoft Corporation").Ok) 'PowerShell 7 signature: another signer name fails'
+Assert-True (-not (Test-PwshVerdict 'Ok' $msRoot "CN=Microsoft Corporation`r`nO=Contoso").Ok) 'PowerShell 7 signature: another organization fails'
+Assert-True (-not (Test-PwshVerdict 'Ok' $msRoot "CN=Microsoft Corporation`r`nCN=Microsoft Corporation`r`nO=Microsoft Corporation").Ok) 'PowerShell 7 signature: two names fail'
+Assert-True (-not (Test-PwshVerdict 'Ok' $msRoot "CN=`"Contoso`nCN=Microsoft Corporation`"`r`nO=Microsoft Corporation").Ok) 'PowerShell 7 signature: a subject with quotation marks fails'
+Assert-True (-not (Test-PwshVerdict 'Ok' $msRoot "CN=microsoft corporation`r`nO=Microsoft Corporation").Ok) 'PowerShell 7 signature: the name is compared with case'
+Assert-True (-not (Test-PwshVerdict 'Ok' $msRoot $null).Ok) 'PowerShell 7 signature: a missing subject fails'
+# The roots and the signer are those of Install.ps1 (Test-SelfXPowerShell7Signature).
+$installText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1'))
+$installRoots = [regex]::Match($installText, "\[string\[\]\]\`$RootThumbprint = @\((?<list>[^)]*)\)").Groups['list'].Value
+$serviceRoots = @([string[]][SelfX.SelfXService].GetField('PowerShellRootThumbprints', $sigFlags).GetValue($null))
+Assert-True ((@([regex]::Matches($installRoots, "'([0-9A-F]{40})'") | ForEach-Object { $_.Groups[1].Value }) -join ',') -ceq ($serviceRoots -join ',')) "PowerShell 7 signature: the roots of the service are those of Install.ps1 ($($serviceRoots -join ', '))"
+Assert-True ($installText.Contains("[string]`$SignerName = 'Microsoft Corporation'") -and [string][SelfX.SelfXService].GetField('PowerShellSignerName', $sigFlags).GetRawConstantValue() -ceq 'Microsoft Corporation') 'PowerShell 7 signature: the signer of the service is the one of Install.ps1'
+
 # N3: the folders above pwsh.exe count too: a normal user who may delete items in a parent folder could replace the folder below it.
 $fakeParent = Join-Path ([IO.Path]::GetTempPath()) ('SelfXPwshParent_' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $fakeParent -Force | Out-Null
@@ -715,7 +771,8 @@ Assert-True ($serviceText.Contains('const string TrustKeyPath = @"SOFTWARE\SelfX
 Assert-True ($serviceText.Contains('static readonly string[] TrustAnchorWriterSids = { "S-1-5-18", "S-1-5-32-544" };')) 'Trust: only SYSTEM and Administrators may own or change the anchor (by SID)'
 Assert-True ($serviceText.Contains('if (!CheckInstalledFiles(scriptName, scriptPath, out pinned))')) 'Trust: every start goes through the check with the anchor'
 Assert-True ($serviceText.Contains('if (pinned != null) pinned.Dispose();')) 'Trust: the pinned files are released after the script has ended'
-Assert-True ($serviceText -match 'WTD_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT \| WTD_CACHE_ONLY_URL_RETRIEVAL') 'Trust: revocation is checked from the cache only (no network request)'
+Assert-True ($serviceText -match 'WTD_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT\) \| WTD_CACHE_ONLY_URL_RETRIEVAL') 'Trust: revocation is checked from the cache only (no network request)'
+Assert-True ($serviceText -match 'noRevocation \? WTD_REVOCATION_CHECK_NONE : WTD_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT' -and $serviceText.Contains('return VerifyEmbeddedCore(path, pinned, false);') -and ([regex]::Matches($serviceText, 'VerifyEmbeddedCore\(path, pinned, true\)')).Count -eq 1) 'Trust: only the check of PowerShell 7 leaves out the revocation check'
 Assert-True (($serviceText -split 'data\.dwUIChoice = WTD_UI_NONE;').Count -eq 2) 'Trust: WinVerifyTrust never shows a window'
 Assert-True ($serviceText -notmatch '(?i)"BUILTIN\\|"NT AUTHORITY|Administratoren') 'Trust: the service names accounts by SID only'
 
@@ -2592,11 +2649,11 @@ Assert-True (@($healthLines | Where-Object { $_ -cmatch 'caller=;app=;' }).Count
 # Reason codes: one list of constants, no code twice, every refusal of ProcessRequest and ProcessAppRetry has one.
 $reasonFields = @([SelfX.SelfXService].GetFields($staticFlags) | Where-Object { $_.IsLiteral -and $_.FieldType -eq [string] -and $_.Name -like 'Reason*' })
 $reasonCodes = @($reasonFields | ForEach-Object { [string]$_.GetRawConstantValue() })
-Assert-True ($reasonFields.Count -eq 41) "Reason codes: 41 codes (F20: R41 list of the policy not settled; F10: R36 caller without SID, R37 turn of another caller, R38 action waits for a check; F8: R39 start limit per user, R40 file in use; got $($reasonFields.Count))"
+Assert-True ($reasonFields.Count -eq 42) "Reason codes: 42 codes (R42 PowerShell 7 not trusted; F20: R41 list of the policy not settled; F10: R36 caller without SID, R37 turn of another caller, R38 action waits for a check; F8: R39 start limit per user, R40 file in use; got $($reasonFields.Count))"
 Assert-True (@($reasonCodes | Where-Object { $_ -cnotmatch '^R\d{2}\z' }).Count -eq 0) 'Reason codes: every code has the form R and two digits'
 Assert-True (@($reasonCodes | Select-Object -Unique).Count -eq $reasonCodes.Count) "Reason codes: no code twice ($(($reasonCodes | Group-Object | Where-Object Count -gt 1 | ForEach-Object Name) -join ', '))"
-$expected = @(1..41 | ForEach-Object { 'R{0:D2}' -f $_ })
-Assert-True ((@($reasonCodes | Sort-Object) -join ',') -ceq ($expected -join ',')) 'Reason codes: R01 to R41 without a gap'
+$expected = @(1..42 | ForEach-Object { 'R{0:D2}' -f $_ })
+Assert-True ((@($reasonCodes | Sort-Object) -join ',') -ceq ($expected -join ',')) 'Reason codes: R01 to R42 without a gap'
 foreach ($field in $reasonFields) {
 	$uses = ([regex]::Matches($sourceText, '\b' + $field.Name + '\b')).Count
 	Assert-True ($uses -ge 2) "Reason codes: $($field.Name) is used (found $($uses - 1) use)"
@@ -2618,7 +2675,7 @@ $oldAnswers = @('"ERROR Empty request"', 'HealthUnavailableResponse', '"ERROR He
 $newAnswers = @($refusals | ForEach-Object { $_.Groups['answer'].Value } | Sort-Object -Unique)
 Assert-True ((@($oldAnswers | Sort-Object -Unique) -join '|') -ceq ($newAnswers -join '|')) "Reason codes: the answers to the client are unchanged ($($newAnswers -join ', '))"
 Assert-True ($sourceText.Contains('response = "ERROR Internal error";') -and $sourceText.Contains('LogRejected(ReasonTag(ReasonInternalError) + "Request error (')) 'Reason codes: an unexpected exception keeps its answer and logs R31 (F8: rate limited)'
-foreach ($pair in @(@('ReasonPowerShellMissing', 'PowerShell 7 not found'), @('ReasonPowerShellUnprotected', 'PowerShell 7 is not protected'), @('ReasonPowerShellTooOld', '" found; " + MinimumPowerShellMajor + "." +'),
+foreach ($pair in @(@('ReasonPowerShellMissing', 'PowerShell 7 not found'), @('ReasonPowerShellUnprotected', 'PowerShell 7 is not protected'), @('ReasonPowerShellUntrusted', 'PowerShell 7 is not trusted: '), @('ReasonPowerShellTooOld', '" found; " + MinimumPowerShellMajor + "." +'),
 		@('ReasonInstallationIncomplete', 'The installation is incomplete'), @('ReasonInstallationUnprotected', 'The installation is not protected'), @('ReasonTrustAnchor', 'The trust anchor HKLM'),
 		@('ReasonSignature', 'Trust mode Signature: the signature check failed'), @('ReasonFilesDiffer', 'Installed files do not match'), @('ReasonServiceStopping', 'The service is stopping'), @('ReasonDataFolderUnsafe', 'The data folder is not protected'))) {
 	Assert-True ($sourceText -match ('ReasonTag\(' + $pair[0] + '\)[^;]*' + [regex]::Escape($pair[1]))) "Reason codes: the log line '$($pair[1])' of RunScript has $($pair[0])"
@@ -3690,16 +3747,16 @@ foreach ($badKey in @($null, '', 'TEST\user', 's-1-5-21-1-2-3-1001')) {
 Assert-True ([string]$limitKey.Invoke($null, [object[]]@('S-1-5-21-1-2-3-1001')) -ceq 'S-1-5-21-1-2-3-1001') 'F8: the key of the per-user limits is the SID of the caller'
 Assert-True ($sourceText -notmatch '"user:" \+') 'F8: no limit uses a key built from the user name'
 
-# g) A problem of the checks before a start (CheckProblemReasons: R21 to R30, R32) reaches the audit log at most once per reason code and
+# g) A problem of the checks before a start (CheckProblemReasons: R21 to R30, R32, R42) reaches the audit log at most once per reason code and
 #    hour in total, in every scope (service and background check, request, action run, health run) and whatever its text (another script,
-#    file or run ID); every further line goes to the request log through the rate limit. Bound: 11 codes x 1 line an hour x at most 600
-#    characters (+ "...", the time stamp and the line end) = at most 11 x 626 bytes, about 7 KB an hour with ASCII text.
+#    file or run ID); every further line goes to the request log through the rate limit. Bound: 12 codes x 1 line an hour x at most 600
+#    characters (+ "...", the time stamp and the line end) = at most 12 x 626 bytes, about 7.5 KB an hour with ASCII text.
 $scopeField = [SelfX.SelfXService].GetField('logScope', $staticFlags)
 $checkProblemMethod = [SelfX.SelfXService].GetMethod('LogCheckProblem', $instanceFlags)
 $checkReasons = @([string[]][SelfX.SelfXService].GetField('CheckProblemReasons', $staticFlags).GetValue($null))
-$checkExpected = @(@('ReasonServiceStopping', 'ReasonDataFolderUnsafe', 'ReasonPowerShellMissing', 'ReasonPowerShellUnprotected', 'ReasonPowerShellTooOld', 'ReasonInstallationUnprotected',
+$checkExpected = @(@('ReasonServiceStopping', 'ReasonDataFolderUnsafe', 'ReasonPowerShellMissing', 'ReasonPowerShellUnprotected', 'ReasonPowerShellTooOld', 'ReasonPowerShellUntrusted', 'ReasonInstallationUnprotected',
 	'ReasonInstallationIncomplete', 'ReasonTrustAnchor', 'ReasonSignature', 'ReasonFilesDiffer', 'ReasonJobUnavailable') | ForEach-Object { [string][SelfX.SelfXService].GetField($_, $staticFlags).GetRawConstantValue() })
-Assert-True ($checkReasons.Count -eq 11 -and (@($checkReasons | Sort-Object) -join ',') -ceq (@($checkExpected | Sort-Object) -join ',')) "F8: the budget of the audit log holds the 11 fixed codes of the checks before a start ($($checkReasons -join ','))"
+Assert-True ($checkReasons.Count -eq 12 -and (@($checkReasons | Sort-Object) -join ',') -ceq (@($checkExpected | Sort-Object) -join ',')) "F8: the budget of the audit log holds the 12 fixed codes of the checks before a start ($($checkReasons -join ','))"
 Assert-True ([TimeSpan][SelfX.SelfXService].GetField('CheckProblemRepeatInterval', $staticFlags).GetValue($null) -eq [TimeSpan]::FromHours(1)) 'F8: one line per code and hour in the audit log'
 Assert-True ($null -eq [SelfX.SelfXService].GetField('MaxCheckProblemTexts', $staticFlags) -and $sourceText -notmatch 'checkProblemLogged\.Clear\(\)' -and $sourceText -match 'void LogCheckProblem\(string reasonCode, string message\)') 'F8: the budget is keyed by the fixed code only (no table of texts) and is never cleared'
 $f8MaxLine = 21 + [int][SelfX.SelfXService].GetField('MaxLogMessageLength', $staticFlags).GetValue($null) + 3 + 2
@@ -3727,14 +3784,14 @@ foreach ($minute in 0..11) {
 $hourAudit = Get-F8ProblemLines (Get-F8Since $f8AuditLog $auditBefore)
 $hourGrowth = (Get-F8Length $f8AuditLog) - $auditBefore
 $hourCodes = @($hourAudit | ForEach-Object { [regex]::Match($_, '\[(R\d\d)\]').Groups[1].Value } | Sort-Object -Unique)
-Assert-True ($hourAudit.Count -eq 11 -and $hourCodes.Count -eq 11 -and @($hourAudit | Where-Object { $_ -notmatch 'Check problem m0-0-1 ' }).Count -eq 0) "F8 (objection 1): 1056 check problems of one hour in every scope give 11 lines in the audit log, the first of each code ($($hourAudit.Count) lines)"
-Assert-True ($hourGrowth -le 11 * $f8MaxLine -and $hourGrowth -le 7KB) "F8 (objection 1): the check problems of one hour add at most 11 x $f8MaxLine bytes to the audit log ($hourGrowth bytes)"
+Assert-True ($hourAudit.Count -eq 12 -and $hourCodes.Count -eq 12 -and @($hourAudit | Where-Object { $_ -notmatch 'Check problem m0-0-1 ' }).Count -eq 0) "F8 (objection 1): 1056 check problems of one hour in every scope give 12 lines in the audit log, the first of each code ($($hourAudit.Count) lines)"
+Assert-True ($hourGrowth -le 12 * $f8MaxLine -and $hourGrowth -le 7.5KB) "F8 (objection 1): the check problems of one hour add at most 12 x $f8MaxLine bytes to the audit log ($hourGrowth bytes)"
 Assert-True ((Get-F8ProblemLines (Get-F8Since $f8RequestLog $requestBefore)).Count -eq 12 * $f8MaxRejected) "F8 (objection 1): the further check problems are in the request log, $f8MaxRejected lines a minute"
 $auditBefore = Get-F8Length $f8AuditLog
 Set-F8Clock $f8HourStart.AddMinutes(60)
 Reset-F8Window
 Invoke-F8Problems $sidService 'next'
-Assert-True ((Get-F8ProblemLines (Get-F8Since $f8AuditLog $auditBefore)).Count -eq 11) 'F8: one hour after its last line each code reaches the audit log once more'
+Assert-True ((Get-F8ProblemLines (Get-F8Since $f8AuditLog $auditBefore)).Count -eq 12) 'F8: one hour after its last line each code reaches the audit log once more'
 $auditBefore = Get-F8Length $f8AuditLog
 Set-F8Clock $f8HourStart.AddMinutes(200)
 Reset-F8Window
@@ -4865,6 +4922,30 @@ $checkRights = [SelfX.SelfXService].GetMethod('CheckInstallationRights', $instan
 Assert-True ($null -ne $installMethod -and $null -ne $checkRights) 'S1: the service has the rights check of the installation'
 $runScriptStart = $sourceText.IndexOf('string RunScript(')
 $runScriptBody = $sourceText.Substring($runScriptStart, $sourceText.IndexOf('string StartScript(') - $runScriptStart)
+# R42: the signature of PowerShell 7 is read at a handle without write and delete sharing, after the rights check, and that handle stays
+# open around the checks of the installation and the start (RunCheckedScript); a failure starts nothing.
+$pinAt = $runScriptBody.IndexOf('pinnedPowerShell = new FileStream(powershell, FileMode.Open, FileAccess.Read, FileShare.Read)')
+$signedAt = $runScriptBody.IndexOf('IsPowerShellSigned(powershell, pinnedPowerShell, out signatureReason)')
+$runAt = $runScriptBody.IndexOf('return RunCheckedScript(')
+$disposeAt = $runScriptBody.IndexOf('finally { pinnedPowerShell.Dispose(); }')
+Assert-True ($runScriptBody.IndexOf('IsPowerShellProtected(powershell') -lt $pinAt -and $pinAt -lt $signedAt -and $signedAt -lt $runAt -and $runAt -lt $disposeAt) 'R42: RunScript checks the signature of PowerShell 7 at its pinned handle after the rights and before the start, and closes the handle afterwards'
+Assert-True ($runScriptBody.LastIndexOf('return "ERROR PowerShell 7 is not trusted";') -gt $signedAt -and $runScriptBody.LastIndexOf('SecurityEvent(EventPowerShellUnprotected') -gt $signedAt) 'R42: a refused signature answers an error and writes event 4003'
+# The job handle is a SafeHandle: no raw IntPtr of the job, closed by the runtime only; the stop marks the job before it ends it.
+Assert-True ($sourceText.Contains('internal sealed class SafeJobHandle : SafeHandleZeroOrMinusOneIsInvalid') -and $sourceText -notmatch 'IntPtr handle;\s*\r?\n\s*ChildJob\(' -and $sourceText -notmatch 'CloseHandle\(job\)' -and $sourceText -notmatch 'IntPtr job = CreateJobObjectW' -and $sourceText.Contains('static extern SafeJobHandle CreateJobObjectW(')) 'Job: the handle of the job object is a SafeHandle'
+Assert-True ($sourceText.Contains('AssignProcessToJobObject(handle, process.SafeHandle)')) 'Job: the process joins with its SafeHandle'
+$endJobsBody = $sourceText.Substring($sourceText.IndexOf('void EndRunJobs()'), 400)
+Assert-True ($endJobsBody.Contains('job.TerminateForStop();') -and -not $endJobsBody.Contains('job.Terminate();')) 'Job: the stop of the service marks every job it ends'
+$stoppedAt = $sourceText.IndexOf('else if (result != "DONE 0" && runJob.EndedByStop)')
+Assert-True ($stoppedAt -gt 0 -and $stoppedAt -lt $sourceText.IndexOf('else if (result == "DONE 0")') -and $sourceText.Substring($stoppedAt, 600).Contains('ActionEventFields(EventActionFailed, scriptName, ServiceStoppedResult, EventNoValue,')) '4012: a run that the stop ended reports ServiceStopped without an exit code; a run that ended with 0 stays a success'
+$childJobType = [SelfX.SelfXService].GetNestedType('ChildJob', [Reflection.BindingFlags]'NonPublic,Public')
+$job = $childJobType.GetMethod('Create').Invoke($null, @())
+Assert-True ($null -ne $job -and -not $job.EndedByStop -and $job.ActiveProcesses() -eq 0) 'Job: a new job has no process and is not ended by the stop'
+Assert-True ($job.TerminateForStop() -and $job.EndedByStop) 'Job: TerminateForStop ends the job and marks it'
+Assert-True (-not $job.Terminate() -and $job.ActiveProcesses() -eq -1) 'Job: a closed job is not ended twice and has no count'
+$probe = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\cmd.exe') -ArgumentList '/c', 'exit 0' -WindowStyle Hidden -PassThru
+try { Assert-True (-not $job.Add($probe)) 'Job: no process joins a closed job' } finally { $probe.WaitForExit(5000) | Out-Null; $probe.Dispose() }
+$job2 = $childJobType.GetMethod('Create').Invoke($null, @())
+Assert-True ($job2.Terminate() -and -not $job2.EndedByStop) 'Job: an end that is not the stop leaves the mark off'
 Assert-True ($runScriptBody.IndexOf('IsPowerShellProtected(powershell') -gt 0 -and $runScriptBody.IndexOf('IsPowerShellProtected(powershell') -lt $runScriptBody.IndexOf('CheckInstallationRights(scriptName)') -and $runScriptBody.IndexOf('CheckInstallationRights(scriptName)') -lt $runScriptBody.IndexOf('CheckInstalledFiles(scriptName, scriptPath, out pinned)')) 'S1: RunScript checks the installation after PowerShell 7 and before the file check'
 Assert-True (([regex]::Matches($sourceText, '\bRunScript\(')).Count -eq 5 -and ([regex]::Matches($sourceText, '\bStartScript\(powershell')).Count -eq 1) 'S1: RUN, APPRETRY, HEALTH and the background check start only through RunScript (four calls), StartScript only from RunScript'
 $checkRightsStart = $sourceText.IndexOf('bool CheckInstallationRights(')
