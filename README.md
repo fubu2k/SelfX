@@ -21,9 +21,17 @@ It needs no cloud backend of its own.
 
 ## How it looks
 
+SelfX has a light and a dark look. You switch between them in the settings, and there you also pick the accent
+color, pink or blue. The picture at the top shows the light look with pink. Here is the dark look with blue:
+
+![Troubleshooting page in the dark look with a blue accent](docs/images/selfx-home-dark-blue-en.png)
+
 | Confirm first | It worked | It did not work |
 |---|---|---|
 | ![Confirmation of an action with what happens, what stays unchanged, what can be lost and how long it takes](docs/images/selfx-confirm-inline-en.png) | ![Result of a solution: That worked, with the steps confirmed, running and result](docs/images/selfx-result-success-en.png) | ![Result of a solution: That did not work, with the error code and the buttons Create ticket and Try again](docs/images/selfx-result-failed-en.png) |
+
+The window is what users see. The package wizard is for IT teams: it builds the Intune package, and each of its
+pages explains the fields it asks for.
 
 | Device status | Package wizard with explanations |
 |---|---|
