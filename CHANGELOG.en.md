@@ -183,6 +183,32 @@ workflow checks that tag and `Version.txt` match.
   with the rejected requests, no event) instead of a `Listener error` line. A program that connects and closes in a loop no longer
   keeps the window and the status icon away from the service. Event 4001 still means that the name was taken before the service
   could create its first instance. Not tried on a device (the automatic tests ran).
+- A repair of the device status as SYSTEM no longer starts while its check is switched off. Before, a user could start the repair
+  of the check IME, Defender or BitLocker through the service although the policy (`Health_IME`, `Health_Defender`,
+  `Health_BitLocker` = 0) or `Enabled="false"` in `Health_Config.xml` had switched that check off and the window showed no repair.
+  The service now uses the same rule as the window: the policy first, then the file. Changed behaviour: a value of these three
+  policies that is set but not valid, or a policy key that cannot be read, switches the check off for the service (fail closed); a
+  script that the catalogue also lists as a System action is not affected.
+- The detection (`Detection.ps1`) writes its log line only while the install folder exists. It opens the log file first, then checks
+  `ProgramData\SelfX` and `Logs` again and reads the owner of the open file before it writes. Before, a folder swapped between the
+  check and the write was not seen. Changed behaviour: before the first installation and after an uninstallation the detection
+  writes no log.
+- `Uninstall.ps1` writes `Uninstall.log` only when `ProgramData\SelfX` and `Logs` are real folders that only SYSTEM and the
+  administrators can change. With `-RemoveLogs` the data folder is deleted also on a run that ends with 1618; before the retry a
+  standard user could create `Logs` and turn it into a link that the transcript of SYSTEM followed. Changed behaviour: such a run
+  writes no `Uninstall.log`.
+- *Send logs to support* reads the logs of a user from `Logs\Users\<SID>` only when that user owns the folder (the same rule as the
+  writer), and checks the owner of each log file at the open file before it reads it. Before, another local user could create the
+  folder of a SID first and place files of their choice in the report of that user.
+- Package wizard: the work folder of a build is created with rights for the own account, SYSTEM and the administrators only. The
+  work folder, the earlier output folder and the temporary payload are deleted without following a link, and only when no other
+  account can change them. Before, Windows PowerShell 5.1 followed a junction that another user of the build machine had planted in
+  the output folder and deleted files outside it. Changed behaviour: an output folder of an earlier version that other accounts can
+  change is not deleted; it is renamed to `.selfx-old-<id>` next to the output folder and a warning names it, to be checked and
+  deleted by hand. A new output folder can only be opened by the own account, SYSTEM and the administrators.
+- Not tried on a device: the detection and the uninstallation under Intune, a retry of the uninstallation after 1618 with a planted
+  folder, a report on a device with two users, and the wizard on a shared build machine (the automatic tests ran, in Windows
+  PowerShell 5.1 and PowerShell 7).
 
 ### For users
 

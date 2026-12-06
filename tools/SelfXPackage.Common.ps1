@@ -37,7 +37,7 @@
     Name    : SelfXPackage.Common.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.6
+    Version : 3.1.7
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -90,6 +90,8 @@
                                               (all .cs files in it, Get-SelfXProgramSourceFiles); Assert-SelfXProgramSources compares them with
                                               Bin\SelfX.Binaries.json (also a listed source of the folder that is missing); Test-SelfXPayloadFolder uses it and
                                               takes the required programs from the same list
+    3.1.7    2026-12-06  fubu2k               F4/F55: New-SelfXPrivateFolder (created with its protected rights in one step), Test-SelfXPrivateTree (no link, owner
+                                              and rights of every entry) and Remove-SelfXTreeNoLink (a link is removed, never followed; \\?\ paths)
 #>
 
 # R7: the programs of Bin and their sources (relative to the package folder, '/' as separator). A source is a file Service/<name>.cs or
@@ -154,6 +156,113 @@ $script:SelfXCodeFileNames = @(
 
 # One file name of a list: plain relative names, never '.' or '..' as a segment.
 $script:SelfXListedNamePattern = '^[A-Za-z0-9_][A-Za-z0-9_ .()\-]*(/[A-Za-z0-9_][A-Za-z0-9_ .()\-]*)*$'
+
+# F4/F55: folders of the build machine. Another account of the machine may be able to write next to the output folder (for example in a folder
+# made below C:\ or on a share) and plant a junction in a tree that the tools delete later; Remove-Item -Recurse -Force of Windows PowerShell
+# 5.1 follows it. The tools therefore create their folders private from the first moment and delete only private trees, without following a
+# link. Accounts by SID: the account of this process, SYSTEM (S-1-5-18) and the administrators (S-1-5-32-544).
+function Get-SelfXPrivateTreeSids {
+    return @([Security.Principal.WindowsIdentity]::GetCurrent().User.Value, 'S-1-5-18', 'S-1-5-32-544')
+}
+
+# Owner and rights of one file or folder, read for the item itself (a link is not followed by the callers: they refuse it before).
+function Get-SelfXItemSecurity {
+    param([Parameter(Mandatory = $true)][IO.FileSystemInfo]$Item)
+    $sections = [Security.AccessControl.AccessControlSections]'Owner, Access'
+    if ($PSVersionTable.PSEdition -eq 'Core') {
+        if ($Item -is [IO.DirectoryInfo]) { return [IO.FileSystemAclExtensions]::GetAccessControl([IO.DirectoryInfo]$Item, $sections) }
+        return [IO.FileSystemAclExtensions]::GetAccessControl([IO.FileInfo]$Item, $sections)
+    }
+    if ($Item -is [IO.DirectoryInfo]) { return [IO.Directory]::GetAccessControl($Item.FullName, $sections) }
+    return [IO.File]::GetAccessControl($Item.FullName, $sections)
+}
+
+# True when the folder and every entry below it is no link (junction, symbolic link, other reparse point), is owned by the account of this
+# process, SYSTEM or the administrators, and gives no other SID a right to change it (write, append, delete, change rights or owner; the generic
+# rights too; every allow rule counts). Links are never followed. A tree that cannot be read completely is not private.
+function Test-SelfXPrivateTree {
+    param([Parameter(Mandatory = $true)][string]$Path)
+    try {
+        $trusted = Get-SelfXPrivateTreeSids
+        $root = New-Object IO.DirectoryInfo ('\\?\' + [IO.Path]::GetFullPath($Path).TrimEnd('\'))
+        if (-not $root.Exists) { return $false }
+        $pending = New-Object 'System.Collections.Generic.Stack[IO.FileSystemInfo]'
+        $pending.Push($root)
+        while ($pending.Count -gt 0) {
+            $item = $pending.Pop()
+            if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }
+            $acl = Get-SelfXItemSecurity -Item $item
+            $owner = $acl.GetOwner([Security.Principal.SecurityIdentifier])
+            if ($null -eq $owner -or $trusted -notcontains $owner.Value) { return $false }
+            foreach ($rule in $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
+                if ($rule.AccessControlType -ne [Security.AccessControl.AccessControlType]::Allow) { continue }
+                # WriteData, AppendData, WriteExtendedAttributes, DeleteSubdirectoriesAndFiles, WriteAttributes, Delete, ChangePermissions,
+                # TakeOwnership and the generic rights MAXIMUM_ALLOWED, GENERIC_ALL, GENERIC_WRITE.
+                if (([int]$rule.FileSystemRights -band 0x520D0156) -eq 0) { continue }
+                if ($trusted -contains $rule.IdentityReference.Value) { continue }
+                return $false
+            }
+            if ($item -is [IO.DirectoryInfo]) { foreach ($child in $item.EnumerateFileSystemInfos()) { $pending.Push($child) } }
+        }
+        return $true
+    } catch { return $false }
+}
+
+# Creates a new folder that only the account of this process, SYSTEM and the administrators can open (protected, inherited by everything below
+# it). The folder gets these rights when it is created (no moment with the rights of the parent). Stops when the path exists or the new folder
+# is not private (for example when another account created the name first).
+function New-SelfXPrivateFolder {
+    param([Parameter(Mandatory = $true)][string]$Path)
+    $full = [IO.Path]::GetFullPath($Path).TrimEnd('\')
+    if (Test-Path -LiteralPath $full) { throw "The folder exists already: $full" }
+    $security = New-Object Security.AccessControl.DirectorySecurity
+    $security.SetAccessRuleProtection($true, $false)
+    $inherit = [Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit'
+    foreach ($sid in (Get-SelfXPrivateTreeSids)) {
+        $identity = New-Object Security.Principal.SecurityIdentifier $sid
+        $rule = New-Object Security.AccessControl.FileSystemAccessRule($identity, [Security.AccessControl.FileSystemRights]::FullControl, $inherit, [Security.AccessControl.PropagationFlags]::None, [Security.AccessControl.AccessControlType]::Allow)
+        $security.AddAccessRule($rule)
+    }
+    if ($PSVersionTable.PSEdition -eq 'Core') { $null = [IO.FileSystemAclExtensions]::Create((New-Object IO.DirectoryInfo $full), $security) }
+    else { $null = [IO.Directory]::CreateDirectory($full, $security) }
+    if (-not (Test-SelfXPrivateTree -Path $full)) { throw "The folder is not private (another account owns it or may change it): $full" }
+    return $full
+}
+
+# Deletes a folder and everything below it without following a link: a junction or symbolic link below it is removed itself (its target stays);
+# only real folders are entered. Full paths with the \\?\ prefix, so Windows does not change a name with trailing spaces or dots. Use it only
+# for a tree that Test-SelfXPrivateTree accepted: there no other account can swap a folder for a link between the listing and the delete.
+function Remove-SelfXTreeNoLink {
+    param([Parameter(Mandatory = $true)][string]$Path)
+    if ($Path -notmatch '^[A-Za-z]:\\[^\\]') { throw "Only a full local path below a drive root is deleted: $Path" }
+    $full = [IO.Path]::GetFullPath($Path).TrimEnd('\')
+    $root = New-Object IO.DirectoryInfo ('\\?\' + $full)
+    if (-not $root.Exists) {
+        $file = New-Object IO.FileInfo ('\\?\' + $full)
+        if ($file.Exists) { throw "The path is a file, not a folder: $full" }
+        return
+    }
+    if ($root.Attributes -band [IO.FileAttributes]::ReparsePoint) { [IO.Directory]::Delete($root.FullName); return }
+    $folders = New-Object System.Collections.Generic.List[string]
+    $pending = New-Object 'System.Collections.Generic.Stack[string]'
+    $pending.Push($root.FullName)
+    while ($pending.Count -gt 0) {
+        $folder = $pending.Pop()
+        $folders.Add($folder)
+        foreach ($child in (New-Object IO.DirectoryInfo $folder).EnumerateFileSystemInfos()) {
+            $isFolder = [bool]($child.Attributes -band [IO.FileAttributes]::Directory)
+            if ($child.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                if ($isFolder) { [IO.Directory]::Delete($child.FullName) } else { [IO.File]::Delete($child.FullName) }
+                continue
+            }
+            if ($isFolder) { $pending.Push($child.FullName); continue }
+            if ($child.Attributes -band [IO.FileAttributes]::ReadOnly) { $child.Attributes = $child.Attributes -band (-bnot [IO.FileAttributes]::ReadOnly) }
+            [IO.File]::Delete($child.FullName)
+        }
+    }
+    # A folder is listed before the folders below it: delete in the opposite order, each one empty (not recursive).
+    for ($i = $folders.Count - 1; $i -ge 0; $i--) { [IO.Directory]::Delete($folders[$i], $false) }
+}
 
 # Starts a program (Windows PowerShell 5.1) as a child process and waits for it. The child gets no PSModulePath: a PowerShell 7 session hands its
 # own module folders on, and Windows PowerShell 5.1 then loads modules it cannot use (Get-FileHash is not found). Without the variable Windows

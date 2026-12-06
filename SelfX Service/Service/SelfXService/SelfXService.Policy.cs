@@ -51,7 +51,12 @@ namespace SelfX
         const int EventPolicyUnsafe = 4019;
         static readonly Regex PolicyActionIdPattern = new Regex(@"^[A-Za-z0-9_-]{1,64}\z", RegexOptions.CultureInvariant);
         // The values that the service reads (Service = $true in Sources\SelfXPolicy.ps1; Test-Policy.ps1 compares both lists).
-        internal static readonly string[] PolicyServiceValueNames = { "Log_Retention_Days", "EventLog_CallerSid", "TerminalServer_Health", "Health_Inventory", "DebugUntilUtc" };
+        internal static readonly string[] PolicyServiceValueNames = { "Log_Retention_Days", "EventLog_CallerSid", "TerminalServer_Health", "Health_Inventory", "DebugUntilUtc", "Health_IME", "Health_BitLocker", "Health_Defender" };
+        // F22: the checks that an administrator can switch off (policy Health_<Id> = 0 or <Id Enabled="false" /> in Health_Config.xml). A
+        // remediation with such an Id is not offered by the window while its check is off, so the service does not start it either.
+        internal static readonly string[] HealthSwitchIds = { "IME", "Defender", "BitLocker" };
+        // F22: value of HealthSwitches for a policy value that is set but not a REG_DWORD 0 or 1 (the check counts as off, fail closed).
+        const int PolicySwitchInvalid = -2;
         // The first time the service saw DebugUntilUtc of the policy (Cache, SYSTEM and administrators only, text "<value>\n<time>"). A group
         // policy or Intune writes the key again and again, so the last change of the key cannot bound the debug mode as it does for the
         // diagnostics key. Without this record the debug mode of the policy stays off (fail closed).
@@ -93,6 +98,11 @@ namespace SelfX
             // null = not set; otherwise a time in the form yyyy-MM-ddTHH:mm:ssZ.
             public string DebugUntil;
             public List<string> Blocked = new List<string>();
+            // F22: Health_IME, Health_Defender, Health_BitLocker by the Id of the check: 0 = off, 1 = on, PolicySwitchInvalid = set but not
+            // valid; a missing value is not in the list (the file applies).
+            public Dictionary<string, int> HealthSwitches = new Dictionary<string, int>(StringComparer.Ordinal);
+            // F22: the key exists but could not be read; a switch of a check then counts as off (fail closed).
+            public bool ReadFailed;
             // Values that are not used (name and reason, never the value).
             public List<string> Problems = new List<string>();
         }
@@ -135,6 +145,12 @@ namespace SelfX
                     if (TryReadPolicyNumber(key, "Log_Retention_Days", 1, 3650, policy.Problems, out number)) policy.LogRetentionDays = number;
                     if (TryReadPolicyNumber(key, EventCallerSidSetting, 0, 1, policy.Problems, out number)) policy.EventLogCallerSid = number;
                     if (TryReadPolicyNumber(key, "Health_Inventory", 0, 1, policy.Problems, out number)) policy.Inventory = number;
+                    foreach (string id in HealthSwitchIds)
+                    {
+                        int problemsBefore = policy.Problems.Count;
+                        if (TryReadPolicyNumber(key, "Health_" + id, 0, 1, policy.Problems, out number)) policy.HealthSwitches[id] = number;
+                        else if (policy.Problems.Count > problemsBefore) policy.HealthSwitches[id] = PolicySwitchInvalid;
+                    }
                     string text;
                     if (TryReadPolicyText(key, "TerminalServer_Health", policy.Problems, out text))
                     {
@@ -151,7 +167,7 @@ namespace SelfX
             }
             catch (Exception ex)
             {
-                policy = new PolicySnapshot();
+                policy = new PolicySnapshot { ReadFailed = true };
                 policy.Problems.Add("the key cannot be read (" + ex.GetType().Name + "), no value is used");
             }
             return policy;
@@ -327,6 +343,30 @@ namespace SelfX
                 if (script != null && string.Equals(script.InnerText.Trim(), scriptName, StringComparison.OrdinalIgnoreCase)) return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// F22: true when the check of a remediation Id is switched off, the same rule as the window (Add-SelfXPolicyToConfig, then
+        /// Test-SelfXHealthSwitchOn): only IME, Defender and BitLocker can be switched off. A protected policy decides first: Health_<Id> = 0
+        /// is off and 1 is on; a value that is set but not valid, or a key that cannot be read (also while group policy writes it), is off
+        /// (fail closed). Without a policy value the file decides: exactly one element &lt;Id Enabled="false" /&gt; is off; a missing element,
+        /// a missing or other value and more than one element are on (the window shows the check and offers its repair then). An unprotected
+        /// policy is not used (no policy applies, as for BlockedActions).
+        /// </summary>
+        static bool IsHealthCheckSwitchedOff(string id, XmlDocument health, PolicySnapshot policy)
+        {
+            if (Array.IndexOf(HealthSwitchIds, id) < 0) return false;
+            if (policy != null && !policy.Unsafe)
+            {
+                if (policy.ReadFailed) return true;
+                int value;
+                if (policy.HealthSwitches.TryGetValue(id, out value)) return value != 1;
+            }
+            if (health == null) return false;
+            XmlNodeList nodes = health.SelectNodes("/HealthConfig/" + id);
+            if (nodes.Count != 1) return false;
+            XmlElement element = nodes[0] as XmlElement;
+            return element != null && element.HasAttribute("Enabled") && element.GetAttribute("Enabled") == "false";
         }
 
         /// <summary>

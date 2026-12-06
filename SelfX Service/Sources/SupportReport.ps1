@@ -31,7 +31,7 @@
     Name    : SupportReport.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user)
-    Version : 3.1.6
+    Version : 3.1.7
 
 
     History:
@@ -56,6 +56,8 @@
     3.1.6    2026-12-04  fubu2k               R5b-R: the folder in the profile is refused when SelfX above Logs is a link, as by the writer (SelfXLog.ps1);
                                               Send-SelfXSupportReport -Mode (the window passes its mode: the background runspace has no
                                               SelfXEnvironment.ps1); without Get-SelfXUserLogOrder only the exact mode Client reads Logs\Users first
+    3.1.7    2026-12-06  fubu2k               F26: Logs\Users\<SID> is read only when that user owns the folder (as the writer); Read-SelfXUserLogText checks
+                                              the owner of the open file (and in PowerShell 7 its attributes) at the handle before it reads
 #>
 
 function ConvertTo-SelfXMailtoLink {
@@ -370,6 +372,13 @@ function Get-SelfXUserLogFiles {
     $folder = $(if ($Folder) { $Folder } else { Join-Path $UsersRoot $Sid })
     if (-not (Test-Path -LiteralPath $folder -PathType Container)) { return $files }
     if ((Get-Item -LiteralPath $folder -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { return $files }
+    # F26: the folder Logs\Users\<SID> is used only when this user owns it, the same rule as the writer (Get-SelfXUserLogFolder in
+    # SelfXLog.ps1). Another local user can create the folder of a SID before the SelfX of that user does; its content is never read.
+    if (-not $profileFolder) {
+        $folderOwner = ''
+        try { $folderOwner = Get-SelfXItemOwnerSid -Path $folder } catch { $folderOwner = '' }
+        if ($folderOwner -ne $Sid) { return $files }
+    }
     # R5b-R: the folder in the profile (SelfX\Logs) is refused when SelfX is a link, the same check as the writer (Get-SelfXLocalLogFolder).
     if ($profileFolder -and (([IO.File]::GetAttributes((Split-Path -Parent $folder))) -band [IO.FileAttributes]::ReparsePoint)) { return $files }
     $limit = (Get-Date).AddDays(-$Days)
@@ -396,9 +405,17 @@ function Get-SelfXUserLogFiles {
 
 function Read-SelfXUserLogText {
     # Reads a log file that may still be written (shared read), at most the last MaxBytes bytes, as text.
-    param([string]$Path, [long]$MaxBytes = 2MB)
+    # F26: checked at the open handle, not again by the path: owned by Sid and, where .NET offers it (PowerShell 7), a plain file. A file
+    # that was swapped after the listing (for example for a link to another file) is not read; the caller logs or shows the error.
+    param([string]$Path, [long]$MaxBytes = 2MB, [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value))
     $stream = [IO.FileStream]::new($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
     try {
+        if ($PSVersionTable.PSEdition -eq 'Core') {
+            $attributes = [IO.File]::GetAttributes($stream.SafeFileHandle)
+            if ($attributes -band ([IO.FileAttributes]::Directory -bor [IO.FileAttributes]::ReparsePoint)) { throw [Security.SecurityException]::new('The log file is not a plain file.') }
+            $acl = [IO.FileSystemAclExtensions]::GetAccessControl($stream)
+        } else { $acl = $stream.GetAccessControl() }
+        if ($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $Sid) { throw [Security.SecurityException]::new('The log file belongs to another account.') }
         $start = [Math]::Max(0, $stream.Length - $MaxBytes)
         [void]$stream.Seek($start, [IO.SeekOrigin]::Begin)
         $buffer = [byte[]]::new($stream.Length - $start)
@@ -440,7 +457,7 @@ function Add-SelfXUserLogsToReport {
             foreach ($log in $logs) {
                 if ($total -ge $totalLimit) { break }
                 try {
-                    $bytes = [Text.Encoding]::UTF8.GetBytes((Read-SelfXUserLogText -Path $log.Path))
+                    $bytes = [Text.Encoding]::UTF8.GetBytes((Read-SelfXUserLogText -Path $log.Path -Sid $Sid))
                     $entry = $archive.CreateEntry($log.Entry, [IO.Compression.CompressionLevel]::Optimal)
                     $stream = $entry.Open()
                     try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
@@ -455,7 +472,7 @@ function Add-SelfXUserLogsToReport {
         foreach ($log in $logs) {
             if ($total -ge $totalLimit) { [void]$section.AppendLine('[limit of 30 MB reached, further user logs not added]'); break }
             try {
-                $text = Read-SelfXUserLogText -Path $log.Path
+                $text = Read-SelfXUserLogText -Path $log.Path -Sid $Sid
                 [void]$section.AppendLine().AppendLine("----- $($log.Entry) -----").AppendLine($text)
                 $total += $text.Length
                 $added++

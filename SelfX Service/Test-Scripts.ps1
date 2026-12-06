@@ -12,7 +12,7 @@
     Also checks the headers, the logging and the catalog / Health_Config references of all scripts.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-Scripts.ps1
 .NOTES
-    Version: 3.1.5
+    Version: 3.1.6
     History:
     3.1.3  2026-12-03  fubu2k          B23: stubbed run of Check-Compliance.ps1 (Windows PowerShell 5.1): the line SELFX-CAUSES, its order and its place before the result line.
     3.1.2  2026-12-02  fubu2k          B1: with SelfX installed the detection check is reported as skipped instead of ending the run; the
@@ -52,6 +52,8 @@
                                        the caller and an app of another user (output and script log without name and user object ID, number 3), an
                                        unknown cache key (no path, exit 1), two detections (number, no name), an exception with a
                                        path (type only)
+    3.1.6  2026-12-06  fubu2k          F3: Detection.ps1 logs its result only while the install folder exists (without it, as on the CI runner, no
+                                       log line is expected)
 #>
 param([string]$SelfXInstallFolder = (Join-Path $env:ProgramFiles 'SelfX'))
 $ErrorActionPreference = 'Stop'
@@ -1627,7 +1629,10 @@ exit $LASTEXITCODE
 		$output = @(& $powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Detection.ps1') 2>&1)
 		# "Not detected" is exit code 0 without output (Intune and Configuration Manager read that as "not installed").
 		Assert-Equal "$LASTEXITCODE|$(@($output).Count)" '0|0' 'Detection: not installed here, exit 0 without output'
-		Assert-Equal ((Get-SandboxLog 'Detection') -match 'SelfX \d+\.\d+\.\d+: not detected') $true 'Detection: result logged'
+		# F3: the detection writes its log only while the install folder exists (before the first installation nothing is written).
+		# The child reads ProgramFiles itself (Windows sets it for every new process), so the real folder decides, not the parameter.
+		$expectLog = Test-Path -LiteralPath (Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'SelfX') -PathType Container
+		Assert-Equal ([bool]((Get-SandboxLog 'Detection') -match 'SelfX \d+\.\d+\.\d+: not detected')) $expectLog "Detection: result logged only with the install folder ($expectLog)"
 	}
 
 	$cache = Join-Path $sandbox 'Health.json'

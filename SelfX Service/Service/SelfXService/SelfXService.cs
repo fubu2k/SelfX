@@ -383,6 +383,10 @@ Notes:
                                               longer costs a pause of 1 s: the instance is reset with DisconnectNamedPipe and waits again at once
                                               (log line rate limited with the rejected requests, no event). Together with F9 the listener always
                                               holds an instance of its own; a client that connected early (ERROR_PIPE_CONNECTED) is served
+    3.1.1    2026-12-06  fubu2k               F22: a remediation of a check that is switched off (policy Health_IME, Health_Defender, Health_BitLocker = 0,
+                                              a policy value that is not valid or cannot be read, or <IME|Defender|BitLocker Enabled="false" /> in
+                                              Health_Config.xml) no longer makes its script a System action (IsHealthCheckSwitchedOff in
+                                              TryGetSystemAction and IsRemediationNeeded); PolicyServiceValueNames names the three values
 */
 
 using System;

@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.2.3
+    Version : 3.2.4
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -129,6 +129,9 @@
                                               return codes (guide.s2d: 1618 retry, a required app again within about 24 hours, where the reason is)
     3.2.3    2026-12-04  fubu2k               R4: question ShowSupportPhone (phone numbers in the help window, default yes) writes Show_Support_Phone; an answer
                                               file without it keeps yes. The summary says that policies (group policy or Intune) come before the answers
+    3.2.4    2026-12-06  fubu2k               F4/F55: the work folder is created private (New-SelfXPrivateFolder); the work folder, the earlier output folder and the
+                                              temporary payload are deleted only when no other account can change them (Test-SelfXPrivateTree), without
+                                              following a link (Remove-SelfXTreeNoLink); otherwise they stay and a warning names them. No recursive delete by path
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -1847,6 +1850,19 @@ function Get-WizardPayloadVersion {
     return ''
 }
 
+# F4/F55: deletes a folder of the build only when no other account can change it (Test-SelfXPrivateTree), without following a link
+# (Remove-SelfXTreeNoLink). A folder that another account can change (for example an output folder of a version before 3.1.2 below C:\) stays
+# where it is; the warning names it so the operator can check and delete it. Never stops the build.
+function Remove-WizardFolder {
+    param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][string]$Kind)
+    if (-not (Test-SelfXPrivateTree -Path $Path)) {
+        Write-Warning "The $Kind is not deleted because another account can change it or it holds a link. Check it and delete it by hand: $Path"
+        return $false
+    }
+    try { Remove-SelfXTreeNoLink -Path $Path; return $true }
+    catch { Write-Warning "The $Kind could not be deleted completely ($($_.Exception.Message)): $Path"; return $false }
+}
+
 function Test-WizardOutputFolder {
     # The output folder is new, empty or the result of an earlier run (it then has an answer file, Test-WizardAnswersFileName, or a folder
     # package); anything else is not touched. It must not be inside the payload and must not contain it.
@@ -1966,7 +1982,10 @@ function Invoke-SelfXPackageBuild {
     $tmp = Join-Path $work 'tmp'
     $backup = $null
     try {
-        New-Item -ItemType Directory -Path $out, $tmp -Force | Out-Null
+        # F4/F55: only this account, SYSTEM and the administrators can open the work folder from the first moment (the parent may let other
+        # accounts write); out and tmp inherit these rights, and so does the result that replaces the output folder.
+        $null = New-SelfXPrivateFolder -Path $work
+        New-Item -ItemType Directory -Path $out, $tmp | Out-Null
         $package = Join-Path $out 'package'
         # One test signature first: a time stamp service that does not answer stops the run at once with a plain text (instead of
         # failing every file of the package after its own wait).
@@ -2133,8 +2152,10 @@ function Invoke-SelfXPackageBuild {
         }
     }
     finally {
-        if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
-        if ($null -ne $backup -and (Test-Path -LiteralPath $backup)) { Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue }
+        # F4/F55: no Remove-Item -Recurse (Windows PowerShell 5.1 follows a junction). The work folder and the earlier output folder are deleted
+        # only when no other account can change them, and without following a link; otherwise they stay and a warning names them.
+        if (Test-Path -LiteralPath $work) { $null = Remove-WizardFolder -Path $work -Kind 'work folder' }
+        if ($null -ne $backup -and (Test-Path -LiteralPath $backup)) { $null = Remove-WizardFolder -Path $backup -Kind 'earlier output folder' }
     }
 }
 
@@ -2254,6 +2275,6 @@ function Invoke-SelfXWizardBuild {
                 -TimestampServer $TimestampServer -NoTimestamp:$NoTimestamp -AdditionalSigner $AdditionalSigner -OnProgress $OnProgress -Language $Language -ConfigureOnly:$ConfigureOnly -PackageKind $PackageKind)
     }
     finally {
-        if ($temporaryPayload -and (Test-Path -LiteralPath $temporaryPayload)) { Remove-Item -LiteralPath $temporaryPayload -Recurse -Force -ErrorAction SilentlyContinue }
+        if ($temporaryPayload -and (Test-Path -LiteralPath $temporaryPayload)) { $null = Remove-WizardFolder -Path $temporaryPayload -Kind 'temporary payload' }
     }
 }

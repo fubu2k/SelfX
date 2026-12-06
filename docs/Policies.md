@@ -165,6 +165,9 @@ Notes:
   problems*. In the delivered package no repair has a catalogue entry, so `BlockedActions` blocks none of them. Example: a company
   that adds the repair `IME` (`SelfX_Intune_RestartService.ps1`) to `Health_Config.xml` blocks it with `Q_Intune_Restart` or
   `D_Intune_Sync`. A whole check, with its repair, is switched off with `Health_IME`, `Health_BitLocker` or `Health_Defender`.
+  The service follows the same switch: while a check is off (by the policy or by `Enabled="false"` in `Health_Config.xml`), it
+  starts no repair of that check for any user. A value of these three that is set but not valid, or a policy key that cannot be
+  read, also counts as off for the service.
 - **Health checks.** Switching off BitLocker or Defender hides a security state in SelfX only. Intune compliance does not change.
 - **Detailed logging.** `User_Verbose_Log_Allowed` disabled greys out the switch *Detailed logging (24 hours)* of every user; an
   earlier choice is ignored.

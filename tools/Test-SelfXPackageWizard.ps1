@@ -17,7 +17,8 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.44.0
+    Version : 1.45.0
+    History : 1.45.0 (2026-12-06, fubu2k) F4/F55: New-SelfXPrivateFolder (protected rights from the first moment, an existing path is refused), Test-SelfXPrivateTree (private tree, a Users write rule on a file, a junction below it), Remove-SelfXTreeNoLink (a junction below the tree is removed and its target stays, a read-only file, a missing folder, a file, a relative path) and Remove-WizardFolder (a tree that Users may change stays, a warning names it); the wizard creates the work folder private and has no Remove-Item -Recurse (static)
     History : 1.44.0 (2026-12-05, fubu2k) R7: the fake payload lists every part of the service (folder Service\SelfXService) in SelfX.Binaries.json; a changed part and a part that the manifest does not list are refused
     History : 1.43.0 (2026-12-05, fubu2k) licence texts in every package: the full package has the nine licence texts in App\Licenses, the configuration package has them in Licenses at the top (same content as the payload) and Install.ps1 -ConfigOnly knows the same names; a payload without a licence text (file and list entry removed) is refused; Convert-SelfXPackageToConfigOnly refuses a missing, an unexpected or a sub folder entry in App\Licenses and a folder Licenses at the top
     History : 1.42.0 (2026-12-04, fubu2k) R4-R: question ShowSupportPhone (yes/no, default yes, always asked, writes Show_Support_Phone; an answer file without it keeps True, no writes False and keeps the phone number, another value stops the build; texts in en and de; page Support after SupportPhone); the summary in the console and in the window says that a policy comes before the answers (en and de)
@@ -2074,6 +2075,67 @@ foreach ($culture in 'de', 'en') {
     }
 }
 Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
+
+# F4/F55: folders of the build machine are created private and deleted without following a link. Rights are set with icacls in a test folder
+# only (this account owns it; no administrator rights needed).
+Write-Host 'F4/F55 private folders and link-safe delete'
+$privateRoot = Join-Path ([IO.Path]::GetTempPath()) ('SelfX-PrivateTree-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$icaclsExe = Join-Path ([Environment]::SystemDirectory) 'icacls.exe'
+[void][IO.Directory]::CreateDirectory($privateRoot)
+try {
+    $tree = Join-Path $privateRoot 'tree'
+    Assert ((New-SelfXPrivateFolder -Path $tree) -eq $tree) 'F4: New-SelfXPrivateFolder returns the full path'
+    Assert (Test-SelfXPrivateTree -Path $tree) 'F4: a new private folder passes Test-SelfXPrivateTree'
+    Assert-Throws { New-SelfXPrivateFolder -Path $tree } 'F4: New-SelfXPrivateFolder refuses a path that exists'
+    $security = Get-SelfXItemSecurity -Item (New-Object IO.DirectoryInfo $tree)
+    Assert ($security.AreAccessRulesProtected) 'F4: the private folder does not inherit the rights of its parent'
+    $sids = @($security.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique)
+    Assert (($sids -join ';') -eq ((@([Security.Principal.WindowsIdentity]::GetCurrent().User.Value, 'S-1-5-18', 'S-1-5-32-544') | Sort-Object -Unique) -join ';')) 'F4: only this account, SYSTEM and the administrators have rights on the private folder'
+    [void][IO.Directory]::CreateDirectory((Join-Path $tree 'sub\deeper'))
+    [IO.File]::WriteAllText((Join-Path $tree 'sub\deeper\file.txt'), 'x')
+    [IO.File]::WriteAllText((Join-Path $tree 'readonly.txt'), 'x')
+    (Get-Item -LiteralPath (Join-Path $tree 'readonly.txt')).IsReadOnly = $true
+    Assert (Test-SelfXPrivateTree -Path $tree) 'F4: files and folders below a private folder inherit its rights'
+    $null = & $icaclsExe (Join-Path $tree 'sub\deeper\file.txt') /grant '*S-1-5-32-545:(M)' 2>&1
+    Assert (-not (Test-SelfXPrivateTree -Path $tree)) 'F4: a file below the tree that Users may change makes the tree not private'
+    $null = & $icaclsExe (Join-Path $tree 'sub\deeper\file.txt') /remove:g '*S-1-5-32-545' 2>&1
+    Assert (Test-SelfXPrivateTree -Path $tree) 'F4: the tree is private again without the Users rule'
+    $outside = Join-Path $privateRoot 'outside'
+    [void][IO.Directory]::CreateDirectory($outside)
+    [IO.File]::WriteAllText((Join-Path $outside 'keep.txt'), 'keep')
+    $null = New-Item -ItemType Junction -Path (Join-Path $tree 'sub\link') -Value $outside
+    Assert (-not (Test-SelfXPrivateTree -Path $tree)) 'F4: a junction below the tree makes the tree not private'
+    Assert (-not (Test-SelfXPrivateTree -Path (Join-Path $privateRoot 'missing'))) 'F4: a missing folder is not private'
+    Remove-SelfXTreeNoLink -Path $tree
+    Assert (-not (Test-Path -LiteralPath $tree)) 'F4: Remove-SelfXTreeNoLink deletes the tree with a read-only file'
+    Assert ((Test-Path -LiteralPath (Join-Path $outside 'keep.txt')) -and [IO.File]::ReadAllText((Join-Path $outside 'keep.txt')) -eq 'keep') 'F4: the target of a junction below the tree stays'
+    Remove-SelfXTreeNoLink -Path $tree
+    Assert (-not (Test-Path -LiteralPath $tree)) 'F4: Remove-SelfXTreeNoLink of a missing folder does nothing'
+    Assert-Throws { Remove-SelfXTreeNoLink -Path (Join-Path $outside 'keep.txt') } 'F4: Remove-SelfXTreeNoLink refuses a file'
+    $rootLink = Join-Path $privateRoot 'rootlink'
+    $null = New-Item -ItemType Junction -Path $rootLink -Value $outside
+    Remove-SelfXTreeNoLink -Path $rootLink
+    Assert ((-not (Test-Path -LiteralPath $rootLink)) -and (Test-Path -LiteralPath (Join-Path $outside 'keep.txt'))) 'F4: a junction as the folder itself is removed, its target stays'
+    # Remove-WizardFolder: a folder that Users may change (an output folder made below C:\, as before 3.1.2) stays and a warning names it.
+    $shared = Join-Path $privateRoot 'shared'
+    [void][IO.Directory]::CreateDirectory((Join-Path $shared 'package'))
+    $null = & $icaclsExe $shared /grant '*S-1-5-32-545:(OI)(CI)M' 2>&1
+    $warnings = @()
+    $removed = Remove-WizardFolder -Path $shared -Kind 'earlier output folder' -WarningVariable warnings -WarningAction SilentlyContinue
+    Assert (($removed -eq $false) -and (Test-Path -LiteralPath (Join-Path $shared 'package'))) 'F55: Remove-WizardFolder leaves a folder that Users may change'
+    Assert (@($warnings).Count -eq 1 -and "$($warnings[0])".Contains($shared)) 'F55: the warning names the folder that stays'
+    $own = Join-Path $privateRoot 'own'
+    $null = New-SelfXPrivateFolder -Path $own
+    [IO.File]::WriteAllText((Join-Path $own 'a.txt'), 'a')
+    Assert ((Remove-WizardFolder -Path $own -Kind 'work folder') -eq $true -and -not (Test-Path -LiteralPath $own)) 'F55: Remove-WizardFolder deletes a private folder'
+    Assert-Throws { Remove-SelfXTreeNoLink -Path 'relative\folder' } 'F4: Remove-SelfXTreeNoLink refuses a path that is not below a drive root'
+} finally {
+    foreach ($link in @((Join-Path $privateRoot 'rootlink'), (Join-Path $privateRoot 'tree\sub\link'))) { if (Test-Path -LiteralPath $link) { [IO.Directory]::Delete($link) } }
+    Remove-Item -LiteralPath $privateRoot -Recurse -Force -ErrorAction SilentlyContinue
+}
+$wizardText = [IO.File]::ReadAllText((Join-Path $WizardFolder 'SelfXWizard.ps1'))
+Assert ($wizardText -notmatch '(?m)^(?![ \t]*#)[^\r\n#]*Remove-Item[^\r\n]*-Recurse') 'F4/F55: the wizard has no Remove-Item -Recurse (outside comments)'
+Assert ($wizardText.IndexOf('$null = New-SelfXPrivateFolder -Path $work') -ge 0 -and $wizardText.IndexOf('$null = New-SelfXPrivateFolder -Path $work') -lt $wizardText.IndexOf('New-Item -ItemType Directory -Path $out, $tmp')) 'F55: the work folder is created private before out and tmp'
 
 # B9: the documentation names the number of the ASR exclusions that the code has.
 $asrCount = @($script:SelfXAsrExclusionFiles).Count

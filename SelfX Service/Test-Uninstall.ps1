@@ -17,7 +17,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.10
+    Version : 3.1.11
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -46,6 +46,8 @@
                                               all without the helper or when the user data could not be removed; no Remove-SelfXTree (delete by path)
                                               any more, its tests are covered by Test-SafeDelete.ps1 (junction inside, junction as the folder, missing folder).
     3.1.10   2026-12-06  fubu2k               F9: HKLM\SOFTWARE\SelfX\Service (key of the published pipe name) is removed in the 64-bit view (static check).
+    3.1.11   2026-12-06  fubu2k               F25: Test-SelfXUninstallLogFolder in a test folder (protected, Users write rule, junction, missing) and
+                                              Start-Transcript only after the check of ProgramData\SelfX and Logs (static check).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -261,6 +263,44 @@ try {
 	}
 	Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }
+
+# F25: Uninstall.log is written only into protected folders. -RemoveLogs deletes ProgramData\SelfX also on a run that ends with 1618; before
+# the retry a standard user can create Logs and turn it into a link. Rights are set with icacls on the test folder only (no administrator
+# rights needed).
+$logFolderDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Test-SelfXUninstallLogFolder' }, $true)
+Assert-Equal ($null -ne $logFolderDefinition) $true 'F25: Uninstall.ps1 defines Test-SelfXUninstallLogFolder'
+if ($logFolderDefinition) {
+	. ([scriptblock]::Create($logFolderDefinition.Extent.Text))
+	$temp = Join-Path ([IO.Path]::GetTempPath()) ('SelfX-UninstallLog-' + [guid]::NewGuid().ToString('N'))
+	try {
+		$icaclsExe = Join-Path ([Environment]::SystemDirectory) 'icacls.exe'
+		$me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+		$dataRoot = Join-Path $temp 'SelfX'
+		$logs = Join-Path $dataRoot 'Logs'
+		[void][IO.Directory]::CreateDirectory($logs)
+		$null = & $icaclsExe $dataRoot /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' "*$($me):(OI)(CI)F" 2>&1
+		Assert-Equal $LASTEXITCODE 0 'F25: the rights of the test data folder are set'
+		Assert-Equal (Test-SelfXUninstallLogFolder -Path $dataRoot) $true 'F25: a protected data folder of this account passes'
+		Assert-Equal (Test-SelfXUninstallLogFolder -Path $logs) $true 'F25: Logs that inherits the protected rules passes'
+		Assert-Equal (Test-SelfXUninstallLogFolder -Path (Join-Path $dataRoot 'Missing')) $false 'F25: a missing folder does not pass'
+		$null = & $icaclsExe $dataRoot /grant '*S-1-5-32-545:(OI)(CI)M' 2>&1
+		Assert-Equal (Test-SelfXUninstallLogFolder -Path $dataRoot) $false 'F25: a data folder that Users may change does not pass'
+		Assert-Equal (Test-SelfXUninstallLogFolder -Path $logs) $false 'F25: Logs that inherits a Users write rule does not pass'
+		$null = & $icaclsExe $dataRoot /remove:g '*S-1-5-32-545' 2>&1
+		$target = Join-Path $temp 'LinkTarget'
+		[void][IO.Directory]::CreateDirectory($target)
+		[IO.Directory]::Delete($logs)
+		$null = New-Item -ItemType Junction -Path $logs -Value $target
+		try { Assert-Equal (Test-SelfXUninstallLogFolder -Path $logs) $false 'F25: a Logs folder that is a junction does not pass' } finally { [IO.Directory]::Delete($logs) }
+	} finally {
+		Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
+	}
+}
+$uninstallText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Uninstall.ps1'))
+$transcriptAt = $uninstallText.IndexOf('Start-Transcript -Path')
+$guard = "(Test-SelfXUninstallLogFolder -Path `$DataFolder) -and (Test-SelfXUninstallLogFolder -Path (Join-Path `$DataFolder 'Logs'))"
+Assert-Equal ([regex]::Matches($uninstallText, 'Start-Transcript').Count) 1 'F25: Uninstall.ps1 starts one transcript'
+Assert-Equal ($uninstallText.IndexOf($guard) -ge 0 -and $uninstallText.IndexOf($guard) -lt $transcriptAt -and ($transcriptAt - $uninstallText.IndexOf($guard)) -lt 300) $true 'F25: the transcript starts only after the check of ProgramData\SelfX and Logs'
 
 if ($script:errors.Count) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }
