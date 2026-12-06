@@ -942,7 +942,7 @@ spätestens etwa 15 Sekunden nach dieser Minute und beim Stoppen des Dienstes.
 | 4002 | Warnung | Eine Anfrage oder Verbindung wurde abgelehnt (ungültig, nicht erlaubt, Begrenzung). |
 | 4003 | Warnung | PowerShell 7 ist nicht gegen Änderungen durch Nutzer geschützt; Aktionen als SYSTEM werden nicht gestartet. |
 | 4004 | Fehler | `%ProgramData%\SelfX` ist nicht geschützt (Verknüpfung oder fremder Besitzer); der Dienst schreibt dort nichts, bis ein Administrator es repariert (SelfX neu installieren). |
-| 4005 | Fehler | Installierte Skripte oder Konfigurationen stimmen nicht mit `SelfX.Code.json` und `SelfX.Config.json` überein; der Dienst startet nichts. Mit `Service_FileCheck` = `Audit` nur eine Warnung. Auch mit eigenem Text (*The SelfX installation folder or a file in it can be changed by normal users, or its rights cannot be read ...*), wenn eine andere Identität als SYSTEM, Administratoren und TrustedInstaller den Installationsordner, `App`, `Config` oder einen Eintrag darunter ändern darf oder die Rechte sich nicht lesen lassen: dann immer ein Fehler, auch mit `Audit` und in beiden Vertrauensmodi. Das SelfX-Protokoll nennt Ordner oder Datei und die SID. |
+| 4005 | Fehler | Installierte Skripte oder Konfigurationen stimmen nicht mit `SelfX.Code.json` und `SelfX.Config.json` überein; der Dienst startet nichts. Mit `Service_FileCheck` = `Audit` nur eine Warnung. Auch mit eigenem Text (*The SelfX installation folder or a file in it can be changed by normal users, its private copy for SYSTEM can be opened by them, or its rights cannot be read ...*), wenn eine andere Identität als SYSTEM, Administratoren und TrustedInstaller den Installationsordner, `App`, `Config` oder einen Eintrag darunter ändern darf, etwas in der privaten Kopie `System` öffnen darf oder die Rechte sich nicht lesen lassen: dann immer ein Fehler, auch mit `Audit` und in beiden Vertrauensmodi. Das SelfX-Protokoll nennt Ordner oder Datei und die SID. |
 | 4006 | Fehler | Der Vertrauensanker `HKLM\SOFTWARE\SelfX\Trust` fehlt, ist ungültig oder kann von einer anderen Identität als SYSTEM und Administratoren geändert werden; der Dienst startet nichts. SelfX neu installieren. |
 | 4007 | Fehler | Vertrauensmodus Signatur: Ein installiertes Skript oder eine Bibliothek hat keine gültige Signatur eines erlaubten Signierers, oder ein signierter Katalog (`SelfX.Code.cat`, `SelfX.Config.cat`) fehlt oder passt nicht; der Dienst startet nichts, auch mit `Service_FileCheck` = `Audit`. Das SelfX-Protokoll nennt Datei und Grund. |
 | 4008 | Warnung | Terminalserver (Windows Server, Modus `TerminalServer`): Eine Anfrage für eine Aktion, die nicht als `TerminalServer` = `Show` eingestuft ist, wurde abgelehnt. Das SelfX-Protokoll nennt die Aktion. |
@@ -1015,9 +1015,11 @@ erzeugt; du musst nichts von Hand pflegen. Ein geändertes Firmenlogo ändert nu
 - Vor der Dateiprüfung prüft der Dienst die Rechte der Installation: Nur SYSTEM, Administratoren
   und TrustedInstaller dürfen den Installationsordner, `App`, `Config` und jede Datei und jeden
   Ordner darunter ändern, und niemand sonst darf einen Ordner darüber entfernen oder übernehmen
-  (dieselbe Regel wie bei PowerShell 7). Sonst startet er nichts und schreibt Ereignis 4005 mit
+  (dieselbe Regel wie bei PowerShell 7). In der privaten Kopie `System`, aus der der Dienst liest und
+  startet, darf keine andere Identität irgendein Recht haben, kein Eintrag darf ein Link sein, und der
+  Besitzer muss SYSTEM oder Administratoren sein. Sonst startet er nichts und schreibt Ereignis 4005 mit
   eigenem Text, auch mit `Service_FileCheck` = `Audit` und in beiden Vertrauensmodi. Fehlt `Config`
-  kurz (Update mit dem Konfigurationspaket), startet er nichts und schreibt nur das SelfX-Protokoll.
+  kurz (Update mit dem Konfigurationspaket) oder fehlt `System`, startet er nichts und schreibt nur das SelfX-Protokoll.
   `Install.ps1` setzt diese Rechte bei jeder vollständigen Installation und entfernt Regeln anderer
   Identitäten auf dem Installationsordner, `App` und `Config`.
 - Davor liest der Dienst den Vertrauensanker, den `Install.ps1` geschrieben hat (Ereignis 4006,

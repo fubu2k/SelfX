@@ -901,7 +901,7 @@ request(s) ...`) about 15 seconds after that minute at the latest and when the s
 | 4002 | Warning | A request or connection was rejected (invalid, not allowed, limit). |
 | 4003 | Warning | PowerShell 7 is not protected against changes by users; actions as SYSTEM are not started. |
 | 4004 | Error | `%ProgramData%\SelfX` is not protected (link or foreign owner); the service writes nothing there until an administrator repairs it (reinstall SelfX). |
-| 4005 | Error | Installed scripts or configurations do not match `SelfX.Code.json` and `SelfX.Config.json`; the service starts nothing. With `Service_FileCheck` = `Audit` only a warning. Also written with its own text (*The SelfX installation folder or a file in it can be changed by normal users, or its rights cannot be read ...*) when an identity other than SYSTEM, Administrators and TrustedInstaller may change the install folder, `App`, `Config` or an entry below them, or when the rights cannot be read: then always an error, also with `Audit` and in both trust modes. The SelfX log names the folder or file and the SID. |
+| 4005 | Error | Installed scripts or configurations do not match `SelfX.Code.json` and `SelfX.Config.json`; the service starts nothing. With `Service_FileCheck` = `Audit` only a warning. Also written with its own text (*The SelfX installation folder or a file in it can be changed by normal users, its private copy for SYSTEM can be opened by them, or its rights cannot be read ...*) when an identity other than SYSTEM, Administrators and TrustedInstaller may change the install folder, `App`, `Config` or an entry below them, may open anything in the private copy `System`, or when the rights cannot be read: then always an error, also with `Audit` and in both trust modes. The SelfX log names the folder or file and the SID. |
 | 4006 | Error | The trust anchor `HKLM\SOFTWARE\SelfX\Trust` is missing, invalid or can be changed by an identity other than SYSTEM and Administrators; the service starts nothing. Install SelfX again. |
 | 4007 | Error | Trust mode signature: an installed script or library has no valid signature of an allowed signer, or a signed catalog (`SelfX.Code.cat`, `SelfX.Config.cat`) is missing or does not match; the service starts nothing, also with `Service_FileCheck` = `Audit`. The SelfX log names the file and the reason. |
 | 4008 | Warning | Terminal server (Windows Server, mode `TerminalServer`): a request for an action that is not classified `TerminalServer` = `Show` was refused. The SelfX log names the action. |
@@ -970,9 +970,11 @@ anything by hand. A changed company logo changes only `SelfX.Config.json`.
 - Before the file check, the service checks the rights of the installation: only SYSTEM,
   Administrators and TrustedInstaller may change the install folder, `App`, `Config` and every
   file and folder below them, and nobody else may remove or take over a folder above them (the same
-  rule as for PowerShell 7). Otherwise it starts nothing and writes event 4005 with its own text,
+  rule as for PowerShell 7). In the private copy `System`, which the service reads and starts from, no
+  other identity may have any right at all, no entry may be a link and the owner must be SYSTEM or
+  Administrators. Otherwise it starts nothing and writes event 4005 with its own text,
   also with `Service_FileCheck` = `Audit` and in both trust modes. While `Config` is missing for a
-  moment (update with the configuration package) it starts nothing and writes only the SelfX log.
+  moment (update with the configuration package) or `System` is missing, it starts nothing and writes only the SelfX log.
   `Install.ps1` sets these rights with every full installation and removes rules of other identities
   on the install folder, `App` and `Config`.
 - Before that, the service reads the trust anchor that `Install.ps1` wrote (event 4006 when it is

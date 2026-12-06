@@ -78,7 +78,7 @@ The result is in the package under *Device status*, column *Pre-remediation dete
   `SelfX Unavailable | status cache is older than ...` (exit code 1).
 - When the service refuses every start, the background checks do not run either, and the line says the same. The
   reason is in the event log SelfX (see [Windows event log](Installation.md#windows-event-log)), for example
-  event 4005 when normal users may change the installation, 4006 or 4007.
+  event 4005 when normal users may change the installation or open its private copy `System`, 4006 or 4007.
 - An action as SYSTEM writes 4010 and then 4011 or 4012. Since protocol 1.3.0 the last field of these three events is
   the run ID of the run (field 5 of 4010, field 7 of 4011 and 4012; the older fields keep their place). The same run ID
   is in `SelfXService.log`, in every line of the script log (`[Run <run id>]`, see
