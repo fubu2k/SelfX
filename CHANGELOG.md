@@ -311,6 +311,17 @@ Paket-Assistenten. Sie wurden mit Claude Security gefunden und behoben. Der Absc
   Sieben Texte hatten noch die vertraute Form: der Ticket-Hinweis (`Ticket_Row_Text`) in Französisch und Spanisch sowie einzelne
   Sätze in Spanisch und Italienisch. Die Bedeutung bleibt gleich.
 
+### Für die IT
+
+- Der Betreff eines Tickets nennt nach dem Gerätenamen die Zuordnung, die beim Routing gegriffen hat: den Group Tag des Geräts oder
+  den ersten `OU=`-Teil seiner OU (zum Beispiel `[SelfX Störung] PC-0815 – DE-IT1-BER`). Ohne passende Regel aus
+  `Ticket_Config.xml` (Standard-Empfänger, am Gerät gesetzte Adresse, Adresse aus der Richtlinie) wird nichts angehängt. Verwendet
+  wird nur ein einfacher Name mit höchstens 64 Zeichen; ein OU-Name mit anderen Zeichen wird weggelassen. Der Betreff nennt weder die
+  Aktion noch die Vorgangsnummer.
+- Geändertes Verhalten: Filter eines Ticketsystems, die den ganzen Betreff vergleichen, müssen den neuen Teil zulassen.
+- Nicht auf einem Gerät getestet: der Ticket-Entwurf in einem Mailprogramm mit Group Tag, mit OU und ohne Treffer (die automatischen
+  Tests liefen durch).
+
 ## 3.1.1 (05.12.2026)
 
 Das erste Release von SelfX Service als eigenständiges Produkt: ein ruhiges, geführtes Fenster für Nutzer, ein

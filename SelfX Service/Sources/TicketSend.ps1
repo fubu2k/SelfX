@@ -22,7 +22,7 @@
     Name    : TicketSend.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user)
-    Version : 3.1.4
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -55,6 +55,8 @@
                                               and hours of the configuration (policy before file)
     3.1.4    2026-12-04  fubu2k               R4-R: the comment of Get-SelfXResponsibleTarget names the address of the organization from the
                                               policy in the order (only with the ticket on)
+    3.1.5    2026-12-06  fubu2k               F2: Get-SelfXTicketTarget returns Assignment (value of the device that the matching rule of
+                                              Ticket_Config.xml used, for the subject); empty for the registry, the policy and the default
 #>
 
 function Get-SelfXTicketDeviceValues {
@@ -129,7 +131,8 @@ function Get-SelfXTicketTarget {
     # Recipient, Cc and assignment for this device (Unit = Id of the support contact, Source = how it was found): 1. the address set by hand for this device in the registry (TicketMail,
     # TicketCc; then without Phone and Hours of a unit), 2. the address of the organization from the policy (Ticket_Org_Mail,
     # Ticket_Org_Cc; Source Policy, without Phone and Hours of a unit), 3. the matching assignment of Ticket_Config.xml (a rule with
-    # category first), 4. DefaultMail.
+    # category first), 4. DefaultMail. Assignment is the value of the device that the matching rule used (group tag or first OU= component,
+    # Resolve-SelfXTicketUnit) for the subject of the ticket; it stays empty for 1., 2. and 4.
     param(
         [Parameter(Mandatory = $true)][string]$DefaultMail,
         $Config,
@@ -137,6 +140,7 @@ function Get-SelfXTicketTarget {
     )
     $target = [pscustomobject]@{
         To = $DefaultMail; Cc = ''; Unit = ''; Phone = ''; Hours = ''; GroupTag = $DeviceValues.GroupTag; Category = $DeviceValues.Category; Source = 'Default'
+        Assignment = ''
     }
     if ($DeviceValues.Mail) {
         $target.To = $DeviceValues.Mail; $target.Cc = $DeviceValues.Cc; $target.Source = 'Registry'
@@ -150,7 +154,7 @@ function Get-SelfXTicketTarget {
         $resolved = Resolve-SelfXTicketUnit -Config $Config -GroupTag $DeviceValues.GroupTag -Category $DeviceValues.Category -OU $DeviceValues.OU
         if ($resolved) {
             $target.To = $resolved.Mail; $target.Cc = $resolved.Cc; $target.Unit = $resolved.Unit; $target.Source = $resolved.Source
-            $target.Phone = "$($resolved.Phone)"; $target.Hours = "$($resolved.Hours)"
+            $target.Phone = "$($resolved.Phone)"; $target.Hours = "$($resolved.Hours)"; $target.Assignment = "$($resolved.Assignment)"
         }
     }
     return $target
@@ -164,7 +168,7 @@ function Get-SelfXResponsibleTarget {
     # Without routing (terminal server, Contact.UseRouting is not $true) the registry and Ticket_Config.xml are not read at all.
     # An address of the device or of an assignment that is not one plain address is never used: then the default recipient applies (the
     # group tag and the category of the device stay for the ticket text).
-    # Returns the result of Get-SelfXTicketTarget (To, Cc, Unit, Phone, Hours, GroupTag, Category, Source). Needs Get-SelfXTicketTarget
+    # Returns the result of Get-SelfXTicketTarget (To, Cc, Unit, Phone, Hours, GroupTag, Category, Source, Assignment). Needs Get-SelfXTicketTarget
     # (this file) and Test-SelfXTicketAddress (TicketMail.ps1). Reads HKLM only through Get-SelfXTicketDeviceValues.
     param(
         [Parameter(Mandatory = $true)]$Contact,
@@ -175,7 +179,7 @@ function Get-SelfXResponsibleTarget {
     $support = "$($Contact.SupportMail)".Trim()
     $ticket = "$($Contact.TicketMail)".Trim()
     if (-not $TicketAvailable) {
-        return [pscustomobject]@{ To = $support; Cc = ''; Unit = ''; Phone = ''; Hours = ''; GroupTag = ''; Category = ''; Source = 'Default' }
+        return [pscustomobject]@{ To = $support; Cc = ''; Unit = ''; Phone = ''; Hours = ''; GroupTag = ''; Category = ''; Source = 'Default'; Assignment = '' }
     }
     if (-not $ticket) { $ticket = $support }
     if ($Contact.UseRouting -eq $true) {
