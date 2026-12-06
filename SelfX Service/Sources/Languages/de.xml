@@ -62,6 +62,7 @@
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	                                            Texts of the session report proofread; "wird gleich angehängt" also in the texts of the device logs and the ticket
+	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -477,6 +478,7 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<StatusHead_Partial_Many>Dein Gerät läuft. {0} Punkte konnte ich nicht prüfen.</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>ausgewählt</Problem_Chip_Selected>
 		<Search_NoResults_Text>Dazu habe ich keine Lösung gefunden. Versuch es mit einem anderen Wort, zum Beispiel dem Namen des Programms. Hilft das nicht, öffne „Hilfe und Support“.</Search_NoResults_Text>
+		<Search_Partial_Text>Keine Lösung passt zu allen Wörtern – das passt zu einigen davon</Search_Partial_Text>
 		<Search_Clear_Button>Suche leeren</Search_Clear_Button>
 		<Search_Status_Text>Das findest du im Gerätestatus.</Search_Status_Text>
 		<Search_Status_Button>Gerätestatus öffnen</Search_Status_Button>

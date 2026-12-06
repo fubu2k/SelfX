@@ -318,6 +318,12 @@ Paket-Assistenten. Sie wurden mit Claude Security gefunden und behoben. Der Absc
 - In Französisch, Spanisch und Italienisch spricht SelfX den Nutzer in der Sie-Form an, wie es die Regel für diese Sprachen vorsieht.
   Sieben Texte hatten noch die vertraute Form: der Ticket-Hinweis (`Ticket_Row_Text`) in Französisch und Spanisch sowie einzelne
   Sätze in Spanisch und Italienisch. Die Bedeutung bleibt gleich.
+- Die Suche mit mehreren Wörtern sucht nach einem der Wörter, wenn keine Lösung zu allen passt. Gibt es Lösungen, die zu allen Wörtern
+  passen, zeigt sie weiterhin nur diese. Sonst listet sie die Lösungen, die zu mindestens einem Wort passen, die mit den meisten
+  Treffer-Wörtern zuerst, und ein Hinweis sagt, dass keine Lösung zu allen Wörtern passt. Eine Suche mit einem Wort, eine Suche ganz
+  ohne Treffer und eine leere Suche arbeiten wie bisher. Neuer Text `Search_Partial_Text` in allen 24 Sprachdateien. Getestet mit
+  `Test-GuidedStart.ps1` (auch `outlook slow` und das deutsche Gegenstück, ein Wort, kein Treffer auch bei ODER); im Fenster eines
+  installierten Geräts nicht ausprobiert.
 
 ### Für die IT
 

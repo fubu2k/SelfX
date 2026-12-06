@@ -59,6 +59,7 @@
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
+	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -431,6 +432,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<StatusHead_Partial_Many>デバイスは動いています。{0} 件は確認できませんでした。</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>選択済み</Problem_Chip_Selected>
 		<Search_NoResults_Text>該当する解決策が見つかりませんでした。別の言葉、たとえばプログラム名で試してください。それでも解決しない場合は「ヘルプとサポート」を開いてください。</Search_NoResults_Text>
+		<Search_Partial_Text>すべての言葉に合う解決策はありません – 一部の言葉に合うものを表示しています</Search_Partial_Text>
 		<Search_Clear_Button>検索をクリア</Search_Clear_Button>
 		<Search_Status_Text>これは「デバイスの状態」ページで確認できます。</Search_Status_Text>
 		<Search_Status_Button>デバイスの状態を開く</Search_Status_Button>

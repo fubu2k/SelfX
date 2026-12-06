@@ -60,6 +60,7 @@
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	                                            Texts of the session report proofread
+	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -432,6 +433,7 @@
 		<StatusHead_Partial_Many>您的设备运行正常。我无法检查 {0} 项内容。</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>已选择</Problem_Chip_Selected>
 		<Search_NoResults_Text>我没有找到相关的解决方法。请换个词再试，例如程序的名称。如果仍然没有帮助，请打开“帮助和支持”。</Search_NoResults_Text>
+		<Search_Partial_Text>没有解决方法与所有词语都匹配 – 以下与其中一些词语匹配</Search_Partial_Text>
 		<Search_Clear_Button>清除搜索</Search_Clear_Button>
 		<Search_Status_Text>您可以在设备状态页面找到这项内容。</Search_Status_Text>
 		<Search_Status_Button>打开设备状态</Search_Status_Button>

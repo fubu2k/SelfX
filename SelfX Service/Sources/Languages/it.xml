@@ -60,6 +60,7 @@
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 	  3.1.2    2026-12-06  fubu2k               Anrede auf die Sie-Form angeglichen: Ticket_Row_Text, Explanation, What und Keeps (je nach Datei)
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
+	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -432,6 +433,7 @@ Descrizione del problema:</SessionReport_Mail_Body_Manual>
 		<StatusHead_Partial_Many>Il dispositivo funziona. Non ho potuto controllare {0} elementi.</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>selezionato</Problem_Chip_Selected>
 		<Search_NoResults_Text>Non ho trovato una soluzione. Provare con un’altra parola, per esempio il nome del programma. Se questo non aiuta, aprire «Guida e supporto».</Search_NoResults_Text>
+		<Search_Partial_Text>Nessuna soluzione corrisponde a tutte le parole – queste corrispondono ad alcune di esse</Search_Partial_Text>
 		<Search_Clear_Button>Cancella la ricerca</Search_Clear_Button>
 		<Search_Status_Text>Questo si trova nella pagina Stato del dispositivo.</Search_Status_Text>
 		<Search_Status_Button>Apra lo stato del dispositivo</Search_Status_Button>

@@ -14,7 +14,9 @@
       - the status head for OK, to do soon, error (can fix / look at it, one and many), unknown, no data yet, service not reachable
         and without a device status (neutral, no symbol, no recommendation); empty and broken status rows;
       - the search: name, short text and search words, case does not matter, an empty search shows the list, no hit shows nothing;
-      - "Show more solutions": closed only the simple solutions, open both, the search always finds both, a solution with the same
+      - the search for any word (F7): when no solution fits all words, the solutions that fit at least one word are listed, those with the most
+        matching words first (the order of the lists among equals); with one word, with no hit at all and with an empty search nothing changes;
+        the hint says so (with "Clear the search", no "Help and support"); the search text is never logged, nothing is started;      - "Show more solutions": closed only the simple solutions, open both, the search always finds both, a solution with the same
         name and script is shown once, without more specific solutions no button;
       - the explanation in the row (What and Why of the text group, on a terminal server What_TerminalServer, without a valid group
         the explanation of the catalogue);
@@ -26,7 +28,7 @@
     Name    : Test-GuidedStart.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.2
+    Version : 3.1.3
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -40,6 +42,9 @@
     3.1.1    2026-12-02  fubu2k               A7 review: loads Get-SelfXActionAutomationNames (Initialize-SelfXActionDetails names the buttons of a row);
                                               the info button is named by its solution (InfoShowName, InfoHideName)
     3.1.2    2026-12-03  fubu2k               B36: the glyph of the info button takes its size from the type ramp (IconSmall)
+    3.1.3    2026-12-06  fubu2k               F7: search for any word when no solution fits all words (Get-SelfXActionView Partial, order by the number
+                                              of matching words, Get-SelfXActionWordHits), the hint (Get-SelfXSearchHint Partial) and the new text
+                                              Search_Partial_Text in all 24 language files; negative cases (one word, no hit, empty search)
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -80,7 +85,7 @@ function Get-AssignedText([string]$Variable) {
     if (-not $node) { throw "Assignment $Variable not found" }
     return $node.Right.Expression.Value
 }
-foreach ($name in 'Get-SelfXActionInfo', 'Get-SelfXActionAutomationNames', 'Initialize-SelfXActionDetails', 'Get-SelfXSearchWords', 'Test-SelfXActionMatch', 'Get-SelfXActionView', 'Get-SelfXProblemChips',
+foreach ($name in 'Get-SelfXActionInfo', 'Get-SelfXActionAutomationNames', 'Initialize-SelfXActionDetails', 'Get-SelfXSearchWords', 'Test-SelfXActionMatch', 'Get-SelfXActionWordHits', 'Get-SelfXActionView', 'Get-SelfXProblemChips',
     'Set-SelfXSearchText', 'New-SelfXProblemChip', 'Update-SelfXChipState', 'Get-SelfXStatusHead', 'Get-SelfXFixSearchRows', 'Get-SelfXSearchHint',
     'Get-SelfXStatusHeadLayout', 'Get-SelfXFocusViewRect', 'Get-SelfXStatusFreshness', 'Get-SelfXStatusBadge', 'Get-SelfXStatusBannerTitle') {
     . ([scriptblock]::Create((Get-FunctionText $name)))
@@ -232,6 +237,66 @@ try {
     $one = Get-SelfXActionView -Quick @($client.Quick[0]) -Detailed @() -Search '' -Expanded $false
     Assert-True ($one.Shown -is [array] -and @($one.Shown).Count -eq 1) 'One solution: the list stays a list (ItemsSource)'
     Assert-True ($guiText.Contains('$Global:SelfX_MoreOpen = ((Get-SelfXText "Default_Solution_Mode" "Simplified") -eq "Detailed")')) 'Default_Solution_Mode Detailed opens "Show more solutions" at the start'
+    # --- Search for any word (F7) ----------------------------------------------------------------------------------------------
+    # Delivered catalogue: no solution fits both words of "outlook slow", so the list shows the solutions that fit one of them.
+    Assert-True (@($client.All | Where-Object { Test-SelfXActionMatch -Action $_ -Search 'outlook slow' }).Count -eq 0) 'Catalogue: no solution fits both words of "outlook slow"'
+    $any = Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search 'outlook slow' -Expanded $false
+    Assert-True ($any.Partial -and $any.Searching -and -not $any.ShowMore -and @($any.Shown).Count -gt 1) "Search 'outlook slow': a list for one of the words, marked Partial, no button 'Show more solutions' ($(@($any.Shown).Count))"
+    Assert-True (@($any.Shown | Where-Object Id -eq 'Q_Outlook').Count -eq 1 -and @($any.Shown | Where-Object Id -eq 'Q_Device_Slow').Count -eq 1) '"outlook slow": the solutions for Outlook and for a slow device are listed'
+    Assert-True (@($any.Shown | Where-Object { (Get-SelfXActionWordHits -Action $_ -Search 'outlook slow') -lt 1 }).Count -eq 0) '"outlook slow": every listed solution fits at least one word'
+    Assert-True (@($any.Shown | Where-Object { $client.All -notcontains $_ }).Count -eq 0) '"outlook slow": only solutions of the catalogue of this device'
+    $anyKeys = @($any.Shown | ForEach-Object { "$($_.Name)|$($_.Script)".ToLowerInvariant() })
+    Assert-True ($anyKeys.Count -eq @($anyKeys | Select-Object -Unique).Count) '"outlook slow": every name and script at most once'
+    $serverAny = Get-SelfXActionView -Quick $server.Quick -Detailed $server.Detailed -Search 'outlook slow' -Expanded $false
+    Assert-True (@($serverAny.Shown | Where-Object { $server.All -notcontains $_ }).Count -eq 0 -and ($serverAny.Partial -eq [bool]@($serverAny.Shown).Count)) 'Terminal server: the list for any word holds only solutions that are shown there'
+
+    # The solutions with the most matching words come first; among equals the order of the lists (simple before more specific) stays.
+    $makeAction = { param($Id, $Name, $Short, $Words) [pscustomobject]@{ Id = $Id; Name = $Name; Script = "$Id.ps1"; ShortExplanation = $Short; Keywords = [string[]]$Words } }
+    $x = & $makeAction 'X' 'Teams camera' 'The picture is frozen' @('no sound')
+    $y = & $makeAction 'Y' 'Printer' '' @()
+    $z = & $makeAction 'Z' 'Teams chat' '' @()
+    $w = & $makeAction 'W' 'Something else' '' @('other')
+    $order = Get-SelfXActionView -Quick @($y, $z) -Detailed @($x, $w) -Search 'teams printer sound' -Expanded $false
+    Assert-True ($order.Partial -and (@($order.Shown | ForEach-Object Id) -join ',') -eq 'X,Y,Z') "Order: two matching words first, then one word in the order of the lists, none left out ($(@($order.Shown | ForEach-Object Id) -join ','))"
+    $order = Get-SelfXActionView -Quick @($z, $y) -Detailed @($x, $w) -Search 'teams printer sound' -Expanded $true
+    Assert-True ((@($order.Shown | ForEach-Object Id) -join ',') -eq 'X,Z,Y') "Order: equals keep the order of the lists, also when the more specific list is open ($(@($order.Shown | ForEach-Object Id) -join ','))"
+    $v = & $makeAction 'V' 'Teams printer' '' @('sound')
+    $full = Get-SelfXActionView -Quick @($y, $z) -Detailed @($x, $v) -Search 'teams printer sound' -Expanded $false
+    Assert-True (-not $full.Partial -and (@($full.Shown | ForEach-Object Id) -join ',') -eq 'V') 'A solution that fits all words: only that one, no search for any word'
+    $dupe = [pscustomobject]@{ Id = 'Y2'; Name = 'Printer'; Script = 'Y.ps1'; ShortExplanation = ''; Keywords = [string[]]@('sound') }
+    $twin = Get-SelfXActionView -Quick @($y) -Detailed @($dupe) -Search 'printer sound zzz-no-such-text' -Expanded $false
+    Assert-True ($twin.Partial -and @($twin.Shown).Count -eq 1 -and $twin.Shown[0].Id -eq 'Y') 'The same name and script is listed once, with the words of both'
+    $listOne = Get-SelfXActionView -Quick @($y) -Detailed @() -Search 'printer zzz-no-such-text' -Expanded $false
+    Assert-True ($listOne.Partial -and $listOne.Shown -is [array] -and @($listOne.Shown).Count -eq 1) 'One solution for any word: the list stays a list (ItemsSource)'
+
+    # Nothing changes: one word, no hit at all, a hit for all words, an empty search.
+    $oneWord = Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search 'zzz-no-such-text' -Expanded $false
+    Assert-True (-not $oneWord.Partial -and @($oneWord.Shown).Count -eq 0 -and $oneWord.Searching) 'One word without a hit: nothing found, not Partial'
+    foreach ($text in 'zzz-no-such-text yyy-no-such-text', 'zzz-no-such-text zzz-no-such-text', ('zzz-no-such-text ' * 12).Trim()) {
+        $noHit = Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search $text -Expanded $true
+        Assert-True (-not $noHit.Partial -and @($noHit.Shown).Count -eq 0 -and -not $noHit.ShowMore) "Several words without any hit, also with the OR search: nothing found, not Partial ('$($text.Substring(0, [Math]::Min(20, $text.Length)))')"
+    }
+    $andHit = Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search 'Teams will not start' -Expanded $false
+    $andExpected = @(@($client.Quick + $client.Detailed) | Where-Object { Test-SelfXActionMatch -Action $_ -Search 'Teams will not start' })
+    Assert-True (-not $andHit.Partial -and @($andHit.Shown).Count -gt 0 -and @($andHit.Shown | Where-Object { $andExpected -notcontains $_ }).Count -eq 0) 'A search that finds solutions for all words: not Partial, only those'
+    foreach ($text in '', '   ', $null) {
+        $emptySearch = Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search $text -Expanded $false
+        Assert-True (-not $emptySearch.Partial -and -not $emptySearch.Searching -and $emptySearch.ShowMore) 'Empty search: the normal list, not Partial'
+    }
+    Assert-True ((Get-SelfXActionView -Quick @($y) -Detailed @($null) -Search 'printer zzz-no-such-text' -Expanded $false).Partial) 'A $null in the list of solutions: no exception'
+
+    # Number of matching words.
+    Assert-True ((Get-SelfXActionWordHits -Action $x -Search 'teams sound frozen') -eq 3 -and (Get-SelfXActionWordHits -Action $x -Search 'TEAMS teams Teams') -eq 1) 'Hits: one per different word, case does not matter, the same word twice counts once'
+    Assert-True ((Get-SelfXActionWordHits -Action $x -Search 'printer') -eq 0 -and (Get-SelfXActionWordHits -Action $x -Search '') -eq 0 -and (Get-SelfXActionWordHits -Action $x -Search '   ') -eq 0) 'Hits: no word, no hit'
+    Assert-True ((Get-SelfXActionWordHits -Action ([pscustomobject]@{ Name = $null; ShortExplanation = $null; Keywords = $null }) -Search 'x y') -eq 0) 'Hits: an action without texts has none (no exception)'
+    Assert-True ((Get-SelfXActionWordHits -Action $multi -Search 'teams sound frozen black camera picture video teams nomatch') -eq 7) 'Hits: at most the first 8 words of the search count'
+    Assert-True ((Get-SelfXActionWordHits -Action $multi -Search ('teams ' * 40)) -eq 1) 'Hits: a very long text, no exception'
+
+    # The search for any word only reads and sorts: nothing is started, nothing is logged, and nothing is passed on.
+    foreach ($name in 'Get-SelfXActionView', 'Get-SelfXActionWordHits') {
+        Assert-True ((Get-FunctionText $name) -notmatch '(?i)Run_Remediation|Start-|Invoke-|Open-|Show-SelfX|Write-SelfXLog|Process|Uri') "$name starts, opens and logs nothing"
+    }
+    Assert-True ($guiText.Contains('Update-SelfXSearchHintPanel -ShownCount $ShownCount -Partial ([bool]$View.Partial)') -and (Get-FunctionText 'Update-SelfXSearchHintPanel').Contains("Get-SelfXString 'Search_Partial_Text'")) 'Window: the view hands Partial to the hint; the hint shows Search_Partial_Text'
 
     # --- Status head -----------------------------------------------------------------------------------------------------------
     function New-Card([string]$Status, [bool]$Fix = $true, [bool]$Block = $false) { [pscustomobject]@{ Status = $Status; HasFix = $Fix; HasBlock = $Block } }
@@ -468,6 +533,19 @@ try {
     Assert-True ($panel -notmatch 'Write-SelfXLog|Invoke-|Start-' -and (Get-FunctionText 'Update-SelfXActionList') -notmatch 'Write-SelfXLog') 'The search text is never logged and never leaves the window'
     Assert-True ($panel.IndexOf('$NoResultsPanel.Visibility') -lt $panel.IndexOf('$NoResults_Text.Text') -and $guiText -match 'Name="NoResults_Text"[^>]*LiveSetting="Polite"' -and $guiText -match 'Name="StatusPointer_Text"[^>]*LiveSetting="Polite"' -and $guiText.Contains('$StatusHead_Text, $NoResults_Text, $StatusPointer_Text')) 'Hint: visible first, then the text (live region)'
     Assert-True ($guiText.Contains('$Btn_SearchClear.Add_Click({ $FilterTextBox.Text = ''''; [void]$FilterTextBox.Focus() })') -and $guiText.Contains('$Btn_SearchHelp.Add_Click({ Show-SelfXHelpDialog })') -and $guiText.Contains('$Btn_SearchStatus.Add_Click({ Show-SelfXPage ''Status'' })')) 'Hint buttons: clear the search, the help window, the device status page (no new way)'
+    # Hint for the search for any word (F7).
+    $part = Get-SelfXSearchHint -Search 'outlook slow' -ShownCount 4 -FixRows $fixRows -StatusShown $true -HelpShown $true -Partial $true
+    Assert-True ("$($part.NoResults)|$($part.Partial)|$($part.Help)" -eq 'False|True|False') 'Partial list: the hint says so, without "I found nothing" and without "Help and support"'
+    $part = Get-SelfXSearchHint -Search 'outlook slow' -ShownCount 0 -FixRows $fixRows -StatusShown $true -HelpShown $true -Partial $true
+    Assert-True ("$($part.NoResults)|$($part.Partial)|$($part.Help)" -eq 'True|False|True') 'Partial without any solution: the hint is "I found nothing", not the Partial hint'
+    $part = Get-SelfXSearchHint -Search 'outlook slow' -ShownCount 4 -FixRows $fixRows -StatusShown $true -HelpShown $true
+    Assert-True ("$($part.NoResults)|$($part.Partial)" -eq 'False|False') 'A list without the Partial flag (also from older callers): no Partial hint'
+    foreach ($empty in '', '   ', $null) {
+        $part = Get-SelfXSearchHint -Search $empty -ShownCount 4 -FixRows $fixRows -StatusShown $true -HelpShown $true -Partial $true
+        Assert-True (-not ($part.NoResults -or $part.Partial -or $part.Status -or $part.Help)) 'Empty search: no hint, also with Partial'
+    }
+    $panelText = Get-FunctionText 'Update-SelfXSearchHintPanel'
+    Assert-True ($panelText.IndexOf('$NoResultsPanel.Visibility') -lt $panelText.IndexOf('$NoResults_Text.Text') -and $panelText.Contains('$Hint.NoResults -or $Hint.Partial') -and $panelText.Contains('$Btn_SearchHelp.Visibility = $(If($Hint.Help)')) 'Partial hint: panel visible first, then the text (live region); the help button only for "I found nothing"'
 
     # --- Focus ring while scrolling ----------------------------------------------------------------------------------------------
     $rect = Get-SelfXFocusViewRect -Rect ([System.Windows.Rect]::Empty) -Width 120 -Height 40
@@ -485,7 +563,7 @@ try {
     $newKeys = @('Search_Label', 'Problem_Chips_Label') + @($Global:SelfX_ProblemChipIds | ForEach-Object { "Problem_Chip_$_" }) + @('StatusHead_OK', 'StatusHead_Fix_One', 'StatusHead_Fix_Many',
         'StatusHead_Look_One', 'StatusHead_Look_Many', 'StatusHead_Soon_One', 'StatusHead_Soon_Many', 'StatusHead_Checking', 'StatusHead_Unavailable', 'StatusHead_Neutral',
         'StatusHead_Action', 'More_Solutions_Show', 'More_Solutions_Hide', 'More_Solutions_Hint', 'Solution_Info_Hide', 'Health_FixBlocked_Line', 'Health_Settings_Hint',
-        'StatusHead_Partial_One', 'StatusHead_Partial_Many', 'Problem_Chip_Selected', 'Search_NoResults_Text', 'Search_Clear_Button', 'Search_Status_Text', 'Search_Status_Button')
+        'StatusHead_Partial_One', 'StatusHead_Partial_Many', 'Problem_Chip_Selected', 'Search_NoResults_Text', 'Search_Partial_Text', 'Search_Clear_Button', 'Search_Status_Text', 'Search_Status_Button')
     $withCount = 'StatusHead_Fix_One', 'StatusHead_Fix_Many', 'StatusHead_Look_One', 'StatusHead_Look_Many', 'StatusHead_Soon_One', 'StatusHead_Soon_Many', 'More_Solutions_Show', 'Health_FixBlocked_Line',
         'StatusHead_Partial_One', 'StatusHead_Partial_Many'
     # Search words (Catalog/Search) in every file: the Ids of en.xml, valid words, no duplicates per entry; chips in the language of the file.
@@ -536,6 +614,12 @@ try {
     }
     [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language 'de')
     Assert-True ((Get-SelfXString 'Search_Label') -eq 'Was funktioniert nicht?' -and (Get-SelfXString 'StatusHead_OK') -eq 'Dein Gerät ist in Ordnung.' -and (Get-SelfXString 'StatusHead_Fix_Many' 2) -eq 'Ich habe 2 Dinge gefunden, die ich beheben kann.') 'German texts in Du form'
+    $deActions = Get-TestActions 'Client'
+    $deView = Get-SelfXActionView -Quick $deActions.Quick -Detailed $deActions.Detailed -Search 'outlook langsam' -Expanded $false
+    Assert-True ($deView.Partial -and @($deView.Shown | Where-Object Id -eq 'Q_Outlook').Count -eq 1 -and @($deView.Shown | Where-Object Id -eq 'Q_Device_Slow').Count -eq 1) 'German: "outlook langsam" finds no solution for both words and lists the solutions for one of them'
+    Assert-True ((Get-SelfXString 'Search_Partial_Text') -eq 'Keine Lösung passt zu allen Wörtern – das passt zu einigen davon') 'German hint for the search for any word'
+    [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language 'en')
+    Assert-True ((Get-SelfXString 'Search_Partial_Text') -eq 'No solution matches all the words – these match some of them') 'English hint for the search for any word'
 }
 finally {
     [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language 'en')

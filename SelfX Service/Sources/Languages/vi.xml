@@ -60,6 +60,7 @@
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	                                            Texts of the session report proofread
+	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -432,6 +433,7 @@ Mô tả sự cố:</SessionReport_Mail_Body_Manual>
 		<StatusHead_Partial_Many>Thiết bị của bạn vẫn hoạt động. Tôi không kiểm tra được {0} mục.</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>đã chọn</Problem_Chip_Selected>
 		<Search_NoResults_Text>Tôi không tìm thấy giải pháp nào cho việc này. Hãy thử từ khác, ví dụ tên chương trình. Nếu vẫn không được, hãy mở “Trợ giúp và hỗ trợ”.</Search_NoResults_Text>
+		<Search_Partial_Text>Không có giải pháp nào khớp với tất cả các từ – những giải pháp này khớp với một số từ</Search_Partial_Text>
 		<Search_Clear_Button>Xóa tìm kiếm</Search_Clear_Button>
 		<Search_Status_Text>Bạn sẽ thấy nội dung này trên trang Trạng thái thiết bị.</Search_Status_Text>
 		<Search_Status_Button>Mở trạng thái thiết bị</Search_Status_Button>

@@ -60,6 +60,7 @@
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	                                            Texts of the session report proofread
+	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 -->
 <SelfX_Language Culture="ru" Name="Russian" NativeName="Русский" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -432,6 +433,7 @@
 		<StatusHead_Partial_Many>Ваше устройство работает. Некоторые пункты я не могу проверить ({0}).</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>выбрано</Problem_Chip_Selected>
 		<Search_NoResults_Text>Для этого у меня нет решения. Попробуйте другое слово, например название программы. Если это не помогает, откройте «Справка и поддержка».</Search_NoResults_Text>
+		<Search_Partial_Text>Нет решения, которое подходит ко всем словам – эти подходят к некоторым из них</Search_Partial_Text>
 		<Search_Clear_Button>Очистить поиск</Search_Clear_Button>
 		<Search_Status_Text>Это есть на странице «Состояние устройства».</Search_Status_Text>
 		<Search_Status_Button>Открыть состояние устройства</Search_Status_Button>

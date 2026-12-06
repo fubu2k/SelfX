@@ -59,6 +59,7 @@
 	  3.1.1    2026-12-05  fubu2k               Q_/D_Device_SendLogs and Q_/D_Device_SendSessionLogs: one name per action (the list shows it once)
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
+	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -431,6 +432,7 @@ Descrição do problema:</SessionReport_Mail_Body_Manual>
 		<StatusHead_Partial_Many>O seu dispositivo funciona. Não consegui verificar {0} itens.</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>selecionado</Problem_Chip_Selected>
 		<Search_NoResults_Text>Não encontrei nenhuma solução para isso. Experimente outra palavra, por exemplo o nome do programa. Se isso não ajudar, abra "Ajuda e suporte".</Search_NoResults_Text>
+		<Search_Partial_Text>Nenhuma solução corresponde a todas as palavras – estas correspondem a algumas delas</Search_Partial_Text>
 		<Search_Clear_Button>Limpar a pesquisa</Search_Clear_Button>
 		<Search_Status_Text>Isto encontra-se na página Estado do dispositivo.</Search_Status_Text>
 		<Search_Status_Button>Abrir o estado do dispositivo</Search_Status_Button>

@@ -60,6 +60,7 @@
 	  3.1.2    2026-12-06  fubu2k               F10: UI keys Service_Waiting_Text (a System action or a check waits for its turn at the service; window) and Tray_Waiting_Text (the same without the window, status icon)
 	  3.1.3    2026-12-06  fubu2k               UI key SessionReport_Ticket_Kind (short type in the subject of the session report when the ticket is on)
 	                                            Texts of the session report proofread
+	  3.1.4    2026-12-06  fubu2k               F7: UI key Search_Partial_Text (hint when the search lists solutions that fit only some of the words)
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -432,6 +433,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<StatusHead_Partial_Many>آپ کا آلہ ٹھیک ہے۔ میں {0} چیزیں چیک نہیں کر سکا۔</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>منتخب</Problem_Chip_Selected>
 		<Search_NoResults_Text>اس کے لیے مجھے کوئی حل نہیں ملا۔ کوئی اور لفظ آزمائیں، مثلاً پروگرام کا نام۔ اگر اس سے مدد نہ ملے تو “مدد اور سپورٹ” کھولیں۔</Search_NoResults_Text>
+		<Search_Partial_Text>کوئی حل تمام الفاظ سے مطابقت نہیں رکھتا – یہ کچھ الفاظ سے مطابقت رکھتے ہیں</Search_Partial_Text>
 		<Search_Clear_Button>تلاش صاف کریں</Search_Clear_Button>
 		<Search_Status_Text>یہ آپ کو ڈیوائس کی حالت کے صفحے پر ملے گا۔</Search_Status_Text>
 		<Search_Status_Button>ڈیوائس کی حالت کھولیں</Search_Status_Button>

@@ -291,6 +291,11 @@ package wizard. They were found and fixed with Claude Security. The section *Ser
 - In French, Spanish and Italian, SelfX addresses the user with the polite form, as the language rule says. Seven texts still
   used the informal form: the ticket note (`Ticket_Row_Text`) in French and Spanish, and single sentences in Spanish and Italian.
   The meaning does not change.
+- The search with several words now looks for any of the words when no solution fits all of them. It still shows only the solutions
+  that fit all words when there are some. Otherwise it lists the solutions that fit at least one word, the ones that fit most words
+  first, and a hint says that no solution fits all words. A search with one word, a search without any hit and an empty search work as
+  before. New text `Search_Partial_Text` in all 24 language files. Tested with `Test-GuidedStart.ps1` (including `outlook slow` and
+  its German counterpart, one word, no hit even for any word); not tried in the window of an installed device.
 
 ### For IT
 
