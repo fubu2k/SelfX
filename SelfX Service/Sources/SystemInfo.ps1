@@ -70,6 +70,7 @@
     3.1.12   2026-12-07  fubu2k               F5: WebDAV drives without @ (\\server\DavWWWRoot) are listed but never contacted
                                               DFS path of the own domain: not contacted, shown as not checked (Latency_Dfs), no failure
                                               the stage of the drives keeps the time limit of the whole run (Get-SelfXProbeTimeout)
+                                              Read-SelfXSystemInfoCache drops cached rows with a server name when their setting is off now
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -917,14 +918,25 @@ function Save-SelfXSystemInfoCache {
     Move-Item -LiteralPath $temp -Destination $Path -Force
 }
 
+function Test-SelfXCachedRowAllowed {
+	# May a cached row be shown with the settings of now? Only rows with a server name can be refused: they carry a TicketValue that differs
+	# from the value. The row of the paths is known by "\\<server n>" in it, every other one is a row of the check.
+	param($Row, [bool]$DrivePaths, [bool]$DriveCheckNames)
+	if (-not "$($Row.TicketValue)" -or "$($Row.Value)" -ceq "$($Row.TicketValue)") { return $true }
+	if ("$($Row.TicketValue)".Contains('\\<server ')) { return $DrivePaths }
+	return $DriveCheckNames
+}
+
 function Read-SelfXSystemInfoCache {
-    # Returns CollectedAt and Items of the cache, or $null when it is missing, invalid or in another language.
-    param([string]$Culture = '', [string]$Path = (Get-SelfXSystemInfoCachePath))
+    # Returns CollectedAt and Items of the cache, or $null when it is missing, invalid or in another language. A row with the name of a file
+    # server is dropped unless its setting is on now: DrivePaths (SystemInfo_Drive_Paths) or DriveCheckNames (check of the drives with
+    # host names). The cache can be older than a change of the package or of the policy.
+    param([string]$Culture = '', [string]$Path = (Get-SelfXSystemInfoCachePath), [bool]$DrivePaths = $false, [bool]$DriveCheckNames = $false)
     try {
         if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $null }
         $data = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($Path)) -ErrorAction Stop
         if ("$($data.Culture)" -ne $Culture) { return $null }
-        $items = @($data.Items | Where-Object { $_.Category -and $_.Property } | ForEach-Object {
+        $items = @($data.Items | Where-Object { $_.Category -and $_.Property -and (Test-SelfXCachedRowAllowed $_ $DrivePaths $DriveCheckNames) } | ForEach-Object {
             New-SelfXInfoItem "$($_.Category)" "$($_.Property)" "$($_.Value)" -TicketValue "$($_.TicketValue)" })
         if (-not $items.Count) { return $null }
         # Windows PowerShell 5.1 returns the time as text, PowerShell 7 already as [datetime] (kind lost when converted back to text).

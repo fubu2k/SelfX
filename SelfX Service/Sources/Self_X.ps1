@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.39
+    Version : 3.1.40
 
     History:
     Version  Date        Author               Change
@@ -343,6 +343,7 @@
                                               on a terminal server): SelfX opens the agent and sends nothing; log lines without ID and link
     3.1.39   2026-12-07  fubu2k               F5: network drives with their path (SystemInfo_Drive_Paths), optional stage of the connection chain; the ticket and the text for
                                               Copilot Chat name the file servers as <server n>
+    3.1.40   2026-12-07  fubu2k               F5: cached rows with the name of a file server are shown only while their setting is on
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -5790,7 +5791,10 @@ $Status_Refresh_Timer.Add_Tick({
 $Global:SysInfo_Items = @()
 $Global:SysInfo_Collecting = $False
 $Global:SysInfo_CachedAt = $null
-$SysInfo_Cache = Read-SelfXSystemInfoCache -Culture $SelfX_UI_Language.Culture
+# The cache can be older than a change of the package or of the policy: rows with server names only when their setting is on now.
+$SysInfo_Cache_Check = Invoke-SelfXSafe { Read-SelfXNetworkTestConfig -Path (Get-SelfXConfigPath -Name 'Network_Test_Config.xml' -CodeRoot $Current_Folder) }
+$SysInfo_Cache = Read-SelfXSystemInfoCache -Culture $SelfX_UI_Language.Culture -DrivePaths ([bool]($Global:SelfX_View.ServerRows -and $SysInfo_Drive_Paths)) `
+	-DriveCheckNames ([bool]($Global:SelfX_View.ServerRows -and $SysInfo_Cache_Check -and $SysInfo_Cache_Check.Enabled -and $SysInfo_Cache_Check.Drives -and $SysInfo_Cache_Check.HostNames))
 If($SysInfo_Cache) { $Global:SysInfo_Items = @($SysInfo_Cache.Items); $Global:SysInfo_CachedAt = $SysInfo_Cache.CollectedAt }
 
 # One card per category, in the order of the collector.

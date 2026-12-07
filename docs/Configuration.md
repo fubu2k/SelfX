@@ -1158,6 +1158,11 @@ no names at all. Not replaced in the ticket: text that the user writes, and targ
 - Windows keeps the drives per sign-in session. When SelfX is started as administrator, drives of the normal session can
   be missing.
 
+**Switching off:** the window reads the settings at every start. It then leaves out stored rows with server names whose setting is
+off now. The file `%LOCALAPPDATA%\SelfX\SystemInfo.json` of the user is written again after the next collection. The status icon
+collects once an hour. It reads `SystemInfo_Drive_Paths` only when it starts, so until the next sign-in it can write the paths into
+that file again; the window does not show them. It reads `Drives` at every collection.
+
 **Policy:** `SystemInfo_Drive_Paths` and `Network_Drives` can only be set to `Off` ([Policies](Policies.md)).
 
 <a id="ticket"></a>

@@ -503,7 +503,18 @@ foreach ($case in @(
 	try {
 		$cacheFile = Join-Path $folder 'SystemInfo.json'
 		Save-SelfXSystemInfoCache -Items $rows -Culture 'en' -Path $cacheFile
-		$cached = @((Read-SelfXSystemInfoCache -Culture 'en' -Path $cacheFile).Items)
+		$cached = @((Read-SelfXSystemInfoCache -Culture 'en' -Path $cacheFile -DrivePaths $true -DriveCheckNames $true).Items)
+		# After a setting was switched off the cached rows with its server names are gone; the other rows stay.
+		foreach ($case in @(@($false, $false, 0, 0), @($true, $false, 1, 0), @($false, $true, 0, 3), @($true, $true, 1, 3))) {
+			$kept = @((Read-SelfXSystemInfoCache -Culture 'en' -Path $cacheFile -DrivePaths $case[0] -DriveCheckNames $case[1]).Items)
+			$names = @($kept | Where-Object { $_.Value -match '(?i)fs01|10\.1\.2\.3|tsclient' })
+			Assert-Equal "$(@($names | Where-Object { $_.Property -eq 'Network drives' }).Count)/$(@($names | Where-Object { $_.Property -like 'File server of *' }).Count)" "$($case[2])/$($case[3])" "cache: paths $($case[0]), check $($case[1])"
+		}
+		Assert-Equal @(@((Read-SelfXSystemInfoCache -Culture 'en' -Path $cacheFile).Items) | Where-Object { $_.Value -match '(?i)fs01|10\.1\.2\.3|tsclient' }).Count 0 'cache: without the settings no server name (default)'
+		$plainFile = Join-Path $folder 'plain.json'
+		Save-SelfXSystemInfoCache -Items @((New-SelfXInfoItem 'Network' 'Network drives' 'H:, P:'), (New-SelfXInfoItem 'Network' 'Network drives' 'None' -TicketValue 'None')) -Culture 'en' -Path $plainFile
+		Assert-Equal @((Read-SelfXSystemInfoCache -Culture 'en' -Path $plainFile).Items).Count 2 'cache: rows without a server name stay'
+		[IO.File]::Delete($plainFile)
 		foreach ($source in @(@('collected', $rows), @('cached', $cached))) {
 			$ticket = ConvertTo-SelfXSystemInfoText -Items $source[1] -ForTicket
 			Assert-Equal "$($ticket -match '(?i)fs01|10\.1\.2\.3|tsclient')/$($ticket.Contains('H: \\<server 1>\home'))/$($ticket.Contains('<server 1>:445'))" 'False/True/True' "ticket ($($source[0]) rows): no server name, placeholders instead"
@@ -542,6 +553,7 @@ foreach ($case in @(@(9000, 2000), @(2000, 2000), @(1500, 1500), @(200, 200), @(
 $guiText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\Self_X.ps1'))
 $trayText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\SelfX_Tray.ps1'))
 Assert-Equal ([regex]::Matches($guiText, 'ConvertTo-SelfXSystemInfoText -Items \$Items -ForTicket').Count) 1 'window: the ticket uses the placeholders'
+Assert-Equal ($guiText.Contains('-DrivePaths ([bool]($Global:SelfX_View.ServerRows -and $SysInfo_Drive_Paths))') -and $guiText.Contains('$SysInfo_Cache_Check.Drives -and $SysInfo_Cache_Check.HostNames')) $true 'window: the cache is read with the settings of now'
 Assert-Equal ($guiText.Contains('ServerName = $Drive_Servers')) $true 'window: the file servers are passed to the text for Copilot Chat'
 Assert-Equal ($guiText.Contains('-DrivePaths $DrivePaths') -and $guiText.Contains('AddArgument([bool]$SysInfo_Drive_Paths)') -and $trayText.Contains("-DrivePaths `$DrivePaths") -and $trayText.Contains("'SystemInfo_Drive_Paths' 'False'")) $true 'window and status icon pass SystemInfo_Drive_Paths'
 

@@ -1208,6 +1208,11 @@ der Prüfung gar keine Namen. Im Ticket nicht ersetzt werden Texte, die der Nutz
 - Windows führt die Laufwerke je Anmeldesitzung. Wird SelfX als Administrator gestartet, können Laufwerke der normalen
   Sitzung fehlen.
 
+**Ausschalten:** Das Fenster liest die Einstellungen bei jedem Start. Gespeicherte Zeilen mit Servernamen, deren Einstellung jetzt
+aus ist, lässt es weg. Die Datei `%LOCALAPPDATA%\SelfX\SystemInfo.json` des Nutzers wird nach der nächsten Erfassung neu geschrieben.
+Das Statussymbol erfasst einmal je Stunde. Es liest `SystemInfo_Drive_Paths` nur beim Start und kann die Pfade deshalb bis zur
+nächsten Anmeldung wieder in diese Datei schreiben; das Fenster zeigt sie nicht. `Drives` liest es bei jeder Erfassung.
+
 **Richtlinie:** `SystemInfo_Drive_Paths` und `Network_Drives` lassen sich nur auf `Off` setzen ([Richtlinien](Policies.md)).
 
 <a id="ticket"></a>
