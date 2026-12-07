@@ -1168,7 +1168,7 @@ nicht verbunden sind. Zwei Einstellungen zeigen mehr. Beide sind standardmäßig
 | Einstellung | Datei | Wirkung |
 |---|---|---|
 | `SystemInfo_Drive_Paths` = `True` | `Tool_Config.xml` | Die Zeile zeigt Buchstabe und Netzwerkpfad, zum Beispiel `H: \\files.example.org\home`. Geht auch ohne den Verbindungstest. |
-| `Drives="True"` | `Network_Test_Config.xml` | Eine weitere Stufe im Verbindungstest: Ist der Dateiserver jedes Laufwerks auf TCP-Port 445 erreichbar? Braucht `Enabled="True"`. |
+| `Drives="True"` | `Network_Test_Config.xml` | Eine weitere Stufe im Verbindungstest: Ist der Dateiserver jedes Laufwerks auf TCP-Port 445 erreichbar? Braucht `Enabled="True"`. Mit `HostNames="True"` (Standard) nennen ihre Zeilen die Server, auch wenn `SystemInfo_Drive_Paths` aus ist. |
 
 **Was die Stufe tut:** SelfX fragt den Namen des Servers ab und baut eine TCP-Verbindung zu Port 445 auf. Es schließt die
 Verbindung sofort wieder und sendet nichts darüber. Es meldet sich nicht an (kein Kerberos, kein NTLM), startet keine

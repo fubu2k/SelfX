@@ -1120,7 +1120,7 @@ moment. Two settings add more. Both are off by default:
 | Setting | File | Effect |
 |---|---|---|
 | `SystemInfo_Drive_Paths` = `True` | `Tool_Config.xml` | The row shows letter and network path, for example `H: \\files.example.org\home`. Works without the connection check. |
-| `Drives="True"` | `Network_Test_Config.xml` | One more stage of the connection check: can the file server of each drive be reached on TCP port 445? Needs `Enabled="True"`. |
+| `Drives="True"` | `Network_Test_Config.xml` | One more stage of the connection check: can the file server of each drive be reached on TCP port 445? Needs `Enabled="True"`. With `HostNames="True"` (default) its rows name the servers, also while `SystemInfo_Drive_Paths` is off. |
 
 **What the stage does:** SelfX looks up the name of the server and opens one TCP connection to port 445. It closes the
 connection at once and sends nothing through it. It does not sign in (no Kerberos, no NTLM), starts no SMB session and

@@ -24,7 +24,8 @@
     Drives     True adds one more stage: for each network drive of the user, can its file server be reached on TCP port
                445? False (default) leaves it out. One connection per server, opened and closed at once: no sign-in, no
                access to a share or a file. The firewall must allow outgoing TCP 445 to the file servers. The ticket shows
-               the servers as <server 1>, <server 2>. No row without a network drive. A policy can only switch it off.
+               the servers as <server 1>, <server 2>; with HostNames="True" the window names them, also while
+               SystemInfo_Drive_Paths (Tool_Config.xml) is off. No row without a network drive. A policy can only switch it off.
     Samples    Measurements per value, 1 to 5 (default 3).
     TimeoutMs  Wait time per measurement in milliseconds, 200 to 5000 (default 2000).
 
