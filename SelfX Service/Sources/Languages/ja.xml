@@ -64,6 +64,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
+	  3.1.8    2026-12-07  fubu2k               F5: Latency_Drive, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -483,6 +484,8 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Flow_Chain_Microsoft_Text>この端末を管理する Microsoft のサービス。</Flow_Chain_Microsoft_Text>
 		<Flow_Chain_Company>会社</Flow_Chain_Company>
 		<Flow_Chain_Company_Text>会社のネットワーク（現地または VPN 経由）。</Flow_Chain_Company_Text>
+		<Flow_Chain_Drives>ネットワーク ドライブ</Flow_Chain_Drives>
+		<Flow_Chain_Drives_Text>ネットワーク ドライブのファイルがあるサーバーです。</Flow_Chain_Drives_Text>
 		<Flow_Chain_State_OK>接続可能</Flow_Chain_State_OK>
 		<Flow_Chain_State_Pending>一部接続可能</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>接続できません</Flow_Chain_State_Error>
@@ -542,6 +545,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Proxy_Script>自動構成スクリプト</Proxy_Script>
 		<Network_Drives>ネットワーク ドライブ</Network_Drives>
 		<Network_Drives_None>なし</Network_Drives_None>
+		<Latency_Drive>{0} のファイル サーバー</Latency_Drive>
 		<Latency_Gateway>遅延: デフォルト ゲートウェイ</Latency_Gateway>
 		<Latency_Dns>DNS 参照: {0}</Latency_Dns>
 		<Latency_Connection>接続: {0}</Latency_Connection>
@@ -552,6 +556,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Check_Internet>インターネット</Check_Internet>
 		<Check_Microsoft>Microsoft サービス (Intune、Entra ID)</Check_Microsoft>
 		<Check_Company>社内ネットワーク</Check_Company>
+		<Check_Drives>ネットワーク ドライブ (ファイル サーバー)</Check_Drives>
 		<Check_Result>接続の結果</Check_Result>
 		<Check_State_Ok>到達可能 ({0}/{1})</Check_State_Ok>
 		<Check_State_Partial>一部到達可能 ({0}/{1})</Check_State_Partial>
@@ -562,6 +567,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Verdict_MicrosoftDown>インターネットは使えますが、このデバイスの管理に必要な Microsoft サービスに接続できません。</Verdict_MicrosoftDown>
 		<Verdict_CompanyVpn>インターネットは使えますが、社内ネットワークに接続できません。VPN を確認してください。</Verdict_CompanyVpn>
 		<Verdict_CompanyIntranet>インターネットは使えますが、社内ネットワークに接続できません。お使いの場所のネットワーク接続を確認してください。</Verdict_CompanyIntranet>
+		<Verdict_DrivesDown>インターネットは使えますが、ネットワーク ドライブのサーバーに接続できません。VPN またはお使いの場所のネットワーク接続を確認してください。解決しない場合は、サポートにお問い合わせください。</Verdict_DrivesDown>
 		<Verdict_Partial>ほとんどの接続は動作していますが、一部の接続先に到達できません。</Verdict_Partial>
 		<Verdict_AllOk>すべてに到達できます。</Verdict_AllOk>
 		<Verdict_NoData>何も測定できませんでした。</Verdict_NoData>

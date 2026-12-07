@@ -113,7 +113,9 @@ status appears only when the repair can start right now; otherwise the card show
 
 **Free up space** on the device status page shows the free space before and now as two bars and how much was
 freed. With the connection check switched on, **System information** shows the chain **Local → Internet →
-Microsoft → Company** with one sentence per step and the answer to **Can I reach everything?**
+Microsoft → Company** with one sentence per step and the answer to **Can I reach everything?** If your company
+switched it on, the last step **Network drives** shows whether the servers of your drives (for example H:) can be
+reached. SelfX does not open your files for that.
 
 SelfX writes in short sentences. In German it addresses you as "du".
 

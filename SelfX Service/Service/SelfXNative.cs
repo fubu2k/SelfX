@@ -50,6 +50,9 @@
                                          window, so the step of ResyncWindowSize has no effect (measured on Windows 11 build 26300); the
                                          window is sent its own WM_SIZE (SIZE_MAXIMIZED with its client size from GetClientRect, SendMessage,
                                          user32.dll) in the DPI awareness of the window. Nothing is moved, resized or activated.
+    GetDriveRemoteName                   F5: the network path that a drive letter of the calling logon session stands for
+                                         (WNetGetConnectionW, mpr.dll, documented). Only the drive list of Windows is asked: no file is
+                                         opened and no connection is made. Also for a remembered drive that is not connected.
     SelfXTrayIcon (class)                The status icon in the notification area on the hidden window of SelfX.exe /tray (B32): Windows
                                          names the icon in Settings > Taskbar after the program that owns its window ("SelfX Service"
                                          instead of "PowerShell 7"). Shell_NotifyIcon with a fixed GUID (shell32.dll), a hidden window of
@@ -94,6 +97,7 @@
                                               scaling); only for a window of the calling thread, size only, never moved or activated.
     3.1.1    2026-12-03  fubu2k               B67: ResendMaximizedSize (layout of a maximized window after a change of the display scaling): its own
                                               WM_SIZE with the real client size, only for a maximized window of the calling thread.
+    3.1.3    2026-12-07  fubu2k               F5: GetDriveRemoteName (network path of a drive letter, also of a drive that a group policy connected).
 */
 using System;
 using System.Runtime.InteropServices;
@@ -171,6 +175,11 @@ namespace SelfX
         private const uint WmSize = 0x0005;
         private const int SizeMaximized = 2;
         private const int MaxWmSizeValue = 0xFFFF;
+        // GetDriveRemoteName: longest path that is taken (a share path of a drive is far shorter) and the results of WNetGetConnectionW
+        // (winerror.h): success, and a remembered connection that is not connected at the moment.
+        private const int MaxRemoteNameLength = 1024;
+        private const int NoError = 0;
+        private const int ErrorConnectionUnavail = 1201;
         // Step of ResyncWindowSize: one physical pixel, then back to the old size.
         private const int ResyncStepPx = 1;
 
@@ -340,6 +349,10 @@ namespace SelfX
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern uint GetCurrentThreadId();
 
+        [DllImport("mpr.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern int WNetGetConnectionW(string localName, [Out] char[] remoteName, ref int length);
+
         private static bool IsValidAppId(string appId)
         {
             return !string.IsNullOrEmpty(appId) && appId.Length <= MaxAppIdLength && AppIdPattern.IsMatch(appId);
@@ -405,6 +418,27 @@ namespace SelfX
             value.Value = Marshal.StringToCoTaskMemUni(text);
             try { return store.SetValue(ref key, ref value) == 0; }
             finally { Marshal.FreeCoTaskMem(value.Value); }
+        }
+
+        /// <summary>Network path (\\server\share) of a drive letter ("H:") in the logon session of the caller, also for a remembered drive
+        /// that is not connected. Empty for anything that is not one letter and a colon, for a local drive, a path that is no UNC path or
+        /// is too long, and when the call fails. Opens no file and makes no connection.</summary>
+        public static string GetDriveRemoteName(string drive)
+        {
+            if (drive == null || drive.Length != 2 || drive[1] != ':' || !char.IsAsciiLetter(drive[0])) return string.Empty;
+            try
+            {
+                char[] buffer = new char[MaxRemoteNameLength];
+                int length = buffer.Length;
+                int result = WNetGetConnectionW(drive, buffer, ref length);
+                if (result != NoError && result != ErrorConnectionUnavail) return string.Empty;
+                int end = Array.IndexOf(buffer, '\0');
+                if (end <= 0) return string.Empty;
+                string name = new string(buffer, 0, end);
+                return name.StartsWith("\\\\", StringComparison.Ordinal) ? name : string.Empty;
+            }
+            catch (DllNotFoundException) { return string.Empty; }
+            catch (EntryPointNotFoundException) { return string.Empty; }
         }
 
         /// <summary>Releases an icon handle of the calling process (created with Bitmap.GetHicon). False for a zero handle or when

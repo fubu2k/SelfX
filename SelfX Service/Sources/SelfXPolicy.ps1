@@ -20,14 +20,15 @@
       - Every value is checked like the value of the file (type, range, length, form). An invalid value is dropped and the value of
         the file applies. A value that is not in the list is ignored.
       - A policy never adds code, a script, a path or a catalogue entry. It can only change settings of the list, and actions can only
-        be blocked (BlockedActions), never added. Support_Agent, TerminalServer_Health and TerminalServer_RemoteHelp accept only Off.
+        be blocked (BlockedActions), never added. Support_Agent, SystemInfo_Drive_Paths, Network_Drives, TerminalServer_Health and
+        TerminalServer_RemoteHelp accept only Off.
       - Order: policy before file. The window marks a managed setting with "managed by your organization".
 
 .NOTES
     Name    : SelfXPolicy.ps1
     Package : SelfX Service
     Context : User and System, dot-sourced
-    Version : 3.1.5
+    Version : 3.1.6
 
     History:
     Version  Date        Author               Change
@@ -43,6 +44,7 @@
     3.1.4    2026-12-06  fubu2k               F22: Health_IME, Health_BitLocker and Health_Defender are read by the service too (Service = $true): a
                                               check that is off has no repair as SYSTEM
     3.1.5    2026-12-07  fubu2k               F3: Support_Teams and the kind Teams removed; Support_Agent accepts only Off (the agent ID comes only from the package)
+    3.1.6    2026-12-07  fubu2k               F5: Network_Drives and SystemInfo_Drive_Paths accept only Off; a choice for Network_Test_Config.xml is written as its text
 #>
 
 # The key of the policies (64-bit view of HKLM) and its sub key with the blocked actions.
@@ -96,6 +98,7 @@ $Script:SelfXPolicyDefinitions = @(
 	@{ Name = 'Disturb_Warning'; Kind = 'Bool'; Target = 'Tool'; Category = 'View' }
 	@{ Name = 'Show_Status_Page'; Kind = 'Bool'; Target = 'Tool'; Category = 'View' }
 	@{ Name = 'Show_SystemInfo_Tab'; Kind = 'Bool'; Target = 'Tool'; Category = 'View' }
+	@{ Name = 'SystemInfo_Drive_Paths'; Kind = 'Choice'; Choices = @('Off'); Target = 'Tool'; Category = 'View' }
 	@{ Name = 'Show_SystemInfo_Intune_Actions'; Kind = 'Bool'; Target = 'Tool'; Category = 'View' }
 	@{ Name = 'Show_Support_Button'; Kind = 'Bool'; Target = 'Tool'; Category = 'View' }
 	@{ Name = 'Show_Reboot_Warning'; Kind = 'Bool'; Target = 'Tool'; Category = 'View' }
@@ -126,6 +129,7 @@ $Script:SelfXPolicyDefinitions = @(
 	@{ Name = 'Health_Inventory'; Kind = 'Bool'; Target = 'Health'; Element = 'Inventory'; Category = 'Health'; Service = $true }
 	@{ Name = 'Network_Enabled'; Kind = 'Bool'; Target = 'Network'; Element = 'Enabled'; Category = 'Network' }
 	@{ Name = 'Network_Microsoft'; Kind = 'Bool'; Target = 'Network'; Element = 'Microsoft'; Category = 'Network' }
+	@{ Name = 'Network_Drives'; Kind = 'Choice'; Choices = @('Off'); Target = 'Network'; Element = 'Drives'; Category = 'Network' }
 	# Logs and diagnostics
 	@{ Name = 'Log_Retention_Days'; Kind = 'Number'; Min = 1; Max = 3650; Target = 'Tool'; Category = 'Logs'; Service = $true }
 	@{ Name = 'DeviceLogs_Days'; Kind = 'Number'; Min = 1; Max = 60; Target = 'Tool'; Category = 'Logs' }
@@ -327,7 +331,7 @@ function Add-SelfXPolicyToConfig {
 	# Writes the values of the policy into a loaded configuration file (only in memory, never to the disk), so that every reader of the
 	# document sees the policy before the file. File: Tool_Config.xml (element below GUI_Config; Bool as True/False), Health_Config.xml
 	# (attribute Enabled of IME, BitLocker, Defender, Inventory; true/false) or Network_Test_Config.xml (attribute of Settings;
-	# True/False). Returns the names that were applied.
+	# True/False, a choice as its text: Off is not True). Returns the names that were applied.
 	param([Parameter(Mandatory = $true)][System.Xml.XmlDocument]$Document, [Parameter(Mandatory = $true)][ValidateSet('Tool_Config.xml', 'Health_Config.xml', 'Network_Test_Config.xml')][string]$File, $Policy)
 	$applied = New-Object System.Collections.Generic.List[string]
 	if ($null -eq $Policy -or $Policy.State -ne 'Applied' -or $null -eq $Document.DocumentElement) { return $applied.ToArray() }
@@ -355,7 +359,7 @@ function Add-SelfXPolicyToConfig {
 			'Network' {
 				$settings = $Document.SelectSingleNode('/Network_Test_Config/Settings')
 				if ($null -eq $settings) { return $applied.ToArray() }
-				$settings.SetAttribute($definition.Element, $(if ($value) { 'True' } else { 'False' }))
+				$settings.SetAttribute($definition.Element, $(if ($definition.Kind -ne 'Bool') { "$value" } elseif ($value) { 'True' } else { 'False' }))
 			}
 		}
 		$applied.Add($definition.Name)

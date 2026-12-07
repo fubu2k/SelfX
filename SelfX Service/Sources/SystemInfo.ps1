@@ -18,13 +18,14 @@
     This script only reads information. It does not change, restart or sign out anything.
     -IncludeHealth also requests the local service health report. Administrators may configure
     extension scripts for this report; they must be read-only. The built-in collector does not
-    query Intune online. The only built-in network access is the optional TCP internet test.
+    query Intune online. The built-in network access is the TCP internet test and the optional connection check
+    (Network_Test_Config.xml), which can also open and close a TCP connection to the file servers of the network drives.
 
 .NOTES
     Name    : SystemInfo.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1, run in a background runspace)
-    Version : 3.1.10
+    Version : 3.1.11
 
     History:
     Version  Date        Author               Change
@@ -63,6 +64,9 @@
     3.1.10   2026-12-06  fubu2k               F10: Get-SelfXStatusData (Full, Single) and Get-SelfXHealthCheckInfo take -WaitForTurn and -WaitState and
                                               pass them to Get-SelfXServiceHealthReport only when given: the check waits for its turn in the queue of
                                               the service instead of ending with BUSY
+    3.1.11   2026-12-07  fubu2k               F5: network drives with the letter (also remembered ones that are not connected), optionally with the network
+                                              path (-DrivePaths); optional stage of the connection check (Drives): TCP 445 to the file server of each
+                                              drive. Rows with a server name carry TicketValue (<server n>), which the ticket uses
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -82,17 +86,19 @@ $Script:SelfXInfoDefaultText = @{
 	IPv4 = 'IPv4 address(es)'; IPv6 = 'IPv6 address(es)'; Gateway = 'Default gateway'; DNS = 'DNS server(s)'; MAC = 'MAC address(es)'; VLAN_ID = 'VLAN ID'
 	Proxy = 'Proxy (user setting)'; Proxy_None = 'No proxy'; Proxy_Manual = 'Manual proxy'; Proxy_Script = 'Automatic configuration script'
 	Network_Drives = 'Network drives'; Network_Drives_None = 'None'
+	Latency_Drive = 'File server of {0}'
 	Latency_Gateway = 'Latency: default gateway'; Latency_Dns = 'DNS lookup: {0}'; Latency_Connection = 'Connection: {0}'
 	Latency_Value = '{0} ms (min {1}, max {2}, {3} of {4} lost)'; Latency_Failed = 'not reachable ({0} of {1} failed)'
 	Latency_Skipped = 'not measured (time limit reached)'
 	Check_Local = 'Local network (Wi-Fi, router)'; Check_Internet = 'Internet'; Check_Microsoft = 'Microsoft services (Intune, Entra ID)'
-	Check_Company = 'Company network'; Check_Result = 'Connection result'
+	Check_Company = 'Company network'; Check_Drives = 'Network drives (file servers)'; Check_Result = 'Connection result'
 	Check_State_Ok = 'reachable ({0} of {1})'; Check_State_Partial = 'partly reachable ({0} of {1})'; Check_State_Fail = 'not reachable ({0} of {1})'
 	Check_State_None = 'not measured'
 	Verdict_LocalDown = 'Your Wi-Fi or router does not answer.'; Verdict_InternetDown = 'The internet cannot be reached.'
 	Verdict_MicrosoftDown = 'The internet works, but the Microsoft services for the management of this device cannot be reached.'
 	Verdict_CompanyVpn = 'The internet works, but the company network cannot be reached: check the VPN.'
 	Verdict_CompanyIntranet = 'The internet works, but the company network cannot be reached: check the network connection at your location.'
+	Verdict_DrivesDown = 'The internet works, but the servers of your network drives cannot be reached. Check the VPN or the network connection at your location. If that does not help, contact the support.'
 	Verdict_Partial = 'Most connections work, but some targets cannot be reached.'; Verdict_AllOk = 'Everything can be reached.'
 	Verdict_NoData = 'Nothing could be measured.'
 	Collected_At = 'Collected at'; Error = 'Error'; Yes = 'Yes'; No = 'No'; Not_Available = 'n/a'
@@ -226,8 +232,93 @@ function ConvertTo-SelfXProxyText {
 	return ($kinds -join '; ')
 }
 
-# Drive letters of the mapped network drives of the signed-in user (also disconnected ones). Only the letters,
-# never the share paths. No network access: the drive type is a local information.
+# Network drives of the signed-in user (F5). Everything here is local information of Windows: no file or folder of a drive is opened, no
+# connection is made and nobody signs in. Sources: the drives of the logon session (also those that a group policy or a logon script
+# connected) and the remembered drives of the user (HKCU\Network), which Windows does not list while they are not connected.
+
+# Port of the file service (SMB over TCP). Fixed: neither the file nor a drive can choose another one.
+$Script:SelfXSmbPort = 445
+# At most this many different file servers are contacted in one run; the drives of further servers are shown as not measured.
+$Script:SelfXMaxDriveServers = 8
+# First part of the path of drives that other programs of this device or of the remote session provide (Remote Desktop, Citrix, VMware,
+# VirtualBox, WSL). They are no file servers in the network and are never contacted.
+$Script:SelfXLocalDriveHosts = @('tsclient', 'client', 'vmware-host', 'vboxsvr', 'vboxsrv', 'wsl.localhost')
+
+function Get-SelfXDriveList {
+	# Letter (H:) and Network (is it a network drive) of every drive of the logon session.
+	return @([IO.DriveInfo]::GetDrives() | ForEach-Object { [pscustomobject]@{ Letter = $_.Name.TrimEnd('\'); Network = ($_.DriveType -eq [IO.DriveType]::Network) } })
+}
+
+function Get-SelfXRememberedDrives {
+	# Letter and Path of the remembered network drives of the user. No key = no such drive.
+	return @(Get-ChildItem -LiteralPath 'HKCU:\Network' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^[A-Za-z]\z' } | ForEach-Object {
+		[pscustomobject]@{ Letter = ($_.PSChildName.ToUpperInvariant() + ':'); Path = "$($_.GetValue('RemotePath', ''))" }
+	})
+}
+
+function Get-SelfXDriveRemoteName {
+	# Network path of a connected drive from SelfXNative.dll (checked and loaded by the window and the status icon); '' without the library.
+	param([string]$Letter)
+	if (-not ('SelfX.SelfXNative' -as [type])) { return '' }
+	return [SelfX.SelfXNative]::GetDriveRemoteName($Letter)
+}
+
+function Get-SelfXDriveServer {
+	# The file server of a network path when it can be checked (DNS or NetBIOS name, IPv4 address), otherwise ''. WebDAV (server@SSL),
+	# drives of a local program and every other form give '' and are never contacted.
+	param([AllowNull()][AllowEmptyString()][string]$Path)
+	if ("$Path" -notmatch '^\\\\([^\\/]+)(?:\\|\z)') { return '' }
+	$name = $Matches[1]
+	if ($Script:SelfXLocalDriveHosts -contains $name) { return '' }
+	# NetBIOS names may hold an underscore inside; the rest follows the rule of the targets.
+	if (-not (Test-SelfXNetworkHostName ($name -replace '(?<=[A-Za-z0-9_])_(?=[A-Za-z0-9_])', 'a'))) { return '' }
+	# A number that .NET would read as an address ("1234", "0x7f.1") is neither a name nor a dotted address.
+	$address = $null
+	if ([Net.IPAddress]::TryParse($name, [ref]$address) -and -not (Test-SelfXIPv4Literal $name)) { return '' }
+	return $name
+}
+
+function Get-SelfXNetworkDrives {
+	# The network drives, sorted by letter: Letter, Path (only with -Paths, otherwise ''), Server (that can be checked, or ''), MaskedPath
+	# and MaskedServer with <server n> instead of the first part of the path. The same server has the same number in one collection.
+	param([switch]$Paths)
+	$session = @(Invoke-SelfXSafe { Get-SelfXDriveList } | Where-Object { $_ })
+	$remembered = @{}
+	foreach ($entry in @(Invoke-SelfXSafe { Get-SelfXRememberedDrives } | Where-Object { $_ })) { $remembered["$($entry.Letter)"] = "$($entry.Path)" }
+	$letters = @($session | Where-Object { $_.Network } | ForEach-Object { "$($_.Letter)" })
+	# A letter that a local drive uses now is not the remembered network drive any more.
+	$local = @($session | Where-Object { -not $_.Network } | ForEach-Object { "$($_.Letter)" })
+	$letters += @($remembered.Keys | Where-Object { $local -notcontains $_ })
+	$numbers = @{}
+	foreach ($letter in @($letters | Where-Object { $_ -match '^[A-Za-z]:\z' } | Sort-Object -Unique)) {
+		$path = ''
+		if ($Paths) {
+			$path = "$(Invoke-SelfXSafe { Get-SelfXDriveRemoteName $letter })"
+			if (-not $path -and $remembered.ContainsKey($letter)) { $path = $remembered[$letter] }
+			# Only a plain network path is shown: no control characters, at most 260 characters.
+			if ($path -notmatch '^\\\\[^\\/\p{C}]+(?:\\[^\p{C}]*)?\z' -or $path.Length -gt 260) { $path = '' }
+		}
+		$maskedPath = ''; $maskedServer = ''
+		if ($path) {
+			$first = $path.Substring(2).Split('\')[0]
+			$key = $first.ToLowerInvariant()
+			if (-not $numbers.ContainsKey($key)) { $numbers[$key] = $numbers.Count + 1 }
+			$maskedServer = '<server {0}>' -f $numbers[$key]
+			$maskedPath = '\\' + $maskedServer + $path.Substring(2 + $first.Length)
+		}
+		[pscustomobject]@{ Letter = $letter; Path = $path; Server = (Get-SelfXDriveServer $path); MaskedPath = $maskedPath; MaskedServer = $maskedServer }
+	}
+}
+
+function Get-SelfXNetworkDrivePathText {
+	# Letters with their network path ("H: \\server\share; P: ..."); a drive without a readable path shows only its letter.
+	param([object[]]$Drives = @(), [switch]$Masked)
+	$rows = @($Drives | Where-Object { $_ } | ForEach-Object { ('{0} {1}' -f $_.Letter, $(if ($Masked) { $_.MaskedPath } else { $_.Path })).Trim() })
+	if (-not $rows.Count) { return (Get-SelfXInfoText 'Network_Drives_None') }
+	return ($rows -join '; ')
+}
+
+# Drive letters of the network drives as text, never the share paths.
 function Get-SelfXNetworkDriveText {
 	param([string[]]$Letters)
 	$valid = @($Letters | Where-Object { $_ })
@@ -280,16 +371,20 @@ function New-SelfXInfoItem {
 		[string]$Category,
 		[string]$Property,
 		$Value,
-		[string]$Status = ''
+		[string]$Status = '',
+		# Text for the ticket when the value names a file server (<server n> instead of the name); '' = the ticket uses Value.
+		[string]$TicketValue = ''
 	)
 	# Empty values are shown as "n/a" (localized).
 	if ($null -eq $Value -or "$Value" -eq '') { $Value = Get-SelfXInfoText 'Not_Available' }
-	[pscustomobject]@{
+	$item = [pscustomobject]@{
 		Category = $Category
 		Property = $Property
 		Value    = ($Value -join ', ')
 		Status   = $Status
 	}
+	if ($TicketValue) { $item | Add-Member -NotePropertyName TicketValue -NotePropertyValue $TicketValue }
+	return $item
 }
 
 function Update-SelfXTimeZone {
@@ -788,7 +883,10 @@ function Save-SelfXSystemInfoCache {
     # Stores the information rows (not the status rows) so the next start can show them immediately.
     param([object[]]$Items, [string]$Culture = '', [string]$Path = (Get-SelfXSystemInfoCachePath))
     $rows = @($Items | Where-Object { $_ -and -not "$($_.Status)" } | ForEach-Object {
-        [pscustomobject]@{ Category = "$($_.Category)"; Property = "$($_.Property)"; Value = "$($_.Value)" } })
+        $row = [ordered]@{ Category = "$($_.Category)"; Property = "$($_.Property)"; Value = "$($_.Value)" }
+        # The text for the ticket is kept, so a ticket made from the cache does not name a file server either.
+        if ("$($_.TicketValue)") { $row['TicketValue'] = "$($_.TicketValue)" }
+        [pscustomobject]$row })
     if (-not $rows.Count) { return }
     $folder = Split-Path -Parent $Path
     if (-not (Test-Path -LiteralPath $folder)) { New-Item -ItemType Directory -Path $folder -Force | Out-Null }
@@ -806,7 +904,7 @@ function Read-SelfXSystemInfoCache {
         $data = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($Path)) -ErrorAction Stop
         if ("$($data.Culture)" -ne $Culture) { return $null }
         $items = @($data.Items | Where-Object { $_.Category -and $_.Property } | ForEach-Object {
-            New-SelfXInfoItem "$($_.Category)" "$($_.Property)" "$($_.Value)" })
+            New-SelfXInfoItem "$($_.Category)" "$($_.Property)" "$($_.Value)" -TicketValue "$($_.TicketValue)" })
         if (-not $items.Count) { return $null }
         # Windows PowerShell 5.1 returns the time as text, PowerShell 7 already as [datetime] (kind lost when converted back to text).
         $collected = $data.CollectedAt
@@ -992,7 +1090,7 @@ function Read-SelfXNetworkTestConfig {
 	param([Parameter(Mandatory = $true)][string]$Path, [int]$MaxTargets = 12)
 	$errors = New-Object System.Collections.Generic.List[string]
 	$targets = New-Object System.Collections.Generic.List[object]
-	$result = [pscustomobject]@{ Enabled = $false; Gateway = $true; Microsoft = $true; HostNames = $true; Samples = 3; TimeoutMs = 2000; Targets = @(); Errors = @() }
+	$result = [pscustomobject]@{ Enabled = $false; Gateway = $true; Microsoft = $true; HostNames = $true; Drives = $false; Samples = 3; TimeoutMs = 2000; Targets = @(); Errors = @() }
 	$doc = New-Object Xml.XmlDocument
 	$doc.XmlResolver = $null
 	$reader = $null
@@ -1008,7 +1106,7 @@ function Read-SelfXNetworkTestConfig {
 	} finally {
 		if ($reader) { $reader.Dispose() }
 	}
-	# R4: the policy of SelfX comes before the file (Network_Enabled, Network_Microsoft; in memory only). Its text is part of the runspace.
+	# R4: the policy of SelfX comes before the file (Network_Enabled, Network_Microsoft, Network_Drives; in memory only). Its text is part of the runspace.
 	if (Get-Command -Name Get-SelfXPolicy -CommandType Function -ErrorAction SilentlyContinue) {
 		$null = Add-SelfXPolicyToConfig -Document $doc -File 'Network_Test_Config.xml' -Policy (Get-SelfXPolicy)
 	}
@@ -1018,6 +1116,8 @@ function Read-SelfXNetworkTestConfig {
 	$result.Gateway = ($node.GetAttribute('Gateway').Trim() -ne 'False')
 	$result.Microsoft = ($node.GetAttribute('Microsoft').Trim() -ne 'False')
 	$result.HostNames = ($node.GetAttribute('HostNames').Trim() -ne 'False')
+	# Off unless the file says exactly True: the check opens connections to the file servers of the network drives.
+	$result.Drives = ($node.GetAttribute('Drives').Trim() -eq 'True')
 	$value = 0
 	$text = $node.GetAttribute('Samples').Trim()
 	if ($text) {
@@ -1175,7 +1275,7 @@ function Get-SelfXGroupState {
 	return 'Partial'
 }
 
-# The verdict as an Id (Verdict_<Id> is the text). Pure function: only the four group states and the question whether
+# The verdict as an Id (Verdict_<Id> is the text). Pure function: only the group states (Drives is the optional stage) and the question whether
 # the failing company targets are expected to need a VPN go in. A gateway that does not answer ping does not count as
 # "router down" while the internet works (many firewalls drop ICMP): it only makes the result "Partial".
 function Get-SelfXConnectionVerdict {
@@ -1184,6 +1284,7 @@ function Get-SelfXConnectionVerdict {
 		[ValidateSet('Ok', 'Partial', 'Fail', 'None')][string]$Internet = 'None',
 		[ValidateSet('Ok', 'Partial', 'Fail', 'None')][string]$Microsoft = 'None',
 		[ValidateSet('Ok', 'Partial', 'Fail', 'None')][string]$Company = 'None',
+		[ValidateSet('Ok', 'Partial', 'Fail', 'None')][string]$Drives = 'None',
 		[bool]$CompanyVpnExpected = $true
 	)
 	$internetUp = ($Internet -eq 'Ok' -or $Internet -eq 'Partial')
@@ -1192,8 +1293,9 @@ function Get-SelfXConnectionVerdict {
 	if ($internetUp) {
 		if ($Microsoft -eq 'Fail') { return 'MicrosoftDown' }
 		if ($Company -eq 'Fail') { return $(if ($CompanyVpnExpected) { 'CompanyVpn' } else { 'CompanyIntranet' }) }
+		if ($Drives -eq 'Fail') { return 'DrivesDown' }
 	}
-	$states = @($Local, $Internet, $Microsoft, $Company)
+	$states = @($Local, $Internet, $Microsoft, $Company, $Drives)
 	if ($states -contains 'Fail' -or $states -contains 'Partial') { return 'Partial' }
 	if ($states -contains 'Ok') { return 'AllOk' }
 	return 'NoData'
@@ -1216,18 +1318,57 @@ function Format-SelfXMeasureValue {
 	return $Result
 }
 
+# Optional stage of the connection check (F5): for each network drive, can its file server be reached on TCP 445? One name lookup and one
+# connection per server, opened and closed at once. Nothing is sent: no SMB session, no sign-in (so no Kerberos and no NTLM), no access
+# to a share or a file. Drives are objects of Get-SelfXNetworkDrives; a drive without a server that can be checked is left out. Returns
+# Reached and Failed (number of drives), Checked (drives with a server) and Items (one row per drive).
+function Get-SelfXDriveMeasure {
+	param([string]$Category, [object[]]$Drives = @(), [int]$TimeoutMs = 2000, [datetime]$Deadline = [datetime]::MaxValue, [bool]$ShowHosts = $true)
+	$result = [pscustomobject]@{ Reached = 0; Failed = 0; Checked = 0; Items = @() }
+	$servers = @{}
+	$rows = New-Object System.Collections.Generic.List[object]
+	foreach ($drive in @($Drives | Where-Object { $_ -and $_.Server })) {
+		$result.Checked++
+		$key = "$($drive.Server)".ToLowerInvariant()
+		if (-not $servers.ContainsKey($key)) {
+			$measure = [pscustomobject]@{ Stats = (Get-SelfXLatencyStats @()); Skipped = $true }
+			if ($servers.Count -lt $Script:SelfXMaxDriveServers) {
+				$address = $drive.Server
+				if (-not (Test-SelfXIPv4Literal $address)) {
+					$dns = Measure-SelfXDnsLatency -HostName $address -Samples 1 -TimeoutMs $TimeoutMs -Deadline $Deadline
+					$address = $dns.Address
+					# Not resolved: the server counts as not reached; after the time limit as not measured.
+					$measure = $dns
+				}
+				if ($address) { $measure = Measure-SelfXTcpLatency -Address $address -Port $Script:SelfXSmbPort -Samples 1 -TimeoutMs $TimeoutMs -Deadline $Deadline }
+			}
+			$servers[$key] = $measure
+		}
+		$info = ConvertTo-SelfXLatencyInfo $servers[$key]
+		$outcome = Get-SelfXMeasurementOutcome $servers[$key]
+		if ($outcome -eq 'Reached') { $result.Reached++ } elseif ($outcome -eq 'Failed') { $result.Failed++ }
+		$shown = Format-SelfXMeasureValue ('{0}:{1}' -f $drive.Server, $Script:SelfXSmbPort) $info.Value $ShowHosts
+		$ticket = Format-SelfXMeasureValue ('{0}:{1}' -f $drive.MaskedServer, $Script:SelfXSmbPort) $info.Value $ShowHosts
+		$rows.Add((New-SelfXInfoItem $Category (Get-SelfXInfoText 'Latency_Drive' $drive.Letter) $shown $info.Status -TicketValue $ticket))
+	}
+	$result.Items = $rows.ToArray()
+	return $result
+}
+
 # Info items for the network measurements: first the four group rows and the result sentence, then the details:
 # default gateway (ping), per target the DNS lookup and, with a Port, the connection time. Targets are measured
 # in the order Local, Internet, Microsoft, Company, others. The whole run stops after DeadlineSeconds; targets not
 # reached are shown as not measured and do not count. InternetTestReachable is the result of the "Internet reachable"
-# test of the system information (counts as one Internet target); $null = no result.
+# test of the system information (counts as one Internet target); $null = no result. Drives: the network drives for the optional stage
+# (Config.Drives); it is measured last and has no row when it is off or no drive has a file server that can be checked.
 function Get-SelfXNetworkMeasureItems {
 	param(
 		[string]$Category,
 		$Config,
 		[string[]]$Gateways = @(),
 		[object]$InternetTestReachable = $null,
-		[int]$DeadlineSeconds = 15
+		[int]$DeadlineSeconds = 15,
+		[object[]]$Drives = @()
 	)
 	if (-not $Config -or -not $Config.Enabled) { return @() }
 	$details = New-Object System.Collections.Generic.List[object]
@@ -1292,6 +1433,8 @@ function Get-SelfXNetworkMeasureItems {
 			}
 		}
 	}
+	$driveMeasure = $null
+	if ($Config.Drives -eq $true) { $driveMeasure = Get-SelfXDriveMeasure -Category $Category -Drives $Drives -TimeoutMs $Config.TimeoutMs -Deadline $deadline -ShowHosts $showHosts }
 	$summary = New-Object System.Collections.Generic.List[object]
 	$states = @{}
 	foreach ($group in $Script:SelfXNetworkGroups) {
@@ -1302,8 +1445,15 @@ function Get-SelfXNetworkMeasureItems {
 		$text = $(if ($state -eq 'None') { Get-SelfXInfoText 'Check_State_None' } else { Get-SelfXInfoText "Check_State_$state" $reached[$group] $total })
 		$summary.Add((New-SelfXInfoItem $Category (Get-SelfXInfoText "Check_$group") $text (Get-SelfXCheckStatus $state)))
 	}
+	$driveState = 'None'
+	if ($driveMeasure -and $driveMeasure.Checked) {
+		$driveState = Get-SelfXGroupState -Reached $driveMeasure.Reached -Failed $driveMeasure.Failed
+		$text = $(if ($driveState -eq 'None') { Get-SelfXInfoText 'Check_State_None' } else { Get-SelfXInfoText "Check_State_$driveState" $driveMeasure.Reached ($driveMeasure.Reached + $driveMeasure.Failed) })
+		$summary.Add((New-SelfXInfoItem $Category (Get-SelfXInfoText 'Check_Drives') $text (Get-SelfXCheckStatus $driveState)))
+		foreach ($row in $driveMeasure.Items) { $details.Add($row) }
+	}
 	$vpnExpected = ($companyFailedKinds.Count -eq 0) -or (@($companyFailedKinds | Where-Object { $_ -ne 'Intranet' }).Count -gt 0)
-	$verdict = Get-SelfXConnectionVerdict -Local $states['Local'] -Internet $states['Internet'] -Microsoft $states['Microsoft'] -Company $states['Company'] -CompanyVpnExpected $vpnExpected
+	$verdict = Get-SelfXConnectionVerdict -Local $states['Local'] -Internet $states['Internet'] -Microsoft $states['Microsoft'] -Company $states['Company'] -Drives $driveState -CompanyVpnExpected $vpnExpected
 	$summary.Add((New-SelfXInfoItem $Category (Get-SelfXInfoText 'Check_Result') (Get-SelfXInfoText "Verdict_$verdict") (Get-SelfXVerdictStatus $verdict)))
 	return (@($summary.ToArray()) + @($details.ToArray()))
 }
@@ -1319,7 +1469,9 @@ function Get-SelfXSystemInfo {
 		# Environment_Mode TerminalServer (SelfXEnvironment.ps1, Get-SelfXViewScope): no rows of LAN, Wi-Fi, mobile and VPN.
 		[switch]$TerminalServer,
 		# Rows of the class Server (device, Windows, management, addresses, connection check). False for a normal user on a terminal server.
-		[bool]$ServerRows = $true
+		[bool]$ServerRows = $true,
+		# SystemInfo_Drive_Paths: the row "Network drives" shows the network path of each drive (only with ServerRows).
+		[bool]$DrivePaths = $false
 	)
 
 	# Overlay the localized labels on the English defaults.
@@ -1448,12 +1600,20 @@ function Get-SelfXSystemInfo {
 	}
 	$proxySettings = Invoke-SelfXSafe { Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings' -ErrorAction Stop }
 	$items.Add((New-SelfXInfoItem $catNetwork (& $L 'Proxy') (ConvertTo-SelfXProxyText $proxySettings)))
-	$driveLetters = Invoke-SelfXSafe { @([IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq [IO.DriveType]::Network } | ForEach-Object { $_.Name.TrimEnd('\') }) }
-	$items.Add((New-SelfXInfoItem $catNetwork (& $L 'Network_Drives') (Get-SelfXNetworkDriveText $driveLetters)))
 	# Optional connection check and latency measurements (only with an enabled Network_Test_Config.xml; rows of the class Server).
+	$measureConfig = $null
 	if ($ServerRows -and $NetworkTestConfigPath -and (Test-Path -LiteralPath $NetworkTestConfigPath -PathType Leaf)) {
 		$measureConfig = Invoke-SelfXSafe { Read-SelfXNetworkTestConfig -Path $NetworkTestConfigPath }
-		foreach ($measureItem in @(Invoke-SelfXSafe { Get-SelfXNetworkMeasureItems -Category $catNetwork -Config $measureConfig -Gateways $gateways -InternetTestReachable $internetReachable })) {
+	}
+	# Network drives: the letters for everyone. The paths name servers, so they are of the class Server like the addresses, and they are
+	# read only when the row or the check needs them.
+	$showPaths = $ServerRows -and $DrivePaths
+	$checkDrives = [bool]($measureConfig -and $measureConfig.Enabled -and $measureConfig.Drives)
+	$drives = @(Invoke-SelfXSafe { Get-SelfXNetworkDrives -Paths:($showPaths -or $checkDrives) } | Where-Object { $_ })
+	if ($showPaths) { $items.Add((New-SelfXInfoItem $catNetwork (& $L 'Network_Drives') (Get-SelfXNetworkDrivePathText $drives) -TicketValue (Get-SelfXNetworkDrivePathText $drives -Masked))) }
+	else { $items.Add((New-SelfXInfoItem $catNetwork (& $L 'Network_Drives') (Get-SelfXNetworkDriveText @($drives | ForEach-Object { $_.Letter })))) }
+	if ($measureConfig) {
+		foreach ($measureItem in @(Invoke-SelfXSafe { Get-SelfXNetworkMeasureItems -Category $catNetwork -Config $measureConfig -Gateways $gateways -InternetTestReachable $internetReachable -Drives $drives })) {
 			if ($measureItem) { $items.Add($measureItem) }
 		}
 	}
@@ -1470,13 +1630,17 @@ function Get-SelfXSystemInfo {
 	return $items
 }
 
-# Formats the items as plain text with one [Category] block per group (used for copy and TXT export).
+# Formats the items as plain text with one [Category] block per group (used for copy, TXT export and the ticket). ForTicket: a row with a
+# TicketValue is written with it, so the ticket names no file server of a network drive.
 function ConvertTo-SelfXSystemInfoText {
-	param([object[]]$Items)
+	param([object[]]$Items, [switch]$ForTicket)
 	$lines = New-Object System.Collections.Generic.List[string]
 	foreach ($group in ($Items | Group-Object Category)) {
 		$lines.Add("[$($group.Name)]")
-		foreach ($item in $group.Group) { $lines.Add(('{0,-28}: {1}' -f $item.Property, $item.Value)) }
+		foreach ($item in $group.Group) {
+			$value = $(if ($ForTicket -and "$($item.TicketValue)") { $item.TicketValue } else { $item.Value })
+			$lines.Add(('{0,-28}: {1}' -f $item.Property, $value))
+		}
 		$lines.Add('')
 	}
 	return ($lines -join [Environment]::NewLine)
@@ -1513,7 +1677,7 @@ function Export-SelfXSystemInfo {
 	)
 	switch ([IO.Path]::GetExtension($Path).ToLowerInvariant()) {
 		'.csv'  { ConvertTo-SelfXCsvSafeItems -Items $Items | Export-Csv -LiteralPath $Path -NoTypeInformation -Encoding UTF8 }
-		'.json' { $Items | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $Path -Encoding UTF8 }
+		'.json' { $Items | Select-Object -Property * -ExcludeProperty TicketValue | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $Path -Encoding UTF8 }
 		'.html' {
 			$Items | ConvertTo-Html -Title "$Title - $env:COMPUTERNAME" -PreContent ("<h2>{0} - {1}</h2>" -f [System.Net.WebUtility]::HtmlEncode($Title), $env:COMPUTERNAME) |
 				Set-Content -LiteralPath $Path -Encoding UTF8

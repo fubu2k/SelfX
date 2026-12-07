@@ -35,6 +35,7 @@
 	3.1.1    2026-12-04  fubu2k               New setting Show_Support_Phone (True or False): phone numbers in the help window; default of Tool_Language is Auto (Windows display language); settings marked in the comments can also be set by a policy (HKLM\SOFTWARE\Policies\SelfX, docs\Policies.md), which comes before this file
 	3.1.1    2026-12-05  fubu2k               Comment only: the name of the send-logs action in the comment of DeviceLogs_Days is the current one
 	3.1.2    2026-12-07  fubu2k               Setting Support_Teams removed (no Teams chat any more; a value in an old file is ignored with a warning in the log); new setting Support_Agent (ID of the support agent, off by default)
+	3.1.3    2026-12-07  fubu2k               New setting SystemInfo_Drive_Paths (True or False, default False): network path of the network drives in the system information
 -->
 <GUI_Config>	
 	<!-- Language of the user interface. All texts are in Languages\<culture>.xml (see docs\Configuration.md) -->
@@ -142,6 +143,7 @@
 	<Show_SystemInfo_Tab>True</Show_SystemInfo_Tab> <!-- Display the System information page: True or False -->
 	<SystemInfo_Internet_Test_Host>www.msftconnecttest.com</SystemInfo_Internet_Test_Host> <!-- Host used for the "Internet reachable" check -->
 	<SystemInfo_Internet_Test_Port>80</SystemInfo_Internet_Test_Port> <!-- TCP port used for the "Internet reachable" check -->
+	<SystemInfo_Drive_Paths>False</SystemInfo_Drive_Paths> <!-- Row "Network drives": True = letter and network path (H: \\server\share), any other value = only the letters (default). Copy and export then contain the server names; the ticket shows <server 1>, <server 2> instead. On Windows Server only for elevated administrators. A policy can only set Off -->
 	<Show_SystemInfo_Intune_Actions>True</Show_SystemInfo_Intune_Actions> <!-- Display the tools (Intune, Company Portal, Remote Help or Quick Assist, logs) on the page: True or False -->
 	<TerminalServer_RemoteHelp>Off</TerminalServer_RemoteHelp> <!-- Only on Windows Server (terminal server; ignored on Windows 11): remote help (Remote Help, else Quick Assist) as the tile in System information and as the row in the help window. Off = neither (default). On = both, as on Windows 11, only with Show_SystemInfo_Intune_Actions True and only when Remote Help or Quick Assist is installed on the server (otherwise nothing is shown and a line is logged). Any other value = Off and a warning is logged. It only shows or hides; it never names a program -->
 

@@ -5,7 +5,7 @@
 	Neue Sprache: Datei nach Wizard.<Kultur>.xml kopieren (fr, pt-BR ...), Culture und Name setzen, Texte uebersetzen.
 	Id-Attribute nicht aendern. Platzhalter wie {0} und {1} behalten. Fehlende Texte kommen aus Wizard.en.xml.
 -->
-<Wizard_Language Culture="de" Name="Deutsch" Version="1.27.0">
+<Wizard_Language Culture="de" Name="Deutsch" Version="1.28.0">
 	<T Id="title">SelfX-Paketassistent</T>
 	<T Id="intro">Der Assistent stellt einige Fragen, schreibt deine Einstellungen in eine Kopie des Pakets und baut das Intune-Paket. Deine Dateien im Repository werden nicht verändert. Mit Enter übernimmst du den Wert in Klammern. Zu jeder Frage gibt es eine Empfehlung.</T>
 	<T Id="rec">Empfehlung: </T>
@@ -78,8 +78,12 @@
     <T Id="NetworkEnabled.rec">Ja, wenn Benutzer sofort sehen sollen, ob Router, Internet oder Firmennetz das Problem ist. SelfX prüft nur, ob eine Verbindung aufgebaut werden kann, und sendet keine Daten. In der ausgelieferten Datei ist der Test aus.</T>
     <T Id="NetworkMicrosoft.ask">Sollen auch die Microsoft-Dienste für Intune und Entra ID geprüft werden?</T>
     <T Id="NetworkMicrosoft.rec">Ja nutzt die vier Endpunkte, die in Network_Test_Config.xml mitgeliefert werden (Intune-Dienst, Entra-ID-Anmeldung und -Verzeichnis, Geräteregistrierung). Antworte Nein, wenn deine Firewall sie bewusst sperrt.</T>
+    <T Id="NetworkDrives.ask">Soll geprüft werden, ob die Dateiserver der Netzlaufwerke erreichbar sind?</T>
+    <T Id="NetworkDrives.rec">Nein ist der Standard. Ja hilft, wenn Nutzer oft ein fehlendes Netzlaufwerk melden. Deine Firewall muss ausgehend TCP 445 zu den Dateiservern erlauben.</T>
     <T Id="NetworkHostNames.ask">Sollen die Hostnamen der Ziele im Support-Bericht und im Ticket stehen?</T>
     <T Id="NetworkHostNames.rec">Ja ist der Standard: Bericht und Ticket zeigen Name und Port jedes Ziels. Nein blendet interne Hostnamen dort aus, dann steht nur die Bezeichnung des Ziels da. Im Fenster des Benutzers stehen immer die Bezeichnungen.</T>
+    <T Id="NetworkDrivePaths.ask">Soll der Netzwerkpfad der Netzlaufwerke in den Systeminformationen stehen?</T>
+    <T Id="NetworkDrivePaths.rec">Nein ist der Standard: Nur die Buchstaben werden gezeigt. Ja zeigt den Pfad neben dem Buchstaben, dann sieht der Support sofort, welche Freigabe gemeint ist.</T>
     <T Id="TargetAdd.ask">Möchtest du eigene Netzwerkziele hinzufügen (zum Beispiel das VPN-Gateway oder einen Intranet-Server)?</T>
     <T Id="TargetAdd.rec">Benutzer können Ziele weder ändern noch hinzufügen. Insgesamt sind höchstens 12 Ziele möglich, die vier mitgelieferten Microsoft-Ziele eingeschlossen (also 8 eigene).</T>
     <T Id="Target.header">Netzwerkziel {0}</T>
@@ -528,10 +532,18 @@
 	<T Id="NetworkMicrosoft.help.where">Sie bilden die Zeile Microsoft-Dienste (Intune, Entra ID). Läuft das Internet, aber diese Ziele fallen aus, sagt SelfX, dass die Microsoft-Dienste zur Verwaltung dieses Geräts nicht erreichbar sind.</T>
 	<T Id="NetworkMicrosoft.help.example">Ja. Antworte nur dann mit Nein, wenn deine Firewall diese Adressen absichtlich sperrt.</T>
 	<T Id="NetworkMicrosoft.help.empty">Standard ist Ja (Microsoft=True). Bei Nein bleiben die Ziele in der Datei, werden aber übersprungen (Microsoft=False).</T>
+	<T Id="NetworkDrives.help.for">Ergänzt den Verbindungstest um eine Stufe. SelfX prüft für jedes Netzlaufwerk des Nutzers, auch für per Gruppenrichtlinie verbundene, ob der Dateiserver auf TCP-Port 445 antwortet. SelfX baut die Verbindung nur auf und schließt sie sofort. Es meldet sich nicht an und öffnet keine Freigabe und keine Datei.</T>
+	<T Id="NetworkDrives.help.where">Als letzte Stufe des Verbindungstests und als eine Zeile je Laufwerk auf der Seite Systeminformationen, in Kopieren, Export und im Ticket. Das Ticket nennt die Server nur als &lt;server 1&gt;, &lt;server 2&gt;. Firewall: ausgehend TCP 445 von den Geräten zu den Dateiservern, auch über das VPN. Ohne Netzlaufwerk gibt es keine Zeile.</T>
+	<T Id="NetworkDrives.help.example">Ja, wenn Nutzer mit Laufwerken wie H: oder P: arbeiten und anrufen, wenn sie zu Hause fehlen.</T>
+	<T Id="NetworkDrives.help.empty">Standard ist Nein (Drives=False): Es wird keine Verbindung zu einem Dateiserver geöffnet.</T>
 	<T Id="NetworkHostNames.help.for">Legt fest, ob die Details des Tests den Hostnamen und den Port jedes Ziels neben dem Ergebnis zeigen.</T>
 	<T Id="NetworkHostNames.help.where">In den Detailzeilen der Seite Systeminformationen und damit in Kopieren, Export, im Support-Bericht und im Ticket. Bei Nein steht nur das Ergebnis, dann tauchen interne Hostnamen dort nicht auf.</T>
 	<T Id="NetworkHostNames.help.example">Antworte mit Nein, wenn deine eigenen Ziele interne Namen haben, zum Beispiel intranet.contoso.example.</T>
 	<T Id="NetworkHostNames.help.empty">Standard ist Ja (HostNames=True): Name und Port werden gezeigt.</T>
+	<T Id="NetworkDrivePaths.help.for">Legt fest, ob die Zeile Netzlaufwerke nur die Buchstaben (H:, P:) oder auch den Netzwerkpfad jedes Laufwerks zeigt. Das geht auch ohne den Verbindungstest.</T>
+	<T Id="NetworkDrivePaths.help.where">Auf der Seite Systeminformationen und in Kopieren und Export, mit dem Namen des Servers. Das Ticket zeigt &lt;server 1&gt; statt des Namens; die Freigabe bleibt lesbar. Auf Windows Server sehen nur Administratoren mit erhöhten Rechten die Pfade.</T>
+	<T Id="NetworkDrivePaths.help.example">Mit Ja: H: \\files.contoso.example\home. Mit Nein: H:</T>
+	<T Id="NetworkDrivePaths.help.empty">Standard ist Nein (SystemInfo_Drive_Paths=False): Nur die Buchstaben werden gezeigt.</T>
 	<T Id="CopilotEnabled.help.for">Bietet Copilot Chat im Hilfe-Fenster an. SelfX bereitet einen kurzen Text mit einfachen Gerätedaten und der Beschreibung des Nutzers vor. Der Nutzer prüft ihn, SelfX kopiert ihn und öffnet Copilot Chat, der Nutzer fügt ihn ein und sendet ihn ab.</T>
 	<T Id="CopilotEnabled.help.where">Als Schaltfläche im Hilfe-Fenster (die Schaltfläche für Hilfe und Support muss dafür an sein). Namen und Adressen werden durch Platzhalter ersetzt. SelfX sendet nichts und nutzt keine Schnittstelle und kein Token. Auf einem Terminalserver wird es nie angeboten.</T>
 	<T Id="CopilotEnabled.help.example">Ja, wenn deine Nutzer Copilot Chat in Microsoft 365 haben.</T>
@@ -756,7 +768,9 @@
 	<T Id="MultiOrg.label">Mehrere Organisationen</T>
 	<T Id="NetworkEnabled.label">Netzwerkmessung</T>
 	<T Id="NetworkMicrosoft.label">Microsoft-Dienste prüfen</T>
+	<T Id="NetworkDrives.label">Netzlaufwerke prüfen</T>
 	<T Id="NetworkHostNames.label">Hostnamen anzeigen</T>
+	<T Id="NetworkDrivePaths.label">Pfade der Netzlaufwerke</T>
 	<T Id="CopilotEnabled.label">Copilot-Absprung</T>
 	<T Id="CopilotAudience.label">Copilot-Zielgruppe</T>
 	<T Id="CopilotClearClipboard.label">Zwischenablage leeren</T>

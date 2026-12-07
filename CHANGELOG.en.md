@@ -30,12 +30,28 @@ workflow checks that tag and `Version.txt` match.
 - A click and a failed start are in the user log, without the agent ID and the link. When the agent cannot be opened, the row says so.
 - Tested with `Test-SupportLinks.ps1`, `Test-UI.ps1` and `Test-LanguageFiles.ps1`. Not tried on a device: opening a real agent (browser
   and Copilot app), an agent that is not shared with the user, the row with Narrator and at 200 % text size, a terminal server.
+- *System information*, row *Network drives*: the letters now include remembered drives that are not connected. New setting
+  `SystemInfo_Drive_Paths` (off by default): the row also shows the network path, also of drives that a group policy connected.
+- New optional stage of the connection check, off by default (`Drives` in `Network_Test_Config.xml`): for each network drive SelfX tests
+  whether its file server can be reached on TCP 445. It only opens and closes the connection: no sign-in, no NTLM, no SMB session, no
+  access to a share or a file. The firewall must allow outgoing TCP 445 to the file servers.
+- The ticket names these servers only as `<server 1>`, `<server 2>`. The text for Copilot Chat contains no network drives; a name of one
+  of these servers in the description becomes `<server n>`. On a terminal server the paths and the check are only for elevated
+  administrators.
+- `SelfXNative.dll` has one more call, `GetDriveRemoteName` (`WNetGetConnectionW`): it reads the path of a drive letter from Windows.
+- Tested with `Test-NetworkMeasure.ps1`, `Test-HealthStatus.ps1`, `Test-CopilotPrompt.ps1`, `Test-GuidedRun.ps1`, `Test-NativeLoad.ps1` and
+  `Test-LanguageFiles.ps1`. Not tried on a device: drives of a group policy, a real file server in a domain and through a VPN, a DFS
+  path, the new stage with Narrator and at 200 % text size, a terminal server.
 
 ### Policies and package wizard
 
 - New policy *No support agent* (`Support_Agent`): it can only switch the agent off. The agent ID comes only from the package. The policy
   *Support in Teams* is removed. Tested with `Test-Policy.ps1`. Not tried on a device: the changed templates in a group policy and in
   Intune.
+- New policies *No network paths of the network drives* (`SystemInfo_Drive_Paths`) and *No check of the network drives*
+  (`Network_Drives`): they can only switch the two functions off. Tested with `Test-Policy.ps1`; not tried on a device.
+- Package wizard, page *Connection check*: two new switches, *Check network drives* and *Paths of network drives*, both off by default. An
+  answer file without them keeps both off.
 - Package wizard: the field *Support agent (agent ID)* replaces the Teams contact, only for Windows 11. Tested with
   `Test-SelfXPackageWizard.ps1` and `Test-SelfXWizardGui.ps1`.
 

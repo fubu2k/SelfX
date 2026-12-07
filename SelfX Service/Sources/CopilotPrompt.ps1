@@ -40,13 +40,14 @@
       Actions          array of @{ Id='D_Teams_SoundCuts'; Result='Success|Failed'; ExitCode=0 }   (last 5)
     Context (hashtable, optional): ComputerName, UserName, DomainName (text or array of texts) of this device;
     they are replaced wherever they appear in a text. A domain name equal to the computer name (a workgroup PC: USERDOMAIN is the
-    computer name) is no domain: it is replaced as the device.
+    computer name) is no domain: it is replaced as the device. ServerName (text or array): file servers of the network drives; the
+    name and its first part become <server n>, the same number for both.
 
 .NOTES
     Name    : CopilotPrompt.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user), functions only
-    Version : 3.1.4
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -65,6 +66,7 @@
     3.1.2    2026-12-03  fubu2k               R2: the IPv4, IPv6 and secret rules moved unchanged to SelfXPrivacy.ps1 (one basis with the report filter); this file loads it
     3.1.3    2026-12-05  fubu2k               V1: fact VlanId in the line "Network:" ("VLAN 10"): only integers from 1 to 4094 pass, at most 8, sorted; nothing else is taken
     3.1.4    2026-12-05  fubu2k               V1: no VLAN ID in the text for Copilot Chat; it is not passed to a cloud service (the changes of 3.1.3 are taken back)
+    3.1.5    2026-12-07  fubu2k               F5: ServerName in the context (file servers of the network drives): also a name without a domain becomes <server n>
 #>
 
 # The shared rules (IPv4, IPv6, secrets, long tokens) of the report filter; the same folder, so the window and the tests find it.
@@ -156,6 +158,17 @@ function ConvertTo-SelfXCopilotText {
 	}
 	foreach ($item in ($names | Sort-Object { $_.Name.Length } -Descending)) {
 		$text = [regex]::Replace($text, '(?<![A-Za-z0-9])' + [regex]::Escape($item.Name) + '(?![A-Za-z0-9])', $item.Token, $options)
+	}
+
+	# File servers of the network drives, longest first: the full name, then its first part ("fs01" of "fs01.example.org"). Names of this
+	# device, user and domain were replaced before and win. "<" in front keeps a placeholder as it is.
+	foreach ($server in @(@($Context.ServerName) | ForEach-Object { "$_".Trim() } | Where-Object { $_.Length -ge 2 } | Select-Object -Unique | Sort-Object { $_.Length } -Descending)) {
+		$parts = @($server)
+		if ($server -match '^([^.]*[A-Za-z][^.]*)\.') { $parts += $Matches[1] }
+		foreach ($part in @($parts | Where-Object { $_.Length -ge 2 })) {
+			$pattern = '(?<![A-Za-z0-9<])' + [regex]::Escape($part) + '(?![A-Za-z0-9])'
+			if ([regex]::IsMatch($text, $pattern, $options)) { $text = [regex]::Replace($text, $pattern, (Get-SelfXCopilotHostPlaceholder $server), $options) }
+		}
 	}
 
 	# Long keys and tokens without a key name last, after GUIDs and SIDs got their placeholders.

@@ -34,7 +34,7 @@ den Konfigurationsdateien des Pakets. Die Seite richtet sich an Administratoren.
   vorher als gesperrt gelesen hat, bleibt gesperrt, auch während Windows die Richtlinie neu schreibt (siehe
   [Prüfen und Fehler finden](#prüfen-und-fehler-finden)).
 - **Nur Einstellungen.** Eine Richtlinie fügt nie ein Skript, einen Pfad, ein Bild oder eine Aktion hinzu. Sie kann Aktionen nur
-  sperren (auch für Administratoren) und Terminalserver-Einstellungen und den Support-Agenten nur ausschalten.
+  sperren (auch für Administratoren) und Terminalserver-Einstellungen, den Support-Agenten, die Pfade der Netzlaufwerke und deren Prüfung nur ausschalten.
 - **Wann sie gilt.** Das Fenster liest die Richtlinie bei jedem Öffnen, das Statussymbol bei der Anmeldung, der Dienst bei jeder
   Anfrage und alle 15 Sekunden. Eine Neuinstallation ist nicht nötig. Das Statussymbol folgt einer Änderung von `Show_Status_Page`
   oder `Show_Theme_Button` nach der nächsten Anmeldung.
@@ -151,12 +151,12 @@ Zahlen sind `REG_DWORD`, alle anderen Werte `REG_SZ`. Was eine Einstellung bewir
 |---|---|---|
 | Support | `Support_Hours`, `Support_Phone_number`, `Show_Support_Phone`, `Support_Mail`, `Support_Agent`, `Support_Website`, `Provider_Name`, `Provider_Url`, `TerminalServer_Support_Mail` | wie in der Datei; Adressen: genau eine Adresse; Links: nur https; `Support_Agent`: nur `Off` (die Agent-ID kommt nur aus dem Paket) |
 | Ticket | `Ticket_Enabled`, `Ticket_Mail`, `Ticket_Org_Mail`, `Ticket_Org_Cc`, `Ticket_Subject_Tag` | wie in der Datei |
-| Fenster | `Tool_Name`, `Tool_Language` (`Auto` oder eine der 24 Sprachen), `Tool_Theme`, `Ui_Accent` (`Pink` oder `Blue`), `Brand_Accent_Color`, `Default_Solution_Mode`, `Disturb_Warning`, `Show_Status_Page`, `Show_SystemInfo_Tab`, `Show_SystemInfo_Intune_Actions`, `Show_Support_Button`, `Show_Reboot_Warning`, `Show_Computer_Name_MainGUI`, `Show_Computer_Name_title_bar`, `Show_About_Button`, `Show_Theme_Button`, `Show_Language_Setting` | wie in der Datei; eine Wahl des Nutzers (Sprache, Design, Farbe) bleibt möglich, solange ihre Einstellung angezeigt wird |
+| Fenster | `Tool_Name`, `Tool_Language` (`Auto` oder eine der 24 Sprachen), `Tool_Theme`, `Ui_Accent` (`Pink` oder `Blue`), `Brand_Accent_Color`, `Default_Solution_Mode`, `Disturb_Warning`, `Show_Status_Page`, `Show_SystemInfo_Tab`, `SystemInfo_Drive_Paths` (nur `Off`), `Show_SystemInfo_Intune_Actions`, `Show_Support_Button`, `Show_Reboot_Warning`, `Show_Computer_Name_MainGUI`, `Show_Computer_Name_title_bar`, `Show_About_Button`, `Show_Theme_Button`, `Show_Language_Setting` | wie in der Datei; eine Wahl des Nutzers (Sprache, Design, Farbe) bleibt möglich, solange ihre Einstellung angezeigt wird |
 | Statussymbol | `Show_Tray_Icon`, `Tray_Notifications`, `Tray_Pin_Icon`, `Tray_Poll_Seconds` (15-3600) | wie in der Datei |
 | Copilot Chat | `Copilot_Enabled`, `Copilot_Url`, `Copilot_Audience`, `Copilot_Include_AppNames`, `Copilot_Clear_Clipboard`, `Copilot_Clear_Clipboard_Seconds` (30-600) | wie in der Datei; nie auf einem Terminalserver |
 | Firmen-Wiki | `Wiki_Enabled`, `Wiki_Url`, `Wiki_Name` | wie in der Datei |
 | Gerätestatus | `Health_IME`, `Health_BitLocker`, `Health_Defender`, `Health_Inventory` | Ja/Nein; aus = keine Zeile, keine Reparatur, nicht gezählt |
-| Netzwerk | `Network_Enabled`, `Network_Microsoft` | Ja/Nein; eigene Ziele bleiben in der Datei |
+| Netzwerk | `Network_Enabled`, `Network_Microsoft`, `Network_Drives` | Ja/Nein; `Network_Drives`: nur `Off` (keine Prüfung der Dateiserver der Netzlaufwerke); eigene Ziele bleiben in der Datei |
 | Protokolle | `Log_Retention_Days` (1-3650), `DeviceLogs_Days` (1-60), `DeviceLogs_Compress`, `EventLog_CallerSid`, `User_Verbose_Log_Allowed`, `DebugUntilUtc` | siehe unten |
 | Aktionen | `BlockedActions` (Unterschlüssel, Liste) | Aktions-IDs, höchstens 200 |
 | Terminalserver | `TerminalServer_Health`, `TerminalServer_RemoteHelp` | nur `Off` |

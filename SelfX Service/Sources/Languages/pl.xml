@@ -64,6 +64,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
+	  3.1.8    2026-12-07  fubu2k               F5: Latency_Drive, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="pl" Name="Polish" NativeName="Polski" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -483,6 +484,8 @@ Opis problemu:</SessionReport_Mail_Body_Manual>
 		<Flow_Chain_Microsoft_Text>Usługi Microsoft, które zarządzają tym urządzeniem.</Flow_Chain_Microsoft_Text>
 		<Flow_Chain_Company>Firma</Flow_Chain_Company>
 		<Flow_Chain_Company_Text>Sieć firmowa, na miejscu lub przez VPN.</Flow_Chain_Company_Text>
+		<Flow_Chain_Drives>Dyski sieciowe</Flow_Chain_Drives>
+		<Flow_Chain_Drives_Text>Serwery z plikami twoich dysków sieciowych.</Flow_Chain_Drives_Text>
 		<Flow_Chain_State_OK>osiągalne</Flow_Chain_State_OK>
 		<Flow_Chain_State_Pending>częściowo osiągalne</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>nieosiągalne</Flow_Chain_State_Error>
@@ -542,6 +545,7 @@ Opis problemu:</SessionReport_Mail_Body_Manual>
 		<Proxy_Script>Skrypt automatycznej konfiguracji</Proxy_Script>
 		<Network_Drives>Dyski sieciowe</Network_Drives>
 		<Network_Drives_None>Brak</Network_Drives_None>
+		<Latency_Drive>Serwer plików dysku {0}</Latency_Drive>
 		<Latency_Gateway>Opóźnienie: brama domyślna</Latency_Gateway>
 		<Latency_Dns>Zapytanie DNS: {0}</Latency_Dns>
 		<Latency_Connection>Połączenie: {0}</Latency_Connection>
@@ -552,6 +556,7 @@ Opis problemu:</SessionReport_Mail_Body_Manual>
 		<Check_Internet>Internet</Check_Internet>
 		<Check_Microsoft>Usługi Microsoft (Intune, Entra ID)</Check_Microsoft>
 		<Check_Company>Sieć firmowa</Check_Company>
+		<Check_Drives>Dyski sieciowe (serwery plików)</Check_Drives>
 		<Check_Result>Wynik połączenia</Check_Result>
 		<Check_State_Ok>osiągalny ({0} z {1})</Check_State_Ok>
 		<Check_State_Partial>częściowo osiągalny ({0} z {1})</Check_State_Partial>
@@ -562,6 +567,7 @@ Opis problemu:</SessionReport_Mail_Body_Manual>
 		<Verdict_MicrosoftDown>Internet działa, ale usługi Microsoft do zarządzania tym urządzeniem są niedostępne.</Verdict_MicrosoftDown>
 		<Verdict_CompanyVpn>Internet działa, ale sieć firmowa jest niedostępna: sprawdź połączenie VPN.</Verdict_CompanyVpn>
 		<Verdict_CompanyIntranet>Internet działa, ale sieć firmowa jest niedostępna: sprawdź połączenie sieciowe w swojej lokalizacji.</Verdict_CompanyIntranet>
+		<Verdict_DrivesDown>Internet działa, ale serwery twoich dysków sieciowych są niedostępne. Sprawdź połączenie VPN lub połączenie sieciowe w swojej lokalizacji. Jeśli to nie pomoże, skontaktuj się z pomocą techniczną.</Verdict_DrivesDown>
 		<Verdict_Partial>Większość połączeń działa, ale niektóre cele są niedostępne.</Verdict_Partial>
 		<Verdict_AllOk>Wszystko jest osiągalne.</Verdict_AllOk>
 		<Verdict_NoData>Nie udało się nic zmierzyć.</Verdict_NoData>

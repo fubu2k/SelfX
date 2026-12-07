@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.28.0
+    Version : 1.29.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -69,6 +69,7 @@
                                          Show_Support_Phone False, the defaults write True
               1.27.0 (2026-12-05, fubu2k) R7: the fake payload lists every part of the service (folder Service\SelfXService) in SelfX.Binaries.json
               1.28.0 (2026-12-07, fubu2k) F3: field SupportAgent (agent ID, error at the field); an answer file with an empty SupportTeams is loaded, a value is refused
+              1.29.0 (2026-12-07, fubu2k) F5: switches NetworkDrives (only with the measurement) and NetworkDrivePaths (always) on the page Connection check
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -649,11 +650,13 @@ try {
     Assert ($networkPage -eq 5 -and (Get-WizardGuiPageIndex 'ticket') -eq 4 -and (Get-WizardGuiPageIndex 'more') -eq 6) 'the page Network targets is between the ticket and the further settings page'
     Set-WizardGuiPage -Index $networkPage -NoFocus
     Assert ($context.Ui.TargetsPanel.Visibility -eq 'Collapsed' -and $context.Fields['NetworkMicrosoft'].Row.Visibility -eq 'Collapsed' -and $context.Fields['NetworkEnabled'].Row.Visibility -eq 'Visible') 'while the measurement is off only its switch is shown'
+    Assert ($context.Fields['NetworkDrives'].Row.Visibility -eq 'Collapsed' -and $context.Fields['NetworkDrivePaths'].Row.Visibility -eq 'Visible') 'F5: the check of the network drives belongs to the measurement, their paths do not'
     Click $context.Ui.NextButton
     Assert ($context.Page -eq 6) 'the page can be left with the measurement off (nothing is required)'
     Set-WizardGuiPage -Index $networkPage -NoFocus
     Set-Field 'NetworkEnabled' $true
     Assert ($context.Ui.TargetsPanel.Visibility -eq 'Visible' -and $context.Fields['NetworkMicrosoft'].Row.Visibility -eq 'Visible' -and $context.Fields['NetworkHostNames'].Row.Visibility -eq 'Visible') 'with the measurement on the switches and the list of targets appear'
+    Assert ($context.Fields['NetworkDrives'].Row.Visibility -eq 'Visible') 'F5: with the measurement on the switch of the network drives appears'
     Click $context.Ui.NextButton
     Assert ($context.Page -eq 6) 'the page can be left with the measurement on and no own target (the delivered Microsoft targets are enough)'
     Set-WizardGuiPage -Index $networkPage -NoFocus
@@ -985,7 +988,7 @@ try {
         ProviderName = 'Contoso IT'; ProviderUrl = 'https://it.contoso.example'
         TrayIcon = $true; ShortcutDesktop = $false; ShortcutStartMenu = $true; Expert = $true; LogRetention = '30'; FileCheck = 'Audit'; Privileges = 'Restricted'
         AppLockerRules = $false; WdacBasePolicyId = ''
-        NetworkEnabled = $true; NetworkMicrosoft = $true; NetworkHostNames = $false
+        NetworkEnabled = $true; NetworkMicrosoft = $true; NetworkHostNames = $false; NetworkDrives = $true; NetworkDrivePaths = $true
     }
     $netTargets = @(
         [ordered]@{ TargetLabel = 'VPN gateway'; TargetHost = 'vpn.contoso.example'; TargetPort = '443'; TargetGroup = 'Company'; TargetKind = 'Vpn' },
@@ -1062,6 +1065,7 @@ try {
         $expectedPhone = $(if ($case.Input.Contains('ShowSupportPhone')) { "$([bool]$case.Input['ShowSupportPhone'])" } else { 'True' })
         Assert ("$($guiTool.GUI_Config.Show_Support_Phone)" -ceq $expectedPhone) "$($case.Name): the window writes Show_Support_Phone $expectedPhone"
         Assert ("$($guiTool.GUI_Config.Support_Agent)" -ceq "$($case.Input['SupportAgent'])") "$($case.Name): the window writes the agent ID (empty by default)"
+        Assert ("$($guiTool.GUI_Config.SystemInfo_Drive_Paths)" -ceq "$([bool]$case.Input['NetworkDrivePaths'])") "$($case.Name): F5: the window writes SystemInfo_Drive_Paths (off by default)"
         $saved = Get-Content -LiteralPath (Join-Path $context.State.Build.Output $answersName) -Raw
         Assert ($saved -notmatch '(?i)password|pfx|secret|privatekey|thumbprint') "$($case.Name): the answer file of the window has no password, key or certificate"
         if ($caseIndex -eq 0) {

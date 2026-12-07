@@ -81,8 +81,8 @@ den Dateien. Warum das sicher ist:
 - **Werte sind Daten.** Der Schlüssel enthält nur Einstellungen einer festen Liste (`$Script:SelfXPolicyDefinitions` in
   `Sources\SelfXPolicy.ps1`, dieselbe Liste wie `tools\Policy\SelfX.admx`). Jeder Wert wird wie der Wert der Datei geprüft; ein
   ungültiger oder unbekannter Wert wird verworfen. Eine Richtlinie nennt nie ein Skript, einen Pfad, ein Bild, Code oder einen
-  Katalogeintrag. Sie kann Aktionen nur sperren (auch für Administratoren, `R35`) und Terminalserver-Einstellungen und
-  `Support_Agent` nur auf `Off` setzen.
+  Katalogeintrag. Sie kann Aktionen nur sperren (auch für Administratoren, `R35`) und Terminalserver-Einstellungen,
+  `Support_Agent`, `SystemInfo_Drive_Paths` und `Network_Drives` nur auf `Off` setzen.
 - **Gleicher Schutz wie der Vertrauensanker.** Dienst, Fenster und Statussymbol nutzen den Schlüssel nur, wenn ausschließlich
   SYSTEM und Administratoren ihn besitzen oder ändern dürfen (`IsKeyProtected` im Dienst, `Get-SelfXPolicyKeyProblem` in
   PowerShell); ebenso den Unterschlüssel `BlockedActions`. Sonst gilt keine Richtlinie, und der Dienst schreibt Ereignis 4019.

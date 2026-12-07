@@ -11,7 +11,7 @@
     Name    : Test-CopilotPrompt.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -19,6 +19,7 @@
     3.1.1    2026-12-02  fubu2k               Masking of real addresses only, workgroup PC (computer name = domain name) (B28, B49)
     3.1.1    2026-12-02  fubu2k               IPv6 next to a colon of the sentence, table of neighbour characters, computer name as an array (A4-R)
     3.1.1    2026-12-02  fubu2k               IPv4 after a dot and inside runs of dotted numbers, digits outside ASCII, IPv6 with a port without brackets
+    3.1.2    2026-12-07  fubu2k               F5: file servers of the network drives (ServerName) become <server n>, also without a domain
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -239,6 +240,20 @@ Assert-Equal (ConvertTo-SelfXCopilotText -Value 'PC-ANNA-01 and pc-anna-01.corp.
 $workgroupContext = @{ ComputerName = 'HP'; UserName = 'hp-user'; DomainName = @('HP', '') }
 Assert-Equal (ConvertTo-SelfXCopilotText -Value 'The PC HP restarted, HP\hp-user is signed in' -Context $workgroupContext) 'The PC <device> restarted, <device>\<user> is signed in' 'workgroup: the computer name is <device>, never <domain>'
 Assert-Equal (ConvertTo-SelfXCopilotText -Value 'srv.example.net and hp.workgroup' -Context $workgroupContext) '<server 1> and <device>' 'workgroup: a host name is still a server, the full name of this device is <device>'
+# F5: file servers of the network drives. The full name and its first part get one number; names of this device, user and domain win.
+$serverContext = @{ ComputerName = 'PC12345'; UserName = 'mmustermann'; DomainName = @('contoso.local', 'CONTOSO'); ServerName = @('FS01', 'nas.contoso.local', 'server', 'PC12345', 'fs_02') }
+foreach ($case in @(
+	@('H: on fs01 is gone', 'H: on <server 1> is gone'),
+	@('nas, NAS.contoso.local and fs01', '<server 1>, <server 1> and <server 2>'),
+	@('FS01 FS011 myfs01', '<server 1> FS011 myfs01'),
+	@('the server of fs01', 'the <server 1> of <server 2>'),
+	@('PC12345 and fs_02', '<device> and <server 1>'),
+	@('\\fs01\data$ open', '<share> open'),
+	@('no drive here', 'no drive here')
+)) { Assert-Equal (ConvertTo-SelfXCopilotText -Value $case[0] -Context $serverContext) $case[1] "file servers: '$($case[0])'" }
+Assert-Equal (ConvertTo-SelfXCopilotText -Value 'fs01 is gone' -Context @{ ServerName = @() }) 'fs01 is gone' 'file servers: without a network drive nothing is replaced'
+$serverPrompt = New-SelfXCopilotPrompt -Description 'My drive on FS01 is gone' -Context $serverContext -Facts @{ Status = @(@{ Name = 'Custom'; State = 'Error'; Detail = 'fs01 does not answer' }) }
+Assert-Equal "$($serverPrompt -match '(?i)fs01')/$([regex]::Matches($serverPrompt, 'My drive on <server 1>|- <server 1> does not answer').Count)" 'False/2' 'file servers: one number in the whole prompt, no name'
 $workgroupCase = @{ ComputerName = 'Hp'; UserName = 'x1'; DomainName = @('hp') }
 Assert-Equal (ConvertTo-SelfXCopilotText -Value 'HP' -Context $workgroupCase) '<device>' 'workgroup: the comparison ignores case'
 $twoNames = @{ ComputerName = @('PC-OLD-01', 'HP'); UserName = 'x1'; DomainName = @('hp') }

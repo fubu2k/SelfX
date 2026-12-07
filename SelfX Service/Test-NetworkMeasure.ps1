@@ -11,12 +11,13 @@
     Name    : Test-NetworkMeasure.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-27  fubu2k               Connection check: Group and Kind, 12 targets, group rows, verdict table, HostNames, Microsoft switch, order, time limit
+    3.1.1    2026-12-07  fubu2k               F5: network drives (none, connected, remembered, not reachable, other providers), optional stage TCP 445, placeholders for the ticket, off
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -84,6 +85,11 @@ try {
 	Assert-Equal @($shipped.Targets | Where-Object { $_.Group -ne 'Microsoft' -or $_.Port -ne 443 }).Count 0 'shipped file: all in group Microsoft, TCP 443'
 	Assert-Equal $shipped.Microsoft $true 'shipped file: Microsoft group is on'
 	Assert-Equal $shipped.HostNames $true 'shipped file: host names are shown'
+	Assert-Equal $shipped.Drives $false 'shipped file: the check of the network drives is off'
+	foreach ($driveValue in @(@('True', $true), @('true', $true), @('False', $false), @('Off', $false), @('1', $false), @('', $false))) {
+		Assert-Equal (Read-SelfXNetworkTestConfig -Path (Write-TestConfig 'drives.xml' "<Network_Test_Config><Settings Enabled=`"True`" Drives=`"$($driveValue[0])`"/></Network_Test_Config>")).Drives $driveValue[1] "config: Drives='$($driveValue[0])'"
+	}
+	Assert-Equal (Read-SelfXNetworkTestConfig -Path (Write-TestConfig 'nodrives.xml' '<Network_Test_Config><Settings Enabled="True"/></Network_Test_Config>')).Drives $false 'config: without Drives (file of an earlier version) the check stays off'
 	Assert-Equal $shipped.Gateway $true 'shipped file: gateway is measured'
 	Assert-Equal @($shipped.Errors).Count 0 'shipped file: no errors'
 	Assert-Equal $shipped.Samples 3 'shipped file: three samples'
@@ -199,6 +205,17 @@ foreach ($case in $cases) {
 	$verdict = Get-SelfXConnectionVerdict -Local $case[0] -Internet $case[1] -Microsoft $case[2] -Company $case[3] -CompanyVpnExpected $case[4]
 	Assert-Equal $verdict $case[5] ("verdict: Local={0} Internet={1} Microsoft={2} Company={3} Vpn={4}" -f $case[0], $case[1], $case[2], $case[3], $case[4])
 }
+# F5: the optional stage of the network drives counts last: every other reason is named first.
+foreach ($case in @(
+	@('Ok', 'Ok', 'Ok', 'Ok', 'Fail', 'DrivesDown'), @('None', 'Ok', 'None', 'None', 'Fail', 'DrivesDown'), @('Ok', 'Partial', 'Ok', 'Partial', 'Fail', 'DrivesDown'),
+	@('Ok', 'Ok', 'Ok', 'Fail', 'Fail', 'CompanyVpn'), @('Ok', 'Ok', 'Fail', 'Ok', 'Fail', 'MicrosoftDown'), @('Ok', 'Fail', 'None', 'None', 'Fail', 'InternetDown'),
+	@('Ok', 'None', 'None', 'None', 'Fail', 'Partial'), @('Ok', 'Ok', 'Ok', 'Ok', 'Partial', 'Partial'), @('Ok', 'Ok', 'Ok', 'Ok', 'Ok', 'AllOk'), @('None', 'None', 'None', 'None', 'None', 'NoData')
+)) {
+	Assert-Equal (Get-SelfXConnectionVerdict -Local $case[0] -Internet $case[1] -Microsoft $case[2] -Company $case[3] -Drives $case[4]) $case[5] "verdict with drives: $($case[0..4] -join '/')"
+}
+Assert-Equal (Get-SelfXVerdictStatus 'DrivesDown') 'Error' 'verdict status: DrivesDown'
+foreach ($key in 'Check_Drives', 'Latency_Drive', 'Verdict_DrivesDown') { Assert-Equal ($Script:SelfXInfoDefaultText.ContainsKey($key)) $true "texts: English default for $key" }
+Assert-Equal ($Script:SelfXInfoDefaultText.Check_Drives -ceq $Script:SelfXInfoDefaultText.Network_Drives) $false 'texts: the stage and the row of the drives have different labels (the chain finds its rows by label)'
 # all 256 combinations (with both values of the VPN flag): known Id, and rules that must hold for every one of them
 $known = @('LocalDown', 'InternetDown', 'MicrosoftDown', 'CompanyVpn', 'CompanyIntranet', 'Partial', 'AllOk', 'NoData')
 $states = @('Ok', 'Partial', 'Fail', 'None')
@@ -370,11 +387,135 @@ try {
 }
 finally { $listener.Stop() }
 
+# --- network drives (F5) ------------------------------------------------------------------------------------
+# The server of a path that may be contacted: DNS and NetBIOS names and IPv4 addresses, nothing else.
+foreach ($case in @(
+	@('\\fs01\data', 'fs01'), @('\\FS_01\data$', 'FS_01'), @('\\files.example.org\home\a b', 'files.example.org'), @('\\10.1.2.3\x', '10.1.2.3'), @('\\fs01', 'fs01'),
+	@('\\dav.example.org@SSL\DavWWWRoot', ''), @('\\dav@8080\x', ''), @('\\tsclient\C', ''), @('\\TSCLIENT\C', ''), @('\\Client\C$', ''), @('\\vmware-host\Shared Folders', ''), @('\\VBOXSVR\x', ''),
+	@('\\wsl.localhost\Ubuntu', ''), @('\\wsl$\Ubuntu', ''), @('\\?\C:\x', ''), @('\\.\pipe\x', ''), @('\\1234\x', ''), @('\\0x7f.1\x', ''), @('\\300.1.2.3.4\x', '300.1.2.3.4'), @('\\::1\x', ''), @('\\fs01:445\x', ''), @('\\a b\x', ''),
+	@("\\fs01`n\x", ''), @('\\_fs\x', ''), @('C:\data', ''), @('//fs01/data', ''), @('https://fs01/data', ''), @('', ''), @($null, '')
+)) { Assert-Equal (Get-SelfXDriveServer $case[0]) $case[1] "drive server: '$($case[0])'" }
+
+& {
+	# The reading of Windows is replaced; nothing is mapped and no file server is contacted.
+	$script:sessionDrives = @(); $script:rememberedDrives = @(); $script:remoteNames = @{}; $script:remoteCalls = 0
+	function Get-SelfXDriveList { $script:sessionDrives }
+	function Get-SelfXRememberedDrives { $script:rememberedDrives }
+	function Get-SelfXDriveRemoteName { param([string]$Letter) $script:remoteCalls++; "$($script:remoteNames[$Letter])" }
+	function New-Drive($Letter, $Network = $true) { [pscustomobject]@{ Letter = $Letter; Network = $Network } }
+	function New-Remembered($Letter, $Path) { [pscustomobject]@{ Letter = $Letter; Path = $Path } }
+
+	$script:sessionDrives = @((New-Drive 'C:' $false))
+	Assert-Equal @(Get-SelfXNetworkDrives -Paths).Count 0 'drives: none'
+	Assert-Equal (Get-SelfXNetworkDrivePathText @()) 'None' 'drives: none as text'
+
+	# P: comes from a group policy (only in the session), H: is also remembered, R: is remembered and not connected, U: is a local drive now.
+	$script:sessionDrives = @((New-Drive 'C:' $false), (New-Drive 'P:'), (New-Drive 'H:'), (New-Drive 'U:' $false), (New-Drive 'T:'))
+	$script:rememberedDrives = @((New-Remembered 'H:' '\\fs01\home'), (New-Remembered 'R:' '\\FS02.example.org\r$'), (New-Remembered 'U:' '\\old\u'))
+	$script:remoteNames = @{ 'P:' = '\\FS01\projects'; 'H:' = '\\fs01\home'; 'T:' = '\\tsclient\C' }
+	$letters = @(Get-SelfXNetworkDrives)
+	Assert-Equal (@($letters | ForEach-Object { $_.Letter }) -join ',') 'H:,P:,R:,T:' 'drives: session and remembered drives, sorted, each once; a letter of a local drive does not count'
+	Assert-Equal "$($script:remoteCalls)/$(@($letters | Where-Object { $_.Path -or $_.Server -or $_.MaskedPath }).Count)" '0/0' 'drives: without -Paths no path is read'
+	$drives = @(Get-SelfXNetworkDrives -Paths)
+	Assert-Equal (Get-SelfXNetworkDrivePathText $drives) 'H: \\fs01\home; P: \\FS01\projects; R: \\FS02.example.org\r$; T: \\tsclient\C' 'drives: letter and path, also of a drive of a group policy and of a drive that is not connected'
+	$maskedText = Get-SelfXNetworkDrivePathText $drives -Masked
+	Assert-Equal $maskedText 'H: \\<server 1>\home; P: \\<server 1>\projects; R: \\<server 2>\r$; T: \\<server 3>\C' 'drives: placeholders, the same server has the same number (case does not matter)'
+	Assert-Equal (@($drives | ForEach-Object { $_.Server }) -join ',') 'fs01,FS01,FS02.example.org,' 'drives: the drive of the remote session has no server to check'
+	$script:remoteNames = @{ 'P:' = "\\fs01\a`r`nb"; 'H:' = 'C:\local'; 'T:' = '\\fs01\' + ('x' * 300) }; $script:rememberedDrives = @()
+	Assert-Equal (Get-SelfXNetworkDrivePathText @(Get-SelfXNetworkDrives -Paths)) 'H:; P:; T:' 'drives: a path with control characters, a local path and a very long path are not shown, the letter stays'
+
+	# The stage of the check: only these two functions may touch the network, and both are replaced.
+	$script:calls = New-Object System.Collections.Generic.List[string]
+	$script:down = @()
+	function Measure-SelfXDnsLatency {
+		param([string]$HostName, [int]$Samples = 3, [int]$TimeoutMs = 2000, [datetime]$Deadline = [datetime]::MaxValue)
+		if ([datetime]::UtcNow -gt $Deadline) { return [pscustomobject]@{ Stats = (Get-SelfXLatencyStats @()); Address = $null; Skipped = $true } }
+		$script:calls.Add("dns $HostName x$Samples $TimeoutMs")
+		if ($HostName -eq 'gone') { return [pscustomobject]@{ Stats = (Get-SelfXLatencyStats @($null)); Address = $null; Skipped = $false } }
+		[pscustomobject]@{ Stats = (Get-SelfXLatencyStats @(1)); Address = "ip-$HostName"; Skipped = $false }
+	}
+	function Measure-SelfXTcpLatency {
+		param([string]$Address, [int]$Port, [int]$Samples = 3, [int]$TimeoutMs = 2000, [datetime]$Deadline = [datetime]::MaxValue)
+		if ([datetime]::UtcNow -gt $Deadline) { return [pscustomobject]@{ Stats = (Get-SelfXLatencyStats @()); Skipped = $true } }
+		$script:calls.Add("tcp ${Address}:$Port x$Samples $TimeoutMs")
+		$sample = $(if ($script:down -contains $Address) { $null } else { 5 })
+		[pscustomobject]@{ Stats = (Get-SelfXLatencyStats @(, $sample)); Skipped = $false }
+	}
+	function New-PathDrives([hashtable]$Map) {
+		$script:sessionDrives = @($Map.Keys | ForEach-Object { New-Drive $_ }); $script:rememberedDrives = @(); $script:remoteNames = $Map
+		@(Get-SelfXNetworkDrives -Paths)
+	}
+	function Get-Check($Drives, [bool]$On = $true, [bool]$HostNames = $true, [int]$Seconds = 15) {
+		$script:calls.Clear()
+		$config = [pscustomobject]@{ Enabled = $true; Gateway = $false; Microsoft = $false; HostNames = $HostNames; Drives = $On; Samples = 3; TimeoutMs = 700; Targets = @() }
+		@(Get-SelfXNetworkMeasureItems -Category 'Network' -Config $config -InternetTestReachable $true -Drives $Drives -DeadlineSeconds $Seconds)
+	}
+	$stage = { param($Rows) @($Rows | Where-Object { $_.Property -ceq 'Network drives (file servers)' }) }
+	$perDrive = { param($Rows) @($Rows | Where-Object { $_.Property -like 'File server of *' }) }
+	$sentence = { param($Rows) @($Rows | Where-Object { $_.Property -ceq 'Connection result' })[0].Value }
+
+	$two = New-PathDrives @{ 'H:' = '\\fs01\home'; 'P:' = '\\FS01\projects'; 'X:' = '\\10.1.2.3\x'; 'T:' = '\\tsclient\C' }
+	$rows = Get-Check $two -On $false
+	Assert-Equal "$($script:calls.Count)/$((& $stage $rows).Count)/$((& $perDrive $rows).Count)" '0/0/0' 'stage off: no connection, no stage, no row'
+	$configOff = [pscustomobject]@{ Enabled = $false; Gateway = $false; Drives = $true; Samples = 1; TimeoutMs = 700; Targets = @() }
+	Assert-Equal "$(@(Get-SelfXNetworkMeasureItems -Category 'Network' -Config $configOff -Drives $two).Count)/$($script:calls.Count)" '0/0' 'stage on, measurements off: nothing'
+	$rows = Get-Check @()
+	Assert-Equal "$($script:calls.Count)/$((& $stage $rows).Count)/$(& $sentence $rows)" '0/0/Everything can be reached.' 'no network drive: no connection, no stage, the result does not change'
+	$rows = Get-Check $two
+	Assert-Equal ($script:calls -join ';') 'dns fs01 x1 700;tcp ip-fs01:445 x1 700;tcp 10.1.2.3:445 x1 700' 'reachable: one lookup and one connection per server, only port 445, the time limit of the file; the remote session is not contacted'
+	Assert-Equal "$((& $stage $rows)[0].Value)/$((& $stage $rows)[0].Status)/$(& $sentence $rows)" 'reachable (3 of 3)/OK/Everything can be reached.' 'reachable: the stage counts the drives'
+	Assert-Equal (@(& $perDrive $rows | ForEach-Object { $_.Property }) -join ',') 'File server of H:,File server of P:,File server of X:' 'reachable: one row per drive'
+	Assert-Equal "$((& $perDrive $rows)[0].Value)|$((& $perDrive $rows)[0].TicketValue)" 'fs01:445: 5 ms (min 5, max 5, 0 of 1 lost)|<server 1>:445: 5 ms (min 5, max 5, 0 of 1 lost)' 'reachable: the window names the server, the ticket the placeholder'
+	$script:down = @('ip-fs01')
+	$rows = Get-Check $two
+	Assert-Equal "$((& $stage $rows)[0].Value)/$((& $stage $rows)[0].Status)/$(& $sentence $rows)" 'partly reachable (1 of 3)/Pending/Most connections work, but some targets cannot be reached.' 'one server down: partly reachable'
+	$script:down = @('ip-fs01', '10.1.2.3')
+	$rows = Get-Check $two
+	Assert-Equal "$((& $stage $rows)[0].Status)/$((& $perDrive $rows)[0].Status)/$((& $sentence $rows) -like 'The internet works, but the servers of your network drives cannot be reached.*')" 'Error/Error/True' 'all servers down: error and the sentence of the drives'
+	$rows = Get-Check (New-PathDrives @{ 'G:' = '\\gone\x' })
+	Assert-Equal "$($script:calls -join ';')/$((& $stage $rows)[0].Value)" 'dns gone x1 700/not reachable (0 of 1)' 'name not found: not reachable, no connection attempt'
+	$rows = Get-Check $two -Seconds -5
+	Assert-Equal "$($script:calls.Count)/$((& $stage $rows)[0].Value)/$((& $perDrive $rows)[0].Value)" '0/not measured/fs01:445: not measured (time limit reached)' 'time limit reached: not measured, not a failure'
+	$script:down = @()
+	$rows = Get-Check $two -HostNames $false
+	Assert-Equal (@($rows | Where-Object { "$($_.Value) $($_.TicketValue)" -match 'fs01|10\.1\.2\.3|server 1' }).Count) 0 'HostNames=False: no server name and no placeholder in any row'
+	$many = @{}; foreach ($n in 0..11) { $many["$([char](77 + $n)):"] = "\\srv$n\x" }
+	$rows = Get-Check (New-PathDrives $many)
+	Assert-Equal "$(@($script:calls | Where-Object { $_ -like 'tcp*' }).Count)/$((& $perDrive $rows).Count)/$((& $stage $rows)[0].Value)" '8/12/reachable (8 of 8)' 'many servers: at most eight are contacted, the others are not measured'
+
+	# Ticket, copy, cache and export: only the ticket uses the placeholder, also when the rows come from the cache.
+	$script:down = @()
+	$rows = @((New-SelfXInfoItem 'Network' 'Network drives' (Get-SelfXNetworkDrivePathText $two) -TicketValue (Get-SelfXNetworkDrivePathText $two -Masked))) + @(Get-Check $two)
+	$folder = Join-Path ([IO.Path]::GetTempPath()) ('SelfXDrives-' + [guid]::NewGuid().ToString('N'))
+	[void][IO.Directory]::CreateDirectory($folder)
+	try {
+		$cacheFile = Join-Path $folder 'SystemInfo.json'
+		Save-SelfXSystemInfoCache -Items $rows -Culture 'en' -Path $cacheFile
+		$cached = @((Read-SelfXSystemInfoCache -Culture 'en' -Path $cacheFile).Items)
+		foreach ($source in @(@('collected', $rows), @('cached', $cached))) {
+			$ticket = ConvertTo-SelfXSystemInfoText -Items $source[1] -ForTicket
+			Assert-Equal "$($ticket -match '(?i)fs01|10\.1\.2\.3|tsclient')/$($ticket.Contains('H: \\<server 1>\home'))/$($ticket.Contains('<server 1>:445'))" 'False/True/True' "ticket ($($source[0]) rows): no server name, placeholders instead"
+			Assert-Equal (ConvertTo-SelfXSystemInfoText -Items $source[1]).Contains('H: \\fs01\home') $true "copy ($($source[0]) rows): the real path"
+		}
+		$jsonFile = Join-Path $folder 'info.json'
+		Export-SelfXSystemInfo -Items $rows -Path $jsonFile
+		Assert-Equal ([IO.File]::ReadAllText($jsonFile) -match 'TicketValue') $false 'export: the JSON file has no extra field'
+	}
+	finally { [IO.File]::Delete((Join-Path $folder 'SystemInfo.json')); [IO.File]::Delete((Join-Path $folder 'info.json')); [IO.Directory]::Delete($folder) }
+}
+# The window builds the ticket with the placeholders and gives the servers to the text for Copilot Chat; window and status icon pass the setting.
+$guiText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\Self_X.ps1'))
+$trayText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\SelfX_Tray.ps1'))
+Assert-Equal ([regex]::Matches($guiText, 'ConvertTo-SelfXSystemInfoText -Items \$Items -ForTicket').Count) 1 'window: the ticket uses the placeholders'
+Assert-Equal ($guiText.Contains('ServerName = $Drive_Servers')) $true 'window: the file servers are passed to the text for Copilot Chat'
+Assert-Equal ($guiText.Contains('-DrivePaths $DrivePaths') -and $guiText.Contains('AddArgument([bool]$SysInfo_Drive_Paths)') -and $trayText.Contains("-DrivePaths `$DrivePaths") -and $trayText.Contains("'SystemInfo_Drive_Paths' 'False'")) $true 'window and status icon pass SystemInfo_Drive_Paths'
+
 # --- the collector takes the configuration path; the file has no write or download calls -----------------
 $cmd = Get-Command Get-SelfXSystemInfo
 Assert-Equal $cmd.Parameters.ContainsKey('NetworkTestConfigPath') $true 'Get-SelfXSystemInfo has NetworkTestConfigPath'
+Assert-Equal $cmd.Parameters.ContainsKey('DrivePaths') $true 'Get-SelfXSystemInfo has DrivePaths'
 $text = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\SystemInfo.ps1'))
-foreach ($pattern in 'Start-Process', 'Invoke-Expression', '\biex\b', 'Set-ItemProperty', 'Invoke-WebRequest', 'Invoke-RestMethod', 'Add-Type') {
+foreach ($pattern in 'Start-Process', 'Invoke-Expression', '\biex\b', 'Set-ItemProperty', 'Invoke-WebRequest', 'Invoke-RestMethod', 'Add-Type', 'New-PSDrive', 'New-SmbMapping', 'Get-SmbConnection', 'NetworkCredential', 'Win32_MappedLogicalDisk', 'GetStream') {
 	Assert-Equal ($text -match $pattern) $false "SystemInfo.ps1 does not use $pattern"
 }
 

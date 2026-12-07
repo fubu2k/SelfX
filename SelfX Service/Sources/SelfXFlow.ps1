@@ -43,7 +43,7 @@
     Name    : SelfXFlow.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1; also loaded by Test-GuidedRun.ps1)
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -63,6 +63,7 @@
     3.1.1    2026-12-02  fubu2k               B45: Get-SelfXFreedBytes and Format-SelfXFreedSize (freed space in the result of "Your device is running slow").
     3.1.1    2026-12-03  fubu2k               B44: Get-SelfXFixAllConfirm (list and texts of the inline confirmation of "Fix all problems")
     3.1.2    2026-12-03  fubu2k               B43: Get-SelfXFlowResult shows the run ID in the result of "Send logs" for every outcome of the e-mail
+    3.1.3    2026-12-07  fubu2k               F5: Get-SelfXConnectionChain: optional fifth stage Drives (file servers of the network drives)
 #>
 
 # Phases and kinds are fixed lists of the code; a value from outside is never used as a text key.
@@ -453,7 +454,7 @@ function Get-SelfXFreeSpaceView {
 # The connection check of the system information (Get-SelfXNetworkMeasureItems of SystemInfo.ps1) as a chain. Items: the rows of the
 # system information; Labels: the label of each row (Local, Internet, Microsoft, Company, Result) in the language of the window. The rows
 # are found by their label only. Returns $null when the check did not run (no result row), else the four stages (Group, State OK, Pending,
-# Error or None, the value of the row) and the verdict (Text, State).
+# Error or None, the value of the row) and the verdict (Text, State). The optional stage Drives (network drives) is there only with its row.
 function Get-SelfXConnectionChain {
 	param([object[]]$Items, [hashtable]$Labels)
 	if ($null -eq $Labels) { return $null }
@@ -461,8 +462,9 @@ function Get-SelfXConnectionChain {
 	$find = { param($label) if (-not "$label") { return $null }; @($rows | Where-Object { "$($_.Property)" -ceq "$label" } | Select-Object -First 1) }
 	$verdict = & $find $Labels['Result']
 	if (-not $verdict -or -not @($verdict).Count) { return $null }
-	$stages = foreach ($group in 'Local', 'Internet', 'Microsoft', 'Company') {
+	$stages = foreach ($group in 'Local', 'Internet', 'Microsoft', 'Company', 'Drives') {
 		$row = & $find $Labels[$group]
+		if ($group -eq 'Drives' -and -not ($row -and @($row).Count)) { continue }
 		$state = 'None'; $value = ''
 		if ($row -and @($row).Count) {
 			$value = "$($row[0].Value)"

@@ -26,7 +26,7 @@
     Name    : Test-GuidedRun.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.2
+    Version : 3.1.3
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -55,6 +55,7 @@
     3.1.1    2026-12-03  fubu2k               B62: exit code 3 of the app retry with the group Fix_Applications is not needed (no ticket, no retry, no run ID)
     3.1.2    2026-12-06  fubu2k               F10: Get-SelfXFlowRunNote (the note of a running flow says when its System action or its check waits for
                                               its turn at the service); the window waits for its turn (-WaitForTurn of the action and of the check)
+    3.1.3    2026-12-07  fubu2k               F5: optional stage Drives of the connection chain
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
@@ -318,6 +319,11 @@ try {
     Assert-True ($null -eq (Get-SelfXConnectionChain -Items $items -Labels $null)) 'Without labels there is no chain'
     $odd = Get-SelfXConnectionChain -Items @((& $row 'R' 'v' 'Weird'), (& $row 'L' 'x' 'Bad')) -Labels $labels
     Assert-Equal "$($odd.State)/$($odd.Stages[0].State)" 'None/None' 'Unknown status counts as not measured'
+    # F5: the optional stage Drives is there only with its row, always last.
+    $labels['Drives'] = 'D'
+    Assert-Equal @((Get-SelfXConnectionChain -Items $items -Labels $labels).Stages).Count 4 'Network drives: no row, no stage'
+    $withDrives = Get-SelfXConnectionChain -Items (@((& $row 'D' '0 of 2' 'Error')) + $items) -Labels $labels
+    Assert-Equal "$(@($withDrives.Stages).Count)/$($withDrives.Stages[-1].Group)/$($withDrives.Stages[-1].State)/$($withDrives.Stages[-1].Value)" '5/Drives/Error/0 of 2' 'Network drives: the last stage with its state and value'
 
     # --- Run ID --------------------------------------------------------------------------------------------------------------------
     Assert-Equal (Get-SelfXFlowRunIdText 'K7M2Q9XP') 'K7M2Q9XP' 'Run ID of protocol 1.3.0'
@@ -510,7 +516,7 @@ try {
     $keys = @([regex]::Matches(([IO.File]::ReadAllText($guiPath) + [IO.File]::ReadAllText((Join-Path $sources 'SelfXFlow.ps1'))), "'(Flow_[A-Za-z_]+)'") | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
     $keys += @($Script:SelfXFlowKinds | Where-Object { $_ -notin 'Success', 'Failed' } | ForEach-Object { "Flow_Result_$_" })
     $keys += @('Flow_Phase_Confirmed', 'Flow_Phase_Running', 'Flow_Phase_Checking', 'Flow_Phase_Result', 'Flow_Elapsed_Second', 'Flow_Elapsed_Seconds', 'Flow_Elapsed_Minute', 'Flow_Elapsed_Minutes')
-    foreach ($group in 'Local', 'Internet', 'Microsoft', 'Company') { $keys += "Flow_Chain_$group", "Flow_Chain_$($group)_Text" }
+    foreach ($group in 'Local', 'Internet', 'Microsoft', 'Company', 'Drives') { $keys += "Flow_Chain_$group", "Flow_Chain_$($group)_Text" }
     foreach ($state in 'OK', 'Pending', 'Error', 'None') { $keys += "Flow_Chain_State_$state" }
     $keys = @($keys | Where-Object { $_ -notin 'Flow_Result_' } | Sort-Object -Unique)
     Assert-True ($keys.Count -ge 40) "Flow keys found ($($keys.Count))"

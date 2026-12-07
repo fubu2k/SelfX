@@ -31,12 +31,30 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Klick und Fehlstart stehen im Nutzerlog, ohne die Agent-ID und den Link. Lässt sich der Agent nicht öffnen, sagt das die Zeile.
 - Getestet mit `Test-SupportLinks.ps1`, `Test-UI.ps1` und `Test-LanguageFiles.ps1`. Nicht auf einem Gerät probiert: ein echter Agent
   (Browser und Copilot-App), ein nicht freigegebener Agent, die Zeile mit Narrator und bei 200 % Textgröße, ein Terminalserver.
+- *Systeminformationen*, Zeile *Netzlaufwerke*: Zu den Buchstaben gehören jetzt auch gemerkte Laufwerke, die nicht verbunden sind. Neue
+  Einstellung `SystemInfo_Drive_Paths` (Standard aus): Die Zeile zeigt auch den Netzwerkpfad, auch bei Laufwerken aus einer
+  Gruppenrichtlinie.
+- Neue optionale Stufe im Verbindungstest, Standard aus (`Drives` in `Network_Test_Config.xml`): SelfX prüft für jedes Netzlaufwerk, ob
+  sein Dateiserver auf TCP 445 erreichbar ist. Es baut die Verbindung nur auf und schließt sie: keine Anmeldung, kein NTLM, keine
+  SMB-Sitzung, kein Zugriff auf eine Freigabe oder Datei. Die Firewall muss ausgehend TCP 445 zu den Dateiservern erlauben.
+- Das Ticket nennt diese Server nur als `<server 1>`, `<server 2>`. Der Text für Copilot Chat enthält keine Netzlaufwerke; der Name eines
+  dieser Server in der Beschreibung wird zu `<server n>`. Auf einem Terminalserver gibt es Pfade und Prüfung nur für Administratoren mit
+  erhöhten Rechten.
+- `SelfXNative.dll` hat einen weiteren Aufruf, `GetDriveRemoteName` (`WNetGetConnectionW`): Er liest den Pfad eines Laufwerksbuchstabens
+  aus Windows.
+- Getestet mit `Test-NetworkMeasure.ps1`, `Test-HealthStatus.ps1`, `Test-CopilotPrompt.ps1`, `Test-GuidedRun.ps1`, `Test-NativeLoad.ps1` und
+  `Test-LanguageFiles.ps1`. Nicht auf einem Gerät probiert: Laufwerke aus einer Gruppenrichtlinie, ein echter Dateiserver in einer Domäne
+  und über ein VPN, ein DFS-Pfad, die neue Stufe mit Narrator und bei 200 % Textgröße, ein Terminalserver.
 
 ### Richtlinien und Paket-Assistent
 
 - Neue Richtlinie *Kein Support-Agent* (`Support_Agent`): Sie kann den Agenten nur ausschalten. Die Agent-ID kommt nur aus dem Paket. Die
   Richtlinie *Support in Teams* ist entfernt. Getestet mit `Test-Policy.ps1`. Nicht auf einem Gerät probiert: die geänderten Vorlagen in
   einer Gruppenrichtlinie und in Intune.
+- Neue Richtlinien *Keine Netzwerkpfade der Netzlaufwerke* (`SystemInfo_Drive_Paths`) und *Keine Prüfung der Netzlaufwerke*
+  (`Network_Drives`): Sie können die beiden Funktionen nur ausschalten. Getestet mit `Test-Policy.ps1`; nicht auf einem Gerät probiert.
+- Paket-Assistent, Seite *Verbindungstest*: zwei neue Schalter, *Netzlaufwerke prüfen* und *Pfade der Netzlaufwerke*, beide Standard aus.
+  Eine Antwortdatei ohne sie lässt beide aus.
 - Paket-Assistent: Das Feld *Support-Agent (Agent-ID)* ersetzt den Teams-Kontakt, nur für Windows 11. Getestet mit
   `Test-SelfXPackageWizard.ps1` und `Test-SelfXWizardGui.ps1`.
 

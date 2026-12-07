@@ -83,6 +83,7 @@
                                               sentence about the window, checked in every language file)
     3.1.18   2026-12-06  fubu2k               B63: log line of a row (Format-SelfXHealthLogLine): drive and service name in brackets, no "C::",
                                               row without name, a name with a closing bracket or a line break, the detail stays unchanged
+    3.1.19   2026-12-07  fubu2k               F5: network path and check of the network drives in the collector (default, setting, terminal server)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1278,6 +1279,29 @@ try {
         Assert-Equal @($adminRows | Where-Object { $_.Property -in $connectionRows }).Count 0 'TerminalServer, administrator: no rows of LAN, Wi-Fi, mobile and VPN'
         Assert-Equal $adminRows.Count ($baseline.Count - $connectionRows.Count) 'TerminalServer, administrator: every other row stays'
         Assert-Equal @($baseline | Where-Object { $_.Property -in $connectionRows }).Count $connectionRows.Count 'Client: the kinds of connection stay'
+        # F5: network path and check of the network drives: off by default, the paths and the check are of the class Server, the letters are not.
+        & {
+            function Invoke-SelfXSafe { param([scriptblock]$ScriptBlock) if ("$ScriptBlock" -match 'Drive|NetworkTestConfig|NetworkMeasure') { try { & $ScriptBlock } catch { $null } } else { $null } }
+            function Get-SelfXDriveList { @([pscustomobject]@{ Letter = 'C:'; Network = $false }, [pscustomobject]@{ Letter = 'H:'; Network = $true }) }
+            function Get-SelfXRememberedDrives { @() }
+            $script:driveReads = 0; $script:driveChecks = 0
+            function Get-SelfXDriveRemoteName { param([string]$Letter) $script:driveReads++; '\\fs01\home' }
+            function Get-SelfXDriveMeasure { param($Category, $Drives, $TimeoutMs, $Deadline, $ShowHosts) $script:driveChecks++; [pscustomobject]@{ Reached = 1; Failed = 0; Checked = 1; Items = @() } }
+            $driveFile = Join-Path $temp 'drives-network.xml'
+            [IO.File]::WriteAllText($driveFile, '<Network_Test_Config><Settings Enabled="True" Gateway="False" Microsoft="False" Drives="True" /></Network_Test_Config>')
+            $driveRow = { param($Rows) @($Rows | Where-Object { $_.Property -eq (Get-SelfXInfoText 'Network_Drives') }) }
+            $rows = @(Get-SelfXSystemInfo -Text $labels)
+            Assert-Equal "$((& $driveRow $rows)[0].Value)/$($script:driveReads)/$($script:driveChecks)" 'H:/0/0' 'Network drives: by default only the letter, no path is read, nothing is checked'
+            $rows = @(Get-SelfXSystemInfo -Text $labels -DrivePaths $true)
+            Assert-Equal "$((& $driveRow $rows)[0].Value)|$((& $driveRow $rows)[0].TicketValue)|$($script:driveChecks)" 'H: \\fs01\home|H: \\<server 1>\home|0' 'Network drives: with the setting letter and path, the placeholder for the ticket, no check'
+            $rows = @(Get-SelfXSystemInfo -Text $labels -NetworkTestConfigPath $driveFile)
+            Assert-Equal "$((& $driveRow $rows)[0].Value)/$($script:driveChecks)/$(@($rows | Where-Object { $_.Property -eq (Get-SelfXInfoText 'Check_Drives') }).Count)" 'H:/1/1' 'Network drives: the check alone shows the stage and still only the letter'
+            $script:driveReads = 0; $script:driveChecks = 0
+            $rows = @(Get-SelfXSystemInfo -Text $labels -TerminalServer -ServerRows $false -DrivePaths $true -NetworkTestConfigPath $driveFile)
+            Assert-Equal "$((& $driveRow $rows)[0].Value)/$($script:driveReads)/$($script:driveChecks)" 'H:/0/0' 'TerminalServer, normal user: only the letter, no path is read, nothing is checked'
+            $rows = @(Get-SelfXSystemInfo -Text $labels -TerminalServer -ServerRows $true -DrivePaths $true -NetworkTestConfigPath $driveFile)
+            Assert-Equal "$((& $driveRow $rows)[0].Value)/$($script:driveChecks)" 'H: \\fs01\home/1' 'TerminalServer, administrator: path and check like the other network rows'
+        }
         # V1: row "VLAN ID" in the Network group: only a tag of an adapter that is up counts; a row of the class Server (like the addresses).
         & {
             # Only the reading of the adapters runs for real (a failure is caught as in the product); every other read stays a mock.

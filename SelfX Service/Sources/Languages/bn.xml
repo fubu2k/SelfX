@@ -64,6 +64,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
+	  3.1.8    2026-12-07  fubu2k               F5: Latency_Drive, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -483,6 +484,8 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Flow_Chain_Microsoft_Text>Microsoft-এর যে সেবাগুলো এই ডিভাইস পরিচালনা করে।</Flow_Chain_Microsoft_Text>
 		<Flow_Chain_Company>কোম্পানি</Flow_Chain_Company>
 		<Flow_Chain_Company_Text>কোম্পানির নেটওয়ার্ক, আপনার জায়গায় বা VPN-এর মাধ্যমে।</Flow_Chain_Company_Text>
+		<Flow_Chain_Drives>নেটওয়ার্ক ড্রাইভ</Flow_Chain_Drives>
+		<Flow_Chain_Drives_Text>আপনার নেটওয়ার্ক ড্রাইভের ফাইল যে সার্ভারগুলোতে আছে।</Flow_Chain_Drives_Text>
 		<Flow_Chain_State_OK>পৌঁছানো যাচ্ছে</Flow_Chain_State_OK>
 		<Flow_Chain_State_Pending>আংশিক পৌঁছানো যাচ্ছে</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>পৌঁছানো যাচ্ছে না</Flow_Chain_State_Error>
@@ -542,6 +545,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Proxy_Script>স্বয়ংক্রিয় কনফিগারেশন স্ক্রিপ্ট</Proxy_Script>
 		<Network_Drives>নেটওয়ার্ক ড্রাইভ</Network_Drives>
 		<Network_Drives_None>নেই</Network_Drives_None>
+		<Latency_Drive>{0}-এর ফাইল সার্ভার</Latency_Drive>
 		<Latency_Gateway>বিলম্ব: ডিফল্ট গেটওয়ে</Latency_Gateway>
 		<Latency_Dns>DNS লুকআপ: {0}</Latency_Dns>
 		<Latency_Connection>সংযোগ: {0}</Latency_Connection>
@@ -552,6 +556,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Check_Internet>ইন্টারনেট</Check_Internet>
 		<Check_Microsoft>Microsoft পরিষেবা (Intune, Entra ID)</Check_Microsoft>
 		<Check_Company>কোম্পানির নেটওয়ার্ক</Check_Company>
+		<Check_Drives>নেটওয়ার্ক ড্রাইভ (ফাইল সার্ভার)</Check_Drives>
 		<Check_Result>সংযোগের ফলাফল</Check_Result>
 		<Check_State_Ok>পৌঁছানো যাচ্ছে ({1}-এর মধ্যে {0}টি)</Check_State_Ok>
 		<Check_State_Partial>আংশিক পৌঁছানো যাচ্ছে ({1}-এর মধ্যে {0}টি)</Check_State_Partial>
@@ -562,6 +567,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Verdict_MicrosoftDown>ইন্টারনেট কাজ করছে, কিন্তু এই ডিভাইস পরিচালনার জন্য Microsoft পরিষেবায় পৌঁছানো যাচ্ছে না।</Verdict_MicrosoftDown>
 		<Verdict_CompanyVpn>ইন্টারনেট কাজ করছে, কিন্তু কোম্পানির নেটওয়ার্কে পৌঁছানো যাচ্ছে না: VPN পরীক্ষা করুন।</Verdict_CompanyVpn>
 		<Verdict_CompanyIntranet>ইন্টারনেট কাজ করছে, কিন্তু কোম্পানির নেটওয়ার্কে পৌঁছানো যাচ্ছে না: আপনার অবস্থানের নেটওয়ার্ক সংযোগ পরীক্ষা করুন।</Verdict_CompanyIntranet>
+		<Verdict_DrivesDown>ইন্টারনেট কাজ করছে, কিন্তু আপনার নেটওয়ার্ক ড্রাইভের সার্ভারে পৌঁছানো যাচ্ছে না। VPN বা আপনার অবস্থানের নেটওয়ার্ক সংযোগ পরীক্ষা করুন। এতে কাজ না হলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Verdict_DrivesDown>
 		<Verdict_Partial>বেশিরভাগ সংযোগ কাজ করছে, কিন্তু কিছু গন্তব্যে পৌঁছানো যাচ্ছে না।</Verdict_Partial>
 		<Verdict_AllOk>সবকিছুতে পৌঁছানো যাচ্ছে।</Verdict_AllOk>
 		<Verdict_NoData>কিছুই মাপা যায়নি।</Verdict_NoData>

@@ -64,6 +64,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
+	  3.1.8    2026-12-07  fubu2k               F5: Latency_Drive, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -483,6 +484,8 @@ Maelezo ya tatizo:</SessionReport_Mail_Body_Manual>
 		<Flow_Chain_Microsoft_Text>Huduma za Microsoft zinazosimamia kifaa hiki.</Flow_Chain_Microsoft_Text>
 		<Flow_Chain_Company>Kampuni</Flow_Chain_Company>
 		<Flow_Chain_Company_Text>Mtandao wa kampuni, mahali ulipo au kupitia VPN.</Flow_Chain_Company_Text>
+		<Flow_Chain_Drives>Hifadhi za mtandao</Flow_Chain_Drives>
+		<Flow_Chain_Drives_Text>Seva zenye faili za hifadhi zako za mtandao.</Flow_Chain_Drives_Text>
 		<Flow_Chain_State_OK>inafikika</Flow_Chain_State_OK>
 		<Flow_Chain_State_Pending>inafikika kwa sehemu</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>haifikiki</Flow_Chain_State_Error>
@@ -542,6 +545,7 @@ Maelezo ya tatizo:</SessionReport_Mail_Body_Manual>
 		<Proxy_Script>Hati ya usanidi otomatiki</Proxy_Script>
 		<Network_Drives>Hifadhi za mtandao</Network_Drives>
 		<Network_Drives_None>Hakuna</Network_Drives_None>
+		<Latency_Drive>Seva ya faili ya {0}</Latency_Drive>
 		<Latency_Gateway>Ucheleweshaji: lango-msingi</Latency_Gateway>
 		<Latency_Dns>Utafutaji wa DNS: {0}</Latency_Dns>
 		<Latency_Connection>Muunganisho: {0}</Latency_Connection>
@@ -552,6 +556,7 @@ Maelezo ya tatizo:</SessionReport_Mail_Body_Manual>
 		<Check_Internet>Intaneti</Check_Internet>
 		<Check_Microsoft>Huduma za Microsoft (Intune, Entra ID)</Check_Microsoft>
 		<Check_Company>Mtandao wa kampuni</Check_Company>
+		<Check_Drives>Hifadhi za mtandao (seva za faili)</Check_Drives>
 		<Check_Result>Matokeo ya muunganisho</Check_Result>
 		<Check_State_Ok>inafikika ({0} kati ya {1})</Check_State_Ok>
 		<Check_State_Partial>inafikika kwa sehemu ({0} kati ya {1})</Check_State_Partial>
@@ -562,6 +567,7 @@ Maelezo ya tatizo:</SessionReport_Mail_Body_Manual>
 		<Verdict_MicrosoftDown>Intaneti inafanya kazi, lakini huduma za Microsoft za kusimamia kifaa hiki hazifikiki.</Verdict_MicrosoftDown>
 		<Verdict_CompanyVpn>Intaneti inafanya kazi, lakini mtandao wa kampuni haufikiki: kagua VPN.</Verdict_CompanyVpn>
 		<Verdict_CompanyIntranet>Intaneti inafanya kazi, lakini mtandao wa kampuni haufikiki: kagua muunganisho wa mtandao mahali ulipo.</Verdict_CompanyIntranet>
+		<Verdict_DrivesDown>Intaneti inafanya kazi, lakini seva za hifadhi zako za mtandao hazifikiki. Kagua VPN au muunganisho wa mtandao mahali ulipo. Isiposaidia, wasiliana na usaidizi.</Verdict_DrivesDown>
 		<Verdict_Partial>Miunganisho mingi inafanya kazi, lakini baadhi ya malengo hayafikiki.</Verdict_Partial>
 		<Verdict_AllOk>Kila kitu kinafikika.</Verdict_AllOk>
 		<Verdict_NoData>Hakuna kilichoweza kupimwa.</Verdict_NoData>

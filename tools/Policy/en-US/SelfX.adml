@@ -7,6 +7,7 @@
   Version 3.1.4, 2026-12-04: help text of the Microsoft targets of the network measurements names the four targets.
   Version 3.1.5, 2026-12-05: help text of the status icon: the policy does not change the autostart entry.
   Version 3.1.6, 2026-12-07: Support_Teams removed; Support_Agent (only Off).
+  Version 3.1.7, 2026-12-07: SystemInfo_Drive_Paths and Network_Drives (only Off).
 -->
 <policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <displayName>SelfX Service</displayName>
@@ -105,6 +106,8 @@
       <string id="Show_Status_Page_Help">Enabled or not configured: the page 'Device status' is shown. Disabled: the page is hidden, and the status icon shows no device status: a neutral icon, no status in its menu, no notifications about problems; a double click opens the start page. The status icon follows after the next sign-in.</string>
       <string id="Show_SystemInfo_Tab">System information page</string>
       <string id="Show_SystemInfo_Tab_Help">Show the page 'System information'.</string>
+      <string id="SystemInfo_Drive_Paths">No network paths of the network drives</string>
+      <string id="SystemInfo_Drive_Paths_Help">Enabled: the system information shows only the letters of the network drives, not their network paths (Off). A policy can only switch the paths off. Disabled or not configured: the value of the package applies.</string>
       <string id="Show_SystemInfo_Intune_Actions">Tools on the system information page</string>
       <string id="Show_SystemInfo_Intune_Actions_Help">Show the tools (Intune, Company Portal, remote support, logs) on the system information page.</string>
       <string id="Show_Support_Button">Help and support</string>
@@ -161,6 +164,8 @@
       <string id="Network_Enabled_Help">Enabled: connection check and network measurements on the system information page.</string>
       <string id="Network_Microsoft">Microsoft targets of the measurements</string>
       <string id="Network_Microsoft_Help">Enabled: the delivered Microsoft targets are measured (TCP 443): manage.microsoft.com (Intune service), login.microsoftonline.com (Entra ID sign-in), graph.windows.net (Entra ID directory) and enterpriseregistration.windows.net (device registration). Disabled: these four are left out. The own targets stay in the configuration (Network_Test_Config.xml).</string>
+      <string id="Network_Drives">No check of the network drives</string>
+      <string id="Network_Drives_Help">Enabled: the connection check opens no connection to the file servers of the network drives (Off, TCP 445). A policy can only switch this stage off. Disabled or not configured: the value of the package applies.</string>
       <string id="Log_Retention_Days">Log retention</string>
       <string id="Log_Retention_Days_Help">How long logs are kept (1 to 3650 days); older logs are deleted. The package sets 90 days. Disabled or not configured: the value of the package applies.</string>
       <string id="DeviceLogs_Days">Days of events in the device logs</string>

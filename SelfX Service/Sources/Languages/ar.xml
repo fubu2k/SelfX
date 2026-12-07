@@ -64,6 +64,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
+	  3.1.8    2026-12-07  fubu2k               F5: Latency_Drive, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -483,6 +484,8 @@
 		<Flow_Chain_Microsoft_Text>خدمات Microsoft التي تدير هذا الجهاز.</Flow_Chain_Microsoft_Text>
 		<Flow_Chain_Company>الشركة</Flow_Chain_Company>
 		<Flow_Chain_Company_Text>شبكة الشركة، في موقعك أو عبر VPN.</Flow_Chain_Company_Text>
+		<Flow_Chain_Drives>محركات أقراص الشبكة</Flow_Chain_Drives>
+		<Flow_Chain_Drives_Text>الخوادم التي تحتوي على ملفات محركات أقراص الشبكة لديك.</Flow_Chain_Drives_Text>
 		<Flow_Chain_State_OK>متاح</Flow_Chain_State_OK>
 		<Flow_Chain_State_Pending>متاح جزئيًا</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>غير متاح</Flow_Chain_State_Error>
@@ -542,6 +545,7 @@
 		<Proxy_Script>برنامج نصي للتكوين التلقائي</Proxy_Script>
 		<Network_Drives>محركات أقراص الشبكة</Network_Drives>
 		<Network_Drives_None>لا شيء</Network_Drives_None>
+		<Latency_Drive>خادم الملفات لـ {0}</Latency_Drive>
 		<Latency_Gateway>زمن الاستجابة: البوابة الافتراضية</Latency_Gateway>
 		<Latency_Dns>استعلام DNS: {0}</Latency_Dns>
 		<Latency_Connection>الاتصال: {0}</Latency_Connection>
@@ -552,6 +556,7 @@
 		<Check_Internet>الإنترنت</Check_Internet>
 		<Check_Microsoft>خدمات Microsoft (Intune وEntra ID)</Check_Microsoft>
 		<Check_Company>شبكة الشركة</Check_Company>
+		<Check_Drives>محركات أقراص الشبكة (خوادم الملفات)</Check_Drives>
 		<Check_Result>نتيجة الاتصال</Check_Result>
 		<Check_State_Ok>يمكن الوصول ({0} من {1})</Check_State_Ok>
 		<Check_State_Partial>يمكن الوصول جزئيًا ({0} من {1})</Check_State_Partial>
@@ -562,6 +567,7 @@
 		<Verdict_MicrosoftDown>الإنترنت يعمل، لكن لا يمكن الوصول إلى خدمات Microsoft المخصصة لإدارة هذا الجهاز.</Verdict_MicrosoftDown>
 		<Verdict_CompanyVpn>الإنترنت يعمل، لكن لا يمكن الوصول إلى شبكة الشركة: تحقق من VPN.</Verdict_CompanyVpn>
 		<Verdict_CompanyIntranet>الإنترنت يعمل، لكن لا يمكن الوصول إلى شبكة الشركة: تحقق من اتصال الشبكة في موقعك.</Verdict_CompanyIntranet>
+		<Verdict_DrivesDown>الإنترنت يعمل، لكن لا يمكن الوصول إلى خوادم محركات أقراص الشبكة لديك. تحقق من VPN أو من اتصال الشبكة في موقعك. إذا لم يُجدِ ذلك، فتواصل مع الدعم.</Verdict_DrivesDown>
 		<Verdict_Partial>معظم الاتصالات تعمل، لكن لا يمكن الوصول إلى بعض الوجهات.</Verdict_Partial>
 		<Verdict_AllOk>يمكن الوصول إلى كل شيء.</Verdict_AllOk>
 		<Verdict_NoData>تعذّر قياس أي شيء.</Verdict_NoData>

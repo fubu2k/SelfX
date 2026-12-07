@@ -65,6 +65,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
+	  3.1.8    2026-12-07  fubu2k               F5: Latency_Drive, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -484,6 +485,8 @@ Sorunun açıklaması:</SessionReport_Mail_Body_Manual>
 		<Flow_Chain_Microsoft_Text>Bu cihazı yöneten Microsoft hizmetleri.</Flow_Chain_Microsoft_Text>
 		<Flow_Chain_Company>Şirket</Flow_Chain_Company>
 		<Flow_Chain_Company_Text>Şirket ağı, bulunduğunuz yerde ya da VPN üzerinden.</Flow_Chain_Company_Text>
+		<Flow_Chain_Drives>Ağ sürücüleri</Flow_Chain_Drives>
+		<Flow_Chain_Drives_Text>Ağ sürücülerinizdeki dosyaların bulunduğu sunucular.</Flow_Chain_Drives_Text>
 		<Flow_Chain_State_OK>erişilebilir</Flow_Chain_State_OK>
 		<Flow_Chain_State_Pending>kısmen erişilebilir</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>erişilemiyor</Flow_Chain_State_Error>
@@ -543,6 +546,7 @@ Sorunun açıklaması:</SessionReport_Mail_Body_Manual>
 		<Proxy_Script>Otomatik yapılandırma betiği</Proxy_Script>
 		<Network_Drives>Ağ sürücüleri</Network_Drives>
 		<Network_Drives_None>Yok</Network_Drives_None>
+		<Latency_Drive>{0} dosya sunucusu</Latency_Drive>
 		<Latency_Gateway>Gecikme: varsayılan ağ geçidi</Latency_Gateway>
 		<Latency_Dns>DNS sorgusu: {0}</Latency_Dns>
 		<Latency_Connection>Bağlantı: {0}</Latency_Connection>
@@ -553,6 +557,7 @@ Sorunun açıklaması:</SessionReport_Mail_Body_Manual>
 		<Check_Internet>İnternet</Check_Internet>
 		<Check_Microsoft>Microsoft hizmetleri (Intune, Entra ID)</Check_Microsoft>
 		<Check_Company>Şirket ağı</Check_Company>
+		<Check_Drives>Ağ sürücüleri (dosya sunucuları)</Check_Drives>
 		<Check_Result>Bağlantı sonucu</Check_Result>
 		<Check_State_Ok>erişilebilir ({1} içinde {0})</Check_State_Ok>
 		<Check_State_Partial>kısmen erişilebilir ({1} içinde {0})</Check_State_Partial>
@@ -563,6 +568,7 @@ Sorunun açıklaması:</SessionReport_Mail_Body_Manual>
 		<Verdict_MicrosoftDown>İnternet çalışıyor, ancak bu cihazın yönetimi için gereken Microsoft hizmetlerine erişilemiyor.</Verdict_MicrosoftDown>
 		<Verdict_CompanyVpn>İnternet çalışıyor, ancak şirket ağına erişilemiyor: VPN bağlantısını kontrol edin.</Verdict_CompanyVpn>
 		<Verdict_CompanyIntranet>İnternet çalışıyor, ancak şirket ağına erişilemiyor: bulunduğunuz yerdeki ağ bağlantısını kontrol edin.</Verdict_CompanyIntranet>
+		<Verdict_DrivesDown>İnternet çalışıyor, ancak ağ sürücülerinizin sunucularına erişilemiyor. VPN bağlantısını veya bulunduğunuz yerdeki ağ bağlantısını kontrol edin. Bu yardımcı olmazsa destek ekibiyle iletişime geçin.</Verdict_DrivesDown>
 		<Verdict_Partial>Bağlantıların çoğu çalışıyor, ancak bazı hedeflere erişilemiyor.</Verdict_Partial>
 		<Verdict_AllOk>Her şeye erişilebiliyor.</Verdict_AllOk>
 		<Verdict_NoData>Hiçbir şey ölçülemedi.</Verdict_NoData>

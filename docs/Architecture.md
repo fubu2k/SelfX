@@ -76,7 +76,7 @@ written by a group policy or Intune ([Policies](Policies.md)). It comes before t
 - **Values are data.** The key holds only settings of a fixed list (`$Script:SelfXPolicyDefinitions` in
   `Sources\SelfXPolicy.ps1`, the same list as `tools\Policy\SelfX.admx`). Each value is checked like the value of the file;
   an invalid or unknown value is dropped. A policy never names a script, a path, a picture, code or a catalogue entry. It can only
-  block actions (also for administrators, `R35`) and set a terminal server setting and `Support_Agent` only to `Off`.
+  block actions (also for administrators, `R35`) and set a terminal server setting, `Support_Agent`, `SystemInfo_Drive_Paths` and `Network_Drives` only to `Off`.
 - **Same protection as the trust anchor.** The service, the window and the status icon use the key only when SYSTEM and
   Administrators are the only accounts that own it or may change it (`IsKeyProtected` in the service, `Get-SelfXPolicyKeyProblem`
   in PowerShell); the sub key `BlockedActions` too. Otherwise no policy applies and the service writes event 4019.
