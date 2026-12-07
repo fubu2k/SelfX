@@ -51,8 +51,8 @@
                                          window is sent its own WM_SIZE (SIZE_MAXIMIZED with its client size from GetClientRect, SendMessage,
                                          user32.dll) in the DPI awareness of the window. Nothing is moved, resized or activated.
     GetDriveRemoteName                   F5: the network path that a drive letter of the calling logon session stands for
-                                         (WNetGetConnectionW, mpr.dll, documented). Only the drive list of Windows is asked: no file is
-                                         opened and no connection is made. Also for a remembered drive that is not connected.
+                                         (WNetGetConnectionW, mpr.dll, documented). The method opens no file and makes no connection
+                                         itself; whether Windows uses the network was not measured. Also for a remembered drive that is not connected.
     SelfXTrayIcon (class)                The status icon in the notification area on the hidden window of SelfX.exe /tray (B32): Windows
                                          names the icon in Settings > Taskbar after the program that owns its window ("SelfX Service"
                                          instead of "PowerShell 7"). Shell_NotifyIcon with a fixed GUID (shell32.dll), a hidden window of
@@ -422,7 +422,7 @@ namespace SelfX
 
         /// <summary>Network path (\\server\share) of a drive letter ("H:") in the logon session of the caller, also for a remembered drive
         /// that is not connected. Empty for anything that is not one letter and a colon, for a local drive, a path that is no UNC path or
-        /// is too long, and when the call fails. Opens no file and makes no connection.</summary>
+        /// is too long, and when the call fails. Opens no file and makes no connection itself.</summary>
         public static string GetDriveRemoteName(string drive)
         {
             if (drive == null || drive.Length != 2 || drive[1] != ':' || !char.IsAsciiLetter(drive[0])) return string.Empty;

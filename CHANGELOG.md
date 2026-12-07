@@ -37,6 +37,9 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Neue optionale Stufe im Verbindungstest, Standard aus (`Drives` in `Network_Test_Config.xml`): SelfX prüft für jedes Netzlaufwerk, ob
   sein Dateiserver auf TCP 445 erreichbar ist. Es baut die Verbindung nur auf und schließt sie: keine Anmeldung, kein NTLM, keine
   SMB-Sitzung, kein Zugriff auf eine Freigabe oder Datei. Die Firewall muss ausgehend TCP 445 zu den Dateiservern erlauben.
+- Die Stufe spricht WebDAV-Laufwerke (`@` im Servernamen oder Ordner `DavWWWRoot`) und Pfade der eigenen Domäne (DFS) nie an. Einen
+  DFS-Pfad zeigt sie als *nicht geprüft*, nicht als Fehler. Sie hält das Zeitlimit des ganzen Laufs ein.
+- Gespeicherte Zeilen mit Servernamen erscheinen nicht mehr, wenn ihre Einstellung ausgeschaltet wurde.
 - Das Ticket nennt diese Server nur als `<server 1>`, `<server 2>`. Der Text für Copilot Chat enthält keine Netzlaufwerke; der Name eines
   dieser Server in der Beschreibung wird zu `<server n>`. Auf einem Terminalserver gibt es Pfade und Prüfung nur für Administratoren mit
   erhöhten Rechten.
@@ -44,7 +47,9 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   aus Windows.
 - Getestet mit `Test-NetworkMeasure.ps1`, `Test-HealthStatus.ps1`, `Test-CopilotPrompt.ps1`, `Test-GuidedRun.ps1`, `Test-NativeLoad.ps1` und
   `Test-LanguageFiles.ps1`. Nicht auf einem Gerät probiert: Laufwerke aus einer Gruppenrichtlinie, ein echter Dateiserver in einer Domäne
-  und über ein VPN, ein DFS-Pfad, die neue Stufe mit Narrator und bei 200 % Textgröße, ein Terminalserver.
+  und über ein VPN, ein DFS-Pfad mit laufendem und ausgeschaltetem Zielserver, die neue Stufe mit Narrator und bei 200 % Textgröße, ein
+  Terminalserver. Ebenfalls nicht probiert: ob Windows selbst das Netz nutzt, wenn SelfX Liste und Pfade der Laufwerke liest (verbunden,
+  getrennt, WebDAV mit dem Dienst WebClient); ein Netzwerk-Mitschnitt gehört zu den manuellen Tests.
 
 ### Richtlinien und Paket-Assistent
 

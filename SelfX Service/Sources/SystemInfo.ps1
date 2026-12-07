@@ -236,8 +236,8 @@ function ConvertTo-SelfXProxyText {
 	return ($kinds -join '; ')
 }
 
-# Network drives of the signed-in user (F5). Everything here is local information of Windows: no file or folder of a drive is opened, no
-# connection is made and nobody signs in. Sources: the drives of the logon session (also those that a group policy or a logon script
+# Network drives of the signed-in user (F5). SelfX opens no file or folder of a drive here and makes no connection itself. Whether Windows
+# uses the network for these two questions (drive type, WNetGetConnectionW) is not documented and was not measured. Sources: the drives of the logon session (also those that a group policy or a logon script
 # connected) and the remembered drives of the user (HKCU\Network), which Windows does not list while they are not connected.
 
 # Port of the file service (SMB over TCP). Fixed: neither the file nor a drive can choose another one.
