@@ -257,7 +257,7 @@ foreach ($case in @(
 # A server named like an everyday word: the plain word stays, every form of a server is replaced. Any other name is always replaced.
 $wordContext = @{ ServerName = @('mail', 'Office', 'teams.contoso.example', 'zeus') }
 foreach ($case in @(
-	@('My mail in Office and Teams is slow', 'My mail in Office and Teams is slow'), @('\\mail\data', '<share>'), @('mail:445 and OFFICE:445', '<server 2> and <server 1>'), @('//mail/data', '//<server 1>/data'),
+	@('My mail in Office and Teams is slow', 'My mail in Office and Teams is slow'), @('\\mail\data', '<share>'), @('mail:445 and OFFICE:445', '<server 2>:445 and <server 1>:445'), @('//mail/data', '//<server 1>/data'),
 	@('mail.contoso.example', '<server 1>'), @('teams.contoso.example', '<server 1>'), @('zeus and ZEUS', '<server 1> and <server 1>'), @('at 12:30 the mail:', 'at 12:30 the mail:')
 )) { Assert-Equal (ConvertTo-SelfXCopilotText -Value $case[0] -Context $wordContext) $case[1] "file servers, everyday words: '$($case[0])'" }
 Assert-Equal @($Script:SelfXCopilotCommonWords | Where-Object { $_ -cnotmatch '^[a-z-]{2,12}\z' }).Count 0 'everyday words: plain lower-case words only, no digits'
