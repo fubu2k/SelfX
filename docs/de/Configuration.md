@@ -1194,7 +1194,11 @@ der Prüfung gar keine Namen. Im Ticket nicht ersetzt werden Texte, die der Nutz
 **Grenzen:**
 
 - Eine Antwort auf Port 445 sagt, dass der Server erreichbar ist. Sie sagt nicht, dass der Nutzer die Freigabe öffnen darf.
-- Bei einem DFS-Pfad (`\\example.org\dfs\...`) erreicht die Prüfung einen Server der Domäne, nicht den Dateiserver dahinter.
+- DFS: Ein Pfad, der mit der eigenen Domäne beginnt (`\\example.org\dfs\...`, verglichen mit `USERDNSDOMAIN` und `USERDOMAIN`),
+  führt zuerst zu einem Domänencontroller. SelfX spricht ihn nicht an und zeigt *nicht geprüft*; das Laufwerk zählt nicht für das
+  Ergebnis. Den Dateiserver dahinter kann die Prüfung nicht sehen. Ein DFS-Stamm auf einem einzelnen Server, eine andere Domäne und
+  ein Gerät, dessen Anmeldung diese zwei Namen nicht setzt, werden nicht erkannt: Dort erreicht die Prüfung den Server des Namens,
+  nicht den dahinter.
 - Ein WebDAV-Laufwerk erkennt SelfX am `@` im Servernamen (`\\server@SSL\...`) oder am Ordner `DavWWWRoot`. Ein
   WebDAV-Laufwerk ohne beides sieht aus wie ein Dateiserver und wird auf TCP 445 geprüft.
 - Laufwerke von WebDAV, Remotedesktop, Citrix, VMware, VirtualBox und WSL stehen in der Liste, werden aber nicht geprüft.

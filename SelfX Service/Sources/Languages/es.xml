@@ -65,7 +65,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
-	  3.1.8    2026-12-07  fubu2k               F5: Latency_Drive, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.8    2026-12-07  fubu2k               F5: Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -547,6 +547,7 @@ Descripción del problema:</SessionReport_Mail_Body_Manual>
 		<Network_Drives>Unidades de red</Network_Drives>
 		<Network_Drives_None>Ninguna</Network_Drives_None>
 		<Latency_Drive>Servidor de archivos de {0}</Latency_Drive>
+		<Latency_Dfs>no comprobado (ruta de la empresa, no se conoce el servidor de archivos que hay detrás)</Latency_Dfs>
 		<Latency_Gateway>Latencia: puerta de enlace predeterminada</Latency_Gateway>
 		<Latency_Dns>Consulta DNS: {0}</Latency_Dns>
 		<Latency_Connection>Conexión: {0}</Latency_Connection>

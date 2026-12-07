@@ -215,7 +215,7 @@ foreach ($case in @(
 	Assert-Equal (Get-SelfXConnectionVerdict -Local $case[0] -Internet $case[1] -Microsoft $case[2] -Company $case[3] -Drives $case[4]) $case[5] "verdict with drives: $($case[0..4] -join '/')"
 }
 Assert-Equal (Get-SelfXVerdictStatus 'DrivesDown') 'Error' 'verdict status: DrivesDown'
-foreach ($key in 'Check_Drives', 'Latency_Drive', 'Verdict_DrivesDown') { Assert-Equal ($Script:SelfXInfoDefaultText.ContainsKey($key)) $true "texts: English default for $key" }
+foreach ($key in 'Check_Drives', 'Latency_Drive', 'Latency_Dfs', 'Verdict_DrivesDown') { Assert-Equal ($Script:SelfXInfoDefaultText.ContainsKey($key)) $true "texts: English default for $key" }
 Assert-Equal ($Script:SelfXInfoDefaultText.Check_Drives -ceq $Script:SelfXInfoDefaultText.Network_Drives) $false 'texts: the stage and the row of the drives have different labels (the chain finds its rows by label)'
 # all 256 combinations (with both values of the VPN flag): known Id, and rules that must hold for every one of them
 $known = @('LocalDown', 'InternetDown', 'MicrosoftDown', 'CompanyVpn', 'CompanyIntranet', 'Partial', 'AllOk', 'NoData')
@@ -403,6 +403,8 @@ foreach ($case in @(
 	function Get-SelfXDriveList { $script:sessionDrives }
 	function Get-SelfXRememberedDrives { $script:rememberedDrives }
 	function Get-SelfXDriveRemoteName { param([string]$Letter) $script:remoteCalls++; "$($script:remoteNames[$Letter])" }
+	$script:ownDomains = @('CONTOSO', 'contoso.example')
+	function Get-SelfXOwnDomainNames { $script:ownDomains }
 	function New-Drive($Letter, $Network = $true) { [pscustomobject]@{ Letter = $Letter; Network = $Network } }
 	function New-Remembered($Letter, $Path) { [pscustomobject]@{ Letter = $Letter; Path = $Path } }
 
@@ -477,6 +479,13 @@ foreach ($case in @(
 	Assert-Equal "$((& $stage $rows)[0].Status)/$((& $perDrive $rows)[0].Status)/$((& $sentence $rows) -like 'The internet works, but the servers of your network drives cannot be reached.*')" 'Error/Error/True' 'all servers down: error and the sentence of the drives'
 	$rows = Get-Check (New-PathDrives @{ 'G:' = '\\gone\x' })
 	Assert-Equal "$($script:calls -join ';')/$((& $stage $rows)[0].Value)" 'dns gone x1 700/not reachable (0 of 1)' 'name not found: not reachable, no connection attempt'
+	# DFS of the own domain (DNS or short name, any case): never contacted, no failure; next to a real server only that one counts.
+	$rows = Get-Check (New-PathDrives @{ 'D:' = '\\Contoso.Example\dfs\a'; 'E:' = '\\contoso\dfs\b' })
+	Assert-Equal "$($script:calls.Count)/$((& $stage $rows)[0].Value)/$((& $stage $rows)[0].Status)/$(& $sentence $rows)" '0/not measured//Everything can be reached.' 'DFS of the own domain: not contacted, no failure'
+	Assert-Equal "$((& $perDrive $rows)[0].Value)|$((& $perDrive $rows)[0].Status)|$((& $perDrive $rows)[0].TicketValue)" 'Contoso.Example: not checked (company path, the file server behind it is not known)||<server 1>: not checked (company path, the file server behind it is not known)' 'DFS of the own domain: its own text, no status, the placeholder in the ticket'
+	$script:down = @()
+	$rows = Get-Check (New-PathDrives @{ 'D:' = '\\contoso.example\dfs'; 'H:' = '\\fs01.contoso.example\home' })
+	Assert-Equal "$($script:calls.Count)/$((& $stage $rows)[0].Value)" '2/reachable (1 of 1)' 'DFS next to a file server of the domain: only the file server is contacted and counted'
 	$rows = Get-Check $two -Seconds -5
 	Assert-Equal "$($script:calls.Count)/$((& $stage $rows)[0].Value)/$((& $perDrive $rows)[0].Value)" '0/not measured/fs01:445: not measured (time limit reached)' 'time limit reached: not measured, not a failure'
 	$script:down = @()
@@ -506,6 +515,15 @@ foreach ($case in @(
 	}
 	finally { [IO.File]::Delete((Join-Path $folder 'SystemInfo.json')); [IO.File]::Delete((Join-Path $folder 'info.json')); [IO.Directory]::Delete($folder) }
 }
+# The own domain: a PC without a domain (USERDOMAIN is the computer name) has none, so a drive of the own PC stays a file server.
+$savedDomain = @($env:USERDNSDOMAIN, $env:USERDOMAIN)
+try {
+	$env:USERDNSDOMAIN = 'CONTOSO.EXAMPLE'; $env:USERDOMAIN = 'CONTOSO'
+	Assert-Equal (@(Get-SelfXOwnDomainNames) -join ',') 'CONTOSO.EXAMPLE,CONTOSO' 'own domain: DNS and short name'
+	$env:USERDNSDOMAIN = $null; $env:USERDOMAIN = $env:COMPUTERNAME
+	Assert-Equal @(Get-SelfXOwnDomainNames).Count 0 'own domain: none on a PC without a domain'
+}
+finally { $env:USERDNSDOMAIN = $savedDomain[0]; $env:USERDOMAIN = $savedDomain[1] }
 # The window builds the ticket with the placeholders and gives the servers to the text for Copilot Chat; window and status icon pass the setting.
 $guiText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\Self_X.ps1'))
 $trayText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\SelfX_Tray.ps1'))

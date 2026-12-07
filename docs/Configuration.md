@@ -1146,7 +1146,10 @@ no names at all. Not replaced in the ticket: text that the user writes, and targ
 **Limits:**
 
 - An answer on port 445 says that the server can be reached. It does not say that the user may open the share.
-- With a DFS path (`\\example.org\dfs\...`) the check reaches a server of the domain, not the file server behind it.
+- DFS: a path that starts with the own domain (`\\example.org\dfs\...`, compared with `USERDNSDOMAIN` and `USERDOMAIN`) leads to a
+  domain controller first. SelfX does not contact it and shows *not checked*; the drive does not count for the result. The check
+  cannot see the file server behind it. A DFS root on a single server, another domain, and a device whose sign-in does not set
+  these two names are not recognised: there the check reaches the server of the name, not the one behind it.
 - A WebDAV drive is recognised by `@` in the server name (`\\server@SSL\...`) or by the folder `DavWWWRoot`. A WebDAV drive
   without both looks like a file server and is checked on TCP 445.
 - Drives of WebDAV, Remote Desktop, Citrix, VMware, VirtualBox and WSL are listed but not checked. A server that offers

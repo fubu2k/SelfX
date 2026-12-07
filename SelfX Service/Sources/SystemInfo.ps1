@@ -68,6 +68,7 @@
                                               path (-DrivePaths); optional stage of the connection check (Drives): TCP 445 to the file server of each
                                               drive. Rows with a server name carry TicketValue (<server n>), which the ticket uses
     3.1.12   2026-12-07  fubu2k               F5: WebDAV drives without @ (\\server\DavWWWRoot) are listed but never contacted
+                                              DFS path of the own domain: not contacted, shown as not checked (Latency_Dfs), no failure
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -87,7 +88,7 @@ $Script:SelfXInfoDefaultText = @{
 	IPv4 = 'IPv4 address(es)'; IPv6 = 'IPv6 address(es)'; Gateway = 'Default gateway'; DNS = 'DNS server(s)'; MAC = 'MAC address(es)'; VLAN_ID = 'VLAN ID'
 	Proxy = 'Proxy (user setting)'; Proxy_None = 'No proxy'; Proxy_Manual = 'Manual proxy'; Proxy_Script = 'Automatic configuration script'
 	Network_Drives = 'Network drives'; Network_Drives_None = 'None'
-	Latency_Drive = 'File server of {0}'
+	Latency_Drive = 'File server of {0}'; Latency_Dfs = 'not checked (company path, the file server behind it is not known)'
 	Latency_Gateway = 'Latency: default gateway'; Latency_Dns = 'DNS lookup: {0}'; Latency_Connection = 'Connection: {0}'
 	Latency_Value = '{0} ms (min {1}, max {2}, {3} of {4} lost)'; Latency_Failed = 'not reachable ({0} of {1} failed)'
 	Latency_Skipped = 'not measured (time limit reached)'
@@ -281,8 +282,14 @@ function Get-SelfXDriveServer {
 	return $name
 }
 
+function Get-SelfXOwnDomainNames {
+	# DNS and short name of the domain of the user. On a PC without a domain USERDOMAIN is the computer name: that is no domain.
+	return @(@($env:USERDNSDOMAIN, $env:USERDOMAIN) | Where-Object { $_ -and $_ -ne $env:COMPUTERNAME })
+}
+
 function Get-SelfXNetworkDrives {
-	# The network drives, sorted by letter: Letter, Path (only with -Paths, otherwise ''), Server (that can be checked, or ''), MaskedPath
+	# The network drives, sorted by letter: Letter, Path (only with -Paths, otherwise ''), Server (that can be checked, or ''), Dfs (the
+	# path starts with the own domain: the name leads to a domain controller, the file server behind it is not known), MaskedPath
 	# and MaskedServer with <server n> instead of the first part of the path. The same server has the same number in one collection.
 	param([switch]$Paths)
 	$session = @(Invoke-SelfXSafe { Get-SelfXDriveList } | Where-Object { $_ })
@@ -293,6 +300,7 @@ function Get-SelfXNetworkDrives {
 	$local = @($session | Where-Object { -not $_.Network } | ForEach-Object { "$($_.Letter)" })
 	$letters += @($remembered.Keys | Where-Object { $local -notcontains $_ })
 	$numbers = @{}
+	$domains = @(Get-SelfXOwnDomainNames)
 	foreach ($letter in @($letters | Where-Object { $_ -match '^[A-Za-z]:\z' } | Sort-Object -Unique)) {
 		$path = ''
 		if ($Paths) {
@@ -309,7 +317,8 @@ function Get-SelfXNetworkDrives {
 			$maskedServer = '<server {0}>' -f $numbers[$key]
 			$maskedPath = '\\' + $maskedServer + $path.Substring(2 + $first.Length)
 		}
-		[pscustomobject]@{ Letter = $letter; Path = $path; Server = (Get-SelfXDriveServer $path); MaskedPath = $maskedPath; MaskedServer = $maskedServer }
+		$server = Get-SelfXDriveServer $path
+		[pscustomobject]@{ Letter = $letter; Path = $path; Server = $server; Dfs = [bool]($server -and $domains -contains $server); MaskedPath = $maskedPath; MaskedServer = $maskedServer }
 	}
 }
 
@@ -1340,6 +1349,12 @@ function Get-SelfXDriveMeasure {
 	$rows = New-Object System.Collections.Generic.List[object]
 	foreach ($drive in @($Drives | Where-Object { $_ -and $_.Server })) {
 		$result.Checked++
+		if ($drive.Dfs) {
+			# Not contacted and not counted: an answer would come from a domain controller, not from the file server of the drive.
+			$text = Get-SelfXInfoText 'Latency_Dfs'
+			$rows.Add((New-SelfXInfoItem $Category (Get-SelfXInfoText 'Latency_Drive' $drive.Letter) (Format-SelfXMeasureValue $drive.Server $text $ShowHosts) '' -TicketValue (Format-SelfXMeasureValue $drive.MaskedServer $text $ShowHosts)))
+			continue
+		}
 		$key = "$($drive.Server)".ToLowerInvariant()
 		if (-not $servers.ContainsKey($key)) {
 			$measure = [pscustomobject]@{ Stats = (Get-SelfXLatencyStats @()); Skipped = $true }
