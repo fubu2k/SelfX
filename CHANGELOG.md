@@ -31,7 +31,8 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Klick und Fehlstart stehen im Nutzerlog, ohne die Agent-ID und den Link. Lässt sich der Agent nicht öffnen, sagt das die Zeile.
 - Getestet mit `Test-SupportLinks.ps1`, `Test-UI.ps1` und `Test-LanguageFiles.ps1`. Nicht auf einem Gerät probiert: ein echter Agent
   (Browser und Copilot-App), ein nicht freigegebener Agent, die Zeile mit Narrator und bei 200 % Textgröße, ein Terminalserver.
-- *Systeminformationen*, Zeile *Netzlaufwerke*: Zu den Buchstaben gehören jetzt auch gemerkte Laufwerke, die nicht verbunden sind. Neue
+- *Systeminformationen*, Zeile *Netzlaufwerke*: Zu den Buchstaben gehören jetzt auch gemerkte Laufwerke, die nicht verbunden sind; sie
+  sind mit *nicht verbunden* gekennzeichnet (nicht, wenn SelfX als Administrator läuft). Neue
   Einstellung `SystemInfo_Drive_Paths` (Standard aus): Die Zeile zeigt auch den Netzwerkpfad, auch bei Laufwerken aus einer
   Gruppenrichtlinie.
 - Neue optionale Stufe im Verbindungstest, Standard aus (`Drives` in `Network_Test_Config.xml`): SelfX prüft für jedes Netzlaufwerk, ob
@@ -43,8 +44,9 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Das Ticket nennt diese Server nur als `<server 1>`, `<server 2>`. Der Text für Copilot Chat enthält keine Netzlaufwerke; der Name eines
   dieser Server in der Beschreibung wird zu `<server n>`. Auf einem Terminalserver gibt es Pfade und Prüfung nur für Administratoren mit
   erhöhten Rechten.
-- `SelfXNative.dll` hat einen weiteren Aufruf, `GetDriveRemoteName` (`WNetGetConnectionW`): Er liest den Pfad eines Laufwerksbuchstabens
-  aus Windows.
+- `SelfXNative.dll` hat einen weiteren Aufruf, `GetDriveRemoteName` (`WNetGetConnectionW`): Er liest Zustand und Pfad eines
+  Laufwerksbuchstabens aus Windows. Gebaut mit `Build-SelfXBinaries.ps1` und getestet mit `Test-NativeLoad.ps1`, `Test-ServicePipe.ps1`,
+  `Test-SafeDelete.ps1` und `Test-InstallBinaries.ps1`.
 - Getestet mit `Test-NetworkMeasure.ps1`, `Test-HealthStatus.ps1`, `Test-CopilotPrompt.ps1`, `Test-GuidedRun.ps1`, `Test-NativeLoad.ps1` und
   `Test-LanguageFiles.ps1`. Nicht auf einem Gerät probiert: Laufwerke aus einer Gruppenrichtlinie, ein echter Dateiserver in einer Domäne
   und über ein VPN, ein DFS-Pfad mit laufendem und ausgeschaltetem Zielserver, die neue Stufe mit Narrator und bei 200 % Textgröße, ein

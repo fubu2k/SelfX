@@ -457,7 +457,8 @@ jobs:
           if ([SelfX.SelfXNative]::SetProcessAppId('a' * 129)) { throw 'An AppUserModelID of 129 characters was accepted.' }
           if ([SelfX.SelfXNative]::SetWindowIdentity([IntPtr]::Zero, 'SelfX.SelfService', '', '', '')) { throw 'A zero window handle was accepted.' }
           if ([SelfX.SelfXNative]::DestroyIcon([IntPtr]::Zero)) { throw 'A zero icon handle was accepted.' }
-          if ([SelfX.SelfXNative]::GetDriveRemoteName($env:SystemDrive) -ne '' -or [SelfX.SelfXNative]::GetDriveRemoteName('\\server\share') -ne '') { throw 'GetDriveRemoteName gave a path for a local drive or an invalid name.' }
+          $remoteName = 'x'
+          if ([SelfX.SelfXNative]::GetDriveRemoteName($env:SystemDrive, [ref]$remoteName) -ne 0 -or $remoteName -ne '' -or [SelfX.SelfXNative]::GetDriveRemoteName('\\server\share', [ref]$remoteName) -ne 0) { throw 'GetDriveRemoteName gave a path for a local drive or an invalid name.' }
           if ([SelfX.SelfXNative]::AllowForeground(-1) -or [SelfX.SelfXNative]::AllowForeground($PID)) { throw 'ASFW_ANY or the own process was accepted.' }
           if ([SelfX.SelfXNative]::GetPipeServerState($null, 'SelfXService') -ne -1) { throw 'A missing pipe handle did not give -1.' }
           # A real pipe of this job: the server is this process, not the service, so the result is 0 (another process) or -1.

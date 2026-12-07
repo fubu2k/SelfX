@@ -1163,7 +1163,7 @@ Zeilen und den Satz aus.
 
 Die Zeile *Netzlaufwerke* der Seite *Systeminformationen* zeigt immer die Buchstaben der Netzlaufwerke des Nutzers. Dazu
 gehören Laufwerke, die eine Gruppenrichtlinie oder ein Anmeldeskript verbunden hat, und gemerkte Laufwerke, die gerade
-nicht verbunden sind. Zwei Einstellungen zeigen mehr. Beide sind standardmäßig aus:
+nicht verbunden sind; sie sind gekennzeichnet, zum Beispiel `P: (nicht verbunden)`. Zwei Einstellungen zeigen mehr. Beide sind standardmäßig aus:
 
 | Einstellung | Datei | Wirkung |
 |---|---|---|
@@ -1206,7 +1206,9 @@ der Prüfung gar keine Namen. Im Ticket nicht ersetzt werden Texte, die der Nutz
 - Laufwerke von WebDAV, Remotedesktop, Citrix, VMware, VirtualBox und WSL stehen in der Liste, werden aber nicht geprüft.
   Ein Server, der SMB nur über QUIC oder auf einem anderen Port anbietet, erscheint als nicht erreichbar.
 - Windows führt die Laufwerke je Anmeldesitzung. Wird SelfX als Administrator gestartet, können Laufwerke der normalen
-  Sitzung fehlen.
+  Sitzung fehlen. SelfX zeigt dann kein *nicht verbunden*, weil es falsch sein könnte.
+- *Nicht verbunden* ist das, was Windows meldet: ein gemerktes Laufwerk, das nicht wiederhergestellt wurde. Ein Laufwerk, dessen Server
+  während der Sitzung ausfällt, kann weiter als verbunden gelten; das zeigt die Prüfung der Dateiserver.
 
 **Ausschalten:** Das Fenster liest die Einstellungen bei jedem Start. Gespeicherte Zeilen mit Servernamen, deren Einstellung jetzt
 aus ist, lässt es weg. Die Datei `%LOCALAPPDATA%\SelfX\SystemInfo.json` des Nutzers wird nach der nächsten Erfassung neu geschrieben.

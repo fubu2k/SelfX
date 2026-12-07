@@ -50,7 +50,7 @@
                                          window, so the step of ResyncWindowSize has no effect (measured on Windows 11 build 26300); the
                                          window is sent its own WM_SIZE (SIZE_MAXIMIZED with its client size from GetClientRect, SendMessage,
                                          user32.dll) in the DPI awareness of the window. Nothing is moved, resized or activated.
-    GetDriveRemoteName                   F5: the network path that a drive letter of the calling logon session stands for
+    GetDriveRemoteName                   F5: state (connected, remembered) and network path of a drive letter of the calling logon session
                                          (WNetGetConnectionW, mpr.dll, documented). The method opens no file and makes no connection
                                          itself; whether Windows uses the network was not measured. Also for a remembered drive that is not connected.
     SelfXTrayIcon (class)                The status icon in the notification area on the hidden window of SelfX.exe /tray (B32): Windows
@@ -97,7 +97,7 @@
                                               scaling); only for a window of the calling thread, size only, never moved or activated.
     3.1.1    2026-12-03  fubu2k               B67: ResendMaximizedSize (layout of a maximized window after a change of the display scaling): its own
                                               WM_SIZE with the real client size, only for a maximized window of the calling thread.
-    3.1.3    2026-12-07  fubu2k               F5: GetDriveRemoteName (network path of a drive letter, also of a drive that a group policy connected).
+    3.1.3    2026-12-07  fubu2k               F5: GetDriveRemoteName (state and network path of a drive letter, also of a drive that a group policy connected).
 */
 using System;
 using System.Runtime.InteropServices;
@@ -180,6 +180,11 @@ namespace SelfX
         private const int MaxRemoteNameLength = 1024;
         private const int NoError = 0;
         private const int ErrorConnectionUnavail = 1201;
+        private const int ErrorMoreData = 234;
+        // Results of GetDriveRemoteName.
+        private const int DriveStateNone = 0;
+        private const int DriveStateConnected = 1;
+        private const int DriveStateRemembered = 2;
         // Step of ResyncWindowSize: one physical pixel, then back to the old size.
         private const int ResyncStepPx = 1;
 
@@ -420,25 +425,28 @@ namespace SelfX
             finally { Marshal.FreeCoTaskMem(value.Value); }
         }
 
-        /// <summary>Network path (\\server\share) of a drive letter ("H:") in the logon session of the caller, also for a remembered drive
-        /// that is not connected. Empty for anything that is not one letter and a colon, for a local drive, a path that is no UNC path or
-        /// is too long, and when the call fails. Opens no file and makes no connection itself.</summary>
-        public static string GetDriveRemoteName(string drive)
+        /// <summary>State and network path (\\server\share) of a drive letter ("H:") in the logon session of the caller: 1 = connected,
+        /// 2 = remembered but not connected, 0 = no network drive, anything that is not one letter and a colon, or the call failed. The path
+        /// is empty with 0, when it is no UNC path or too long, and when Windows gives none. Opens no file and makes no connection itself.</summary>
+        public static int GetDriveRemoteName(string drive, out string remoteName)
         {
-            if (drive == null || drive.Length != 2 || drive[1] != ':' || !char.IsAsciiLetter(drive[0])) return string.Empty;
+            remoteName = string.Empty;
+            if (drive == null || drive.Length != 2 || drive[1] != ':' || !char.IsAsciiLetter(drive[0])) return DriveStateNone;
             try
             {
                 char[] buffer = new char[MaxRemoteNameLength];
                 int length = buffer.Length;
                 int result = WNetGetConnectionW(drive, buffer, ref length);
-                if (result != NoError && result != ErrorConnectionUnavail) return string.Empty;
+                // A path that does not fit still belongs to a connected drive: the state counts, the path is left out.
+                if (result == ErrorMoreData) return DriveStateConnected;
+                if (result != NoError && result != ErrorConnectionUnavail) return DriveStateNone;
                 int end = Array.IndexOf(buffer, '\0');
-                if (end <= 0) return string.Empty;
-                string name = new string(buffer, 0, end);
-                return name.StartsWith("\\\\", StringComparison.Ordinal) ? name : string.Empty;
+                string name = end > 0 ? new string(buffer, 0, end) : string.Empty;
+                if (name.StartsWith("\\\\", StringComparison.Ordinal)) remoteName = name;
+                return result == NoError ? DriveStateConnected : DriveStateRemembered;
             }
-            catch (DllNotFoundException) { return string.Empty; }
-            catch (EntryPointNotFoundException) { return string.Empty; }
+            catch (DllNotFoundException) { return DriveStateNone; }
+            catch (EntryPointNotFoundException) { return DriveStateNone; }
         }
 
         /// <summary>Releases an icon handle of the calling process (created with Bitmap.GetHicon). False for a zero handle or when

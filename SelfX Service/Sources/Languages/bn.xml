@@ -64,7 +64,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
-	  3.1.8    2026-12-07  fubu2k               F5: Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -545,6 +545,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Proxy_Script>স্বয়ংক্রিয় কনফিগারেশন স্ক্রিপ্ট</Proxy_Script>
 		<Network_Drives>নেটওয়ার্ক ড্রাইভ</Network_Drives>
 		<Network_Drives_None>নেই</Network_Drives_None>
+		<Network_Drives_Disconnected>{0} (সংযুক্ত নয়)</Network_Drives_Disconnected>
 		<Latency_Drive>{0}-এর ফাইল সার্ভার</Latency_Drive>
 		<Latency_Dfs>পরীক্ষা করা হয়নি (কোম্পানির পাথ, এর পেছনের ফাইল সার্ভার জানা নেই)</Latency_Dfs>
 		<Latency_Gateway>বিলম্ব: ডিফল্ট গেটওয়ে</Latency_Gateway>

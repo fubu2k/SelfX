@@ -62,7 +62,7 @@
     3.1.3    2026-12-06  fubu2k               F11: without the library the pipe client sends no request at all (also no PING, STATUS or HEALTH).
     3.1.4    2026-12-06  fubu2k               F9: without the library a request to a published pipe name (-Published) is refused before anything is
                                               sent, also PING, and counts as not sent; control without -Published on a test pipe (network denied)
-    3.1.5    2026-12-07  fubu2k               F5: eighteen methods (GetDriveRemoteName): '' for a local drive, a free letter and every text that is no drive letter
+    3.1.5    2026-12-07  fubu2k               F5: eighteen methods (GetDriveRemoteName): state 0 and no path for a local drive, a free letter and every text that is no drive letter
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -599,7 +599,7 @@ catch { [IO.File]::WriteAllText($out, "error=$($_.Exception.GetType().Name)") }
 		else { Write-Output 'skipped: SelfX.exe /tray as host of the status icon (Bin\SelfX.exe or PowerShell 7 in %ProgramFiles% is missing)' }
 		# GetDriveRemoteName (F5): only a letter and a colon; a local drive and a free letter have no network path. Nothing is mapped here.
 		$freeLetter = @([char[]](90..65) | Where-Object { -not [IO.Directory]::Exists("${_}:\") -and -not (Test-Path -LiteralPath "HKCU:\Network\$_") -and ("${_}:\" -notin [IO.DriveInfo]::GetDrives().Name) })[0]
-		foreach ($noPath in $null, '', 'C', ':', 'C:\', '1:', '::', ([string][char]0xC4 + ':'), "C`0", '\\server\share', 'LPT1', $env:SystemDrive, "${freeLetter}:") { Assert-Equal ([SelfX.SelfXNative]::GetDriveRemoteName($noPath)) '' "built library: GetDriveRemoteName gives nothing for '$($noPath -replace "`0", '<NUL>')'" }
+		foreach ($noPath in $null, '', 'C', ':', 'C:\', '1:', '::', ([string][char]0xC4 + ':'), "C`0", '\\server\share', 'LPT1', $env:SystemDrive, "${freeLetter}:") { $remoteName = 'x'; $driveState = [SelfX.SelfXNative]::GetDriveRemoteName($noPath, [ref]$remoteName); Assert-Equal "$driveState/$remoteName" '0/' "built library: GetDriveRemoteName gives nothing for '$($noPath -replace "`0", '<NUL>')'" }
 		# AllowForeground (B33): only one other process of the same session; never ASFW_ANY, never the own process.
 		foreach ($bad in 0, -1, -2, $PID) { Assert-Equal ([SelfX.SelfXNative]::AllowForeground($bad)) $false "built library: AllowForeground refuses the process ID $bad" }
 		$noProcess = 4

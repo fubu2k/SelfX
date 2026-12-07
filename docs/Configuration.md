@@ -1115,7 +1115,7 @@ rows and the sentence.
 
 The row *Network drives* of the *System information* page always shows the letters of the network drives of the user.
 It includes drives that a group policy or a logon script connected, and remembered drives that are not connected at the
-moment. Two settings add more. Both are off by default:
+moment; these are marked, for example `P: (not connected)`. Two settings add more. Both are off by default:
 
 | Setting | File | Effect |
 |---|---|---|
@@ -1156,7 +1156,9 @@ no names at all. Not replaced in the ticket: text that the user writes, and targ
 - Drives of WebDAV, Remote Desktop, Citrix, VMware, VirtualBox and WSL are listed but not checked. A server that offers
   SMB only over QUIC or on another port is shown as not reachable.
 - Windows keeps the drives per sign-in session. When SelfX is started as administrator, drives of the normal session can
-  be missing.
+  be missing. SelfX then shows no *not connected*, because it could be wrong.
+- *Not connected* is what Windows reports: a remembered drive that was not restored. A drive whose server fails during the session
+  can still count as connected; the check of the file servers shows that.
 
 **Switching off:** the window reads the settings at every start. It then leaves out stored rows with server names whose setting is
 off now. The file `%LOCALAPPDATA%\SelfX\SystemInfo.json` of the user is written again after the next collection. The status icon

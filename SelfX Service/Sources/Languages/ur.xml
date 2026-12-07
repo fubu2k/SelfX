@@ -65,7 +65,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
-	  3.1.8    2026-12-07  fubu2k               F5: Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -546,6 +546,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Proxy_Script>خودکار کنفیگریشن اسکرپٹ</Proxy_Script>
 		<Network_Drives>نیٹ ورک ڈرائیوز</Network_Drives>
 		<Network_Drives_None>کوئی نہیں</Network_Drives_None>
+		<Network_Drives_Disconnected>{0} (منسلک نہیں)</Network_Drives_Disconnected>
 		<Latency_Drive>{0} کا فائل سرور</Latency_Drive>
 		<Latency_Dfs>جانچ نہیں ہوئی (کمپنی کا پاتھ، اس کے پیچھے کا فائل سرور معلوم نہیں)</Latency_Dfs>
 		<Latency_Gateway>تاخیر: ڈیفالٹ گیٹ وے</Latency_Gateway>

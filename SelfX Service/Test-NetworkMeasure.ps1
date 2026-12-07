@@ -18,7 +18,8 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-27  fubu2k               Connection check: Group and Kind, 12 targets, group rows, verdict table, HostNames, Microsoft switch, order, time limit
     3.1.1    2026-12-07  fubu2k               F5: network drives (none, connected, remembered, not reachable, other providers), optional stage TCP 445, placeholders for the ticket, off
-    3.1.2    2026-12-07  fubu2k               F5 review: WebDAV with DavWWWRoot, DFS path of the own domain, rest of the time limit, cache after a setting was switched off
+    3.1.2    2026-12-07  fubu2k               F5 review: WebDAV with DavWWWRoot, DFS path of the own domain, rest of the time limit, cache after a setting was switched off,
+                                              state of a drive that is not connected
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -215,7 +216,7 @@ foreach ($case in @(
 	Assert-Equal (Get-SelfXConnectionVerdict -Local $case[0] -Internet $case[1] -Microsoft $case[2] -Company $case[3] -Drives $case[4]) $case[5] "verdict with drives: $($case[0..4] -join '/')"
 }
 Assert-Equal (Get-SelfXVerdictStatus 'DrivesDown') 'Error' 'verdict status: DrivesDown'
-foreach ($key in 'Check_Drives', 'Latency_Drive', 'Latency_Dfs', 'Verdict_DrivesDown') { Assert-Equal ($Script:SelfXInfoDefaultText.ContainsKey($key)) $true "texts: English default for $key" }
+foreach ($key in 'Network_Drives_Disconnected', 'Check_Drives', 'Latency_Drive', 'Latency_Dfs', 'Verdict_DrivesDown') { Assert-Equal ($Script:SelfXInfoDefaultText.ContainsKey($key)) $true "texts: English default for $key" }
 Assert-Equal ($Script:SelfXInfoDefaultText.Check_Drives -ceq $Script:SelfXInfoDefaultText.Network_Drives) $false 'texts: the stage and the row of the drives have different labels (the chain finds its rows by label)'
 # all 256 combinations (with both values of the VPN flag): known Id, and rules that must hold for every one of them
 $known = @('LocalDown', 'InternetDown', 'MicrosoftDown', 'CompanyVpn', 'CompanyIntranet', 'Partial', 'AllOk', 'NoData')
@@ -402,7 +403,14 @@ foreach ($case in @(
 	$script:sessionDrives = @(); $script:rememberedDrives = @(); $script:remoteNames = @{}; $script:remoteCalls = 0
 	function Get-SelfXDriveList { $script:sessionDrives }
 	function Get-SelfXRememberedDrives { $script:rememberedDrives }
-	function Get-SelfXDriveRemoteName { param([string]$Letter) $script:remoteCalls++; "$($script:remoteNames[$Letter])" }
+	$script:remoteStates = @{}; $script:elevated = $false
+	function Test-SelfXDriveStateHidden { $script:elevated }
+	function Get-SelfXDriveRemoteName {
+		param([string]$Letter)
+		$script:remoteCalls++
+		$path = "$($script:remoteNames[$Letter])"
+		[pscustomobject]@{ Path = $path; State = $(if ($script:remoteStates.ContainsKey($Letter)) { $script:remoteStates[$Letter] } elseif ($path) { 1 } else { 0 }) }
+	}
 	$script:ownDomains = @('CONTOSO', 'contoso.example')
 	function Get-SelfXOwnDomainNames { $script:ownDomains }
 	function New-Drive($Letter, $Network = $true) { [pscustomobject]@{ Letter = $Letter; Network = $Network } }
@@ -418,11 +426,19 @@ foreach ($case in @(
 	$script:remoteNames = @{ 'P:' = '\\FS01\projects'; 'H:' = '\\fs01\home'; 'T:' = '\\tsclient\C' }
 	$letters = @(Get-SelfXNetworkDrives)
 	Assert-Equal (@($letters | ForEach-Object { $_.Letter }) -join ',') 'H:,P:,R:,T:' 'drives: session and remembered drives, sorted, each once; a letter of a local drive does not count'
-	Assert-Equal "$($script:remoteCalls)/$(@($letters | Where-Object { $_.Path -or $_.Server -or $_.MaskedPath }).Count)" '0/0' 'drives: without -Paths no path is read'
+	Assert-Equal @($letters | Where-Object { $_.Path -or $_.Server -or $_.MaskedPath }).Count 0 'drives: without -Paths no path and no server is returned'
+	Assert-Equal (@($letters | Where-Object { $_.Disconnected } | ForEach-Object { $_.Letter }) -join ',') 'R:' 'drives: a letter that is only remembered is not connected'
+	$stateTexts = { param($Drives) Get-SelfXNetworkDriveText @($Drives | ForEach-Object { Get-SelfXDriveStateText $_ $_.Letter }) }
+	Assert-Equal (& $stateTexts $letters) 'H:, P:, R: (not connected), T:' 'drives: the state without the paths'
+	$script:remoteStates = @{ 'H:' = 2; 'R:' = 1; 'P:' = 0 }
+	Assert-Equal (& $stateTexts @(Get-SelfXNetworkDrives)) 'H: (not connected), P:, R:, T:' 'drives: Windows decides (2 = not connected, 1 = connected); unknown for a drive of the session is not marked'
+	$script:elevated = $true; $script:remoteCalls = 0
+	Assert-Equal "$(& $stateTexts @(Get-SelfXNetworkDrives))/$($script:remoteCalls)" 'H:, P:, R:, T:/0' 'drives: an elevated SelfX shows no state and does not ask for it'
+	$script:elevated = $false; $script:remoteStates = @{}
 	$drives = @(Get-SelfXNetworkDrives -Paths)
-	Assert-Equal (Get-SelfXNetworkDrivePathText $drives) 'H: \\fs01\home; P: \\FS01\projects; R: \\FS02.example.org\r$; T: \\tsclient\C' 'drives: letter and path, also of a drive of a group policy and of a drive that is not connected'
+	Assert-Equal (Get-SelfXNetworkDrivePathText $drives) 'H: \\fs01\home; P: \\FS01\projects; R: \\FS02.example.org\r$ (not connected); T: \\tsclient\C' 'drives: letter and path, also of a drive of a group policy and of a drive that is not connected'
 	$maskedText = Get-SelfXNetworkDrivePathText $drives -Masked
-	Assert-Equal $maskedText 'H: \\<server 1>\home; P: \\<server 1>\projects; R: \\<server 2>\r$; T: \\<server 3>\C' 'drives: placeholders, the same server has the same number (case does not matter)'
+	Assert-Equal $maskedText 'H: \\<server 1>\home; P: \\<server 1>\projects; R: \\<server 2>\r$ (not connected); T: \\<server 3>\C' 'drives: placeholders, the same server has the same number (case does not matter)'
 	Assert-Equal (@($drives | ForEach-Object { $_.Server }) -join ',') 'fs01,FS01,FS02.example.org,' 'drives: the drive of the remote session has no server to check'
 	$dav = @([pscustomobject]@{ Path = '\\intranet01@SSL\DavWWWRoot' }, [pscustomobject]@{ Path = '' })
 	Assert-Equal (@(Get-SelfXDriveHostNames (@($drives) + $dav)) -join ',') 'fs01,FS01,FS02.example.org,intranet01' 'drives: names for the text for Copilot Chat, also of WebDAV, not of the remote session'

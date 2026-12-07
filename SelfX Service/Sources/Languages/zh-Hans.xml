@@ -65,7 +65,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
-	  3.1.8    2026-12-07  fubu2k               F5: Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -546,6 +546,7 @@
 		<Proxy_Script>自动配置脚本</Proxy_Script>
 		<Network_Drives>网络驱动器</Network_Drives>
 		<Network_Drives_None>无</Network_Drives_None>
+		<Network_Drives_Disconnected>{0}（未连接）</Network_Drives_Disconnected>
 		<Latency_Drive>{0} 的文件服务器</Latency_Drive>
 		<Latency_Dfs>未检查（公司路径，其背后的文件服务器未知）</Latency_Dfs>
 		<Latency_Gateway>延迟：默认网关</Latency_Gateway>

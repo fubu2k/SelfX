@@ -71,6 +71,7 @@
                                               DFS path of the own domain: not contacted, shown as not checked (Latency_Dfs), no failure
                                               the stage of the drives keeps the time limit of the whole run (Get-SelfXProbeTimeout)
                                               Read-SelfXSystemInfoCache drops cached rows with a server name when their setting is off now
+                                              a drive that is not connected is marked in the row "Network drives" (not when SelfX runs elevated)
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -89,7 +90,7 @@ $Script:SelfXInfoDefaultText = @{
 	WiFi_SSID = 'Wi-Fi network (SSID)'; VPN_Connected = 'VPN connected'; Internet_Reachable = 'Internet reachable'
 	IPv4 = 'IPv4 address(es)'; IPv6 = 'IPv6 address(es)'; Gateway = 'Default gateway'; DNS = 'DNS server(s)'; MAC = 'MAC address(es)'; VLAN_ID = 'VLAN ID'
 	Proxy = 'Proxy (user setting)'; Proxy_None = 'No proxy'; Proxy_Manual = 'Manual proxy'; Proxy_Script = 'Automatic configuration script'
-	Network_Drives = 'Network drives'; Network_Drives_None = 'None'
+	Network_Drives = 'Network drives'; Network_Drives_None = 'None'; Network_Drives_Disconnected = '{0} (not connected)'
 	Latency_Drive = 'File server of {0}'; Latency_Dfs = 'not checked (company path, the file server behind it is not known)'
 	Latency_Gateway = 'Latency: default gateway'; Latency_Dns = 'DNS lookup: {0}'; Latency_Connection = 'Connection: {0}'
 	Latency_Value = '{0} ms (min {1}, max {2}, {3} of {4} lost)'; Latency_Failed = 'not reachable ({0} of {1} failed)'
@@ -261,10 +262,18 @@ function Get-SelfXRememberedDrives {
 }
 
 function Get-SelfXDriveRemoteName {
-	# Network path of a connected drive from SelfXNative.dll (checked and loaded by the window and the status icon); '' without the library.
+	# State (1 connected, 2 remembered but not connected, 0 unknown) and Path of a drive from SelfXNative.dll (checked and loaded by the
+	# window and the status icon); without the library 0 and no path.
 	param([string]$Letter)
-	if (-not ('SelfX.SelfXNative' -as [type])) { return '' }
-	return [SelfX.SelfXNative]::GetDriveRemoteName($Letter)
+	$path = ''; $state = 0
+	if ('SelfX.SelfXNative' -as [type]) { $state = [SelfX.SelfXNative]::GetDriveRemoteName($Letter, [ref]$path) }
+	return [pscustomobject]@{ State = $state; Path = "$path" }
+}
+
+function Test-SelfXDriveStateHidden {
+	# Windows keeps the drives per logon session. An elevated SelfX does not see the drives of the normal session, so a drive that works
+	# there would look like "not connected": then the state is not shown.
+	return [Environment]::IsPrivilegedProcess
 }
 
 function Get-SelfXDriveServer {
@@ -291,7 +300,8 @@ function Get-SelfXOwnDomainNames {
 
 function Get-SelfXNetworkDrives {
 	# The network drives, sorted by letter: Letter, Path (only with -Paths, otherwise ''), Server (that can be checked, or ''), Dfs (the
-	# path starts with the own domain: the name leads to a domain controller, the file server behind it is not known), MaskedPath
+	# path starts with the own domain: the name leads to a domain controller, the file server behind it is not known), Disconnected
+	# (Windows says so, or the letter is only remembered; never when SelfX runs elevated), MaskedPath
 	# and MaskedServer with <server n> instead of the first part of the path. The same server has the same number in one collection.
 	param([switch]$Paths)
 	$session = @(Invoke-SelfXSafe { Get-SelfXDriveList } | Where-Object { $_ })
@@ -303,10 +313,15 @@ function Get-SelfXNetworkDrives {
 	$letters += @($remembered.Keys | Where-Object { $local -notcontains $_ })
 	$numbers = @{}
 	$domains = @(Get-SelfXOwnDomainNames)
+	$sessionLetters = @($session | Where-Object { $_.Network } | ForEach-Object { "$($_.Letter)" })
+	$hideState = [bool](Test-SelfXDriveStateHidden)
 	foreach ($letter in @($letters | Where-Object { $_ -match '^[A-Za-z]:\z' } | Sort-Object -Unique)) {
 		$path = ''
+		$remote = $null
+		if ($Paths -or -not $hideState) { $remote = Invoke-SelfXSafe { Get-SelfXDriveRemoteName $letter } }
+		$disconnected = -not $hideState -and ($remote.State -eq 2 -or ($sessionLetters -notcontains $letter -and $remote.State -ne 1))
 		if ($Paths) {
-			$path = "$(Invoke-SelfXSafe { Get-SelfXDriveRemoteName $letter })"
+			$path = "$($remote.Path)"
 			if (-not $path -and $remembered.ContainsKey($letter)) { $path = $remembered[$letter] }
 			# Only a plain network path is shown: no control characters, at most 260 characters.
 			if ($path -notmatch '^\\\\[^\\/\p{C}]+(?:\\[^\p{C}]*)?\z' -or $path.Length -gt 260) { $path = '' }
@@ -320,7 +335,7 @@ function Get-SelfXNetworkDrives {
 			$maskedPath = '\\' + $maskedServer + $path.Substring(2 + $first.Length)
 		}
 		$server = Get-SelfXDriveServer $path
-		[pscustomobject]@{ Letter = $letter; Path = $path; Server = $server; Dfs = [bool]($server -and $domains -contains $server); MaskedPath = $maskedPath; MaskedServer = $maskedServer }
+		[pscustomobject]@{ Letter = $letter; Path = $path; Server = $server; Dfs = [bool]($server -and $domains -contains $server); Disconnected = [bool]$disconnected; MaskedPath = $maskedPath; MaskedServer = $maskedServer }
 	}
 }
 
@@ -332,10 +347,17 @@ function Get-SelfXDriveHostNames {
 		Where-Object { $_.Length -ge 2 -and $Script:SelfXLocalDriveHosts -notcontains $_ } | Select-Object -Unique)
 }
 
+function Get-SelfXDriveStateText {
+	# Letter (with or without path) of a drive, marked when the drive is not connected.
+	param($Drive, [string]$Text)
+	if ($Drive.Disconnected) { return (Get-SelfXInfoText 'Network_Drives_Disconnected' $Text) }
+	return $Text
+}
+
 function Get-SelfXNetworkDrivePathText {
 	# Letters with their network path ("H: \\server\share; P: ..."); a drive without a readable path shows only its letter.
 	param([object[]]$Drives = @(), [switch]$Masked)
-	$rows = @($Drives | Where-Object { $_ } | ForEach-Object { ('{0} {1}' -f $_.Letter, $(if ($Masked) { $_.MaskedPath } else { $_.Path })).Trim() })
+	$rows = @($Drives | Where-Object { $_ } | ForEach-Object { Get-SelfXDriveStateText $_ ('{0} {1}' -f $_.Letter, $(if ($Masked) { $_.MaskedPath } else { $_.Path })).Trim() })
 	if (-not $rows.Count) { return (Get-SelfXInfoText 'Network_Drives_None') }
 	return ($rows -join '; ')
 }
@@ -1669,7 +1691,7 @@ function Get-SelfXSystemInfo {
 	$checkDrives = [bool]($measureConfig -and $measureConfig.Enabled -and $measureConfig.Drives)
 	$drives = @(Invoke-SelfXSafe { Get-SelfXNetworkDrives -Paths:($showPaths -or $checkDrives) } | Where-Object { $_ })
 	if ($showPaths) { $items.Add((New-SelfXInfoItem $catNetwork (& $L 'Network_Drives') (Get-SelfXNetworkDrivePathText $drives) -TicketValue (Get-SelfXNetworkDrivePathText $drives -Masked))) }
-	else { $items.Add((New-SelfXInfoItem $catNetwork (& $L 'Network_Drives') (Get-SelfXNetworkDriveText @($drives | ForEach-Object { $_.Letter })))) }
+	else { $items.Add((New-SelfXInfoItem $catNetwork (& $L 'Network_Drives') (Get-SelfXNetworkDriveText @($drives | ForEach-Object { Get-SelfXDriveStateText $_ $_.Letter })))) }
 	if ($measureConfig) {
 		foreach ($measureItem in @(Invoke-SelfXSafe { Get-SelfXNetworkMeasureItems -Category $catNetwork -Config $measureConfig -Gateways $gateways -InternetTestReachable $internetReachable -Drives $drives })) {
 			if ($measureItem) { $items.Add($measureItem) }

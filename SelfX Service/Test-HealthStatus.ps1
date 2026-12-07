@@ -1284,21 +1284,26 @@ try {
             function Invoke-SelfXSafe { param([scriptblock]$ScriptBlock) if ("$ScriptBlock" -match 'Drive|NetworkTestConfig|NetworkMeasure') { try { & $ScriptBlock } catch { $null } } else { $null } }
             function Get-SelfXDriveList { @([pscustomobject]@{ Letter = 'C:'; Network = $false }, [pscustomobject]@{ Letter = 'H:'; Network = $true }) }
             function Get-SelfXRememberedDrives { @() }
-            $script:driveReads = 0; $script:driveChecks = 0
-            function Get-SelfXDriveRemoteName { param([string]$Letter) $script:driveReads++; '\\fs01\home' }
+            $script:driveChecks = 0
+            $script:driveState = 1
+            function Test-SelfXDriveStateHidden { $false }
+            function Get-SelfXDriveRemoteName { param([string]$Letter) [pscustomobject]@{ State = $script:driveState; Path = '\\fs01\home' } }
             function Get-SelfXDriveMeasure { param($Category, $Drives, $TimeoutMs, $Deadline, $ShowHosts) $script:driveChecks++; [pscustomobject]@{ Reached = 1; Failed = 0; Checked = 1; Items = @() } }
             $driveFile = Join-Path $temp 'drives-network.xml'
             [IO.File]::WriteAllText($driveFile, '<Network_Test_Config><Settings Enabled="True" Gateway="False" Microsoft="False" Drives="True" /></Network_Test_Config>')
             $driveRow = { param($Rows) @($Rows | Where-Object { $_.Property -eq (Get-SelfXInfoText 'Network_Drives') }) }
             $rows = @(Get-SelfXSystemInfo -Text $labels)
-            Assert-Equal "$((& $driveRow $rows)[0].Value)/$($script:driveReads)/$($script:driveChecks)" 'H:/0/0' 'Network drives: by default only the letter, no path is read, nothing is checked'
+            Assert-Equal "$((& $driveRow $rows)[0].Value)/$((& $driveRow $rows)[0].TicketValue)/$($script:driveChecks)" 'H://0' 'Network drives: by default only the letter, no path, nothing is checked'
+            $script:driveState = 2
+            Assert-Equal (& $driveRow @(Get-SelfXSystemInfo -Text $labels))[0].Value (Get-SelfXInfoText 'Network_Drives_Disconnected' 'H:') 'Network drives: a drive that is not connected is marked'
+            $script:driveState = 1
             $rows = @(Get-SelfXSystemInfo -Text $labels -DrivePaths $true)
             Assert-Equal "$((& $driveRow $rows)[0].Value)|$((& $driveRow $rows)[0].TicketValue)|$($script:driveChecks)" 'H: \\fs01\home|H: \\<server 1>\home|0' 'Network drives: with the setting letter and path, the placeholder for the ticket, no check'
             $rows = @(Get-SelfXSystemInfo -Text $labels -NetworkTestConfigPath $driveFile)
             Assert-Equal "$((& $driveRow $rows)[0].Value)/$($script:driveChecks)/$(@($rows | Where-Object { $_.Property -eq (Get-SelfXInfoText 'Check_Drives') }).Count)" 'H:/1/1' 'Network drives: the check alone shows the stage and still only the letter'
-            $script:driveReads = 0; $script:driveChecks = 0
+            $script:driveChecks = 0
             $rows = @(Get-SelfXSystemInfo -Text $labels -TerminalServer -ServerRows $false -DrivePaths $true -NetworkTestConfigPath $driveFile)
-            Assert-Equal "$((& $driveRow $rows)[0].Value)/$($script:driveReads)/$($script:driveChecks)" 'H:/0/0' 'TerminalServer, normal user: only the letter, no path is read, nothing is checked'
+            Assert-Equal "$((& $driveRow $rows)[0].Value)/$(@($rows | Where-Object { "$($_.Value) $($_.TicketValue)" -match 'fs01|server 1' }).Count)/$($script:driveChecks)" 'H:/0/0' 'TerminalServer, normal user: only the letter, no path, nothing is checked'
             $rows = @(Get-SelfXSystemInfo -Text $labels -TerminalServer -ServerRows $true -DrivePaths $true -NetworkTestConfigPath $driveFile)
             Assert-Equal "$((& $driveRow $rows)[0].Value)/$($script:driveChecks)" 'H: \\fs01\home/1' 'TerminalServer, administrator: path and check like the other network rows'
         }
