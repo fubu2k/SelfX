@@ -11,7 +11,7 @@
     Name    : Test-CopilotPrompt.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -20,6 +20,7 @@
     3.1.1    2026-12-02  fubu2k               IPv6 next to a colon of the sentence, table of neighbour characters, computer name as an array (A4-R)
     3.1.1    2026-12-02  fubu2k               IPv4 after a dot and inside runs of dotted numbers, digits outside ASCII, IPv6 with a port without brackets
     3.1.2    2026-12-07  fubu2k               F5: file servers of the network drives (ServerName) become <server n>, also without a domain
+    3.1.3    2026-12-07  fubu2k               F5: the text never holds the network drives or the result of their check, whatever the facts carry
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -261,6 +262,13 @@ foreach ($case in @(
 Assert-Equal (ConvertTo-SelfXCopilotText -Value 'fs01 is gone' -Context @{ ServerName = @() }) 'fs01 is gone' 'file servers: without a network drive nothing is replaced'
 $serverPrompt = New-SelfXCopilotPrompt -Description 'My drive on FS01 is gone' -Context $serverContext -Facts @{ Status = @(@{ Name = 'Custom'; State = 'Error'; Detail = 'fs01 does not answer' }) }
 Assert-Equal "$($serverPrompt -match '(?i)fs01')/$([regex]::Matches($serverPrompt, 'My drive on <server 1>|- <server 1> does not answer').Count)" 'False/2' 'file servers: one number in the whole prompt, no name'
+# The text for Copilot Chat never holds the network drives: no fact of that kind is accepted, and the collection of the facts reads none.
+$driveFacts = @{ WindowsVersion = '25H2'; Disks = @(@{ Drive = 'C:'; UsedPercent = 40; FreeGB = 100 }) }
+$plainPrompt = New-SelfXCopilotPrompt -Facts $driveFacts -Description 'Excel is slow'
+foreach ($name in 'Drives', 'NetworkDrives', 'Network_Drives', 'DrivePaths', 'FileServers', 'Check_Drives') { $driveFacts[$name] = @(@{ Letter = 'H:'; Path = '\\fs01\home'; Server = 'fs01'; State = 'Error' }) }
+Assert-Equal (New-SelfXCopilotPrompt -Facts $driveFacts -Description 'Excel is slow' -Context @{ ServerName = @('fs01') }) $plainPrompt 'network drives: facts about them change nothing in the text'
+$factsCode = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\CopilotFacts.ps1'))
+Assert-Equal ($factsCode -match 'NetworkDrive|RememberedDrive|DriveMeasure|DriveRemoteName|DriveHostNames|SysInfo_Items') $false 'network drives: the collection of the facts does not read them'
 $workgroupCase = @{ ComputerName = 'Hp'; UserName = 'x1'; DomainName = @('hp') }
 Assert-Equal (ConvertTo-SelfXCopilotText -Value 'HP' -Context $workgroupCase) '<device>' 'workgroup: the comparison ignores case'
 $twoNames = @{ ComputerName = @('PC-OLD-01', 'HP'); UserName = 'x1'; DomainName = @('hp') }
