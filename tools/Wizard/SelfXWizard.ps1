@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.2.4
+    Version : 3.2.5
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -132,6 +132,8 @@
     3.2.4    2026-12-06  fubu2k               F4/F55: the work folder is created private (New-SelfXPrivateFolder); the work folder, the earlier output folder and the
                                               temporary payload are deleted only when no other account can change them (Test-SelfXPrivateTree), without
                                               following a link (Remove-SelfXTreeNoLink); otherwise they stay and a warning names them. No recursive delete by path
+    3.2.5    2026-12-07  fubu2k               F3: question SupportAgent (kind agent, only for Windows11) writes Support_Agent; SupportTeams and the kind teams are
+                                              gone: an empty SupportTeams in an answer file is skipped, a value is refused with its reason (err.retired.teams)
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -268,6 +270,8 @@ function Assert-WizardCoreModules {
 
 $script:WizardMaxLogoBytes = 2MB
 $script:MailPattern = '^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}\z'
+# ID of the support agent: the same rule as Test-SelfXAgentId in Sources\SupportLinks.ps1 (Test-SelfXPackageWizard.ps1 compares both).
+$script:AgentIdPattern = '^[A-Za-z]_[A-Za-z0-9][A-Za-z0-9-]{0,63}\.[A-Za-z0-9][A-Za-z0-9-]{0,63}\z'
 $script:TagPattern = '^[A-Za-z0-9._ -]{1,64}\z'
 # Assignments of the ticket routing: the kind (one group tag or one OU), the limit of an OU (the same 400 characters as the OU that
 # Sources\TicketMail.ps1 reads from the device) and the number of assignments.
@@ -315,10 +319,9 @@ function ConvertTo-WizardValue {
             if ($text.Length -gt 490 -or $text -notmatch '^https://[^\s<>"'']+\z' -or -not [Uri]::TryCreate($text, [UriKind]::Absolute, [ref]$uri) -or $uri.UserInfo) { throw (Get-WText 'err.url') }
             return $text
         }
-        'teams' {
-            if ($text -eq '') { return '' }
-            if ($text -match $script:MailPattern) { return $text }
-            return (ConvertTo-WizardValue -Kind 'url' -Value $text)
+        'agent' {
+            if ($text -ne '' -and $text -cnotmatch $script:AgentIdPattern) { throw (Get-WText 'err.agent') }
+            return $text
         }
         'timestamp' {
             # Address of a time stamp service (build setting only): empty, or what Test-SelfXTimestampUrl accepts.
@@ -1080,7 +1083,7 @@ function Get-WizardQuestions {
     & $add @{ Id = 'ShowSupportPhone'; Kind = 'bool'; Default = $true; File = 'Tool_Config.xml'; Settings = @('Show_Support_Phone'); Doc = 'help-window' }
     & $add @{ Id = 'SupportHours'; Kind = 'text'; Max = 60; Default = ''; File = 'Tool_Config.xml'; Settings = @('Support_Hours'); Doc = 'help-window' }
     & $add @{ Id = 'SupportWebsite'; Kind = 'url'; Default = ''; File = 'Tool_Config.xml'; Settings = @('Support_Website'); Doc = 'help-window' }
-    & $add @{ Id = 'SupportTeams'; Kind = 'teams'; Default = ''; File = 'Tool_Config.xml'; Settings = @('Support_Teams'); Doc = 'help-window' }
+    & $add @{ Id = 'SupportAgent'; Kind = 'agent'; When = { param($a) $a.TargetOS -ne 'WindowsServer' }; Default = ''; File = 'Tool_Config.xml'; Settings = @('Support_Agent'); Doc = 'help-window' }
     & $add @{ Section = 'branding'; Id = 'LogoPath'; Kind = 'text'; Max = 260; Default = ''; File = 'Tool_Config.xml'; Settings = @('Brand_Logo'); Doc = 'branding' }
     & $add @{ Id = 'UiAccent'; Kind = 'choice'; Choices = @('Pink', 'Blue'); ChoiceTexts = $true; Default = 'Pink'; File = 'Tool_Config.xml'; Settings = @('Ui_Accent'); Doc = 'branding' }
     & $add @{ Id = 'AccentColor'; Kind = 'color'; Default = ''; File = 'Tool_Config.xml'; Settings = @('Brand_Accent_Color', 'Brand_TitleBar_Color', 'Brand_Run_Button_Color', 'Brand_Info_Button_Color'); Doc = 'branding' }
@@ -1558,7 +1561,8 @@ function Get-WizardToolConfigValues {
         Show_Support_Phone          = $(if ($null -eq $A.ShowSupportPhone) { $true } else { [bool]$A.ShowSupportPhone })
         Support_Hours               = $A.SupportHours
         Support_Website             = $A.SupportWebsite
-        Support_Teams               = $A.SupportTeams
+        # Not asked for Windows Server (the agent is never offered there): then empty.
+        Support_Agent               = "$($A.SupportAgent)"
         Ticket_Enabled              = [bool]$A.TicketEnabled
         Copilot_Enabled             = [bool]$A.CopilotEnabled
     }
@@ -1743,6 +1747,13 @@ $script:WizardAnswerFileExtraKeys = @('Assignments', 'NetworkTargets', 'WizardLa
 $script:WizardRetiredAnswers = @('Units', 'HybridJoin', 'UseGroupTags', 'UseDeviceClass')
 function Assert-WizardNoRetiredAnswers {
     param([Parameter(Mandatory = $true)][System.Collections.IDictionary]$Source)
+    # Teams chat of versions before 3.1.3. Their saved answer files have the line also without a contact: an empty one is taken out of Source.
+    # A value stops, so that nobody loses the contact without noticing; the message names the reason, never the value.
+    if ($Source.Contains('SupportTeams')) {
+        $oldTeams = $Source['SupportTeams']
+        if ($null -ne $oldTeams -and -not ($oldTeams -is [string] -and $oldTeams.Trim() -eq '')) { throw (Get-WText 'err.retired.teams') }
+        $Source.Remove('SupportTeams')
+    }
     $found = @($script:WizardRetiredAnswers | Where-Object { $Source.Contains($_) })
     if ($found.Count) {
         throw (Get-WText 'err.retired' @($found -join ', '))

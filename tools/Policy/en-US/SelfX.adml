@@ -6,6 +6,7 @@
   Version 3.1.3, 2026-12-04: R4-R2: the four number fields offer the value of the package; help texts: disabled or not configured, colors, design choice, device status page, status icon, organization address, display names before value names.
   Version 3.1.4, 2026-12-04: help text of the Microsoft targets of the network measurements names the four targets.
   Version 3.1.5, 2026-12-05: help text of the status icon: the policy does not change the autostart entry.
+  Version 3.1.6, 2026-12-07: Support_Teams removed; Support_Agent (only Off).
 -->
 <policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <displayName>SelfX Service</displayName>
@@ -13,6 +14,7 @@
   <resources>
     <stringTable>
       <string id="SUPPORTED_SelfX_3_1_1">SelfX Service 3.1.1 or later</string>
+      <string id="SUPPORTED_SelfX_3_1_3">SelfX Service 3.1.3 or later</string>
       <string id="Cat_SelfX">SelfX Service</string>
       <string id="Cat_Support">Support</string>
       <string id="Cat_Ticket">Ticket</string>
@@ -33,8 +35,8 @@
       <string id="Show_Support_Phone_Help">Enabled: phone numbers are shown. Disabled: no phone number is shown in the help window (the global one and the one of an assignment). Disabled or not configured: the value of the package applies.</string>
       <string id="Support_Mail">Support e-mail address</string>
       <string id="Support_Mail_Help">One shared mailbox of the support (no personal mailbox). With the ticket off it also receives the device logs e-mail. Disabled or not configured: the value of the package applies.</string>
-      <string id="Support_Teams">Support in Teams</string>
-      <string id="Support_Teams_Help">A plain address of a user or shared support account (opens a chat) or a full https Teams link. Disabled or not configured: the value of the package applies.</string>
+      <string id="Support_Agent">No support agent</string>
+      <string id="Support_Agent_Help">Enabled: the help window does not offer the support agent (Off). A policy can only switch it off; the agent ID comes only from the package. Disabled or not configured: the value of the package applies.</string>
       <string id="Support_Website">Support website</string>
       <string id="Support_Website_Help">Address of the support website or ticket system. https only, at most 2000 characters. Disabled or not configured: the value of the package applies.</string>
       <string id="Provider_Name">Publisher name</string>
@@ -192,11 +194,6 @@
       <presentation id="Support_Mail">
         <textBox refId="Support_Mail">
           <label>Support e-mail address</label>
-        </textBox>
-      </presentation>
-      <presentation id="Support_Teams">
-        <textBox refId="Support_Teams">
-          <label>Support in Teams</label>
         </textBox>
       </presentation>
       <presentation id="Support_Website">

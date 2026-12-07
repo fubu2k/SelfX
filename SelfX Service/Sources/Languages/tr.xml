@@ -64,6 +64,7 @@
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
+	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -272,9 +273,11 @@ Sorunun açıklaması:</SessionReport_Mail_Body_Manual>
 		<Policy_Managed_Setting>Kuruluşunuz tarafından yönetiliyor.</Policy_Managed_Setting>
 		<Support_Intro_Text>Size yardımcı olmaktan memnuniyet duyarız. Bize şöyle ulaşabilirsiniz:</Support_Intro_Text>
 		<Support_Hours_Label>Destek saatleri</Support_Hours_Label>
-		<Support_Teams_Label>Teams sohbeti</Support_Teams_Label>
+		<Support_Agent_Label>Destek aracısı</Support_Agent_Label>
+		<Support_Agent_Text>Otomatik bir yardımcı olan destek aracısını açıyorum. Talebinizi alır ve destek ekibine iletir. Ardından destek ekibi sizinle iletişime geçer.</Support_Agent_Text>
 		<Support_Website_Label>Web sitesi / talep sistemi</Support_Website_Label>
-		<Support_Teams_Button>Sohbeti başlatın</Support_Teams_Button>
+		<Support_Agent_Button>Aracıyı açın</Support_Agent_Button>
+		<Support_Agent_Failed>Destek aracısını açamadım. Lütfen destek ekibine başka bir yoldan ulaşın.</Support_Agent_Failed>
 		<Support_Website_Button>Açın</Support_Website_Button>
 		<Support_Mail_Button>E-posta yazın</Support_Mail_Button>
 		<Support_None_Text>İletişim bilgisi yapılandırılmamış. Lütfen BT bölümünüze başvurun.</Support_None_Text>

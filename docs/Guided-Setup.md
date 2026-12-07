@@ -46,7 +46,7 @@ builds nothing. Close it and start `Start-SelfXPackageWizard.cmd` again.
 |---|---|
 | Language | Language of the wizard (de, en) and the default language of SelfX on the devices |
 | Basics | Name of your organisation and of the tool, where SelfX runs |
-| Support | E-mail address, phone, hours, website and Teams contact of the support |
+| Support | E-mail address, phone, hours and website of the support, agent ID of the support agent |
 | Branding | Logo (file dialog, preview), the color variant *Pink* or *Blue* (`Ui_Accent`) and, optionally, a company color; the window and the preview show the choice at once |
 | Ticket | Ticket e-mail and, for several organisations, assignments: one group tag or one OU per row, optionally with a category, each with its own mailbox |
 | Connection check | Switch the connection check on, the delivered Microsoft targets on or off, host names in the report on or off, and your own targets (name, host, port, group, kind; up to 8 own targets). See [Network measurements](Configuration.md#network-measurements) |
@@ -121,7 +121,7 @@ preferably from the latest release tag). The wizard asks for the path of the fil
 In the console, type `?` and press Enter at a question to see its explanation (the same four parts and facts as in the window); the question is then asked again. In an answer file a `?` is refused for choice, number and yes/no questions.
 
 1. **Basics:** default language, language choice by users, organisation name, tool name, for which Windows the package is (`Windows11` for PCs and notebooks, `WindowsServer` for a terminal server with Windows Server 2022 or 2025; SelfX takes the mode from Windows itself, see [Configuration](Configuration.md#terminal-server-windows-server)) and, for Windows Server, who sees the device status (`TerminalServer_Health`) and whether remote help is shown (`TerminalServer_RemoteHelp`, `Off` or `On`) and whether the status icon starts in the sessions (`TerminalServer_Tray`, `Off` or `On`; default `Off`, the icon also needs `Show_Tray_Icon` = `True`), and the publisher shown as *Provided by ...* in the help and about windows (`ProviderName`, up to 60 characters, and optionally `ProviderUrl`, `https://` only; empty = not shown).
-2. **Support contacts:** shared mailbox, phone, hours, website, Teams; for Windows Server also the fixed support address of the terminal server (`TerminalServer_Support_Mail`, required).
+2. **Support contacts:** shared mailbox, phone, hours, website, agent ID of the [support agent](Configuration.md#support-agent) (optional, only for Windows 11); for Windows Server also the fixed support address of the terminal server (`TerminalServer_Support_Mail`, required).
 3. **Branding:** logo (copied), the color variant (`UiAccent`: `Pink`, the default, or `Blue`; written to `Ui_Accent`) and an optional company color (`AccentColor`, `#RRGGBB`; written to `Brand_Accent_Color` and `Brand_TitleBar_Color`). The two are separate: without a company color the variant colors the window and the status icon; with a company color the window has it and the variant colors only the status icon. An answer file without `UiAccent` writes `Pink`; the wizard always writes `Ui_Accent`. `Tool_Color` stays empty in the delivered `Tool_Config.xml` and the wizard does not write it; if you set it by hand, the window has another color than the preview shows.
 4. **Ticket by e-mail:** on or off, default recipient, subject marker. If **other organisations or
    locations** need other mailboxes, you list **assignments**, at most 200. Each row has

@@ -45,7 +45,7 @@ Die wichtigsten Tests:
 | `Test-DeviceLogs.ps1`, `Test-HealthStatus.ps1`, `Test-UI.ps1`, `Test-Scripts.ps1` | Geräteprotokolle, Gesundheitsprüfungen, Oberfläche und jedes Aktions- und Reparaturskript in einer Sandbox mit Attrappen. |
 | `Test-ReportMail.ps1` | Ticket-Datei und Kopie der Geräteprotokolle ohne klassisches Outlook: Ordner des Nutzers in Downloads (Links, Netzwerkpfade, OneDrive, Eigentümer, Rückfall, Aufräumen nach 14 Tagen), Explorer mit markierter Datei, mailto um ganze Zeilen gekürzt mit Hinweis, Texte der 24 Sprachdateien. |
 | `Test-LanguageFiles.ps1`, `Test-TextOverrides.ps1` | Die Sprachdateien gegen `en.xml` und den Katalog und die Textanpassungen `Texts\<Kultur>.xml`. |
-| `Test-OfficeHelper.ps1`, `Test-SupportLinks.ps1` | Den Office-Helfer (Programmpfade, nur die eigene Sitzung) und die Links des Hilfe-Dialogs (nur https, mailto mit einer Adresse, Teams-Chat). |
+| `Test-OfficeHelper.ps1`, `Test-SupportLinks.ps1` | Den Office-Helfer (Programmpfade, nur die eigene Sitzung) und die Links des Hilfe-Dialogs (nur https, mailto mit einer Adresse, Support-Agent). |
 
 ## So funktioniert es
 

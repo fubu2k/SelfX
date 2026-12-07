@@ -8,6 +8,37 @@ The version is the one line of `SelfX Service\Version.txt`. `Detection.ps1` must
 Intune does not detect the update (the packaging checks this). A release gets the tag `v<version>`; the release
 workflow checks that tag and `Version.txt` match.
 
+## 3.1.3 (unreleased)
+
+### Before you update
+
+1. **`Support_Teams` is gone.** SelfX opens no Teams chat any more. Remove the setting from your `Tool_Config.xml`. A value that is left
+   there is ignored, with one warning in the user log at each start.
+2. **Answer files of the package wizard:** delete the line `SupportTeams` when it has a value; the wizard stops at such a file. An empty
+   line is skipped.
+3. **Policy *Support in Teams*:** set it to *Not configured* before you replace the administrative templates (`SelfX.admx`,
+   `SelfX.adml`). Otherwise the value stays in `HKLM\SOFTWARE\Policies\SelfX`. SelfX ignores it and names it in the log.
+
+### Window
+
+- The help window no longer opens a Teams chat. The repair actions for Teams stay as they are.
+- New: the help window can open a support agent, an automatic assistant in Microsoft 365 Copilot (*Open agent*). The agent takes the
+  request and passes it on to the admin group, and an admin contacts the user. This is set up in the agent. SelfX only opens it and
+  sends no text and no device data.
+- `Support_Agent` takes only the agent ID; SelfX builds the link itself. It is off by default. Without a valid ID there is no row. On a
+  terminal server the agent is never offered.
+- A click and a failed start are in the user log, without the agent ID and the link. When the agent cannot be opened, the row says so.
+- Tested with `Test-SupportLinks.ps1`, `Test-UI.ps1` and `Test-LanguageFiles.ps1`. Not tried on a device: opening a real agent (browser
+  and Copilot app), an agent that is not shared with the user, the row with Narrator and at 200 % text size, a terminal server.
+
+### Policies and package wizard
+
+- New policy *No support agent* (`Support_Agent`): it can only switch the agent off. The agent ID comes only from the package. The policy
+  *Support in Teams* is removed. Tested with `Test-Policy.ps1`. Not tried on a device: the changed templates in a group policy and in
+  Intune.
+- Package wizard: the field *Support agent (agent ID)* replaces the Teams contact, only for Windows 11. Tested with
+  `Test-SelfXPackageWizard.ps1` and `Test-SelfXWizardGui.ps1`.
+
 ## 3.1.2 (2026-12-07)
 
 This version fixes security findings in the service, the installation, the detection, the uninstallation, the reports and the

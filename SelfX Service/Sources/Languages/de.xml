@@ -66,6 +66,7 @@
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow programs and network, e-mail spellings, headset, missing program,
 	                                            other words for computer and password, everyday words)
+	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -276,9 +277,11 @@ Beschreibung des Problems:</SessionReport_Mail_Body_Manual>
 		<Policy_Managed_Setting>Von deiner Organisation verwaltet.</Policy_Managed_Setting>
 		<Support_Intro_Text>Wir helfen dir gern. So erreichst du uns:</Support_Intro_Text>
 		<Support_Hours_Label>Supportzeiten</Support_Hours_Label>
-		<Support_Teams_Label>Teams-Chat</Support_Teams_Label>
+		<Support_Agent_Label>Support-Agent</Support_Agent_Label>
+		<Support_Agent_Text>Ich öffne den Support-Agenten, einen automatischen Assistenten. Er nimmt dein Anliegen auf und gibt es an den Support weiter. Danach meldet sich der Support bei dir.</Support_Agent_Text>
 		<Support_Website_Label>Website / Ticketsystem</Support_Website_Label>
-		<Support_Teams_Button>Chat starten</Support_Teams_Button>
+		<Support_Agent_Button>Agent öffnen</Support_Agent_Button>
+		<Support_Agent_Failed>Ich konnte den Support-Agenten nicht öffnen. Wende dich bitte auf einem anderen Weg an den Support.</Support_Agent_Failed>
 		<Support_Website_Button>Öffnen</Support_Website_Button>
 		<Support_Mail_Button>E-Mail schreiben</Support_Mail_Button>
 		<Support_None_Text>Es sind keine Kontaktdaten hinterlegt. Bitte wende dich an deine IT-Abteilung.</Support_None_Text>

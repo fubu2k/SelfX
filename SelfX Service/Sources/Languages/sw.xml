@@ -63,6 +63,7 @@
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
+	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -271,9 +272,11 @@ Maelezo ya tatizo:</SessionReport_Mail_Body_Manual>
 		<Policy_Managed_Setting>Inasimamiwa na shirika lako.</Policy_Managed_Setting>
 		<Support_Intro_Text>Tunafurahi kukusaidia. Unaweza kuwasiliana nasi hivi:</Support_Intro_Text>
 		<Support_Hours_Label>Saa za usaidizi</Support_Hours_Label>
-		<Support_Teams_Label>Gumzo la Teams</Support_Teams_Label>
+		<Support_Agent_Label>Wakala wa usaidizi</Support_Agent_Label>
+		<Support_Agent_Text>Ninafungua wakala wa usaidizi, ambaye ni msaidizi wa kiotomatiki. Anapokea ombi lako na kulipeleka kwa timu ya usaidizi. Kisha timu ya usaidizi inawasiliana nawe.</Support_Agent_Text>
 		<Support_Website_Label>Tovuti / mfumo wa tiketi</Support_Website_Label>
-		<Support_Teams_Button>Anzisha gumzo</Support_Teams_Button>
+		<Support_Agent_Button>Fungua wakala</Support_Agent_Button>
+		<Support_Agent_Failed>Sikuweza kufungua wakala wa usaidizi. Tafadhali wasiliana na timu ya usaidizi kwa njia nyingine.</Support_Agent_Failed>
 		<Support_Website_Button>Fungua</Support_Website_Button>
 		<Support_Mail_Button>Andika barua pepe</Support_Mail_Button>
 		<Support_None_Text>Hakuna maelezo ya mawasiliano yaliyowekwa. Tafadhali wasiliana na idara yako ya TEHAMA.</Support_None_Text>

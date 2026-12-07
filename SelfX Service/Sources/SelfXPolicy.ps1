@@ -20,14 +20,14 @@
       - Every value is checked like the value of the file (type, range, length, form). An invalid value is dropped and the value of
         the file applies. A value that is not in the list is ignored.
       - A policy never adds code, a script, a path or a catalogue entry. It can only change settings of the list, and actions can only
-        be blocked (BlockedActions), never added. TerminalServer_Health and TerminalServer_RemoteHelp accept only Off.
+        be blocked (BlockedActions), never added. Support_Agent, TerminalServer_Health and TerminalServer_RemoteHelp accept only Off.
       - Order: policy before file. The window marks a managed setting with "managed by your organization".
 
 .NOTES
     Name    : SelfXPolicy.ps1
     Package : SelfX Service
     Context : User and System, dot-sourced
-    Version : 3.1.4
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -42,6 +42,7 @@
                                               the forbidden names: they stay in the package, a policy never sets them (Test-Policy.ps1 checks the list)
     3.1.4    2026-12-06  fubu2k               F22: Health_IME, Health_BitLocker and Health_Defender are read by the service too (Service = $true): a
                                               check that is off has no repair as SYSTEM
+    3.1.5    2026-12-07  fubu2k               F3: Support_Teams and the kind Teams removed; Support_Agent accepts only Off (the agent ID comes only from the package)
 #>
 
 # The key of the policies (64-bit view of HKLM) and its sub key with the blocked actions.
@@ -64,7 +65,7 @@ $Script:SelfXPolicyLanguages = @('Auto', 'ar', 'bn', 'de', 'en', 'es', 'fa', 'fr
 #   Name     name of the registry value (and of the element of Tool_Config.xml for Target Tool)
 #   Kind     Bool (REG_DWORD 0/1), Number (REG_DWORD Min-Max), Text (REG_SZ, at most Length, optional Pattern), Choice (REG_SZ, one of
 #            Choices, case is ignored, the result is the written form of Choices), Mail (one plain address), Url (https, no user name
-#            or password, at most Length), Teams (a plain address or an https link), Phone, Color (#RRGGBB), Time (yyyy-MM-ddTHH:mm:ssZ)
+#            or password, at most Length), Phone, Color (#RRGGBB), Time (yyyy-MM-ddTHH:mm:ssZ)
 #   Target   Tool (element of Tool_Config.xml), Health (attribute Enabled of the element Element of Health_Config.xml), Network
 #            (attribute Element of Settings in Network_Test_Config.xml) or Own (read by name where it is used)
 #   Category group of the ADMX template
@@ -75,7 +76,7 @@ $Script:SelfXPolicyDefinitions = @(
 	@{ Name = 'Support_Phone_number'; Kind = 'Phone'; Target = 'Tool'; Category = 'Support' }
 	@{ Name = 'Show_Support_Phone'; Kind = 'Bool'; Target = 'Tool'; Category = 'Support' }
 	@{ Name = 'Support_Mail'; Kind = 'Mail'; Target = 'Tool'; Category = 'Support' }
-	@{ Name = 'Support_Teams'; Kind = 'Teams'; Length = 300; Target = 'Tool'; Category = 'Support' }
+	@{ Name = 'Support_Agent'; Kind = 'Choice'; Choices = @('Off'); Target = 'Tool'; Category = 'Support' }
 	@{ Name = 'Support_Website'; Kind = 'Url'; Length = 2000; Target = 'Tool'; Category = 'Support' }
 	@{ Name = 'Provider_Name'; Kind = 'Text'; Length = 60; Target = 'Tool'; Category = 'Support' }
 	@{ Name = 'Provider_Url'; Kind = 'Url'; Length = 2000; Target = 'Tool'; Category = 'Support' }
@@ -217,10 +218,6 @@ function ConvertTo-SelfXPolicyValue {
 		}
 		'Mail' { if ($text -notmatch $Script:SelfXPolicyMailPattern) { $result.Reason = 'not one plain e-mail address'; return $result } }
 		'Url' { if (-not (Test-SelfXPolicyUrl $text $Definition.Length)) { $result.Reason = 'not an https address'; return $result } }
-		'Teams' {
-			if ($text.Length -gt $Definition.Length) { $result.Reason = "longer than $($Definition.Length) characters"; return $result }
-			if ($text -notmatch $Script:SelfXPolicyMailPattern -and -not (Test-SelfXPolicyUrl $text $Definition.Length)) { $result.Reason = 'neither an address nor an https link'; return $result }
-		}
 		'Phone' { if ($text -notmatch '^[0-9+()./ -]{3,40}\z') { $result.Reason = 'not a phone number (digits, space, + ( ) . / -, 3 to 40 characters)'; return $result } }
 		'Color' { if ($text -notmatch '^#[0-9A-Fa-f]{6}\z') { $result.Reason = 'not a color #RRGGBB'; return $result } }
 		'Time' {

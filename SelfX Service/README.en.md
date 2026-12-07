@@ -45,7 +45,7 @@ The most important tests:
 | `Test-DeviceLogs.ps1`, `Test-HealthStatus.ps1`, `Test-UI.ps1`, `Test-Scripts.ps1` | Device logs, health checks, user interface and every action and repair script in a sandbox with mocked commands. |
 | `Test-ReportMail.ps1` | Ticket file and device logs copy without classic Outlook: folder of the user in Downloads (links, network paths, OneDrive, owner, fallback, cleanup after 14 days), Explorer with the file selected, mailto shortened by whole lines with a note, texts of the 24 language files. |
 | `Test-LanguageFiles.ps1`, `Test-TextOverrides.ps1` | The language files against `en.xml` and the catalogue, and the text overrides `Texts\<culture>.xml`. |
-| `Test-OfficeHelper.ps1`, `Test-SupportLinks.ps1` | The Office helper (program paths, own session only) and the links of the help dialog (https only, mailto with one address, Teams chat). |
+| `Test-OfficeHelper.ps1`, `Test-SupportLinks.ps1` | The Office helper (program paths, own session only) and the links of the help dialog (https only, mailto with one address, support agent). |
 
 ## How it works
 

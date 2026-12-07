@@ -114,7 +114,7 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 | `Support_Phone_number` | `+49 000 0000` | ja |
 | `Support_Mail` | `it-support@ihre-firma.example` | ja |
 | `TerminalServer_Support_Mail` | `ts-support@ihre-firma.example`. Nur auf Windows Server: ersetzt `Support_Mail` und `Ticket_Mail` (siehe [Terminalserver](#terminalserver-windows-server)). | ja |
-| `Support_Teams` | Teams-Adresse oder `https://`-Link | ja |
+| `Support_Agent` | `P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-000000000000`. Agent-ID des [Support-Agenten](#support-agent). Leer oder `Off` = aus (Standard). Nie auf Windows Server. | nur `Off` |
 | `Support_Website` | `https://support.ihre-firma.example` (nur `https://`) | ja |
 | `Provider_Name` | `Contoso IT`. Optionaler Herausgeber, im Hilfe- und Info-Fenster als *Bereitgestellt von …*. Höchstens 60 Zeichen, keine Steuerzeichen. Leer = nicht angezeigt. | ja |
 | `Provider_Url` | `https://it.contoso.example`. Optionale Webseite des Herausgebers (Schaltfläche neben *Bereitgestellt von*). Nur `https://`; alles andere wird ignoriert. Braucht `Provider_Name`. | ja |
@@ -138,7 +138,7 @@ leerer Wert wird nicht angezeigt:
 3. *Copilot Chat fragen* (nur mit `Copilot_Enabled`, nie auf einem Terminalserver).
 4. Unter *Weitere Wege zum Support* als dezente Zeilen: Servicezeiten und Telefon.
 5. E-Mail (nur ohne Ticket; mit Ticket steht die Adresse unter der Ticket-Zeile).
-6. Teams und Webseite.
+6. [Support-Agent](#support-agent) (nur mit gültiger Agent-ID, nie auf einem Terminalserver) und Webseite.
 
 Mit Ticket beginnt das Fenster mit *Am schnellsten hilft dir ein Ticket. Ich bereite es für dich vor.*
 
@@ -164,6 +164,39 @@ werden nur Werte aus der Konfiguration und aus HKLM, nichts, was der Nutzer eing
 **Herausgeber.** Mit `Provider_Name` zeigen das Hilfe- und das Info-Fenster *Bereitgestellt von Contoso IT*.
 Der Name erscheint nur als Text. Mit einer gültigen `Provider_Url` öffnet eine Schaltfläche die Webseite im
 Browser des Nutzers.
+
+<a id="support-agent"></a>
+### Support-Agent
+
+Das Hilfe-Fenster kann einen Support-Agenten öffnen: einen automatischen Assistenten, den du in Microsoft 365 Copilot einrichtest.
+Standard ist aus.
+
+1. Der Nutzer klickt auf *Agent öffnen*. SelfX öffnet den Agenten.
+2. Der Agent nimmt das Anliegen auf und gibt es an deine Admingruppe weiter.
+3. Ein Admin meldet sich beim Nutzer.
+
+SelfX öffnet nur den Agenten. Es sendet keinen Text und keine Gerätedaten und kopiert nichts in die Zwischenablage. Was der Agent
+fragt und wohin er ein Anliegen weitergibt, richtest du im Agenten ein.
+
+**So richtest du ihn ein:**
+
+1. Veröffentliche den Agenten und gib ihn für deine Nutzer frei. SelfX kann das nicht prüfen. Hat ein Nutzer keinen Zugriff, sagt das
+   die Seite im Browser.
+2. Öffne den Agenten im Browser. Die Agent-ID ist der Teil der Adresse nach `/chat/agent/`
+   ([Microsoft Learn](https://learn.microsoft.com/microsoft-365/copilot/extensibility/work-iq/a2a/quickstart#agent-discovery)).
+3. Trage die ID unverändert im Paket-Assistenten ein (*Support-Agent (Agent-ID)*) oder in `Support_Agent` der `Tool_Config.xml`.
+4. Öffne die Adresse als normaler Nutzer und prüfe, ob sich der Agent öffnet.
+
+Den Link baut SelfX selbst: `https://m365.cloud.microsoft/chat/agent/<Agent-ID>`. Eine Agent-ID besteht aus einem Buchstaben, `_`, einem
+Wert, einem Punkt und einem zweiten Wert. Jeder Wert hat 1 bis 64 Buchstaben (A bis Z), Ziffern oder Bindestriche. Bei jedem anderen
+Wert gibt es keine Zeile, und im Nutzerlog steht eine Warnung. Klick und Fehlstart stehen im Nutzerlog, ohne die ID und den Link.
+
+- **Richtlinie:** Sie kann den Agenten nur ausschalten (*Kein Support-Agent*, `Support_Agent` = `Off`). Die Agent-ID kommt nur aus dem
+  Paket.
+- **Terminalserver:** Der Agent wird nie angeboten, auch nicht für Administratoren.
+- **Copilot Chat:** `Copilot_Enabled` hat keine Wirkung auf den Agenten. Dort geht es um den Text, den SelfX für Copilot Chat vorbereitet.
+- **Frühere Versionen:** `Support_Teams` ist keine Einstellung mehr. Ein Wert in einer alten Datei wird ignoriert, mit einer Warnung je
+  Start im Nutzerlog.
 
 ## Aktionen (Fehlerbehebung)
 
@@ -347,7 +380,7 @@ Zuordnungen, Group Tags und Kategorien beschreiben das Gerät einer Person. Der 
 Servers bleibt im Ticket. Ist `TerminalServer_Support_Mail` leer oder keine einzelne Adresse, gelten
 `Support_Mail` und `Ticket_Mail`, weiterhin ohne Zuordnung, und SelfX schreibt eine Warnung in sein
 Protokoll. Der Paket-Assistent fragt bei einem Paket für Windows Server nach der Adresse; auf Windows 11
-wird die Einstellung ignoriert. Copilot Chat wird auf einem Terminalserver nicht angeboten (siehe
+wird die Einstellung ignoriert. Copilot Chat und der [Support-Agent](#support-agent) werden auf einem Terminalserver nicht angeboten (siehe
 [Copilot Chat](#copilot-chat)).
 
 **Fernhilfe auf einem Terminalserver.** Die Kachel *Remote Help* bzw. *Remotehilfe (Quick Assist)* in den Werkzeugen und
@@ -508,7 +541,7 @@ für jeden Nutzer getrennt. Pro Nutzer läuft nur ein Fenster.
   Service*), jeweils mit Symbol und Wort. Die Titelleiste hat nur die Fensterknöpfe von Windows.
 - **Hilfe-Dialog:** *Ticket erstellen* zuerst und hervorgehoben (mit eingeschaltetem Ticket). Darunter eine dezente
   Zeile für die Fernhilfe (*Remote Help öffnen* bzw. *Remotehilfe (Quick Assist) öffnen*, nur wenn die Kachel sichtbar
-  ist), dann Copilot Chat, dann die eingetragenen Kontakte als dezente Zeilen (Zeiten, Telefon, E-Mail, Teams-Chat,
+  ist), dann Copilot Chat, dann die eingetragenen Kontakte als dezente Zeilen (Zeiten, Telefon, E-Mail, Support-Agent,
   Webseite), *Probleme mit SelfX selbst* und *Bereitgestellt von*. Leere Angaben erscheinen nicht. Ohne Kontakt bittet
   der Dialog, die IT-Abteilung zu kontaktieren.
 

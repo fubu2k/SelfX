@@ -221,7 +221,10 @@ support team.
 SelfX offers two ways to reach the support team.
 
 **Show contact details:** Click **?** at the top right. You will find support hours, phone number, e-mail
-address, Teams address and website. Buttons open an e-mail, a Teams chat or the website directly.
+address and website. Buttons open an e-mail or the website directly.
+
+If your company has a support agent, you also see **Support agent**. Click **Open agent** and describe your problem there. The agent is
+an automatic assistant, not a person. It passes your request on to the support. Then the support contacts you.
 
 ![Help dialog with sample support contacts](images/selfx-help-en.png)
 

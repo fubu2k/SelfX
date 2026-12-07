@@ -33,7 +33,7 @@ configuration files of the package. It is written for administrators.
   again, as without a policy. When the key cannot be read, the values of the files apply, but an action that the service read as
   blocked before stays blocked, also while Windows writes the policy again (see [Check and troubleshoot](#check-and-troubleshoot)).
 - **Only settings.** A policy never adds a script, a path, a picture or an action. It can only block actions (also for
-  administrators) and only switch a terminal server setting off.
+  administrators) and only switch a terminal server setting or the support agent off.
 - **When it applies.** The window reads the policy each time it opens, the status icon at sign-in, the service with every request
   and every 15 seconds. No new installation is needed. The status icon follows a change of `Show_Status_Page` or
   `Show_Theme_Button` after the next sign-in.
@@ -142,7 +142,7 @@ All values are below `HKLM\SOFTWARE\Policies\SelfX`. Yes/no values are `REG_DWOR
 
 | Group | Values | Allowed |
 |---|---|---|
-| Support | `Support_Hours`, `Support_Phone_number`, `Show_Support_Phone`, `Support_Mail`, `Support_Teams`, `Support_Website`, `Provider_Name`, `Provider_Url`, `TerminalServer_Support_Mail` | as in the file; addresses: one plain address; links: https only |
+| Support | `Support_Hours`, `Support_Phone_number`, `Show_Support_Phone`, `Support_Mail`, `Support_Agent`, `Support_Website`, `Provider_Name`, `Provider_Url`, `TerminalServer_Support_Mail` | as in the file; addresses: one plain address; links: https only; `Support_Agent`: only `Off` (the agent ID comes only from the package) |
 | Ticket | `Ticket_Enabled`, `Ticket_Mail`, `Ticket_Org_Mail`, `Ticket_Org_Cc`, `Ticket_Subject_Tag` | as in the file |
 | Window | `Tool_Name`, `Tool_Language` (`Auto` or one of the 24 languages), `Tool_Theme`, `Ui_Accent` (`Pink` or `Blue`), `Brand_Accent_Color`, `Default_Solution_Mode`, `Disturb_Warning`, `Show_Status_Page`, `Show_SystemInfo_Tab`, `Show_SystemInfo_Intune_Actions`, `Show_Support_Button`, `Show_Reboot_Warning`, `Show_Computer_Name_MainGUI`, `Show_Computer_Name_title_bar`, `Show_About_Button`, `Show_Theme_Button`, `Show_Language_Setting` | as in the file; a choice of the user (language, design, color) stays possible while its setting is shown |
 | Status icon | `Show_Tray_Icon`, `Tray_Notifications`, `Tray_Pin_Icon`, `Tray_Poll_Seconds` (15-3600) | as in the file |
@@ -182,7 +182,7 @@ Notes:
 
 ## What a policy never sets
 
-The catalogue and its scripts, repairs and own checks, paths and pictures (`Brand_Logo`, `Brand_Icon`, `About_Logo`),
+The catalogue and its scripts, repairs and own checks, paths and pictures (`Brand_Logo`, `Brand_Icon`, `About_Logo`), the agent ID of `Support_Agent`,
 `Service_FileCheck`, `Service_Privileges`, the trust anchor, `TerminalServer_Tray`, `TerminalServer_Copilot`, `AdminOnly` of
 `TerminalServer_Health`, `On` of `TerminalServer_RemoteHelp`, the shortcuts, the assignments of `Ticket_Config.xml`, network
 targets, the target of the internet check and the links of catalogue actions (`Link_*`). These stay in the checked

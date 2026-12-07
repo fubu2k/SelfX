@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.27.0
+    Version : 1.28.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -68,6 +68,7 @@
               1.26.0 (2026-12-04, fubu2k) R4-R: question ShowSupportPhone: the answer no of the window equals the console and writes
                                          Show_Support_Phone False, the defaults write True
               1.27.0 (2026-12-05, fubu2k) R7: the fake payload lists every part of the service (folder Service\SelfXService) in SelfX.Binaries.json
+              1.28.0 (2026-12-07, fubu2k) F3: field SupportAgent (agent ID, error at the field); an answer file with an empty SupportTeams is loaded, a value is refused
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -340,6 +341,24 @@ try {
     Set-Field 'SupportWebsite' 'javascript:alert(1)'
     Assert ($context.Fields['SupportWebsite'].Error.Visibility -eq 'Visible') 'a script address is refused'
     Set-Field 'SupportWebsite' ''
+    foreach ($badAgent in 'team@contoso.example', 'https://m365.cloud.microsoft/chat/agent/P_1.2', 'P_1.2?q=x') {
+        Set-Field 'SupportAgent' $badAgent
+        Assert ($context.Fields['SupportAgent'].Error.Visibility -eq 'Visible' -and $context.Fields['SupportAgent'].Error.Text -eq (Get-WText 'gui.kind.agent')) "SupportAgent: '$badAgent' is refused at the field"
+    }
+    Set-Field 'SupportAgent' 'P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-00000000abCD'
+    Assert ($context.Fields['SupportAgent'].Error.Visibility -eq 'Collapsed') 'SupportAgent: an agent ID is accepted'
+    Set-Field 'SupportAgent' ''
+    Assert ($context.Fields['SupportAgent'].Error.Visibility -eq 'Collapsed') 'SupportAgent: the field may stay empty'
+    $oldTeamsFile = Join-Path $work 'answers-teams.json'
+    [IO.File]::WriteAllText($oldTeamsFile, '{ "OrgName": "Contoso", "SupportTeams": "team@contoso.example" }')
+    $oldTeamsMessage = ''; try { $null = Import-WizardGuiAnswers -State (New-WizardGuiState -ToolsFolder $ScriptFolder) -Path $oldTeamsFile } catch { $oldTeamsMessage = "$($_.Exception.Message)" }
+    Assert ($oldTeamsMessage -ceq (Get-WText 'err.retired.teams')) 'the window refuses an answer file with SupportTeams with the reason, without the value'
+    foreach ($emptyTeams in '""', '"  "', 'null') {
+        [IO.File]::WriteAllText($oldTeamsFile, ('{ "OrgName": "Contoso Teams", "SupportTeams": ' + $emptyTeams + ' }'))
+        $emptyState = New-WizardGuiState -ToolsFolder $ScriptFolder
+        $emptyMessage = ''; try { $null = Import-WizardGuiAnswers -State $emptyState -Path $oldTeamsFile } catch { $emptyMessage = "$($_.Exception.Message)" }
+        Assert ($emptyMessage -eq '' -and (Get-WizardGuiAnswers -State $emptyState).OrgName -eq 'Contoso Teams') "the window loads an answer file with the empty SupportTeams $emptyTeams ($emptyMessage)"
+    }
     Set-WizardGuiPage -Index 3 -NoFocus
     $badLogo = Join-Path $work 'fake.png'
     [IO.File]::WriteAllText($badLogo, 'not an image')
@@ -959,7 +978,7 @@ try {
     $inputValues = [ordered]@{
         ToolLanguage = 'de'; ShowLanguageSetting = $false; OrgName = 'Contoso <&> Test'; ToolName = 'SelfX'
         SupportMail = 'it-support@contoso.example'; SupportPhone = '+49 30 1234'; ShowSupportPhone = $false; SupportHours = 'Mo.-Fr. 08:00-17:00'
-        SupportWebsite = 'https://support.contoso.example'; SupportTeams = 'team@contoso.example'; LogoPath = $png; AccentColor = '#e20074'
+        SupportWebsite = 'https://support.contoso.example'; SupportAgent = 'P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-00000000abCD'; LogoPath = $png; AccentColor = '#e20074'
         TicketEnabled = $true; TicketMail = 'servicedesk@contoso.example'; TicketSubjectTag = 'SelfX'; MultiOrg = $true
         CopilotEnabled = $true; CopilotAudience = 'Admin'; CopilotClearClipboard = $false
         WikiEnabled = $true; WikiUrl = 'https://wiki.contoso.example/start'; WikiName = 'Contoso <Wiki>'
@@ -1042,6 +1061,7 @@ try {
         $guiTool = New-Object Xml.XmlDocument; $guiTool.XmlResolver = $null; $guiTool.Load((Join-Path $context.State.Build.Output 'package\Config\Tool_Config.xml'))
         $expectedPhone = $(if ($case.Input.Contains('ShowSupportPhone')) { "$([bool]$case.Input['ShowSupportPhone'])" } else { 'True' })
         Assert ("$($guiTool.GUI_Config.Show_Support_Phone)" -ceq $expectedPhone) "$($case.Name): the window writes Show_Support_Phone $expectedPhone"
+        Assert ("$($guiTool.GUI_Config.Support_Agent)" -ceq "$($case.Input['SupportAgent'])") "$($case.Name): the window writes the agent ID (empty by default)"
         $saved = Get-Content -LiteralPath (Join-Path $context.State.Build.Output $answersName) -Raw
         Assert ($saved -notmatch '(?i)password|pfx|secret|privatekey|thumbprint') "$($case.Name): the answer file of the window has no password, key or certificate"
         if ($caseIndex -eq 0) {

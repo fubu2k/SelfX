@@ -35,7 +35,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.25.2
+    Version : 1.25.3
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -113,6 +113,8 @@
                                               selfx-answers-<version>.json on the result page and in the save dialog (Get-WizardGuiAnswersFileName)
     1.25.1   2026-12-04  fubu2k               R5b-R: page Basics: question TerminalServerTray (status icon on a terminal server)
     1.25.2   2026-12-04  fubu2k               R4: page Support: question ShowSupportPhone (phone numbers in the help window)
+    1.25.3   2026-12-07  fubu2k               F3: page Support: question SupportAgent (kind agent) instead of SupportTeams; an empty
+                                              SupportTeams of an earlier answer file is skipped
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -182,7 +184,7 @@ if (Test-Path -LiteralPath $script:GuiNativeScript -PathType Leaf) { . $script:G
 $script:WizardGuiPages = @(
     [pscustomobject]@{ Id = 'language'; Questions = @('ToolLanguage', 'ShowLanguageSetting') },
     [pscustomobject]@{ Id = 'basics'; Questions = @('OrgName', 'ToolName', 'TargetOS', 'TerminalServerHealth', 'TerminalServerRemoteHelp', 'TerminalServerTray', 'ProviderName', 'ProviderUrl') },
-    [pscustomobject]@{ Id = 'support'; Questions = @('SupportMail', 'TerminalServerSupportMail', 'SupportPhone', 'ShowSupportPhone', 'SupportHours', 'SupportWebsite', 'SupportTeams') },
+    [pscustomobject]@{ Id = 'support'; Questions = @('SupportMail', 'TerminalServerSupportMail', 'SupportPhone', 'ShowSupportPhone', 'SupportHours', 'SupportWebsite', 'SupportAgent') },
     [pscustomobject]@{ Id = 'branding'; Questions = @('LogoPath', 'UiAccent', 'AccentColor') },
     [pscustomobject]@{ Id = 'ticket'; Questions = @('TicketEnabled', 'TicketMail', 'TicketSubjectTag', 'MultiOrg') },
     [pscustomobject]@{ Id = 'network'; Questions = @('NetworkEnabled', 'NetworkMicrosoft', 'NetworkHostNames') },
@@ -264,7 +266,7 @@ function Get-WizardGuiTextIds {
     foreach ($id in (Get-WizardHelpCommonIds -Questions @($script:WizardGuiBuildQuestions + $script:WizardGuiSigningQuestions))) { $ids.Add($id) }
     foreach ($question in @($script:WizardGuiBuildQuestions + $script:WizardGuiSigningQuestions)) { if ($question.ContainsKey('File')) { foreach ($id in (Get-WizardHelpTextIds -Id $question.Id)) { $ids.Add($id) } } }
     foreach ($pageTerms in $script:WizardGuiTerms.Values) { foreach ($term in $pageTerms) { $ids.Add("gui.term.$term.title"); $ids.Add("gui.term.$term.text") } }
-    foreach ($kind in 'bool', 'text', 'mail', 'url', 'teams', 'guid', 'phone', 'color', 'culture', 'tag', 'category', 'int', 'choice') { $ids.Add("gui.kind.$kind") }
+    foreach ($kind in 'bool', 'text', 'mail', 'url', 'agent', 'guid', 'phone', 'color', 'culture', 'tag', 'category', 'int', 'choice') { $ids.Add("gui.kind.$kind") }
     foreach ($step in 'check', 'copy', 'config', 'sign', 'catalog', 'pack', 'detection', 'rules', 'guide', 'finish') { $ids.Add("step.$step") }
     return , $ids.ToArray()
 }
@@ -590,8 +592,10 @@ function Import-WizardGuiAnswers {
     $json = [IO.File]::ReadAllText($item.FullName, [Text.Encoding]::UTF8) | ConvertFrom-Json
     if ($null -eq $json -or $json -isnot [psobject]) { throw 'The answer file is not a JSON object.' }
     $names = @{}
-    foreach ($property in $json.PSObject.Properties) { $names[$property.Name] = $true }
+    foreach ($property in $json.PSObject.Properties) { $names[$property.Name] = $property.Value }
     Assert-WizardNoRetiredAnswers -Source $names
+    # An empty SupportTeams of an earlier version was taken out of the names: it is no answer any more.
+    if (-not $names.ContainsKey('SupportTeams')) { $json.PSObject.Properties.Remove('SupportTeams') }
     $known = @((Get-WizardQuestions) | ForEach-Object { $_.Id }) + $script:WizardAnswerFileExtraKeys
     foreach ($property in $json.PSObject.Properties) { if ($known -notcontains $property.Name) { throw "Unknown answer '$($property.Name)' in the answer file." } }
     # The time stamp service is a build setting of the page Signature (checked like the other answers before anything is changed).

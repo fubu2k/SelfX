@@ -5,7 +5,7 @@
 	Neue Sprache: Datei nach Wizard.<Kultur>.xml kopieren (fr, pt-BR ...), Culture und Name setzen, Texte uebersetzen.
 	Id-Attribute nicht aendern. Platzhalter wie {0} und {1} behalten. Fehlende Texte kommen aus Wizard.en.xml.
 -->
-<Wizard_Language Culture="de" Name="Deutsch" Version="1.26.0">
+<Wizard_Language Culture="de" Name="Deutsch" Version="1.27.0">
 	<T Id="title">SelfX-Paketassistent</T>
 	<T Id="intro">Der Assistent stellt einige Fragen, schreibt deine Einstellungen in eine Kopie des Pakets und baut das Intune-Paket. Deine Dateien im Repository werden nicht verändert. Mit Enter übernimmst du den Wert in Klammern. Zu jeder Frage gibt es eine Empfehlung.</T>
 	<T Id="rec">Empfehlung: </T>
@@ -56,8 +56,8 @@
 	<T Id="SupportHours.rec">Zum Beispiel Mo.-Fr. 08:00-17:00.</T>
 	<T Id="SupportWebsite.ask">Support-Webseite oder Ticketportal (https://, leer = ausblenden)</T>
 	<T Id="SupportWebsite.rec">Trage dein Self-Service-Portal ein, falls vorhanden. Nur https://-Adressen werden akzeptiert.</T>
-	<T Id="SupportTeams.ask">Teams-Kontakt (Adresse eines gemeinsamen Kontos oder https://-Link, leer = ausblenden)</T>
-	<T Id="SupportTeams.rec">Optional. Lass es leer, wenn der Service Desk in Teams nicht erreichbar ist.</T>
+	<T Id="SupportAgent.ask">Support-Agent: Agent-ID (leer = kein Agent)</T>
+	<T Id="SupportAgent.rec">Optional. Lass das Feld leer, wenn du keinen Support-Agenten hast. SelfX öffnet den Agenten nur und sendet ihm nichts.</T>
 	<T Id="LogoPath.ask">Pfad deiner Logo-Datei (png, jpg oder ico, höchstens 2 MB, leer = kein Logo)</T>
 	<T Id="LogoPath.rec">Ein transparentes PNG, etwa 400 x 120 Pixel, sieht im hellen und im dunklen Design gut aus.</T>
 	<T Id="UiAccent.ask">Farbvariante von SelfX: Pink oder Blau</T>
@@ -328,7 +328,7 @@
 	<T Id="gui.kind.text">Höchstens {0} Zeichen, keine Zeilenumbrüche.</T>
 	<T Id="gui.kind.mail">Gib eine einfache E-Mail-Adresse ein, zum Beispiel support@contoso.example.</T>
 	<T Id="gui.kind.url">Gib eine Adresse ein, die mit https:// beginnt und keinen Benutzernamen enthält.</T>
-	<T Id="gui.kind.teams">Gib eine E-Mail-Adresse oder einen https://-Link ein.</T>
+	<T Id="gui.kind.agent">Gib eine Agent-ID wie P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-000000000000 ein oder lass das Feld leer.</T>
 	<T Id="gui.kind.guid">Gib eine GUID wie 12345678-1234-1234-1234-123456789abc ein oder lass das Feld leer.</T>
 	<T Id="gui.kind.phone">Nur Ziffern und + ( ) . / - sowie Leerzeichen, 3 bis 30 Zeichen.</T>
 	<T Id="gui.kind.color">Gib eine Farbe als #RRGGBB ein, zum Beispiel #0072BC, oder lass das Feld leer.</T>
@@ -487,10 +487,10 @@
 	<T Id="SupportWebsite.help.where">Im Hilfe-Fenster als Zeile mit Schaltfläche. Der Assistent nimmt nur Adressen mit dem sicheren Präfix (https) an, ohne Benutzername und Kennwort.</T>
 	<T Id="SupportWebsite.help.example">Die Adresse deines Self-Service-Portals, zum Beispiel support.contoso.example (schreibe das sichere Präfix davor).</T>
 	<T Id="SupportWebsite.help.empty">Die Zeile erscheint nicht.</T>
-	<T Id="SupportTeams.help.for">Ein Teams-Kontakt für deinen Support: ein gemeinsames Konto oder ein Teams-Link.</T>
-	<T Id="SupportTeams.help.where">Im Hilfe-Fenster als Zeile mit einer Schaltfläche, die den Chat öffnet. Ist der Wert weder eine einfache Adresse noch ein sicherer Link, erscheint die Zeile ohne Schaltfläche.</T>
-	<T Id="SupportTeams.help.example">servicedesk@example.com (ein gemeinsames Konto)</T>
-	<T Id="SupportTeams.help.empty">Die Zeile erscheint nicht. Lass das Feld leer, wenn der Service Desk in Teams nicht erreichbar ist.</T>
+	<T Id="SupportAgent.help.for">Ein Support-Agent, den der Nutzer aus dem Hilfe-Fenster öffnen kann. Der Agent nimmt das Anliegen auf und gibt es an deine Admingruppe weiter. Danach meldet sich ein Admin beim Nutzer. Das richtest du im Agenten ein, nicht in SelfX. Trage nur die Agent-ID ein: Den Link baut SelfX selbst.</T>
+	<T Id="SupportAgent.help.where">Im Hilfe-Fenster als Zeile mit der Schaltfläche „Agent öffnen“. So findest du die ID: Öffne den Agenten in Microsoft 365 Copilot im Browser. Die ID ist der Teil der Adresse nach /chat/agent/. Übernimm sie unverändert. Der Agent muss veröffentlicht und für deine Nutzer freigegeben sein. SelfX kann das nicht prüfen.</T>
+	<T Id="SupportAgent.help.example">P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-000000000000 (nimm die ID deines eigenen Agenten).</T>
+	<T Id="SupportAgent.help.empty">Die Zeile erscheint nicht. Das ist der Standard.</T>
 	<T Id="LogoPath.help.for">Dein Firmenlogo. Der Assistent prüft die Datei, kopiert sie ins Paket und lässt die Einstellung Brand_Logo auf die Kopie zeigen.</T>
 	<T Id="LogoPath.help.where">In der Navigationsleiste des SelfX-Fensters. Jeder Nutzer sieht es.</T>
 	<T Id="LogoPath.help.example">Eine PNG-Datei mit deinem Logo, höchstens 2 MB. PNG, JPG und ICO werden angenommen, wenn der Inhalt zur Endung passt.</T>
@@ -746,7 +746,7 @@
 	<T Id="ShowSupportPhone.label">Telefonnummern anzeigen</T>
 	<T Id="SupportHours.label">Support-Zeiten</T>
 	<T Id="SupportWebsite.label">Support-Webseite</T>
-	<T Id="SupportTeams.label">Support in Teams</T>
+	<T Id="SupportAgent.label">Support-Agent (Agent-ID)</T>
 	<T Id="LogoPath.label">Firmenlogo</T>
 	<T Id="UiAccent.label">Farbvariante</T>
 	<T Id="AccentColor.label">Firmenfarbe</T>
@@ -790,6 +790,7 @@
 	<T Id="err.url">eine https://-Adresse ohne Benutzernamen</T>
 	<T Id="err.timestamp">eine http://- oder https://-Adresse ohne Benutzernamen, höchstens {0} Zeichen</T>
 	<T Id="err.guid">eine GUID wie 12345678-1234-1234-1234-123456789abc</T>
+	<T Id="err.agent">eine Agent-ID wie P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-000000000000</T>
 	<T Id="err.phone">nur Ziffern und + ( ) . / -</T>
 	<T Id="err.culture">eine Sprache wie de, en, fr-CH oder Auto</T>
 	<T Id="err.tag">Buchstaben, Ziffern und . _ - , höchstens 20 Zeichen</T>
@@ -839,6 +840,7 @@
 	<T Id="err.targets.max">Höchstens {0} Netzwerkziele sind insgesamt möglich: {1} eigene Ziele plus die mitgelieferten Microsoft-Ziele.</T>
 	<T Id="err.targets.duplicate">Die Bezeichnung '{0}' wird zweimal verwendet.</T>
 	<T Id="err.retired">Die Antwortdatei enthält die Support-Einheiten eines früheren Assistenten ({0}). Trage die Postfächer stattdessen als 'Assignments' ein: je ein Eintrag pro Group Tag oder OU mit Kind (GroupTag oder OU), Value, optional Category, Mail (Pflicht) und optional Cc, Phone, Hours. Eine Kategorie allein ist keine Zuordnung.</T>
+	<T Id="err.retired.teams">Die Antwortdatei enthält einen Teams-Kontakt ('SupportTeams') aus einer früheren Version. SelfX öffnet keinen Teams-Chat mehr. Lösche die Zeile 'SupportTeams'. Für einen Support-Agenten trage seine Agent-ID als 'SupportAgent' ein.</T>
 	<T Id="err.answerfile.missing">Die Antwortdatei wurde nicht gefunden: {0}</T>
 	<T Id="err.answerfile.json">Die Antwortdatei ist kein gültiges JSON (Zeile {0}). Prüfe dort Klammern, Kommas und Anführungszeichen.</T>
 	<T Id="err.answerfile.json.noline">Die Antwortdatei ist kein gültiges JSON. Prüfe Klammern, Kommas und Anführungszeichen.</T>

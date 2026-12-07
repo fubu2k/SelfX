@@ -64,6 +64,7 @@
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
+	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -272,9 +273,11 @@
 		<Policy_Managed_Setting>Керується вашою організацією.</Policy_Managed_Setting>
 		<Support_Intro_Text>Ми раді допомогти. Зв’язатися з нами можна так:</Support_Intro_Text>
 		<Support_Hours_Label>Години роботи підтримки</Support_Hours_Label>
-		<Support_Teams_Label>Чат у Teams</Support_Teams_Label>
+		<Support_Agent_Label>Агент підтримки</Support_Agent_Label>
+		<Support_Agent_Text>Я відкриваю агента підтримки — автоматичного помічника. Він приймає ваш запит і передає його до служби підтримки. Потім служба підтримки зв’яжеться з вами.</Support_Agent_Text>
 		<Support_Website_Label>Сайт / система заявок</Support_Website_Label>
-		<Support_Teams_Button>Почати чат</Support_Teams_Button>
+		<Support_Agent_Button>Відкрити агента</Support_Agent_Button>
+		<Support_Agent_Failed>Мені не вдалося відкрити агента підтримки. Зверніться до служби підтримки іншим способом.</Support_Agent_Failed>
 		<Support_Website_Button>Відкрити</Support_Website_Button>
 		<Support_Mail_Button>Написати лист</Support_Mail_Button>
 		<Support_None_Text>Контактні дані не налаштовано. Зверніться до ІТ-відділу.</Support_None_Text>
