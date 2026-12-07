@@ -63,6 +63,7 @@
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
+	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -271,9 +272,11 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Policy_Managed_Setting>আপনার প্রতিষ্ঠান দ্বারা পরিচালিত।</Policy_Managed_Setting>
 		<Support_Intro_Text>আমরা সানন্দে আপনাকে সাহায্য করব। আপনি এভাবে আমাদের সাথে যোগাযোগ করতে পারেন:</Support_Intro_Text>
 		<Support_Hours_Label>সহায়তার সময়</Support_Hours_Label>
-		<Support_Teams_Label>Teams চ্যাট</Support_Teams_Label>
+		<Support_Agent_Label>সাপোর্ট এজেন্ট</Support_Agent_Label>
+		<Support_Agent_Text>আমি সাপোর্ট এজেন্ট খুলি। এটি একটি স্বয়ংক্রিয় সহায়ক। এটি আপনার অনুরোধ গ্রহণ করে সাপোর্টের কাছে পাঠায়। এরপর সাপোর্ট আপনার সঙ্গে যোগাযোগ করে।</Support_Agent_Text>
 		<Support_Website_Label>ওয়েবসাইট / টিকিট সিস্টেম</Support_Website_Label>
-		<Support_Teams_Button>চ্যাট শুরু করুন</Support_Teams_Button>
+		<Support_Agent_Button>এজেন্ট খুলুন</Support_Agent_Button>
+		<Support_Agent_Failed>আমি সাপোর্ট এজেন্ট খুলতে পারিনি। অনুগ্রহ করে অন্য উপায়ে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Support_Agent_Failed>
 		<Support_Website_Button>খুলুন</Support_Website_Button>
 		<Support_Mail_Button>ইমেল লিখুন</Support_Mail_Button>
 		<Support_None_Text>কোনো যোগাযোগের তথ্য কনফিগার করা নেই। অনুগ্রহ করে আপনার আইটি বিভাগে যোগাযোগ করুন।</Support_None_Text>

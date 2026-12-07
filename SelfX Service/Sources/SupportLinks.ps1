@@ -5,13 +5,16 @@
 .DESCRIPTION
     Pure functions, nothing is read from or changed on the device. The links come from Tool_Config.xml (only
     administrators can change it) and are opened with the rights of the user. They are checked anyway, so that a typing
-    mistake or a wrong value cannot open something else than a web page, a plain mail address or a Teams chat:
+    mistake or a wrong value cannot open something else than a web page or a plain mail address:
       - https only (no http, no file:, no other scheme), no user name or password in the link, no white space or control
         characters, at most 2000 characters;
       - mailto: only with one plain address (no list, no ?cc= or &body= parameters), checked with Test-SelfXTicketAddress
-        (TicketMail.ps1 must be loaded);
-      - msteams: only the chat link that SelfX builds itself (msteams:/l/chat/0/0?users=<escaped address>).
+        (TicketMail.ps1 must be loaded).
     Everything else gives $null.
+
+    Support agent (Support_Agent): the value is only the ID of an agent in Microsoft 365 Copilot. SelfX builds the link itself
+    (https, fixed host, the ID as the last part of the path, no query, no fragment). Form of the ID and of the address: Microsoft
+    Learn, "Work IQ A2A quickstart", section "Agent discovery". Learn shows the address as the place where the ID is found.
 
     Catalogue links (Context Link in Issues_List.xml): the catalogue names a key of Tool_Config.xml (Link_<Name>), the
     address comes from that key. Resolve-SelfXCatalogLink accepts only such a key and only an https address; an empty
@@ -21,7 +24,7 @@
     Name    : SupportLinks.ps1
     Package : SelfX Service
     Context : Dot-sourced by Self_X.ps1 (user context); also loaded by Test-SupportLinks.ps1
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -29,7 +32,38 @@
     3.1.0    2026-11-28  fubu2k               Get-SelfXProviderSettings (publisher of the package: "Provided by" in the help and about windows);
                                               a name with characters that change the reading direction or separate lines is not shown
     3.1.0    2026-11-29  fubu2k               Comment only: UserName.ps1 (greeting with the first name) is removed
+    3.1.1    2026-12-07  fubu2k               F3: no Teams chat any more (msteams: is refused); support agent: Test-SelfXAgentId, Get-SelfXSupportAgent,
+                                              Test-SelfXSupportAgentUri
 #>
+
+function Test-SelfXAgentId {
+	# $true for the ID of an agent: <letter>_<value 1>.<value 2>. Each value has 1 to 64 ASCII letters, digits or hyphens and starts with a
+	# letter or a digit. The values have no meaning for SelfX and stay as they are (also capital and small letters). The package wizard
+	# has the same rule (AgentIdPattern in tools\Wizard\SelfXWizard.ps1; Test-SelfXPackageWizard.ps1 compares both).
+	param($Value)
+	return ("$Value" -cmatch '^[A-Za-z]_[A-Za-z0-9][A-Za-z0-9-]{0,63}\.[A-Za-z0-9][A-Za-z0-9-]{0,63}\z')
+}
+
+function Test-SelfXSupportAgentUri {
+	# $true only for the link that Get-SelfXSupportAgent builds: the fixed address and one agent ID, nothing after it.
+	param($Uri)
+	$prefix = 'https://m365.cloud.microsoft/chat/agent/'
+	$text = "$Uri"
+	if (-not $text.StartsWith($prefix, [StringComparison]::Ordinal)) { return $false }
+	return (Test-SelfXAgentId $text.Substring($prefix.Length))
+}
+
+function Get-SelfXSupportAgent {
+	# Support agent of the help window (Support_Agent of Tool_Config.xml; a policy can only set Off). State: Ok (Uri is set), Off (empty
+	# or Off), Invalid (not the ID of an agent) or TerminalServer (the agent is offered only in the mode Client, like Copilot Chat; any
+	# other mode, also an unknown one, counts as a terminal server). Without Ok the help window has no row and no button.
+	param([AllowNull()][AllowEmptyString()][string]$Mode, $Value)
+	$text = "$Value".Trim()
+	if (-not $text -or $text -ieq 'Off') { return [pscustomobject]@{ Uri = $null; State = 'Off' } }
+	if ($Mode -cne 'Client') { return [pscustomobject]@{ Uri = $null; State = 'TerminalServer' } }
+	if (-not (Test-SelfXAgentId $text)) { return [pscustomobject]@{ Uri = $null; State = 'Invalid' } }
+	return [pscustomobject]@{ Uri = ('https://m365.cloud.microsoft/chat/agent/' + $text); State = 'Ok' }
+}
 
 function Get-SelfXSafeUri {
 	# Returns the link (https links in normal form) when it is allowed, otherwise $null.
@@ -47,7 +81,6 @@ function Get-SelfXSafeUri {
 		if (Test-SelfXTicketAddress $Matches['address']) { return $text }
 		return $null
 	}
-	if ($text -cmatch '^msteams:/l/chat/0/0\?users=[A-Za-z0-9%._~@-]{1,300}\z') { return $text }
 	return $null
 }
 

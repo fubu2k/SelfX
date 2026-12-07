@@ -63,6 +63,7 @@
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
+	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -271,9 +272,11 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Policy_Managed_Setting>ご利用の組織によって管理されています。</Policy_Managed_Setting>
 		<Support_Intro_Text>喜んでお手伝いします。連絡先は次のとおりです:</Support_Intro_Text>
 		<Support_Hours_Label>サポート時間</Support_Hours_Label>
-		<Support_Teams_Label>Teams チャット</Support_Teams_Label>
+		<Support_Agent_Label>サポートエージェント</Support_Agent_Label>
+		<Support_Agent_Text>サポートエージェント（自動アシスタント）を開きます。エージェントがご用件を受け付け、サポートに引き継ぎます。その後、サポートからご連絡します。</Support_Agent_Text>
 		<Support_Website_Label>Web サイト / チケット システム</Support_Website_Label>
-		<Support_Teams_Button>チャットを開始</Support_Teams_Button>
+		<Support_Agent_Button>エージェントを開く</Support_Agent_Button>
+		<Support_Agent_Failed>サポートエージェントを開けませんでした。別の方法でサポートにご連絡ください。</Support_Agent_Failed>
 		<Support_Website_Button>開く</Support_Website_Button>
 		<Support_Mail_Button>メールを書く</Support_Mail_Button>
 		<Support_None_Text>連絡先が設定されていません。IT 部門にお問い合わせください。</Support_None_Text>

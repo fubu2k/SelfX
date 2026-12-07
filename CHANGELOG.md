@@ -9,6 +9,37 @@ Die Version ist die eine Zeile von `SelfX Service\Version.txt`. `Detection.ps1` 
 sonst erkennt Intune das Update nicht (das Paketieren prüft das). Ein Release bekommt das Tag `v<Version>`; der
 Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
+## 3.1.3 (unveröffentlicht)
+
+### Vor dem Update
+
+1. **`Support_Teams` entfällt.** SelfX öffnet keinen Teams-Chat mehr. Entferne die Einstellung aus deiner `Tool_Config.xml`. Ein Wert,
+   der dort bleibt, wird ignoriert, mit einer Warnung je Start im Nutzerlog.
+2. **Antwortdateien des Paket-Assistenten:** Lösche die Zeile `SupportTeams`, wenn sie einen Wert hat; der Assistent bricht bei einer
+   solchen Datei ab. Eine leere Zeile überspringt er.
+3. **Richtlinie *Support in Teams*:** Setze sie auf *Nicht konfiguriert*, bevor du die administrativen Vorlagen (`SelfX.admx`,
+   `SelfX.adml`) tauschst. Sonst bleibt der Wert in `HKLM\SOFTWARE\Policies\SelfX` stehen. SelfX ignoriert ihn und nennt ihn im Log.
+
+### Fenster
+
+- Das Hilfe-Fenster öffnet keinen Teams-Chat mehr. Die Reparaturaktionen für Teams bleiben, wie sie sind.
+- Neu: Das Hilfe-Fenster kann einen Support-Agenten öffnen, einen automatischen Assistenten in Microsoft 365 Copilot (*Agent öffnen*).
+  Der Agent nimmt das Anliegen auf und gibt es an die Admingruppe weiter, und ein Admin meldet sich beim Nutzer. Das wird im Agenten
+  eingerichtet. SelfX öffnet ihn nur und sendet keinen Text und keine Gerätedaten.
+- `Support_Agent` nimmt nur die Agent-ID; den Link baut SelfX selbst. Standard ist aus. Ohne gültige ID gibt es keine Zeile. Auf einem
+  Terminalserver wird der Agent nie angeboten.
+- Klick und Fehlstart stehen im Nutzerlog, ohne die Agent-ID und den Link. Lässt sich der Agent nicht öffnen, sagt das die Zeile.
+- Getestet mit `Test-SupportLinks.ps1`, `Test-UI.ps1` und `Test-LanguageFiles.ps1`. Nicht auf einem Gerät probiert: ein echter Agent
+  (Browser und Copilot-App), ein nicht freigegebener Agent, die Zeile mit Narrator und bei 200 % Textgröße, ein Terminalserver.
+
+### Richtlinien und Paket-Assistent
+
+- Neue Richtlinie *Kein Support-Agent* (`Support_Agent`): Sie kann den Agenten nur ausschalten. Die Agent-ID kommt nur aus dem Paket. Die
+  Richtlinie *Support in Teams* ist entfernt. Getestet mit `Test-Policy.ps1`. Nicht auf einem Gerät probiert: die geänderten Vorlagen in
+  einer Gruppenrichtlinie und in Intune.
+- Paket-Assistent: Das Feld *Support-Agent (Agent-ID)* ersetzt den Teams-Kontakt, nur für Windows 11. Getestet mit
+  `Test-SelfXPackageWizard.ps1` und `Test-SelfXWizardGui.ps1`.
+
 ## 3.1.2 (07.12.2026)
 
 Diese Version behebt Sicherheitsfunde im Dienst, in der Installation, der Erkennung, der Deinstallation, den Berichten und im

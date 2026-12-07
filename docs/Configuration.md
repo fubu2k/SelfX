@@ -113,7 +113,7 @@ and changing the settings does not change the version.
 | `Support_Phone_number` | `+49 000 0000` | yes |
 | `Support_Mail` | `it-support@your-company.example` | yes |
 | `TerminalServer_Support_Mail` | `ts-support@your-company.example`. Only on Windows Server: replaces `Support_Mail` and `Ticket_Mail` (see [Terminal server](#terminal-server-windows-server)). | yes |
-| `Support_Teams` | Teams address or `https://` link | yes |
+| `Support_Agent` | `P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-000000000000`. Agent ID of the [support agent](#support-agent). Empty or `Off` = off (default). Never on Windows Server. | only `Off` |
 | `Support_Website` | `https://support.your-company.example` (`https://` only) | yes |
 | `Provider_Name` | `Contoso IT`. Optional publisher, shown as *Provided by ...* in the help and about windows. Up to 60 characters, no control characters. Empty = not shown. | yes |
 | `Provider_Url` | `https://it.contoso.example`. Optional website of the publisher (button next to *Provided by*). `https://` only; anything else is ignored. Needs `Provider_Name`. | yes |
@@ -135,7 +135,7 @@ shown:
 3. *Ask Copilot Chat* (only with `Copilot_Enabled`, never on a terminal server).
 4. Below *Other ways to reach the support*, as quiet rows: hours and phone.
 5. E-mail (only without the ticket; with the ticket the address is shown below the ticket row).
-6. Teams and website.
+6. [Support agent](#support-agent) (only with a valid agent ID, never on a terminal server) and website.
 
 With the ticket the window starts with *A ticket is the fastest way to get help. I prepare it for you.*
 
@@ -159,6 +159,36 @@ nothing the user enters.
 
 **Publisher.** With `Provider_Name` the help and about windows show *Provided by Contoso IT*. The name is
 shown only as text. With a valid `Provider_Url` a button opens the website in the browser of the user.
+
+<a id="support-agent"></a>
+### Support agent
+
+The help window can open a support agent: an automatic assistant that you set up in Microsoft 365 Copilot. It is off by default.
+
+1. The user clicks *Open agent*. SelfX opens the agent.
+2. The agent takes the request and passes it on to your admin group.
+3. An admin contacts the user.
+
+SelfX only opens the agent. It sends no text and no device data, and it copies nothing to the clipboard. What the agent asks and
+where it passes a request on is set up in the agent.
+
+**Set it up:**
+
+1. Publish the agent and share it with your users. SelfX cannot check this. When a user has no access, the page in the browser says so.
+2. Open the agent in the browser. The agent ID is the part of the address after `/chat/agent/`
+   ([Microsoft Learn](https://learn.microsoft.com/microsoft-365/copilot/extensibility/work-iq/a2a/quickstart#agent-discovery)).
+3. Enter the ID unchanged in the package wizard (*Support agent (agent ID)*) or in `Support_Agent` of `Tool_Config.xml`.
+4. Open the address as a normal user and check that the agent opens.
+
+SelfX builds the link itself: `https://m365.cloud.microsoft/chat/agent/<agent ID>`. An agent ID is a letter, `_`, a value, a dot and a
+second value. Each value has 1 to 64 letters (A to Z), digits or hyphens. With any other value there is no row, and the user log has a
+warning. A click and a failed start are in the user log, without the ID and the link.
+
+- **Policy:** it can only switch the agent off (*No support agent*, `Support_Agent` = `Off`). The agent ID comes only from the package.
+- **Terminal server:** the agent is never offered, also not to administrators.
+- **Copilot Chat:** `Copilot_Enabled` has no effect on the agent. It is about the text that SelfX prepares for Copilot Chat.
+- **Earlier versions:** `Support_Teams` is no longer a setting. A value in an old file is ignored, with one warning in the user log at
+  each start.
 
 ## Actions (troubleshooting)
 
@@ -335,8 +365,8 @@ e-mail, the recipient of the ticket and the address in the help window. The tick
 group tags and categories describe the device of one person. The computer name of the server stays
 in the ticket. If `TerminalServer_Support_Mail` is empty or not one plain address, `Support_Mail` and
 `Ticket_Mail` are used, still without routing, and SelfX writes a warning to its log. The package wizard
-asks for the address for a package for Windows Server; on Windows 11 the setting is ignored. Copilot Chat is
-not offered on a terminal server (see [Copilot Chat](#copilot-chat)).
+asks for the address for a package for Windows Server; on Windows 11 the setting is ignored. Copilot Chat and the
+[support agent](#support-agent) are not offered on a terminal server (see [Copilot Chat](#copilot-chat)).
 
 **Remote help on a terminal server.** The tile *Remote Help* or *Quick Assist* in the tools and the remote help row of the
 help window are hidden on Windows Server while `TerminalServer_RemoteHelp` is `Off` (default, also when it is missing or
@@ -490,7 +520,7 @@ Only one window runs per user.
   a symbol and a word. The title bar has only the window buttons of Windows.
 - **Help dialog:** *Create a ticket* first and highlighted (when the ticket is on). Below it a quiet line for remote
   help (*Open Remote Help* or *Open Quick Assist*, only when the tile is shown), then Copilot Chat, then the contacts you
-  entered as quiet rows (hours, phone, e-mail, Teams chat, website), *Problems with SelfX itself* and *Provided by*.
+  entered as quiet rows (hours, phone, e-mail, support agent, website), *Problems with SelfX itself* and *Provided by*.
   Empty values are not shown. Without any contact the dialog asks the user to contact the IT department.
 
 ## Remote support: Remote Help or Quick Assist

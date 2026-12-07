@@ -63,6 +63,7 @@
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow programs and network, e-mail spellings, headset, missing program,
 	                                            other words for computer and password, everyday words)
+	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -273,9 +274,11 @@ Description of the issue:</SessionReport_Mail_Body_Manual>
 		<Policy_Managed_Setting>Managed by your organization.</Policy_Managed_Setting>
 		<Support_Intro_Text>We are happy to help you. You can reach us as follows:</Support_Intro_Text>
 		<Support_Hours_Label>Support hours</Support_Hours_Label>
-		<Support_Teams_Label>Teams chat</Support_Teams_Label>
+		<Support_Agent_Label>Support agent</Support_Agent_Label>
+		<Support_Agent_Text>I open the support agent, an automatic assistant. It takes your request and passes it on to the support. Then the support contacts you.</Support_Agent_Text>
 		<Support_Website_Label>Website / ticket system</Support_Website_Label>
-		<Support_Teams_Button>Start chat</Support_Teams_Button>
+		<Support_Agent_Button>Open agent</Support_Agent_Button>
+		<Support_Agent_Failed>I could not open the support agent. Please contact the support in another way.</Support_Agent_Failed>
 		<Support_Website_Button>Open</Support_Website_Button>
 		<Support_Mail_Button>Write e-mail</Support_Mail_Button>
 		<Support_None_Text>No contact details have been configured. Please contact your IT department.</Support_None_Text>

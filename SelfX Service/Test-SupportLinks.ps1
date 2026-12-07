@@ -4,20 +4,21 @@
 
 .DESCRIPTION
     Pure functions, nothing is read from or changed on the device. Checked: https only, no user name in the link, no
-    white space or control characters, mailto only with one plain address, only the Teams chat link of SelfX, everything
-    else refused. Also checks in the sources that the link functions are used and that no program is started by a bare
+    white space or control characters, mailto only with one plain address, everything else refused (also msteams:).
+    Support agent: only an agent ID, link built by SelfX, off by default, never on a terminal server. Also checks in the sources that the link functions are used and that no program is started by a bare
     name in Self_X.ps1.
 
 .NOTES
     Name    : Test-SupportLinks.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-28  fubu2k               Tests for Get-SelfXProviderSettings (publisher: name and https address).
+    3.1.1    2026-12-07  fubu2k               F3: no Teams chat (msteams: refused); support agent (valid and invalid IDs, injection, off, terminal server).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -29,6 +30,7 @@ function Assert-Equal($Actual, $Expected, $Message) {
 }
 . (Join-Path $PSScriptRoot 'Sources\TicketMail.ps1')
 . (Join-Path $PSScriptRoot 'Sources\SupportLinks.ps1')
+. (Join-Path $PSScriptRoot 'Sources\SelfXEnvironment.ps1')
 
 # --- https ----------------------------------------------------------------------------------------
 Assert-Equal (Get-SelfXSafeUri 'https://support.example.com/help?id=1') 'https://support.example.com/help?id=1' 'https: normal link is kept'
@@ -58,12 +60,49 @@ Assert-Equal (Get-SelfXSafeUri 'mailto:a@example.com;b@example.com') '' 'mailto:
 Assert-Equal (Get-SelfXSafeUri 'mailto:') '' 'mailto: without address is refused'
 Assert-Equal (Get-SelfXSafeUri 'mailto:Name <a@example.com>') '' 'mailto: a display name is refused'
 
-# --- Teams ----------------------------------------------------------------------------------------
-$chat = 'msteams:/l/chat/0/0?users=' + [uri]::EscapeDataString('helpdesk@example.com')
-Assert-Equal (Get-SelfXSafeUri $chat) $chat 'msteams: the chat link that SelfX builds is accepted'
-Assert-Equal (Get-SelfXSafeUri 'msteams:/l/chat/0/0?users=a@example.com&message=x') '' 'msteams: extra parameters are refused'
-Assert-Equal (Get-SelfXSafeUri 'msteams:/l/call/0/0?users=a@example.com') '' 'msteams: other actions are refused'
-Assert-Equal (Get-SelfXSafeUri 'msteams:/l/chat/0/0?users=') '' 'msteams: without users is refused'
+# --- no Teams chat ----------------------------------------------------------------------------------
+foreach ($bad in 'msteams:/l/chat/0/0?users=helpdesk%40example.com', 'msteams:/l/chat/0/0?users=a@example.com', 'msteams:/l/chat/0/0?users=28:1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d', 'msteams://teams.microsoft.com/l/chat/0/0', 'MSTEAMS:/l/chat/0/0?users=a', 'msteams:') {
+	Assert-Equal (Get-SelfXSafeUri $bad) '' "msteams: '$bad' is refused"
+}
+
+# --- support agent ----------------------------------------------------------------------------------
+$agentId = 'P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-00000000abCD'
+$agentLink = "https://m365.cloud.microsoft/chat/agent/$agentId"
+$agent = Get-SelfXSupportAgent -Mode 'Client' -Value $agentId
+Assert-Equal "$($agent.State)|$($agent.Uri)" "Ok|$agentLink" 'agent: a valid ID gives the link (capital and small letters stay)'
+Assert-Equal (Get-SelfXSupportAgent -Mode 'Client' -Value "  $agentId  ").Uri $agentLink 'agent: spaces around are trimmed'
+Assert-Equal "$(Get-SelfXSafeUri $agentLink)|$(Test-SelfXSupportAgentUri $agentLink)" "$agentLink|True" 'agent: the link is unchanged by the general check'
+$agentUri = [uri]$agentLink
+Assert-Equal "$($agentUri.Scheme)|$($agentUri.Host)|$($agentUri.Query)|$($agentUri.Fragment)|$($agentUri.UserInfo)|$($agentUri.AbsolutePath)" "https|m365.cloud.microsoft||||/chat/agent/$agentId" 'agent: https, fixed host, the ID as the last part of the path, no query, no fragment'
+foreach ($good in 'T_support-desk.declarativeAgent', 'a_1.2', ('P_' + ('a' * 64) + '.' + ('b' * 64))) { Assert-Equal (Test-SelfXAgentId $good) $true "agent: '$good' has the form of an ID" }
+foreach ($off in $null, '', '   ', 'Off', 'off') {
+	$agent = Get-SelfXSupportAgent -Mode 'Client' -Value $off
+	Assert-Equal "$($agent.State)|$($agent.Uri)" 'Off|' "agent: '$off' is off"
+}
+$badIds = @('helpdesk@example.com', 'https://teams.microsoft.com/l/chat/0/0?users=a@example.com', 'msteams:/l/chat/0/0?users=a', '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d', $agentLink, "https://example.com/$agentId",
+	'P_1', 'P_.2', 'P_1.', 'P_1.2.3', 'P1.2', '_1.2', '1_1.2', 'PP_1.2', 'P_-1.2', 'P_1.-2', 'P__1.2', ('P_' + ('a' * 65) + '.b'), ('P_a.' + ('b' * 65)),
+	"$agentId/", "$agentId/..", "../$agentId", 'P_..', 'P_../x.y', 'P_a/b.c', 'P_a\b.c', "$agentId`?q=x", "$agentId&q=x", "$agentId#x", "$agentId%0A", 'P_a%2F.b', "$agentId`n", "$agentId`r`nx", "x`n$agentId", "$agentId x", 'P_a b.c', 'javascript:alert(1)', 'P_javascript:x.y',
+	"{$agentId}", "($agentId)", "<$agentId>", "'$agentId'", "`"$agentId`"", "$agentId@example.com", "$agentId,$agentId", "$agentId;calc",
+	('P_' + [char]0x0661 + '.2'), ('P_' + [char]0xFF11 + '.2'), ('P_' + [char]0x00E4 + '.2'), ([string][char]0x202E + $agentId), ('P_1' + [char]0x3002 + '2'), ([string][char]0x0420 + '_1.2'), 'True', 'On', 'C:\Windows\System32\cmd.exe')
+foreach ($bad in $badIds) {
+	$shown = $bad -replace '[\r\n]', '~'
+	Assert-Equal (Test-SelfXAgentId $bad) $false "agent: '$shown' is no ID"
+	# Spaces and line breaks around the value are trimmed before the check.
+	if ($bad -cne $bad.Trim()) { continue }
+	$agent = Get-SelfXSupportAgent -Mode 'Client' -Value $bad
+	Assert-Equal "$($agent.State)|$($agent.Uri)" 'Invalid|' "agent: '$shown' gives no link"
+}
+foreach ($bad in '', $null, "$agentLink/", "$agentLink`?q=x", "$agentLink#x", "http://m365.cloud.microsoft/chat/agent/$agentId", "https://m365.cloud.microsoft.example.com/chat/agent/$agentId", "https://example.com/chat/agent/$agentId", "https://user@m365.cloud.microsoft/chat/agent/$agentId", 'https://m365.cloud.microsoft/chat/agent/', 'https://m365.cloud.microsoft/chat/') {
+	Assert-Equal (Test-SelfXSupportAgentUri $bad) $false "agent: '$bad' is not the link of SelfX"
+}
+# Terminal server: the mode comes from the product type of Windows (mock). No row, for nobody; unreadable data count as a terminal server.
+foreach ($case in @(@('WinNT', 'Ok'), @('ServerNT', 'TerminalServer'), @('LanmanNT', 'TerminalServer'), @('', 'TerminalServer'))) {
+	$script:productType = $case[0]
+	function Get-SelfXWindowsProductType { return $script:productType }
+	$agent = Get-SelfXSupportAgent -Mode (Get-SelfXEnvironmentMode).Mode -Value $agentId
+	Assert-Equal "$($agent.State)|$([bool]$agent.Uri)" "$($case[1])|$($case[1] -ceq 'Ok')" "agent: product type '$($case[0])' = $($case[1])"
+}
+foreach ($mode in '', $null, 'client', 'CLIENT', 'Other') { Assert-Equal (Get-SelfXSupportAgent -Mode $mode -Value $agentId).State 'TerminalServer' "agent: mode '$mode' is not exactly Client = not offered" }
 
 # --- website ----------------------------------------------------------------------------------------
 Assert-Equal (ConvertTo-SelfXSupportWebUri 'https://support.example.com') 'https://support.example.com/' 'website: https accepted'
@@ -96,6 +135,19 @@ Assert-Equal ($gui.Contains('Start-Process $Uri')) $false 'Open-SelfXUri does no
 Assert-Equal ($gui.Contains('Start-Process $Link.Uri')) $true 'a link action opens only the address that Resolve-SelfXCatalogLink returned'
 Assert-Equal ($gui -match 'Start-Process\s+\$rowObj') $false 'a link action never opens a value of the catalogue row directly'
 Assert-Equal ($gui -match '"mailto:\$Support_Mail"') $false 'the mailto link is not built from the unchecked Support_Mail'
+$guiCode = [regex]::Replace($gui, '(?s)^\W*<#.*?#>', '')
+$linksCode = [regex]::Replace([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\SupportLinks.ps1')), '(?s)^\W*<#.*?#>', '')
+Assert-Equal (($guiCode + $linksCode) -match '(?i)msteams|teams\.microsoft|l/chat/0') $false 'no Teams chat link in the window and in SupportLinks.ps1'
+Assert-Equal "$([regex]::Matches($guiCode, 'Get-SelfXText "Support_Teams"').Count)|$([regex]::Matches($guiCode, 'Support_Teams').Count)" '1|2' 'Support_Teams is read once, only for the warning'
+$oldSetting = [regex]::Match($guiCode, '(?m)^If\(Get-SelfXText "Support_Teams" ""\) \{ Write-SelfXLog ''(?<text>[^'']*)'' ''Warning'' \}')
+Assert-Equal "$($oldSetting.Success)|$($oldSetting.Groups['text'].Value.Contains('$'))" 'True|False' 'Support_Teams: one warning at the start (top level of the script), fixed text without the value'
+$agentLine = '$Support_Agent = Get-SelfXSupportAgent -Mode $Global:SelfX_Environment.Mode -Value (Get-SelfXText "Support_Agent" "")'
+Assert-Equal ([regex]::Matches($guiCode, 'Get-SelfXText "Support_Agent"').Count) 1 'Support_Agent is read once'
+Assert-Equal ($guiCode.Contains($agentLine)) $true 'Support_Agent is checked with the mode of Windows'
+$toolConfig = New-Object System.Xml.XmlDocument
+$toolConfig.XmlResolver = $null
+$toolConfig.Load((Join-Path $PSScriptRoot 'Sources\Tool_Config.xml'))
+Assert-Equal "$($toolConfig.SelectNodes('/GUI_Config/Support_Agent').Count)|$($toolConfig.SelectSingleNode('/GUI_Config/Support_Agent').InnerText)|$($toolConfig.SelectNodes('/GUI_Config/Support_Teams').Count)" '1||0' 'Tool_Config.xml: the support agent is off by default, Support_Teams is gone'
 Assert-Equal ($gui -match '\^https\?://') $false 'http:// is not accepted for Support_Website'
 Assert-Equal ($gui -match 'Start-Process\s+"explorer\.exe"') $false 'Self_X.ps1 starts Explorer with its full path'
 Assert-Equal ($gui -match '/c MdmDiagnosticsTool\.exe') $false 'the MDM diagnostics start with the full path of the tool'

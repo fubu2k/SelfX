@@ -34,7 +34,7 @@ den Konfigurationsdateien des Pakets. Die Seite richtet sich an Administratoren.
   vorher als gesperrt gelesen hat, bleibt gesperrt, auch während Windows die Richtlinie neu schreibt (siehe
   [Prüfen und Fehler finden](#prüfen-und-fehler-finden)).
 - **Nur Einstellungen.** Eine Richtlinie fügt nie ein Skript, einen Pfad, ein Bild oder eine Aktion hinzu. Sie kann Aktionen nur
-  sperren (auch für Administratoren) und Terminalserver-Einstellungen nur ausschalten.
+  sperren (auch für Administratoren) und Terminalserver-Einstellungen und den Support-Agenten nur ausschalten.
 - **Wann sie gilt.** Das Fenster liest die Richtlinie bei jedem Öffnen, das Statussymbol bei der Anmeldung, der Dienst bei jeder
   Anfrage und alle 15 Sekunden. Eine Neuinstallation ist nicht nötig. Das Statussymbol folgt einer Änderung von `Show_Status_Page`
   oder `Show_Theme_Button` nach der nächsten Anmeldung.
@@ -149,7 +149,7 @@ Zahlen sind `REG_DWORD`, alle anderen Werte `REG_SZ`. Was eine Einstellung bewir
 
 | Gruppe | Werte | Erlaubt |
 |---|---|---|
-| Support | `Support_Hours`, `Support_Phone_number`, `Show_Support_Phone`, `Support_Mail`, `Support_Teams`, `Support_Website`, `Provider_Name`, `Provider_Url`, `TerminalServer_Support_Mail` | wie in der Datei; Adressen: genau eine Adresse; Links: nur https |
+| Support | `Support_Hours`, `Support_Phone_number`, `Show_Support_Phone`, `Support_Mail`, `Support_Agent`, `Support_Website`, `Provider_Name`, `Provider_Url`, `TerminalServer_Support_Mail` | wie in der Datei; Adressen: genau eine Adresse; Links: nur https; `Support_Agent`: nur `Off` (die Agent-ID kommt nur aus dem Paket) |
 | Ticket | `Ticket_Enabled`, `Ticket_Mail`, `Ticket_Org_Mail`, `Ticket_Org_Cc`, `Ticket_Subject_Tag` | wie in der Datei |
 | Fenster | `Tool_Name`, `Tool_Language` (`Auto` oder eine der 24 Sprachen), `Tool_Theme`, `Ui_Accent` (`Pink` oder `Blue`), `Brand_Accent_Color`, `Default_Solution_Mode`, `Disturb_Warning`, `Show_Status_Page`, `Show_SystemInfo_Tab`, `Show_SystemInfo_Intune_Actions`, `Show_Support_Button`, `Show_Reboot_Warning`, `Show_Computer_Name_MainGUI`, `Show_Computer_Name_title_bar`, `Show_About_Button`, `Show_Theme_Button`, `Show_Language_Setting` | wie in der Datei; eine Wahl des Nutzers (Sprache, Design, Farbe) bleibt möglich, solange ihre Einstellung angezeigt wird |
 | Statussymbol | `Show_Tray_Icon`, `Tray_Notifications`, `Tray_Pin_Icon`, `Tray_Poll_Seconds` (15-3600) | wie in der Datei |
@@ -191,7 +191,7 @@ Hinweise:
 
 ## Was eine Richtlinie nie setzt
 
-Den Katalog und seine Skripte, Reparaturen und eigene Prüfungen, Pfade und Bilder (`Brand_Logo`, `Brand_Icon`, `About_Logo`),
+Den Katalog und seine Skripte, Reparaturen und eigene Prüfungen, Pfade und Bilder (`Brand_Logo`, `Brand_Icon`, `About_Logo`), die Agent-ID von `Support_Agent`,
 `Service_FileCheck`, `Service_Privileges`, den Vertrauensanker, `TerminalServer_Tray`, `TerminalServer_Copilot`, `AdminOnly` von
 `TerminalServer_Health`, `On` von `TerminalServer_RemoteHelp`, die Verknüpfungen, die Zuordnungen aus `Ticket_Config.xml`,
 Netzwerkziele, das Ziel der Internetprüfung und die Links von Katalogaktionen (`Link_*`). Diese bleiben in der geprüften

@@ -16,7 +16,7 @@
     Name    : Test-Policy.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.4
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -33,6 +33,7 @@
                                               text, number or choice field says that disabled or not configured keeps the value of the package
     3.1.4    2026-12-04  fubu2k               R4-R2: a check switched off by the policy or Health_Config.xml is dropped from the status cache in the
                                               window and the status icon (Get-SelfXHealthSwitchedOff, Remove-SelfXSwitchedOffHealthRows)
+    3.1.5    2026-12-07  fubu2k               F3: Support_Agent accepts only Off (an agent ID is dropped, Off wins over the file); Support_Teams is no value
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -69,13 +70,13 @@ $definitions = @($Script:SelfXPolicyDefinitions)
 $names = @($definitions | ForEach-Object { $_.Name })
 Assert-True (@($names | Sort-Object -Unique).Count -eq $names.Count) 'list: every name once'
 Assert-True ($names.Count -eq 58) "list: 58 values (got $($names.Count)); a new value needs the ADMX, both language files and the documentation"
-Assert-True (@($definitions | Where-Object { $_.Kind -notin 'Bool', 'Number', 'Text', 'Choice', 'Mail', 'Url', 'Teams', 'Phone', 'Color', 'Time' }).Count -eq 0) 'list: only known kinds'
+Assert-True (@($definitions | Where-Object { $_.Kind -notin 'Bool', 'Number', 'Text', 'Choice', 'Mail', 'Url', 'Phone', 'Color', 'Time' }).Count -eq 0) 'list: only known kinds'
 Assert-True (@($definitions | Where-Object { $_.Target -notin 'Tool', 'Health', 'Network', 'Own' }).Count -eq 0) 'list: only known targets'
 foreach ($forbidden in $Script:SelfXPolicyForbiddenNames) { Assert-True ($names -cnotcontains $forbidden) "list: $forbidden is never a policy" }
 Assert-True (@($names | Where-Object { $_ -match '^(Brand_Logo|Brand_Icon|Shortcut_|Service_|Link_|SystemInfo_Internet_)' }).Count -eq 0) 'list: no path, picture, shortcut, service setting, catalogue link or network target'
 Assert-True (@($definitions | Where-Object { $_.Name -like 'TerminalServer_*' -and $_.Name -ne 'TerminalServer_Support_Mail' -and ((@($_.Choices) -join ',') -cne 'Off') }).Count -eq 0) 'list: a terminal server setting of a policy can only be Off (it never allows more)'
 Assert-True (@($definitions | Where-Object { $_.Kind -eq 'Number' -and -not ($_.Min -ge 0 -and $_.Max -gt $_.Min) }).Count -eq 0) 'list: every number has a range'
-Assert-True (@($definitions | Where-Object { $_.Kind -in 'Text', 'Url', 'Teams' -and -not ($_.ContainsKey('Length') -and $_['Length'] -gt 0) }).Count -eq 0) 'list: every text has a length'
+Assert-True (@($definitions | Where-Object { $_.Kind -in 'Text', 'Url' -and -not ($_.ContainsKey('Length') -and $_['Length'] -gt 0) }).Count -eq 0) 'list: every text has a length'
 $tool = Read-TestXml (Join-Path $sources 'Tool_Config.xml')
 foreach ($definition in @($definitions | Where-Object { $_.Target -eq 'Tool' })) {
 	Assert-True ($null -ne $tool.SelectSingleNode("/GUI_Config/$($definition.Name)")) "list: $($definition.Name) is an element of the delivered Tool_Config.xml"
@@ -92,6 +93,17 @@ $languages = @(Get-ChildItem -LiteralPath (Join-Path $sources 'Languages') -Filt
 Assert-True ((@($Script:SelfXPolicyLanguages | Where-Object { $_ -ne 'Auto' } | Sort-Object) -join ',') -ceq ($languages -join ',')) 'list: the languages are Auto and the bundled language files'
 $ticketText = [IO.File]::ReadAllText((Join-Path $sources 'TicketMail.ps1'))
 Assert-True ($ticketText.Contains("'" + $Script:SelfXPolicyMailPattern + "'")) 'list: the address rule is the one of Test-SelfXTicketAddress'
+# F3: the agent ID comes only from the package; a policy can only switch the agent off. The old policy Support_Teams is gone.
+$agentDefinition = Get-SelfXPolicyDefinition 'Support_Agent'
+Assert-True ((@($agentDefinition.Choices) -join ',') -ceq 'Off' -and $agentDefinition.Target -ceq 'Tool') 'list: Support_Agent can only be Off'
+Assert-True ($null -eq (Get-SelfXPolicyDefinition 'Support_Teams')) 'list: Support_Teams is no policy value any more'
+. (Join-Path $sources 'SupportLinks.ps1')
+foreach ($agentCase in @(@{ Values = @{}; State = 'Ok' }, @{ Values = @{ Support_Agent = 'Off' }; State = 'Off' })) {
+	$agentFile = New-Object System.Xml.XmlDocument
+	$agentFile.LoadXml('<GUI_Config><Support_Agent>P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-00000000abCD</Support_Agent></GUI_Config>')
+	$null = Add-SelfXPolicyToConfig -Document $agentFile -File 'Tool_Config.xml' -Policy (New-TestPolicy $agentCase.Values)
+	Assert-True ((Get-SelfXSupportAgent -Mode 'Client' -Value $agentFile.GUI_Config.Support_Agent).State -ceq $agentCase.State) "Support_Agent: the ID of the package with $($agentCase.Values.Count) policy value(s) = $($agentCase.State)"
+}
 $policyBytes = [IO.File]::ReadAllBytes((Join-Path $sources 'SelfXPolicy.ps1'))
 Assert-True (@($policyBytes | Where-Object { $_ -gt 127 }).Count -eq 0) 'SelfXPolicy.ps1 is plain ASCII (Windows PowerShell 5.1 reads a file without byte order mark in the ANSI code page)'
 Assert-True ($tool.SelectSingleNode('/GUI_Config/Tool_Language').InnerText -ceq 'Auto') 'Tool_Config.xml: the delivered language is Auto (Windows display language)'
@@ -113,8 +125,8 @@ $cases = @(
 	@('Copilot_Url', 'https://copilot.cloud.microsoft', 'String', $true, 'https://copilot.cloud.microsoft'), @('Copilot_Url', 'http://copilot.cloud.microsoft', 'String', $false, $null),
 	@('Copilot_Url', 'https://user:pw@example.com/', 'String', $false, $null), @('Copilot_Url', ('https://example.com/' + ('a' * 481)), 'String', $false, $null),
 	@('Copilot_Url', 'file:///C:/Windows', 'String', $false, $null), @('Wiki_Url', 'https://wiki.example.com/a b', 'String', $false, $null),
-	@('Support_Teams', 'support@example.com', 'String', $true, 'support@example.com'), @('Support_Teams', 'https://teams.microsoft.com/l/chat/0/0?users=a@example.com', 'String', $true, 'https://teams.microsoft.com/l/chat/0/0?users=a@example.com'),
-	@('Support_Teams', 'msteams:/l/chat', 'String', $false, $null),
+	@('Support_Agent', 'Off', 'String', $true, 'Off'), @('Support_Agent', 'off', 'String', $true, 'Off'), @('Support_Agent', 'On', 'String', $false, $null), @('Support_Agent', '', 'String', $false, $null), @('Support_Agent', 0, 'DWord', $false, $null),
+	@('Support_Agent', 'P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-00000000abCD', 'String', $false, $null), @('Support_Agent', 'https://m365.cloud.microsoft/chat/agent/P_1.2', 'String', $false, $null),
 	@('Support_Phone_number', '+49 (0)2151 12-34', 'String', $true, '+49 (0)2151 12-34'), @('Support_Phone_number', '12', 'String', $false, $null), @('Support_Phone_number', 'call me', 'String', $false, $null),
 	@('Brand_Accent_Color', '#E20074', 'String', $true, '#E20074'), @('Brand_Accent_Color', 'E20074', 'String', $false, $null), @('Brand_Accent_Color', '#E2007', 'String', $false, $null),
 	@('DebugUntilUtc', '2026-12-06T18:00:00Z', 'String', $true, '2026-12-06T18:00:00Z'), @('DebugUntilUtc', '2026-12-06 18:00', 'String', $false, $null)
@@ -175,6 +187,12 @@ try {
 	Assert-True (@($policy.Problems | Where-Object { $_ -match '^Service_FileCheck is not a value of SelfX' }).Count -eq 1 -and @($policy.Problems | Where-Object { $_ -match '^Copilot_Url is ignored' }).Count -eq 1) "read: dropped values are named once ($(@($policy.Problems) -join ' / '))"
 	Assert-True (-not ((@($policy.Problems) -join ' ').Contains('insecure') -or (@($policy.Problems) -join ' ').Contains('Audit') -or (@($policy.Problems) -join ' ').Contains('x.png'))) 'read: a problem never names the value'
 	Assert-True ((@($policy.Blocked) -join ',') -ceq 'D_Defender_QuickScan') "read: BlockedActions once each (also in another case: the first written form stays), an entry that is not an Id is dropped ($(@($policy.Blocked) -join ','))"
+	Reset-TestKey -Values @{ Support_Agent = @('P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-00000000abCD', 'String'); Support_Teams = @('team@example.com', 'String') }
+	$policy = Read-TestPolicy
+	$agentProblems = @($policy.Problems) -join ' '
+	Assert-True ($policy.State -ceq 'Applied' -and $policy.Values.Count -eq 0 -and $agentProblems -match 'Support_Agent is ignored' -and $agentProblems -match 'Support_Teams is not a value of SelfX' -and $agentProblems -notmatch 'P_1111|team@') "read: an agent ID and a left-over Support_Teams in the policy are dropped and named without the value ($agentProblems)"
+	Reset-TestKey -Values @{ Support_Agent = @('Off', 'String') }
+	Assert-True ((Read-TestPolicy).Values['Support_Agent'] -ceq 'Off') 'read: Support_Agent Off is applied'
 	Reset-TestKey -Blocked @(1..205 | ForEach-Object { "Id_$_" })
 	$policy = Read-TestPolicy
 	Assert-True (@($policy.Blocked).Count -eq 200 -and @($policy.Problems | Where-Object { $_ -match 'more than 200' }).Count -eq 1) 'read: at most 200 blocked actions'

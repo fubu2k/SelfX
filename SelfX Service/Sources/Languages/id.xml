@@ -63,6 +63,7 @@
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
+	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -271,9 +272,11 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<Policy_Managed_Setting>Dikelola oleh organisasi Anda.</Policy_Managed_Setting>
 		<Support_Intro_Text>Kami siap membantu Anda. Anda dapat menghubungi kami melalui:</Support_Intro_Text>
 		<Support_Hours_Label>Jam dukungan</Support_Hours_Label>
-		<Support_Teams_Label>Obrolan Teams</Support_Teams_Label>
+		<Support_Agent_Label>Agen dukungan</Support_Agent_Label>
+		<Support_Agent_Text>Saya membuka agen dukungan, sebuah asisten otomatis. Agen ini menerima permintaan Anda dan meneruskannya ke tim dukungan. Setelah itu, tim dukungan menghubungi Anda.</Support_Agent_Text>
 		<Support_Website_Label>Situs web / sistem tiket</Support_Website_Label>
-		<Support_Teams_Button>Mulai obrolan</Support_Teams_Button>
+		<Support_Agent_Button>Buka agen</Support_Agent_Button>
+		<Support_Agent_Failed>Saya tidak dapat membuka agen dukungan. Silakan hubungi tim dukungan dengan cara lain.</Support_Agent_Failed>
 		<Support_Website_Button>Buka</Support_Website_Button>
 		<Support_Mail_Button>Tulis email</Support_Mail_Button>
 		<Support_None_Text>Tidak ada detail kontak yang dikonfigurasi. Silakan hubungi departemen TI Anda.</Support_None_Text>

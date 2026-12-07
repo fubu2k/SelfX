@@ -7,7 +7,7 @@
 	language file is taken from Wizard.en.xml. Test-SelfXPackageWizard.ps1 checks that every file uses known Ids and
 	the same placeholders.
 -->
-<Wizard_Language Culture="en" Name="English" Version="1.26.0">
+<Wizard_Language Culture="en" Name="English" Version="1.27.0">
 	<T Id="title">SelfX package wizard</T>
 	<T Id="intro">This wizard asks a few questions, writes your settings into a copy of the package and builds the Intune package. Your repository files are not changed. Press Enter to accept the value in brackets. Every question has a recommendation.</T>
 	<T Id="rec">Recommendation: </T>
@@ -58,8 +58,8 @@
 	<T Id="SupportHours.rec">For example Mon-Fri 08:00-17:00.</T>
 	<T Id="SupportWebsite.ask">Support website or ticket portal (https://, empty = hide)</T>
 	<T Id="SupportWebsite.rec">Enter your self-service portal if you have one. Only https:// addresses are accepted.</T>
-	<T Id="SupportTeams.ask">Teams contact (address of a shared account or https:// link, empty = hide)</T>
-	<T Id="SupportTeams.rec">Optional. Leave it empty if the Service Desk is not reachable in Teams.</T>
+	<T Id="SupportAgent.ask">Support agent: agent ID (empty = no agent)</T>
+	<T Id="SupportAgent.rec">Optional. Leave it empty if you have no support agent. SelfX only opens the agent and sends it nothing.</T>
 	<T Id="LogoPath.ask">Path of your logo file (png, jpg or ico, at most 2 MB, empty = no logo)</T>
 	<T Id="LogoPath.rec">A transparent PNG, about 400 x 120 pixels, looks good in the light and the dark design.</T>
 	<T Id="UiAccent.ask">Color variant of SelfX: Pink or Blue</T>
@@ -330,7 +330,7 @@
 	<T Id="gui.kind.text">Up to {0} characters, no line breaks.</T>
 	<T Id="gui.kind.mail">Enter one plain e-mail address, for example support@contoso.example.</T>
 	<T Id="gui.kind.url">Enter an address that starts with https:// and has no user name.</T>
-	<T Id="gui.kind.teams">Enter an e-mail address or an https:// link.</T>
+	<T Id="gui.kind.agent">Enter an agent ID such as P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-000000000000, or leave the field empty.</T>
 	<T Id="gui.kind.guid">Enter a GUID such as 12345678-1234-1234-1234-123456789abc, or leave the field empty.</T>
 	<T Id="gui.kind.phone">Only digits and + ( ) . / - and spaces, 3 to 30 characters.</T>
 	<T Id="gui.kind.color">Enter a color as #RRGGBB, for example #0072BC, or leave the field empty.</T>
@@ -489,10 +489,10 @@
 	<T Id="SupportWebsite.help.where">In the help window as a row with a button. The wizard accepts only addresses with the secure prefix (https), without a user name or password.</T>
 	<T Id="SupportWebsite.help.example">The address of your self-service portal, for example support.contoso.example (write the secure prefix in front of it).</T>
 	<T Id="SupportWebsite.help.empty">The row is not shown.</T>
-	<T Id="SupportTeams.help.for">A Teams contact for your support: a shared account, or a Teams link.</T>
-	<T Id="SupportTeams.help.where">In the help window as a row with a button that opens the chat. If the value is no plain address and no secure link, the row is shown without a button.</T>
-	<T Id="SupportTeams.help.example">servicedesk@example.com (a shared account)</T>
-	<T Id="SupportTeams.help.empty">The row is not shown. Leave it empty if the service desk is not reachable in Teams.</T>
+	<T Id="SupportAgent.help.for">A support agent that the user can open from the help window. The agent takes the request and passes it on to your admin group. An admin then contacts the user. You set this up in the agent, not in SelfX. Enter only the agent ID: SelfX builds the link itself.</T>
+	<T Id="SupportAgent.help.where">In the help window as a row with the button Open agent. To find the ID, open the agent in Microsoft 365 Copilot in the browser. The ID is the part of the address after /chat/agent/. Copy it unchanged. The agent must be published and shared with your users. SelfX cannot check that.</T>
+	<T Id="SupportAgent.help.example">P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-000000000000 (use the ID of your own agent).</T>
+	<T Id="SupportAgent.help.empty">The row is not shown. This is the default.</T>
 	<T Id="LogoPath.help.for">Your company logo. The wizard checks the file, copies it into the package and points the setting Brand_Logo to the copy.</T>
 	<T Id="LogoPath.help.where">In the navigation bar of the SelfX window. Every user sees it.</T>
 	<T Id="LogoPath.help.example">A PNG file with your logo, up to 2 MB. PNG, JPG and ICO files are accepted if the file content matches the extension.</T>
@@ -748,7 +748,7 @@
 	<T Id="ShowSupportPhone.label">Show phone numbers</T>
 	<T Id="SupportHours.label">Support hours</T>
 	<T Id="SupportWebsite.label">Support website</T>
-	<T Id="SupportTeams.label">Support in Teams</T>
+	<T Id="SupportAgent.label">Support agent (agent ID)</T>
 	<T Id="LogoPath.label">Company logo</T>
 	<T Id="UiAccent.label">Color variant</T>
 	<T Id="AccentColor.label">Company color</T>
@@ -792,6 +792,7 @@
 	<T Id="err.url">an https:// address without user name</T>
 	<T Id="err.timestamp">an http:// or https:// address without user name, up to {0} characters</T>
 	<T Id="err.guid">a GUID such as 12345678-1234-1234-1234-123456789abc</T>
+	<T Id="err.agent">an agent ID such as P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-000000000000</T>
 	<T Id="err.phone">digits and + ( ) . / - only</T>
 	<T Id="err.culture">a culture such as de, en, fr-CH or Auto</T>
 	<T Id="err.tag">letters, digits . _ - up to 20 characters</T>
@@ -841,6 +842,7 @@
 	<T Id="err.targets.max">At most {0} network targets are possible in total: {1} own targets plus the delivered Microsoft targets.</T>
 	<T Id="err.targets.duplicate">The label '{0}' is used twice.</T>
 	<T Id="err.retired">The answer file uses the support units of an earlier wizard ({0}). Write the mailboxes as 'Assignments' instead: one entry per group tag or OU with Kind (GroupTag or OU), Value, optional Category, Mail (required) and optional Cc, Phone, Hours. A category alone is no assignment.</T>
+	<T Id="err.retired.teams">The answer file holds a Teams contact ('SupportTeams') of an earlier version. SelfX opens no Teams chat any more. Delete the line 'SupportTeams'. For a support agent, enter its agent ID as 'SupportAgent'.</T>
 	<T Id="err.answerfile.missing">Answer file not found: {0}</T>
 	<T Id="err.answerfile.json">The answer file is not valid JSON (line {0}). Check the brackets, commas and quotation marks there.</T>
 	<T Id="err.answerfile.json.noline">The answer file is not valid JSON. Check the brackets, commas and quotation marks.</T>

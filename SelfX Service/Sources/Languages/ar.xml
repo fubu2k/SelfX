@@ -63,6 +63,7 @@
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
+	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -271,9 +272,11 @@
 		<Policy_Managed_Setting>تديره مؤسستك.</Policy_Managed_Setting>
 		<Support_Intro_Text>يسعدنا مساعدتك. يمكنك التواصل معنا كما يلي:</Support_Intro_Text>
 		<Support_Hours_Label>ساعات الدعم</Support_Hours_Label>
-		<Support_Teams_Label>دردشة Teams</Support_Teams_Label>
+		<Support_Agent_Label>وكيل الدعم</Support_Agent_Label>
+		<Support_Agent_Text>أفتح وكيل الدعم، وهو مساعد آلي. يستقبل طلبك وينقله إلى فريق الدعم. بعد ذلك يتواصل معك فريق الدعم.</Support_Agent_Text>
 		<Support_Website_Label>الموقع / نظام التذاكر</Support_Website_Label>
-		<Support_Teams_Button>بدء الدردشة</Support_Teams_Button>
+		<Support_Agent_Button>فتح الوكيل</Support_Agent_Button>
+		<Support_Agent_Failed>لم أتمكن من فتح وكيل الدعم. يرجى التواصل مع فريق الدعم بطريقة أخرى.</Support_Agent_Failed>
 		<Support_Website_Button>فتح</Support_Website_Button>
 		<Support_Mail_Button>كتابة بريد إلكتروني</Support_Mail_Button>
 		<Support_None_Text>لم يتم تكوين بيانات اتصال. يرجى الاتصال بقسم تكنولوجيا المعلومات.</Support_None_Text>

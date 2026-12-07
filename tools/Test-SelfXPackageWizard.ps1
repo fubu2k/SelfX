@@ -17,7 +17,8 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.45.0
+    Version : 1.46.0
+    History : 1.46.0 (2026-12-07, fubu2k) F3: question SupportAgent (agent ID, the rule of Test-SelfXAgentId, only for Windows11); an empty SupportTeams in an answer file is skipped, a value is refused with its reason, without the value
     History : 1.45.0 (2026-12-06, fubu2k) F4/F55: New-SelfXPrivateFolder (protected rights from the first moment, an existing path is refused), Test-SelfXPrivateTree (private tree, a Users write rule on a file, a junction below it), Remove-SelfXTreeNoLink (a junction below the tree is removed and its target stays, a read-only file, a missing folder, a file, a relative path) and Remove-WizardFolder (a tree that Users may change stays, a warning names it); the wizard creates the work folder private and has no Remove-Item -Recurse (static)
     History : 1.44.0 (2026-12-05, fubu2k) R7: the fake payload lists every part of the service (folder Service\SelfXService) in SelfX.Binaries.json; a changed part and a part that the manifest does not list are refused
     History : 1.43.0 (2026-12-05, fubu2k) licence texts in every package: the full package has the nine licence texts in App\Licenses, the configuration package has them in Licenses at the top (same content as the payload) and Install.ps1 -ConfigOnly knows the same names; a payload without a licence text (file and list entry removed) is refused; Convert-SelfXPackageToConfigOnly refuses a missing, an unexpected or a sub folder entry in App\Licenses and a folder Licenses at the top
@@ -351,7 +352,12 @@ try {
     Assert-Throws { ConvertTo-WizardValue -Kind 'url' -Value 'https://user:pw@example.com' } 'url rejects user info'
     Assert-Throws { ConvertTo-WizardValue -Kind 'url' -Value 'javascript:alert(1)' } 'url rejects javascript'
     Assert ((ConvertTo-WizardValue -Kind 'url' -Value 'https://support.example.com/x') -eq 'https://support.example.com/x') 'url https ok'
-    Assert ((ConvertTo-WizardValue -Kind 'teams' -Value 'team@example.com') -eq 'team@example.com') 'teams accepts mail'
+    Assert ((ConvertTo-WizardValue -Kind 'agent' -Value ' P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-00000000abCD ') -ceq 'P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-00000000abCD' -and (ConvertTo-WizardValue -Kind 'agent' -Value '') -eq '') 'agent: an agent ID stays as it is, empty is allowed'
+    foreach ($badAgent in 'team@example.com', 'https://m365.cloud.microsoft/chat/agent/P_1.2', 'P_1', 'P_1.2/..', 'P_1.2?q=x', 'P_1.2#x', 'P_1.2%0A', 'P_1 .2', '{P_1.2}', 'javascript:alert(1)', ('P_' + [char]0x0661 + '.2'), 'Off') {
+        Assert-Throws { ConvertTo-WizardValue -Kind 'agent' -Value $badAgent } "agent rejects '$badAgent'"
+    }
+    $linksFile = @((Join-Path (Split-Path -Parent $WizardFolder) '..\SelfX Service\Sources\SupportLinks.ps1'))[0]
+    Assert ([IO.File]::ReadAllText($linksFile).Contains("'" + $script:AgentIdPattern + "'")) 'agent: the rule is the one of Test-SelfXAgentId (SupportLinks.ps1)'
     Assert-Throws { ConvertTo-WizardValue -Kind 'color' -Value 'red' } 'color rejects names'
     Assert ((ConvertTo-WizardValue -Kind 'color' -Value '#e20074') -eq '#E20074') 'color normalized'
     Assert-Throws { ConvertTo-WizardValue -Kind 'tag' -Value 'a b' } 'subject tag rejects space'
@@ -459,6 +465,26 @@ Assert-Throws { Test-WizardNetworkTargets -Targets @([pscustomobject]@{ Label = 
     Assert ($disturbQuestion.Count -eq 1 -and $disturbQuestion[0].Kind -eq 'bool' -and $disturbQuestion[0].Default -eq $true -and $null -eq $disturbQuestion[0].When) 'DisturbWarning: one yes/no question, default yes, always asked'
     Assert ((Get-WizardToolConfigValues -A @{ DisturbWarning = $false }).Disturb_Warning -eq $false -and (Get-WizardToolConfigValues -A @{ DisturbWarning = $true }).Disturb_Warning -eq $true) 'DisturbWarning: the answer is written as Disturb_Warning'
     Assert ((Get-WizardToolConfigValues -A @{}).Disturb_Warning -eq $true) 'DisturbWarning: an answer file without it keeps the hint on'
+    # F3: support agent: optional, only for Windows11 (never offered on a terminal server), no question about Teams.
+    $agentQuestion = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'SupportAgent' })
+    Assert ($agentQuestion.Count -eq 1 -and $agentQuestion[0].Kind -eq 'agent' -and $agentQuestion[0].Default -eq '' -and -not $agentQuestion[0].Required -and ((@($agentQuestion[0].Settings) -join ',') -ceq 'Support_Agent')) 'SupportAgent: one optional agent ID, empty by default, writes Support_Agent'
+    Assert ((& $agentQuestion[0].When @{ TargetOS = 'Windows11' }) -eq $true -and (& $agentQuestion[0].When @{ TargetOS = 'WindowsServer' }) -eq $false) 'SupportAgent: asked for Windows11 only'
+    Assert ((Get-WizardToolConfigValues -A @{}).Support_Agent -ceq '' -and -not (Get-WizardToolConfigValues -A @{}).Contains('Support_Teams')) 'SupportAgent: no answer keeps the agent off; Support_Teams is not written'
+    foreach ($cultureName in 'en', 'de') {
+        $agentTexts = Read-WizardTextFile -Path (Join-Path $WizardFolder "Wizard.$cultureName.xml")
+        Assert (@($agentTexts.Keys | Where-Object { $_ -like 'SupportTeams.*' -or $_ -eq 'gui.kind.teams' }).Count -eq 0 -and "$($agentTexts['SupportAgent.help.where'])" -match '/chat/agent/') "${cultureName}: the texts of SupportAgent say where the ID is; no text of SupportTeams is left"
+        Initialize-WizardTexts -Folder $WizardFolder -Culture $cultureName
+        foreach ($oldTeams in 'team@contoso.example', 'https://teams.microsoft.com/l/chat/0/0?users=team@contoso.example', $false, 0) {
+            $teamsMessage = ''; try { Assert-WizardNoRetiredAnswers -Source @{ OrgName = 'Contoso'; SupportTeams = $oldTeams } } catch { $teamsMessage = "$($_.Exception.Message)" }
+            Assert ($teamsMessage -ceq $agentTexts['err.retired.teams'] -and $teamsMessage -match 'SupportAgent' -and $teamsMessage -notmatch 'team@') "${cultureName}: an answer file with SupportTeams '$oldTeams' is refused with the reason, without the value"
+        }
+    }
+    foreach ($emptyTeams in '', '   ', $null) {
+        $teamsSource = @{ OrgName = 'Contoso'; SupportTeams = $emptyTeams }
+        Assert-WizardNoRetiredAnswers -Source $teamsSource
+        Assert (-not $teamsSource.ContainsKey('SupportTeams') -and $teamsSource.Count -eq 1) "an empty SupportTeams ('$emptyTeams') of an earlier answer file is taken out, the other answers stay"
+    }
+    Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
     # R4: phone numbers in the help window (Show_Support_Phone), asked on every package right after the phone number.
     $phoneQuestion = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'ShowSupportPhone' })
     Assert ($phoneQuestion.Count -eq 1 -and $phoneQuestion[0].Kind -eq 'bool' -and $phoneQuestion[0].Default -eq $true -and $null -eq $phoneQuestion[0].When -and $phoneQuestion[0].File -eq 'Tool_Config.xml' -and ((@($phoneQuestion[0].Settings) -join ',') -ceq 'Show_Support_Phone')) 'ShowSupportPhone: one yes/no question, default yes, always asked, writes Show_Support_Phone'
@@ -823,7 +849,7 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     $answers = [ordered]@{
         WizardLanguage = 'de'; ToolLanguage = 'Auto'; ShowLanguageSetting = $true; OrgName = 'Contoso <&> Test'; ToolName = 'SelfX'
         SupportMail = 'it-support@contoso.example'; SupportPhone = '+49 30 1234'; SupportHours = 'Mo.-Fr. 08:00-17:00'
-        SupportWebsite = 'https://support.contoso.example'; SupportTeams = ''; LogoPath = $logo; AccentColor = '#e20074'
+        SupportWebsite = 'https://support.contoso.example'; SupportAgent = ''; LogoPath = $logo; AccentColor = '#e20074'
         TicketEnabled = $true; TicketMail = 'servicedesk@contoso.example'; TicketSubjectTag = 'SelfX'; MultiOrg = $true
         Assignments = @(
             [ordered]@{ Kind = 'GroupTag'; Value = 'DE-IT1-BER'; Category = ''; Mail = 'it-berlin@contoso.example'; Cc = ''; Phone = '+49 30 5555'; Hours = 'Mo.-Fr. <08-16> & Sa.' },
@@ -870,6 +896,23 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     Assert ($g.Disturb_Warning -eq 'True') 'Tool_Config: Disturb_Warning True (default of the question)'
     Assert ($g.Provider_Name -eq 'Contoso <IT> & Co' -and $g.Provider_Url -eq 'https://it.contoso.example') 'Tool_Config: publisher (escaped, read back unchanged)'
     Assert ($g.Show_Support_Phone -eq 'True' -and $g.Support_Phone_number -eq '+49 30 1234') 'Tool_Config: an answer file without ShowSupportPhone keeps Show_Support_Phone True'
+    Assert ($g.Support_Agent -eq '' -and $null -eq $g.SelectSingleNode('Support_Teams')) 'Tool_Config: an empty SupportAgent keeps the agent off, no Support_Teams'
+    # F3: an agent ID is written unchanged; a wrong ID and a value in the old SupportTeams stop the build before anything is written, without the value; an empty SupportTeams is skipped.
+    $agentIndex = 0
+    foreach ($agentCase in @(@('SupportAgent', 'P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-00000000abCD', 0), @('SupportAgent', 'team@contoso.example', 1), @('SupportTeams', 'team@contoso.example', 1), @('SupportTeams', '', 0))) {
+        $agentAnswers = @{}; foreach ($key in $answers.Keys) { $agentAnswers[$key] = $answers[$key] }
+        $agentAnswers[$agentCase[0]] = $agentCase[1]
+        $agentOut = Join-Path $work "out-agent-$agentIndex"; $agentIndex++
+        $agentRun = Invoke-Wizard -Answers $agentAnswers -Folder $agentOut
+        $agentConfig = Join-Path $agentOut 'package\Config\Tool_Config.xml'
+        Assert ($agentRun.Exit -eq $agentCase[2] -and ($agentCase[2] -eq 0 -or "$($agentRun.Output)" -notmatch 'team@contoso')) "$($agentCase[0]) '$($agentCase[1])' in an answer file: exit code $($agentCase[2]), the value is not repeated"
+        if ($agentCase[2] -eq 0) {
+            $agentCfg = New-Object Xml.XmlDocument; $agentCfg.XmlResolver = $null; $agentCfg.Load($agentConfig)
+            Assert ($agentCfg.GUI_Config.Support_Agent -ceq $agentCase[1] -and $null -eq $agentCfg.GUI_Config.SelectSingleNode('Support_Teams')) "Tool_Config: $($agentCase[0]) '$($agentCase[1])' gives the agent ID '$($agentCase[1])' and no Support_Teams"
+            Assert ((Get-Content -LiteralPath (Join-Path $agentOut $script:AnswersName) -Raw) -notmatch 'SupportTeams') 'the new answer file has no SupportTeams'
+        }
+        else { Assert (-not (Test-Path -LiteralPath $agentConfig)) "$($agentCase[0]) '$($agentCase[1])': nothing is written" }
+    }
     # R4: ShowSupportPhone no in an answer file writes False and keeps the number; another value stops the build before anything is written.
     $phoneOffAnswers = @{}; foreach ($key in $answers.Keys) { $phoneOffAnswers[$key] = $answers[$key] }
     $phoneOffAnswers.ShowSupportPhone = $false

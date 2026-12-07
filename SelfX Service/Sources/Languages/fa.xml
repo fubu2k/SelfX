@@ -63,6 +63,7 @@
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
+	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -271,9 +272,11 @@
 		<Policy_Managed_Setting>سازمان شما آن را مدیریت می‌کند.</Policy_Managed_Setting>
 		<Support_Intro_Text>خوشحال می‌شویم کمک کنیم. از این راه‌ها با ما تماس بگیرید:</Support_Intro_Text>
 		<Support_Hours_Label>ساعات پشتیبانی</Support_Hours_Label>
-		<Support_Teams_Label>گفتگوی Teams</Support_Teams_Label>
+		<Support_Agent_Label>عامل پشتیبانی</Support_Agent_Label>
+		<Support_Agent_Text>من عامل پشتیبانی را باز می‌کنم که یک دستیار خودکار است. درخواست شما را دریافت می‌کند و به پشتیبانی می‌رساند. سپس پشتیبانی با شما تماس می‌گیرد.</Support_Agent_Text>
 		<Support_Website_Label>وب‌سایت / سامانه تیکت</Support_Website_Label>
-		<Support_Teams_Button>شروع گفتگو</Support_Teams_Button>
+		<Support_Agent_Button>باز کردن عامل</Support_Agent_Button>
+		<Support_Agent_Failed>نتوانستم عامل پشتیبانی را باز کنم. لطفاً از راه دیگری با پشتیبانی تماس بگیرید.</Support_Agent_Failed>
 		<Support_Website_Button>باز کردن</Support_Website_Button>
 		<Support_Mail_Button>نوشتن ایمیل</Support_Mail_Button>
 		<Support_None_Text>اطلاعات تماسی پیکربندی نشده است. لطفاً با بخش فناوری اطلاعات تماس بگیرید.</Support_None_Text>

@@ -64,6 +64,7 @@
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
+	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -272,9 +273,11 @@ Descripción del problema:</SessionReport_Mail_Body_Manual>
 		<Policy_Managed_Setting>Administrado por su organización.</Policy_Managed_Setting>
 		<Support_Intro_Text>Estaremos encantados de ayudarle. Puede contactarnos así:</Support_Intro_Text>
 		<Support_Hours_Label>Horario de soporte</Support_Hours_Label>
-		<Support_Teams_Label>Chat de Teams</Support_Teams_Label>
+		<Support_Agent_Label>Agente de soporte</Support_Agent_Label>
+		<Support_Agent_Text>Abro el agente de soporte, un asistente automático. Recoge su solicitud y la transmite al soporte. Después, el soporte se pone en contacto con usted.</Support_Agent_Text>
 		<Support_Website_Label>Sitio web / sistema de tickets</Support_Website_Label>
-		<Support_Teams_Button>Iniciar chat</Support_Teams_Button>
+		<Support_Agent_Button>Abrir agente</Support_Agent_Button>
+		<Support_Agent_Failed>No pude abrir el agente de soporte. Póngase en contacto con el soporte de otra forma.</Support_Agent_Failed>
 		<Support_Website_Button>Abrir</Support_Website_Button>
 		<Support_Mail_Button>Escribir correo</Support_Mail_Button>
 		<Support_None_Text>No hay datos de contacto configurados. Póngase en contacto con su departamento de TI.</Support_None_Text>

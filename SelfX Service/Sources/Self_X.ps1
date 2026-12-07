@@ -18,7 +18,7 @@
                             collected information is shown immediately from a per-user cache and updated
                             in the background. Copy and export include the status.
     Buttons are icons with explaining tooltips. A help dialog shows the support contacts (hours, phone,
-    mail, Teams chat, website / ticket system), the settings dialog switches the language, the theme and
+    mail, support agent, website / ticket system), the settings dialog switches the language, the theme and
     the tray icon.
 
     Everything is installed locally; the window works without any network connection.
@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.37
+    Version : 3.1.38
 
     History:
     Version  Date        Author               Change
@@ -338,6 +338,9 @@
                                               hint (also for Tab and screen readers)
                                               Every search (also with all words) uses only words with a letter or a digit (Get-SelfXSearchWords): a word of
                                               only signs or invisible characters fitted every solution; a search of only such words counts as empty
+    3.1.38   2026-12-07  fubu2k               F3: no Teams chat in the help window any more; a value in Support_Teams is ignored (one warning at the start).
+                                              New row "Support agent" (Support_Agent: ID of an agent in Microsoft 365 Copilot, off by default, never
+                                              on a terminal server): SelfX opens the agent and sends nothing; log lines without ID and link
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -687,6 +690,13 @@ foreach($Provider_Warning in $Provider.Warnings) { Write-SelfXLog $Provider_Warn
 # Company wiki (off by default): the button opens the configured https address in the web browser (SupportLinks.ps1)
 $Wiki = Get-SelfXWikiSettings -Enabled (Get-SelfXText "Wiki_Enabled" "False") -Url (Get-SelfXText "Wiki_Url" "") -Name (Get-SelfXText "Wiki_Name" "")
 foreach($Wiki_Warning in $Wiki.Warnings) { Write-SelfXLog $Wiki_Warning 'Warning' }
+# Support agent (off by default): SelfX builds the link from the agent ID and only opens it; nothing is sent or copied (SupportLinks.ps1).
+# Independent of Copilot_Enabled, which is about the text that SelfX prepares for Copilot Chat. A policy can only switch the agent off.
+$Support_Agent = Get-SelfXSupportAgent -Mode $Global:SelfX_Environment.Mode -Value (Get-SelfXText "Support_Agent" "")
+If($Support_Agent.State -ceq 'Invalid') { Write-SelfXLog 'Support_Agent is not the ID of an agent: the support agent is not offered.' 'Warning' }
+ElseIf($Support_Agent.State -ceq 'TerminalServer') { Write-SelfXLog 'Terminal server: the support agent is not offered (Support_Agent is ignored).' 'Warning' }
+# Setting of earlier versions: read only for this one warning at the start, never used and never logged.
+If(Get-SelfXText "Support_Teams" "") { Write-SelfXLog 'Support_Teams is ignored: SelfX opens no Teams chat any more. Remove the setting from Tool_Config.xml.' 'Warning' }
 # Hand-over to Copilot Chat (off by default): only an https address from the configuration is opened, the user pastes the text
 $Copilot_Url = (Get-SelfXText "Copilot_Url" "https://copilot.cloud.microsoft").Trim()
 # Availability from one place (CopilotPrompt.ps1): never on a terminal server (only mode Client), the text would describe a server for many
@@ -2669,6 +2679,32 @@ Function Invoke-SelfXHelpRemoteHelp
 				Write-SelfXLog "Remote help could not be started ($($_.Exception.GetType().Name))." 'Warning'
 				If(-not $Note) { return }
 				$Note.Text = Get-SelfXString 'Support_Remote_Failed' (Get-SelfXRemoteHelpName $Tool)
+				$Note.SetResourceReference([System.Windows.Controls.Control]::ForegroundProperty, 'ErrFg')
+				[System.Windows.Automation.AutomationProperties]::SetLiveSetting($Note, [System.Windows.Automation.AutomationLiveSetting]::Polite)
+				$Note.Visibility = 'Visible'
+				Send-SelfXLiveRegion $Note
+			}
+	}
+
+# Opens the support agent from the row of the help window: only the link that Get-SelfXSupportAgent built, nothing is sent or copied. Click
+# and failure are logged without the ID and the link: the ID is in the configuration, and logs go to the support. The message of Windows
+# would repeat the link, so a failure shows a fixed sentence in the row (error color, live region) and only its type goes to the log.
+Function Invoke-SelfXHelpAgent
+	{
+		param([string]$Uri, $Note)
+		$Safe_Uri = $(If(Test-SelfXSupportAgentUri $Uri) { Get-SelfXSafeUri $Uri } Else { $null })
+		If(-not $Safe_Uri) { Write-SelfXLog 'The support agent was not opened: the link is not the one of SelfX.' 'Warning'; return }
+		Write-SelfXLog 'Help window: the user opens the support agent.'
+		Try
+			{
+				Start-Process $Safe_Uri
+				If($Note) { $Note.Visibility = 'Collapsed' }
+			}
+		Catch
+			{
+				Write-SelfXLog "The support agent could not be opened ($($_.Exception.GetType().Name))." 'Warning'
+				If(-not $Note) { return }
+				$Note.Text = Get-SelfXString 'Support_Agent_Failed'
 				$Note.SetResourceReference([System.Windows.Controls.Control]::ForegroundProperty, 'ErrFg')
 				[System.Windows.Automation.AutomationProperties]::SetLiveSetting($Note, [System.Windows.Automation.AutomationLiveSetting]::Polite)
 				$Note.Visibility = 'Visible'
@@ -5911,14 +5947,14 @@ $SysInfo_MdmDiagnostics.Add_Click({
 If((Get-SelfXText "Show_SystemInfo_Intune_Actions" "True") -ne 'True') { $SysInfo_Actions.Visibility = 'Collapsed' }
 
 #******************************************************************************
-# Help and support dialog (hours, phone, mail, Teams chat, website / ticket system)
+# Help and support dialog (hours, phone, mail, support agent, website / ticket system)
 #******************************************************************************
 Function Open-SelfXUri
 	{
 		param([string]$Uri)
-		# Only https, a plain mailto address and the Teams chat link of SelfX are opened (SupportLinks.ps1).
+		# Only https and a plain mailto address are opened (SupportLinks.ps1).
 		$Safe_Uri = Get-SelfXSafeUri $Uri
-		If(-not $Safe_Uri) { Write-SelfXLog "A link was not opened: only https, mailto with one address and msteams chat links are allowed." 'Warning'; return }
+		If(-not $Safe_Uri) { Write-SelfXLog "A link was not opened: only https and mailto with one address are allowed." 'Warning'; return }
 		Try { Start-Process $Safe_Uri } Catch { $msgbar.SetDangerAlert($_.Exception.Message) }
 	}
 
@@ -6351,17 +6387,6 @@ Function Show-SelfXHelpDialog
 				$Mail_Uri = Get-SelfXSafeUri "mailto:$Mail"
 				If(-not $Mail_Uri) { Write-SelfXLog "The support e-mail is not one plain e-mail address; shown without a button." 'Warning' }
 			}
-		$Teams = Get-SelfXText "Support_Teams" ""
-		$Teams_Safe = $null
-		If($Teams)
-			{
-				# A user/channel address opens a chat; a full https link (e.g. a channel or a Teams app) is used as is.
-				If($Teams -match '^https://') { $Teams_Uri = $Teams }
-				ElseIf(Test-Path -LiteralPath 'Registry::HKEY_CLASSES_ROOT\msteams') { $Teams_Uri = 'msteams:/l/chat/0/0?users=' + [uri]::EscapeDataString($Teams) }
-				Else { $Teams_Uri = 'https://teams.microsoft.com/l/chat/0/0?users=' + [uri]::EscapeDataString($Teams) }
-				$Teams_Safe = Get-SelfXSafeUri $Teams_Uri
-				If(-not $Teams_Safe) { Write-SelfXLog "Support_Teams gives no valid link (https or a plain address); shown without a button." 'Warning' }
-			}
 		$Website = Get-SelfXText "Support_Website" ""
 		$Website_Uri = $null
 		If($Website)
@@ -6369,7 +6394,7 @@ Function Show-SelfXHelpDialog
 				$Website_Uri = ConvertTo-SelfXSupportWebUri $Website
 				If(-not $Website_Uri) { Write-SelfXLog "Support_Website is ignored: only https:// links are allowed." 'Warning' }
 			}
-		$Entries = @(Get-SelfXHelpEntries -TicketAvailable $Ticket_Available -CopilotAvailable $Copilot_Available -RemoteTool $Global:SelfX_RemoteHelp.Tool -Mail $Mail -MailUri $Mail_Uri -Phone $Contact.Phone -Hours $Contact.Hours -Teams $Teams -TeamsUri $Teams_Safe -Website $Website -WebsiteUri $Website_Uri)
+		$Entries = @(Get-SelfXHelpEntries -TicketAvailable $Ticket_Available -CopilotAvailable $Copilot_Available -RemoteTool $Global:SelfX_RemoteHelp.Tool -Mail $Mail -MailUri $Mail_Uri -Phone $Contact.Phone -Hours $Contact.Hours -AgentAvailable ($Support_Agent.State -ceq 'Ok') -Website $Website -WebsiteUri $Website_Uri)
 
 		# Remote help alone is no way to reach the support: without any other row the hint "no contact details" stays.
 		If(-not @($Entries | Where-Object { $_.Kind -cne 'Remote' }).Count)
@@ -6447,6 +6472,7 @@ Function Show-SelfXHelpDialog
 							'selfx:ticket' { Show-SelfXTicketDialog }
 							'selfx:copilot' { Show-SelfXCopilotDialog }
 							'selfx:remotehelp' { Invoke-SelfXHelpRemoteHelp -Note $this.Parent.FindName('Note') }
+							'selfx:agent' { Invoke-SelfXHelpAgent -Uri $Support_Agent.Uri -Note $this.Parent.FindName('Note') }
 							Default { Open-SelfXUri ([string]$this.Tag) } } })
 					}
 				If($Entry.Kind -ceq 'Remote') { Set-SelfXHelpRemoteRow -Row $Row -ButtonText "$($Entry.Button)" -Name (Get-SelfXRemoteHelpName $Global:SelfX_RemoteHelp.Tool) }
@@ -6499,14 +6525,15 @@ Function Set-SelfXHelpRemoteRow
 # Rows of the help window in a fixed order: 1. ticket (highlighted, the responsible address as a note below), 2. remote help (quiet line,
 # only when the tile is visible: -RemoteTool RemoteHelp or QuickAssist from Get-SelfXRemoteHelpOffer, '' = no row), 3. Copilot Chat,
 # then the quiet contacts: 4. hours, 5. phone, 6. e-mail (only without the ticket: with it the address is the note of the ticket row),
-# 7. Teams, 8. website. Empty values are left out. Kind = Ticket, Remote, Copilot or Contact. Uri = checked link (or selfx:ticket /
-# selfx:remotehelp / selfx:copilot); without it the row has no button. No WPF here (Test-UI.ps1).
+# 7. support agent (-AgentAvailable: only with a valid ID; the row has a sentence, never the ID), 8. website. Empty values are left out.
+# Kind = Ticket, Remote, Copilot or Contact. Uri = checked link (or selfx:ticket / selfx:remotehelp / selfx:copilot / selfx:agent);
+# without it the row has no button. No WPF here (Test-UI.ps1).
 Function Get-SelfXHelpEntries
 	{
 		param(
 			[bool]$TicketAvailable, [bool]$CopilotAvailable, [string]$RemoteTool,
 			[string]$Mail, [string]$MailUri, [string]$Phone, [string]$Hours,
-			[string]$Teams, [string]$TeamsUri, [string]$Website, [string]$WebsiteUri
+			[bool]$AgentAvailable, [string]$Website, [string]$WebsiteUri
 		)
 		$New = { param($Kind, $Glyph, $Label, $Value, $Button, $Uri, $Primary, $Note) [pscustomobject]@{ Kind = $Kind; Glyph = $Glyph; Label = $Label; Value = $Value; Button = $Button; Uri = $Uri; Primary = [bool]$Primary; Note = $Note } }
 		$List = New-Object System.Collections.Generic.List[object]
@@ -6522,7 +6549,7 @@ Function Get-SelfXHelpEntries
 		If("$Hours".Trim()) { $List.Add((& $New 'Contact' 0xE823 (Get-SelfXString 'Support_Hours_Label') "$Hours".Trim() '' '' $False '')) }
 		If("$Phone".Trim()) { $List.Add((& $New 'Contact' 0xE717 (Get-SelfXString 'Support_Phone_Label') "$Phone".Trim() '' '' $False '')) }
 		If("$Mail".Trim() -and -not $TicketAvailable) { $List.Add((& $New 'Contact' 0xE715 (Get-SelfXString 'Support_Mail_Label') "$Mail".Trim() (Get-SelfXString 'Support_Mail_Button') $MailUri $False '')) }
-		If("$Teams".Trim()) { $List.Add((& $New 'Contact' 0xE8BD (Get-SelfXString 'Support_Teams_Label') "$Teams".Trim() (Get-SelfXString 'Support_Teams_Button') $TeamsUri $False '')) }
+		If($AgentAvailable) { $List.Add((& $New 'Contact' 0xE8BD (Get-SelfXString 'Support_Agent_Label') (Get-SelfXString 'Support_Agent_Text') (Get-SelfXString 'Support_Agent_Button') 'selfx:agent' $False '')) }
 		If("$Website".Trim() -and $WebsiteUri) { $List.Add((& $New 'Contact' 0xE774 (Get-SelfXString 'Support_Website_Label') "$Website".Trim() (Get-SelfXString 'Support_Website_Button') $WebsiteUri $False '')) }
 		# Plain output (no leading comma): the caller collects the rows with @().
 		return $List.ToArray()

@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.20
+    Version: 3.1.21
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -129,6 +129,8 @@
     3.1.20 2026-12-06  fubu2k          F7: hint of the search for some words in a drawn window at 200 % text size (German, French): the pointer to
                                        the device status above the hint (position and order for screen readers), names, live regions, help
                                        button, wrapping, no pointer without a device status, the focus stays in the search field
+    3.1.21 2026-12-07  fubu2k          F3: support agent in the help window instead of the Teams chat: row only when it is available, no ID in a text,
+                                       start with a mock (link, log lines without ID and link, failure in the row as a live region).
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1810,13 +1812,13 @@ try {
     . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXRemoteHelpName')))
     . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXHelpEntries')))
     $order = { param($list) (@($list) | ForEach-Object { $e = $_; switch ("$($e.Uri)") { 'selfx:ticket' { 'Ticket' } 'selfx:copilot' { 'Copilot' } default { [string][char]$e.Glyph } } }) -join ',' }
-    $all = @{ Mail = 'it1@example.com'; MailUri = 'mailto:it1@example.com'; Phone = '+1 555 0101'; Hours = 'Mon-Fri 08-17'; Teams = 'team@example.com'; TeamsUri = 'msteams:/l/chat/0/0?users=team%40example.com'; Website = 'https://support.example.com'; WebsiteUri = 'https://support.example.com/' }
+    $all = @{ Mail = 'it1@example.com'; MailUri = 'mailto:it1@example.com'; Phone = '+1 555 0101'; Hours = 'Mon-Fri 08-17'; AgentAvailable = $true; Website = 'https://support.example.com'; WebsiteUri = 'https://support.example.com/' }
     $withTicket = @(Get-SelfXHelpEntries -TicketAvailable $true -CopilotAvailable $true @all)
-    Assert-Equal (& $order $withTicket) ('Ticket,Copilot,' + ([string][char]0xE823) + ',' + ([string][char]0xE717) + ',' + ([string][char]0xE8BD) + ',' + ([string][char]0xE774)) 'Help: ticket first, then Copilot, hours, phone, Teams, website; with the ticket no own e-mail row'
+    Assert-Equal (& $order $withTicket) ('Ticket,Copilot,' + ([string][char]0xE823) + ',' + ([string][char]0xE717) + ',' + ([string][char]0xE8BD) + ',' + ([string][char]0xE774)) 'Help: ticket first, then Copilot, hours, phone, support agent, website; with the ticket no own e-mail row'
     Assert-Equal "$($withTicket[0].Primary)|$(@($withTicket | Where-Object Primary).Count)" 'True|1' 'Help: only the ticket row is highlighted'
     Assert-Equal $withTicket[0].Note (Get-SelfXString 'Support_Responsible_Text' 'it1@example.com') 'Help: the responsible address is the note below the ticket'
     $withoutTicket = @(Get-SelfXHelpEntries -TicketAvailable $false -CopilotAvailable $false @all)
-    Assert-Equal (& $order $withoutTicket) (@(0xE823, 0xE717, 0xE715, 0xE8BD, 0xE774 | ForEach-Object { [string][char]$_ }) -join ',') 'Help without ticket: hours, phone, e-mail, Teams, website (as before)'
+    Assert-Equal (& $order $withoutTicket) (@(0xE823, 0xE717, 0xE715, 0xE8BD, 0xE774 | ForEach-Object { [string][char]$_ }) -join ',') 'Help without ticket: hours, phone, e-mail, support agent, website'
     Assert-Equal "$(@($withoutTicket | Where-Object Primary).Count)|$(@($withoutTicket | Where-Object Note).Count)" '0|0' 'Help without ticket: nothing highlighted, no note'
     $sparse = $all.Clone(); $sparse.Phone = ''; $sparse.Hours = '   '
     Assert-Equal @(Get-SelfXHelpEntries -TicketAvailable $false -CopilotAvailable $false @sparse | Where-Object { $_.Glyph -in 0xE717, 0xE823 }).Count 0 'Help: an empty phone and empty hours are not shown'
@@ -1827,6 +1829,16 @@ try {
     $badWeb = $all.Clone(); $badWeb.WebsiteUri = ''
     Assert-Equal @(Get-SelfXHelpEntries -TicketAvailable $false -CopilotAvailable $false @badWeb | Where-Object { $_.Glyph -eq 0xE774 }).Count 0 'Help: a website without a checked link is not shown'
     Assert-Equal @(Get-SelfXHelpEntries -TicketAvailable $false -CopilotAvailable $false).Count 0 'Help: nothing configured = no rows (the text Support_None_Text is shown)'
+    # F3: support agent: a fixed address, a label and a sentence of the language file; no row without it.
+    $agentRow = @($withTicket | Where-Object { $_.Uri -ceq 'selfx:agent' })
+    Assert-Equal "$($agentRow.Count)|$($agentRow[0].Kind)|$($agentRow[0].Primary)|$($agentRow[0].Label)|$($agentRow[0].Value)|$($agentRow[0].Button)" "1|Contact|False|$(Get-SelfXString 'Support_Agent_Label')|$(Get-SelfXString 'Support_Agent_Text')|$(Get-SelfXString 'Support_Agent_Button')" 'Help: the row of the support agent has label, sentence and button from the language file'
+    $noAgent = $all.Clone(); $noAgent.AgentAvailable = $false
+    Assert-Equal @(Get-SelfXHelpEntries -TicketAvailable $true -CopilotAvailable $true @noAgent | Where-Object { $_.Uri -ceq 'selfx:agent' -or $_.Glyph -eq 0xE8BD }).Count 0 'Help: without an available agent there is no row and no button'
+    foreach ($agentFile in @(Get-ChildItem -LiteralPath (Join-Path $sources 'Languages') -Filter '*.xml')) {
+        $agentXml = New-Object System.Xml.XmlDocument; $agentXml.XmlResolver = $null; $agentXml.Load($agentFile.FullName)
+        $agentTexts = @('Label', 'Text', 'Button', 'Failed' | ForEach-Object { "$($agentXml.SelectSingleNode("/SelfX_Language/UI/Support_Agent_$_").InnerText)".Trim() })
+        Assert-Equal "$(@($agentTexts | Where-Object { $_ }).Count)|$(($agentTexts -join ' ') -match 'Teams')|$($agentXml.SelectNodes('/SelfX_Language/UI/*[starts-with(local-name(), "Support_Teams")]').Count)" '4|False|0' "Help: $($agentFile.BaseName) has the four texts of the support agent without the word Teams"
+    }
     # --- Help window (26c-4): remote help as a quiet line below the ticket, contacts as quiet rows, kinds of the rows --------------
     $kinds = { param($list) (@($list) | ForEach-Object { $_.Kind }) -join ',' }
     Assert-Equal (& $kinds $withTicket) 'Ticket,Copilot,Contact,Contact,Contact,Contact' 'Help: kinds of the rows with the ticket (no remote help without a tool)'
@@ -1896,6 +1908,33 @@ try {
         $script:remoteThrows = $false
         Invoke-SelfXHelpRemoteHelp -Note $failNote -Tool 'QuickAssist'
         Assert-Equal "$($failNote.Visibility)" 'Collapsed' 'Help: a later start that works hides the sentence again'
+    }
+    # F3: the support agent is opened only through Invoke-SelfXHelpAgent with the link that SelfX built (Start-Process is a mock). The ID and
+    # the link are in no log line and no text, also when Windows names the link in its error; another link starts nothing.
+    Assert-Equal ($helpDialogText.Contains("'selfx:agent' { Invoke-SelfXHelpAgent -Uri `$Support_Agent.Uri -Note `$this.Parent.FindName('Note') }") -and $helpDialogText.Contains("-AgentAvailable (`$Support_Agent.State -ceq 'Ok')")) $true 'Help: the row and the button use only the checked support agent'
+    $agentInvokeText = Get-FunctionText $gui 'Invoke-SelfXHelpAgent'
+    Assert-Equal ($agentInvokeText -match 'Clipboard|Invoke-RestMethod|Invoke-WebRequest|HttpClient|Exception\.Message|\$msgbar') $false 'Help: the support agent gets no text: no clipboard, no web request'
+    . (Join-Path $sources 'SupportLinks.ps1')
+    . ([scriptblock]::Create($agentInvokeText))
+    & {
+        $script:agentLog = New-Object System.Collections.Generic.List[string]
+        $script:agentStarts = New-Object System.Collections.Generic.List[string]
+        function Write-SelfXLog { param([string]$Message, [string]$Level = 'Info') $script:agentLog.Add("$Level|$Message") }
+        function Start-Process { param([string]$FilePath) $script:agentStarts.Add($FilePath); if ($script:agentThrows) { throw [System.InvalidOperationException]::new("An error occurred trying to start process '$FilePath'.") } }
+        $agentNote = [Windows.Markup.XamlReader]::Parse($helpRowXaml).FindName('Note')
+        $agentLink = (Get-SelfXSupportAgent -Mode 'Client' -Value 'P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-00000000abCD').Uri
+        $script:agentThrows = $true
+        Invoke-SelfXHelpAgent -Uri $agentLink -Note $agentNote
+        Assert-Equal "$(@($script:agentStarts) -join ',')|$($agentNote.Visibility)|$($agentNote.Text)" "$agentLink|Visible|$(Get-SelfXString 'Support_Agent_Failed')" 'Support agent: a failed start shows its sentence in the row'
+        Assert-Equal "$([System.Windows.Automation.AutomationProperties]::GetLiveSetting($agentNote))" 'Polite' 'Support agent: the failure sentence is a live region'
+        $agentLines = @($script:agentLog) -join ' '
+        Assert-Equal "$($script:agentLog.Count)|$($agentLines -match 'P_1111|m365|chat/agent')|$($agentLines.Contains('InvalidOperationException'))" '2|False|True' 'Support agent: click and failure are logged with the type of the error, without the ID and the link'
+        $script:agentLog.Clear(); $script:agentStarts.Clear(); $script:agentThrows = $false
+        Invoke-SelfXHelpAgent -Uri $agentLink -Note $agentNote
+        Assert-Equal "$($script:agentStarts.Count)|$($agentNote.Visibility)|$(@($script:agentLog) -join ' ')" '1|Collapsed|Info|Help window: the user opens the support agent.' 'Support agent: a start that works hides the sentence; one log line'
+        $script:agentStarts.Clear()
+        foreach ($link in '', 'https://support.example.com/', "$agentLink`?q=x", 'msteams:/l/chat/0/0?users=a@example.com', 'C:\Windows\System32\cmd.exe') { Invoke-SelfXHelpAgent -Uri $link -Note $agentNote }
+        Assert-Equal $script:agentStarts.Count 0 'Support agent: any other link starts nothing'
     }
     Assert-Equal ($helpDialogText.Contains("Get-SelfXString 'Support_Intro_Ticket_Text'") -and $helpDialogText.Contains("Get-SelfXString 'Support_Intro_Text'") -and $helpDialogText.Contains("Get-SelfXString 'Support_Contacts_Title'")) $true 'Help: intro that points to the ticket, the old intro without it, heading above the contacts'
     Assert-Equal ($helpDialogText.Contains("If(`$Entry.Kind -cin @('Remote', 'Contact'))") -and $helpDialogText.Contains('[System.Windows.Media.Brushes]::Transparent')) $true 'Help: remote help and the contacts are quiet rows without a card'

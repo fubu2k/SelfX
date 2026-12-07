@@ -64,6 +64,7 @@
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
+	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -272,9 +273,11 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<Policy_Managed_Setting>Géré par votre organisation.</Policy_Managed_Setting>
 		<Support_Intro_Text>Nous sommes heureux de vous aider. Vous pouvez nous joindre ainsi :</Support_Intro_Text>
 		<Support_Hours_Label>Horaires du support</Support_Hours_Label>
-		<Support_Teams_Label>Chat Teams</Support_Teams_Label>
+		<Support_Agent_Label>Agent de support</Support_Agent_Label>
+		<Support_Agent_Text>J'ouvre l'agent de support, un assistant automatique. Il enregistre votre demande et la transmet au support. Ensuite, le support vous contacte.</Support_Agent_Text>
 		<Support_Website_Label>Site web / système de tickets</Support_Website_Label>
-		<Support_Teams_Button>Démarrer le chat</Support_Teams_Button>
+		<Support_Agent_Button>Ouvrir l'agent</Support_Agent_Button>
+		<Support_Agent_Failed>Je n'ai pas pu ouvrir l'agent de support. Veuillez contacter le support d'une autre manière.</Support_Agent_Failed>
 		<Support_Website_Button>Ouvrir</Support_Website_Button>
 		<Support_Mail_Button>Écrire un e-mail</Support_Mail_Button>
 		<Support_None_Text>Aucune coordonnée n’est configurée. Veuillez contacter votre service informatique.</Support_None_Text>

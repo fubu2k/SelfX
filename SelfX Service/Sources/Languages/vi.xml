@@ -64,6 +64,7 @@
 	  3.1.5    2026-12-06  fubu2k               F7 review: Search_Partial_Text ends with the full stop of the language
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
+	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -272,9 +273,11 @@ Mô tả sự cố:</SessionReport_Mail_Body_Manual>
 		<Policy_Managed_Setting>Do tổ chức của bạn quản lý.</Policy_Managed_Setting>
 		<Support_Intro_Text>Chúng tôi sẵn sàng hỗ trợ bạn. Bạn có thể liên hệ với chúng tôi qua:</Support_Intro_Text>
 		<Support_Hours_Label>Giờ hỗ trợ</Support_Hours_Label>
-		<Support_Teams_Label>Trò chuyện Teams</Support_Teams_Label>
+		<Support_Agent_Label>Tác nhân hỗ trợ</Support_Agent_Label>
+		<Support_Agent_Text>Tôi mở tác nhân hỗ trợ, một trợ lý tự động. Tác nhân này tiếp nhận yêu cầu của bạn và chuyển cho bộ phận hỗ trợ. Sau đó, bộ phận hỗ trợ sẽ liên hệ với bạn.</Support_Agent_Text>
 		<Support_Website_Label>Trang web / hệ thống phiếu hỗ trợ</Support_Website_Label>
-		<Support_Teams_Button>Bắt đầu trò chuyện</Support_Teams_Button>
+		<Support_Agent_Button>Mở tác nhân</Support_Agent_Button>
+		<Support_Agent_Failed>Tôi không thể mở tác nhân hỗ trợ. Vui lòng liên hệ bộ phận hỗ trợ bằng cách khác.</Support_Agent_Failed>
 		<Support_Website_Button>Mở</Support_Website_Button>
 		<Support_Mail_Button>Viết email</Support_Mail_Button>
 		<Support_None_Text>Chưa cấu hình thông tin liên hệ. Vui lòng liên hệ bộ phận CNTT.</Support_None_Text>

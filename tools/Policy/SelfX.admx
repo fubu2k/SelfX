@@ -5,6 +5,7 @@
   SelfX Service\Sources\SelfXPolicy.ps1 (Test-Policy.ps1 checks names, kinds, ranges and lengths). No combo box element and no namespace of
   Windows (Intune imports it without Windows.admx). Language files: en-US\SelfX.adml (Intune and AD) and de-DE\SelfX.adml (AD).
   Version 3.1.1, 2026-12-04: initial version (R4).
+  Version 3.1.2, 2026-12-07: Support_Teams removed; Support_Agent (only Off).
 -->
 <policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <policyNamespaces>
@@ -14,6 +15,7 @@
   <supportedOn>
     <definitions>
       <definition name="SUPPORTED_SelfX_3_1_1" displayName="$(string.SUPPORTED_SelfX_3_1_1)" />
+      <definition name="SUPPORTED_SelfX_3_1_3" displayName="$(string.SUPPORTED_SelfX_3_1_3)" />
     </definitions>
   </supportedOn>
   <categories>
@@ -84,12 +86,12 @@
         <text id="Support_Mail" valueName="Support_Mail" maxLength="254" required="true" />
       </elements>
     </policy>
-    <policy name="Support_Teams" class="Machine" displayName="$(string.Support_Teams)" explainText="$(string.Support_Teams_Help)" key="Software\Policies\SelfX" presentation="$(presentation.Support_Teams)">
+    <policy name="Support_Agent" class="Machine" displayName="$(string.Support_Agent)" explainText="$(string.Support_Agent_Help)" key="Software\Policies\SelfX" valueName="Support_Agent">
       <parentCategory ref="SelfX_Support" />
-      <supportedOn ref="SUPPORTED_SelfX_3_1_1" />
-      <elements>
-        <text id="Support_Teams" valueName="Support_Teams" maxLength="300" required="true" />
-      </elements>
+      <supportedOn ref="SUPPORTED_SelfX_3_1_3" />
+      <enabledValue>
+        <string>Off</string>
+      </enabledValue>
     </policy>
     <policy name="Support_Website" class="Machine" displayName="$(string.Support_Website)" explainText="$(string.Support_Website_Help)" key="Software\Policies\SelfX" presentation="$(presentation.Support_Website)">
       <parentCategory ref="SelfX_Support" />
