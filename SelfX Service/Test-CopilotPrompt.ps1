@@ -11,7 +11,7 @@
     Name    : Test-CopilotPrompt.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -21,6 +21,7 @@
     3.1.1    2026-12-02  fubu2k               IPv4 after a dot and inside runs of dotted numbers, digits outside ASCII, IPv6 with a port without brackets
     3.1.2    2026-12-07  fubu2k               F5: file servers of the network drives (ServerName) become <server n>, also without a domain
     3.1.3    2026-12-07  fubu2k               F5: the text never holds the network drives or the result of their check, whatever the facts carry
+    3.1.4    2026-12-07  fubu2k               F5: everyday words as server names
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -245,14 +246,21 @@ Assert-Equal (ConvertTo-SelfXCopilotText -Value 'srv.example.net and hp.workgrou
 $serverContext = @{ ComputerName = 'PC12345'; UserName = 'mmustermann'; DomainName = @('contoso.local', 'CONTOSO'); ServerName = @('FS01', 'nas.contoso.local', 'server', 'PC12345', 'fs_02') }
 foreach ($case in @(
 	@('H: on fs01 is gone', 'H: on <server 1> is gone'),
-	@('nas, NAS.contoso.local and fs01', '<server 1>, <server 1> and <server 2>'),
+	@('nas, NAS.contoso.local and fs01', 'nas, <server 1> and <server 2>'),
 	@('FS01 FS011 myfs01', '<server 1> FS011 myfs01'),
-	@('the server of fs01', 'the <server 1> of <server 2>'),
+	@('the server of fs01', 'the server of <server 1>'),
 	@('PC12345 and fs_02', '<device> and <server 1>'),
 	@('\\fs01\data$ open', '<share> open'),
 	@('mail to a.b@fs01.example.org', 'mail to <email>'), @('fs01.other.example and fs01', '<server 2> and <server 1>'), @('fs01.log', '<server 1>.log'),
 	@('no drive here', 'no drive here')
 )) { Assert-Equal (ConvertTo-SelfXCopilotText -Value $case[0] -Context $serverContext) $case[1] "file servers: '$($case[0])'" }
+# A server named like an everyday word: the plain word stays, every form of a server is replaced. Any other name is always replaced.
+$wordContext = @{ ServerName = @('mail', 'Office', 'teams.contoso.example', 'zeus') }
+foreach ($case in @(
+	@('My mail in Office and Teams is slow', 'My mail in Office and Teams is slow'), @('\\mail\data', '<share>'), @('mail:445 and OFFICE:445', '<server 2> and <server 1>'), @('//mail/data', '//<server 1>/data'),
+	@('mail.contoso.example', '<server 1>'), @('teams.contoso.example', '<server 1>'), @('zeus and ZEUS', '<server 1> and <server 1>'), @('at 12:30 the mail:', 'at 12:30 the mail:')
+)) { Assert-Equal (ConvertTo-SelfXCopilotText -Value $case[0] -Context $wordContext) $case[1] "file servers, everyday words: '$($case[0])'" }
+Assert-Equal @($Script:SelfXCopilotCommonWords | Where-Object { $_ -cnotmatch '^[a-z-]{2,12}\z' }).Count 0 'everyday words: plain lower-case words only, no digits'
 # A server name that holds the name of the domain, device or user, and a name that starts like another one, is replaced as a whole.
 $prefixContext = @{ ComputerName = 'PC12345'; UserName = 'anna'; DomainName = @('contoso.local', 'CONTOSO'); ServerName = @('CONTOSO-FS01', 'fs01.example.org', 'fs01-backup', 'file_srv.contoso.example', 'pc12345-share', 'contoso.local') }
 foreach ($case in @(

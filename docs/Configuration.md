@@ -1139,7 +1139,9 @@ internet. Name lookup needs DNS (port 53) to your DNS servers, as before.
 
 **Ticket and Copilot Chat:** the ticket names the servers only as `<server 1>`, `<server 2>`; the same server has the same
 number. The name of the share stays. The text for Copilot Chat contains neither the network drives nor the result of the
-check. When the user writes the name of one of these servers in the description, it becomes `<server 1>` as well. *Copy*
+check. When the user writes the name of one of these servers in the description, it becomes `<server 1>` as well.
+One exception: when a server is named like an everyday word (for example `mail`, `office` or `backup`), the plain word stays in the
+description; `\\mail`, `mail.example.org` and `mail:445` are replaced. The words are a fixed list in `CopilotPrompt.ps1`. *Copy*
 and *Export* on the *System information* page contain the real names; with `HostNames="False"` the rows of the check show
 no names at all. Not replaced in the ticket: text that the user writes, and targets that you enter in
 `Network_Test_Config.xml` yourself.

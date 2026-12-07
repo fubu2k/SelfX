@@ -40,7 +40,7 @@ workflow checks that tag and `Version.txt` match.
   shows a DFS path as *not checked*, not as a failure. It keeps the time limit of the whole run.
 - Stored rows with server names are no longer shown after their setting was switched off.
 - The ticket names these servers only as `<server 1>`, `<server 2>`. The text for Copilot Chat contains no network drives; a name of one
-  of these servers in the description becomes `<server n>`. On a terminal server the paths and the check are only for elevated
+  of these servers in the description becomes `<server n>`. An everyday word such as `mail` stays when a server has that name. On a terminal server the paths and the check are only for elevated
   administrators.
 - `SelfXNative.dll` has one more call, `GetDriveRemoteName` (`WNetGetConnectionW`): it reads the state and the path of a
   drive letter from Windows. Built with `Build-SelfXBinaries.ps1` and tested with `Test-NativeLoad.ps1`, `Test-ServicePipe.ps1`,

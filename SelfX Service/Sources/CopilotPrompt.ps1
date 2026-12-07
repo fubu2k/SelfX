@@ -47,7 +47,7 @@
     Name    : CopilotPrompt.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user), functions only
-    Version : 3.1.5
+    Version : 3.1.6
 
     History:
     Version  Date        Author               Change
@@ -67,6 +67,7 @@
     3.1.3    2026-12-05  fubu2k               V1: fact VlanId in the line "Network:" ("VLAN 10"): only integers from 1 to 4094 pass, at most 8, sorted; nothing else is taken
     3.1.4    2026-12-05  fubu2k               V1: no VLAN ID in the text for Copilot Chat; it is not passed to a cloud service (the changes of 3.1.3 are taken back)
     3.1.5    2026-12-07  fubu2k               F5: ServerName in the context (file servers of the network drives): also a name without a domain becomes <server n>
+    3.1.6    2026-12-07  fubu2k               F5: a file server named like an everyday word (mail, office): the plain word stays, its server form is replaced
 #>
 
 # The shared rules (IPv4, IPv6, secrets, long tokens) of the report filter; the same folder, so the window and the tests find it.
@@ -89,6 +90,14 @@ function Get-SelfXCopilotHostPlaceholder {
 	return $Script:SelfXCopilotMap[$key]
 }
 
+# Everyday words that are also common names of servers. As a plain word they say nothing about the company, and replacing them would make
+# the description of the user unreadable. Every other server name is always replaced. Only general words belong here.
+$Script:SelfXCopilotCommonWords = @('mail', 'email', 'e-mail', 'exchange', 'outlook', 'office', 'word', 'excel', 'teams', 'onedrive', 'sharepoint',
+	'intranet', 'internet', 'portal', 'server', 'fileserver', 'dateiserver', 'file', 'files', 'datei', 'dateien', 'data', 'daten', 'share', 'shares',
+	'freigabe', 'public', 'home', 'user', 'users', 'backup', 'archive', 'archiv', 'print', 'printer', 'drucker', 'druck', 'scan', 'scanner',
+	'cloud', 'nas', 'storage', 'network', 'netzwerk', 'vpn', 'web', 'app', 'apps', 'software', 'windows', 'drive', 'laufwerk', 'project',
+	'projects', 'projekt', 'projekte', 'team', 'group', 'gruppe', 'test', 'support', 'help', 'hilfe')
+
 function Get-SelfXCopilotServerNames {
 	# The texts to look for (Name) and the server they stand for (Server): each server and the first part of a name with a domain ("fs01" of
 	# "fs01.example.org"), longest first, each once, without the names of this device, user and domain.
@@ -110,7 +119,10 @@ function Protect-SelfXCopilotServerText {
 	param([string]$Text, [object[]]$Names = @(), [switch]$Anywhere)
 	$options = [System.Text.RegularExpressions.RegexOptions]::IgnoreCase
 	foreach ($entry in @($Names | Where-Object { $_ })) {
-		$pattern = '(?<![A-Za-z0-9<])' + [regex]::Escape($entry.Name) + $(if ($Anywhere) { '(?![A-Za-z0-9])' } else { '(?![A-Za-z0-9]|\.[A-Za-z0-9])' })
+		$escaped = [regex]::Escape($entry.Name)
+		# An everyday word only in the form of a server: with a port ("mail:445") or after "//". "\\mail" and "mail.example.org" have their own rules.
+		if ($Script:SelfXCopilotCommonWords -contains $entry.Name) { $pattern = '(?<![A-Za-z0-9<])' + $escaped + '(?=:[0-9]{1,5}(?![0-9]))|(?<=//)' + $escaped + '(?![A-Za-z0-9])' }
+		else { $pattern = '(?<![A-Za-z0-9<])' + $escaped + $(if ($Anywhere) { '(?![A-Za-z0-9])' } else { '(?![A-Za-z0-9]|\.[A-Za-z0-9])' }) }
 		if ([regex]::IsMatch($Text, $pattern, $options)) { $Text = [regex]::Replace($Text, $pattern, (Get-SelfXCopilotHostPlaceholder $entry.Server), $options) }
 	}
 	return $Text

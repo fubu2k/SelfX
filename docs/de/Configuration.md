@@ -1188,7 +1188,9 @@ TCP 445 nie ins Internet. Die Namensabfrage braucht wie bisher DNS (Port 53) zu 
 
 **Ticket und Copilot Chat:** Das Ticket nennt die Server nur als `<server 1>`, `<server 2>`; derselbe Server hat dieselbe
 Nummer. Der Name der Freigabe bleibt. Der Text für Copilot Chat enthält weder die Netzlaufwerke noch das Ergebnis der
-Prüfung. Schreibt der Nutzer den Namen eines dieser Server in die Beschreibung, wird auch daraus `<server 1>`. *Kopieren*
+Prüfung. Schreibt der Nutzer den Namen eines dieser Server in die Beschreibung, wird auch daraus `<server 1>`.
+Eine Ausnahme: Heißt ein Server wie ein Alltagswort (zum Beispiel `mail`, `office` oder `backup`), bleibt das einzelne Wort in der
+Beschreibung stehen; `\\mail`, `mail.example.org` und `mail:445` werden ersetzt. Die Wörter sind eine feste Liste in `CopilotPrompt.ps1`. *Kopieren*
 und *Exportieren* auf der Seite *Systeminformationen* enthalten die echten Namen; mit `HostNames="False"` zeigen die Zeilen
 der Prüfung gar keine Namen. Im Ticket nicht ersetzt werden Texte, die der Nutzer schreibt, und Ziele, die du selbst in
 `Network_Test_Config.xml` einträgst.

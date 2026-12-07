@@ -42,7 +42,7 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   DFS-Pfad zeigt sie als *nicht geprüft*, nicht als Fehler. Sie hält das Zeitlimit des ganzen Laufs ein.
 - Gespeicherte Zeilen mit Servernamen erscheinen nicht mehr, wenn ihre Einstellung ausgeschaltet wurde.
 - Das Ticket nennt diese Server nur als `<server 1>`, `<server 2>`. Der Text für Copilot Chat enthält keine Netzlaufwerke; der Name eines
-  dieser Server in der Beschreibung wird zu `<server n>`. Auf einem Terminalserver gibt es Pfade und Prüfung nur für Administratoren mit
+  dieser Server in der Beschreibung wird zu `<server n>`. Ein Alltagswort wie `mail` bleibt stehen, wenn ein Server so heißt. Auf einem Terminalserver gibt es Pfade und Prüfung nur für Administratoren mit
   erhöhten Rechten.
 - `SelfXNative.dll` hat einen weiteren Aufruf, `GetDriveRemoteName` (`WNetGetConnectionW`): Er liest Zustand und Pfad eines
   Laufwerksbuchstabens aus Windows. Gebaut mit `Build-SelfXBinaries.ps1` und getestet mit `Test-NativeLoad.ps1`, `Test-ServicePipe.ps1`,
