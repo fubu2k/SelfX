@@ -25,7 +25,7 @@
     Name    : SystemInfo.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1, run in a background runspace)
-    Version : 3.1.11
+    Version : 3.1.12
 
     History:
     Version  Date        Author               Change
@@ -67,6 +67,7 @@
     3.1.11   2026-12-07  fubu2k               F5: network drives with the letter (also remembered ones that are not connected), optionally with the network
                                               path (-DrivePaths); optional stage of the connection check (Drives): TCP 445 to the file server of each
                                               drive. Rows with a server name carry TicketValue (<server n>), which the ticket uses
+    3.1.12   2026-12-07  fubu2k               F5: WebDAV drives without @ (\\server\DavWWWRoot) are listed but never contacted
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -264,12 +265,14 @@ function Get-SelfXDriveRemoteName {
 }
 
 function Get-SelfXDriveServer {
-	# The file server of a network path when it can be checked (DNS or NetBIOS name, IPv4 address), otherwise ''. WebDAV (server@SSL),
+	# The file server of a network path when it can be checked (DNS or NetBIOS name, IPv4 address), otherwise ''. WebDAV (server@SSL, DavWWWRoot),
 	# drives of a local program and every other form give '' and are never contacted.
 	param([AllowNull()][AllowEmptyString()][string]$Path)
 	if ("$Path" -notmatch '^\\\\([^\\/]+)(?:\\|\z)') { return '' }
 	$name = $Matches[1]
 	if ($Script:SelfXLocalDriveHosts -contains $name) { return '' }
+	# WebDAV without a port in the name: the first folder is the fixed word DavWWWRoot.
+	if ("$Path" -match '^\\\\[^\\/]+\\DavWWWRoot(?:\\|\z)') { return '' }
 	# NetBIOS names may hold an underscore inside; the rest follows the rule of the targets.
 	if (-not (Test-SelfXNetworkHostName ($name -replace '(?<=[A-Za-z0-9_])_(?=[A-Za-z0-9_])', 'a'))) { return '' }
 	# A number that .NET would read as an address ("1234", "0x7f.1") is neither a name nor a dotted address.

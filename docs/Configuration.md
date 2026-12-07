@@ -1147,6 +1147,8 @@ no names at all. Not replaced in the ticket: text that the user writes, and targ
 
 - An answer on port 445 says that the server can be reached. It does not say that the user may open the share.
 - With a DFS path (`\\example.org\dfs\...`) the check reaches a server of the domain, not the file server behind it.
+- A WebDAV drive is recognised by `@` in the server name (`\\server@SSL\...`) or by the folder `DavWWWRoot`. A WebDAV drive
+  without both looks like a file server and is checked on TCP 445.
 - Drives of WebDAV, Remote Desktop, Citrix, VMware, VirtualBox and WSL are listed but not checked. A server that offers
   SMB only over QUIC or on another port is shown as not reachable.
 - Windows keeps the drives per sign-in session. When SelfX is started as administrator, drives of the normal session can

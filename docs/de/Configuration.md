@@ -1195,6 +1195,8 @@ der Prüfung gar keine Namen. Im Ticket nicht ersetzt werden Texte, die der Nutz
 
 - Eine Antwort auf Port 445 sagt, dass der Server erreichbar ist. Sie sagt nicht, dass der Nutzer die Freigabe öffnen darf.
 - Bei einem DFS-Pfad (`\\example.org\dfs\...`) erreicht die Prüfung einen Server der Domäne, nicht den Dateiserver dahinter.
+- Ein WebDAV-Laufwerk erkennt SelfX am `@` im Servernamen (`\\server@SSL\...`) oder am Ordner `DavWWWRoot`. Ein
+  WebDAV-Laufwerk ohne beides sieht aus wie ein Dateiserver und wird auf TCP 445 geprüft.
 - Laufwerke von WebDAV, Remotedesktop, Citrix, VMware, VirtualBox und WSL stehen in der Liste, werden aber nicht geprüft.
   Ein Server, der SMB nur über QUIC oder auf einem anderen Port anbietet, erscheint als nicht erreichbar.
 - Windows führt die Laufwerke je Anmeldesitzung. Wird SelfX als Administrator gestartet, können Laufwerke der normalen
