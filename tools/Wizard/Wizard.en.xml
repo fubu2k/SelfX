@@ -424,6 +424,7 @@
 	<T Id="doc.branding">Branding</T>
 	<T Id="doc.ticket">Ticket by e-mail</T>
 	<T Id="doc.network-measurements">Network measurements</T>
+	<T Id="doc.network-drives">Network drives</T>
 	<T Id="doc.copilot">Copilot Chat</T>
 	<T Id="doc.wiki">Company wiki</T>
 	<T Id="doc.status-icon">Status icon</T>
@@ -544,7 +545,7 @@
 	<T Id="NetworkHostNames.help.empty">The default is yes (HostNames=True): name and port are shown.</T>
 	<T Id="NetworkDrivePaths.help.for">Decides whether the row Network drives shows only the letters (H:, P:) or also the network path of each drive. It also works without the connection check.</T>
 	<T Id="NetworkDrivePaths.help.where">On the System information page and in Copy and Export, with the name of the server. The ticket shows &lt;server 1&gt; instead of the name; the share stays readable. On Windows Server only elevated administrators see the paths.</T>
-	<T Id="NetworkDrivePaths.help.example">With yes: H: \\files.contoso.example\home. With no: H:</T>
+	<T Id="NetworkDrivePaths.help.example">With yes the row shows H: with server and share. With no it shows only H:</T>
 	<T Id="NetworkDrivePaths.help.empty">The default is no (SystemInfo_Drive_Paths=False): only the letters are shown.</T>
 	<T Id="CopilotEnabled.help.for">Offers Copilot Chat in the help window. SelfX prepares a short text with basic device facts and the description of the user. The user checks it, SelfX copies it and opens Copilot Chat, and the user pastes and sends it.</T>
 	<T Id="CopilotEnabled.help.where">As a button in the help window (it needs the help and support button to be on). Names and addresses are replaced by placeholders. SelfX sends nothing and uses no interface or token. It is never offered on a terminal server.</T>

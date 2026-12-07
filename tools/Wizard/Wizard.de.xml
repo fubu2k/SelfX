@@ -422,6 +422,7 @@
 	<T Id="doc.branding">Branding</T>
 	<T Id="doc.ticket">Ticket per E-Mail</T>
 	<T Id="doc.network-measurements">Netzwerk-Messungen</T>
+	<T Id="doc.network-drives">Netzlaufwerke</T>
 	<T Id="doc.copilot">Copilot Chat</T>
 	<T Id="doc.wiki">Firmen-Wiki</T>
 	<T Id="doc.status-icon">Statussymbol</T>
@@ -542,7 +543,7 @@
 	<T Id="NetworkHostNames.help.empty">Standard ist Ja (HostNames=True): Name und Port werden gezeigt.</T>
 	<T Id="NetworkDrivePaths.help.for">Legt fest, ob die Zeile Netzlaufwerke nur die Buchstaben (H:, P:) oder auch den Netzwerkpfad jedes Laufwerks zeigt. Das geht auch ohne den Verbindungstest.</T>
 	<T Id="NetworkDrivePaths.help.where">Auf der Seite Systeminformationen und in Kopieren und Export, mit dem Namen des Servers. Das Ticket zeigt &lt;server 1&gt; statt des Namens; die Freigabe bleibt lesbar. Auf Windows Server sehen nur Administratoren mit erhöhten Rechten die Pfade.</T>
-	<T Id="NetworkDrivePaths.help.example">Mit Ja: H: \\files.contoso.example\home. Mit Nein: H:</T>
+	<T Id="NetworkDrivePaths.help.example">Mit Ja zeigt die Zeile H: mit Server und Freigabe. Mit Nein zeigt sie nur H:</T>
 	<T Id="NetworkDrivePaths.help.empty">Standard ist Nein (SystemInfo_Drive_Paths=False): Nur die Buchstaben werden gezeigt.</T>
 	<T Id="CopilotEnabled.help.for">Bietet Copilot Chat im Hilfe-Fenster an. SelfX bereitet einen kurzen Text mit einfachen Gerätedaten und der Beschreibung des Nutzers vor. Der Nutzer prüft ihn, SelfX kopiert ihn und öffnet Copilot Chat, der Nutzer fügt ihn ein und sendet ihn ab.</T>
 	<T Id="CopilotEnabled.help.where">Als Schaltfläche im Hilfe-Fenster (die Schaltfläche für Hilfe und Support muss dafür an sein). Namen und Adressen werden durch Platzhalter ersetzt. SelfX sendet nichts und nutzt keine Schnittstelle und kein Token. Auf einem Terminalserver wird es nie angeboten.</T>
