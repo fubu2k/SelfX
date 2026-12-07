@@ -1125,8 +1125,9 @@ moment. Two settings add more. Both are off by default:
 **What the stage does:** SelfX looks up the name of the server and opens one TCP connection to port 445. It closes the
 connection at once and sends nothing through it. It does not sign in (no Kerberos, no NTLM), starts no SMB session and
 opens no share and no file. Drives on the same server share one connection. At most 8 servers are contacted, each with the
-waiting time `TimeoutMs`, within the 15 seconds of the whole run. The stage runs last; what was not reached in time is
-shown as *not measured*.
+waiting time `TimeoutMs`, within the 15 seconds of the whole run. The stage runs last and waits at most for the rest of
+that time; a server that was not reached or not fully waited for in time is shown as *not measured*. Your own targets before it can
+take the run over the 15 seconds by one waiting time, because their limit is checked before each measurement.
 
 **What the user sees:** the stage *Network drives* after *Company* and one row per drive (*File server of H:*). When the
 internet and the company network work but no file server answers, the sentence says so. Without a network drive there is

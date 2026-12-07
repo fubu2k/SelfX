@@ -524,6 +524,20 @@ try {
 	Assert-Equal @(Get-SelfXOwnDomainNames).Count 0 'own domain: none on a PC without a domain'
 }
 finally { $env:USERDNSDOMAIN = $savedDomain[0]; $env:USERDOMAIN = $savedDomain[1] }
+# The rest of the time limit: a probe never waits longer than the run may take, and a probe that was cut short is no failure.
+$clock = [datetime]::new(2026, 1, 1, 0, 0, 0, [DateTimeKind]::Utc)
+foreach ($case in @(@(9000, 2000), @(2000, 2000), @(1500, 1500), @(200, 200), @(199, 0), @(0, 0), @(-5000, 0))) {
+	Assert-Equal (Get-SelfXProbeTimeout -TimeoutMs 2000 -Deadline $clock.AddMilliseconds($case[0]) -Now $clock) $case[1] "time limit: $($case[0]) ms left"
+}
+& {
+	function Measure-SelfXTcpLatency { param($Address, $Port, $Samples, [int]$TimeoutMs, $Deadline) $script:probeMs += $TimeoutMs; Start-Sleep -Milliseconds $TimeoutMs; [pscustomobject]@{ Stats = (Get-SelfXLatencyStats @(, $null)); Skipped = $false } }
+	$script:probeMs = 0
+	$dead = @(1..3 | ForEach-Object { [pscustomobject]@{ Letter = "$([char](71 + $_)):"; Server = "192.0.2.$_"; MaskedServer = "<server $_>"; Dfs = $false } })
+	$watch = [Diagnostics.Stopwatch]::StartNew()
+	$measured = Get-SelfXDriveMeasure -Category 'Network' -Drives $dead -TimeoutMs 800 -Deadline ([datetime]::UtcNow.AddMilliseconds(1300))
+	$watch.Stop()
+	Assert-Equal "$($measured.Failed)/$($measured.Checked)/$($script:probeMs -le 1300)/$($watch.ElapsedMilliseconds -lt 2000)" '1/3/True/True' 'time limit: three dead servers stay within the limit; only the full probe counts as a failure'
+}
 # The window builds the ticket with the placeholders and gives the servers to the text for Copilot Chat; window and status icon pass the setting.
 $guiText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\Self_X.ps1'))
 $trayText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\SelfX_Tray.ps1'))

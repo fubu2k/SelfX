@@ -1174,7 +1174,9 @@ nicht verbunden sind. Zwei Einstellungen zeigen mehr. Beide sind standardmäßig
 Verbindung sofort wieder und sendet nichts darüber. Es meldet sich nicht an (kein Kerberos, kein NTLM), startet keine
 SMB-Sitzung und öffnet keine Freigabe und keine Datei. Laufwerke auf demselben Server teilen sich eine Verbindung.
 Höchstens 8 Server werden angesprochen, jeder mit der Wartezeit `TimeoutMs`, innerhalb der 15 Sekunden des ganzen Laufs.
-Die Stufe läuft zuletzt; was bis dahin nicht an der Reihe war, erscheint als *nicht gemessen*.
+Die Stufe läuft zuletzt und wartet höchstens den Rest dieser Zeit; ein Server, der bis dahin nicht an der Reihe war oder auf den
+nicht die volle Wartezeit gewartet wurde, erscheint als *nicht gemessen*. Deine eigenen Ziele davor können die 15 Sekunden um eine
+Wartezeit überziehen, weil ihre Grenze vor jeder Messung geprüft wird.
 
 **Was der Nutzer sieht:** die Stufe *Netzlaufwerke* nach *Firma* und eine Zeile je Laufwerk (*Dateiserver von H:*).
 Funktionieren Internet und Firmennetz, aber kein Dateiserver antwortet, sagt das der Satz. Ohne Netzlaufwerk gibt es weder

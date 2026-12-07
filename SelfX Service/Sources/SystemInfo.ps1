@@ -69,6 +69,7 @@
                                               drive. Rows with a server name carry TicketValue (<server n>), which the ticket uses
     3.1.12   2026-12-07  fubu2k               F5: WebDAV drives without @ (\\server\DavWWWRoot) are listed but never contacted
                                               DFS path of the own domain: not contacted, shown as not checked (Latency_Dfs), no failure
+                                              the stage of the drives keeps the time limit of the whole run (Get-SelfXProbeTimeout)
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -1338,6 +1339,15 @@ function Format-SelfXMeasureValue {
 	return $Result
 }
 
+# Waiting time of one probe of the drives: TimeoutMs, at most the rest of the time limit. 0 = too little time is left for a fair probe.
+$Script:SelfXMinProbeMs = 200
+function Get-SelfXProbeTimeout {
+	param([int]$TimeoutMs, [datetime]$Deadline, [datetime]$Now = [datetime]::UtcNow)
+	$rest = ($Deadline - $Now).TotalMilliseconds
+	if ($rest -lt $Script:SelfXMinProbeMs) { return 0 }
+	return [int][Math]::Min([double]$TimeoutMs, $rest)
+}
+
 # Optional stage of the connection check (F5): for each network drive, can its file server be reached on TCP 445? One name lookup and one
 # connection per server, opened and closed at once. Nothing is sent: no SMB session, no sign-in (so no Kerberos and no NTLM), no access
 # to a share or a file. Drives are objects of Get-SelfXNetworkDrives; a drive without a server that can be checked is left out. Returns
@@ -1357,16 +1367,26 @@ function Get-SelfXDriveMeasure {
 		}
 		$key = "$($drive.Server)".ToLowerInvariant()
 		if (-not $servers.ContainsKey($key)) {
-			$measure = [pscustomobject]@{ Stats = (Get-SelfXLatencyStats @()); Skipped = $true }
+			$limit = $TimeoutMs
+			$notMeasured = [pscustomobject]@{ Stats = (Get-SelfXLatencyStats @()); Skipped = $true }
+			$measure = $notMeasured
 			if ($servers.Count -lt $Script:SelfXMaxDriveServers) {
 				$address = $drive.Server
 				if (-not (Test-SelfXIPv4Literal $address)) {
-					$dns = Measure-SelfXDnsLatency -HostName $address -Samples 1 -TimeoutMs $TimeoutMs -Deadline $Deadline
-					$address = $dns.Address
-					# Not resolved: the server counts as not reached; after the time limit as not measured.
-					$measure = $dns
+					$limit = Get-SelfXProbeTimeout -TimeoutMs $TimeoutMs -Deadline $Deadline
+					$address = $null
+					if ($limit) {
+						$measure = Measure-SelfXDnsLatency -HostName $drive.Server -Samples 1 -TimeoutMs $limit -Deadline $Deadline
+						$address = $measure.Address
+					}
 				}
-				if ($address) { $measure = Measure-SelfXTcpLatency -Address $address -Port $Script:SelfXSmbPort -Samples 1 -TimeoutMs $TimeoutMs -Deadline $Deadline }
+				if ($address) {
+					$limit = Get-SelfXProbeTimeout -TimeoutMs $TimeoutMs -Deadline $Deadline
+					$measure = $notMeasured
+					if ($limit) { $measure = Measure-SelfXTcpLatency -Address $address -Port $Script:SelfXSmbPort -Samples 1 -TimeoutMs $limit -Deadline $Deadline }
+				}
+				# A probe that the time limit of the run cut short says nothing about the server: not measured, not a failure.
+				if ($limit -lt $TimeoutMs -and (Get-SelfXMeasurementOutcome $measure) -eq 'Failed' -and -not (Get-SelfXProbeTimeout -TimeoutMs $TimeoutMs -Deadline $Deadline)) { $measure = $notMeasured }
 			}
 			$servers[$key] = $measure
 		}
