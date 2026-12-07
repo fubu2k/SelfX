@@ -89,6 +89,33 @@ function Get-SelfXCopilotHostPlaceholder {
 	return $Script:SelfXCopilotMap[$key]
 }
 
+function Get-SelfXCopilotServerNames {
+	# The texts to look for (Name) and the server they stand for (Server): each server and the first part of a name with a domain ("fs01" of
+	# "fs01.example.org"), longest first, each once, without the names of this device, user and domain.
+	param([object[]]$Servers = @(), [string[]]$OwnNames = @(), [string[]]$ComputerNames = @())
+	$names = [ordered]@{}
+	foreach ($server in @($Servers | ForEach-Object { "$_".Trim() } | Where-Object { $_.Length -ge 2 })) {
+		$first = $server.Split('.')[0]
+		if ($ComputerNames -contains $first) { continue }
+		foreach ($name in @($server, $(if ($first -match '[^0-9]') { $first }))) {
+			if ("$name".Length -ge 2 -and $OwnNames -notcontains $name -and -not $names.Contains($name)) { $names[$name] = $server }
+		}
+	}
+	return @($names.Keys | Sort-Object { $_.Length } -Descending | ForEach-Object { [pscustomobject]@{ Name = $_; Server = $names[$_] } })
+}
+
+function Protect-SelfXCopilotServerText {
+	# Replaces the names by <server n>. Without -Anywhere a name that goes on with a dot stays for the rule of the host names
+	# ("fs01.other.example" is another server). "<" in front keeps a placeholder as it is.
+	param([string]$Text, [object[]]$Names = @(), [switch]$Anywhere)
+	$options = [System.Text.RegularExpressions.RegexOptions]::IgnoreCase
+	foreach ($entry in @($Names | Where-Object { $_ })) {
+		$pattern = '(?<![A-Za-z0-9<])' + [regex]::Escape($entry.Name) + $(if ($Anywhere) { '(?![A-Za-z0-9])' } else { '(?![A-Za-z0-9]|\.[A-Za-z0-9])' })
+		if ([regex]::IsMatch($Text, $pattern, $options)) { $Text = [regex]::Replace($Text, $pattern, (Get-SelfXCopilotHostPlaceholder $entry.Server), $options) }
+	}
+	return $Text
+}
+
 function ConvertTo-SelfXCopilotText {
 	<#
 	.SYNOPSIS
@@ -135,6 +162,12 @@ function ConvertTo-SelfXCopilotText {
 	$text = Protect-SelfXIPv6Text $text
 	$text = [regex]::Replace($text, '(?<=\b[A-Za-z]:\\Users\\)[^\\\s]+', '<user>', $options)
 
+	# File servers of the network drives before the host names and the names of device, user and domain, so a name such as
+	# "CONTOSO-FS01" is replaced as a whole. A name that is the one of this device, user or domain stays for the steps below.
+	$ownNames = @(@($computerNames) + @($effective.DomainName) + @($Context.UserName) | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+	$serverNames = Get-SelfXCopilotServerNames -Servers $Context.ServerName -OwnNames $ownNames -ComputerNames $computerNames
+	$text = Protect-SelfXCopilotServerText -Text $text -Names $serverNames
+
 	# Host names (at least one dot, letters-only last label). Versions, file names and Microsoft names stay.
 	# The domain of this device and the full name of this device get their own placeholders.
 	$Script:SelfXCopilotContext = $effective
@@ -160,16 +193,8 @@ function ConvertTo-SelfXCopilotText {
 		$text = [regex]::Replace($text, '(?<![A-Za-z0-9])' + [regex]::Escape($item.Name) + '(?![A-Za-z0-9])', $item.Token, $options)
 	}
 
-	# File servers of the network drives, longest first: the full name, then its first part ("fs01" of "fs01.example.org"). Names of this
-	# device, user and domain were replaced before and win. "<" in front keeps a placeholder as it is.
-	foreach ($server in @(@($Context.ServerName) | ForEach-Object { "$_".Trim() } | Where-Object { $_.Length -ge 2 } | Select-Object -Unique | Sort-Object { $_.Length } -Descending)) {
-		$parts = @($server)
-		if ($server -match '^([^.]*[A-Za-z][^.]*)\.') { $parts += $Matches[1] }
-		foreach ($part in @($parts | Where-Object { $_.Length -ge 2 })) {
-			$pattern = '(?<![A-Za-z0-9<])' + [regex]::Escape($part) + '(?![A-Za-z0-9])'
-			if ([regex]::IsMatch($text, $pattern, $options)) { $text = [regex]::Replace($text, $pattern, (Get-SelfXCopilotHostPlaceholder $server), $options) }
-		}
-	}
+	# Second look for the file servers: a name in front of a file extension ("fs01.log") or next to another placeholder.
+	$text = Protect-SelfXCopilotServerText -Text $text -Names $serverNames -Anywhere
 
 	# Long keys and tokens without a key name last, after GUIDs and SIDs got their placeholders.
 	$text = Remove-SelfXLongTokens $text

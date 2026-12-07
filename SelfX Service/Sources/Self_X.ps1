@@ -6108,7 +6108,7 @@ Function Update-SelfXCopilotPreview
 			{
 				$Facts = Get-SelfXCopilotFacts -HealthItems @($Global:Health_Items) -SelfXVersion "$Tool_Version" -Language "$($SelfX_UI_Language.Culture)" -IncludeAppNames $Copilot_AppNames -TerminalServer ([bool]$Global:SelfX_View.TerminalServer) -ServerFacts ([bool]$Global:SelfX_View.ServerRows)
 				# The file servers of the network drives (local information of Windows): a name in the description or a status detail becomes <server n>.
-				$Drive_Servers = @(Get-SelfXNetworkDrives -Paths | ForEach-Object { $_.Server } | Where-Object { $_ })
+				$Drive_Servers = @(Get-SelfXDriveHostNames @(Get-SelfXNetworkDrives -Paths))
 				$Context = @{ ComputerName = $env:COMPUTERNAME; UserName = $env:USERNAME; DomainName = @($env:USERDOMAIN, $env:USERDNSDOMAIN); ServerName = $Drive_Servers }
 				$Template = Get-SelfXString $(If($Copilot_Audience -eq 'Admin') { 'Copilot_Prompt_Admin' } Else { 'Copilot_Prompt_User' })
 				$Prompt = New-SelfXCopilotPrompt -Facts $Facts -Description $Dlg.FindName('CopilotText').Text -Context $Context -Audience $Copilot_Audience -Language "$($SelfX_UI_Language.Culture)" -IncludeAppNames $Copilot_AppNames -Template $Template

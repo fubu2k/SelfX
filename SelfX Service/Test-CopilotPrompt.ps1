@@ -249,8 +249,15 @@ foreach ($case in @(
 	@('the server of fs01', 'the <server 1> of <server 2>'),
 	@('PC12345 and fs_02', '<device> and <server 1>'),
 	@('\\fs01\data$ open', '<share> open'),
+	@('mail to a.b@fs01.example.org', 'mail to <email>'), @('fs01.other.example and fs01', '<server 2> and <server 1>'), @('fs01.log', '<server 1>.log'),
 	@('no drive here', 'no drive here')
 )) { Assert-Equal (ConvertTo-SelfXCopilotText -Value $case[0] -Context $serverContext) $case[1] "file servers: '$($case[0])'" }
+# A server name that holds the name of the domain, device or user, and a name that starts like another one, is replaced as a whole.
+$prefixContext = @{ ComputerName = 'PC12345'; UserName = 'anna'; DomainName = @('contoso.local', 'CONTOSO'); ServerName = @('CONTOSO-FS01', 'fs01.example.org', 'fs01-backup', 'file_srv.contoso.example', 'pc12345-share', 'contoso.local') }
+foreach ($case in @(
+	@('CONTOSO-FS01 is gone', '<server 1> is gone'), @('fs01-backup', '<server 1>'), @('file_srv.contoso.example', '<server 1>'), @('PC12345-share on PC12345', '<server 1> on <device>'),
+	@('contoso.local and contoso', '<domain> and <domain>')
+)) { Assert-Equal (ConvertTo-SelfXCopilotText -Value $case[0] -Context $prefixContext) $case[1] "file servers, whole name: '$($case[0])'" }
 Assert-Equal (ConvertTo-SelfXCopilotText -Value 'fs01 is gone' -Context @{ ServerName = @() }) 'fs01 is gone' 'file servers: without a network drive nothing is replaced'
 $serverPrompt = New-SelfXCopilotPrompt -Description 'My drive on FS01 is gone' -Context $serverContext -Facts @{ Status = @(@{ Name = 'Custom'; State = 'Error'; Detail = 'fs01 does not answer' }) }
 Assert-Equal "$($serverPrompt -match '(?i)fs01')/$([regex]::Matches($serverPrompt, 'My drive on <server 1>|- <server 1> does not answer').Count)" 'False/2' 'file servers: one number in the whole prompt, no name'

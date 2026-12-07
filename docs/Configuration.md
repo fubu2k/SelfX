@@ -1043,7 +1043,8 @@ information* page in the network area. It answers the question of every support 
 router, the internet, the Microsoft services for device management, or the company network (VPN)?
 
 - **Four rows** with a traffic-light symbol: *Local network (Wi-Fi, router)*, *Internet*, *Microsoft services
-  (Intune, Entra ID)*, *Company network*. Each shows *reachable*, *partly reachable*, *not reachable* or
+  (Intune, Entra ID)*, *Company network*, and a fifth row for the [network drives](#network-drives) when you switch
+  that stage on. Each shows *reachable*, *partly reachable*, *not reachable* or
   *not measured*.
 - **One sentence** that says what is probably wrong, for example "The internet cannot be reached.", "The internet
   works, the company network cannot be reached: check the VPN." or "Everything can be reached.".
@@ -1106,7 +1107,7 @@ file is readable by every user on the device: do not put secret names into it. T
 *Connection check* (see [Package wizard](Guided-Setup.md)).
 
 **Check before deployment:** `tools\Test-SelfXNetworkMeasure.ps1` shows the settings, the targets with group and
-kind and invalid entries. With `-Run` it performs the measurements once on the current device and prints the four
+kind and invalid entries. With `-Run` it performs the measurements once on the current device and prints the
 rows and the sentence.
 
 <a id="network-drives"></a>

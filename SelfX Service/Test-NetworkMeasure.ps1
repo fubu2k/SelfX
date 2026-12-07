@@ -421,6 +421,8 @@ foreach ($case in @(
 	$maskedText = Get-SelfXNetworkDrivePathText $drives -Masked
 	Assert-Equal $maskedText 'H: \\<server 1>\home; P: \\<server 1>\projects; R: \\<server 2>\r$; T: \\<server 3>\C' 'drives: placeholders, the same server has the same number (case does not matter)'
 	Assert-Equal (@($drives | ForEach-Object { $_.Server }) -join ',') 'fs01,FS01,FS02.example.org,' 'drives: the drive of the remote session has no server to check'
+	$dav = @([pscustomobject]@{ Path = '\\intranet01@SSL\DavWWWRoot' }, [pscustomobject]@{ Path = '' })
+	Assert-Equal (@(Get-SelfXDriveHostNames (@($drives) + $dav)) -join ',') 'fs01,FS01,FS02.example.org,intranet01' 'drives: names for the text for Copilot Chat, also of WebDAV, not of the remote session'
 	$script:remoteNames = @{ 'P:' = "\\fs01\a`r`nb"; 'H:' = 'C:\local'; 'T:' = '\\fs01\' + ('x' * 300) }; $script:rememberedDrives = @()
 	Assert-Equal (Get-SelfXNetworkDrivePathText @(Get-SelfXNetworkDrives -Paths)) 'H:; P:; T:' 'drives: a path with control characters, a local path and a very long path are not shown, the letter stays'
 

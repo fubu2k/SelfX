@@ -242,7 +242,7 @@ $Script:SelfXSmbPort = 445
 $Script:SelfXMaxDriveServers = 8
 # First part of the path of drives that other programs of this device or of the remote session provide (Remote Desktop, Citrix, VMware,
 # VirtualBox, WSL). They are no file servers in the network and are never contacted.
-$Script:SelfXLocalDriveHosts = @('tsclient', 'client', 'vmware-host', 'vboxsvr', 'vboxsrv', 'wsl.localhost')
+$Script:SelfXLocalDriveHosts = @('tsclient', 'client', 'vmware-host', 'vboxsvr', 'vboxsrv', 'wsl.localhost', 'wsl$')
 
 function Get-SelfXDriveList {
 	# Letter (H:) and Network (is it a network drive) of every drive of the logon session.
@@ -308,6 +308,14 @@ function Get-SelfXNetworkDrives {
 		}
 		[pscustomobject]@{ Letter = $letter; Path = $path; Server = (Get-SelfXDriveServer $path); MaskedPath = $maskedPath; MaskedServer = $maskedServer }
 	}
+}
+
+function Get-SelfXDriveHostNames {
+	# The server names of the drives for the replacement in the text for Copilot Chat: also servers that are never contacted (WebDAV,
+	# "server@SSL" without the part after @), but not the fixed names of local programs.
+	param([object[]]$Drives = @())
+	return @($Drives | Where-Object { $_ -and $_.Path } | ForEach-Object { ($_.Path.Substring(2).Split('\')[0]) -replace '@.*\z', '' } |
+		Where-Object { $_.Length -ge 2 -and $Script:SelfXLocalDriveHosts -notcontains $_ } | Select-Object -Unique)
 }
 
 function Get-SelfXNetworkDrivePathText {

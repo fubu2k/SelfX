@@ -1090,7 +1090,8 @@ im Bereich Netzwerk den **Verbindungstest** hinzu. Er beantwortet die Frage jede
 WLAN oder Router, am Internet, an den Microsoft-Diensten für die Geräteverwaltung oder am Firmennetz (VPN)?
 
 - **Vier Zeilen** mit Ampelsymbol: *Lokales Netzwerk (WLAN, Router)*, *Internet*, *Microsoft-Dienste (Intune,
-  Entra ID)*, *Firmennetz*. Jede zeigt *erreichbar*, *teilweise erreichbar*, *nicht erreichbar* oder
+  Entra ID)*, *Firmennetz*, dazu eine fünfte Zeile für die [Netzlaufwerke](#network-drives), wenn du diese Stufe
+  einschaltest. Jede zeigt *erreichbar*, *teilweise erreichbar*, *nicht erreichbar* oder
   *nicht gemessen*.
 - **Ein Satz**, der sagt, was vermutlich nicht stimmt, zum Beispiel „Das Internet ist nicht erreichbar.“, „Das
   Internet funktioniert, das Firmennetz ist nicht erreichbar: VPN prüfen.“ oder „Alles ist erreichbar.“.
@@ -1154,7 +1155,7 @@ gemessen. Der gesamte Lauf endet nach **15 Sekunden**; Ziele, die bis dahin nich
 Assistent schreibt sie von der Seite *Verbindungstest* (siehe [Paketassistent](Assistent.md)).
 
 **Vor dem Verteilen prüfen:** `tools\Test-SelfXNetworkMeasure.ps1` zeigt Einstellungen, Ziele mit Gruppe und Art
-und ungültige Einträge. Mit `-Run` führt es die Messungen einmal auf dem aktuellen Gerät aus und gibt die vier
+und ungültige Einträge. Mit `-Run` führt es die Messungen einmal auf dem aktuellen Gerät aus und gibt die
 Zeilen und den Satz aus.
 
 <a id="network-drives"></a>
