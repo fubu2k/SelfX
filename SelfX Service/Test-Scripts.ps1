@@ -1029,7 +1029,8 @@ try {
 	[void][Management.Automation.Language.Parser]::ParseInput($freeCode, [ref]$freeTokens, [ref]$null)
 	$freeCodeOnly = (@($freeTokens | Where-Object { $_.Kind -ne 'Comment' } | ForEach-Object { $_.Text })) -join ' '
 	Assert-Equal ($freeCodeOnly -match '(?i)ResetBase|RestoreHealth|/Remove|/Disable|/Defer|Remove-Item|Clear-RecycleBin|\$env:|\$args|Invoke-Expression|iex\b|-IncludePinnedFiles|Restart-Computer|shutdown') $false 'Free up space: no /ResetBase, no own deletion, no environment, no caller input'
-	Assert-Equal "$([regex]::Matches($freeCode, '\[Diagnostics\.Process\]::Start\(').Count)/$([regex]::Matches($freeCode, '& \$').Count)" '1/0' 'Free up space: one start of the delete helper'
+	Assert-Equal ([regex]::Matches($freeCode, '\[Diagnostics\.Process\]::Start\b').Count) 1 'Free up space: one start of the delete helper'
+	Assert-Equal ([regex]::Matches($freeCode, '& \$').Count) 0 'Free up space: no other program start with the call operator'
 	Assert-Equal ([regex]::Matches($freeCode, 'ArgumentList\.Add\(').Count -eq 2 -and $freeCode.Contains('$start.ArgumentList.Add("/cleanold:$Root")') -and $freeCode.Contains('$start.ArgumentList.Add("/minage:$MinimumAgeDays")')) $true 'Free up space: helper arguments are only /cleanold: and /minage:'
 	# The helper stops by itself before the script ends it, and all four folders at their limit leave most of the time of the action to DISM.
 	$helperLimit = [int][regex]::Match($freeCode, '(?m)^\$script:SelfXFreeSpaceHelperSeconds = ([0-9]+)\r?$').Groups[1].Value
