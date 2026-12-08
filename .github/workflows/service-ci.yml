@@ -43,7 +43,9 @@ jobs:
           foreach ($test in $tests) {
             Write-Output "::group::$($test.Name)"
             # Each test in its own process, so mocks and globals of one test cannot affect the next.
-            # A test that does not end within 5 minutes is stopped and its output so far is shown.
+            # A test that does not end within the limit is stopped and its output so far is shown. Test-InstallBinaries.ps1 needs 2 to
+            # 3 minutes on a hosted runner; 10 minutes leave room for a slow runner, as in the PowerShell 7 jobs. The job limit
+            # (timeout-minutes) stays the outer bound.
             $outFile = Join-Path $env:RUNNER_TEMP "$($test.BaseName).out.txt"
             $errFile = Join-Path $env:RUNNER_TEMP "$($test.BaseName).err.txt"
             $process = Start-Process -FilePath 'powershell.exe' -PassThru -NoNewWindow `
@@ -51,10 +53,10 @@ jobs:
               -RedirectStandardOutput $outFile -RedirectStandardError $errFile
             $null = $process.Handle   # keeps the exit code readable after the process ended
             $code = 0
-            if (-not $process.WaitForExit(300000)) {
+            if (-not $process.WaitForExit(600000)) {
               & taskkill.exe /PID $process.Id /T /F | Out-Null
               $code = 124
-              Write-Output "Timeout after 5 minutes."
+              Write-Output "Timeout after 10 minutes."
             } else { $process.WaitForExit(); $code = $process.ExitCode }
             Get-Content -LiteralPath $outFile, $errFile -ErrorAction SilentlyContinue | Write-Output
             Write-Output '::endgroup::'
@@ -68,6 +70,8 @@ jobs:
       # and the detection run once more exactly like that: started from PowerShell 7 with Start-Process.
       - name: Run the installer tests in Windows PowerShell 5.1 with the module path of PowerShell 7
         shell: pwsh
+        env:
+          SELFX_TEST_TRACE: '1'
         run: |
           $failed = New-Object System.Collections.Generic.List[string]
           $probeOut = Join-Path $env:RUNNER_TEMP 'p7probe.out.txt'
@@ -86,10 +90,10 @@ jobs:
               -RedirectStandardOutput $outFile -RedirectStandardError $errFile
             $null = $process.Handle
             $code = 0
-            if (-not $process.WaitForExit(300000)) {
+            if (-not $process.WaitForExit(600000)) {
               & taskkill.exe /PID $process.Id /T /F | Out-Null
               $code = 124
-              Write-Output 'Timeout after 5 minutes.'
+              Write-Output 'Timeout after 10 minutes.'
             } else { $process.WaitForExit(); $code = $process.ExitCode }
             Get-Content -LiteralPath $outFile, $errFile -ErrorAction SilentlyContinue | Write-Output
             Write-Output '::endgroup::'
