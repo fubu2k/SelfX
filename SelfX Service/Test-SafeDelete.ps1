@@ -43,7 +43,7 @@
     3.1.5    2026-12-06  fubu2k               Line endings are LF again; the two F17 patterns use \n and \r?\n instead of line breaks in the text, so the
                                               checks do not depend on the line endings of the checkout
     3.1.6    2026-12-08  fubu2k               F9: /cleanspool (print queue) through /cleanspoolpath: in the temporary folder: only *.SPL and *.SHD, links, sub folders and
-                                              other files stay, a file in use, a junction as the folder or in its path, wrong arguments
+                                              other files stay, a file in use, a junction as the folder or in its path, wrong arguments, oplocks
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -387,7 +387,7 @@ public static class SelfXTestFileTimes
 	Test-OutsideIntact 'cleanspool with links and a hard link'
 	Assert-Equal (Invoke-CleanSpool @("/cleanspoolpath:$spool")).Output "SELFX-CLEANSPOOL-OK removed=1 failed=0 skipped=$(if ($withSymlink) { 8 } else { 7 })" 'cleanspool: the next run deletes the file that was in use'
 
-	# A user holds a job file with a batch oplock and never answers: the helper must not wait for that handle.
+	# A program holds a job file with a batch oplock and never answers: the open returns at once.
 	if (-not ('SelfXTestOplock' -as [type])) {
 		Add-Type -TypeDefinition @"
 using System;
@@ -400,6 +400,19 @@ public static class SelfXTestOplock
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool DeviceIoControl(SafeFileHandle handle, uint code, IntPtr input, uint inputSize, IntPtr output, uint outputSize, IntPtr returned, IntPtr overlapped);
     static IntPtr overlapped;
+    // Existing file or folder: the given access and share mode, OPEN_EXISTING, FILE_FLAG_OVERLAPPED and FILE_FLAG_BACKUP_SEMANTICS;
+    // FSCTL_REQUEST_OPLOCK with OPLOCK_LEVEL_CACHE_READ and _HANDLE. 997 = the oplock is held.
+    public static SafeFileHandle HoldReadHandle(string path, uint access, uint share, out int error)
+    {
+        SafeFileHandle handle = CreateFileW(path, access, share, IntPtr.Zero, 3, 0x42000000, IntPtr.Zero);
+        if (handle.IsInvalid) { error = Marshal.GetLastWin32Error(); return handle; }
+        // The buffers stay allocated: Windows writes into them when the oplock breaks.
+        IntPtr pending = Marshal.AllocHGlobal(64), input = Marshal.AllocHGlobal(12), output = Marshal.AllocHGlobal(64);
+        for (int i = 0; i < 64; i++) { Marshal.WriteByte(pending, i, 0); Marshal.WriteByte(output, i, 0); }
+        Marshal.WriteInt16(input, 0, 1); Marshal.WriteInt16(input, 2, 12); Marshal.WriteInt32(input, 4, 3); Marshal.WriteInt32(input, 8, 1);
+        error = DeviceIoControl(handle, 0x00090240, input, 12, output, 24, IntPtr.Zero, pending) ? 0 : Marshal.GetLastWin32Error();
+        return handle;
+    }
     // GENERIC_READ, share read/write/delete, CREATE_ALWAYS, FILE_FLAG_OVERLAPPED; FSCTL_REQUEST_BATCH_OPLOCK. 997 = the oplock is held.
     public static SafeFileHandle Hold(string path, out int error)
     {
@@ -424,9 +437,37 @@ public static class SelfXTestOplock
 		$null = $process.Handle
 		$ended = $process.WaitForExit(20000)
 		if (-not $ended) { $process.Kill() }
-		Assert-Equal $ended $true 'cleanspool oplock: the helper does not wait for the holder of an oplock'
+		Assert-Equal $ended $true 'cleanspool oplock: the helper does not wait for the holder of a batch oplock'
 	} finally { $held.Dispose() }
 	if ($ended) { Assert-Equal ([IO.File]::ReadAllText($outFile).Trim()) 'SELFX-CLEANSPOOL-OK removed=2 failed=1 skipped=0' 'cleanspool oplock: the held file counts as in use, the others are deleted' }
+
+	# Oplocks for which the helper can wait (the deletion of a file with a read-handle oplock, the open of a folder that is held). The script
+	# ends the helper after its limit. Checked here: the waiting helper can be ended at once, and the next run deletes the jobs. Whether it
+	# waits is only written out, because a helper that does not wait is fine too. Nothing lists the folder while it is held.
+	$number = 0
+	foreach ($case in @(
+		@{ Name = 'file, read-handle oplock'; File = $true; Access = [uint32]2147483648; Share = [uint32]7 },
+		@{ Name = 'file, read-handle oplock on a handle that only reads attributes'; File = $true; Access = [uint32]128; Share = [uint32]7 },
+		@{ Name = 'folder, oplock on an exclusive handle'; File = $false; Access = [uint32]2147483648; Share = [uint32]0 })) {
+		$number++
+		$waitFolder = Join-Path $temp "SpoolWait$number"
+		[void][IO.Directory]::CreateDirectory($waitFolder)
+		foreach ($file in 'a.SPL', 'held.SPL', 'z.SPL') { [IO.File]::WriteAllText((Join-Path $waitFolder $file), 'job') }
+		$waitError = 0
+		$held = [SelfXTestOplock]::HoldReadHandle($(if ($case.File) { Join-Path $waitFolder 'held.SPL' } else { $waitFolder }), $case.Access, $case.Share, [ref]$waitError)
+		$process = $null
+		try {
+			Assert-Equal $waitError 997 "cleanspool wait ($($case.Name)): setup, the oplock is held"
+			$process = Start-Process -FilePath $exe -ArgumentList "/cleanspoolpath:$waitFolder" -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $temp "wait$number.txt")
+			$null = $process.Handle
+			$waits = -not $process.WaitForExit(5000)
+			Write-Output "cleanspool wait ($($case.Name)): the helper $(if ($waits) { 'waits' } else { 'does not wait' })."
+			if ($waits) { $process.Kill() }
+			Assert-Equal $process.WaitForExit(10000) $true "cleanspool wait ($($case.Name)): the helper can be ended while the oplock is held"
+		} finally { $held.Dispose() }
+		Assert-Equal ((Invoke-CleanSpool @("/cleanspoolpath:$waitFolder")).Output -match '\ASELFX-CLEANSPOOL-OK removed=[0-9]+ failed=0 skipped=0\z') $true "cleanspool wait ($($case.Name)): the next run without the oplock has no failure"
+		Assert-Equal @(Get-ChildItem -LiteralPath $waitFolder -Force).Count 0 "cleanspool wait ($($case.Name)): the next run leaves no job file"
+	}
 
 	# The folder is a junction or lies behind one; it is a file; it is missing.
 	$spoolTarget = Join-Path $outside 'Spool'

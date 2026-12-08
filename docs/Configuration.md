@@ -458,14 +458,20 @@ The action *The printer does not print or a print job is stuck* (`D_Device_Print
   the action while another user is signed in (`OtherSessions` = `Block`, active or disconnected session). Administrators can, and jobs
   of users who have signed out can still be waiting.
 - **What is deleted:** only `*.SPL` and `*.SHD` directly in `%SystemRoot%\System32\spool\PRINTERS`, only while the service is stopped.
-  Users may create files in this folder. The files are therefore deleted by `SelfXService.exe /cleanspool`: it has no path
+  SelfX treats this folder as if users could create files in it. The files are therefore deleted by `SelfXService.exe /cleanspool`: it has no path
   argument, opens the folder once, refuses a link in the path and deletes every file through its handle. Sub folders, links and other
   files stay. No job file is read.
 - **Another spool folder:** when `DefaultSpoolDirectory` or the `SpoolDirectory` of a printer names another folder, SelfX deletes nothing
   and only restarts the service. The result says so.
 - **Service disabled or missing:** SelfX changes nothing. It never changes the start type and never starts a disabled service.
+- **Service stopped but not disabled:** SelfX deletes the waiting jobs and starts the service.
 - **A stop that hangs:** SelfX waits 60 seconds, deletes nothing and reports a failure. It never ends `spoolsv.exe` by force.
-- **Services that depend on the spooler** are stopped with it and started again when they were running.
+- **A held file:** a program that holds a job file or the folder with a special lock (oplock) can make the deletion wait. SelfX ends its
+  delete helper after 75 seconds, starts the service again and reports exit code 21; some jobs may be left.
+- **Services that depend on the spooler** are stopped with it and started again when they were running. They have 60 seconds together; when
+  this time is over, SelfX starts no further one, writes that to the log and reports exit code 22.
+- **Interrupted between stop and start:** when the SelfX service is stopped in this moment or the action is ended by its time limit, the print service
+  can stay stopped. Restart the device or run the action again.
 - **Not solved by it:** paper jam, empty toner, an unreachable printer, jobs on the print server.
 - **Log:** `%ProgramData%\SelfXService\Logs\SelfX_Printer_ClearQueue_<date>.log` has the state of the service before and after and the number of
   deleted files, no names of documents, printers, servers, users or files.
@@ -477,9 +483,9 @@ The action *The printer does not print or a print job is stuck* (`D_Device_Print
 | 0 | queue cleared, the service runs |
 | 10, 11 | service disabled (10) or not installed (11), nothing changed |
 | 12 | another spool folder (or it cannot be read): service restarted, jobs not deleted |
-| 20 | service did not stop in time, nothing deleted, the service runs |
+| 20 | service did not stop in time, or a running service that depends on it is disabled and could not be started again; nothing deleted, the service runs |
 | 21 | jobs not or not all deleted (for example a file in use), the service runs |
-| 22 | the service or a service that depends on it does not run: restart the device |
+| 22 | the service or a service that depends on it does not run: restart the device. The window names only the print service; the log shows whether it runs (`Spooler after: Running`) and only a dependent service is missing |
 
 The device status has no check of the print service. If you add one (`<Service Name="Spooler" Expected="Running" />`), you can use the
 script as its repair; the example is in `Health_Config.xml`. It is never part of *Fix all problems*.

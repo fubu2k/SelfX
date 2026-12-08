@@ -174,6 +174,8 @@ try {
         @('Failed', 20, 'PrinterQueue', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
         @('Failed', 21, 'PrinterQueue', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
         @('Failed', 22, 'PrinterQueue', 'Failed', $false, $true, $true, $true, $true, 'Printer_Queue_NotRunning'),
+        @('Timeout', $null, 'PrinterQueue', 'Timeout', $false, $true, $false, $true, $true, 'Printer_Queue_NotRunning'),
+        @('Timeout', $null, 'SearchIndex', 'Timeout', $false, $true, $false, $false, $true, 'Action_Timeout_Text'),
         @('Failed', 10, '', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
         @('OtherSessions', $null, 'PrinterQueue', 'NotPossible', $true, $true, $false, $true, $false, 'Service_OtherSessions_Text'),
         @('Success', 0, 'AppRetry', 'Success', $false, $false, $false, $false, $false, 'Health_Apps_One_Started'),

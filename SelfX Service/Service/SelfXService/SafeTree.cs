@@ -63,6 +63,7 @@ namespace SelfX
         const string SpoolerServiceName = "Spooler";
         const string SpoolDataExtension = ".SPL";
         const string SpoolShadowExtension = ".SHD";
+        // It is checked between two files; it does not end a call that waits (see FILE_COMPLETE_IF_OPLOCKED).
         const int CleanSpoolMaxSeconds = 60;
         const uint DISPOSITION_DELETE_POSIX_IGNORE_READONLY = 0x13;
         const int ERROR_FILE_NOT_FOUND = 2;
@@ -81,8 +82,10 @@ namespace SelfX
         const uint FILE_SYNCHRONOUS_IO_NONALERT = 0x00000020;
         const uint FILE_OPEN_FOR_BACKUP_INTENT = 0x00004000;
         const uint FILE_OPEN_REPARSE_POINT_OPTION = 0x00200000;
-        // /cleanspool: an open that meets an oplock of another handle returns at once instead of waiting for its holder (a user could
-        // hold a file of the spool folder for any time). The status is a success code with a valid handle; that handle is not used.
+        // /cleanspool: the open of a job file that breaks an oplock of another handle returns at once instead of waiting for its holder.
+        // The status is a success code with a valid handle; that handle is not used. This does not cover every oplock: with a
+        // read-handle oplock the open succeeds and the deletion waits, and with an oplock on the folder its open can wait. The limit for
+        // these cases is the caller: SelfX_Printer_ClearQueue.ps1 ends the helper after 75 seconds.
         const uint FILE_COMPLETE_IF_OPLOCKED = 0x00000100;
         const int STATUS_OPLOCK_BREAK_IN_PROGRESS = 0x00000108;
         const int FileFullDirectoryInfo = 14;
@@ -760,7 +763,7 @@ namespace SelfX
         }
 
         // Deletes the files *.SPL and *.SHD directly in the (open) folder. Folders, links and every other file are left alone and only
-        // counted: users may create entries in the spool folder. No file is opened for reading. The folder is listed once, so a user who
+        // counted: the spool folder is treated as if users could create entries in it. No file is opened for reading. The folder is listed once, so a user who
         // keeps adding files cannot keep the helper busy. folder is a handle of folderPath with FILE_LIST_DIRECTORY.
         static bool CleanSpool(SafeFileHandle folder, string folderPath, SpoolResult result, out int listError)
         {

@@ -9,20 +9,26 @@
          installed: nothing is changed. The start type is never changed and a disabled service is never started.
       2. Remember the running services that depend on Spooler, stop them and Spooler (fixed name, no -Force) and wait for Stopped, at
          most 60 seconds together. The process is never ended by force. Not stopped in time: nothing is deleted (exit 20, or 22 when it does not run afterwards).
-      3. Delete the files *.SPL and *.SHD directly in System32\spool\PRINTERS with SelfXService.exe /cleanspool. Users may create files
-         in that folder, so the script deletes nothing by path: the helper opens the folder once, refuses a link in the path, checks and
+      3. Delete the files *.SPL and *.SHD directly in System32\spool\PRINTERS with SelfXService.exe /cleanspool. The folder is treated as
+         if users could create files in it, so the script deletes nothing by path: the helper opens the folder once, refuses a link in the path, checks and
          deletes every entry through handles and leaves folders, links and other files alone. It has no path argument, deletes
-         only while Spooler is stopped and stops deleting after 60 seconds; after 75 seconds it is ended. No job file is read.
+         only while Spooler is stopped and stops deleting after 60 seconds. No job file is read.
+         A program that holds a job file or the folder with an oplock can make the helper wait; the script ends the helper after 75
+         seconds and starts Spooler again (exit 21, some jobs may be left).
          When Windows or a printer uses another spool folder (DefaultSpoolDirectory, SpoolDirectory) or that cannot be read, nothing is
          deleted: the service is only restarted (exit 12). The values of the registry are only compared, never used as a path.
       4. Always (finally): start Spooler, wait for Running (at most 60 seconds), then start the remembered services.
-    The sum of all limits is below TimeoutSeconds of the catalogue entry, so the service does not end the script between stop and start.
+    The sum of all limits is below TimeoutSeconds of the catalogue entry, with the 30 seconds that one call to stop or start a service
+    can block in Windows, so the time limit does not end the script between stop and start. When the SelfX service itself is stopped in
+    that moment (or the device is switched off), the script ends with it: Spooler then stays stopped until the next start of Windows or
+    the next run of this action.
     Every waiting job of this device is lost, also those of other users. The service refuses the action to a normal user while another
     user is signed in (OtherSessions="Block") and on a terminal server (TerminalServer="Hide").
     Logs to ProgramData\SelfXService\Logs (SelfXLog.ps1): states before and after and numbers. No name of a document, printer, server,
     user or file, and of an error only its type.
     Exit 0 = queue cleared, Spooler runs; 10 = Spooler is disabled, 11 = Spooler is not installed (both: nothing changed);
-    12 = other spool folder, only restarted; 20 = Spooler did not stop in time, nothing deleted, Spooler runs; 21 = the jobs were not or
+    12 = other spool folder, only restarted; 20 = Spooler did not stop in time or a running dependent service is disabled, nothing deleted,
+    Spooler runs; 21 = the jobs were not or
     not all deleted, Spooler runs; 22 = Spooler or a service that depends on it does not run again (also after a stop that hangs).
 
 .NOTES
@@ -44,12 +50,14 @@ if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-Self
 else { function Write-SelfXLog { param($Message, $Level) } }
 trap { Write-SelfXLog "Failed: $($_.Exception.GetType().Name)" Error; break }
 
-# The service (fixed name) and the limits in seconds. Their sum stays below TimeoutSeconds of
-# D_Device_PrinterQueue in Issues_List.xml (Test-PrinterQueue.ps1 checks it).
+# The service (fixed name) and the limits in seconds. Their sum stays below TimeoutSeconds of D_Device_PrinterQueue in Issues_List.xml
+# (Test-PrinterQueue.ps1 checks it). One call to stop or start a service can block for 30 seconds more (ControlService, StartService), so
+# no such call is made after its deadline.
 $script:SelfXPrinterServiceName = 'Spooler'
 $script:SelfXPrinterStopSeconds = 60
 $script:SelfXPrinterLateStopSeconds = 30
 $script:SelfXPrinterHelperSeconds = 75
+$script:SelfXPrinterOutputSeconds = 5
 $script:SelfXPrinterStartSeconds = 60
 $script:SelfXPrinterDependentStartSeconds = 60
 # Key with the spool folders of Windows (DefaultSpoolDirectory) and of every printer (SpoolDirectory in its sub key).
@@ -106,13 +114,22 @@ function Wait-SelfXPrinterServiceState {
 	$Service.WaitForStatus([System.ServiceProcess.ServiceControllerStatus]$State, $left)
 }
 
+function Assert-SelfXPrinterDeadline {
+	# Throws when the deadline has passed. Called before every call that stops or starts a service.
+	param([Parameter(Mandatory = $true)][datetime]$Deadline)
+	if ([datetime]::UtcNow -ge $Deadline) { throw [TimeoutException]::new('No time left.') }
+}
+
 function Stop-SelfXPrinterService {
 	# Stops the remembered services and then Spooler, at most SelfXPrinterStopSeconds together. No -Force, never ends a process. Throws.
 	param([string[]]$Dependent = @())
 	$deadline = [datetime]::UtcNow.AddSeconds($script:SelfXPrinterStopSeconds)
 	foreach ($name in @($Dependent) + $script:SelfXPrinterServiceName) {
 		$service = Get-Service -Name $name -ErrorAction Stop
-		if ("$($service.Status)" -notin 'Stopped', 'StopPending') { Stop-Service -Name $name -NoWait -ErrorAction Stop }
+		if ("$($service.Status)" -notin 'Stopped', 'StopPending') {
+			Assert-SelfXPrinterDeadline -Deadline $deadline
+			Stop-Service -Name $name -NoWait -ErrorAction Stop
+		}
 		Wait-SelfXPrinterServiceState -Service $service -State Stopped -Deadline $deadline
 	}
 }
@@ -129,6 +146,7 @@ function Start-SelfXPrinterServiceByName {
 	}
 	if ("$($service.Status)" -eq 'Stopped') {
 		if ("$($service.StartType)" -eq 'Disabled') { throw [InvalidOperationException]::new('The service is disabled.') }
+		Assert-SelfXPrinterDeadline -Deadline $Deadline
 		try { $service.Start() }
 		catch {
 			# Started by Windows or another program in the meantime: only wait.
@@ -167,7 +185,7 @@ function ConvertFrom-SelfXCleanSpoolOutput {
 
 function Invoke-SelfXPrinterSpoolHelper {
 	# Runs the delete helper of the installation with its one fixed argument, at most SelfXPrinterHelperSeconds. Returns the exit code
-	# and the output lines. Users can create and hold files in the spool folder, so nothing here waits without a limit: otherwise the
+	# and the output lines. A user could hold a file in the spool folder and make the helper wait, so nothing here waits without a limit: otherwise the
 	# service would end this script by its own time limit, before Spooler is started again. Only the helper is ended, never Spooler.
 	param([string]$Helper = (Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXService.exe'))
 	if (-not (Test-Path -LiteralPath $Helper -PathType Leaf)) { throw [IO.FileNotFoundException]::new('The delete helper is missing.') }
@@ -184,7 +202,7 @@ function Invoke-SelfXPrinterSpoolHelper {
 			throw [TimeoutException]::new('The delete helper took too long.')
 		}
 		$output = @()
-		if ($reader.Wait(5000)) { $output = @($reader.Result -split "`r?`n" | Where-Object { $_ }) }
+		if ($reader.Wait($script:SelfXPrinterOutputSeconds * 1000)) { $output = @($reader.Result -split "`r?`n" | Where-Object { $_ }) }
 		return [pscustomobject]@{ ExitCode = $process.ExitCode; Output = $output }
 	} finally { $process.Dispose() }
 }

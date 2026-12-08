@@ -53,7 +53,7 @@ Assert-Equal ([regex]::Matches($code, 'Stop-Service').Count) 1 'Source: one Stop
 Assert-True ($text.Contains('Stop-Service -Name $name -NoWait -ErrorAction Stop')) 'Source: the stop does not wait without a limit'
 Assert-True ([regex]::Matches($text, '\.Kill\(').Count -eq 1 -and $text.Contains('$process.Kill()') -and [regex]::Matches($text, 'Process\]::').Count -eq 1) 'Source: the only process that can be ended is the delete helper that the script started itself'
 Assert-True ([regex]::Matches($text, 'ArgumentList\.Add\(').Count -eq 1 -and $text.Contains("`$start.ArgumentList.Add('/cleanspool')")) 'Source: the helper gets the one fixed argument'
-Assert-True ($text.Contains("param([string]`$Helper = (Join-Path (Split-Path -Parent `$PSScriptRoot) 'SelfXService.exe'))") -and $text.Contains('$run = Invoke-SelfXPrinterSpoolHelper' + "`n") -or $text.Contains('$run = Invoke-SelfXPrinterSpoolHelper' + "`r`n")) 'Source: the helper is the program of the installation (private copy)'
+Assert-True ($text.Contains("param([string]`$Helper = (Join-Path (Split-Path -Parent `$PSScriptRoot) 'SelfXService.exe'))") -and ($text.Contains('$run = Invoke-SelfXPrinterSpoolHelper' + "`n") -or $text.Contains('$run = Invoke-SelfXPrinterSpoolHelper' + "`r`n"))) 'Source: the helper is the program of the installation (private copy)'
 Assert-True ($text -notmatch '(?m)^[^#\r\n]*Write-SelfXLog[^\r\n]*Exception\.Message') 'Source: of an error only its type is logged'
 
 #------------------------------------------------------------------------------------------------
@@ -215,6 +215,15 @@ Reset-DependentWorld; $world.Services['DepA'].StartFails = $true
 Test-Run 'Dependent service does not start' 22 'Stop DepB;Stop DepA;Stop Spooler;Helper while Stopped;Start Spooler;Start DepA;Start DepB'
 Assert-Equal $world.Services['DepB'].Status 'Running' 'Dependent service does not start: the next one is started nevertheless'
 
+# No time left: no further service is stopped or started, because one such call can block for 30 seconds. Spooler has its own limit.
+Reset-DependentWorld; $script:SelfXPrinterDependentStartSeconds = 0
+Test-Run 'No time left for the dependent services' 22 'Stop DepB;Stop DepA;Stop Spooler;Helper while Stopped;Start Spooler'
+Assert-Equal @($world.Log | Where-Object { $_ -match 'did not start again \(TimeoutException\)' }).Count 2 'No time left for the dependent services: logged for each of them'
+$script:SelfXPrinterDependentStartSeconds = 60
+Reset-DependentWorld; $script:SelfXPrinterStopSeconds = 0
+Test-Run 'No time left for the stop' 20 ''
+$script:SelfXPrinterStopSeconds = 60
+
 # A running dependent service that is disabled could not be started again: nothing is stopped.
 Reset-DependentWorld; $world.Services['DepA'].StartType = 'Disabled'
 Test-Run 'Disabled dependent service' 20 ''
@@ -245,7 +254,13 @@ Assert-Equal "$($entry.GetAttribute('Id'))/$($entry.Context)/$($entry.OtherSessi
 $helperSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\SelfXService\SafeTree.cs'))
 $helperSeconds = [int][regex]::Match($helperSource, 'const int CleanSpoolMaxSeconds = ([0-9]+);').Groups[1].Value
 Assert-True ($script:SelfXPrinterHelperSeconds -gt $helperSeconds) 'Helper: its own limit is below the limit of the script'
-$sum = $script:SelfXPrinterStopSeconds + $script:SelfXPrinterLateStopSeconds + $script:SelfXPrinterHelperSeconds + $script:SelfXPrinterStartSeconds + $script:SelfXPrinterDependentStartSeconds
+# One call of ControlService or StartService can block for 30 seconds (Microsoft Learn). The last one starts just before its deadline. The
+# limit of Spooler itself has room for its call: it has at least SelfXPrinterStartSeconds left when the call starts.
+$callSeconds = 30
+Assert-True ($script:SelfXPrinterStartSeconds -gt $callSeconds) 'Time limits: the call that starts Spooler ends within the limit of its start'
+$spoolerBack = ($script:SelfXPrinterStopSeconds + $callSeconds) + ($script:SelfXPrinterHelperSeconds + $script:SelfXPrinterOutputSeconds) + ($script:SelfXPrinterLateStopSeconds + $script:SelfXPrinterStartSeconds)
+$sum = $spoolerBack + $script:SelfXPrinterDependentStartSeconds + $callSeconds
+Assert-Equal "$spoolerBack/$sum" '260/350' 'Time limits: Spooler is tried for at most 260 seconds, the dependent services end after at most 350'
 Assert-True ($helperSeconds -gt 0 -and [int]$entry.TimeoutSeconds -ge ($sum + 60)) "Catalogue: the time limit ($($entry.TimeoutSeconds) s) is at least one minute above the sum of all waits ($sum s), so the service never ends the script between stop and start"
 $health = [IO.File]::ReadAllText((Join-Path $sources 'Health_Config.xml'))
 Assert-True ($health -match '<Remediation Id="Service" Name="Spooler" Script="SelfX_Printer_ClearQueue\.ps1" [^>]*OtherSessions="Block" TerminalServer="Hide"' -and $health -notmatch 'Repair-Spooler') 'Health_Config.xml: the example names the script with Block and Hide'

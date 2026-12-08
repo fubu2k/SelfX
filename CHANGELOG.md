@@ -64,14 +64,20 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   startet es nur den Dienst neu. Ein Dienst, der nicht anhält, wird nie hart beendet.
 - Gelöscht werden nur Auftragsdateien direkt im Spool-Ordner von Windows, durch den neuen Modus `/cleanspool` von `SelfXService.exe`: ohne
   Pfadargument, über Handles und ohne einem Link zu folgen. Das Protokoll enthält nur Zahlen und Zustände.
+- Ein Programm, das eine Auftragsdatei hält, kann das Löschen höchstens 75 Sekunden aufhalten. Danach startet der Druckdienst wieder, einzelne
+  Aufträge können bleiben.
+- Beendet das Zeitlimit die Aktion, sagt das Fenster, dass der Druckdienst einen Neustart des Geräts brauchen kann, und bietet einen neuen Versuch an.
 - Die Suche findet sie mit Wörtern wie *Drucker druckt nicht*, *Druckauftrag hängt* und *Druckerwarteschlange*. In zehn Sprachen heißt das
   häufige Problem zum Drucker jetzt nur noch *Drucker* und zeigt damit diese Lösung und die Aktualisierung der Firmeneinstellungen.
-- Eine eigene Textdatei der Firma (`Texts\<Sprache>.xml`) darf jetzt 512 KB statt 256 KB groß sein, weil zwei gelieferte Sprachdateien nah an der
-  bisherigen Grenze liegen.
 - Zum Sperren `D_Device_PrinterQueue` in der Richtlinie *Gesperrte Aktionen* eintragen.
 - Getestet mit `Test-PrinterQueue.ps1` (neu), `Test-SafeDelete.ps1`, `Test-ServicePipe.ps1`, `Test-GuidedRun.ps1` und `Test-GuidedStart.ps1`, mit
   simulierten Diensten. Nicht auf einem Gerät ausprobiert: echte hängende Druckaufträge, ein deaktivierter Druckdienst, ein zweiter
   angemeldeter Nutzer, ein Druckdienst, der nicht anhält.
+
+### Eigene Texte der Firma
+
+- Eine eigene Textdatei der Firma (`Texts\<Sprache>.xml`) darf jetzt 512 KB statt 256 KB groß sein, weil zwei gelieferte Sprachdateien nah an der
+  bisherigen Grenze liegen.
 
 ### Richtlinien und Paket-Assistent
 

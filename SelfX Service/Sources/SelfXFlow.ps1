@@ -64,7 +64,8 @@
     3.1.1    2026-12-03  fubu2k               B44: Get-SelfXFixAllConfirm (list and texts of the inline confirmation of "Fix all problems")
     3.1.2    2026-12-03  fubu2k               B43: Get-SelfXFlowResult shows the run ID in the result of "Send logs" for every outcome of the e-mail
     3.1.3    2026-12-07  fubu2k               F5: Get-SelfXConnectionChain: optional fifth stage Drives (file servers of the network drives)
-    3.1.4    2026-12-08  fubu2k               F9: special repair PrinterQueue (print service switched off or missing = not possible, other spool folder = partly);
+    3.1.4    2026-12-08  fubu2k               F9: special repair PrinterQueue (print service switched off or missing = not possible, other spool folder = partly,
+                                              service not running or time limit = own text);
                                               Get-SelfXFixAllConfirm: the print queue is never part of "Fix all problems" (PrinterQueueScript)
 #>
 
@@ -261,6 +262,10 @@ function Get-SelfXFlowResult {
 		}
 		'Timeout' {
 			$result.Kind = 'Timeout'; $result.TextKey = 'Action_Timeout_Text'; $result.Copilot = $false; $result.Retry = $false
+			if ($Special -ceq 'PrinterQueue') {
+				# The script was ended and may have stopped the print service before: the text must say what helps, and another run starts it.
+				$result.TextKey = 'Printer_Queue_NotRunning'; $result.Retry = $true
+			}
 		}
 		'Busy' {
 			$result.Kind = 'Busy'; $result.NoChange = $true; $result.TextKey = 'Service_Busy_Text'; $result.Ticket = $false; $result.Copilot = $false
