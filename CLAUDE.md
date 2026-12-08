@@ -52,7 +52,7 @@ Filesystem MCP server. Present but **never** to be used for this repository: `ho
 | Question about .NET 10, named pipes, ACLs, signatures, AppLocker, WDAC, ASR, Intune, Autopilot | `Microsoft Learn` | Look it up; do not answer from memory. Name the source in the pull request when a design decision rests on it. |
 | New or updated package, third-party DLL or binary, SDK, library or interface of another vendor | `Microsoft Learn`, `Windows-MCP` PowerShell | Licence check of section 3.5 **before** the code uses it; result in the pull request. |
 | Change to the pipe protocol, the trust check, `Install.ps1`, `Uninstall.ps1`, file or registry rights | `claude-security:claude-security` on the diff (or `:threat-model`) | In addition to the tests, before the pull request. |
-| Code that runs as SYSTEM or administrator and creates, writes, deletes or sets rights below `%ProgramData%\SelfX`, `%ProgramFiles%\SelfX` or a folder of the build; any new log line the pipe can cause; any new check that grants or refuses an action | Section 3.6, then `claude-security:claude-security` on the diff | Go through every rule of 3.6 and name in the pull request how the change keeps it. |
+| Code that runs as SYSTEM or administrator and creates, writes, deletes or sets rights below `%ProgramData%\SelfXService`, `%ProgramFiles%\SelfXService` or a folder of the build; any new log line the pipe can cause; any new check that grants or refuses an action | Section 3.6, then `claude-security:claude-security` on the diff | Go through every rule of 3.6 and name in the pull request how the change keeps it. |
 | Pull request, issue, CI log | `gh api` after `add_repo` | Create a pull request with `gh api repos/fubu2k/SelfX/pulls -f title=... -f head=<branch> -f base=main -F body=@<file>`. Without access: write title and description into the chat and say that the pull request was not created. |
 | Tests | development PC only | Never run the PowerShell tests in the Linux cloud workspace: it has neither `pwsh` nor `dotnet`, and the code is Windows-only. |
 | Step of the architecture plan | `Projects` tool | Read the plan document and its addenda first. |
@@ -119,8 +119,8 @@ code (`R01` ...) in its log line only. Answers that a window or the status icon 
 
 The repository keeps `Sources`. The package build sorts its files by class into `App` (code, listed in
 `SelfX.Code.json`) and `Config` (configuration and company scripts, listed in `SelfX.Config.json`); on the device
-they are `%ProgramFiles%\SelfX\App` and `%ProgramFiles%\SelfX\Config`, read by users. `Install.ps1` writes a byte-for-byte private copy
-of both into `%ProgramFiles%\SelfX\System\App` and `System\Config` (`Copy-SelfXSystemCopy`), which only SYSTEM and administrators can
+they are `%ProgramFiles%\SelfXService\App` and `%ProgramFiles%\SelfXService\Config`, read by users. `Install.ps1` writes a byte-for-byte private copy
+of both into `%ProgramFiles%\SelfXService\System\App` and `System\Config` (`Copy-SelfXSystemCopy`), which only SYSTEM and administrators can
 open; the service reads, checks and starts only that copy (`GetSystemCodeRoot`), so a user who locks a file of `App` or `Config` cannot
 block a SYSTEM action. The class of a file is decided in one
 place: `Get-SelfXFileClass` in `tools\SelfXPackage.Common.ps1`. Details: `docs\Architecture.md`.
@@ -198,16 +198,16 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
   refusals and the whole output in `SelfXService.Requests.log`, all older files of both), never by an account name.
 
 **3.3 File system and registry**
-- SYSTEM never reads from a folder a user can write (`%ProgramData%\SelfX\Logs\Users\<SID>`, `%TEMP%`,
+- SYSTEM never reads from a folder a user can write (`%ProgramData%\SelfXService\Logs\Users\<SID>`, `%TEMP%`,
   `%LOCALAPPDATA%`, the profile). User logs are added to a report by the window with the rights of the user.
 - Delete code never follows junctions or symbolic links (`Uninstall.ps1`, `/removetree:` and `/cleandata:` of
   `SelfXService.exe`). `Test-Uninstall.ps1` and `Test-SafeDelete.ps1` must keep passing.
-- `%ProgramFiles%\SelfX`: SYSTEM and administrators write, users read and execute. `%ProgramData%\SelfX\Cache` and
+- `%ProgramFiles%\SelfXService`: SYSTEM and administrators write, users read and execute. `%ProgramData%\SelfXService\Cache` and
   `Inventory`: SYSTEM and administrators only. `Reports\<SID>`: SYSTEM, administrators and that user.
   The service checks the install folder, `App`, `Config`, every entry below them and the folders above them before
   every start (`IsInstallationProtected`, same rules as for PowerShell 7; event 4005, also with
   `Service_FileCheck` = `Audit`).
-- Private copy `%ProgramFiles%\SelfX\System` (`System\App`, `System\Config`): owner SYSTEM or Administrators, protected DACL with
+- Private copy `%ProgramFiles%\SelfXService\System` (`System\App`, `System\Config`): owner SYSTEM or Administrators, protected DACL with
   only `S-1-5-18` and `S-1-5-32-544`, every folder and file created with these rights in the same call (`New-SelfXPrivateFolder`,
   `Copy-SelfXPrivateFile`: create new, read the rights back from the same handle, then write). Before every start the service checks
   that no other identity has any allow rule there (whatever the right, also inherit-only), that nothing is a link and that the owner
@@ -316,7 +316,7 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
 still breaks one of them is an open finding: do not copy it, and do not take it as the pattern to follow.
 
 *File system as SYSTEM or administrator (also the tools on the build machine)*
-- `%ProgramData%\SelfX` and every folder below it can exist **before** SelfX is installed and **after** an uninstall,
+- `%ProgramData%\SelfXService` and every folder below it can exist **before** SelfX is installed and **after** an uninstall,
   created and owned by a standard user. Code that runs as SYSTEM never takes an existing folder or file there as safe
   because of its name. Before it writes, appends, deletes or sets rights, it checks owner (SYSTEM or Administrators),
   type (no reparse point) and DACL (nobody else can write) - also for `Start-Transcript`, log files and the files of Intune scripts.
@@ -479,7 +479,9 @@ Rules for tests:
 - **Product name:** the display name is **SelfX Service**. In each page (README, doc, window text) the first mention
   says `SelfX Service`; after that `SelfX` is allowed. Technical names never change: service `SelfXService`,
   pipe, folders, registry keys, event log, files, functions. The one exception is the pipe name while another process holds
-  `SelfX.Service`: then the service uses the fallback name of 3.3 (the fixed name stays the normal name). `LICENSE.md` stays untouched, `NOTICE*` keeps the
+  `SelfX.Service`: then the service uses the fallback name of 3.3 (the fixed name stays the normal name). The folders are
+  `%ProgramFiles%\SelfXService` and `%ProgramData%\SelfXService`; until 3.1.2 they were called `SelfX`. Another program may use a folder with
+  the former name: code touches there only what `Test-SelfXFormerProgram` and `Test-SelfXPrivateData` prove. `LICENSE.md` stays untouched, `NOTICE*` keeps the
   names of the origin. The old default name (until 3.1.0) appears only in the changelogs and in the cleanup
   constant of `Install.ps1` and `Uninstall.ps1` (`Test-ProductName.ps1` checks that).
 - **Changelog:** new entries go into the section of the next version in both changelog files (3.1.2 is

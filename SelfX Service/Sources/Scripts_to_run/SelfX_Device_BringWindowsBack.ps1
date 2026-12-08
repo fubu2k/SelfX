@@ -12,21 +12,22 @@
     rights than the user cannot be moved; they are counted and skipped.
     The windows are read and moved through Microsoft UI Automation (nothing is compiled, no native call, no argument comes
     from the user). Window titles and program names are not written to the log, only the counts.
-    Logs to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1).
+    Logs to ProgramData\SelfXService\Logs\Users\<SID> (SelfXLog.ps1).
     Exit 0 = done (also when no window was outside the screen); exit 1 = a window could not be moved.
 
 .NOTES
     Name    : SelfX_Device_BringWindowsBack.ps1
     Package : SelfX Service
     Context : User
-    Version : 2.8.24
+    Version : 2.8.25
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    2.8.25   2026-12-08  fubu2k               Comments only: folder ProgramData\SelfXService
 #>
 
-# Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
+# Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
 $SelfXLogScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXLog.ps1'
 if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
 else { function Write-SelfXLog { param($Message, $Level) } }

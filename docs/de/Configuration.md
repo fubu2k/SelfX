@@ -37,8 +37,8 @@ selbst steht in der [Installationsanleitung](Installation.md).
 SelfX wird über XML-Dateien im Ordner `SelfX Service\Sources` eingestellt.
 
 - Du änderst die Dateien **im Paket, vor der Installation**.
-- Nach der Installation liegen sie in `%ProgramFiles%\SelfX\Config` (der Code liegt in
-  `%ProgramFiles%\SelfX\App`). Nur Administratoren können sie dort ändern. Der Paketbau
+- Nach der Installation liegen sie in `%ProgramFiles%\SelfXService\Config` (der Code liegt in
+  `%ProgramFiles%\SelfXService\App`). Nur Administratoren können sie dort ändern. Der Paketbau
   sortiert jede Datei aus `Sources` nach ihrer Dateiklasse in `App` oder `Config`
   ([Architektur](Architecture.md)); eine Datei ohne Klasse bricht den Bau ab.
 - SelfX lädt keine Einstellungen aus dem Netzwerk nach. Neue Einstellungen kommen mit einer
@@ -285,7 +285,7 @@ dort die Nutzeraktion *Protokolle deiner Sitzung sammeln und per E-Mail an den S
 `Context` = `User`, `Environment` = `TerminalServer`) angeboten; auf einem PC wird sie nie gezeigt. Sie läuft mit den
 Rechten des Nutzers, ruft den Dienst nicht auf und baut ein Paket (`SessionLogs-<Gerät>-<Zeit>.zip`) nur aus Daten des
 eigenen Kontos und der eigenen Sitzung: die eigenen SelfX-Protokolle (auf dem Terminalserver der Ordner `%LOCALAPPDATA%\SelfX\Logs` des Nutzers;
-`ProgramData\SelfX\Logs\Users\<SID>` wird nur gelesen, wenn dieser Ordner kein Protokoll hat; alle eigenen Protokolle der letzten
+`ProgramData\SelfXService\Logs\Users\<SID>` wird nur gelesen, wenn dieser Ordner kein Protokoll hat; alle eigenen Protokolle der letzten
 `DeviceLogs_Days` Tage; siehe [Ort des Nutzerprotokolls](#terminal-server-log-place)), die
 Systeminformationen der Sitzung (ohne die Zeilen der Klasse Server, auch für einen Administrator), der Name des Servers
 (in `Overview.txt` und im Dateinamen), der Windows-Build, die Sitzungs-ID, die SelfX-Version und der Modus. Sie liest
@@ -329,8 +329,8 @@ nicht auf einem Sitzungshost getestet.
 
 | Modus | Erster Ort | Rückfall |
 |---|---|---|
-| `Client` (PC) | `%ProgramData%\SelfX\Logs\Users\<SID>` | `%LOCALAPPDATA%\SelfX\Logs` |
-| `TerminalServer` | `%LOCALAPPDATA%\SelfX\Logs` | `%ProgramData%\SelfX\Logs\Users\<SID>` |
+| `Client` (PC) | `%ProgramData%\SelfXService\Logs\Users\<SID>` | `%LOCALAPPDATA%\SelfX\Logs` |
+| `TerminalServer` | `%LOCALAPPDATA%\SelfX\Logs` | `%ProgramData%\SelfXService\Logs\Users\<SID>` |
 
 Auf dem Terminalserver liegt das Protokoll im Profil, eine Profillösung nimmt es also mit (siehe unten). Eine Funktion legt die Reihenfolge fest
 (`Get-SelfXUserLogOrder`); der Schreiber, der Bericht der Sitzungsprotokolle und der Bericht der Geräteprotokolle nutzen sie. Ein Bericht liest den
@@ -345,7 +345,7 @@ keinem Link. `Uninstall.ps1 -RemoveLogs` löscht `Logs\Users` wie bisher.
 
 <a id="terminal-server-published"></a>
 **Veröffentlichte Anwendungen (SelfX.exe als Anwendung).** Nicht auf einem Sitzungshost getestet, daher ist hier nichts in einer Citrix- oder
-RDS-Sitzung bestätigt. Aus dem Code: den installierten Starter `%ProgramFiles%\SelfX\App\SelfX.exe` ohne Parameter veröffentlichen; er startet das Fenster
+RDS-Sitzung bestätigt. Aus dem Code: den installierten Starter `%ProgramFiles%\SelfXService\App\SelfX.exe` ohne Parameter veröffentlichen; er startet das Fenster
 (`/tray` ist das Statussymbol). SelfX auf jedem Sitzungshost installieren, der die Anwendung anbietet, mit `Install.ps1` (Dateiprüfung und Dienst brauchen
 die Installation). Mit dem Standard `TerminalServer_Tray` = `Off` zeigt eine veröffentlichte Anwendung nur das Fenster und kein Statussymbol. Vor dem
 Ausrollen auf einem Testhost prüfen: ob das Fenster aufgeht, ob Systemaktionen über den Dienst laufen, wohin das Protokoll geht
@@ -489,7 +489,7 @@ erscheint die Bestätigung ohne Hinweis. `Disturb_Warning` = `False` in `Tool_Co
 Eigene Skripte für Aktionen (`Scripts_to_run`) und eigene Prüfskripte (`HealthChecks`) sind
 Konfiguration deiner Firma. Du legst sie im Paket in `Sources\Scripts_to_run` oder
 `Sources\HealthChecks` ab; der Paketbau trägt sie in `SelfX.Config.json` ein und installiert sie
-nach `%ProgramFiles%\SelfX\Config\Scripts_to_run` bzw. `Config\HealthChecks`.
+nach `%ProgramFiles%\SelfXService\Config\Scripts_to_run` bzw. `Config\HealthChecks`.
 
 - Ein eigenes Skript läuft nur, wenn der Katalog (`Issues_List.xml`) oder `Health_Config.xml` es
   nennt **und** `SelfX.Config.json` es mit dem SHA256 auflistet, den die Datei jetzt hat. Das gilt
@@ -803,7 +803,7 @@ Um eine Wartezeit vorzeitig zu beenden, löscht ein Administrator den Wert `Last
 den Schlüssel `HKLM\SOFTWARE\SelfX\SearchIndex`. Um die Reparatur abzuschalten, die `Remediation`-Zeile entfernen;
 um die Zeile abzuschalten, `Enabled="false"` setzen.
 
-Ergebnis steht in `%ProgramData%\SelfX\Cache\Health.json`. Nur SYSTEM und Administratoren
+Ergebnis steht in `%ProgramData%\SelfXService\Cache\Health.json`. Nur SYSTEM und Administratoren
 können diese Datei lesen. Einstellungen im Element `Background` von `Health_Config.xml`:
 
 ```xml
@@ -819,7 +819,7 @@ können diese Datei lesen. Einstellungen im Element `Background` von `Health_Con
 | `StartDelaySeconds` | `120` | Wartezeit nach dem Start des Dienstes, damit die Anmeldung nicht langsamer wird (0 bis 3600). Das ist der früheste Zeitpunkt der ersten Prüfung; fällig ist sie erst ein Intervall nach der letzten vollen Prüfung (eine Hintergrundprüfung oder eine volle Prüfung eines Nutzers; nach dem Start des Dienstes die Zeit des letzten Status), nach einem Neustart kann die erste Prüfung also später kommen. Eine Einzelprüfung einer Zeile zählt nicht und verschiebt die Hintergrundprüfung nicht. Das Dienstlog nennt dann einmal *Background health check not due yet* mit der Zeit der nächsten Prüfung. |
 
 **Inventardatei (optional):** Mit `<Inventory Enabled="true" />` hängt der Dienst nach jeder vollständigen
-Prüfung eine JSON-Zeile an `%ProgramData%\SelfX\Inventory\SelfX.Inventory.json` an: Status je Prüfungsart und
+Prüfung eine JSON-Zeile an `%ProgramData%\SelfXService\Inventory\SelfX.Inventory.json` an: Status je Prüfungsart und
 fehlgeschlagene Apps mit Fehlercode, ohne Namen und Detailtexte. Ein Protokoll-Sammler wie der Azure Monitor
 Agent kann sie an Log Analytics senden. Die Datei hat dieselben Rechte wie der Cache. Auf Windows Server wird
 nichts geschrieben, solange `TerminalServer_Health` auf `Off` steht. Einzelheiten: [Überwachung](Monitoring.md).
@@ -954,7 +954,7 @@ Nutzer beschreibt das Problem und sendet die E-Mail selbst.
 **Ablauf:**
 
 1. Der Nutzer bestätigt. Der Dienst führt `SelfX_Device_CollectLogs.ps1` als SYSTEM aus.
-2. Das Skript erstellt den Bericht in `%ProgramData%\SelfX\Reports\<Nutzer-SID>`, als `.zip`
+2. Das Skript erstellt den Bericht in `%ProgramData%\SelfXService\Reports\<Nutzer-SID>`, als `.zip`
    (Standard) oder `.txt` (`DeviceLogs_Compress`).
 3. Der Ordner ist geschützt: Vollzugriff für SYSTEM und Administratoren, Lesen nur für den
    anfragenden Nutzer. Berichte, die älter als 7 Tage sind, löscht der Dienst einmal am Tag.
@@ -1028,7 +1028,7 @@ letzten `DeviceLogs_Days` Tage, gezählt nach Anbieter und Ereignis-Kennung. Der
 fehlt bewusst, weil er Namen, Pfade und Adressen enthalten kann.
 
 **SelfX-Protokolle im Bericht:** Der Dienst fügt als SYSTEM die Protokolle aus
-`%ProgramData%\SelfX\Logs` hinzu (nur für Administratoren, ohne Nutzerordner). SelfX fügt im
+`%ProgramData%\SelfXService\Logs` hinzu (nur für Administratoren, ohne Nutzerordner). SelfX fügt im
 Fenster die Protokolle des eigenen Nutzers hinzu. Auf einem PC stammen sie aus `Logs\Users\<SID>`; hat
 dieser Ordner im Zeitraum kein Protokoll, nimmt SelfX stattdessen die eigenen Protokolle aus `%LOCALAPPDATA%\SelfX\Logs` (der Rückfall des
 Protokolls, siehe [Ort des Nutzerprotokolls](#terminal-server-log-place)), mit denselben Prüfungen: kein Link, nur Dateien des Nutzers,
@@ -1639,7 +1639,7 @@ vor dem Einschalten, ob deine Richtlinien erlauben, Text aus SelfX in Copilot Ch
 <a id="logs"></a>
 ## Protokolle und Aufbewahrung
 
-SelfX schreibt Protokolle nach `%ProgramData%\SelfX\Logs`. Es gibt pro Skript und Tag eine Datei
+SelfX schreibt Protokolle nach `%ProgramData%\SelfXService\Logs`. Es gibt pro Skript und Tag eine Datei
 `<Skript>_<Datum>.log`. Jede Zeile hat die Ortszeit des Geräts:
 
 ```text
@@ -1714,7 +1714,7 @@ einer Nutzeraktion trägt keine.
 
 **Vom Ticket zum Lauf.** Nimm die Nummer aus dem Ticket, dann:
 
-1. `SelfXService.log` in `%ProgramData%\SelfX\Logs` hat eine Start- und eine Endzeile des Laufs. Sie nennen das Skript,
+1. `SelfXService.log` in `%ProgramData%\SelfXService\Logs` hat eine Start- und eine Endzeile des Laufs. Sie nennen das Skript,
    wer es angefordert hat, die Zeit, den Exitcode und die Laufzeit sowie die Zeiten der Datei- bzw. Signaturprüfung. War die Ausgabe
    länger als 8 Zeilen oder 256 Zeichen, steht die ganze Ausgabe in `SelfXService.Requests.log` unter `Output of run K7M2QX4P ...`.
 2. Jede Zeile, die das Skript selbst geschrieben hat, beginnt mit `[Run K7M2QX4P]`. Sie stehen im Skriptlog
@@ -1728,11 +1728,11 @@ Die Maschinenlogs in `Logs` kannst du nur als Administrator lesen. Die Ereigniss
 ```powershell
 # Start- und Endzeile des Laufs im Dienstlog und seine ganze Ausgabe im Anfrageprotokoll (als Administrator).
 $runId = 'K7M2QX4P'
-Select-String -LiteralPath (Join-Path $env:ProgramData 'SelfX\Logs\SelfXService.log') -Pattern "run $runId" -SimpleMatch
-Select-String -LiteralPath (Join-Path $env:ProgramData 'SelfX\Logs\SelfXService.Requests.log') -Pattern "Output of run $runId" -SimpleMatch -Context 0, 40
+Select-String -LiteralPath (Join-Path $env:ProgramData 'SelfXService\Logs\SelfXService.log') -Pattern "run $runId" -SimpleMatch
+Select-String -LiteralPath (Join-Path $env:ProgramData 'SelfXService\Logs\SelfXService.Requests.log') -Pattern "Output of run $runId" -SimpleMatch -Context 0, 40
 
 # Was das Skript geschrieben hat: alle Skriptlogs des Ordners (als Administrator).
-Get-ChildItem -LiteralPath (Join-Path $env:ProgramData 'SelfX\Logs') -Filter '*.log' -File |
+Get-ChildItem -LiteralPath (Join-Path $env:ProgramData 'SelfXService\Logs') -Filter '*.log' -File |
     Select-String -Pattern "[Run $runId]" -SimpleMatch
 
 # Die drei Ereignisse des Laufs.
@@ -1817,7 +1817,7 @@ jede Zeile gesäubert wie im Dienstprotokoll). Eine Trace-Zeile enthält die Art
 
 Firmenlogo, Symbol und Farben stehen im Bereich `Branding` von `Tool_Config.xml`. Kopiere die
 Bilder vor dem Paketieren nach `SelfX Service\Sources\Branding` (installiert nach
-`%ProgramFiles%\SelfX\Config\Branding`). Ein Wert, der mit `Branding\` beginnt, wird in
+`%ProgramFiles%\SelfXService\Config\Branding`). Ein Wert, der mit `Branding\` beginnt, wird in
 `Config\Branding` gesucht; ein anderer relativer Wert ist ein Standardbild von SelfX in `App`
 (zum Beispiel `Repair.ico`, `logo.png`); ein vollständiger Pfad wird unverändert verwendet. Ein
 relativer Wert mit `..` wird ignoriert. Ein Bild direkt in `Sources` (außerhalb von `Branding`)
@@ -1947,7 +1947,7 @@ installiert“ (sie hätte dort nichts gelöscht). Für Edge gibt es diese Prüf
    Die Prüfung meldet fehlende Schlüssel, defekte Platzhalter und unbekannte Katalogeinträge.
 
 Eine eigene Sprachdatei (eine Kultur, die SelfX nicht mitbringt) ist Konfiguration: Sie wird nach
-`%ProgramFiles%\SelfX\Config\Languages` installiert. SelfX bietet sie neben den mitgelieferten
+`%ProgramFiles%\SelfXService\Config\Languages` installiert. SelfX bietet sie neben den mitgelieferten
 Sprachen (`App\Languages`) an. Eine eigene Datei mit dem Namen einer mitgelieferten Sprache wird
 ignoriert; die mitgelieferte Datei gilt.
 
@@ -1959,7 +1959,7 @@ keine mitgelieferte Sprachdatei. Nutze eine Text-Überschreibung (nächster Absc
 Die mitgelieferten Sprachdateien (`App\Languages`) sind Code: Sie kommen mit jedem Release, und
 eine geänderte Datei passte nicht mehr zu `SelfX.Code.json`. Deine eigene Formulierung gehört
 deshalb in eine optionale **Text-Überschreibung** (Konfiguration): die Datei
-`Texts\<Sprache>.xml` in `Sources` des Pakets, installiert nach `%ProgramFiles%\SelfX\Config\Texts`.
+`Texts\<Sprache>.xml` in `Sources` des Pakets, installiert nach `%ProgramFiles%\SelfXService\Config\Texts`.
 Eine Änderung braucht eine neue Konfiguration, keine neue Code-Version, und ein neues SelfX-Release
 überschreibt sie nicht.
 

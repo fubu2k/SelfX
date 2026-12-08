@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.2.6
+    Version : 3.2.7
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -136,6 +136,7 @@
                                               gone: an empty SupportTeams in an answer file is skipped, a value is refused with its reason (err.retired.teams)
     3.2.6    2026-12-07  fubu2k               F5: questions NetworkDrives (Drives in Network_Test_Config.xml) and NetworkDrivePaths (SystemInfo_Drive_Paths), both off by
                                               default; an answer file without them keeps them off
+    3.2.7    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -149,13 +150,13 @@ $script:WizardAnswerFile = $null
 $script:WizardInteractive = $true
 
 # The files of SelfX that the guide names for a per-rule exclusion of the Defender ASR rule for executable files (installed below
-# %ProgramFiles%\SelfX\App). Exactly these five, no folder and no wildcard; docs\Installation.md lists the same files.
+# %ProgramFiles%\SelfXService\App). Exactly these five, no folder and no wildcard; docs\Installation.md lists the same files.
 $script:SelfXAsrExclusionFiles = @(
-    'C:\Program Files\SelfX\App\SelfXService.exe',
-    'C:\Program Files\SelfX\App\SelfX.exe',
-    'C:\Program Files\SelfX\App\Audio\SelfXAudio.dll',
-    'C:\Program Files\SelfX\App\Disturb\SelfXDisturb.dll',
-    'C:\Program Files\SelfX\App\Native\SelfXNative.dll'
+    'C:\Program Files\SelfXService\App\SelfXService.exe',
+    'C:\Program Files\SelfXService\App\SelfX.exe',
+    'C:\Program Files\SelfXService\App\Audio\SelfXAudio.dll',
+    'C:\Program Files\SelfXService\App\Disturb\SelfXDisturb.dll',
+    'C:\Program Files\SelfXService\App\Native\SelfXNative.dll'
 )
 
 # ---------------------------------------------------------------- texts

@@ -39,7 +39,7 @@ Das Paket liefert keine fremde DLL mit. Fremder Code steckt nur in den beiden ei
 `SelfXSessionStarter.dll` werden aus den Quellen dieses Repositorys gebaut. Die Windows-SDK-Projektion
 (`Microsoft.Windows.SDK.NET.dll`, `WinRT.Runtime.dll`) gehört nicht mehr zu SelfX.
 
-Die Lizenztexte liegen auf jedem Gerät in `%ProgramFiles%\SelfX\App\Licenses` (auch in der `.intunewin`). Der Build
+Die Lizenztexte liegen auf jedem Gerät in `%ProgramFiles%\SelfXService\App\Licenses` (auch in der `.intunewin`). Der Build
 (`tools\Build-SelfXBinaries.ps1`) kopiert sie aus den wiederhergestellten Paketen. Er bricht ab, wenn ein ausgeliefertes Paket
 keinen Lizenzausdruck oder eine andere Lizenz als MIT hat. Den Text der Microsoft .NET Library License nimmt er aus
 `tools\Licenses`.
@@ -74,7 +74,7 @@ SelfX Service enthält Teile anderer Hersteller. Wer SelfX Service herunterlädt
 erkennt für diese Teile die Lizenzen an, die in dieser Datei genannt sind, zusätzlich zur MIT-Lizenz von SelfX. Dazu
 gehört die Microsoft .NET Library License für die .NET-Laufzeit in `SelfXService.exe` und `SelfX.exe`. Lies die
 Lizenztexte vorher. Sie liegen in diesem Repository ([LICENSE.md](LICENSE.md), [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)) und
-auf jedem Gerät in `%ProgramFiles%\SelfX\App\Licenses`. Wenn du mit einer Lizenz nicht einverstanden bist, nutze
+auf jedem Gerät in `%ProgramFiles%\SelfXService\App\Licenses`. Wenn du mit einer Lizenz nicht einverstanden bist, nutze
 SelfX Service nicht.
 
 ## Haftungsausschluss

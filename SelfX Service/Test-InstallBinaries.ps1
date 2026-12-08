@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.21
+    Version : 3.1.22
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -122,6 +122,7 @@
                                               on a clean key, foreign values and sub keys, unsafe and inherited rights and CREATOR OWNER lead to a key
                                               created again (PipeName gone), a failed check stops; called once after the diagnostics key, not in -ConfigOnly
     3.1.21   2026-12-08  fubu2k               SELFX_TEST_TRACE (CI): every check with the seconds since the start, so a run stopped at its time limit shows where
+    3.1.22   2026-12-08  fubu2k               Move from the former folders: layout Former, way back, removal of own files only, foreign files stay
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -228,37 +229,46 @@ foreach ($step in @('Copy-SelfXPayload -PackageFolder $PackageFolder -InstallFol
 	Assert-Equal ($found -gt $position) $true "R3: Invoke-SelfXPayloadExchange runs '$step' after the step before it"
 	if ($found -gt $position) { $position = $found }
 }
-Assert-Equal ($installText.Contains('StopProcesses = { $script:SelfXProcessesStopped = $true; Stop-SelfXInstallProcess -InstallFolder $InstallFolder }')) $true 'Install.ps1 ends every SelfX process in the step StopProcesses of the exchange'
+Assert-Equal ($installText -match 'StopProcesses = \{\s+\$script:SelfXProcessesStopped = \$true\s+Stop-SelfXInstallProcess -InstallFolder \$InstallFolder\s') $true 'Install.ps1 ends every SelfX process in the step StopProcesses of the exchange'
+Assert-Equal ($installText.Contains("ForEach(`$Part in @('App', 'Config', 'System')) { Stop-SelfXInstallProcess -InstallFolder (Join-Path `$FormerInstallFolder `$Part) }")) $true 'Move: of the former folder only processes below App, Config and System are ended'
+$formerLayoutAt = $installText.IndexOf('$Saved.Layout = Get-SelfXFormerLayout -FormerFolder $FormerInstallFolder')
+$mainExchangeAt = $installText.IndexOf('$InstalledFiles = Invoke-SelfXPayloadExchange')
+$configGuardAt = $installText.IndexOf('If(-not (Test-SelfXPrivateData -DataFolder $DataFolder) -or ((Get-Item -LiteralPath $LogFolder -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw')
+$configTranscriptAt = $installText.IndexOf('Start-Transcript')
+while (($configTranscriptAt -ge 0) -and ($configTranscriptAt -lt $installText.IndexOf("`nIf(`$ConfigOnly)"))) { $configTranscriptAt = $installText.IndexOf('Start-Transcript', $configTranscriptAt + 1) }
+Assert-Equal (($configGuardAt -gt 0) -and ($configTranscriptAt -gt $configGuardAt)) $true '-ConfigOnly: the log is written only after the data folder was checked (a user can create it before the full package ran)'
+$formerRemoveAt = $installText.IndexOf('(Remove-SelfXFormerInstallation -Folder $FormerInstallFolder -DataFolder $FormerDataFolder')
+Assert-Equal (($formerLayoutAt -gt 0) -and ($formerLayoutAt -lt $mainExchangeAt) -and ($formerRemoveAt -gt $mainExchangeAt)) $true 'Move: the former layout is stored before the exchange, the former files are removed only after it'
 $selectDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Select-SelfXProcess' }, $true)
 Assert-Equal ($null -ne $selectDefinition) $true 'Install.ps1 defines Select-SelfXProcess'
 . ([scriptblock]::Create($selectDefinition.Extent.Text))
 $candidates = @(
-	[pscustomobject]@{ Name = 'pwsh.exe'; ProcessId = 11; CommandLine = '"C:\Program Files\PowerShell\7\pwsh.exe" -File "C:\Program Files\SelfX\App\Self_X.ps1"'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
-	[pscustomobject]@{ Name = 'pwsh.exe'; ProcessId = 12; CommandLine = 'pwsh.exe -NoProfile -File "C:\PROGRAM FILES\SELFX\App\HealthStatus.ps1" -Collect'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
-	[pscustomobject]@{ Name = 'pwsh.exe'; ProcessId = 13; CommandLine = 'pwsh.exe -File C:\Program Files\SelfX\App\Scripts_to_run\SelfX_Device_FreeSpace.ps1'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
-	[pscustomobject]@{ Name = 'powershell.exe'; ProcessId = 14; CommandLine = 'powershell.exe -File "C:\Program Files\SelfX\Self_X.ps1"'; ExecutablePath = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' },
-	[pscustomobject]@{ Name = 'SelfX.exe'; ProcessId = 15; CommandLine = $null; ExecutablePath = 'C:\Program Files\SelfX\App\SelfX.exe' },
+	[pscustomobject]@{ Name = 'pwsh.exe'; ProcessId = 11; CommandLine = '"C:\Program Files\PowerShell\7\pwsh.exe" -File "C:\Program Files\SelfXService\App\Self_X.ps1"'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
+	[pscustomobject]@{ Name = 'pwsh.exe'; ProcessId = 12; CommandLine = 'pwsh.exe -NoProfile -File "C:\PROGRAM FILES\SELFXSERVICE\App\HealthStatus.ps1" -Collect'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
+	[pscustomobject]@{ Name = 'pwsh.exe'; ProcessId = 13; CommandLine = 'pwsh.exe -File C:\Program Files\SelfXService\App\Scripts_to_run\SelfX_Device_FreeSpace.ps1'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
+	[pscustomobject]@{ Name = 'powershell.exe'; ProcessId = 14; CommandLine = 'powershell.exe -File "C:\Program Files\SelfXService\Self_X.ps1"'; ExecutablePath = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' },
+	[pscustomobject]@{ Name = 'SelfX.exe'; ProcessId = 15; CommandLine = $null; ExecutablePath = 'C:\Program Files\SelfXService\App\SelfX.exe' },
 	[pscustomobject]@{ Name = 'pwsh.exe'; ProcessId = 21; CommandLine = 'pwsh.exe -File "C:\Program Files\SelfX2\App\Self_X.ps1"'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
 	[pscustomobject]@{ Name = 'pwsh.exe'; ProcessId = 22; CommandLine = 'pwsh.exe -File "D:\Other\C:\Program Files\SelfXy.ps1"'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
-	[pscustomobject]@{ Name = 'notepad.exe'; ProcessId = 23; CommandLine = 'notepad.exe "C:\Program Files\SelfX\App\Licenses\NOTICE.md"'; ExecutablePath = 'C:\Windows\notepad.exe' },
+	[pscustomobject]@{ Name = 'notepad.exe'; ProcessId = 23; CommandLine = 'notepad.exe "C:\Program Files\SelfXService\App\Licenses\NOTICE.md"'; ExecutablePath = 'C:\Windows\notepad.exe' },
 	[pscustomobject]@{ Name = 'pwsh.exe'; ProcessId = 24; CommandLine = $null; ExecutablePath = $null },
-	[pscustomobject]@{ Name = 'powershell.exe'; ProcessId = 99; CommandLine = 'powershell.exe -File "C:\Program Files\SelfX\App\Uninstall.ps1"'; ExecutablePath = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' }
+	[pscustomobject]@{ Name = 'powershell.exe'; ProcessId = 99; CommandLine = 'powershell.exe -File "C:\Program Files\SelfXService\App\Uninstall.ps1"'; ExecutablePath = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' }
 )
-$selected = @(Select-SelfXProcess -InstallFolder 'C:\Program Files\SelfX\' -OwnId 99 -Processes $candidates | ForEach-Object { $_.ProcessId }) -join ','
+$selected = @(Select-SelfXProcess -InstallFolder 'C:\Program Files\SelfXService\' -OwnId 99 -Processes $candidates | ForEach-Object { $_.ProcessId }) -join ','
 Assert-Equal $selected '11,12,13,14,15' 'Select-SelfXProcess: window, check and action of the service (any case, with and without quotes), old layout and SelfX.exe; not SelfX2, not other programs, not an unreadable process, not the installer itself'
-Assert-Equal @(Select-SelfXProcess -InstallFolder 'C:\Program Files\SelfX' -Processes @()).Count 0 'Select-SelfXProcess: an empty process list selects nothing'
+Assert-Equal @(Select-SelfXProcess -InstallFolder 'C:\Program Files\SelfXService' -Processes @()).Count 0 'Select-SelfXProcess: an empty process list selects nothing'
 # P7-R11: the waiting Windows PowerShell 5.1 that started this run in PowerShell 7 is never ended, even when the package lies below the
 # install folder; only that one process is excluded (Get-SelfXRestartParentId), a foreign PowerShell with the same command line is not.
 try {
-	$parentScript = 'C:\Program Files\SelfX\App\Package\Install.ps1'
+	$parentScript = 'C:\Program Files\SelfXService\App\Package\Install.ps1'
 	$systemPowerShell = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
 	$parentCandidates = @($candidates) + @(
 		[pscustomobject]@{ Name = 'powershell.exe'; ProcessId = 31; CommandLine = ('"{0}" -NoProfile -ExecutionPolicy Bypass -File "{1}"' -f $systemPowerShell, $parentScript); ExecutablePath = $systemPowerShell },
 		[pscustomobject]@{ Name = 'powershell.exe'; ProcessId = 32; CommandLine = ('"{0}" -NoProfile -ExecutionPolicy Bypass -File "{1}"' -f $systemPowerShell, $parentScript); ExecutablePath = $systemPowerShell },
 		[pscustomobject]@{ Name = 'powershell.exe'; ProcessId = 33; CommandLine = ('powershell.exe -File "{0}"' -f $parentScript); ExecutablePath = 'C:\Tools\powershell.exe' },
-		[pscustomobject]@{ Name = 'powershell.exe'; ProcessId = 34; CommandLine = 'powershell.exe -File "C:\Program Files\SelfX\App\Other.ps1"'; ExecutablePath = $systemPowerShell }
+		[pscustomobject]@{ Name = 'powershell.exe'; ProcessId = 34; CommandLine = 'powershell.exe -File "C:\Program Files\SelfXService\App\Other.ps1"'; ExecutablePath = $systemPowerShell }
 	)
-	$selected = @(Select-SelfXProcess -InstallFolder 'C:\Program Files\SelfX' -OwnId 99 -ExcludeIds @(31) -Processes $parentCandidates | ForEach-Object { $_.ProcessId }) -join ','
+	$selected = @(Select-SelfXProcess -InstallFolder 'C:\Program Files\SelfXService' -OwnId 99 -ExcludeIds @(31) -Processes $parentCandidates | ForEach-Object { $_.ProcessId }) -join ','
 	Assert-Equal $selected '11,12,13,14,15,32,33,34' 'P7-R11: the waiting parent (31) is not selected; another PowerShell with the same command line (32) still is'
 	Assert-Equal (Get-SelfXRestartParentId -ParentId 31 -ScriptPath $parentScript -Processes $parentCandidates) 31 'P7-R11: the parent is powershell.exe of System32 and names this script: it is excluded'
 	Assert-Equal (Get-SelfXRestartParentId -ParentId 33 -ScriptPath $parentScript -Processes $parentCandidates) -1 'P7-R11: a parent that is not powershell.exe of System32 is not excluded'
@@ -471,7 +481,7 @@ try { $null = Test-SelfXWorkFolderSafe -Path $Probe; 'workfolder=answer' } catch
 	}
 	foreach ($bad in @(
 		@(@{ InstallFolder = 'C:\Program Files\Self"X' }, 'a quotation mark'),
-		@(@{ InstallFolder = 'C:\Program Files\SelfX\' }, 'a trailing backslash'),
+		@(@{ InstallFolder = 'C:\Program Files\SelfXService\' }, 'a trailing backslash'),
 		@(@{ InstallFolder = '-Command' }, 'a leading dash'),
 		@(@{ InstallFolder = "C:\x`ny" }, 'a line break'),
 		@(@{ InstallFolder = '' }, 'an empty value'),
@@ -782,7 +792,7 @@ exit 5
 					$null = & $edition[1] -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $checkPath -InstallFolder $value 2>&1
 					Assert-Equal $LASTEXITCODE 1 "P7-R14: $source ($($edition[0])) stops on -InstallFolder '$value'"
 				}
-				foreach ($value in 'C:\Program Files\SelfX', 'd:\SelfX Test', '\\server\share\SelfX') {
+				foreach ($value in 'C:\Program Files\SelfXService', 'd:\SelfX Test', '\\server\share\SelfX') {
 					$null = & $edition[1] -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $checkPath -InstallFolder $value 2>&1
 					Assert-Equal $LASTEXITCODE 4 "P7-R14: $source ($($edition[0])) goes on with -InstallFolder '$value'"
 				}
@@ -1386,7 +1396,7 @@ foreach ($name in [IO.File]::ReadAllLines($Names)) {
 	$installText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1'))
 	Assert-Equal ($installText.IndexOf('$SelfXWindows = Test-SelfXWindowsSupport') -ge 0 -and $installText.IndexOf('$SelfXWindows = Test-SelfXWindowsSupport') -lt $installText.IndexOf('New-Item -ItemType Directory -Path $LogFolder')) $true 'The check of Windows runs before the installer changes anything'
 
-# Initialize-SelfXDataFolder (F1): one call of the helper (/securedata:) decides on one handle of ProgramData\SelfX. A missing folder is
+# Initialize-SelfXDataFolder (F1): one call of the helper (/securedata:) decides on one handle of ProgramData\SelfXService. A missing folder is
 # created with owner Administrators and protected rights; a link, a folder that other accounts may change and a folder of another owner
 # are replaced; links and foreign-owned entries below a kept folder are removed. Needs administrator rights (owner Administrators);
 # without them these checks are skipped. The static check below runs always.
@@ -2040,6 +2050,8 @@ else {
 			@('{"Layout":"Current","Mode":"Signature","Signers":["bad"],"DisplayVersion":"3.0.9"}', 'False||||'),
 			@('{"Layout":"Current","Mode":"Admin","DisplayVersion":"3.0.9"}', 'False||||'),
 			@('{"Layout":"Current","Mode":"Hash","DisplayVersion":"3.0.9 | x"}', 'False||||'),
+			@('{"Layout":"Former","Mode":"Hash","Signers":[],"DisplayVersion":"3.1.2"}', 'True|Former|Hash||3.1.2'),
+			@('{"Layout":"former","Mode":"Hash","Signers":[],"DisplayVersion":"3.1.2"}', 'False||||'),
 			@('{"Layout":"Other","Mode":"Hash","DisplayVersion":"3.0.9"}', 'False||||'),
 			@('{"Installed":true,"Mode":"Hash","DisplayVersion":"3.0.9"}', 'False||||'),
 			@('not json', 'False||||'),
@@ -2261,7 +2273,7 @@ else {
 	Reset-Svc $quoted.ToUpperInvariant()
 	$null = Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Restricted' -WaitSeconds 1 3>$null
 	Assert-Equal (Get-Log) 'Stop;Set SelfX Service Automatic;sc description;sc failure;Privileges Restricted;Start' 'R3-R5: same path: the service stays registered (no delete, no New-Service)'
-	Reset-Svc '"C:\Program Files\SelfX\SelfXService.exe"'
+	Reset-Svc '"C:\Program Files\SelfXService\SelfXService.exe"'
 	$null = Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Restricted' -WaitSeconds 1 3>$null
 	Assert-Equal (Get-Log) "Stop;sc delete;New $quoted;sc description;sc failure;Privileges Restricted;Start" 'R3-R5: another path: deleted, checked, registered anew'
 	Reset-Svc ''
@@ -2378,6 +2390,7 @@ else {
 		try { $n = Invoke-SelfXPayloadExchange -PackageFolder $layoutPackage -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $realSteps -Saved $Saved -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 6>$null 3>$null; return "installed $n" }
 		catch { return "refused: $($_.Exception.Message)" }
 	}
+	function Invoke-SelfXNextRun { return Restore-SelfXInterruptedUpdate -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $realSteps -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 3>$null 6>$null }
 	function New-RealDevice { New-Device; [IO.File]::WriteAllText($exe, 'old service'); Reset-Keys; New-Item -Path $uninstallTest -Force | Out-Null; Set-ItemProperty -Path $uninstallTest -Name DisplayVersion -Value '3.0.9'; Reset-Svc $quoted }
 	New-RealDevice
 	Assert-Equal (Invoke-RealUpdate) "installed $packageCount" 'R3-R4 real steps: update installed'
@@ -2423,6 +2436,83 @@ else {
 		Assert-Equal ([IO.File]::ReadAllText((Join-Path $device 'Scripts_to_run\Own_Old.ps1'))) 'old Scripts_to_run\Own_Old.ps1' "R3-R3 old layout, failure ($($case[0])): the files are back"
 		Assert-Equal (Get-WorkLeft) '' "R3-R3 old layout, failure ($($case[0])): no work folder is left"
 	}
+	# Move from the former folder (until 3.1.2): the install folder is new, the service runs from the former one, whose files stay until the end.
+	foreach ($name in 'Test-SelfXFormerProgram', 'Test-SelfXPrivateData', 'Remove-SelfXFormerInstallation', 'Get-SelfXFormerLayout', 'Restore-SelfXFormerRegistration', 'Remove-SelfXFormerShortcut', 'Get-SelfXPackageToolVersion') {
+		$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
+		Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
+		if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
+	}
+	$former = Join-Path $layoutRoot 'Former\SelfX'
+	$formerExe = Join-Path $former 'App\SelfXService.exe'
+	$formerQuoted = '"' + $formerExe + '"'
+	function Get-LinkTarget([string]$Name) {
+		$link = Join-Path $shortcutFolder "$Name.lnk"
+		if (-not (Test-Path -LiteralPath $link)) { return '' }
+		$shell = New-Object -ComObject WScript.Shell
+		try { return "$($shell.CreateShortcut($link).TargetPath)" } finally { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shell) }
+	}
+	function New-FormerDevice {
+		foreach ($path in @($device, $former, $work.Stage, $work.Old, $work.Done, $work.Failed)) { if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force } }
+		Get-ChildItem -LiteralPath $shortcutFolder -Filter '*.lnk' | Remove-Item -Force
+		foreach ($folder in 'App', 'Config', 'System\App') { New-Item -ItemType Directory -Path (Join-Path $former $folder) -Force | Out-Null }
+		foreach ($name in 'App\SelfXService.exe', 'App\SelfX.exe', 'Config\SelfX.Config.json', 'System\App\SelfX.Code.json', 'foreign.txt') { [IO.File]::WriteAllText((Join-Path $former $name), "former $name") }
+		[IO.File]::WriteAllText((Join-Path $former 'App\SelfX.Code.json'), '{"ManifestVersion":1,"ToolVersion":"3.1.2","Files":{}}')
+		[IO.File]::WriteAllText((Join-Path $former 'Config\Tool_Config.xml'), '<GUI_Config><Shortcut_Name>Former Help</Shortcut_Name><Shortcut_Desktop>True</Shortcut_Desktop><Shortcut_StartMenu>True</Shortcut_StartMenu><Show_Tray_Icon>True</Show_Tray_Icon></GUI_Config>')
+		Reset-Keys; Reset-Svc $formerQuoted
+		$null = Install-SelfXRegistration -ServiceName 'SelfXService' -ServiceDisplayName 'SelfX Service' -InstallFolder $former -TrustMode 'Hash' -ToolVersion '3.1.2' -ToolConfig (Read-SelfXXmlFile -Path (Join-Path $former 'Config\Tool_Config.xml')) -UninstallKey $uninstallTest -PowerShellExe 'powershell.exe' -LegacyShortcutName 'unused' -WaitSeconds 1 -RunKey $runTest -DesktopFolder $shortcutFolder -StartMenuFolder $shortcutFolder
+	}
+	$newShortcut = (Get-SelfXInstallTimeSettings -ToolConfig $installToolConfig).Shortcut_Name
+	$normalRestore = $realSteps.RestoreService
+	$realSteps.RestoreService = { param($Saved) if ($Saved.Readable -and ($Saved.Layout -ceq 'Former')) { Restore-SelfXFormerRegistration -Saved $Saved -FormerFolder $former -InstallFolder $device -ServiceName 'SelfXService' -ServiceDisplayName 'SelfX Service' -UninstallKey $uninstallTest -PowerShellExe 'powershell.exe' -LegacyShortcutName 'unused' -NewShortcutName $newShortcut -WaitSeconds 1 -RunKey $runTest -DesktopFolder $shortcutFolder -StartMenuFolder $shortcutFolder } else { & $normalRestore $Saved } }
+	$savedFormer = [pscustomobject]@{ Layout = 'Former'; Mode = 'Hash'; Signers = @(); DisplayVersion = '3.1.2' }
+	New-FormerDevice
+	Assert-Equal (Get-SelfXFormerLayout -FormerFolder $former -ServiceName 'SelfXService') 'Former' 'Move: the service runs from the former folder: layout Former'
+	$script:svc.Path = '"C:\Other\App\SelfXService.exe"'
+	Assert-Equal (Get-SelfXFormerLayout -FormerFolder $former -ServiceName 'SelfXService') 'None' 'Move: a service with another path: not the former layout'
+	$script:svc.Path = $formerQuoted + ' /x'
+	Assert-Equal (Get-SelfXFormerLayout -FormerFolder $former -ServiceName 'SelfXService') 'None' 'Move: a service with an argument: not the former layout'
+	Remove-Item -LiteralPath (Join-Path $former 'App\SelfX.Code.json') -Force; $script:svc.Path = $formerQuoted
+	Assert-Equal (Get-SelfXFormerLayout -FormerFolder $former -ServiceName 'SelfXService') 'None' 'Move: a folder without the list of SelfX is not ours'
+	# Success: new folder, then the clean-up; a file of another program stays.
+	New-FormerDevice
+	Assert-Equal (Invoke-RealUpdate $savedFormer) "installed $packageCount" 'Move: installed into the new folder'
+	Assert-Equal "$($script:svc.Path)|$($script:svc.Status)|$((Get-ItemProperty -Path $uninstallTest).InstallLocation)|$(Test-Path -LiteralPath $formerExe)" "$quoted|Running|$device|True" 'Move: service and Apps & Features name the new folder; the former files are still there'
+	$null = @(Remove-SelfXFormerShortcut -FormerFolder $former -Folder @($shortcutFolder))
+	Assert-Equal "$(Get-LinkTarget 'Former Help')|$((Get-LinkTarget $newShortcut) -ieq (Join-Path $device 'App\SelfX.exe'))" '|True' 'Move: the shortcut to the former folder is gone, the new one stays'
+	$formerDelete = { param($Path) Invoke-SelfXSafeDelete -Exe 'helper.exe' -Arguments @("/removetree:$Path") }
+	$lines = @(Remove-SelfXFormerInstallation -Folder $former -DataFolder (Join-Path $layoutRoot 'NoData') -Delete $formerDelete -Attempts 1 -DelaySeconds 0)
+	Assert-Equal "$((@(Get-ChildItem -LiteralPath $former -Force | ForEach-Object Name)) -join ',')|$($lines -join ' ')" "foreign.txt|Former program of SelfX removed from $former; other files in that folder were kept." 'Move: only App, Config and System of SelfX are removed, the foreign file stays'
+	# Failures after the exchange and a run that stopped: the version in the former folder is registered again.
+	foreach ($case in 'Rights', 'Start', 'Interrupted') {
+		New-FormerDevice
+		if ($case -eq 'Rights') { $script:fail = 'Rights' } else { $script:svc.StartFails = $true }
+		$result = Invoke-RealUpdate $savedFormer
+		$script:fail = ''; $script:svc.StartFails = $false
+		if ($case -ne 'Rights') {
+			Assert-Equal "$($result -like '*the way back did not finish*')|$((Read-SelfXUpdateState -Folder $work.Old -MaxBytes $maxBytes).Layout)" 'True|Former' "Move, failure ($case): the state for the next run says Former"
+			# The service is gone as after a power loss between delete and registration: the stored state is enough.
+			if ($case -eq 'Interrupted') { Reset-Svc '' }
+			Assert-Equal (Invoke-SelfXNextRun) 'RolledBack' "Move, failure ($case): the next run finishes the way back"
+		}
+		else { Assert-Equal ($result -like 'refused: The update failed, the version of before was put back and runs again:*') $true "Move, failure ($case): message ($result)" }
+		$entry = Get-ItemProperty -Path $uninstallTest
+		Assert-Equal "$($script:svc.Path)|$($script:svc.Status)|$($entry.InstallLocation)|$($entry.DisplayVersion)" "$formerQuoted|Running|$former|3.1.2" "Move, failure ($case): service and Apps & Features name the former folder again"
+		Assert-Equal "$((Get-ItemProperty -Path $runTest).SelfXTray)|$((Get-LinkTarget 'Former Help') -ieq (Join-Path $former 'App\SelfX.exe'))|$(Get-LinkTarget $newShortcut)" "`"$(Join-Path $former 'App\SelfX.exe')`" /tray|True|" "Move, failure ($case): status icon and shortcut of the former version, none to the new folder"
+		Assert-Equal "$(@(Get-ChildItem -LiteralPath $device -Force).Count)|$(Get-WorkLeft)|$([IO.File]::ReadAllText($formerExe))" '0||former App\SelfXService.exe' "Move, failure ($case): the new folder is empty, the former files are unchanged"
+	}
+	# Unreadable settings of the former version: at least its service runs again.
+	New-FormerDevice
+	[IO.File]::WriteAllText((Join-Path $former 'Config\Tool_Config.xml'), '<GUI_Config><broken'); Reset-Svc ''
+	$null = & $realSteps.RestoreService ([pscustomobject]@{ Readable = $true; Layout = 'Former'; Mode = 'Hash'; Signers = @(); DisplayVersion = '' }) 3>$null
+	Assert-Equal "$($script:svc.Path)|$($script:svc.Status)" "$formerQuoted|Running" 'Move, way back with a broken Tool_Config.xml: the service runs again'
+	# The former version was removed by somebody after the run that stopped: the next run goes on, nothing is registered, no state stays.
+	New-FormerDevice
+	$script:svc.StartFails = $true; $null = Invoke-RealUpdate $savedFormer; $script:svc.StartFails = $false
+	Remove-Item -LiteralPath $former -Recurse -Force
+	Assert-Equal "$(Invoke-SelfXNextRun)|$($script:svc.Exists)|$(Test-Path -LiteralPath $uninstallTest)|$([bool](Get-ItemProperty -Path $runTest -Name 'SelfXTray' -ErrorAction SilentlyContinue))|$(Get-WorkLeft)" 'RolledBack|False|False|False|' 'Move, former version removed meanwhile: the next run does not stop there'
+	Assert-Equal (Invoke-RealUpdate $savedNone) "installed $packageCount" 'Move, former version removed meanwhile: the package can be installed'
+	$realSteps.RestoreService = $normalRestore
+	Remove-Item -LiteralPath (Split-Path -Parent $former) -Recurse -Force -ErrorAction SilentlyContinue
 	# Junction in the install folder with the real steps: moved and removed as a link.
 	New-RealDevice
 	$null = & (Join-Path ([Environment]::SystemDirectory) 'cmd.exe') /c mklink /J "$(Join-Path $device 'Linked')" "$outside" 2>&1
@@ -2450,10 +2540,10 @@ else {
 	}
 	Assert-Equal ($installText -match '\[xml\]\(Get-Content') $false 'Install.ps1 reads no XML with [xml] (DTD processing is prohibited explicitly)'
 	Assert-Equal ($installText.Contains('Select-SelfXProcess -InstallFolder $InstallFolder')) $true 'Install.ps1 closes the SelfX processes of both layouts (Select-SelfXProcess matches every file below the install folder, tested above)'
-	$trayPattern = [regex]::Escape('C:\Program Files\SelfX') + '\\(App\\)?SelfX_Tray\.ps1'
-	Assert-Equal ('pwsh.exe -File "C:\Program Files\SelfX\SelfX_Tray.ps1"' -match $trayPattern) $true 'tray pattern: old layout'
-	Assert-Equal ('pwsh.exe -File "C:\Program Files\SelfX\App\SelfX_Tray.ps1"' -match $trayPattern) $true 'tray pattern: new layout'
-	Assert-Equal ('pwsh.exe -File "C:\Program Files\SelfX\Config\SelfX_Tray.ps1"' -match $trayPattern) $false 'tray pattern: not below Config'
+	$trayPattern = [regex]::Escape('C:\Program Files\SelfXService') + '\\(App\\)?SelfX_Tray\.ps1'
+	Assert-Equal ('pwsh.exe -File "C:\Program Files\SelfXService\SelfX_Tray.ps1"' -match $trayPattern) $true 'tray pattern: old layout'
+	Assert-Equal ('pwsh.exe -File "C:\Program Files\SelfXService\App\SelfX_Tray.ps1"' -match $trayPattern) $true 'tray pattern: new layout'
+	Assert-Equal ('pwsh.exe -File "C:\Program Files\SelfXService\Config\SelfX_Tray.ps1"' -match $trayPattern) $false 'tray pattern: not below Config'
 
 	# --- Trust mode Signature: -TrustedSigner, signatures of the package, signed catalogs, trust anchor, downgrade ---
 	# Part 1 replaces Get-AuthenticodeSignature and Test-FileCatalog by functions of this test (a function is found before a cmdlet),

@@ -14,7 +14,7 @@
     -CacheFile (set by the service) also stores the result for the background status cache:
     a full collection replaces the file, a single check replaces only its own rows.
 .NOTES
-    Version: 3.1.10
+    Version: 3.1.11
     History:
     3.1.0  2026-11-27  fubu2k          Health_Config.xml from the configuration folder; own health scripts of the company only from
                                        Config\HealthChecks with an entry in SelfX.Config.json (SelfXPaths.ps1)
@@ -65,6 +65,7 @@
     3.1.10 2026-12-06  fubu2k          B63: the log line of a row names the name of the row in brackets ("Disk (C:): OK - ..."), as the window
                                        does; before, a drive letter and the colon of the line gave "Disk C:: ...". Only the log text changed
                                        (Format-SelfXHealthLogLine); detail, cache and JSON response stay the same.
+    3.1.11   2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -1012,7 +1013,7 @@ function Format-SelfXHealthLogLine {
 if ($Collect) {
     $ErrorActionPreference = 'Stop'
     [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)
-    # Logging to ProgramData\SelfX\Logs (SelfXLog.ps1); the JSON response on stdout is not changed by it.
+    # Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1); the JSON response on stdout is not changed by it.
     $logScript = Join-Path $PSScriptRoot 'SelfXLog.ps1'
     if (Test-Path -LiteralPath $logScript) { . $logScript; Initialize-SelfXLog -Component 'HealthStatus' } else { function Write-SelfXLog { param($Message, $Level) } }
     $watch = [Diagnostics.Stopwatch]::StartNew()

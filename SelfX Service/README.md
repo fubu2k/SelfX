@@ -18,7 +18,7 @@ Nutzer und Administratoren leistet, steht in der [README](../README.de.md) des R
 | `Version.txt` | Die Version des Pakets, eine Zeile. |
 | `Sources\` | Fenster (`Self_X.ps1`, reines WPF ohne zusätzliche Assemblies), Dienst-Client (`SelfXServiceClient.ps1`), Branding und Designs (`Branding.ps1`), Sprachen (`Localization.ps1`, `Languages\`), Katalog, Konfiguration und `Scripts_to_run`. |
 | `Sources\Issues_List.xml` | Der Aktionskatalog. Jede Aktion hat einen `Context`: `User` läuft in der Sitzung des angemeldeten Nutzers, `System` läuft über den Dienst mit SYSTEM-Rechten (mit Schild markiert), `Link` öffnet nur eine Adresse. |
-| `Sources\SelfXLog.ps1` | Gemeinsame Protokollierung aller Skripte nach `%ProgramData%\SelfX\Logs` und die nutzerseitige Bereinigung der Protokolle. |
+| `Sources\SelfXLog.ps1` | Gemeinsame Protokollierung aller Skripte nach `%ProgramData%\SelfXService\Logs` und die nutzerseitige Bereinigung der Protokolle. |
 | `Sources\Scripts_to_run\SelfX_Device_Restart.ps1`, `SelfX_Apps_RetryInstall.ps1` | Reparaturen der Seite Gerätestatus: Neustart nach Bestätigung, fehlgeschlagene App-Installationen erneut versuchen. Die Zeile Updates öffnet nur „Nach Updates suchen“ in den Einstellungen als angemeldeter Nutzer (`Settings="windowsupdate-action"` in `Health_Config.xml`, kein Skript). |
 | `Sources\SelfX_Tray.ps1` | Statussymbol im Infobereich (startet bei der Anmeldung über den HKLM-Run-Eintrag `SelfXTray` und direkt nach der Installation für angemeldete Nutzer). |
 | `Sources\Scripts_to_run\Collect-DeviceLogs.ps1`, `Sources\Scripts_to_run\SelfX_Device_CollectLogs.ps1`, `Sources\SupportReport.ps1` | Geräteprotokolle: Sammler (nur lesend), System-Hülle und der E-Mail-Helfer des Fensters. |
@@ -67,10 +67,10 @@ des lokalen IME-Caches die App als nicht installiert führt, und gibt sie dem fe
 `SELFX_APP_ID` mit). Eine Reparatur wird nur angenommen, wenn:
 
 - der Skriptname ein reiner Dateiname ohne Pfad ist,
-- die installierte `Issues_List.xml` (`%ProgramFiles%\SelfX\Config`) eine Aktion mit diesem Skript und
+- die installierte `Issues_List.xml` (`%ProgramFiles%\SelfXService\Config`) eine Aktion mit diesem Skript und
   `<Context>System</Context>` enthält,
-- die Datei in `%ProgramFiles%\SelfX\App\Scripts_to_run` liegt (Skript des Projekts) oder in
-  `%ProgramFiles%\SelfX\Config\Scripts_to_run` mit Eintrag und aktuellem SHA256 in `Config\SelfX.Config.json`
+- die Datei in `%ProgramFiles%\SelfXService\App\Scripts_to_run` liegt (Skript des Projekts) oder in
+  `%ProgramFiles%\SelfXService\Config\Scripts_to_run` mit Eintrag und aktuellem SHA256 in `Config\SelfX.Config.json`
   (eigenes Skript der Firma).
 
 Nutzer können keine Parameter, keinen Skriptinhalt und keine Pfade senden. Es läuft immer nur eine System-Aktion;
@@ -82,7 +82,7 @@ sie in das Skriptlog. Andere `SELFX_*`-Variablen aus der Umgebung des Dienstes e
 
 ## Sicherheitsmodell
 
-- `%ProgramFiles%\SelfX` (mit dem Code-Ordner `App` und dem Konfigurationsordner `Config`) dürfen nur SYSTEM und
+- `%ProgramFiles%\SelfXService` (mit dem Code-Ordner `App` und dem Konfigurationsordner `Config`) dürfen nur SYSTEM und
   Administratoren schreiben; Nutzer haben Lese- und Ausführungsrechte. Die Skripte, die als SYSTEM laufen, können
   Nutzer daher nicht ändern.
 - Die Pipe verweigert Netzwerkzugriff; nur lokale, angemeldete Nutzer können sich verbinden.
@@ -91,13 +91,13 @@ sie in das Skriptlog. Andere `SELFX_*`-Variablen aus der Umgebung des Dienstes e
   ein Nutzerprozess abgelehnt, der den Pipe-Namen angelegt hat. Lässt sich die Prüfung selbst nicht ausführen (zum
   Beispiel ist `SelfXNative.dll` nicht geladen), wird keine Anfrage gesendet, auch keine Abfrage des Status, und SelfX
   zeigt den Dienst als nicht verfügbar. Im Konsolenmodus des Dienstes zur Fehlersuche lehnt die Prüfung die Pipe ab.
-- Der Dienst schreibt zwei Protokolle in `%ProgramData%\SelfX\Logs`: `SelfXService.log` ist die Prüfspur (Zeilen des
+- Der Dienst schreibt zwei Protokolle in `%ProgramData%\SelfXService\Logs`: `SelfXService.log` ist die Prüfspur (Zeilen des
   Dienstes, die Start- und Endzeile jeder Aktion als SYSTEM mit der SID des anfragenden Nutzers und einem kurzen Teil der
   Ausgabe); `SelfXService.Requests.log` enthält die Ablehnungen und Fehler von Anfragen, die Statusprüfungen und die ganze
   Skriptausgabe. Jedes Skript schreibt außerdem sein eigenes Protokoll. Nur SYSTEM und Administratoren können die
   Protokolle lesen; Nutzer lesen nur ihren eigenen Ordner unter `Logs\Users`.
 - Nutzer können in ihren eigenen Ordner unter `Logs\Users` schreiben, deshalb liest SYSTEM ihn nie: Der Bericht mit
-  den Geräteprotokollen enthält nur die Geräteprotokolle aus `%ProgramData%\SelfX\Logs`. Das SelfX-Fenster fügt die
+  den Geräteprotokollen enthält nur die Geräteprotokolle aus `%ProgramData%\SelfXService\Logs`. Das SelfX-Fenster fügt die
   eigenen Nutzerprotokolle mit den Rechten des Nutzers seiner Kopie des Berichts hinzu.
 - Geräte mit mehreren Nutzern: Der Bericht mit den Geräteprotokollen enthält nur die eigenen Daten des anfragenden
   Nutzers. Nur ein Administrator mit erhöhten Rechten (Token vom Dienst gelesen, `SELFX_CALLER_ADMIN=1`) bekommt
@@ -125,16 +125,16 @@ sie in das Skriptlog. Andere `SELFX_*`-Variablen aus der Umgebung des Dienstes e
   `SelfXService.Requests.log`, höchstens 20 Zeilen pro Minute. Ein Nutzer kann höchstens 20 Aktionen als SYSTEM je Stunde
   starten (dann *busy*, R39), und jedes Problem der Prüfungen vor einem Start kommt höchstens einmal je Grundcode und Stunde
   in die Prüfspur `SelfXService.log`; beide Grenzen gelten über einen Neustart hinweg
-  (`%ProgramData%\SelfX\Cache\AuditLimits.json`). So wächst die Prüfspur je Nutzer um höchstens etwa 480 KB am Tag,
+  (`%ProgramData%\SelfXService\Cache\AuditLimits.json`). So wächst die Prüfspur je Nutzer um höchstens etwa 480 KB am Tag,
   dazu höchstens etwa 170 KB am Tag an Prüfproblemen für alle Nutzer zusammen: Ein Nutzer kann keine Protokollzeilen
   fälschen und braucht mindestens etwa drei Wochen ununterbrochener Anfragen (etwa 12 Tage bei Ausgabe außerhalb von
   ASCII; etwa eine Woche, wenn er zusätzlich das Gerät ohne Pause neu startet), um einen älteren Eintrag aus der Prüfspur
   zu verdrängen.
 - Jede System-Aktion kann jeder angemeldete Nutzer starten. Nimm nur Skripte in den Katalog auf, die für alle
   sicher sind.
-- Den Status-Cache der Hintergrundprüfungen (`%ProgramData%\SelfX\Cache`) können nur SYSTEM und Administratoren
+- Den Status-Cache der Hintergrundprüfungen (`%ProgramData%\SelfXService\Cache`) können nur SYSTEM und Administratoren
   lesen; Nutzer und das Statussymbol bekommen das geprüfte Ergebnis über die Anfrage `STATUS` der Pipe.
-- Berichte mit Geräteprotokollen liegen in `%ProgramData%\SelfX\Reports\<Nutzer-SID>`. Nur SYSTEM, Administratoren
+- Berichte mit Geräteprotokollen liegen in `%ProgramData%\SelfXService\Reports\<Nutzer-SID>`. Nur SYSTEM, Administratoren
   und dieser Nutzer können sie lesen; sie werden beim nächsten Lauf ersetzt und nach 7 Tagen gelöscht. Der Bericht
   enthält Geräte-, Nutzer- und Tenant-Namen; gesendet wird er nur, wenn der Nutzer die E-Mail sendet. Das Fenster
   kopiert ihn mit den Rechten des Nutzers nach *Downloads\SelfX-Berichte* dieses Nutzers (geprüft: lokal, kein Link,

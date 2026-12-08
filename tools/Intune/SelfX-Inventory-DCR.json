@@ -32,7 +32,7 @@
                 {
                     "name": "SelfXInventory",
                     "streams": [ "Custom-SelfXInventory" ],
-                    "filePatterns": [ "C:\\ProgramData\\SelfX\\Inventory\\SelfX.Inventory.json" ],
+                    "filePatterns": [ "C:\\ProgramData\\SelfXService\\Inventory\\SelfX.Inventory.json" ],
                     "format": "json"
                 }
             ]

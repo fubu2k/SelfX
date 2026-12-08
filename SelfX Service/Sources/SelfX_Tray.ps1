@@ -37,7 +37,7 @@
     Name    : SelfX_Tray.ps1
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
-    Version : 3.1.17
+    Version : 3.1.18
 
     History:
     Version  Date        Author               Change
@@ -111,6 +111,7 @@
                                               the answer is BUSY) and says once that it waits (Tray_Waiting_Text: the text of the window without "keep this
                                               window open", the status icon has no window); the cached status takes no turn
     3.1.17   2026-12-07  fubu2k               F5: the system information cache follows SystemInfo_Drive_Paths (network path of the network drives)
+    3.1.18   2026-12-08  fubu2k               New GUID of the icon: Windows binds a GUID to the path of SelfX.exe, and the path changed (SelfXService)
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -202,7 +203,7 @@ If(-not $Global:Tray_Native) { Write-SelfXLog 'SelfXNative.dll was not loaded (m
 # long as path and GUID stay the same (NOTIFYICONDATA, guidItem). The value is only a number; SelfXNative.dll checks that the window
 # belongs to SelfX.exe next to this script in the same session and that it accepts this process. It is removed from the environment
 # so that the SelfX window and other processes started by the icon do not get it.
-$Global:Tray_Icon_Guid = 'ffccf327-d3be-4f96-9dfe-ac1c914393b6'
+$Global:Tray_Icon_Guid = '7b7b30be-56b0-40e1-a37d-449e68944dc9'
 Function Get-TrayHostHandle
 	{
 		param([string]$Value)

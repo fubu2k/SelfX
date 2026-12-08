@@ -13,7 +13,7 @@
     DeviceLogs_Compress = False in Tool_Config.xml); own SelfX files in that folder older than 14 days are deleted. The window then
     opens a new e-mail for the file (Post_Action MailSessionReport); nothing is sent automatically.
     DeviceLogs_Days of Tool_Config.xml (1-60, default 7) sets how many days of the own logs are read.
-    Logs to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1).
+    Logs to ProgramData\SelfXService\Logs\Users\<SID> (SelfXLog.ps1).
     Exit 0 = package written; 1 = the package could not be written; 4 = no usable folder for the package (Get-SelfXSessionNoFolderExitCode
     of SupportReport.ps1; the window shows Report_Folder_Failed_Text for it).
 
@@ -25,7 +25,7 @@
     Name    : SelfX_Device_CollectSessionLogs.ps1
     Package : SelfX Service
     Context : User
-    Version : 3.1.3
+    Version : 3.1.4
 
 
     History:
@@ -36,6 +36,7 @@
     3.1.2    2026-12-04  fubu2k               R4: Get-SelfXSessionConfigValue: the policy of SelfX (SelfXPolicy.ps1, loaded with SelfXLog.ps1) comes before
                                               Tool_Config.xml
     3.1.3    2026-12-05  fubu2k               Comment only: the name of the system action in the description is the current one
+    3.1.4    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 [CmdletBinding()]
 param(
@@ -78,7 +79,7 @@ function Invoke-SelfXSessionLogs {
         [Parameter(Mandatory = $true)][string]$CodeRoot,
         [string]$ReportFolderB64 = '',
         [string]$ReportFolder = '',
-        [string]$UsersRoot = (Join-Path $env:ProgramData 'SelfX\Logs\Users'),
+        [string]$UsersRoot = (Join-Path $env:ProgramData 'SelfXService\Logs\Users'),
         [string]$LocalRoot = (Join-Path $env:LOCALAPPDATA 'SelfX\Logs'),
         [string]$ConfigPath = ''
     )
@@ -133,7 +134,7 @@ function Invoke-SelfXSessionLogs {
 # Dot-sourcing (tests) only defines the functions; the window starts the script with -File.
 if ($MyInvocation.InvocationName -ne '.') {
     $CodeRoot = Split-Path -Parent $PSScriptRoot
-    # Logging to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1 in the install folder); the action also works without it.
+    # Logging to ProgramData\SelfXService\Logs\Users\<SID> (SelfXLog.ps1 in the install folder); the action also works without it.
     $SelfXLogScript = Join-Path $CodeRoot 'SelfXLog.ps1'
     if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
     else { function Write-SelfXLog { param($Message, $Level) } }

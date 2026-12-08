@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Test of the place of the user log (R5b, T6): terminal server = %LOCALAPPDATA%\SelfX\Logs first, client = ProgramData\SelfX\Logs\Users first.
+    Test of the place of the user log (R5b, T6): terminal server = %LOCALAPPDATA%\SelfX\Logs first, client = ProgramData\SelfXService\Logs\Users first.
 
 .DESCRIPTION
     Checks the order of the places per mode (the product type of Windows is mocked: WinNT, ServerNT, LanmanNT, empty), the writer
@@ -12,7 +12,7 @@
 .NOTES
     Name    : Test-UserLogPlace.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.1.3
+    Version : 1.1.4
 
     History:
     Version  Date        Author  Change
@@ -30,6 +30,7 @@
     1.1.3    2026-12-06  fubu2k  Machine log on the open file: a line is written only while the data folder, Logs and the open file pass
                                  (a file that Users may change, Logs that becomes changeable or a junction after the start); Test-SelfXLogStream;
                                  static order of the check before the write
+    1.1.4    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -172,7 +173,7 @@ try {
 		$sysLocal = Join-Path $temp "SystemLocal-$type\SelfX\Logs"
 		Initialize-SelfXLog -Component 'UserLogPlace' -DataRoot $sysData -ConfigPath (Join-Path $temp 'none.xml') -Mode System -LocalRoot $sysLocal
 		Write-SelfXLog 'system'
-		Assert-Equal $Script:SelfXLogState.Folder (Join-Path $sysData 'Logs') "system ($type): the log goes to ProgramData\SelfX\Logs"
+		Assert-Equal $Script:SelfXLogState.Folder (Join-Path $sysData 'Logs') "system ($type): the log goes to ProgramData\SelfXService\Logs"
 		Assert-Equal (Test-Path -LiteralPath (Split-Path -Parent (Split-Path -Parent $sysLocal))) $false "system ($type): the profile folder is neither read nor created"
 	}
 
@@ -183,7 +184,7 @@ try {
 		$env:LOCALAPPDATA = $null
 		$nlData = Join-Path $temp 'Data-NoLocalAppData'
 		Initialize-SelfXLog -Component 'UserLogPlace' -DataRoot $nlData -ConfigPath (Join-Path $temp 'none.xml') -Mode System
-		Assert-Equal ([bool]$Script:SelfXLogState -and $Script:SelfXLogState.Folder -eq (Join-Path $nlData 'Logs')) $true 'machine branch without LOCALAPPDATA: the log goes to ProgramData\SelfX\Logs'
+		Assert-Equal ([bool]$Script:SelfXLogState -and $Script:SelfXLogState.Folder -eq (Join-Path $nlData 'Logs')) $true 'machine branch without LOCALAPPDATA: the log goes to ProgramData\SelfXService\Logs'
 		$script:productType = 'WinNT'
 		$nlUser = Join-Path $nlData "Logs\Users\$me"
 		[void][IO.Directory]::CreateDirectory($nlUser)

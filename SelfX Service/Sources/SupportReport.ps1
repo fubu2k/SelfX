@@ -5,14 +5,14 @@
 .DESCRIPTION
     Loaded by the SelfX GUI in the signed-in user session; defining these functions alone
     performs no action. After the System action SelfX_Device_CollectLogs.ps1 (catalog
-    Post_Action MailReport) has written the report to ProgramData\SelfX\Reports\<SID of the
+    Post_Action MailReport) has written the report to ProgramData\SelfXService\Reports\<SID of the
     user>, Send-SelfXSupportReport:
       1. takes the newest DeviceLogs-* file of the current user (only that user can read it),
       2. copies it to the folder of the user that the window names (Resolve-SelfXUserReportFolder: Downloads\<name of the
          language>, for example Downloads\SelfX-Berichte; %LOCALAPPDATA%\SelfX\Reports when that folder cannot be used).
          SelfX files there that are older than 14 days are deleted (Remove-SelfXOldReportFiles); a copy of the same report
          is replaced,
-      3. adds the user's own SelfX logs (ProgramData\SelfX\Logs\Users\<own SID>, last DeviceLogs_Days
+      3. adds the user's own SelfX logs (ProgramData\SelfXService\Logs\Users\<own SID>, last DeviceLogs_Days
          days) to the copy with the rights of the user. They are not read by the System
          action: the folder is user-writable, so a read as SYSTEM could be redirected to protected
          files. Only the own SID folder is used, never the logs of another user. A problem here never
@@ -31,7 +31,7 @@
     Name    : SupportReport.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user)
-    Version : 3.1.9
+    Version : 3.1.10
 
 
     History:
@@ -68,6 +68,7 @@
                                               profile) and refuses with the fixed reasons of the session report (outside, notfile, link, owner). PowerShell
                                               7 only (the attributes of the handle); Get-SelfXStreamOwnerSid moved here from SessionReport.ps1.
                                               Send-SelfXReportMail and Send-SelfXSessionReport take Cc (the ticket path of the session report)
+    3.1.10   2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
 function ConvertTo-SelfXMailtoLink {
@@ -373,7 +374,7 @@ function Show-SelfXFileInFolder {
 
 function Get-SelfXReportFolder {
     # Report folder of the current user, written by the System action and readable only by this user.
-    param([string]$Root = (Join-Path $env:ProgramData 'SelfX\Reports'))
+    param([string]$Root = (Join-Path $env:ProgramData 'SelfXService\Reports'))
     return (Join-Path $Root ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value))
 }
 
@@ -433,7 +434,7 @@ function Get-SelfXSessionReportExitTextKey {
 }
 
 function Get-SelfXUserLogPlaces {
-    # R5b: the places of the user log in the order of the mode: 'Local' (%LOCALAPPDATA%\SelfX\Logs) and 'Users' (ProgramData\SelfX\Logs\Users\<SID>).
+    # R5b: the places of the user log in the order of the mode: 'Local' (%LOCALAPPDATA%\SelfX\Logs) and 'Users' (ProgramData\SelfXService\Logs\Users\<SID>).
     # The one reader-side function; the order itself is Get-SelfXUserLogOrder (SelfXEnvironment.ps1, also used by the writer in SelfXLog.ps1).
     # Without that file (the background runspace of the window gets SupportReport.ps1 only) the mode given by the caller decides: only the exact
     # mode Client reads Logs\Users first; any other or no mode reads the profile first (fail closed, the same rule as Get-SelfXUserLogOrder).
@@ -451,7 +452,7 @@ function Get-SelfXUserLogFiles {
     # files that another account owns (for example planted in a folder that account created in advance)
     # are skipped, as in SelfXLog.ps1 (Get-SelfXUserLogFolder).
     param(
-        [string]$UsersRoot = (Join-Path $env:ProgramData 'SelfX\Logs\Users'),
+        [string]$UsersRoot = (Join-Path $env:ProgramData 'SelfXService\Logs\Users'),
         [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value),
         [int]$Days = 7,
         [string]$Folder = '',
@@ -580,7 +581,7 @@ function Add-SelfXUserLogsToReport {
     # logs added. The copy is in the profile of the user, so nothing here crosses a privilege boundary.
     param(
         [Parameter(Mandatory = $true)][string]$Report,
-        [string]$UsersRoot = (Join-Path $env:ProgramData 'SelfX\Logs\Users'),
+        [string]$UsersRoot = (Join-Path $env:ProgramData 'SelfXService\Logs\Users'),
         [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value),
         [int]$Days = 7,
         [string]$LocalRoot = (Join-Path $env:LOCALAPPDATA 'SelfX\Logs'),
@@ -712,7 +713,7 @@ function Send-SelfXSupportReport {
         [string]$ReportFolder = (Get-SelfXReportFolder),
         [string]$Destination = (Join-Path $env:LOCALAPPDATA 'SelfX\Reports'),
         $Days = 7,
-        [string]$UsersRoot = (Join-Path $env:ProgramData 'SelfX\Logs\Users'),
+        [string]$UsersRoot = (Join-Path $env:ProgramData 'SelfXService\Logs\Users'),
         [string]$Mode = ''
     )
     $report = Get-SelfXLatestReport -Folder $ReportFolder

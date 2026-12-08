@@ -632,9 +632,9 @@ namespace SelfX
         }
 
         /// <summary>
-        /// Appends one line (BuildInventoryLine) to ProgramData\SelfX\Inventory\SelfX.Inventory.json after a full health run, when
+        /// Appends one line (BuildInventoryLine) to ProgramData\SelfXService\Inventory\SelfX.Inventory.json after a full health run, when
         /// Health_Config.xml switches the inventory on. Nothing is written while the data folder is not safe or the device status is
-        /// off (mode TerminalServer with TerminalServer_Health Off). The folder inherits the rights of ProgramData\SelfX (SYSTEM and
+        /// off (mode TerminalServer with TerminalServer_Health Off). The folder inherits the rights of ProgramData\SelfXService (SYSTEM and
         /// administrators), like the cache. A folder or file that is a link is not used. When the file would grow above MaxSizeKB,
         /// it is renamed to SelfX.Inventory.json.old (an older .old is deleted first): the name does not match the file pattern
         /// SelfX.Inventory.json of a collector, so no line is read twice. UTF-8 without byte order mark, one line per run.

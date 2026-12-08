@@ -22,7 +22,7 @@
     Only the IME cache under HKLM\SOFTWARE\Microsoft\IntuneManagementExtension\Win32Apps is
     changed; no app is uninstalled and Windows is not restarted. When the installation fails
     again, the error is a problem of the app or its assignment: the support team sees it in Intune.
-    Logs to ProgramData\SelfX\Logs (SelfXLog.ps1).
+    Logs to ProgramData\SelfXService\Logs (SelfXLog.ps1).
     Output and log: the IME cache also holds the apps of other users (Win32Apps\<user object ID>\<app ID>), and the output and the
     script log reach the report of the user who started the action. The output therefore gives only the number of the apps
     ("Installation retried for N app(s)."), never an app name or a user object ID. The log gives per app the ID, whether the key is
@@ -37,7 +37,7 @@
     Name    : SelfX_Apps_RetryInstall.ps1
     Package : SelfX Service
     Context : System
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -50,6 +50,7 @@
     3.1.2    2026-12-04  fubu2k               No app names and no user object IDs in the output and the log (the cache holds the apps of other users):
                                               the output gives the number, the log the ID, the kind of key, the state and the error code; exit 4 does
                                               not name the app; an error gives the type of the exception
+    3.1.3    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
 # Removes the cached result and the retry schedule (GRS) of one failed app. Returns the number of removed keys.
@@ -101,7 +102,7 @@ function Select-SelfXRetryReports {
 # Dot-sourcing (tests) only defines the function; the service runs the script with -File.
 if ($MyInvocation.InvocationName -ne '.') {
 	$root = Split-Path -Parent $PSScriptRoot
-	# Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
+	# Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
 	$SelfXLogScript = Join-Path $root 'SelfXLog.ps1'
 	if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
 	else { function Write-SelfXLog { param($Message, $Level) } }

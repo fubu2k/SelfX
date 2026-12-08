@@ -64,6 +64,28 @@ workflow checks that tag and `Version.txt` match.
 - Package wizard: the field *Support agent (agent ID)* replaces the Teams contact, only for Windows 11. Tested with
   `Test-SelfXPackageWizard.ps1` and `Test-SelfXWizardGui.ps1`.
 
+### Installation
+
+- SelfX has its own folders: the program is in `%ProgramFiles%\SelfXService` and the data (logs, reports, status cache, inventory) in
+  `%ProgramData%\SelfXService`. Before, both were called `SelfX`. Service, pipe, event log, registry keys, policies and the folders in
+  the profile of a user keep their names.
+- The update moves an installation of 3.1.0 to 3.1.2 by itself. The former version keeps its files until the new one is complete. When a
+  step fails, or the device loses power, its service, shortcuts, status icon and entry in Apps & features are registered again.
+- At the end the update removes `App`, `Config` and `System` from `%ProgramFiles%\SelfX`, only with the file lists of SelfX; every
+  other file there stays. From `%ProgramData%\SelfX` it removes `Reports`, `Cache` and `Inventory`, only while the folder has the rights
+  that SelfX gave it. The former logs stay; `Uninstall.ps1 -RemoveLogs` removes them.
+- Changed behaviour: rules that name the path need the new one (ASR exclusions, AppLocker or App Control path rules, the published
+  application on a terminal server, the data collection rule of the inventory, the detection script of Intune Remediations). A
+  shortcut that a user pinned to the taskbar must be pinned again.
+- The status icon has a new GUID, because Windows binds the GUID to the path of the program. The choice of a user to hide or show it in the
+  taskbar settings starts anew.
+- A configuration package (`-ConfigOnly`) writes its log only into a data folder with the rights of SelfX. Otherwise it stops before it
+  changes anything; install the full package first.
+- `Uninstall.ps1` also removes a version in the former folders. When a file of it is in use, it ends with 1618 (try again).
+- Tested with `Test-InstallBinaries.ps1`, `Test-Uninstall.ps1`, `Test-ExitCodes.ps1`, `Test-Detection.ps1` and `Test-TrayPin.ps1`, and on
+  a device with Windows 11: the move from 3.1.2, a failed and an interrupted move, the status icon, the configuration package and the
+  uninstallation. Not tried on a device: the move through Intune and Autopilot, from 3.1.0 and 3.1.1, and on a terminal server.
+
 ## 3.1.2 (2026-12-07)
 
 This version fixes security findings in the service, the installation, the detection, the uninstallation, the reports and the

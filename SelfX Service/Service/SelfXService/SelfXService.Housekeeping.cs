@@ -265,7 +265,7 @@ namespace SelfX
         }
 
         /// <summary>
-        /// Delete old device log reports: ProgramData\SelfX\Reports\(user SID)\DeviceLogs-*.txt and .zip older than
+        /// Delete old device log reports: ProgramData\SelfXService\Reports\(user SID)\DeviceLogs-*.txt and .zip older than
         /// ReportRetentionDays, then empty user folders. Only folders named like a SID, only files named like a report, no links,
         /// and only folders owned by SYSTEM or administrators (the collect action creates them with a protected ACL), so
         /// a manipulated folder can never make SYSTEM delete other files.

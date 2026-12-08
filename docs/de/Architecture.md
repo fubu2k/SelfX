@@ -98,8 +98,8 @@ den Dateien. Warum das sicher ist:
 Die Tabellen zeigen das Paket **SelfX Service**, wie `tools\New-SelfXIntuneWin.ps1` es heute baut;
 die Regel, die jeder Datei ihre Klasse gibt, ist die Funktion `Get-SelfXFileClass` in
 `tools\SelfXPackage.Common.ps1`. Pfade gelten relativ zum Ordner `SelfX Service` des
-Repositorys. „Installiert als“ ist der Pfad im Code-Ordner (`%ProgramFiles%\SelfX\App`); Dateien
-der Klasse Konfiguration werden mit demselben relativen Namen nach `%ProgramFiles%\SelfX\Config`
+Repositorys. „Installiert als“ ist der Pfad im Code-Ordner (`%ProgramFiles%\SelfXService\App`); Dateien
+der Klasse Konfiguration werden mit demselben relativen Namen nach `%ProgramFiles%\SelfXService\Config`
 installiert (siehe [Ordneraufbau](#ordneraufbau)).
 
 **Heute** enthalten die zwei Listen zusammen: jede Datei unter `Sources` (101 Dateien), `Uninstall.ps1`, die
@@ -693,7 +693,7 @@ die Werte ein Skript erreichen, die er selbst setzt (`SELFX_CALLER_SID`, `SELFX_
 2026-12-03 10:15:02.481 | Info    |   5120 | [Run 7F3AK2QM] Start SelfX_Device_SyncTime as NT AUTHORITY\SYSTEM for S-1-5-21-… (PowerShell 7.6.0).
 ```
 
-Der Logger übernimmt den Wert nur in der festen Form und nur für ein Log im Maschinenordner (`%ProgramData%\SelfX\Logs`,
+Der Logger übernimmt den Wert nur in der festen Form und nur für ein Log im Maschinenordner (`%ProgramData%\SelfXService\Logs`,
 SYSTEM und Administratoren). Ein Wert in anderer Form wird mit einer Warnzeile ignoriert; der Wert selbst wird nicht
 geschrieben. Nutzerlogs tragen nie eine Vorgangsnummer, weil ein Nutzer seine eigene Umgebung bestimmt. Die Variable
 beschriftet nur Logzeilen: Kein Skript entscheidet damit etwas. Jedes Skript, das der Dienst startet, bekommt die
@@ -724,7 +724,7 @@ Konto, dazu die Lauf-Dateien aus `Logs\Runs` ungefiltert. Einzelheiten für Admi
 die nur weitervererbt wird, zählt mit). Er gilt höchstens 72 Stunden nach der letzten Änderung des Schlüssels; eine letzte
 Änderung mehr als 5 Minuten in der Zukunft ist ungültig. Solange er an ist, setzt der Dienst für jeden Start außer der
 Hintergrundprüfung `SELFX_DEBUG` = `1` (nach dem Entfernen der geerbten `SELFX_*`-Werte), schreibt je Aktion eine Lauf-Datei
-nach `%ProgramData%\SelfX\Logs\Runs` (nur SYSTEM und Administratoren, die Rechte von `Logs`), je Pipe-Anfrage eine
+nach `%ProgramData%\SelfXService\Logs\Runs` (nur SYSTEM und Administratoren, die Rechte von `Logs`), je Pipe-Anfrage eine
 Trace-Zeile in `SelfXService.Requests.log` (20 Zeilen je Minute; die Logs behalten ihre Größe). Ereignisse: 4016 (ein), 4017 (aus), 4018 (Schlüssel nicht
 geschützt). Auch eine Richtlinie kann ihn einschalten (`DebugUntilUtc` in `HKLM\SOFTWARE\Policies\SelfX`; 72 Stunden ab dem
 ersten Sehen des Werts; Ereignis 4019, wenn der Richtlinienschlüssel nicht geschützt ist). Keine Anfrage schaltet den Debug-Modus, und nichts, was erlaubt ist, hängt von ihm ab. `Write-SelfXLog` schreibt
@@ -748,7 +748,7 @@ Name und kein Text einer Anfrage davor geraten kann. Hintergrundläufe haben kei
 `SelfXService.log` (nur SYSTEM und Administratoren lesen es); im Skriptlog und in der Lauf-Datei stand sie schon.
 
 <a id="two-service-logs"></a>
-**Zwei Dienstprotokolle.** Der Dienst schreibt zwei Dateien nach `%ProgramData%\SelfX\Logs` (derselbe Ordner mit denselben Prüfungen):
+**Zwei Dienstprotokolle.** Der Dienst schreibt zwei Dateien nach `%ProgramData%\SelfXService\Logs` (derselbe Ordner mit denselben Prüfungen):
 
 - `SelfXService.log` ist die Prüfspur: Zeilen des Dienstes (Start, Stopp, Richtlinie, Debug-Modus, Hintergrundprüfung), die Start- und
   die Endzeile jeder Aktion (`RUN`, `APPRETRY`, Reparatur) mit der SID des Aufrufers und der Vorgangsnummer, und die Probleme der
@@ -768,7 +768,7 @@ Text im Anfrageprotokoll, nie im Prüfprotokoll; der Start wird wie bisher abgel
 höchstens 20 System-Aktionen starten (`RUN` und `APPRETRY` zusammen), auch ein erhöhter Administrator; eine weitere Anfrage bekommt
 `BUSY` (R39). Ein Aufrufer, dessen SID nicht lesbar ist, bekommt nur `PING` und `STATUS` (R36): Jede Grenze je Nutzer
 hängt an dieser SID, es gibt keinen gemeinsamen Schlüssel. Beide Stundengrenzen gelten über einen Neustart des Dienstes oder des Geräts
-hinweg: Der Dienst schreibt die Startzeiten und die Zeit jeder Zeile eines Prüfproblems nach `%ProgramData%\SelfX\Cache\AuditLimits.json`
+hinweg: Der Dienst schreibt die Startzeiten und die Zeit jeder Zeile eines Prüfproblems nach `%ProgramData%\SelfXService\Cache\AuditLimits.json`
 (nur SYSTEM und Administratoren; SIDs, Grundcodes und Zeiten, sonst nichts) und liest die Datei einmal beim Start. Eine Datei, die nicht
 lesbar ist oder nicht die Form hat, die der Dienst schreibt, wird nicht verwendet: Beide Grenzen beginnen leer, und eine Zeile im
 Prüfprotokoll nennt das. Jede Datei rotiert bei 5 MB und behält drei ältere Dateien (`.old`, `.2.old`, `.3.old`), in jedem Modus:
@@ -824,7 +824,7 @@ Stunde steht in `SelfXService.log`, jede weitere in `SelfXService.Requests.log` 
 | R19 | `BUSY` | eine andere Aktion läuft (gedrosselt) |
 | R20 | `ERROR Unknown app` | `APPRETRY`: die App steht nicht im IME-Cache oder braucht keinen neuen Versuch (gedrosselt, Ereignis 4002) |
 | R21 | `ERROR Service is stopping` | der Dienst wird beendet |
-| R22 | `ERROR Data folder is not protected` | `%ProgramData%\SelfX` ist nicht geschützt (dann wird nichts ins Log geschrieben; Ereignis 4004) |
+| R22 | `ERROR Data folder is not protected` | `%ProgramData%\SelfXService` ist nicht geschützt (dann wird nichts ins Log geschrieben; Ereignis 4004) |
 | R23 | `ERROR PowerShell 7 is not installed` | `pwsh.exe` fehlt |
 | R24 | `ERROR PowerShell 7 is not protected` | normale Nutzer dürfen PowerShell 7 ändern (Ereignis 4003) |
 | R25 | `ERROR Your PowerShell 7 is too old` | PowerShell 7 älter als die Mindestversion ([Installation, 3.2](Installation.md#32-powershell-7-als-eigene-win32-app)); die Logzeile nennt die gefundene und die Mindestversion |
@@ -852,7 +852,7 @@ Terminalserver, und das Status-Symbol jedes Nutzers fragt regelmäßig.
 ### Ort des Nutzerprotokolls
 
 Der Nutzerteil (Fenster, Statussymbol, Skripte des Nutzers) schreibt sein Protokoll auf dem Terminalserver ins Profil des Nutzers und auf einem PC neben die
-Maschinenprotokolle. `Get-SelfXUserLogOrder` (`Sources\SelfXEnvironment.ps1`) entscheidet an einer einzigen Stelle: Modus `Client` = `ProgramData\SelfX\Logs\Users\<SID>`, dann
+Maschinenprotokolle. `Get-SelfXUserLogOrder` (`Sources\SelfXEnvironment.ps1`) entscheidet an einer einzigen Stelle: Modus `Client` = `ProgramData\SelfXService\Logs\Users\<SID>`, dann
 `%LOCALAPPDATA%\SelfX\Logs`; Modus `TerminalServer` = umgekehrt. `Get-SelfXLocalLogFolder` (`SelfXLog.ps1`) nutzt den Profilordner nur, wenn weder `SelfX` noch `Logs` ein Link ist
 und der Besitzer der Nutzer, die Administratoren oder SYSTEM sind. Die Berichte (`SupportReport.ps1`, `SessionReport.ps1`) lesen die Orte in derselben Reihenfolge, den zweiten
 nur, wenn der erste im Zeitraum kein Protokoll hat, mit den Rechten des Nutzers; sie lehnen den Profilordner ab, wenn `SelfX` oder `Logs` ein Link ist, wie der Schreiber.
@@ -919,12 +919,12 @@ vor jedem Rückruf erneut; ein Fenster eines anderen Prozesses wird verworfen), 
 reicht nur die Rückrufnachricht des Symbols (`WM_APP + 0x102`) daran weiter, nachdem er genau diesem Prozess erlaubt hat, das
 Vordergrundfenster zu setzen (`AllowSetForegroundWindow`; Windows gibt dieses Recht für einen Klick dem Besitzer des Symbols, das
 Statussymbol braucht es für sein Menü und gibt es an das SelfX-Fenster weiter). Das Symbol nutzt die feste GUID
-`ffccf327-d3be-4f96-9dfe-ac1c914393b6` und `NOTIFYICON_VERSION_4` (Menü auch per Tastatur, `WM_CONTEXTMENU`). Enter und Leertaste auf dem Symbol und ein einfacher Klick
+`7b7b30be-56b0-40e1-a37d-449e68944dc9` und `NOTIFYICON_VERSION_4` (Menü auch per Tastatur, `WM_CONTEXTMENU`). Enter und Leertaste auf dem Symbol und ein einfacher Klick
 senden `WM_LBUTTONDOWN`, `WM_LBUTTONUP` und `NIN_SELECT` (`0x400`); ein Doppelklick sendet `NIN_SELECT`, `WM_LBUTTONDBLCLK` und noch
 einmal `NIN_SELECT` (gemessen auf Windows 11 26H2, Build 26300; `NIN_KEYSELECT` kam nie). Jedes davon öffnet den Gerätestatus, einmal
 innerhalb der Doppelklickzeit des Nutzers bzw. mindestens 1 Sekunde (Ereignis `Select`). Jede Änderung am Symbol (neues Bild, Benachrichtigung) sendet den Tooltip mit: ohne ihn lässt Windows den Namen des Symbols für Screenreader leer (gemessen). Die Handler des Symbols loggen den Typ eines
 Fehlers; Windows behält die
-Wahl des Nutzers, solange Pfad und GUID gleich bleiben (`NOTIFYICONDATA`, Microsoft Learn), sie bleibt also nach einem Update.
+Wahl des Nutzers, solange Pfad und GUID gleich bleiben (`NOTIFYICONDATA`, Microsoft Learn), sie bleibt also nach einem Update. Ein neuer Pfad braucht eine neue GUID; die GUID oben gehört zu `%ProgramFiles%\SelfXService`.
 `Tray_Pin_Icon` findet den Eintrag über seine GUID; ohne GUID über die Programmdatei, auch wenn Windows sie mit der GUID eines bekannten Ordners davor speichert (`{6D809377-…}\…` = `FOLDERID_ProgramFilesX64`; `ConvertTo-TrayEntryPath` kennt Program Files, Program Files (x86), Windows und System32, KNOWNFOLDERID in Microsoft Learn). Ohne passenden Eintrag nach 20 Sekunden schreibt es eine Infozeile. Hat es einen neuen Eintrag gerade auf „anzeigen“ gesetzt, verschiebt Windows das Symbol neben die Uhr und benennt den neuen Knopf nach dem Tooltip dieses Augenblicks, gefolgt vom aktuellen (gemessen auf Build 26300, erster Start nach dem Update); das Statussymbol legt das Symbol dann einmal neu an, zuerst mit leerem Tooltip. Dasselbe geschieht, wenn der Nutzer das Symbol in den Windows-Einstellungen zwischen Überlauf und Platz neben der Uhr verschiebt (gemessen auf Build 26300, in beide Richtungen): Alle 10 Sekunden liest das Symbol `IsPromoted` seines eigenen Eintrags (über die GUID, ohne GUID über die Programmdatei; es schreibt den Wert nie) und legt sich einmal neu an, wenn sich der Wert geändert hat (`Update-TrayPromotedWatch`, Logzeile „Status icon moved by the user“). Endet `SelfX.exe`, während das Symbol läuft, ist das Symbol von PowerShell ein neuer Eintrag: `Tray_Pin_Icon` bekommt 20 Sekunden ab dem Rückfall (`Tray_Pin_Start`), mit demselben Neuanlegen und derselben Logzeile wie beim Start. Neustarts des Symbols (Update, neue Sprache) und der Schalter in SelfX >
 Einstellungen gehen über `SelfX.exe /tray`; `Install.ps1` und `Uninstall.ps1` beenden `SelfX.exe` aus dem Installationsordner
 zusammen mit Fenstern und Symbolen.
@@ -981,7 +981,7 @@ geprüft. Diese Punkte lassen sich ohne eine weitere Regel nicht klären:
 Klasse bricht den Bau ab.
 
 ```
-Paket                                     Gerät (%ProgramFiles%\SelfX)
+Paket                                     Gerät (%ProgramFiles%\SelfXService)
 +- Install.ps1  Uninstall.ps1             +- App\     (nur Code)
 +- Detection.ps1                          |   +- SelfXService.exe  SelfX.exe  Uninstall.ps1
 +- Bin\       (Programme, Bau-Nachweis)   |   +- *.ps1  Scripts_to_run\  HealthChecks\  Languages\
@@ -1008,11 +1008,11 @@ Paket                                     Gerät (%ProgramFiles%\SelfX)
   Projekts mit gleichem Namen hat immer Vorrang. `HealthStatus.ps1` wendet dieselbe Regel auf
   eigene Prüfskripte an.
 - Die Dateiprüfung vergleicht `App` mit `SelfX.Code.json` und `Config` mit `SelfX.Config.json`; eine
-  Datei zählt nur im Ordner ihrer Liste. In `%ProgramFiles%\SelfX` selbst darf nichts außer
+  Datei zählt nur im Ordner ihrer Liste. In `%ProgramFiles%\SelfXService` selbst darf nichts außer
   `App`, `Config` und `System` liegen (ein leerer Ordner, den ein laufendes Programm noch nutzt, ist erlaubt).
 - **Private Kopie für SYSTEM.** Wer eine Datei lesen darf, kann sie so öffnen, dass niemand sonst sie lesen kann, oder einen Teil
   von ihr sperren; ein normaler Benutzer könnte so jede SYSTEM-Aktion aller Benutzer stoppen. Deshalb schreibt `Install.ps1` eine
-  zweite Kopie von `App` und `Config` nach `%ProgramFiles%\SelfX\System\App` und `System\Config`, die nur SYSTEM und
+  zweite Kopie von `App` und `Config` nach `%ProgramFiles%\SelfXService\System\App` und `System\Config`, die nur SYSTEM und
   Administratoren öffnen können (Regeln per SID, nicht geerbt, Besitzer SYSTEM oder Administratoren). Jeder Ordner und jede Datei
   dort wird im selben Aufruf mit diesen Rechten angelegt. Benutzer lesen `App` und `Config` (Fenster, Statussymbol, Katalog,
   Sprachdateien); der Dienst liest, prüft, sperrt und startet nur `System\App` und `System\Config` (`GetSystemCodeRoot`), mit
@@ -1025,16 +1025,16 @@ Paket                                     Gerät (%ProgramFiles%\SelfX)
 - Bilder in `Tool_Config.xml`: `Branding\...` liegt in `Config`, ein anderer relativer Wert ist ein
   Standardbild in `App`, ein vollständiger Pfad wird unverändert verwendet.
 - **Umstellung.** Eine Installation in einem älteren Aufbau (alles direkt in
-  `%ProgramFiles%\SelfX`) räumt das Update vollständig aus, bevor das neue `App` und `Config` hineinwandern;
+  `%ProgramFiles%\SelfXService`) räumt das Update vollständig aus, bevor das neue `App` und `Config` hineinwandern;
   einen Mischzustand gibt es nicht. `Uninstall.ps1` entfernt beide Aufbauten.
-- **Update mit Rückweg.** `Install.ps1` baut und prüft das neue `App` und `Config` in `%ProgramFiles%\SelfX.UpdateStage`,
+- **Update mit Rückweg.** `Install.ps1` baut und prüft das neue `App` und `Config` in `%ProgramFiles%\SelfXService.UpdateStage`,
   während die alte Version läuft, stoppt dann den Dienst und tauscht den Inhalt des Installationsordners durch Umbenennen (der
-  alte Inhalt kommt nach `SelfX.UpdateOld`, mit `SelfX.Update.json`: Aufbau, Vertrauensanker und Version in Apps & Features von
+  alte Inhalt kommt nach `SelfXService.UpdateOld`, mit `SelfX.Update.json`: Aufbau, Vertrauensanker und Version in Apps & Features von
   vorher, vor dem ersten Verschieben auf die Platte gebracht). Der Dienst bleibt angemeldet, wenn sein Pfad gleich ist und er
   als LocalSystem in einem eigenen Prozess läuft. Ein Fehler stellt alten Inhalt, Anker und Dienst in zwei Phasen wieder her
   (aus `SelfX.Update.json` wird `SelfX.Undo.json`, sobald jeder neue Eintrag draußen ist; ein späterer Lauf hält die alten
-  Dateien so nie für neue). Das Update ist vollständig, sobald der leere geschützte Ordner `SelfX.UpdateDone` existiert. Die
+  Dateien so nie für neue). Das Update ist vollständig, sobald der leere geschützte Ordner `SelfXService.UpdateDone` existiert. Die
   Arbeitsordner liegen neben dem Installationsordner (der Dienst lehnt darin alles außer `App`, `Config` und `System` ab), haben feste
   Namen und geschützte Rechte ab dem Anlegen; ein Arbeitsordner, der ein Link ist, nicht SYSTEM oder Administratoren gehört oder
-  für andere beschreibbar ist, wird nie benutzt. Darin läuft nichts: Der Dienst startet nur aus `%ProgramFiles%\SelfX\System\App` und
+  für andere beschreibbar ist, wird nie benutzt. Darin läuft nichts: Der Dienst startet nur aus `%ProgramFiles%\SelfXService\System\App` und
   `System\Config`. Einzelheiten: [Installation](Installation.md#update-mit-rückweg).

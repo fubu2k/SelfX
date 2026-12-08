@@ -15,7 +15,7 @@
     Name    : Test-SessionLogs.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.4
+    Version : 3.1.7
 
     History:
     Version  Date        Author               Change
@@ -33,6 +33,7 @@
                                               invalid Cc is left out; the window uses the ticket subject, the head of a ticket and the Cc of the target
                                               only with the ticket on (static); without the ticket the subject starts with [SelfX] (static)
     3.1.6    2026-12-06  fubu2k               Ticket path test: the owner of the test file comes from a stub (elevated runner); a report of another owner is not taken
+    3.1.7    2026-12-08  fubu2k               The folder of the user logs is ProgramData\SelfXService\Logs\Users
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -127,7 +128,8 @@ try {
 		$commands = @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { $_.GetCommandName() } | Where-Object { $_ })
 		foreach ($bad in $forbiddenCommands) { Assert-Equal (@($commands | Where-Object { $_ -eq $bad }).Count) 0 "static: $leaf does not call $bad" }
 		$strings = @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -or $n -is [System.Management.Automation.Language.ExpandableStringExpressionAst] }, $true) | ForEach-Object { $_.Value })
-		Assert-Equal (@($strings | Where-Object { $_ -match 'Pipe|SelfXService|\\Runs|Reports' }).Count) 0 "static: $leaf names no pipe, service log, Runs or Reports folder"
+		# The folder of the user logs is the one allowed text with SelfXService; every other one (service log, other folders) fails.
+		Assert-Equal (@($strings | Where-Object { ($_ -cne 'SelfXService\Logs\Users') -and ($_ -match 'Pipe|SelfXService|\\Runs|Reports') }).Count) 0 "static: $leaf names no pipe, service log, Runs or Reports folder"
 		$types = @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.TypeExpressionAst] -or $n -is [System.Management.Automation.Language.TypeConstraintAst] }, $true) | ForEach-Object { $_.TypeName.FullName })
 		Assert-Equal (@($types | Where-Object { $_ -match 'Pipes|Eventing|EventLog|Diagnostics\.Process\b' -and $_ -notmatch '^System\.Diagnostics\.Process$|^Diagnostics\.Process$' }).Count) 0 "static: $leaf uses no pipe or event log type"
 	}

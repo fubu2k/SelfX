@@ -16,7 +16,7 @@
     that were up are up again; when none was up, until the first one is up. An adapter that was
     disconnected and stays disconnected gets an information line, no error. Logs one line per
     adapter (name and description; no IP or MAC address) and the number of adapters that are
-    up again to ProgramData\SelfX\Logs (SelfXLog.ps1).
+    up again to ProgramData\SelfXService\Logs (SelfXLog.ps1).
     Exit 0 = at least one adapter was restarted and is up again; exit 1 = no adapter to
     restart, or none was restarted, or none is up again in time.
 
@@ -24,7 +24,7 @@
     Name    : SelfX_Device_AirePlaneMode.ps1
     Package : SelfX Service
     Context : System
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -35,9 +35,10 @@
                                               access denied
     3.1.1    2026-12-02  fubu2k               B47: also physical adapters that are disconnected; the wait ends when those that were up
                                               are up again; an adapter that stays disconnected gets an information line, no error
+    3.1.2    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
-# Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
+# Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
 $SelfXLogScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXLog.ps1'
 if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
 else { function Write-SelfXLog { param($Message, $Level) } }

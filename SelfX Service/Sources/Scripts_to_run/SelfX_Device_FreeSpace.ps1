@@ -19,22 +19,23 @@
        skipped.
     Thresholds: element DiskCleanup of Health_Config.xml (MinimumAgeDays 1-365, default 7; ImeQuietMinutes 1-1440, default 60).
     An invalid value stops the script before anything is changed. Does not restart Windows, closes no program.
-    Logs to ProgramData\SelfX\Logs (SelfXLog.ps1): free space before and after, the result of every step.
+    Logs to ProgramData\SelfXService\Logs (SelfXLog.ps1): free space before and after, the result of every step.
     Exit 0 = all steps done or skipped on purpose; exit 1 = invalid settings or at least one step failed (the others still ran).
 
 .NOTES
     Name    : SelfX_Device_FreeSpace.ps1
     Package : SelfX Service
     Context : System
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-27  fubu2k               Initial version (fixed arguments, fixed folders, handle-based deletion of old entries)
+    3.1.1    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
-# Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
+# Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
 $SelfXLogScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXLog.ps1'
 if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
 else { function Write-SelfXLog { param($Message, $Level) } }

@@ -10,22 +10,23 @@
     "chkdsk /f". Used for OneDrive files that are locked by a damaged reparse point
     (error 0x80071129). This script does not restart Windows; the user restarts later.
     The check at the next start can take several minutes.
-    Logs to ProgramData\SelfX\Logs (SelfXLog.ps1).
+    Logs to ProgramData\SelfXService\Logs (SelfXLog.ps1).
     Exit 0 = check scheduled; exit 1 = scheduling failed.
 
 .NOTES
     Name    : SelfX_OneDrive_CHKDSK.ps1
     Package : SelfX Service
     Context : System
-    Version : 2.6.10
+    Version : 2.6.11
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     1.0.0    2022-10-04  Damien Van Robaeys   Initial version (SelfX Standard / SelfX Admin)
+    2.6.11   2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
-# Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
+# Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
 $SelfXLogScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXLog.ps1'
 if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
 else { function Write-SelfXLog { param($Message, $Level) } }

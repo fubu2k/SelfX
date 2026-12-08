@@ -7,12 +7,12 @@
     "SelfX.Service" when the user runs the action "Send device logs to the support" (catalog
     Post_Action MailReport). Starts the read-only collector Collect-DeviceLogs.ps1 from the same
     folder in a separate 64-bit Windows PowerShell and writes its single report to
-    ProgramData\SelfX\Reports\<SID of the requesting user>\DeviceLogs-<computer>-<time>.txt.
+    ProgramData\SelfXService\Reports\<SID of the requesting user>\DeviceLogs-<computer>-<time>.txt.
     The report is compressed to a .zip file with the same name unless DeviceLogs_Compress is False
     in Tool_Config.xml. DeviceLogs_Days (1-60, default 7) sets the event log history.
 
     The machine logs of SelfX itself are added: the logs of the SelfX service and scripts in
-    ProgramData\SelfX\Logs (the two service logs SelfXService.log and SelfXService.Requests.log, Install.log and
+    ProgramData\SelfXService\Logs (the two service logs SelfXService.log and SelfXService.Requests.log, Install.log and
     Uninstall.log always, the other *.log files of the last DeviceLogs_Days days). In the .zip they are separate files in the
     folder SelfX-Logs; in a .txt report they are appended as the last section. At most the last
     2 MB of each file and 30 MB in total are added.
@@ -55,7 +55,7 @@
     2 = requesting user unknown (no SELFX_CALLER_SID, e.g. SelfX service older than 2.4.0).
 
 .PARAMETER ReportRoot
-    Folder for the reports. Default: ProgramData\SelfX\Reports. Only for tests; the service
+    Folder for the reports. Default: ProgramData\SelfXService\Reports. Only for tests; the service
     starts the script without arguments.
 
 .PARAMETER CollectorPath
@@ -65,13 +65,13 @@
     Path of Tool_Config.xml. Default: the configuration folder (Config next to App; SelfXPaths.ps1). Only for tests.
 
 .PARAMETER LogRoot
-    Folder of the SelfX logs. Default: ProgramData\SelfX\Logs. Only for tests.
+    Folder of the SelfX logs. Default: ProgramData\SelfXService\Logs. Only for tests.
 
 .NOTES
     Name    : SelfX_Device_CollectLogs.ps1
     Package : SelfX Service
     Context : System
-    Version : 2.9.5
+    Version : 2.9.6
 
     History:
     Version  Date        Author               Change
@@ -89,14 +89,15 @@
                                               old reports are deleted only in such folders
     2.9.5    2026-12-06  fubu2k               F8: the administrator report always has the request log of the service (SelfXService.Requests.log, .old,
                                               .2.old, .3.old) next to SelfXService.log and its older files
+    2.9.6    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
 [CmdletBinding()]
 param(
-    [string]$ReportRoot = (Join-Path $env:ProgramData 'SelfX\Reports'),
+    [string]$ReportRoot = (Join-Path $env:ProgramData 'SelfXService\Reports'),
     [string]$CollectorPath,
     [string]$ConfigPath,
-    [string]$LogRoot = (Join-Path $env:ProgramData 'SelfX\Logs')
+    [string]$LogRoot = (Join-Path $env:ProgramData 'SelfXService\Logs')
 )
 
 # Windows PowerShell 5.1 leaves $PSScriptRoot empty in parameter defaults, so the paths are resolved here.
@@ -214,7 +215,7 @@ function Invoke-DeviceLogCollector {
 function Test-SelfXCallerIsAdmin { return ("$env:SELFX_CALLER_ADMIN" -eq '1') }
 
 
-# SelfX machine logs for the report: the logs of the SelfX service and scripts (ProgramData\SelfX\Logs, written by
+# SelfX machine logs for the report: the logs of the SelfX service and scripts (ProgramData\SelfXService\Logs, written by
 # SYSTEM, readable only by SYSTEM and administrators). Only the files directly in that folder are listed: the
 # subfolder Logs\Users is user-writable and is never read as SYSTEM (the GUI adds the user's own logs instead).
 # Only *.log / *.log.old files changed in the last Days days; the two service logs SelfXService.log and
@@ -482,7 +483,7 @@ function Invoke-SelfXCollectLogs {
         } elseif ($ownLogs.Count -or $runLogs.Count) {
             # Text report: the SelfX logs (and for an administrator the run files) are appended as a last section.
             $section = [Text.StringBuilder]::new()
-            [void]$section.AppendLine().AppendLine('=' * 100).AppendLine('SelfX logs (ProgramData\SelfX\Logs)').AppendLine('=' * 100)
+            [void]$section.AppendLine().AppendLine('=' * 100).AppendLine('SelfX logs (ProgramData\SelfXService\Logs)').AppendLine('=' * 100)
             foreach ($log in @($ownLogs) + @($runLogs)) {
                 if ($logTotal -ge $logLimit) { [void]$section.AppendLine("[limit of $([Math]::Round($logLimit / 1MB, 2)) MB reached, further SelfX logs not added]"); break }
                 try {
@@ -514,7 +515,7 @@ function Invoke-SelfXCollectLogs {
 
 # Dot-sourcing (tests) only defines the functions; the service runs the script with -File.
 if ($MyInvocation.InvocationName -ne '.') {
-    # Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
+    # Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
     $SelfXLogScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXLog.ps1'
     if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
     else { function Write-SelfXLog { param($Message, $Level) } }

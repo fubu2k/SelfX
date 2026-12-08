@@ -7,7 +7,7 @@
 	language file is taken from Wizard.en.xml. Test-SelfXPackageWizard.ps1 checks that every file uses known Ids and
 	the same placeholders.
 -->
-<Wizard_Language Culture="en" Name="English" Version="1.28.0">
+<Wizard_Language Culture="en" Name="English" Version="1.28.1">
 	<T Id="title">SelfX package wizard</T>
 	<T Id="intro">This wizard asks a few questions, writes your settings into a copy of the package and builds the Intune package. Your repository files are not changed. Press Enter to accept the value in brackets. Every question has a recommendation.</T>
 	<T Id="rec">Recommendation: </T>
@@ -119,7 +119,7 @@
 	<T Id="DisturbWarning.rec">Yes. It is only a sentence in the confirmation; nothing is blocked or switched. Windows tells SelfX only about presentation mode, full screen and quiet time, so not every meeting is recognised.</T>
 	<T Id="HealthRemediation.ask">Intune Remediations: copy a detection script into the output folder that shows the SelfX device status of every Windows 11 device in Intune (one line per device, "with issues" on an error)?</T>
 	<T Id="HealthRemediation.rec">No, unless you use Intune Remediations (it needs Windows Enterprise E3 or E5 or a similar license). No remediation script is needed: the script only reads the status of SelfX and changes nothing.</T>
-	<T Id="HealthInventory.ask">Inventory file: shall the SelfX service write the device status after every check as one JSON line to %ProgramData%\SelfX\Inventory, for a log collector such as the Azure Monitor Agent?</T>
+	<T Id="HealthInventory.ask">Inventory file: shall the SelfX service write the device status after every check as one JSON line to %ProgramData%\SelfXService\Inventory, for a log collector such as the Azure Monitor Agent?</T>
 	<T Id="HealthInventory.rec">No, unless a collector reads the file (Log Analytics, see docs\Monitoring.md). The file has no names and no detail texts; on Windows Server nothing is written while the device status is off.</T>
 	<T Id="HealthIme.ask">Device status: check the Intune service (Intune Management Extension)?</T>
 	<T Id="HealthIme.rec">Yes when the devices are managed with Intune. No for devices without the Intune Management Extension: otherwise the row always shows an error and the status icon stays red. A package for Windows Server has no as the default. The row Compliance checks the Intune enrollment itself: adjust $Require in Check-Compliance.ps1 to match.</T>
@@ -173,7 +173,7 @@
 	<T Id="guide.s2">2. Program: install command: {0}</T>
 	<T Id="guide.s2b">   Uninstall command: {0}</T>
 	<T Id="guide.s2c">   Install behavior: System. Device restart behavior: no specific action.</T>
-	<T Id="guide.s2d">   Return codes: 0 = success, 1618 = retry (Intune tries again up to 3 times, 5 minutes apart; for a transient failure such as a folder or service in use), every other code = failed. These are the Intune defaults; under Return codes check that 1618 is of the type Retry. A required app that failed with another code is offered again by Intune within about 24 hours. The reason of a failure is in Install.log in ProgramData\SelfX\Logs; the checks before the log starts (signature, hash, Windows version) write none, run the install command in an elevated console to read them.</T>
+	<T Id="guide.s2d">   Return codes: 0 = success, 1618 = retry (Intune tries again up to 3 times, 5 minutes apart; for a transient failure such as a folder or service in use), every other code = failed. These are the Intune defaults; under Return codes check that 1618 is of the type Retry. A required app that failed with another code is offered again by Intune within about 24 hours. The reason of a failure is in Install.log in ProgramData\SelfXService\Logs; the checks before the log starts (signature, hash, Windows version) write none, run the install command in an elevated console to read them.</T>
 	<T Id="guide.s3">3. Requirements: 64-bit, Windows 11 25H2 (build 26200 or newer). If the portal does not offer 25H2, add a script requirement: integer, greater than or equal to 26200, script: [int](Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name CurrentBuildNumber)</T>
 	<T Id="guide.s4">4. Detection rule: custom script. Upload {0} (not the file in the repository). Run script as 32-bit process: No. Enforce script signature check: No.</T>
 	<T Id="guide.s5">5. Dependency: PowerShell 7.6 (LTS, MSI of Microsoft, machine-wide; no MSIX or Store version) as its own Win32 app, Automatically install: Yes. Install.ps1 then starts itself in PowerShell 7; without it the installation goes on in Windows PowerShell 5.1. How to install it: docs\Installation.md, Requirements and chapter 3.2; to start pwsh.exe directly instead, see chapter 3.1, Option: pwsh.exe directly.</T>
@@ -187,12 +187,12 @@
 	<T Id="guide.asr1">   Which file is blocked? Copy tools\Get-SelfXAsrEvents.ps1 from the repository to a pilot device and run it there (read only, no user names in the output, add -SelfXOnly for the SelfX files; run it elevated if the log cannot be read). Event 1121 = blocked, 1122 = only recorded in audit mode.</T>
 	<T Id="guide.asr2">   Set the rule to Audit mode first. If the events name SelfX files, add exactly these files (never more than the following five) to the setting "ASR Only Per Rule Exclusions" of this rule: Endpoint security > Attack surface reduction > your policy of the type Attack surface reduction rules.</T>
 	<T Id="guide.asr3">   Do not exclude the folder SelfX and do not use the global setting "Attack Surface Reduction Only Exclusions" (it applies to every ASR rule). An exclusion applies when the program starts: restart the service SelfXService or the device. Excluded files write no events. Signing the package is no guarantee that the rule lets the files pass. Details: docs\Installation.md, section "Defender ASR: rule for executable files".</T>
-	<T Id="guide.s8">{0}. Test on a pilot device: the Start menu shows SelfX, the service SelfXService runs, the logs are in %ProgramData%\SelfX\Logs. Then widen the assignment.</T>
+	<T Id="guide.s8">{0}. Test on a pilot device: the Start menu shows SelfX, the service SelfXService runs, the logs are in %ProgramData%\SelfXService\Logs. Then widen the assignment.</T>
 	<T Id="guide.mon">{0}. Monitoring (optional):</T>
 	<T Id="guide.mon.rem">   Intune Remediations: Devices &gt; Manage devices &gt; Scripts and remediations &gt; Create script package. Detection script file: {0}. No remediation script.</T>
 	<T Id="guide.mon.rem1">   Settings: Run this script using the logged-on credentials: No. Enforce script signature check: No (Yes only when the script is signed). Run script in 64-bit PowerShell: Yes. Schedule for example daily; assign the package to the same device groups as SelfX.</T>
 	<T Id="guide.mon.rem2">   The detection output shows one line per device: status per check and failed apps with their error code, no names. Exit code 1 (with issues) = an error or a status that cannot be read.</T>
-	<T Id="guide.mon.inv">   Inventory file: SelfX writes %ProgramData%\SelfX\Inventory\SelfX.Inventory.json. For Log Analytics create the table SelfXInventory_CL and a data collection rule from {0} (replace the values in angle brackets) and assign it to the Azure Monitor Agent of the devices.</T>
+	<T Id="guide.mon.inv">   Inventory file: SelfX writes %ProgramData%\SelfXService\Inventory\SelfX.Inventory.json. For Log Analytics create the table SelfXInventory_CL and a data collection rule from {0} (replace the values in angle brackets) and assign it to the Azure Monitor Agent of the devices.</T>
 	<T Id="guide.mon.inv1">   Details, sample queries and what was not tested: docs\Monitoring.md.</T>
 	<T Id="guide.c.intro">This is the configuration package. It replaces only the settings of a SelfX that is already installed (the full package must be installed first). Open the Microsoft Intune admin center (intune.microsoft.com). Start with a small pilot group.</T>
 	<T Id="guide.c1">1. Create the app: Apps &gt; Windows &gt; Add &gt; Windows app (Win32). Upload {0}. Name: {1}. Publisher: {2}. This is a second app next to the full SelfX app.</T>
@@ -205,7 +205,7 @@
 	<T Id="guide.c7">7. Next versions of the configuration: upload a new configuration package as a new version of this app, or create a new app and add the old one under Supersedence with Uninstall previous version: No. Supersedence is only for configuration packages among themselves.</T>
 	<T Id="guide.c7a">   Never set supersedence between the configuration package and the full app: the full app would be uninstalled and SelfX would be removed.</T>
 	<T Id="guide.c7b">   When is a second package worth it? When the settings change often (support address, logo, ticket routing, action lists) and the code rarely: the small package installs in seconds and the service is not touched.</T>
-	<T Id="guide.c8">8. Test on a pilot device: Install.log in %ProgramData%\SelfX\Logs says "SelfX configuration installed"; open SelfX again to see the new settings.</T>
+	<T Id="guide.c8">8. Test on a pilot device: Install.log in %ProgramData%\SelfXService\Logs says "SelfX configuration installed"; open SelfX again to see the new settings.</T>
 	<T Id="guide.sep">{0}. This full package belongs to a setup with a separate configuration package: its detection script does not compare the configuration. After a new code version, the configuration package installs the settings (build both packages from the same answers and the same release).</T>
 	<T Id="guide.sep1">   Settings that only the full package applies (shortcuts, status icon entry, icon, service privileges) are not changed by the configuration package: change them in the full package.</T>
 	<T Id="guide.srv.title">SelfX on Windows Server: short instructions for {0} (version {1})</T>
@@ -219,7 +219,7 @@
 	<T Id="guide.srv3c">3. Install: in an elevated 64-bit Windows PowerShell in the copied package folder: {0}. It needs an installed SelfX of version {1} or newer and changes only the settings. There is nothing to uninstall: the full package removes SelfX.</T>
 	<T Id="guide.srv4">4. Configuration Manager (optional): create an application with the deployment type Script Installer. Content location: the copied package folder. Installation and uninstall program: the commands above. Installation behavior: Install for system. Leave "Run installation and uninstall program as 32-bit process on 64-bit clients" off.</T>
 	<T Id="guide.srv4b">   Detection method: "Use a custom script to detect the presence of this deployment type", script type PowerShell, content of {0} (not the file in the repository). It writes a line and exits with 0 when SelfX is installed, and writes nothing otherwise.</T>
-	<T Id="guide.srv5">{0}. Test on a pilot server: sign in as a normal user (Remote Desktop). SelfX shows only actions for the own session, the service SelfXService runs, and SelfXService.log in %ProgramData%\SelfX\Logs names the mode TerminalServer. Then install it on the other servers.</T>
+	<T Id="guide.srv5">{0}. Test on a pilot server: sign in as a normal user (Remote Desktop). SelfX shows only actions for the own session, the service SelfXService runs, and SelfXService.log in %ProgramData%\SelfXService\Logs names the mode TerminalServer. Then install it on the other servers.</T>
 	<T Id="guide.srv.update">Update later: unpack the payload archive of the new release, run the wizard again with your saved answers ({0}) and install the new package folder in the same way.</T>
 	<T Id="guide.update">Update later: unpack the payload archive of the new release, run the wizard again with your saved answers ({0}), and upload the new package as a new version of the app.</T>
 	<T Id="guide.answers">Your answers are saved in {0}. It contains your mailbox addresses: keep it out of Git.</T>
@@ -584,7 +584,7 @@
 	<T Id="HealthRemediation.help.example">Yes, if you already use Intune Remediations (it needs a license for them, for example Windows Enterprise E3 or E5).</T>
 	<T Id="HealthRemediation.help.empty">The default is no: the script is not copied. The question is not asked for a package for Windows Server, because Intune does not manage it.</T>
 	<T Id="HealthInventory.help.for">Switches on the inventory file. After every full check the SelfX service appends one JSON line with the status per check type and the failed apps with their error code. A log collector such as the Azure Monitor Agent can read it.</T>
-	<T Id="HealthInventory.help.where">On the device in the folder ProgramData\SelfX\Inventory, file SelfX.Inventory.json. It holds no names and no detail texts. Before a line would take the file above MaxSizeKB (Health_Config.xml, delivered 1024, range 64 to 10240; the wizard does not change it), the file is renamed to SelfX.Inventory.json.old and the older .old file is deleted.</T>
+	<T Id="HealthInventory.help.where">On the device in the folder ProgramData\SelfXService\Inventory, file SelfX.Inventory.json. It holds no names and no detail texts. Before a line would take the file above MaxSizeKB (Health_Config.xml, delivered 1024, range 64 to 10240; the wizard does not change it), the file is renamed to SelfX.Inventory.json.old and the older .old file is deleted.</T>
 	<T Id="HealthInventory.help.example">Yes, if you collect the file with the Azure Monitor Agent into Log Analytics.</T>
 	<T Id="HealthInventory.help.empty">The default is no (Enabled=false in Health_Config.xml). On a terminal server nothing is written while its device status is off (TerminalServer_Health).</T>
 	<T Id="HealthIme.help.for">Switches the row "IME service" of the device status on or off. It shows an error when the service IntuneManagementExtension is not running or missing.</T>
@@ -612,7 +612,7 @@
 	<T Id="Expert.help.example">No for a normal rollout. Yes, for example, for a pilot with the file check on Audit.</T>
 	<T Id="Expert.help.empty">The default is no.</T>
 	<T Id="LogRetention.help.for">How many days log files are kept. Older files are deleted.</T>
-	<T Id="LogRetention.help.where">The SelfX service deletes old .log and .old files in ProgramData\SelfX\Logs once a day. Each user cleans the own log folder when a SelfX script starts, at most once a day. Allowed: 1 to 3650 days.</T>
+	<T Id="LogRetention.help.where">The SelfX service deletes old .log and .old files in ProgramData\SelfXService\Logs once a day. Each user cleans the own log folder when a SelfX script starts, at most once a day. Allowed: 1 to 3650 days.</T>
 	<T Id="LogRetention.help.example">90 is a good balance between what the support needs and little stored data. 30 keeps less.</T>
 	<T Id="LogRetention.help.empty">The default is 90 days (Log_Retention_Days). A number outside 1 to 3650 in the file also counts as 90.</T>
 	<T Id="FileCheck.help.for">Decides what the service does when installed scripts or settings files differ from the lists SelfX.Code.json and SelfX.Config.json. Enforce: it starts nothing. Audit: it logs the difference and starts anyway.</T>

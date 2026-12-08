@@ -15,7 +15,7 @@
     Links (junctions, symbolic links) are never followed: when a folder or an item inside is a link, it is skipped and
     logged, so nothing outside the license folders can be deleted. When an Office app does not close, nothing is
     deleted. Does not start the Office apps again and does not restart Windows.
-    Logs to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1).
+    Logs to ProgramData\SelfXService\Logs\Users\<SID> (SelfXLog.ps1).
     Exit 0 = done; exit 1 = an Office app did not close or an item could not be removed; exit 3 = no license token folder exists
     (Office is not installed or was never started): nothing was closed or removed (the window shows "Not needed any more").
 
@@ -23,16 +23,17 @@
     Name    : SelfX_Office_ResetLicence.ps1
     Package : SelfX Service
     Context : User
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     1.0.0    2022-10-04  Damien Van Robaeys   Initial version (SelfX Standard / SelfX Admin)
     3.1.1    2026-12-02  fubu2k               No license token folder: exit 3 before any Office app is closed (the window said the license data was removed)
+    3.1.2    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
-# Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
+# Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
 $SelfXLogScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXLog.ps1'
 if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
 else { function Write-SelfXLog { param($Message, $Level) } }

@@ -32,7 +32,7 @@ In scope, with priority:
 
 - **SelfX Service**: the service (`Service\SelfXService`) and its named pipe protocol, the action catalogue (`Issues_List.xml`,
   `Health_Config.xml`), every script that runs with `Context : System`, `Install.ps1`, `Uninstall.ps1`,
-  `Detection.ps1`, file and folder permissions under `%ProgramFiles%\SelfX` and `%ProgramData%\SelfX`.
+  `Detection.ps1`, file and folder permissions under `%ProgramFiles%\SelfXService` and `%ProgramData%\SelfXService`.
 - The build and packaging tools in `tools` (for example `Build-SelfXBinaries.ps1`, `New-SelfXIntuneWin.ps1` and
   the package wizard).
 

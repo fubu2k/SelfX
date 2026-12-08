@@ -36,6 +36,7 @@
 	3.1.1    2026-12-05  fubu2k               Comment only: the name of the send-logs action in the comment of DeviceLogs_Days is the current one
 	3.1.2    2026-12-07  fubu2k               Setting Support_Teams removed (no Teams chat any more; a value in an old file is ignored with a warning in the log); new setting Support_Agent (ID of the support agent, off by default)
 	3.1.3    2026-12-07  fubu2k               New setting SystemInfo_Drive_Paths (True or False, default False): network path of the network drives in the system information
+	3.1.3    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 -->
 <GUI_Config>	
 	<!-- Language of the user interface. All texts are in Languages\<culture>.xml (see docs\Configuration.md) -->
@@ -128,7 +129,7 @@
 	<!-- File check (read by the service): Enforce = before every start the service compares the installed scripts and configuration with SelfX.Code.json and SelfX.Config.json and starts nothing when they differ (default), Audit = only log and write event 4005 (for the first rollout) -->
 	<Service_FileCheck>Enforce</Service_FileCheck>
 
-	<!-- Logging: all SelfX scripts log to %ProgramData%\SelfX\Logs (users: Logs\Users\<SID>), see docs\Configuration.md -->
+	<!-- Logging: all SelfX scripts log to %ProgramData%\SelfXService\Logs (users: Logs\Users\<SID>), see docs\Configuration.md -->
 	<Log_Retention_Days>90</Log_Retention_Days> <!-- Log files older than this number of days are deleted (1-3650, default 90) -->
 	<EventLog_CallerSid>False</EventLog_CallerSid> <!-- Windows event log SelfX (events 4010-4012, System actions): True = the SID of the user who started the action is written; False or any other value = no SID (default). User names are never written -->
 

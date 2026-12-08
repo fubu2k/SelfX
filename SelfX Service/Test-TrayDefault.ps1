@@ -12,7 +12,7 @@
 .NOTES
     Name    : Test-TrayDefault.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.2.1
+    Version : 1.2.2
 
     History:
     Version  Date        Author  Change
@@ -22,6 +22,7 @@
     1.2.0    2026-12-04  fubu2k  R4-R2: Show_Status_Page False in the status icon like "no device status" (one rule with the window, Client and
                                  terminal server, the page that a double click and a notification open, no status query, no notification)
     1.2.1    2026-12-05  fubu2k  R7: the service is read from all files of Service\SelfXService; a missing file is an error, not skipped
+    1.2.2    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -110,7 +111,7 @@ try {
 
 	# --- Run entry (test key below HKCU) --------------------------------------------------------
 	[void](New-Item -Path $testKey -Force)
-	$exe = 'C:\Program Files\SelfX\App\SelfX.exe'
+	$exe = 'C:\Program Files\SelfXService\App\SelfX.exe'
 	foreach ($case in @(@('Server', $true, $false, $false), @('Server', $true, $true, $true), @('Server', $false, $true, $false), @('Client', $true, $false, $true), @('Client', $false, $false, $false))) {
 		$kind = $case[0]; $show = $case[1]; $tsTray = $case[2]; $expected = $case[3]
 		Remove-ItemProperty -Path $testKey -Name 'SelfXTray' -ErrorAction SilentlyContinue

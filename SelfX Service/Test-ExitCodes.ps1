@@ -21,7 +21,7 @@
     Name    : Test-ExitCodes.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.4
+    Version : 3.1.5
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -38,6 +38,7 @@
                                               the lock goes with the first run, a file left at the name is replaced, a folder or a junction at the name
                                               throws and is not followed; the protected DACL; the call stands after the administrator check and before
                                               -ConfigOnly and exits with the retry code
+    3.1.5    2026-12-08  fubu2k               The lock of the former folder (until 3.1.2) is held too
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -245,6 +246,8 @@ Finally
 $AdminAt = $InstallText.IndexOf("If(-not `$IsAdmin) { throw 'Install.ps1 must run with administrator rights.' }")
 $LockAt = $InstallText.IndexOf('$script:SelfXInstallLock = Enter-SelfXInstallLock -InstallFolder $InstallFolder')
 Assert-Equal ($AdminAt -gt 0 -and $LockAt -gt $AdminAt -and $LockAt -lt $InstallText.IndexOf("`nIf(`$ConfigOnly)")) $true 'Lock: Install.ps1 takes the lock after the administrator check and before -ConfigOnly'
+$FormerLockAt = $InstallText.IndexOf('$script:SelfXFormerLock = Enter-SelfXInstallLock -InstallFolder $FormerInstallFolder')
+Assert-Equal ($FormerLockAt -gt $LockAt -and $FormerLockAt -lt $InstallText.IndexOf("`nIf(`$ConfigOnly)") -and $InstallText.Substring($FormerLockAt, 450).Contains('exit $script:SelfXExitRetry')) $true 'Lock: the former folder is locked too (a package up to 3.1.2 must not run at the same time), held = retry code'
 Assert-Equal ($InstallText.Substring($LockAt, 400).Contains('exit $script:SelfXExitRetry')) $true 'Lock: a run that finds the lock held ends with the retry code'
 
 If($script:errors.Count -gt 0)

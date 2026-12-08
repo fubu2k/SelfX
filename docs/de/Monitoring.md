@@ -26,10 +26,10 @@ nur die Inventardatei an: Intune verwaltet Windows Server nicht.
 `tools\Intune\Detect-SelfXHealth.ps1` ist ein Erkennungsskript für Intune-Remediations. Es läuft als SYSTEM in
 Windows PowerShell 5.1, liest den Status-Cache des Dienstes und ändert nichts. Ein Wartungsskript ist nicht nötig.
 
-**Was es zuerst prüft.** Der Cache `%ProgramData%\SelfX\Cache\Health.json` wird nur verwendet, wenn:
+**Was es zuerst prüft.** Der Cache `%ProgramData%\SelfXService\Cache\Health.json` wird nur verwendet, wenn:
 
-- Windows ein Windows 11 ist und SelfX installiert ist (`%ProgramFiles%\SelfX\Config` existiert),
-- weder `%ProgramData%\SelfX` noch der Ordner `Cache` noch die Datei ein Link ist,
+- Windows ein Windows 11 ist und SelfX installiert ist (`%ProgramFiles%\SelfXService\Config` existiert),
+- weder `%ProgramData%\SelfXService` noch der Ordner `Cache` noch die Datei ein Link ist,
 - die Datei SYSTEM oder der Gruppe Administratoren gehört (per SID geprüft),
 - die Datei 1 bis 60000 Byte groß und gültiges JSON ist,
 - die Datei jünger als zwei Intervalle der Hintergrundprüfung ist (`IntervalMinutes` in `Health_Config.xml`,
@@ -115,7 +115,7 @@ Das Ergebnis steht im Paket unter *Gerätestatus*, Spalte *Erkennungsausgabe vor
 ## Inventardatei
 
 Mit `<Inventory Enabled="true" />` in `Health_Config.xml` (oder der Frage im Assistenten) hängt der Dienst nach
-jeder vollständigen Prüfung eine Zeile an `%ProgramData%\SelfX\Inventory\SelfX.Inventory.json` an. Standard: aus.
+jeder vollständigen Prüfung eine Zeile an `%ProgramData%\SelfXService\Inventory\SelfX.Inventory.json` an. Standard: aus.
 
 - Format: JSON Lines (ein JSON-Objekt je Zeile), UTF-8 ohne Byte-Order-Mark, festes Schema.
 - Rechte: wie der Cache (SYSTEM und Administratoren). Der Dienst schreibt nicht über einen Link.
@@ -124,10 +124,10 @@ jeder vollständigen Prüfung eine Zeile an `%ProgramData%\SelfX\Inventory\SelfX
   keine Zeile doppelt gelesen.
 - Windows Server: Es wird nichts geschrieben, solange `TerminalServer_Health` auf `Off` steht (Standard). Mit
   `AdminOnly` wird die Datei geschrieben.
-- Die Deinstallation entfernt den Ordner. Mit `-RemoveLogs` bleibt ein leerer `%ProgramData%\SelfX`, den nur SYSTEM und
+- Die Deinstallation entfernt den Ordner. Mit `-RemoveLogs` bleibt ein leerer `%ProgramData%\SelfXService`, den nur SYSTEM und
   die Administratoren öffnen können; danach kann kein Standardnutzer dort die Inventardatei anlegen.
 - Vertrauen: Der Agent liest die Datei über ihren Pfad und prüft nicht, wer sie geschrieben hat. Auf einem Gerät, auf dem
-  SelfX nie installiert war, gibt es `%ProgramData%\SelfX` nicht, und ein Standardnutzer kann den Ordner anlegen
+  SelfX nie installiert war, gibt es `%ProgramData%\SelfXService` nicht, und ein Standardnutzer kann den Ordner anlegen
   (Standardrechte von `ProgramData`) und Zeilen seiner Wahl schreiben. Zeilen eines solchen Geräts sind nicht vertrauenswürdig.
   Ordne die Regel, wo möglich, nur Geräten mit installiertem SelfX zu, und vergleiche eine Zeile mit dem Installationsstand in
   Intune, bevor du danach handelst.
@@ -183,7 +183,7 @@ Die Schritte folgen Microsoft Learn (geprüft am 28.11.2026). Sie wurden mit Sel
    `tools\Intune`) und die Werte in spitzen Klammern ersetzen: Region, Abonnement, Ressourcengruppe, Arbeitsbereich
    und den Datensammlungsendpunkt (die Beispiele von Microsoft Learn für JSON-Dateien enthalten
    `dataCollectionEndpointId`). Die Datenquelle ist `logFiles` mit `format` `json` und dem genauen Dateimuster
-   `C:\ProgramData\SelfX\Inventory\SelfX.Inventory.json`. Im Portal: Datenquelle *Benutzerdefinierte JSON-Protokolle*,
+   `C:\ProgramData\SelfXService\Inventory\SelfX.Inventory.json`. Im Portal: Datenquelle *Benutzerdefinierte JSON-Protokolle*,
    Tabelle `SelfXInventory_CL`, Transformation: `transformKql` aus der Datei übernehmen. Sie verwirft Zeilen mit einem anderen
    Schema (Schemaversion, Modus, Statuswerte, Länge von `FailedApps`) und setzt eine Zeit in der Zukunft auf die Zeit der
    Aufnahme; `Computer` bleibt, wie der Agent es schreibt. Die Transformation `source` früherer Versionen übernimmt jede Zeile

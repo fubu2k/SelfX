@@ -66,7 +66,7 @@ den Konfigurationsdateien des Pakets. Die Seite richtet sich an Administratoren.
   `Brand_Run_Button_Color`, `Brand_Info_Button_Color`) und `Tool_Color` bleiben im Paket; ohne sie folgen Schaltflächen und Symbole
   der Firmenfarbe und die Titelleiste dem Fensterhintergrund. Ein Kontrastdesign nutzt die Farben von Windows.
 - **Deinstallation.** Die Deinstallation entfernt `HKLM\SOFTWARE\Policies\SelfX` nicht: Der Schlüssel gehört der Gruppenrichtlinie
-  bzw. Intune. `ProgramData\SelfX\Cache\Policy.debug.txt` wird mit dem Ordner `Cache` entfernt.
+  bzw. Intune. `ProgramData\SelfXService\Cache\Policy.debug.txt` wird mit dem Ordner `Cache` entfernt.
 
 ## Active Directory: zentraler Speicher
 
@@ -182,7 +182,7 @@ Hinweise:
 - **Debug-Modus.** `DebugUntilUtc` wirkt wie der Wert in `HKLM\SOFTWARE\SelfX\Diagnostics` ([Debug-Modus](Configuration.md#debug-mode)).
   Die 72 Stunden zählen ab dem ersten Mal, an dem der Dienst den Wert sieht, weil Gruppenrichtlinie und Intune den Schlüssel immer
   wieder schreiben. Für einen neuen Zeitraum eine neue Zeit setzen. Der Dienst hält diese Zeit in
-  `ProgramData\SelfX\Cache\Policy.debug.txt` fest (nur SYSTEM und Administratoren); kann er sie nicht schreiben, bleibt der
+  `ProgramData\SelfXService\Cache\Policy.debug.txt` fest (nur SYSTEM und Administratoren); kann er sie nicht schreiben, bleibt der
   Debug-Modus aus. Neue 72 Stunden beginnen mit einem neuen Wert, wenn ein Administrator die Datei löscht, und mit einer
   Neuinstallation (die Deinstallation leert `Cache`); ein Update behält die Datei. Ist die Datei da, aber nicht lesbar oder nicht in
   ihrer festen Form, bleibt der Debug-Modus der Richtlinie aus, und `SelfXService.log` nennt den Grund. Steht dort *not in the fixed

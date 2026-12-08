@@ -17,13 +17,14 @@
     Name    : Test-ProductName.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.0
+    Version : 3.1.1
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-29  fubu2k               New: product name SelfX Service (defaults, shortcut of the old default name at an update)
+    3.1.1    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -92,7 +93,7 @@ Assert-True ($uninstallText.Contains('$ShortcutName = ''SelfX Service''')) 'Unin
 # ---- fixture
 $script:Root = Join-Path ([IO.Path]::GetTempPath()) ('SelfXProductNameTest_' + [guid]::NewGuid().ToString('N'))
 $script:Case = 0
-$install = Join-Path $script:Root 'ProgramFiles\SelfX'
+$install = Join-Path $script:Root 'ProgramFiles\SelfXService'
 $appFolder = Join-Path $install 'App'
 New-Item -ItemType Directory -Path $appFolder -Force | Out-Null
 $launcher = Join-Path $appFolder 'SelfX.exe'

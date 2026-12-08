@@ -17,7 +17,8 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.47.0
+    Version : 1.47.1
+    History : 1.47.1 (2026-12-08, fubu2k) Folder Program Files\SelfXService in the guide
     History : 1.47.0 (2026-12-07, fubu2k) F5: questions NetworkDrives and NetworkDrivePaths (off by default, on, missing in an answer file, NetworkDrives without the measurement)
     History : 1.46.0 (2026-12-07, fubu2k) F3: question SupportAgent (agent ID, the rule of Test-SelfXAgentId, only for Windows11); an empty SupportTeams in an answer file is skipped, a value is refused with its reason, without the value
     History : 1.45.0 (2026-12-06, fubu2k) F4/F55: New-SelfXPrivateFolder (protected rights from the first moment, an existing path is refused), Test-SelfXPrivateTree (private tree, a Users write rule on a file, a junction below it), Remove-SelfXTreeNoLink (a junction below the tree is removed and its target stays, a read-only file, a missing folder, a file, a relative path) and Remove-WizardFolder (a tree that Users may change stays, a warning names it); the wizard creates the work folder private and has no Remove-Item -Recurse (static)
@@ -992,8 +993,8 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     $guide = Get-Content -LiteralPath (Join-Path $out 'SelfX-Intune-Guide.de.txt') -Raw -Encoding UTF8
     Assert ($guide -match 'Contoso <&> Test' -and $guide -match 'Installationsbefehl' -and $guide -match 'Plattformskript' -and $guide -match 'Detection\.ps1') 'German guide mentions app, commands, detection and scripts'
     Assert ($guide -match 'Get-SelfXAsrEvents\.ps1' -and $guide -match '01443614-cd74-433a-b99e-2ecdc07bfc25' -and $guide -match 'ASR Only Per Rule Exclusions') 'German guide has the step about the Defender ASR rule'
-    $asrFiles = @([regex]::Matches($guide, '(?m)^   - (C:\\Program Files\\SelfX\\[^\r\n]+)\r?$') | ForEach-Object { $_.Groups[1].Value })
-    Assert ($asrFiles.Count -eq 5 -and @($asrFiles | Where-Object { $_ -notmatch '^C:\\Program Files\\SelfX\\App\\([A-Za-z]+\\)?[A-Za-z][A-Za-z.]*\.(exe|dll)$' }).Count -eq 0) 'guide names exactly five program files below SelfX\App for the exclusion (no folder, no wildcard)'
+    $asrFiles = @([regex]::Matches($guide, '(?m)^   - (C:\\Program Files\\SelfXService\\[^\r\n]+)\r?$') | ForEach-Object { $_.Groups[1].Value })
+    Assert ($asrFiles.Count -eq 5 -and @($asrFiles | Where-Object { $_ -notmatch '^C:\\Program Files\\SelfXService\\App\\([A-Za-z]+\\)?[A-Za-z][A-Za-z.]*\.(exe|dll)$' }).Count -eq 0) 'guide names exactly five program files below SelfX\App for the exclusion (no folder, no wildcard)'
     Assert ($guide -match '(?m)^8\. Defender' -and $guide -match '(?m)^9\. Auf einem Pilotger' -and $guide -match '(?m)^7\. Ticket-Zuordnung') 'ASR step comes after the ticket step and before the test step (numbers 8 and 9 with scripts)'
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
     Assert ($guide -match [regex]::Escape('(device.devicePhysicalIds -any (_ -eq "[OrderID]:DE-IT1-BER"))') -and $guide -match [regex]::Escape('(device.deviceCategory -eq "Tablet")') -and $guide -match 'nicht' -and $guide -match 'OU=Berlin') 'German guide: the group rule of each script, the overlap hint and the table of the assignments'
@@ -1292,7 +1293,7 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     Assert ((Get-TreeDigest -Folder $payload) -eq $payloadBefore) 'the payload folder is unchanged'
     Assert (@(Get-ChildItem -LiteralPath (Split-Path -Parent $finalOut) -Force | Where-Object { $_.Name -like '.selfx-*' }).Count -eq 0) 'no work folder is left'
     Assert (-not (Test-Path -LiteralPath (Join-Path $finalOut 'package\tools')) -and -not (Test-Path -LiteralPath (Join-Path $finalOut 'package\LICENSE.md')) -and -not (Test-Path -LiteralPath (Join-Path $finalOut 'package\THIRD-PARTY-NOTICES.txt'))) 'tools and licence texts are not part of the package'
-    # The licence texts are in the package as App\Licenses (installed into %ProgramFiles%\SelfX\App\Licenses), exactly the listed names.
+    # The licence texts are in the package as App\Licenses (installed into %ProgramFiles%\SelfXService\App\Licenses), exactly the listed names.
     $expectedLicenceNames = @($script:SelfXLicenseFileNames | ForEach-Object { $_.Substring('Licenses/'.Length) } | Sort-Object)
     $fullLicenceNames = @(Get-ChildItem -LiteralPath (Join-Path $finalOut 'package\App\Licenses') -Force | ForEach-Object { $_.Name } | Sort-Object)
     Assert (($fullLicenceNames -join '|') -eq ($expectedLicenceNames -join '|')) "full package: App\Licenses holds the nine licence texts ($($fullLicenceNames -join ', '))"

@@ -255,7 +255,7 @@ namespace SelfX
         }
 
         /// <summary>
-        /// Check ProgramData\SelfX: no link, and an owner that only administrators can set. The installer prepares
+        /// Check ProgramData\SelfXService: no link, and an owner that only administrators can set. The installer prepares
         /// the folder; this check is the second line of defense when a user changed it later or created it before an update.
         /// </summary>
         bool CheckDataFolder(out string reason)

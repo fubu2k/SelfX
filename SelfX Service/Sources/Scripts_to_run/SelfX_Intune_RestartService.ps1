@@ -8,7 +8,7 @@
     affected by the forced stop. After the start the extension checks in with Intune again
     (Win32 apps, scripts, remediations). Running app installations and scripts handled by the
     extension may be interrupted. Does not restart Windows or the SelfX service.
-    Logs to ProgramData\SelfX\Logs (SelfXLog.ps1).
+    Logs to ProgramData\SelfXService\Logs (SelfXLog.ps1).
     Exit 0 = the service runs again; exit 1 = restart failure; exit 3 = the service does not exist (the Intune Management Extension is
     not installed yet): nothing was done (the window shows "Not needed any more" with the NotNeeded text of the group Intune_Restart).
 
@@ -16,16 +16,17 @@
     Name    : SelfX_Intune_RestartService.ps1
     Package : SelfX Service
     Context : System
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     1.0.0    2022-10-04  Damien Van Robaeys   Initial version (SelfX Standard / SelfX Admin)
     3.1.1    2026-12-02  fubu2k               Service missing: exit 3 (not needed) instead of the error exit 1 (the window advised a device restart)
+    3.1.2    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
-# Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
+# Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
 $SelfXLogScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXLog.ps1'
 if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
 else { function Write-SelfXLog { param($Message, $Level) } }
