@@ -21,7 +21,7 @@
     Name    : Test-SafeDelete.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.6
+    Version : 3.1.7
     Exit code: 0 = all checks passed (or skipped), 1 = errors found
 
     History:
@@ -44,6 +44,8 @@
                                               checks do not depend on the line endings of the checkout
     3.1.6    2026-12-08  fubu2k               F9: /cleanspool (print queue) through /cleanspoolpath: in the temporary folder: only *.SPL and *.SHD, links, sub folders and
                                               other files stay, a file in use, a junction as the folder or in its path, wrong arguments, oplocks
+    3.1.7    2026-12-08  fubu2k               /cleanold: with oplocks: a file held with a batch oplock and a held sub folder do not make the helper wait;
+                                              a helper that waits (read-handle oplock) can be ended; time limit of the helper
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -468,6 +470,44 @@ public static class SelfXTestOplock
 		Assert-Equal ((Invoke-CleanSpool @("/cleanspoolpath:$waitFolder")).Output -match '\ASELFX-CLEANSPOOL-OK removed=[0-9]+ failed=0 skipped=0\z') $true "cleanspool wait ($($case.Name)): the next run without the oplock has no failure"
 		Assert-Equal @(Get-ChildItem -LiteralPath $waitFolder -Force).Count 0 "cleanspool wait ($($case.Name)): the next run leaves no job file"
 	}
+
+	# The same for /cleanold: (users can write to Windows\Temp, also in sub folders). A batch oplock on a file and an exclusively held sub
+	# folder with an oplock: the entry counts as in use, the others are deleted.
+	$number = 0
+	foreach ($case in @(
+		@{ Name = 'file, batch oplock'; Held = 'Sub\held.txt'; Mode = 'Batch'; MustEnd = $true },
+		@{ Name = 'sub folder, oplock on an exclusive handle'; Held = 'Sub'; Mode = 'Read'; Share = [uint32]0; MustEnd = $true },
+		@{ Name = 'file, read-handle oplock'; Held = 'Sub\held.txt'; Mode = 'Read'; Share = [uint32]7; MustEnd = $false })) {
+		$number++
+		$oldFolder = Join-Path $temp "OldOplock$number"
+		[void][IO.Directory]::CreateDirectory((Join-Path $oldFolder 'Sub'))
+		foreach ($file in 'a.txt', 'z.txt', 'Sub\held.txt') { [IO.File]::WriteAllText((Join-Path $oldFolder $file), 'x' * 100) }
+		$heldPath = Join-Path $oldFolder $case.Held
+		$oldError = 0
+		Set-TestOld @((Join-Path $oldFolder 'a.txt'), (Join-Path $oldFolder 'z.txt'), (Join-Path $oldFolder 'Sub\held.txt'), (Join-Path $oldFolder 'Sub'))
+		if ($case.Mode -eq 'Batch') { $held = [SelfXTestOplock]::Hold($heldPath, [ref]$oldError) }
+		else { $held = [SelfXTestOplock]::HoldReadHandle($heldPath, [uint32]2147483648, $case.Share, [ref]$oldError) }
+		$outFile = Join-Path $temp "oldoplock$number.txt"
+		try {
+			Assert-Equal $oldError 997 "cleanold oplock ($($case.Name)): setup, the oplock is held"
+			$process = Start-Process -FilePath $exe -ArgumentList "/cleanoldpath:$oldFolder", '/minage:7' -PassThru -WindowStyle Hidden -RedirectStandardOutput $outFile
+			$null = $process.Handle
+			$ended = $process.WaitForExit($(if ($case.MustEnd) { 20000 } else { 5000 }))
+			Write-Output "cleanold oplock ($($case.Name)): the helper $(if ($ended) { 'does not wait' } else { 'waits' })."
+			if ($case.MustEnd) { Assert-Equal $ended $true "cleanold oplock ($($case.Name)): the helper does not wait for the holder" }
+			if (-not $ended) { $process.Kill() }
+			Assert-Equal $process.WaitForExit(10000) $true "cleanold oplock ($($case.Name)): the helper can be ended while the oplock is held"
+		} finally { $held.Dispose() }
+		if ($case.MustEnd -and $ended) {
+			Assert-Equal ([IO.File]::ReadAllText($outFile) -match '\ASELFX-CLEANOLD-OK removed=2 kept=[12] bytes=200\s*\z') $true "cleanold oplock ($($case.Name)): the held entry is kept, the others are deleted ($([IO.File]::ReadAllText($outFile).Trim()))"
+			Assert-Equal (Test-Path -LiteralPath (Join-Path $oldFolder 'Sub\held.txt')) $true "cleanold oplock ($($case.Name)): the held entry is still there"
+		}
+		if (Test-Path -LiteralPath (Join-Path $oldFolder 'Sub\held.txt')) { Set-TestOld @((Join-Path $oldFolder 'Sub\held.txt')) }
+		if (Test-Path -LiteralPath (Join-Path $oldFolder 'Sub')) { Set-TestOld @((Join-Path $oldFolder 'Sub')) }
+		Assert-Equal (Invoke-CleanOld @("/cleanoldpath:$oldFolder", '/minage:7')).Ok $true "cleanold oplock ($($case.Name)): the next run without the oplock is ok"
+		Assert-Equal @(Get-ChildItem -LiteralPath $oldFolder -Recurse -Force).Count 0 "cleanold oplock ($($case.Name)): the next run deletes the rest"
+	}
+	Assert-Equal ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\SelfXService\SafeTree.cs')).Contains('if (result.Watch.Elapsed.TotalSeconds >= CleanOldMaxSeconds) { result.Kept++; continue; }')) $true 'cleanold: the helper looks at its time limit before every entry'
 
 	# The folder is a junction or lies behind one; it is a file; it is missing.
 	$spoolTarget = Join-Path $outside 'Spool'

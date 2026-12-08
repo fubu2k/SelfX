@@ -74,6 +74,16 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   simulierten Diensten. Nicht auf einem Gerät ausprobiert: echte hängende Druckaufträge, ein deaktivierter Druckdienst, ein zweiter
   angemeldeter Nutzer, ein Druckdienst, der nicht anhält.
 
+### Speicherplatz freigeben
+
+- Behoben: Ein Programm, das eine Datei in `Windows\Temp` auf bestimmte Weise hielt (Oplock), konnte *Speicherplatz freigeben* bis zum
+  Zeitlimit von einer Stunde warten lassen. So lange konnte keine andere Systemaktion laufen. Eine solche Datei bleibt
+  jetzt liegen oder hält das Löschen höchstens 300 Sekunden auf.
+- Das Löschen alter Dateien hat je Ordner eine Zeitgrenze: Nach 240 Sekunden bleibt der Rest für den nächsten Lauf. Wartet das Löschen
+  selbst auf ein anderes Programm, wird es nach 300 Sekunden beendet, und der nächste Ordner folgt.
+- Getestet mit `Test-SafeDelete.ps1` (gehaltene Dateien und Ordner in einem temporären Ordner) und `Test-Scripts.ps1`. Nicht auf einem Gerät
+  ausprobiert: die ganze Aktion mit einer gehaltenen Datei in `Windows\Temp`.
+
 ### Eigene Texte der Firma
 
 - Eine eigene Textdatei der Firma (`Texts\<Sprache>.xml`) darf jetzt 512 KB statt 256 KB groß sein, weil zwei gelieferte Sprachdateien nah an der
