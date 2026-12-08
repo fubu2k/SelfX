@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.20
+    Version : 3.1.21
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -121,12 +121,16 @@
     3.1.20   2026-12-06  fubu2k               F9: the service key (Set-SelfXServiceKey, Test-SelfXServiceKeyState): created with owner and rights, PipeName kept
                                               on a clean key, foreign values and sub keys, unsafe and inherited rights and CREATOR OWNER lead to a key
                                               created again (PipeName gone), a failed check stops; called once after the diagnostics key, not in -ConfigOnly
+    3.1.21   2026-12-08  fubu2k               SELFX_TEST_TRACE (CI): every check with the seconds since the start, so a run stopped at its time limit shows where
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
 $script:errors = New-Object System.Collections.Generic.List[string]
+$script:traceWatch = [Diagnostics.Stopwatch]::StartNew()
 function Assert-Equal($Actual, $Expected, $Message) {
 	$script:checks++
+	# The CI sets SELFX_TEST_TRACE: the output of a run that was stopped shows the last check and where the time went.
+	if ($env:SELFX_TEST_TRACE) { [Console]::Out.WriteLine(('done after {0} s: {1}' -f [int]$script:traceWatch.Elapsed.TotalSeconds, $Message)) }
 	if ("$Actual" -ne "$Expected") { $script:errors.Add("$Message (expected '$Expected', found '$Actual')") }
 }
 
