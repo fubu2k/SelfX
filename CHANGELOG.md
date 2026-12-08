@@ -82,8 +82,14 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   Remediations). Eine Verknüpfung, die ein Nutzer an die Taskleiste geheftet hat, muss neu angeheftet werden.
 - Das Statussymbol hat eine neue GUID, weil Windows die GUID an den Pfad des Programms bindet. Ob ein Nutzer es in den
   Taskleisten-Einstellungen ein- oder ausgeblendet hat, beginnt neu.
-- Getestet mit `Test-InstallBinaries.ps1`, `Test-Uninstall.ps1`, `Test-ExitCodes.ps1`, `Test-Detection.ps1` und `Test-TrayPin.ps1`. Nicht auf
-  einem Gerät ausprobiert: der Umzug von 3.1.2 (auch über Intune), der Rückweg in den bisherigen Ordner, das Statussymbol nach dem Umzug.
+- Ein Konfigurationspaket (`-ConfigOnly`) schreibt sein Protokoll nur in einen Datenordner mit den Rechten von SelfX. Sonst hält es an,
+  bevor es etwas ändert; installiere dann zuerst das vollständige Paket.
+- `Uninstall.ps1` entfernt auch eine Version in den bisherigen Ordnern. Ist eine Datei davon in Benutzung, endet es mit 1618 (erneut
+  versuchen).
+- Getestet mit `Test-InstallBinaries.ps1`, `Test-Uninstall.ps1`, `Test-ExitCodes.ps1`, `Test-Detection.ps1` und `Test-TrayPin.ps1` und auf
+  einem Gerät mit Windows 11: der Umzug von 3.1.2, ein gescheiterter und ein abgebrochener Umzug, das Statussymbol, das
+  Konfigurationspaket und die Deinstallation. Nicht auf einem Gerät ausprobiert: der Umzug über Intune und Autopilot, von 3.1.0 und 3.1.1
+  und auf einem Terminalserver.
 
 ## 3.1.2 (07.12.2026)
 

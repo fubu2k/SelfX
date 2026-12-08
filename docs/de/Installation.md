@@ -429,6 +429,8 @@ Konfigurations-Apps: Eine neuere ersetzt eine ältere, die Geräte installieren 
 - Einstellungen, die nur die vollständige Installation anwendet (Name der Verknüpfung, Verknüpfung auf dem Desktop oder im Startmenü, Eintrag des Statussymbols,
   Symbol, `Service_Privileges`), müssen mit denen auf dem Gerät übereinstimmen. Weichen sie ab, lehnt das Konfigurationspaket mit ihren Namen ab: Ändere sie
   mit dem vollständigen Paket. Alles andere in `Tool_Config.xml` wird gelesen, wenn SelfX läuft, und darf sich ändern.
+- `%ProgramData%\SelfXService` hat die Rechte, die die vollständige Installation setzt, und `Logs` ist kein Link. Sonst hält das Paket ohne
+  Protokoll an: Installiere zuerst das vollständige Paket.
 
 Der Ordner `Config` wird durch Umbenennen getauscht: Der neue Ordner wird neben den Installationsordner kopiert und dort geprüft, dann wird `Config` in `SelfXService.ConfigOld` (neben dem Installationsordner) und der neue
 Ordner in `Config` umbenannt; bei einem Fehler kommt der alte Ordner zurück. Die Ordner neben dem Installationsordner heißen `SelfXService.ConfigStage` und `SelfXService.ConfigOld` (der Dienst startet

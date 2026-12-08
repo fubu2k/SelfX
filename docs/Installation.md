@@ -415,6 +415,8 @@ a newer configuration app replaces an older one, the devices install the new one
 - Settings that only the full installation applies (shortcut name, shortcut on the desktop or in the Start menu, the entry of the status icon,
   the icon, `Service_Privileges`) must be the same as on the device. If they differ, the configuration package refuses with their names: change
   them with the full package. Everything else in `Tool_Config.xml` is read when SelfX runs and can change.
+- `%ProgramData%\SelfXService` has the rights that the full installation gives it, and `Logs` is no link. Otherwise the package stops without a
+  log: install the full package first.
 
 The folder `Config` is exchanged by renaming: the new folder is copied next to the install folder and checked there, then `Config` is renamed to
 `SelfXService.ConfigOld` (next to the install folder) and the new folder to `Config`; an error puts the old folder back. The folders next to the install folder are called `SelfXService.ConfigStage` and `SelfXService.ConfigOld`
