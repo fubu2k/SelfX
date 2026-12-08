@@ -65,6 +65,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted (machine translation)
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -110,6 +111,8 @@
 		<Health_SearchIndex_RestartFailed>मैंने दोबारा बनाना शुरू किया, लेकिन बाद में Windows सर्च को दोबारा शुरू नहीं कर सका। आपके डिवाइस को दोबारा चालू करने के बाद खोज फिर से चलेगी। अगर इससे मदद न मिले, तो कृपया सपोर्ट से संपर्क करें।</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>त्वरित स्कैन पूरा हो गया। Microsoft Defender को कोई खतरा नहीं मिला।</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>त्वरित स्कैन पूरा हो गया। Microsoft Defender को खतरे मिले हैं और वह उन्हें आपकी कंपनी की सेटिंग के अनुसार संभालता है। विवरण के लिए Windows सुरक्षा खोलें।</Defender_Scan_Threats_Text>
+		<Printer_Queue_Off>इस डिवाइस पर प्रिंट सर्विस बंद है या मौजूद नहीं है। आम तौर पर आपके IT विभाग ने इसे ऐसे सेट किया होता है। अगर आपको प्रिंट करना हो, तो सपोर्ट से संपर्क करें।</Printer_Queue_Off>
+		<Printer_Queue_Restarted>मैंने प्रिंट सर्विस दोबारा शुरू कर दी। मैं प्रतीक्षारत प्रिंट जॉब नहीं हटा पाया, क्योंकि वे किसी दूसरे फ़ोल्डर में हैं। अगर फिर भी प्रिंट न हो, तो सपोर्ट से संपर्क करें।</Printer_Queue_Restarted>
 		<Health_Check_Button>ठीक है</Health_Check_Button>
 		<Health_Error_Button>त्रुटि</Health_Error_Button>
 		<Health_Pending_Button>लंबित</Health_Pending_Button>
@@ -1029,6 +1032,15 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 
 क्या आप जारी रखना चाहते हैं?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_PrinterQueue">
+				<Name>प्रिंटर प्रिंट नहीं करता या प्रिंट जॉब अटक गया है</Name>
+				<Explanation>कोई दस्तावेज़ प्रिंट कतार में अटका रहता है या प्रिंटर से कुछ नहीं निकलता। यह कार्रवाई स्थानीय SelfX सेवा के ज़रिए व्यवस्थापक अधिकारों के साथ चलती है।</Explanation>
+				<Alerte_MSG>इस डिवाइस के सभी प्रतीक्षारत प्रिंट जॉब हटा दिए जाएँगे, दूसरे उपयोगकर्ताओं के भी। इसके बाद प्रिंट सर्विस फिर से शुरू होती है। आपके दस्तावेज़ और प्रिंटर वैसे ही रहते हैं। इसके बाद अपना दस्तावेज़ फिर से प्रिंट करें।
+
+अगर फिर भी प्रिंट न हो, तो काग़ज़, टोनर और प्रिंटर का कनेक्शन जाँचें या सपोर्ट से संपर्क करें।
+
+क्या आप जारी रखना चाहते हैं?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_GpUpdate">
 				<Name>इस पीसी की कंपनी सेटिंग (ग्रुप पॉलिसी) ताज़ा करें</Name>
 				<Explanation>आपकी कंपनी की सेटिंग, जैसे नेटवर्क ड्राइव, प्रिंटर या सुरक्षा नियम, नहीं पहुँच रही हैं या पुरानी हैं। यह कार्रवाई Windows से ग्रुप पॉलिसी दोबारा लागू करने को कहती है। यह केवल उन डिवाइस पर काम करती है जो डोमेन से जुड़े हैं (हाइब्रिड जुड़े डिवाइस सहित)।</Explanation>
@@ -1388,6 +1400,17 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Failure>स्कैन नहीं चल सका। Windows Security खोलकर देखें कि Defender सक्रिय है या नहीं। इससे मदद न मिले तो सपोर्ट से संपर्क करें।</Failure>
 				<Finding>स्कैन खत्म हो गया है। Defender को कुछ मिला है और वह आपकी कंपनी के नियमों के अनुसार उसे संभाल रहा है। विवरण Windows Security में देख सकते हैं।</Finding>
 				<Yes>हाँ, तेज़ स्कैन शुरू करें</Yes>
+			</Group>
+			<Group Id="Device_PrinterQueue">
+				<What>मैं प्रिंट सर्विस को थोड़ी देर के लिए रोकता हूँ और प्रतीक्षारत प्रिंट जॉब हटाता हूँ। फिर मैं उसे दोबारा शुरू करता हूँ।</What>
+				<Why>अटका हुआ प्रिंट जॉब अक्सर पीछे के सभी जॉब रोक देता है।</Why>
+				<Keeps>आपके दस्तावेज़ और सेट अप किए गए प्रिंटर जैसे हैं वैसे रहेंगे। Windows दोबारा शुरू नहीं होता।</Keeps>
+				<Loses>इस डिवाइस के सभी प्रतीक्षारत प्रिंट जॉब खो जाते हैं, दूसरे उपयोगकर्ताओं के भी।</Loses>
+				<Duration>इसमें आम तौर पर एक मिनट से कम और ज़्यादा से ज़्यादा कुछ मिनट लगते हैं।</Duration>
+				<Running>मैं प्रिंट कतार खाली कर रहा हूँ।</Running>
+				<Success>प्रिंट कतार खाली है। अपना दस्तावेज़ फिर से प्रिंट करें। अगर काम न बने, तो काग़ज़, टोनर और कनेक्शन जाँचें या सपोर्ट से संपर्क करें।</Success>
+				<Failure>मैं प्रिंट कतार पूरी तरह खाली नहीं कर पाया। अपना डिवाइस दोबारा चालू करें। इससे मदद न मिले तो सपोर्ट से संपर्क करें।</Failure>
+				<Yes>हाँ, प्रिंट जॉब हटाएँ</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
 				<What>मैं Windows से कहता हूँ कि आपकी कंपनी की ग्रुप पॉलिसी फिर से लागू करे।</What>
@@ -2138,6 +2161,17 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Keyword>संदिग्ध फ़ाइल</Keyword>
 				<Keyword>ट्रोजन</Keyword>
 				<Keyword>Defender स्कैन</Keyword>
+			</Entry>
+			<Entry Id="D_Device_PrinterQueue">
+				<Keyword>प्रिंटर प्रिंट नहीं करता</Keyword>
+				<Keyword>प्रिंट जॉब अटक गया</Keyword>
+				<Keyword>प्रिंट कतार</Keyword>
+				<Keyword>प्रिंट नहीं कर सकता</Keyword>
+				<Keyword>प्रिंटर काम नहीं कर रहा</Keyword>
+				<Keyword>प्रिंट नहीं हो रहा</Keyword>
+				<Keyword>प्रिंट कतार खाली करें</Keyword>
+				<Keyword>प्रिंट जॉब हटाएँ</Keyword>
+				<Keyword>प्रिंटर जवाब नहीं देता</Keyword>
 			</Entry>
 			<Entry Id="D_Device_GpUpdate">
 				<Keyword>नेटवर्क ड्राइव गायब है</Keyword>

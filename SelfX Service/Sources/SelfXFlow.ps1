@@ -43,7 +43,7 @@
     Name    : SelfXFlow.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1; also loaded by Test-GuidedRun.ps1)
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -64,6 +64,8 @@
     3.1.1    2026-12-03  fubu2k               B44: Get-SelfXFixAllConfirm (list and texts of the inline confirmation of "Fix all problems")
     3.1.2    2026-12-03  fubu2k               B43: Get-SelfXFlowResult shows the run ID in the result of "Send logs" for every outcome of the e-mail
     3.1.3    2026-12-07  fubu2k               F5: Get-SelfXConnectionChain: optional fifth stage Drives (file servers of the network drives)
+    3.1.4    2026-12-08  fubu2k               F9: special repair PrinterQueue (print service switched off or missing = not possible, other spool folder = partly);
+                                              Get-SelfXFixAllConfirm: the print queue is never part of "Fix all problems" (PrinterQueueScript)
 #>
 
 # Phases and kinds are fixed lists of the code; a value from outside is never used as a text key.
@@ -151,7 +153,7 @@ function Step-SelfXFlow {
 #             ConvertFrom-SelfXActionResponse; a user action gives Success or Failed from its exit code), or NotStarted: the window
 #             could not start the action (script not found, process or runspace not created, link not opened) - nothing ran.
 #             Anything else is Error.
-#   Special   the repair that has its own words: FreeSpace, SearchIndex, Scan, AppRetry, Apps, Restart, MailReport or ''.
+#   Special   the repair that has its own words: FreeSpace, SearchIndex, Scan, AppRetry, Apps, Restart, MailReport, PrinterQueue or ''.
 #   PlainNotNeeded  the text group has a NotNeeded text (the result uses it instead of Service_NotNeeded_Text).
 #   UserPartRan     "Free up space": its part of the user has run (it deleted files). Every status but Success is Partial then: never
 #             "I changed nothing". The window shows the free space before and now.
@@ -166,7 +168,7 @@ function Get-SelfXFlowResult {
 	param(
 		[string]$Status,
 		$ExitCode = $null,
-		[ValidateSet('', 'FreeSpace', 'SearchIndex', 'Scan', 'AppRetry', 'Apps', 'Restart', 'MailReport')][string]$Special = '',
+		[ValidateSet('', 'FreeSpace', 'SearchIndex', 'Scan', 'AppRetry', 'Apps', 'Restart', 'MailReport', 'PrinterQueue')][string]$Special = '',
 		[bool]$PlainNotNeeded = $false,
 		[bool]$UserPartRan = $false,
 		[string]$Report = ''
@@ -234,6 +236,17 @@ function Get-SelfXFlowResult {
 			elseif ($Special -ceq 'AppRetry' -and $code -eq 4) {
 				$result.Kind = 'NotNeeded'; $result.NoChange = $true; $result.TextKey = 'Health_Apps_Gone'; $result.Ticket = $false
 				$result.Copilot = $false; $result.Retry = $false; $result.ShowRunId = $false; $result.ShowExitCode = $false
+			}
+			elseif ($Special -ceq 'PrinterQueue' -and $null -ne $code -and $code -in @(10, 11)) {
+				# The print service is disabled (10) or missing (11), nothing was changed (SelfX_Printer_ClearQueue.ps1). Not "not needed": the
+				# user still cannot print, and only the support can help. Another try gives the same result.
+				$result.Kind = 'NotPossible'; $result.NoChange = $true; $result.TextKey = 'Printer_Queue_Off'; $result.Copilot = $false
+				$result.Retry = $false; $result.ShowRunId = $false; $result.ShowExitCode = $false
+			}
+			elseif ($Special -ceq 'PrinterQueue' -and $code -eq 12) {
+				# Another spool folder: the service was restarted, the waiting jobs are still there.
+				$result.Kind = 'Partial'; $result.TextKey = 'Printer_Queue_Restarted'; $result.Copilot = $false; $result.Retry = $false
+				$result.ShowExitCode = $false
 			}
 			elseif (-not $Special -and $PlainNotNeeded -and $code -eq $Script:SelfXUserNotNeededExitCode) {
 				# A System action whose script says "nothing to do" (exit code 3, for example the IME restart without the service) and whose
@@ -374,7 +387,7 @@ function Get-SelfXConfirmModel {
 #                      HasFix, FixBlocked, FixBlockedText).
 #   Plain              texts of the repairs by card key ("H:<HealthId>|<HealthName>"): What (what the repair does) and Loses (what can be
 #                      lost; '' = nothing), only from the language file. A card without an entry gets no claim about what it does.
-#   RestartScript, SearchIndexScript   repairs with their own button and confirmation: never part of it.
+#   RestartScript, SearchIndexScript, PrinterQueueScript   repairs with their own button and confirmation: never part of it.
 # A card that is part of it: it has a repair that runs through the service, no page of the Settings app, no part of the user, a status
 # Error or Pending, not the restart and not the rebuild of the Windows search, not blocked; one repair per script (several rows can share
 # one). A repair that is blocked right now stays out and is named with its reason (Blocked). A settings row is not named.
@@ -386,13 +399,15 @@ function Get-SelfXFixAllConfirm {
 		[object[]]$Cards = @(),
 		[hashtable]$Plain = @{},
 		[string]$RestartScript = '',
-		[string]$SearchIndexScript = ''
+		[string]$SearchIndexScript = '',
+		[string]$PrinterQueueScript = ''
 	)
 	if ($null -eq $Plain) { $Plain = @{} }
 	$oneLine = { param($text, $max = 120) $t = ("$text" -replace '[\x00-\x1f\x7f\u0085\u2028\u2029]+', ' ').Trim(); if ($t.Length -gt $max) { $t = $t.Substring(0, $max).TrimEnd() }; $t }
 	$eligible = @($Cards | Where-Object {
 			$null -ne $_ -and $_.HasFix -and -not $_.SettingsPage -and $_.Status -in @('Error', 'Pending') -and
-			$_.Remediation -ne $RestartScript -and -not $_.UserRemediation -and $_.HealthId -ne 'SearchIndex' -and $_.Remediation -ne $SearchIndexScript
+			$_.Remediation -ne $RestartScript -and -not $_.UserRemediation -and $_.HealthId -ne 'SearchIndex' -and $_.Remediation -ne $SearchIndexScript -and
+			$_.Remediation -ne $PrinterQueueScript
 		})
 	$seen = @{}
 	$run = @($eligible | Where-Object { -not $_.FixBlocked } | Where-Object {

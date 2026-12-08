@@ -1,7 +1,7 @@
 /*
 Summary:
     Part of the service SelfXService.exe: Delete folder trees as SYSTEM without following links (installer helper /removetree:, /cleandata:
-    and /securedata:).
+    and /securedata:), and delete old entries (/cleanold:) and waiting print jobs (/cleanspool) in fixed folders.
 
 Notes:
     The service is one class (SelfX.SelfXService, partial) in the files of this folder; all files of the folder are built
@@ -58,6 +58,12 @@ namespace SelfX
         const int CleanOldMinDays = 1;
         const int CleanOldMaxDays = 365;
         const int CleanOldMaxDepth = 64;
+        // /cleanspool: the service that must be stopped, the two kinds of files of a waiting print job (data and description) and the
+        // time after which the rest is left alone, so that the script can always start the service again within its own time limit.
+        const string SpoolerServiceName = "Spooler";
+        const string SpoolDataExtension = ".SPL";
+        const string SpoolShadowExtension = ".SHD";
+        const int CleanSpoolMaxSeconds = 60;
         const uint DISPOSITION_DELETE_POSIX_IGNORE_READONLY = 0x13;
         const int ERROR_FILE_NOT_FOUND = 2;
         const int ERROR_PATH_NOT_FOUND = 3;
@@ -728,6 +734,134 @@ namespace SelfX
                 return 1;
             }
             Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "SELFX-CLEANOLD-OK removed={0} kept={1} bytes={2}", result.Removed, result.Kept, result.Bytes));
+            return 0;
+        }
+
+        sealed class SpoolResult
+        {
+            public int Removed;
+            public int Failed;
+            public int Skipped;
+        }
+
+        // A file of a waiting print job by its name: *.SPL or *.SHD.
+        static bool IsSpoolFileName(string name)
+        {
+            return name.EndsWith(SpoolDataExtension, StringComparison.OrdinalIgnoreCase) || name.EndsWith(SpoolShadowExtension, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Deletes the files *.SPL and *.SHD directly in the (open) folder. Folders, links and every other file are left alone and only
+        // counted: users may create entries in the spool folder. No file is opened for reading. The folder is listed once, so a user who
+        // keeps adding files cannot keep the helper busy. folder is a handle of folderPath with FILE_LIST_DIRECTORY.
+        static bool CleanSpool(SafeFileHandle folder, string folderPath, SpoolResult result, out int listError)
+        {
+            List<Entry> children = new List<Entry>();
+            if (!ListChildren(folder, children, out listError)) return false;
+            Stopwatch watch = Stopwatch.StartNew();
+            foreach (Entry entry in children)
+            {
+                if (!IsSpoolFileName(entry.Name) || (entry.Attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) != 0) { result.Skipped++; continue; }
+                if (watch.Elapsed.TotalSeconds >= CleanSpoolMaxSeconds) { result.Failed++; continue; }
+                string child;
+                bool listable, redirected;
+                int error;
+                using (SafeFileHandle handle = OpenChild(folder, folderPath, entry, DELETE | FILE_READ_ATTRIBUTES, out child, out listable, out redirected, out error))
+                {
+                    if (redirected) { result.Failed++; continue; }
+                    if (handle.IsInvalid)
+                    {
+                        if (error != ERROR_FILE_NOT_FOUND && error != ERROR_PATH_NOT_FOUND) result.Failed++;
+                        continue;
+                    }
+                    // Judged again on the handle that deletes: the entry may have been replaced after the listing.
+                    uint attributes;
+                    if (!GetAttributes(handle, out attributes)) { result.Failed++; continue; }
+                    if ((attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) != 0) { result.Skipped++; continue; }
+                    int deleteError;
+                    if (DeleteByHandle(handle, out deleteError)) result.Removed++;
+                    else result.Failed++;
+                }
+            }
+            return true;
+        }
+
+        /// <summary>/cleanspool (SelfX_Printer_ClearQueue.ps1): deletes the files of the waiting print jobs (*.SPL, *.SHD) directly in
+        /// System32\spool\PRINTERS, never in another folder and only while the service Spooler is stopped. The folder comes from Windows
+        /// (never from an argument, an environment variable or the registry). /cleanspoolpath:&lt;absolute path&gt; does the same in any
+        /// local folder for the tests, without a look at the service, and is refused when the process runs as SYSTEM. A missing folder
+        /// is not an error. The output has only numbers, never a file name. Prints SELFX-CLEANSPOOL-OK removed=&lt;n&gt; failed=&lt;n&gt;
+        /// skipped=&lt;n&gt; (failed: in use or denied; skipped: folders, links and other files). Exit 0 = done (look at failed), 1 = the
+        /// folder is a link, lies behind a link, is not a folder or cannot be read: nothing was deleted, 2 = invalid arguments,
+        /// 3 = the service is not stopped: nothing was deleted.</summary>
+        public static int RunCleanSpool(string[] args)
+        {
+            const string testPrefix = "/cleanspoolpath:";
+            if (args.Length != 1) { Console.WriteLine("SELFX-CLEANSPOOL-ERROR: exactly one argument is allowed."); return 2; }
+            string root;
+            if (args[0].StartsWith(testPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                using (WindowsIdentity identity = WindowsIdentity.GetCurrent())
+                {
+                    if (identity.IsSystem) { Console.WriteLine("SELFX-CLEANSPOOL-ERROR: /cleanspoolpath: is refused for SYSTEM."); return 2; }
+                }
+                root = FullPathOrNull(args[0].Substring(testPrefix.Length));
+                if (root == null) { Console.WriteLine("SELFX-CLEANSPOOL-ERROR: invalid folder."); return 2; }
+            }
+            else if (args[0].Equals("/cleanspool", StringComparison.OrdinalIgnoreCase))
+            {
+                string system = Environment.SystemDirectory;
+                if (string.IsNullOrEmpty(system)) { Console.WriteLine("SELFX-CLEANSPOOL-ERROR: the system folder is unknown."); return 1; }
+                root = Path.Combine(system, "spool", "PRINTERS");
+                try
+                {
+                    using (ServiceController spooler = new ServiceController(SpoolerServiceName))
+                    {
+                        if (spooler.Status != ServiceControllerStatus.Stopped) { Console.WriteLine("SELFX-CLEANSPOOL-ERROR: the print service is not stopped."); return 3; }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    // State unknown: nothing is deleted.
+                    Console.WriteLine("SELFX-CLEANSPOOL-ERROR: the state of the print service cannot be read (" + ex.GetType().Name + ").");
+                    return 3;
+                }
+            }
+            else { Console.WriteLine("SELFX-CLEANSPOOL-ERROR: unknown argument."); return 2; }
+
+            SpoolResult result = new SpoolResult();
+            try
+            {
+                using (SafeFileHandle handle = Open(root, FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY))
+                {
+                    uint attributes;
+                    if (handle.IsInvalid)
+                    {
+                        int error = Marshal.GetLastWin32Error();
+                        if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) { Console.WriteLine("SELFX-CLEANSPOOL-OK removed=0 failed=0 skipped=0"); return 0; }
+                        Console.WriteLine("SELFX-CLEANSPOOL-ERROR: the folder cannot be opened (Windows error " + error + ").");
+                        return 1;
+                    }
+                    if (!PathMatches(handle, root)) { Console.WriteLine("SELFX-CLEANSPOOL-ERROR: a link lies in the path of the folder."); return 1; }
+                    if (!GetAttributes(handle, out attributes) || (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0 || (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
+                    {
+                        Console.WriteLine("SELFX-CLEANSPOOL-ERROR: the folder is not a real folder.");
+                        return 1;
+                    }
+                    // The folder stays open (no share-delete) until the end, so it cannot be renamed or replaced meanwhile.
+                    int listError;
+                    if (!CleanSpool(handle, root, result, out listError))
+                    {
+                        Console.WriteLine("SELFX-CLEANSPOOL-ERROR: the folder cannot be listed (Windows error " + listError + ").");
+                        return 1;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("SELFX-CLEANSPOOL-ERROR: " + ex.GetType().Name);
+                return 1;
+            }
+            Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "SELFX-CLEANSPOOL-OK removed={0} failed={1} skipped={2}", result.Removed, result.Failed, result.Skipped));
             return 0;
         }
 

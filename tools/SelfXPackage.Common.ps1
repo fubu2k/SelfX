@@ -37,7 +37,7 @@
     Name    : SelfXPackage.Common.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.8
+    Version : 3.1.9
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -93,6 +93,7 @@
     3.1.7    2026-12-06  fubu2k               F4/F55: New-SelfXPrivateFolder (created with its protected rights in one step), Test-SelfXPrivateTree (no link, owner
                                               and rights of every entry) and Remove-SelfXTreeNoLink (a link is removed, never followed; \\?\ paths)
     3.1.8    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.1.9    2026-12-08  fubu2k               F9: code file SelfX_Printer_ClearQueue.ps1 (print queue)
 #>
 
 # R7: the programs of Bin and their sources (relative to the package folder, '/' as separator). A source is a file Service/<name>.cs or
@@ -146,7 +147,7 @@ $script:SelfXCodeFileNames = @(
     'Scripts_to_run/SelfX_OneDrive_Reboot.ps1', 'Scripts_to_run/SelfX_OneDrive_Reset.ps1',
     'Scripts_to_run/SelfX_OneDrive_Run.ps1', 'Scripts_to_run/SelfX_Outlook_CleanAutoComplete.ps1',
     'Scripts_to_run/SelfX_Outlook_Reboot.ps1', 'Scripts_to_run/SelfX_Outlook_TeamsAddIn.ps1',
-    'Scripts_to_run/SelfX_Poste_WSReset.ps1', 'Scripts_to_run/SelfX_Search_ResetIndex.ps1', 'Scripts_to_run/SelfX_Teams_Reboot.ps1',
+    'Scripts_to_run/SelfX_Poste_WSReset.ps1', 'Scripts_to_run/SelfX_Printer_ClearQueue.ps1', 'Scripts_to_run/SelfX_Search_ResetIndex.ps1', 'Scripts_to_run/SelfX_Teams_Reboot.ps1',
     'Scripts_to_run/SelfX_Teams_ResetCache.ps1',
     'Scripts_to_run/SelfX_Word_Reboot.ps1', 'Search/SelfXSearch.dll', 'SelfX.exe', 'SelfXAudio.ps1', 'SelfXDefender.ps1',
     'SelfXDeviceSecurity.ps1', 'SelfXDisturb.ps1', 'SelfXEnvironment.ps1', 'SelfXFlow.ps1', 'SelfXLog.ps1', 'SelfXNative.ps1', 'SelfXNetwork.ps1', 'SelfXOffice.ps1', 'SelfXOwnRuns.ps1', 'SelfXPaths.ps1', 'SelfXPolicy.ps1', 'SelfXPrivacy.ps1', 'SelfXSearch.ps1', 'SelfXService.exe',

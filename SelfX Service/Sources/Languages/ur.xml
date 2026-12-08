@@ -66,6 +66,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted; Problem_Chip_Printer names only the printer (machine translation)
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -111,6 +112,8 @@
 		<Health_SearchIndex_RestartFailed>میں نے دوبارہ بنانا شروع کیا، لیکن اس کے بعد Windows سرچ دوبارہ شروع نہیں کر سکا۔ آپ کا ڈیوائس دوبارہ شروع کرنے کے بعد سرچ پھر سے چلے گی۔ اگر اس سے مدد نہ ملے تو سپورٹ سے رابطہ کریں۔</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>فوری اسکین مکمل ہو گئی۔ Microsoft Defender کو کوئی خطرہ نہیں ملا۔</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>فوری اسکین مکمل ہو گئی۔ Microsoft Defender کو خطرات ملے ہیں اور وہ انہیں آپ کی کمپنی کی ترتیب کے مطابق سنبھالتا ہے۔ تفصیلات کے لیے Windows سکیورٹی کھولیں۔</Defender_Scan_Threats_Text>
+		<Printer_Queue_Off>اس ڈیوائس پر پرنٹ سروس بند ہے یا موجود نہیں۔ عموماً آپ کے آئی ٹی شعبے نے اسے ایسے سیٹ کیا ہوتا ہے۔ اگر آپ کو پرنٹ کرنا ہو تو سپورٹ سے رابطہ کریں۔</Printer_Queue_Off>
+		<Printer_Queue_Restarted>میں نے پرنٹ سروس دوبارہ شروع کر دی۔ میں منتظر پرنٹ جابز حذف نہیں کر سکا کیونکہ وہ کسی اور فولڈر میں ہیں۔ اگر پھر بھی پرنٹ نہ ہو تو سپورٹ سے رابطہ کریں۔</Printer_Queue_Restarted>
 		<Health_Check_Button>ٹھیک ہے</Health_Check_Button>
 		<Health_Error_Button>خرابی</Health_Error_Button>
 		<Health_Pending_Button>زیر التوا</Health_Pending_Button>
@@ -406,7 +409,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Problem_Chip_Teams>Teams شروع نہیں ہو رہا</Problem_Chip_Teams>
 		<Problem_Chip_Outlook>Outlook جم گیا ہے</Problem_Chip_Outlook>
 		<Problem_Chip_Internet>انٹرنیٹ نہیں ہے</Problem_Chip_Internet>
-		<Problem_Chip_Printer>پرنٹر غائب ہے</Problem_Chip_Printer>
+		<Problem_Chip_Printer>پرنٹر</Problem_Chip_Printer>
 		<Problem_Chip_Slow>PC سست ہے</Problem_Chip_Slow>
 		<Problem_Chip_Storage>ڈسک بھری ہوئی ہے</Problem_Chip_Storage>
 		<StatusHead_OK>آپ کا آلہ ٹھیک ہے۔</StatusHead_OK>
@@ -1016,6 +1019,15 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 
 کیا آپ جاری رکھنا چاہتے ہیں؟</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_PrinterQueue">
+				<Name>پرنٹر پرنٹ نہیں کرتا یا پرنٹ جاب اٹک گئی ہے</Name>
+				<Explanation>کوئی دستاویز پرنٹ کی قطار میں رہ جاتی ہے یا پرنٹر سے کچھ نہیں نکلتا۔ یہ عمل مقامی SelfX سروس کے ذریعے ایڈمنسٹریٹر کے حقوق کے ساتھ چلتا ہے۔</Explanation>
+				<Alerte_MSG>اس ڈیوائس کی تمام منتظر پرنٹ جابز حذف کر دی جائیں گی، دوسرے صارفین کی بھی۔ پھر پرنٹ سروس دوبارہ شروع ہوتی ہے۔ آپ کی دستاویزات اور پرنٹر ویسے ہی رہتے ہیں۔ اس کے بعد اپنی دستاویز دوبارہ پرنٹ کریں۔
+
+اگر پھر بھی پرنٹ نہ ہو تو کاغذ، ٹونر اور پرنٹر کا کنکشن چیک کریں یا سپورٹ سے رابطہ کریں۔
+
+کیا آپ جاری رکھنا چاہتے ہیں؟</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_GpUpdate">
 				<Name>اس پی سی کی کمپنی سیٹنگز (گروپ پالیسی) تازہ کریں</Name>
 				<Explanation>آپ کی کمپنی کی سیٹنگز، جیسے نیٹ ورک ڈرائیوز، پرنٹرز یا سکیورٹی اصول، نہیں پہنچ رہیں یا پرانی ہیں۔ یہ عمل Windows سے گروپ پالیسیاں دوبارہ لاگو کرنے کو کہتا ہے۔ یہ صرف ایسے آلات پر کام کرتا ہے جو ڈومین سے جڑے ہوں (ہائبرڈ جڑے آلات سمیت)۔</Explanation>
@@ -1375,6 +1387,17 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Failure>اسکین نہیں چل سکا۔ Windows Security کھولیں اور دیکھیں کہ Defender فعال ہے یا نہیں۔ اگر اس سے مدد نہ ملے، تب سپورٹ سے رابطہ کریں۔</Failure>
 				<Finding>اسکین ختم ہو گیا ہے۔ Defender کو کچھ ملا ہے اور وہ آپ کی کمپنی کے اصولوں کے مطابق اس سے نمٹ رہا ہے۔ تفصیلات Windows Security میں دیکھیں۔</Finding>
 				<Yes>ہاں، فوری اسکین شروع کریں</Yes>
+			</Group>
+			<Group Id="Device_PrinterQueue">
+				<What>میں پرنٹ سروس کو تھوڑی دیر کے لیے روکتا ہوں اور منتظر پرنٹ جابز حذف کرتا ہوں۔ پھر میں اسے دوبارہ شروع کرتا ہوں۔</What>
+				<Why>ایک اٹکی ہوئی پرنٹ جاب اکثر اپنے پیچھے کی تمام جابز کو روک دیتی ہے۔</Why>
+				<Keeps>آپ کی دستاویزات اور سیٹ اپ کیے گئے پرنٹر ویسے ہی رہتے ہیں۔ Windows دوبارہ شروع نہیں ہوتا۔</Keeps>
+				<Loses>اس ڈیوائس کی تمام منتظر پرنٹ جابز ضائع ہو جاتی ہیں، دوسرے صارفین کی بھی۔</Loses>
+				<Duration>اس میں عموماً ایک منٹ سے کم اور زیادہ سے زیادہ چند منٹ لگتے ہیں۔</Duration>
+				<Running>میں پرنٹ کی قطار خالی کر رہا ہوں۔</Running>
+				<Success>پرنٹ کی قطار خالی ہے۔ اپنی دستاویز دوبارہ پرنٹ کریں۔ اگر کام نہ بنے تو کاغذ، ٹونر اور کنکشن چیک کریں یا سپورٹ سے رابطہ کریں۔</Success>
+				<Failure>میں پرنٹ کی قطار پوری طرح خالی نہیں کر سکا۔ اپنا ڈیوائس دوبارہ شروع کریں۔ اگر اس سے مدد نہ ملے، تب سپورٹ سے رابطہ کریں۔</Failure>
+				<Yes>ہاں، پرنٹ جابز حذف کریں</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
 				<What>میں Windows سے کہتا ہوں کہ وہ آپ کی کمپنی کی گروپ پالیسیاں دوبارہ لاگو کرے۔</What>
@@ -2126,6 +2149,17 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Keyword>مشکوک فائل</Keyword>
 				<Keyword>ٹروجن</Keyword>
 				<Keyword>سیکیورٹی وارننگ</Keyword>
+			</Entry>
+			<Entry Id="D_Device_PrinterQueue">
+				<Keyword>پرنٹر پرنٹ نہیں کرتا</Keyword>
+				<Keyword>پرنٹ جاب اٹک گئی</Keyword>
+				<Keyword>پرنٹ کی قطار</Keyword>
+				<Keyword>پرنٹ نہیں کر سکتا</Keyword>
+				<Keyword>پرنٹر کام نہیں کر رہا</Keyword>
+				<Keyword>پرنٹ کی قطار خالی کریں</Keyword>
+				<Keyword>پرنٹ جابز حذف کریں</Keyword>
+				<Keyword>دستاویز پرنٹ نہیں ہوتی</Keyword>
+				<Keyword>پرنٹر جواب نہیں دیتا</Keyword>
 			</Entry>
 			<Entry Id="D_Device_GpUpdate">
 				<Keyword>نیٹ ورک ڈرائیو غائب</Keyword>

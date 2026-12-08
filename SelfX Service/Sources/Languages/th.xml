@@ -64,6 +64,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted (machine translation)
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -109,6 +110,8 @@
 		<Health_SearchIndex_RestartFailed>ฉันเริ่มการสร้างใหม่แล้ว แต่หลังจากนั้นไม่สามารถเริ่มการค้นหาของ Windows ใหม่ได้ การค้นหาจะกลับมาทำงานอีกครั้งหลังจากคุณรีสตาร์ทอุปกรณ์ หากยังไม่ช่วย โปรดติดต่อฝ่ายสนับสนุน</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>การสแกนด่วนเสร็จสิ้น Microsoft Defender ไม่พบภัยคุกคาม</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>การสแกนด่วนเสร็จสิ้น Microsoft Defender พบภัยคุกคามและจัดการตามที่บริษัทของคุณกำหนด เปิดความปลอดภัยของ Windows เพื่อดูรายละเอียด</Defender_Scan_Threats_Text>
+		<Printer_Queue_Off>บริการพิมพ์บนอุปกรณ์นี้ปิดอยู่หรือไม่มี โดยปกติฝ่ายไอทีของคุณเป็นผู้กำหนดไว้ หากคุณต้องการพิมพ์ โปรดติดต่อฝ่ายสนับสนุน</Printer_Queue_Off>
+		<Printer_Queue_Restarted>ฉันรีสตาร์ตบริการพิมพ์แล้ว แต่ลบงานพิมพ์ที่รออยู่ไม่ได้ เพราะงานอยู่ในโฟลเดอร์อื่น หากยังพิมพ์ไม่ได้ โปรดติดต่อฝ่ายสนับสนุน</Printer_Queue_Restarted>
 		<Health_Check_Button>ตกลง</Health_Check_Button>
 		<Health_Error_Button>ข้อผิดพลาด</Health_Error_Button>
 		<Health_Pending_Button>รอดำเนินการ</Health_Pending_Button>
@@ -1028,6 +1031,15 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 
 คุณต้องการดำเนินการต่อหรือไม่</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_PrinterQueue">
+				<Name>เครื่องพิมพ์ไม่พิมพ์ หรืองานพิมพ์ค้าง</Name>
+				<Explanation>เอกสารค้างอยู่ในคิวงานพิมพ์ หรือไม่มีอะไรออกมาจากเครื่องพิมพ์ การดำเนินการนี้ทำงานด้วยสิทธิ์ผู้ดูแลระบบผ่านบริการ SelfX ในเครื่อง</Explanation>
+				<Alerte_MSG>งานพิมพ์ที่รออยู่ทั้งหมดของอุปกรณ์นี้จะถูกลบ รวมถึงงานของผู้ใช้คนอื่น จากนั้นบริการพิมพ์จะเริ่มทำงานอีกครั้ง เอกสารและเครื่องพิมพ์ของคุณยังคงเหมือนเดิม หลังจากนั้นโปรดพิมพ์เอกสารอีกครั้ง
+
+หากยังพิมพ์ไม่ได้ โปรดตรวจสอบกระดาษ หมึก และการเชื่อมต่อของเครื่องพิมพ์ หรือติดต่อฝ่ายสนับสนุน
+
+คุณต้องการดำเนินการต่อหรือไม่</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_GpUpdate">
 				<Name>รีเฟรชการตั้งค่าของบริษัท (Group Policy) บนพีซีเครื่องนี้</Name>
 				<Explanation>การตั้งค่าของบริษัทคุณ เช่น ไดรฟ์เครือข่าย เครื่องพิมพ์ หรือกฎความปลอดภัย ไม่มาถึงหรือล้าสมัย การดำเนินการนี้ขอให้ Windows ใช้นโยบายกลุ่มอีกครั้ง ใช้ได้เฉพาะอุปกรณ์ที่เข้าร่วมโดเมน (รวมถึงอุปกรณ์ที่เข้าร่วมแบบไฮบริด)</Explanation>
@@ -1387,6 +1399,17 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Failure>ไม่สามารถเรียกใช้การสแกนได้ เปิด Windows Security และตรวจสอบว่า Defender ทำงานอยู่หรือไม่ หากยังไม่ได้ผล โปรดติดต่อฝ่ายสนับสนุน</Failure>
 				<Finding>การสแกนเสร็จสิ้นแล้ว Defender พบบางอย่างและดำเนินการตามกฎขององค์กรของคุณ คุณดูรายละเอียดได้ใน Windows Security</Finding>
 				<Yes>ใช่ เริ่มการสแกนด่วน</Yes>
+			</Group>
+			<Group Id="Device_PrinterQueue">
+				<What>ฉันหยุดบริการพิมพ์ชั่วครู่และลบงานพิมพ์ที่รออยู่ จากนั้นฉันเริ่มบริการอีกครั้ง</What>
+				<Why>งานพิมพ์ที่ค้างมักทำให้งานที่ตามมาทั้งหมดต้องรอ</Why>
+				<Keeps>เอกสารของคุณและเครื่องพิมพ์ที่ตั้งค่าไว้ยังคงไม่เปลี่ยนแปลง Windows จะไม่รีสตาร์ต</Keeps>
+				<Loses>งานพิมพ์ที่รออยู่ทั้งหมดของอุปกรณ์นี้จะหายไป รวมถึงงานของผู้ใช้คนอื่น</Loses>
+				<Duration>โดยปกติใช้เวลาไม่ถึงหนึ่งนาที อย่างมากไม่กี่นาที</Duration>
+				<Running>ฉันกำลังล้างคิวงานพิมพ์</Running>
+				<Success>คิวงานพิมพ์ว่างแล้ว โปรดพิมพ์เอกสารอีกครั้ง หากไม่ได้ผล โปรดตรวจสอบกระดาษ หมึก และการเชื่อมต่อ หรือติดต่อฝ่ายสนับสนุน</Success>
+				<Failure>ฉันล้างคิวงานพิมพ์ได้ไม่หมด โปรดรีสตาร์ตอุปกรณ์ หากยังไม่ได้ผล โปรดติดต่อฝ่ายสนับสนุน</Failure>
+				<Yes>ใช่ ลบงานพิมพ์</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
 				<What>ฉันให้ Windows นำนโยบายกลุ่มขององค์กรของคุณมาใช้อีกครั้ง</What>
@@ -2131,6 +2154,17 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Keyword>ม้าโทรจัน</Keyword>
 				<Keyword>การสแกนของ Defender</Keyword>
 				<Keyword>คำเตือนเรื่องไวรัส</Keyword>
+			</Entry>
+			<Entry Id="D_Device_PrinterQueue">
+				<Keyword>เครื่องพิมพ์ไม่พิมพ์</Keyword>
+				<Keyword>งานพิมพ์ค้าง</Keyword>
+				<Keyword>คิวงานพิมพ์</Keyword>
+				<Keyword>พิมพ์ไม่ได้</Keyword>
+				<Keyword>เครื่องพิมพ์ใช้ไม่ได้</Keyword>
+				<Keyword>ปริ้นไม่ออก</Keyword>
+				<Keyword>ล้างคิวงานพิมพ์</Keyword>
+				<Keyword>ลบงานพิมพ์</Keyword>
+				<Keyword>เครื่องพิมพ์ไม่ตอบสนอง</Keyword>
 			</Entry>
 			<Entry Id="D_Device_GpUpdate">
 				<Keyword>ไดรฟ์เครือข่ายหายไป</Keyword>

@@ -66,6 +66,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted (machine translation)
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -111,6 +112,8 @@
 		<Health_SearchIndex_RestartFailed>J’ai lancé la reconstruction, mais je n’ai pas pu redémarrer la recherche Windows ensuite. La recherche refonctionnera après le redémarrage de votre appareil. Si cela ne suffit pas, contactez le support.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>L’analyse rapide est terminée. Microsoft Defender n’a trouvé aucune menace.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>L’analyse rapide est terminée. Microsoft Defender a trouvé des menaces et les traite selon les règles de votre entreprise. Ouvrez Sécurité Windows pour les détails.</Defender_Scan_Threats_Text>
+		<Printer_Queue_Off>Le service d’impression est désactivé ou absent sur cet appareil. En général, c’est votre service informatique qui l’a décidé. Contactez le support si vous devez imprimer.</Printer_Queue_Off>
+		<Printer_Queue_Restarted>J’ai redémarré le service d’impression. Je n’ai pas pu supprimer les impressions en attente, car elles se trouvent dans un autre dossier. Si l’impression ne fonctionne toujours pas, contactez le support.</Printer_Queue_Restarted>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Erreur</Health_Error_Button>
 		<Health_Pending_Button>En attente</Health_Pending_Button>
@@ -1030,6 +1033,15 @@ SelfX ne supprime ni ne modifie aucun fichier. Si Defender trouve une menace, il
 
 Voulez-vous continuer ?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_PrinterQueue">
+				<Name>L’imprimante n’imprime pas ou une impression est bloquée</Name>
+				<Explanation>Un document reste dans la file d’attente d’impression ou rien ne sort de l’imprimante. Cette action s’exécute avec des droits d’administrateur par le service SelfX local.</Explanation>
+				<Alerte_MSG>Toutes les impressions en attente de cet appareil seront supprimées, y compris celles des autres utilisateurs. Ensuite, le service d’impression redémarre. Vos documents et vos imprimantes restent inchangés. Imprimez ensuite votre document de nouveau.
+
+Si l’impression ne fonctionne toujours pas, vérifiez le papier, le toner et la connexion de l’imprimante, ou contactez votre support.
+
+Voulez-vous continuer ?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_GpUpdate">
 				<Name>Actualiser les paramètres de l’entreprise (stratégies de groupe) de ce PC</Name>
 				<Explanation>Les paramètres de votre entreprise, comme les lecteurs réseau, les imprimantes ou les règles de sécurité, n’arrivent pas ou sont obsolètes. L’action demande à Windows d’appliquer de nouveau les stratégies de groupe. Elle ne fonctionne que sur les appareils joints à un domaine (y compris les appareils joints en mode hybride).</Explanation>
@@ -1389,6 +1401,17 @@ Voulez-vous continuer ?</Alerte_MSG>
 				<Failure>L’analyse n’a pas pu être lancée. Ouvrez la Sécurité Windows et vérifiez si Defender est actif. Si cela ne suffit pas, contactez le support.</Failure>
 				<Finding>L’analyse est terminée. Defender a trouvé quelque chose et le traite selon les règles de votre entreprise. Vous pouvez voir les détails dans la Sécurité Windows.</Finding>
 				<Yes>Oui, lancer une analyse rapide</Yes>
+			</Group>
+			<Group Id="Device_PrinterQueue">
+				<What>J’arrête brièvement le service d’impression et je supprime les impressions en attente. Ensuite, je le redémarre.</What>
+				<Why>Une impression bloquée retient souvent toutes les suivantes.</Why>
+				<Keeps>Vos documents et les imprimantes installées restent inchangés. Windows ne redémarre pas.</Keeps>
+				<Loses>Toutes les impressions en attente de cet appareil sont perdues, y compris celles des autres utilisateurs.</Loses>
+				<Duration>Cela prend généralement moins d’une minute, au maximum quelques minutes.</Duration>
+				<Running>Je vide la file d’attente d’impression.</Running>
+				<Success>La file d’attente d’impression est vide. Imprimez votre document de nouveau. Si cela ne fonctionne pas, vérifiez le papier, le toner et la connexion, ou contactez le support.</Success>
+				<Failure>Je n’ai pas pu vider complètement la file d’attente d’impression. Redémarrez votre appareil. Si cela ne suffit pas, contactez le support.</Failure>
+				<Yes>Oui, supprimer les impressions</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
 				<What>Je fais réappliquer par Windows les stratégies de groupe de votre entreprise.</What>
@@ -2140,6 +2163,17 @@ Voulez-vous continuer ?</Alerte_MSG>
 				<Keyword>fichier suspect</Keyword>
 				<Keyword>cheval de Troie</Keyword>
 				<Keyword>analyse Defender</Keyword>
+			</Entry>
+			<Entry Id="D_Device_PrinterQueue">
+				<Keyword>imprimante n’imprime pas</Keyword>
+				<Keyword>impression bloquée</Keyword>
+				<Keyword>file d’attente d’impression</Keyword>
+				<Keyword>impossible d’imprimer</Keyword>
+				<Keyword>l'imprimante ne fonctionne pas</Keyword>
+				<Keyword>je ne peux pas imprimer</Keyword>
+				<Keyword>vider la file d'attente</Keyword>
+				<Keyword>supprimer les impressions</Keyword>
+				<Keyword>document non imprimé</Keyword>
 			</Entry>
 			<Entry Id="D_Device_GpUpdate">
 				<Keyword>lecteur réseau manquant</Keyword>

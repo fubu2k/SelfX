@@ -65,6 +65,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted (machine translation)
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -110,6 +111,8 @@
 		<Health_SearchIndex_RestartFailed>Nimeanza kujenga upya, lakini baadaye sikuweza kuanzisha upya Utafutaji wa Windows. Utafutaji utafanya kazi tena baada ya wewe kuanzisha upya kifaa chako. Ikiwa hilo halisaidii, wasiliana na usaidizi.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>Uchanganuzi wa haraka umekamilika. Microsoft Defender haikupata vitisho.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>Uchanganuzi wa haraka umekamilika. Microsoft Defender imepata vitisho na inavishughulikia kama ilivyowekwa na kampuni yako. Fungua Usalama wa Windows kwa maelezo.</Defender_Scan_Threats_Text>
+		<Printer_Queue_Off>Huduma ya kuchapisha imezimwa au haipo kwenye kifaa hiki. Kwa kawaida idara yako ya TEHAMA ndiyo imeamua hivyo. Wasiliana na msaada ikiwa unahitaji kuchapisha.</Printer_Queue_Off>
+		<Printer_Queue_Restarted>Nimeanzisha upya huduma ya kuchapisha. Sikuweza kufuta kazi zinazosubiri kwa sababu ziko kwenye folda nyingine. Ikiwa bado haichapishi, wasiliana na msaada.</Printer_Queue_Restarted>
 		<Health_Check_Button>Sawa</Health_Check_Button>
 		<Health_Error_Button>Hitilafu</Health_Error_Button>
 		<Health_Pending_Button>Inasubiri</Health_Pending_Button>
@@ -1029,6 +1032,15 @@ SelfX haifuti wala kubadilisha faili lolote. Defender ikipata kitisho, inakishug
 
 Je, ungependa kuendelea?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_PrinterQueue">
+				<Name>Printa haichapishi au kazi ya kuchapisha imekwama</Name>
+				<Explanation>Hati inabaki kwenye foleni ya kuchapisha au hakuna kinachotoka kwenye printa. Kitendo hiki kinaendeshwa kwa haki za msimamizi kupitia huduma ya SelfX ya kifaa hiki.</Explanation>
+				<Alerte_MSG>Kazi zote za kuchapisha zinazosubiri kwenye kifaa hiki zitafutwa, pia za watumiaji wengine. Kisha huduma ya kuchapisha inaanza tena. Hati na printa zako zinabaki kama zilivyo. Baadaye chapisha hati yako tena.
+
+Ikiwa bado haichapishi, angalia karatasi, tona na muunganisho wa printa, au wasiliana na msaada.
+
+Je, ungependa kuendelea?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_GpUpdate">
 				<Name>Onyesha upya mipangilio ya kampuni (Sera za Kikundi) ya PC hii</Name>
 				<Explanation>Mipangilio ya kampuni yako, kama vile hifadhi za mtandao, vichapishi au kanuni za usalama, haifiki au imepitwa na wakati. Kitendo hiki kinaomba Windows itumie tena sera za kikundi. Hufanya kazi tu kwenye vifaa vilivyojiunga na kikoa (pamoja na vifaa vilivyojiunga kwa njia mseto).</Explanation>
@@ -1388,6 +1400,17 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Failure>Uchunguzi haukuweza kuendeshwa. Fungua Usalama wa Windows na uangalie kama Defender inafanya kazi. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<Finding>Uchunguzi umekamilika. Defender imepata kitu na inakishughulikia kwa mujibu wa sheria za kampuni yako. Maelezo unaweza kuyaona katika Usalama wa Windows.</Finding>
 				<Yes>Ndiyo, anza uchanganuzi wa haraka</Yes>
+			</Group>
+			<Group Id="Device_PrinterQueue">
+				<What>Ninasimamisha huduma ya kuchapisha kwa muda mfupi na kufuta kazi zinazosubiri. Kisha ninaianzisha tena.</What>
+				<Why>Kazi ya kuchapisha iliyokwama mara nyingi huzuia kazi zote zinazofuata.</Why>
+				<Keeps>Hati zako na printa zilizowekwa zinabaki kama zilivyo. Windows haianzishwi upya.</Keeps>
+				<Loses>Kazi zote za kuchapisha zinazosubiri kwenye kifaa hiki zinapotea, pia za watumiaji wengine.</Loses>
+				<Duration>Kwa kawaida inachukua chini ya dakika moja, isiyozidi dakika chache.</Duration>
+				<Running>Ninasafisha foleni ya kuchapisha.</Running>
+				<Success>Foleni ya kuchapisha ni tupu. Chapisha hati yako tena. Ikishindikana, angalia karatasi, tona na muunganisho, au wasiliana na msaada.</Success>
+				<Failure>Sikuweza kusafisha foleni yote ya kuchapisha. Anzisha upya kifaa chako. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
+				<Yes>Ndiyo, futa kazi za kuchapisha</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
 				<What>Ninaifanya Windows itumie tena sera za vikundi vya kampuni yako.</What>
@@ -2133,6 +2156,17 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Keyword>trojan</Keyword>
 				<Keyword>uchunguzi wa Defender</Keyword>
 				<Keyword>onyo la antivirus</Keyword>
+			</Entry>
+			<Entry Id="D_Device_PrinterQueue">
+				<Keyword>printa haichapishi</Keyword>
+				<Keyword>kazi ya kuchapisha imekwama</Keyword>
+				<Keyword>foleni ya kuchapisha</Keyword>
+				<Keyword>siwezi kuchapisha</Keyword>
+				<Keyword>printa haifanyi kazi</Keyword>
+				<Keyword>safisha foleni ya kuchapisha</Keyword>
+				<Keyword>futa kazi za kuchapisha</Keyword>
+				<Keyword>hati haichapishwi</Keyword>
+				<Keyword>printa haijibu</Keyword>
 			</Entry>
 			<Entry Id="D_Device_GpUpdate">
 				<Keyword>diski ya mtandao haipo</Keyword>

@@ -65,6 +65,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted; Problem_Chip_Printer names only the printer (machine translation)
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -110,6 +111,8 @@
 		<Health_SearchIndex_RestartFailed>Ik ben begonnen met opnieuw opbouwen, maar daarna kon ik Windows Zoeken niet opnieuw starten. Het zoeken werkt weer na het opnieuw opstarten van uw apparaat. Helpt dat niet, neem dan contact op met de support.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>De snelle scan is voltooid. Microsoft Defender heeft geen bedreigingen gevonden.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>De snelle scan is voltooid. Microsoft Defender heeft bedreigingen gevonden en behandelt ze volgens de instellingen van uw bedrijf. Open Windows-beveiliging voor details.</Defender_Scan_Threats_Text>
+		<Printer_Queue_Off>De afdrukservice is op dit apparaat uitgeschakeld of bestaat niet. Meestal heeft uw IT-afdeling dat zo ingesteld. Neem contact op met de support als u wilt afdrukken.</Printer_Queue_Off>
+		<Printer_Queue_Restarted>Ik heb de afdrukservice opnieuw gestart. De wachtende afdruktaken kon ik niet verwijderen, omdat ze in een andere map staan. Wordt er nog steeds niets afgedrukt, neem dan contact op met de support.</Printer_Queue_Restarted>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Fout</Health_Error_Button>
 		<Health_Pending_Button>In behandeling</Health_Pending_Button>
@@ -405,7 +408,7 @@ Beschrijving van het probleem:</SessionReport_Mail_Body_Manual>
 		<Problem_Chip_Teams>Teams start niet</Problem_Chip_Teams>
 		<Problem_Chip_Outlook>Outlook hangt</Problem_Chip_Outlook>
 		<Problem_Chip_Internet>geen internet</Problem_Chip_Internet>
-		<Problem_Chip_Printer>printer ontbreekt</Problem_Chip_Printer>
+		<Problem_Chip_Printer>printer</Problem_Chip_Printer>
 		<Problem_Chip_Slow>pc is traag</Problem_Chip_Slow>
 		<Problem_Chip_Storage>schijf vol</Problem_Chip_Storage>
 		<StatusHead_OK>Uw apparaat is in orde.</StatusHead_OK>
@@ -1029,6 +1032,15 @@ SelfX verwijdert of wijzigt geen bestanden. Vindt Defender een bedreiging, dan h
 
 Wilt u doorgaan?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_PrinterQueue">
+				<Name>De printer print niet of een afdruktaak blijft hangen</Name>
+				<Explanation>Een document blijft in de afdrukwachtrij staan of er komt niets uit de printer. Deze actie wordt met beheerdersrechten uitgevoerd via de lokale SelfX-service.</Explanation>
+				<Alerte_MSG>Alle wachtende afdruktaken van dit apparaat worden verwijderd, ook die van andere gebruikers. Daarna start de afdrukservice weer. Uw documenten en printers blijven zoals ze zijn. Druk uw document daarna opnieuw af.
+
+Wordt er nog steeds niets afgedrukt, controleer dan papier, toner en verbinding van de printer of neem contact op met uw support.
+
+Wilt u doorgaan?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_GpUpdate">
 				<Name>De bedrijfsinstellingen (groepsbeleid) van deze pc vernieuwen</Name>
 				<Explanation>Instellingen van uw bedrijf, zoals netwerkstations, printers of beveiligingsregels, komen niet aan of zijn verouderd. De actie vraagt Windows het groepsbeleid opnieuw toe te passen. Dit werkt alleen op apparaten die lid zijn van een domein (ook hybride gekoppelde apparaten).</Explanation>
@@ -1388,6 +1400,17 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Failure>De scan kon niet worden uitgevoerd. Open de Windows-beveiliging en controleer of Defender actief is. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<Finding>De scan is klaar. Defender heeft iets gevonden en behandelt het volgens de regels van uw bedrijf. Details ziet u in de Windows-beveiliging.</Finding>
 				<Yes>Ja, snelle scan starten</Yes>
+			</Group>
+			<Group Id="Device_PrinterQueue">
+				<What>Ik stop de afdrukservice kort en verwijder de wachtende afdruktaken. Daarna start ik de service weer.</What>
+				<Why>Een vastgelopen afdruktaak houdt vaak alle taken erachter op.</Why>
+				<Keeps>Uw documenten en de ingestelde printers blijven ongewijzigd. Windows start niet opnieuw op.</Keeps>
+				<Loses>Alle wachtende afdruktaken van dit apparaat gaan verloren, ook die van andere gebruikers.</Loses>
+				<Duration>Dit duurt meestal minder dan een minuut, hooguit een paar minuten.</Duration>
+				<Running>Ik maak de afdrukwachtrij leeg.</Running>
+				<Success>De afdrukwachtrij is leeg. Druk uw document opnieuw af. Lukt dat niet, controleer dan papier, toner en verbinding of neem contact op met de support.</Success>
+				<Failure>Ik kon de afdrukwachtrij niet volledig leegmaken. Start uw apparaat opnieuw. Helpt dat niet, neem dan contact op met de support.</Failure>
+				<Yes>Ja, afdruktaken verwijderen</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
 				<What>Ik laat Windows het groepsbeleid van uw bedrijf opnieuw toepassen.</What>
@@ -2142,6 +2165,18 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Keyword>Defender-scan</Keyword>
 				<Keyword>antivirus controleren</Keyword>
 				<Keyword>beveiligingswaarschuwing</Keyword>
+			</Entry>
+			<Entry Id="D_Device_PrinterQueue">
+				<Keyword>printer print niet</Keyword>
+				<Keyword>afdruktaak blijft hangen</Keyword>
+				<Keyword>afdrukwachtrij</Keyword>
+				<Keyword>kan niet printen</Keyword>
+				<Keyword>kan niet afdrukken</Keyword>
+				<Keyword>printer werkt niet</Keyword>
+				<Keyword>afdrukwachtrij leegmaken</Keyword>
+				<Keyword>afdruktaken verwijderen</Keyword>
+				<Keyword>document wordt niet afgedrukt</Keyword>
+				<Keyword>printer reageert niet</Keyword>
 			</Entry>
 			<Entry Id="D_Device_GpUpdate">
 				<Keyword>netwerkstation ontbreekt</Keyword>

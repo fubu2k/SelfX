@@ -66,6 +66,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted (machine translation)
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -111,6 +112,8 @@
 		<Health_SearchIndex_RestartFailed>Inicié la reconstrucción, pero después no pude reiniciar la búsqueda de Windows. La búsqueda volverá a funcionar cuando reinicie su dispositivo. Si eso no ayuda, póngase en contacto con el soporte.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>El análisis rápido ha finalizado. Microsoft Defender no ha encontrado amenazas.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>El análisis rápido ha finalizado. Microsoft Defender ha encontrado amenazas y las trata según lo establecido por su empresa. Abra Seguridad de Windows para ver los detalles.</Defender_Scan_Threats_Text>
+		<Printer_Queue_Off>El servicio de impresión está desactivado o no existe en este dispositivo. Normalmente lo ha decidido su departamento de TI. Póngase en contacto con el soporte si necesita imprimir.</Printer_Queue_Off>
+		<Printer_Queue_Restarted>Reinicié el servicio de impresión. No pude eliminar los trabajos en espera porque están en otra carpeta. Si sigue sin imprimir, póngase en contacto con el soporte.</Printer_Queue_Restarted>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Error</Health_Error_Button>
 		<Health_Pending_Button>Pendiente</Health_Pending_Button>
@@ -1030,6 +1033,15 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 
 ¿Quiere continuar?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_PrinterQueue">
+				<Name>La impresora no imprime o un trabajo de impresión está atascado</Name>
+				<Explanation>Un documento se queda en la cola de impresión o no sale nada de la impresora. Esta acción se ejecuta con derechos de administrador a través del servicio local de SelfX.</Explanation>
+				<Alerte_MSG>Se eliminarán todos los trabajos de impresión en espera de este dispositivo, también los de otros usuarios. Después el servicio de impresión se inicia de nuevo. Sus documentos e impresoras no cambian. A continuación, imprima su documento otra vez.
+
+Si sigue sin imprimir, compruebe el papel, el tóner y la conexión de la impresora, o póngase en contacto con su soporte.
+
+¿Quiere continuar?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_GpUpdate">
 				<Name>Actualizar los ajustes de la empresa (directivas de grupo) de este PC</Name>
 				<Explanation>Los ajustes de su empresa, como unidades de red, impresoras o reglas de seguridad, no llegan o están desactualizados. La acción pide a Windows que vuelva a aplicar las directivas de grupo. Solo funciona en dispositivos unidos a un dominio (también dispositivos con unión híbrida).</Explanation>
@@ -1389,6 +1401,17 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 				<Failure>No se pudo ejecutar el análisis. Abra Seguridad de Windows y compruebe si Defender está activo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<Finding>El análisis ha terminado. Defender encontró algo y lo gestiona según las reglas de su empresa. Puede ver los detalles en Seguridad de Windows.</Finding>
 				<Yes>Sí, iniciar análisis rápido</Yes>
+			</Group>
+			<Group Id="Device_PrinterQueue">
+				<What>Detengo brevemente el servicio de impresión y elimino los trabajos en espera. Después lo inicio de nuevo.</What>
+				<Why>Un trabajo de impresión atascado suele retener todos los que van detrás.</Why>
+				<Keeps>Sus documentos y las impresoras configuradas no cambian. Windows no se reinicia.</Keeps>
+				<Loses>Se pierden todos los trabajos de impresión en espera de este dispositivo, también los de otros usuarios.</Loses>
+				<Duration>Suele tardar menos de un minuto, como máximo unos minutos.</Duration>
+				<Running>Estoy vaciando la cola de impresión.</Running>
+				<Success>La cola de impresión está vacía. Imprima su documento otra vez. Si no funciona, compruebe el papel, el tóner y la conexión, o póngase en contacto con el soporte.</Success>
+				<Failure>No pude vaciar por completo la cola de impresión. Reinicie su dispositivo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
+				<Yes>Sí, eliminar trabajos de impresión</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
 				<What>Hago que Windows vuelva a aplicar las directivas de grupo de su empresa.</What>
@@ -2140,6 +2163,17 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 				<Keyword>archivo sospechoso</Keyword>
 				<Keyword>troyano</Keyword>
 				<Keyword>análisis con Defender</Keyword>
+			</Entry>
+			<Entry Id="D_Device_PrinterQueue">
+				<Keyword>impresora no imprime</Keyword>
+				<Keyword>trabajo de impresión atascado</Keyword>
+				<Keyword>cola de impresión</Keyword>
+				<Keyword>no puedo imprimir</Keyword>
+				<Keyword>la impresora no funciona</Keyword>
+				<Keyword>vaciar la cola de impresión</Keyword>
+				<Keyword>eliminar trabajos de impresión</Keyword>
+				<Keyword>el documento no se imprime</Keyword>
+				<Keyword>la impresora no responde</Keyword>
 			</Entry>
 			<Entry Id="D_Device_GpUpdate">
 				<Keyword>unidad de red que falta</Keyword>

@@ -68,6 +68,7 @@
 	                                            other words for computer and password, everyday words)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -113,6 +114,8 @@
 		<Health_SearchIndex_RestartFailed>Ich habe den Neuaufbau gestartet, konnte die Windows-Suche danach aber nicht neu starten. Nach einem Neustart deines Geräts läuft die Suche wieder. Hilft das nicht, wende dich an den Support.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>Der Schnellscan ist abgeschlossen. Microsoft Defender hat keine Bedrohungen gefunden.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>Der Schnellscan ist abgeschlossen. Microsoft Defender hat Bedrohungen gefunden und behandelt sie nach den Vorgaben deines Unternehmens. Details findest du in der Windows-Sicherheit.</Defender_Scan_Threats_Text>
+		<Printer_Queue_Off>Der Druckdienst ist auf diesem Gerät ausgeschaltet oder nicht vorhanden. Meist hat deine IT das so festgelegt. Wende dich an den Support, wenn du drucken möchtest.</Printer_Queue_Off>
+		<Printer_Queue_Restarted>Ich habe den Druckdienst neu gestartet. Die wartenden Druckaufträge konnte ich nicht löschen, weil sie in einem anderen Ordner liegen. Druckt es immer noch nicht, wende dich an den Support.</Printer_Queue_Restarted>
 		<Health_Check_Button>In Ordnung</Health_Check_Button>
 		<Health_Error_Button>Fehler</Health_Error_Button>
 		<Health_Pending_Button>Bald erledigen</Health_Pending_Button>
@@ -1114,6 +1117,15 @@ SelfX löscht oder ändert keine Dateien. Findet Defender eine Bedrohung, behand
 
 Möchtest du fortfahren?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_PrinterQueue">
+				<Name>Der Drucker druckt nicht oder ein Druckauftrag hängt</Name>
+				<Explanation>Ein Dokument bleibt in der Druckerwarteschlange hängen oder es kommt nichts aus dem Drucker. Diese Aktion läuft mit Administratorrechten über den lokalen SelfX-Dienst.</Explanation>
+				<Alerte_MSG>Alle wartenden Druckaufträge dieses Geräts werden gelöscht, auch die anderer Nutzer. Danach startet der Druckdienst wieder. Deine Dokumente und Drucker bleiben, wie sie sind. Drucke dein Dokument danach noch einmal.
+
+Druckt es dann immer noch nicht, prüfe Papier, Toner und Verbindung des Druckers oder wende dich an deinen Support.
+
+Möchtest du fortfahren?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_GpUpdate">
 				<Name>Die Unternehmenseinstellungen (Gruppenrichtlinien) dieses PCs aktualisieren</Name>
 				<Explanation>Einstellungen deines Unternehmens, etwa Netzlaufwerke, Drucker oder Sicherheitsregeln, kommen nicht an oder sind veraltet. Die Aktion fordert Windows auf, die Gruppenrichtlinien erneut anzuwenden. Sie funktioniert nur auf Geräten, die einer Domäne beigetreten sind (auch hybrid verbundene Geräte).</Explanation>
@@ -1453,6 +1465,17 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Failure>Der Scan ließ sich nicht ausführen. Öffne die Windows-Sicherheit und prüfe, ob Defender aktiv ist. Hilft das nicht, wende dich an den Support.</Failure>
 				<Finding>Der Scan ist fertig. Defender hat etwas gefunden und behandelt es nach den Regeln deiner Firma. Details siehst du in der Windows-Sicherheit.</Finding>
 				<Yes>Ja, Schnellscan starten</Yes>
+			</Group>
+			<Group Id="Device_PrinterQueue">
+				<What>Ich halte den Druckdienst kurz an und lösche die wartenden Druckaufträge. Danach starte ich ihn wieder.</What>
+				<Why>Ein hängender Druckauftrag hält oft alle Aufträge dahinter auf.</Why>
+				<Keeps>Deine Dokumente und die eingerichteten Drucker bleiben unverändert. Windows startet nicht neu.</Keeps>
+				<Loses>Alle wartenden Druckaufträge dieses Geräts gehen verloren, auch die anderer Nutzer.</Loses>
+				<Duration>Das dauert meist weniger als eine Minute, höchstens ein paar Minuten.</Duration>
+				<Running>Ich leere die Druckerwarteschlange.</Running>
+				<Success>Die Druckerwarteschlange ist leer. Drucke dein Dokument noch einmal. Klappt das nicht, prüfe Papier, Toner und Verbindung oder wende dich an den Support.</Success>
+				<Failure>Ich konnte die Druckerwarteschlange nicht vollständig leeren. Starte dein Gerät neu. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, Druckaufträge löschen</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
 				<What>Ich lasse Windows die Gruppenrichtlinien deiner Firma erneut anwenden.</What>
@@ -2250,6 +2273,19 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>Antivirus prüfen</Keyword>
 				<Keyword>Sicherheitswarnung</Keyword>
 				<Keyword>Virus gefunden</Keyword>
+			</Entry>
+			<Entry Id="D_Device_PrinterQueue">
+				<Keyword>Drucker druckt nicht</Keyword>
+				<Keyword>Druckauftrag hängt</Keyword>
+				<Keyword>Druckerwarteschlange</Keyword>
+				<Keyword>kann nicht drucken</Keyword>
+				<Keyword>Drucker geht nicht</Keyword>
+				<Keyword>Drucken geht nicht</Keyword>
+				<Keyword>Druckwarteschlange leeren</Keyword>
+				<Keyword>Druckaufträge löschen</Keyword>
+				<Keyword>Dokument wird nicht gedruckt</Keyword>
+				<Keyword>Drucker reagiert nicht</Keyword>
+				<Keyword>Ausdruck kommt nicht</Keyword>
 			</Entry>
 			<Entry Id="D_Device_GpUpdate">
 				<Keyword>Netzlaufwerk fehlt</Keyword>

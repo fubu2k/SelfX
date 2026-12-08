@@ -66,6 +66,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted; Problem_Chip_Printer names only the printer (machine translation)
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -111,6 +112,8 @@
 		<Health_SearchIndex_RestartFailed>Я почав перебудову, але після цього не зміг перезапустити пошук Windows. Пошук знову запрацює після перезапуску пристрою. Якщо це не допоможе, зверніться до служби підтримки.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>Швидку перевірку завершено. Microsoft Defender не виявив загроз.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>Швидку перевірку завершено. Microsoft Defender виявив загрози й обробляє їх відповідно до правил вашої компанії. Докладніше дивіться в «Безпеці Windows».</Defender_Scan_Threats_Text>
+		<Printer_Queue_Off>Служба друку на цьому пристрої вимкнена або відсутня. Зазвичай так налаштував ваш ІТ-відділ. Якщо вам потрібно друкувати, зверніться до служби підтримки.</Printer_Queue_Off>
+		<Printer_Queue_Restarted>Я перезапустив службу друку. Я не зміг видалити завдання, що очікують, бо вони в іншій папці. Якщо друк усе ще не працює, зверніться до служби підтримки.</Printer_Queue_Restarted>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Помилка</Health_Error_Button>
 		<Health_Pending_Button>Очікує</Health_Pending_Button>
@@ -406,7 +409,7 @@
 		<Problem_Chip_Teams>Teams не запускається</Problem_Chip_Teams>
 		<Problem_Chip_Outlook>Outlook завис</Problem_Chip_Outlook>
 		<Problem_Chip_Internet>немає інтернету</Problem_Chip_Internet>
-		<Problem_Chip_Printer>принтер відсутній</Problem_Chip_Printer>
+		<Problem_Chip_Printer>принтер</Problem_Chip_Printer>
 		<Problem_Chip_Slow>ПК працює повільно</Problem_Chip_Slow>
 		<Problem_Chip_Storage>диск заповнений</Problem_Chip_Storage>
 		<StatusHead_OK>Ваш пристрій у порядку.</StatusHead_OK>
@@ -1030,6 +1033,15 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 
 Продовжити?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_PrinterQueue">
+				<Name>Принтер не друкує або завдання друку зависло</Name>
+				<Explanation>Документ залишається в черзі друку або з принтера нічого не виходить. Ця дія виконується з правами адміністратора через локальну службу SelfX.</Explanation>
+				<Alerte_MSG>Усі завдання друку, що очікують на цьому пристрої, буде видалено, зокрема завдання інших користувачів. Потім служба друку запуститься знову. Ваші документи й принтери залишаться без змін. Після цього надрукуйте документ ще раз.
+
+Якщо друк усе ще не працює, перевірте папір, тонер і підключення принтера або зверніться до служби підтримки.
+
+Продовжити?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_GpUpdate">
 				<Name>Оновити корпоративні налаштування (групові політики) на цьому ПК</Name>
 				<Explanation>Налаштування вашої компанії, наприклад мережеві диски, принтери або правила безпеки, не надходять або застаріли. Дія просить Windows знову застосувати групові політики. Працює лише на пристроях, приєднаних до домену (зокрема з гібридним приєднанням).</Explanation>
@@ -1389,6 +1401,17 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Failure>Сканування не вдалося запустити. Відкрийте «Безпеку Windows» і перевірте, чи активний Defender. Якщо це не допомагає, зверніться до служби підтримки.</Failure>
 				<Finding>Сканування завершено. Defender щось знайшов і обробляє це за правилами вашої компанії. Подробиці можна побачити в «Безпеці Windows».</Finding>
 				<Yes>Так, запустити швидке сканування</Yes>
+			</Group>
+			<Group Id="Device_PrinterQueue">
+				<What>Я ненадовго зупиняю службу друку й видаляю завдання, що очікують. Потім я запускаю її знову.</What>
+				<Why>Завдання друку, що зависло, часто затримує всі наступні.</Why>
+				<Keeps>Ваші документи й налаштовані принтери залишаються без змін. Windows не перезавантажується.</Keeps>
+				<Loses>Усі завдання друку, що очікують на цьому пристрої, буде втрачено, зокрема завдання інших користувачів.</Loses>
+				<Duration>Зазвичай це триває менше хвилини, щонайбільше кілька хвилин.</Duration>
+				<Running>Я очищаю чергу друку.</Running>
+				<Success>Черга друку порожня. Надрукуйте документ ще раз. Якщо не вийде, перевірте папір, тонер і підключення або зверніться до служби підтримки.</Success>
+				<Failure>Я не зміг повністю очистити чергу друку. Перезапустіть пристрій. Якщо це не допомагає, зверніться до служби підтримки.</Failure>
+				<Yes>Так, видалити завдання друку</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
 				<What>Я знову змушую Windows застосувати групові політики вашої компанії.</What>
@@ -2139,6 +2162,18 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Keyword>троян</Keyword>
 				<Keyword>сканування Defender</Keyword>
 				<Keyword>попередження безпеки</Keyword>
+			</Entry>
+			<Entry Id="D_Device_PrinterQueue">
+				<Keyword>принтер не друкує</Keyword>
+				<Keyword>завдання друку зависло</Keyword>
+				<Keyword>черга друку</Keyword>
+				<Keyword>не можу надрукувати</Keyword>
+				<Keyword>принтер не працює</Keyword>
+				<Keyword>не можу роздрукувати</Keyword>
+				<Keyword>очистити чергу друку</Keyword>
+				<Keyword>видалити завдання друку</Keyword>
+				<Keyword>документ не друкується</Keyword>
+				<Keyword>принтер не відповідає</Keyword>
 			</Entry>
 			<Entry Id="D_Device_GpUpdate">
 				<Keyword>мережевий диск зник</Keyword>

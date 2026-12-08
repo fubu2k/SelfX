@@ -65,6 +65,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted; Problem_Chip_Printer names only the printer (machine translation)
 -->
 <SelfX_Language Culture="pl" Name="Polish" NativeName="Polski" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -110,6 +111,8 @@
 		<Health_SearchIndex_RestartFailed>Rozpocząłem odbudowę, ale potem nie udało mi się uruchomić ponownie wyszukiwania systemu Windows. Wyszukiwanie zacznie działać po ponownym uruchomieniu urządzenia. Jeśli to nie pomoże, skontaktuj się z pomocą techniczną.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>Szybkie skanowanie zakończone. Program Microsoft Defender nie znalazł zagrożeń.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>Szybkie skanowanie zakończone. Program Microsoft Defender znalazł zagrożenia i obsługuje je zgodnie z ustawieniami Twojej firmy. Szczegóły znajdziesz w aplikacji Zabezpieczenia Windows.</Defender_Scan_Threats_Text>
+		<Printer_Queue_Off>Usługa drukowania jest na tym urządzeniu wyłączona lub nie istnieje. Zwykle tak ustawił to dział IT. Jeśli chcesz drukować, skontaktuj się ze wsparciem technicznym.</Printer_Queue_Off>
+		<Printer_Queue_Restarted>Usługa drukowania została uruchomiona ponownie. Nie udało się usunąć oczekujących zadań, ponieważ znajdują się w innym folderze. Jeśli nadal nie drukuje, skontaktuj się ze wsparciem technicznym.</Printer_Queue_Restarted>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Błąd</Health_Error_Button>
 		<Health_Pending_Button>Oczekujące</Health_Pending_Button>
@@ -405,7 +408,7 @@ Opis problemu:</SessionReport_Mail_Body_Manual>
 		<Problem_Chip_Teams>Teams się nie uruchamia</Problem_Chip_Teams>
 		<Problem_Chip_Outlook>Outlook się zawiesza</Problem_Chip_Outlook>
 		<Problem_Chip_Internet>brak internetu</Problem_Chip_Internet>
-		<Problem_Chip_Printer>brak drukarki</Problem_Chip_Printer>
+		<Problem_Chip_Printer>drukarka</Problem_Chip_Printer>
 		<Problem_Chip_Slow>PC działa wolno</Problem_Chip_Slow>
 		<Problem_Chip_Storage>pełny dysk</Problem_Chip_Storage>
 		<StatusHead_OK>Twoje urządzenie działa dobrze.</StatusHead_OK>
@@ -1029,6 +1032,15 @@ SelfX nie usuwa ani nie zmienia żadnych plików. Jeśli program Defender znajdz
 
 Czy chcesz kontynuować?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_PrinterQueue">
+				<Name>Drukarka nie drukuje lub zadanie drukowania się zawiesiło</Name>
+				<Explanation>Dokument pozostaje w kolejce wydruku albo z drukarki nic nie wychodzi. Ta akcja działa z uprawnieniami administratora przez lokalną usługę SelfX.</Explanation>
+				<Alerte_MSG>Wszystkie oczekujące zadania drukowania na tym urządzeniu zostaną usunięte, także zadania innych użytkowników. Potem usługa drukowania uruchomi się ponownie. Twoje dokumenty i drukarki pozostaną bez zmian. Następnie wydrukuj dokument jeszcze raz.
+
+Jeśli nadal nie drukuje, sprawdź papier, toner i połączenie drukarki albo skontaktuj się ze wsparciem technicznym.
+
+Czy chcesz kontynuować?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_GpUpdate">
 				<Name>Odśwież ustawienia firmowe (zasady grupy) na tym komputerze</Name>
 				<Explanation>Ustawienia Twojej firmy, takie jak dyski sieciowe, drukarki lub reguły zabezpieczeń, nie docierają lub są nieaktualne. Akcja prosi system Windows o ponowne zastosowanie zasad grupy. Działa tylko na urządzeniach dołączonych do domeny (także w trybie hybrydowym).</Explanation>
@@ -1388,6 +1400,17 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Failure>Skanowanie nie mogło się rozpocząć. Otwórz Zabezpieczenia Windows i sprawdź, czy Defender jest aktywny. Jeśli to nie pomoże, skontaktuj się ze wsparciem technicznym.</Failure>
 				<Finding>Skanowanie zakończone. Defender coś znalazł i obsługuje to zgodnie z zasadami Twojej firmy. Szczegóły zobaczysz w Zabezpieczeniach Windows.</Finding>
 				<Yes>Tak, uruchom szybkie skanowanie</Yes>
+			</Group>
+			<Group Id="Device_PrinterQueue">
+				<What>Zatrzymuję na chwilę usługę drukowania i usuwam oczekujące zadania. Potem uruchamiam ją ponownie.</What>
+				<Why>Zawieszone zadanie drukowania często wstrzymuje wszystkie następne.</Why>
+				<Keeps>Twoje dokumenty i skonfigurowane drukarki pozostają bez zmian. Windows nie uruchamia się ponownie.</Keeps>
+				<Loses>Przepadają wszystkie oczekujące zadania drukowania na tym urządzeniu, także zadania innych użytkowników.</Loses>
+				<Duration>Zwykle trwa to mniej niż minutę, najwyżej kilka minut.</Duration>
+				<Running>Opróżniam kolejkę wydruku.</Running>
+				<Success>Kolejka wydruku jest pusta. Wydrukuj dokument jeszcze raz. Jeśli to się nie uda, sprawdź papier, toner i połączenie albo skontaktuj się ze wsparciem technicznym.</Success>
+				<Failure>Nie udało się całkowicie opróżnić kolejki wydruku. Uruchom ponownie urządzenie. Jeśli to nie pomoże, skontaktuj się ze wsparciem technicznym.</Failure>
+				<Yes>Tak, usuń zadania drukowania</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
 				<What>Każę Windows ponownie zastosować zasady grupy Twojej firmy.</What>
@@ -2142,6 +2165,18 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>skanowanie Defendera</Keyword>
 				<Keyword>sprawdź antywirus</Keyword>
 				<Keyword>ostrzeżenie bezpieczeństwa</Keyword>
+			</Entry>
+			<Entry Id="D_Device_PrinterQueue">
+				<Keyword>drukarka nie drukuje</Keyword>
+				<Keyword>zadanie drukowania zawieszone</Keyword>
+				<Keyword>kolejka wydruku</Keyword>
+				<Keyword>nie mogę drukować</Keyword>
+				<Keyword>drukarka nie działa</Keyword>
+				<Keyword>kolejka drukowania</Keyword>
+				<Keyword>wyczyść kolejkę wydruku</Keyword>
+				<Keyword>usuń zadania drukowania</Keyword>
+				<Keyword>dokument się nie drukuje</Keyword>
+				<Keyword>drukarka nie odpowiada</Keyword>
 			</Entry>
 			<Entry Id="D_Device_GpUpdate">
 				<Keyword>brak dysku sieciowego</Keyword>

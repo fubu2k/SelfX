@@ -33,6 +33,7 @@
                                                 result (comment only, the behaviour is unchanged).
   Version 3.1.5 | 2026-12-04 | fubu2k         | The interval counts from the last full check; a single check of a user no longer delays it (comment).
   Version 3.1.6 | 2026-12-08 | fubu2k         | Inventory file in ProgramData\SelfXService (comment only).
+  Version 3.1.7 | 2026-12-08 | fubu2k         | Example of a repair for the service Spooler: SelfX_Printer_ClearQueue.ps1 (comment only).
   -->
 <HealthConfig>
   <!-- Background checks: the service runs all checks regularly and keeps the result for SelfX and the tray icon.
@@ -130,7 +131,7 @@
          Settings="<page>" instead of Script: the button only opens this page of the Settings app as the signed-in user (fixed list
          in the code; today windowsupdate-action).
     <Remediation Id="IME" Script="SelfX_Intune_RestartService.ps1" />
-    <Remediation Id="Service" Name="Spooler" Script="Repair-Spooler.ps1" />
+    <Remediation Id="Service" Name="Spooler" Script="SelfX_Printer_ClearQueue.ps1" When="NotOK" OtherSessions="Block" TerminalServer="Hide" TimeoutSeconds="420" />
     -->
     <!-- Defender signature update (Update-MpSignature): offered on the Defender and Compliance rows
          only while they are not OK, because outdated signatures after a longer absence are a frequent

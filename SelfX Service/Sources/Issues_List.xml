@@ -72,9 +72,10 @@
 	  2.4.21   2026-12-04  fubu2k               Msg_SendSessionLogs and Msg_SendSessionLogs_Explanation name the server and say which data the filter replaces
 	  2.4.22   2026-12-05  fubu2k               Q_ and D_Device_SendLogs and Q_ and D_Device_SendSessionLogs have the same name each, so the list shows the action once
 	  2.4.23   2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
+	  2.4.24   2026-12-08  fubu2k               New action D_Device_PrinterQueue (clear the print queue, SelfX_Printer_ClearQueue.ps1, Context System)
 -->
 <Actions>
-	<XML_Version>2.4.23</XML_Version>
+	<XML_Version>2.4.24</XML_Version>
 
 	<!-- Shared texts. Actions reference them with Ref="<Id>" so that a text is written and translated only once. -->
 	<Messages>
@@ -984,6 +985,24 @@ SelfX does not delete or change any files. If Defender finds a threat, it handle
 
 Do you want to continue?</Alerte_MSG>
 			<Plain>Defender_QuickScan</Plain>
+		</Action>
+
+		<Action Id="D_Device_PrinterQueue">
+			<Name>The printer does not print or a print job is stuck</Name>
+			<Buttons>Ok_Cancel</Buttons>
+			<Explanation>A document stays in the print queue or nothing comes out of the printer. This action runs with administrator rights through the local SelfX service.</Explanation>
+			<Script>SelfX_Printer_ClearQueue.ps1</Script>
+			<Context>System</Context>
+			<TerminalServer>Hide</TerminalServer>
+			<OtherSessions>Block</OtherSessions>
+			<TimeoutSeconds>420</TimeoutSeconds>
+			<Category>Device</Category>
+			<Alerte_MSG>All waiting print jobs of this device will be deleted, also those of other users. Then the print service starts again. Your documents and printers stay as they are. Print your document again afterwards.
+
+If it still does not print, check paper, toner and the connection of the printer, or contact your support.
+
+Do you want to continue?</Alerte_MSG>
+			<Plain>Device_PrinterQueue</Plain>
 		</Action>
 
 		<Action Id="D_Device_GpUpdate">

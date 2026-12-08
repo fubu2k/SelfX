@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.41
+    Version : 3.1.42
 
     History:
     Version  Date        Author               Change
@@ -345,6 +345,8 @@
                                               Copilot Chat name the file servers as <server n>
     3.1.40   2026-12-07  fubu2k               F5: cached rows with the name of a file server are shown only while their setting is on
     3.1.41   2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.1.42   2026-12-08  fubu2k               F9: results of the action "printer does not print" (SelfX_Printer_ClearQueue.ps1): own texts when the print service is switched
+                                              off or uses another spool folder; as a repair of a company it has the texts of the action and is never part of "Fix all problems"
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -4236,7 +4238,7 @@ Function Run_Remediation($rowObj)
 		$Start = $(Switch($Context) { 'Link' { 'Link' } 'System' { 'System' } Default { 'User' } })
 		$Flow = New-SelfXFlowRecord -Key $Key -Page 'Troubleshooting' -Name "$($rowObj.Name)" -Group "$($rowObj.Plain)".Trim() -Start $Start -Row $rowObj
 		$Script_Name = ([string]$rowObj.Script).Trim()
-		$Flow.Special = $(If(([string]$rowObj.Post_Action).Trim() -in 'MailReport', 'MailSessionReport') { 'MailReport' } ElseIf($Script_Name -eq $Global:SelfX_ScanScript) { 'Scan' } Else { '' })
+		$Flow.Special = $(If(([string]$rowObj.Post_Action).Trim() -in 'MailReport', 'MailSessionReport') { 'MailReport' } ElseIf($Script_Name -eq $Global:SelfX_ScanScript) { 'Scan' } ElseIf($Script_Name -eq $Global:SelfX_PrinterQueueScript) { 'PrinterQueue' } Else { '' })
 		# Disruptive action (<Disruptive>True</Disruptive>): a warning line when the own session looks busy. Only the state of the own session is read.
 		$Disturb_Text = Get-SelfXDisturbWarning -Enabled $Global:SelfX_DisturbWarning -Disruptive (([string]$rowObj.Disruptive).Trim() -eq 'True') -Text (Get-SelfXString 'Disturb_Warning_Text')
 		If($Disturb_Text) { Write-SelfXLog "Action '$($rowObj.Id)': disturbance hint added to the confirmation." }
@@ -4250,6 +4252,8 @@ Function Open-SelfXRepairFlow
 		$Key = Get-SelfXCardKey $Card
 		# The texts of the group describe the standard script only; another script of the company gets the neutral confirmation.
 		$Group = Get-SelfXRepairTextGroup -HealthId "$($Card.HealthId)" -Remediation "$($Card.Remediation)"
+		# The print queue (example in Health_Config.xml) has the texts of its action: the confirmation must say that all waiting jobs are lost.
+		If("$($Card.Remediation)" -and ("$($Card.Remediation)" -eq $Global:SelfX_PrinterQueueScript)) { $Group = 'Device_PrinterQueue' }
 		If(-not $Group -and "$($Card.Remediation)") { Write-SelfXLog "Repair '$($Card.Property)': no text group for this script; the neutral confirmation is shown." }
 		$Start = $(If($App) { 'AppRetry' } ElseIf($Card.UserRemediation) { 'TwoPart' } Else { 'Repair' })
 		$Flow = New-SelfXFlowRecord -Key $Key -Page 'Status' -Name "$($Card.Property)" -Group $Group -Start $Start -Card $Card
@@ -4269,6 +4273,7 @@ Function Open-SelfXRepairFlow
 					}
 				$Global:SelfX_FreeSpaceScript { $Flow.Special = 'FreeSpace'; $Fallback = [string](Get-SelfXString 'Health_FreeSpace_Confirm' "$($Card.HealthName)") }
 				$Global:SelfX_SearchIndexScript { $Flow.Special = 'SearchIndex'; $Fallback = [string](Get-SelfXString 'Health_SearchIndex_Confirm'); $Yes = [string](Get-SelfXString 'Health_SearchIndex_Button') }
+				$Global:SelfX_PrinterQueueScript { $Flow.Special = 'PrinterQueue' }
 				$Global:SelfX_AppsScript { $Flow.Special = $(If($App) { 'AppRetry' } Else { 'Apps' }) }
 			}
 		If($App)
@@ -4355,6 +4360,9 @@ $Global:SelfX_SignatureScript = 'SelfX_Defender_UpdateSignature.ps1'
 $Global:SelfX_DeviceSlowScript = 'SelfX_Device_DeviceSlow.ps1'
 # Rebuild of the Windows search (row SearchIndex): own button, own confirmation, own texts per exit code; never in "Fix all problems".
 $Global:SelfX_SearchIndexScript = 'SelfX_Search_ResetIndex.ps1'
+# Print queue (action D_Device_PrinterQueue; a company can also use it as a repair): own texts per exit code; deletes the waiting print jobs
+# of all users, so it is never in "Fix all problems".
+$Global:SelfX_PrinterQueueScript = 'SelfX_Printer_ClearQueue.ps1'
 # Text groups of the repairs (Catalog/Plain Fix_<Id>) with the script they describe (Health_Config.xml of the project). Fix_Updates opens
 # a page of the Settings app and has no guided run. Fix_IME belongs to the example repair of the Intune service row (commented out in
 # the delivered Health_Config.xml): a company that turns it on gets these texts and "Not needed any more" when the service is missing.
@@ -5509,7 +5517,7 @@ Function Update-SelfXStatusView
 		# search index and has its own confirmation) are not part of it either.
 		# The list comes from one place (Get-SelfXFixAllConfirm, SelfXFlow.ps1), also for the confirmation.
 		$Global:Health_StatusCards = $Cards
-		$Global:Health_FixAll_Cards = @((Get-SelfXFixAllConfirm -Cards $Cards -Plain @{} -RestartScript $Global:SelfX_RestartScript -SearchIndexScript $Global:SelfX_SearchIndexScript).Cards)
+		$Global:Health_FixAll_Cards = @((Get-SelfXFixAllConfirm -Cards $Cards -Plain @{} -RestartScript $Global:SelfX_RestartScript -SearchIndexScript $Global:SelfX_SearchIndexScript -PrinterQueueScript $Global:SelfX_PrinterQueueScript).Cards)
 		# An open question names the repairs of an older status: when the repairs changed, it is closed (nothing was started) and drawn again.
 		If(Close-SelfXStaleFixAllConfirm -Keys @($Global:Health_FixAll_Cards | ForEach-Object { Get-SelfXCardKey $_ }))
 			{
@@ -5650,7 +5658,7 @@ Function Open-SelfXFixAllConfirm
 				If($Texts.ContainsKey('Loses')) { $Entry['Loses'] = $Texts['Loses'] }
 				$Plain[(Get-SelfXCardKey $Card)] = $Entry
 			}
-		$Model = Get-SelfXFixAllConfirm -Cards @($Global:Health_StatusCards) -Plain $Plain -RestartScript $Global:SelfX_RestartScript -SearchIndexScript $Global:SelfX_SearchIndexScript
+		$Model = Get-SelfXFixAllConfirm -Cards @($Global:Health_StatusCards) -Plain $Plain -RestartScript $Global:SelfX_RestartScript -SearchIndexScript $Global:SelfX_SearchIndexScript -PrinterQueueScript $Global:SelfX_PrinterQueueScript
 		If(-not $Model.Open) { Write-SelfXLog "Fix all problems: no repair to confirm; nothing was opened."; return }
 		If($Global:SelfX_ConfirmKey) { Close-SelfXConfirm -Reason Lose -NoView }
 		$Global:SelfX_FixAllConfirm = [pscustomobject]@{ Model = $Model; Keys = (@($Model.Cards | ForEach-Object { Get-SelfXCardKey $_ }) -join ';') }
