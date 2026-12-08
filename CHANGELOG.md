@@ -124,7 +124,8 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Behoben: Nach einer Deinstallation, die wegen einer Datei in Benutzung mit 1618 endete, endeten jede weitere Deinstallation und jede
   Neuinstallation mit 1. `Uninstall.ps1` löscht `App\SelfXService.exe` jetzt zuletzt; so erkennt der nächste Lauf den Ordner und kann
   fertig werden. Ein Ordner mit anderen Dateien wird weiterhin abgelehnt. Scheitert eine Neuinstallation auf einem solchen Rest, wird
-  daraus kein Dienst eingetragen.
+  daraus kein Dienst eingetragen. Auf einem Gerät mit Windows 11 ausprobiert, mit einer von einem normalen Nutzer offen gehaltenen Datei.
+  Nicht ausprobiert: der neue Versuch über Intune.
 - Getestet mit `Test-InstallBinaries.ps1`, `Test-Uninstall.ps1`, `Test-ExitCodes.ps1`, `Test-Detection.ps1` und `Test-TrayPin.ps1` und auf
   einem Gerät mit Windows 11: der Umzug von 3.1.2, ein gescheiterter und ein abgebrochener Umzug, das Statussymbol, das
   Konfigurationspaket und die Deinstallation. Nicht auf einem Gerät ausprobiert: der Umzug über Intune und Autopilot, von 3.1.0 und 3.1.1

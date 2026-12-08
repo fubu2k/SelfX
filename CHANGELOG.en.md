@@ -118,6 +118,7 @@ workflow checks that tag and `Version.txt` match.
 - Fixed: after an uninstallation that ended with 1618 because a file was in use, every further uninstallation and every new installation
   ended with 1. `Uninstall.ps1` now deletes `App\SelfXService.exe` last, so the next run recognises the folder and can finish. A folder
   with other files is still refused. When a new installation fails on such a rest, no service is registered from it.
+  Tried on a device with Windows 11, with a file held open by a normal user. Not tried: the new attempt through Intune.
 - Tested with `Test-InstallBinaries.ps1`, `Test-Uninstall.ps1`, `Test-ExitCodes.ps1`, `Test-Detection.ps1` and `Test-TrayPin.ps1`, and on
   a device with Windows 11: the move from 3.1.2, a failed and an interrupted move, the status icon, the configuration package and the
   uninstallation. Not tried on a device: the move through Intune and Autopilot, from 3.1.0 and 3.1.1, and on a terminal server.
