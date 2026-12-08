@@ -119,8 +119,14 @@ workflow checks that tag and `Version.txt` match.
   a device with Windows 11: the move from 3.1.2, a failed and an interrupted move, the status icon, the configuration package and the
   uninstallation. Not tried on a device: the move through Intune and Autopilot, from 3.1.0 and 3.1.1, and on a terminal server.
 
-## 3.1.2 (2026-12-07)
+### Service and security
 
+- The service now checks its data folder as strictly as the scripts: when an account other than SYSTEM and the administrators may change
+  `%ProgramData%\SelfXService`, `Logs`, `Cache` or `Inventory`, it writes no log and no status there and starts no health check (event 4004).
+  Before, only a link or a foreign owner counted. SelfX never sets such a right. Rights to read do not matter.
+  If you gave another account write access there, remove it before the update. Tested with `Test-ServicePipe.ps1`; not tried on a device.
+
+## 3.1.2 (2026-12-07)
 This version fixes security findings in the service, the installation, the detection, the uninstallation, the reports and the
 package wizard. They were found and fixed with Claude Security. The section *Service and security* describes the changes.
 

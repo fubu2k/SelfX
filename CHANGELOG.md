@@ -126,8 +126,15 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   Konfigurationspaket und die Deinstallation. Nicht auf einem Gerät ausprobiert: der Umzug über Intune und Autopilot, von 3.1.0 und 3.1.1
   und auf einem Terminalserver.
 
-## 3.1.2 (07.12.2026)
+### Dienst und Sicherheit
 
+- Der Dienst prüft seinen Datenordner jetzt so streng wie die Skripte: Darf ein anderes Konto als SYSTEM und die Administratoren
+  `%ProgramData%\SelfXService`, `Logs`, `Cache` oder `Inventory` ändern, schreibt er dort kein Protokoll und keinen Status und startet keine
+  Zustandsprüfung (Ereignis 4004). Vorher zählten nur ein Link oder ein fremder Besitzer. SelfX setzt ein solches Recht nie. Leserechte
+  spielen keine Rolle. Hast du dort einem anderen Konto Schreibrechte gegeben, entferne sie vor dem Update. Getestet mit
+  `Test-ServicePipe.ps1`; nicht auf einem Gerät ausprobiert.
+
+## 3.1.2 (07.12.2026)
 Diese Version behebt Sicherheitsfunde im Dienst, in der Installation, der Erkennung, der Deinstallation, den Berichten und im
 Paket-Assistenten. Sie wurden mit Claude Security gefunden und behoben. Der Abschnitt *Dienst und Sicherheit* beschreibt die
 Änderungen.

@@ -419,6 +419,8 @@ Notes:
                                               a link; folders, links and other files stay; output only numbers. No change of the pipe or of a request
     3.1.4    2026-12-08  fubu2k               SafeTree /cleanold: (SelfX_Device_FreeSpace.ps1): an entry held with an oplock counts as in use instead of
                                               making the helper wait, and after 240 seconds the rest is kept for the next run
+    3.1.4    2026-12-08  fubu2k               CheckDataFolder also refuses a data folder, Logs, Cache or Inventory that another account may change (same mask
+                                              as Sources\SelfXLog.ps1): no log, cache or health check (R22), event 4004
 */
 
 using System;
