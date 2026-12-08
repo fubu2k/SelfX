@@ -225,9 +225,9 @@ $script:FakeEvents = @(
     (New-FakeEvent -Id 1121 -Time $now.AddMinutes(-7) -Data (New-AsrData -Path 'C:\Program Files\SelfXService\System\Config\x.exe'))
 )
 $r = @(Get-SelfXAsrEvent -SelfXOnly)
-Assert ($r.Count -eq 4 -and @($r | Where-Object { -not $_.InSelfXFolder }).Count -eq 0) '-SelfXOnly keeps the files below ...\SelfX\App\ and ...\SelfX\System\App\ only'
-Assert (@($r | Where-Object { $_.File -match 'System\\App\\Search' }).Count -eq 1) 'a file of the private copy for SYSTEM (...\SelfX\System\App\) counts as a SelfX file'
-Assert (@($r | Where-Object { $_.File -match 'Config|Other' }).Count -eq 0) 'negative: ...\SelfX\Config\, ...\SelfX\System\Config\ and another program folder do not count'
+Assert ($r.Count -eq 4 -and @($r | Where-Object { -not $_.InSelfXFolder }).Count -eq 0) '-SelfXOnly keeps the files below App and System\App of SelfXService and of the former folder SelfX only'
+Assert (@($r | Where-Object { $_.File -match 'System\\App\\Search' }).Count -eq 1) 'a file of the private copy for SYSTEM (...\SelfXService\System\App\) counts as a SelfX file'
+Assert (@($r | Where-Object { $_.File -match 'Config|Other' }).Count -eq 0) 'negative: ...\SelfXService\Config\, ...\SelfXService\System\Config\ and another program folder do not count'
 $r = @(Get-SelfXAsrEvent -MaxEvents 2)
 Assert ($r.Count -eq 2 -and $r[0].Time -gt $r[1].Time) '-MaxEvents limits the output to the newest events'
 $script:FakeEvents = @(1..60 | ForEach-Object { New-FakeEvent -Id 1121 -Time $now.AddMinutes(-$_) -Data (New-AsrData -Path "C:\Tools\f$_.exe") })
