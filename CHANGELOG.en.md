@@ -119,6 +119,11 @@ workflow checks that tag and `Version.txt` match.
   a device with Windows 11: the move from 3.1.2, a failed and an interrupted move, the status icon, the configuration package and the
   uninstallation. Not tried on a device: the move through Intune and Autopilot, from 3.1.0 and 3.1.1, and on a terminal server.
 
+### Programs
+
+- .NET 10.0.16 instead of 10.0.15 (security update of December 2026) in `SelfXService.exe` and `SelfX.exe`. The build needs a .NET SDK
+  with this version, for example 10.0.405.
+
 ## 3.1.2 (2026-12-07)
 
 This version fixes security findings in the service, the installation, the detection, the uninstallation, the reports and the

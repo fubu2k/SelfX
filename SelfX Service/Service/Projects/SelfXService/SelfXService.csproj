@@ -30,6 +30,6 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Microsoft package for ServiceBase (not part of the .NET runtime itself); fixed version. -->
-    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.15" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.16" />
   </ItemGroup>
 </Project>

@@ -126,6 +126,11 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   Konfigurationspaket und die Deinstallation. Nicht auf einem Gerät ausprobiert: der Umzug über Intune und Autopilot, von 3.1.0 und 3.1.1
   und auf einem Terminalserver.
 
+### Programme
+
+- .NET 10.0.16 statt 10.0.15 (Sicherheitsupdate vom Dezember 2026) in `SelfXService.exe` und `SelfX.exe`. Der Build braucht ein .NET
+  SDK mit dieser Version, zum Beispiel 10.0.405.
+
 ## 3.1.2 (07.12.2026)
 
 Diese Version behebt Sicherheitsfunde im Dienst, in der Installation, der Erkennung, der Deinstallation, den Berichten und im
