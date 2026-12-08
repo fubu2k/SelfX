@@ -43,7 +43,7 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Gespeicherte Zeilen mit Servernamen erscheinen nicht mehr, wenn ihre Einstellung ausgeschaltet wurde.
 - Das Ticket nennt diese Server nur als `<server 1>`, `<server 2>`. Bei Laufwerken von SSHFS-Win und Pfaden mit einem `@` hinter dem
   Server zeigt es nur den Buchstaben. SSHFS-Win-Laufwerke spricht SelfX nie an. Der Text für Copilot Chat enthält keine Netzlaufwerke; der Name eines
-  dieser Server in der Beschreibung wird zu `<server n>`. Ein Alltagswort wie `mail` bleibt stehen, wenn ein Server so heißt. Auf einem Terminalserver gibt es Pfade und Prüfung nur für Administratoren mit
+  dieser Server in der Beschreibung wird zu `<server n>`, ein Netzwerkpfad zu `<share>`, auch mit Umlauten im Servernamen. Ein Alltagswort wie `mail` bleibt stehen, wenn ein Server so heißt. Auf einem Terminalserver gibt es Pfade und Prüfung nur für Administratoren mit
   erhöhten Rechten.
 - `SelfXNative.dll` hat einen weiteren Aufruf, `GetDriveRemoteName` (`WNetGetConnectionW`): Er liest Zustand und Pfad eines
   Laufwerksbuchstabens aus Windows. Gebaut mit `Build-SelfXBinaries.ps1` und getestet mit `Test-NativeLoad.ps1`, `Test-ServicePipe.ps1`,

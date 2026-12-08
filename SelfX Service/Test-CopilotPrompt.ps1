@@ -11,7 +11,7 @@
     Name    : Test-CopilotPrompt.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.4
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -22,6 +22,7 @@
     3.1.2    2026-12-07  fubu2k               F5: file servers of the network drives (ServerName) become <server n>, also without a domain
     3.1.3    2026-12-07  fubu2k               F5: the text never holds the network drives or the result of their check, whatever the facts carry
     3.1.4    2026-12-07  fubu2k               F5: everyday words as server names
+    3.1.5    2026-12-08  fubu2k               F5: network paths with umlauts, @ and punctuation
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -254,6 +255,12 @@ foreach ($case in @(
 	@('mail to a.b@fs01.example.org', 'mail to <email>'), @('fs01.other.example and fs01', '<server 2> and <server 1>'), @('fs01.log', '<server 1>.log'),
 	@('no drive here', 'no drive here')
 )) { Assert-Equal (ConvertTo-SelfXCopilotText -Value $case[0] -Context $serverContext) $case[1] "file servers: '$($case[0])'" }
+# The server part of a network path may hold any letter and @; punctuation around the path stays. [char]0xFC = u umlaut.
+$umlautServer = 'b' + [char]0xFC + 'ro-fs01'
+foreach ($case in @(
+	@("\\$umlautServer\daten open", '<share> open'), @("\\$umlautServer", '<share>'), @("H: on $umlautServer", 'H: on <server 1>'), @('\\dav01@SSL\docs open', '<share> open'),
+	@('\\sshfs\bob@fs09\data', '<share>'), @('(\\fs01), \\fs01: gone', '(<share>), <share>: gone'), @('\\?\C:\Users\jdoe\x', '\\?\C:\Users\<user>\x')
+)) { Assert-Equal (ConvertTo-SelfXCopilotText -Value $case[0] -Context @{ ServerName = @($umlautServer) }) $case[1] "network paths: '$($case[0])'" }
 # A server named like an everyday word: the plain word stays, every form of a server is replaced. Any other name is always replaced.
 $wordContext = @{ ServerName = @('mail', 'Office', 'teams.contoso.example', 'zeus') }
 foreach ($case in @(

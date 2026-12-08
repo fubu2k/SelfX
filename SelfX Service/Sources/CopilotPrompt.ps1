@@ -47,7 +47,7 @@
     Name    : CopilotPrompt.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user), functions only
-    Version : 3.1.6
+    Version : 3.1.7
 
     History:
     Version  Date        Author               Change
@@ -68,6 +68,7 @@
     3.1.4    2026-12-05  fubu2k               V1: no VLAN ID in the text for Copilot Chat; it is not passed to a cloud service (the changes of 3.1.3 are taken back)
     3.1.5    2026-12-07  fubu2k               F5: ServerName in the context (file servers of the network drives): also a name without a domain becomes <server n>
     3.1.6    2026-12-07  fubu2k               F5: a file server named like an everyday word (mail, office): the plain word stays, its server form is replaced
+    3.1.7    2026-12-08  fubu2k               F5: <share> also for server names with letters outside A to Z and with @ (server@SSL)
 #>
 
 # The shared rules (IPv4, IPv6, secrets, long tokens) of the report filter; the same folder, so the window and the tests find it.
@@ -165,7 +166,8 @@ function ConvertTo-SelfXCopilotText {
 	$text = Remove-SelfXSecretValues $text
 
 	$text = [regex]::Replace($text, '\b(?:https?|ftp|file)://[^\s<>"'']+', '<url>', $options)
-	$text = [regex]::Replace($text, '\\\\[A-Za-z0-9._$-]+(?:\\[^\s\\<>"|]+)*', '<share>')
+	# The server of a network path: every character up to the next separator (also umlauts and "server@SSL").
+	$text = [regex]::Replace($text, '\\\\[^\s\\/<>"|?*:,;()\[\]'']+(?:\\[^\s\\<>"|]+)*', '<share>')
 	$text = [regex]::Replace($text, '[A-Za-z0-9._%+''-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+', '<email>')
 	$text = [regex]::Replace($text, '\bS-1-\d+(?:-\d+)+\b', '<id>', $options)
 	$text = [regex]::Replace($text, '\b[0-9A-Fa-f]{8}-(?:[0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}\b', '<id>')
