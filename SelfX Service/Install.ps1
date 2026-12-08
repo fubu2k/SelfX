@@ -91,7 +91,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.20
+    Version : 3.1.21
 
     History:
     Version  Date        Author               Change
@@ -224,6 +224,9 @@
     3.1.20   2026-12-08  fubu2k               New folders ProgramFiles\SelfXService and ProgramData\SelfXService. Move from the former folders (until 3.1.2):
                                               the version there is registered again after a failure (layout Former, Restore-SelfXFormerRegistration); at the
                                               end only its own files are removed (Remove-SelfXFormerInstallation); the lock of the former folder is held too
+    3.1.21   2026-12-08  fubu2k               Installation on the rest of an uninstallation that ended with 1618: folders without a file count as empty
+                                              (Test-SelfXInstallFolderTarget); a program to which neither the service nor the entry in Apps & Features points
+                                              is no version to go back to (Test-SelfXUninstallRest), so a failure registers no service from the rest
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -375,7 +378,7 @@ function Test-SelfXInstallFolderTarget {
 	# Install.ps1 moves everything in that folder aside during an update, deletes it at the end and sets the rights of the folder;
 	# Uninstall.ps1 deletes the folder. A wrong value must stop both before any change. The value must be a full path that GetFullPath
 	# leaves as it is (no '.' or '..' segment, no '/', no doubled '\', no device path \\?\ or \\.\); it must not be a drive or share root,
-	# the Windows folder or a folder below it, Program Files, Program Files (x86) or ProgramData. A folder that exists and is not empty
+	# the Windows folder or a folder below it, Program Files, Program Files (x86) or ProgramData. A folder that exists and holds a file or a link
 	# must hold SelfX (App\SelfXService.exe or Config\Tool_Config.xml, or SelfXService.exe or Tool_Config.xml of a version before 3.1.0),
 	# have a work folder of an update next to it, or be the folder that Apps & Features names (RegisteredFolder). Only reads.
 	param(
@@ -406,7 +409,8 @@ function Test-SelfXInstallFolderTarget {
 	{
 		If(Test-Path -LiteralPath ($Full + $Suffix)) { return '' }
 	}
-	Try { $Entries = @(Get-ChildItem -LiteralPath $Full -Force -ErrorAction Stop | Select-Object -First 1) }
+	# Empty folders do not count: the uninstallation can leave them behind while another program has them open. A link counts and is not followed.
+	Try { $Entries = @(Get-ChildItem -LiteralPath $Full -Recurse -Force -ErrorAction Stop | Where-Object { -not $_.PSIsContainer -or ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) } | Select-Object -First 1) }
 	Catch { return "its content cannot be read ($($_.Exception.GetType().Name))" }
 	If($Entries.Count -eq 0) { return '' }
 	return 'the folder exists and holds no installation of SelfX (no App\SelfXService.exe, no Config\Tool_Config.xml, not named in Apps & Features)'
@@ -1496,6 +1500,17 @@ function Get-SelfXInstallLayout {
 	If(Test-Path -LiteralPath (Join-Path $InstallFolder 'App\SelfXService.exe') -PathType Leaf) { return 'Current' }
 	If(Test-Path -LiteralPath (Join-Path $InstallFolder 'SelfXService.exe') -PathType Leaf) { return 'Old' }
 	return 'None'
+}
+
+function Test-SelfXUninstallRest {
+	# Pure: $true for the rest of an uninstallation that ended with 1618. Uninstall.ps1 deletes App\SelfXService.exe last, so the layout is
+	# 'Current', but neither the service (ServicePath, as registered) nor the entry in Apps & Features (RegisteredFolder) points to this folder.
+	# Both can point to the former folder, where an older version runs. The trust anchor says nothing: it belongs to no folder, and a failed
+	# installation leaves it behind. A rest is no version to go back to: after a failure its files come back, but no service of SYSTEM is
+	# registered from them (layout None, or Former for the version in the former folder).
+	param([Parameter(Mandatory = $true)][string]$Layout, [Parameter(Mandatory = $true)][string]$InstallFolder, [string]$ServicePath = '', [string]$RegisteredFolder = '')
+	$Folder = $InstallFolder.TrimEnd('\')
+	return (($Layout -ceq 'Current') -and ($ServicePath.Trim('"') -ine (Join-Path $Folder 'App\SelfXService.exe')) -and ($RegisteredFolder.TrimEnd('\') -ine $Folder))
 }
 
 function Get-SelfXFormerLayout {
@@ -3579,6 +3594,11 @@ Try
 			Mode           = $(If($SavedAnchor) { $SavedAnchor.Mode } Else { '' })
 			Signers        = $(If($SavedAnchor) { @($SavedAnchor.Signers) } Else { @() })
 			DisplayVersion = $SavedVersion
+		}
+		If(Test-SelfXUninstallRest -Layout $Saved.Layout -InstallFolder $InstallFolder -ServicePath "$((Get-SelfXServiceConfig -Name $ServiceName).Path)" -RegisteredFolder "$((Get-ItemProperty -Path $UninstallKey -Name InstallLocation -ErrorAction SilentlyContinue).InstallLocation)")
+		{
+			$Saved.Layout = 'None'
+			Write-Output "'$InstallFolder' holds the rest of an uninstallation that was not finished. It is replaced."
 		}
 		# A new install folder while the version of before still runs in the former one: the way back registers that version again.
 		If($MoveFromFormer -and ($Saved.Layout -ceq 'None')) { $Saved.Layout = Get-SelfXFormerLayout -FormerFolder $FormerInstallFolder -ServiceName $ServiceName }

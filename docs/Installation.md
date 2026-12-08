@@ -332,7 +332,8 @@ Get-ChildItem '.\SelfX Service' -Filter 'Test-*.ps1' | ForEach-Object {
 default name; only plain shortcut files that point to `SelfX.exe` of the install folder), the entry under Apps
 & features, the autostart of the status icon, the status cache and the reports. Open SelfX
 windows and status icons are closed first. If another program keeps a file open, the uninstaller
-tries again for up to 90 seconds.
+tries again for up to 90 seconds. Then it ends with 1618 (try again). `App\SelfXService.exe` stays until every other file is gone, so the
+next run, or a new installation, can finish the work.
 
 - The logs are kept. With `-RemoveLogs`, the contents of `%ProgramData%\SelfXService` are deleted as well; the empty folder stays,
   and only SYSTEM and the administrators can open it.
