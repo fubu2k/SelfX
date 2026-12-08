@@ -17,7 +17,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.13
+    Version : 3.1.14
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -51,6 +51,8 @@
     3.1.12   2026-12-06  fubu2k               F19: -RemoveLogs hands ProgramData\SelfX to /securedata: after the delete (helper missing: one line; replaced
                                               helper: the path and the trusted SIDs; not when the user data could not be removed)
     3.1.13   2026-12-08  fubu2k               Former folders: same functions as Install.ps1, own files only, foreign files, links and rights
+    3.1.14   2026-12-08  fubu2k               Remove-SelfXInstallFolder: a file in use keeps App\SelfXService.exe, the folder is accepted again and the next
+                                              run removes it; foreign content without the program of SelfX is still refused
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -174,11 +176,52 @@ if ($selectNode) {
 }
 Assert-Equal ([regex]::IsMatch($uninstallText, '\$SelfXProcesses = @\(Select-SelfXUninstallProcess -InstallFolder \$InstallFolder -OwnId \$PID -Processes @\(Get-CimInstance')) $true 'Uninstall.ps1 ends the processes chosen by Select-SelfXUninstallProcess'
 
-# The uninstallation removes the whole install folder (both layouts) in one step.
-Assert-Equal $uninstallText.Contains('Remove-Item -LiteralPath $InstallFolder -Recurse -Force') $true 'Both layouts: the whole install folder is removed'
+# The uninstallation removes the whole install folder (both layouts); App\SelfXService.exe goes last (a run that ended with 1618 can be repeated).
+$removeStep = 'Remove-SelfXInstallFolder -Path $InstallFolder'
+Assert-Equal $uninstallText.Contains($removeStep) $true 'Both layouts: the whole install folder is removed'
+Assert-Equal $uninstallText.Contains('Remove-Item -LiteralPath $InstallFolder') $false 'The install folder is deleted only by Remove-SelfXInstallFolder'
+$removeFolderTest = {
+	$temp = Join-Path ([IO.Path]::GetTempPath()) ('SelfX-InstallFolder-' + [guid]::NewGuid().ToString('N'))
+	$folder = Join-Path $temp 'SelfXService'
+	function New-InstallCase([string[]]$Files) {
+		if (Test-Path -LiteralPath $folder) { [IO.Directory]::Delete($folder, $true) }
+		foreach ($file in $Files) { $path = Join-Path $folder $file; [void][IO.Directory]::CreateDirectory((Split-Path -Parent $path)); [IO.File]::WriteAllText($path, 'x') }
+	}
+	function Get-Rest { (@(Get-ChildItem -LiteralPath $folder -Recurse -Force -File -ErrorAction SilentlyContinue | ForEach-Object Name | Sort-Object) -join ',') }
+	$all = 'App\SelfXService.exe', 'App\SelfX.exe', 'App\SelfX.Code.json', 'App\Native\SelfXNative.dll', 'Config\Tool_Config.xml', 'System\App\SelfXService.exe', 'System\Config\Tool_Config.xml'
+	try {
+		New-InstallCase $all
+		Remove-SelfXInstallFolder -Path $folder -Attempts 1 -DelaySeconds 0
+		Assert-Equal (Test-Path -LiteralPath $folder) $false '1618: without a file in use one run removes the whole folder'
+		foreach ($held in 'App\SelfX.Code.json', 'App\Native\SelfXNative.dll', 'System\App\SelfXService.exe') {
+			New-InstallCase $all
+			$lock = [IO.File]::Open((Join-Path $folder $held), 'Open', 'Read', 'Read')
+			try { Remove-SelfXInstallFolder -Path $folder -Attempts 2 -DelaySeconds 0 } finally { $lock.Dispose() }
+			Assert-Equal (Get-Rest) ((@((Split-Path -Leaf $held), 'SelfXService.exe') | Sort-Object) -join ',') "1618: $held in use: only this file and App\SelfXService.exe stay"
+			Assert-Equal (Test-Path -LiteralPath (Join-Path $folder 'App\SelfXService.exe') -PathType Leaf) $true "1618: $held in use: the program with the delete helper stays"
+			Assert-Equal (Test-SelfXInstallFolderTarget -InstallFolder $folder) '' "1618: $held in use: the next run accepts the folder without an entry in Apps & Features"
+			Remove-SelfXInstallFolder -Path $folder -Attempts 1 -DelaySeconds 0
+			Assert-Equal (Test-Path -LiteralPath $folder) $false "1618: $held released: the next run removes the folder"
+		}
+		New-InstallCase $all
+		$lock = [IO.File]::Open((Join-Path $folder 'App\SelfXService.exe'), 'Open', 'Read', 'Read')
+		try { Remove-SelfXInstallFolder -Path $folder -Attempts 1 -DelaySeconds 0 } finally { $lock.Dispose() }
+		Assert-Equal "$(Get-Rest)|$(Test-SelfXInstallFolderTarget -InstallFolder $folder)" 'SelfXService.exe|' '1618: the program itself in use: it stays alone and the folder is accepted'
+		# A folder without App\SelfXService.exe (older layout) is removed as before; its content alone is no reason to accept a folder.
+		New-InstallCase @('App\SelfX.Code.json', 'data.txt')
+		Assert-Equal ((Test-SelfXInstallFolderTarget -InstallFolder $folder) -like '*holds no installation of SelfX*') $true '1618: a folder without the program of SelfX is still refused'
+		Remove-SelfXInstallFolder -Path $folder -Attempts 1 -DelaySeconds 0
+		Assert-Equal (Test-Path -LiteralPath $folder) $false '1618: a folder without App\SelfXService.exe is removed as before'
+		Remove-SelfXInstallFolder -Path $folder -Attempts 1 -DelaySeconds 0
+		Assert-Equal (Test-Path -LiteralPath $folder) $false '1618: a missing folder is no error'
+	} finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
+}
+$removeDefinitions = @('Remove-SelfXInstallFolder', 'Test-SelfXInstallFolderTarget' | ForEach-Object { $functionName = $_; $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $functionName }, $true) } | Where-Object { $_ })
+Assert-Equal $removeDefinitions.Count 2 'Uninstall.ps1 defines Remove-SelfXInstallFolder and Test-SelfXInstallFolderTarget'
+if ($removeDefinitions.Count -eq 2) { foreach ($definition in $removeDefinitions) { . ([scriptblock]::Create($definition.Extent.Text)) }; & $removeFolderTest }
 # R3: the work folders of an interrupted update are removed with the delete helper (no link is followed), before the install folder.
 foreach ($suffix in '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed') { Assert-Equal $uninstallText.Contains("'$suffix'") $true "R3: Uninstall.ps1 removes the work folder $suffix" }
-Assert-Equal ($uninstallText.IndexOf("'.UpdateOld'") -lt $uninstallText.IndexOf('Remove-Item -LiteralPath $InstallFolder -Recurse -Force')) $true 'R3: the work folders are removed before the install folder'
+Assert-Equal ($uninstallText.IndexOf("'.UpdateOld'") -lt $uninstallText.IndexOf($removeStep)) $true 'R3: the work folders are removed before the install folder'
 Assert-Equal ($uninstallText.Contains('$null = @(Remove-SelfXInstallWorkFolder -InstallFolder $InstallFolder -SafeDeleteExe $SafeDeleteExe)')) $true 'R3-R9: Uninstall.ps1 removes the work folders with Remove-SelfXInstallWorkFolder'
 $workDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Remove-SelfXInstallWorkFolder' }, $true)
 Assert-Equal ($null -ne $workDefinition) $true 'R3-R9: Uninstall.ps1 defines Remove-SelfXInstallWorkFolder'
@@ -201,7 +244,7 @@ try {
 	# install folder with the helper is removed. The step of Uninstall.ps1 runs here with a data folder in the temporary folder.
 	Assert-Equal ([regex]::IsMatch($uninstallText, '(?m)^[^#\r\n]*(Remove-Item|\[IO\.(Directory|File)\]::Delete)[^\r\n]*\$DataFolder')) $false '-RemoveLogs: nothing below ProgramData\SelfXService is deleted by path'
 	Assert-Equal ($uninstallText.IndexOf('Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder') -gt 0) $true '-RemoveLogs: ProgramData\SelfXService is deleted by the delete helper'
-	Assert-Equal ($uninstallText.IndexOf('Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder') -lt $uninstallText.IndexOf('Remove-Item -LiteralPath $InstallFolder -Recurse -Force')) $true '-RemoveLogs: ProgramData\SelfXService is deleted before the install folder (with the helper) is removed'
+	Assert-Equal ($uninstallText.IndexOf('Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder') -lt $uninstallText.IndexOf($removeStep)) $true '-RemoveLogs: ProgramData\SelfXService is deleted before the install folder (with the helper) is removed'
 	$removeLogsStep = $ast.Find({ param($node) $node -is [Management.Automation.Language.IfStatementAst] -and $node.Clauses[0].Item1.Extent.Text -eq '$RemoveLogs' -and $node.Extent.Text.Contains('Remove-SelfXTreeSafe') }, $true)
 	$safeDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Remove-SelfXTreeSafe' }, $true)
 	$protectDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Protect-SelfXDataFolder' }, $true)

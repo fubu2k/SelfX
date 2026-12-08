@@ -19,7 +19,8 @@
     folder in use. Per-user settings and caches (HKCU\Software\SelfX,
     LOCALAPPDATA\SelfX) are not removed. The Windows event log SelfX (with its entries) and the source SelfXService are removed;
     a registration of the source in the Application log (older versions) is removed too, its old entries stay there.
-    Install files locked by other programs are retried for up to 90 seconds;
+    Install files locked by other programs are retried for up to 90 seconds (App\SelfXService.exe goes last: while another file is in use it
+    stays, and the next run can finish the removal);
     an empty install folder that is still in use is left behind and
     does not count as failure. A service that is only marked for deletion (still opened by
     another program such as the Services console) does not count as failure either.
@@ -33,7 +34,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.17
+    Version : 3.1.18
 
     History:
     Version  Date        Author               Change
@@ -93,6 +94,9 @@
                                               Inventory\SelfX.Inventory.json there for a data collection rule
     3.1.17   2026-12-08  fubu2k               New folders ProgramFiles\SelfXService and ProgramData\SelfXService; also removes a version in the former
                                               folders, only its own files (Remove-SelfXFormerInstallation); -RemoveLogs also removes the former logs
+    3.1.18   2026-12-08  fubu2k               A run that ended with 1618 can be repeated: App\SelfXService.exe is deleted last (Remove-SelfXInstallFolder), so the
+                                              next run (and Install.ps1) still finds SelfX in the folder and has the delete helper; before, every further
+                                              run ended with 1. Folders without a file count as empty (Test-SelfXInstallFolderTarget)
 #>
 
 [CmdletBinding()]
@@ -204,6 +208,31 @@ function Remove-SelfXInstallWorkFolder
 # not used. -RemoveLogs deletes ProgramData\SelfXService even when the run ends with 1618, so before the retry a standard user can create
 # ProgramData\SelfXService\Logs (owned by that user) and turn it into a link: the transcript of SYSTEM would follow it. Same rule as
 # Test-SelfXDetectionLogFolder in Detection.ps1.
+function Remove-SelfXInstallFolder
+{
+	# Deletes the install folder; what another program holds open is tried again (Attempts, DelaySeconds). App\SelfXService.exe goes last, only
+	# when no other file is left: it is the mark by which Test-SelfXInstallFolderTarget accepts the folder (the entry in Apps & Features is gone
+	# by then) and the delete helper that the next run needs. Without it a run that ended with 1618 could never be repeated.
+	# The folder is below Program Files, where only administrators can create links. Never throws; the caller looks at what is left.
+	param([Parameter(Mandatory = $true)][string]$Path, [int]$Attempts = 45, [int]$DelaySeconds = 2)
+	$App = Join-Path $Path 'App'
+	For($Attempt = 1; ($Attempt -le $Attempts) -and (Test-Path -LiteralPath $Path); $Attempt++)
+	{
+		$AppItem = Get-Item -LiteralPath $App -Force -ErrorAction SilentlyContinue
+		$OthersLeft = $false
+		If($AppItem -and -not ($AppItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -and (Test-Path -LiteralPath (Join-Path $App 'SelfXService.exe') -PathType Leaf))
+		{
+			$Others = @(Get-ChildItem -LiteralPath $Path -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'App' })
+			$Others += @(Get-ChildItem -LiteralPath $App -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'SelfXService.exe' })
+			ForEach($Item in $Others) { Remove-Item -LiteralPath $Item.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+			# One file is the program itself.
+			$OthersLeft = @(Get-ChildItem -LiteralPath $Path -Recurse -Force -File -ErrorAction SilentlyContinue).Count -gt 1
+		}
+		If(-not $OthersLeft) { Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction SilentlyContinue }
+		If((Test-Path -LiteralPath $Path) -and ($Attempt -lt $Attempts)) { Start-Sleep -Seconds $DelaySeconds }
+	}
+}
+
 function Test-SelfXUninstallLogFolder
 {
 	param([Parameter(Mandatory = $true)][string]$Path)
@@ -335,7 +364,7 @@ function Test-SelfXInstallFolderTarget {
 	# Install.ps1 moves everything in that folder aside during an update, deletes it at the end and sets the rights of the folder;
 	# Uninstall.ps1 deletes the folder. A wrong value must stop both before any change. The value must be a full path that GetFullPath
 	# leaves as it is (no '.' or '..' segment, no '/', no doubled '\', no device path \\?\ or \\.\); it must not be a drive or share root,
-	# the Windows folder or a folder below it, Program Files, Program Files (x86) or ProgramData. A folder that exists and is not empty
+	# the Windows folder or a folder below it, Program Files, Program Files (x86) or ProgramData. A folder that exists and holds a file or a link
 	# must hold SelfX (App\SelfXService.exe or Config\Tool_Config.xml, or SelfXService.exe or Tool_Config.xml of a version before 3.1.0),
 	# have a work folder of an update next to it, or be the folder that Apps & Features names (RegisteredFolder). Only reads.
 	param(
@@ -366,7 +395,8 @@ function Test-SelfXInstallFolderTarget {
 	{
 		If(Test-Path -LiteralPath ($Full + $Suffix)) { return '' }
 	}
-	Try { $Entries = @(Get-ChildItem -LiteralPath $Full -Force -ErrorAction Stop | Select-Object -First 1) }
+	# Empty folders do not count: the uninstallation can leave them behind while another program has them open. A link counts and is not followed.
+	Try { $Entries = @(Get-ChildItem -LiteralPath $Full -Recurse -Force -ErrorAction Stop | Where-Object { -not $_.PSIsContainer -or ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) } | Select-Object -First 1) }
 	Catch { return "its content cannot be read ($($_.Exception.GetType().Name))" }
 	If($Entries.Count -eq 0) { return '' }
 	return 'the folder exists and holds no installation of SelfX (no App\SelfXService.exe, no Config\Tool_Config.xml, not named in Apps & Features)'
@@ -912,11 +942,7 @@ $FormerLeft = $RemoveFormer -and (Test-SelfXFormerLeft -Folder $FormerInstallFol
 
 # Other programs (e.g. an Explorer window) can still lock the folder or single files, so removal is retried
 # for up to 90 seconds.
-For($Attempt = 1; ($Attempt -le 45) -and (Test-Path -LiteralPath $InstallFolder); $Attempt++)
-{
-	Remove-Item -LiteralPath $InstallFolder -Recurse -Force -ErrorAction SilentlyContinue
-	If(Test-Path -LiteralPath $InstallFolder) { Start-Sleep -Seconds 2 }
-}
+Remove-SelfXInstallFolder -Path $InstallFolder
 $RemainingFiles = @(Get-ChildItem -LiteralPath $InstallFolder -Recurse -Force -File -ErrorAction SilentlyContinue)
 If((Test-Path -LiteralPath $InstallFolder) -and ($RemainingFiles.Count -eq 0))
 {

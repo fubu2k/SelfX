@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.22
+    Version : 3.1.23
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -123,6 +123,7 @@
                                               created again (PipeName gone), a failed check stops; called once after the diagnostics key, not in -ConfigOnly
     3.1.21   2026-12-08  fubu2k               SELFX_TEST_TRACE (CI): every check with the seconds since the start, so a run stopped at its time limit shows where
     3.1.22   2026-12-08  fubu2k               Move from the former folders: layout Former, way back, removal of own files only, foreign files stay
+    3.1.23   2026-12-08  fubu2k               Rest of an uninstallation that ended with 1618: empty folders are accepted, a link is not; Test-SelfXUninstallRest
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -857,6 +858,8 @@ exit 5
 		}
 		$markFolder = Join-Path $n3Root 'mark-is-folder'
 		New-Item -ItemType Directory -Path (Join-Path $markFolder 'App\SelfXService.exe') -Force | Out-Null
+		Assert-Equal (& $targetCheck $markFolder) '' 'P7-N3: a folder that holds only empty folders is accepted (rest of an uninstallation)'
+		Set-Content -LiteralPath (Join-Path $markFolder 'App\data.txt') -Value 'x'
 		Assert-Equal ((& $targetCheck $markFolder) -like '*holds no installation of SelfX*') $true 'P7-N3: App\SelfXService.exe as a folder is no mark'
 		foreach ($suffix in '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed', '.ConfigStage', '.ConfigOld') {
 			$folder = Join-Path $n3Root ('work' + $suffix.Replace('.', '-'))
@@ -864,6 +867,25 @@ exit 5
 			Set-Content -LiteralPath (Join-Path $folder 'data.txt') -Value 'x'
 			New-Item -ItemType Directory -Path ($folder + $suffix) -Force | Out-Null
 			Assert-Equal (& $targetCheck $folder) '' "P7-N3: a folder with the work folder $suffix next to it is accepted (interrupted update)"
+		}
+		$linkFolder = Join-Path $n3Root 'with-link'
+		New-Item -ItemType Directory -Path $linkFolder -Force | Out-Null
+		New-Item -ItemType Junction -Path (Join-Path $linkFolder 'App') -Value $empty | Out-Null
+		try { Assert-Equal ((& $targetCheck $linkFolder) -like '*holds no installation of SelfX*') $true 'P7-N3: a link to an empty folder is not an empty folder' }
+		finally { [IO.Directory]::Delete((Join-Path $linkFolder 'App')) }
+		$restDefinition = $p7Trees[(Join-Path $PSScriptRoot 'Install.ps1')].Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Test-SelfXUninstallRest' }, $true)
+		Assert-Equal ($null -ne $restDefinition) $true 'Install.ps1 defines Test-SelfXUninstallRest'
+		if ($restDefinition) {
+			. ([scriptblock]::Create($restDefinition.Extent.Text))
+			foreach ($case in @(
+				@('Current', $false, $false, '', $true, 'program without anchor, service and entry: rest of an uninstallation'),
+				@('Current', $true, $false, '', $false, 'an anchor: an installation to go back to'),
+				@('Current', $false, $true, '', $false, 'a service: an installation to go back to'),
+				@('Current', $false, $false, '3.1.3', $false, 'an entry in Apps & Features: an installation to go back to'),
+				@('None', $false, $false, '', $false, 'no program: nothing to change'),
+				@('Old', $false, $false, '', $false, 'the old layout is not touched'))) {
+				Assert-Equal (Test-SelfXUninstallRest -Layout $case[0] -HasAnchor $case[1] -HasService $case[2] -DisplayVersion $case[3]) $case[4] "Rest of an uninstallation: $($case[5])"
+			}
 		}
 		$file = Join-Path $n3Root 'a-file'
 		Set-Content -LiteralPath $file -Value 'x'

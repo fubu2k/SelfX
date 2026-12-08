@@ -343,7 +343,8 @@ Get-ChildItem '.\SelfX Service' -Filter 'Test-*.ps1' | ForEach-Object {
 Standardname; nur einfache Verknüpfungsdateien, die auf `SelfX.exe` im Installationsordner zeigen), den Eintrag
 unter Apps & Features, den Autostart des Statussymbols, den Status-Cache und die Berichte.
 Offene SelfX-Fenster und Statussymbole werden vorher geschlossen. Hält ein anderes
-Programm eine Datei offen, versucht der Deinstaller es bis zu 90 Sekunden lang erneut.
+Programm eine Datei offen, versucht der Deinstaller es bis zu 90 Sekunden lang erneut. Danach endet er mit 1618 (erneut versuchen).
+`App\SelfXService.exe` bleibt, bis jede andere Datei weg ist; so kann der nächste Lauf oder eine Neuinstallation die Arbeit beenden.
 
 - Die Protokolle bleiben erhalten. Mit `-RemoveLogs` wird auch der Inhalt von `%ProgramData%\SelfXService`
   gelöscht; der leere Ordner bleibt, und nur SYSTEM und die Administratoren können ihn öffnen.
