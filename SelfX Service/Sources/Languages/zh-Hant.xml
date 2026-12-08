@@ -65,6 +65,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
+	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -484,6 +485,8 @@
 		<Flow_Chain_Microsoft_Text>管理此裝置的 Microsoft 服務。</Flow_Chain_Microsoft_Text>
 		<Flow_Chain_Company>公司</Flow_Chain_Company>
 		<Flow_Chain_Company_Text>公司網路，無論是在現場還是透過 VPN。</Flow_Chain_Company_Text>
+		<Flow_Chain_Drives>網路磁碟機</Flow_Chain_Drives>
+		<Flow_Chain_Drives_Text>存放您的網路磁碟機檔案的伺服器。</Flow_Chain_Drives_Text>
 		<Flow_Chain_State_OK>可以連線</Flow_Chain_State_OK>
 		<Flow_Chain_State_Pending>部分可以連線</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>無法連線</Flow_Chain_State_Error>
@@ -543,6 +546,9 @@
 		<Proxy_Script>自動設定指令碼</Proxy_Script>
 		<Network_Drives>網路磁碟機</Network_Drives>
 		<Network_Drives_None>無</Network_Drives_None>
+		<Network_Drives_Disconnected>{0}（未連線）</Network_Drives_Disconnected>
+		<Latency_Drive>{0} 的檔案伺服器</Latency_Drive>
+		<Latency_Dfs>未檢查（公司路徑，其背後的檔案伺服器不明）</Latency_Dfs>
 		<Latency_Gateway>延遲：預設閘道器</Latency_Gateway>
 		<Latency_Dns>DNS 查詢：{0}</Latency_Dns>
 		<Latency_Connection>連線：{0}</Latency_Connection>
@@ -553,6 +559,7 @@
 		<Check_Internet>Internet</Check_Internet>
 		<Check_Microsoft>Microsoft 服務（Intune、Entra ID）</Check_Microsoft>
 		<Check_Company>公司網路</Check_Company>
+		<Check_Drives>網路磁碟機（檔案伺服器）</Check_Drives>
 		<Check_Result>連線結果</Check_Result>
 		<Check_State_Ok>可連線（{0}/{1}）</Check_State_Ok>
 		<Check_State_Partial>部分可連線（{0}/{1}）</Check_State_Partial>
@@ -563,6 +570,7 @@
 		<Verdict_MicrosoftDown>Internet 正常，但無法連線至用於管理此裝置的 Microsoft 服務。</Verdict_MicrosoftDown>
 		<Verdict_CompanyVpn>Internet 正常，但無法連線至公司網路：請檢查 VPN。</Verdict_CompanyVpn>
 		<Verdict_CompanyIntranet>Internet 正常，但無法連線至公司網路：請檢查您所在位置的網路連線。</Verdict_CompanyIntranet>
+		<Verdict_DrivesDown>Internet 正常，但無法連線至您的網路磁碟機所在的伺服器。請檢查 VPN 或您所在位置的網路連線。如果沒有幫助，請聯絡支援人員。</Verdict_DrivesDown>
 		<Verdict_Partial>大多數連線正常，但部分目標無法連線。</Verdict_Partial>
 		<Verdict_AllOk>全部可以連線。</Verdict_AllOk>
 		<Verdict_NoData>沒有可測量的內容。</Verdict_NoData>

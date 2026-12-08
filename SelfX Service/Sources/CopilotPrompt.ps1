@@ -40,13 +40,14 @@
       Actions          array of @{ Id='D_Teams_SoundCuts'; Result='Success|Failed'; ExitCode=0 }   (last 5)
     Context (hashtable, optional): ComputerName, UserName, DomainName (text or array of texts) of this device;
     they are replaced wherever they appear in a text. A domain name equal to the computer name (a workgroup PC: USERDOMAIN is the
-    computer name) is no domain: it is replaced as the device.
+    computer name) is no domain: it is replaced as the device. ServerName (text or array): file servers of the network drives; the
+    name and its first part become <server n>, the same number for both.
 
 .NOTES
     Name    : CopilotPrompt.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user), functions only
-    Version : 3.1.4
+    Version : 3.1.7
 
     History:
     Version  Date        Author               Change
@@ -65,6 +66,9 @@
     3.1.2    2026-12-03  fubu2k               R2: the IPv4, IPv6 and secret rules moved unchanged to SelfXPrivacy.ps1 (one basis with the report filter); this file loads it
     3.1.3    2026-12-05  fubu2k               V1: fact VlanId in the line "Network:" ("VLAN 10"): only integers from 1 to 4094 pass, at most 8, sorted; nothing else is taken
     3.1.4    2026-12-05  fubu2k               V1: no VLAN ID in the text for Copilot Chat; it is not passed to a cloud service (the changes of 3.1.3 are taken back)
+    3.1.5    2026-12-07  fubu2k               F5: ServerName in the context (file servers of the network drives): also a name without a domain becomes <server n>
+    3.1.6    2026-12-07  fubu2k               F5: a file server named like an everyday word (mail, office): the plain word stays, its server form is replaced
+    3.1.7    2026-12-08  fubu2k               F5: <share> also for server names with letters outside A to Z and with @ (server@SSL)
 #>
 
 # The shared rules (IPv4, IPv6, secrets, long tokens) of the report filter; the same folder, so the window and the tests find it.
@@ -85,6 +89,44 @@ function Get-SelfXCopilotHostPlaceholder {
 		$Script:SelfXCopilotMap[$key] = '<server {0}>' -f ($Script:SelfXCopilotMap.Count + 1)
 	}
 	return $Script:SelfXCopilotMap[$key]
+}
+
+# Everyday words that are also common names of servers. As a plain word they say nothing about the company, and replacing them would make
+# the description of the user unreadable. Every other server name is always replaced. Only general words belong here.
+$Script:SelfXCopilotCommonWords = @('mail', 'email', 'e-mail', 'exchange', 'outlook', 'office', 'word', 'excel', 'teams', 'onedrive', 'sharepoint',
+	'intranet', 'internet', 'portal', 'server', 'fileserver', 'dateiserver', 'file', 'files', 'datei', 'dateien', 'data', 'daten', 'share', 'shares',
+	'freigabe', 'public', 'home', 'user', 'users', 'backup', 'archive', 'archiv', 'print', 'printer', 'drucker', 'druck', 'scan', 'scanner',
+	'cloud', 'nas', 'storage', 'network', 'netzwerk', 'vpn', 'web', 'app', 'apps', 'software', 'windows', 'drive', 'laufwerk', 'project',
+	'projects', 'projekt', 'projekte', 'team', 'group', 'gruppe', 'test', 'support', 'help', 'hilfe')
+
+function Get-SelfXCopilotServerNames {
+	# The texts to look for (Name) and the server they stand for (Server): each server and the first part of a name with a domain ("fs01" of
+	# "fs01.example.org"), longest first, each once, without the names of this device, user and domain.
+	param([object[]]$Servers = @(), [string[]]$OwnNames = @(), [string[]]$ComputerNames = @())
+	$names = [ordered]@{}
+	foreach ($server in @($Servers | ForEach-Object { "$_".Trim() } | Where-Object { $_.Length -ge 2 })) {
+		$first = $server.Split('.')[0]
+		if ($ComputerNames -contains $first) { continue }
+		foreach ($name in @($server, $(if ($first -match '[^0-9]') { $first }))) {
+			if ("$name".Length -ge 2 -and $OwnNames -notcontains $name -and -not $names.Contains($name)) { $names[$name] = $server }
+		}
+	}
+	return @($names.Keys | Sort-Object { $_.Length } -Descending | ForEach-Object { [pscustomobject]@{ Name = $_; Server = $names[$_] } })
+}
+
+function Protect-SelfXCopilotServerText {
+	# Replaces the names by <server n>. Without -Anywhere a name that goes on with a dot stays for the rule of the host names
+	# ("fs01.other.example" is another server). "<" in front keeps a placeholder as it is.
+	param([string]$Text, [object[]]$Names = @(), [switch]$Anywhere)
+	$options = [System.Text.RegularExpressions.RegexOptions]::IgnoreCase
+	foreach ($entry in @($Names | Where-Object { $_ })) {
+		$escaped = [regex]::Escape($entry.Name)
+		# An everyday word only in the form of a server: with a port ("mail:445") or after "//". "\\mail" and "mail.example.org" have their own rules.
+		if ($Script:SelfXCopilotCommonWords -contains $entry.Name) { $pattern = '(?<![A-Za-z0-9<])' + $escaped + '(?=:[0-9]{1,5}(?![0-9]))|(?<=//)' + $escaped + '(?![A-Za-z0-9])' }
+		else { $pattern = '(?<![A-Za-z0-9<])' + $escaped + $(if ($Anywhere) { '(?![A-Za-z0-9])' } else { '(?![A-Za-z0-9]|\.[A-Za-z0-9])' }) }
+		if ([regex]::IsMatch($Text, $pattern, $options)) { $Text = [regex]::Replace($Text, $pattern, (Get-SelfXCopilotHostPlaceholder $entry.Server), $options) }
+	}
+	return $Text
 }
 
 function ConvertTo-SelfXCopilotText {
@@ -124,7 +166,8 @@ function ConvertTo-SelfXCopilotText {
 	$text = Remove-SelfXSecretValues $text
 
 	$text = [regex]::Replace($text, '\b(?:https?|ftp|file)://[^\s<>"'']+', '<url>', $options)
-	$text = [regex]::Replace($text, '\\\\[A-Za-z0-9._$-]+(?:\\[^\s\\<>"|]+)*', '<share>')
+	# The server of a network path: every character up to the next separator (also umlauts and "server@SSL").
+	$text = [regex]::Replace($text, '\\\\[^\s\\/<>"|?*:,;()\[\]'']+(?:\\[^\s\\<>"|]+)*', '<share>')
 	$text = [regex]::Replace($text, '[A-Za-z0-9._%+''-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+', '<email>')
 	$text = [regex]::Replace($text, '\bS-1-\d+(?:-\d+)+\b', '<id>', $options)
 	$text = [regex]::Replace($text, '\b[0-9A-Fa-f]{8}-(?:[0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}\b', '<id>')
@@ -132,6 +175,12 @@ function ConvertTo-SelfXCopilotText {
 	$text = Protect-SelfXIPv4Text $text
 	$text = Protect-SelfXIPv6Text $text
 	$text = [regex]::Replace($text, '(?<=\b[A-Za-z]:\\Users\\)[^\\\s]+', '<user>', $options)
+
+	# File servers of the network drives before the host names and the names of device, user and domain, so a name such as
+	# "CONTOSO-FS01" is replaced as a whole. A name that is the one of this device, user or domain stays for the steps below.
+	$ownNames = @(@($computerNames) + @($effective.DomainName) + @($Context.UserName) | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+	$serverNames = Get-SelfXCopilotServerNames -Servers $Context.ServerName -OwnNames $ownNames -ComputerNames $computerNames
+	$text = Protect-SelfXCopilotServerText -Text $text -Names $serverNames
 
 	# Host names (at least one dot, letters-only last label). Versions, file names and Microsoft names stay.
 	# The domain of this device and the full name of this device get their own placeholders.
@@ -157,6 +206,9 @@ function ConvertTo-SelfXCopilotText {
 	foreach ($item in ($names | Sort-Object { $_.Name.Length } -Descending)) {
 		$text = [regex]::Replace($text, '(?<![A-Za-z0-9])' + [regex]::Escape($item.Name) + '(?![A-Za-z0-9])', $item.Token, $options)
 	}
+
+	# Second look for the file servers: a name in front of a file extension ("fs01.log") or next to another placeholder.
+	$text = Protect-SelfXCopilotServerText -Text $text -Names $serverNames -Anywhere
 
 	# Long keys and tokens without a key name last, after GUIDs and SIDs got their placeholders.
 	$text = Remove-SelfXLongTokens $text

@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.38
+    Version : 3.1.40
 
     History:
     Version  Date        Author               Change
@@ -341,6 +341,9 @@
     3.1.38   2026-12-07  fubu2k               F3: no Teams chat in the help window any more; a value in Support_Teams is ignored (one warning at the start).
                                               New row "Support agent" (Support_Agent: ID of an agent in Microsoft 365 Copilot, off by default, never
                                               on a terminal server): SelfX opens the agent and sends nothing; log lines without ID and link
+    3.1.39   2026-12-07  fubu2k               F5: network drives with their path (SystemInfo_Drive_Paths), optional stage of the connection chain; the ticket and the text for
+                                              Copilot Chat name the file servers as <server n>
+    3.1.40   2026-12-07  fubu2k               F5: cached rows with the name of a file server are shown only while their setting is on
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -724,6 +727,7 @@ $Service_OtherSessions_Text = Get-SelfXString 'Service_OtherSessions_Text'
 $Global:SysInfo_Texts = Get-SelfXSystemInfoTexts
 $SysInfo_Test_Host = Get-SelfXText "SystemInfo_Internet_Test_Host" "www.msftconnecttest.com"
 $SysInfo_Test_Port = [int](Get-SelfXText "SystemInfo_Internet_Test_Port" "80")
+$SysInfo_Drive_Paths = ((Get-SelfXText "SystemInfo_Drive_Paths" "False") -eq "True")
 
 # Icons (Segoe Fluent Icons / Segoe MDL2 Assets) of the categories, status checks and information sections
 $Global:SelfX_CategoryGlyphs = @{ Teams = 0xE8BD; Office = 0xE8A5; OneDrive = 0xE753; Outlook = 0xE715; Device = 0xE7F4; Intune = 0xE821; Browser = 0xE774; Store = 0xE719 }
@@ -1973,7 +1977,7 @@ __SPIN_INFO__
             <!-- 4 pixels for the focus ring of the first tool tile of a row (the ScrollViewer cuts at its edge); same alignment as before. -->
             <ScrollViewer Grid.Row="1" Grid.RowSpan="2" VerticalScrollBarVisibility="Auto" Margin="-4,0,0,0">
               <StackPanel Margin="4,0,0,0">
-                <!-- Connection check as a chain Local -> Internet -> Microsoft -> Company (Get-SelfXConnectionChain), only when the check ran.
+                <!-- Connection check as a chain Local -> Internet -> Microsoft -> Company, optionally -> network drives (Get-SelfXConnectionChain), only when the check ran.
                      Each stage with symbol, word and a sentence; the verdict as a sentence. "Check again" collects the information again. -->
                 <Border Name="Chain_Card" Style="{StaticResource Card}" Padding="20,16" Margin="0,0,12,14" Visibility="Collapsed">
                   <StackPanel>
@@ -5787,7 +5791,10 @@ $Status_Refresh_Timer.Add_Tick({
 $Global:SysInfo_Items = @()
 $Global:SysInfo_Collecting = $False
 $Global:SysInfo_CachedAt = $null
-$SysInfo_Cache = Read-SelfXSystemInfoCache -Culture $SelfX_UI_Language.Culture
+# The cache can be older than a change of the package or of the policy: rows with server names only when their setting is on now.
+$SysInfo_Cache_Check = Invoke-SelfXSafe { Read-SelfXNetworkTestConfig -Path (Get-SelfXConfigPath -Name 'Network_Test_Config.xml' -CodeRoot $Current_Folder) }
+$SysInfo_Cache = Read-SelfXSystemInfoCache -Culture $SelfX_UI_Language.Culture -DrivePaths ([bool]($Global:SelfX_View.ServerRows -and $SysInfo_Drive_Paths)) `
+	-DriveCheckNames ([bool]($Global:SelfX_View.ServerRows -and $SysInfo_Cache_Check -and $SysInfo_Cache_Check.Enabled -and $SysInfo_Cache_Check.Drives -and $SysInfo_Cache_Check.HostNames))
 If($SysInfo_Cache) { $Global:SysInfo_Items = @($SysInfo_Cache.Items); $Global:SysInfo_CachedAt = $SysInfo_Cache.CollectedAt }
 
 # One card per category, in the order of the collector.
@@ -5795,7 +5802,7 @@ If($SysInfo_Cache) { $Global:SysInfo_Items = @($SysInfo_Cache.Items); $Global:Sy
 Function Update-SelfXConnectionChain
 	{
 		$Labels = @{ Result = [string](Get-SelfXInfoText 'Check_Result') }
-		foreach($Group in 'Local', 'Internet', 'Microsoft', 'Company') { $Labels[$Group] = [string](Get-SelfXInfoText "Check_$Group") }
+		foreach($Group in 'Local', 'Internet', 'Microsoft', 'Company', 'Drives') { $Labels[$Group] = [string](Get-SelfXInfoText "Check_$Group") }
 		$Chain = Get-SelfXConnectionChain -Items @($Global:SysInfo_Items) -Labels $Labels
 		If(-not $Chain) { $Chain_Card.Visibility = 'Collapsed'; return }
 		$Look = @{ OK = @(0xE73E, 'OkFg', 'Flow_Chain_State_OK'); Pending = @(0xE7BA, 'WarnFg', 'Flow_Chain_State_Pending'); Error = @(0xEA39, 'ErrFg', 'Flow_Chain_State_Error'); None = @(0xE9CE, 'NeutralFg', 'Flow_Chain_State_None') }
@@ -5867,8 +5874,8 @@ Function Start-SysInfoCollection
 		Set-SysInfoBusy $True
 		$Global:SysInfo_PS = [PowerShell]::Create()
 		[void]$Global:SysInfo_PS.AddScript($Global:SysInfo_Script).AddStatement().AddScript(
-			'param($TestHost, $TestPort, $Text, $Culture, $NetworkConfig, $TerminalServer, $ServerRows) $Items = @(Get-SelfXSystemInfo -InternetTestHost $TestHost -InternetTestPort $TestPort -Text $Text -NetworkTestConfigPath $NetworkConfig -TerminalServer:$TerminalServer -ServerRows $ServerRows); try { Save-SelfXSystemInfoCache -Items $Items -Culture $Culture } catch { Write-Warning (''System information not saved in the cache of the user ('' + $_.Exception.GetType().Name + '').'') }; $Items'
-		).AddArgument($SysInfo_Test_Host).AddArgument($SysInfo_Test_Port).AddArgument($Global:SysInfo_Texts).AddArgument($SelfX_UI_Language.Culture).AddArgument((Get-SelfXConfigPath -Name 'Network_Test_Config.xml' -CodeRoot $Current_Folder)).AddArgument([bool]$Global:SelfX_View.TerminalServer).AddArgument([bool]$Global:SelfX_View.ServerRows)
+			'param($TestHost, $TestPort, $Text, $Culture, $NetworkConfig, $TerminalServer, $ServerRows, $DrivePaths) $Items = @(Get-SelfXSystemInfo -InternetTestHost $TestHost -InternetTestPort $TestPort -Text $Text -NetworkTestConfigPath $NetworkConfig -TerminalServer:$TerminalServer -ServerRows $ServerRows -DrivePaths $DrivePaths); try { Save-SelfXSystemInfoCache -Items $Items -Culture $Culture } catch { Write-Warning (''System information not saved in the cache of the user ('' + $_.Exception.GetType().Name + '').'') }; $Items'
+		).AddArgument($SysInfo_Test_Host).AddArgument($SysInfo_Test_Port).AddArgument($Global:SysInfo_Texts).AddArgument($SelfX_UI_Language.Culture).AddArgument((Get-SelfXConfigPath -Name 'Network_Test_Config.xml' -CodeRoot $Current_Folder)).AddArgument([bool]$Global:SelfX_View.TerminalServer).AddArgument([bool]$Global:SelfX_View.ServerRows).AddArgument([bool]$SysInfo_Drive_Paths)
 		$Global:SysInfo_Handle = $Global:SysInfo_PS.BeginInvoke()
 		$SysInfo_Timer.Start()
 	}
@@ -6030,7 +6037,7 @@ Function Show-SelfXTicketDialog
 			Try
 				{
 					$Items = @(Get-SelfXReportItems)
-					$Info_Text = If($Items.Count) { ConvertTo-SelfXSystemInfoText -Items $Items } Else { Get-SelfXString 'Ticket_No_Info_Text' }
+					$Info_Text = If($Items.Count) { ConvertTo-SelfXSystemInfoText -Items $Items -ForTicket } Else { Get-SelfXString 'Ticket_No_Info_Text' }
 					$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'Ticket_Kind_Text') -DeviceName $env:COMPUTERNAME -Unit $Global:SelfX_TicketTarget.Unit -RoutingSource $Global:SelfX_TicketTarget.Source -GroupTag $Global:SelfX_TicketTarget.GroupTag -Category $Global:SelfX_TicketTarget.Category -SubjectAssignment "$($Global:SelfX_TicketTarget.Assignment)" -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -RunId $Global:SelfX_TicketRun.RunId -RunActionName $Global:SelfX_TicketRun.Name -Texts (Get-SelfXTicketTexts) -Culture "$($SelfX_UI_Language.Culture)" -UserText $Dlg.FindName('TicketText').Text -DeviceInfoText $Info_Text -CopilotTried:([bool]($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible' -and $Dlg.FindName('TicketCopilotTried').IsChecked))
 					$Result.Text = (Invoke-SelfXTicketSend -Ticket $Ticket -Rows $Items.Count).Text
 					If($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible') { Write-SelfXLog "Ticket from Copilot Chat: note set: $([bool]$Dlg.FindName('TicketCopilotTried').IsChecked)" }
@@ -6104,7 +6111,9 @@ Function Update-SelfXCopilotPreview
 		Try
 			{
 				$Facts = Get-SelfXCopilotFacts -HealthItems @($Global:Health_Items) -SelfXVersion "$Tool_Version" -Language "$($SelfX_UI_Language.Culture)" -IncludeAppNames $Copilot_AppNames -TerminalServer ([bool]$Global:SelfX_View.TerminalServer) -ServerFacts ([bool]$Global:SelfX_View.ServerRows)
-				$Context = @{ ComputerName = $env:COMPUTERNAME; UserName = $env:USERNAME; DomainName = @($env:USERDOMAIN, $env:USERDNSDOMAIN) }
+				# The file servers of the network drives (drive list of Windows): a name in the description or a status detail becomes <server n>.
+				$Drive_Servers = @(Get-SelfXDriveHostNames @(Get-SelfXNetworkDrives -Paths))
+				$Context = @{ ComputerName = $env:COMPUTERNAME; UserName = $env:USERNAME; DomainName = @($env:USERDOMAIN, $env:USERDNSDOMAIN); ServerName = $Drive_Servers }
 				$Template = Get-SelfXString $(If($Copilot_Audience -eq 'Admin') { 'Copilot_Prompt_Admin' } Else { 'Copilot_Prompt_User' })
 				$Prompt = New-SelfXCopilotPrompt -Facts $Facts -Description $Dlg.FindName('CopilotText').Text -Context $Context -Audience $Copilot_Audience -Language "$($SelfX_UI_Language.Culture)" -IncludeAppNames $Copilot_AppNames -Template $Template
 				$Dlg.FindName('CopilotPreview').Text = $Prompt

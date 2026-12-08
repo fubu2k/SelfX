@@ -35,7 +35,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.25.3
+    Version : 1.25.4
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -115,6 +115,7 @@
     1.25.2   2026-12-04  fubu2k               R4: page Support: question ShowSupportPhone (phone numbers in the help window)
     1.25.3   2026-12-07  fubu2k               F3: page Support: question SupportAgent (kind agent) instead of SupportTeams; an empty
                                               SupportTeams of an earlier answer file is skipped
+    1.25.4   2026-12-07  fubu2k               F5: page Connection check: questions NetworkDrives and NetworkDrivePaths
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -187,7 +188,7 @@ $script:WizardGuiPages = @(
     [pscustomobject]@{ Id = 'support'; Questions = @('SupportMail', 'TerminalServerSupportMail', 'SupportPhone', 'ShowSupportPhone', 'SupportHours', 'SupportWebsite', 'SupportAgent') },
     [pscustomobject]@{ Id = 'branding'; Questions = @('LogoPath', 'UiAccent', 'AccentColor') },
     [pscustomobject]@{ Id = 'ticket'; Questions = @('TicketEnabled', 'TicketMail', 'TicketSubjectTag', 'MultiOrg') },
-    [pscustomobject]@{ Id = 'network'; Questions = @('NetworkEnabled', 'NetworkMicrosoft', 'NetworkHostNames') },
+    [pscustomobject]@{ Id = 'network'; Questions = @('NetworkEnabled', 'NetworkMicrosoft', 'NetworkDrives', 'NetworkHostNames', 'NetworkDrivePaths') },
     [pscustomobject]@{ Id = 'more'; Questions = @('CopilotEnabled', 'CopilotAudience', 'CopilotClearClipboard', 'WikiEnabled', 'WikiUrl', 'WikiName', 'TrayIcon', 'DisturbWarning', 'HealthRemediation', 'HealthInventory', 'HealthIme', 'HealthDefender', 'HealthBitLocker', 'ShortcutDesktop', 'ShortcutStartMenu', 'Expert', 'LogRetention', 'FileCheck', 'Privileges', 'AppLockerRules', 'WdacBasePolicyId') },
     [pscustomobject]@{ Id = 'signing'; Questions = @() },
     [pscustomobject]@{ Id = 'summary'; Questions = @() },

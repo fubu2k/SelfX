@@ -31,12 +31,38 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Klick und Fehlstart stehen im Nutzerlog, ohne die Agent-ID und den Link. Lässt sich der Agent nicht öffnen, sagt das die Zeile.
 - Getestet mit `Test-SupportLinks.ps1`, `Test-UI.ps1` und `Test-LanguageFiles.ps1`. Nicht auf einem Gerät probiert: ein echter Agent
   (Browser und Copilot-App), ein nicht freigegebener Agent, die Zeile mit Narrator und bei 200 % Textgröße, ein Terminalserver.
+- *Systeminformationen*, Zeile *Netzlaufwerke*: Zu den Buchstaben gehören jetzt auch gemerkte Laufwerke, die nicht verbunden sind; sie
+  sind mit *nicht verbunden* gekennzeichnet (nicht, wenn SelfX als Administrator läuft). Neue
+  Einstellung `SystemInfo_Drive_Paths` (Standard aus): Die Zeile zeigt auch den Netzwerkpfad, auch bei Laufwerken aus einer
+  Gruppenrichtlinie.
+- Neue optionale Stufe im Verbindungstest, Standard aus (`Drives` in `Network_Test_Config.xml`): SelfX prüft für jedes Netzlaufwerk, ob
+  sein Dateiserver auf TCP 445 erreichbar ist. Es baut die Verbindung nur auf und schließt sie: keine Anmeldung, kein NTLM, keine
+  SMB-Sitzung, kein Zugriff auf eine Freigabe oder Datei. Die Firewall muss ausgehend TCP 445 zu den Dateiservern erlauben.
+- Die Stufe spricht WebDAV-Laufwerke (`@` im Servernamen oder Ordner `DavWWWRoot`) und Pfade der eigenen Domäne (DFS) nie an. Einen
+  DFS-Pfad zeigt sie als *nicht geprüft*, nicht als Fehler. Sie hält das Zeitlimit des ganzen Laufs ein.
+- Gespeicherte Zeilen mit Servernamen erscheinen nicht mehr, wenn ihre Einstellung ausgeschaltet wurde.
+- Das Ticket nennt diese Server nur als `<server 1>`, `<server 2>`. Bei Laufwerken von SSHFS-Win und Pfaden mit einem `@` hinter dem
+  Server zeigt es nur den Buchstaben. SSHFS-Win-Laufwerke spricht SelfX nie an. Der Text für Copilot Chat enthält keine Netzlaufwerke; der Name eines
+  dieser Server in der Beschreibung wird zu `<server n>`, ein Netzwerkpfad zu `<share>`, auch mit Umlauten im Servernamen. Ein Alltagswort wie `mail` bleibt stehen, wenn ein Server so heißt. Auf einem Terminalserver gibt es Pfade und Prüfung nur für Administratoren mit
+  erhöhten Rechten.
+- `SelfXNative.dll` hat einen weiteren Aufruf, `GetDriveRemoteName` (`WNetGetConnectionW`): Er liest Zustand und Pfad eines
+  Laufwerksbuchstabens aus Windows. Gebaut mit `Build-SelfXBinaries.ps1` und getestet mit `Test-NativeLoad.ps1`, `Test-ServicePipe.ps1`,
+  `Test-SafeDelete.ps1` und `Test-InstallBinaries.ps1`.
+- Getestet mit `Test-NetworkMeasure.ps1`, `Test-HealthStatus.ps1`, `Test-CopilotPrompt.ps1`, `Test-GuidedRun.ps1`, `Test-NativeLoad.ps1` und
+  `Test-LanguageFiles.ps1`. Nicht auf einem Gerät probiert: Laufwerke aus einer Gruppenrichtlinie, ein echter Dateiserver in einer Domäne
+  und über ein VPN, ein DFS-Pfad mit laufendem und ausgeschaltetem Zielserver, die neue Stufe mit Narrator und bei 200 % Textgröße, ein
+  Terminalserver, ein Laufwerk von SSHFS-Win. Ebenfalls nicht probiert: ob Windows selbst das Netz nutzt, wenn SelfX Liste und Pfade der Laufwerke liest (verbunden,
+  getrennt, WebDAV mit dem Dienst WebClient); ein Netzwerk-Mitschnitt gehört zu den manuellen Tests.
 
 ### Richtlinien und Paket-Assistent
 
 - Neue Richtlinie *Kein Support-Agent* (`Support_Agent`): Sie kann den Agenten nur ausschalten. Die Agent-ID kommt nur aus dem Paket. Die
   Richtlinie *Support in Teams* ist entfernt. Getestet mit `Test-Policy.ps1`. Nicht auf einem Gerät probiert: die geänderten Vorlagen in
   einer Gruppenrichtlinie und in Intune.
+- Neue Richtlinien *Keine Netzwerkpfade der Netzlaufwerke* (`SystemInfo_Drive_Paths`) und *Keine Prüfung der Netzlaufwerke*
+  (`Network_Drives`): Sie können die beiden Funktionen nur ausschalten. Getestet mit `Test-Policy.ps1`; nicht auf einem Gerät probiert.
+- Paket-Assistent, Seite *Verbindungstest*: zwei neue Schalter, *Netzlaufwerke prüfen* und *Pfade der Netzlaufwerke*, beide Standard aus.
+  Eine Antwortdatei ohne sie lässt beide aus.
 - Paket-Assistent: Das Feld *Support-Agent (Agent-ID)* ersetzt den Teams-Kontakt, nur für Windows 11. Getestet mit
   `Test-SelfXPackageWizard.ps1` und `Test-SelfXWizardGui.ps1`.
 

@@ -6,6 +6,7 @@
   Windows (Intune imports it without Windows.admx). Language files: en-US\SelfX.adml (Intune and AD) and de-DE\SelfX.adml (AD).
   Version 3.1.1, 2026-12-04: initial version (R4).
   Version 3.1.2, 2026-12-07: Support_Teams removed; Support_Agent (only Off).
+  Version 3.1.3, 2026-12-07: SystemInfo_Drive_Paths and Network_Drives (only Off).
 -->
 <policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <policyNamespaces>
@@ -395,6 +396,13 @@
         <decimal value="0" />
       </disabledValue>
     </policy>
+    <policy name="SystemInfo_Drive_Paths" class="Machine" displayName="$(string.SystemInfo_Drive_Paths)" explainText="$(string.SystemInfo_Drive_Paths_Help)" key="Software\Policies\SelfX" valueName="SystemInfo_Drive_Paths">
+      <parentCategory ref="SelfX_View" />
+      <supportedOn ref="SUPPORTED_SelfX_3_1_3" />
+      <enabledValue>
+        <string>Off</string>
+      </enabledValue>
+    </policy>
     <policy name="Show_SystemInfo_Intune_Actions" class="Machine" displayName="$(string.Show_SystemInfo_Intune_Actions)" explainText="$(string.Show_SystemInfo_Intune_Actions_Help)" key="Software\Policies\SelfX" valueName="Show_SystemInfo_Intune_Actions">
       <parentCategory ref="SelfX_View" />
       <supportedOn ref="SUPPORTED_SelfX_3_1_1" />
@@ -657,6 +665,13 @@
       <disabledValue>
         <decimal value="0" />
       </disabledValue>
+    </policy>
+    <policy name="Network_Drives" class="Machine" displayName="$(string.Network_Drives)" explainText="$(string.Network_Drives_Help)" key="Software\Policies\SelfX" valueName="Network_Drives">
+      <parentCategory ref="SelfX_Network" />
+      <supportedOn ref="SUPPORTED_SelfX_3_1_3" />
+      <enabledValue>
+        <string>Off</string>
+      </enabledValue>
     </policy>
     <policy name="Log_Retention_Days" class="Machine" displayName="$(string.Log_Retention_Days)" explainText="$(string.Log_Retention_Days_Help)" key="Software\Policies\SelfX" presentation="$(presentation.Log_Retention_Days)">
       <parentCategory ref="SelfX_Logs" />

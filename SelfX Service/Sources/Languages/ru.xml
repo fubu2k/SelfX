@@ -65,6 +65,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
+	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="ru" Name="Russian" NativeName="Русский" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -484,6 +485,8 @@
 		<Flow_Chain_Microsoft_Text>Службы Microsoft, которые управляют этим устройством.</Flow_Chain_Microsoft_Text>
 		<Flow_Chain_Company>Компания</Flow_Chain_Company>
 		<Flow_Chain_Company_Text>Сеть компании, на месте или через VPN.</Flow_Chain_Company_Text>
+		<Flow_Chain_Drives>Сетевые диски</Flow_Chain_Drives>
+		<Flow_Chain_Drives_Text>Серверы, на которых хранятся файлы ваших сетевых дисков.</Flow_Chain_Drives_Text>
 		<Flow_Chain_State_OK>доступно</Flow_Chain_State_OK>
 		<Flow_Chain_State_Pending>частично доступно</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>недоступно</Flow_Chain_State_Error>
@@ -543,6 +546,9 @@
 		<Proxy_Script>Скрипт автоматической настройки</Proxy_Script>
 		<Network_Drives>Сетевые диски</Network_Drives>
 		<Network_Drives_None>Нет</Network_Drives_None>
+		<Network_Drives_Disconnected>{0} (не подключён)</Network_Drives_Disconnected>
+		<Latency_Drive>Файловый сервер диска {0}</Latency_Drive>
+		<Latency_Dfs>не проверено (путь компании, файловый сервер за ним неизвестен)</Latency_Dfs>
 		<Latency_Gateway>Задержка: шлюз по умолчанию</Latency_Gateway>
 		<Latency_Dns>DNS-запрос: {0}</Latency_Dns>
 		<Latency_Connection>Подключение: {0}</Latency_Connection>
@@ -553,6 +559,7 @@
 		<Check_Internet>Интернет</Check_Internet>
 		<Check_Microsoft>Службы Microsoft (Intune, Entra ID)</Check_Microsoft>
 		<Check_Company>Корпоративная сеть</Check_Company>
+		<Check_Drives>Сетевые диски (файловые серверы)</Check_Drives>
 		<Check_Result>Результат проверки соединения</Check_Result>
 		<Check_State_Ok>доступно ({0} из {1})</Check_State_Ok>
 		<Check_State_Partial>частично доступно ({0} из {1})</Check_State_Partial>
@@ -563,6 +570,7 @@
 		<Verdict_MicrosoftDown>Интернет работает, но службы Microsoft для управления этим устройством недоступны.</Verdict_MicrosoftDown>
 		<Verdict_CompanyVpn>Интернет работает, но корпоративная сеть недоступна: проверьте VPN.</Verdict_CompanyVpn>
 		<Verdict_CompanyIntranet>Интернет работает, но корпоративная сеть недоступна: проверьте сетевое подключение на своём рабочем месте.</Verdict_CompanyIntranet>
+		<Verdict_DrivesDown>Интернет работает, но серверы ваших сетевых дисков недоступны. Проверьте VPN или сетевое подключение на своём рабочем месте. Если это не поможет, обратитесь в службу поддержки.</Verdict_DrivesDown>
 		<Verdict_Partial>Большинство соединений работает, но некоторые цели недоступны.</Verdict_Partial>
 		<Verdict_AllOk>Всё доступно.</Verdict_AllOk>
 		<Verdict_NoData>Ничего не удалось измерить.</Verdict_NoData>

@@ -91,6 +91,7 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 | `Show_About_Button` | `True` | Schaltfläche *Informationen zu SelfX Service* in den Einstellungen anzeigen. | ja |
 | `About_Logo` | `logo.png` | Logo im Info-Dialog. | – |
 | `Show_SystemInfo_Intune_Actions` | `True` | Werkzeuge (Intune, Company Portal, Fernwartung, Protokolle) auf der Seite *Systeminformationen* anzeigen. | ja |
+| `SystemInfo_Drive_Paths` | `False` | Zeile *Netzlaufwerke* der Seite *Systeminformationen*: `True` zeigt den Netzwerkpfad neben dem Buchstaben, siehe [Netzlaufwerke](#network-drives). | nur `Off` |
 | `SystemInfo_Internet_Test_Host`, `SystemInfo_Internet_Test_Port` | `www.msftconnecttest.com`, `80` | Ziel der Prüfung „Internet erreichbar“ auf der Seite *Systeminformationen*. | – |
 | `Ticket_Subject_Tag` | `SelfX` | Kennzeichen am Anfang des Betreffs einer Ticket-Mail. Erlaubt sind Buchstaben, Ziffern, `.`, `_`, `-` und höchstens 20 Zeichen, sonst `SelfX`. | ja |
 | `Shortcut_Desktop`, `Shortcut_StartMenu` | — | Verknüpfungen, die die Installation für alle Nutzer anlegt. | – |
@@ -416,7 +417,9 @@ der Erfassung. Zeilen zum Server (Name, Hardware, Windows, Verwaltung, Adressen,
 nur Administratoren mit erhöhten Rechten. Dazu gehört die Zeile *VLAN-ID* der *Systeminformationen* und
 des Tickets; sie erscheint, wenn ein aktiver Adapter ein VLAN-Tag trägt, das Windows selbst setzt. Ein VLAN,
 das der Switch-Port, 802.1X oder ein WLAN zuweist, ist auf dem PC nicht sichtbar und ergibt keine Zeile. Der
-Text für Copilot enthält nie eine VLAN-ID. LAN, WLAN, Mobilfunk und VPN werden auf einem Terminalserver
+Text für Copilot enthält nie eine VLAN-ID. Normale Nutzer sehen nur die Buchstaben ihrer Netzlaufwerke; die
+Netzwerkpfade und die Prüfung der Dateiserver ([Netzlaufwerke](#network-drives)) sehen nur Administratoren mit
+erhöhten Rechten. LAN, WLAN, Mobilfunk und VPN werden auf einem Terminalserver
 nicht angezeigt. SelfX liest diese Werte mit den Rechten des Nutzers; das Ausblenden hält die Ansicht
 übersichtlich und ist keine Sicherheitsgrenze.
 
@@ -1087,7 +1090,8 @@ im Bereich Netzwerk den **Verbindungstest** hinzu. Er beantwortet die Frage jede
 WLAN oder Router, am Internet, an den Microsoft-Diensten für die Geräteverwaltung oder am Firmennetz (VPN)?
 
 - **Vier Zeilen** mit Ampelsymbol: *Lokales Netzwerk (WLAN, Router)*, *Internet*, *Microsoft-Dienste (Intune,
-  Entra ID)*, *Firmennetz*. Jede zeigt *erreichbar*, *teilweise erreichbar*, *nicht erreichbar* oder
+  Entra ID)*, *Firmennetz*, dazu eine fünfte Zeile für die [Netzlaufwerke](#network-drives), wenn du diese Stufe
+  einschaltest. Jede zeigt *erreichbar*, *teilweise erreichbar*, *nicht erreichbar* oder
   *nicht gemessen*.
 - **Ein Satz**, der sagt, was vermutlich nicht stimmt, zum Beispiel „Das Internet ist nicht erreichbar.“, „Das
   Internet funktioniert, das Firmennetz ist nicht erreichbar: VPN prüfen.“ oder „Alles ist erreichbar.“.
@@ -1098,7 +1102,7 @@ Die Zeilen und der Satz gehören zu *Kopieren*, *Exportieren*, dem Support-Beric
 
 ```xml
 <Network_Test_Config>
-  <Settings Enabled="True" Gateway="True" Microsoft="True" HostNames="True" Samples="3" TimeoutMs="2000" />
+  <Settings Enabled="True" Gateway="True" Microsoft="True" HostNames="True" Drives="False" Samples="3" TimeoutMs="2000" />
   <Targets>
     <Target Label="Intune-Dienst" Host="manage.microsoft.com" Port="443" Group="Microsoft" />
     <Target Label="VPN-Gateway" Host="vpn.example.org" Port="443" Group="Company" Kind="Vpn" />
@@ -1113,6 +1117,7 @@ Die Zeilen und der Satz gehören zu *Kopieren*, *Exportieren*, dem Support-Beric
 | `Gateway` | `True`: Antwortzeit zum Standardgateway messen (Gruppe *Local*). |
 | `Microsoft` | `True` (Standard): die Ziele der Gruppe *Microsoft* messen. `False` lässt die Gruppe weg. |
 | `HostNames` | `True` (Standard): die Zeilen zeigen Hostname und Port. `False`: nur das Ergebnis wird gezeigt, damit interne Hostnamen nicht in *Kopieren*, *Exportieren* und im Ticket stehen. |
+| `Drives` | `True`: eine weitere Stufe prüft die Dateiserver der Netzlaufwerke, siehe [Netzlaufwerke](#network-drives). Standard: `False`. |
 | `Samples` | Messungen je Wert (1 bis 5, Standard 3). |
 | `TimeoutMs` | Wartezeit je Messung (200 bis 5000 ms, Standard 2000). |
 
@@ -1150,8 +1155,70 @@ gemessen. Der gesamte Lauf endet nach **15 Sekunden**; Ziele, die bis dahin nich
 Assistent schreibt sie von der Seite *Verbindungstest* (siehe [Paketassistent](Assistent.md)).
 
 **Vor dem Verteilen prüfen:** `tools\Test-SelfXNetworkMeasure.ps1` zeigt Einstellungen, Ziele mit Gruppe und Art
-und ungültige Einträge. Mit `-Run` führt es die Messungen einmal auf dem aktuellen Gerät aus und gibt die vier
+und ungültige Einträge. Mit `-Run` führt es die Messungen einmal auf dem aktuellen Gerät aus und gibt die
 Zeilen und den Satz aus.
+
+<a id="network-drives"></a>
+### Netzlaufwerke
+
+Die Zeile *Netzlaufwerke* der Seite *Systeminformationen* zeigt immer die Buchstaben der Netzlaufwerke des Nutzers. Dazu
+gehören Laufwerke, die eine Gruppenrichtlinie oder ein Anmeldeskript verbunden hat, und gemerkte Laufwerke, die gerade
+nicht verbunden sind; sie sind gekennzeichnet, zum Beispiel `P: (nicht verbunden)`. Zwei Einstellungen zeigen mehr. Beide sind standardmäßig aus:
+
+| Einstellung | Datei | Wirkung |
+|---|---|---|
+| `SystemInfo_Drive_Paths` = `True` | `Tool_Config.xml` | Die Zeile zeigt Buchstabe und Netzwerkpfad, zum Beispiel `H: \\files.example.org\home`. Geht auch ohne den Verbindungstest. |
+| `Drives="True"` | `Network_Test_Config.xml` | Eine weitere Stufe im Verbindungstest: Ist der Dateiserver jedes Laufwerks auf TCP-Port 445 erreichbar? Braucht `Enabled="True"`. Mit `HostNames="True"` (Standard) nennen ihre Zeilen die Server, auch wenn `SystemInfo_Drive_Paths` aus ist. |
+
+**Was die Stufe tut:** SelfX fragt den Namen des Servers ab und baut eine TCP-Verbindung zu Port 445 auf. Es schließt die
+Verbindung sofort wieder und sendet nichts darüber. Es meldet sich nicht an (kein Kerberos, kein NTLM), startet keine
+SMB-Sitzung und öffnet keine Freigabe und keine Datei. Laufwerke auf demselben Server teilen sich eine Verbindung.
+Höchstens 8 Server werden angesprochen, jeder mit der Wartezeit `TimeoutMs`, innerhalb der 15 Sekunden des ganzen Laufs.
+Die Stufe läuft zuletzt und wartet höchstens den Rest dieser Zeit; ein Server, der bis dahin nicht an der Reihe war oder auf den
+nicht die volle Wartezeit gewartet wurde, erscheint als *nicht gemessen*. Deine eigenen Ziele davor können die 15 Sekunden um eine
+Wartezeit überziehen, weil ihre Grenze vor jeder Messung geprüft wird.
+
+**Was der Nutzer sieht:** die Stufe *Netzlaufwerke* nach *Firma* und eine Zeile je Laufwerk (*Dateiserver von H:*).
+Funktionieren Internet und Firmennetz, aber kein Dateiserver antwortet, sagt das der Satz. Ohne Netzlaufwerk gibt es weder
+Stufe noch Zeile.
+
+**Firewall:** Erlaube ausgehend **TCP 445** von den Geräten zu den Dateiservern, auch über das VPN, und die Antworten
+dieser Verbindungen (eine zustandsbehaftete Firewall macht das von selbst). Beschränke die Regel auf die Dateiserver. Öffne
+TCP 445 nie ins Internet. Die Namensabfrage braucht wie bisher DNS (Port 53) zu deinen DNS-Servern.
+
+**Ticket und Copilot Chat:** Das Ticket nennt die Server nur als `<server 1>`, `<server 2>`; derselbe Server hat dieselbe
+Nummer. Der Name der Freigabe bleibt. Enthält der Rest des Pfads ein `@`, und bei Laufwerken von SSHFS-Win
+(`\\sshfs\benutzer@server`), zeigt das Ticket nur den Buchstaben. Der Text für Copilot Chat enthält weder die Netzlaufwerke noch das Ergebnis der
+Prüfung. Schreibt der Nutzer den Namen eines dieser Server in die Beschreibung, wird auch daraus `<server 1>`.
+Eine Ausnahme: Heißt ein Server wie ein Alltagswort (zum Beispiel `mail`, `office` oder `backup`), bleibt das einzelne Wort in der
+Beschreibung stehen; `\\mail`, `mail.example.org` und `mail:445` werden ersetzt. Die Wörter sind eine feste Liste in `CopilotPrompt.ps1`. *Kopieren*
+und *Exportieren* auf der Seite *Systeminformationen* enthalten die echten Namen; mit `HostNames="False"` zeigen die Zeilen
+der Prüfung gar keine Namen. Im Ticket nicht ersetzt werden Texte, die der Nutzer schreibt, und Ziele, die du selbst in
+`Network_Test_Config.xml` einträgst.
+
+**Grenzen:**
+
+- Eine Antwort auf Port 445 sagt, dass der Server erreichbar ist. Sie sagt nicht, dass der Nutzer die Freigabe öffnen darf.
+- DFS: Ein Pfad, der mit der eigenen Domäne beginnt (`\\example.org\dfs\...`, verglichen mit `USERDNSDOMAIN` und `USERDOMAIN`),
+  führt zuerst zu einem Domänencontroller. SelfX spricht ihn nicht an und zeigt *nicht geprüft*; das Laufwerk zählt nicht für das
+  Ergebnis. Den Dateiserver dahinter kann die Prüfung nicht sehen. Ein DFS-Stamm auf einem einzelnen Server, eine andere Domäne und
+  ein Gerät, dessen Anmeldung diese zwei Namen nicht setzt, werden nicht erkannt: Dort erreicht die Prüfung den Server des Namens,
+  nicht den dahinter.
+- Ein WebDAV-Laufwerk erkennt SelfX am `@` im Servernamen (`\\server@SSL\...`) oder am Ordner `DavWWWRoot`. Ein
+  WebDAV-Laufwerk ohne beides sieht aus wie ein Dateiserver und wird auf TCP 445 geprüft.
+- Laufwerke von WebDAV, Remotedesktop, Citrix, VMware, VirtualBox, WSL und SSHFS-Win stehen in der Liste, werden aber nicht geprüft.
+  Ein Server, der SMB nur über QUIC oder auf einem anderen Port anbietet, erscheint als nicht erreichbar.
+- Windows führt die Laufwerke je Anmeldesitzung. Wird SelfX als Administrator gestartet, können Laufwerke der normalen
+  Sitzung fehlen. SelfX zeigt dann kein *nicht verbunden*, weil es falsch sein könnte.
+- *Nicht verbunden* ist das, was Windows meldet: ein gemerktes Laufwerk, das nicht wiederhergestellt wurde. Ein Laufwerk, dessen Server
+  während der Sitzung ausfällt, kann weiter als verbunden gelten; das zeigt die Prüfung der Dateiserver.
+
+**Ausschalten:** Das Fenster liest die Einstellungen bei jedem Start. Gespeicherte Zeilen mit Servernamen, deren Einstellung jetzt
+aus ist, lässt es weg. Die Datei `%LOCALAPPDATA%\SelfX\SystemInfo.json` des Nutzers wird nach der nächsten Erfassung neu geschrieben.
+Das Statussymbol erfasst einmal je Stunde. Es liest `SystemInfo_Drive_Paths` nur beim Start und kann die Pfade deshalb bis zur
+nächsten Anmeldung wieder in diese Datei schreiben; das Fenster zeigt sie nicht. `Drives` liest es bei jeder Erfassung.
+
+**Richtlinie:** `SystemInfo_Drive_Paths` und `Network_Drives` lassen sich nur auf `Off` setzen ([Richtlinien](Policies.md)).
 
 <a id="ticket"></a>
 ## Ticket per E-Mail
@@ -1518,7 +1585,7 @@ Netzwerkverbindung (LAN, WLAN, Mobilfunk, VPN) sowie die Art des Proxys.
 
 **Was nicht im Text steht:** Gerätename, Nutzername, Domäne, E-Mail-Adressen, IP- und
 MAC-Adressen, Seriennummern, Protokolle, die VLAN-ID (sie steht in den *Systeminformationen* und im
-Ticket, nicht im Text für Copilot). Taucht so etwas in der Beschreibung auf, ersetzt SelfX
+Ticket, nicht im Text für Copilot), die [Netzlaufwerke](#network-drives). Taucht so etwas in der Beschreibung auf, ersetzt SelfX
 es durch Platzhalter (zum Beispiel `<email>`). Die Erkennung ist nicht vollständig. Deshalb
 sieht der Nutzer den Text vor dem Kopieren. Der Text ist auf 6000 Zeichen begrenzt.
 

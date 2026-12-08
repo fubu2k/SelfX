@@ -16,7 +16,7 @@
     Name    : Test-Policy.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.5
+    Version : 3.1.6
 
     History:
     Version  Date        Author               Change
@@ -34,6 +34,7 @@
     3.1.4    2026-12-04  fubu2k               R4-R2: a check switched off by the policy or Health_Config.xml is dropped from the status cache in the
                                               window and the status icon (Get-SelfXHealthSwitchedOff, Remove-SelfXSwitchedOffHealthRows)
     3.1.5    2026-12-07  fubu2k               F3: Support_Agent accepts only Off (an agent ID is dropped, Off wins over the file); Support_Teams is no value
+    3.1.6    2026-12-07  fubu2k               F5: SystemInfo_Drive_Paths and Network_Drives accept only Off; Off switches the attribute Drives off, never on
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -69,7 +70,7 @@ function New-TestPolicy([hashtable]$Values = @{}, [string[]]$Blocked = @()) {
 $definitions = @($Script:SelfXPolicyDefinitions)
 $names = @($definitions | ForEach-Object { $_.Name })
 Assert-True (@($names | Sort-Object -Unique).Count -eq $names.Count) 'list: every name once'
-Assert-True ($names.Count -eq 58) "list: 58 values (got $($names.Count)); a new value needs the ADMX, both language files and the documentation"
+Assert-True ($names.Count -eq 60) "list: 60 values (got $($names.Count)); a new value needs the ADMX, both language files and the documentation"
 Assert-True (@($definitions | Where-Object { $_.Kind -notin 'Bool', 'Number', 'Text', 'Choice', 'Mail', 'Url', 'Phone', 'Color', 'Time' }).Count -eq 0) 'list: only known kinds'
 Assert-True (@($definitions | Where-Object { $_.Target -notin 'Tool', 'Health', 'Network', 'Own' }).Count -eq 0) 'list: only known targets'
 foreach ($forbidden in $Script:SelfXPolicyForbiddenNames) { Assert-True ($names -cnotcontains $forbidden) "list: $forbidden is never a policy" }
@@ -127,6 +128,8 @@ $cases = @(
 	@('Copilot_Url', 'file:///C:/Windows', 'String', $false, $null), @('Wiki_Url', 'https://wiki.example.com/a b', 'String', $false, $null),
 	@('Support_Agent', 'Off', 'String', $true, 'Off'), @('Support_Agent', 'off', 'String', $true, 'Off'), @('Support_Agent', 'On', 'String', $false, $null), @('Support_Agent', '', 'String', $false, $null), @('Support_Agent', 0, 'DWord', $false, $null),
 	@('Support_Agent', 'P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-00000000abCD', 'String', $false, $null), @('Support_Agent', 'https://m365.cloud.microsoft/chat/agent/P_1.2', 'String', $false, $null),
+	@('SystemInfo_Drive_Paths', 'off', 'String', $true, 'Off'), @('SystemInfo_Drive_Paths', 'True', 'String', $false, $null), @('SystemInfo_Drive_Paths', 1, 'DWord', $false, $null),
+	@('Network_Drives', 'Off', 'String', $true, 'Off'), @('Network_Drives', 'On', 'String', $false, $null), @('Network_Drives', 'True', 'String', $false, $null), @('Network_Drives', 1, 'DWord', $false, $null),
 	@('Support_Phone_number', '+49 (0)2151 12-34', 'String', $true, '+49 (0)2151 12-34'), @('Support_Phone_number', '12', 'String', $false, $null), @('Support_Phone_number', 'call me', 'String', $false, $null),
 	@('Brand_Accent_Color', '#E20074', 'String', $true, '#E20074'), @('Brand_Accent_Color', 'E20074', 'String', $false, $null), @('Brand_Accent_Color', '#E2007', 'String', $false, $null),
 	@('DebugUntilUtc', '2026-12-06T18:00:00Z', 'String', $true, '2026-12-06T18:00:00Z'), @('DebugUntilUtc', '2026-12-06 18:00', 'String', $false, $null)
@@ -250,6 +253,13 @@ Assert-True ($healthDoc.SelectSingleNode('/HealthConfig/Defender').GetAttribute(
 $networkDoc = Read-TestXml (Join-Path $sources 'Network_Test_Config.xml')
 $null = Add-SelfXPolicyToConfig -Document $networkDoc -File 'Network_Test_Config.xml' -Policy (New-TestPolicy @{ Network_Enabled = $true; Network_Microsoft = $false })
 Assert-True ($networkDoc.SelectSingleNode('/Network_Test_Config/Settings').GetAttribute('Enabled') -ceq 'True' -and $networkDoc.SelectSingleNode('/Network_Test_Config/Settings').GetAttribute('Microsoft') -ceq 'False') 'overlay: Network_Test_Config.xml gets Enabled and Microsoft'
+# F5: the two settings of the network drives can only be switched off. Off must end as "not True" in both files.
+$drivesDoc = New-Object System.Xml.XmlDocument; $drivesDoc.LoadXml('<Network_Test_Config><Settings Enabled="True" Drives="True" /></Network_Test_Config>')
+$null = Add-SelfXPolicyToConfig -Document $drivesDoc -File 'Network_Test_Config.xml' -Policy (New-TestPolicy @{ Network_Drives = 'Off' })
+Assert-True ($drivesDoc.SelectSingleNode('/Network_Test_Config/Settings').GetAttribute('Drives') -ceq 'Off' -and $drivesDoc.SelectSingleNode('/Network_Test_Config/Settings').GetAttribute('Enabled') -ceq 'True') 'overlay: Network_Drives Off switches only the check of the network drives off'
+$pathsDoc = New-Object System.Xml.XmlDocument; $pathsDoc.LoadXml('<GUI_Config><SystemInfo_Drive_Paths>True</SystemInfo_Drive_Paths></GUI_Config>')
+$null = Add-SelfXPolicyToConfig -Document $pathsDoc -File 'Tool_Config.xml' -Policy (New-TestPolicy @{ SystemInfo_Drive_Paths = 'Off' })
+Assert-True ($pathsDoc.GUI_Config.SystemInfo_Drive_Paths -ceq 'Off') 'overlay: SystemInfo_Drive_Paths Off wins over the file'
 $unchanged = Read-TestXml (Join-Path $sources 'Tool_Config.xml')
 $null = Add-SelfXPolicyToConfig -Document $unchanged -File 'Tool_Config.xml' -Policy ([pscustomobject]@{ State = 'Unsafe'; Values = @{ Ticket_Enabled = $true }; Blocked = @(); Problems = @() })
 Assert-True ($unchanged.GUI_Config.Ticket_Enabled -ceq $tool.GUI_Config.Ticket_Enabled) 'overlay: an unsafe policy changes nothing'

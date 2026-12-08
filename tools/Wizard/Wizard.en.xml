@@ -7,7 +7,7 @@
 	language file is taken from Wizard.en.xml. Test-SelfXPackageWizard.ps1 checks that every file uses known Ids and
 	the same placeholders.
 -->
-<Wizard_Language Culture="en" Name="English" Version="1.27.0">
+<Wizard_Language Culture="en" Name="English" Version="1.28.0">
 	<T Id="title">SelfX package wizard</T>
 	<T Id="intro">This wizard asks a few questions, writes your settings into a copy of the package and builds the Intune package. Your repository files are not changed. Press Enter to accept the value in brackets. Every question has a recommendation.</T>
 	<T Id="rec">Recommendation: </T>
@@ -80,8 +80,12 @@
     <T Id="NetworkEnabled.rec">Yes, if users should see at once whether the router, the internet or the company network is the problem. SelfX only tests whether a connection can be opened and sends no data. The check is off in the delivered file.</T>
     <T Id="NetworkMicrosoft.ask">Test the Microsoft services for Intune and Entra ID too?</T>
     <T Id="NetworkMicrosoft.rec">Yes uses the four endpoints that are delivered in Network_Test_Config.xml (Intune service, Entra ID sign-in and directory, device registration). Answer no if your firewall blocks them on purpose.</T>
+    <T Id="NetworkDrives.ask">Check whether the file servers of the network drives can be reached?</T>
+    <T Id="NetworkDrives.rec">No is the default. Yes helps when users often say that a network drive is missing. Your firewall must allow outgoing TCP 445 to the file servers.</T>
     <T Id="NetworkHostNames.ask">Show the host names of the targets in the support report and in the ticket?</T>
     <T Id="NetworkHostNames.rec">Yes is the default: the report and the ticket show name and port of each target. No hides internal host names there, then only the label of the target is shown. The window of the user always shows the labels.</T>
+    <T Id="NetworkDrivePaths.ask">Show the network path of the network drives in the system information?</T>
+    <T Id="NetworkDrivePaths.rec">No is the default: only the letters are shown. Yes shows the path next to the letter, so the support sees at once which share is meant.</T>
     <T Id="TargetAdd.ask">Do you want to add your own network targets (for example the VPN gateway or an intranet server)?</T>
     <T Id="TargetAdd.rec">The users cannot change or add targets. At most 12 targets are possible in total, the four delivered Microsoft targets included (so 8 own ones).</T>
     <T Id="Target.header">Network target {0}</T>
@@ -420,6 +424,7 @@
 	<T Id="doc.branding">Branding</T>
 	<T Id="doc.ticket">Ticket by e-mail</T>
 	<T Id="doc.network-measurements">Network measurements</T>
+	<T Id="doc.network-drives">Network drives</T>
 	<T Id="doc.copilot">Copilot Chat</T>
 	<T Id="doc.wiki">Company wiki</T>
 	<T Id="doc.status-icon">Status icon</T>
@@ -530,10 +535,18 @@
 	<T Id="NetworkMicrosoft.help.where">They make up the row Microsoft services (Intune, Entra ID). When the internet works but these targets fail, SelfX says that the Microsoft services for the management of this device cannot be reached.</T>
 	<T Id="NetworkMicrosoft.help.example">Yes. Answer no only if your firewall blocks these addresses on purpose.</T>
 	<T Id="NetworkMicrosoft.help.empty">The default is yes (Microsoft=True). With no the targets stay in the file but are skipped (Microsoft=False).</T>
+	<T Id="NetworkDrives.help.for">Adds one more stage to the connection check. For each network drive of the user, also one that a group policy connected, SelfX tests whether its file server answers on TCP port 445. It only opens the connection and closes it at once. It does not sign in and opens no share and no file.</T>
+	<T Id="NetworkDrives.help.where">As the last step of the connection check and as one row per drive on the System information page, in Copy, Export and the ticket. The ticket names the servers only as &lt;server 1&gt;, &lt;server 2&gt;. Firewall: outgoing TCP 445 from the devices to the file servers, also through the VPN. With &quot;Show host names&quot; on (the default) the rows of the window name the servers, also when the network paths are off.</T>
+	<T Id="NetworkDrives.help.example">Yes, if users work with drives such as H: or P: and call when they are missing at home.</T>
+	<T Id="NetworkDrives.help.empty">The default is no (Drives=False): no connection to a file server is opened.</T>
 	<T Id="NetworkHostNames.help.for">Decides whether the details of the check show the host name and port of each target next to its result.</T>
 	<T Id="NetworkHostNames.help.where">In the detail rows of the System information page, and so in Copy, Export, the support report and the ticket. With no, only the result is shown, so internal host names do not appear there.</T>
 	<T Id="NetworkHostNames.help.example">Answer no if your own targets have internal names such as intranet.contoso.example.</T>
 	<T Id="NetworkHostNames.help.empty">The default is yes (HostNames=True): name and port are shown.</T>
+	<T Id="NetworkDrivePaths.help.for">Decides whether the row Network drives shows only the letters (H:, P:) or also the network path of each drive. It also works without the connection check.</T>
+	<T Id="NetworkDrivePaths.help.where">On the System information page and in Copy and Export, with the name of the server. The ticket shows &lt;server 1&gt; instead of the name; the share stays readable. On Windows Server only elevated administrators see the paths.</T>
+	<T Id="NetworkDrivePaths.help.example">With yes the row shows H: with server and share. With no it shows only H:</T>
+	<T Id="NetworkDrivePaths.help.empty">The default is no (SystemInfo_Drive_Paths=False): only the letters are shown.</T>
 	<T Id="CopilotEnabled.help.for">Offers Copilot Chat in the help window. SelfX prepares a short text with basic device facts and the description of the user. The user checks it, SelfX copies it and opens Copilot Chat, and the user pastes and sends it.</T>
 	<T Id="CopilotEnabled.help.where">As a button in the help window (it needs the help and support button to be on). Names and addresses are replaced by placeholders. SelfX sends nothing and uses no interface or token. It is never offered on a terminal server.</T>
 	<T Id="CopilotEnabled.help.example">Yes, if your users have Copilot Chat in Microsoft 365.</T>
@@ -758,7 +771,9 @@
 	<T Id="MultiOrg.label">Several organisations</T>
 	<T Id="NetworkEnabled.label">Network measurement</T>
 	<T Id="NetworkMicrosoft.label">Check Microsoft services</T>
+	<T Id="NetworkDrives.label">Check network drives</T>
 	<T Id="NetworkHostNames.label">Show host names</T>
+	<T Id="NetworkDrivePaths.label">Paths of network drives</T>
 	<T Id="CopilotEnabled.label">Copilot hand-off</T>
 	<T Id="CopilotAudience.label">Copilot audience</T>
 	<T Id="CopilotClearClipboard.label">Clear clipboard</T>

@@ -65,6 +65,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
+	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -484,6 +485,8 @@
 		<Flow_Chain_Microsoft_Text>管理此设备的 Microsoft 服务。</Flow_Chain_Microsoft_Text>
 		<Flow_Chain_Company>公司</Flow_Chain_Company>
 		<Flow_Chain_Company_Text>公司网络，无论是在现场还是通过 VPN。</Flow_Chain_Company_Text>
+		<Flow_Chain_Drives>网络驱动器</Flow_Chain_Drives>
+		<Flow_Chain_Drives_Text>存放您的网络驱动器文件的服务器。</Flow_Chain_Drives_Text>
 		<Flow_Chain_State_OK>可以连接</Flow_Chain_State_OK>
 		<Flow_Chain_State_Pending>部分可以连接</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>无法连接</Flow_Chain_State_Error>
@@ -543,6 +546,9 @@
 		<Proxy_Script>自动配置脚本</Proxy_Script>
 		<Network_Drives>网络驱动器</Network_Drives>
 		<Network_Drives_None>无</Network_Drives_None>
+		<Network_Drives_Disconnected>{0}（未连接）</Network_Drives_Disconnected>
+		<Latency_Drive>{0} 的文件服务器</Latency_Drive>
+		<Latency_Dfs>未检查（公司路径，其背后的文件服务器未知）</Latency_Dfs>
 		<Latency_Gateway>延迟：默认网关</Latency_Gateway>
 		<Latency_Dns>DNS 查询：{0}</Latency_Dns>
 		<Latency_Connection>连接：{0}</Latency_Connection>
@@ -553,6 +559,7 @@
 		<Check_Internet>Internet</Check_Internet>
 		<Check_Microsoft>Microsoft 服务（Intune、Entra ID）</Check_Microsoft>
 		<Check_Company>公司网络</Check_Company>
+		<Check_Drives>网络驱动器（文件服务器）</Check_Drives>
 		<Check_Result>连接结果</Check_Result>
 		<Check_State_Ok>可访问（{0}/{1}）</Check_State_Ok>
 		<Check_State_Partial>部分可访问（{0}/{1}）</Check_State_Partial>
@@ -563,6 +570,7 @@
 		<Verdict_MicrosoftDown>Internet 正常，但无法访问用于管理此设备的 Microsoft 服务。</Verdict_MicrosoftDown>
 		<Verdict_CompanyVpn>Internet 正常，但无法访问公司网络：请检查 VPN。</Verdict_CompanyVpn>
 		<Verdict_CompanyIntranet>Internet 正常，但无法访问公司网络：请检查您所在位置的网络连接。</Verdict_CompanyIntranet>
+		<Verdict_DrivesDown>Internet 正常，但无法访问您的网络驱动器所在的服务器。请检查 VPN 或您所在位置的网络连接。如果没有帮助，请联系支持人员。</Verdict_DrivesDown>
 		<Verdict_Partial>大多数连接正常，但部分目标无法访问。</Verdict_Partial>
 		<Verdict_AllOk>全部可以访问。</Verdict_AllOk>
 		<Verdict_NoData>没有可测量的内容。</Verdict_NoData>

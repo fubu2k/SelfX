@@ -63,6 +63,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
+	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -482,6 +483,8 @@
 		<Flow_Chain_Microsoft_Text>บริการของ Microsoft ที่จัดการอุปกรณ์เครื่องนี้</Flow_Chain_Microsoft_Text>
 		<Flow_Chain_Company>บริษัท</Flow_Chain_Company>
 		<Flow_Chain_Company_Text>เครือข่ายของบริษัท ที่สถานที่ทำงานหรือผ่าน VPN</Flow_Chain_Company_Text>
+		<Flow_Chain_Drives>ไดรฟ์เครือข่าย</Flow_Chain_Drives>
+		<Flow_Chain_Drives_Text>เซิร์ฟเวอร์ที่เก็บไฟล์ของไดรฟ์เครือข่ายของคุณ</Flow_Chain_Drives_Text>
 		<Flow_Chain_State_OK>เข้าถึงได้</Flow_Chain_State_OK>
 		<Flow_Chain_State_Pending>เข้าถึงได้บางส่วน</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>เข้าถึงไม่ได้</Flow_Chain_State_Error>
@@ -541,6 +544,9 @@
 		<Proxy_Script>สคริปต์กำหนดค่าอัตโนมัติ</Proxy_Script>
 		<Network_Drives>ไดรฟ์เครือข่าย</Network_Drives>
 		<Network_Drives_None>ไม่มี</Network_Drives_None>
+		<Network_Drives_Disconnected>{0} (ไม่ได้เชื่อมต่อ)</Network_Drives_Disconnected>
+		<Latency_Drive>เซิร์ฟเวอร์ไฟล์ของ {0}</Latency_Drive>
+		<Latency_Dfs>ไม่ได้ตรวจสอบ (เส้นทางของบริษัท ไม่ทราบเซิร์ฟเวอร์ไฟล์ที่อยู่เบื้องหลัง)</Latency_Dfs>
 		<Latency_Gateway>เวลาแฝง: เกตเวย์เริ่มต้น</Latency_Gateway>
 		<Latency_Dns>การค้นหา DNS: {0}</Latency_Dns>
 		<Latency_Connection>การเชื่อมต่อ: {0}</Latency_Connection>
@@ -551,6 +557,7 @@
 		<Check_Internet>อินเทอร์เน็ต</Check_Internet>
 		<Check_Microsoft>บริการของ Microsoft (Intune, Entra ID)</Check_Microsoft>
 		<Check_Company>เครือข่ายของบริษัท</Check_Company>
+		<Check_Drives>ไดรฟ์เครือข่าย (เซิร์ฟเวอร์ไฟล์)</Check_Drives>
 		<Check_Result>ผลการเชื่อมต่อ</Check_Result>
 		<Check_State_Ok>เข้าถึงได้ ({0}/{1})</Check_State_Ok>
 		<Check_State_Partial>เข้าถึงได้บางส่วน ({0}/{1})</Check_State_Partial>
@@ -561,6 +568,7 @@
 		<Verdict_MicrosoftDown>อินเทอร์เน็ตใช้งานได้ แต่ไม่สามารถเข้าถึงบริการของ Microsoft สำหรับการจัดการอุปกรณ์นี้ได้</Verdict_MicrosoftDown>
 		<Verdict_CompanyVpn>อินเทอร์เน็ตใช้งานได้ แต่ไม่สามารถเข้าถึงเครือข่ายของบริษัทได้: ตรวจสอบ VPN</Verdict_CompanyVpn>
 		<Verdict_CompanyIntranet>อินเทอร์เน็ตใช้งานได้ แต่ไม่สามารถเข้าถึงเครือข่ายของบริษัทได้: ตรวจสอบการเชื่อมต่อเครือข่ายที่สถานที่ของคุณ</Verdict_CompanyIntranet>
+		<Verdict_DrivesDown>อินเทอร์เน็ตใช้งานได้ แต่ไม่สามารถเข้าถึงเซิร์ฟเวอร์ของไดรฟ์เครือข่ายของคุณได้ ตรวจสอบ VPN หรือการเชื่อมต่อเครือข่ายที่สถานที่ของคุณ หากไม่ได้ผล โปรดติดต่อฝ่ายสนับสนุน</Verdict_DrivesDown>
 		<Verdict_Partial>การเชื่อมต่อส่วนใหญ่ใช้งานได้ แต่บางปลายทางเข้าถึงไม่ได้</Verdict_Partial>
 		<Verdict_AllOk>เข้าถึงได้ทุกอย่าง</Verdict_AllOk>
 		<Verdict_NoData>ไม่สามารถวัดอะไรได้</Verdict_NoData>

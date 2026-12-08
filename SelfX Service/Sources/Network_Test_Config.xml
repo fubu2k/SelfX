@@ -9,7 +9,7 @@
   targets that were not reached by then are shown as "not measured" and do not count.
 
   Result of the check (System information, category Network)
-    Four rows with the state of each group (reachable, partly reachable, not reachable, not measured) and one
+    Four rows (five with Drives) with the state of each group (reachable, partly reachable, not reachable, not measured) and one
     sentence that tells what is probably wrong: the Wi-Fi or router, the internet, the Microsoft services for
     device management, or the company network (VPN). The rows are part of the copy, the export and the ticket.
 
@@ -21,6 +21,11 @@
     Microsoft  True (default) measures the targets of the group Microsoft. False leaves that group out.
     HostNames  True (default) shows the host name and port of each target in the rows. False shows only the
                result, so that internal host names do not appear in the copy, the export and the ticket.
+    Drives     True adds one more stage: for each network drive of the user, can its file server be reached on TCP port
+               445? False (default) leaves it out. One connection per server, opened and closed at once: no sign-in, no
+               access to a share or a file. The firewall must allow outgoing TCP 445 to the file servers. The ticket shows
+               the servers as <server 1>, <server 2>; with HostNames="True" the window names them, also while
+               SystemInfo_Drive_Paths (Tool_Config.xml) is off. No row without a network drive. A policy can only switch it off.
     Samples    Measurements per value, 1 to 5 (default 3).
     TimeoutMs  Wait time per measurement in milliseconds, 200 to 5000 (default 2000).
 
@@ -70,7 +75,7 @@
   and in the ticket.
 -->
 <Network_Test_Config>
-  <Settings Enabled="False" Gateway="True" Microsoft="True" HostNames="True" Samples="3" TimeoutMs="2000" />
+  <Settings Enabled="False" Gateway="True" Microsoft="True" HostNames="True" Drives="False" Samples="3" TimeoutMs="2000" />
   <Targets>
     <Target Label="Intune service" Host="manage.microsoft.com" Port="443" Group="Microsoft" />
     <Target Label="Entra ID sign-in" Host="login.microsoftonline.com" Port="443" Group="Microsoft" />

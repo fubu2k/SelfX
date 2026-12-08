@@ -64,6 +64,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow programs and network, e-mail spellings, headset, missing program,
 	                                            other words for computer and password, everyday words)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
+	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -528,6 +529,8 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Flow_Chain_Microsoft_Text>The Microsoft services that manage this device.</Flow_Chain_Microsoft_Text>
 		<Flow_Chain_Company>Company</Flow_Chain_Company>
 		<Flow_Chain_Company_Text>The company network, at your location or through the VPN.</Flow_Chain_Company_Text>
+		<Flow_Chain_Drives>Network drives</Flow_Chain_Drives>
+		<Flow_Chain_Drives_Text>The servers with the files of your network drives.</Flow_Chain_Drives_Text>
 		<Flow_Chain_State_OK>reachable</Flow_Chain_State_OK>
 		<Flow_Chain_State_Pending>partly reachable</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>not reachable</Flow_Chain_State_Error>
@@ -587,6 +590,9 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Proxy_Script>Automatic configuration script</Proxy_Script>
 		<Network_Drives>Network drives</Network_Drives>
 		<Network_Drives_None>None</Network_Drives_None>
+		<Network_Drives_Disconnected>{0} (not connected)</Network_Drives_Disconnected>
+		<Latency_Drive>File server of {0}</Latency_Drive>
+		<Latency_Dfs>not checked (company path, the file server behind it is not known)</Latency_Dfs>
 		<Latency_Gateway>Latency: default gateway</Latency_Gateway>
 		<Latency_Dns>DNS lookup: {0}</Latency_Dns>
 		<Latency_Connection>Connection: {0}</Latency_Connection>
@@ -597,6 +603,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Check_Internet>Internet</Check_Internet>
 		<Check_Microsoft>Microsoft services (Intune, Entra ID)</Check_Microsoft>
 		<Check_Company>Company network</Check_Company>
+		<Check_Drives>Network drives (file servers)</Check_Drives>
 		<Check_Result>Connection result</Check_Result>
 		<Check_State_Ok>reachable ({0} of {1})</Check_State_Ok>
 		<Check_State_Partial>partly reachable ({0} of {1})</Check_State_Partial>
@@ -607,6 +614,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Verdict_MicrosoftDown>The internet works, but the Microsoft services for the management of this device cannot be reached.</Verdict_MicrosoftDown>
 		<Verdict_CompanyVpn>The internet works, but the company network cannot be reached: check the VPN.</Verdict_CompanyVpn>
 		<Verdict_CompanyIntranet>The internet works, but the company network cannot be reached: check the network connection at your location.</Verdict_CompanyIntranet>
+		<Verdict_DrivesDown>The internet works, but the servers of your network drives cannot be reached. Check the VPN or the network connection at your location. If that does not help, contact the support.</Verdict_DrivesDown>
 		<Verdict_Partial>Most connections work, but some targets cannot be reached.</Verdict_Partial>
 		<Verdict_AllOk>Everything can be reached.</Verdict_AllOk>
 		<Verdict_NoData>Nothing could be measured.</Verdict_NoData>

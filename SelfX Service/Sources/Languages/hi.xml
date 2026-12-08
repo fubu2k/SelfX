@@ -64,6 +64,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
+	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -483,6 +484,8 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Flow_Chain_Microsoft_Text>Microsoft की वे सेवाएँ जो इस डिवाइस को संभालती हैं।</Flow_Chain_Microsoft_Text>
 		<Flow_Chain_Company>कंपनी</Flow_Chain_Company>
 		<Flow_Chain_Company_Text>कंपनी का नेटवर्क, आपकी जगह पर या VPN के ज़रिए।</Flow_Chain_Company_Text>
+		<Flow_Chain_Drives>नेटवर्क ड्राइव</Flow_Chain_Drives>
+		<Flow_Chain_Drives_Text>वे सर्वर जिन पर आपके नेटवर्क ड्राइव की फ़ाइलें हैं।</Flow_Chain_Drives_Text>
 		<Flow_Chain_State_OK>पहुँच में</Flow_Chain_State_OK>
 		<Flow_Chain_State_Pending>आंशिक रूप से पहुँच में</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>पहुँच में नहीं</Flow_Chain_State_Error>
@@ -542,6 +545,9 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Proxy_Script>स्वचालित कॉन्फ़िगरेशन स्क्रिप्ट</Proxy_Script>
 		<Network_Drives>नेटवर्क ड्राइव</Network_Drives>
 		<Network_Drives_None>कोई नहीं</Network_Drives_None>
+		<Network_Drives_Disconnected>{0} (कनेक्ट नहीं है)</Network_Drives_Disconnected>
+		<Latency_Drive>{0} का फ़ाइल सर्वर</Latency_Drive>
+		<Latency_Dfs>जाँच नहीं हुई (कंपनी का पाथ, इसके पीछे का फ़ाइल सर्वर पता नहीं है)</Latency_Dfs>
 		<Latency_Gateway>विलंबता: डिफ़ॉल्ट गेटवे</Latency_Gateway>
 		<Latency_Dns>DNS लुकअप: {0}</Latency_Dns>
 		<Latency_Connection>कनेक्शन: {0}</Latency_Connection>
@@ -552,6 +558,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Check_Internet>इंटरनेट</Check_Internet>
 		<Check_Microsoft>Microsoft सेवाएँ (Intune, Entra ID)</Check_Microsoft>
 		<Check_Company>कंपनी नेटवर्क</Check_Company>
+		<Check_Drives>नेटवर्क ड्राइव (फ़ाइल सर्वर)</Check_Drives>
 		<Check_Result>कनेक्शन का परिणाम</Check_Result>
 		<Check_State_Ok>पहुँच योग्य ({1} में से {0})</Check_State_Ok>
 		<Check_State_Partial>आंशिक रूप से पहुँच योग्य ({1} में से {0})</Check_State_Partial>
@@ -562,6 +569,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Verdict_MicrosoftDown>इंटरनेट काम कर रहा है, लेकिन इस डिवाइस के प्रबंधन के लिए Microsoft सेवाओं तक पहुँच नहीं है।</Verdict_MicrosoftDown>
 		<Verdict_CompanyVpn>इंटरनेट काम कर रहा है, लेकिन कंपनी नेटवर्क तक पहुँच नहीं है: VPN जाँचें।</Verdict_CompanyVpn>
 		<Verdict_CompanyIntranet>इंटरनेट काम कर रहा है, लेकिन कंपनी नेटवर्क तक पहुँच नहीं है: अपने स्थान पर नेटवर्क कनेक्शन जाँचें।</Verdict_CompanyIntranet>
+		<Verdict_DrivesDown>इंटरनेट काम कर रहा है, लेकिन आपके नेटवर्क ड्राइव के सर्वर तक पहुँच नहीं है। VPN या अपने स्थान पर नेटवर्क कनेक्शन जाँचें। इससे मदद न मिले तो सपोर्ट से संपर्क करें।</Verdict_DrivesDown>
 		<Verdict_Partial>ज़्यादातर कनेक्शन काम कर रहे हैं, लेकिन कुछ लक्ष्यों तक पहुँच नहीं है।</Verdict_Partial>
 		<Verdict_AllOk>सब कुछ पहुँच योग्य है।</Verdict_AllOk>
 		<Verdict_NoData>कुछ भी मापा नहीं जा सका।</Verdict_NoData>

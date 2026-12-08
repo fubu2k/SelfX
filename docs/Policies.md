@@ -33,7 +33,7 @@ configuration files of the package. It is written for administrators.
   again, as without a policy. When the key cannot be read, the values of the files apply, but an action that the service read as
   blocked before stays blocked, also while Windows writes the policy again (see [Check and troubleshoot](#check-and-troubleshoot)).
 - **Only settings.** A policy never adds a script, a path, a picture or an action. It can only block actions (also for
-  administrators) and only switch a terminal server setting or the support agent off.
+  administrators) and only switch a terminal server setting, the support agent, the paths of the network drives and their check off.
 - **When it applies.** The window reads the policy each time it opens, the status icon at sign-in, the service with every request
   and every 15 seconds. No new installation is needed. The status icon follows a change of `Show_Status_Page` or
   `Show_Theme_Button` after the next sign-in.
@@ -144,12 +144,12 @@ All values are below `HKLM\SOFTWARE\Policies\SelfX`. Yes/no values are `REG_DWOR
 |---|---|---|
 | Support | `Support_Hours`, `Support_Phone_number`, `Show_Support_Phone`, `Support_Mail`, `Support_Agent`, `Support_Website`, `Provider_Name`, `Provider_Url`, `TerminalServer_Support_Mail` | as in the file; addresses: one plain address; links: https only; `Support_Agent`: only `Off` (the agent ID comes only from the package) |
 | Ticket | `Ticket_Enabled`, `Ticket_Mail`, `Ticket_Org_Mail`, `Ticket_Org_Cc`, `Ticket_Subject_Tag` | as in the file |
-| Window | `Tool_Name`, `Tool_Language` (`Auto` or one of the 24 languages), `Tool_Theme`, `Ui_Accent` (`Pink` or `Blue`), `Brand_Accent_Color`, `Default_Solution_Mode`, `Disturb_Warning`, `Show_Status_Page`, `Show_SystemInfo_Tab`, `Show_SystemInfo_Intune_Actions`, `Show_Support_Button`, `Show_Reboot_Warning`, `Show_Computer_Name_MainGUI`, `Show_Computer_Name_title_bar`, `Show_About_Button`, `Show_Theme_Button`, `Show_Language_Setting` | as in the file; a choice of the user (language, design, color) stays possible while its setting is shown |
+| Window | `Tool_Name`, `Tool_Language` (`Auto` or one of the 24 languages), `Tool_Theme`, `Ui_Accent` (`Pink` or `Blue`), `Brand_Accent_Color`, `Default_Solution_Mode`, `Disturb_Warning`, `Show_Status_Page`, `Show_SystemInfo_Tab`, `SystemInfo_Drive_Paths` (only `Off`), `Show_SystemInfo_Intune_Actions`, `Show_Support_Button`, `Show_Reboot_Warning`, `Show_Computer_Name_MainGUI`, `Show_Computer_Name_title_bar`, `Show_About_Button`, `Show_Theme_Button`, `Show_Language_Setting` | as in the file; a choice of the user (language, design, color) stays possible while its setting is shown |
 | Status icon | `Show_Tray_Icon`, `Tray_Notifications`, `Tray_Pin_Icon`, `Tray_Poll_Seconds` (15-3600) | as in the file |
 | Copilot Chat | `Copilot_Enabled`, `Copilot_Url`, `Copilot_Audience`, `Copilot_Include_AppNames`, `Copilot_Clear_Clipboard`, `Copilot_Clear_Clipboard_Seconds` (30-600) | as in the file; never on a terminal server |
 | Company wiki | `Wiki_Enabled`, `Wiki_Url`, `Wiki_Name` | as in the file |
 | Device status | `Health_IME`, `Health_BitLocker`, `Health_Defender`, `Health_Inventory` | yes/no; off = no row, no repair, not counted |
-| Network | `Network_Enabled`, `Network_Microsoft` | yes/no; own targets stay in the file |
+| Network | `Network_Enabled`, `Network_Microsoft`, `Network_Drives` | yes/no; `Network_Drives`: only `Off` (no check of the file servers of the network drives); own targets stay in the file |
 | Logs | `Log_Retention_Days` (1-3650), `DeviceLogs_Days` (1-60), `DeviceLogs_Compress`, `EventLog_CallerSid`, `User_Verbose_Log_Allowed`, `DebugUntilUtc` | see below |
 | Actions | `BlockedActions` (sub key, list) | action Ids, at most 200 |
 | Terminal server | `TerminalServer_Health`, `TerminalServer_RemoteHelp` | only `Off` |

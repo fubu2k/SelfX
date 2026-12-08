@@ -64,6 +64,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
+	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -483,6 +484,8 @@
 		<Flow_Chain_Microsoft_Text>سرویس‌های Microsoft که این دستگاه را مدیریت می‌کنند.</Flow_Chain_Microsoft_Text>
 		<Flow_Chain_Company>شرکت</Flow_Chain_Company>
 		<Flow_Chain_Company_Text>شبکه‌ی شرکت، در محل یا از طریق VPN.</Flow_Chain_Company_Text>
+		<Flow_Chain_Drives>درایوهای شبکه</Flow_Chain_Drives>
+		<Flow_Chain_Drives_Text>سرورهایی که فایل‌های درایوهای شبکه شما روی آن‌ها هستند.</Flow_Chain_Drives_Text>
 		<Flow_Chain_State_OK>در دسترس</Flow_Chain_State_OK>
 		<Flow_Chain_State_Pending>تا حدی در دسترس</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>در دسترس نیست</Flow_Chain_State_Error>
@@ -542,6 +545,9 @@
 		<Proxy_Script>اسکریپت پیکربندی خودکار</Proxy_Script>
 		<Network_Drives>درایوهای شبکه</Network_Drives>
 		<Network_Drives_None>هیچ</Network_Drives_None>
+		<Network_Drives_Disconnected>{0} (متصل نیست)</Network_Drives_Disconnected>
+		<Latency_Drive>سرور فایل {0}</Latency_Drive>
+		<Latency_Dfs>بررسی نشد (مسیر شرکت، سرور فایل پشت آن مشخص نیست)</Latency_Dfs>
 		<Latency_Gateway>تأخیر: دروازه پیش‌فرض</Latency_Gateway>
 		<Latency_Dns>پرس‌وجوی DNS: {0}</Latency_Dns>
 		<Latency_Connection>اتصال: {0}</Latency_Connection>
@@ -552,6 +558,7 @@
 		<Check_Internet>اینترنت</Check_Internet>
 		<Check_Microsoft>سرویس‌های Microsoft (Intune، Entra ID)</Check_Microsoft>
 		<Check_Company>شبکه شرکت</Check_Company>
+		<Check_Drives>درایوهای شبکه (سرورهای فایل)</Check_Drives>
 		<Check_Result>نتیجه اتصال</Check_Result>
 		<Check_State_Ok>در دسترس ({0} از {1})</Check_State_Ok>
 		<Check_State_Partial>تا حدی در دسترس ({0} از {1})</Check_State_Partial>
@@ -562,6 +569,7 @@
 		<Verdict_MicrosoftDown>اینترنت کار می‌کند، اما سرویس‌های Microsoft برای مدیریت این دستگاه در دسترس نیستند.</Verdict_MicrosoftDown>
 		<Verdict_CompanyVpn>اینترنت کار می‌کند، اما شبکه شرکت در دسترس نیست: VPN را بررسی کنید.</Verdict_CompanyVpn>
 		<Verdict_CompanyIntranet>اینترنت کار می‌کند، اما شبکه شرکت در دسترس نیست: اتصال شبکه را در محل خود بررسی کنید.</Verdict_CompanyIntranet>
+		<Verdict_DrivesDown>اینترنت کار می‌کند، اما سرورهای درایوهای شبکه شما در دسترس نیستند. VPN یا اتصال شبکه را در محل خود بررسی کنید. اگر کمکی نکرد، با پشتیبانی تماس بگیرید.</Verdict_DrivesDown>
 		<Verdict_Partial>بیشتر اتصال‌ها کار می‌کنند، اما برخی مقصدها در دسترس نیستند.</Verdict_Partial>
 		<Verdict_AllOk>همه‌چیز در دسترس است.</Verdict_AllOk>
 		<Verdict_NoData>هیچ چیزی اندازه‌گیری نشد.</Verdict_NoData>

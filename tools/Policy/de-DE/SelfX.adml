@@ -7,6 +7,7 @@
   Version 3.1.4, 2026-12-04: help text of the Microsoft targets of the network measurements names the four targets.
   Version 3.1.5, 2026-12-05: help text of the status icon: the policy does not change the autostart entry.
   Version 3.1.6, 2026-12-07: Support_Teams removed; Support_Agent (only Off).
+  Version 3.1.7, 2026-12-07: SystemInfo_Drive_Paths and Network_Drives (only Off).
 -->
 <policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <displayName>SelfX Service</displayName>
@@ -105,6 +106,8 @@
       <string id="Show_Status_Page_Help">Aktiviert oder nicht konfiguriert: Die Seite „Gerätestatus“ wird angezeigt. Deaktiviert: Die Seite ist ausgeblendet, und das Statussymbol zeigt keinen Gerätestatus: neutrales Symbol, kein Status im Menü, keine Benachrichtigungen über Probleme; ein Doppelklick öffnet die Startseite. Das Statussymbol folgt nach der nächsten Anmeldung.</string>
       <string id="Show_SystemInfo_Tab">Seite Systeminformationen</string>
       <string id="Show_SystemInfo_Tab_Help">Seite „Systeminformationen“ anzeigen.</string>
+      <string id="SystemInfo_Drive_Paths">Keine Netzwerkpfade der Netzlaufwerke</string>
+      <string id="SystemInfo_Drive_Paths_Help">Aktiviert: Die Systeminformationen zeigen nur die Buchstaben der Netzlaufwerke, nicht ihre Netzwerkpfade (Off). Eine Richtlinie kann die Pfade nur ausschalten. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Show_SystemInfo_Intune_Actions">Werkzeuge auf der Seite Systeminformationen</string>
       <string id="Show_SystemInfo_Intune_Actions_Help">Werkzeuge (Intune, Unternehmensportal, Fernhilfe, Protokolle) auf der Seite Systeminformationen anzeigen.</string>
       <string id="Show_Support_Button">Hilfe und Support</string>
@@ -161,6 +164,8 @@
       <string id="Network_Enabled_Help">Aktiviert: Verbindungsprüfung und Netzwerkmessungen auf der Seite Systeminformationen.</string>
       <string id="Network_Microsoft">Microsoft-Ziele der Messungen</string>
       <string id="Network_Microsoft_Help">Aktiviert: Die mitgelieferten Microsoft-Ziele werden gemessen (TCP 443): manage.microsoft.com (Intune-Dienst), login.microsoftonline.com (Anmeldung Entra ID), graph.windows.net (Verzeichnis Entra ID) und enterpriseregistration.windows.net (Geräteregistrierung). Deaktiviert: Diese vier entfallen. Eigene Ziele bleiben in der Konfiguration (Network_Test_Config.xml).</string>
+      <string id="Network_Drives">Keine Prüfung der Netzlaufwerke</string>
+      <string id="Network_Drives_Help">Aktiviert: Der Verbindungstest öffnet keine Verbindung zu den Dateiservern der Netzlaufwerke (Off, TCP 445). Eine Richtlinie kann diese Stufe nur ausschalten. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="Log_Retention_Days">Aufbewahrung der Protokolle</string>
       <string id="Log_Retention_Days_Help">Wie lange Protokolle aufbewahrt werden (1 bis 3650 Tage); ältere Protokolle werden gelöscht. Das Paket setzt 90 Tage. Deaktiviert oder nicht konfiguriert: Es gilt der Wert des Pakets.</string>
       <string id="DeviceLogs_Days">Tage mit Ereignissen in den Geräteprotokollen</string>

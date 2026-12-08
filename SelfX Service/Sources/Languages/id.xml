@@ -64,6 +64,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
+	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -483,6 +484,8 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<Flow_Chain_Microsoft_Text>Layanan Microsoft yang mengelola perangkat ini.</Flow_Chain_Microsoft_Text>
 		<Flow_Chain_Company>Perusahaan</Flow_Chain_Company>
 		<Flow_Chain_Company_Text>Jaringan perusahaan, di lokasi Anda atau lewat VPN.</Flow_Chain_Company_Text>
+		<Flow_Chain_Drives>Drive jaringan</Flow_Chain_Drives>
+		<Flow_Chain_Drives_Text>Server tempat file drive jaringan Anda disimpan.</Flow_Chain_Drives_Text>
 		<Flow_Chain_State_OK>terjangkau</Flow_Chain_State_OK>
 		<Flow_Chain_State_Pending>sebagian terjangkau</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>tidak terjangkau</Flow_Chain_State_Error>
@@ -542,6 +545,9 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<Proxy_Script>Skrip konfigurasi otomatis</Proxy_Script>
 		<Network_Drives>Drive jaringan</Network_Drives>
 		<Network_Drives_None>Tidak ada</Network_Drives_None>
+		<Network_Drives_Disconnected>{0} (tidak terhubung)</Network_Drives_Disconnected>
+		<Latency_Drive>Server file untuk {0}</Latency_Drive>
+		<Latency_Dfs>tidak diperiksa (jalur perusahaan, server file di baliknya tidak diketahui)</Latency_Dfs>
 		<Latency_Gateway>Latensi: gateway default</Latency_Gateway>
 		<Latency_Dns>Kueri DNS: {0}</Latency_Dns>
 		<Latency_Connection>Koneksi: {0}</Latency_Connection>
@@ -552,6 +558,7 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<Check_Internet>Internet</Check_Internet>
 		<Check_Microsoft>Layanan Microsoft (Intune, Entra ID)</Check_Microsoft>
 		<Check_Company>Jaringan perusahaan</Check_Company>
+		<Check_Drives>Drive jaringan (server file)</Check_Drives>
 		<Check_Result>Hasil koneksi</Check_Result>
 		<Check_State_Ok>dapat dijangkau ({0} dari {1})</Check_State_Ok>
 		<Check_State_Partial>sebagian dapat dijangkau ({0} dari {1})</Check_State_Partial>
@@ -562,6 +569,7 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<Verdict_MicrosoftDown>Internet berfungsi, tetapi layanan Microsoft untuk pengelolaan perangkat ini tidak dapat dijangkau.</Verdict_MicrosoftDown>
 		<Verdict_CompanyVpn>Internet berfungsi, tetapi jaringan perusahaan tidak dapat dijangkau: periksa VPN.</Verdict_CompanyVpn>
 		<Verdict_CompanyIntranet>Internet berfungsi, tetapi jaringan perusahaan tidak dapat dijangkau: periksa koneksi jaringan di lokasi Anda.</Verdict_CompanyIntranet>
+		<Verdict_DrivesDown>Internet berfungsi, tetapi server drive jaringan Anda tidak dapat dijangkau. Periksa VPN atau koneksi jaringan di lokasi Anda. Jika tidak membantu, hubungi dukungan.</Verdict_DrivesDown>
 		<Verdict_Partial>Sebagian besar koneksi berfungsi, tetapi beberapa target tidak dapat dijangkau.</Verdict_Partial>
 		<Verdict_AllOk>Semuanya dapat dijangkau.</Verdict_AllOk>
 		<Verdict_NoData>Tidak ada yang dapat diukur.</Verdict_NoData>

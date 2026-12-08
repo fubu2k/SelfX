@@ -65,6 +65,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
+	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -484,6 +485,8 @@ Mô tả sự cố:</SessionReport_Mail_Body_Manual>
 		<Flow_Chain_Microsoft_Text>Các dịch vụ của Microsoft quản lý thiết bị này.</Flow_Chain_Microsoft_Text>
 		<Flow_Chain_Company>Công ty</Flow_Chain_Company>
 		<Flow_Chain_Company_Text>Mạng của công ty, tại nơi làm việc hoặc qua VPN.</Flow_Chain_Company_Text>
+		<Flow_Chain_Drives>Ổ đĩa mạng</Flow_Chain_Drives>
+		<Flow_Chain_Drives_Text>Các máy chủ chứa tệp của các ổ đĩa mạng của bạn.</Flow_Chain_Drives_Text>
 		<Flow_Chain_State_OK>kết nối được</Flow_Chain_State_OK>
 		<Flow_Chain_State_Pending>kết nối được một phần</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>không kết nối được</Flow_Chain_State_Error>
@@ -543,6 +546,9 @@ Mô tả sự cố:</SessionReport_Mail_Body_Manual>
 		<Proxy_Script>Tập lệnh cấu hình tự động</Proxy_Script>
 		<Network_Drives>Ổ đĩa mạng</Network_Drives>
 		<Network_Drives_None>Không có</Network_Drives_None>
+		<Network_Drives_Disconnected>{0} (chưa kết nối)</Network_Drives_Disconnected>
+		<Latency_Drive>Máy chủ tệp của {0}</Latency_Drive>
+		<Latency_Dfs>chưa kiểm tra (đường dẫn của công ty, không rõ máy chủ tệp phía sau)</Latency_Dfs>
 		<Latency_Gateway>Độ trễ: cổng mặc định</Latency_Gateway>
 		<Latency_Dns>Truy vấn DNS: {0}</Latency_Dns>
 		<Latency_Connection>Kết nối: {0}</Latency_Connection>
@@ -553,6 +559,7 @@ Mô tả sự cố:</SessionReport_Mail_Body_Manual>
 		<Check_Internet>Internet</Check_Internet>
 		<Check_Microsoft>Dịch vụ Microsoft (Intune, Entra ID)</Check_Microsoft>
 		<Check_Company>Mạng công ty</Check_Company>
+		<Check_Drives>Ổ đĩa mạng (máy chủ tệp)</Check_Drives>
 		<Check_Result>Kết quả kết nối</Check_Result>
 		<Check_State_Ok>truy cập được ({0}/{1})</Check_State_Ok>
 		<Check_State_Partial>truy cập được một phần ({0}/{1})</Check_State_Partial>
@@ -563,6 +570,7 @@ Mô tả sự cố:</SessionReport_Mail_Body_Manual>
 		<Verdict_MicrosoftDown>Internet hoạt động, nhưng không thể truy cập các dịch vụ Microsoft để quản lý thiết bị này.</Verdict_MicrosoftDown>
 		<Verdict_CompanyVpn>Internet hoạt động, nhưng không thể truy cập mạng công ty: hãy kiểm tra VPN.</Verdict_CompanyVpn>
 		<Verdict_CompanyIntranet>Internet hoạt động, nhưng không thể truy cập mạng công ty: hãy kiểm tra kết nối mạng tại vị trí của bạn.</Verdict_CompanyIntranet>
+		<Verdict_DrivesDown>Internet hoạt động, nhưng không thể truy cập máy chủ của các ổ đĩa mạng của bạn. Hãy kiểm tra VPN hoặc kết nối mạng tại vị trí của bạn. Nếu không được, hãy liên hệ bộ phận hỗ trợ.</Verdict_DrivesDown>
 		<Verdict_Partial>Hầu hết các kết nối hoạt động, nhưng một số đích không thể truy cập.</Verdict_Partial>
 		<Verdict_AllOk>Mọi thứ đều truy cập được.</Verdict_AllOk>
 		<Verdict_NoData>Không đo được gì.</Verdict_NoData>

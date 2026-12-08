@@ -30,12 +30,37 @@ workflow checks that tag and `Version.txt` match.
 - A click and a failed start are in the user log, without the agent ID and the link. When the agent cannot be opened, the row says so.
 - Tested with `Test-SupportLinks.ps1`, `Test-UI.ps1` and `Test-LanguageFiles.ps1`. Not tried on a device: opening a real agent (browser
   and Copilot app), an agent that is not shared with the user, the row with Narrator and at 200 % text size, a terminal server.
+- *System information*, row *Network drives*: the letters now include remembered drives that are not connected; they are
+  marked *not connected* (not when SelfX runs as administrator). New setting
+  `SystemInfo_Drive_Paths` (off by default): the row also shows the network path, also of drives that a group policy connected.
+- New optional stage of the connection check, off by default (`Drives` in `Network_Test_Config.xml`): for each network drive SelfX tests
+  whether its file server can be reached on TCP 445. It only opens and closes the connection: no sign-in, no NTLM, no SMB session, no
+  access to a share or a file. The firewall must allow outgoing TCP 445 to the file servers.
+- The stage never contacts WebDAV drives (`@` in the server name or the folder `DavWWWRoot`) and paths of the own domain (DFS). It
+  shows a DFS path as *not checked*, not as a failure. It keeps the time limit of the whole run.
+- Stored rows with server names are no longer shown after their setting was switched off.
+- The ticket names these servers only as `<server 1>`, `<server 2>`. For drives of SSHFS-Win and paths with an `@` behind the server it
+  shows only the letter. SSHFS-Win drives are never contacted. The text for Copilot Chat contains no network drives; a name of one
+  of these servers in the description becomes `<server n>`, a network path becomes `<share>`, also with umlauts in the server name. An everyday word such as `mail` stays when a server has that name. On a terminal server the paths and the check are only for elevated
+  administrators.
+- `SelfXNative.dll` has one more call, `GetDriveRemoteName` (`WNetGetConnectionW`): it reads the state and the path of a
+  drive letter from Windows. Built with `Build-SelfXBinaries.ps1` and tested with `Test-NativeLoad.ps1`, `Test-ServicePipe.ps1`,
+  `Test-SafeDelete.ps1` and `Test-InstallBinaries.ps1`.
+- Tested with `Test-NetworkMeasure.ps1`, `Test-HealthStatus.ps1`, `Test-CopilotPrompt.ps1`, `Test-GuidedRun.ps1`, `Test-NativeLoad.ps1` and
+  `Test-LanguageFiles.ps1`. Not tried on a device: drives of a group policy, a real file server in a domain and through a VPN, a DFS
+  path with the file server behind it on and off, the new stage with Narrator and at 200 % text size, a terminal server, a drive of SSHFS-Win. Also not tried:
+  whether Windows itself uses the network when SelfX reads the list and the paths of the drives (connected, not connected, WebDAV with
+  the service WebClient); a network capture is part of the manual tests.
 
 ### Policies and package wizard
 
 - New policy *No support agent* (`Support_Agent`): it can only switch the agent off. The agent ID comes only from the package. The policy
   *Support in Teams* is removed. Tested with `Test-Policy.ps1`. Not tried on a device: the changed templates in a group policy and in
   Intune.
+- New policies *No network paths of the network drives* (`SystemInfo_Drive_Paths`) and *No check of the network drives*
+  (`Network_Drives`): they can only switch the two functions off. Tested with `Test-Policy.ps1`; not tried on a device.
+- Package wizard, page *Connection check*: two new switches, *Check network drives* and *Paths of network drives*, both off by default. An
+  answer file without them keeps both off.
 - Package wizard: the field *Support agent (agent ID)* replaces the Teams contact, only for Windows 11. Tested with
   `Test-SelfXPackageWizard.ps1` and `Test-SelfXWizardGui.ps1`.
 

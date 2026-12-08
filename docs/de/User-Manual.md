@@ -118,7 +118,9 @@ starten kann; sonst zeigt die Karte, warum nicht.
 
 **Speicherplatz freigeben** im Gerätestatus zeigt den freien Platz vorher und jetzt als zwei Balken und wie viel
 frei geworden ist. Ist der Verbindungstest eingeschaltet, zeigt **Systeminformationen** die Kette **Lokal → Internet →
-Microsoft → Firma** mit einem Satz je Stufe und der Antwort auf **Komme ich überall hin?**
+Microsoft → Firma** mit einem Satz je Stufe und der Antwort auf **Komme ich überall hin?** Hat deine Firma es
+eingeschaltet, zeigt die letzte Stufe **Netzlaufwerke**, ob die Server deiner Laufwerke (zum Beispiel H:) erreichbar
+sind. SelfX öffnet dafür keine deiner Dateien.
 
 SelfX schreibt in kurzen Sätzen und spricht dich mit "du" an.
 

@@ -90,6 +90,7 @@ and changing the settings does not change the version.
 | `Show_About_Button` | `True` | Show the button *About SelfX Service* in the settings. | yes |
 | `About_Logo` | `logo.png` | Logo in the info dialog. | – |
 | `Show_SystemInfo_Intune_Actions` | `True` | Show the tools (Intune, Company Portal, remote support, logs) on the *System information* page. | yes |
+| `SystemInfo_Drive_Paths` | `False` | Row *Network drives* of the *System information* page: `True` shows the network path next to the letter, see [Network drives](#network-drives). | only `Off` |
 | `SystemInfo_Internet_Test_Host`, `SystemInfo_Internet_Test_Port` | `www.msftconnecttest.com`, `80` | Target of the "Internet reachable" check on the *System information* page. | – |
 | `Ticket_Subject_Tag` | `SelfX` | Marker at the start of the subject of a ticket e-mail. Letters, digits, `.`, `_`, `-` and at most 20 characters, otherwise `SelfX`. | yes |
 | `Shortcut_Desktop`, `Shortcut_StartMenu` | — | Shortcuts that the installation creates for all users. | – |
@@ -397,7 +398,9 @@ collection. Rows about the server (name, hardware, Windows, management, addresse
 shown to elevated administrators only. Among them is the row *VLAN ID* of *System information* and the
 ticket; it appears when an active adapter carries a VLAN tag that Windows itself sets. A VLAN that the switch
 port, 802.1X or a Wi-Fi network assigns is not visible on the PC and gives no row. The text for Copilot never
-contains a VLAN ID. LAN, Wi-Fi, mobile and VPN are not shown on a terminal server.
+contains a VLAN ID. Normal users see only the letters of their network drives; the network paths and the check of
+the file servers ([Network drives](#network-drives)) are shown to elevated administrators only. LAN, Wi-Fi, mobile
+and VPN are not shown on a terminal server.
 SelfX reads these values with the rights of the user, so hiding them keeps the view clear; it is not a
 security boundary.
 
@@ -1040,7 +1043,8 @@ information* page in the network area. It answers the question of every support 
 router, the internet, the Microsoft services for device management, or the company network (VPN)?
 
 - **Four rows** with a traffic-light symbol: *Local network (Wi-Fi, router)*, *Internet*, *Microsoft services
-  (Intune, Entra ID)*, *Company network*. Each shows *reachable*, *partly reachable*, *not reachable* or
+  (Intune, Entra ID)*, *Company network*, and a fifth row for the [network drives](#network-drives) when you switch
+  that stage on. Each shows *reachable*, *partly reachable*, *not reachable* or
   *not measured*.
 - **One sentence** that says what is probably wrong, for example "The internet cannot be reached.", "The internet
   works, the company network cannot be reached: check the VPN." or "Everything can be reached.".
@@ -1051,7 +1055,7 @@ The rows and the sentence are part of *Copy*, *Export*, the support report and t
 
 ```xml
 <Network_Test_Config>
-  <Settings Enabled="True" Gateway="True" Microsoft="True" HostNames="True" Samples="3" TimeoutMs="2000" />
+  <Settings Enabled="True" Gateway="True" Microsoft="True" HostNames="True" Drives="False" Samples="3" TimeoutMs="2000" />
   <Targets>
     <Target Label="Intune service" Host="manage.microsoft.com" Port="443" Group="Microsoft" />
     <Target Label="VPN gateway" Host="vpn.example.org" Port="443" Group="Company" Kind="Vpn" />
@@ -1066,6 +1070,7 @@ The rows and the sentence are part of *Copy*, *Export*, the support report and t
 | `Gateway` | `True`: measure the response time to the default gateway (group *Local*). |
 | `Microsoft` | `True` (default): measure the targets of the group *Microsoft*. `False` leaves the group out. |
 | `HostNames` | `True` (default): the rows show host name and port. `False`: only the result is shown, so that internal host names do not appear in *Copy*, *Export* and the ticket. |
+| `Drives` | `True`: one more stage checks the file servers of the network drives, see [Network drives](#network-drives). Default: `False`. |
 | `Samples` | Measurements per value (1 to 5, default 3). |
 | `TimeoutMs` | Waiting time per measurement (200 to 5000 ms, default 2000). |
 
@@ -1102,8 +1107,68 @@ file is readable by every user on the device: do not put secret names into it. T
 *Connection check* (see [Package wizard](Guided-Setup.md)).
 
 **Check before deployment:** `tools\Test-SelfXNetworkMeasure.ps1` shows the settings, the targets with group and
-kind and invalid entries. With `-Run` it performs the measurements once on the current device and prints the four
+kind and invalid entries. With `-Run` it performs the measurements once on the current device and prints the
 rows and the sentence.
+
+<a id="network-drives"></a>
+### Network drives
+
+The row *Network drives* of the *System information* page always shows the letters of the network drives of the user.
+It includes drives that a group policy or a logon script connected, and remembered drives that are not connected at the
+moment; these are marked, for example `P: (not connected)`. Two settings add more. Both are off by default:
+
+| Setting | File | Effect |
+|---|---|---|
+| `SystemInfo_Drive_Paths` = `True` | `Tool_Config.xml` | The row shows letter and network path, for example `H: \\files.example.org\home`. Works without the connection check. |
+| `Drives="True"` | `Network_Test_Config.xml` | One more stage of the connection check: can the file server of each drive be reached on TCP port 445? Needs `Enabled="True"`. With `HostNames="True"` (default) its rows name the servers, also while `SystemInfo_Drive_Paths` is off. |
+
+**What the stage does:** SelfX looks up the name of the server and opens one TCP connection to port 445. It closes the
+connection at once and sends nothing through it. It does not sign in (no Kerberos, no NTLM), starts no SMB session and
+opens no share and no file. Drives on the same server share one connection. At most 8 servers are contacted, each with the
+waiting time `TimeoutMs`, within the 15 seconds of the whole run. The stage runs last and waits at most for the rest of
+that time; a server that was not reached or not fully waited for in time is shown as *not measured*. Your own targets before it can
+take the run over the 15 seconds by one waiting time, because their limit is checked before each measurement.
+
+**What the user sees:** the stage *Network drives* after *Company* and one row per drive (*File server of H:*). When the
+internet and the company network work but no file server answers, the sentence says so. Without a network drive there is
+no stage and no row.
+
+**Firewall:** allow outgoing **TCP 445** from the devices to the file servers, also through the VPN, and the replies of
+these connections (a stateful firewall does that by itself). Limit the rule to the file servers. Never open TCP 445 to the
+internet. Name lookup needs DNS (port 53) to your DNS servers, as before.
+
+**Ticket and Copilot Chat:** the ticket names the servers only as `<server 1>`, `<server 2>`; the same server has the same
+number. The name of the share stays. When the rest of the path contains an `@`, and for drives of SSHFS-Win
+(`\\sshfs\user@server`), the ticket shows only the letter. The text for Copilot Chat contains neither the network drives nor the result of the
+check. When the user writes the name of one of these servers in the description, it becomes `<server 1>` as well.
+One exception: when a server is named like an everyday word (for example `mail`, `office` or `backup`), the plain word stays in the
+description; `\\mail`, `mail.example.org` and `mail:445` are replaced. The words are a fixed list in `CopilotPrompt.ps1`. *Copy*
+and *Export* on the *System information* page contain the real names; with `HostNames="False"` the rows of the check show
+no names at all. Not replaced in the ticket: text that the user writes, and targets that you enter in
+`Network_Test_Config.xml` yourself.
+
+**Limits:**
+
+- An answer on port 445 says that the server can be reached. It does not say that the user may open the share.
+- DFS: a path that starts with the own domain (`\\example.org\dfs\...`, compared with `USERDNSDOMAIN` and `USERDOMAIN`) leads to a
+  domain controller first. SelfX does not contact it and shows *not checked*; the drive does not count for the result. The check
+  cannot see the file server behind it. A DFS root on a single server, another domain, and a device whose sign-in does not set
+  these two names are not recognised: there the check reaches the server of the name, not the one behind it.
+- A WebDAV drive is recognised by `@` in the server name (`\\server@SSL\...`) or by the folder `DavWWWRoot`. A WebDAV drive
+  without both looks like a file server and is checked on TCP 445.
+- Drives of WebDAV, Remote Desktop, Citrix, VMware, VirtualBox, WSL and SSHFS-Win are listed but not checked. A server that offers
+  SMB only over QUIC or on another port is shown as not reachable.
+- Windows keeps the drives per sign-in session. When SelfX is started as administrator, drives of the normal session can
+  be missing. SelfX then shows no *not connected*, because it could be wrong.
+- *Not connected* is what Windows reports: a remembered drive that was not restored. A drive whose server fails during the session
+  can still count as connected; the check of the file servers shows that.
+
+**Switching off:** the window reads the settings at every start. It then leaves out stored rows with server names whose setting is
+off now. The file `%LOCALAPPDATA%\SelfX\SystemInfo.json` of the user is written again after the next collection. The status icon
+collects once an hour. It reads `SystemInfo_Drive_Paths` only when it starts, so until the next sign-in it can write the paths into
+that file again; the window does not show them. It reads `Drives` at every collection.
+
+**Policy:** `SystemInfo_Drive_Paths` and `Network_Drives` can only be set to `Off` ([Policies](Policies.md)).
 
 <a id="ticket"></a>
 ## Ticket by e-mail
@@ -1454,7 +1519,7 @@ VPN) as well as the type of proxy.
 
 **What the text does not contain:** device name, user name, domain, e-mail addresses, IP and MAC addresses,
 serial numbers, logs, the VLAN ID (it is shown in *System information* and in the ticket, not in the text for
-Copilot). If such data appears in the description, SelfX replaces it with placeholders (for
+Copilot), the [network drives](#network-drives). If such data appears in the description, SelfX replaces it with placeholders (for
 example `<email>`). Detection is not complete. Therefore the user sees the text before copying. The text is
 limited to 6000 characters.
 

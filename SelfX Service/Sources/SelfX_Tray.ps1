@@ -37,7 +37,7 @@
     Name    : SelfX_Tray.ps1
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
-    Version : 3.1.16
+    Version : 3.1.17
 
     History:
     Version  Date        Author               Change
@@ -110,6 +110,7 @@
     3.1.16   2026-12-06  fubu2k               F10: "Check now" waits for its turn at the service (Get-SelfXStatusData -WaitForTurn: asks again every 5 s while
                                               the answer is BUSY) and says once that it waits (Tray_Waiting_Text: the text of the window without "keep this
                                               window open", the status icon has no window); the cached status takes no turn
+    3.1.17   2026-12-07  fubu2k               F5: the system information cache follows SystemInfo_Drive_Paths (network path of the network drives)
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -948,8 +949,8 @@ Function Start-TraySystemInfoCache
 	{
 		$Global:Tray_Info_PS = [PowerShell]::Create()
 		[void]$Global:Tray_Info_PS.AddScript($Global:Tray_Job_Script).AddStatement().AddScript(
-			'param($TestHost, $TestPort, $Text, $Culture, $NetworkConfig, $TerminalServer, $ServerRows) $Items = @(Get-SelfXSystemInfo -InternetTestHost $TestHost -InternetTestPort $TestPort -Text $Text -NetworkTestConfigPath $NetworkConfig -TerminalServer:$TerminalServer -ServerRows $ServerRows); Save-SelfXSystemInfoCache -Items $Items -Culture $Culture'
-		).AddArgument((Get-TrayConfig 'SystemInfo_Internet_Test_Host' 'www.msftconnecttest.com')).AddArgument([int](Get-TrayConfig 'SystemInfo_Internet_Test_Port' '80')).AddArgument($Global:Tray_Texts).AddArgument($Language.Culture).AddArgument((Get-SelfXConfigPath -Name 'Network_Test_Config.xml' -CodeRoot $Global:Tray_Folder)).AddArgument([bool]$Global:Tray_View.TerminalServer).AddArgument([bool]$Global:Tray_View.ServerRows)
+			'param($TestHost, $TestPort, $Text, $Culture, $NetworkConfig, $TerminalServer, $ServerRows, $DrivePaths) $Items = @(Get-SelfXSystemInfo -InternetTestHost $TestHost -InternetTestPort $TestPort -Text $Text -NetworkTestConfigPath $NetworkConfig -TerminalServer:$TerminalServer -ServerRows $ServerRows -DrivePaths $DrivePaths); Save-SelfXSystemInfoCache -Items $Items -Culture $Culture'
+		).AddArgument((Get-TrayConfig 'SystemInfo_Internet_Test_Host' 'www.msftconnecttest.com')).AddArgument([int](Get-TrayConfig 'SystemInfo_Internet_Test_Port' '80')).AddArgument($Global:Tray_Texts).AddArgument($Language.Culture).AddArgument((Get-SelfXConfigPath -Name 'Network_Test_Config.xml' -CodeRoot $Global:Tray_Folder)).AddArgument([bool]$Global:Tray_View.TerminalServer).AddArgument([bool]$Global:Tray_View.ServerRows).AddArgument([bool]((Get-TrayConfig 'SystemInfo_Drive_Paths' 'False') -eq 'True'))
 		$Global:Tray_Info_Job = $Global:Tray_Info_PS.BeginInvoke()
 	}
 

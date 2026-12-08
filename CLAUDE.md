@@ -267,7 +267,7 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
   The fixed list of values is `$Script:SelfXPolicyDefinitions` in `SelfXPolicy.ps1`; the ADMX, both ADML files and the names the
   service reads (`PolicyServiceValueNames`) must match it (`Test-Policy.ps1`, `Test-ServicePipe.ps1`). A policy value never names a
   script, a path, a picture or code, and never adds a catalogue entry. It can only block actions and set terminal server settings
-  and `Support_Agent` only to `Off` (the agent ID comes only from the package). `BlockedActions` holds Ids of catalogue entries (compared without case); a blocked Id blocks its script for every
+  and `Support_Agent`, `SystemInfo_Drive_Paths` and `Network_Drives` only to `Off` (the agent ID comes only from the package). `BlockedActions` holds Ids of catalogue entries (compared without case); a blocked Id blocks its script for every
   caller (`R35`) and the window offers no repair of the device status with that script. A new value needs a check of its own, the
   ADMX, both ADML files and the docs.
 - No `Invoke-Expression`, no string-built command lines, no plain-text passwords (the PSScriptAnalyzer rules in

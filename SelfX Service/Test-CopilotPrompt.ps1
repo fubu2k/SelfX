@@ -11,7 +11,7 @@
     Name    : Test-CopilotPrompt.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.1
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -19,6 +19,10 @@
     3.1.1    2026-12-02  fubu2k               Masking of real addresses only, workgroup PC (computer name = domain name) (B28, B49)
     3.1.1    2026-12-02  fubu2k               IPv6 next to a colon of the sentence, table of neighbour characters, computer name as an array (A4-R)
     3.1.1    2026-12-02  fubu2k               IPv4 after a dot and inside runs of dotted numbers, digits outside ASCII, IPv6 with a port without brackets
+    3.1.2    2026-12-07  fubu2k               F5: file servers of the network drives (ServerName) become <server n>, also without a domain
+    3.1.3    2026-12-07  fubu2k               F5: the text never holds the network drives or the result of their check, whatever the facts carry
+    3.1.4    2026-12-07  fubu2k               F5: everyday words as server names
+    3.1.5    2026-12-08  fubu2k               F5: network paths with umlauts, @ and punctuation
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -239,6 +243,47 @@ Assert-Equal (ConvertTo-SelfXCopilotText -Value 'PC-ANNA-01 and pc-anna-01.corp.
 $workgroupContext = @{ ComputerName = 'HP'; UserName = 'hp-user'; DomainName = @('HP', '') }
 Assert-Equal (ConvertTo-SelfXCopilotText -Value 'The PC HP restarted, HP\hp-user is signed in' -Context $workgroupContext) 'The PC <device> restarted, <device>\<user> is signed in' 'workgroup: the computer name is <device>, never <domain>'
 Assert-Equal (ConvertTo-SelfXCopilotText -Value 'srv.example.net and hp.workgroup' -Context $workgroupContext) '<server 1> and <device>' 'workgroup: a host name is still a server, the full name of this device is <device>'
+# F5: file servers of the network drives. The full name and its first part get one number; names of this device, user and domain win.
+$serverContext = @{ ComputerName = 'PC12345'; UserName = 'mmustermann'; DomainName = @('contoso.local', 'CONTOSO'); ServerName = @('FS01', 'nas.contoso.local', 'server', 'PC12345', 'fs_02') }
+foreach ($case in @(
+	@('H: on fs01 is gone', 'H: on <server 1> is gone'),
+	@('nas, NAS.contoso.local and fs01', 'nas, <server 1> and <server 2>'),
+	@('FS01 FS011 myfs01', '<server 1> FS011 myfs01'),
+	@('the server of fs01', 'the server of <server 1>'),
+	@('PC12345 and fs_02', '<device> and <server 1>'),
+	@('\\fs01\data$ open', '<share> open'),
+	@('mail to a.b@fs01.example.org', 'mail to <email>'), @('fs01.other.example and fs01', '<server 2> and <server 1>'), @('fs01.log', '<server 1>.log'),
+	@('no drive here', 'no drive here')
+)) { Assert-Equal (ConvertTo-SelfXCopilotText -Value $case[0] -Context $serverContext) $case[1] "file servers: '$($case[0])'" }
+# The server part of a network path may hold any letter and @; punctuation around the path stays. [char]0xFC = u umlaut.
+$umlautServer = 'b' + [char]0xFC + 'ro-fs01'
+foreach ($case in @(
+	@("\\$umlautServer\daten open", '<share> open'), @("\\$umlautServer", '<share>'), @("H: on $umlautServer", 'H: on <server 1>'), @('\\dav01@SSL\docs open', '<share> open'),
+	@('\\sshfs\bob@fs09\data', '<share>'), @('(\\fs01), \\fs01: gone', '(<share>), <share>: gone'), @('\\?\C:\Users\jdoe\x', '\\?\C:\Users\<user>\x')
+)) { Assert-Equal (ConvertTo-SelfXCopilotText -Value $case[0] -Context @{ ServerName = @($umlautServer) }) $case[1] "network paths: '$($case[0])'" }
+# A server named like an everyday word: the plain word stays, every form of a server is replaced. Any other name is always replaced.
+$wordContext = @{ ServerName = @('mail', 'Office', 'teams.contoso.example', 'zeus') }
+foreach ($case in @(
+	@('My mail in Office and Teams is slow', 'My mail in Office and Teams is slow'), @('\\mail\data', '<share>'), @('mail:445 and OFFICE:445', '<server 2>:445 and <server 1>:445'), @('//mail/data', '//<server 1>/data'),
+	@('mail.contoso.example', '<server 1>'), @('teams.contoso.example', '<server 1>'), @('zeus and ZEUS', '<server 1> and <server 1>'), @('at 12:30 the mail:', 'at 12:30 the mail:')
+)) { Assert-Equal (ConvertTo-SelfXCopilotText -Value $case[0] -Context $wordContext) $case[1] "file servers, everyday words: '$($case[0])'" }
+Assert-Equal @($Script:SelfXCopilotCommonWords | Where-Object { $_ -cnotmatch '^[a-z-]{2,12}\z' }).Count 0 'everyday words: plain lower-case words only, no digits'
+# A server name that holds the name of the domain, device or user, and a name that starts like another one, is replaced as a whole.
+$prefixContext = @{ ComputerName = 'PC12345'; UserName = 'anna'; DomainName = @('contoso.local', 'CONTOSO'); ServerName = @('CONTOSO-FS01', 'fs01.example.org', 'fs01-backup', 'file_srv.contoso.example', 'pc12345-share', 'contoso.local') }
+foreach ($case in @(
+	@('CONTOSO-FS01 is gone', '<server 1> is gone'), @('fs01-backup', '<server 1>'), @('file_srv.contoso.example', '<server 1>'), @('PC12345-share on PC12345', '<server 1> on <device>'),
+	@('contoso.local and contoso', '<domain> and <domain>')
+)) { Assert-Equal (ConvertTo-SelfXCopilotText -Value $case[0] -Context $prefixContext) $case[1] "file servers, whole name: '$($case[0])'" }
+Assert-Equal (ConvertTo-SelfXCopilotText -Value 'fs01 is gone' -Context @{ ServerName = @() }) 'fs01 is gone' 'file servers: without a network drive nothing is replaced'
+$serverPrompt = New-SelfXCopilotPrompt -Description 'My drive on FS01 is gone' -Context $serverContext -Facts @{ Status = @(@{ Name = 'Custom'; State = 'Error'; Detail = 'fs01 does not answer' }) }
+Assert-Equal "$($serverPrompt -match '(?i)fs01')/$([regex]::Matches($serverPrompt, 'My drive on <server 1>|- <server 1> does not answer').Count)" 'False/2' 'file servers: one number in the whole prompt, no name'
+# The text for Copilot Chat never holds the network drives: no fact of that kind is accepted, and the collection of the facts reads none.
+$driveFacts = @{ WindowsVersion = '25H2'; Disks = @(@{ Drive = 'C:'; UsedPercent = 40; FreeGB = 100 }) }
+$plainPrompt = New-SelfXCopilotPrompt -Facts $driveFacts -Description 'Excel is slow'
+foreach ($name in 'Drives', 'NetworkDrives', 'Network_Drives', 'DrivePaths', 'FileServers', 'Check_Drives') { $driveFacts[$name] = @(@{ Letter = 'H:'; Path = '\\fs01\home'; Server = 'fs01'; State = 'Error' }) }
+Assert-Equal (New-SelfXCopilotPrompt -Facts $driveFacts -Description 'Excel is slow' -Context @{ ServerName = @('fs01') }) $plainPrompt 'network drives: facts about them change nothing in the text'
+$factsCode = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\CopilotFacts.ps1'))
+Assert-Equal ($factsCode -match 'NetworkDrive|RememberedDrive|DriveMeasure|DriveRemoteName|DriveHostNames|SysInfo_Items') $false 'network drives: the collection of the facts does not read them'
 $workgroupCase = @{ ComputerName = 'Hp'; UserName = 'x1'; DomainName = @('hp') }
 Assert-Equal (ConvertTo-SelfXCopilotText -Value 'HP' -Context $workgroupCase) '<device>' 'workgroup: the comparison ignores case'
 $twoNames = @{ ComputerName = @('PC-OLD-01', 'HP'); UserName = 'x1'; DomainName = @('hp') }

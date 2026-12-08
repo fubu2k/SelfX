@@ -64,6 +64,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
+	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -483,6 +484,8 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<Flow_Chain_Microsoft_Text>이 기기를 관리하는 Microsoft 서비스입니다.</Flow_Chain_Microsoft_Text>
 		<Flow_Chain_Company>회사</Flow_Chain_Company>
 		<Flow_Chain_Company_Text>현장 또는 VPN을 통한 회사 네트워크입니다.</Flow_Chain_Company_Text>
+		<Flow_Chain_Drives>네트워크 드라이브</Flow_Chain_Drives>
+		<Flow_Chain_Drives_Text>네트워크 드라이브의 파일이 있는 서버입니다.</Flow_Chain_Drives_Text>
 		<Flow_Chain_State_OK>연결됨</Flow_Chain_State_OK>
 		<Flow_Chain_State_Pending>일부 연결됨</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>연결 안 됨</Flow_Chain_State_Error>
@@ -542,6 +545,9 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<Proxy_Script>자동 구성 스크립트</Proxy_Script>
 		<Network_Drives>네트워크 드라이브</Network_Drives>
 		<Network_Drives_None>없음</Network_Drives_None>
+		<Network_Drives_Disconnected>{0} (연결되지 않음)</Network_Drives_Disconnected>
+		<Latency_Drive>{0} 파일 서버</Latency_Drive>
+		<Latency_Dfs>확인하지 않음(회사 경로이며 실제 파일 서버를 알 수 없음)</Latency_Dfs>
 		<Latency_Gateway>대기 시간: 기본 게이트웨이</Latency_Gateway>
 		<Latency_Dns>DNS 조회: {0}</Latency_Dns>
 		<Latency_Connection>연결: {0}</Latency_Connection>
@@ -552,6 +558,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<Check_Internet>인터넷</Check_Internet>
 		<Check_Microsoft>Microsoft 서비스(Intune, Entra ID)</Check_Microsoft>
 		<Check_Company>회사 네트워크</Check_Company>
+		<Check_Drives>네트워크 드라이브(파일 서버)</Check_Drives>
 		<Check_Result>연결 결과</Check_Result>
 		<Check_State_Ok>연결 가능({0}/{1})</Check_State_Ok>
 		<Check_State_Partial>일부 연결 가능({0}/{1})</Check_State_Partial>
@@ -562,6 +569,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<Verdict_MicrosoftDown>인터넷은 작동하지만 이 장치를 관리하는 Microsoft 서비스에 연결할 수 없습니다.</Verdict_MicrosoftDown>
 		<Verdict_CompanyVpn>인터넷은 작동하지만 회사 네트워크에 연결할 수 없습니다. VPN을 확인하세요.</Verdict_CompanyVpn>
 		<Verdict_CompanyIntranet>인터넷은 작동하지만 회사 네트워크에 연결할 수 없습니다. 현재 위치의 네트워크 연결을 확인하세요.</Verdict_CompanyIntranet>
+		<Verdict_DrivesDown>인터넷은 작동하지만 네트워크 드라이브의 서버에 연결할 수 없습니다. VPN 또는 현재 위치의 네트워크 연결을 확인하세요. 해결되지 않으면 지원팀에 문의하세요.</Verdict_DrivesDown>
 		<Verdict_Partial>대부분의 연결은 작동하지만 일부 대상에 연결할 수 없습니다.</Verdict_Partial>
 		<Verdict_AllOk>모두 연결할 수 있습니다.</Verdict_AllOk>
 		<Verdict_NoData>측정할 수 있는 항목이 없습니다.</Verdict_NoData>

@@ -65,6 +65,7 @@
 	  3.1.6    2026-12-06  fubu2k               F7 review: more search words (slow Outlook, Word, Excel, network and device, e-mail program, headset,
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
+	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -484,6 +485,8 @@
 		<Flow_Chain_Microsoft_Text>Служби Microsoft, що керують цим пристроєм.</Flow_Chain_Microsoft_Text>
 		<Flow_Chain_Company>Компанія</Flow_Chain_Company>
 		<Flow_Chain_Company_Text>Мережа компанії, на місці або через VPN.</Flow_Chain_Company_Text>
+		<Flow_Chain_Drives>Мережеві диски</Flow_Chain_Drives>
+		<Flow_Chain_Drives_Text>Сервери, на яких зберігаються файли ваших мережевих дисків.</Flow_Chain_Drives_Text>
 		<Flow_Chain_State_OK>доступно</Flow_Chain_State_OK>
 		<Flow_Chain_State_Pending>частково доступно</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>недоступно</Flow_Chain_State_Error>
@@ -543,6 +546,9 @@
 		<Proxy_Script>Скрипт автоматичного налаштування</Proxy_Script>
 		<Network_Drives>Мережеві диски</Network_Drives>
 		<Network_Drives_None>Немає</Network_Drives_None>
+		<Network_Drives_Disconnected>{0} (не підключено)</Network_Drives_Disconnected>
+		<Latency_Drive>Файловий сервер диска {0}</Latency_Drive>
+		<Latency_Dfs>не перевірено (шлях компанії, файловий сервер за ним невідомий)</Latency_Dfs>
 		<Latency_Gateway>Затримка: шлюз за замовчуванням</Latency_Gateway>
 		<Latency_Dns>DNS-запит: {0}</Latency_Dns>
 		<Latency_Connection>Підключення: {0}</Latency_Connection>
@@ -553,6 +559,7 @@
 		<Check_Internet>Інтернет</Check_Internet>
 		<Check_Microsoft>Служби Microsoft (Intune, Entra ID)</Check_Microsoft>
 		<Check_Company>Корпоративна мережа</Check_Company>
+		<Check_Drives>Мережеві диски (файлові сервери)</Check_Drives>
 		<Check_Result>Результат перевірки з’єднання</Check_Result>
 		<Check_State_Ok>доступно ({0} із {1})</Check_State_Ok>
 		<Check_State_Partial>частково доступно ({0} із {1})</Check_State_Partial>
@@ -563,6 +570,7 @@
 		<Verdict_MicrosoftDown>Інтернет працює, але служби Microsoft для керування цим пристроєм недоступні.</Verdict_MicrosoftDown>
 		<Verdict_CompanyVpn>Інтернет працює, але корпоративна мережа недоступна: перевірте VPN.</Verdict_CompanyVpn>
 		<Verdict_CompanyIntranet>Інтернет працює, але корпоративна мережа недоступна: перевірте мережеве підключення на своєму робочому місці.</Verdict_CompanyIntranet>
+		<Verdict_DrivesDown>Інтернет працює, але сервери ваших мережевих дисків недоступні. Перевірте VPN або мережеве підключення на своєму робочому місці. Якщо це не допоможе, зверніться до служби підтримки.</Verdict_DrivesDown>
 		<Verdict_Partial>Більшість з’єднань працює, але деякі цілі недоступні.</Verdict_Partial>
 		<Verdict_AllOk>Усе доступне.</Verdict_AllOk>
 		<Verdict_NoData>Нічого не вдалося виміряти.</Verdict_NoData>

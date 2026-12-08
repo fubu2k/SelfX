@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.2.5
+    Version : 3.2.6
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -134,6 +134,8 @@
                                               following a link (Remove-SelfXTreeNoLink); otherwise they stay and a warning names them. No recursive delete by path
     3.2.5    2026-12-07  fubu2k               F3: question SupportAgent (kind agent, only for Windows11) writes Support_Agent; SupportTeams and the kind teams are
                                               gone: an empty SupportTeams in an answer file is skipped, a value is refused with its reason (err.retired.teams)
+    3.2.6    2026-12-07  fubu2k               F5: questions NetworkDrives (Drives in Network_Test_Config.xml) and NetworkDrivePaths (SystemInfo_Drive_Paths), both off by
+                                              default; an answer file without them keeps them off
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -713,10 +715,10 @@ function Test-WizardNetworkTargets {
     }
 }
 
-# Writes the settings Enabled, Microsoft and HostNames into Network_Test_Config.xml and adds the own targets after the delivered ones, without
+# Writes the settings Enabled, Microsoft, HostNames and Drives into Network_Test_Config.xml and adds the own targets after the delivered ones, without
 # touching the comments. The file keeps its delivered Microsoft targets (switch them off with -Microsoft $false).
 function Set-SelfXNetworkTestConfig {
-    param([Parameter(Mandatory = $true)][string]$Path, [bool]$Enabled = $true, [bool]$Microsoft = $true, [bool]$HostNames = $true, [object[]]$Targets = @())
+    param([Parameter(Mandatory = $true)][string]$Path, [bool]$Enabled = $true, [bool]$Microsoft = $true, [bool]$HostNames = $true, [object[]]$Targets = @(), [bool]$Drives = $false)
     $file = Read-WizardFileText -Path $Path
     $text = $file.Text
     $newline = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
@@ -730,7 +732,7 @@ function Set-SelfXNetworkTestConfig {
     if ($found.Count -lt 1) { throw 'The element Settings is missing in Network_Test_Config.xml.' }
     $last = $found[$found.Count - 1]
     $settings = $last.Value
-    foreach ($pair in @(@('Enabled', $Enabled), @('Microsoft', $Microsoft), @('HostNames', $HostNames))) {
+    foreach ($pair in @(@('Enabled', $Enabled), @('Microsoft', $Microsoft), @('HostNames', $HostNames), @('Drives', $Drives))) {
         $value = if ($pair[1]) { 'True' } else { 'False' }
         $attribute = "\b$($pair[0])=`"[^`"]*`""
         if ([regex]::IsMatch($settings, $attribute)) { $settings = [regex]::Replace($settings, $attribute, "$($pair[0])=`"$value`"") }
@@ -1094,8 +1096,11 @@ function Get-WizardQuestions {
     # The assignments follow in a loop (see Read-WizardAssignments); the kind (group tag or OU) is a field of each assignment.
     & $add @{ Section = 'network'; Id = 'NetworkEnabled'; Kind = 'bool'; Default = $false; File = 'Network_Test_Config.xml'; Settings = @('Settings (Enabled)'); Doc = 'network-measurements' }
     & $add @{ Id = 'NetworkMicrosoft'; Kind = 'bool'; When = { param($a) $a.NetworkEnabled }; Default = $true; File = 'Network_Test_Config.xml'; Settings = @('Settings (Microsoft)'); Doc = 'network-measurements' }
+    & $add @{ Id = 'NetworkDrives'; Kind = 'bool'; When = { param($a) $a.NetworkEnabled }; Default = $false; File = 'Network_Test_Config.xml'; Settings = @('Settings (Drives)'); Doc = 'network-drives' }
     & $add @{ Id = 'NetworkHostNames'; Kind = 'bool'; When = { param($a) $a.NetworkEnabled }; Default = $true; File = 'Network_Test_Config.xml'; Settings = @('Settings (HostNames)'); Doc = 'network-measurements' }
     # The own targets are asked in a loop (see Read-WizardNetworkTargets).
+    # The network path in the system information does not depend on the connection check.
+    & $add @{ Id = 'NetworkDrivePaths'; Kind = 'bool'; Default = $false; File = 'Tool_Config.xml'; Settings = @('SystemInfo_Drive_Paths'); Doc = 'network-drives' }
     # Copilot Chat is never offered on a terminal server (Self_X.ps1): not asked for a package for Windows Server.
     & $add @{ Section = 'copilot'; Id = 'CopilotEnabled'; Kind = 'bool'; When = { param($a) $a.TargetOS -ne 'WindowsServer' }; Default = $false; File = 'Tool_Config.xml'; Settings = @('Copilot_Enabled'); Doc = 'copilot' }
     & $add @{ Id = 'CopilotAudience'; Kind = 'choice'; Choices = @('User', 'Admin'); When = { param($a) $a.CopilotEnabled }; Default = 'User'; File = 'Tool_Config.xml'; Settings = @('Copilot_Audience'); Doc = 'copilot' }
@@ -1521,7 +1526,7 @@ function Read-WizardAnswers {
         $answers[$question.Id] = Get-WizardAnswer -Question $question -Answers $answers -Source $Source
         # The assignments follow the question about other mailboxes.
         if ($question.Id -eq 'MultiOrg' -and $answers.MultiOrg) { $answers.Assignments = Read-WizardAssignments -Answers $answers -Source $Source }
-        # The own network targets follow the last network question.
+        # The own network targets follow the last question of the connection check.
         if ($question.Id -eq 'NetworkHostNames') { $answers.NetworkTargets = Read-WizardNetworkTargets -Answers $answers -Source $Source }
     }
     if (-not $answers.ContainsKey('NetworkTargets')) {
@@ -1563,6 +1568,7 @@ function Get-WizardToolConfigValues {
         Support_Website             = $A.SupportWebsite
         # Not asked for Windows Server (the agent is never offered there): then empty.
         Support_Agent               = "$($A.SupportAgent)"
+        SystemInfo_Drive_Paths      = [bool]$A.NetworkDrivePaths
         Ticket_Enabled              = [bool]$A.TicketEnabled
         Copilot_Enabled             = [bool]$A.CopilotEnabled
     }
@@ -1665,7 +1671,7 @@ function Set-WizardPackageConfiguration {
     Test-WizardTicketConfigFile -PackageFolder $PackageFolder -Path $ticketConfig -Assignments @($Answers.Assignments)
     # Without NetworkEnabled the delivered Network_Test_Config.xml stays as it is (measurements off).
     if ($Answers.NetworkEnabled) {
-        Set-SelfXNetworkTestConfig -Path (Join-Path $sources 'Network_Test_Config.xml') -Enabled $true -Microsoft ([bool]$Answers.NetworkMicrosoft) -HostNames ([bool]$Answers.NetworkHostNames) -Targets @($Answers.NetworkTargets)
+        Set-SelfXNetworkTestConfig -Path (Join-Path $sources 'Network_Test_Config.xml') -Enabled $true -Microsoft ([bool]$Answers.NetworkMicrosoft) -HostNames ([bool]$Answers.NetworkHostNames) -Drives ([bool]$Answers.NetworkDrives) -Targets @($Answers.NetworkTargets)
     }
     # The inventory file of the service (Health_Config.xml, element Inventory); an answer file without the answer keeps it off.
     Set-SelfXHealthInventory -Path (Join-Path $sources 'Health_Config.xml') -Enabled ([bool]$Answers.HealthInventory)

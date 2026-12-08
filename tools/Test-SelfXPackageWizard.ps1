@@ -17,7 +17,8 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.46.0
+    Version : 1.47.0
+    History : 1.47.0 (2026-12-07, fubu2k) F5: questions NetworkDrives and NetworkDrivePaths (off by default, on, missing in an answer file, NetworkDrives without the measurement)
     History : 1.46.0 (2026-12-07, fubu2k) F3: question SupportAgent (agent ID, the rule of Test-SelfXAgentId, only for Windows11); an empty SupportTeams in an answer file is skipped, a value is refused with its reason, without the value
     History : 1.45.0 (2026-12-06, fubu2k) F4/F55: New-SelfXPrivateFolder (protected rights from the first moment, an existing path is refused), Test-SelfXPrivateTree (private tree, a Users write rule on a file, a junction below it), Remove-SelfXTreeNoLink (a junction below the tree is removed and its target stays, a read-only file, a missing folder, a file, a relative path) and Remove-WizardFolder (a tree that Users may change stays, a warning names it); the wizard creates the work folder private and has no Remove-Item -Recurse (static)
     History : 1.44.0 (2026-12-05, fubu2k) R7: the fake payload lists every part of the service (folder Service\SelfXService) in SelfX.Binaries.json; a changed part and a part that the manifest does not list are refused
@@ -175,7 +176,7 @@ function Read-NetTestFile {
     $xml = New-Object Xml.XmlDocument; $xml.XmlResolver = $null; $xml.Load($Path)
     $settings = $xml.SelectSingleNode('/Network_Test_Config/Settings')
     return [pscustomobject]@{
-        Enabled = ($settings.GetAttribute('Enabled') -eq 'True'); Microsoft = ($settings.GetAttribute('Microsoft') -eq 'True'); HostNames = ($settings.GetAttribute('HostNames') -eq 'True')
+        Enabled = ($settings.GetAttribute('Enabled') -eq 'True'); Microsoft = ($settings.GetAttribute('Microsoft') -eq 'True'); HostNames = ($settings.GetAttribute('HostNames') -eq 'True'); Drives = ($settings.GetAttribute('Drives') -eq 'True')
         Targets = @($xml.SelectNodes('/Network_Test_Config/Targets/Target') | ForEach-Object { [pscustomobject]@{ Label = $_.GetAttribute('Label'); Host = $_.GetAttribute('Host'); Group = $_.GetAttribute('Group'); Kind = $_.GetAttribute('Kind') } })
     }
 }
@@ -860,7 +861,7 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
         WikiEnabled = $true; WikiUrl = 'https://wiki.contoso.example/start'; WikiName = 'Contoso <Wiki>'
         ProviderName = 'Contoso <IT> & Co'; ProviderUrl = 'https://it.contoso.example'
         TrayIcon = $true; ShortcutDesktop = $false; ShortcutStartMenu = $true; Expert = $false
-        NetworkEnabled = $true; NetworkMicrosoft = $true; NetworkHostNames = $false
+        NetworkEnabled = $true; NetworkMicrosoft = $true; NetworkHostNames = $false; NetworkDrives = $true; NetworkDrivePaths = $true
         NetworkTargets = @(
             [ordered]@{ Label = 'VPN gateway'; Host = 'vpn.contoso.example'; Port = 443; Group = 'Company'; Kind = 'Vpn' },
             [ordered]@{ Label = 'File server'; Host = 'files.contoso.example'; Port = 445; Group = 'Company'; Kind = 'Intranet' }
@@ -952,6 +953,7 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     $netFile = Join-Path $out 'package\Config\Network_Test_Config.xml'
     $net = Read-NetTestFile -Path $netFile
     Assert ($net.Enabled -and $net.Microsoft -and -not $net.HostNames) 'Network_Test_Config: measurement on, Microsoft targets on, host names off'
+    Assert ($net.Drives -and $g.SystemInfo_Drive_Paths -ceq 'True') 'F5: the check of the network drives and their paths are on'
     Assert (@($net.Targets | Where-Object { $_.Group -eq 'Microsoft' }).Count -eq 4 -and @($net.Targets | Where-Object { $_.Group -eq 'Company' -and $_.Kind -eq 'Vpn' -and $_.Host -eq 'vpn.contoso.example' }).Count -eq 1 -and $net.Targets.Count -eq 6) 'Network_Test_Config: the four delivered Microsoft targets and the two own targets'
     Assert ((Get-Content -LiteralPath $netFile -Raw) -match '(?s)<!--.*Network endpoints for Microsoft Intune') 'Network_Test_Config: the comments of the delivered file stay'
     $r1 = Resolve-SelfXTicketUnit -Config $ticket -GroupTag 'DE-IT1-BER' -Category '' -OU ''
@@ -1197,16 +1199,18 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     Assert ((Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'badnet9')).Exit -eq 1) 'network targets: 9 own targets plus the 4 delivered ones fail (limit 12 in the file)'
     $bad = [ordered]@{} ; foreach ($key in $answers.Keys) { $bad[$key] = $answers[$key] }
     $bad.NetworkEnabled = $false
-    $bad.Remove('NetworkMicrosoft'); $bad.Remove('NetworkHostNames')
+    $bad.Remove('NetworkMicrosoft'); $bad.Remove('NetworkHostNames'); $bad.Remove('NetworkDrives')
     Assert ((Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'badnetoff')).Exit -eq 1) 'network targets without the switched-on measurement are refused (not ignored)'
     $bad = [ordered]@{} ; foreach ($key in $answers.Keys) { $bad[$key] = $answers[$key] }
     $bad.NetworkTargets = @(@{ Label = 'Same'; Host = 'a.contoso.example'; Port = 443; Group = 'Company'; Kind = 'Vpn' }, @{ Label = 'same'; Host = 'b.contoso.example'; Port = 443; Group = 'Company'; Kind = 'Vpn' })
     Assert ((Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'badnetdup')).Exit -eq 1) 'network targets: a label twice fails'
     $off = [ordered]@{} ; foreach ($key in $answers.Keys) { $off[$key] = $answers[$key] }
-    $off.NetworkEnabled = $false; $off.Remove('NetworkMicrosoft'); $off.Remove('NetworkHostNames'); $off.Remove('NetworkTargets')
+    $off.NetworkEnabled = $false; $off.Remove('NetworkMicrosoft'); $off.Remove('NetworkHostNames'); $off.Remove('NetworkTargets'); $off.Remove('NetworkDrives'); $off.Remove('NetworkDrivePaths')
     $offRun = Invoke-Wizard -Answers $off -Folder (Join-Path $work 'netoff')
     $offNet = Read-NetTestFile -Path (Join-Path $work 'netoff\package\Config\Network_Test_Config.xml')
     Assert ($offRun.Exit -eq 0 -and -not $offNet.Enabled -and $offNet.Targets.Count -eq 4) 'measurement off: the delivered Network_Test_Config.xml stays as it is'
+    $offTool = New-Object Xml.XmlDocument; $offTool.XmlResolver = $null; $offTool.Load((Join-Path $work 'netoff\package\Config\Tool_Config.xml'))
+    Assert (-not $offNet.Drives -and $offTool.GUI_Config.SystemInfo_Drive_Paths -ceq 'False') 'F5: an answer file without the two answers keeps the check of the network drives and their paths off'
     $bad = [ordered]@{} ; foreach ($key in $answers.Keys) { $bad[$key] = $answers[$key] }
     $bad.LogoPath = (Join-Path $work 'logo.exe'); [IO.File]::WriteAllText($bad.LogoPath, 'x')
     Assert ((Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'bad5')).Exit -eq 1) 'logo with another extension fails'
@@ -1995,6 +1999,12 @@ Assert ((Get-WText 'UiAccent.help.for') -match 'Pink oder Blau') 'de: the help o
 Assert ((Get-WText 'TargetGroup.help.empty') -match '^Standard ist Firma \(Company\)\.' -and (Get-WText 'TargetKind.help.empty') -match '^Standard ist VPN \(Vpn\)\.' -and (Get-WText 'PackageKind.help.empty') -ceq 'Standard ist Vollständig.') 'de: the defaults are named by their text (value in brackets where it is typed)'
 Assert ((Get-WText 'err.target.kindgroup') -ceq 'Art: nur für die Gruppe Firma (Company)') 'de: the kind error names the group by text and value'
 
+# F5: both questions of the network drives are off by default; the check belongs to the measurement, the paths do not.
+$driveQuestion = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'NetworkDrives' })[0]
+$pathQuestion = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'NetworkDrivePaths' })[0]
+Assert ($driveQuestion.Default -eq $false -and $pathQuestion.Default -eq $false) 'F5: both questions have the default no'
+Assert (-not (& $driveQuestion.When @{ NetworkEnabled = $false }) -and (& $driveQuestion.When @{ NetworkEnabled = $true }) -and $null -eq $pathQuestion.When) 'F5: NetworkDrives only with the measurement, NetworkDrivePaths always'
+foreach ($driveCulture in 'de', 'en') { $driveTexts = Read-WizardTextFile -Path (Join-Path $WizardFolder "Wizard.$driveCulture.xml"); Assert ("$($driveTexts['NetworkDrives.rec'])" -match 'TCP 445' -and "$($driveTexts['NetworkDrives.help.where'])" -match 'TCP 445') "${driveCulture}: the texts of NetworkDrives name the firewall port TCP 445" }
 # B10: the recommendation fits the default of NetworkHostNames (yes).
 $hostNames = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'NetworkHostNames' })[0]
 Assert ($hostNames.Default -eq $true) 'NetworkHostNames: the default is yes'
