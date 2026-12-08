@@ -123,7 +123,7 @@ workflow checks that tag and `Version.txt` match.
 
 - The service now checks its data folder as strictly as the scripts: when an account other than SYSTEM and the administrators may change
   `%ProgramData%\SelfXService`, `Logs`, `Cache` or `Inventory`, it writes no log and no status there and starts no health check (event 4004).
-  Before, only a link or a foreign owner counted. SelfX never sets such a right. Rights to read do not matter.
+  Before, only a link or a foreign owner counted. The installation never sets such a right. Rights to read do not matter.
   If you gave another account write access there, remove it before the update. Tested with `Test-ServicePipe.ps1`; not tried on a device.
 
 ## 3.1.2 (2026-12-07)

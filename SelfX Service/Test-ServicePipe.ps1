@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Tests the limits of the service pipe with the real service code (deadlines and connection limits).
 

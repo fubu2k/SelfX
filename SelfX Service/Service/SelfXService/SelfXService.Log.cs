@@ -319,7 +319,7 @@ namespace SelfX
             if (!safe && was)
             {
                 // Nothing is written to the folder while it is not safe, so this goes to the Windows event log only.
-                SecurityEvent(EventDataFolderUnsafe, EventLogEntryType.Error, "The SelfX data folder is not protected: " + reason + ". The service writes no log, cache or report there until an administrator repairs it (reinstall SelfX).");
+                SecurityEvent(EventDataFolderUnsafe, EventLogEntryType.Error, "The SelfX data folder is not protected: " + reason + ". The service writes no log, cache or report there until an administrator repairs it: remove the right of the other account; for a link or a foreign owner reinstall SelfX.");
             }
             else if (safe && !was)
             {

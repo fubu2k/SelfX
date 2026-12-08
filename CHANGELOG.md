@@ -130,7 +130,7 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
 - Der Dienst prüft seinen Datenordner jetzt so streng wie die Skripte: Darf ein anderes Konto als SYSTEM und die Administratoren
   `%ProgramData%\SelfXService`, `Logs`, `Cache` oder `Inventory` ändern, schreibt er dort kein Protokoll und keinen Status und startet keine
-  Zustandsprüfung (Ereignis 4004). Vorher zählten nur ein Link oder ein fremder Besitzer. SelfX setzt ein solches Recht nie. Leserechte
+  Zustandsprüfung (Ereignis 4004). Vorher zählten nur ein Link oder ein fremder Besitzer. Die Installation setzt ein solches Recht nie. Leserechte
   spielen keine Rolle. Hast du dort einem anderen Konto Schreibrechte gegeben, entferne sie vor dem Update. Getestet mit
   `Test-ServicePipe.ps1`; nicht auf einem Gerät ausprobiert.
 
