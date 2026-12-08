@@ -127,6 +127,7 @@ SelfX writes in short sentences. In German it addresses you as "du".
 **More examples:**
 
 - **An app is not on your device:** SelfX does not pretend. For Teams, Word, Excel, classic Outlook, Chrome, Firefox, OneDrive and the Office license the window shows *Not needed any more* and says that the app is not installed. Nothing was changed.
+- **The printer does not print or a print job is stuck:** deletes all waiting print jobs of this device, also those of other users, and restarts the print service. Then print your document again. If it still does not print, check paper, toner and the connection of the printer or contact the support team. If your IT switched the print service off, SelfX changes nothing and says so.
 - **Citrix Workspace does not respond or does not show your apps:** restarts the Citrix Workspace app of your user account. Application and desktop sessions that are already open are not ended.
 - **A program window is outside the screen:** moves windows of your user account that you can no longer see (for example after a monitor was disconnected) to the main screen. Nothing is closed.
 - **Excel opens every file in the same window:** starts a second, independent Excel instance, so that you can compare two workbooks on two screens. Nothing is closed or changed.
@@ -135,8 +136,8 @@ SelfX writes in short sentences. In German it addresses you as "du".
 do not need an administrator account. Only one such solution runs at a time.
 
 **If another person is signed in** on the same device (for example on a shared PC), SelfX does not run
-solutions that would disturb that person. These include the restart, updates, the disk check and the
-restart of network adapters. SelfX tells you so. Try again later or ask the support team.
+solutions that would disturb that person. These include the restart, updates, the disk check, the
+restart of network adapters and deleting the waiting print jobs. SelfX tells you so. Try again later or ask the support team.
 
 **At the bottom left** you see whether the SelfX service is running (green dot). With a red dot, solutions
 with a shield are locked with the line *Not possible right now: SelfX service is not running*, and the device
@@ -380,6 +381,7 @@ different scaling. The full list of what was checked is in the [README](../READM
 - **Disk check (chkdsk):** the check is scheduled for the next restart. It can take a long time. Restart the
   computer afterwards.
 - **Network restart:** while the network adapters restart, the connection is briefly interrupted.
+- **Print queue:** all waiting print jobs of the device are deleted. Your documents stay; print them again.
 - **Free up disk space:** deletes temporary files and empties the recycle bin of your user.
 - **Your device is running slow:** deletes your temporary files and empties the recycle bin of your user. The result
   tells you how much space the deleted temporary files took. The recycle bin is not counted. Below 1 MB the result

@@ -92,7 +92,7 @@ function Test-SelfXPrinterSpoolRedirected {
 		}
 		return $false
 	} catch {
-		Write-SelfXLog "The spool folders could not be read ($($_.Exception.GetType().Name))." Warning
+		Write-SelfXLog "The spool folders could not be read ($($_.Exception.GetBaseException().GetType().Name))." Warning
 		return $true
 	}
 }
@@ -146,7 +146,7 @@ function Start-SelfXPrinterService {
 	$failed = 0
 	foreach ($name in $names) {
 		try { Start-SelfXPrinterServiceByName -Name $name -Deadline $deadline }
-		catch { $failed++; Write-SelfXLog "A service that depends on Spooler did not start again ($($_.Exception.GetType().Name))." Warning }
+		catch { $failed++; Write-SelfXLog "A service that depends on Spooler did not start again ($($_.Exception.GetBaseException().GetType().Name))." Warning }
 	}
 	if ($failed) { throw [InvalidOperationException]::new('A dependent service does not run.') }
 }
@@ -203,12 +203,12 @@ function Invoke-SelfXPrinterQueueClear {
 			$exitCode = 12
 		} elseif (Clear-SelfXPrinterSpoolFolder) { $exitCode = 0 }
 	} catch {
-		if ($exitCode -eq 20) { Write-SelfXLog "Spooler could not be stopped within $($script:SelfXPrinterStopSeconds) seconds ($($_.Exception.GetType().Name)); nothing was deleted and no process was ended by force." Error }
-		else { Write-SelfXLog "The job files could not be deleted ($($_.Exception.GetType().Name))." Error }
+		if ($exitCode -eq 20) { Write-SelfXLog "Spooler could not be stopped within $($script:SelfXPrinterStopSeconds) seconds ($($_.Exception.GetBaseException().GetType().Name)); nothing was deleted and no process was ended by force." Error }
+		else { Write-SelfXLog "The job files could not be deleted ($($_.Exception.GetBaseException().GetType().Name))." Error }
 	} finally {
 		try { Start-SelfXPrinterService -Dependent $dependent }
 		catch {
-			Write-SelfXLog "Spooler or a service that depends on it does not run again ($($_.Exception.GetType().Name))." Error
+			Write-SelfXLog "Spooler or a service that depends on it does not run again ($($_.Exception.GetBaseException().GetType().Name))." Error
 			$exitCode = 22
 		}
 	}

@@ -54,6 +54,23 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   Terminalserver, ein Laufwerk von SSHFS-Win. Ebenfalls nicht probiert: ob Windows selbst das Netz nutzt, wenn SelfX Liste und Pfade der Laufwerke liest (verbunden,
   getrennt, WebDAV mit dem Dienst WebClient); ein Netzwerk-Mitschnitt gehört zu den manuellen Tests.
 
+### Druckerwarteschlange
+
+- Neue Lösung *Der Drucker druckt nicht oder ein Druckauftrag hängt*: SelfX stoppt den Druckdienst, löscht die wartenden Druckaufträge des
+  Geräts und startet den Dienst wieder. Alle wartenden Aufträge gehen verloren, auch die anderer Nutzer; das sagt die Bestätigung.
+- Ein normaler Nutzer kann sie nicht starten, solange ein anderer Nutzer angemeldet ist (aktive oder getrennte Sitzung). Auf einem
+  Terminalserver gibt es sie nicht.
+- Ist der Druckdienst deaktiviert oder nicht vorhanden, ändert SelfX nichts und sagt *Gerade nicht möglich*. Bei einem anderen Spool-Ordner
+  startet es nur den Dienst neu. Ein Dienst, der nicht anhält, wird nie hart beendet.
+- Gelöscht werden nur Auftragsdateien direkt im Spool-Ordner von Windows, durch den neuen Modus `/cleanspool` von `SelfXService.exe`: ohne
+  Pfadargument, über Handles und ohne einem Link zu folgen. Das Protokoll enthält nur Zahlen und Zustände.
+- Die Suche findet sie mit Wörtern wie *Drucker druckt nicht*, *Druckauftrag hängt* und *Druckerwarteschlange*. In zehn Sprachen heißt das
+  häufige Problem zum Drucker jetzt nur noch *Drucker* und zeigt damit diese Lösung und die Aktualisierung der Firmeneinstellungen.
+- Zum Sperren `D_Device_PrinterQueue` in der Richtlinie *Gesperrte Aktionen* eintragen.
+- Getestet mit `Test-PrinterQueue.ps1` (neu), `Test-SafeDelete.ps1`, `Test-ServicePipe.ps1`, `Test-GuidedRun.ps1` und `Test-GuidedStart.ps1`, mit
+  simulierten Diensten. Nicht auf einem Gerät ausprobiert: echte hängende Druckaufträge, ein deaktivierter Druckdienst, ein zweiter
+  angemeldeter Nutzer, ein Druckdienst, der nicht anhält.
+
 ### Richtlinien und Paket-Assistent
 
 - Neue Richtlinie *Kein Support-Agent* (`Support_Agent`): Sie kann den Agenten nur ausschalten. Die Agent-ID kommt nur aus dem Paket. Die

@@ -20,6 +20,7 @@ Nutzer und Administratoren leistet, steht in der [README](../README.de.md) des R
 | `Sources\Issues_List.xml` | Der Aktionskatalog. Jede Aktion hat einen `Context`: `User` läuft in der Sitzung des angemeldeten Nutzers, `System` läuft über den Dienst mit SYSTEM-Rechten (mit Schild markiert), `Link` öffnet nur eine Adresse. |
 | `Sources\SelfXLog.ps1` | Gemeinsame Protokollierung aller Skripte nach `%ProgramData%\SelfXService\Logs` und die nutzerseitige Bereinigung der Protokolle. |
 | `Sources\Scripts_to_run\SelfX_Device_Restart.ps1`, `SelfX_Apps_RetryInstall.ps1` | Reparaturen der Seite Gerätestatus: Neustart nach Bestätigung, fehlgeschlagene App-Installationen erneut versuchen. Die Zeile Updates öffnet nur „Nach Updates suchen“ in den Einstellungen als angemeldeter Nutzer (`Settings="windowsupdate-action"` in `Health_Config.xml`, kein Skript). |
+| `Sources\Scripts_to_run\SelfX_Printer_ClearQueue.ps1` | Aktion *Der Drucker druckt nicht oder ein Druckauftrag hängt*: stoppt den Druckdienst, löscht die wartenden Druckaufträge des Geräts und startet den Dienst wieder. Siehe [Configuration](../docs/de/Configuration.md#druckerwarteschlange). |
 | `Sources\SelfX_Tray.ps1` | Statussymbol im Infobereich (startet bei der Anmeldung über den HKLM-Run-Eintrag `SelfXTray` und direkt nach der Installation für angemeldete Nutzer). |
 | `Sources\Scripts_to_run\Collect-DeviceLogs.ps1`, `Sources\Scripts_to_run\SelfX_Device_CollectLogs.ps1`, `Sources\SupportReport.ps1` | Geräteprotokolle: Sammler (nur lesend), System-Hülle und der E-Mail-Helfer des Fensters. |
 | `Sources\HealthStatus.ps1`, `Sources\Health_Config.xml` | Sammler auf Dienstseite und die Gesundheitseinstellungen des Administrators. Eigene Skripte gehören nach `Sources\HealthChecks`. |
@@ -103,7 +104,7 @@ sie in das Skriptlog. Andere `SELFX_*`-Variablen aus der Umgebung des Dienstes e
   Nutzers. Nur ein Administrator mit erhöhten Rechten (Token vom Dienst gelesen, `SELFX_CALLER_ADMIN=1`) bekommt
   den vollständigen Bericht. Siehe [Konfiguration](../docs/de/Configuration.md#geräteprotokolle-für-den-support).
 - Gesperrte Aktionen auf Geräten mit mehreren Nutzern: Bei Aktionen mit `OtherSessions=Block` (Neustart,
-  Datenträgerprüfung, Neustart der Netzwerkadapter und des Intune-Dienstes, Zeitsynchronisierung) bekommt ein normaler
+  Datenträgerprüfung, Neustart der Netzwerkadapter und des Intune-Dienstes, Zeitsynchronisierung, Druckerwarteschlange) bekommt ein normaler
   Nutzer statt der Aktion einen Hinweis, solange ein anderer Nutzer angemeldet ist (aktive oder getrennte Sitzung,
   zum Beispiel nach schnellem Benutzerwechsel). Administratoren mit erhöhten Rechten sind nicht eingeschränkt. Lassen
   sich die Sitzungen nicht lesen, wird die Aktion gesperrt.

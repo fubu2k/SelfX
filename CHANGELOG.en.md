@@ -52,6 +52,22 @@ workflow checks that tag and `Version.txt` match.
   whether Windows itself uses the network when SelfX reads the list and the paths of the drives (connected, not connected, WebDAV with
   the service WebClient); a network capture is part of the manual tests.
 
+### Print queue
+
+- New solution *The printer does not print or a print job is stuck*: SelfX stops the print service, deletes the waiting print jobs of the
+  device and starts the service again. All waiting jobs are lost, also those of other users; the confirmation says so.
+- A normal user cannot start it while another user is signed in (active or disconnected session). It does not exist on a terminal server.
+- If the print service is disabled or missing, SelfX changes nothing and says *Not possible right now*. With another spool folder it
+  only restarts the service. A service that does not stop is never ended by force.
+- Only job files directly in the spool folder of Windows are deleted, by the new mode `/cleanspool` of `SelfXService.exe`: without a path
+  argument, through handles and without following a link. The log has numbers and states only.
+- The search finds it with words such as *printer does not print*, *print job stuck* and *print queue*. In ten languages the common problem
+  for the printer now says only *printer*, so it shows this solution and the update of the company settings.
+- To block the action, enter `D_Device_PrinterQueue` in the policy *Blocked actions*.
+- Tested with `Test-PrinterQueue.ps1` (new), `Test-SafeDelete.ps1`, `Test-ServicePipe.ps1`, `Test-GuidedRun.ps1` and `Test-GuidedStart.ps1`,
+  with simulated services. Not tried on a device: real stuck print jobs, a disabled print service, a second signed-in user, a
+  print service that does not stop.
+
 ### Policies and package wizard
 
 - New policy *No support agent* (`Support_Agent`): it can only switch the agent off. The agent ID comes only from the package. The policy
