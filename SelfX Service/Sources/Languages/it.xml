@@ -66,7 +66,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
-	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted (machine translation)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -113,7 +113,8 @@
 		<Defender_Scan_Clean_Text>La scansione rapida è terminata. Microsoft Defender non ha trovato minacce.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>La scansione rapida è terminata. Microsoft Defender ha trovato minacce e le gestisce come stabilito dalla sua azienda. Apra Sicurezza di Windows per i dettagli.</Defender_Scan_Threats_Text>
 		<Printer_Queue_Off>Il servizio di stampa è disattivato o non esiste su questo dispositivo. Di solito lo ha deciso il reparto IT. Si rivolga al supporto se deve stampare.</Printer_Queue_Off>
-		<Printer_Queue_Restarted>Ho riavviato il servizio di stampa. Non sono riuscito a eliminare le stampe in attesa perché si trovano in un’altra cartella. Se ancora non stampa, si rivolga al supporto.</Printer_Queue_Restarted>
+		<Printer_Queue_Restarted>Ho riavviato il servizio di stampa. Non sono riuscito a eliminare le stampe in attesa. Se ancora non stampa, si rivolga al supporto.</Printer_Queue_Restarted>
+		<Printer_Queue_NotRunning>Non sono riuscito a riavviare il servizio di stampa. Riavvii il dispositivo. Se non basta, si rivolga al supporto.</Printer_Queue_NotRunning>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Errore</Health_Error_Button>
 		<Health_Pending_Button>In sospeso</Health_Pending_Button>

@@ -66,7 +66,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
-	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted (machine translation)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -113,7 +113,8 @@
 		<Defender_Scan_Clean_Text>L’analyse rapide est terminée. Microsoft Defender n’a trouvé aucune menace.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>L’analyse rapide est terminée. Microsoft Defender a trouvé des menaces et les traite selon les règles de votre entreprise. Ouvrez Sécurité Windows pour les détails.</Defender_Scan_Threats_Text>
 		<Printer_Queue_Off>Le service d’impression est désactivé ou absent sur cet appareil. En général, c’est votre service informatique qui l’a décidé. Contactez le support si vous devez imprimer.</Printer_Queue_Off>
-		<Printer_Queue_Restarted>J’ai redémarré le service d’impression. Je n’ai pas pu supprimer les impressions en attente, car elles se trouvent dans un autre dossier. Si l’impression ne fonctionne toujours pas, contactez le support.</Printer_Queue_Restarted>
+		<Printer_Queue_Restarted>J’ai redémarré le service d’impression. Je n’ai pas pu supprimer les impressions en attente. Si l’impression ne fonctionne toujours pas, contactez le support.</Printer_Queue_Restarted>
+		<Printer_Queue_NotRunning>Je n’ai pas pu relancer le service d’impression. Redémarrez votre appareil. Si cela ne suffit pas, contactez le support.</Printer_Queue_NotRunning>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Erreur</Health_Error_Button>
 		<Health_Pending_Button>En attente</Health_Pending_Button>

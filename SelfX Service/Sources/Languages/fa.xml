@@ -65,7 +65,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
-	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted (machine translation)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -112,7 +112,8 @@
 		<Defender_Scan_Clean_Text>اسکن سریع به پایان رسید. Microsoft Defender تهدیدی پیدا نکرد.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>اسکن سریع به پایان رسید. Microsoft Defender تهدیدهایی پیدا کرد و طبق تنظیمات شرکت شما با آن‌ها برخورد می‌کند. برای جزئیات «امنیت ویندوز» را باز کنید.</Defender_Scan_Threats_Text>
 		<Printer_Queue_Off>سرویس چاپ در این دستگاه خاموش است یا وجود ندارد. معمولاً بخش فناوری اطلاعات آن را این‌طور تنظیم کرده است. اگر نیاز به چاپ دارید، با پشتیبانی تماس بگیرید.</Printer_Queue_Off>
-		<Printer_Queue_Restarted>سرویس چاپ را دوباره راه‌اندازی کردم. نتوانستم کارهای چاپ در انتظار را حذف کنم، چون در پوشه دیگری هستند. اگر هنوز چاپ نمی‌کند، با پشتیبانی تماس بگیرید.</Printer_Queue_Restarted>
+		<Printer_Queue_Restarted>سرویس چاپ را دوباره راه‌اندازی کردم. نتوانستم کارهای چاپ در انتظار را حذف کنم. اگر هنوز چاپ نمی‌کند، با پشتیبانی تماس بگیرید.</Printer_Queue_Restarted>
+		<Printer_Queue_NotRunning>نتوانستم سرویس چاپ را دوباره شروع کنم. دستگاه خود را دوباره راه‌اندازی کنید. اگر این کمک نکرد، با پشتیبانی تماس بگیرید.</Printer_Queue_NotRunning>
 		<Health_Check_Button>تأیید</Health_Check_Button>
 		<Health_Error_Button>خطا</Health_Error_Button>
 		<Health_Pending_Button>در انتظار</Health_Pending_Button>

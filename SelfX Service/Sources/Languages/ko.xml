@@ -65,7 +65,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
-	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted; Problem_Chip_Printer names only the printer (machine translation)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -112,7 +112,8 @@
 		<Defender_Scan_Clean_Text>빠른 검사가 완료되었습니다. Microsoft Defender가 위협을 찾지 못했습니다.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>빠른 검사가 완료되었습니다. Microsoft Defender가 위협을 찾았으며 회사의 설정에 따라 처리합니다. 자세한 내용은 Windows 보안에서 확인하세요.</Defender_Scan_Threats_Text>
 		<Printer_Queue_Off>이 장치에서 인쇄 서비스가 꺼져 있거나 없습니다. 보통 IT 부서에서 그렇게 설정한 것입니다. 인쇄가 필요하면 지원 팀에 문의하세요.</Printer_Queue_Off>
-		<Printer_Queue_Restarted>인쇄 서비스를 다시 시작했습니다. 대기 중인 인쇄 작업은 다른 폴더에 있어서 삭제하지 못했습니다. 그래도 인쇄되지 않으면 지원 팀에 문의하세요.</Printer_Queue_Restarted>
+		<Printer_Queue_Restarted>인쇄 서비스를 다시 시작했습니다. 대기 중인 인쇄 작업은 삭제하지 못했습니다. 그래도 인쇄되지 않으면 지원 팀에 문의하세요.</Printer_Queue_Restarted>
+		<Printer_Queue_NotRunning>인쇄 서비스를 다시 시작하지 못했습니다. 장치를 다시 시작하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Printer_Queue_NotRunning>
 		<Health_Check_Button>확인</Health_Check_Button>
 		<Health_Error_Button>오류</Health_Error_Button>
 		<Health_Pending_Button>보류 중</Health_Pending_Button>

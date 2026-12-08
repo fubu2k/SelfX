@@ -118,7 +118,7 @@ Notes:
     Name    : SelfXService.cs
     Package : SelfX Service
     Context : System (LOCAL SYSTEM service; current user in /console mode)
-    Version : 3.1.1
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change

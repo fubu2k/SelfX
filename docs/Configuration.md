@@ -476,7 +476,7 @@ The action *The printer does not print or a print job is stuck* (`D_Device_Print
 |---|---|
 | 0 | queue cleared, the service runs |
 | 10, 11 | service disabled (10) or not installed (11), nothing changed |
-| 12 | another spool folder: service restarted, jobs not deleted |
+| 12 | another spool folder (or it cannot be read): service restarted, jobs not deleted |
 | 20 | service did not stop in time, nothing deleted, the service runs |
 | 21 | jobs not or not all deleted (for example a file in use), the service runs |
 | 22 | the service or a service that depends on it does not run: restart the device |

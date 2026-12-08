@@ -66,7 +66,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
-	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted; Problem_Chip_Printer names only the printer (machine translation)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -113,7 +113,8 @@
 		<Defender_Scan_Clean_Text>快速扫描已完成。Microsoft Defender 未发现威胁。</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>快速扫描已完成。Microsoft Defender 发现了威胁，并按公司的设置进行处理。请在 Windows 安全中心查看详细信息。</Defender_Scan_Threats_Text>
 		<Printer_Queue_Off>此设备上的打印服务已关闭或不存在。通常这是您的 IT 部门设置的。如果您需要打印，请联系支持人员。</Printer_Queue_Off>
-		<Printer_Queue_Restarted>我已重新启动打印服务。等待中的打印作业位于其他文件夹，因此我无法删除。如果仍然无法打印，请联系支持人员。</Printer_Queue_Restarted>
+		<Printer_Queue_Restarted>我已重新启动打印服务。我无法删除等待中的打印作业。如果仍然无法打印，请联系支持人员。</Printer_Queue_Restarted>
+		<Printer_Queue_NotRunning>我无法重新启动打印服务。请重新启动设备。如果仍无效，请联系支持人员。</Printer_Queue_NotRunning>
 		<Health_Check_Button>确定</Health_Check_Button>
 		<Health_Error_Button>错误</Health_Error_Button>
 		<Health_Pending_Button>待处理</Health_Pending_Button>

@@ -66,7 +66,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
-	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted; Problem_Chip_Printer names only the printer (machine translation)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -113,7 +113,8 @@
 		<Defender_Scan_Clean_Text>فوری اسکین مکمل ہو گئی۔ Microsoft Defender کو کوئی خطرہ نہیں ملا۔</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>فوری اسکین مکمل ہو گئی۔ Microsoft Defender کو خطرات ملے ہیں اور وہ انہیں آپ کی کمپنی کی ترتیب کے مطابق سنبھالتا ہے۔ تفصیلات کے لیے Windows سکیورٹی کھولیں۔</Defender_Scan_Threats_Text>
 		<Printer_Queue_Off>اس ڈیوائس پر پرنٹ سروس بند ہے یا موجود نہیں۔ عموماً آپ کے آئی ٹی شعبے نے اسے ایسے سیٹ کیا ہوتا ہے۔ اگر آپ کو پرنٹ کرنا ہو تو سپورٹ سے رابطہ کریں۔</Printer_Queue_Off>
-		<Printer_Queue_Restarted>میں نے پرنٹ سروس دوبارہ شروع کر دی۔ میں منتظر پرنٹ جابز حذف نہیں کر سکا کیونکہ وہ کسی اور فولڈر میں ہیں۔ اگر پھر بھی پرنٹ نہ ہو تو سپورٹ سے رابطہ کریں۔</Printer_Queue_Restarted>
+		<Printer_Queue_Restarted>میں نے پرنٹ سروس دوبارہ شروع کر دی۔ میں منتظر پرنٹ جابز حذف نہیں کر سکا۔ اگر پھر بھی پرنٹ نہ ہو تو سپورٹ سے رابطہ کریں۔</Printer_Queue_Restarted>
+		<Printer_Queue_NotRunning>میں پرنٹ سروس دوبارہ شروع نہیں کر سکا۔ اپنا ڈیوائس دوبارہ شروع کریں۔ اگر اس سے مدد نہ ملے، تب سپورٹ سے رابطہ کریں۔</Printer_Queue_NotRunning>
 		<Health_Check_Button>ٹھیک ہے</Health_Check_Button>
 		<Health_Error_Button>خرابی</Health_Error_Button>
 		<Health_Pending_Button>زیر التوا</Health_Pending_Button>

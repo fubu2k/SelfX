@@ -494,7 +494,7 @@ stoppen, die wartenden Aufträge löschen, den Dienst wieder starten.
 |---|---|
 | 0 | Warteschlange geleert, der Dienst läuft |
 | 10, 11 | Dienst deaktiviert (10) oder nicht installiert (11), nichts geändert |
-| 12 | anderer Spool-Ordner: Dienst neu gestartet, Aufträge nicht gelöscht |
+| 12 | anderer Spool-Ordner (oder nicht lesbar): Dienst neu gestartet, Aufträge nicht gelöscht |
 | 20 | Dienst hielt nicht rechtzeitig an, nichts gelöscht, der Dienst läuft |
 | 21 | Aufträge nicht oder nicht alle gelöscht (zum Beispiel Datei in Benutzung), der Dienst läuft |
 | 22 | der Dienst oder ein davon abhängiger Dienst läuft nicht: Gerät neu starten |

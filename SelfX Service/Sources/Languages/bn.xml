@@ -65,7 +65,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
-	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted (machine translation)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -112,7 +112,8 @@
 		<Defender_Scan_Clean_Text>দ্রুত স্ক্যান শেষ হয়েছে। Microsoft Defender কোনো হুমকি পায়নি।</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>দ্রুত স্ক্যান শেষ হয়েছে। Microsoft Defender হুমকি পেয়েছে এবং আপনার কোম্পানির সেটিং অনুযায়ী সেগুলো সামলায়। বিস্তারিত জানতে Windows নিরাপত্তা খুলুন।</Defender_Scan_Threats_Text>
 		<Printer_Queue_Off>এই ডিভাইসে প্রিন্ট সার্ভিস বন্ধ আছে বা নেই। সাধারণত আপনার আইটি বিভাগ এভাবে ঠিক করে দেয়। আপনার প্রিন্ট করার দরকার হলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Printer_Queue_Off>
-		<Printer_Queue_Restarted>আমি প্রিন্ট সার্ভিস পুনরায় চালু করেছি। অপেক্ষমাণ প্রিন্ট জব মুছতে পারিনি, কারণ সেগুলো অন্য ফোল্ডারে আছে। তবুও প্রিন্ট না হলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Printer_Queue_Restarted>
+		<Printer_Queue_Restarted>আমি প্রিন্ট সার্ভিস পুনরায় চালু করেছি। অপেক্ষমাণ প্রিন্ট জব মুছতে পারিনি। তবুও প্রিন্ট না হলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Printer_Queue_Restarted>
+		<Printer_Queue_NotRunning>আমি প্রিন্ট সার্ভিস আবার চালু করতে পারিনি। আপনার ডিভাইস পুনরায় চালু করুন। এতেও কাজ না হলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Printer_Queue_NotRunning>
 		<Health_Check_Button>ঠিক আছে</Health_Check_Button>
 		<Health_Error_Button>ত্রুটি</Health_Error_Button>
 		<Health_Pending_Button>মুলতুবি</Health_Pending_Button>

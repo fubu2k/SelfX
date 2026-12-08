@@ -248,6 +248,10 @@ function Get-SelfXFlowResult {
 				$result.Kind = 'Partial'; $result.TextKey = 'Printer_Queue_Restarted'; $result.Copilot = $false; $result.Retry = $false
 				$result.ShowExitCode = $false
 			}
+			elseif ($Special -ceq 'PrinterQueue' -and $code -eq 22) {
+				# The jobs may be gone, but the print service does not run: the text must say that, not "could not clear the queue".
+				$result.TextKey = 'Printer_Queue_NotRunning'; $result.ShowExitCode = $false
+			}
 			elseif (-not $Special -and $PlainNotNeeded -and $code -eq $Script:SelfXUserNotNeededExitCode) {
 				# A System action whose script says "nothing to do" (exit code 3, for example the IME restart without the service) and whose
 				# text group says why: not a failure. Without the text, or with a special repair, a 3 stays a failure.

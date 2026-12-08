@@ -65,7 +65,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
-	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted (machine translation)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -112,7 +112,8 @@
 		<Defender_Scan_Clean_Text>त्वरित स्कैन पूरा हो गया। Microsoft Defender को कोई खतरा नहीं मिला।</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>त्वरित स्कैन पूरा हो गया। Microsoft Defender को खतरे मिले हैं और वह उन्हें आपकी कंपनी की सेटिंग के अनुसार संभालता है। विवरण के लिए Windows सुरक्षा खोलें।</Defender_Scan_Threats_Text>
 		<Printer_Queue_Off>इस डिवाइस पर प्रिंट सर्विस बंद है या मौजूद नहीं है। आम तौर पर आपके IT विभाग ने इसे ऐसे सेट किया होता है। अगर आपको प्रिंट करना हो, तो सपोर्ट से संपर्क करें।</Printer_Queue_Off>
-		<Printer_Queue_Restarted>मैंने प्रिंट सर्विस दोबारा शुरू कर दी। मैं प्रतीक्षारत प्रिंट जॉब नहीं हटा पाया, क्योंकि वे किसी दूसरे फ़ोल्डर में हैं। अगर फिर भी प्रिंट न हो, तो सपोर्ट से संपर्क करें।</Printer_Queue_Restarted>
+		<Printer_Queue_Restarted>मैंने प्रिंट सर्विस दोबारा शुरू कर दी। मैं प्रतीक्षारत प्रिंट जॉब नहीं हटा पाया। अगर फिर भी प्रिंट न हो, तो सपोर्ट से संपर्क करें।</Printer_Queue_Restarted>
+		<Printer_Queue_NotRunning>मैं प्रिंट सर्विस दोबारा शुरू नहीं कर पाया। अपना डिवाइस दोबारा चालू करें। इससे मदद न मिले तो सपोर्ट से संपर्क करें।</Printer_Queue_NotRunning>
 		<Health_Check_Button>ठीक है</Health_Check_Button>
 		<Health_Error_Button>त्रुटि</Health_Error_Button>
 		<Health_Pending_Button>लंबित</Health_Pending_Button>

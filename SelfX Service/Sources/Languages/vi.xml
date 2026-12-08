@@ -66,7 +66,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
-	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted; Problem_Chip_Printer names only the printer (machine translation)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -113,7 +113,8 @@
 		<Defender_Scan_Clean_Text>Quét nhanh đã hoàn tất. Microsoft Defender không phát hiện mối đe dọa nào.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>Quét nhanh đã hoàn tất. Microsoft Defender đã phát hiện mối đe dọa và xử lý theo thiết lập của công ty bạn. Mở Bảo mật Windows để xem chi tiết.</Defender_Scan_Threats_Text>
 		<Printer_Queue_Off>Dịch vụ in trên thiết bị này đã tắt hoặc không có. Thường là do bộ phận CNTT thiết lập như vậy. Hãy liên hệ bộ phận hỗ trợ nếu bạn cần in.</Printer_Queue_Off>
-		<Printer_Queue_Restarted>Tôi đã khởi động lại dịch vụ in. Tôi không thể xóa các lệnh in đang chờ vì chúng nằm trong thư mục khác. Nếu vẫn không in được, hãy liên hệ bộ phận hỗ trợ.</Printer_Queue_Restarted>
+		<Printer_Queue_Restarted>Tôi đã khởi động lại dịch vụ in. Tôi không thể xóa các lệnh in đang chờ. Nếu vẫn không in được, hãy liên hệ bộ phận hỗ trợ.</Printer_Queue_Restarted>
+		<Printer_Queue_NotRunning>Tôi không thể khởi động lại dịch vụ in. Hãy khởi động lại thiết bị. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Printer_Queue_NotRunning>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Lỗi</Health_Error_Button>
 		<Health_Pending_Button>Đang chờ</Health_Pending_Button>

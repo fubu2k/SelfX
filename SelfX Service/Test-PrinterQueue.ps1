@@ -48,12 +48,12 @@ $code = (@($tokens | Where-Object { $_.Kind -ne 'Comment' } | ForEach-Object { $
 Assert-True ($null -eq $ast.ParamBlock) 'Source: the script has no parameters'
 Assert-True ($code -notmatch '(?i)\$args|\$env:|SELFX_CALLER|Invoke-Expression|\biex\b') 'Source: nothing from the caller or the environment'
 Assert-True ($code -notmatch '(?i)Remove-Item|\.Delete\(|\[IO\.File\]::|\[IO\.Directory\]::|Get-Content|ReadAll|OpenRead|Get-ChildItem') 'Source: no own deletion, no listing and no reading of job files'
-Assert-True ($code -notmatch '(?i)Stop-Process|taskkill|\.Kill\(|spoolsv|Set-Service|sc\.exe|net\.exe|Set-ItemProperty|New-ItemProperty|SetValue|Start-Process|Restart-Computer|-Force\b') 'Source: no hard end of a process, no change of the start type, no registry write, no -Force'
+Assert-True ($code -notmatch '(?i)Stop-Process|taskkill|spoolsv|Set-Service|sc\.exe|net\.exe|Set-ItemProperty|New-ItemProperty|SetValue|Start-Process|Restart-Computer|-Force\b') 'Source: no hard end of a process, no change of the start type, no registry write, no -Force'
 Assert-Equal ([regex]::Matches($code, 'Stop-Service').Count) 1 'Source: one Stop-Service'
 Assert-True ($text.Contains('Stop-Service -Name $name -NoWait -ErrorAction Stop')) 'Source: the stop does not wait without a limit'
-Assert-Equal ([regex]::Matches($code, '& \$helper').Count) 1 'Source: one call of the delete helper'
-Assert-True ($text.Contains("`$output = @(& `$helper '/cleanspool' 2>&1)")) 'Source: the helper gets the one fixed argument'
-Assert-True ($text.Contains("`$helper = Join-Path (Split-Path -Parent `$PSScriptRoot) 'SelfXService.exe'")) 'Source: the helper is the program of the installation (private copy)'
+Assert-True ([regex]::Matches($text, '\.Kill\(').Count -eq 1 -and $text.Contains('$process.Kill()') -and [regex]::Matches($text, 'Process\]::').Count -eq 1) 'Source: the only process that can be ended is the delete helper that the script started itself'
+Assert-True ([regex]::Matches($text, 'ArgumentList\.Add\(').Count -eq 1 -and $text.Contains("`$start.ArgumentList.Add('/cleanspool')")) 'Source: the helper gets the one fixed argument'
+Assert-True ($text.Contains("param([string]`$Helper = (Join-Path (Split-Path -Parent `$PSScriptRoot) 'SelfXService.exe'))") -and $text.Contains('$run = Invoke-SelfXPrinterSpoolHelper' + "`n") -or $text.Contains('$run = Invoke-SelfXPrinterSpoolHelper' + "`r`n")) 'Source: the helper is the program of the installation (private copy)'
 Assert-True ($text -notmatch '(?m)^[^#\r\n]*Write-SelfXLog[^\r\n]*Exception\.Message') 'Source: of an error only its type is logged'
 
 #------------------------------------------------------------------------------------------------
@@ -76,7 +76,7 @@ function New-FakeService([string]$Name, [string]$Status = 'Running', [string]$St
 	}
 	$service | Add-Member ScriptMethod WaitForStatus {
 		param($State, $Limit)
-		if ($Limit -isnot [TimeSpan] -or $Limit.TotalSeconds -gt 60) { throw 'A wait without a limit of at most 60 seconds.' }
+		if ($Limit -isnot [TimeSpan] -or $Limit.TotalSeconds -gt 90) { throw 'A wait without a limit of at most 90 seconds.' }
 		# The second wait for the stop: a slow service has ended in the meantime.
 		if ("$State" -eq 'Stopped' -and $this.Status -eq 'StopPending') { if ($this.StopsLate -and $Limit.TotalSeconds -le 30) { $this.Status = 'Stopped' } }
 		if ("$State" -ne $this.Status) { throw [System.ServiceProcess.TimeoutException]::new('Time out has expired SECRET') }
@@ -99,6 +99,7 @@ function Stop-Service {
 	$service.Status = $(if ($service.StopHangs) { 'StopPending' } else { 'Stopped' })
 }
 function Write-SelfXLog { param($Message, $Level) $global:PrinterWorld.Log.Add("$Level|$Message") }
+$realHelper = ${function:Invoke-SelfXPrinterSpoolHelper}
 function Invoke-SelfXPrinterSpoolHelper {
 	$global:PrinterWorld.Calls.Add("Helper while $($global:PrinterWorld.Services['Spooler'].Status)")
 	if ($global:PrinterWorld.HelperThrows) { throw [IO.FileNotFoundException]::new('C:\SECRET\helper.exe') }
@@ -207,9 +208,27 @@ Assert-True (($world.Log -join "`n") -notmatch 'DepA|DepB') 'Dependent services:
 Reset-DependentWorld; $world.Services['DepA'].StopHangs = $true; $world.Services['DepA'].StopsLate = $false
 $result = Invoke-SelfXPrinterQueueClear
 Assert-True ($result -in 20, 22 -and -not ($world.Calls -match '^Helper|^Stop Spooler') -and (& $spooler).Status -eq 'Running' -and $world.Services['DepB'].Status -eq 'Running') "Dependent service does not stop: Spooler is not touched, nothing is deleted, the others run again ($result; $($world.Calls -join ';'))"
+Reset-DependentWorld; $world.Services['DepA'].StopHangs = $true; $world.Services['DepA'].StopsLate = $true
+Test-Run 'Dependent service stops late' 20 'Stop DepB;Stop DepA;Start DepA;Start DepB'
+Assert-Equal "$($world.Services['DepA'].Status)/$($world.Services['DepB'].Status)" 'Running/Running' 'Dependent service stops late: it is started again'
 Reset-DependentWorld; $world.Services['DepA'].StartFails = $true
 Test-Run 'Dependent service does not start' 22 'Stop DepB;Stop DepA;Stop Spooler;Helper while Stopped;Start Spooler;Start DepA;Start DepB'
 Assert-Equal $world.Services['DepB'].Status 'Running' 'Dependent service does not start: the next one is started nevertheless'
+
+# A running dependent service that is disabled could not be started again: nothing is stopped.
+Reset-DependentWorld; $world.Services['DepA'].StartType = 'Disabled'
+Test-Run 'Disabled dependent service' 20 ''
+
+# The real start of the helper with a harmless program of Windows: one that ends at once and one that waits (the limit ends it).
+Reset-World
+$ends = & $realHelper -Helper (Join-Path ([Environment]::SystemDirectory) 'where.exe')
+Assert-True ($ends.ExitCode -is [int] -and $ends.ExitCode -ne 0) "Helper: the exit code of the program is returned ($($ends.ExitCode))"
+$limit = $script:SelfXPrinterHelperSeconds
+$script:SelfXPrinterHelperSeconds = 0
+$thrown = ''
+try { $null = & $realHelper -Helper (Join-Path $PSHOME 'pwsh.exe') } catch { $thrown = $_.Exception.GetBaseException().GetType().Name }
+$script:SelfXPrinterHelperSeconds = $limit
+Assert-Equal $thrown 'TimeoutException' 'Helper: a program that takes too long is ended and reported; the caller goes on and starts Spooler again'
 
 # The real reader of the spool folders (read only).
 $read = @(& $realFolders)
@@ -225,7 +244,8 @@ $entry = $entries[0]
 Assert-Equal "$($entry.GetAttribute('Id'))/$($entry.Context)/$($entry.OtherSessions)/$($entry.TerminalServer)/$($entry.Category)/$($entry.Plain)" 'D_Device_PrinterQueue/System/Block/Hide/Device/Device_PrinterQueue' 'Catalogue: System, Block, Hide, Device'
 $helperSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\SelfXService\SafeTree.cs'))
 $helperSeconds = [int][regex]::Match($helperSource, 'const int CleanSpoolMaxSeconds = ([0-9]+);').Groups[1].Value
-$sum = $script:SelfXPrinterStopSeconds + $script:SelfXPrinterLateStopSeconds + $helperSeconds + $script:SelfXPrinterStartSeconds + $script:SelfXPrinterDependentStartSeconds
+Assert-True ($script:SelfXPrinterHelperSeconds -gt $helperSeconds) 'Helper: its own limit is below the limit of the script'
+$sum = $script:SelfXPrinterStopSeconds + $script:SelfXPrinterLateStopSeconds + $script:SelfXPrinterHelperSeconds + $script:SelfXPrinterStartSeconds + $script:SelfXPrinterDependentStartSeconds
 Assert-True ($helperSeconds -gt 0 -and [int]$entry.TimeoutSeconds -ge ($sum + 60)) "Catalogue: the time limit ($($entry.TimeoutSeconds) s) is at least one minute above the sum of all waits ($sum s), so the service never ends the script between stop and start"
 $health = [IO.File]::ReadAllText((Join-Path $sources 'Health_Config.xml'))
 Assert-True ($health -match '<Remediation Id="Service" Name="Spooler" Script="SelfX_Printer_ClearQueue\.ps1" [^>]*OtherSessions="Block" TerminalServer="Hide"' -and $health -notmatch 'Repair-Spooler') 'Health_Config.xml: the example names the script with Block and Hide'
@@ -235,7 +255,7 @@ $files = @(Get-ChildItem -LiteralPath (Join-Path $sources 'Languages') -Filter '
 Assert-Equal $files.Count 24 'Texts: 24 language files'
 foreach ($file in $files) {
 	$doc = New-Object System.Xml.XmlDocument; $doc.Load($file.FullName)
-	foreach ($key in 'Printer_Queue_Off', 'Printer_Queue_Restarted') { Assert-True (-not [string]::IsNullOrWhiteSpace("$($doc.SelectSingleNode("/SelfX_Language/UI/$key").InnerText)")) "$($file.Name): $key" }
+	foreach ($key in 'Printer_Queue_Off', 'Printer_Queue_Restarted', 'Printer_Queue_NotRunning') { Assert-True (-not [string]::IsNullOrWhiteSpace("$($doc.SelectSingleNode("/SelfX_Language/UI/$key").InnerText)")) "$($file.Name): $key" }
 	$group = $doc.SelectSingleNode("/SelfX_Language/Catalog/Plain/Group[@Id='Device_PrinterQueue']")
 	Assert-True ($null -ne $group -and -not [string]::IsNullOrWhiteSpace("$($group.Loses)") -and $null -eq $group.SelectSingleNode('NotNeeded')) "$($file.Name): the confirmation says what is lost; a disabled service is never 'not needed'"
 	if ($file.BaseName -ne 'en') { Assert-True ($null -ne $doc.SelectSingleNode("/SelfX_Language/Catalog/Actions/Action[@Id='D_Device_PrinterQueue']/Alerte_MSG")) "$($file.Name): translated action" }

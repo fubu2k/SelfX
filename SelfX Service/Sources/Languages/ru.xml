@@ -66,7 +66,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
-	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off and Printer_Queue_Restarted (machine translation)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 -->
 <SelfX_Language Culture="ru" Name="Russian" NativeName="Русский" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -113,7 +113,8 @@
 		<Defender_Scan_Clean_Text>Быстрая проверка завершена. Microsoft Defender не обнаружил угроз.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>Быстрая проверка завершена. Microsoft Defender обнаружил угрозы и обрабатывает их согласно правилам вашей компании. Подробности смотрите в «Безопасности Windows».</Defender_Scan_Threats_Text>
 		<Printer_Queue_Off>Служба печати на этом устройстве отключена или отсутствует. Обычно так настроил ваш ИТ-отдел. Если вам нужно печатать, обратитесь в службу поддержки.</Printer_Queue_Off>
-		<Printer_Queue_Restarted>Я перезапустил службу печати. Я не смог удалить ожидающие задания, потому что они находятся в другой папке. Если печать всё ещё не работает, обратитесь в службу поддержки.</Printer_Queue_Restarted>
+		<Printer_Queue_Restarted>Я перезапустил службу печати. Я не смог удалить ожидающие задания. Если печать всё ещё не работает, обратитесь в службу поддержки.</Printer_Queue_Restarted>
+		<Printer_Queue_NotRunning>Я не смог снова запустить службу печати. Перезагрузите устройство. Если это не помогает, обратитесь в службу поддержки.</Printer_Queue_NotRunning>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Ошибка</Health_Error_Button>
 		<Health_Pending_Button>Ожидает</Health_Pending_Button>

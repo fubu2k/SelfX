@@ -81,6 +81,10 @@ namespace SelfX
         const uint FILE_SYNCHRONOUS_IO_NONALERT = 0x00000020;
         const uint FILE_OPEN_FOR_BACKUP_INTENT = 0x00004000;
         const uint FILE_OPEN_REPARSE_POINT_OPTION = 0x00200000;
+        // /cleanspool: an open that meets an oplock of another handle returns at once instead of waiting for its holder (a user could
+        // hold a file of the spool folder for any time). The status is a success code with a valid handle; that handle is not used.
+        const uint FILE_COMPLETE_IF_OPLOCKED = 0x00000100;
+        const int STATUS_OPLOCK_BREAK_IN_PROGRESS = 0x00000108;
         const int FileFullDirectoryInfo = 14;
         const int FileFullDirectoryRestartInfo = 15;
         const int ERROR_INVALID_DATA = 13;
@@ -314,7 +318,12 @@ namespace SelfX
                     int result = NtCreateFile(out raw, access | SYNCHRONIZE, ref attributes, out status, IntPtr.Zero, 0, SHARE_READ_WRITE, FILE_OPEN,
                         options | FILE_SYNCHRONOUS_IO_NONALERT | FILE_OPEN_FOR_BACKUP_INTENT | FILE_OPEN_REPARSE_POINT_OPTION, IntPtr.Zero, 0);
                     if (result < 0) { error = RtlNtStatusToDosError(result); return new SafeFileHandle(IntPtr.Zero, false); }
-                    return new SafeFileHandle(raw, true);
+                    SafeFileHandle opened = new SafeFileHandle(raw, true);
+                    if (result != STATUS_OPLOCK_BREAK_IN_PROGRESS) return opened;
+                    // Every further call on this handle could wait for the holder of the oplock: the entry counts as in use.
+                    opened.Dispose();
+                    error = ERROR_SHARING_VIOLATION;
+                    return new SafeFileHandle(IntPtr.Zero, false);
                 }
                 finally { Marshal.FreeHGlobal(namePointer); }
             }
@@ -328,12 +337,12 @@ namespace SelfX
         // Opens a listed entry relative to its folder. A real folder of the listing is opened as a folder and with FILE_LIST_DIRECTORY
         // (listable); anything else without, so a file in use keeps the sharing rules of before. The handle is kept only when it names
         // exactly parent path + name (defense in depth: the relative open already ignores what the parent path names now).
-        static SafeFileHandle OpenChild(SafeFileHandle folder, string folderPath, Entry entry, uint access, out string path, out bool listable, out bool redirected, out int error)
+        static SafeFileHandle OpenChild(SafeFileHandle folder, string folderPath, Entry entry, uint access, out string path, out bool listable, out bool redirected, out int error, uint extraOptions = 0)
         {
             path = folderPath + "\\" + entry.Name;
             redirected = false;
             listable = (entry.Attributes & FILE_ATTRIBUTE_DIRECTORY) != 0 && (entry.Attributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0;
-            SafeFileHandle handle = OpenRelative(folder, entry.Name, access | (listable ? FILE_LIST_DIRECTORY : 0), listable ? FILE_DIRECTORY_FILE : 0, out error);
+            SafeFileHandle handle = OpenRelative(folder, entry.Name, access | (listable ? FILE_LIST_DIRECTORY : 0), (listable ? FILE_DIRECTORY_FILE : 0) | extraOptions, out error);
             if (handle.IsInvalid || PathMatches(handle, path)) return handle;
             redirected = true;
             handle.Dispose();
@@ -755,9 +764,9 @@ namespace SelfX
         // keeps adding files cannot keep the helper busy. folder is a handle of folderPath with FILE_LIST_DIRECTORY.
         static bool CleanSpool(SafeFileHandle folder, string folderPath, SpoolResult result, out int listError)
         {
+            Stopwatch watch = Stopwatch.StartNew();
             List<Entry> children = new List<Entry>();
             if (!ListChildren(folder, children, out listError)) return false;
-            Stopwatch watch = Stopwatch.StartNew();
             foreach (Entry entry in children)
             {
                 if (!IsSpoolFileName(entry.Name) || (entry.Attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) != 0) { result.Skipped++; continue; }
@@ -765,7 +774,7 @@ namespace SelfX
                 string child;
                 bool listable, redirected;
                 int error;
-                using (SafeFileHandle handle = OpenChild(folder, folderPath, entry, DELETE | FILE_READ_ATTRIBUTES, out child, out listable, out redirected, out error))
+                using (SafeFileHandle handle = OpenChild(folder, folderPath, entry, DELETE | FILE_READ_ATTRIBUTES, out child, out listable, out redirected, out error, FILE_COMPLETE_IF_OPLOCKED))
                 {
                     if (redirected) { result.Failed++; continue; }
                     if (handle.IsInvalid)

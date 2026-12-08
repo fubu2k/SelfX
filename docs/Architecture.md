@@ -96,7 +96,7 @@ folder `SelfX Service` of the repository. "Installed as" is the path in the code
 (`%ProgramFiles%\SelfXService\App`); files of the class configuration are installed into
 `%ProgramFiles%\SelfXService\Config` with the same relative name (see [Folder layout](#folder-layout)).
 
-**Today**, the two lists together contain: every file below `Sources` (101 files), `Uninstall.ps1`, the
+**Today**, the two lists together contain: every file below `Sources` (102 files), `Uninstall.ps1`, the
 nine licence texts of `App\Licenses` (as `Licenses/<name>`), `Bin\Audio\SelfXAudio.dll` (as `Audio/SelfXAudio.dll`),
 `Bin\Disturb\SelfXDisturb.dll` (as `Disturb/SelfXDisturb.dll`), `Bin\Native\SelfXNative.dll` (as `Native/SelfXNative.dll`), `Bin\Search\SelfXSearch.dll` (as `Search/SelfXSearch.dll`) and the programs `SelfXService.exe` and `SelfX.exe` from `Bin`. Files named `Test-*.ps1` and the
 folder `Service\Projects` are removed from the staging folder before packaging and are not
@@ -152,7 +152,7 @@ compares both lists).
 | `Sources\SelfX_Styles.xaml` (accents Pink and Blue, colors and shapes of the status icon; loaded by `Branding.ps1` from the fixed path next to it) | Code. A file of the same name below `Branding` is configuration and is never loaded |
 | `Sources\Scripts_to_run\Collect-DeviceLogs.ps1`, `SelfX_Apps_RetryInstall.ps1`, `SelfX_Audio_Restore.ps1`, `SelfX_Browser_ClearChromeCache.ps1`, `SelfX_Browser_ClearEdgeCache.ps1`, `SelfX_Browser_ClearFirefoxCache.ps1`, `SelfX_Citrix_RestartWorkspace.ps1`, `SelfX_Defender_QuickScan.ps1`, `SelfX_Defender_UpdateSignature.ps1`, `SelfX_Device_AirePlaneMode.ps1`, `SelfX_Device_BringWindowsBack.ps1`, `SelfX_Device_ClearCache.ps1`, `SelfX_Device_CollectLogs.ps1`, `SelfX_Device_CollectSessionLogs.ps1`, `SelfX_Device_DeviceSlow.ps1`, `SelfX_Device_FreeSpace.ps1`, `SelfX_Device_FreeSpaceUser.ps1`, `SelfX_Device_GpUpdate.ps1`, `SelfX_Device_Restart.ps1`, `SelfX_Device_SyncTime.ps1`, `SelfX_Excel_NewInstance.ps1`, `SelfX_Excel_Reboot.ps1`, `SelfX_Intune_RestartService.ps1`, `SelfX_Office_ResetLicence.ps1`, `SelfX_OneDrive_CHKDSK.ps1`, `SelfX_OneDrive_Reboot.ps1`, `SelfX_OneDrive_Reset.ps1`, `SelfX_OneDrive_Run.ps1`, `SelfX_Outlook_CleanAutoComplete.ps1`, `SelfX_Outlook_Reboot.ps1`, `SelfX_Outlook_TeamsAddIn.ps1`, `SelfX_Poste_WSReset.ps1`, `SelfX_Printer_ClearQueue.ps1`, `SelfX_Search_ResetIndex.ps1`, `SelfX_Teams_Reboot.ps1`, `SelfX_Teams_ResetCache.ps1`, `SelfX_Word_Reboot.ps1` (37 files) | Code |
 
-The 101 files of `Sources` are: 30 + 5 + 1 + 24 + 1 + 3 + 1 + 36 from the rows above.
+The 102 files of `Sources` are: 30 + 5 + 1 + 24 + 1 + 3 + 1 + 37 from the rows above.
 
 ### Other files of the package
 

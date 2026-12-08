@@ -387,6 +387,47 @@ public static class SelfXTestFileTimes
 	Test-OutsideIntact 'cleanspool with links and a hard link'
 	Assert-Equal (Invoke-CleanSpool @("/cleanspoolpath:$spool")).Output "SELFX-CLEANSPOOL-OK removed=1 failed=0 skipped=$(if ($withSymlink) { 8 } else { 7 })" 'cleanspool: the next run deletes the file that was in use'
 
+	# A user holds a job file with a batch oplock and never answers: the helper must not wait for that handle.
+	if (-not ('SelfXTestOplock' -as [type])) {
+		Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+public static class SelfXTestOplock
+{
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool DeviceIoControl(SafeFileHandle handle, uint code, IntPtr input, uint inputSize, IntPtr output, uint outputSize, IntPtr returned, IntPtr overlapped);
+    static IntPtr overlapped;
+    // GENERIC_READ, share read/write/delete, CREATE_ALWAYS, FILE_FLAG_OVERLAPPED; FSCTL_REQUEST_BATCH_OPLOCK. 997 = the oplock is held.
+    public static SafeFileHandle Hold(string path, out int error)
+    {
+        SafeFileHandle handle = CreateFileW(path, 0x80000000, 7, IntPtr.Zero, 2, 0x40000000, IntPtr.Zero);
+        overlapped = Marshal.AllocHGlobal(64);
+        for (int i = 0; i < 64; i++) Marshal.WriteByte(overlapped, i, 0);
+        error = DeviceIoControl(handle, 0x00090008, IntPtr.Zero, 0, IntPtr.Zero, 0, IntPtr.Zero, overlapped) ? 0 : Marshal.GetLastWin32Error();
+        return handle;
+    }
+}
+"@
+	}
+	$oplockFolder = Join-Path $temp 'SpoolOplock'
+	[void][IO.Directory]::CreateDirectory($oplockFolder)
+	foreach ($file in 'a.SPL', 'z.SPL') { [IO.File]::WriteAllText((Join-Path $oplockFolder $file), 'job') }
+	$oplockError = 0
+	$held = [SelfXTestOplock]::Hold((Join-Path $oplockFolder 'held.SPL'), [ref]$oplockError)
+	try {
+		Assert-Equal $oplockError 997 'cleanspool oplock: setup, the batch oplock is held'
+		$outFile = Join-Path $temp 'oplock.txt'
+		$process = Start-Process -FilePath $exe -ArgumentList "/cleanspoolpath:$oplockFolder" -PassThru -WindowStyle Hidden -RedirectStandardOutput $outFile
+		$null = $process.Handle
+		$ended = $process.WaitForExit(20000)
+		if (-not $ended) { $process.Kill() }
+		Assert-Equal $ended $true 'cleanspool oplock: the helper does not wait for the holder of an oplock'
+	} finally { $held.Dispose() }
+	if ($ended) { Assert-Equal ([IO.File]::ReadAllText($outFile).Trim()) 'SELFX-CLEANSPOOL-OK removed=2 failed=1 skipped=0' 'cleanspool oplock: the held file counts as in use, the others are deleted' }
+
 	# The folder is a junction or lies behind one; it is a file; it is missing.
 	$spoolTarget = Join-Path $outside 'Spool'
 	[void][IO.Directory]::CreateDirectory((Join-Path $spoolTarget 'PRINTERS'))
