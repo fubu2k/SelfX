@@ -37,8 +37,8 @@ administrators. You do not need programming skills. The installation itself is d
 SelfX is configured with XML files in the folder `SelfX Service\Sources`.
 
 - You change the files **in the package, before installation**.
-- After installation they are in `%ProgramFiles%\SelfX\Config` (the code is in
-  `%ProgramFiles%\SelfX\App`). Only administrators can change them there. The package build sorts
+- After installation they are in `%ProgramFiles%\SelfXService\Config` (the code is in
+  `%ProgramFiles%\SelfXService\App`). Only administrators can change them there. The package build sorts
   every file of `Sources` into `App` or `Config` by its file class ([Architecture](Architecture.md));
   a file that has no class stops the build.
 - SelfX does not download settings from the network. New settings come with a new package version.
@@ -273,7 +273,7 @@ window is not a security boundary. An action without a classification counts as 
 stays `Hide` on a terminal server and the service refuses it. Instead the user action *Collect the logs of your session and send them to the support by e-mail* (`SelfX_Device_CollectSessionLogs.ps1`, `Context` = `User`, `Environment` = `TerminalServer`) is offered
 there; on a PC it is never shown. It runs with the rights of the user, does not call the service and builds one package
 (`SessionLogs-<device>-<time>.zip`) from the data of the own account and session only: the own SelfX logs
-(on a terminal server the folder `%LOCALAPPDATA%\SelfX\Logs` of the user; `ProgramData\SelfX\Logs\Users\<SID>` is read only when that
+(on a terminal server the folder `%LOCALAPPDATA%\SelfX\Logs` of the user; `ProgramData\SelfXService\Logs\Users\<SID>` is read only when that
 folder has no log; all own logs of the last `DeviceLogs_Days` days; see [Place of the user log](#terminal-server-log-place)),
 the system information of the session (without the rows of the class Server, also for an administrator), the name of
 the server (in `Overview.txt` and in the file name), the Windows build, the session ID, the SelfX version and the mode.
@@ -315,8 +315,8 @@ measured: not tested on a session host.
 
 | Mode | First place | Fallback |
 |---|---|---|
-| `Client` (PC) | `%ProgramData%\SelfX\Logs\Users\<SID>` | `%LOCALAPPDATA%\SelfX\Logs` |
-| `TerminalServer` | `%LOCALAPPDATA%\SelfX\Logs` | `%ProgramData%\SelfX\Logs\Users\<SID>` |
+| `Client` (PC) | `%ProgramData%\SelfXService\Logs\Users\<SID>` | `%LOCALAPPDATA%\SelfX\Logs` |
+| `TerminalServer` | `%LOCALAPPDATA%\SelfX\Logs` | `%ProgramData%\SelfXService\Logs\Users\<SID>` |
 
 On a terminal server the log lies in the profile, so a profile solution takes it along (see below). One function decides the order
 (`Get-SelfXUserLogOrder`); the writer, the report of the logs of the session and the report of the device logs use it. A report reads the
@@ -331,7 +331,7 @@ nothing there and follows no link. `Uninstall.ps1 -RemoveLogs` deletes `Logs\Use
 
 <a id="terminal-server-published"></a>
 **Published applications (SelfX.exe as an application).** Not tested on a session host, so nothing here is
-confirmed in a Citrix or RDS session. From the code: publish the installed launcher `%ProgramFiles%\SelfX\App\SelfX.exe` without a parameter;
+confirmed in a Citrix or RDS session. From the code: publish the installed launcher `%ProgramFiles%\SelfXService\App\SelfX.exe` without a parameter;
 it starts the window (`/tray` is the status icon). Install SelfX on every session host that offers the application, with `Install.ps1` (the file check
 and the service need the installation). With the default `TerminalServer_Tray` = `Off` a published application shows only the window and no
 status icon. Check on a test host before you roll it out: that the window opens, that system actions work through the service, where the log goes
@@ -471,7 +471,7 @@ the three states. If the state cannot be read, the confirmation is shown without
 Own scripts for actions (`Scripts_to_run`) and own check scripts (`HealthChecks`) are
 configuration of your company. You put them into `Sources\Scripts_to_run` or `Sources\HealthChecks`
 of the package; the package build lists them in `SelfX.Config.json` and installs them into
-`%ProgramFiles%\SelfX\Config\Scripts_to_run` or `Config\HealthChecks`.
+`%ProgramFiles%\SelfXService\Config\Scripts_to_run` or `Config\HealthChecks`.
 
 - An own script runs only when the catalog (`Issues_List.xml`) or `Health_Config.xml` names it
   **and** `SelfX.Config.json` lists it with the SHA256 that the file has now. This holds also with
@@ -772,7 +772,7 @@ To end a cooldown early, an administrator deletes the value `LastResetUtc`. `Uni
 `HKLM\SOFTWARE\SelfX\SearchIndex`. To switch the repair off, remove its `Remediation` line; to switch the row off,
 set `Enabled="false"`.
 
-`%ProgramData%\SelfX\Cache\Health.json`. Only SYSTEM and administrators can read this file. Settings in
+`%ProgramData%\SelfXService\Cache\Health.json`. Only SYSTEM and administrators can read this file. Settings in
 the element `Background` of `Health_Config.xml`:
 
 ```xml
@@ -788,7 +788,7 @@ the element `Background` of `Health_Config.xml`:
 | `StartDelaySeconds` | `120` | Waiting time after the service starts, so that sign-in is not slowed down (0 to 3600). This is the earliest time of the first check; it is due only one interval after the last full check (a background check or a full check of a user; after the start of the service the time of the last status), so after a restart the first check can come later. A single check of one row does not count and does not delay the background check. The service log then says once *Background health check not due yet* with the time of the next check. |
 
 **Inventory file (optional):** With `<Inventory Enabled="true" />` the service appends one JSON line to
-`%ProgramData%\SelfX\Inventory\SelfX.Inventory.json` after every full check: status per check type and failed
+`%ProgramData%\SelfXService\Inventory\SelfX.Inventory.json` after every full check: status per check type and failed
 apps with their error code, without names and detail texts. A log collector such as the Azure Monitor Agent can
 send it to Log Analytics. The file has the same rights as the cache. On Windows Server nothing is written while
 `TerminalServer_Health` is `Off`. Details: [Monitoring](Monitoring.md).
@@ -914,7 +914,7 @@ describes the problem and sends the e-mail themselves.
 **Process:**
 
 1. The user confirms. The service runs `SelfX_Device_CollectLogs.ps1` as SYSTEM.
-2. The script creates the report in `%ProgramData%\SelfX\Reports\<user SID>`, as `.zip` (default) or `.txt`
+2. The script creates the report in `%ProgramData%\SelfXService\Reports\<user SID>`, as `.zip` (default) or `.txt`
    (`DeviceLogs_Compress`).
 3. The folder is protected: full control for SYSTEM and administrators, read only for the requesting user.
    The service deletes reports older than 7 days once a day.
@@ -983,7 +983,7 @@ explicitly shortened. The omitted areas are noted in the report.
 counted by provider and event ID. The message text is deliberately left out, because it may contain
 names, paths and addresses.
 
-**SelfX logs in the report:** The service adds, as SYSTEM, the logs from `%ProgramData%\SelfX\Logs`
+**SelfX logs in the report:** The service adds, as SYSTEM, the logs from `%ProgramData%\SelfXService\Logs`
 (only for administrators, without user folders). SelfX adds the logs of the signed-in user in the window.
 On a PC these come from `Logs\Users\<SID>`; when that folder has no log of the period, SelfX takes the user's own logs
 from `%LOCALAPPDATA%\SelfX\Logs` instead (the fallback of the log, see [Place of the user log](#terminal-server-log-place)), with the
@@ -1569,7 +1569,7 @@ from SelfX into Copilot Chat.
 <a id="logs"></a>
 ## Logs and retention
 
-SelfX writes logs to `%ProgramData%\SelfX\Logs`. There is one file per script and day, `<script>_<date>.log`.
+SelfX writes logs to `%ProgramData%\SelfXService\Logs`. There is one file per script and day, `<script>_<date>.log`.
 Each line has the local time of the device:
 
 ```text
@@ -1640,7 +1640,7 @@ A ticket from the help window or the navigation, or after a user action, carries
 
 **From the ticket to the run.** Take the number from the ticket, then:
 
-1. `SelfXService.log` in `%ProgramData%\SelfX\Logs` has a start line and an end line of the run. They name the script,
+1. `SelfXService.log` in `%ProgramData%\SelfXService\Logs` has a start line and an end line of the run. They name the script,
    who asked, the time, the exit code and the run time, and the times of the file or signature check. When the output was longer
    than 8 lines or 256 characters, the whole output is in `SelfXService.Requests.log` below `Output of run K7M2QX4P ...`.
 2. Every line that the script itself wrote starts with `[Run K7M2QX4P]`. They are in the script log
@@ -1654,11 +1654,11 @@ The machine logs in `Logs` need an administrator. The events can be read by ever
 ```powershell
 # Start and end line of the run in the service log, and its whole output in the request log (as administrator).
 $runId = 'K7M2QX4P'
-Select-String -LiteralPath (Join-Path $env:ProgramData 'SelfX\Logs\SelfXService.log') -Pattern "run $runId" -SimpleMatch
-Select-String -LiteralPath (Join-Path $env:ProgramData 'SelfX\Logs\SelfXService.Requests.log') -Pattern "Output of run $runId" -SimpleMatch -Context 0, 40
+Select-String -LiteralPath (Join-Path $env:ProgramData 'SelfXService\Logs\SelfXService.log') -Pattern "run $runId" -SimpleMatch
+Select-String -LiteralPath (Join-Path $env:ProgramData 'SelfXService\Logs\SelfXService.Requests.log') -Pattern "Output of run $runId" -SimpleMatch -Context 0, 40
 
 # What the script wrote: every script log of the folder (as administrator).
-Get-ChildItem -LiteralPath (Join-Path $env:ProgramData 'SelfX\Logs') -Filter '*.log' -File |
+Get-ChildItem -LiteralPath (Join-Path $env:ProgramData 'SelfXService\Logs') -Filter '*.log' -File |
     Select-String -Pattern "[Run $runId]" -SimpleMatch
 
 # The three events of the run.
@@ -1738,7 +1738,7 @@ every line cleaned like the service log). A trace line holds the kind of request
 ## Branding
 
 The company logo, icon and colors are in the section `Branding` of `Tool_Config.xml`. Copy the images before
-packaging to `SelfX Service\Sources\Branding` (installed into `%ProgramFiles%\SelfX\Config\Branding`). A value
+packaging to `SelfX Service\Sources\Branding` (installed into `%ProgramFiles%\SelfXService\Config\Branding`). A value
 that starts with `Branding\` is looked up in `Config\Branding`; another relative value is a default image of
 SelfX in `App` (for example `Repair.ico`, `logo.png`); a full path is used as it is. A relative value with
 `..` is ignored. An image directly in `Sources` (outside `Branding`) has no file class and stops the package
@@ -1864,7 +1864,7 @@ removed nothing there). Edge has no such check (Edge is part of Windows).
    The check reports missing keys, broken placeholders and unknown catalog entries.
 
 A language file of your own (a culture that SelfX does not bring) is configuration: it is installed into
-`%ProgramFiles%\SelfX\Config\Languages`. SelfX offers it next to the bundled languages
+`%ProgramFiles%\SelfXService\Config\Languages`. SelfX offers it next to the bundled languages
 (`App\Languages`). A file of your own with the name of a bundled language is ignored; the bundled file wins.
 
 To change a single text for your company, for example the main title, do not edit a bundled language file. Use a text
@@ -1874,7 +1874,7 @@ override (next section).
 
 The bundled language files (`App\Languages`) are code: they come with every release, and a changed file would no longer match
 `SelfX.Code.json`. Your own wording therefore goes into an optional **text override** (configuration): the file
-`Texts\<language>.xml` in `Sources` of the package, installed to `%ProgramFiles%\SelfX\Config\Texts`. A change needs a new
+`Texts\<language>.xml` in `Sources` of the package, installed to `%ProgramFiles%\SelfXService\Config\Texts`. A change needs a new
 configuration, not a new code version, and a new release of SelfX does not overwrite it.
 
 Example `Texts\de.xml` (only the texts to change):

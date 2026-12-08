@@ -11,7 +11,7 @@
     affected. Does not restart Windows.
     The program path is independent of the Office version, the bitness and the installation type and is checked (SelfXOffice.ps1,
     Stop-SelfXOfficeApp): below Program Files, no link; if no valid path is known, nothing is closed.
-    Logs to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1).
+    Logs to ProgramData\SelfXService\Logs\Users\<SID> (SelfXLog.ps1).
     Exit 0 = Outlook restarted, or started because it was not running (also when only the new Outlook ran); exit 1 = Outlook could not be closed; exit 3 = classic Outlook is not installed (no
     valid program path, not running): nothing was done (the window shows "Not needed any more" with the NotNeeded text of the group).
 
@@ -19,16 +19,17 @@
     Name    : SelfX_Outlook_Reboot.ps1
     Package : SelfX Service
     Context : User
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.1    2026-12-02  fubu2k               B42 review: classic Outlook installed but not running (also when only the new Outlook runs): started with the checked path and no argument (exit 0)
     3.1.1    2026-12-02  fubu2k               Not installed (no program found, not running): exit 3 instead of 0 (the window said Outlook had restarted)
+    3.1.2    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
-# Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
+# Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
 $SelfXLogScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXLog.ps1'
 if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
 else { function Write-SelfXLog { param($Message, $Level) } }

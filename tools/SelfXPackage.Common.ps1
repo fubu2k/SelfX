@@ -30,14 +30,14 @@
                Bin\Licenses written by the build, LICENSE.md, NOTICE.md, NOTICE.en.md and THIRD-PARTY-NOTICES.txt of the repository) and SelfX.Code.json
       Config\  the configuration files of Sources (names unchanged) and SelfX.Config.json
       Bin\, Service\*.cs, Service\SelfXService\*.cs, Install.ps1, Uninstall.ps1, Detection.ps1 stay at the top of the package. Install.ps1 installs App\, the
-      programs and libraries of Bin and Uninstall.ps1 into %ProgramFiles%\SelfX\App and Config\ into %ProgramFiles%\SelfX\Config.
+      programs and libraries of Bin and Uninstall.ps1 into %ProgramFiles%\SelfXService\App and Config\ into %ProgramFiles%\SelfXService\Config.
     The names in both lists are relative to their own folder (App or Config), so they are the same as before.
 
 .NOTES
     Name    : SelfXPackage.Common.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.7
+    Version : 3.1.8
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -92,6 +92,7 @@
                                               takes the required programs from the same list
     3.1.7    2026-12-06  fubu2k               F4/F55: New-SelfXPrivateFolder (created with its protected rights in one step), Test-SelfXPrivateTree (no link, owner
                                               and rights of every entry) and Remove-SelfXTreeNoLink (a link is removed, never followed; \\?\ paths)
+    3.1.8    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
 # R7: the programs of Bin and their sources (relative to the package folder, '/' as separator). A source is a file Service/<name>.cs or

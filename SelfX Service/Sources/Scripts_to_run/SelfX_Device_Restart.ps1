@@ -12,7 +12,7 @@
     Maintenance (Planned)" and a comment; Windows shows a notification and then restarts. Open
     applications are closed, unsaved work is lost. When a shutdown or restart is already scheduled
     (exit code 1190), this is reported as success. The script itself returns at once.
-    Logs to ProgramData\SelfX\Logs (SelfXLog.ps1).
+    Logs to ProgramData\SelfXService\Logs (SelfXLog.ps1).
     Exit 0 = restart scheduled; exit 1 = shutdown.exe failed.
 
 .PARAMETER DelaySeconds
@@ -22,11 +22,12 @@
     Name    : SelfX_Device_Restart.ps1
     Package : SelfX Service
     Context : System
-    Version : 2.6.0
+    Version : 2.6.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    2.6.1    2026-12-08  fubu2k               Comments only: folder ProgramData\SelfXService
 #>
 
 [CmdletBinding()]
@@ -49,7 +50,7 @@ function Invoke-SelfXRestart {
 
 # Dot-sourcing (tests) only defines the function; the service runs the script with -File.
 if ($MyInvocation.InvocationName -ne '.') {
-	# Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
+	# Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
 	$SelfXLogScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXLog.ps1'
 	if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
 	else { function Write-SelfXLog { param($Message, $Level) } }

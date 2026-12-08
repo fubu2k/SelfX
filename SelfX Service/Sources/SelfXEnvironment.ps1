@@ -18,7 +18,7 @@
     Name    : SelfXEnvironment.ps1
     Package : SelfX Service
     Context : User (window, status icon) and System (health collection)
-    Version : 3.1.5
+    Version : 3.1.6
 
     History:
     Version  Date        Author               Change
@@ -39,6 +39,7 @@
                                               and Test-SelfXRemediationOffered; any other text, empty or no mode is treated as TerminalServer
     3.1.5    2026-12-04  fubu2k               R4-R2: Test-SelfXStatusPageShown (one rule for the window and the status icon: device status only when the
                                               view allows it and Show_Status_Page is True) and Get-SelfXStatusOpenPage (page of a click on the icon)
+    3.1.6    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
 function ConvertTo-SelfXEnvironmentMode {
@@ -119,7 +120,7 @@ function Test-SelfXTrayAllowedInMode {
 
 function Get-SelfXUserLogOrder {
 	# R5b (T6): the places of the user log, in the order they are tried by the writer (SelfXLog.ps1) and read by the reports: 'Local' =
-	# %LOCALAPPDATA%\SelfX\Logs of the user, 'Users' = ProgramData\SelfX\Logs\Users\<SID>. On a terminal server the log goes to the profile
+	# %LOCALAPPDATA%\SelfX\Logs of the user, 'Users' = ProgramData\SelfXService\Logs\Users\<SID>. On a terminal server the log goes to the profile
 	# (Local first; Users is only the fallback), so a profile solution takes it along. On a client Users is first and Local the fallback,
 	# as before. The one place that decides the order; Mode comes from Windows when it is empty. A mode text that is set but is not exactly
 	# Client is the terminal server (fail closed).

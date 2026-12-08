@@ -10,7 +10,7 @@ below). Read the licenses first. If you do not agree with a license, do not use 
 
 The package ships no third-party DLL. Third-party code is embedded only in the two self-contained single-file
 programs SelfXService.exe and SelfX.exe. The license texts are also installed on every device in
-%ProgramFiles%\SelfX\App\Licenses.
+%ProgramFiles%\SelfXService\App\Licenses.
 
 
 1. .NET runtime (Microsoft.NETCore.App.Runtime.win-x64)

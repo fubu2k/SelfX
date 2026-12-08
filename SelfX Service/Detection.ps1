@@ -3,7 +3,7 @@
     Detect the expected locally installed SelfX Service package version.
 
 .DESCRIPTION
-    Read-only Intune/SCCM detection for ProgramFiles\SelfX. Requires App\SelfXService.exe, App\SelfX.exe,
+    Read-only Intune/SCCM detection for ProgramFiles\SelfXService. Requires App\SelfXService.exe, App\SelfX.exe,
     Config\Tool_Config.xml, a registered SelfXService, an exact match of the code version 3.1.2 and the two file lists of the
     package. The code version is ToolVersion in App\SelfX.Code.json (the version is a property of the code;
     Tool_Config.xml is not read for it). App\SelfX.Code.json and Config\SelfX.Config.json must have the digests that
@@ -17,7 +17,7 @@
     changed the configuration) and ConfigOnly (the configuration package: only the configuration digest; it needs a digest, a
     placeholder is a problem).
     The copy in the repository still has the placeholders: it checks the version only and logs that.
-    An installation in the layout of an older version (all files directly in ProgramFiles\SelfX) is not detected, so Intune
+    An installation in the layout of an older version (all files directly in the install folder) or in the former folder ProgramFiles\SelfX is not detected, so Intune
     installs the update. The private copy of the service (System\App\SelfX.Code.json and System\Config\SelfX.Config.json, readable by
     SYSTEM and Administrators only) must hold the same lists: the same version and the same digests as App and Config (with the
     placeholders: the two lists must exist); an installation without it (before 3.1.2) or with another copy is not detected.
@@ -28,7 +28,7 @@
     remediation scripts. Writes an installed message and exits 0 when checks pass; for a missing prerequisite or a version
     mismatch it writes nothing and exits 0 as well (no output = not installed for Intune and for Configuration Manager; Configuration
     Manager would read an exit code other than 0 as "unknown" and not install). XML read/parse errors are not caught (an error).
-    Logs the result to ProgramData\SelfX\Logs\Detection_<date>.log when that folder exists.
+    Logs the result to ProgramData\SelfXService\Logs\Detection_<date>.log when that folder exists.
 
 .NOTES
     Name    : Detection.ps1
@@ -67,6 +67,7 @@
     3.1.1    2026-12-06  fubu2k               F3: a log line is written only while the install folder exists; the log file is opened first, then both folders
                                               are checked again and the owner of the open file is checked through its handle, and only then the line is written
     3.1.2    2026-12-07  fubu2k               Detect version 3.1.2
+    3.1.2    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
 $ExpectedVersion = '3.1.2'
@@ -77,15 +78,15 @@ $ExpectedConfigHash = '__SELFX_CONFIG_HASH__'
 # Full | FullWithoutConfig | ConfigOnly (see the description); the packaging tools replace the value for the configuration package and for
 # the full package of a setup with a separate configuration package.
 $PackageKind = 'Full'
-$InstallFolder = Join-Path $env:ProgramFiles 'SelfX'
+$InstallFolder = Join-Path $env:ProgramFiles 'SelfXService'
 # Code in App, configuration in Config (Install.ps1).
 $AppFolder = Join-Path $InstallFolder 'App'
 $ToolConfigFile = Join-Path $InstallFolder 'Config\Tool_Config.xml'
-$LogFolder = Join-Path $env:ProgramData 'SelfX\Logs'
+$LogFolder = Join-Path $env:ProgramData 'SelfXService\Logs'
 
 # F1: true for a real folder (no link) that SYSTEM, the administrators or the account of this process own and that gives no other SID a
 # right to change it (write, append, delete, change rights or owner; every allow rule counts). By SID. A folder that cannot be checked is
-# not used: a user who owned ProgramData\SelfX or Logs could otherwise make SYSTEM append to a file of the user's choice through a link.
+# not used: a user who owned ProgramData\SelfXService or Logs could otherwise make SYSTEM append to a file of the user's choice through a link.
 function Test-SelfXDetectionLogFolder {
 	param([string]$Path)
 	try {
@@ -123,9 +124,9 @@ function Test-SelfXDetectionLogStream {
 
 # Detection runs standalone (without the package files): small own logger, only when SelfX was installed
 # (the Logs folder exists and is protected by Install.ps1). Never creates folders, never fails detection.
-# F1: nothing is written when ProgramData\SelfX or Logs is a link or another account owns it or may change it.
+# F1: nothing is written when ProgramData\SelfXService or Logs is a link or another account owns it or may change it.
 # F3: nothing is written while the install folder is missing (before the first installation and after an uninstallation a standard user
-# can create ProgramData\SelfX). The file is opened first; then both folders are checked again and the owner of the open file is read
+# can create ProgramData\SelfXService). The file is opened first; then both folders are checked again and the owner of the open file is read
 # through its handle, so a folder or file swapped in between the first check and the open is seen and nothing is written.
 function Write-DetectionLog {
 	param([string]$Message)
@@ -216,7 +217,7 @@ function Test-SelfXInstalledPackage {
 	# R3: while the work folder of an update with the version of before exists and the mark of a complete update does not, the update did not
 	# finish (Install.ps1 finishes or undoes it at its next run): not installed, whatever the install folder holds at this moment.
 	$UpdateRoot = [IO.Path]::GetFullPath($InstallFolder).TrimEnd('\')
-	If((Test-Path -LiteralPath ($UpdateRoot + '.UpdateOld')) -and -not (Test-Path -LiteralPath ($UpdateRoot + '.UpdateDone'))) { return [pscustomobject]@{ Reason = 'an update did not finish (SelfX.UpdateOld exists)'; Notes = $notes.ToArray() } }
+	If((Test-Path -LiteralPath ($UpdateRoot + '.UpdateOld')) -and -not (Test-Path -LiteralPath ($UpdateRoot + '.UpdateDone'))) { return [pscustomobject]@{ Reason = 'an update did not finish (SelfXService.UpdateOld exists)'; Notes = $notes.ToArray() } }
 	# Compare the package catalog version, not the service protocol version. The configuration package does not check the code.
 	If($Kind -ne 'ConfigOnly')
 	{

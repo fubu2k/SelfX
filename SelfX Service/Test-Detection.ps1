@@ -17,7 +17,7 @@
     Name    : Test-Detection.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.4
+    Version : 3.1.5
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -37,6 +37,7 @@
                                               missing list with the placeholders; the configuration package compares System\Config too
     3.1.4    2026-12-06  fubu2k               F3: no log line while the install folder is missing; Test-SelfXDetectionLogStream reads the owner of the open
                                               file; Write-DetectionLog checks both folders again after the open (static)
+    3.1.5    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -207,8 +208,8 @@ try {
 			@(@(), $null, 'no work folder'),
 			@(@('.UpdateStage'), $null, 'only Stage (copy stopped)'),
 			@(@('.UpdateFailed'), $null, 'only Failed (rest of a way back)'),
-			@(@('.UpdateOld'), 'an update did not finish (SelfX.UpdateOld exists)', 'Old without Done (exchange or way back not finished)'),
-			@(@('.UpdateOld', '.UpdateStage'), 'an update did not finish (SelfX.UpdateOld exists)', 'Old and Stage'),
+			@(@('.UpdateOld'), 'an update did not finish (SelfXService.UpdateOld exists)', 'Old without Done (exchange or way back not finished)'),
+			@(@('.UpdateOld', '.UpdateStage'), 'an update did not finish (SelfXService.UpdateOld exists)', 'Old and Stage'),
 			@(@('.UpdateOld', '.UpdateDone'), $null, 'Old and Done (complete, clean-up open)'),
 			@(@('.UpdateDone'), $null, 'only Done'))) {
 		foreach ($suffix in $case[0]) { New-Item -ItemType Directory -Path ($updateBase + $suffix) -Force | Out-Null }
@@ -217,7 +218,7 @@ try {
 	}
 	# Old without Done also wins over a wrong version (never a false "installed", never another reason first).
 	New-Item -ItemType Directory -Path ($updateBase + '.UpdateOld') -Force | Out-Null
-	Assert-Equal (Test-Installed $installedOk -ExpectedVersion '9.9.9').Reason 'an update did not finish (SelfX.UpdateOld exists)' 'R3-R9 detection: an unfinished update is reported before the version'
+	Assert-Equal (Test-Installed $installedOk -ExpectedVersion '9.9.9').Reason 'an update did not finish (SelfXService.UpdateOld exists)' 'R3-R9 detection: an unfinished update is reported before the version'
 	Remove-Item -LiteralPath ($updateBase + '.UpdateOld') -Recurse -Force
 	# Package kinds (Full, FullWithoutConfig, ConfigOnly): the two Intune packages of a setup with a configuration package.
 	function Test-InstalledKind([string]$Dir, [string]$Kind, [string]$ExpectedVersion = '3.0.2', [string]$CodeDigest = $digestCode, [string]$ConfigDigest = $digestConfig) {
@@ -388,7 +389,7 @@ try {
 	Assert-Equal ($exitBody -match 'if \(\$Code -eq 0\) \{ Write-Output') $true 'Detection.ps1: only a detected installation writes to the output'
 	Assert-Equal ([regex]::Matches($anchorText, '(?m)^\s*exit\b').Count) 1 'Detection.ps1: Exit-Detection is the only place that ends the script'
 
-	# F1: the log line of the detection is written only into ProgramData\SelfX\Logs (here: a test folder) when the data folder and Logs are
+	# F1: the log line of the detection is written only into ProgramData\SelfXService\Logs (here: a test folder) when the data folder and Logs are
 	# real folders of SYSTEM, the administrators or this account and no other account may change them. Rights are set with icacls on the
 	# test folder only (this account owns it; no administrator rights needed).
 	Import-DetectionFunction $detectionScript @('Test-SelfXDetectionLogFolder', 'Test-SelfXDetectionLogStream', 'Write-DetectionLog')

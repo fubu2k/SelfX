@@ -6,7 +6,7 @@
     Dot-sourced by Self_X.ps1, SelfX_Tray.ps1, HealthStatus.ps1, SelfXLog.ps1 and SelfX_Device_CollectLogs.ps1. Windows PowerShell 5.1
     and PowerShell 7. Pure path functions: nothing is changed on the device.
 
-    Layout of an installation (%ProgramFiles%\SelfX):
+    Layout of an installation (%ProgramFiles%\SelfXService):
       App\     the code: programs, libraries, scripts of the project, bundled language files, default images, SelfX.Code.json
       Config\  the configuration: Tool_Config.xml, Issues_List.xml, Health_Config.xml, Ticket_Config.xml, Network_Test_Config.xml,
                Branding\, own scripts (Scripts_to_run, HealthChecks), own language files (Languages) and text overrides (Texts) of the
@@ -32,7 +32,7 @@
     Name    : SelfXPaths.ps1
     Package : SelfX Service
     Context : User and System, dot-sourced
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -41,6 +41,7 @@
     3.1.0    2026-11-27  fubu2k               Text overrides: Texts/<culture>.xml is a configuration file; Get-SelfXTextOverrideFolder
     3.1.0    2026-11-29  fubu2k               Settings file Assist_Config.xml in the list of the configuration files
     3.1.0    2026-11-29  fubu2k               On-premises AI interface removed: Assist_Config.xml is no longer in the list
+    3.1.1    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
 # The settings files of SelfX (same list as Install.ps1, tools\SelfXPackage.Common.ps1 and SelfXService.cs).

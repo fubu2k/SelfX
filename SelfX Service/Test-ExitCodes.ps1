@@ -245,6 +245,8 @@ Finally
 $AdminAt = $InstallText.IndexOf("If(-not `$IsAdmin) { throw 'Install.ps1 must run with administrator rights.' }")
 $LockAt = $InstallText.IndexOf('$script:SelfXInstallLock = Enter-SelfXInstallLock -InstallFolder $InstallFolder')
 Assert-Equal ($AdminAt -gt 0 -and $LockAt -gt $AdminAt -and $LockAt -lt $InstallText.IndexOf("`nIf(`$ConfigOnly)")) $true 'Lock: Install.ps1 takes the lock after the administrator check and before -ConfigOnly'
+$FormerLockAt = $InstallText.IndexOf('$script:SelfXFormerLock = Enter-SelfXInstallLock -InstallFolder $FormerInstallFolder')
+Assert-Equal ($FormerLockAt -gt $LockAt -and $FormerLockAt -lt $InstallText.IndexOf("`nIf(`$ConfigOnly)") -and $InstallText.Substring($FormerLockAt, 450).Contains('exit $script:SelfXExitRetry')) $true 'Lock: the former folder is locked too (a package up to 3.1.2 must not run at the same time), held = retry code'
 Assert-Equal ($InstallText.Substring($LockAt, 400).Contains('exit $script:SelfXExitRetry')) $true 'Lock: a run that finds the lock held ends with the retry code'
 
 If($script:errors.Count -gt 0)

@@ -16,7 +16,7 @@
     The scan can take several minutes and slows the device down meanwhile; the service allows 40 minutes
     (TimeoutSeconds in the catalogue). Defender must be the active antivirus (another antivirus product, a stopped
     service or switched-off protection gives exit 1).
-    Logs to ProgramData\SelfX\Logs (SelfXLog.ps1).
+    Logs to ProgramData\SelfXService\Logs (SelfXLog.ps1).
     Exit 0 = scan finished, no threats found; exit 1 = scan could not be run or failed;
     exit 2 = scan finished and Defender detected threats (details in Windows Security).
 
@@ -24,7 +24,7 @@
     Name    : SelfX_Defender_QuickScan.ps1
     Package : SelfX Service
     Context : System
-    Version : 2.8.16
+    Version : 2.8.17
 
     History:
     Version  Date        Author               Change
@@ -32,9 +32,10 @@
     1.0.0    2022-10-04  Damien Van Robaeys   Initial version (SelfX Standard / SelfX Admin, full scan)
     2.8.16   2026-12-04  fubu2k               No threat names in the output and the log (they can come from files of other users): the number
                                               only. Errors: the type of the exception instead of its text
+    2.8.17   2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
-# Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
+# Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
 $SelfXLogScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXLog.ps1'
 if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
 else { function Write-SelfXLog { param($Message, $Level) } }

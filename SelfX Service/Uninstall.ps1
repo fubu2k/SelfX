@@ -6,13 +6,13 @@
     Runs elevated, normally as SYSTEM via Intune/SCCM. Stops and deletes SelfXService,
     waits up to thirty seconds for removal, deletes configured shortcuts from the public
     desktop and machine Start Menu, and removes the HKLM Apps & Features entry. Deletes
-    the entire InstallFolder (default ProgramFiles\SelfX), including local customizations. Both layouts are removed: the
+    the entire InstallFolder (default ProgramFiles\SelfXService), including local customizations. Both layouts are removed: the
     current one (InstallFolder\App, InstallFolder\Config and the private copy InstallFolder\System) and the older one (all files directly in InstallFolder).
-    ProgramData\SelfX logs are retained unless -RemoveLogs deletes that directory too (with the delete helper, before the install
-    folder is removed). Folders in ProgramData\SelfX are deleted without following junctions or symbolic links (a link is removed,
+    ProgramData\SelfXService logs are retained unless -RemoveLogs deletes that directory too (with the delete helper, before the install
+    folder is removed). Folders in ProgramData\SelfXService are deleted without following junctions or symbolic links (a link is removed,
     never the folder it points to), because users can create links in their own Logs\Users folder.
-    Device logs reports (ProgramData\SelfX\Reports), the status cache (ProgramData\SelfX\Cache) and the inventory file
-    (ProgramData\SelfX\Inventory) are always deleted (with Logs\Users on -RemoveLogs) by the helper of SelfXService.exe, which opens every entry
+    Device logs reports (ProgramData\SelfXService\Reports), the status cache (ProgramData\SelfXService\Cache) and the inventory file
+    (ProgramData\SelfXService\Inventory) are always deleted (with Logs\Users on -RemoveLogs) by the helper of SelfXService.exe, which opens every entry
     without following links and deletes through that handle; without the helper nothing is deleted by path. The HKLM Run entry of the status icon is removed. Open SelfX windows
     and status icons of all signed-in users (powershell.exe or pwsh.exe running Self_X.ps1 or
     SelfX_Tray.ps1 from InstallFolder or InstallFolder\App) are closed first, because they keep the install
@@ -23,8 +23,8 @@
     an empty install folder that is still in use is left behind and
     does not count as failure. A service that is only marked for deletion (still opened by
     another program such as the Services console) does not count as failure either.
-    Writes ProgramData\SelfX\Logs\Uninstall.log when the Logs folder exists (with -RemoveLogs it ends before that folder is deleted).
-    With -RemoveLogs an empty ProgramData\SelfX stays that only SYSTEM and the administrators can open (F19).
+    Writes ProgramData\SelfXService\Logs\Uninstall.log when the Logs folder exists (with -RemoveLogs it ends before that folder is deleted).
+    With -RemoveLogs an empty ProgramData\SelfXService stays that only SYSTEM and the administrators can open (F19).
     Service availability is interrupted; Windows is not restarted. Exits 1 for missing
     administrator rights or remaining files/service, and 0 otherwise. Several deletion
     errors are suppressed, so exit 0 does not verify every shortcut or registry removal.
@@ -33,7 +33,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.16
+    Version : 3.1.17
 
     History:
     Version  Date        Author               Change
@@ -91,17 +91,22 @@
     3.1.16   2026-12-06  fubu2k               F19: -RemoveLogs leaves an empty ProgramData\SelfX that only SYSTEM and the administrators can open, made by the
                                               helper of SelfXService.exe (/securedata:, Protect-SelfXDataFolder): a standard user cannot create
                                               Inventory\SelfX.Inventory.json there for a data collection rule
+    3.1.17   2026-12-08  fubu2k               New folders ProgramFiles\SelfXService and ProgramData\SelfXService; also removes a version in the former
+                                              folders, only its own files (Remove-SelfXFormerInstallation); -RemoveLogs also removes the former logs
 #>
 
 [CmdletBinding()]
 param(
-	[string]$InstallFolder = (Join-Path $env:ProgramFiles 'SelfX'),
+	[string]$InstallFolder = (Join-Path $env:ProgramFiles 'SelfXService'),
 	[switch]$RemoveLogs
 )
 
 $ServiceName = 'SelfXService'
 $UninstallKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\SelfX'
-$DataFolder = Join-Path $env:ProgramData 'SelfX'
+$DataFolder = Join-Path $env:ProgramData 'SelfXService'
+# The folders until 3.1.2 (an update that was not cleaned, or a device that was never updated): Remove-SelfXFormerInstallation.
+$FormerInstallFolder = Join-Path $env:ProgramFiles 'SelfX'
+$FormerDataFolder = Join-Path $env:ProgramData 'SelfX'
 
 function Remove-SelfXOwnShortcut {
 	# Removes the shortcut "<Name>.lnk" of a folder when, and only when, it is a plain shortcut file that points to a launcher program
@@ -165,10 +170,10 @@ function Remove-SelfXTreeSafe
 	return $false
 }
 
-# F19: after -RemoveLogs an empty ProgramData\SelfX stays that only SYSTEM and the administrators can open, made by the helper of
+# F19: after -RemoveLogs an empty ProgramData\SelfXService stays that only SYSTEM and the administrators can open, made by the helper of
 # SelfXService.exe (/securedata:, SafeTree.SecureData: created in one call with its final owner and rules; an existing folder of another
 # owner or with other rules is replaced, a link is removed and never followed). Without it a standard user could create
-# ProgramData\SelfX\Inventory\SelfX.Inventory.json (default rights of ProgramData) and a data collection rule of the inventory would read it.
+# ProgramData\SelfXService\Inventory\SelfX.Inventory.json (default rights of ProgramData) and a data collection rule of the inventory would read it.
 # Returns $true only for exit code 0 with the marker line.
 function Protect-SelfXDataFolder
 {
@@ -196,8 +201,8 @@ function Remove-SelfXInstallWorkFolder
 
 # F25: true for a real folder (no link) that SYSTEM, the administrators or the account of this process own and that gives no other SID a
 # right to change it (write, append, delete, change rights or owner; every allow rule counts). By SID; a folder that cannot be checked is
-# not used. -RemoveLogs deletes ProgramData\SelfX even when the run ends with 1618, so before the retry a standard user can create
-# ProgramData\SelfX\Logs (owned by that user) and turn it into a link: the transcript of SYSTEM would follow it. Same rule as
+# not used. -RemoveLogs deletes ProgramData\SelfXService even when the run ends with 1618, so before the retry a standard user can create
+# ProgramData\SelfXService\Logs (owned by that user) and turn it into a link: the transcript of SYSTEM would follow it. Same rule as
 # Test-SelfXDetectionLogFolder in Detection.ps1.
 function Test-SelfXUninstallLogFolder
 {
@@ -365,6 +370,92 @@ function Test-SelfXInstallFolderTarget {
 	Catch { return "its content cannot be read ($($_.Exception.GetType().Name))" }
 	If($Entries.Count -eq 0) { return '' }
 	return 'the folder exists and holds no installation of SelfX (no App\SelfXService.exe, no Config\Tool_Config.xml, not named in Apps & Features)'
+}
+
+function Test-SelfXFormerProgram {
+	# Same text in Install.ps1 and Uninstall.ps1 (Test-Uninstall.ps1 compares them). Until 3.1.2 the program was in ProgramFiles\SelfX. $true only
+	# when Folder and its App are plain folders (no link) and App holds SelfXService.exe and SelfX.Code.json, so a folder of that name
+	# that another program uses never counts. Only reads.
+	param([Parameter(Mandatory = $true)][string]$Folder)
+	ForEach($Path in @($Folder, (Join-Path $Folder 'App')))
+	{
+		$Item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+		If(($null -eq $Item) -or -not $Item.PSIsContainer -or ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $false }
+	}
+	return (Test-Path -LiteralPath (Join-Path $Folder 'App\SelfXService.exe') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $Folder 'App\SelfX.Code.json') -PathType Leaf)
+}
+
+function Test-SelfXFormerData {
+	# Same text in Install.ps1 and Uninstall.ps1. Until 3.1.2 the data was in ProgramData\SelfX. $true only when DataFolder is a plain folder with
+	# the rights that the installation gave it: owner SYSTEM or Administrators, not inherited, and no allow rule for anybody else. Another account
+	# can then neither change nor replace it (users may create entries in ProgramData, but not delete or rename those of others). A folder
+	# with other rights is not ours and is left alone; so is one whose rights cannot be read. TrustedSids is a parameter for the tests only.
+	param([Parameter(Mandatory = $true)][string]$DataFolder, [string[]]$TrustedSids = @('S-1-5-18', 'S-1-5-32-544'))
+	Try
+	{
+		$Item = Get-Item -LiteralPath $DataFolder -Force -ErrorAction Stop
+		If(-not $Item.PSIsContainer -or ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $false }
+		$Acl = Get-Acl -LiteralPath $DataFolder -ErrorAction Stop
+		If($TrustedSids -notcontains $Acl.GetOwner([Security.Principal.SecurityIdentifier]).Value) { return $false }
+		If(-not $Acl.AreAccessRulesProtected) { return $false }
+		ForEach($Rule in @($Acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])))
+		{
+			If(($Rule.AccessControlType -eq 'Allow') -and ($TrustedSids -notcontains $Rule.IdentityReference.Value)) { return $false }
+		}
+		return $true
+	}
+	Catch { return $false }
+}
+
+function Remove-SelfXFormerInstallation {
+	# Same text in Install.ps1 and Uninstall.ps1. Removes what a version up to 3.1.2 left in its former folders, and nothing else:
+	#   DataFolder (only with the rights of SelfX, Test-SelfXFormerData): the entries of DataNames. The folder itself stays protected.
+	#   Next to Folder: the work folders of an interrupted update or configuration update (fixed names).
+	#   Folder (only with the program of SelfX, Test-SelfXFormerProgram): Config, System and at last App, each only with its own list. App proves
+	#   that the rest is ours, so it goes last and in one rename; a run that stops before that is repeated by the next one. Folder itself is removed
+	#   only when it is empty: files of another program stay where they are.
+	# Delete is called with one path, does not follow links and throws when the path is still there. A failure is a line, never an error.
+	param(
+		[Parameter(Mandatory = $true)][string]$Folder,
+		[Parameter(Mandatory = $true)][string]$DataFolder,
+		[Parameter(Mandatory = $true)][scriptblock]$Delete,
+		[string[]]$DataNames = @('Reports', 'Cache', 'Inventory'),
+		[string[]]$TrustedSids = @('S-1-5-18', 'S-1-5-32-544'),
+		[int]$Attempts = 10,
+		[int]$DelaySeconds = 2
+	)
+	Try
+	{
+		If(Test-SelfXFormerData -DataFolder $DataFolder -TrustedSids $TrustedSids)
+		{
+			ForEach($Name in $DataNames)
+			{
+				$Path = Join-Path $DataFolder $Name
+				If(Test-Path -LiteralPath $Path) { $null = & $Delete $Path; "Former data folder removed: $Path." }
+			}
+		}
+		ForEach($Suffix in @('.ConfigStage', '.ConfigOld', '.ConfigStage.Failed', '.SystemConfigStage', '.SystemConfigOld', '.SystemConfigStage.Failed', '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed'))
+		{
+			If(Test-Path -LiteralPath ($Folder + $Suffix)) { $null = & $Delete ($Folder + $Suffix); "Former work folder removed: $Folder$Suffix." }
+		}
+		If(-not (Test-SelfXFormerProgram -Folder $Folder)) { return }
+		ForEach($Part in @(@('Config', 'SelfX.Config.json'), @('System', 'App\SelfX.Code.json')))
+		{
+			$Path = Join-Path $Folder $Part[0]
+			$Item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+			If(($null -eq $Item) -or -not $Item.PSIsContainer -or ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+			If(Test-Path -LiteralPath (Join-Path $Path $Part[1]) -PathType Leaf) { $null = & $Delete $Path }
+		}
+		For($Attempt = 1; $true; $Attempt++)
+		{
+			Try { [IO.Directory]::Move((Join-Path $Folder 'App'), ($Folder + '.UpdateFailed')); break }
+			Catch { If($Attempt -ge $Attempts) { throw }; Start-Sleep -Seconds $DelaySeconds }
+		}
+		$null = & $Delete ($Folder + '.UpdateFailed')
+		If(@(Get-ChildItem -LiteralPath $Folder -Force | Select-Object -First 1).Count -eq 0) { [IO.Directory]::Delete($Folder, $false); "Former install folder removed: $Folder." }
+		Else { "Former program of SelfX removed from $Folder; other files in that folder were kept." }
+	}
+	Catch { "The former folders of SelfX could not be removed completely: $($_.Exception.Message)" }
 }
 
 function Import-SelfXSecurityModule {
@@ -612,7 +703,7 @@ function Start-SelfXPowerShell7 {
 # PowerShell 5.1 does not keep it open while PowerShell 7 deletes it (these lines change nothing on the device).
 # P7-R14: -InstallFolder must be a full path (drive letter and backslash, or a UNC path), checked before anything else. A relative path
 # would be resolved against the working folder, which is the Windows folder from the next lines on: the delete would run there.
-If($InstallFolder -notmatch '^([A-Za-z]:\\|\\\\[^\\])') { Write-Output "-InstallFolder must be a full path, for example C:\Program Files\SelfX ('$InstallFolder' is not one)."; exit $script:SelfXExitFailed }
+If($InstallFolder -notmatch '^([A-Za-z]:\\|\\\\[^\\])') { Write-Output "-InstallFolder must be a full path, for example C:\Program Files\SelfXService ('$InstallFolder' is not one)."; exit $script:SelfXExitFailed }
 # P7-N3: the target of -InstallFolder is checked before anything else too (Test-SelfXInstallFolderTarget): the folder is deleted below.
 # Only reads (also the folder that Apps & Features names).
 $InstallFolderProblem = Test-SelfXInstallFolderTarget -InstallFolder $InstallFolder -RegisteredFolder "$((Get-ItemProperty -LiteralPath $UninstallKey -Name InstallLocation -ErrorAction SilentlyContinue).InstallLocation)"
@@ -634,7 +725,7 @@ If($PSVersionTable.PSEdition -eq 'Desktop') { Write-Warning $PowerShellRunLine }
 $IsAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 If(-not $IsAdmin) { Write-Output 'Uninstall.ps1 must run with administrator rights.'; exit $script:SelfXExitFailed }
 
-# Log next to Install.log (the folder exists after an installation and is readable only by administrators). F25: only when ProgramData\SelfX
+# Log next to Install.log (the folder exists after an installation and is readable only by administrators). F25: only when ProgramData\SelfXService
 # and Logs are protected folders (Test-SelfXUninstallLogFolder); otherwise the uninstallation runs without its log.
 $Transcript = $false
 If((Test-Path -LiteralPath (Join-Path $DataFolder 'Logs')) -and (Test-SelfXUninstallLogFolder -Path $DataFolder) -and (Test-SelfXUninstallLogFolder -Path (Join-Path $DataFolder 'Logs')))
@@ -648,7 +739,11 @@ If($PSVersionTable.PSEdition -eq 'Desktop') { Write-Warning $PowerShellRunLine }
 $ShortcutName = 'SelfX Service'
 # The old default name (until 3.1.0): a shortcut of an update that was not cleaned is removed too (only with the check of the target).
 $LegacyShortcutName = 'SelfX (Self fix)'
-$ToolConfigFile = @((Join-Path $InstallFolder 'Config\Tool_Config.xml'), (Join-Path $InstallFolder 'Tool_Config.xml')) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+$RemoveFormer = -not [string]::Equals($InstallFolder.TrimEnd('\'), $FormerInstallFolder, [StringComparison]::OrdinalIgnoreCase)
+$FormerProgram = $RemoveFormer -and (Test-SelfXFormerProgram -Folder $FormerInstallFolder)
+$ToolConfigFiles = @((Join-Path $InstallFolder 'Config\Tool_Config.xml'), (Join-Path $InstallFolder 'Tool_Config.xml'))
+If($FormerProgram) { $ToolConfigFiles += (Join-Path $FormerInstallFolder 'Config\Tool_Config.xml') }
+$ToolConfigFile = $ToolConfigFiles | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
 If($ToolConfigFile)
 {
 	Try
@@ -685,7 +780,9 @@ If($Service)
 Write-Output (Remove-SelfXEventLog)
 
 # Check both shared shortcut locations even if installation created only one shortcut.
-ForEach($Line in (Remove-SelfXAllShortcut -Name @($ShortcutName, 'SelfX Service', $LegacyShortcutName) -LauncherPath @((Join-Path $InstallFolder 'App\SelfX.exe'), (Join-Path $InstallFolder 'SelfX.exe')) -Folder @((Join-Path $env:PUBLIC 'Desktop'), (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs')))) { Write-Output $Line }
+$LauncherPaths = @((Join-Path $InstallFolder 'App\SelfX.exe'), (Join-Path $InstallFolder 'SelfX.exe'))
+If($FormerProgram) { $LauncherPaths += (Join-Path $FormerInstallFolder 'App\SelfX.exe') }
+ForEach($Line in (Remove-SelfXAllShortcut -Name @($ShortcutName, 'SelfX Service', $LegacyShortcutName) -LauncherPath $LauncherPaths -Folder @((Join-Path $env:PUBLIC 'Desktop'), (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs')))) { Write-Output $Line }
 
 Remove-Item -Path $UninstallKey -Recurse -Force -ErrorAction SilentlyContinue
 Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name 'SelfXTray' -ErrorAction SilentlyContinue
@@ -743,6 +840,7 @@ function Select-SelfXUninstallProcess {
 	}
 }
 $SelfXProcesses = @(Select-SelfXUninstallProcess -InstallFolder $InstallFolder -OwnId $PID -Processes @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'pwsh.exe' OR Name = 'SelfX.exe'" -ErrorAction SilentlyContinue))
+If($FormerProgram) { $SelfXProcesses += @(Select-SelfXUninstallProcess -InstallFolder (Join-Path $FormerInstallFolder 'App') -OwnId $PID -Processes @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'pwsh.exe' OR Name = 'SelfX.exe'" -ErrorAction SilentlyContinue)) }
 ForEach($Process in $SelfXProcesses)
 {
 	Stop-Process -Id $Process.ProcessId -Force -ErrorAction SilentlyContinue
@@ -754,6 +852,7 @@ If($SelfXProcesses.Count -gt 0) { Start-Sleep -Seconds 2 }
 # the install folder. Users can create links in their own folders there; the helper never follows them (M1).
 $SafeDeleteExe = Join-Path $InstallFolder 'App\SelfXService.exe'
 If(-not (Test-Path -LiteralPath $SafeDeleteExe -PathType Leaf)) { $SafeDeleteExe = Join-Path $InstallFolder 'SelfXService.exe' }
+If($FormerProgram -and -not (Test-Path -LiteralPath $SafeDeleteExe -PathType Leaf)) { $SafeDeleteExe = Join-Path $FormerInstallFolder 'App\SelfXService.exe' }
 $DataFoldersSafe = $true
 $DataFolders = @((Join-Path $DataFolder 'Reports'), (Join-Path $DataFolder 'Cache'), (Join-Path $DataFolder 'Inventory'))
 If($RemoveLogs) { $DataFolders += (Join-Path $DataFolder 'Logs\Users') }
@@ -763,8 +862,8 @@ ForEach($Folder in $DataFolders)
 }
 # Work folders of an interrupted configuration update (Install.ps1 -ConfigOnly) and of an interrupted update (R3) lie next to the install folder.
 $null = @(Remove-SelfXInstallWorkFolder -InstallFolder $InstallFolder -SafeDeleteExe $SafeDeleteExe)
-# -RemoveLogs: the rest of ProgramData\SelfX is deleted by the same helper, here, while it still exists in the install folder. It is never
-# deleted by path: users may create ProgramData\SelfX (default rights of ProgramData), for example again after a run that ended with 1618,
+# -RemoveLogs: the rest of ProgramData\SelfXService is deleted by the same helper, here, while it still exists in the install folder. It is never
+# deleted by path: users may create ProgramData\SelfXService (default rights of ProgramData), for example again after a run that ended with 1618,
 # and could swap a folder in it for a junction while it is deleted. Without the helper nothing is deleted. The transcript (Logs\Uninstall.log,
 # deleted with the folder) ends first, so it does not keep its file open.
 If($RemoveLogs)
@@ -773,10 +872,26 @@ If($RemoveLogs)
 	{
 		If($Transcript) { Stop-Transcript | Out-Null; $Transcript = $false }
 		ForEach($Line in @(Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder)) { If($Line -is [string]) { Write-Output $Line } }
-		# F19: an empty, protected ProgramData\SelfX stays, so no standard user can create the inventory file of a collector there.
+		# F19: an empty, protected ProgramData\SelfXService stays, so no standard user can create the inventory file of a collector there.
 		ForEach($Line in @(Protect-SelfXDataFolder -Exe $SafeDeleteExe -Path $DataFolder)) { If($Line -is [string]) { Write-Output $Line } }
 	}
-	Else { Write-Output "ProgramData\SelfX was not deleted because the user data could not be removed safely." }
+	Else { Write-Output "ProgramData\SelfXService was not deleted because the user data could not be removed safely." }
+}
+
+# The folders until 3.1.2, while a delete helper still exists. Only what is proven to be of SelfX; other files there stay. When the helper is
+# the program of the former folder itself, it cannot delete its own folder: that one, already renamed and writable only for administrators
+# (Program Files), is deleted like the install folder below.
+If($RemoveFormer)
+{
+	$FormerDelete = {
+		param($Path)
+		If(Test-Path -LiteralPath $SafeDeleteExe -PathType Leaf) { $null = @(Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $Path) }
+		ElseIf($Path -eq ($FormerInstallFolder + '.UpdateFailed')) { Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop }
+		If(Test-Path -LiteralPath $Path) { throw "'$Path' is still there." }
+	}
+	$FormerNames = @('Reports', 'Cache', 'Inventory')
+	If($RemoveLogs) { $FormerNames += 'Logs' }
+	ForEach($Line in @(Remove-SelfXFormerInstallation -Folder $FormerInstallFolder -DataFolder $FormerDataFolder -Delete $FormerDelete -DataNames $FormerNames)) { Write-Output $Line }
 }
 
 # Other programs (e.g. an Explorer window) can still lock the folder or single files, so removal is retried

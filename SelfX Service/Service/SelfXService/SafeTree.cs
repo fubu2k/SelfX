@@ -36,7 +36,7 @@ namespace SelfX
     /// Every entry is opened once with FILE_FLAG_OPEN_REPARSE_POINT (a link is opened itself, never its target), is
     /// judged on that handle (link, folder, owner) and is deleted through the same handle. A folder is held open
     /// (no share-delete) while its content is processed, so it cannot be renamed or replaced meanwhile.
-    /// /securedata: (Install.ps1, ProgramData\SelfX) judges, locks and cleans the data folder on one such handle (SecureData).
+    /// /securedata: (Install.ps1, ProgramData\SelfXService) judges, locks and cleans the data folder on one such handle (SecureData).
     /// </summary>
     public static class SafeTree
     {
@@ -797,7 +797,7 @@ namespace SelfX
         }
 
         /// <summary>
-        /// F1, /securedata: (Install.ps1, ProgramData\SelfX): the data folder gets its final owner and rules before anything below it is
+        /// F1, /securedata: (Install.ps1, ProgramData\SelfXService): the data folder gets its final owner and rules before anything below it is
         /// cleaned. Every decision is taken on ONE handle that does not follow a link (FILE_FLAG_OPEN_REPARSE_POINT) and is held without
         /// share-delete, so the folder cannot be renamed or replaced between the check, the lock and the clean-up; the path is never looked
         /// at a second time:

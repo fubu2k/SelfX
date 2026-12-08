@@ -12,7 +12,7 @@
       - the system information of the session (Get-SelfXSystemInfo -TerminalServer -ServerRows $false: the same rows as the page
         "System information" shows a normal user on a terminal server; never the rows of the class Server)
       - the own SelfX logs of the account (files *.log of the last days, no link, owned by the own SID): on a terminal server the folder
-        %LOCALAPPDATA%\SelfX\Logs of the profile and, only when that folder has no log, ProgramData\SelfX\Logs\Users\<own SID> (R5b: the
+        %LOCALAPPDATA%\SelfX\Logs of the profile and, only when that folder has no log, ProgramData\SelfXService\Logs\Users\<own SID> (R5b: the
         same order as the writer in SelfXLog.ps1, Get-SelfXUserLogOrder); on a client the other way round. The logs are kept per account, not
         per session (SelfXLog.ps1 has no session ID), so this is every log of the own account.
     What it never reads: logs of the machine, Logs\Runs, SelfXService.log, Reports\<SID>, the folder of another SID, event logs,
@@ -32,7 +32,7 @@
     Name    : SessionReport.ps1
     Package : SelfX Service
     Context : User (own process of the action)
-    Version : 3.1.4
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -47,6 +47,7 @@
     3.1.4    2026-12-06  fubu2k               Read-SelfXSessionLog uses the one check of SupportReport.ps1 (Open-SelfXOwnLogFile, also used by the device logs
                                               report) and reads from that stream (Read-SelfXLogTail); no branch for Windows PowerShell 5.1 any more (the
                                               attributes are always read at the handle); Get-SelfXStreamOwnerSid moved to SupportReport.ps1
+    3.1.5    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
 $Script:SelfXSessionMaxLogBytes = 1MB

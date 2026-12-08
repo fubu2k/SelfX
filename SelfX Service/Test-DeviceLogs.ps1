@@ -10,7 +10,7 @@
     Module autoloading is disabled and SystemRoot points to a non-existent folder.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DeviceLogs.ps1
 .NOTES
-    Version: 3.1.13
+    Version: 3.1.14
     History:
     3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
                                        Support_Mail); an address that is not one plain address is not used.
@@ -48,6 +48,7 @@
                                        a folder, a file link and a file of another owner are refused with the fixed reasons; both report kinds
                                        pass the own folders (static)
     3.1.13 2026-12-06  fubu2k          The subject of the device logs e-mail starts with the fixed marker [SelfX] (static and in the run)
+    3.1.14   2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -379,7 +380,7 @@ try {
     Set-TestConfig 7 False
     $output = @(Invoke-SelfXCollectLogs -ReportRoot $root -CollectorPath $collector -ConfigPath $config -LogRoot $logRoot)
     $text = [IO.File]::ReadAllText(@(Get-ChildItem -LiteralPath $meFolder -Filter '*.txt')[0].FullName)
-    Assert-Equal ($text.StartsWith($script:collectorContent) -and $text.Contains('SelfX logs (ProgramData\SelfX\Logs)') -and $text.Contains("----- SelfX-Logs\SelfXService.log -----`r`nservice log")) $true 'Text report: SelfX machine logs appended as last section'
+    Assert-Equal ($text.StartsWith($script:collectorContent) -and $text.Contains('SelfX logs (ProgramData\SelfXService\Logs)') -and $text.Contains("----- SelfX-Logs\SelfXService.log -----`r`nservice log")) $true 'Text report: SelfX machine logs appended as last section'
     Assert-Equal ($text.Contains('my gui log') -or $text.Contains('other user') -or $text.Contains('not a log') -or $text.Contains('health old')) $false 'Text report: no user logs (not read as SYSTEM), no other files, no old logs'
     Assert-Equal $script:collectorUserView $false 'Administrator: the collector runs without -UserView (full report)'
     Remove-Item -LiteralPath $meFolder -Recurse -Force

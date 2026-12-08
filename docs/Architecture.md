@@ -93,8 +93,8 @@ The tables show the package **SelfX Service** as it is built today by
 `tools\New-SelfXIntuneWin.ps1`; the rule that gives every file its class is the function
 `Get-SelfXFileClass` in `tools\SelfXPackage.Common.ps1`. Paths are relative to the
 folder `SelfX Service` of the repository. "Installed as" is the path in the code folder
-(`%ProgramFiles%\SelfX\App`); files of the class configuration are installed into
-`%ProgramFiles%\SelfX\Config` with the same relative name (see [Folder layout](#folder-layout)).
+(`%ProgramFiles%\SelfXService\App`); files of the class configuration are installed into
+`%ProgramFiles%\SelfXService\Config` with the same relative name (see [Folder layout](#folder-layout)).
 
 **Today**, the two lists together contain: every file below `Sources` (101 files), `Uninstall.ps1`, the
 nine licence texts of `App\Licenses` (as `Licenses/<name>`), `Bin\Audio\SelfXAudio.dll` (as `Audio/SelfXAudio.dll`),
@@ -657,7 +657,7 @@ sets itself reach a script (`SELFX_CALLER_SID`, `SELFX_CALLER_ADMIN`, `SELFX_APP
 2026-12-03 10:15:02.481 | Info    |   5120 | [Run 7F3AK2QM] Start SelfX_Device_SyncTime as NT AUTHORITY\SYSTEM for S-1-5-21-… (PowerShell 7.6.0).
 ```
 
-The logger takes the value only in the fixed form and only for a log of the machine folder (`%ProgramData%\SelfX\Logs`,
+The logger takes the value only in the fixed form and only for a log of the machine folder (`%ProgramData%\SelfXService\Logs`,
 SYSTEM and administrators). A value in another form is ignored with one warning line; the value itself is not written.
 User logs never carry a run ID, because a user controls the own environment. The variable only labels log lines: no
 script decides anything with it. Every script that the service starts gets the variable; the prefix appears in every
@@ -686,7 +686,7 @@ service only reads the key, with the same rights check as for the anchor (`IsKey
 change the key are SYSTEM or Administrators; a rule that is only inherited further counts too). It counts at most 72 hours
 after the last change of the key; a last change more than 5 minutes in the future is invalid. While it is on, the service sets
 `SELFX_DEBUG` = `1` for every start except the background check (after the removal of the inherited `SELFX_*` values), writes
-a run file per action into `%ProgramData%\SelfX\Logs\Runs` (SYSTEM and administrators only, the rights of `Logs`), a trace
+a run file per action into `%ProgramData%\SelfXService\Logs\Runs` (SYSTEM and administrators only, the rights of `Logs`), a trace
 line per pipe request into `SelfXService.Requests.log` (20 lines a minute; the logs keep their size). Events: 4016 (on), 4017 (off), 4018 (key not
 protected). A policy can switch it on too (`DebugUntilUtc` in `HKLM\SOFTWARE\Policies\SelfX`; 72 hours from the first time
 the service sees the value; event 4019 when the policy key is not protected). No request switches the debug mode and nothing that is allowed depends on it. `Write-SelfXLog` writes the level
@@ -709,7 +709,7 @@ name and no text of a request can stand in front of it. Background runs have no 
 `SelfXService.log` (only SYSTEM and administrators read it); the script log and the run file already had it.
 
 <a id="two-service-logs"></a>
-**Two service logs.** The service writes two files into `%ProgramData%\SelfX\Logs` (the same folder with the same checks):
+**Two service logs.** The service writes two files into `%ProgramData%\SelfXService\Logs` (the same folder with the same checks):
 
 - `SelfXService.log` is the audit trail: lines of the service (start, stop, policy, debug mode, background check), the start and the
   end line of every action (`RUN`, `APPRETRY`, repair) with the SID of the caller and the run ID, and the problems of the checks before
@@ -728,7 +728,7 @@ R40: one line of fixed text in the request log, never in the audit log; the star
 most 20 System actions (`RUN` and `APPRETRY` together) in a sliding hour, also an elevated administrator; a further request gets `BUSY`
 (R39). A caller whose SID cannot be read gets nothing but `PING` and `STATUS` (R36): every limit per user is keyed by that
 SID, there is no shared key. Both hourly limits are kept over a restart of the service or of the device: the service writes the start
-times and the time of each check problem line to `%ProgramData%\SelfX\Cache\AuditLimits.json` (SYSTEM and administrators only; SIDs,
+times and the time of each check problem line to `%ProgramData%\SelfXService\Cache\AuditLimits.json` (SYSTEM and administrators only; SIDs,
 reason codes and times, nothing else) and reads it once when it starts. A record that cannot be read or is not in the form that the
 service writes is not used: both limits start empty and one line of the audit log says so. Each file rotates at 5 MB and keeps three
 older files (`.old`, `.2.old`, `.3.old`), in every mode: at most 40 MB together (plus one entry per file). `Log_Retention_Days`
@@ -783,7 +783,7 @@ one in `SelfXService.Requests.log` (limited); R40 is only in `SelfXService.Reque
 | R19 | `BUSY` | another action is running (limited) |
 | R20 | `ERROR Unknown app` | `APPRETRY`: the app is not in the IME cache or needs no retry (limited, event 4002) |
 | R21 | `ERROR Service is stopping` | the service is stopping |
-| R22 | `ERROR Data folder is not protected` | `%ProgramData%\SelfX` is not protected (nothing is written to the log then; event 4004) |
+| R22 | `ERROR Data folder is not protected` | `%ProgramData%\SelfXService` is not protected (nothing is written to the log then; event 4004) |
 | R23 | `ERROR PowerShell 7 is not installed` | `pwsh.exe` missing |
 | R24 | `ERROR PowerShell 7 is not protected` | normal users may change PowerShell 7 (event 4003) |
 | R25 | `ERROR Your PowerShell 7 is too old` | PowerShell 7 older than the minimum version ([Installation, 3.2](Installation.md#32-powershell-7-as-its-own-win32-app)); the log line names the found and the minimum version |
@@ -811,7 +811,7 @@ terminal server, and the status icon of every user asks regularly.
 ### Place of the user log
 
 The user part (window, status icon, scripts of the user) writes its log in the profile of the user on a terminal server and next to the machine logs
-on a PC. `Get-SelfXUserLogOrder` (`Sources\SelfXEnvironment.ps1`) is the one place that decides: mode `Client` = `ProgramData\SelfX\Logs\Users\<SID>`, then
+on a PC. `Get-SelfXUserLogOrder` (`Sources\SelfXEnvironment.ps1`) is the one place that decides: mode `Client` = `ProgramData\SelfXService\Logs\Users\<SID>`, then
 `%LOCALAPPDATA%\SelfX\Logs`; mode `TerminalServer` = the other way round. `Get-SelfXLocalLogFolder` (`SelfXLog.ps1`) uses the profile folder only when
 neither `SelfX` nor `Logs` is a link and the owner is the user, the administrators or SYSTEM. The reports (`SupportReport.ps1`, `SessionReport.ps1`) read the places
 in the same order, the second only when the first has no log of the period, with the rights of the user; they refuse the profile folder when `SelfX` or
@@ -878,12 +878,12 @@ process of the same session whose program file is `SelfX.exe` next to the script
 every callback; a window of another process is dropped) and passes only the
 callback message of the icon (`WM_APP + 0x102`) on to it, after it let exactly that process set the foreground window
 (`AllowSetForegroundWindow`; Windows gives that right to the owner of the icon for a click, the status icon needs it for its menu
-and passes it on to the SelfX window). The icon uses the fixed GUID `ffccf327-d3be-4f96-9dfe-ac1c914393b6` and
+and passes it on to the SelfX window). The icon uses the fixed GUID `7b7b30be-56b0-40e1-a37d-449e68944dc9` and
 `NOTIFYICON_VERSION_4` (menu also by keyboard, `WM_CONTEXTMENU`). Enter and Space on the icon and a single click send
 `WM_LBUTTONDOWN`, `WM_LBUTTONUP` and `NIN_SELECT` (`0x400`); a double click sends `NIN_SELECT`, `WM_LBUTTONDBLCLK` and `NIN_SELECT`
 again (measured on Windows 11 26H2, build 26300; `NIN_KEYSELECT` never came). Each of them opens the device status, once within the
 double-click time of the user or at least 1 second (event `Select`). Every change of the icon (new image, notification) sends the tooltip along: without it Windows leaves the name of the icon for screen readers empty (measured). The handlers of the icon log the type of an error; Windows keeps the choice of the user as long as path and GUID
-stay the same (`NOTIFYICONDATA`, Microsoft Learn), so it stays after an update. `Tray_Pin_Icon` finds the entry by its GUID; without the GUID by the program file, also when Windows stores it with the GUID of a known folder in front (`{6D809377-…}\…` = `FOLDERID_ProgramFilesX64`; `ConvertTo-TrayEntryPath` knows Program Files, Program Files (x86), Windows and System32, KNOWNFOLDERID in Microsoft Learn). Without a matching entry after 20 seconds it writes one information line. When it has just set a new entry to "shown", Windows moves the icon next to the clock and names the new button after the tooltip of that moment, followed by the current one (measured on build 26300, first start after the update); the status icon then adds the icon again once, with an empty tooltip first. The same happens when the user moves the icon between the overflow and the place next to the clock in the Windows settings (measured on build 26300, both ways): every 10 seconds the icon reads `IsPromoted` of its own entry (by GUID, without the GUID by the program file; it never writes it) and adds itself again once when the value changed (`Update-TrayPromotedWatch`, log line "Status icon moved by the user"). When `SelfX.exe` ends while the icon runs, the icon of PowerShell is a new entry: `Tray_Pin_Icon` gets 20 seconds from the fallback (`Tray_Pin_Start`), with the same adding again and the same log line as at the start.
+stay the same (`NOTIFYICONDATA`, Microsoft Learn), so it stays after an update. A new path needs a new GUID; the GUID above belongs to `%ProgramFiles%\SelfXService`. `Tray_Pin_Icon` finds the entry by its GUID; without the GUID by the program file, also when Windows stores it with the GUID of a known folder in front (`{6D809377-…}\…` = `FOLDERID_ProgramFilesX64`; `ConvertTo-TrayEntryPath` knows Program Files, Program Files (x86), Windows and System32, KNOWNFOLDERID in Microsoft Learn). Without a matching entry after 20 seconds it writes one information line. When it has just set a new entry to "shown", Windows moves the icon next to the clock and names the new button after the tooltip of that moment, followed by the current one (measured on build 26300, first start after the update); the status icon then adds the icon again once, with an empty tooltip first. The same happens when the user moves the icon between the overflow and the place next to the clock in the Windows settings (measured on build 26300, both ways): every 10 seconds the icon reads `IsPromoted` of its own entry (by GUID, without the GUID by the program file; it never writes it) and adds itself again once when the value changed (`Update-TrayPromotedWatch`, log line "Status icon moved by the user"). When `SelfX.exe` ends while the icon runs, the icon of PowerShell is a new entry: `Tray_Pin_Icon` gets 20 seconds from the fallback (`Tray_Pin_Start`), with the same adding again and the same log line as at the start.
 Restarts of the icon (update, new language) and the switch in SelfX > Settings go through `SelfX.exe /tray`; `Install.ps1` and
 `Uninstall.ps1` end `SelfX.exe` of the install folder with the windows and icons.
 
@@ -938,7 +938,7 @@ The mapping above was checked against the files of the repository and against
 the build.
 
 ```
-Package                                   Device (%ProgramFiles%\SelfX)
+Package                                   Device (%ProgramFiles%\SelfXService)
 +- Install.ps1  Uninstall.ps1             +- App\     (code only)
 +- Detection.ps1                          |   +- SelfXService.exe  SelfX.exe  Uninstall.ps1
 +- Bin\       (programs, build record)    |   +- *.ps1  Scripts_to_run\  HealthChecks\  Languages\
@@ -963,11 +963,11 @@ Package                                   Device (%ProgramFiles%\SelfX)
   SHA256 that the file has now, also with `Service_FileCheck` = `Audit`. A script of the project with
   the same name always wins. `HealthStatus.ps1` applies the same rule to own health scripts.
 - The file check compares `App` with `SelfX.Code.json` and `Config` with `SelfX.Config.json`; a file
-  is accepted only in the folder of its list. `%ProgramFiles%\SelfX` itself may hold nothing but
+  is accepted only in the folder of its list. `%ProgramFiles%\SelfXService` itself may hold nothing but
   `App`, `Config` and `System` (an empty folder that a running program still uses is allowed).
 - **Private copy for SYSTEM.** Anyone who may read a file can open it so that nobody else can read it, or lock a part of it; a
   standard user could so stop every SYSTEM action of all users. So `Install.ps1` writes a second copy of `App` and `Config` into
-  `%ProgramFiles%\SelfX\System\App` and `System\Config`, which only SYSTEM and administrators can open (rules by SID, not
+  `%ProgramFiles%\SelfXService\System\App` and `System\Config`, which only SYSTEM and administrators can open (rules by SID, not
   inherited, owner SYSTEM or Administrators). Every folder and file there is created with these rights in the same call. Users read
   `App` and `Config` (window, status icon, catalog, language files); the service reads, checks, pins and starts only `System\App`
   and `System\Config` (`GetSystemCodeRoot`), with the same lists. Before every start it checks, besides the rights of the
@@ -979,15 +979,15 @@ Package                                   Device (%ProgramFiles%\SelfX)
 - Images in `Tool_Config.xml`: `Branding\...` is in `Config`, another relative value is a default
   image in `App`, a full path is used as it is.
 - **Migration.** An installation in an older layout (everything directly in
-  `%ProgramFiles%\SelfX`) is moved out completely by the update before the new `App` and `Config` are moved in;
+  `%ProgramFiles%\SelfXService`) is moved out completely by the update before the new `App` and `Config` are moved in;
   there is no mixed state. `Uninstall.ps1` removes both layouts.
-- **Update with a way back.** `Install.ps1` builds and checks the new `App` and `Config` in `%ProgramFiles%\SelfX.UpdateStage`
+- **Update with a way back.** `Install.ps1` builds and checks the new `App` and `Config` in `%ProgramFiles%\SelfXService.UpdateStage`
   while the old version runs, then stops the service and exchanges the content of the install folder by renames (the old content
-  goes to `SelfX.UpdateOld`, with `SelfX.Update.json`: layout, trust anchor and version in Apps & features of before, flushed
+  goes to `SelfXService.UpdateOld`, with `SelfX.Update.json`: layout, trust anchor and version in Apps & features of before, flushed
   before the first move). The service stays registered when its path is the same and it runs as LocalSystem in its own process.
   A failure puts the old content, the anchor and the service back in two phases (`SelfX.Update.json` becomes `SelfX.Undo.json`
   once every new entry is out, so a later run never takes the old files for new ones). The update is complete when the empty
-  protected folder `SelfX.UpdateDone` exists. The work folders are next to the install folder (the service refuses anything
+  protected folder `SelfXService.UpdateDone` exists. The work folders are next to the install folder (the service refuses anything
   besides `App`, `Config` and `System` inside it), have fixed names and protected rights from the moment they are created; a work folder
   that is a link, not owned by SYSTEM or administrators, or writable by others is never used. Nothing in them runs: the service
-  starts only from `%ProgramFiles%\SelfX\System\App` and `System\Config`. Details: [Installation](Installation.md#update-with-a-way-back).
+  starts only from `%ProgramFiles%\SelfXService\System\App` and `System\Config`. Details: [Installation](Installation.md#update-with-a-way-back).

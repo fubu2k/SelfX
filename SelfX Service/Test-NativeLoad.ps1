@@ -27,7 +27,7 @@
     Name    : Test-NativeLoad.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI; not installed)
-    Version : 3.1.5
+    Version : 3.1.6
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -63,6 +63,7 @@
     3.1.4    2026-12-06  fubu2k               F9: without the library a request to a published pipe name (-Published) is refused before anything is
                                               sent, also PING, and counts as not sent; control without -Published on a test pipe (network denied)
     3.1.5    2026-12-07  fubu2k               F5: eighteen methods (GetDriveRemoteName): state 0 and no path for a local drive, a free letter and every text that is no drive letter
+    3.1.6    2026-12-08  fubu2k               New GUID of the icon (new path of SelfX.exe)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -502,11 +503,11 @@ try {
 			Assert-Equal (& $privateConst $case[0]) $case[1] "built library: SelfXTrayIcon.$($case[0]) is $($case[1])"
 		}
 		Assert-Equal (@($trayType.GetEvents() | ForEach-Object Name | Sort-Object) -join ',') 'BalloonClick,ContextMenu,Restored,Select' 'built library: SelfXTrayIcon has the events BalloonClick, ContextMenu, Restored and Select'
-		$trayGuid = 'ffccf327-d3be-4f96-9dfe-ac1c914393b6'
+		$trayGuid = '7b7b30be-56b0-40e1-a37d-449e68944dc9'
 		$fakeHost = Join-Path $root 'SelfX.exe'
 		foreach ($case in @(@(0, $fakeHost, $trayGuid, 'a zero handle'), @(-1, $fakeHost, $trayGuid, 'a negative handle'), @(1, $fakeHost, $trayGuid, 'a handle that is no window'),
-				@(1, $fakeHost, '', 'an empty GUID'), @(1, $fakeHost, '00000000-0000-0000-0000-000000000000', 'the zero GUID'), @(1, $fakeHost, '{ffccf327-d3be-4f96-9dfe-ac1c914393b6}', 'a GUID with braces'),
-				@(1, 'SelfX.exe', $trayGuid, 'a relative path'), @(1, '', $trayGuid, 'an empty path'), @(1, "C:\Program Files\SelfX`n\App\SelfX.exe", $trayGuid, 'a path with a line break'),
+				@(1, $fakeHost, '', 'an empty GUID'), @(1, $fakeHost, '00000000-0000-0000-0000-000000000000', 'the zero GUID'), @(1, $fakeHost, '{7b7b30be-56b0-40e1-a37d-449e68944dc9}', 'a GUID with braces'),
+				@(1, 'SelfX.exe', $trayGuid, 'a relative path'), @(1, '', $trayGuid, 'an empty path'), @(1, "C:\Program Files\SelfXService`n\App\SelfX.exe", $trayGuid, 'a path with a line break'),
 				@(1, ('C:\' + ('a' * 1030) + '\SelfX.exe'), $trayGuid, 'a path of more than 1024 characters'))) {
 			Assert-Equal ($null -eq [SelfX.SelfXTrayIcon]::Create([long]$case[0], [string]$case[1], [string]$case[2])) $true "built library: SelfXTrayIcon refuses $($case[3])"
 		}
@@ -563,10 +564,10 @@ $deadline = (Get-Date).AddSeconds($ReleaseWaitSeconds)
 while (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'release.txt')) -and ((Get-Date) -lt $deadline)) { Start-Sleep -Milliseconds 100 }
 try {
 	Add-Type -LiteralPath (Join-Path $PSScriptRoot 'SelfXNative.dll')
-	$icon = [SelfX.SelfXTrayIcon]::Create([long]$value, (Join-Path $PSScriptRoot 'SelfX.exe'), 'ffccf327-d3be-4f96-9dfe-ac1c914393b6')
-	$second = [SelfX.SelfXTrayIcon]::Create([long]$value, (Join-Path $PSScriptRoot 'SelfX.exe'), 'ffccf327-d3be-4f96-9dfe-ac1c914393b6')
+	$icon = [SelfX.SelfXTrayIcon]::Create([long]$value, (Join-Path $PSScriptRoot 'SelfX.exe'), '7b7b30be-56b0-40e1-a37d-449e68944dc9')
+	$second = [SelfX.SelfXTrayIcon]::Create([long]$value, (Join-Path $PSScriptRoot 'SelfX.exe'), '7b7b30be-56b0-40e1-a37d-449e68944dc9')
 	$wrong = $null
-	if ($icon) { $alive = $icon.HostAlive; $visible = $icon.Visible; $icon.Dispose(); $wrong = [SelfX.SelfXTrayIcon]::Create([long]$value, (Join-Path $PSScriptRoot 'Other.exe'), 'ffccf327-d3be-4f96-9dfe-ac1c914393b6') }
+	if ($icon) { $alive = $icon.HostAlive; $visible = $icon.Visible; $icon.Dispose(); $wrong = [SelfX.SelfXTrayIcon]::Create([long]$value, (Join-Path $PSScriptRoot 'Other.exe'), '7b7b30be-56b0-40e1-a37d-449e68944dc9') }
 	[IO.File]::WriteAllText($out, ('number={0};created={1};second={2};alive={3};visible={4};wrongpath={5}' -f ($value -match '^[1-9][0-9]*$'), ($null -ne $icon), ($null -ne $second), $alive, $visible, ($null -ne $wrong)))
 }
 catch { [IO.File]::WriteAllText($out, "error=$($_.Exception.GetType().Name)") }

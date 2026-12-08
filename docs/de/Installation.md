@@ -226,7 +226,7 @@ Standardzahlen nicht, sieh sie in deinem Mandanten nach. Ein Rückweg, der im se
 ein unterbrochenes Update fort und sein Rückweg scheitert an einem Ordner oder Dienst in Benutzung, endet er mit 1618, und der nächste
 Versuch setzt den Rückweg fort.
 
-Wo der Grund steht: Für einen Fehler nach dem Start des Protokolls in der letzten Zeile von `%ProgramData%\SelfX\Logs\Install.log`
+Wo der Grund steht: Für einen Fehler nach dem Start des Protokolls in der letzten Zeile von `%ProgramData%\SelfXService\Logs\Install.log`
 (`Uninstall.log`). Die Prüfungen davor (Signatur, Hash, Dateilisten, Windows-Version, unsichere Rechte, `-InstallFolder`) schreiben kein
 Log; ihr Text ist die Ausgabe des Befehls. Intune hält den Installationsversuch und seinen Exitcode in `AppWorkload.log` der Intune
 Management Extension fest (`%ProgramData%\Microsoft\IntuneManagementExtension\Logs`, siehe
@@ -309,9 +309,9 @@ Prüfen auf dem Gerät:
 
 ```powershell
 Get-Service SelfXService
-Get-Content "$env:ProgramData\SelfX\Logs\Install.log" -Tail 20          # als Administrator
-Get-Content "$env:ProgramData\SelfX\Logs\SelfXService.log" -Tail 20     # als Administrator
-Get-Content "$env:ProgramData\SelfX\Logs\SelfXService.Requests.log" -Tail 20     # als Administrator
+Get-Content "$env:ProgramData\SelfXService\Logs\Install.log" -Tail 20          # als Administrator
+Get-Content "$env:ProgramData\SelfXService\Logs\SelfXService.log" -Tail 20     # als Administrator
+Get-Content "$env:ProgramData\SelfXService\Logs\SelfXService.Requests.log" -Tail 20     # als Administrator
 ```
 
 Die Tests des Repositorys führst du so aus (jeder Test endet mit Exitcode 1, wenn er einen
@@ -339,17 +339,19 @@ Get-ChildItem '.\SelfX Service' -Filter 'Test-*.ps1' | ForEach-Object {
 
 ## Deinstallation
 
-`Uninstall.ps1` entfernt den Dienst, `%ProgramFiles%\SelfX` (mit `App`, `Config` und `System`), die Verknüpfungen (der eingestellte Name, *SelfX Service* und der alte
+`Uninstall.ps1` entfernt den Dienst, `%ProgramFiles%\SelfXService` (mit `App`, `Config` und `System`), die Verknüpfungen (der eingestellte Name, *SelfX Service* und der alte
 Standardname; nur einfache Verknüpfungsdateien, die auf `SelfX.exe` im Installationsordner zeigen), den Eintrag
 unter Apps & Features, den Autostart des Statussymbols, den Status-Cache und die Berichte.
 Offene SelfX-Fenster und Statussymbole werden vorher geschlossen. Hält ein anderes
 Programm eine Datei offen, versucht der Deinstaller es bis zu 90 Sekunden lang erneut.
 
-- Die Protokolle bleiben erhalten. Mit `-RemoveLogs` wird auch der Inhalt von `%ProgramData%\SelfX`
+- Die Protokolle bleiben erhalten. Mit `-RemoveLogs` wird auch der Inhalt von `%ProgramData%\SelfXService`
   gelöscht; der leere Ordner bleibt, und nur SYSTEM und die Administratoren können ihn öffnen.
+- Was eine Version bis 3.1.2 in `%ProgramFiles%\SelfX` und `%ProgramData%\SelfX` hinterlassen hat, wird auch entfernt, nur Dateien von
+  SelfX; ihre Protokolle nur mit `-RemoveLogs`.
 - Einstellungen einzelner Nutzer (`HKCU\Software\SelfX`, `%LOCALAPPDATA%\SelfX`) und der Ordner des Nutzers in
   *Downloads* (`SelfX-Berichte`, `SelfX Reports` ...) werden nicht entfernt.
-- Das Ergebnis steht in `%ProgramData%\SelfX\Logs\Uninstall.log`.
+- Das Ergebnis steht in `%ProgramData%\SelfXService\Logs\Uninstall.log`.
 
 ## Optionale Bausteine
 
@@ -428,13 +430,13 @@ Konfigurations-Apps: Eine neuere ersetzt eine ältere, die Geräte installieren 
   Symbol, `Service_Privileges`), müssen mit denen auf dem Gerät übereinstimmen. Weichen sie ab, lehnt das Konfigurationspaket mit ihren Namen ab: Ändere sie
   mit dem vollständigen Paket. Alles andere in `Tool_Config.xml` wird gelesen, wenn SelfX läuft, und darf sich ändern.
 
-Der Ordner `Config` wird durch Umbenennen getauscht: Der neue Ordner wird neben den Installationsordner kopiert und dort geprüft, dann wird `Config` in `SelfX.ConfigOld` (neben dem Installationsordner) und der neue
-Ordner in `Config` umbenannt; bei einem Fehler kommt der alte Ordner zurück. Die Ordner neben dem Installationsordner heißen `SelfX.ConfigStage` und `SelfX.ConfigOld` (der Dienst startet
+Der Ordner `Config` wird durch Umbenennen getauscht: Der neue Ordner wird neben den Installationsordner kopiert und dort geprüft, dann wird `Config` in `SelfXService.ConfigOld` (neben dem Installationsordner) und der neue
+Ordner in `Config` umbenannt; bei einem Fehler kommt der alte Ordner zurück. Die Ordner neben dem Installationsordner heißen `SelfXService.ConfigStage` und `SelfXService.ConfigOld` (der Dienst startet
 keine Skripte, wenn der Installationsordner mehr als `App`, `Config` und `System` enthält). Danach wird die private Kopie `System\Config`, die der Dienst liest,
-auf dieselbe Weise getauscht (`SelfX.SystemConfigStage`, `SelfX.SystemConfigOld`; angelegt mit den Rechten der privaten Kopie). Eine Installation ohne den Ordner
+auf dieselbe Weise getauscht (`SelfXService.SystemConfigStage`, `SelfXService.SystemConfigOld`; angelegt mit den Rechten der privaten Kopie). Eine Installation ohne den Ordner
 `System` (vor 3.1.2) wird abgelehnt, bevor sich etwas ändert: Installiere zuerst das vollständige Paket. Scheitert nur die private Kopie, zeigt das Fenster schon
 die neue Konfiguration, und der Dienst behält die bisherige, bis das Paket erneut läuft. Das Skript einer laufenden Aktion hält Dateien offen: Der Austausch wartet und versucht es etwa
-20 Sekunden lang erneut, dann endet er mit Exitcode 1618 (vorübergehender Fehler) und Intune versucht es später noch einmal. Das Ergebnis steht in `%ProgramData%\SelfX\Logs\Install.log`.
+20 Sekunden lang erneut, dann endet er mit Exitcode 1618 (vorübergehender Fehler) und Intune versucht es später noch einmal. Das Ergebnis steht in `%ProgramData%\SelfXService\Logs\Install.log`.
 
 **Erkennung und das vollständige Paket.** Nach einer neuen Code-Version ersetzt das vollständige Paket `Config` durch die Konfiguration seines eigenen Builds. Das Konfigurationspaket
 passt dann nicht mehr (sein Digest weicht ab) und Intune installiert es erneut: Die Einstellungen des Konfigurationspakets gelten wieder. Baue beide Pakete aus demselben
@@ -671,14 +673,14 @@ konfigurieren](https://learn.microsoft.com/en-us/defender-endpoint/attack-surfac
 Dateien ein, die die Ereignisse nennen, höchstens diese fünf:
 
 ```
-C:\Program Files\SelfX\App\SelfXService.exe
-C:\Program Files\SelfX\App\SelfX.exe
-C:\Program Files\SelfX\App\Audio\SelfXAudio.dll
-C:\Program Files\SelfX\App\Disturb\SelfXDisturb.dll
-C:\Program Files\SelfX\App\Native\SelfXNative.dll
+C:\Program Files\SelfXService\App\SelfXService.exe
+C:\Program Files\SelfXService\App\SelfX.exe
+C:\Program Files\SelfXService\App\Audio\SelfXAudio.dll
+C:\Program Files\SelfXService\App\Disturb\SelfXDisturb.dll
+C:\Program Files\SelfXService\App\Native\SelfXNative.dll
 ```
 
-- Schließe **nicht** den Ordner `C:\Program Files\SelfX` aus und verwende keinen Platzhalter. Verwende **nicht** die
+- Schließe **nicht** den Ordner `C:\Program Files\SelfXService` aus und verwende keinen Platzhalter. Verwende **nicht** die
   globale Einstellung *Attack Surface Reduction Only Exclusions*: Sie gilt für jede ASR-Regel auf dem Gerät.
 
 - Die Regel beachtet Ausschlüsse je Regel ([Übersicht der ASR-Regeln](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-overview)).
@@ -723,7 +725,7 @@ Write-Output "SelfX debug mode on until $until (UTC)."
 Früher ausschalten: ein zweites Skript mit
 `Remove-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\SelfX\Diagnostics' -Name 'DebugUntilUtc'`. Der Dienst bemerkt beides
 innerhalb von 15 Sekunden (Ereignis 4016 ein, 4017 aus). Die Lauf-Dateien liest du als Administrator in
-`%ProgramData%\SelfX\Logs\Runs`. Ein Intune-Plattformskript läuft je Gerät einmal; zum erneuten Einschalten das Skript ändern oder neu zuweisen.
+`%ProgramData%\SelfXService\Logs\Runs`. Ein Intune-Plattformskript läuft je Gerät einmal; zum erneuten Einschalten das Skript ändern oder neu zuweisen.
 
 ## Hintergrund: Was die Installation macht
 
@@ -732,9 +734,9 @@ Anfang**, bevor es etwas ändert: Windows-Version, PowerShell-7-Ordnerrechte, di
 in `Bin` (SHA256-Manifest) und die Dateiliste. Passt etwas nicht, endet es mit Exitcode 1,
 und die bisherige Installation bleibt unverändert. Danach:
 
-1. Es kopiert die neue Version in den Arbeitsordner `%ProgramFiles%\SelfX.UpdateStage` und prüft sie dort gegen beide
+1. Es kopiert die neue Version in den Arbeitsordner `%ProgramFiles%\SelfXService.UpdateStage` und prüft sie dort gegen beide
    Listen, während die installierte Version weiterläuft (Einzelheiten unter [Update mit Rückweg](#update-mit-rückweg)).
-2. Es stoppt den Dienst, tauscht den Inhalt von `%ProgramFiles%\SelfX` (der Ordner selbst bleibt) und legt so darin zwei Ordner an:
+2. Es stoppt den Dienst, tauscht den Inhalt von `%ProgramFiles%\SelfXService` (der Ordner selbst bleibt) und legt so darin zwei Ordner an:
    `App` (Code: Programme, Bibliotheken, Skripte und Sprachdateien des Projekts,
    `Uninstall.ps1`, die Lizenztexte in `App\Licenses`, `SelfX.Code.json`) und `Config` (Konfiguration: die Einstellungsdateien,
    `Branding`, deine eigenen Skripte und Sprachdateien, `SelfX.Config.json`). Benutzer dürfen
@@ -750,7 +752,7 @@ und die bisherige Installation bleibt unverändert. Danach:
    in den Einstellungen der Taskleiste *SelfX Service* (ein Prozess je angemeldetem Nutzer,
    etwa 7 MB privater Speicher und 26 MB Arbeitssatz, gemessen auf Windows 11 26H2; auf einem
    Terminalserver mal der Zahl der Nutzer mit Statussymbol). Es prüft die installierten Dateien und die private Kopie noch einmal gegen
-   beide Listen; außer `App`, `Config` und `System` darf in `%ProgramFiles%\SelfX` nichts übrig sein.
+   beide Listen; außer `App`, `Config` und `System` darf in `%ProgramFiles%\SelfXService` nichts übrig sein.
 4. Es registriert und startet den Dienst `SelfXService` (LocalSystem, automatischer Start,
    Neustart nach einem Fehler) und begrenzt seine Rechte. Vorher legt es den Schlüssel `HKLM\SOFTWARE\SelfX\Service` an
    (Besitzer Administratoren; SYSTEM und Administratoren Vollzugriff, Benutzer lesen; nicht vererbt), in dem der Dienst den
@@ -791,7 +793,7 @@ suchen beide PowerShell 7:
 - **PowerShell 7 kann von normalen Nutzern geändert werden:** Der Lauf bleibt in 5.1, und `Install.ps1` bricht vor jeder
   Änderung ab (wie bisher, siehe [3.4](#34-autopilot-und-statusseite-esp)).
 
-`Uninstall.ps1` verlässt den Installationsordner vor dem Neustart und kann deshalb auch aus `%ProgramFiles%\SelfX\App` gestartet
+`Uninstall.ps1` verlässt den Installationsordner vor dem Neustart und kann deshalb auch aus `%ProgramFiles%\SelfXService\App` gestartet
 werden. Die wartende Windows PowerShell 5.1 wird nicht beendet, wenn `Install.ps1` die SelfX-Prozesse schließt.
 
 `Install.log` und `Uninstall.log` nennen in einer Zeile, welche PowerShell lief und warum, zum Beispiel
@@ -809,26 +811,26 @@ Ein Update lässt ein Gerät nicht ohne SelfX zurück, solange der Installer Dat
 einem Fehler zurückkommt und wann ein zweiter Lauf nötig ist, steht unten. Die Reihenfolge:
 
 1. **Prüfen ohne Änderung.** Windows, im Vertrauensmodus Signatur die Signaturen, die Programme in `Bin`, beide Listen des Pakets,
-   die Version, `Tool_Config.xml` und PowerShell 7. Ein Fehler endet mit Exitcode 1, bevor `%ProgramData%\SelfX` oder der
+   die Version, `Tool_Config.xml` und PowerShell 7. Ein Fehler endet mit Exitcode 1, bevor `%ProgramData%\SelfXService` oder der
    Installationsordner berührt wird; den Grund zeigt die Konsole, nicht `Install.log` (das Log beginnt nach diesen Prüfungen).
-2. **Bereitstellen.** Das neue `App`, `Config` und die private Kopie `System` werden nach `%ProgramFiles%\SelfX.UpdateStage` kopiert (neben dem
+2. **Bereitstellen.** Das neue `App`, `Config` und die private Kopie `System` werden nach `%ProgramFiles%\SelfXService.UpdateStage` kopiert (neben dem
    Installationsordner, dasselbe Laufwerk) und dort geprüft. Der Ordner bekommt seine Rechte schon beim Anlegen: SYSTEM und
    Administratoren Vollzugriff, Benutzer lesen und ausführen. Die installierte Version und ihr Dienst laufen weiter. Ein Fehler hier
    ändert an der installierten Version nichts.
 3. **Tauschen.** Erst jetzt stoppt der Dienst, und jeder SelfX-Prozess endet (Fenster und Statussymbole aller Nutzer, Prüfungen und
    Aktionen des Dienstes; auch eine laufende Aktion wird beendet). Der Stand von vorher (Aufbau, Vertrauensanker, Version in Apps &
-   Features) wird nach `%ProgramFiles%\SelfX.UpdateOld\SelfX.Update.json` geschrieben und auf die Platte gebracht. Dann wandert der
-   Inhalt von `%ProgramFiles%\SelfX` nach `SelfX.UpdateOld`, das neue `App`, `Config` und `System` wandern hinein. Das sind Umbenennungen auf
+   Features) wird nach `%ProgramFiles%\SelfXService.UpdateOld\SelfX.Update.json` geschrieben und auf die Platte gebracht. Dann wandert der
+   Inhalt von `%ProgramFiles%\SelfXService` nach `SelfXService.UpdateOld`, das neue `App`, `Config` und `System` wandern hinein. Das sind Umbenennungen auf
    demselben Laufwerk und dauern Augenblicke. Gesperrte Einträge werden 20 Sekunden lang wiederholt. Der Ordner
-   `%ProgramFiles%\SelfX` selbst bleibt, damit behält `App\SelfX.exe` seinen Pfad: Der Eintrag des Statussymbols in den
+   `%ProgramFiles%\SelfXService` selbst bleibt, damit behält `App\SelfX.exe` seinen Pfad: Der Eintrag des Statussymbols in den
    Taskleisten-Einstellungen und die Wahl „immer anzeigen“ bleiben.
 4. **Abschließen.** Rechte, eine zweite Prüfung der installierten Dateien, Ereignisprotokoll, Vertrauensanker, Debug-Schlüssel,
    Dienst, Verknüpfungen, Apps & Features, Autostart des Statussymbols. Der Dienst bleibt angemeldet, wenn er schon auf
    `App\SelfXService.exe` zeigt und als LocalSystem in einem eigenen Prozess läuft; neu angelegt wird er bei einem anderen Pfad,
-   einem anderen Konto oder Typ oder wenn `Service_Privileges` auf `Default` wechselt. Dann entsteht der leere geschützte Ordner `SelfX.UpdateDone`: Ab diesem Moment gilt die neue Version. Die Arbeitsordner
+   einem anderen Konto oder Typ oder wenn `Service_Privileges` auf `Default` wechselt. Dann entsteht der leere geschützte Ordner `SelfXService.UpdateDone`: Ab diesem Moment gilt die neue Version. Die Arbeitsordner
    werden gelöscht, und das Statussymbol startet in jeder aktiven Sitzung neu.
 
-**Scheitert ein Schritt aus 3 oder 4** (auch wenn `SelfX.UpdateDone` nicht angelegt werden kann), kommt die Version von vorher in zwei
+**Scheitert ein Schritt aus 3 oder 4** (auch wenn `SelfXService.UpdateDone` nicht angelegt werden kann), kommt die Version von vorher in zwei
 Phasen zurück. Zuerst wird jeder neue Eintrag aus dem Installationsordner genommen; dann wird aus `SelfX.Update.json`
 `SelfX.Undo.json`. Danach kommen die Dateien von vorher zurück, dann ihr Vertrauensanker, ihre Version in Apps & Features und ihr
 Dienst; das Statussymbol startet wieder. Die Installation endet mit Exitcode 1, den Grund nennt `Install.log`, und das Statussymbol
@@ -837,7 +839,7 @@ Eine `Tool_Config.xml` von vorher ohne `TerminalServer_Tray` zählt als `Off`, d
 (siehe [Statussymbol auf dem Terminalserver](Configuration.md#terminal-server-tray)).
 
 - Scheitert auch das Anlegen des Dienstes von vorher (zum Beispiel ein Dienst, den Windows „zum Löschen markiert“ hält), sind die
-  Dateien von vorher schon zurück. `SelfX.UpdateOld` bleibt mit `SelfX.Undo.json`; der nächste Lauf wiederholt nur das Anmelden.
+  Dateien von vorher schon zurück. `SelfXService.UpdateOld` bleibt mit `SelfX.Undo.json`; der nächste Lauf wiederholt nur das Anmelden.
 - Ist die Zustandsdatei nicht lesbar, kommen die Dateien trotzdem zurück. Der Vertrauensanker wird nicht zurückgeschrieben, Apps &
   Features und der Autostart bleiben, und `App\SelfXService.exe` entscheidet über den Dienst: Ist sie da, wird der Dienst angelegt
   und gestartet; fehlt sie, wird ein angemeldeter Dienst nur gestartet, wenn sein Programm existiert, und nie gelöscht.
@@ -849,13 +851,13 @@ Prüfung aller Dateien.
 
 | Gefunden | Bedeutung | Was der Installer macht | Erkennungsskript |
 |---|---|---|---|
-| nichts oder nur `SelfX.UpdateStage` / `SelfX.UpdateFailed` | der Lauf stoppte beim Kopieren, oder ein Rest | löscht sie, installiert | prüft die Dateien |
-| `SelfX.UpdateDone` (geschützt) | die neue Version war vollständig | löscht `SelfX.UpdateOld` ohne Rückweg, dann den Rest, installiert | prüft die Dateien |
-| `SelfX.UpdateOld` mit `SelfX.Update.json` (oder einer nicht lesbaren Datei) | der Tausch wurde nicht fertig | nimmt die neuen Einträge heraus, stellt die Version von vorher her, installiert dann | „nicht installiert“ |
-| `SelfX.UpdateOld` mit `SelfX.Undo.json` | der Rückweg wurde nicht fertig | holt zurück, was noch darin liegt, meldet die Version von vorher wieder an, installiert dann | „nicht installiert“ |
-| ein Arbeitsordner, der eine Junction, ein Link, eine Datei oder nicht geschützt ist, auch ein solches `SelfX.UpdateDone` | stammt nicht vom Installer | benutzt und verfolgt ihn nie; entfernt ihn mit dem Löschhelfer (ohne Links zu folgen) | wie die anderen Zeilen |
+| nichts oder nur `SelfXService.UpdateStage` / `SelfXService.UpdateFailed` | der Lauf stoppte beim Kopieren, oder ein Rest | löscht sie, installiert | prüft die Dateien |
+| `SelfXService.UpdateDone` (geschützt) | die neue Version war vollständig | löscht `SelfXService.UpdateOld` ohne Rückweg, dann den Rest, installiert | prüft die Dateien |
+| `SelfXService.UpdateOld` mit `SelfX.Update.json` (oder einer nicht lesbaren Datei) | der Tausch wurde nicht fertig | nimmt die neuen Einträge heraus, stellt die Version von vorher her, installiert dann | „nicht installiert“ |
+| `SelfXService.UpdateOld` mit `SelfX.Undo.json` | der Rückweg wurde nicht fertig | holt zurück, was noch darin liegt, meldet die Version von vorher wieder an, installiert dann | „nicht installiert“ |
+| ein Arbeitsordner, der eine Junction, ein Link, eine Datei oder nicht geschützt ist, auch ein solches `SelfXService.UpdateDone` | stammt nicht vom Installer | benutzt und verfolgt ihn nie; entfernt ihn mit dem Löschhelfer (ohne Links zu folgen) | wie die anderen Zeilen |
 
-Solange `SelfX.UpdateOld` ohne `SelfX.UpdateDone` existiert, meldet das Erkennungsskript „nicht installiert“, Intune führt das Paket
+Solange `SelfXService.UpdateOld` ohne `SelfXService.UpdateDone` existiert, meldet das Erkennungsskript „nicht installiert“, Intune führt das Paket
 also erneut aus. Ein Konfigurationspaket (`-ConfigOnly`) wird in diesem Zustand abgelehnt. Nach einem abgebrochenen Update vergleicht
 der Installer das Paket mit dem Vertrauensmodus aus der Zustandsdatei, also dem Modus, zu dem er zurückkehrt; sonst gilt der
 Vertrauensanker des Geräts.
@@ -868,7 +870,7 @@ Pfad `.`- oder `..`-Abschnitte, `/` oder einen Gerätepräfix (`\\?\`, `\\.\`) e
 existiert. Angenommen wird ein Ordner, der noch nicht existiert, leer ist, SelfX enthält, einen Arbeitsordner eines Updates neben sich hat
 oder unter „Apps & Features“ genannt ist. Einen Ordner mit anderem Inhalt vorher leeren. Der Löschcode folgt keiner Junction: Eine Junction im Installationsordner wandert mit dem
 Rest und wird als Verweis entfernt, ihr Ziel bleibt. Ein Link, der schon vor dem Update im Installationsordner lag, macht
-`SelfX.UpdateOld` unsicher: Nach einem abgebrochenen Update wird dieser Ordner verworfen, die Version von vorher kommt also nicht
+`SelfXService.UpdateOld` unsicher: Nach einem abgebrochenen Update wird dieser Ordner verworfen, die Version von vorher kommt also nicht
 zurück (eine solche Installation lehnt der Dienst ohnehin ab).
 
 Ein SelfX-Fenster, das offen war, wird nach dem Update nicht wieder geöffnet. Das Statussymbol, das der Installer wieder
@@ -878,7 +880,19 @@ für den Nutzer noch nichts gespeichert ist (ein Nutzer, der SelfX nie benutzt h
 der Nutzer stehen, der Hinweis kann also auch nach einer Deinstallation und Neuinstallation kommen). Bei einer manuellen Installation startet das Symbol bei der nächsten Anmeldung und zeigt
 den Hinweis dann.
 
-**Lizenztexte auf dem Gerät.** `%ProgramFiles%\SelfX\App\Licenses` enthält die Lizenztexte von SelfX (`LICENSE.md`,
+**Umzug aus den bisherigen Ordnern.** Bis 3.1.2 lag das Programm in `%ProgramFiles%\SelfX` und die Daten in `%ProgramData%\SelfX`. Das
+Update installiert nach `%ProgramFiles%\SelfXService` und lässt die bisherigen Dateien in Ruhe, bis es `SelfXService.UpdateDone` gibt. Auf dem
+Rückweg trägt es die bisherige Version an ihrem Platz wieder ein. Solange es läuft, hält es auch die Sperre `SelfX.InstallLock`, damit kein
+Paket einer älteren Version gleichzeitig läuft. Am Ende entfernt es dort nur, was nachweislich zu SelfX gehört:
+
+- `App`, `Config` und `System` in `%ProgramFiles%\SelfX`, jeweils nur mit der eigenen Dateiliste. Andere Dateien bleiben, und der Ordner
+  verschwindet nur, wenn er leer ist.
+- `Reports`, `Cache` und `Inventory` in `%ProgramData%\SelfX`, nur solange der Ordner SYSTEM oder den Administratoren gehört und sonst niemand
+  ein Recht darauf hat. Die Protokolle bleiben dort als Archiv.
+
+Ein Fehler beim Aufräumen ist eine Zeile in `Install.log` und kein Fehler der Installation; das nächste vollständige Paket versucht es erneut.
+
+**Lizenztexte auf dem Gerät.** `%ProgramFiles%\SelfXService\App\Licenses` enthält die Lizenztexte von SelfX (`LICENSE.md`,
 `NOTICE.en.md`, `NOTICE.md`, `THIRD-PARTY-NOTICES.txt`) und des fremden Codes in `SelfXService.exe` und `SelfX.exe` (.NET-Laufzeit mit ihren
 Drittanbieter-Hinweisen und der Microsoft .NET Library License, `System.ServiceProcess.ServiceController`,
 `System.Diagnostics.EventLog`). Sie sind Code-Dateien, stehen in
@@ -893,11 +907,11 @@ Drittanbieter-Hinweisen und der Microsoft .NET Library License, `System.ServiceP
 
 | Protokoll | Ort | Wer liest |
 |---|---|---|
-| Installation | `%ProgramData%\SelfX\Logs\Install.log` | Administratoren, SYSTEM |
-| Dienst (Prüfspur) | `%ProgramData%\SelfX\Logs\SelfXService.log` (rotiert bei 5 MB, behält `.old`, `.2.old`, `.3.old`) | Administratoren, SYSTEM |
-| Dienst (Anfragen) | `%ProgramData%\SelfX\Logs\SelfXService.Requests.log` (rotiert bei 5 MB, behält `.old`, `.2.old`, `.3.old`) | Administratoren, SYSTEM |
-| Skripte | `%ProgramData%\SelfX\Logs` (eine Datei pro Skript und Tag) | Administratoren, SYSTEM |
-| Fenster, Statussymbol, Nutzeraktionen | `%ProgramData%\SelfX\Logs\Users\<SID>` (auf dem Terminalserver `%LOCALAPPDATA%\SelfX\Logs`, siehe [Konfiguration](Configuration.md#terminal-server-log-place)) | jeder Nutzer nur den eigenen Ordner |
+| Installation | `%ProgramData%\SelfXService\Logs\Install.log` | Administratoren, SYSTEM |
+| Dienst (Prüfspur) | `%ProgramData%\SelfXService\Logs\SelfXService.log` (rotiert bei 5 MB, behält `.old`, `.2.old`, `.3.old`) | Administratoren, SYSTEM |
+| Dienst (Anfragen) | `%ProgramData%\SelfXService\Logs\SelfXService.Requests.log` (rotiert bei 5 MB, behält `.old`, `.2.old`, `.3.old`) | Administratoren, SYSTEM |
+| Skripte | `%ProgramData%\SelfXService\Logs` (eine Datei pro Skript und Tag) | Administratoren, SYSTEM |
+| Fenster, Statussymbol, Nutzeraktionen | `%ProgramData%\SelfXService\Logs\Users\<SID>` (auf dem Terminalserver `%LOCALAPPDATA%\SelfX\Logs`, siehe [Konfiguration](Configuration.md#terminal-server-log-place)) | jeder Nutzer nur den eigenen Ordner |
 
 Beide Dienstprotokolle haben einen Eintrag pro Zeile, vorne Datum und Uhrzeit. `SelfXService.log` ist die Prüfspur: Zeilen des
 Dienstes, die Start- und Endzeile jeder Aktion und die Probleme der Prüfungen vor einem Start. Unter der Endzeile einer Aktion
@@ -908,7 +922,7 @@ Fensters und die ganze Ausgabe jeder Aktion (Standardausgabe und Fehler, höchst
 `Output of run <Vorgangsnummer> of '<Skript>' for <SID>: <n> characters.`, eine eingerückte Zeile pro Ausgabezeile. Ein Nutzer kann
 höchstens 20 Aktionen als SYSTEM je Stunde starten (dann `BUSY`, Grundcode R39), jedes Problem der Prüfungen vor einem Start (R21 bis
 R30, R32, R42) kommt höchstens einmal je Code und Stunde in `SelfXService.log`, und beide Grenzen gelten über einen Neustart hinweg
-(`%ProgramData%\SelfX\Cache\AuditLimits.json`), so dass kein Nutzer die Start- und Endzeilen von Aktionen in kurzer Zeit aus
+(`%ProgramData%\SelfXService\Cache\AuditLimits.json`), so dass kein Nutzer die Start- und Endzeilen von Aktionen in kurzer Zeit aus
 `SelfXService.log` hinausschieben kann (Details: [Architektur](Architecture.md#two-service-logs)). Eine Datei der Prüfung, die ein
 anderes Programm offen hält, ist R40, eine Zeile in `SelfXService.Requests.log`. Der
 Dienst startet jeden PowerShell-7-Kindprozess mit `NO_COLOR=1` und ohne
@@ -962,7 +976,7 @@ spätestens etwa 15 Sekunden nach dieser Minute und beim Stoppen des Dienstes.
 | 4001 | Fehler | Der Pipe-Name gehört schon einem anderen Prozess. Der Dienst nimmt Verbindungen auf einem Ersatznamen an und veröffentlicht ihn in `HKLM\SOFTWARE\SelfX\Service` (siehe [Architektur](Architecture.md#pipe-protokoll)); Fenster und Status-Symbole, die ihn nicht lesen, erreichen den Dienst erst nach einem Neustart. Lässt sich auch kein Ersatzname anlegen, nimmt der Dienst keine Verbindungen an und versucht es jede Sekunde neu. Das SelfX-Log nennt beide Namen. |
 | 4002 | Warnung | Eine Anfrage oder Verbindung wurde abgelehnt (ungültig, nicht erlaubt, Begrenzung). |
 | 4003 | Warnung | PowerShell 7 ist nicht gegen Änderungen durch Nutzer geschützt, nicht wie erwartet von Microsoft signiert, oder `pwsh.exe` lässt sich für die Signaturprüfung nicht öffnen (zum Beispiel weil ein anderes Programm es hält); Aktionen als SYSTEM werden nicht gestartet. Der Text nennt den Grund. |
-| 4004 | Fehler | `%ProgramData%\SelfX` ist nicht geschützt (Verknüpfung oder fremder Besitzer); der Dienst schreibt dort nichts, bis ein Administrator es repariert (SelfX neu installieren). |
+| 4004 | Fehler | `%ProgramData%\SelfXService` ist nicht geschützt (Verknüpfung oder fremder Besitzer); der Dienst schreibt dort nichts, bis ein Administrator es repariert (SelfX neu installieren). |
 | 4005 | Fehler | Installierte Skripte oder Konfigurationen stimmen nicht mit `SelfX.Code.json` und `SelfX.Config.json` überein; der Dienst startet nichts. Mit `Service_FileCheck` = `Audit` nur eine Warnung. Auch mit eigenem Text (*The SelfX installation folder or a file in it can be changed by normal users, its private copy for SYSTEM can be opened by them, or its rights cannot be read ...*), wenn eine andere Identität als SYSTEM, Administratoren und TrustedInstaller den Installationsordner, `App`, `Config` oder einen Eintrag darunter ändern darf, etwas in der privaten Kopie `System` öffnen darf oder die Rechte sich nicht lesen lassen: dann immer ein Fehler, auch mit `Audit` und in beiden Vertrauensmodi. Das SelfX-Protokoll nennt Ordner oder Datei und die SID. |
 | 4006 | Fehler | Der Vertrauensanker `HKLM\SOFTWARE\SelfX\Trust` fehlt, ist ungültig oder kann von einer anderen Identität als SYSTEM und Administratoren geändert werden; der Dienst startet nichts. SelfX neu installieren. |
 | 4007 | Fehler | Vertrauensmodus Signatur: Ein installiertes Skript oder eine Bibliothek hat keine gültige Signatur eines erlaubten Signierers, oder ein signierter Katalog (`SelfX.Code.cat`, `SelfX.Config.cat`) fehlt oder passt nicht; der Dienst startet nichts, auch mit `Service_FileCheck` = `Audit`. Das SelfX-Protokoll nennt Datei und Grund. |
@@ -971,8 +985,8 @@ spätestens etwa 15 Sekunden nach dieser Minute und beim Stoppen des Dienstes.
 | 4010 | Information | Eine Aktion wurde als SYSTEM gestartet (auch eine Reparatur einer Gerätestatus-Prüfung). |
 | 4011 | Information | Eine Aktion als SYSTEM endete mit Exitcode 0. |
 | 4012 | Warnung / Fehler | Eine Aktion als SYSTEM ist fehlgeschlagen: Warnung bei einem Exitcode ungleich 0, Fehler bei Zeitüberschreitung oder wenn PowerShell 7 nicht gestartet werden konnte. |
-| 4013 | Warnung | Eine Zeile des Gerätestatus hat auf *Fehler* gewechselt. Der Dienst hält den Status der gemeldeten Zeilen in `ProgramData\SelfX\Cache\Health.reported.json` fest (Art, Name und Status; nur SYSTEM und Administratoren) und übernimmt die Datei beim nächsten Start, wenn sie höchstens 24 Stunden alt ist: Eine Zeile, die er vor dem Neustart gemeldet hat, meldet er nicht erneut. Ohne diese Datei oder wenn sie älter ist, meldet die erste Prüfung nach dem Start jede Zeile auf *Fehler* einmal. Eine Zeile, deren Ereignis die Drosselung ausgelassen hat oder das sich nicht schreiben ließ, gilt als nicht gemeldet und wird bei der nächsten Prüfung gemeldet. |
-| 4014 | Warnung | Eine Intune-App (Win32-App der Intune Management Extension) hat im lokalen Cache der Intune Management Extension auf *fehlgeschlagen* gewechselt. Geschrieben nach einer Prüfung des Gerätestatus, nur wenn die App vorher nicht fehlgeschlagen war. Der Dienst hält den letzten Zustand je App in `ProgramData\SelfX\Cache\Apps.reported.json` fest (nur App-ID und Zustand; nur SYSTEM und Administratoren) und übernimmt die Datei beim nächsten Start, wenn sie höchstens 24 Stunden alt ist: Eine App, die weiter fehlschlägt, meldet er nach einem Neustart nicht erneut. Ohne diese Datei, oder wenn sie älter ist, meldet die erste Prüfung nach dem Start jede fehlgeschlagene App einmal. Eine App, deren Ereignis die Drosselung ausgelassen hat oder das nicht geschrieben werden konnte, gilt als nicht gemeldet und wird von der nächsten Prüfung gemeldet. Eine App, die der Cache nicht mehr führt, vergisst der Dienst (die Datei hält höchstens 200 Apps). |
+| 4013 | Warnung | Eine Zeile des Gerätestatus hat auf *Fehler* gewechselt. Der Dienst hält den Status der gemeldeten Zeilen in `ProgramData\SelfXService\Cache\Health.reported.json` fest (Art, Name und Status; nur SYSTEM und Administratoren) und übernimmt die Datei beim nächsten Start, wenn sie höchstens 24 Stunden alt ist: Eine Zeile, die er vor dem Neustart gemeldet hat, meldet er nicht erneut. Ohne diese Datei oder wenn sie älter ist, meldet die erste Prüfung nach dem Start jede Zeile auf *Fehler* einmal. Eine Zeile, deren Ereignis die Drosselung ausgelassen hat oder das sich nicht schreiben ließ, gilt als nicht gemeldet und wird bei der nächsten Prüfung gemeldet. |
+| 4014 | Warnung | Eine Intune-App (Win32-App der Intune Management Extension) hat im lokalen Cache der Intune Management Extension auf *fehlgeschlagen* gewechselt. Geschrieben nach einer Prüfung des Gerätestatus, nur wenn die App vorher nicht fehlgeschlagen war. Der Dienst hält den letzten Zustand je App in `ProgramData\SelfXService\Cache\Apps.reported.json` fest (nur App-ID und Zustand; nur SYSTEM und Administratoren) und übernimmt die Datei beim nächsten Start, wenn sie höchstens 24 Stunden alt ist: Eine App, die weiter fehlschlägt, meldet er nach einem Neustart nicht erneut. Ohne diese Datei, oder wenn sie älter ist, meldet die erste Prüfung nach dem Start jede fehlgeschlagene App einmal. Eine App, deren Ereignis die Drosselung ausgelassen hat oder das nicht geschrieben werden konnte, gilt als nicht gemeldet und wird von der nächsten Prüfung gemeldet. Eine App, die der Cache nicht mehr führt, vergisst der Dienst (die Datei hält höchstens 200 Apps). |
 | 4015 | Warnung | Der Neuaufbau der Windows-Suche (`SelfX_Search_ResetIndex.ps1`, SYSTEM) ist fehlgeschlagen, nachdem `LastResetUtc` geschrieben war: `Reset` schlug fehl oder antwortete nicht rechtzeitig (Exitcode 20), oder `WSearch` ließ sich nicht rechtzeitig beenden oder starten (22). Geschrieben vom Skript, nicht vom Dienst; 4012 folgt mit dem Exitcode. |
 | 4016 | Information | Der Debug-Modus des Dienstes ist an: Ein Administrator hat `DebugUntilUtc` in `HKLM\SOFTWARE\SelfX\Diagnostics` gesetzt (siehe [Debug-Modus](Configuration.md#debug-mode)). Erneut geschrieben, wenn sich die Endzeit ändert. |
 | 4017 | Information | Der Debug-Modus des Dienstes ist aus. |
@@ -1112,7 +1126,7 @@ einmal auf einem Testgerät.
 |---|---|
 | Installation endet mit Exitcode 1618 | Vorübergehend: Ein anderer Lauf von `Install.ps1` läuft (zum Beispiel Intune und ein Lauf von Hand), ein Ordner von SelfX ist in Benutzung (eine Datei darin ist offen, zum Beispiel ein Skript einer laufenden Aktion oder eine `SelfX.exe`, die noch läuft), der Dienst stoppt nicht binnen 60 Sekunden (zum Beispiel hängt eine Aktion des Dienstes) oder bleibt registriert, oder Dateien bleiben bei der Deinstallation in Benutzung. Nichts wurde geändert, oder die Version von vorher läuft wieder. Intune versucht es drei Mal im Abstand von fünf Minuten erneut. Bleibt es dabei: das Programm schließen, das die Datei hält (die Meldung nennt den Ordner), oder das Gerät neu starten. Hat der Lauf ein unterbrochenes Update fortgesetzt, schließt der nächste Versuch dessen Rückweg ab. |
 | Installation endet mit Exitcode 1 | Für einen Fehler nach dem Start des Protokolls nennt die letzte Zeile von `Install.log` den Grund; die Prüfungen davor (Signatur, Hash, Dateilisten, Windows-Version, Rechte, `-InstallFolder`) schreiben kein Log, zum Lesen ihres Texts den Installationsbefehl in einer Konsole mit erhöhten Rechten ausführen. Die bisherige Installation bleibt unverändert oder kommt zurück, wenn das Update nach dem Tausch scheiterte (`The update failed, the version of before was put back and runs again: …`). |
-| `The update failed (…) and the way back did not finish (…)` | Selten: Auch der Rückweg scheiterte (zum Beispiel ein Dienst, den Windows zum Löschen markiert hält, oder eine Datei, die ein anderes Programm sperrt). Die Meldung sagt, ob die Dateien von vorher schon wieder im Installationsordner liegen oder noch in `%ProgramFiles%\SelfX.UpdateOld`. Das Paket erneut ausführen (Intune macht das von selbst, die Erkennung meldet „nicht installiert“); es schließt zuerst den Rückweg ab. Bleibt der Dienst zum Löschen markiert, vorher die Dienste-Konsole schließen oder das Gerät neu starten. |
+| `The update failed (…) and the way back did not finish (…)` | Selten: Auch der Rückweg scheiterte (zum Beispiel ein Dienst, den Windows zum Löschen markiert hält, oder eine Datei, die ein anderes Programm sperrt). Die Meldung sagt, ob die Dateien von vorher schon wieder im Installationsordner liegen oder noch in `%ProgramFiles%\SelfXService.UpdateOld`. Das Paket erneut ausführen (Intune macht das von selbst, die Erkennung meldet „nicht installiert“); es schließt zuerst den Rückweg ab. Bleibt der Dienst zum Löschen markiert, vorher die Dienste-Konsole schließen oder das Gerät neu starten. |
 | `Work folders of an interrupted update found: …` in `Install.log` | Ein früherer Lauf stoppte mittendrin (Strom weg, beendete Aufgabe). `RolledBack`: Erst kam die Version von vorher zurück, dann wurde das Paket installiert. `Completed`: Der frühere Lauf war vollständig, nur die Arbeitsordner wurden entfernt. `Discarded`: Ein Arbeitsordner, den der Installer nicht angelegt hat, wurde entfernt, ohne ihn zu benutzen. Nichts zu tun. |
 | `Trust mode Signature: … have no valid signature of an allowed signer` | Ein Programm oder Skript des Pakets ist nicht signiert, wurde nach dem Signieren geändert, ist von einem Zertifikat signiert, das nicht in `-TrustedSigner` steht, oder seine Zertifikatskette ist auf dem Gerät nicht vertrauenswürdig (Grund in Klammern: `NotSigned`, `HashMismatch`, `SignerNotAllowed`, `NotTrusted`). Diese Meldung steht nicht in `Install.log`: zum Lesen den Installationsbefehl in einer Konsole mit erhöhten Rechten ausführen. |
 | `The package is signed … but -TrustedSigner was not given` | Ein signiertes Paket wurde ohne `-TrustedSigner` installiert. Den Parameter im Installationsbefehl ergänzen. |

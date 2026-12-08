@@ -14,7 +14,7 @@
 .NOTES
     Name    : Test-TrayPin.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.3.1
+    Version : 1.3.2
 
     History:
     Version  Date        Author               Change
@@ -27,6 +27,7 @@
     1.3.0    2026-12-03  fubu2k               B58: a move of the icon by the user (IsPromoted of its own entry) adds it again once; B59: after the fallback
                                               to the icon of PowerShell Tray_Pin_Icon tries again for 20 ticks.
     1.3.1    2026-12-04  fubu2k               R4-R2: Select opens the page of Get-SelfXStatusOpenPage (Open-SelfX $Global:Tray_OpenPage).
+    1.3.2    2026-12-08  fubu2k               New GUID of the icon (new path of SelfX.exe)
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -78,7 +79,7 @@ try {
 	Assert-Equal (Set-TrayIconPromoted -ExecutablePath $exe -SettingsKey ($root + '_missing')) 0 'a missing settings key returns 0'
 
 	# B32: the entry of the icon on the window of SelfX.exe is found by its GUID (Windows writes "{GUID}" in upper case).
-	$guid = 'ffccf327-d3be-4f96-9dfe-ac1c914393b6'
+	$guid = '7b7b30be-56b0-40e1-a37d-449e68944dc9'
 	New-Item -Path "$root\5" -Force | Out-Null
 	New-ItemProperty -Path "$root\5" -Name ExecutablePath -Value '{6D809377-6AF0-444B-8957-A3773F02200E}\SelfX\App\SelfX.exe' -PropertyType String | Out-Null
 	New-ItemProperty -Path "$root\5" -Name IconGuid -Value ('{' + $guid.ToUpperInvariant() + '}') -PropertyType String | Out-Null
@@ -116,7 +117,7 @@ Assert-Equal $guidMatches.Count 1 'B32: SelfX_Tray.ps1 sets the GUID of the icon
 if ($guidMatches.Count -eq 1) {
 	$parsed = [guid]::Empty
 	Assert-Equal ([guid]::TryParseExact($guidMatches[0].Groups[1].Value, 'D', [ref]$parsed) -and $parsed -ne [guid]::Empty) $true 'B32: the GUID of the icon is a valid GUID'
-	Assert-Equal $guidMatches[0].Groups[1].Value 'ffccf327-d3be-4f96-9dfe-ac1c914393b6' 'B32: the GUID of the icon never changes (Windows keeps the choice of the user by path and GUID)'
+	Assert-Equal $guidMatches[0].Groups[1].Value '7b7b30be-56b0-40e1-a37d-449e68944dc9' 'B32: the GUID of the icon never changes (Windows keeps the choice of the user by path and GUID)'
 }
 Assert-Equal ([regex]::IsMatch($trayText, '(?m)^\$env:SELFX_TRAY_HOST = \$null')) $true 'B32: SelfX_Tray.ps1 removes SELFX_TRAY_HOST from its environment'
 Assert-Equal ([regex]::IsMatch($trayText, "\[SelfX\.SelfXTrayIcon\]::Create\(\`$Global:Tray_Host_Handle, \(Join-Path \`$Global:Tray_Folder 'SelfX\.exe'\), \`$Global:Tray_Icon_Guid\)")) $true 'B32: the icon is created on the host window, checked against SelfX.exe next to the script'
@@ -155,7 +156,7 @@ foreach ($case in @(
 		@('{6D809377-6AF0-444B-8957-A3773F02200E\SelfX.exe', '{6D809377-6AF0-444B-8957-A3773F02200E\SelfX.exe', 'broken braces: unchanged'),
 		@('6D809377-6AF0-444B-8957-A3773F02200E}\SelfX.exe', '6D809377-6AF0-444B-8957-A3773F02200E}\SelfX.exe', 'missing first brace: unchanged'),
 		@('{6D809377-6AF0-444B-8957-A3773F02200E}', '{6D809377-6AF0-444B-8957-A3773F02200E}', 'GUID without a rest: unchanged'),
-		@('C:\Program Files\SelfX\App\SelfX.exe', 'C:\Program Files\SelfX\App\SelfX.exe', 'plain path: unchanged'),
+		@('C:\Program Files\SelfXService\App\SelfX.exe', 'C:\Program Files\SelfXService\App\SelfX.exe', 'plain path: unchanged'),
 		@('', '', 'empty value: unchanged'))) {
 	Assert-Equal (ConvertTo-TrayEntryPath $case[0]) $case[1] "B32 review: ConvertTo-TrayEntryPath, $($case[2])"
 }
@@ -271,7 +272,7 @@ finally { Remove-Item -LiteralPath $root3 -Recurse -Force -ErrorAction SilentlyC
 # added again exactly once per change, so a screen reader reads only the current text. No change, no entry: nothing. Nothing is written.
 $root4 = 'HKCU:\Software\SelfXTrayPinTest_' + [guid]::NewGuid().ToString('N')
 try {
-	$guid = 'ffccf327-d3be-4f96-9dfe-ac1c914393b6'
+	$guid = '7b7b30be-56b0-40e1-a37d-449e68944dc9'
 	$Global:Tray_Icon_Guid = $guid
 	New-Item -Path "$root4\1" -Force | Out-Null
 	New-ItemProperty -Path "$root4\1" -Name ExecutablePath -Value '{6D809377-6AF0-444B-8957-A3773F02200E}\SelfX\App\SelfX.exe' -PropertyType String | Out-Null

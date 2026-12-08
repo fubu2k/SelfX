@@ -61,7 +61,7 @@ configuration files of the package. It is written for administrators.
   `Brand_Run_Button_Color`, `Brand_Info_Button_Color`) and `Tool_Color` stay in the package; without them the buttons and symbols
   follow the company color and the title bar the window background. A high contrast theme uses the colors of Windows.
 - **Uninstall.** The uninstallation does not remove `HKLM\SOFTWARE\Policies\SelfX`: the key belongs to the group policy or to
-  Intune. `ProgramData\SelfX\Cache\Policy.debug.txt` goes with the folder `Cache`.
+  Intune. `ProgramData\SelfXService\Cache\Policy.debug.txt` goes with the folder `Cache`.
 
 ## Active Directory: central store
 
@@ -173,7 +173,7 @@ Notes:
   earlier choice is ignored.
 - **Debug mode.** `DebugUntilUtc` works like the value in `HKLM\SOFTWARE\SelfX\Diagnostics` ([Debug mode](Configuration.md#debug-mode)).
   The 72 hours count from the first time the service sees the value, because group policy and Intune write the key again and
-  again. Set a new time to start again. The service keeps that time in `ProgramData\SelfX\Cache\Policy.debug.txt` (SYSTEM and
+  again. Set a new time to start again. The service keeps that time in `ProgramData\SelfXService\Cache\Policy.debug.txt` (SYSTEM and
   administrators only); when it cannot write it, debug mode stays off. A new 72 hours start with a new value, when an administrator
   deletes the file, and with a new installation (the uninstallation empties `Cache`); an update keeps the file. When the file
   exists but cannot be read, or is not in its fixed form, debug mode of the policy stays off and `SelfXService.log` says why. When it

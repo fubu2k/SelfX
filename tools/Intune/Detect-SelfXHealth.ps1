@@ -7,14 +7,14 @@
     script is needed. Settings: Run this script using the logged-on credentials = No (SYSTEM), Run script in 64-bit PowerShell = Yes,
     Enforce script signature check = No (Yes only when the file is signed). Windows 11 only: Intune does not manage Windows Server.
 
-    The script reads the status cache of the SelfX service, %ProgramData%\SelfX\Cache\Health.json, and changes nothing. The cache is
+    The script reads the status cache of the SelfX service, %ProgramData%\SelfXService\Cache\Health.json, and changes nothing. The cache is
     used only when
-      - Windows is Windows 11 (product type workstation) and SelfX is installed (%ProgramFiles%\SelfX\Config exists),
-      - neither %ProgramData%\SelfX, the folder Cache nor the file is a link,
+      - Windows is Windows 11 (product type workstation) and SelfX is installed (%ProgramFiles%\SelfXService\Config exists),
+      - neither %ProgramData%\SelfXService, the folder Cache nor the file is a link,
       - the file is owned by SYSTEM (S-1-5-18) or the Administrators group (S-1-5-32-544), checked by SID,
       - the file has 1 to 60000 bytes and is valid JSON with the rows of HealthStatus.ps1,
       - the file is younger than two intervals of the background checks (IntervalMinutes of Background in
-        %ProgramFiles%\SelfX\Config\Health_Config.xml, 5-1440, default 15; the file is read without DTD).
+        %ProgramFiles%\SelfXService\Config\Health_Config.xml, 5-1440, default 15; the file is read without DTD).
     The cache is opened once (others can read it, but not change, rename or delete it while it is open); owner, age and content are
     taken while it stays open.
 
@@ -29,7 +29,7 @@
     Name    : Detect-SelfXHealth.ps1
     Package : tools (uploaded to Intune by the administrator; not part of the SelfX package)
     Context : SYSTEM (Intune Management Extension, Windows PowerShell 5.1), Windows 11 only
-    Version : 3.1.0
+    Version : 3.1.1
     License : MIT License, Copyright (c) 2026 fubu2k (see LICENSE.md and NOTICE.en.md of the release; source and releases:
               https://github.com/fubu2k/SelfX). This file is also handed out on its own (upload to Intune), so it names its licence here.
     Plain ASCII, so Intune reads it as UTF-8 also with an enforced signature check (no byte order mark). Dot-sourcing the file only
@@ -41,6 +41,7 @@
     3.1.0    2026-11-28  fubu2k               Initial version
     3.1.0    2026-11-29  fubu2k               Type SearchIndex (row Windows search)
     3.1.0    2026-12-05  fubu2k               Licence notice in the header (MIT, LICENSE.md, source repository): the file is uploaded to Intune on its own
+    3.1.1    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
 $script:SelfXDetectMaxLength = 2000
@@ -63,12 +64,12 @@ function Get-SelfXDetectOwnerSid {
 }
 
 function Get-SelfXDetectRoots {
-    # %ProgramData%\SelfX and %ProgramFiles%\SelfX (the 64-bit folder also from a 32-bit PowerShell).
+    # %ProgramData%\SelfXService and %ProgramFiles%\SelfXService (the 64-bit folder also from a 32-bit PowerShell).
     $programFiles = $env:ProgramW6432
     if (-not $programFiles) { $programFiles = [Environment]::GetFolderPath('ProgramFiles') }
     return [pscustomobject]@{
-        Data    = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'SelfX'
-        Install = Join-Path $programFiles 'SelfX'
+        Data    = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'SelfXService'
+        Install = Join-Path $programFiles 'SelfXService'
     }
 }
 
@@ -179,7 +180,7 @@ function Format-SelfXHealthLine {
 }
 
 function Read-SelfXHealthCache {
-    # Opens the cache once and returns the result (line and exit code). DataRoot = %ProgramData%\SelfX, Now = time in UTC.
+    # Opens the cache once and returns the result (line and exit code). DataRoot = %ProgramData%\SelfXService, Now = time in UTC.
     param([Parameter(Mandatory = $true)][string]$DataRoot, [Parameter(Mandatory = $true)][int]$IntervalMinutes, [Parameter(Mandatory = $true)][datetime]$Now)
     $cacheFolder = Join-Path $DataRoot 'Cache'
     $cacheFile = Join-Path $cacheFolder 'Health.json'

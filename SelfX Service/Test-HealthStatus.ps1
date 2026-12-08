@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.19
+    Version: 3.1.20
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -84,6 +84,7 @@
     3.1.18   2026-12-06  fubu2k               B63: log line of a row (Format-SelfXHealthLogLine): drive and service name in brackets, no "C::",
                                               row without name, a name with a closing bracket or a line break, the detail stays unchanged
     3.1.19   2026-12-07  fubu2k               F5: network path and check of the network drives in the collector (default, setting, terminal server)
+    3.1.20   2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -2533,7 +2534,7 @@ try {
             foreach ($message in $own) {
                 Assert-Equal (Get-PlainText (& $rowOf $id 'Error' $message $false)) (T 'HealthText_Error') "$tag ${id}: own message gives the neutral sentence ($message)"
             }
-            foreach ($message in @("Access to the path 'C:\ProgramData\SelfX\Config\HealthChecks\x.ps1' is denied.", '\\fileserver\share\log.txt could not be read', "Cannot find path 'D:\Tools\check.ps1' because it does not exist.")) {
+            foreach ($message in @("Access to the path 'C:\ProgramData\SelfXService\Config\HealthChecks\x.ps1' is denied.", '\\fileserver\share\log.txt could not be read', "Cannot find path 'D:\Tools\check.ps1' because it does not exist.")) {
                 Assert-Equal (Get-PlainText (& $rowOf $id 'Error' $message)) (T 'HealthText_Error') "$tag ${id}: a text with a path gives the neutral sentence ($message)"
             }
             Assert-Equal (Get-PlainText (& $rowOf $id 'OK' 'Last backup: D:\Backup\2026-12-01')) (T 'HealthText_OK') "$tag ${id}: a text with a path gives the neutral sentence also when OK"
@@ -2607,7 +2608,7 @@ try {
         Assert-Equal $trayLong (('a' * 177) + '...') "$tag tray: 180 characters at most"
         Assert-Equal (Get-SelfXTrayNoticeDetail ([pscustomobject]@{ DetailText = ('a' * 180) })).Length 180 "$tag tray: 180 characters stay whole"
         # Review B22-R: more paths, a cut inside "(not readable", a cap on every card text, no split of a surrogate pair.
-        foreach ($message in @('//fileserver/share/x.log', '%ProgramData%\SelfX\x.log', 'Backup copied to \\nas\backup')) {
+        foreach ($message in @('//fileserver/share/x.log', '%ProgramData%\SelfXService\x.log', 'Backup copied to \\nas\backup')) {
             Assert-Equal (Get-PlainText (& $rowOf 'Custom' 'OK' $message)) (T 'HealthText_OK') "$tag path-like text gives the neutral sentence ($message)"
         }
         Assert-Equal (Get-PlainText (& $rowOf 'Custom' 'OK' 'Report: https://intranet.example/status')) 'Report: https://intranet.example/status' "$tag a web address is no path"

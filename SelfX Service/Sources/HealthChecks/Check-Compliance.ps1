@@ -17,23 +17,24 @@
              Compliance and only with these ids, so that the window offers the repair "load virus signatures" only when the signatures
              are a cause (Health_Config.xml, Remediation Causes). It grants nothing. Keep the line when you adapt this script.
     Exit   : 0 = all criteria met (OK); 1 = at least one criterion not met (shown as a warning).
-    Logs the result to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder).
+    Logs the result to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder).
 .NOTES
     Name    : Check-Compliance.ps1
     Package : SelfX Service
     Context : SYSTEM (SelfX service, health check)
-    Version : 2.7.0
+    Version : 2.7.1
     Author  : Wolfgang Baeck (Swisscom)
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     2.7.0    2026-12-03  fubu2k               B23: line SELFX-CAUSES with the causes of the criteria that are not met (machine readable).
+    2.7.1    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
 $ErrorActionPreference = 'Stop'
 
-# Logging to ProgramData\SelfX\Logs (writes no output, so the result line stays the last line of stdout).
+# Logging to ProgramData\SelfXService\Logs (writes no output, so the result line stays the last line of stdout).
 $SelfXLogScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXLog.ps1'
 if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component 'Check-Compliance' }
 else { function Write-SelfXLog { param($Message, $Level) } }

@@ -33,7 +33,7 @@ Im Geltungsbereich, mit Vorrang:
 
 - **SelfX Service**: der Dienst (`Service\SelfXService`) und sein Pipe-Protokoll, der Aktionskatalog (`Issues_List.xml`,
   `Health_Config.xml`), jedes Skript, das mit `Context : System` läuft, `Install.ps1`, `Uninstall.ps1`,
-  `Detection.ps1`, Datei- und Ordnerrechte unter `%ProgramFiles%\SelfX` und `%ProgramData%\SelfX`.
+  `Detection.ps1`, Datei- und Ordnerrechte unter `%ProgramFiles%\SelfXService` und `%ProgramData%\SelfXService`.
 - Die Werkzeuge zum Bauen und Paketieren in `tools` (zum Beispiel `Build-SelfXBinaries.ps1`,
   `New-SelfXIntuneWin.ps1` und der Paket-Assistent).
 

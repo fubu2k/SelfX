@@ -9,7 +9,7 @@
     System32. The time source and the time service configuration are not changed (no /config),
     and no time or time zone is set by hand. A wrong clock is a common reason for sign-in and
     certificate errors; after the synchronization the user can try again. Does not restart Windows.
-    Logs to ProgramData\SelfX\Logs (SelfXLog.ps1).
+    Logs to ProgramData\SelfXService\Logs (SelfXLog.ps1).
     Exit 0 = synchronization done; exit 1 = Windows Time service missing, disabled or not
     startable, or the synchronization failed (for example no time source reachable).
 
@@ -17,14 +17,15 @@
     Name    : SelfX_Device_SyncTime.ps1
     Package : SelfX Service
     Context : System
-    Version : 2.8.2
+    Version : 2.8.3
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    2.8.3    2026-12-08  fubu2k               Comments only: folder ProgramData\SelfXService
 #>
 
-# Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
+# Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
 $SelfXLogScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXLog.ps1'
 if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
 else { function Write-SelfXLog { param($Message, $Level) } }

@@ -51,12 +51,12 @@ Description:
     HEALTH accepts no arguments and invokes only the installed HealthStatus.ps1 collector,
     returning bounded JSON as UTF-8/base64. It has its own slot (not the repair lock; a running repair refuses it, R6b) and a
     240-second limit. Optional checks are configured in the administrator-protected Health_Config.xml.
-    Every health run also updates the status cache ProgramData\SelfX\Cache\Health.json; after it the service writes the status of
+    Every health run also updates the status cache ProgramData\SelfXService\Cache\Health.json; after it the service writes the status of
     the rows that it reported with event 4013 to Cache\Health.reported.json (Id, Name, Status only; R6b-R2) and reads only that file
     at its next start, when it is at most 24 hours old
     (readable by SYSTEM and administrators only). With <Inventory Enabled="true"> in Health_Config.xml (default off) every full
     health run also appends one JSON line with a fixed schema (SchemaVersion, time, mode, status per check type, failed apps with
-    their error code; no names, no detail texts) to ProgramData\SelfX\Inventory\SelfX.Inventory.json (same rights as the cache;
+    their error code; no names, no detail texts) to ProgramData\SelfXService\Inventory\SelfX.Inventory.json (same rights as the cache;
     rotated to SelfX.Inventory.json.old at MaxSizeKB), for a log collector such as the Azure Monitor Agent. Not written while
     the device status is off (mode TerminalServer with TerminalServer_Health Off). A background thread runs the full health
     collection at the interval of <Background> in Health_Config.xml (default every 15 minutes,
@@ -66,7 +66,7 @@ Description:
     the background state without running anything, so the GUI and the tray icon show the
     status immediately.
     Starts non-interactive PowerShell 7 (pwsh.exe) with the service identity and captures
-    bounded output in ProgramData\SelfX\Logs by default, in two rotating logs: SelfXService.log (audit trail: service,
+    bounded output in ProgramData\SelfXService\Logs by default, in two rotating logs: SelfXService.log (audit trail: service,
     start and end of every action, problems of the checks before a start) and SelfXService.Requests.log (what a request
     can cause at will: refusals, busy, errors, HEALTH runs, trace, the whole output of the actions). The output of an
     action is written below its end line, one cleaned and indented line per output line, so it cannot look like an entry
@@ -413,6 +413,7 @@ Notes:
     3.1.1    2026-12-06  fubu2k               Event 4003 also when pwsh.exe cannot be opened for the signature check (R42, OpenPinnedPowerShell); before,
                                               only the log line. The file is opened before its version is read: a file that another program holds without
                                               sharing has the version 0.0 for Windows and was reported as too old (R25) without an event
+    3.1.1    2026-12-08  fubu2k               Data folder ProgramData\SelfXService (Program.cs, default of the log folder)
 */
 
 using System;
@@ -582,7 +583,7 @@ namespace SelfX
         const int MaxCacheLength = 60000;
         const int HealthTimeoutSeconds = 240;
         const long MaxLogBytes = 5 * 1024 * 1024;
-        // F8: the two log files of the service, both in logDirectory (ProgramData\SelfX\Logs) with the same checks. AuditLogName is
+        // F8: the two log files of the service, both in logDirectory (ProgramData\SelfXService\Logs) with the same checks. AuditLogName is
         // the audit trail (service lines, start and end of every action, problems of the checks before a start); RequestLogName takes
         // everything a request can cause at will (refusals, busy, request and connection errors, HEALTH runs, the pipe trace and the
         // full output of the actions). Each file rotates at MaxLogBytes and keeps LogOldFiles older files (.old, .2.old, .3.old), so
@@ -825,7 +826,7 @@ namespace SelfX
         readonly SemaphoreSlim healthWaiting = new SemaphoreSlim(MaxWaitingHealthRequests, MaxWaitingHealthRequests);
         readonly ManualResetEvent stopEvent = new ManualResetEvent(false);
         volatile bool stopping;
-        // Defense in depth: ProgramData\SelfX is checked when the service starts and before the daily housekeeping.
+        // Defense in depth: ProgramData\SelfXService is checked when the service starts and before the daily housekeeping.
         // While it is not safe (link, or an owner other than SYSTEM, administrators, TrustedInstaller or the service account)
         // nothing is written there and no status cache is read or produced.
         volatile bool dataFolderSafe = true;
@@ -951,7 +952,7 @@ namespace SelfX
             catalogPath = GetConfigFilePath("Issues_List.xml");
             this.pipeName = pipeName;
             this.logDirectory = logDirectory;
-            // The cache folder is a sibling of the log folder (default ProgramData\SelfX\Cache).
+            // The cache folder is a sibling of the log folder (default ProgramData\SelfXService\Cache).
             string dataRoot = Path.GetDirectoryName(logDirectory.TrimEnd('\\'));
             cacheFile = Path.Combine(Path.Combine(string.IsNullOrEmpty(dataRoot) ? logDirectory : dataRoot, "Cache"), "Health.json");
             healthReportedFile = Path.Combine(Path.GetDirectoryName(cacheFile), HealthReportedFileName);

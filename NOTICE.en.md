@@ -39,7 +39,7 @@ The package ships no third-party DLL. Third-party code is embedded only in the t
 `SelfXSessionStarter.dll` are built from the sources of this repository. The Windows SDK projection
 (`Microsoft.Windows.SDK.NET.dll`, `WinRT.Runtime.dll`) is no longer part of SelfX.
 
-The licence texts are installed on every device in `%ProgramFiles%\SelfX\App\Licenses` (also in the `.intunewin`). The build
+The licence texts are installed on every device in `%ProgramFiles%\SelfXService\App\Licenses` (also in the `.intunewin`). The build
 (`tools\Build-SelfXBinaries.ps1`) copies them from the restored packages; it stops when a shipped package has no licence
 expression or a licence other than MIT. The text of the Microsoft .NET Library License comes from `tools\Licenses`.
 
@@ -73,7 +73,7 @@ SelfX Service contains parts of other parties. Whoever downloads, installs, uses
 the licenses named in this file for these parts, in addition to the MIT License of SelfX. This includes the Microsoft
 .NET Library License for the .NET runtime inside `SelfXService.exe` and `SelfX.exe`. Read the license texts first.
 They are in this repository ([LICENSE.md](LICENSE.md), [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)) and on every device in
-`%ProgramFiles%\SelfX\App\Licenses`. If you do not agree with a license, do not use SelfX Service.
+`%ProgramFiles%\SelfXService\App\Licenses`. If you do not agree with a license, do not use SelfX Service.
 
 ## Disclaimer
 

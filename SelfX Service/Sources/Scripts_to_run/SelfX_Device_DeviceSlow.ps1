@@ -12,14 +12,14 @@
     (files in use, folders that could not be removed) is subtracted. The recycle bin is not
     counted (Windows reports no size for it). The window reads the size from the single output
     line SELFX_FREED_BYTES=<number> and names it in the result.
-    Logs to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1).
+    Logs to ProgramData\SelfXService\Logs\Users\<SID> (SelfXLog.ps1).
     Exit 0 = done (also when files in use remain).
 
 .NOTES
     Name    : SelfX_Device_DeviceSlow.ps1
     Package : SelfX Service
     Context : User
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -29,9 +29,10 @@
                                               remains; result line SELFX_FREED_BYTES for the window; locked items no longer stop the
                                               removal of the rest of a folder
     3.1.1    2026-12-03  fubu2k               B45 review: progress output off, one output line
+    3.1.2    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
-# Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
+# Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
 $SelfXLogScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXLog.ps1'
 if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
 else { function Write-SelfXLog { param($Message, $Level) } }

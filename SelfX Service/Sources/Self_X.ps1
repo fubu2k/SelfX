@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.40
+    Version : 3.1.41
 
     History:
     Version  Date        Author               Change
@@ -344,6 +344,7 @@
     3.1.39   2026-12-07  fubu2k               F5: network drives with their path (SystemInfo_Drive_Paths), optional stage of the connection chain; the ticket and the text for
                                               Copilot Chat name the file servers as <server n>
     3.1.40   2026-12-07  fubu2k               F5: cached rows with the name of a file server are shown only while their setting is on
+    3.1.41   2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -468,7 +469,7 @@ $Global:SelfXSupportReport_Script = Get-Content -LiteralPath "$Current_Folder\Su
 . "$Current_Folder\CopilotPrompt.ps1"
 . "$Current_Folder\CopilotFacts.ps1"
 . "$Current_Folder\CopilotClipboard.ps1"
-# Logging of the window to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1)
+# Logging of the window to ProgramData\SelfXService\Logs\Users\<SID> (SelfXLog.ps1)
 . "$Current_Folder\SelfXLog.ps1"
 Initialize-SelfXLog -Component 'SelfX'
 If(-not $Global:SelfX_Native) { Write-SelfXLog 'SelfXNative.dll was not loaded (missing, changed or blocked): no own taskbar identity, and actions through the service cannot be sent.' Warning }

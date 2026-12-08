@@ -12,7 +12,7 @@
     Also checks the headers, the logging and the catalog / Health_Config references of all scripts.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-Scripts.ps1
 .NOTES
-    Version: 3.1.6
+    Version: 3.1.7
     History:
     3.1.3  2026-12-03  fubu2k          B23: stubbed run of Check-Compliance.ps1 (Windows PowerShell 5.1): the line SELFX-CAUSES, its order and its place before the result line.
     3.1.2  2026-12-02  fubu2k          B1: with SelfX installed the detection check is reported as skipped instead of ending the run; the
@@ -54,8 +54,9 @@
                                        path (type only)
     3.1.6  2026-12-06  fubu2k          F3: Detection.ps1 logs its result only while the install folder exists (without it, as on the CI runner, no
                                        log line is expected)
+    3.1.7    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
-param([string]$SelfXInstallFolder = (Join-Path $env:ProgramFiles 'SelfX'))
+param([string]$SelfXInstallFolder = (Join-Path $env:ProgramFiles 'SelfXService'))
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
 Import-Module Microsoft.PowerShell.Management
@@ -1544,7 +1545,7 @@ try {
 	# Read-only scripts, run for real in a child process (sandbox ProgramData for their logs)
 	#------------------------------------------------------------------------------------------------
 	$powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-	[void][IO.Directory]::CreateDirectory((Join-Path $env:ProgramData 'SelfX\Logs'))
+	[void][IO.Directory]::CreateDirectory((Join-Path $env:ProgramData 'SelfXService\Logs'))
 	$output = @(& $powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $sources 'HealthChecks\Check-Compliance.ps1') 2>&1)
 	Assert-Equal ($LASTEXITCODE -in 0, 1) $true 'Check-Compliance runs (exit 0 or 1)'
 	Assert-Equal ("$($output[-1])" -match '^(Not met|Local compliance criteria met):') $true 'Check-Compliance: result is the last output line'
@@ -1631,7 +1632,7 @@ exit $LASTEXITCODE
 		Assert-Equal "$LASTEXITCODE|$(@($output).Count)" '0|0' 'Detection: not installed here, exit 0 without output'
 		# F3: the detection writes its log only while the install folder exists (before the first installation nothing is written).
 		# The child reads ProgramFiles itself (Windows sets it for every new process), so the real folder decides, not the parameter.
-		$expectLog = Test-Path -LiteralPath (Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'SelfX') -PathType Container
+		$expectLog = Test-Path -LiteralPath (Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'SelfXService') -PathType Container
 		Assert-Equal ([bool]((Get-SandboxLog 'Detection') -match 'SelfX \d+\.\d+\.\d+: not detected')) $expectLog "Detection: result logged only with the install folder ($expectLog)"
 	}
 
@@ -1642,7 +1643,7 @@ exit $LASTEXITCODE
 	Assert-Equal ((Get-SandboxLog 'HealthStatus') -match 'Health check Disk finished') $true 'HealthStatus: run logged'
 
 	# Logs of the scripts: user actions fall back to LOCALAPPDATA without the installed Logs\Users folder; an
-	# elevated test run (for example a CI runner) logs to ProgramData\SelfX\Logs. Both are inside the sandbox.
+	# elevated test run (for example a CI runner) logs to ProgramData\SelfXService\Logs. Both are inside the sandbox.
 	Assert-Equal (@(Get-ChildItem -LiteralPath $sandbox -Recurse -File -Filter '*.log' -ErrorAction SilentlyContinue).Count -ge 10) $true 'Logs of the user actions written'
 } finally {
 	foreach ($key in $saved.Keys) { Set-Item -Path "Env:$key" -Value $saved[$key] }

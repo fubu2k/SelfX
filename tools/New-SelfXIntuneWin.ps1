@@ -27,7 +27,7 @@
     SelfX.Config.json gets ConfigRevision, the UTC time of this run.
     In the staging folder the files of Sources are sorted into App\ (code) and Config\ (configuration) by their file class
     (ConvertTo-SelfXPackageLayout in tools\SelfXPackage.Common.ps1); the lists are App\SelfX.Code.json and Config\SelfX.Config.json.
-    Install.ps1 installs them into %ProgramFiles%\SelfX\App and %ProgramFiles%\SelfX\Config.
+    Install.ps1 installs them into %ProgramFiles%\SelfXService\App and %ProgramFiles%\SelfXService\Config.
 
     The script only reads the product folders, writes the staging folder (deleted at the end)
     and the build folder. It uploads nothing to Intune.
@@ -57,7 +57,7 @@
     Name    : New-SelfXIntuneWin.ps1
     Package : SelfX (repository tool, not installed)
     Context : Packaging, run by the administrator; no administrator rights needed
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -83,6 +83,7 @@
     3.1.1    2026-12-04  fubu2k               R6b: the output names the return codes for the app in Intune (0 success, 1618 retry, every other code failed)
     3.1.2    2026-12-05  fubu2k               R7: the sources of the programs are checked with Assert-SelfXProgramSources (every .cs file of the folder
                                               Service\SelfXService, and no listed source of it may be missing)
+    3.1.3    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
 [CmdletBinding()]

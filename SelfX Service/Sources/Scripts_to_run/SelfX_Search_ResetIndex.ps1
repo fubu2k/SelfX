@@ -35,7 +35,7 @@
          stopped; the stop then fails), never a hard end of the process, no taskkill, no sc.exe, no net.exe, never a start of
          a disabled service. When Windows has started WSearch itself in the meantime, the script only waits for Running. A stop or start that fails or takes too long is exit 22 (the search runs again after a restart of
          the device).
-    Logs to ProgramData\SelfX\Logs (SelfXLog.ps1): the requirement that stopped it, Private Bytes before and after, whether the
+    Logs to ProgramData\SelfXService\Logs (SelfXLog.ps1): the requirement that stopped it, Private Bytes before and after, whether the
     process ID of SearchIndexer.exe is new (log only), the HRESULT. Event 4015 in the log SelfX for exit 20 (after the timestamp
     was written) and 22: fixed text, exit code, HRESULT as 0x and eight hex digits, step; no names, no paths. The service writes
     4010 to 4012 (started, succeeded, failed with exit code) as for every action. Event 10024 of Windows Search (filter host did
@@ -48,7 +48,7 @@
     Name    : SelfX_Search_ResetIndex.ps1
     Package : SelfX Service
     Context : System
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -56,10 +56,11 @@
     3.1.0    2026-11-29  fubu2k               Initial version (own check of every requirement, timestamp before the call, reset,
                                               time-limited restart of WSearch without a hard end, event 4015)
     3.1.0    2026-11-29  fubu2k               Start only a stopped WSearch; a start by Windows between stop and start is no error
+    3.1.1    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
 $ErrorActionPreference = 'Stop'
-# Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
+# Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
 $SelfXLogScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXLog.ps1'
 if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
 else { function Write-SelfXLog { param($Message, $Level) } }

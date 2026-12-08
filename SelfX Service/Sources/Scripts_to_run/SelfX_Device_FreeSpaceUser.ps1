@@ -10,23 +10,24 @@
     - Removes the Teams cache of the user (same folders as SelfX_Teams_ResetCache.ps1) only while no Teams process of this
       session runs. Teams is never closed: a running call must not end. When Teams runs, the cache is skipped (exit code 2).
     Nothing outside the profile of the user is touched; nothing runs with more rights than the user has. No parameters.
-    Logs to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1).
+    Logs to ProgramData\SelfXService\Logs\Users\<SID> (SelfXLog.ps1).
     Exit 0 = done (also when files in use remain); exit 2 = done, the Teams cache was skipped because Teams runs.
 
 .NOTES
     Name    : SelfX_Device_FreeSpaceUser.ps1
     Package : SelfX Service
     Context : User
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-27  fubu2k               Initial version (first part of "Free up space"; recycle bin and TEMP as in
                                               SelfX_Device_DeviceSlow.ps1, Teams cache folders as in SelfX_Teams_ResetCache.ps1)
+    3.1.1    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
-# Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
+# Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
 $SelfXLogScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXLog.ps1'
 if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
 else { function Write-SelfXLog { param($Message, $Level) } }

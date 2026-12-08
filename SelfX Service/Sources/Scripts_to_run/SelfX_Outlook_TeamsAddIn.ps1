@@ -12,7 +12,7 @@
     new Outlook (olk.exe) does not use COM add-ins, its Teams integration is not changed.
     The program path is independent of the Office version, the bitness and the installation type and is checked (SelfXOffice.ps1,
     Stop-SelfXOfficeApp): below Program Files, no link; if no valid path is known, nothing is closed.
-    Logs to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1).
+    Logs to ProgramData\SelfXService\Logs\Users\<SID> (SelfXLog.ps1).
     Exit 0 = add-in enabled (and Outlook restarted, or started when it was not running); exit 1 = error; exit 3 = classic Outlook is not installed
     (no valid program path, not running): nothing was written to the registry (the window shows "Not needed any more").
 
@@ -20,7 +20,7 @@
     Name    : SelfX_Outlook_TeamsAddIn.ps1
     Package : SelfX Service
     Context : User
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -28,9 +28,10 @@
     1.0.0    2022-10-04  Damien Van Robaeys   Initial version (SelfX Standard / SelfX Admin)
     3.1.1    2026-12-02  fubu2k               B42 review: classic Outlook installed but not running: it is started after the values are set (checked path, no argument), so the text "Outlook is restarted" is true
     3.1.1    2026-12-02  fubu2k               Not installed (no classic Outlook found, not running): exit 3 and no registry key or value is written
+    3.1.2    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
-# Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
+# Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
 $SelfXLogScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXLog.ps1'
 if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
 else { function Write-SelfXLog { param($Message, $Level) } }

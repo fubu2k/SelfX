@@ -8,7 +8,7 @@
     or the machine-wide install under Program Files. Closes the OneDrive processes of the user's
     session, waits ten seconds and starts OneDrive again with /background. Synchronization is
     interrupted for a short time; no reset or deletion of files occurs.
-    Logs to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1).
+    Logs to ProgramData\SelfXService\Logs\Users\<SID> (SelfXLog.ps1).
     Exit 0 = OneDrive started again; exit 1 = OneDrive could not be closed; exit 3 = OneDrive is not installed (no OneDrive.exe in the
     profile or below Program Files, not running): nothing was done (the window shows "Not needed any more").
 
@@ -16,16 +16,17 @@
     Name    : SelfX_OneDrive_Reboot.ps1
     Package : SelfX Service
     Context : User
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     1.0.0    2022-10-04  Damien Van Robaeys   Initial version (SelfX Standard / SelfX Admin)
     3.1.1    2026-12-02  fubu2k               Not installed (no OneDrive.exe): exit 3 instead of the error exit 1
+    3.1.2    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
-# Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
+# Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
 $SelfXLogScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXLog.ps1'
 if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
 else { function Write-SelfXLog { param($Message, $Level) } }

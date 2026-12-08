@@ -18,7 +18,7 @@ users and administrators is described in the [README](../README.md) of the repos
 | `Version.txt` | The version of the package, one line. |
 | `Sources\` | Window (`Self_X.ps1`, plain WPF without additional assemblies), service client (`SelfXServiceClient.ps1`), branding and themes (`Branding.ps1`), languages (`Localization.ps1`, `Languages\`), catalogue, configuration and `Scripts_to_run`. |
 | `Sources\Issues_List.xml` | The action catalogue. Each action has a `Context`: `User` runs in the session of the signed-in user, `System` runs through the service with SYSTEM rights (marked with a shield), `Link` only opens an address. |
-| `Sources\SelfXLog.ps1` | Shared logging of all scripts to `%ProgramData%\SelfX\Logs` and the user-side log housekeeping. |
+| `Sources\SelfXLog.ps1` | Shared logging of all scripts to `%ProgramData%\SelfXService\Logs` and the user-side log housekeeping. |
 | `Sources\Scripts_to_run\SelfX_Device_Restart.ps1`, `SelfX_Apps_RetryInstall.ps1` | Repairs of the Device status page: restart after confirmation, retry failed app installations. The row Updates only opens "Check for updates" in Settings as the signed-in user (`Settings="windowsupdate-action"` in `Health_Config.xml`, no script). |
 | `Sources\SelfX_Tray.ps1` | Status icon in the notification area (started at sign-in through the HKLM Run entry `SelfXTray`, and right after the installation for signed-in users). |
 | `Sources\Scripts_to_run\Collect-DeviceLogs.ps1`, `Sources\Scripts_to_run\SelfX_Device_CollectLogs.ps1`, `Sources\SupportReport.ps1` | Device logs: read-only collector, System wrapper and the e-mail helper of the window. |
@@ -67,10 +67,10 @@ the app as not installed, and passes it to the fixed `SelfX_Apps_RetryInstall.ps
 A repair is accepted only when:
 
 - the script name is a plain file name with no path,
-- the installed `Issues_List.xml` (`%ProgramFiles%\SelfX\Config`) contains an action with that
+- the installed `Issues_List.xml` (`%ProgramFiles%\SelfXService\Config`) contains an action with that
   script and `<Context>System</Context>`,
-- the file exists in `%ProgramFiles%\SelfX\App\Scripts_to_run` (script of the project) or in
-  `%ProgramFiles%\SelfX\Config\Scripts_to_run` with an entry and its current SHA256 in
+- the file exists in `%ProgramFiles%\SelfXService\App\Scripts_to_run` (script of the project) or in
+  `%ProgramFiles%\SelfXService\Config\Scripts_to_run` with an entry and its current SHA256 in
   `Config\SelfX.Config.json` (own script of the company).
 
 Users cannot send parameters, script content or paths. Only one System action runs at a time, and other requests
@@ -82,7 +82,7 @@ variables of the service environment do not reach the script.
 
 ## Security model
 
-- `%ProgramFiles%\SelfX` (with the code folder `App` and the configuration folder `Config`) is writable only by
+- `%ProgramFiles%\SelfXService` (with the code folder `App` and the configuration folder `Config`) is writable only by
   SYSTEM and administrators; users get read and execute rights. The scripts that run as SYSTEM therefore cannot be
   changed by users.
 - The pipe denies network access, so only local, authenticated users can connect.
@@ -91,13 +91,13 @@ variables of the service environment do not reach the script.
   stopped, a user process that created the pipe name is refused. If the check itself cannot run (for example
   `SelfXNative.dll` is not loaded), no request is sent, also no status request, and SelfX shows the service as not
   available. In the troubleshooting console mode of the service the check refuses the pipe.
-- The service writes two logs in `%ProgramData%\SelfX\Logs`: `SelfXService.log` is the audit trail (lines of the
+- The service writes two logs in `%ProgramData%\SelfXService\Logs`: `SelfXService.log` is the audit trail (lines of the
   service, the start and end line of every action as SYSTEM with the SID of the requesting user and a short part of the
   output); `SelfXService.Requests.log` holds the refusals and errors of requests, the status checks and the whole script
   output. Every script also writes its own log. Only SYSTEM and administrators can read the logs; users can read only
   their own folder under `Logs\Users`.
 - Users can write in their own folder under `Logs\Users`, so SYSTEM never reads it: the device logs report contains
-  only the machine logs from `%ProgramData%\SelfX\Logs`. The SelfX window adds the own user logs to its copy of the
+  only the machine logs from `%ProgramData%\SelfXService\Logs`. The SelfX window adds the own user logs to its copy of the
   report with the rights of the user.
 - Multi-user devices: the device logs report contains only the own data of the requesting user. Only an elevated
   administrator (token read by the service, `SELFX_CALLER_ADMIN=1`) gets the complete report. See
@@ -123,15 +123,15 @@ variables of the service environment do not reach the script.
   checks, files of the check that another program holds, R40) goes to `SelfXService.Requests.log`, at most 20 lines per
   minute. One user can start at most 20 actions as SYSTEM per hour (then *busy*, R39), and each problem of the checks
   before a start reaches the audit log `SelfXService.log` at most once per reason code and hour; both limits are kept over
-  a restart (`%ProgramData%\SelfX\Cache\AuditLimits.json`). So the audit log grows by at most about 480 KB a day per
+  a restart (`%ProgramData%\SelfXService\Cache\AuditLimits.json`). So the audit log grows by at most about 480 KB a day per
   user, plus at most about 170 KB a day of check problems for all users together: a user cannot forge log lines, and
   needs at least about three weeks of nonstop requests (about 12 days with output outside ASCII; about a week when the
   user also restarts the device without a pause) to push an older entry out of the audit log.
 - Every System action can be started by any signed-in user. Add only scripts to the catalogue that are safe for
   everyone to run.
-- The status cache of the background checks (`%ProgramData%\SelfX\Cache`) can be read only by SYSTEM and
+- The status cache of the background checks (`%ProgramData%\SelfXService\Cache`) can be read only by SYSTEM and
   administrators; users and the status icon get the validated result through the `STATUS` request of the pipe.
-- Device logs reports are stored in `%ProgramData%\SelfX\Reports\<user SID>`. Only SYSTEM, administrators and that
+- Device logs reports are stored in `%ProgramData%\SelfXService\Reports\<user SID>`. Only SYSTEM, administrators and that
   user can read them; they are replaced at the next run and deleted after 7 days. The report contains device, user
   and tenant names; it is sent only when the user sends the e-mail. The window copies it with the rights of the user into
   *Downloads\SelfX Reports* of that user (checked: local, no link, not in OneDrive; own SelfX files there are deleted

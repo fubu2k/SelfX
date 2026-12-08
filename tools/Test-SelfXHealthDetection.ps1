@@ -20,7 +20,7 @@
     Name    : Test-SelfXHealthDetection.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.3
+    Version : 3.1.4
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -31,6 +31,7 @@
     3.1.2    2026-12-04  fubu2k               P7-R9: no function of the restart in PowerShell 7 and no start of pwsh.exe (static)
     3.1.3    2026-12-06  fubu2k               F19: the sample data collection rule drops rows of another schema, sets a time in the future to the time of
                                               ingestion and never sets Computer from the file (static)
+    3.1.4    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -65,8 +66,8 @@ Assert (-not ($text -match '(?i)pwsh|ProcessStartInfo|Diagnostics\.Process\]::St
 . $Target
 
 $temp = Join-Path ([IO.Path]::GetTempPath()) ('SelfXDetectTest_' + [guid]::NewGuid().ToString('N'))
-$data = Join-Path $temp 'ProgramData\SelfX'
-$install = Join-Path $temp 'Program Files\SelfX'
+$data = Join-Path $temp 'ProgramData\SelfXService'
+$install = Join-Path $temp 'Program Files\SelfXService'
 $cacheFolder = Join-Path $data 'Cache'
 $cache = Join-Path $cacheFolder 'Health.json'
 $config = Join-Path $install 'Config'

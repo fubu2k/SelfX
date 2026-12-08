@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Shared logging of the SelfX Service scripts in ProgramData\SelfX\Logs.
+    Shared logging of the SelfX Service scripts in ProgramData\SelfXService\Logs.
 
 .DESCRIPTION
     Dot-sourced by every SelfX Service script (window, status icon, health checks, action and repair
@@ -8,12 +8,12 @@
     Logging never stops a script: all errors of the logger are ignored.
 
     Log files (one file per script and day, so the housekeeping can delete whole days):
-      - SYSTEM and elevated administrators: %ProgramData%\SelfX\Logs\<Component>_<yyyy-MM-dd>.log
-        (only SYSTEM and administrators can read this folder). Used only while ProgramData\SelfX and Logs are real folders that
+      - SYSTEM and elevated administrators: %ProgramData%\SelfXService\Logs\<Component>_<yyyy-MM-dd>.log
+        (only SYSTEM and administrators can read this folder). Used only while ProgramData\SelfXService and Logs are real folders that
         SYSTEM, administrators or this account own and that no other account may change (Test-SelfXLogMachineFolder); otherwise
         nothing is logged.
       - Users (SelfX window, status icon, user actions): the place depends on the mode (Get-SelfXUserLogOrder in SelfXEnvironment.ps1).
-        Client (Windows 11): %ProgramData%\SelfX\Logs\Users\<SID>\...; Install.ps1 lets users create only their own folder (CREATOR
+        Client (Windows 11): %ProgramData%\SelfXService\Logs\Users\<SID>\...; Install.ps1 lets users create only their own folder (CREATOR
         OWNER) and not read the folders of other users. A folder that is a reparse point or belongs to another account is never used;
         then, and on installations without the Users folder, %LOCALAPPDATA%\SelfX\Logs is used.
         TerminalServer (Windows Server): %LOCALAPPDATA%\SelfX\Logs of the user first, so a profile solution (Citrix profile
@@ -44,7 +44,7 @@
     the values of a request to the service (only its kind).
 
     Housekeeping: log files older than Log_Retention_Days of Tool_Config.xml (1-3650, default 90)
-    are deleted. The SelfX service deletes old files in ProgramData\SelfX\Logs once a day. Each user
+    are deleted. The SelfX service deletes old files in ProgramData\SelfXService\Logs once a day. Each user
     deletes the old files of the own user log folder at most once a day when a SelfX script starts
     (with the rights of the user, so a manipulated user folder can never make SYSTEM delete files).
 
@@ -52,7 +52,7 @@
     Name    : SelfXLog.ps1
     Package : SelfX Service
     Context : User and System (dot-sourced)
-    Version : 3.1.6
+    Version : 3.1.7
 
     History:
     Version  Date        Author               Change
@@ -88,6 +88,7 @@
                                               ProgramData\SelfX and Logs before and after it opens the file (no link, trusted owner, no other account may
                                               change them), and the owner and rules of the open file at its handle (Test-SelfXLogStream); otherwise the
                                               line is not written. Before, the folders were checked once at the start by path
+    3.1.7    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 
 $Script:SelfXLogState = $null
@@ -147,7 +148,7 @@ function Get-SelfXLogRetentionDays {
 
 # F1: true for a real folder (no link) that SYSTEM, the administrators or the account of this process own and that gives no other SID a
 # right to change it (write, append, delete, change rights or owner). Every allow rule counts, also one for the entries below it. By SID;
-# a folder that cannot be checked is not used. The machine folder of the logs (ProgramData\SelfX and Logs) is used only then: a user who
+# a folder that cannot be checked is not used. The machine folder of the logs (ProgramData\SelfXService and Logs) is used only then: a user who
 # owned one of them could make SYSTEM append to a file of the user's choice through a link.
 function Test-SelfXLogMachineFolder {
 	param([string]$Path)
@@ -193,7 +194,7 @@ function Test-SelfXLogStream {
 	} catch { return $false }
 }
 
-# True for LOCAL SYSTEM and for elevated administrators (they may write to ProgramData\SelfX\Logs).
+# True for LOCAL SYSTEM and for elevated administrators (they may write to ProgramData\SelfXService\Logs).
 function Test-SelfXLogElevated {
 	$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 	if ($identity.User.Value -eq 'S-1-5-18') { return $true }
@@ -368,7 +369,7 @@ function Invoke-SelfXLogHousekeeping {
 .PARAMETER Component
     Name of the script (file name without extension), used in the log file name.
 .PARAMETER DataRoot
-    ProgramData\SelfX (tests use a temporary folder).
+    ProgramData\SelfXService (tests use a temporary folder).
 .PARAMETER ConfigPath
     Tool_Config.xml for Log_Retention_Days. Default: Tool_Config.xml of the configuration folder (Config next to the code
     folder App of this file, otherwise the folder of this file; Get-SelfXConfigPath in SelfXPaths.ps1).
@@ -380,7 +381,7 @@ function Invoke-SelfXLogHousekeeping {
 function Initialize-SelfXLog {
 	param(
 		[Parameter(Mandatory = $true)][string]$Component,
-		[string]$DataRoot = (Join-Path $env:ProgramData 'SelfX'),
+		[string]$DataRoot = (Join-Path $env:ProgramData 'SelfXService'),
 		[string]$ConfigPath = '',
 		[ValidateSet('Auto', 'User', 'System')][string]$Mode = 'Auto',
 		[string]$LocalRoot = ''
@@ -402,7 +403,7 @@ function Initialize-SelfXLog {
 		$order = @()
 		$chosen = ''
 		if ($system) {
-			# F1: no logging (the state stays empty) when ProgramData\SelfX or Logs is a link or another account owns it or may change it;
+			# F1: no logging (the state stays empty) when ProgramData\SelfXService or Logs is a link or another account owns it or may change it;
 			# Logs is created only in a data folder that passed the check (a missing data folder is created as before and then checked).
 			if ((Get-Item -LiteralPath $DataRoot -Force -ErrorAction SilentlyContinue) -and -not (Test-SelfXLogMachineFolder -Path $DataRoot)) { return }
 			[void][IO.Directory]::CreateDirectory($logs)
@@ -483,7 +484,7 @@ function Write-SelfXLog {
 		$text = $prefix + (ConvertTo-SelfXLogText $Message)
 		$line = '{0} | {1,-7} | {2,6} | {3}' -f $now.ToString('yyyy-MM-dd HH:mm:ss.fff'), $Level, $PID, $text
 		$bytes = [Text.Encoding]::UTF8.GetBytes($line + "`r`n")
-		# Machine log: ProgramData\SelfX and Logs are checked before the file is opened and again after it is open, and the open file at its
+		# Machine log: ProgramData\SelfXService and Logs are checked before the file is opened and again after it is open, and the open file at its
 		# handle. Only SYSTEM and the administrators can change a folder that passes, so no other account can swap it for a link between the
 		# checks and the write; a check that fails writes nothing. A user log is written with the rights of the user (no check needed here).
 		$machine = -not $state.UserLog -and $state.PSObject.Properties['DataRoot'] -and $state.DataRoot

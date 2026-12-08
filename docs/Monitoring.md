@@ -26,10 +26,10 @@ inventory file: Intune does not manage Windows Server.
 `tools\Intune\Detect-SelfXHealth.ps1` is a detection script for Intune Remediations. It runs as SYSTEM in
 Windows PowerShell 5.1, reads the status cache of the service and changes nothing. No remediation script is needed.
 
-**What it checks first.** The cache `%ProgramData%\SelfX\Cache\Health.json` is used only when:
+**What it checks first.** The cache `%ProgramData%\SelfXService\Cache\Health.json` is used only when:
 
-- Windows is Windows 11 and SelfX is installed (`%ProgramFiles%\SelfX\Config` exists),
-- neither `%ProgramData%\SelfX`, the folder `Cache` nor the file is a link,
+- Windows is Windows 11 and SelfX is installed (`%ProgramFiles%\SelfXService\Config` exists),
+- neither `%ProgramData%\SelfXService`, the folder `Cache` nor the file is a link,
 - the file belongs to SYSTEM or the Administrators group (checked by SID),
 - the file has 1 to 60000 bytes and is valid JSON,
 - the file is younger than two intervals of the background checks (`IntervalMinutes` in `Health_Config.xml`,
@@ -113,7 +113,7 @@ The result is in the package under *Device status*, column *Pre-remediation dete
 ## Inventory file
 
 With `<Inventory Enabled="true" />` in `Health_Config.xml` (or the question in the wizard) the service appends one
-line to `%ProgramData%\SelfX\Inventory\SelfX.Inventory.json` after every full check. Default: off.
+line to `%ProgramData%\SelfXService\Inventory\SelfX.Inventory.json` after every full check. Default: off.
 
 - Format: JSON Lines (one JSON object per line), UTF-8 without byte order mark, fixed schema.
 - Rights: like the cache (SYSTEM and administrators). The service does not write through a link.
@@ -121,10 +121,10 @@ line to `%ProgramData%\SelfX\Inventory\SelfX.Inventory.json` after every full ch
   `.old` is deleted. The name `.old` does not match the file pattern of the collector, so no line is read twice.
 - Windows Server: nothing is written while `TerminalServer_Health` is `Off` (the default). With `AdminOnly` the
   file is written.
-- Uninstall removes the folder. With `-RemoveLogs` an empty `%ProgramData%\SelfX` stays that only SYSTEM and the
+- Uninstall removes the folder. With `-RemoveLogs` an empty `%ProgramData%\SelfXService` stays that only SYSTEM and the
   administrators can open, so no standard user can create the inventory file there afterwards.
 - Trust: the agent reads the file by its path and does not check who wrote it. On a device where SelfX was never
-  installed, `%ProgramData%\SelfX` does not exist, and a standard user can create it (default rights of `ProgramData`) and
+  installed, `%ProgramData%\SelfXService` does not exist, and a standard user can create it (default rights of `ProgramData`) and
   write lines of their choice. Rows of such a device cannot be trusted. Associate the rule only with devices that have
   SelfX installed where you can, and compare a row with the installation state in Intune before you act on it.
 
@@ -178,7 +178,7 @@ The steps follow Microsoft Learn (checked on 2026-11-28). They were **not tried*
    and replace the values in angle brackets: region, subscription, resource group, workspace and the data collection
    endpoint (the samples of Microsoft Learn for JSON files contain `dataCollectionEndpointId`). The data source is
    `logFiles` with `format` `json` and the exact file pattern
-   `C:\ProgramData\SelfX\Inventory\SelfX.Inventory.json`. In the portal: data source *Custom JSON Logs*,
+   `C:\ProgramData\SelfXService\Inventory\SelfX.Inventory.json`. In the portal: data source *Custom JSON Logs*,
    table `SelfXInventory_CL`, transformation: copy `transformKql` of the file. It drops rows of another schema (schema
    version, mode, status values, length of `FailedApps`) and sets a time in the future to the time of ingestion; it keeps
    `Computer` as the agent writes it. The transformation `source` of earlier versions takes every row as it is.

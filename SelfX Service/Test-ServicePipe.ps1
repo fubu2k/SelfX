@@ -35,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.38
+    Version : 3.1.39
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -281,6 +281,7 @@
                                               key; a script of no kept Id and an unprotected key are not blocked; static: Ids only from a reading,
                                               the time read after the values, R41 in RUN and APPRETRY through Refuse; reason codes R01 to R41, 37
                                               refusals
+    3.1.39   2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -633,7 +634,7 @@ $serviceText = Get-SelfXServiceSourceText
 Assert-True ($serviceText -notmatch 'Path\.Combine\(installRoot, "(Tool_Config|Issues_List|Health_Config|Ticket_Config|Network_Test_Config)\.xml"\)') 'Layout: no settings file is built from the code folder any more'
 Assert-True ($serviceText.Contains('ResolveScriptPath(installRoot, configRoot, "Scripts_to_run", scriptName)')) 'Layout: RUN resolves the script through ResolveScriptPath'
 if ($configRootMethod -and $configFileMethod -and $layoutMethod -and $resolveMethod) {
-	foreach ($case in @(@('C:\Program Files\SelfX\App', 'C:\Program Files\SelfX\Config'), @('C:\Program Files\SelfX\app\', 'C:\Program Files\SelfX\Config'), @('C:\Repo\SelfX Service\Sources', 'C:\Repo\SelfX Service\Sources'), @('C:\Program Files\SelfX\App\Sub', 'C:\Program Files\SelfX\App\Sub'), @('C:\Program Files\SelfX', 'C:\Program Files\SelfX'))) {
+	foreach ($case in @(@('C:\Program Files\SelfXService\App', 'C:\Program Files\SelfXService\Config'), @('C:\Program Files\SelfXService\app\', 'C:\Program Files\SelfXService\Config'), @('C:\Repo\SelfX Service\Sources', 'C:\Repo\SelfX Service\Sources'), @('C:\Program Files\SelfXService\App\Sub', 'C:\Program Files\SelfXService\App\Sub'), @('C:\Program Files\SelfXService', 'C:\Program Files\SelfXService'))) {
 		Assert-True ($configRootMethod.Invoke($null, [object[]]@($case[0])) -eq $case[1]) "Layout: the configuration folder of '$($case[0])' is '$($case[1])'"
 	}
 	Assert-True ($configFileMethod.Invoke($null, [object[]]@('C:\X\Config', 'Tool_Config.xml')) -eq 'C:\X\Config\Tool_Config.xml') 'Layout: GetConfigFilePath gives the settings file in the configuration folder'
@@ -5133,10 +5134,10 @@ Assert-True ($ok -and $s1Events.Count -eq 0) 'S1: Config back: the start goes on
 $systemRootMethod = [SelfX.SelfXService].GetMethod('GetSystemCodeRoot', $staticFlags)
 $privateMethod = [SelfX.SelfXService].GetMethod('IsSystemCopyPrivate', $staticFlags)
 Assert-True ($null -ne $systemRootMethod -and $null -ne $privateMethod) 'F15: the service has GetSystemCodeRoot and IsSystemCopyPrivate'
-foreach ($case in @(@('C:\Program Files\SelfX\App', 'C:\Program Files\SelfX\System\App'), @('C:\Program Files\SelfX\app\', 'C:\Program Files\SelfX\System\App'), @('C:\Repo\SelfX Service\Sources', 'C:\Repo\SelfX Service\Sources'), @('C:\Program Files\SelfX\App\Sub', 'C:\Program Files\SelfX\App\Sub'))) {
+foreach ($case in @(@('C:\Program Files\SelfXService\App', 'C:\Program Files\SelfXService\System\App'), @('C:\Program Files\SelfXService\app\', 'C:\Program Files\SelfXService\System\App'), @('C:\Repo\SelfX Service\Sources', 'C:\Repo\SelfX Service\Sources'), @('C:\Program Files\SelfXService\App\Sub', 'C:\Program Files\SelfXService\App\Sub'))) {
 	Assert-True ($systemRootMethod.Invoke($null, [object[]]@($case[0])) -eq $case[1]) "F15: the code folder that the service reads for the program folder '$($case[0])' is '$($case[1])'"
 }
-Assert-True ($configRootMethod.Invoke($null, [object[]]@('C:\Program Files\SelfX\System\App')) -eq 'C:\Program Files\SelfX\System\Config') 'F15: the configuration folder of System\App is System\Config'
+Assert-True ($configRootMethod.Invoke($null, [object[]]@('C:\Program Files\SelfXService\System\App')) -eq 'C:\Program Files\SelfXService\System\Config') 'F15: the configuration folder of System\App is System\Config'
 $f15Ctor = $sourceText.Substring($sourceText.IndexOf('string programRoot = Path.GetFullPath(AppContext.BaseDirectory)'), 400)
 Assert-True ($f15Ctor.Contains('installRoot = GetSystemCodeRoot(programRoot);') -and $f15Ctor.Contains('configRoot = GetConfigRoot(installRoot);')) 'F15: the service takes its code and configuration folder from the private copy'
 Assert-True ($checkRightsBody.Contains('if (ok && systemCopy) ok = IsSystemCopyPrivate(installRoot, installationTrustedForTest, out missing, out reason);')) 'F15: before every start the private copy is checked after the rights of the installation'

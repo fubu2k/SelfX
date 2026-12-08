@@ -5,7 +5,7 @@
 .DESCRIPTION
     Takes single functions and steps out of Uninstall.ps1 (the script itself is never run: it would uninstall
     SelfX) and runs them in a temporary folder. A user can create a junction in a folder that SYSTEM deletes;
-    the junction must be removed, the folder it points to must stay untouched. Uninstall.ps1 deletes nothing below ProgramData\SelfX
+    the junction must be removed, the folder it points to must stay untouched. Uninstall.ps1 deletes nothing below ProgramData\SelfXService
     by path: with -RemoveLogs the folder goes to the delete helper (tested in Test-SafeDelete.ps1). Remove-SelfXEventLog is run with replaced
     registration commands (nothing is removed on the device). Static checks: Uninstall.ps1 handles the
     layout App/Config and the old layout (everything directly in the install folder). Running requests of the AI help are
@@ -17,7 +17,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.12
+    Version : 3.1.13
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -50,6 +50,7 @@
                                               Start-Transcript only after the check of ProgramData\SelfX and Logs (static check).
     3.1.12   2026-12-06  fubu2k               F19: -RemoveLogs hands ProgramData\SelfX to /securedata: after the delete (helper missing: one line; replaced
                                               helper: the path and the trusted SIDs; not when the user data could not be removed)
+    3.1.13   2026-12-08  fubu2k               Former folders: same functions as Install.ps1, own files only, foreign files, links and rights
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -65,7 +66,7 @@ $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Uninstall.ps1'), [ref]$tokens, [ref]$parseErrors)
 Assert-Equal @($parseErrors).Count 0 'Uninstall.ps1 parses'
 if (@($parseErrors).Count) { $script:errors | ForEach-Object { Write-Output "FAIL: $_" }; exit 1 }
-# The delete by path is gone: a user can create ProgramData\SelfX (default rights of ProgramData), also again after a run that ended with
+# The delete by path is gone: a user can create ProgramData\SelfXService (default rights of ProgramData), also again after a run that ended with
 # 1618, and swap a folder in it for a junction while SYSTEM deletes it entry by entry.
 $definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Remove-SelfXTree' }, $true)
 Assert-Equal ($null -eq $definition) $true 'Uninstall.ps1 has no delete by path (Remove-SelfXTree)'
@@ -131,18 +132,18 @@ $patternAssignment = $ast.Find({ param($node) $node -is [Management.Automation.L
 Assert-Equal ($null -ne $patternAssignment) $true 'Uninstall.ps1 builds the pattern of the open SelfX windows'
 Assert-Equal $uninstallText.Contains("Name = 'powershell.exe' OR Name = 'pwsh.exe' OR Name = 'SelfX.exe'") $true 'SelfX.exe (host of the status icon, B32) is looked for too'
 if ($patternAssignment) {
-	$InstallFolder = 'C:\Program Files\SelfX'
+	$InstallFolder = 'C:\Program Files\SelfXService'
 	$pattern = & ([scriptblock]::Create($patternAssignment.Right.Extent.Text))
 	foreach ($case in @(
-		@('pwsh.exe -File "C:\Program Files\SelfX\Self_X.ps1"', $true),
-		@('pwsh.exe -File "C:\Program Files\SelfX\SelfX_Tray.ps1"', $true),
-		@('pwsh.exe -File "C:\Program Files\SelfX\App\Self_X.ps1"', $true),
-		@('pwsh.exe -File "C:\Program Files\SelfX\App\SelfX_Tray.ps1"', $true),
-		@('pwsh.exe -File "C:\Program Files\SelfX\Config\Self_X.ps1"', $false),
+		@('pwsh.exe -File "C:\Program Files\SelfXService\Self_X.ps1"', $true),
+		@('pwsh.exe -File "C:\Program Files\SelfXService\SelfX_Tray.ps1"', $true),
+		@('pwsh.exe -File "C:\Program Files\SelfXService\App\Self_X.ps1"', $true),
+		@('pwsh.exe -File "C:\Program Files\SelfXService\App\SelfX_Tray.ps1"', $true),
+		@('pwsh.exe -File "C:\Program Files\SelfXService\Config\Self_X.ps1"', $false),
 		@('pwsh.exe -File "C:\Other\Self_X.ps1"', $false),
-		@('"C:\Program Files\SelfX\App\SelfX.exe" /tray', $true),
-		@('"C:\Program Files\SelfX\SelfX.exe"', $true),
-		@('"C:\Program Files\SelfX\Config\SelfX.exe" /tray', $false),
+		@('"C:\Program Files\SelfXService\App\SelfX.exe" /tray', $true),
+		@('"C:\Program Files\SelfXService\SelfX.exe"', $true),
+		@('"C:\Program Files\SelfXService\Config\SelfX.exe" /tray', $false),
 		@('"C:\Other\SelfX.exe" /tray', $false))) {
 		Assert-Equal ($case[0] -match $pattern) $case[1] "Window pattern: $($case[0])"
 	}
@@ -153,19 +154,19 @@ $selectNode = $ast.Find({ param($node) $node -is [Management.Automation.Language
 Assert-Equal ($null -ne $selectNode) $true 'Uninstall.ps1 defines Select-SelfXUninstallProcess'
 if ($selectNode) {
 	. ([scriptblock]::Create($selectNode.Extent.Text))
-	$folder = 'C:\Program Files\SelfX'
+	$folder = 'C:\Program Files\SelfXService'
 	$list = @(
-		[pscustomobject]@{ ProcessId = 11; Name = 'SelfX.exe'; CommandLine = 'SelfX.exe /tray'; ExecutablePath = 'c:\program files\selfx\app\SELFX.EXE' },
-		[pscustomobject]@{ ProcessId = 12; Name = 'SelfX.exe'; CommandLine = 'SelfX.exe'; ExecutablePath = 'C:\Program Files\SelfX\SelfX.exe' },
-		[pscustomobject]@{ ProcessId = 13; Name = 'SelfX.exe'; CommandLine = 'SelfX.exe /tray'; ExecutablePath = 'C:\Program Files\SelfX\Config\SelfX.exe' },
+		[pscustomobject]@{ ProcessId = 11; Name = 'SelfX.exe'; CommandLine = 'SelfX.exe /tray'; ExecutablePath = 'c:\program files\selfxservice\app\SELFX.EXE' },
+		[pscustomobject]@{ ProcessId = 12; Name = 'SelfX.exe'; CommandLine = 'SelfX.exe'; ExecutablePath = 'C:\Program Files\SelfXService\SelfX.exe' },
+		[pscustomobject]@{ ProcessId = 13; Name = 'SelfX.exe'; CommandLine = 'SelfX.exe /tray'; ExecutablePath = 'C:\Program Files\SelfXService\Config\SelfX.exe' },
 		[pscustomobject]@{ ProcessId = 14; Name = 'SelfX.exe'; CommandLine = 'SelfX.exe /tray'; ExecutablePath = 'C:\Other\SelfX.exe' },
 		[pscustomobject]@{ ProcessId = 15; Name = 'SelfX.exe'; CommandLine = 'SelfX.exe /tray'; ExecutablePath = 'C:\Program Files\SelfX2\App\SelfX.exe' },
 		[pscustomobject]@{ ProcessId = 16; Name = 'SelfX.exe'; CommandLine = ''; ExecutablePath = '' },
-		[pscustomobject]@{ ProcessId = 17; Name = 'SelfX.exe'; CommandLine = 'SelfX.exe /tray'; ExecutablePath = 'C:\Program Files\SelfX\App\SelfX.exe.bak' },
-		[pscustomobject]@{ ProcessId = 18; Name = 'pwsh.exe'; CommandLine = 'pwsh.exe -File "C:\Program Files\SelfX\App\SelfX_Tray.ps1"'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
+		[pscustomobject]@{ ProcessId = 17; Name = 'SelfX.exe'; CommandLine = 'SelfX.exe /tray'; ExecutablePath = 'C:\Program Files\SelfXService\App\SelfX.exe.bak' },
+		[pscustomobject]@{ ProcessId = 18; Name = 'pwsh.exe'; CommandLine = 'pwsh.exe -File "C:\Program Files\SelfXService\App\SelfX_Tray.ps1"'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
 		[pscustomobject]@{ ProcessId = 19; Name = 'pwsh.exe'; CommandLine = 'pwsh.exe -File "C:\Program Files\SelfX2\App\SelfX_Tray.ps1"'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
-		[pscustomobject]@{ ProcessId = 20; Name = 'pwsh.exe'; CommandLine = 'pwsh.exe -File "C:\Program Files\SelfX\App\Self_X.ps1"'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
-		[pscustomobject]@{ ProcessId = 21; Name = 'notepad.exe'; CommandLine = 'notepad.exe "C:\Program Files\SelfX\App\SelfX.exe"'; ExecutablePath = 'C:\Windows\notepad.exe' },
+		[pscustomobject]@{ ProcessId = 20; Name = 'pwsh.exe'; CommandLine = 'pwsh.exe -File "C:\Program Files\SelfXService\App\Self_X.ps1"'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
+		[pscustomobject]@{ ProcessId = 21; Name = 'notepad.exe'; CommandLine = 'notepad.exe "C:\Program Files\SelfXService\App\SelfX.exe"'; ExecutablePath = 'C:\Windows\notepad.exe' },
 		$null)
 	$chosen = @(Select-SelfXUninstallProcess -InstallFolder $folder -OwnId 20 -Processes $list | ForEach-Object ProcessId)
 	Assert-Equal ($chosen -join ',') '11,12,18' 'Select-SelfXUninstallProcess: SelfX.exe of App and of the old layout by program file, the status icon by command line; not Config, another folder, SelfX2, no path, a longer name, another program or the own process'
@@ -190,27 +191,27 @@ Assert-Equal ($uninstallText.Substring($uninstallText.IndexOf('#>')) -match 'Sel
 $temp = Join-Path ([IO.Path]::GetTempPath()) ('SelfXUninstallTests-' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($temp)
 try {
-	# A folder that must never be touched: it stands for a place outside ProgramData\SelfX.
+	# A folder that must never be touched: it stands for a place outside ProgramData\SelfXService.
 	$outside = Join-Path $temp 'Outside'
 	[void][IO.Directory]::CreateDirectory((Join-Path $outside 'Sub'))
 	[IO.File]::WriteAllText((Join-Path $outside 'secret.log'), 'must survive')
 	[IO.File]::WriteAllText((Join-Path $outside 'Sub\deep.txt'), 'must survive too')
 
-	# -RemoveLogs: the rest of ProgramData\SelfX is deleted only by the handle-based delete helper (/removetree:, never by path) and before the
+	# -RemoveLogs: the rest of ProgramData\SelfXService is deleted only by the handle-based delete helper (/removetree:, never by path) and before the
 	# install folder with the helper is removed. The step of Uninstall.ps1 runs here with a data folder in the temporary folder.
-	Assert-Equal ([regex]::IsMatch($uninstallText, '(?m)^[^#\r\n]*(Remove-Item|\[IO\.(Directory|File)\]::Delete)[^\r\n]*\$DataFolder')) $false '-RemoveLogs: nothing below ProgramData\SelfX is deleted by path'
-	Assert-Equal ($uninstallText.IndexOf('Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder') -gt 0) $true '-RemoveLogs: ProgramData\SelfX is deleted by the delete helper'
-	Assert-Equal ($uninstallText.IndexOf('Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder') -lt $uninstallText.IndexOf('Remove-Item -LiteralPath $InstallFolder -Recurse -Force')) $true '-RemoveLogs: ProgramData\SelfX is deleted before the install folder (with the helper) is removed'
+	Assert-Equal ([regex]::IsMatch($uninstallText, '(?m)^[^#\r\n]*(Remove-Item|\[IO\.(Directory|File)\]::Delete)[^\r\n]*\$DataFolder')) $false '-RemoveLogs: nothing below ProgramData\SelfXService is deleted by path'
+	Assert-Equal ($uninstallText.IndexOf('Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder') -gt 0) $true '-RemoveLogs: ProgramData\SelfXService is deleted by the delete helper'
+	Assert-Equal ($uninstallText.IndexOf('Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder') -lt $uninstallText.IndexOf('Remove-Item -LiteralPath $InstallFolder -Recurse -Force')) $true '-RemoveLogs: ProgramData\SelfXService is deleted before the install folder (with the helper) is removed'
 	$removeLogsStep = $ast.Find({ param($node) $node -is [Management.Automation.Language.IfStatementAst] -and $node.Clauses[0].Item1.Extent.Text -eq '$RemoveLogs' -and $node.Extent.Text.Contains('Remove-SelfXTreeSafe') }, $true)
 	$safeDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Remove-SelfXTreeSafe' }, $true)
 	$protectDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Protect-SelfXDataFolder' }, $true)
 	Assert-Equal ($null -ne $protectDefinition) $true 'F19: Uninstall.ps1 defines Protect-SelfXDataFolder'
 	Assert-Equal ($uninstallText.IndexOf('"/securedata:$Path" ''/trusted:S-1-5-18;S-1-5-32-544''') -gt 0) $true 'F19: the data folder is protected by the helper with SYSTEM and the administrators only'
 	Assert-Equal ($uninstallText.IndexOf('Protect-SelfXDataFolder -Exe $SafeDeleteExe -Path $DataFolder') -gt $uninstallText.IndexOf('Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder')) $true 'F19: the data folder is protected after it was deleted'
-	Assert-Equal ($null -ne $removeLogsStep) $true 'Uninstall.ps1 has the -RemoveLogs step for ProgramData\SelfX'
+	Assert-Equal ($null -ne $removeLogsStep) $true 'Uninstall.ps1 has the -RemoveLogs step for ProgramData\SelfXService'
 	Assert-Equal ($null -ne $safeDefinition) $true 'Uninstall.ps1 defines Remove-SelfXTreeSafe'
 	if ($removeLogsStep -and $safeDefinition -and $protectDefinition) {
-		$data = Join-Path $temp 'ProgramData\SelfX'
+		$data = Join-Path $temp 'ProgramData\SelfXService'
 		[void][IO.Directory]::CreateDirectory((Join-Path $data 'Logs'))
 		[IO.File]::WriteAllText((Join-Path $data 'Logs\SelfXService.log'), 'machine log')
 		$DataFolder = $data
@@ -223,27 +224,27 @@ try {
 		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $data 'Logs\SelfXService.log')) $true '-RemoveLogs without the delete helper: nothing is deleted'
 		Assert-Equal ($lines -join ' | ') "Not deleted (delete helper missing): $data | Not protected (helper missing): $data" '-RemoveLogs without the delete helper: the reasons are written'
-		Assert-Equal $script:transcriptStops 1 '-RemoveLogs: the transcript ends before ProgramData\SelfX is deleted'
+		Assert-Equal $script:transcriptStops 1 '-RemoveLogs: the transcript ends before ProgramData\SelfXService is deleted'
 		Assert-Equal $Transcript $false '-RemoveLogs: the transcript is not ended a second time at the end'
-		# The helper is replaced: it gets the helper path and ProgramData\SelfX, once.
+		# The helper is replaced: it gets the helper path and ProgramData\SelfXService, once.
 		$script:helperCalls = New-Object System.Collections.Generic.List[string]
 		function Remove-SelfXTreeSafe { param([string]$Exe, [string]$Path) $script:helperCalls.Add("$Exe|$Path"); return $true }
 		function Protect-SelfXDataFolder { param([string]$Exe, [string]$Path) $script:helperCalls.Add("protect:$Exe|$Path"); return $true }
-		$SafeDeleteExe = 'C:\Program Files\SelfX\App\SelfXService.exe'; $Transcript = $false
+		$SafeDeleteExe = 'C:\Program Files\SelfXService\App\SelfXService.exe'; $Transcript = $false
 		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
-		Assert-Equal ($script:helperCalls -join ';') "C:\Program Files\SelfX\App\SelfXService.exe|$data;protect:C:\Program Files\SelfX\App\SelfXService.exe|$data" '-RemoveLogs: the delete helper gets ProgramData\SelfX, then F19 protects it'
+		Assert-Equal ($script:helperCalls -join ';') "C:\Program Files\SelfXService\App\SelfXService.exe|$data;protect:C:\Program Files\SelfXService\App\SelfXService.exe|$data" '-RemoveLogs: the delete helper gets ProgramData\SelfXService, then F19 protects it'
 		Assert-Equal $lines.Count 0 '-RemoveLogs: no message when the helper deleted the folder'
 		Assert-Equal $script:transcriptStops 1 '-RemoveLogs: no transcript is ended when none runs'
-		# The user data could not be removed safely: ProgramData\SelfX is not handed to the helper.
+		# The user data could not be removed safely: ProgramData\SelfXService is not handed to the helper.
 		$script:helperCalls.Clear(); $DataFoldersSafe = $false; $Transcript = $true
 		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
-		Assert-Equal $script:helperCalls.Count 0 '-RemoveLogs: ProgramData\SelfX is not deleted when the user data could not be removed'
-		Assert-Equal ($lines -join ' | ') 'ProgramData\SelfX was not deleted because the user data could not be removed safely.' '-RemoveLogs: the reason is written'
+		Assert-Equal $script:helperCalls.Count 0 '-RemoveLogs: ProgramData\SelfXService is not deleted when the user data could not be removed'
+		Assert-Equal ($lines -join ' | ') 'ProgramData\SelfXService was not deleted because the user data could not be removed safely.' '-RemoveLogs: the reason is written'
 		Assert-Equal $Transcript $true '-RemoveLogs: the transcript goes on when nothing is deleted'
 		# Without -RemoveLogs nothing happens.
 		$script:helperCalls.Clear(); $RemoveLogs = $false; $DataFoldersSafe = $true
 		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
-		Assert-Equal "$($script:helperCalls.Count)|$($lines.Count)" '0|0' 'Without -RemoveLogs ProgramData\SelfX is not touched'
+		Assert-Equal "$($script:helperCalls.Count)|$($lines.Count)" '0|0' 'Without -RemoveLogs ProgramData\SelfXService is not touched'
 		Remove-Item -Path Function:\Stop-Transcript, Function:\Remove-SelfXTreeSafe, Function:\Protect-SelfXDataFolder
 	}
 
@@ -272,7 +273,86 @@ try {
 	Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-# F25: Uninstall.log is written only into protected folders. -RemoveLogs deletes ProgramData\SelfX also on a run that ends with 1618; before
+# Former folders (until 3.1.2): the same functions as in Install.ps1, run in a temporary folder with a delete that never follows a link.
+$installAst = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Install.ps1'), [ref]$null, [ref]$null)
+foreach ($name in 'Test-SelfXFormerProgram', 'Test-SelfXFormerData', 'Remove-SelfXFormerInstallation') {
+	$find = { param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure()
+	$own = $ast.Find($find, $true); $other = $installAst.Find($find, $true)
+	Assert-Equal ($null -ne $own -and $null -ne $other -and $own.Extent.Text -ceq $other.Extent.Text) $true "Former folders: $name is the same text in Install.ps1 and Uninstall.ps1"
+	if ($own) { . ([scriptblock]::Create($own.Extent.Text)) }
+}
+$temp = Join-Path ([IO.Path]::GetTempPath()) ('SelfXFormerTests-' + [guid]::NewGuid().ToString('N'))
+try {
+	$icaclsExe = Join-Path ([Environment]::SystemDirectory) 'icacls.exe'
+	$me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+	$sids = @('S-1-5-18', 'S-1-5-32-544', $me)
+	$program = Join-Path $temp 'PF\SelfX'; $data = Join-Path $temp 'PD\SelfX'; $outside = Join-Path $temp 'Outside'
+	[void][IO.Directory]::CreateDirectory($outside); [IO.File]::WriteAllText((Join-Path $outside 'keep.txt'), 'keep')
+	$script:deleted = New-Object System.Collections.Generic.List[string]
+	$delete = {
+		param($Path)
+		$script:deleted.Add($Path.Substring($temp.Length + 1))
+		$item = Get-Item -LiteralPath $Path -Force
+		if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { [IO.Directory]::Delete($Path) } elseif ($item.PSIsContainer) { [IO.Directory]::Delete($Path, $true) } else { [IO.File]::Delete($Path) }
+	}
+	function New-FormerCase {
+		foreach ($path in $program, $data) { if (Test-Path -LiteralPath $path) { [IO.Directory]::Delete($path, $true) } }
+		foreach ($folder in 'App', 'Config', 'System\App') { [void][IO.Directory]::CreateDirectory((Join-Path $program $folder)) }
+		foreach ($file in 'App\SelfXService.exe', 'App\SelfX.Code.json', 'Config\SelfX.Config.json', 'System\App\SelfX.Code.json') { [IO.File]::WriteAllText((Join-Path $program $file), 'x') }
+		foreach ($folder in 'Reports', 'Cache', 'Inventory', 'Logs', 'Foreign') { [void][IO.Directory]::CreateDirectory((Join-Path $data $folder)) }
+		$null = & $icaclsExe $data /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' "*$($me):(OI)(CI)F" 2>&1
+		$script:deleted.Clear()
+	}
+	function Invoke-Former([string[]]$Names = @('Reports', 'Cache', 'Inventory')) { return @(Remove-SelfXFormerInstallation -Folder $program -DataFolder $data -Delete $delete -DataNames $Names -TrustedSids $sids -Attempts 1 -DelaySeconds 0) }
+	function Get-Names([string]$Path) { return ((@(Get-ChildItem -LiteralPath $Path -Force | ForEach-Object Name) | Sort-Object) -join ',') }
+
+	New-FormerCase
+	$null = Invoke-Former
+	Assert-Equal "$(Test-Path -LiteralPath $program)|$(Get-Names $data)" 'False|Foreign,Logs' 'Former folders: the program is gone, of the data only Reports, Cache and Inventory'
+	Assert-Equal $script:deleted[$script:deleted.Count - 1] 'PF\SelfX.UpdateFailed' 'Former folders: App goes last, after one rename'
+	New-FormerCase
+	$null = Invoke-Former @('Reports', 'Cache', 'Inventory', 'Logs')
+	Assert-Equal (Get-Names $data) 'Foreign' 'Former folders: -RemoveLogs also removes the former logs, nothing else'
+	# Another program with the same folder names: nothing is touched.
+	New-FormerCase
+	[IO.File]::Delete((Join-Path $program 'App\SelfX.Code.json')); [IO.File]::WriteAllText((Join-Path $program 'Tool_Config.xml'), 'foreign')
+	$null = & $icaclsExe $data /grant '*S-1-5-32-545:(OI)(CI)RX' 2>&1
+	$lines = Invoke-Former
+	Assert-Equal "$($script:deleted.Count)|$($lines.Count)|$(Get-Names $program)|$(Get-Names $data)" '0|0|App,Config,System,Tool_Config.xml|Cache,Foreign,Inventory,Logs,Reports' 'Former folders: without the list of SelfX and with other rights nothing is deleted'
+	New-FormerCase
+	$null = & $icaclsExe $data /inheritance:e 2>&1
+	Assert-Equal (Test-SelfXFormerData -DataFolder $data -TrustedSids $sids) $false 'Former folders: a data folder with inherited rights is not ours'
+	# Config without its list and files of another program next to App stay.
+	New-FormerCase
+	[IO.File]::Delete((Join-Path $program 'Config\SelfX.Config.json')); [IO.File]::WriteAllText((Join-Path $program 'other.exe'), 'foreign')
+	$null = Invoke-Former
+	Assert-Equal (Get-Names $program) 'Config,other.exe' 'Former folders: a Config without the list of SelfX and a foreign file stay'
+	# A link in the place of Config, of App and of the data folder is never followed.
+	New-FormerCase
+	[IO.Directory]::Delete((Join-Path $program 'Config'), $true); $null = New-Item -ItemType Junction -Path (Join-Path $program 'Config') -Value $outside
+	$null = Invoke-Former
+	Assert-Equal "$(Get-Names $program)|$(Get-Names $outside)" 'Config|keep.txt' 'Former folders: a junction at the place of Config is left alone'
+	[IO.Directory]::Delete((Join-Path $program 'Config'))
+	New-FormerCase
+	[IO.Directory]::Move((Join-Path $program 'App'), (Join-Path $temp 'RealApp')); $null = New-Item -ItemType Junction -Path (Join-Path $program 'App') -Value (Join-Path $temp 'RealApp')
+	Assert-Equal (Test-SelfXFormerProgram -Folder $program) $false 'Former folders: a junction at the place of App is not our program'
+	[IO.Directory]::Delete((Join-Path $program 'App'))
+	$dataLink = Join-Path $temp 'DataLink'; $null = New-Item -ItemType Junction -Path $dataLink -Value $data
+	Assert-Equal (Test-SelfXFormerData -DataFolder $dataLink -TrustedSids $sids) $false 'Former folders: a junction at the place of the data folder is not used'
+	[IO.Directory]::Delete($dataLink)
+	# App in use: a line, no error, and App stays as the proof for the next run.
+	New-FormerCase
+	$lock = [IO.File]::Open((Join-Path $program 'App\SelfXService.exe'), 'Open', 'Read', 'None')
+	try { $lines = Invoke-Former } finally { $lock.Dispose() }
+	Assert-Equal "$($lines[-1] -like 'The former folders of SelfX could not be removed completely:*')|$(Test-SelfXFormerProgram -Folder $program)" 'True|True' 'Former folders: a file in use is a line in the log, the next run can repeat it'
+	$null = Invoke-Former
+	Assert-Equal (Test-Path -LiteralPath $program) $false 'Former folders: the next run finishes it'
+} finally {
+	foreach ($path in (Join-Path $temp 'PF\SelfX\Config'), (Join-Path $temp 'PF\SelfX\App'), (Join-Path $temp 'DataLink')) { $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue; if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { [IO.Directory]::Delete($path) } }
+	Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+# F25: Uninstall.log is written only into protected folders. -RemoveLogs deletes ProgramData\SelfXService also on a run that ends with 1618; before
 # the retry a standard user can create Logs and turn it into a link. Rights are set with icacls on the test folder only (no administrator
 # rights needed).
 $logFolderDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Test-SelfXUninstallLogFolder' }, $true)
@@ -308,7 +388,7 @@ $uninstallText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Uninstall.ps1'
 $transcriptAt = $uninstallText.IndexOf('Start-Transcript -Path')
 $guard = "(Test-SelfXUninstallLogFolder -Path `$DataFolder) -and (Test-SelfXUninstallLogFolder -Path (Join-Path `$DataFolder 'Logs'))"
 Assert-Equal ([regex]::Matches($uninstallText, 'Start-Transcript').Count) 1 'F25: Uninstall.ps1 starts one transcript'
-Assert-Equal ($uninstallText.IndexOf($guard) -ge 0 -and $uninstallText.IndexOf($guard) -lt $transcriptAt -and ($transcriptAt - $uninstallText.IndexOf($guard)) -lt 300) $true 'F25: the transcript starts only after the check of ProgramData\SelfX and Logs'
+Assert-Equal ($uninstallText.IndexOf($guard) -ge 0 -and $uninstallText.IndexOf($guard) -lt $transcriptAt -and ($transcriptAt - $uninstallText.IndexOf($guard)) -lt 300) $true 'F25: the transcript starts only after the check of ProgramData\SelfXService and Logs'
 
 if ($script:errors.Count) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }

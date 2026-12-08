@@ -40,7 +40,7 @@ namespace SelfX
         public static int Main(string[] args)
         {
             string pipeName = SelfXService.DefaultPipeName;
-            string logDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"SelfX\Logs");
+            string logDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"SelfXService\Logs");
             bool console = false;
 
             // Installer helper (Install.ps1, Uninstall.ps1): delete folders without following links. No service is started.

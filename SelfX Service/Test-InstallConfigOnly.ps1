@@ -17,7 +17,7 @@
     Name    : Test-InstallConfigOnly.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.7
+    Version : 3.1.8
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -40,6 +40,7 @@
     3.1.7    2026-12-06  fubu2k               F15/F16/F24: the private copy System\Config is exchanged after Config; a missing private copy, one that Users
                                               can read, a failure of the private copy, an interrupted run (SystemConfigOld, SystemConfigStage) and a lock on
                                               Config before System\Config is changed; Uninstall.ps1 removes the private work folders
+    3.1.8    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -92,7 +93,7 @@ $script:CopyPrivateTree = ${function:Copy-SelfXPrivateTree}
 function Copy-SelfXPrivateTree { If($script:FailPrivateCopy) { throw 'the private copy cannot be written (test)' }; & $script:CopyPrivateTree @args }
 
 $script:Root = Join-Path ([IO.Path]::GetTempPath()) ('SelfXConfigOnlyTest_' + [guid]::NewGuid().ToString('N'))
-$install = Join-Path $script:Root 'ProgramFiles\SelfX'
+$install = Join-Path $script:Root 'ProgramFiles\SelfXService'
 $package = Join-Path $script:Root 'package'
 
 function Get-Sha([string]$Path) { (Get-SelfXFileSha256 -LiteralPath $Path) }
