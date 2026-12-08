@@ -12,8 +12,9 @@
     Also checks the headers, the logging and the catalog / Health_Config references of all scripts.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-Scripts.ps1
 .NOTES
-    Version: 3.1.7
+    Version: 3.1.8
     History:
+    3.1.8  2026-12-08  fubu2k          Free up space: time limit of the delete helper; a helper that is ended does not stop the other folders.
     3.1.3  2026-12-03  fubu2k          B23: stubbed run of Check-Compliance.ps1 (Windows PowerShell 5.1): the line SELFX-CAUSES, its order and its place before the result line.
     3.1.2  2026-12-02  fubu2k          B1: with SelfX installed the detection check is reported as skipped instead of ending the run; the
                                        other checks run. Parameter -SelfXInstallFolder simulates the installed state (not used by CI).
@@ -1028,12 +1029,17 @@ try {
 	[void][Management.Automation.Language.Parser]::ParseInput($freeCode, [ref]$freeTokens, [ref]$null)
 	$freeCodeOnly = (@($freeTokens | Where-Object { $_.Kind -ne 'Comment' } | ForEach-Object { $_.Text })) -join ' '
 	Assert-Equal ($freeCodeOnly -match '(?i)ResetBase|RestoreHealth|/Remove|/Disable|/Defer|Remove-Item|Clear-RecycleBin|\$env:|\$args|Invoke-Expression|iex\b|-IncludePinnedFiles|Restart-Computer|shutdown') $false 'Free up space: no /ResetBase, no own deletion, no environment, no caller input'
-	Assert-Equal ([regex]::Matches($freeCode, '& \$helper ').Count) 1 'Free up space: one call of the delete helper'
-	Assert-Equal ($freeCode.Contains('& $helper "/cleanold:$root" "/minage:$($settings.MinimumAgeDays)"')) $true 'Free up space: helper arguments are only /cleanold: and /minage:'
+	Assert-Equal "$([regex]::Matches($freeCode, '\[Diagnostics\.Process\]::Start\(').Count)/$([regex]::Matches($freeCode, '& \$').Count)" '1/0' 'Free up space: one start of the delete helper'
+	Assert-Equal ([regex]::Matches($freeCode, 'ArgumentList\.Add\(').Count -eq 2 -and $freeCode.Contains('$start.ArgumentList.Add("/cleanold:$Root")') -and $freeCode.Contains('$start.ArgumentList.Add("/minage:$MinimumAgeDays")')) $true 'Free up space: helper arguments are only /cleanold: and /minage:'
+	# The helper stops by itself before the script ends it, and all four folders at their limit leave most of the time of the action to DISM.
+	$helperLimit = [int][regex]::Match($freeCode, '(?m)^\$script:SelfXFreeSpaceHelperSeconds = ([0-9]+)\r?$').Groups[1].Value
+	$ownLimit = [int][regex]::Match([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\SelfXService\SafeTree.cs')), 'const int CleanOldMaxSeconds = ([0-9]+);').Groups[1].Value
+	$actionLimit = [int][regex]::Match([IO.File]::ReadAllText((Join-Path $sources 'Health_Config.xml')), '<Remediation Id="Disk"[^>]*Script="SelfX_Device_FreeSpace\.ps1"[^>]*TimeoutSeconds="([0-9]+)"').Groups[1].Value
+	Assert-Equal ($ownLimit -gt 0 -and $helperLimit -ge ($ownLimit + 30) -and (4 * ($helperLimit + 5)) -le ($actionLimit / 2)) $true "Free up space: limits of the helper, the script and the action fit together ($ownLimit/$helperLimit/$actionLimit)"
 	Assert-Equal ($freeCode.Contains('$roots = @(''WindowsTemp'')') -and $freeCode.Contains('$roots += @(''ImeIncoming'', ''ImeStaging'', ''ImeCache'')')) $true 'Free up space: only the four fixed folder names of the helper'
 	# Functions of the script, tested alone.
 	$freeAst = [Management.Automation.Language.Parser]::ParseInput($freeText, [ref]$null, [ref]$null)
-	foreach ($fn in 'Read-SelfXDiskCleanupSettings', 'Get-SelfXImeBusyReason', 'ConvertFrom-SelfXCleanOldOutput') {
+	foreach ($fn in 'Read-SelfXDiskCleanupSettings', 'Get-SelfXImeBusyReason', 'ConvertFrom-SelfXCleanOldOutput', 'Invoke-SelfXCleanOldHelper') {
 		$def = $freeAst.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $fn }, $true)
 		. ([scriptblock]::Create($def.Extent.Text))
 	}
@@ -1073,6 +1079,16 @@ try {
 	$parsed = ConvertFrom-SelfXCleanOldOutput -Lines @('noise', 'SELFX-CLEANOLD-OK removed=12 kept=3 bytes=4096')
 	Assert-Equal "$($parsed.Removed)/$($parsed.Kept)/$($parsed.Bytes)" '12/3/4096' 'Free up space: helper result read'
 	Assert-Equal ($null -eq (ConvertFrom-SelfXCleanOldOutput -Lines @('SELFX-CLEANOLD-ERROR: unknown folder.', 'SELFX-CLEANOLD-OK removed=1 kept=0 bytes=x'))) $true 'Free up space: an error or a malformed line is no result'
+	# The start of the helper with harmless programs of Windows: one that ends at once and one that waits (the limit ends it).
+	if ($PSVersionTable.PSVersion.Major -ge 7) {
+		$script:SelfXFreeSpaceHelperSeconds = 30; $script:SelfXFreeSpaceOutputSeconds = 5
+		$ends = Invoke-SelfXCleanOldHelper -Helper (Join-Path ([Environment]::SystemDirectory) 'where.exe') -Root 'WindowsTemp' -MinimumAgeDays 7
+		Assert-Equal ($ends.ExitCode -is [int] -and $ends.ExitCode -ne 0) $true "Free up space: the exit code of the helper is returned ($($ends.ExitCode))"
+		$script:SelfXFreeSpaceHelperSeconds = 0
+		$thrown = ''
+		try { $null = Invoke-SelfXCleanOldHelper -Helper (Join-Path $PSHOME 'pwsh.exe') -Root 'WindowsTemp' -MinimumAgeDays 7 } catch { $thrown = $_.Exception.GetBaseException().GetType().Name }
+		Assert-Equal $thrown 'TimeoutException' 'Free up space: a helper that takes too long is ended and reported'
+	}
 	# Run with mocks: DISM and the Delivery Optimization cache are simulated; the delete helper is missing in the repository
 	# layout, so the old files are skipped and the run counts as failed (exit 1) after the other steps ran.
 	function global:Import-Module { param([string]$Name, $ErrorAction) $global:SelfXTestCalls.Add("Import-Module $([IO.Path]::GetFileName($Name))") }

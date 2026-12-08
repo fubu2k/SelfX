@@ -971,6 +971,11 @@ erneut. Das Ergebnis dieser Prüfung zählt, nicht der Exitcode des Skripts.
      unterhalb dieser vier festen Ordner. Die Intune-Ordner werden übersprungen, solange
      `AgentExecutor.exe` oder `msiexec.exe` läuft oder dort in den letzten `ImeQuietMinutes` etwas
      geändert wurde. Das ist eine Heuristik; Windows bietet keine Abfrage für „keine Installation läuft“.
+     Nutzer können in `Windows\Temp` schreiben. Ein Eintrag, den ein anderes Programm hält, bleibt liegen und
+     hält das Löschen nicht auf. Der Helfer hört je Ordner nach 240 Sekunden von selbst auf und lässt den Rest für
+     den nächsten Lauf. In seltenen Fällen wartet das Löschen selbst auf eine gehaltene Datei; dann beendet das
+     Skript den Helfer nach 300 Sekunden und macht mit dem nächsten Ordner weiter. SelfX sagt dann, dass nicht
+     alles geklappt hat, und das Protokoll nennt den Ordner.
 
   Am Ende zeigt SelfX den freien Platz vorher und nachher. Das kann bis zu einer Stunde dauern (DISM). Es
   ist nie Teil von *Alle Probleme beheben*. Liegt Windows nicht auf `C:`, ändere `Name` der Reparatur.

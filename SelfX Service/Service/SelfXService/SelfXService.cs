@@ -118,7 +118,7 @@ Notes:
     Name    : SelfXService.cs
     Package : SelfX Service
     Context : System (LOCAL SYSTEM service; current user in /console mode)
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -417,6 +417,8 @@ Notes:
     3.1.3    2026-12-08  fubu2k               F9: SafeTree /cleanspool (SelfX_Printer_ClearQueue.ps1): deletes the files *.SPL and *.SHD directly in
                                               System32\spool\PRINTERS, only while the service Spooler is stopped, through handles and without following
                                               a link; folders, links and other files stay; output only numbers. No change of the pipe or of a request
+    3.1.4    2026-12-08  fubu2k               SafeTree /cleanold: (SelfX_Device_FreeSpace.ps1): an entry held with an oplock counts as in use instead of
+                                              making the helper wait, and after 240 seconds the rest is kept for the next run
 */
 
 using System;

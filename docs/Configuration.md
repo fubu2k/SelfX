@@ -932,6 +932,10 @@ checks only the affected row again. The result of that check counts, not the exi
      folders. The Intune folders are skipped while `AgentExecutor.exe` or `msiexec.exe` runs or when
      something there changed during the last `ImeQuietMinutes`. This is a heuristic; Windows has no query
      for "no installation runs".
+     Users can write to `Windows\Temp`. An entry that another program holds is kept and does not stop the
+     deletion. The helper stops by itself after 240 seconds per folder and leaves the rest for the next run. In
+     rare cases a held file makes the deletion itself wait; the script then ends the helper after 300 seconds and
+     goes on with the next folder. SelfX then says that not everything worked, and the log names the folder.
 
   At the end SelfX shows the free space before and after. It can take up to an hour (DISM). It is never
   part of *Fix all problems*. On another system drive than `C:`, change `Name` of the remediation.

@@ -58,6 +58,9 @@ namespace SelfX
         const int CleanOldMinDays = 1;
         const int CleanOldMaxDays = 365;
         const int CleanOldMaxDepth = 64;
+        // Time after which the rest of the folder is kept for the next run. It is checked between two entries; it does not end a call that
+        // waits (see FILE_COMPLETE_IF_OPLOCKED).
+        const int CleanOldMaxSeconds = 240;
         // /cleanspool: the service that must be stopped, the two kinds of files of a waiting print job (data and description) and the
         // time after which the rest is left alone, so that the script can always start the service again within its own time limit.
         const string SpoolerServiceName = "Spooler";
@@ -82,10 +85,10 @@ namespace SelfX
         const uint FILE_SYNCHRONOUS_IO_NONALERT = 0x00000020;
         const uint FILE_OPEN_FOR_BACKUP_INTENT = 0x00004000;
         const uint FILE_OPEN_REPARSE_POINT_OPTION = 0x00200000;
-        // /cleanspool: the open of a job file that breaks an oplock of another handle returns at once instead of waiting for its holder.
+        // /cleanspool and /cleanold: the open of an entry that breaks an oplock of another handle returns at once instead of waiting for its holder.
         // The status is a success code with a valid handle; that handle is not used. This does not cover every oplock: with a
         // read-handle oplock the open succeeds and the deletion waits, and with an oplock on the folder its open can wait. The limit for
-        // these cases is the caller: SelfX_Printer_ClearQueue.ps1 ends the helper after 75 seconds.
+        // these cases is the caller: SelfX_Printer_ClearQueue.ps1 ends the helper after 75 seconds, SelfX_Device_FreeSpace.ps1 after 300.
         const uint FILE_COMPLETE_IF_OPLOCKED = 0x00000100;
         const int STATUS_OPLOCK_BREAK_IN_PROGRESS = 0x00000108;
         const int FileFullDirectoryInfo = 14;
@@ -529,6 +532,7 @@ namespace SelfX
             public int Removed;
             public int Kept;
             public long Bytes;
+            public readonly Stopwatch Watch = Stopwatch.StartNew();
         }
 
         // Newest of creation, write and change time (UTC): a file copied or renamed into the folder counts as new.
@@ -555,8 +559,9 @@ namespace SelfX
 
         // Deletes every entry below the (open) folder whose newest time is before the cutoff. A link is deleted itself and never
         // followed; a real folder is held open while its content is processed and is deleted afterwards when it is old and empty.
-        // An entry that is in use or denied is kept and counted: that is normal in Windows\Temp and not an error. folder is a handle
-        // of folderPath with FILE_LIST_DIRECTORY.
+        // An entry that is in use or denied is kept and counted: that is normal in Windows\Temp and not an error. An
+        // entry held with an oplock counts as in use, and after CleanOldMaxSeconds every further entry is kept: users can write to
+        // Windows\Temp and must not keep the only place for SYSTEM actions busy. folder is a handle of folderPath with FILE_LIST_DIRECTORY.
         static void CleanOld(SafeFileHandle folder, string folderPath, DateTime cutoff, int depth, OldResult result)
         {
             if (depth > CleanOldMaxDepth) { result.Kept++; return; }
@@ -565,10 +570,11 @@ namespace SelfX
             if (!ListChildren(folder, children, out listError)) { result.Kept++; return; }
             foreach (Entry entry in children)
             {
+                if (result.Watch.Elapsed.TotalSeconds >= CleanOldMaxSeconds) { result.Kept++; continue; }
                 string child;
                 bool listable, redirected;
                 int error;
-                using (SafeFileHandle handle = OpenChild(folder, folderPath, entry, DELETE | FILE_READ_ATTRIBUTES, out child, out listable, out redirected, out error))
+                using (SafeFileHandle handle = OpenChild(folder, folderPath, entry, DELETE | FILE_READ_ATTRIBUTES, out child, out listable, out redirected, out error, FILE_COMPLETE_IF_OPLOCKED))
                 {
                     if (redirected) { result.Kept++; continue; }
                     if (handle.IsInvalid)
@@ -692,8 +698,8 @@ namespace SelfX
         /// <summary>/cleanold:&lt;key&gt; /minage:&lt;days&gt;: deletes entries older than the given number of days below one fixed
         /// folder (CleanOldRoot). /cleanoldpath:&lt;absolute path&gt; does the same below any local folder for the tests and is
         /// refused when the process runs as SYSTEM, so the service account only ever cleans the fixed folders. A missing folder
-        /// is not an error. Prints SELFX-CLEANOLD-OK removed=&lt;n&gt; kept=&lt;n&gt; bytes=&lt;n&gt;. Exit 0 = done (entries in use are
-        /// kept), 1 = the folder is a link, lies behind a link or is not a folder, 2 = invalid arguments.</summary>
+        /// is not an error. Prints SELFX-CLEANOLD-OK removed=&lt;n&gt; kept=&lt;n&gt; bytes=&lt;n&gt;. Exit 0 = done (entries in use and
+        /// entries for which no time was left are kept), 1 = the folder is a link, lies behind a link or is not a folder, 2 = invalid arguments.</summary>
         public static int RunCleanOld(string key, string testPath, string minAge)
         {
             int days;

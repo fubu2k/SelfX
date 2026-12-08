@@ -18,6 +18,8 @@
        changed during the last ImeQuietMinutes. This is a heuristic (Windows offers no query for it); when in doubt the step is
        skipped.
     Thresholds: element DiskCleanup of Health_Config.xml (MinimumAgeDays 1-365, default 7; ImeQuietMinutes 1-1440, default 60).
+    The helper gets at most 300 seconds per folder; then it is ended and the step counts as failed (a user can hold a file in Windows\Temp
+    in a way that makes the deletion wait).
     An invalid value stops the script before anything is changed. Does not restart Windows, closes no program.
     Logs to ProgramData\SelfXService\Logs (SelfXLog.ps1): free space before and after, the result of every step.
     Exit 0 = all steps done or skipped on purpose; exit 1 = invalid settings or at least one step failed (the others still ran).
@@ -26,13 +28,14 @@
     Name    : SelfX_Device_FreeSpace.ps1
     Package : SelfX Service
     Context : System
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-27  fubu2k               Initial version (fixed arguments, fixed folders, handle-based deletion of old entries)
     3.1.1    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.1.2    2026-12-08  fubu2k               Time limit for the delete helper: a held file no longer keeps the action busy until its own time limit
 #>
 
 # Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
@@ -98,6 +101,34 @@ function ConvertFrom-SelfXCleanOldOutput {
 	return $null
 }
 
+# Limits of one run of the delete helper: it stops by itself after 240 seconds (CleanOldMaxSeconds in SafeTree.cs), unless a call waits
+# for a program that holds an entry; then it is ended after SelfXFreeSpaceHelperSeconds.
+$script:SelfXFreeSpaceHelperSeconds = 300
+$script:SelfXFreeSpaceOutputSeconds = 5
+
+# Runs the delete helper for one of its fixed folders, at most SelfXFreeSpaceHelperSeconds. Returns the exit code and the output lines;
+# throws TimeoutException when the helper was ended. Entries deleted until then stay deleted.
+function Invoke-SelfXCleanOldHelper {
+	param([Parameter(Mandatory = $true)][string]$Helper, [Parameter(Mandatory = $true)][string]$Root, [Parameter(Mandatory = $true)][int]$MinimumAgeDays)
+	$start = [Diagnostics.ProcessStartInfo]::new($Helper)
+	$start.UseShellExecute = $false
+	$start.CreateNoWindow = $true
+	$start.RedirectStandardOutput = $true
+	$start.ArgumentList.Add("/cleanold:$Root")
+	$start.ArgumentList.Add("/minage:$MinimumAgeDays")
+	$process = [Diagnostics.Process]::Start($start)
+	try {
+		$reader = $process.StandardOutput.ReadToEndAsync()
+		if (-not $process.WaitForExit($script:SelfXFreeSpaceHelperSeconds * 1000)) {
+			try { $process.Kill() } catch { Write-SelfXLog "The delete helper could not be ended ($($_.Exception.GetBaseException().GetType().Name))." Warning }
+			throw [TimeoutException]::new("The delete helper was ended after $($script:SelfXFreeSpaceHelperSeconds) seconds.")
+		}
+		$output = @()
+		if ($reader.Wait($script:SelfXFreeSpaceOutputSeconds * 1000)) { $output = @($reader.Result -split "`r?`n" | Where-Object { $_ }) }
+		return [pscustomobject]@{ ExitCode = $process.ExitCode; Output = $output }
+	} finally { $process.Dispose() }
+}
+
 function Get-SelfXSystemDriveFreeGB {
 	$drive = New-Object System.IO.DriveInfo ([IO.Path]::GetPathRoot([Environment]::SystemDirectory))
 	return [math]::Round($drive.AvailableFreeSpace / 1GB, 2)
@@ -138,15 +169,20 @@ if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) {
 	Write-SelfXLog 'Old files skipped: SelfXService.exe of the installation is missing.' Warning
 } else {
 	foreach ($root in $roots) {
-		$output = @(& $helper "/cleanold:$root" "/minage:$($settings.MinimumAgeDays)" 2>&1)
-		$code = $LASTEXITCODE
-		$result = ConvertFrom-SelfXCleanOldOutput -Lines $output
-		if ($code -eq 0 -and $result) {
-			Write-SelfXLog ("{0}: {1} old item(s) removed ({2:N1} MB), {3} in use or kept." -f $root, $result.Removed, ($result.Bytes / 1MB), $result.Kept)
+		try { $run = Invoke-SelfXCleanOldHelper -Helper $helper -Root $root -MinimumAgeDays $settings.MinimumAgeDays }
+		catch {
+			# The other folders are cleaned nevertheless.
+			$failed++
+			Write-SelfXLog "${root}: $($_.Exception.GetBaseException().Message)" Warning
+			continue
+		}
+		$result = ConvertFrom-SelfXCleanOldOutput -Lines $run.Output
+		if ($run.ExitCode -eq 0 -and $result) {
+			Write-SelfXLog ("{0}: {1} old item(s) removed ({2:N1} MB), {3} kept (in use or no time left)." -f $root, $result.Removed, ($result.Bytes / 1MB), $result.Kept)
 		} else {
 			$failed++
-			$reason = @($output | ForEach-Object { "$_" } | Where-Object { $_ -like 'SELFX-CLEANOLD-ERROR*' }) | Select-Object -First 1
-			Write-SelfXLog "${root}: the delete helper ended with exit code $code. $reason" Warning
+			$reason = @($run.Output | ForEach-Object { "$_" } | Where-Object { $_ -like 'SELFX-CLEANOLD-ERROR*' }) | Select-Object -First 1
+			Write-SelfXLog "${root}: the delete helper ended with exit code $($run.ExitCode). $reason" Warning
 		}
 	}
 }

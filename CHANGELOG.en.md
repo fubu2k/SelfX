@@ -70,6 +70,15 @@ workflow checks that tag and `Version.txt` match.
   with simulated services. Not tried on a device: real stuck print jobs, a disabled print service, a second signed-in user, a
   print service that does not stop.
 
+### Free up space
+
+- Fixed: a program that held a file in `Windows\Temp` in a certain way (oplock) could keep *Free up space* waiting until its time limit of
+  one hour. During that time no other System action could run. Such a file is now left alone.
+- The deletion of old files has a time limit for each folder: after 240 seconds the rest is left for the next run. If the deletion itself
+  waits for another program, it is ended after 300 seconds, and the next folder follows.
+- Tested with `Test-SafeDelete.ps1` (held files and folders in a temporary folder) and `Test-Scripts.ps1`. Not tried on a device: the whole
+  action with a held file in `Windows\Temp`.
+
 ### Own texts of the company
 
 - An own text file of the company (`Texts\<culture>.xml`) may now have 512 KB instead of 256 KB, because two delivered language files come close
