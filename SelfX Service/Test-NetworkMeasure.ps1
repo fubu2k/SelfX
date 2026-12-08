@@ -19,7 +19,7 @@
     3.1.0    2026-11-27  fubu2k               Connection check: Group and Kind, 12 targets, group rows, verdict table, HostNames, Microsoft switch, order, time limit
     3.1.1    2026-12-07  fubu2k               F5: network drives (none, connected, remembered, not reachable, other providers), optional stage TCP 445, placeholders for the ticket, off
     3.1.2    2026-12-07  fubu2k               F5 review: WebDAV with DavWWWRoot, DFS path of the own domain, rest of the time limit, cache after a setting was switched off,
-                                              state of a drive that is not connected
+                                              state of a drive that is not connected, SSHFS-Win
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -393,7 +393,7 @@ finally { $listener.Stop() }
 # The server of a path that may be contacted: DNS and NetBIOS names and IPv4 addresses, nothing else.
 foreach ($case in @(
 	@('\\fs01\data', 'fs01'), @('\\FS_01\data$', 'FS_01'), @('\\files.example.org\home\a b', 'files.example.org'), @('\\10.1.2.3\x', '10.1.2.3'), @('\\fs01', 'fs01'),
-	@('\\dav.example.org@SSL\DavWWWRoot', ''), @('\\dav@8080\x', ''), @('\\dav.example.org\DavWWWRoot\docs', ''), @('\\dav\davwwwroot', ''), @('\\fs01\DavWWWRootX', 'fs01'), @('\\fs01\data\DavWWWRoot', 'fs01'), @('\\tsclient\C', ''), @('\\TSCLIENT\C', ''), @('\\Client\C$', ''), @('\\vmware-host\Shared Folders', ''), @('\\VBOXSVR\x', ''),
+	@('\\dav.example.org@SSL\DavWWWRoot', ''), @('\\dav@8080\x', ''), @('\\dav.example.org\DavWWWRoot\docs', ''), @('\\dav\davwwwroot', ''), @('\\fs01\DavWWWRootX', 'fs01'), @('\\fs01\data\DavWWWRoot', 'fs01'), @('\\tsclient\C', ''), @('\\TSCLIENT\C', ''), @('\\Client\C$', ''), @('\\vmware-host\Shared Folders', ''), @('\\VBOXSVR\x', ''), @('\\sshfs\bob@fs09\data', ''), @('\\SSHFS.KR\bob@fs09', ''),
 	@('\\wsl.localhost\Ubuntu', ''), @('\\wsl$\Ubuntu', ''), @('\\?\C:\x', ''), @('\\.\pipe\x', ''), @('\\1234\x', ''), @('\\0x7f.1\x', ''), @('\\300.1.2.3.4\x', '300.1.2.3.4'), @('\\::1\x', ''), @('\\fs01:445\x', ''), @('\\a b\x', ''),
 	@("\\fs01`n\x", ''), @('\\_fs\x', ''), @('C:\data', ''), @('//fs01/data', ''), @('https://fs01/data', ''), @('', ''), @($null, '')
 )) { Assert-Equal (Get-SelfXDriveServer $case[0]) $case[1] "drive server: '$($case[0])'" }
@@ -442,6 +442,13 @@ foreach ($case in @(
 	Assert-Equal (@($drives | ForEach-Object { $_.Server }) -join ',') 'fs01,FS01,FS02.example.org,' 'drives: the drive of the remote session has no server to check'
 	$dav = @([pscustomobject]@{ Path = '\\intranet01@SSL\DavWWWRoot' }, [pscustomobject]@{ Path = '' })
 	Assert-Equal (@(Get-SelfXDriveHostNames (@($drives) + $dav)) -join ',') 'fs01,FS01,FS02.example.org,intranet01' 'drives: names for the text for Copilot Chat, also of WebDAV, not of the remote session'
+	# SSHFS-Win: the first part is a fixed word, account and server are in the second part. An @ further behind is treated the same way.
+	$script:remoteNames = @{ 'H:' = '\\sshfs\bob@fs09.example.org!2222\data'; 'P:' = '\\sshfs.kr\CONTOSO+ann=bob@fs08'; 'T:' = '\\fs01\x\bob@fs07' }; $script:rememberedDrives = @()
+	$ssh = @(Get-SelfXNetworkDrives -Paths)
+	Assert-Equal (Get-SelfXNetworkDrivePathText $ssh -Masked) 'H:; P:; T:' 'drives: SSHFS-Win and a path with @ show only the letter in the ticket'
+	Assert-Equal (@($ssh | ForEach-Object { $_.Server }) -join ',') ',,fs01' 'drives: SSHFS-Win has no server to check'
+	Assert-Equal (@(Get-SelfXDriveHostNames $ssh) -join ',') 'fs09.example.org,fs08,fs01' 'drives: SSHFS-Win, the real servers for the text for Copilot Chat'
+	Assert-Equal @(Get-SelfXDriveHostNames @([pscustomobject]@{ Path = '\\sshfs' })).Count 0 'drives: SSHFS-Win without a second part gives no name'
 	$script:remoteNames = @{ 'P:' = "\\fs01\a`r`nb"; 'H:' = 'C:\local'; 'T:' = '\\fs01\' + ('x' * 300) }; $script:rememberedDrives = @()
 	Assert-Equal (Get-SelfXNetworkDrivePathText @(Get-SelfXNetworkDrives -Paths)) 'H:; P:; T:' 'drives: a path with control characters, a local path and a very long path are not shown, the letter stays'
 

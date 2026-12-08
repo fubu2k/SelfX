@@ -1187,7 +1187,8 @@ dieser Verbindungen (eine zustandsbehaftete Firewall macht das von selbst). Besc
 TCP 445 nie ins Internet. Die Namensabfrage braucht wie bisher DNS (Port 53) zu deinen DNS-Servern.
 
 **Ticket und Copilot Chat:** Das Ticket nennt die Server nur als `<server 1>`, `<server 2>`; derselbe Server hat dieselbe
-Nummer. Der Name der Freigabe bleibt. Der Text für Copilot Chat enthält weder die Netzlaufwerke noch das Ergebnis der
+Nummer. Der Name der Freigabe bleibt. Enthält der Rest des Pfads ein `@`, und bei Laufwerken von SSHFS-Win
+(`\\sshfs\benutzer@server`), zeigt das Ticket nur den Buchstaben. Der Text für Copilot Chat enthält weder die Netzlaufwerke noch das Ergebnis der
 Prüfung. Schreibt der Nutzer den Namen eines dieser Server in die Beschreibung, wird auch daraus `<server 1>`.
 Eine Ausnahme: Heißt ein Server wie ein Alltagswort (zum Beispiel `mail`, `office` oder `backup`), bleibt das einzelne Wort in der
 Beschreibung stehen; `\\mail`, `mail.example.org` und `mail:445` werden ersetzt. Die Wörter sind eine feste Liste in `CopilotPrompt.ps1`. *Kopieren*
@@ -1205,7 +1206,7 @@ der Prüfung gar keine Namen. Im Ticket nicht ersetzt werden Texte, die der Nutz
   nicht den dahinter.
 - Ein WebDAV-Laufwerk erkennt SelfX am `@` im Servernamen (`\\server@SSL\...`) oder am Ordner `DavWWWRoot`. Ein
   WebDAV-Laufwerk ohne beides sieht aus wie ein Dateiserver und wird auf TCP 445 geprüft.
-- Laufwerke von WebDAV, Remotedesktop, Citrix, VMware, VirtualBox und WSL stehen in der Liste, werden aber nicht geprüft.
+- Laufwerke von WebDAV, Remotedesktop, Citrix, VMware, VirtualBox, WSL und SSHFS-Win stehen in der Liste, werden aber nicht geprüft.
   Ein Server, der SMB nur über QUIC oder auf einem anderen Port anbietet, erscheint als nicht erreichbar.
 - Windows führt die Laufwerke je Anmeldesitzung. Wird SelfX als Administrator gestartet, können Laufwerke der normalen
   Sitzung fehlen. SelfX zeigt dann kein *nicht verbunden*, weil es falsch sein könnte.

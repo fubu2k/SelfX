@@ -72,6 +72,7 @@
                                               the stage of the drives keeps the time limit of the whole run (Get-SelfXProbeTimeout)
                                               Read-SelfXSystemInfoCache drops cached rows with a server name when their setting is off now
                                               a drive that is not connected is marked in the row "Network drives" (not when SelfX runs elevated)
+                                              SSHFS-Win drives (\\sshfs\user@server): never contacted, only the letter in the ticket, server known to the Copilot filter
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -246,8 +247,10 @@ $Script:SelfXSmbPort = 445
 # At most this many different file servers are contacted in one run; the drives of further servers are shown as not measured.
 $Script:SelfXMaxDriveServers = 8
 # First part of the path of drives that other programs of this device or of the remote session provide (Remote Desktop, Citrix, VMware,
-# VirtualBox, WSL). They are no file servers in the network and are never contacted.
-$Script:SelfXLocalDriveHosts = @('tsclient', 'client', 'vmware-host', 'vboxsvr', 'vboxsrv', 'wsl.localhost', 'wsl$')
+# VirtualBox, WSL, SSHFS-Win). They are no file servers in the network and are never contacted.
+# SSHFS-Win: \\sshfs\[local user=]user@server[!port]\path, the real server is in the second part.
+$Script:SelfXSshDriveHosts = @('sshfs', 'sshfs.r', 'sshfs.k', 'sshfs.kr')
+$Script:SelfXLocalDriveHosts = @('tsclient', 'client', 'vmware-host', 'vboxsvr', 'vboxsrv', 'wsl.localhost', 'wsl$') + $Script:SelfXSshDriveHosts
 
 function Get-SelfXDriveList {
 	# Letter (H:) and Network (is it a network drive) of every drive of the logon session.
@@ -303,6 +306,7 @@ function Get-SelfXNetworkDrives {
 	# path starts with the own domain: the name leads to a domain controller, the file server behind it is not known), Disconnected
 	# (Windows says so, or the letter is only remembered; never when SelfX runs elevated), MaskedPath
 	# and MaskedServer with <server n> instead of the first part of the path. The same server has the same number in one collection.
+	# MaskedPath is '' when the rest of the path can name a server or an account (SSHFS-Win, or an @ after the first part).
 	param([switch]$Paths)
 	$session = @(Invoke-SelfXSafe { Get-SelfXDriveList } | Where-Object { $_ })
 	$remembered = @{}
@@ -332,7 +336,8 @@ function Get-SelfXNetworkDrives {
 			$key = $first.ToLowerInvariant()
 			if (-not $numbers.ContainsKey($key)) { $numbers[$key] = $numbers.Count + 1 }
 			$maskedServer = '<server {0}>' -f $numbers[$key]
-			$maskedPath = '\\' + $maskedServer + $path.Substring(2 + $first.Length)
+			$rest = $path.Substring(2 + $first.Length)
+			if ($Script:SelfXSshDriveHosts -notcontains $first -and -not $rest.Contains('@')) { $maskedPath = '\\' + $maskedServer + $rest }
 		}
 		$server = Get-SelfXDriveServer $path
 		[pscustomobject]@{ Letter = $letter; Path = $path; Server = $server; Dfs = [bool]($server -and $domains -contains $server); Disconnected = [bool]$disconnected; MaskedPath = $maskedPath; MaskedServer = $maskedServer }
@@ -341,9 +346,13 @@ function Get-SelfXNetworkDrives {
 
 function Get-SelfXDriveHostNames {
 	# The server names of the drives for the replacement in the text for Copilot Chat: also servers that are never contacted (WebDAV,
-	# "server@SSL" without the part after @), but not the fixed names of local programs.
+	# "server@SSL" without the part after @; SSHFS-Win, the server in the second part), but not the fixed names of local programs.
 	param([object[]]$Drives = @())
-	return @($Drives | Where-Object { $_ -and $_.Path } | ForEach-Object { ($_.Path.Substring(2).Split('\')[0]) -replace '@.*\z', '' } |
+	return @($Drives | Where-Object { $_ -and $_.Path } | ForEach-Object {
+		$parts = $_.Path.Substring(2).Split('\')
+		if ($Script:SelfXSshDriveHosts -contains $parts[0]) { "$($parts[1])" -replace '\A.*@', '' -replace '!.*\z', '' }
+		else { $parts[0] -replace '@.*\z', '' }
+	} |
 		Where-Object { $_.Length -ge 2 -and $Script:SelfXLocalDriveHosts -notcontains $_ } | Select-Object -Unique)
 }
 

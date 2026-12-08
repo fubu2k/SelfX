@@ -41,7 +41,8 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Die Stufe spricht WebDAV-Laufwerke (`@` im Servernamen oder Ordner `DavWWWRoot`) und Pfade der eigenen Domäne (DFS) nie an. Einen
   DFS-Pfad zeigt sie als *nicht geprüft*, nicht als Fehler. Sie hält das Zeitlimit des ganzen Laufs ein.
 - Gespeicherte Zeilen mit Servernamen erscheinen nicht mehr, wenn ihre Einstellung ausgeschaltet wurde.
-- Das Ticket nennt diese Server nur als `<server 1>`, `<server 2>`. Der Text für Copilot Chat enthält keine Netzlaufwerke; der Name eines
+- Das Ticket nennt diese Server nur als `<server 1>`, `<server 2>`. Bei Laufwerken von SSHFS-Win und Pfaden mit einem `@` hinter dem
+  Server zeigt es nur den Buchstaben. SSHFS-Win-Laufwerke spricht SelfX nie an. Der Text für Copilot Chat enthält keine Netzlaufwerke; der Name eines
   dieser Server in der Beschreibung wird zu `<server n>`. Ein Alltagswort wie `mail` bleibt stehen, wenn ein Server so heißt. Auf einem Terminalserver gibt es Pfade und Prüfung nur für Administratoren mit
   erhöhten Rechten.
 - `SelfXNative.dll` hat einen weiteren Aufruf, `GetDriveRemoteName` (`WNetGetConnectionW`): Er liest Zustand und Pfad eines
@@ -50,7 +51,7 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Getestet mit `Test-NetworkMeasure.ps1`, `Test-HealthStatus.ps1`, `Test-CopilotPrompt.ps1`, `Test-GuidedRun.ps1`, `Test-NativeLoad.ps1` und
   `Test-LanguageFiles.ps1`. Nicht auf einem Gerät probiert: Laufwerke aus einer Gruppenrichtlinie, ein echter Dateiserver in einer Domäne
   und über ein VPN, ein DFS-Pfad mit laufendem und ausgeschaltetem Zielserver, die neue Stufe mit Narrator und bei 200 % Textgröße, ein
-  Terminalserver. Ebenfalls nicht probiert: ob Windows selbst das Netz nutzt, wenn SelfX Liste und Pfade der Laufwerke liest (verbunden,
+  Terminalserver, ein Laufwerk von SSHFS-Win. Ebenfalls nicht probiert: ob Windows selbst das Netz nutzt, wenn SelfX Liste und Pfade der Laufwerke liest (verbunden,
   getrennt, WebDAV mit dem Dienst WebClient); ein Netzwerk-Mitschnitt gehört zu den manuellen Tests.
 
 ### Richtlinien und Paket-Assistent

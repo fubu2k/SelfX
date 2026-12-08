@@ -1138,7 +1138,8 @@ these connections (a stateful firewall does that by itself). Limit the rule to t
 internet. Name lookup needs DNS (port 53) to your DNS servers, as before.
 
 **Ticket and Copilot Chat:** the ticket names the servers only as `<server 1>`, `<server 2>`; the same server has the same
-number. The name of the share stays. The text for Copilot Chat contains neither the network drives nor the result of the
+number. The name of the share stays. When the rest of the path contains an `@`, and for drives of SSHFS-Win
+(`\\sshfs\user@server`), the ticket shows only the letter. The text for Copilot Chat contains neither the network drives nor the result of the
 check. When the user writes the name of one of these servers in the description, it becomes `<server 1>` as well.
 One exception: when a server is named like an everyday word (for example `mail`, `office` or `backup`), the plain word stays in the
 description; `\\mail`, `mail.example.org` and `mail:445` are replaced. The words are a fixed list in `CopilotPrompt.ps1`. *Copy*
@@ -1155,7 +1156,7 @@ no names at all. Not replaced in the ticket: text that the user writes, and targ
   these two names are not recognised: there the check reaches the server of the name, not the one behind it.
 - A WebDAV drive is recognised by `@` in the server name (`\\server@SSL\...`) or by the folder `DavWWWRoot`. A WebDAV drive
   without both looks like a file server and is checked on TCP 445.
-- Drives of WebDAV, Remote Desktop, Citrix, VMware, VirtualBox and WSL are listed but not checked. A server that offers
+- Drives of WebDAV, Remote Desktop, Citrix, VMware, VirtualBox, WSL and SSHFS-Win are listed but not checked. A server that offers
   SMB only over QUIC or on another port is shown as not reachable.
 - Windows keeps the drives per sign-in session. When SelfX is started as administrator, drives of the normal session can
   be missing. SelfX then shows no *not connected*, because it could be wrong.

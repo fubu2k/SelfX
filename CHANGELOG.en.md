@@ -39,7 +39,8 @@ workflow checks that tag and `Version.txt` match.
 - The stage never contacts WebDAV drives (`@` in the server name or the folder `DavWWWRoot`) and paths of the own domain (DFS). It
   shows a DFS path as *not checked*, not as a failure. It keeps the time limit of the whole run.
 - Stored rows with server names are no longer shown after their setting was switched off.
-- The ticket names these servers only as `<server 1>`, `<server 2>`. The text for Copilot Chat contains no network drives; a name of one
+- The ticket names these servers only as `<server 1>`, `<server 2>`. For drives of SSHFS-Win and paths with an `@` behind the server it
+  shows only the letter. SSHFS-Win drives are never contacted. The text for Copilot Chat contains no network drives; a name of one
   of these servers in the description becomes `<server n>`. An everyday word such as `mail` stays when a server has that name. On a terminal server the paths and the check are only for elevated
   administrators.
 - `SelfXNative.dll` has one more call, `GetDriveRemoteName` (`WNetGetConnectionW`): it reads the state and the path of a
@@ -47,7 +48,7 @@ workflow checks that tag and `Version.txt` match.
   `Test-SafeDelete.ps1` and `Test-InstallBinaries.ps1`.
 - Tested with `Test-NetworkMeasure.ps1`, `Test-HealthStatus.ps1`, `Test-CopilotPrompt.ps1`, `Test-GuidedRun.ps1`, `Test-NativeLoad.ps1` and
   `Test-LanguageFiles.ps1`. Not tried on a device: drives of a group policy, a real file server in a domain and through a VPN, a DFS
-  path with the file server behind it on and off, the new stage with Narrator and at 200 % text size, a terminal server. Also not tried:
+  path with the file server behind it on and off, the new stage with Narrator and at 200 % text size, a terminal server, a drive of SSHFS-Win. Also not tried:
   whether Windows itself uses the network when SelfX reads the list and the paths of the drives (connected, not connected, WebDAV with
   the service WebClient); a network capture is part of the manual tests.
 
