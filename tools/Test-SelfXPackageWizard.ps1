@@ -17,7 +17,8 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.47.0
+    Version : 1.47.1
+    History : 1.47.1 (2026-12-08, fubu2k) Folder Program Files\SelfXService in the guide
     History : 1.47.0 (2026-12-07, fubu2k) F5: questions NetworkDrives and NetworkDrivePaths (off by default, on, missing in an answer file, NetworkDrives without the measurement)
     History : 1.46.0 (2026-12-07, fubu2k) F3: question SupportAgent (agent ID, the rule of Test-SelfXAgentId, only for Windows11); an empty SupportTeams in an answer file is skipped, a value is refused with its reason, without the value
     History : 1.45.0 (2026-12-06, fubu2k) F4/F55: New-SelfXPrivateFolder (protected rights from the first moment, an existing path is refused), Test-SelfXPrivateTree (private tree, a Users write rule on a file, a junction below it), Remove-SelfXTreeNoLink (a junction below the tree is removed and its target stays, a read-only file, a missing folder, a file, a relative path) and Remove-WizardFolder (a tree that Users may change stays, a warning names it); the wizard creates the work folder private and has no Remove-Item -Recurse (static)

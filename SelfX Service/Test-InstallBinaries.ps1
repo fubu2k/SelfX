@@ -229,7 +229,12 @@ foreach ($step in @('Copy-SelfXPayload -PackageFolder $PackageFolder -InstallFol
 	Assert-Equal ($found -gt $position) $true "R3: Invoke-SelfXPayloadExchange runs '$step' after the step before it"
 	if ($found -gt $position) { $position = $found }
 }
-Assert-Equal ($installText.Contains('StopProcesses = { $script:SelfXProcessesStopped = $true; Stop-SelfXInstallProcess -InstallFolder $InstallFolder }')) $true 'Install.ps1 ends every SelfX process in the step StopProcesses of the exchange'
+Assert-Equal ($installText -match 'StopProcesses = \{\s+\$script:SelfXProcessesStopped = \$true\s+Stop-SelfXInstallProcess -InstallFolder \$InstallFolder\s') $true 'Install.ps1 ends every SelfX process in the step StopProcesses of the exchange'
+Assert-Equal ($installText.Contains("ForEach(`$Part in @('App', 'Config', 'System')) { Stop-SelfXInstallProcess -InstallFolder (Join-Path `$FormerInstallFolder `$Part) }")) $true 'Move: of the former folder only processes below App, Config and System are ended'
+$formerLayoutAt = $installText.IndexOf('$Saved.Layout = Get-SelfXFormerLayout -FormerFolder $FormerInstallFolder')
+$mainExchangeAt = $installText.IndexOf('$InstalledFiles = Invoke-SelfXPayloadExchange')
+$formerRemoveAt = $installText.IndexOf('(Remove-SelfXFormerInstallation -Folder $FormerInstallFolder -DataFolder $FormerDataFolder')
+Assert-Equal (($formerLayoutAt -gt 0) -and ($formerLayoutAt -lt $mainExchangeAt) -and ($formerRemoveAt -gt $mainExchangeAt)) $true 'Move: the former layout is stored before the exchange, the former files are removed only after it'
 $selectDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Select-SelfXProcess' }, $true)
 Assert-Equal ($null -ne $selectDefinition) $true 'Install.ps1 defines Select-SelfXProcess'
 . ([scriptblock]::Create($selectDefinition.Extent.Text))
@@ -1904,7 +1909,7 @@ else {
 	# Invoke-SelfXPayloadExchange itself never uses a work folder that is there (Restore-SelfXInterruptedUpdate must run first).
 	New-Device
 	New-Item -ItemType Directory -Path $work.Stage | Out-Null
-	Assert-Equal ((Invoke-Update) -like "refused: The work folder '*SelfXService.UpdateStage' is left over*") $true 'R3: a left-over stage folder is never used by the exchange'
+	Assert-Equal ((Invoke-Update) -like "refused: The work folder '*SelfX.UpdateStage' is left over*") $true 'R3: a left-over stage folder is never used by the exchange'
 	Assert-Equal (Get-DeviceVersion) '3.0.9' 'R3: left-over stage folder: nothing changed'
 	# A folder that is not protected (inherited rights, as a user or a script could leave it) is not safe; a protected one is.
 	Remove-Item -LiteralPath $work.Stage -Recurse -Force
@@ -2091,7 +2096,7 @@ else {
 	$script:lockedNew = $null
 	try { $locked = try { $n = Invoke-SelfXPayloadExchange -PackageFolder $layoutPackage -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $stepsLock -Saved $savedOld -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 6>$null 3>$null; "installed $n" } catch { $_.Exception.Message } }
 	finally { if ($script:lockedNew) { $script:lockedNew.Dispose() }; $script:fail = '' }
-	Assert-Equal ($locked -like "*the version of before is kept in '*SelfXService.UpdateOld'*") $true "R3-R1: a way back stopped in phase 1 says where the version of before is ($locked)"
+	Assert-Equal ($locked -like "*the version of before is kept in '*SelfX.UpdateOld'*") $true "R3-R1: a way back stopped in phase 1 says where the version of before is ($locked)"
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $work.Old 'SelfX.Update.json')) $true 'R3-R1: phase 1 not finished: SelfX.Update.json stays'
 	Assert-Equal (Test-Path -LiteralPath $work.Stage) $true 'R3-R1: phase 1 not finished: Stage stays for the next run'
 	$script:x.Clear()

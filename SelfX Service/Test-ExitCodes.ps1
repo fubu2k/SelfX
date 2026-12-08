@@ -21,7 +21,7 @@
     Name    : Test-ExitCodes.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.4
+    Version : 3.1.5
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -38,6 +38,7 @@
                                               the lock goes with the first run, a file left at the name is replaced, a folder or a junction at the name
                                               throws and is not followed; the protected DACL; the call stands after the administrator check and before
                                               -ConfigOnly and exits with the retry code
+    3.1.5    2026-12-08  fubu2k               The lock of the former folder (until 3.1.2) is held too
 #>
 
 $ErrorActionPreference = 'Stop'
