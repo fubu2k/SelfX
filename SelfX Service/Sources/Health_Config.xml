@@ -32,6 +32,7 @@
   Version 3.1.4 | 2026-12-04 | fubu2k         | R6b-R6: StartDelaySeconds is the earliest time of the first check; it is due one interval after the last
                                                 result (comment only, the behaviour is unchanged).
   Version 3.1.5 | 2026-12-04 | fubu2k         | The interval counts from the last full check; a single check of a user no longer delays it (comment).
+  Version 3.1.6 | 2026-12-08 | fubu2k         | Inventory file in ProgramData\SelfXService (comment only).
   -->
 <HealthConfig>
   <!-- Background checks: the service runs all checks regularly and keeps the result for SelfX and the tray icon.

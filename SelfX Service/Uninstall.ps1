@@ -385,11 +385,11 @@ function Test-SelfXFormerProgram {
 	return (Test-Path -LiteralPath (Join-Path $Folder 'App\SelfXService.exe') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $Folder 'App\SelfX.Code.json') -PathType Leaf)
 }
 
-function Test-SelfXFormerData {
-	# Same text in Install.ps1 and Uninstall.ps1. Until 3.1.2 the data was in ProgramData\SelfX. $true only when DataFolder is a plain folder with
-	# the rights that the installation gave it: owner SYSTEM or Administrators, not inherited, and no allow rule for anybody else. Another account
-	# can then neither change nor replace it (users may create entries in ProgramData, but not delete or rename those of others). A folder
-	# with other rights is not ours and is left alone; so is one whose rights cannot be read. TrustedSids is a parameter for the tests only.
+function Test-SelfXPrivateData {
+	# Same text in Install.ps1 and Uninstall.ps1. $true only when DataFolder (ProgramData\SelfXService, until 3.1.2 ProgramData\SelfX) is a plain folder
+	# with the rights that the installation gives it: owner SYSTEM or Administrators, not inherited, and no allow rule for anybody else. Another
+	# account can then neither change nor replace it (users may create entries in ProgramData, but not delete or rename those of others). A
+	# folder with other rights is not ours and is left alone; so is one whose rights cannot be read. TrustedSids is a parameter for the tests only.
 	param([Parameter(Mandatory = $true)][string]$DataFolder, [string[]]$TrustedSids = @('S-1-5-18', 'S-1-5-32-544'))
 	Try
 	{
@@ -409,12 +409,15 @@ function Test-SelfXFormerData {
 
 function Remove-SelfXFormerInstallation {
 	# Same text in Install.ps1 and Uninstall.ps1. Removes what a version up to 3.1.2 left in its former folders, and nothing else:
-	#   DataFolder (only with the rights of SelfX, Test-SelfXFormerData): the entries of DataNames. The folder itself stays protected.
+	#   DataFolder (only with the rights of SelfX, Test-SelfXPrivateData): the entries of DataNames. The folder itself stays protected.
 	#   Next to Folder: the work folders of an interrupted update or configuration update (fixed names).
-	#   Folder (only with the program of SelfX, Test-SelfXFormerProgram): Config, System and at last App, each only with its own list. App proves
-	#   that the rest is ours, so it goes last and in one rename; a run that stops before that is repeated by the next one. Folder itself is removed
-	#   only when it is empty: files of another program stay where they are.
-	# Delete is called with one path, does not follow links and throws when the path is still there. A failure is a line, never an error.
+	#   Folder (only with the program of SelfX, Test-SelfXFormerProgram): Config, System and at last App, each only with its own list. Each one is
+	#   first renamed to a work folder in one step and then deleted: while a file in it is open the rename fails and the folder stays complete
+	#   with its list, and a rest of a started delete has a name that the next run removes. App proves that the rest is ours, so it goes last.
+	#   Folder itself is removed only when it is empty: files of another program stay where they are.
+	# DataOnly: only DataFolder (the install folder is the former folder itself). One entry that is in use does not stop the others.
+	# Delete is called with one path, does not follow links and throws when the path is still there. A failure is a line, never an error; the
+	# caller checks what is left (Test-SelfXFormerLeft in Uninstall.ps1).
 	param(
 		[Parameter(Mandatory = $true)][string]$Folder,
 		[Parameter(Mandatory = $true)][string]$DataFolder,
@@ -422,40 +425,55 @@ function Remove-SelfXFormerInstallation {
 		[string[]]$DataNames = @('Reports', 'Cache', 'Inventory'),
 		[string[]]$TrustedSids = @('S-1-5-18', 'S-1-5-32-544'),
 		[int]$Attempts = 10,
-		[int]$DelaySeconds = 2
+		[int]$DelaySeconds = 2,
+		[switch]$DataOnly
 	)
+	If(Test-SelfXPrivateData -DataFolder $DataFolder -TrustedSids $TrustedSids)
+	{
+		ForEach($Name in $DataNames)
+		{
+			$Path = Join-Path $DataFolder $Name
+			If(-not (Test-Path -LiteralPath $Path)) { continue }
+			Try { $null = & $Delete $Path; "Former data folder removed: $Path." }
+			Catch { "The former data folder could not be removed completely: $($_.Exception.Message)" }
+		}
+	}
+	If($DataOnly) { return }
+	ForEach($Suffix in @('.ConfigStage', '.ConfigOld', '.ConfigStage.Failed', '.SystemConfigStage', '.SystemConfigOld', '.SystemConfigStage.Failed', '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed'))
+	{
+		If(-not (Test-Path -LiteralPath ($Folder + $Suffix))) { continue }
+		Try { $null = & $Delete ($Folder + $Suffix); "Former work folder removed: $Folder$Suffix." }
+		Catch { "The former work folder could not be removed completely: $($_.Exception.Message)" }
+	}
+	If(-not (Test-SelfXFormerProgram -Folder $Folder)) { return }
 	Try
 	{
-		If(Test-SelfXFormerData -DataFolder $DataFolder -TrustedSids $TrustedSids)
-		{
-			ForEach($Name in $DataNames)
-			{
-				$Path = Join-Path $DataFolder $Name
-				If(Test-Path -LiteralPath $Path) { $null = & $Delete $Path; "Former data folder removed: $Path." }
-			}
-		}
-		ForEach($Suffix in @('.ConfigStage', '.ConfigOld', '.ConfigStage.Failed', '.SystemConfigStage', '.SystemConfigOld', '.SystemConfigStage.Failed', '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed'))
-		{
-			If(Test-Path -LiteralPath ($Folder + $Suffix)) { $null = & $Delete ($Folder + $Suffix); "Former work folder removed: $Folder$Suffix." }
-		}
-		If(-not (Test-SelfXFormerProgram -Folder $Folder)) { return }
-		ForEach($Part in @(@('Config', 'SelfX.Config.json'), @('System', 'App\SelfX.Code.json')))
+		ForEach($Part in @(@('Config', 'SelfX.Config.json', '.ConfigOld'), @('System', 'App\SelfX.Code.json', '.SystemConfigOld'), @('App', 'SelfX.Code.json', '.UpdateFailed')))
 		{
 			$Path = Join-Path $Folder $Part[0]
 			$Item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
 			If(($null -eq $Item) -or -not $Item.PSIsContainer -or ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
-			If(Test-Path -LiteralPath (Join-Path $Path $Part[1]) -PathType Leaf) { $null = & $Delete $Path }
+			If(-not (Test-Path -LiteralPath (Join-Path $Path $Part[1]) -PathType Leaf)) { continue }
+			For($Attempt = 1; $true; $Attempt++)
+			{
+				Try { [IO.Directory]::Move($Path, ($Folder + $Part[2])); break }
+				Catch { If($Attempt -ge $Attempts) { throw }; Start-Sleep -Seconds $DelaySeconds }
+			}
+			$null = & $Delete ($Folder + $Part[2])
 		}
-		For($Attempt = 1; $true; $Attempt++)
-		{
-			Try { [IO.Directory]::Move((Join-Path $Folder 'App'), ($Folder + '.UpdateFailed')); break }
-			Catch { If($Attempt -ge $Attempts) { throw }; Start-Sleep -Seconds $DelaySeconds }
-		}
-		$null = & $Delete ($Folder + '.UpdateFailed')
 		If(@(Get-ChildItem -LiteralPath $Folder -Force | Select-Object -First 1).Count -eq 0) { [IO.Directory]::Delete($Folder, $false); "Former install folder removed: $Folder." }
 		Else { "Former program of SelfX removed from $Folder; other files in that folder were kept." }
 	}
-	Catch { "The former folders of SelfX could not be removed completely: $($_.Exception.Message)" }
+	Catch { "The former program of SelfX could not be removed completely: $($_.Exception.Message)" }
+}
+
+function Test-SelfXFormerLeft {
+	# Is a part of the former program still there after Remove-SelfXFormerInstallation (a file in use)? Then the uninstallation is not complete.
+	# Files of another program in that folder do not count. Only reads.
+	param([Parameter(Mandatory = $true)][string]$Folder)
+	If(Test-SelfXFormerProgram -Folder $Folder) { return $true }
+	ForEach($Suffix in @('.ConfigOld', '.SystemConfigOld', '.UpdateFailed')) { If(Test-Path -LiteralPath ($Folder + $Suffix)) { return $true } }
+	return $false
 }
 
 function Import-SelfXSecurityModule {
@@ -881,18 +899,16 @@ If($RemoveLogs)
 # The folders until 3.1.2, while a delete helper still exists. Only what is proven to be of SelfX; other files there stay. When the helper is
 # the program of the former folder itself, it cannot delete its own folder: that one, already renamed and writable only for administrators
 # (Program Files), is deleted like the install folder below.
-If($RemoveFormer)
-{
-	$FormerDelete = {
-		param($Path)
-		If(Test-Path -LiteralPath $SafeDeleteExe -PathType Leaf) { $null = @(Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $Path) }
-		ElseIf($Path -eq ($FormerInstallFolder + '.UpdateFailed')) { Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop }
-		If(Test-Path -LiteralPath $Path) { throw "'$Path' is still there." }
-	}
-	$FormerNames = @('Reports', 'Cache', 'Inventory')
-	If($RemoveLogs) { $FormerNames += 'Logs' }
-	ForEach($Line in @(Remove-SelfXFormerInstallation -Folder $FormerInstallFolder -DataFolder $FormerDataFolder -Delete $FormerDelete -DataNames $FormerNames)) { Write-Output $Line }
+$FormerDelete = {
+	param($Path)
+	If(Test-Path -LiteralPath $SafeDeleteExe -PathType Leaf) { $null = @(Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $Path) }
+	ElseIf($Path -eq ($FormerInstallFolder + '.UpdateFailed')) { Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop }
+	If(Test-Path -LiteralPath $Path) { throw "'$Path' is still there." }
 }
+$FormerNames = @('Reports', 'Cache', 'Inventory')
+If($RemoveLogs) { $FormerNames += 'Logs' }
+ForEach($Line in @(Remove-SelfXFormerInstallation -Folder $FormerInstallFolder -DataFolder $FormerDataFolder -Delete $FormerDelete -DataNames $FormerNames -DataOnly:(-not $RemoveFormer))) { Write-Output $Line }
+$FormerLeft = $RemoveFormer -and (Test-SelfXFormerLeft -Folder $FormerInstallFolder)
 
 # Other programs (e.g. an Explorer window) can still lock the folder or single files, so removal is retried
 # for up to 90 seconds.
@@ -919,8 +935,9 @@ If(Get-Service -Name $ServiceName -ErrorAction SilentlyContinue)
 }
 
 $ExitCode = $script:SelfXExitSuccess
-If(($RemainingFiles.Count -gt 0) -or $ServiceLeft)
+If(($RemainingFiles.Count -gt 0) -or $ServiceLeft -or $FormerLeft)
 {
+	If($FormerLeft) { Write-Output "A part of the former program is still in use: $FormerInstallFolder" }
 	If($RemainingFiles.Count -gt 0) { Write-Output "Files in use: $(($RemainingFiles | Select-Object -ExpandProperty FullName) -join ', ')" }
 	Write-Output 'SelfX could not be removed completely.'
 	# Files that other programs still hold: a new try later can succeed (E2, 1618). R6b-R8: a service that sc.exe could not delete with any

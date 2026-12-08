@@ -275,7 +275,10 @@ try {
 
 # Former folders (until 3.1.2): the same functions as in Install.ps1, run in a temporary folder with a delete that never follows a link.
 $installAst = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Install.ps1'), [ref]$null, [ref]$null)
-foreach ($name in 'Test-SelfXFormerProgram', 'Test-SelfXFormerData', 'Remove-SelfXFormerInstallation') {
+$leftDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Test-SelfXFormerLeft' }, $true)
+Assert-Equal ($null -ne $leftDefinition) $true 'Former folders: Uninstall.ps1 defines Test-SelfXFormerLeft'
+if ($leftDefinition) { . ([scriptblock]::Create($leftDefinition.Extent.Text)) }
+foreach ($name in 'Test-SelfXFormerProgram', 'Test-SelfXPrivateData', 'Remove-SelfXFormerInstallation') {
 	$find = { param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure()
 	$own = $ast.Find($find, $true); $other = $installAst.Find($find, $true)
 	Assert-Equal ($null -ne $own -and $null -ne $other -and $own.Extent.Text -ceq $other.Extent.Text) $true "Former folders: $name is the same text in Install.ps1 and Uninstall.ps1"
@@ -321,7 +324,7 @@ try {
 	Assert-Equal "$($script:deleted.Count)|$($lines.Count)|$(Get-Names $program)|$(Get-Names $data)" '0|0|App,Config,System,Tool_Config.xml|Cache,Foreign,Inventory,Logs,Reports' 'Former folders: without the list of SelfX and with other rights nothing is deleted'
 	New-FormerCase
 	$null = & $icaclsExe $data /inheritance:e 2>&1
-	Assert-Equal (Test-SelfXFormerData -DataFolder $data -TrustedSids $sids) $false 'Former folders: a data folder with inherited rights is not ours'
+	Assert-Equal (Test-SelfXPrivateData -DataFolder $data -TrustedSids $sids) $false 'Former folders: a data folder with inherited rights is not ours'
 	# Config without its list and files of another program next to App stay.
 	New-FormerCase
 	[IO.File]::Delete((Join-Path $program 'Config\SelfX.Config.json')); [IO.File]::WriteAllText((Join-Path $program 'other.exe'), 'foreign')
@@ -338,20 +341,42 @@ try {
 	Assert-Equal (Test-SelfXFormerProgram -Folder $program) $false 'Former folders: a junction at the place of App is not our program'
 	[IO.Directory]::Delete((Join-Path $program 'App'))
 	$dataLink = Join-Path $temp 'DataLink'; $null = New-Item -ItemType Junction -Path $dataLink -Value $data
-	Assert-Equal (Test-SelfXFormerData -DataFolder $dataLink -TrustedSids $sids) $false 'Former folders: a junction at the place of the data folder is not used'
+	Assert-Equal (Test-SelfXPrivateData -DataFolder $dataLink -TrustedSids $sids) $false 'Former folders: a junction at the place of the data folder is not used'
 	[IO.Directory]::Delete($dataLink)
 	# App in use: a line, no error, and App stays as the proof for the next run.
 	New-FormerCase
 	$lock = [IO.File]::Open((Join-Path $program 'App\SelfXService.exe'), 'Open', 'Read', 'None')
 	try { $lines = Invoke-Former } finally { $lock.Dispose() }
-	Assert-Equal "$($lines[-1] -like 'The former folders of SelfX could not be removed completely:*')|$(Test-SelfXFormerProgram -Folder $program)" 'True|True' 'Former folders: a file in use is a line in the log, the next run can repeat it'
+	Assert-Equal "$($lines[-1] -like 'The former program of SelfX could not be removed completely:*')|$(Test-SelfXFormerProgram -Folder $program)|$(Test-SelfXFormerLeft -Folder $program)" 'True|True|True' 'Former folders: a file in use is a line in the log, the next run can repeat it, the uninstallation is not complete'
 	$null = Invoke-Former
-	Assert-Equal (Test-Path -LiteralPath $program) $false 'Former folders: the next run finishes it'
+	Assert-Equal "$(Test-Path -LiteralPath $program)|$(Test-SelfXFormerLeft -Folder $program)" 'False|False' 'Former folders: the next run finishes it'
+	# A file of Config in use: Config stays complete with its list, App stays as the proof, and the next run removes both.
+	New-FormerCase
+	[IO.File]::WriteAllText((Join-Path $program 'Config\Tool_Config.xml'), 'x')
+	$lock = [IO.File]::Open((Join-Path $program 'Config\Tool_Config.xml'), 'Open', 'Read', 'None')
+	try { $null = Invoke-Former } finally { $lock.Dispose() }
+	Assert-Equal "$(Get-Names (Join-Path $program 'Config'))|$(Test-SelfXFormerProgram -Folder $program)" 'SelfX.Config.json,Tool_Config.xml|True' 'Former folders: Config with a file in use stays complete'
+	$null = Invoke-Former
+	Assert-Equal (Test-Path -LiteralPath $program) $false 'Former folders: the next run removes Config and App'
+	# A report of a user in use: the other data folders and the program are removed all the same.
+	New-FormerCase
+	[IO.File]::WriteAllText((Join-Path $data 'Reports\r.txt'), 'x')
+	$lock = [IO.File]::Open((Join-Path $data 'Reports\r.txt'), 'Open', 'Read', 'None')
+	try { $lines = Invoke-Former } finally { $lock.Dispose() }
+	Assert-Equal "$(Test-Path -LiteralPath $program)|$(Get-Names $data)|$(@($lines | Where-Object { $_ -like 'The former data folder could not be removed completely:*' }).Count)" 'False|Foreign,Logs,Reports|1' 'Former folders: a report in use stops only its own folder'
+	# -InstallFolder names the former folder itself: only the data.
+	New-FormerCase
+	$null = @(Remove-SelfXFormerInstallation -Folder $program -DataFolder $data -Delete $delete -TrustedSids $sids -Attempts 1 -DelaySeconds 0 -DataOnly)
+	Assert-Equal "$(Get-Names $program)|$(Get-Names $data)" 'App,Config,System|Foreign,Logs' 'Former folders: DataOnly leaves the program alone'
+	# Files of another program alone are no rest of SelfX.
+	[IO.Directory]::Delete((Join-Path $program 'App'), $true)
+	Assert-Equal (Test-SelfXFormerLeft -Folder $program) $false 'Former folders: a folder without the program of SelfX does not count as a rest'
 } finally {
 	foreach ($path in (Join-Path $temp 'PF\SelfX\Config'), (Join-Path $temp 'PF\SelfX\App'), (Join-Path $temp 'DataLink')) { $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue; if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { [IO.Directory]::Delete($path) } }
 	Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+Assert-Equal $uninstallText.Contains('If(($RemainingFiles.Count -gt 0) -or $ServiceLeft -or $FormerLeft)') $true 'Former folders: a rest of the former program is no success (1618, tried again)'
 # F25: Uninstall.log is written only into protected folders. -RemoveLogs deletes ProgramData\SelfXService also on a run that ends with 1618; before
 # the retry a standard user can create Logs and turn it into a link. Rights are set with icacls on the test folder only (no administrator
 # rights needed).

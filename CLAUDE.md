@@ -481,7 +481,7 @@ Rules for tests:
   pipe, folders, registry keys, event log, files, functions. The one exception is the pipe name while another process holds
   `SelfX.Service`: then the service uses the fallback name of 3.3 (the fixed name stays the normal name). The folders are
   `%ProgramFiles%\SelfXService` and `%ProgramData%\SelfXService`; until 3.1.2 they were called `SelfX`. Another program may use a folder with
-  the former name: code touches there only what `Test-SelfXFormerProgram` and `Test-SelfXFormerData` prove. `LICENSE.md` stays untouched, `NOTICE*` keeps the
+  the former name: code touches there only what `Test-SelfXFormerProgram` and `Test-SelfXPrivateData` prove. `LICENSE.md` stays untouched, `NOTICE*` keeps the
   names of the origin. The old default name (until 3.1.0) appears only in the changelogs and in the cleanup
   constant of `Install.ps1` and `Uninstall.ps1` (`Test-ProductName.ps1` checks that).
 - **Changelog:** new entries go into the section of the next version in both changelog files (3.1.2 is

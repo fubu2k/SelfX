@@ -233,6 +233,10 @@ Assert-Equal ($installText -match 'StopProcesses = \{\s+\$script:SelfXProcessesS
 Assert-Equal ($installText.Contains("ForEach(`$Part in @('App', 'Config', 'System')) { Stop-SelfXInstallProcess -InstallFolder (Join-Path `$FormerInstallFolder `$Part) }")) $true 'Move: of the former folder only processes below App, Config and System are ended'
 $formerLayoutAt = $installText.IndexOf('$Saved.Layout = Get-SelfXFormerLayout -FormerFolder $FormerInstallFolder')
 $mainExchangeAt = $installText.IndexOf('$InstalledFiles = Invoke-SelfXPayloadExchange')
+$configGuardAt = $installText.IndexOf('If(-not (Test-SelfXPrivateData -DataFolder $DataFolder) -or ((Get-Item -LiteralPath $LogFolder -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw')
+$configTranscriptAt = $installText.IndexOf('Start-Transcript')
+while (($configTranscriptAt -ge 0) -and ($configTranscriptAt -lt $installText.IndexOf("`nIf(`$ConfigOnly)"))) { $configTranscriptAt = $installText.IndexOf('Start-Transcript', $configTranscriptAt + 1) }
+Assert-Equal (($configGuardAt -gt 0) -and ($configTranscriptAt -gt $configGuardAt)) $true '-ConfigOnly: the log is written only after the data folder was checked (a user can create it before the full package ran)'
 $formerRemoveAt = $installText.IndexOf('(Remove-SelfXFormerInstallation -Folder $FormerInstallFolder -DataFolder $FormerDataFolder')
 Assert-Equal (($formerLayoutAt -gt 0) -and ($formerLayoutAt -lt $mainExchangeAt) -and ($formerRemoveAt -gt $mainExchangeAt)) $true 'Move: the former layout is stored before the exchange, the former files are removed only after it'
 $selectDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Select-SelfXProcess' }, $true)
@@ -2433,7 +2437,7 @@ else {
 		Assert-Equal (Get-WorkLeft) '' "R3-R3 old layout, failure ($($case[0])): no work folder is left"
 	}
 	# Move from the former folder (until 3.1.2): the install folder is new, the service runs from the former one, whose files stay until the end.
-	foreach ($name in 'Test-SelfXFormerProgram', 'Test-SelfXFormerData', 'Remove-SelfXFormerInstallation', 'Get-SelfXFormerLayout', 'Restore-SelfXFormerRegistration', 'Remove-SelfXFormerShortcut', 'Get-SelfXPackageToolVersion') {
+	foreach ($name in 'Test-SelfXFormerProgram', 'Test-SelfXPrivateData', 'Remove-SelfXFormerInstallation', 'Get-SelfXFormerLayout', 'Restore-SelfXFormerRegistration', 'Remove-SelfXFormerShortcut', 'Get-SelfXPackageToolVersion') {
 		$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 		Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
 		if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
@@ -2501,8 +2505,14 @@ else {
 	[IO.File]::WriteAllText((Join-Path $former 'Config\Tool_Config.xml'), '<GUI_Config><broken'); Reset-Svc ''
 	$null = & $realSteps.RestoreService ([pscustomobject]@{ Readable = $true; Layout = 'Former'; Mode = 'Hash'; Signers = @(); DisplayVersion = '' }) 3>$null
 	Assert-Equal "$($script:svc.Path)|$($script:svc.Status)" "$formerQuoted|Running" 'Move, way back with a broken Tool_Config.xml: the service runs again'
+	# The former version was removed by somebody after the run that stopped: the next run goes on, nothing is registered, no state stays.
+	New-FormerDevice
+	$script:svc.StartFails = $true; $null = Invoke-RealUpdate $savedFormer; $script:svc.StartFails = $false
+	Remove-Item -LiteralPath $former -Recurse -Force
+	Assert-Equal "$(Invoke-SelfXNextRun)|$($script:svc.Exists)|$(Test-Path -LiteralPath $uninstallTest)|$([bool](Get-ItemProperty -Path $runTest -Name 'SelfXTray' -ErrorAction SilentlyContinue))|$(Get-WorkLeft)" 'RolledBack|False|False|False|' 'Move, former version removed meanwhile: the next run does not stop there'
+	Assert-Equal (Invoke-RealUpdate $savedNone) "installed $packageCount" 'Move, former version removed meanwhile: the package can be installed'
 	$realSteps.RestoreService = $normalRestore
-	Remove-Item -LiteralPath (Split-Path -Parent $former) -Recurse -Force
+	Remove-Item -LiteralPath (Split-Path -Parent $former) -Recurse -Force -ErrorAction SilentlyContinue
 	# Junction in the install folder with the real steps: moved and removed as a link.
 	New-RealDevice
 	$null = & (Join-Path ([Environment]::SystemDirectory) 'cmd.exe') /c mklink /J "$(Join-Path $device 'Linked')" "$outside" 2>&1
