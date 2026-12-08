@@ -225,8 +225,8 @@
                                               the version there is registered again after a failure (layout Former, Restore-SelfXFormerRegistration); at the
                                               end only its own files are removed (Remove-SelfXFormerInstallation); the lock of the former folder is held too
     3.1.21   2026-12-08  fubu2k               Installation on the rest of an uninstallation that ended with 1618: folders without a file count as empty
-                                              (Test-SelfXInstallFolderTarget); a program without trust anchor, service and entry in Apps & Features is no
-                                              version to go back to (Test-SelfXUninstallRest), so a failure registers no service from the rest
+                                              (Test-SelfXInstallFolderTarget); a program to which neither the service nor the entry in Apps & Features points
+                                              is no version to go back to (Test-SelfXUninstallRest), so a failure registers no service from the rest
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -1504,10 +1504,13 @@ function Get-SelfXInstallLayout {
 
 function Test-SelfXUninstallRest {
 	# Pure: $true for the rest of an uninstallation that ended with 1618. Uninstall.ps1 deletes App\SelfXService.exe last, so the layout is
-	# 'Current', but the trust anchor, the service and the entry in Apps & Features are gone. It is no version to go back to: after a failure
-	# its files come back, but no service of SYSTEM is registered from them (layout None).
-	param([Parameter(Mandatory = $true)][string]$Layout, [bool]$HasAnchor, [bool]$HasService, [string]$DisplayVersion = '')
-	return (($Layout -ceq 'Current') -and -not $HasAnchor -and -not $HasService -and ($DisplayVersion -eq ''))
+	# 'Current', but neither the service (ServicePath, as registered) nor the entry in Apps & Features (RegisteredFolder) points to this folder.
+	# Both can point to the former folder, where an older version runs. The trust anchor says nothing: it belongs to no folder, and a failed
+	# installation leaves it behind. A rest is no version to go back to: after a failure its files come back, but no service of SYSTEM is
+	# registered from them (layout None, or Former for the version in the former folder).
+	param([Parameter(Mandatory = $true)][string]$Layout, [Parameter(Mandatory = $true)][string]$InstallFolder, [string]$ServicePath = '', [string]$RegisteredFolder = '')
+	$Folder = $InstallFolder.TrimEnd('\')
+	return (($Layout -ceq 'Current') -and ($ServicePath.Trim('"') -ine (Join-Path $Folder 'App\SelfXService.exe')) -and ($RegisteredFolder.TrimEnd('\') -ine $Folder))
 }
 
 function Get-SelfXFormerLayout {
@@ -3592,7 +3595,7 @@ Try
 			Signers        = $(If($SavedAnchor) { @($SavedAnchor.Signers) } Else { @() })
 			DisplayVersion = $SavedVersion
 		}
-		If(Test-SelfXUninstallRest -Layout $Saved.Layout -HasAnchor ([bool](Get-SelfXTrustAnchor)) -HasService ([bool](Get-Service -Name $ServiceName -ErrorAction SilentlyContinue)) -DisplayVersion "$((Get-ItemProperty -Path $UninstallKey -Name DisplayVersion -ErrorAction SilentlyContinue).DisplayVersion)")
+		If(Test-SelfXUninstallRest -Layout $Saved.Layout -InstallFolder $InstallFolder -ServicePath "$((Get-SelfXServiceConfig -Name $ServiceName).Path)" -RegisteredFolder "$((Get-ItemProperty -Path $UninstallKey -Name InstallLocation -ErrorAction SilentlyContinue).InstallLocation)")
 		{
 			$Saved.Layout = 'None'
 			Write-Output "'$InstallFolder' holds the rest of an uninstallation that was not finished. It is replaced."

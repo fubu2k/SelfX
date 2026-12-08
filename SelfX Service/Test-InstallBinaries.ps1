@@ -878,14 +878,20 @@ exit 5
 		if ($restDefinition) {
 			. ([scriptblock]::Create($restDefinition.Extent.Text))
 			foreach ($case in @(
-				@('Current', $false, $false, '', $true, 'program without anchor, service and entry: rest of an uninstallation'),
-				@('Current', $true, $false, '', $false, 'an anchor: an installation to go back to'),
-				@('Current', $false, $true, '', $false, 'a service: an installation to go back to'),
-				@('Current', $false, $false, '3.1.3', $false, 'an entry in Apps & Features: an installation to go back to'),
-				@('None', $false, $false, '', $false, 'no program: nothing to change'),
-				@('Old', $false, $false, '', $false, 'the old layout is not touched'))) {
-				Assert-Equal (Test-SelfXUninstallRest -Layout $case[0] -HasAnchor $case[1] -HasService $case[2] -DisplayVersion $case[3]) $case[4] "Rest of an uninstallation: $($case[5])"
+				@('Current', '', '', $true, 'neither service nor entry: rest of an uninstallation'),
+				@('Current', '"C:\PF\SelfXService\App\SelfXService.exe"', '', $false, 'the service of this folder: an installation to go back to'),
+				@('Current', '"c:\pf\selfxservice\app\selfxservice.exe"', '', $false, 'the service path in another spelling'),
+				@('Current', '', 'C:\PF\SelfXService\', $false, 'the entry in Apps & Features of this folder: an installation to go back to'),
+				@('Current', '"C:\PF\SelfX\App\SelfXService.exe"', 'C:\PF\SelfX', $true, 'service and entry of the version in the former folder: still a rest'),
+				@('None', '', '', $false, 'no program: nothing to change'),
+				@('Old', '', '', $false, 'the old layout is not touched'))) {
+				Assert-Equal (Test-SelfXUninstallRest -Layout $case[0] -InstallFolder 'C:\PF\SelfXService' -ServicePath $case[1] -RegisteredFolder $case[2]) $case[3] "Rest of an uninstallation: $($case[4])"
 			}
+			# The trust anchor stays after a failed installation, so it must not decide; the former version is looked for after the rest was recognised.
+			Assert-Equal ($restDefinition.Extent.Text -match 'HasAnchor|Get-SelfXTrustAnchor') $false 'Rest of an uninstallation: the trust anchor does not decide'
+			$installText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1'))
+			$restAt = $installText.IndexOf('If(Test-SelfXUninstallRest ')
+			Assert-Equal ($restAt -gt 0 -and $restAt -lt $installText.IndexOf('$Saved.Layout = Get-SelfXFormerLayout')) $true 'Rest of an uninstallation: checked before the former folder, so its version can come back'
 		}
 		$file = Join-Path $n3Root 'a-file'
 		Set-Content -LiteralPath $file -Value 'x'
