@@ -73,7 +73,8 @@ workflow checks that tag and `Version.txt` match.
 ### Free up space
 
 - Fixed: a program that held a file in `Windows\Temp` in a certain way (oplock) could keep *Free up space* waiting until its time limit of
-  one hour. During that time no other System action could run. Such a file is now left alone.
+  one hour. During that time no other System action could run. Such a file is now left
+  alone, or it delays the deletion for at most 300 seconds.
 - The deletion of old files has a time limit for each folder: after 240 seconds the rest is left for the next run. If the deletion itself
   waits for another program, it is ended after 300 seconds, and the next folder follows.
 - Tested with `Test-SafeDelete.ps1` (held files and folders in a temporary folder) and `Test-Scripts.ps1`. Not tried on a device: the whole
