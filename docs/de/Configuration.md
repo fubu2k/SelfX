@@ -2046,7 +2046,7 @@ So funktioniert es:
 - Eine Kennung, die keine mitgelieferte Datei kennt, wird **ignoriert** und im Protokoll des Nutzers
   vermerkt (`Logs\Users\<SID>`, siehe [Protokolle und Aufbewahrung](#protokolle-und-aufbewahrung)). Das
   Protokoll nennt Kennung und Grund, nie den Text.
-- Die Datei muss gültiges XML ohne DTD sein, höchstens 256 KB groß und kein Link. Sonst nutzt SelfX
+- Die Datei muss gültiges XML ohne DTD sein, höchstens 512 KB groß und kein Link. Sonst nutzt SelfX
   sie gar nicht.
 - Die Dateien in `Texts` stehen wie deine übrigen Konfigurationsdateien in `SelfX.Config.json`. Etwas
   anderes darf nicht im Ordner liegen (der Paketbau bricht bei einer Datei ab, die nicht

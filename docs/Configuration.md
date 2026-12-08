@@ -1957,7 +1957,7 @@ How it works:
   texts of the action; the further lines of `Explanation` appear below them, so a longer explanation of your own stays visible.
 - An identifier that no bundled file knows is **ignored** and written to the log of the user (`Logs\Users\<SID>`, see
   [Logs and retention](#logs-and-retention)). The log names the identifier and the reason, never the text.
-- The file must be valid XML without a DTD, at most 256 KB, and not a link. Otherwise SelfX does not use it at all.
+- The file must be valid XML without a DTD, at most 512 KB, and not a link. Otherwise SelfX does not use it at all.
 - The files in `Texts` are listed in `SelfX.Config.json` like your other configuration files. Nothing else may be in the folder
   (the package build stops on a file that is not named `<culture>.xml`).
 

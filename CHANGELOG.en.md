@@ -63,6 +63,8 @@ workflow checks that tag and `Version.txt` match.
   argument, through handles and without following a link. The log has numbers and states only.
 - The search finds it with words such as *printer does not print*, *print job stuck* and *print queue*. In ten languages the common problem
   for the printer now says only *printer*, so it shows this solution and the update of the company settings.
+- An own text file of the company (`Texts\<culture>.xml`) may now have 512 KB instead of 256 KB, because two delivered language files come close
+  to the former limit.
 - To block the action, enter `D_Device_PrinterQueue` in the policy *Blocked actions*.
 - Tested with `Test-PrinterQueue.ps1` (new), `Test-SafeDelete.ps1`, `Test-ServicePipe.ps1`, `Test-GuidedRun.ps1` and `Test-GuidedStart.ps1`,
   with simulated services. Not tried on a device: real stuck print jobs, a disabled print service, a second signed-in user, a

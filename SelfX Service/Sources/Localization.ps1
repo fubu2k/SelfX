@@ -27,7 +27,7 @@
     The bundled file (class Code) is loaded first, then the override (class Config). Ids that no bundled file knows are ignored and
     written to the log. A text is accepted only when it is not empty, not longer than 1500 characters, has no markup (no "<", no entity
     such as &amp;), no control characters and the same placeholders as the bundled text. The file must not be a link, not be larger than
-    256 KB and not have a DTD. An override cannot add a language and cannot replace a file.
+    512 KB and not have a DTD. An override cannot add a language and cannot replace a file.
 
     The script only reads local files. It does not need a network connection.
 
@@ -35,7 +35,7 @@
     Name    : Localization.ps1
     Package : SelfX Service
     Context : GUI helper (dot-sourced by Self_X.ps1 as the signed-in user)
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -54,6 +54,7 @@
     3.1.2    2026-12-04  fubu2k               R8b: the catalogue object carries the field Environment
     3.1.3    2026-12-06  fubu2k               B61: Get-SelfXDisplayTitle: a bracket group of Latin text in a right-to-left title ("(C:)", "(chkdsk)")
                                               keeps its order (left-to-right marks around it); text direction marks of the input are removed
+    3.1.4    2026-12-08  fubu2k               Text overrides: at most 512 KB (a full copy of a bundled language file must fit)
 #>
 
 $Script:SelfX_Language = $null
@@ -236,7 +237,7 @@ Function Get-SelfXLanguageList
 }
 
 # Text overrides of the company (Config\Texts\<culture>.xml): limits, see Read-SelfXTextOverride.
-$Script:SelfXTextOverrideMaxFileBytes = 262144
+$Script:SelfXTextOverrideMaxFileBytes = 524288
 $Script:SelfXTextOverrideMaxTextLength = 1500
 $Script:SelfXTextOverrideMaxProblems = 50
 $Script:SelfXTextOverrideKeyPattern = '^((UI|SystemInfo|Category|Message)/[A-Za-z0-9_.-]{1,80}|Action/[A-Za-z0-9_.-]{1,80}/(Name|Explanation|Alerte_MSG))\z'
@@ -348,7 +349,7 @@ Function Read-SelfXTextOverride
 		Reads and checks one override file. Returns Texts (key -> text of the accepted entries), Problems and Loaded.
 	.DESCRIPTION
 		The file has the format of the language files (root SelfX_Language, Culture = file name) and may hold any of their texts. It is read
-		once, as bytes: a file that is a link, larger than 256 KB, not valid XML (a DTD is refused), without the root element
+		once, as bytes: a file that is a link, larger than 512 KB, not valid XML (a DTD is refused), without the root element
 		SelfX_Language or with another Culture is not used at all. Inside a usable file a text is applied only when its key is a
 		known text of the bundled files (Reference), it has not been given before and Test-SelfXOverrideText accepts it; every
 		other entry is ignored. Problems (Kind File, Unknown or Rejected, Key, Message) never contain a text of the file and
