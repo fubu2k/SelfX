@@ -20,6 +20,7 @@ users and administrators is described in the [README](../README.md) of the repos
 | `Sources\Issues_List.xml` | The action catalogue. Each action has a `Context`: `User` runs in the session of the signed-in user, `System` runs through the service with SYSTEM rights (marked with a shield), `Link` only opens an address. |
 | `Sources\SelfXLog.ps1` | Shared logging of all scripts to `%ProgramData%\SelfXService\Logs` and the user-side log housekeeping. |
 | `Sources\Scripts_to_run\SelfX_Device_Restart.ps1`, `SelfX_Apps_RetryInstall.ps1` | Repairs of the Device status page: restart after confirmation, retry failed app installations. The row Updates only opens "Check for updates" in Settings as the signed-in user (`Settings="windowsupdate-action"` in `Health_Config.xml`, no script). |
+| `Sources\Scripts_to_run\SelfX_Printer_ClearQueue.ps1` | Action *The printer does not print or a print job is stuck*: stops the print service, deletes the waiting print jobs of the device and starts the service again. See [Configuration](../docs/Configuration.md#print-queue). |
 | `Sources\SelfX_Tray.ps1` | Status icon in the notification area (started at sign-in through the HKLM Run entry `SelfXTray`, and right after the installation for signed-in users). |
 | `Sources\Scripts_to_run\Collect-DeviceLogs.ps1`, `Sources\Scripts_to_run\SelfX_Device_CollectLogs.ps1`, `Sources\SupportReport.ps1` | Device logs: read-only collector, System wrapper and the e-mail helper of the window. |
 | `Sources\HealthStatus.ps1`, `Sources\Health_Config.xml` | Service-side collector and administrator-controlled health settings. Optional scripts go in `Sources\HealthChecks`. |
@@ -103,7 +104,7 @@ variables of the service environment do not reach the script.
   administrator (token read by the service, `SELFX_CALLER_ADMIN=1`) gets the complete report. See
   [Configuration](../docs/Configuration.md#device-logs-for-support).
 - Blocked actions on multi-user devices: for actions with `OtherSessions=Block` (restart, disk check,
-  restart of the network adapters and of the Intune service, time synchronization) a normal user gets a notice instead of the
+  restart of the network adapters and of the Intune service, time synchronization, print queue) a normal user gets a notice instead of the
   action while another user is signed in (active or disconnected session, for example after fast user switching).
   Elevated administrators are not restricted. If the sessions cannot be read, the action is blocked.
 - Pipe limits: a connection must send its whole request within one deadline of 5 seconds (sending slowly does not

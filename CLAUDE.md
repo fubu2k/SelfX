@@ -108,8 +108,8 @@ code (`R01` ...) in its log line only. Answers that a window or the status icon 
 
 | Path | Contents |
 |---|---|
-| `SelfX Service\` | The package: `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Version.txt`, 56 `Test-*.ps1`, `Service\` (C# sources: one file per program, the service in its folder `Service\SelfXService\`; `Service\Projects\` with the project files and `packages.lock.json`), `Sources\` |
-| `SelfX Service\Sources\` | Window, helpers (`SelfX*.ps1`, `Localization.ps1`, `SelfXPaths.ps1`), catalogue `Issues_List.xml`, `Health_Config.xml`, `Tool_Config.xml`, `Ticket_Config.xml`, `Network_Test_Config.xml`, `Languages\` (24 files), `Branding\`, `Scripts_to_run\` (36), `HealthChecks\` |
+| `SelfX Service\` | The package: `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Version.txt`, 57 `Test-*.ps1`, `Service\` (C# sources: one file per program, the service in its folder `Service\SelfXService\`; `Service\Projects\` with the project files and `packages.lock.json`), `Sources\` |
+| `SelfX Service\Sources\` | Window, helpers (`SelfX*.ps1`, `Localization.ps1`, `SelfXPaths.ps1`), catalogue `Issues_List.xml`, `Health_Config.xml`, `Tool_Config.xml`, `Ticket_Config.xml`, `Network_Test_Config.xml`, `Languages\` (24 files), `Branding\`, `Scripts_to_run\` (37), `HealthChecks\` |
 | `SelfX Service\Bin\` | Not in Git. Output of `tools\Build-SelfXBinaries.ps1` with `SelfX.Binaries.json` and the licence texts in `Bin\Licenses` (the package installs them into `App\Licenses`) |
 | `tools\` | Administrative templates (`Policy\SelfX.admx`, `Policy\en-US\SelfX.adml`, `Policy\de-DE\SelfX.adml`, see `docs\Policies.md`), build (`Build-SelfXBinaries.ps1`), packaging (`New-SelfXIntuneWin.ps1`, `SelfXPackage.Common.ps1`), wizard (console `New-SelfXPackage.ps1`, window `Start-SelfXPackageWizard.cmd`, `Wizard\`), package source check (`SelfXNuGet.Common.ps1`), release (`SelfXRelease.Common.ps1`), signing (`SelfXSigning.ps1`), AppLocker / WDAC / SBOM / ASR tools, monitoring (`Intune\Detect-SelfXHealth.ps1`, `Intune\SelfX-Inventory-DCR.json`, see `docs\Monitoring.md`), and their tests |
 | `NuGet.config` | Package source of the build: nuget.org only, `signatureValidationMode=require`, trusted repository nuget.org with the owner Microsoft (exactly this value). Checked by `tools\SelfXNuGet.Common.ps1` before every build. |
@@ -189,7 +189,7 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
 - Pipe ACL: network access denied, local authenticated users only. The client checks that the pipe server is the
   running `SelfXService` (process ID from the service control manager).
 - `OtherSessions` = `Block` stays on every disturbing action (restart, disk check, restart of the
-  network adapters, restart of the Intune service, time synchronization) and on **every** catalogue entry of the
+  network adapters, restart of the Intune service, time synchronization, print queue) and on **every** catalogue entry of the
   same script. A normal user is blocked while another user is signed in (an active **or disconnected** session: with fast
   user switching the other session is disconnected, its work stays open); elevated administrators are not;
   when the sessions cannot be read, the action is blocked. A new disturbing action gets `OtherSessions` = `Block`.
@@ -200,8 +200,8 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
 **3.3 File system and registry**
 - SYSTEM never reads from a folder a user can write (`%ProgramData%\SelfXService\Logs\Users\<SID>`, `%TEMP%`,
   `%LOCALAPPDATA%`, the profile). User logs are added to a report by the window with the rights of the user.
-- Delete code never follows junctions or symbolic links (`Uninstall.ps1`, `/removetree:` and `/cleandata:` of
-  `SelfXService.exe`). `Test-Uninstall.ps1` and `Test-SafeDelete.ps1` must keep passing.
+- Delete code never follows junctions or symbolic links (`Uninstall.ps1`, `/removetree:`, `/cleandata:`, `/cleanold:` and
+  `/cleanspool` of `SelfXService.exe`). `Test-Uninstall.ps1` and `Test-SafeDelete.ps1` must keep passing.
 - `%ProgramFiles%\SelfXService`: SYSTEM and administrators write, users read and execute. `%ProgramData%\SelfXService\Cache` and
   `Inventory`: SYSTEM and administrators only. `Reports\<SID>`: SYSTEM, administrators and that user.
   The service checks the install folder, `App`, `Config`, every entry below them and the folders above them before
@@ -429,7 +429,7 @@ as done. A failing or skipped test is reported, never hidden.
 
 | Set | Files | Where |
 |---|---|---|
-| Package tests | all 56 `SelfX Service\Test-*.ps1` | PowerShell 7 (job "Tests in PowerShell 7") |
+| Package tests | all 57 `SelfX Service\Test-*.ps1` | PowerShell 7 (job "Tests in PowerShell 7") |
 | Tool tests | `tools\Test-SelfXPackageWizard.ps1`, `Test-SelfXNuGetConfig.ps1`, `Test-SelfXAppLockerRules.ps1`, `Test-SelfXAsrEvents.ps1`, `Test-SelfXRelease.ps1`, `Test-SelfXWizardGui.ps1`, `Test-SelfXHealthDetection.ps1` | PowerShell 7 and Windows PowerShell 5.1 |
 | Documentation images | `tools\Test-SelfXDocImages.ps1` (every image in `docs\` is linked, every image link points to a file, alt text, names `selfx-<motif>-de.png` and `-en.png`, German pages link German images) | PowerShell 7 (job "Tests in PowerShell 7") |
 | Documentation links | `tools\Test-SelfXDocLinks.ps1` (every link between the Markdown files points to an existing file, exact case, and to an existing heading or `<a id>` anchor) | PowerShell 7 (job "Tests in PowerShell 7") |

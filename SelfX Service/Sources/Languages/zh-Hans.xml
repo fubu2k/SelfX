@@ -66,6 +66,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -111,6 +112,9 @@
 		<Health_SearchIndex_RestartFailed>我已开始重建，但之后无法重新启动 Windows 搜索。重新启动设备后，搜索会再次运行。如果仍然无效，请联系支持人员。</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>快速扫描已完成。Microsoft Defender 未发现威胁。</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>快速扫描已完成。Microsoft Defender 发现了威胁，并按公司的设置进行处理。请在 Windows 安全中心查看详细信息。</Defender_Scan_Threats_Text>
+		<Printer_Queue_Off>此设备上的打印服务已关闭或不存在。通常这是您的 IT 部门设置的。如果您需要打印，请联系支持人员。</Printer_Queue_Off>
+		<Printer_Queue_Restarted>我已重新启动打印服务。我无法删除等待中的打印作业。如果仍然无法打印，请联系支持人员。</Printer_Queue_Restarted>
+		<Printer_Queue_NotRunning>我无法重新启动打印服务。请重新启动设备。如果仍无效，请联系支持人员。</Printer_Queue_NotRunning>
 		<Health_Check_Button>确定</Health_Check_Button>
 		<Health_Error_Button>错误</Health_Error_Button>
 		<Health_Pending_Button>待处理</Health_Pending_Button>
@@ -406,7 +410,7 @@
 		<Problem_Chip_Teams>Teams 无法启动</Problem_Chip_Teams>
 		<Problem_Chip_Outlook>Outlook 冻结了</Problem_Chip_Outlook>
 		<Problem_Chip_Internet>没有互联网</Problem_Chip_Internet>
-		<Problem_Chip_Printer>打印机缺失</Problem_Chip_Printer>
+		<Problem_Chip_Printer>打印机</Problem_Chip_Printer>
 		<Problem_Chip_Slow>电脑很慢</Problem_Chip_Slow>
 		<Problem_Chip_Storage>磁盘已满</Problem_Chip_Storage>
 		<StatusHead_OK>您的设备一切正常。</StatusHead_OK>
@@ -1030,6 +1034,15 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 
 是否要继续？</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_PrinterQueue">
+				<Name>打印机不打印或打印作业卡住</Name>
+				<Explanation>文档一直停在打印队列中，或者打印机没有任何输出。此操作通过本地 SelfX 服务以管理员权限运行。</Explanation>
+				<Alerte_MSG>此设备上所有等待中的打印作业都将被删除，包括其他用户的作业。然后打印服务会重新启动。您的文档和打印机保持不变。之后请重新打印您的文档。
+
+如果仍然无法打印，请检查打印机的纸张、碳粉和连接，或联系支持人员。
+
+是否要继续？</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_GpUpdate">
 				<Name>刷新此电脑的公司设置（组策略）</Name>
 				<Explanation>公司的设置（如网络驱动器、打印机或安全规则）没有到达或已过期。此操作请求 Windows 重新应用组策略。仅适用于已加入域的设备（包括混合加入的设备）。</Explanation>
@@ -1389,6 +1402,17 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Failure>扫描无法运行。请打开 Windows 安全中心，检查 Defender 是否处于启用状态。如果仍无效，请联系支持人员。</Failure>
 				<Finding>扫描已完成。Defender 发现了某些内容，并已按照您所在公司的规定进行处理。您可以在 Windows 安全中心查看详细信息。</Finding>
 				<Yes>是，开始快速扫描</Yes>
+			</Group>
+			<Group Id="Device_PrinterQueue">
+				<What>我会短暂停止打印服务并删除等待中的打印作业。然后我会重新启动它。</What>
+				<Why>一个卡住的打印作业往往会阻塞后面的所有作业。</Why>
+				<Keeps>您的文档和已设置的打印机保持不变。Windows 不会重新启动。</Keeps>
+				<Loses>此设备上所有等待中的打印作业都会丢失，包括其他用户的作业。</Loses>
+				<Duration>通常不到一分钟，最多几分钟。</Duration>
+				<Running>我正在清空打印队列。</Running>
+				<Success>打印队列已清空。请重新打印您的文档。如果不行，请检查纸张、碳粉和连接，或联系支持人员。</Success>
+				<Failure>我无法完全清空打印队列。请重新启动设备。如果仍无效，请联系支持人员。</Failure>
+				<Yes>是，删除打印作业</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
 				<What>我会让 Windows 重新应用您公司的组策略。</What>
@@ -2140,6 +2164,17 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Keyword>可疑文件</Keyword>
 				<Keyword>木马</Keyword>
 				<Keyword>安全警告</Keyword>
+			</Entry>
+			<Entry Id="D_Device_PrinterQueue">
+				<Keyword>打印机不打印</Keyword>
+				<Keyword>打印作业卡住</Keyword>
+				<Keyword>打印队列</Keyword>
+				<Keyword>无法打印</Keyword>
+				<Keyword>打印机不工作</Keyword>
+				<Keyword>打印不了</Keyword>
+				<Keyword>清空打印队列</Keyword>
+				<Keyword>删除打印作业</Keyword>
+				<Keyword>打印机没有响应</Keyword>
 			</Entry>
 			<Entry Id="D_Device_GpUpdate">
 				<Keyword>网络驱动器不见了</Keyword>

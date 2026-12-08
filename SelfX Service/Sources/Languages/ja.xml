@@ -65,6 +65,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -110,6 +111,9 @@
 		<Health_SearchIndex_RestartFailed>再構築を開始しましたが、その後 Windows 検索を再開できませんでした。デバイスを再起動すると、検索は再び動作します。それでも改善しない場合は、サポートにお問い合わせください。</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>クイック スキャンが完了しました。Microsoft Defender は脅威を検出しませんでした。</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>クイック スキャンが完了しました。Microsoft Defender が脅威を検出し、会社の設定に従って処理します。詳細は Windows セキュリティで確認してください。</Defender_Scan_Threats_Text>
+		<Printer_Queue_Off>このデバイスでは印刷サービスがオフになっているか、存在しません。通常は IT 部門がそのように設定しています。印刷が必要な場合は、サポートに連絡してください。</Printer_Queue_Off>
+		<Printer_Queue_Restarted>印刷サービスを再起動しました。待機中の印刷ジョブは削除できませんでした。それでも印刷できない場合は、サポートに連絡してください。</Printer_Queue_Restarted>
+		<Printer_Queue_NotRunning>印刷サービスを再び開始できませんでした。デバイスを再起動してください。それでも解決しない場合は、サポートに連絡してください。</Printer_Queue_NotRunning>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>エラー</Health_Error_Button>
 		<Health_Pending_Button>保留中</Health_Pending_Button>
@@ -405,7 +409,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Problem_Chip_Teams>Teamsが起動しない</Problem_Chip_Teams>
 		<Problem_Chip_Outlook>Outlookが固まる</Problem_Chip_Outlook>
 		<Problem_Chip_Internet>ネットにつながらない</Problem_Chip_Internet>
-		<Problem_Chip_Printer>プリンターが見つからない</Problem_Chip_Printer>
+		<Problem_Chip_Printer>プリンター</Problem_Chip_Printer>
 		<Problem_Chip_Slow>PCが遅い</Problem_Chip_Slow>
 		<Problem_Chip_Storage>ディスクがいっぱい</Problem_Chip_Storage>
 		<StatusHead_OK>デバイスは問題ありません。</StatusHead_OK>
@@ -1029,6 +1033,15 @@ SelfX がファイルを削除したり変更したりすることはありま�
 
 続行しますか?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_PrinterQueue">
+				<Name>プリンターで印刷できない、または印刷ジョブが止まっている</Name>
+				<Explanation>ドキュメントが印刷キューに残ったまま、またはプリンターから何も出てきません。この操作は、ローカルの SelfX サービスを通じて管理者権限で実行されます。</Explanation>
+				<Alerte_MSG>このデバイスで待機中の印刷ジョブが、他のユーザーのものも含めてすべて削除されます。その後、印刷サービスが再び開始します。ドキュメントとプリンターは変わりません。その後、ドキュメントをもう一度印刷してください。
+
+それでも印刷できない場合は、プリンターの用紙、トナー、接続を確認するか、サポートに連絡してください。
+
+続行しますか?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_GpUpdate">
 				<Name>この PC の会社設定 (グループ ポリシー) を更新する</Name>
 				<Explanation>ネットワーク ドライブ、プリンター、セキュリティ ルールなど、会社の設定が届かない、または古くなっています。この操作は Windows にグループ ポリシーをもう一度適用するよう依頼します。ドメインに参加しているデバイス (ハイブリッド参加を含む) でのみ動作します。</Explanation>
@@ -1388,6 +1401,17 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Failure>スキャンを実行できませんでした。Windows セキュリティを開いて、Defender が有効か確認してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<Finding>スキャンが終わりました。Defender が何かを見つけ、会社のルールに従って処理しました。詳細は Windows セキュリティで確認できます。</Finding>
 				<Yes>はい、クイック スキャンを開始</Yes>
+			</Group>
+			<Group Id="Device_PrinterQueue">
+				<What>印刷サービスを短時間停止し、待機中の印刷ジョブを削除します。その後、サービスを再び開始します。</What>
+				<Why>止まった印刷ジョブは、後ろのジョブをすべて待たせることがよくあります。</Why>
+				<Keeps>ドキュメントと設定済みのプリンターは変わりません。Windows は再起動しません。</Keeps>
+				<Loses>このデバイスで待機中の印刷ジョブは、他のユーザーのものも含めてすべて失われます。</Loses>
+				<Duration>通常は 1 分以内、長くても数分で終わります。</Duration>
+				<Running>印刷キューを空にしています。</Running>
+				<Success>印刷キューは空になりました。ドキュメントをもう一度印刷してください。印刷できない場合は、用紙、トナー、接続を確認するか、サポートに連絡してください。</Success>
+				<Failure>印刷キューを完全に空にできませんでした。デバイスを再起動してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
+				<Yes>はい、印刷ジョブを削除</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
 				<What>会社のグループ ポリシーを、Windows にもう一度適用させます。</What>
@@ -2141,6 +2165,17 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Keyword>Defenderのスキャン</Keyword>
 				<Keyword>ウイルス対策を確認</Keyword>
 				<Keyword>セキュリティの警告</Keyword>
+			</Entry>
+			<Entry Id="D_Device_PrinterQueue">
+				<Keyword>プリンターで印刷できない</Keyword>
+				<Keyword>印刷ジョブが止まっている</Keyword>
+				<Keyword>印刷キュー</Keyword>
+				<Keyword>印刷できない</Keyword>
+				<Keyword>プリンターが動かない</Keyword>
+				<Keyword>印刷待ち</Keyword>
+				<Keyword>印刷キューを空にする</Keyword>
+				<Keyword>印刷ジョブを削除</Keyword>
+				<Keyword>プリンターが応答しない</Keyword>
 			</Entry>
 			<Entry Id="D_Device_GpUpdate">
 				<Keyword>ネットワークドライブが見当たらない</Keyword>

@@ -21,7 +21,7 @@
     Name    : Test-SafeDelete.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.5
+    Version : 3.1.6
     Exit code: 0 = all checks passed (or skipped), 1 = errors found
 
     History:
@@ -42,6 +42,8 @@
                                               entries go; the first open of an entry has no DELETE (static)
     3.1.5    2026-12-06  fubu2k               Line endings are LF again; the two F17 patterns use \n and \r?\n instead of line breaks in the text, so the
                                               checks do not depend on the line endings of the checkout
+    3.1.6    2026-12-08  fubu2k               F9: /cleanspool (print queue) through /cleanspoolpath: in the temporary folder: only *.SPL and *.SHD, links, sub folders and
+                                              other files stay, a file in use, a junction as the folder or in its path, wrong arguments, oplocks
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -357,6 +359,139 @@ public static class SelfXTestFileTimes
 	Assert-Equal $keptOld 30 "cleanold race: all old files of the outside folder are intact (helper exit code $($r.Code))"
 	Test-OutsideIntact 'cleanold race'
 
+	# 8b. /cleanspool (F9): only the files *.SPL and *.SHD directly in the folder. The fixed folder is never used here.
+	function Invoke-CleanSpool([string[]]$Arguments) {
+		$out = @(& $exe @Arguments 2>&1 | ForEach-Object { "$_" })
+		[pscustomobject]@{ Code = $LASTEXITCODE; Output = ($out -join "`n") }
+	}
+	$spool = Join-Path $temp 'Spool'
+	[void][IO.Directory]::CreateDirectory((Join-Path $spool 'Sub'))
+	[void][IO.Directory]::CreateDirectory((Join-Path $spool 'Folder.SPL'))
+	foreach ($file in '00002.SPL', '00002.SHD', 'fp00003.spl', 'FP00003.shd', 'readonly.SPL', 'keep.txt', 'keep.SPL.txt', 'keep.SPLX', 'SPL', 'Sub\00004.SPL', 'Folder.SPL\00005.SHD') { [IO.File]::WriteAllText((Join-Path $spool $file), 'job') }
+	(Get-Item -LiteralPath (Join-Path $spool 'readonly.SPL')).IsReadOnly = $true
+	New-TestJunction (Join-Path $spool 'Link.SPL') $outside
+	# A hard link: only the name in the spool folder goes, the file itself stays.
+	$null = & cmd.exe /c mklink /H "`"$(Join-Path $spool 'Hard.SPL')`"" "`"$(Join-Path $outside 'secret.log')`"" 2>&1
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $spool 'Hard.SPL')) $true 'cleanspool: setup of the hard link'
+	# A symbolic link to a file needs a right or the developer mode: tested where Windows allows it.
+	$null = & cmd.exe /c mklink "`"$(Join-Path $spool 'Sym.SHD')`"" "`"$(Join-Path $outside 'secret.log')`"" 2>&1
+	$withSymlink = ($LASTEXITCODE -eq 0)
+	if (-not $withSymlink) { Write-Output 'cleanspool: no symbolic link to a file (no right); the junction is tested.' }
+	$lock = [IO.File]::Open((Join-Path $spool 'locked.SPL'), [IO.FileMode]::Create, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+	try { $r = Invoke-CleanSpool @("/cleanspoolpath:$spool") } finally { $lock.Dispose() }
+	# Left alone: keep.txt, keep.SPL.txt, keep.SPLX, SPL, Sub, Folder.SPL, Link.SPL and the symbolic link.
+	Assert-Equal "$($r.Code)|$($r.Output)" "0|SELFX-CLEANSPOOL-OK removed=6 failed=1 skipped=$(if ($withSymlink) { 8 } else { 7 })" 'cleanspool: counts (file in use = failed; folders, links and other files = skipped), only numbers in the output'
+	$left = @(Get-ChildItem -LiteralPath $spool -Force | ForEach-Object { $_.Name } | Where-Object { $_ -ne 'Sym.SHD' } | Sort-Object)
+	Assert-Equal ($left -join ',') ((@('Folder.SPL', 'keep.SPL.txt', 'keep.SPLX', 'keep.txt', 'Link.SPL', 'locked.SPL', 'SPL', 'Sub') | Sort-Object) -join ',') 'cleanspool: only job files directly in the folder are deleted'
+	Assert-Equal ((Test-Path -LiteralPath (Join-Path $spool 'Sub\00004.SPL')) -and (Test-Path -LiteralPath (Join-Path $spool 'Folder.SPL\00005.SHD'))) $true 'cleanspool: sub folders are not entered'
+	Test-OutsideIntact 'cleanspool with links and a hard link'
+	Assert-Equal (Invoke-CleanSpool @("/cleanspoolpath:$spool")).Output "SELFX-CLEANSPOOL-OK removed=1 failed=0 skipped=$(if ($withSymlink) { 8 } else { 7 })" 'cleanspool: the next run deletes the file that was in use'
+
+	# A program holds a job file with a batch oplock and never answers: the open returns at once.
+	if (-not ('SelfXTestOplock' -as [type])) {
+		Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+public static class SelfXTestOplock
+{
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool DeviceIoControl(SafeFileHandle handle, uint code, IntPtr input, uint inputSize, IntPtr output, uint outputSize, IntPtr returned, IntPtr overlapped);
+    static IntPtr overlapped;
+    // Existing file or folder: the given access and share mode, OPEN_EXISTING, FILE_FLAG_OVERLAPPED and FILE_FLAG_BACKUP_SEMANTICS;
+    // FSCTL_REQUEST_OPLOCK with OPLOCK_LEVEL_CACHE_READ and _HANDLE. 997 = the oplock is held.
+    public static SafeFileHandle HoldReadHandle(string path, uint access, uint share, out int error)
+    {
+        SafeFileHandle handle = CreateFileW(path, access, share, IntPtr.Zero, 3, 0x42000000, IntPtr.Zero);
+        if (handle.IsInvalid) { error = Marshal.GetLastWin32Error(); return handle; }
+        // The buffers stay allocated: Windows writes into them when the oplock breaks.
+        IntPtr pending = Marshal.AllocHGlobal(64), input = Marshal.AllocHGlobal(12), output = Marshal.AllocHGlobal(64);
+        for (int i = 0; i < 64; i++) { Marshal.WriteByte(pending, i, 0); Marshal.WriteByte(output, i, 0); }
+        Marshal.WriteInt16(input, 0, 1); Marshal.WriteInt16(input, 2, 12); Marshal.WriteInt32(input, 4, 3); Marshal.WriteInt32(input, 8, 1);
+        error = DeviceIoControl(handle, 0x00090240, input, 12, output, 24, IntPtr.Zero, pending) ? 0 : Marshal.GetLastWin32Error();
+        return handle;
+    }
+    // GENERIC_READ, share read/write/delete, CREATE_ALWAYS, FILE_FLAG_OVERLAPPED; FSCTL_REQUEST_BATCH_OPLOCK. 997 = the oplock is held.
+    public static SafeFileHandle Hold(string path, out int error)
+    {
+        SafeFileHandle handle = CreateFileW(path, 0x80000000, 7, IntPtr.Zero, 2, 0x40000000, IntPtr.Zero);
+        overlapped = Marshal.AllocHGlobal(64);
+        for (int i = 0; i < 64; i++) Marshal.WriteByte(overlapped, i, 0);
+        error = DeviceIoControl(handle, 0x00090008, IntPtr.Zero, 0, IntPtr.Zero, 0, IntPtr.Zero, overlapped) ? 0 : Marshal.GetLastWin32Error();
+        return handle;
+    }
+}
+"@
+	}
+	$oplockFolder = Join-Path $temp 'SpoolOplock'
+	[void][IO.Directory]::CreateDirectory($oplockFolder)
+	foreach ($file in 'a.SPL', 'z.SPL') { [IO.File]::WriteAllText((Join-Path $oplockFolder $file), 'job') }
+	$oplockError = 0
+	$held = [SelfXTestOplock]::Hold((Join-Path $oplockFolder 'held.SPL'), [ref]$oplockError)
+	try {
+		Assert-Equal $oplockError 997 'cleanspool oplock: setup, the batch oplock is held'
+		$outFile = Join-Path $temp 'oplock.txt'
+		$process = Start-Process -FilePath $exe -ArgumentList "/cleanspoolpath:$oplockFolder" -PassThru -WindowStyle Hidden -RedirectStandardOutput $outFile
+		$null = $process.Handle
+		$ended = $process.WaitForExit(20000)
+		if (-not $ended) { $process.Kill() }
+		Assert-Equal $ended $true 'cleanspool oplock: the helper does not wait for the holder of a batch oplock'
+	} finally { $held.Dispose() }
+	if ($ended) { Assert-Equal ([IO.File]::ReadAllText($outFile).Trim()) 'SELFX-CLEANSPOOL-OK removed=2 failed=1 skipped=0' 'cleanspool oplock: the held file counts as in use, the others are deleted' }
+
+	# Oplocks for which the helper can wait (the deletion of a file with a read-handle oplock, the open of a folder that is held). The script
+	# ends the helper after its limit. Checked here: the waiting helper can be ended at once, and the next run deletes the jobs. Whether it
+	# waits is only written out, because a helper that does not wait is fine too. Nothing lists the folder while it is held.
+	$number = 0
+	foreach ($case in @(
+		@{ Name = 'file, read-handle oplock'; File = $true; Access = [uint32]2147483648; Share = [uint32]7 },
+		@{ Name = 'file, read-handle oplock on a handle that only reads attributes'; File = $true; Access = [uint32]128; Share = [uint32]7 },
+		@{ Name = 'folder, oplock on an exclusive handle'; File = $false; Access = [uint32]2147483648; Share = [uint32]0 })) {
+		$number++
+		$waitFolder = Join-Path $temp "SpoolWait$number"
+		[void][IO.Directory]::CreateDirectory($waitFolder)
+		foreach ($file in 'a.SPL', 'held.SPL', 'z.SPL') { [IO.File]::WriteAllText((Join-Path $waitFolder $file), 'job') }
+		$waitError = 0
+		$held = [SelfXTestOplock]::HoldReadHandle($(if ($case.File) { Join-Path $waitFolder 'held.SPL' } else { $waitFolder }), $case.Access, $case.Share, [ref]$waitError)
+		$process = $null
+		try {
+			Assert-Equal $waitError 997 "cleanspool wait ($($case.Name)): setup, the oplock is held"
+			$process = Start-Process -FilePath $exe -ArgumentList "/cleanspoolpath:$waitFolder" -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $temp "wait$number.txt")
+			$null = $process.Handle
+			$waits = -not $process.WaitForExit(5000)
+			Write-Output "cleanspool wait ($($case.Name)): the helper $(if ($waits) { 'waits' } else { 'does not wait' })."
+			if ($waits) { $process.Kill() }
+			Assert-Equal $process.WaitForExit(10000) $true "cleanspool wait ($($case.Name)): the helper can be ended while the oplock is held"
+		} finally { $held.Dispose() }
+		Assert-Equal ((Invoke-CleanSpool @("/cleanspoolpath:$waitFolder")).Output -match '\ASELFX-CLEANSPOOL-OK removed=[0-9]+ failed=0 skipped=0\z') $true "cleanspool wait ($($case.Name)): the next run without the oplock has no failure"
+		Assert-Equal @(Get-ChildItem -LiteralPath $waitFolder -Force).Count 0 "cleanspool wait ($($case.Name)): the next run leaves no job file"
+	}
+
+	# The folder is a junction or lies behind one; it is a file; it is missing.
+	$spoolTarget = Join-Path $outside 'Spool'
+	[void][IO.Directory]::CreateDirectory((Join-Path $spoolTarget 'PRINTERS'))
+	foreach ($file in 'a.SPL', 'PRINTERS\b.SPL') { [IO.File]::WriteAllText((Join-Path $spoolTarget $file), 'must survive') }
+	$spoolLink = Join-Path $temp 'SpoolLink'
+	New-TestJunction $spoolLink $spoolTarget
+	Assert-Equal (Invoke-CleanSpool @("/cleanspoolpath:$spoolLink")).Code 1 'cleanspool: a junction instead of the folder is refused'
+	Assert-Equal (Invoke-CleanSpool @("/cleanspoolpath:$(Join-Path $spoolLink 'PRINTERS')")).Code 1 'cleanspool: a junction in a folder above is refused'
+	Remove-TestJunction $spoolLink
+	Assert-Equal ((Test-Path -LiteralPath (Join-Path $spoolTarget 'a.SPL')) -and (Test-Path -LiteralPath (Join-Path $spoolTarget 'PRINTERS\b.SPL'))) $true 'cleanspool: nothing is deleted behind a junction'
+	Assert-Equal (Invoke-CleanSpool @("/cleanspoolpath:$(Join-Path $outside 'secret.log')")).Code 1 'cleanspool: a file instead of the folder is refused'
+	Assert-Equal (Invoke-CleanSpool @("/cleanspoolpath:$(Join-Path $temp 'DoesNotExist')")).Output 'SELFX-CLEANSPOOL-OK removed=0 failed=0 skipped=0' 'cleanspool: a missing folder is no error'
+	foreach ($case in @(@('/cleanspool:C:\Windows\Temp'), @('/cleanspoolx'), @('/cleanspool', "/cleanspoolpath:$spool"), @("/cleanspoolpath:$spool", '/console'), @('/cleanspoolpath:'), @('/cleanspoolpath:relative'),
+		@('/cleanspoolpath:\\server\share\x'), @('/cleanspoolpath:C:\'))) {
+		Assert-Equal (Invoke-CleanSpool $case).Code 2 "cleanspool: refused with exit code 2 ($($case -join ' '))"
+	}
+	# Fixed folder and the state of the service (checked in the source, without running it on the real folder).
+	Assert-Equal ($serviceSource.Contains('root = Path.Combine(system, "spool", "PRINTERS");') -and $serviceSource.Contains('string system = Environment.SystemDirectory;')) $true 'cleanspool: the folder is fixed and comes from Windows'
+	Assert-Equal ($serviceSource -match 'if \(spooler\.Status != ServiceControllerStatus\.Stopped\) \{[^}]*return 3; \}') $true 'cleanspool: nothing is deleted unless the service Spooler is stopped'
+	Assert-Equal ($serviceSource -match 'identity\.IsSystem\) \{ Console\.WriteLine\("SELFX-CLEANSPOOL-ERROR: /cleanspoolpath: is refused for SYSTEM') $true 'cleanspool: the test mode is refused for SYSTEM'
+	$cleanSpoolBody = [regex]::Match($serviceSource, '(?s)static bool CleanSpool\(.*?\n        }\r?\n').Value
+	Assert-Equal ($cleanSpoolBody.Contains('DELETE | FILE_READ_ATTRIBUTES,') -and $cleanSpoolBody.IndexOf('GetAttributes(handle') -gt 0 -and $cleanSpoolBody.IndexOf('GetAttributes(handle') -lt $cleanSpoolBody.IndexOf('DeleteByHandle(handle') -and $cleanSpoolBody -notmatch 'File\.|Directory\.|GENERIC_READ|FILE_READ_DATA') $true 'cleanspool: an entry is judged on the handle that deletes it and never opened for reading'
+
 	# 9. The owner of an EMPTY folder turns it into a junction in place while the helper holds it open (FSCTL_SET_REPARSE_POINT;
 	#    the open handle blocks renaming, not this). Entries listed and opened through the folder would then lie in the outside
 	#    folder. The helper must check every handle and neither delete nor enter such an entry. Test code only.
@@ -500,7 +635,7 @@ public static class SelfXTestReparse
 	# R7: the helper is the file Service\SelfXService\SafeTree.cs (from its class to the end of the file).
 	$serviceSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXService\SafeTree.cs') -Raw
 	$safeTree = $serviceSource.Substring($serviceSource.IndexOf('public static class SafeTree'))
-	Assert-Equal ([regex]::Matches($safeTree, 'OpenChild\(').Count) 6 'in-place race: RemoveEntry, CleanFolder, RemoveJudged (F17), CleanOld and CleanRunFiles (R1) open children with OpenChild'
+	Assert-Equal ([regex]::Matches($safeTree, 'OpenChild\(').Count) 7 'in-place race: RemoveEntry, CleanFolder, RemoveJudged (F17), CleanOld, CleanRunFiles (R1) and CleanSpool (F9) open children with OpenChild'
 	# F17: the first open of an entry in CleanFolder asks for no DELETE; only RemoveJudged does, and judges the entry again on that handle.
 	$cleanBody = [regex]::Match($safeTree, '(?s)static void CleanFolder\(.*?\n        }\r?\n').Value
 	Assert-Equal ($cleanBody.Contains('OpenChild(folder, folderPath, entry, READ_CONTROL | FILE_READ_ATTRIBUTES,') -and -not $cleanBody.Contains('DELETE')) $true 'F17: CleanFolder opens an entry without DELETE'

@@ -66,6 +66,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -111,6 +112,9 @@
 		<Health_SearchIndex_RestartFailed>Yeniden oluşturmayı başlattım ama ardından Windows aramasını yeniden başlatamadım. Cihazınızı yeniden başlattığınızda arama tekrar çalışır. Bu da yardımcı olmazsa destek ekibiyle iletişime geçin.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>Hızlı tarama tamamlandı. Microsoft Defender tehdit bulmadı.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>Hızlı tarama tamamlandı. Microsoft Defender tehditler buldu ve bunları şirketinizin belirlediği şekilde işliyor. Ayrıntılar için Windows Güvenliği'ni açın.</Defender_Scan_Threats_Text>
+		<Printer_Queue_Off>Yazdırma hizmeti bu cihazda kapalı veya yok. Genellikle bunu BT ekibiniz böyle ayarlamıştır. Yazdırmanız gerekiyorsa destek ekibiyle iletişime geçin.</Printer_Queue_Off>
+		<Printer_Queue_Restarted>Yazdırma hizmetini yeniden başlattım. Bekleyen yazdırma işlerini silemedim. Hâlâ yazdırmıyorsa destek ekibiyle iletişime geçin.</Printer_Queue_Restarted>
+		<Printer_Queue_NotRunning>Yazdırma hizmetini yeniden başlatamadım. Cihazınızı yeniden başlatın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Printer_Queue_NotRunning>
 		<Health_Check_Button>Tamam</Health_Check_Button>
 		<Health_Error_Button>Hata</Health_Error_Button>
 		<Health_Pending_Button>Bekliyor</Health_Pending_Button>
@@ -1030,6 +1034,15 @@ SelfX hiçbir dosyayı silmez veya değiştirmez. Defender bir tehdit bulursa bu
 
 Devam etmek istiyor musunuz?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_PrinterQueue">
+				<Name>Yazıcı yazdırmıyor veya bir yazdırma işi takıldı</Name>
+				<Explanation>Bir belge yazdırma kuyruğunda kalıyor veya yazıcıdan hiçbir şey çıkmıyor. Bu işlem, yerel SelfX hizmeti üzerinden yönetici haklarıyla çalışır.</Explanation>
+				<Alerte_MSG>Bu cihazda bekleyen tüm yazdırma işleri silinir, diğer kullanıcıların işleri de. Ardından yazdırma hizmeti yeniden başlar. Belgeleriniz ve yazıcılarınız olduğu gibi kalır. Sonra belgenizi yeniden yazdırın.
+
+Hâlâ yazdırmıyorsa kâğıdı, toneri ve yazıcının bağlantısını kontrol edin veya destek ekibinizle iletişime geçin.
+
+Devam etmek istiyor musunuz?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_GpUpdate">
 				<Name>Bu bilgisayarın şirket ayarlarını (Grup İlkesi) yenileyin</Name>
 				<Explanation>Şirketinizin ağ sürücüleri, yazıcılar veya güvenlik kuralları gibi ayarları gelmiyor veya güncel değil. Eylem, Windows'tan grup ilkelerini yeniden uygulamasını ister. Yalnızca bir etki alanına katılmış cihazlarda (hibrit katılmış cihazlar dahil) çalışır.</Explanation>
@@ -1389,6 +1402,17 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 				<Failure>Tarama çalıştırılamadı. Windows Güvenliği'ni açın ve Defender'ın etkin olup olmadığını kontrol edin. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<Finding>Tarama tamamlandı. Defender bir şey buldu ve bunu şirketinizin kurallarına göre işliyor. Ayrıntıları Windows Güvenliği'nde görebilirsiniz.</Finding>
 				<Yes>Evet, hızlı taramayı başlatın</Yes>
+			</Group>
+			<Group Id="Device_PrinterQueue">
+				<What>Yazdırma hizmetini kısa süre durdurup bekleyen yazdırma işlerini siliyorum. Ardından hizmeti yeniden başlatıyorum.</What>
+				<Why>Takılan bir yazdırma işi çoğu zaman arkasındaki tüm işleri bekletir.</Why>
+				<Keeps>Belgeleriniz ve kurulu yazıcılar olduğu gibi kalır. Windows yeniden başlatılmaz.</Keeps>
+				<Loses>Bu cihazda bekleyen tüm yazdırma işleri kaybolur, diğer kullanıcıların işleri de.</Loses>
+				<Duration>Bu genellikle bir dakikadan az, en fazla birkaç dakika sürer.</Duration>
+				<Running>Yazdırma kuyruğunu temizliyorum.</Running>
+				<Success>Yazdırma kuyruğu boş. Belgenizi yeniden yazdırın. Olmazsa kâğıdı, toneri ve bağlantıyı kontrol edin veya destek ekibiyle iletişime geçin.</Success>
+				<Failure>Yazdırma kuyruğunu tamamen temizleyemedim. Cihazınızı yeniden başlatın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
+				<Yes>Evet, yazdırma işlerini silin</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
 				<What>Windows'un şirketinizin grup ilkelerini yeniden uygulamasını sağlıyorum.</What>
@@ -2133,6 +2157,18 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 				<Keyword>truva atı</Keyword>
 				<Keyword>Defender taraması</Keyword>
 				<Keyword>virüs uyarısı</Keyword>
+			</Entry>
+			<Entry Id="D_Device_PrinterQueue">
+				<Keyword>yazıcı yazdırmıyor</Keyword>
+				<Keyword>yazdırma işi takıldı</Keyword>
+				<Keyword>yazdırma kuyruğu</Keyword>
+				<Keyword>yazdıramıyorum</Keyword>
+				<Keyword>yazıcı çalışmıyor</Keyword>
+				<Keyword>çıktı alamıyorum</Keyword>
+				<Keyword>yazdırma kuyruğunu temizle</Keyword>
+				<Keyword>yazdırma işlerini sil</Keyword>
+				<Keyword>belge yazdırılmıyor</Keyword>
+				<Keyword>yazıcı yanıt vermiyor</Keyword>
 			</Entry>
 			<Entry Id="D_Device_GpUpdate">
 				<Keyword>ağ sürücüsü yok</Keyword>

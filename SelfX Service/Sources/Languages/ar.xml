@@ -65,6 +65,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -110,6 +111,9 @@
 		<Health_SearchIndex_RestartFailed>بدأت إعادة البناء، لكن لم أتمكن من إعادة تشغيل بحث Windows بعد ذلك. سيعمل البحث مرة أخرى بعد أن تعيد تشغيل جهازك. إذا لم يساعد ذلك، فتواصل مع الدعم.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>اكتمل الفحص السريع. لم يعثر Microsoft Defender على أي تهديدات.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>اكتمل الفحص السريع. عثر Microsoft Defender على تهديدات ويتعامل معها وفق إعدادات شركتك. افتح «أمن Windows» لمعرفة التفاصيل.</Defender_Scan_Threats_Text>
+		<Printer_Queue_Off>خدمة الطباعة متوقفة على هذا الجهاز أو غير موجودة. عادةً ما يحدد قسم تقنية المعلومات ذلك. اتصل بالدعم إذا كنت بحاجة إلى الطباعة.</Printer_Queue_Off>
+		<Printer_Queue_Restarted>أعدت تشغيل خدمة الطباعة. لم أتمكن من حذف مهام الطباعة المنتظرة. إذا استمرت المشكلة، فاتصل بالدعم.</Printer_Queue_Restarted>
+		<Printer_Queue_NotRunning>لم أتمكن من تشغيل خدمة الطباعة من جديد. أعد تشغيل جهازك. إذا لم يساعد ذلك، فاتصل بالدعم.</Printer_Queue_NotRunning>
 		<Health_Check_Button>موافق</Health_Check_Button>
 		<Health_Error_Button>خطأ</Health_Error_Button>
 		<Health_Pending_Button>معلق</Health_Pending_Button>
@@ -1029,6 +1033,15 @@
 
 هل تريد المتابعة؟</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_PrinterQueue">
+				<Name>الطابعة لا تطبع أو مهمة الطباعة عالقة</Name>
+				<Explanation>يبقى مستند في قائمة انتظار الطباعة أو لا يخرج شيء من الطابعة. يعمل هذا الإجراء بحقوق المسؤول عبر خدمة SelfX المحلية.</Explanation>
+				<Alerte_MSG>سيتم حذف جميع مهام الطباعة المنتظرة على هذا الجهاز، بما فيها مهام المستخدمين الآخرين. بعد ذلك تبدأ خدمة الطباعة من جديد. تبقى مستنداتك وطابعاتك كما هي. ثم اطبع مستندك مرة أخرى.
+
+إذا استمرت المشكلة، فتحقق من الورق والحبر واتصال الطابعة أو اتصل بالدعم.
+
+هل تريد المتابعة؟</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_GpUpdate">
 				<Name>تحديث إعدادات الشركة (نُهج المجموعة) على هذا الكمبيوتر</Name>
 				<Explanation>إعدادات شركتك، مثل محركات الشبكة أو الطابعات أو قواعد الأمان، لا تصل أو أصبحت قديمة. يطلب هذا الإجراء من Windows تطبيق نُهج المجموعة مرة أخرى. يعمل فقط على الأجهزة المنضمة إلى نطاق (بما في ذلك الأجهزة المنضمة بشكل هجين).</Explanation>
@@ -1388,6 +1401,17 @@
 				<Failure>تعذّر تشغيل الفحص. افتح Windows Security وتحقق مما إذا كان Defender نشطاً. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<Finding>انتهى الفحص. وجد Defender شيئاً ويتعامل معه وفقاً لقواعد شركتك. يمكنك رؤية التفاصيل في Windows Security.</Finding>
 				<Yes>نعم، ابدأ فحصًا سريعًا</Yes>
+			</Group>
+			<Group Id="Device_PrinterQueue">
+				<What>أوقف خدمة الطباعة لفترة قصيرة وأحذف مهام الطباعة المنتظرة. ثم أشغّلها من جديد.</What>
+				<Why>غالبًا ما تعطّل مهمة الطباعة العالقة كل المهام التي تليها.</Why>
+				<Keeps>تبقى مستنداتك والطابعات المُعدّة كما هي. لا يعاد تشغيل Windows.</Keeps>
+				<Loses>تُفقد جميع مهام الطباعة المنتظرة على هذا الجهاز، بما فيها مهام المستخدمين الآخرين.</Loses>
+				<Duration>يستغرق هذا عادةً أقل من دقيقة، وبحد أقصى بضع دقائق.</Duration>
+				<Running>أفرّغ قائمة انتظار الطباعة.</Running>
+				<Success>قائمة انتظار الطباعة فارغة. اطبع مستندك مرة أخرى. إذا لم ينجح ذلك، فتحقق من الورق والحبر والاتصال أو اتصل بالدعم.</Success>
+				<Failure>لم أتمكن من تفريغ قائمة انتظار الطباعة بالكامل. أعد تشغيل جهازك. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
+				<Yes>نعم، احذف مهام الطباعة</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
 				<What>أطلب من Windows تطبيق سياسات مجموعة شركتك من جديد.</What>
@@ -2138,6 +2162,17 @@
 				<Keyword>ملف مشبوه</Keyword>
 				<Keyword>حصان طروادة</Keyword>
 				<Keyword>فحص Defender</Keyword>
+			</Entry>
+			<Entry Id="D_Device_PrinterQueue">
+				<Keyword>الطابعة لا تطبع</Keyword>
+				<Keyword>مهمة الطباعة عالقة</Keyword>
+				<Keyword>قائمة انتظار الطباعة</Keyword>
+				<Keyword>لا أستطيع الطباعة</Keyword>
+				<Keyword>الطابعة لا تعمل</Keyword>
+				<Keyword>تفريغ قائمة انتظار الطباعة</Keyword>
+				<Keyword>حذف مهام الطباعة</Keyword>
+				<Keyword>المستند لا يُطبع</Keyword>
+				<Keyword>الطابعة لا تستجيب</Keyword>
 			</Entry>
 			<Entry Id="D_Device_GpUpdate">
 				<Keyword>محرك الشبكة مفقود</Keyword>

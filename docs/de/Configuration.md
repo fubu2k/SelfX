@@ -437,6 +437,7 @@ Einstufung der mitgelieferten Aktionen:
 | Kein Ton (`SelfX_Audio_Restore.ps1`) | umgeleiteter Ton einer Remotesitzung, nicht getestet | `Hide` |
 | DNS-Cache leeren (`SelfX_Device_ClearCache.ps1`) | DNS-Cache des ganzen Geräts | `Hide` |
 | Microsoft Store zurücksetzen (`SelfX_Poste_WSReset.ps1`) | Store gibt es auf Servern nicht | `Hide` |
+| Druckerwarteschlange (`SelfX_Printer_ClearQueue.ps1`) | wartende Druckaufträge aller Nutzer | `Hide` |
 | Uhrzeit, Netzwerkadapter, Datenträgerprüfung, Intune-Neustart, Defender-Scan, Geräteprotokolle (das Paket des Geräts, `SelfX_Device_CollectLogs.ps1`) | ganzes Gerät oder alle Nutzer | `Hide` |
 | Alle Reparaturen des Gerätestatus (Defender, Updates, Neustart, Apps, Speicherplatz freigeben) | ganzes Gerät | `Hide` |
 
@@ -462,6 +463,50 @@ Mitgelieferte Skripte für `System`-Aktionen:
 | `SelfX_Device_SyncTime.ps1` | Uhr mit der Zeitquelle abgleichen (die Zeit-Konfiguration bleibt unverändert) |
 | `SelfX_OneDrive_CHKDSK.ps1` | Festplattenprüfung für das Systemlaufwerk beim nächsten Neustart planen |
 | `SelfX_Device_CollectLogs.ps1` | Geräteprotokolle sammeln und eine E-Mail mit dem Bericht öffnen |
+| `SelfX_Printer_ClearQueue.ps1` | Eine hängende Druckerwarteschlange leeren, siehe [Druckerwarteschlange](#druckerwarteschlange) |
+
+<a id="druckerwarteschlange"></a>
+### Druckerwarteschlange
+
+Die Aktion *Der Drucker druckt nicht oder ein Druckauftrag hängt* (`D_Device_PrinterQueue`, `SelfX_Printer_ClearQueue.ps1`) geht den Weg, den
+[Microsoft beschreibt](https://learn.microsoft.com/troubleshoot/windows-server/printing/printer-not-responding): den Dienst `Spooler`
+stoppen, die wartenden Aufträge löschen, den Dienst wieder starten.
+
+- **Was verloren geht:** alle wartenden Druckaufträge des Geräts, auch die anderer Nutzer. Das sagt die Bestätigung. Ein normaler Nutzer
+  kann die Aktion nicht starten, solange ein anderer Nutzer angemeldet ist (`OtherSessions` = `Block`, aktive oder getrennte Sitzung).
+  Administratoren können es, und Aufträge abgemeldeter Nutzer können noch warten.
+- **Was gelöscht wird:** nur `*.SPL` und `*.SHD` direkt in `%SystemRoot%\System32\spool\PRINTERS`, nur solange der Dienst gestoppt ist. SelfX
+  behandelt diesen Ordner so, als ob Nutzer dort Dateien anlegen könnten. Deshalb löscht `SelfXService.exe /cleanspool`: Es nimmt keinen Pfad an, öffnet
+  den Ordner einmal, lehnt einen Link im Pfad ab und löscht jede Datei über ihr Handle. Unterordner, Links und andere Dateien bleiben.
+  Keine Auftragsdatei wird gelesen.
+- **Anderer Spool-Ordner:** Nennt `DefaultSpoolDirectory` oder das `SpoolDirectory` eines Druckers einen anderen Ordner, löscht SelfX nichts
+  und startet nur den Dienst neu. Das steht im Ergebnis.
+- **Dienst deaktiviert oder nicht vorhanden:** SelfX ändert nichts. Es ändert nie den Starttyp und startet nie einen deaktivierten Dienst.
+- **Dienst gestoppt, aber nicht deaktiviert:** SelfX löscht die wartenden Aufträge und startet den Dienst.
+- **Der Stopp hängt:** SelfX wartet 60 Sekunden, löscht nichts und meldet einen Fehler. Es beendet `spoolsv.exe` nie hart.
+- **Gehaltene Datei:** Ein Programm, das eine Auftragsdatei oder den Ordner mit einer besonderen Sperre (Oplock) hält, kann das Löschen warten
+  lassen. SelfX beendet seinen Löschhelfer nach 75 Sekunden, startet den Dienst wieder und meldet Exitcode 21; einzelne Aufträge können bleiben.
+- **Dienste, die vom Spooler abhängen,** werden mit gestoppt und wieder gestartet, wenn sie vorher liefen. Sie haben zusammen 60 Sekunden; ist
+  diese Zeit um, startet SelfX keinen weiteren, schreibt das ins Protokoll und meldet Exitcode 22.
+- **Abbruch zwischen Stopp und Start:** Wird der SelfX-Dienst in diesem Moment gestoppt oder beendet das Zeitlimit die Aktion, kann der Druckdienst
+  gestoppt bleiben. Starte das Gerät neu oder führe die Aktion noch einmal aus.
+- **Löst sie nicht:** Papierstau, leerer Toner, nicht erreichbarer Drucker, Aufträge auf dem Druckserver.
+- **Protokoll:** `%ProgramData%\SelfXService\Logs\SelfX_Printer_ClearQueue_<Datum>.log` enthält den Zustand des Dienstes vorher und nachher und
+  die Zahl der gelöschten Dateien, keine Namen von Dokumenten, Druckern, Servern, Nutzern oder Dateien.
+- **Aktion sperren:** `D_Device_PrinterQueue` in der Richtlinie *Gesperrte Aktionen* eintragen ([Richtlinien](Policies.md)). Die Sperre gilt
+  dann auch für Administratoren.
+
+| Exitcode | Bedeutung |
+|---|---|
+| 0 | Warteschlange geleert, der Dienst läuft |
+| 10, 11 | Dienst deaktiviert (10) oder nicht installiert (11), nichts geändert |
+| 12 | anderer Spool-Ordner (oder nicht lesbar): Dienst neu gestartet, Aufträge nicht gelöscht |
+| 20 | Dienst hielt nicht rechtzeitig an, oder ein laufender abhängiger Dienst ist deaktiviert und ließe sich nicht wieder starten; nichts gelöscht, der Dienst läuft |
+| 21 | Aufträge nicht oder nicht alle gelöscht (zum Beispiel Datei in Benutzung), der Dienst läuft |
+| 22 | der Dienst oder ein davon abhängiger Dienst läuft nicht: Gerät neu starten. Das Fenster nennt nur den Druckdienst; im Protokoll steht, ob er läuft (`Spooler after: Running`) und nur ein abhängiger Dienst fehlt |
+
+Der Gerätestatus prüft den Druckdienst nicht. Legst du eine Prüfung an (`<Service Name="Spooler" Expected="Running" />`), kannst du das Skript
+als Reparatur dafür nutzen; das Beispiel steht in `Health_Config.xml`. Es ist nie Teil von *Alle Probleme beheben*.
 
 <a id="disturb-hint"></a>
 ### Hinweis vor störenden Aktionen
@@ -854,7 +899,7 @@ es in `Health_Config.xml` ein:
 ```xml
 <Remediations>
   <Remediation Id="IME" Script="SelfX_Intune_RestartService.ps1" />
-  <Remediation Id="Service" Name="Spooler" Script="Repair-Spooler.ps1" />
+  <Remediation Id="Service" Name="Spooler" Script="SelfX_Printer_ClearQueue.ps1" When="NotOK" OtherSessions="Block" TerminalServer="Hide" TimeoutSeconds="420" />
   <Remediation Id="Compliance" Script="SelfX_Defender_UpdateSignature.ps1" When="NotOK" Causes="Signatures" />
 </Remediations>
 ```
@@ -2007,7 +2052,7 @@ So funktioniert es:
 - Eine Kennung, die keine mitgelieferte Datei kennt, wird **ignoriert** und im Protokoll des Nutzers
   vermerkt (`Logs\Users\<SID>`, siehe [Protokolle und Aufbewahrung](#protokolle-und-aufbewahrung)). Das
   Protokoll nennt Kennung und Grund, nie den Text.
-- Die Datei muss gültiges XML ohne DTD sein, höchstens 256 KB groß und kein Link. Sonst nutzt SelfX
+- Die Datei muss gültiges XML ohne DTD sein, höchstens 512 KB groß und kein Link. Sonst nutzt SelfX
   sie gar nicht.
 - Die Dateien in `Texts` stehen wie deine übrigen Konfigurationsdateien in `SelfX.Config.json`. Etwas
   anderes darf nicht im Ordner liegen (der Paketbau bricht bei einer Datei ab, die nicht

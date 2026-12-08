@@ -65,6 +65,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -110,6 +111,9 @@
 		<Health_SearchIndex_RestartFailed>আমি নতুন করে তৈরি শুরু করেছি, কিন্তু পরে Windows সার্চ পুনরায় চালু করতে পারিনি। আপনার ডিভাইস পুনরায় চালু করার পর সার্চ আবার চলবে। এতেও সমস্যা না মিটলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>দ্রুত স্ক্যান শেষ হয়েছে। Microsoft Defender কোনো হুমকি পায়নি।</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>দ্রুত স্ক্যান শেষ হয়েছে। Microsoft Defender হুমকি পেয়েছে এবং আপনার কোম্পানির সেটিং অনুযায়ী সেগুলো সামলায়। বিস্তারিত জানতে Windows নিরাপত্তা খুলুন।</Defender_Scan_Threats_Text>
+		<Printer_Queue_Off>এই ডিভাইসে প্রিন্ট সার্ভিস বন্ধ আছে বা নেই। সাধারণত আপনার আইটি বিভাগ এভাবে ঠিক করে দেয়। আপনার প্রিন্ট করার দরকার হলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Printer_Queue_Off>
+		<Printer_Queue_Restarted>আমি প্রিন্ট সার্ভিস পুনরায় চালু করেছি। অপেক্ষমাণ প্রিন্ট জব মুছতে পারিনি। তবুও প্রিন্ট না হলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Printer_Queue_Restarted>
+		<Printer_Queue_NotRunning>আমি প্রিন্ট সার্ভিস আবার চালু করতে পারিনি। আপনার ডিভাইস পুনরায় চালু করুন। এতেও কাজ না হলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Printer_Queue_NotRunning>
 		<Health_Check_Button>ঠিক আছে</Health_Check_Button>
 		<Health_Error_Button>ত্রুটি</Health_Error_Button>
 		<Health_Pending_Button>মুলতুবি</Health_Pending_Button>
@@ -1029,6 +1033,15 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 
 আপনি কি চালিয়ে যেতে চান?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_PrinterQueue">
+				<Name>প্রিন্টার প্রিন্ট করে না বা প্রিন্ট জব আটকে আছে</Name>
+				<Explanation>কোনো নথি প্রিন্টের সারিতে আটকে থাকে বা প্রিন্টার থেকে কিছু বের হয় না। এই কাজটি স্থানীয় SelfX সার্ভিসের মাধ্যমে অ্যাডমিনিস্ট্রেটর অধিকার নিয়ে চলে।</Explanation>
+				<Alerte_MSG>এই ডিভাইসের অপেক্ষমাণ সব প্রিন্ট জব মুছে ফেলা হবে, অন্য ব্যবহারকারীদেরগুলোও। এরপর প্রিন্ট সার্ভিস আবার চালু হয়। আপনার নথি ও প্রিন্টার আগের মতোই থাকে। তারপর আপনার নথি আবার প্রিন্ট করুন।
+
+তবুও প্রিন্ট না হলে কাগজ, টোনার ও প্রিন্টারের সংযোগ দেখুন বা সাপোর্টের সঙ্গে যোগাযোগ করুন।
+
+আপনি কি চালিয়ে যেতে চান?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_GpUpdate">
 				<Name>এই পিসির কোম্পানি সেটিংস (গ্রুপ পলিসি) হালনাগাদ করুন</Name>
 				<Explanation>আপনার কোম্পানির সেটিংস, যেমন নেটওয়ার্ক ড্রাইভ, প্রিন্টার বা নিরাপত্তা নিয়ম, পৌঁছাচ্ছে না বা পুরোনো। এই কাজটি Windows-কে গ্রুপ পলিসি আবার প্রয়োগ করতে বলে। এটি শুধু ডোমেনে যুক্ত ডিভাইসে কাজ করে (হাইব্রিড যুক্ত ডিভাইসসহ)।</Explanation>
@@ -1388,6 +1401,17 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Failure>স্ক্যান চালানো যায়নি। Windows Security খুলে দেখুন Defender সক্রিয় আছে কি না। এতেও কাজ না হলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Failure>
 				<Finding>স্ক্যান শেষ হয়েছে। Defender কিছু পেয়েছে এবং আপনার কোম্পানির নিয়ম অনুযায়ী তা সামলাচ্ছে। বিস্তারিত Windows Security-তে দেখতে পারেন।</Finding>
 				<Yes>হ্যাঁ, দ্রুত স্ক্যান শুরু করুন</Yes>
+			</Group>
+			<Group Id="Device_PrinterQueue">
+				<What>আমি প্রিন্ট সার্ভিস অল্প সময়ের জন্য থামাই এবং অপেক্ষমাণ প্রিন্ট জব মুছে ফেলি। এরপর আমি সেটি আবার চালু করি।</What>
+				<Why>আটকে থাকা একটি প্রিন্ট জব প্রায়ই পেছনের সব জব আটকে রাখে।</Why>
+				<Keeps>আপনার নথি ও সেট আপ করা প্রিন্টার আগের মতোই থাকবে। Windows পুনরায় চালু হয় না।</Keeps>
+				<Loses>এই ডিভাইসের অপেক্ষমাণ সব প্রিন্ট জব হারিয়ে যায়, অন্য ব্যবহারকারীদেরগুলোও।</Loses>
+				<Duration>সাধারণত এক মিনিটের কম, সর্বোচ্চ কয়েক মিনিট লাগে।</Duration>
+				<Running>আমি প্রিন্টের সারি খালি করছি।</Running>
+				<Success>প্রিন্টের সারি খালি। আপনার নথি আবার প্রিন্ট করুন। কাজ না হলে কাগজ, টোনার ও সংযোগ দেখুন বা সাপোর্টের সঙ্গে যোগাযোগ করুন।</Success>
+				<Failure>আমি প্রিন্টের সারি পুরোপুরি খালি করতে পারিনি। আপনার ডিভাইস পুনরায় চালু করুন। এতেও কাজ না হলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Failure>
+				<Yes>হ্যাঁ, প্রিন্ট জব মুছুন</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
 				<What>আমি Windows-কে আপনার কোম্পানির গ্রুপ পলিসি আবার প্রয়োগ করতে বলি।</What>
@@ -2138,6 +2162,17 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Keyword>সন্দেহজনক ফাইল</Keyword>
 				<Keyword>ট্রোজান</Keyword>
 				<Keyword>Defender স্ক্যান</Keyword>
+			</Entry>
+			<Entry Id="D_Device_PrinterQueue">
+				<Keyword>প্রিন্টার প্রিন্ট করে না</Keyword>
+				<Keyword>প্রিন্ট জব আটকে আছে</Keyword>
+				<Keyword>প্রিন্টের সারি</Keyword>
+				<Keyword>প্রিন্ট করতে পারছি না</Keyword>
+				<Keyword>প্রিন্টার কাজ করছে না</Keyword>
+				<Keyword>প্রিন্ট হচ্ছে না</Keyword>
+				<Keyword>প্রিন্টের সারি খালি করুন</Keyword>
+				<Keyword>প্রিন্ট জব মুছুন</Keyword>
+				<Keyword>প্রিন্টার সাড়া দেয় না</Keyword>
 			</Entry>
 			<Entry Id="D_Device_GpUpdate">
 				<Keyword>নেটওয়ার্ক ড্রাইভ নেই</Keyword>

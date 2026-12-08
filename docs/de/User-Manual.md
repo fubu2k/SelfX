@@ -132,6 +132,7 @@ SelfX schreibt in kurzen Sätzen und spricht dich mit "du" an.
 **Weitere Beispiele:**
 
 - **Eine App ist nicht auf deinem Gerät:** SelfX tut dann nicht so, als hätte es geholfen. Bei Teams, Word, Excel, dem klassischen Outlook, Chrome, Firefox, OneDrive und der Office-Lizenz zeigt das Fenster *Nicht mehr nötig* und nennt den Grund: Die App ist nicht installiert. Es wurde nichts geändert.
+- **Der Drucker druckt nicht oder ein Druckauftrag hängt:** löscht alle wartenden Druckaufträge dieses Geräts, auch die anderer Nutzer, und startet den Druckdienst neu. Drucke dein Dokument danach noch einmal. Druckt es immer noch nicht, prüfe Papier, Toner und Verbindung des Druckers oder wende dich an den Support. Hat deine IT den Druckdienst ausgeschaltet, ändert SelfX nichts und sagt dir das.
 - **Citrix Workspace reagiert nicht oder zeigt keine Anwendungen:** startet die Citrix-Workspace-App deines Benutzerkontos neu. Bereits geöffnete Anwendungen und Desktops werden nicht beendet.
 - **Ein Programmfenster liegt außerhalb des Bildschirms:** holt Fenster deines Benutzers, die nach dem Abstecken eines Monitors nicht mehr sichtbar sind, auf den Hauptbildschirm. Nichts wird geschlossen.
 - **Excel öffnet alle Dateien im selben Fenster:** startet eine zweite, unabhängige Excel-Instanz, damit du zwei Arbeitsmappen auf zwei Bildschirmen vergleichen kannst. Nichts wird geschlossen oder geändert.
@@ -141,7 +142,7 @@ Dienst aus, du brauchst also kein Administratorkonto. Es läuft immer nur eine s
 
 **Wenn eine andere Person am selben Gerät angemeldet ist** (zum Beispiel an einem gemeinsam
 genutzten PC), führt SelfX keine Lösungen aus, die diese Person stören würden. Dazu gehören der
-Neustart, Updates, die Festplattenprüfung und der Neustart der Netzwerkadapter. SelfX sagt dir
+Neustart, Updates, die Festplattenprüfung, der Neustart der Netzwerkadapter und das Löschen der wartenden Druckaufträge. SelfX sagt dir
 dann Bescheid. Versuche es später noch einmal oder frag das Support-Team.
 
 **Unten links** siehst du, ob der SelfX-Dienst läuft (grüner Punkt). Bei einem roten Punkt sind
@@ -404,6 +405,7 @@ Monitoren mit unterschiedlicher Skalierung. Die vollständige Liste, was geprüf
 - **Festplattenprüfung (chkdsk):** Die Prüfung wird für den nächsten Neustart geplant. Sie kann lange
   dauern. Starte den Computer danach neu.
 - **Netzwerk-Neustart:** Während die Netzwerkadapter neu starten, ist die Verbindung kurz unterbrochen.
+- **Druckerwarteschlange:** Alle wartenden Druckaufträge des Geräts werden gelöscht. Deine Dokumente bleiben; drucke sie noch einmal.
 - **Speicher aufräumen:** Löscht temporäre Dateien und leert den Papierkorb deines Benutzers.
 - **Dein Gerät ist langsam:** Löscht deine temporären Dateien und leert den Papierkorb deines Benutzers. Das Ergebnis
   nennt, wie viel Platz die gelöschten temporären Dateien belegt haben. Der Papierkorb wird nicht mitgezählt. Unter

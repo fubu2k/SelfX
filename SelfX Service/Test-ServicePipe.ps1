@@ -35,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.39
+    Version : 3.1.40
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -282,6 +282,7 @@
                                               the time read after the values, R41 in RUN and APPRETRY through Refuse; reason codes R01 to R41, 37
                                               refusals
     3.1.39   2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.1.40   2026-12-08  fubu2k               F9: RUN of SelfX_Printer_ClearQueue.ps1 refused on a terminal server, with other sessions and by BlockedActions
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1408,6 +1409,14 @@ Assert-True ((Invoke-EnvRequest 'SelfX_Search_ResetIndex.ps1' $true) -ceq 'ERROR
 Set-EnvTerminalServer $false
 $searchAnswer = Invoke-EnvRequest 'SelfX_Search_ResetIndex.ps1'
 Assert-True ($searchAnswer -ceq 'ERROR OtherSessions') "Search rebuild: a normal user is refused while the other sessions cannot be read (shipped OtherSessions=Block; got '$searchAnswer')"
+# F9: the print queue with the shipped catalogue: refused on a terminal server (also for an administrator) and while other sessions cannot be ruled out.
+Set-Content -LiteralPath (Join-Path $envApp 'Scripts_to_run\SelfX_Printer_ClearQueue.ps1') -Value 'exit 0'
+Set-EnvTerminalServer $true
+foreach ($admin in $false, $true) { Assert-True ((Invoke-EnvRequest 'SelfX_Printer_ClearQueue.ps1' $admin) -ceq 'ERROR TerminalServer') "Print queue: refused on a terminal server (administrator: $admin)" }
+Set-EnvTerminalServer $false
+$printerAnswer = Invoke-EnvRequest 'SelfX_Printer_ClearQueue.ps1'
+Assert-True ($printerAnswer -ceq 'ERROR OtherSessions') "Print queue: a normal user is refused while the other sessions cannot be read (shipped OtherSessions=Block; got '$printerAnswer')"
+Assert-True ((Invoke-EnvRequest 'SelfX_Printer_ClearQueue.ps1 C:\x') -ceq 'ERROR Invalid action') 'Print queue: RUN accepts no argument for the script'
 Assert-True ((Invoke-EnvRequest 'SelfX_Search_ResetIndex.ps1 x') -ceq 'ERROR Invalid action') 'Search rebuild: RUN accepts no argument for the script'
 Assert-True ((Invoke-EnvRequest 'SelfX_Search_ResetIndex2.ps1') -ceq 'ERROR Action is not allowed') 'Search rebuild: another file name is not on the whitelist'
 Set-EnvTerminalServer $true
@@ -2899,6 +2908,12 @@ try {
 		$text = [IO.File]::ReadAllText($rcRequestLog)
 		$added = @(($text.Substring([Math]::Min($before, $text.Length)) -split "`r`n") | Where-Object { $_ -ne '' })
 		Assert-True ($answer -ceq 'ERROR Action is not allowed' -and $added.Count -eq 1 -and $added[0] -match '\[R35\] ') "R4-R: the repair of the row IME is refused with R35 while D_Intune_Sync is blocked (administrator: $admin; got '$answer')"
+	}
+	# F9: the print queue is blocked through its Id, also for an administrator.
+	Reset-R4 -Blocked @('D_Device_PrinterQueue')
+	foreach ($admin in $false, $true) {
+		$answer = [string]$processMethod.Invoke($rcService, [object[]]@('RUN SelfX_Printer_ClearQueue.ps1', 'TEST\user', 'S-1-5-21-1-2-3-1001', $admin, [long]-1))
+		Assert-True ($answer -ceq 'ERROR Action is not allowed' -and ([IO.File]::ReadAllText($rcRequestLog).TrimEnd() -split "`r`n")[-1] -match '\[R35\] .*SelfX_Printer_ClearQueue\.ps1') "F9: BlockedActions D_Device_PrinterQueue refuses the print queue with R35 (administrator: $admin; got '$answer')"
 	}
 	Reset-R4 -Blocked @('D_Defender_QuickScan')
 	# A normal user (never an administrator here: the script would start): the next check refuses as in the list above (R16).

@@ -66,6 +66,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -111,6 +112,9 @@
 		<Health_SearchIndex_RestartFailed>Tôi đã bắt đầu xây dựng lại, nhưng sau đó không thể khởi động lại Tìm kiếm của Windows. Tìm kiếm sẽ hoạt động trở lại sau khi bạn khởi động lại thiết bị. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>Quét nhanh đã hoàn tất. Microsoft Defender không phát hiện mối đe dọa nào.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>Quét nhanh đã hoàn tất. Microsoft Defender đã phát hiện mối đe dọa và xử lý theo thiết lập của công ty bạn. Mở Bảo mật Windows để xem chi tiết.</Defender_Scan_Threats_Text>
+		<Printer_Queue_Off>Dịch vụ in trên thiết bị này đã tắt hoặc không có. Thường là do bộ phận CNTT thiết lập như vậy. Hãy liên hệ bộ phận hỗ trợ nếu bạn cần in.</Printer_Queue_Off>
+		<Printer_Queue_Restarted>Tôi đã khởi động lại dịch vụ in. Tôi không thể xóa các lệnh in đang chờ. Nếu vẫn không in được, hãy liên hệ bộ phận hỗ trợ.</Printer_Queue_Restarted>
+		<Printer_Queue_NotRunning>Tôi không thể khởi động lại dịch vụ in. Hãy khởi động lại thiết bị. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Printer_Queue_NotRunning>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Lỗi</Health_Error_Button>
 		<Health_Pending_Button>Đang chờ</Health_Pending_Button>
@@ -406,7 +410,7 @@ Mô tả sự cố:</SessionReport_Mail_Body_Manual>
 		<Problem_Chip_Teams>Teams không khởi động</Problem_Chip_Teams>
 		<Problem_Chip_Outlook>Outlook bị treo</Problem_Chip_Outlook>
 		<Problem_Chip_Internet>không có internet</Problem_Chip_Internet>
-		<Problem_Chip_Printer>thiếu máy in</Problem_Chip_Printer>
+		<Problem_Chip_Printer>máy in</Problem_Chip_Printer>
 		<Problem_Chip_Slow>máy tính chạy chậm</Problem_Chip_Slow>
 		<Problem_Chip_Storage>ổ đĩa đầy</Problem_Chip_Storage>
 		<StatusHead_OK>Thiết bị của bạn vẫn ổn.</StatusHead_OK>
@@ -1030,6 +1034,15 @@ SelfX không xóa hay thay đổi bất kỳ tệp nào. Nếu Defender phát hi
 
 Bạn có muốn tiếp tục không?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_PrinterQueue">
+				<Name>Máy in không in hoặc lệnh in bị kẹt</Name>
+				<Explanation>Tài liệu nằm lại trong hàng đợi in hoặc không có gì ra khỏi máy in. Hành động này chạy với quyền quản trị viên qua dịch vụ SelfX cục bộ.</Explanation>
+				<Alerte_MSG>Tất cả lệnh in đang chờ trên thiết bị này sẽ bị xóa, kể cả của người dùng khác. Sau đó dịch vụ in khởi động lại. Tài liệu và máy in của bạn vẫn giữ nguyên. Sau đó hãy in lại tài liệu của bạn.
+
+Nếu vẫn không in được, hãy kiểm tra giấy, mực và kết nối của máy in hoặc liên hệ bộ phận hỗ trợ.
+
+Bạn có muốn tiếp tục không?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_GpUpdate">
 				<Name>Làm mới cài đặt của công ty (Group Policy) trên PC này</Name>
 				<Explanation>Các cài đặt của công ty bạn, như ổ đĩa mạng, máy in hoặc quy tắc bảo mật, không đến được hoặc đã cũ. Hành động này yêu cầu Windows áp dụng lại chính sách nhóm. Chỉ hoạt động trên thiết bị đã tham gia miền (kể cả thiết bị tham gia kiểu kết hợp).</Explanation>
@@ -1389,6 +1402,17 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Failure>Không thể chạy quét. Hãy mở Bảo mật Windows và kiểm tra Defender có đang hoạt động không. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<Finding>Quét đã xong. Defender đã tìm thấy một mối nguy và xử lý theo quy định của công ty bạn. Bạn có thể xem chi tiết trong Bảo mật Windows.</Finding>
 				<Yes>Có, bắt đầu quét nhanh</Yes>
+			</Group>
+			<Group Id="Device_PrinterQueue">
+				<What>Tôi dừng dịch vụ in trong chốc lát và xóa các lệnh in đang chờ. Sau đó tôi khởi động lại dịch vụ.</What>
+				<Why>Một lệnh in bị kẹt thường giữ lại tất cả các lệnh phía sau.</Why>
+				<Keeps>Tài liệu của bạn và các máy in đã cài đặt vẫn giữ nguyên. Windows không khởi động lại.</Keeps>
+				<Loses>Tất cả lệnh in đang chờ trên thiết bị này sẽ mất, kể cả của người dùng khác.</Loses>
+				<Duration>Thường mất chưa đến một phút, nhiều nhất là vài phút.</Duration>
+				<Running>Tôi đang xóa hàng đợi in.</Running>
+				<Success>Hàng đợi in đã trống. Hãy in lại tài liệu của bạn. Nếu không được, hãy kiểm tra giấy, mực và kết nối hoặc liên hệ bộ phận hỗ trợ.</Success>
+				<Failure>Tôi không thể xóa hết hàng đợi in. Hãy khởi động lại thiết bị. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
+				<Yes>Có, xóa các lệnh in</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
 				<What>Tôi yêu cầu Windows áp dụng lại các chính sách nhóm của công ty bạn.</What>
@@ -2141,6 +2165,18 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Keyword>tệp đáng ngờ</Keyword>
 				<Keyword>trojan</Keyword>
 				<Keyword>cảnh báo bảo mật</Keyword>
+			</Entry>
+			<Entry Id="D_Device_PrinterQueue">
+				<Keyword>máy in không in</Keyword>
+				<Keyword>lệnh in bị kẹt</Keyword>
+				<Keyword>hàng đợi in</Keyword>
+				<Keyword>không in được</Keyword>
+				<Keyword>máy in không hoạt động</Keyword>
+				<Keyword>không thể in</Keyword>
+				<Keyword>xóa hàng đợi in</Keyword>
+				<Keyword>xóa lệnh in</Keyword>
+				<Keyword>tài liệu không in ra</Keyword>
+				<Keyword>máy in không phản hồi</Keyword>
 			</Entry>
 			<Entry Id="D_Device_GpUpdate">
 				<Keyword>ổ đĩa mạng biến mất</Keyword>

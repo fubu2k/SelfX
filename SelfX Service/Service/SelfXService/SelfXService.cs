@@ -118,7 +118,7 @@ Notes:
     Name    : SelfXService.cs
     Package : SelfX Service
     Context : System (LOCAL SYSTEM service; current user in /console mode)
-    Version : 3.1.1
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -414,6 +414,9 @@ Notes:
                                               only the log line. The file is opened before its version is read: a file that another program holds without
                                               sharing has the version 0.0 for Windows and was reported as too old (R25) without an event
     3.1.1    2026-12-08  fubu2k               Data folder ProgramData\SelfXService (Program.cs, default of the log folder)
+    3.1.3    2026-12-08  fubu2k               F9: SafeTree /cleanspool (SelfX_Printer_ClearQueue.ps1): deletes the files *.SPL and *.SHD directly in
+                                              System32\spool\PRINTERS, only while the service Spooler is stopped, through handles and without following
+                                              a link; folders, links and other files stay; output only numbers. No change of the pipe or of a request
 */
 
 using System;

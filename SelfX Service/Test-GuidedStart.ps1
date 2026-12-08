@@ -32,7 +32,7 @@
     Name    : Test-GuidedStart.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.4
+    Version : 3.1.5
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -53,6 +53,7 @@
                                               terminal server), order by rare words, signs and invisible characters, searches of the delivered
                                               catalogue in German and English, hint with help and the pointer above it, a blocked action, punctuation
                                               of Search_Partial_Text; missing line break in the description
+    3.1.5    2026-12-08  fubu2k               F9: print queue: order of "outlook drucker", "drucker geht nicht", "ich kann nicht drucken"; the chip of the printer in every language
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -256,7 +257,7 @@ try {
     Assert-True (-not $slow.Partial -and (Get-TestIds $slow) -contains 'Q_Outlook') "English: 'outlook slow' finds Q_Outlook with all words, not Partial ($((Get-TestIds $slow) -join ','))"
     $any = Get-TestView $client 'outlook printer'
     Assert-True (@($client.All | Where-Object { Test-SelfXActionMatch -Action $_ -Search 'outlook printer' }).Count -eq 0) 'Catalogue: no solution fits both words of "outlook printer"'
-    Assert-True ($any.Partial -and $any.Searching -and -not $any.ShowMore -and (Get-TestIds $any)[0] -eq 'D_Device_GpUpdate' -and (Get-TestIds $any) -contains 'Q_Outlook') "'outlook printer': Partial, the rarer word (printer) first ($((Get-TestIds $any) -join ','))"
+    Assert-True ($any.Partial -and $any.Searching -and -not $any.ShowMore -and ((Get-TestIds $any)[0..1] -join ',') -eq 'D_Device_PrinterQueue,D_Device_GpUpdate' -and (Get-TestIds $any) -contains 'Q_Outlook') "'outlook printer': Partial, the rarer word (printer) first, the print queue before the group policy ($((Get-TestIds $any) -join ','))"
     $anyKeys = @($any.Shown | ForEach-Object { "$($_.Name)|$($_.Script)".ToLowerInvariant() })
     Assert-True ($anyKeys.Count -eq @($anyKeys | Select-Object -Unique).Count -and @($any.Shown | Where-Object { $client.All -notcontains $_ }).Count -eq 0) "'outlook printer': only solutions of this device, every name and script once"
     $mine = Get-TestView $client 'my outlook is slow'
@@ -640,9 +641,9 @@ try {
     $en.Load((Join-Path $sources 'Languages\en.xml'))
     $enIds = @($en.SelectNodes('/SelfX_Language/Catalog/Search/Entry') | ForEach-Object { $_.GetAttribute('Id') } | Sort-Object)
     $enChips = @($Global:SelfX_ProblemChipIds | ForEach-Object { $en.SelectSingleNode("/SelfX_Language/UI/Problem_Chip_$_").InnerText })
-    # Chip texts that are the same as in English because the word is the same in that language (culture = list of texts). Empty
-    # today: every chip of the 22 other files is in its own language. Every other English chip text is an error.
-    $sameWord = @{}
+    # Chip texts that are the same as in English because the word is the same in that language (culture = list of texts).
+    # Every other English chip text is an error.
+    $sameWord = @{ id = @('printer'); nl = @('printer') }
     $oldKeys = 'Solution_Mode_Simple', 'Solution_Mode_Detailed', 'Solution_Mode_Info_Title', 'Solution_Mode_Info_Text', 'View_Help_Tooltip', 'Issue_filter_Title_Text', 'Filter_All_Text', 'Run_explanation_Text', 'Warning_Click_Run_Explanation_Text'
     $files = @(Get-ChildItem -LiteralPath (Join-Path $sources 'Languages') -Filter '*.xml')
     Assert-True ($files.Count -eq 24) 'Language files: 24'
@@ -680,6 +681,10 @@ try {
         $texts = @($Global:SelfX_ProblemChipIds | ForEach-Object { [string](Get-SelfXString "Problem_Chip_$_") })
         $found = Get-SelfXProblemChips -Texts $texts -Actions $actions.All
         Assert-True ($found.Count -eq $texts.Count) "$($file.Name): every chip finds a solution (missing: $(@($texts | Where-Object { $found -notcontains $_ }) -join ', '))"
+        # F9: the chip of the printer shows the print queue and the group policy ("printer missing"), and not half of the catalogue.
+        $printerView = Get-SelfXActionView -Quick $actions.Quick -Detailed $actions.Detailed -Search ([string](Get-SelfXString 'Problem_Chip_Printer')) -Expanded $false
+        $printerIds = @($printerView.Shown | ForEach-Object Id)
+        Assert-True (-not $printerView.Partial -and ($printerIds -contains 'D_Device_PrinterQueue') -and ($printerIds -contains 'D_Device_GpUpdate') -and $printerIds.Count -le 10) "$($file.Name): the chip of the printer shows the print queue and the group policy ($($printerIds -join ','))"
     }
     [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language 'de')
     Assert-True ((Get-SelfXString 'Search_Label') -eq 'Was funktioniert nicht?' -and (Get-SelfXString 'StatusHead_OK') -eq 'Dein Gerät ist in Ordnung.' -and (Get-SelfXString 'StatusHead_Fix_Many' 2) -eq 'Ich habe 2 Dinge gefunden, die ich beheben kann.') 'German texts in Du form'
@@ -688,12 +693,20 @@ try {
     $deSlow = Get-SelfXActionView -Quick $deActions.Quick -Detailed $deActions.Detailed -Search 'outlook langsam' -Expanded $false
     Assert-True (-not $deSlow.Partial -and @($deSlow.Shown | Where-Object Id -eq 'Q_Outlook').Count -eq 1) "German: 'outlook langsam' finds Q_Outlook with all words ($(@($deSlow.Shown | ForEach-Object Id) -join ','))"
     $dePrint = Get-SelfXActionView -Quick $deActions.Quick -Detailed $deActions.Detailed -Search 'outlook drucker' -Expanded $false
-    Assert-True ($dePrint.Partial -and $dePrint.Shown[0].Id -eq 'D_Device_GpUpdate') "German: 'outlook drucker' is Partial, D_Device_GpUpdate first ($(@($dePrint.Shown | Select-Object -First 3 | ForEach-Object Id) -join ','))"
+    Assert-True ($dePrint.Partial -and ((@($dePrint.Shown | Select-Object -First 2 | ForEach-Object Id) -join ',') -eq 'D_Device_PrinterQueue,D_Device_GpUpdate')) "German: 'outlook drucker' is Partial, D_Device_PrinterQueue first, then D_Device_GpUpdate ($(@($dePrint.Shown | Select-Object -First 3 | ForEach-Object Id) -join ','))"
     $deNot = Get-SelfXActionView -Quick $deActions.Quick -Detailed $deActions.Detailed -Search 'drucker geht nicht' -Expanded $false
-    Assert-True ($deNot.Partial -and $deNot.Shown[0].Id -eq 'D_Device_GpUpdate' -and @($deNot.Shown).Count -le 30) "German: 'drucker geht nicht': D_Device_GpUpdate first, at most 30 (before 57: $(@($deNot.Shown).Count))"
+    Assert-True (-not $deNot.Partial -and (@($deNot.Shown | ForEach-Object Id) -join ',') -eq 'D_Device_PrinterQueue') "German: 'drucker geht nicht' fits D_Device_PrinterQueue with all words, only that one ($(@($deNot.Shown | ForEach-Object Id) -join ','))"
     $dePrintCan = Get-SelfXActionView -Quick $deActions.Quick -Detailed $deActions.Detailed -Search 'ich kann nicht drucken' -Expanded $false
     $dePrintHint = Get-SelfXSearchHint -Search 'ich kann nicht drucken' -ShownCount @($dePrintCan.Shown).Count -FixRows $deFix -StatusShown $true -HelpShown $true -Partial ([bool]$dePrintCan.Partial)
-    Assert-True (@($dePrintCan.Shown).Count -le 10 -and $dePrintHint.Help) "German: 'ich kann nicht drucken': a short list (before 62: $(@($dePrintCan.Shown).Count)) and the help button"
+    Assert-True (-not $dePrintCan.Partial -and (@($dePrintCan.Shown | ForEach-Object Id) -join ',') -eq 'D_Device_PrinterQueue' -and -not $dePrintHint.Partial -and -not $dePrintHint.NoResults) "German: 'ich kann nicht drucken' finds only D_Device_PrinterQueue, without the hint for some words ($(@($dePrintCan.Shown | ForEach-Object Id) -join ','))"
+    foreach ($pair in @(@('Drucker fehlt', 'D_Device_GpUpdate'), @('Drucker druckt nicht', 'D_Device_PrinterQueue'), @('Druckauftrag hängt', 'D_Device_PrinterQueue'), @('Druckerwarteschlange', 'D_Device_PrinterQueue'))) {
+        $found = Get-SelfXActionView -Quick $deActions.Quick -Detailed $deActions.Detailed -Search $pair[0] -Expanded $false
+        Assert-True (-not $found.Partial -and (@($found.Shown | ForEach-Object Id) -join ',') -eq $pair[1]) "German: '$($pair[0])' finds only $($pair[1]) ($(@($found.Shown | ForEach-Object Id) -join ','))"
+    }
+    foreach ($word in 'Papierstau', 'Toner') {
+        $found = Get-SelfXActionView -Quick $deActions.Quick -Detailed $deActions.Detailed -Search $word -Expanded $false
+        Assert-True (@($found.Shown).Count -eq 0) "German: '$word' finds nothing (no action can help)"
+    }
     $deMine = Get-SelfXActionView -Quick $deActions.Quick -Detailed $deActions.Detailed -Search 'mein outlook ist langsam' -Expanded $false
     Assert-True ($deMine.Partial -and $deMine.Shown[0].Id -eq 'Q_Outlook') "German: 'mein outlook ist langsam': Q_Outlook first ($(@($deMine.Shown | Select-Object -First 3 | ForEach-Object Id) -join ','))"
     $deBla = Get-SelfXActionView -Quick $deActions.Quick -Detailed $deActions.Detailed -Search 'blablubb e' -Expanded $false

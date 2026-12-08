@@ -26,7 +26,7 @@
     Name    : Test-GuidedRun.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.3
+    Version : 3.1.4
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -56,6 +56,7 @@
     3.1.2    2026-12-06  fubu2k               F10: Get-SelfXFlowRunNote (the note of a running flow says when its System action or its check waits for
                                               its turn at the service); the window waits for its turn (-WaitForTurn of the action and of the check)
     3.1.3    2026-12-07  fubu2k               F5: optional stage Drives of the connection chain
+    3.1.4    2026-12-08  fubu2k               F9: results of the print queue (exit codes 10, 11, 12, 20, 21, 22); never part of "Fix all problems"
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
@@ -166,6 +167,17 @@ try {
         @('Failed', 2, 'Scan', 'Attention', $false, $true, $false, $false, $false, 'Defender_Scan_Threats_Text'),
         @('Failed', 1, 'Scan', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
         @('Failed', 4, 'AppRetry', 'NotNeeded', $true, $false, $false, $false, $false, 'Health_Apps_Gone'),
+        @('Success', 0, 'PrinterQueue', 'Success', $false, $false, $false, $false, $false, 'Plain:Success'),
+        @('Failed', 10, 'PrinterQueue', 'NotPossible', $true, $true, $false, $false, $false, 'Printer_Queue_Off'),
+        @('Failed', 11, 'PrinterQueue', 'NotPossible', $true, $true, $false, $false, $false, 'Printer_Queue_Off'),
+        @('Failed', 12, 'PrinterQueue', 'Partial', $false, $true, $false, $false, $true, 'Printer_Queue_Restarted'),
+        @('Failed', 20, 'PrinterQueue', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
+        @('Failed', 21, 'PrinterQueue', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
+        @('Failed', 22, 'PrinterQueue', 'Failed', $false, $true, $true, $true, $true, 'Printer_Queue_NotRunning'),
+        @('Timeout', $null, 'PrinterQueue', 'Timeout', $false, $true, $false, $true, $true, 'Printer_Queue_NotRunning'),
+        @('Timeout', $null, 'SearchIndex', 'Timeout', $false, $true, $false, $false, $true, 'Action_Timeout_Text'),
+        @('Failed', 10, '', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
+        @('OtherSessions', $null, 'PrinterQueue', 'NotPossible', $true, $true, $false, $true, $false, 'Service_OtherSessions_Text'),
         @('Success', 0, 'AppRetry', 'Success', $false, $false, $false, $false, $false, 'Health_Apps_One_Started'),
         @('Success', 0, 'Restart', 'Success', $false, $false, $false, $false, $false, 'Health_Restart_Started'),
         @('Success', 0, 'MailReport', 'Failed', $false, $true, $false, $true, $true, 'Report_Mail_Failed_Text')
@@ -407,7 +419,7 @@ try {
         'H:Disk|C:'   = @{ What = 'I free up space on drive C:.'; Loses = 'Files in the recycle bin are gone for good.' }
         'H:Apps|'     = @{ What = 'I try the company apps again.' }
     }
-    $fixArgs = @{ RestartScript = 'SelfX_Device_Restart.ps1'; SearchIndexScript = 'SelfX_Search_ResetIndex.ps1' }
+    $fixArgs = @{ RestartScript = 'SelfX_Device_Restart.ps1'; SearchIndexScript = 'SelfX_Search_ResetIndex.ps1'; PrinterQueueScript = 'SelfX_Printer_ClearQueue.ps1' }
     $none = Get-SelfXFixAllConfirm -Cards @() -Plain @{} @fixArgs
     Assert-Equal "$($none.Open)/$($none.Count)/$(@($none.Repairs).Count)/$(@($none.Blocked).Count)" 'False/0/0/0' 'Fix all: no problems, nothing to confirm'
     $one = Get-SelfXFixAllConfirm -Cards @((& $fixCard 'Defender' 'SelfX_Defender_UpdateSignature.ps1')) -Plain $fixPlain @fixArgs
@@ -428,9 +440,10 @@ try {
         (& $fixCard 'Updates' '' 'Pending' '' 'windowsupdate' '' 'Updates'),
         (& $fixCard 'Restart' 'SelfX_Device_Restart.ps1' 'Pending' '' '' '' 'PendingReboot'),
         (& $fixCard 'Search' 'SelfX_Search_ResetIndex.ps1' 'Pending' '' '' '' 'SearchIndex'),
+        (& $fixCard 'Print service' 'selfx_printer_clearqueue.ps1' 'Error' '' '' '' 'Service'),
         (& $fixCard 'Free up' 'SelfX_Device_FreeSpace2.ps1' 'Error' '' '' 'UserPart.ps1' 'Disk2'),
         (& $fixCard 'Network' 'SelfX_Net.ps1' 'OK')) -Plain $fixPlain @fixArgs
-    Assert-Equal ((@($mixed.Repairs) | ForEach-Object { $_.Name }) -join ',') 'Defender' 'Fix all: no settings row, no restart, no search rebuild, no repair with a part of the user, no card without a problem, no blocked repair'
+    Assert-Equal ((@($mixed.Repairs) | ForEach-Object { $_.Name }) -join ',') 'Defender' 'Fix all: no settings row, no restart, no search rebuild, no print queue, no repair with a part of the user, no card without a problem, no blocked repair'
     Assert-Equal "$(@($mixed.Blocked).Count)/$($mixed.Blocked[0].Name)/$($mixed.Blocked[0].Reason)/$($mixed.HasBlocked)" '1/Disk C:/Not possible right now: LowDisk/True' 'Fix all: a blocked repair stays out and is named with its reason; a settings row is not named'
     $onlyBlocked = Get-SelfXFixAllConfirm -Cards @((& $fixCard 'Disk C:' 'SelfX_Device_FreeSpace.ps1' 'Error' 'OnBattery' '' '' 'Disk')) -Plain $fixPlain @fixArgs
     Assert-Equal "$($onlyBlocked.Open)/$($onlyBlocked.Count)" 'False/0' 'Fix all: only blocked repairs, nothing to confirm'
@@ -598,7 +611,7 @@ try {
             'Open-SelfXFixAllConfirm', 'Close-SelfXFixAllConfirm', 'Close-SelfXStaleFixAllConfirm', 'Confirm-SelfXFixAll') {
             . ([scriptblock]::Create((& $fn $name)))
         }
-        foreach ($variable in '$Global:SelfX_RestartScript', '$Global:SelfX_AppsScript', '$Global:SelfX_FreeSpaceScript', '$Global:SelfX_SearchIndexScript', '$Global:SelfX_RepairTextGroups',
+        foreach ($variable in '$Global:SelfX_RestartScript', '$Global:SelfX_AppsScript', '$Global:SelfX_FreeSpaceScript', '$Global:SelfX_SearchIndexScript', '$Global:SelfX_PrinterQueueScript', '$Global:SelfX_RepairTextGroups',
             '$Global:SelfX_PhaseGlyphs', '$Global:SelfX_ResultGlyphs', '$Global:SelfX_ResultColors', '$Global:SelfX_ResultTitleKeys') {
             $node = $gui.Find({ param($x) $x -is [System.Management.Automation.Language.AssignmentStatementAst] -and $x.Left.Extent.Text -eq $variable }.GetNewClosure(), $true)
             if (-not $node) { throw "Assignment $variable not found" }

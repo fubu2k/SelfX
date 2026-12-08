@@ -67,6 +67,12 @@ namespace SelfX
             }
             if (oldMode) return SafeTree.RunCleanOld(oldKey, oldPath, oldAge);
 
+            // Printer queue (SelfX_Printer_ClearQueue.ps1): delete the waiting print jobs in the fixed spool folder. No service is started.
+            foreach (string arg in args)
+            {
+                if (arg.StartsWith("/cleanspool", StringComparison.OrdinalIgnoreCase)) return SafeTree.RunCleanSpool(args);
+            }
+
             foreach (string arg in args)
             {
                 if (arg.Equals("/console", StringComparison.OrdinalIgnoreCase))

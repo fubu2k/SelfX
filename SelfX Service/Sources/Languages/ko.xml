@@ -65,6 +65,7 @@
 	                                            missing program)
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
+	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -110,6 +111,9 @@
 		<Health_SearchIndex_RestartFailed>다시 만들기를 시작했지만 그 후 Windows 검색을 다시 시작하지 못했습니다. 장치를 다시 시작하면 검색이 다시 실행됩니다. 그래도 해결되지 않으면 지원팀에 문의하세요.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>빠른 검사가 완료되었습니다. Microsoft Defender가 위협을 찾지 못했습니다.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>빠른 검사가 완료되었습니다. Microsoft Defender가 위협을 찾았으며 회사의 설정에 따라 처리합니다. 자세한 내용은 Windows 보안에서 확인하세요.</Defender_Scan_Threats_Text>
+		<Printer_Queue_Off>이 장치에서 인쇄 서비스가 꺼져 있거나 없습니다. 보통 IT 부서에서 그렇게 설정한 것입니다. 인쇄가 필요하면 지원 팀에 문의하세요.</Printer_Queue_Off>
+		<Printer_Queue_Restarted>인쇄 서비스를 다시 시작했습니다. 대기 중인 인쇄 작업은 삭제하지 못했습니다. 그래도 인쇄되지 않으면 지원 팀에 문의하세요.</Printer_Queue_Restarted>
+		<Printer_Queue_NotRunning>인쇄 서비스를 다시 시작하지 못했습니다. 장치를 다시 시작하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Printer_Queue_NotRunning>
 		<Health_Check_Button>확인</Health_Check_Button>
 		<Health_Error_Button>오류</Health_Error_Button>
 		<Health_Pending_Button>보류 중</Health_Pending_Button>
@@ -405,7 +409,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<Problem_Chip_Teams>Teams가 시작되지 않음</Problem_Chip_Teams>
 		<Problem_Chip_Outlook>Outlook이 멈춤</Problem_Chip_Outlook>
 		<Problem_Chip_Internet>인터넷이 안 됨</Problem_Chip_Internet>
-		<Problem_Chip_Printer>프린터가 안 보임</Problem_Chip_Printer>
+		<Problem_Chip_Printer>프린터</Problem_Chip_Printer>
 		<Problem_Chip_Slow>PC가 느림</Problem_Chip_Slow>
 		<Problem_Chip_Storage>디스크가 가득 참</Problem_Chip_Storage>
 		<StatusHead_OK>장치는 정상입니다.</StatusHead_OK>
@@ -1029,6 +1033,15 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 
 계속하시겠습니까?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_PrinterQueue">
+				<Name>프린터가 인쇄하지 않거나 인쇄 작업이 멈춤</Name>
+				<Explanation>문서가 인쇄 대기열에 남아 있거나 프린터에서 아무것도 나오지 않습니다. 이 작업은 로컬 SelfX 서비스를 통해 관리자 권한으로 실행됩니다.</Explanation>
+				<Alerte_MSG>이 장치에서 대기 중인 모든 인쇄 작업이 삭제되며, 다른 사용자의 작업도 포함됩니다. 그런 다음 인쇄 서비스가 다시 시작됩니다. 문서와 프린터는 그대로 유지됩니다. 그 후 문서를 다시 인쇄하세요.
+
+그래도 인쇄되지 않으면 프린터의 용지, 토너, 연결을 확인하거나 지원 팀에 문의하세요.
+
+계속하시겠습니까?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_GpUpdate">
 				<Name>이 PC의 회사 설정(그룹 정책) 새로 고침</Name>
 				<Explanation>네트워크 드라이브, 프린터, 보안 규칙 등 회사 설정이 적용되지 않거나 오래되었습니다. 이 작업은 Windows에 그룹 정책을 다시 적용하도록 요청합니다. 도메인에 가입된 디바이스(하이브리드 가입 포함)에서만 작동합니다.</Explanation>
@@ -1388,6 +1401,17 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 				<Failure>검사를 실행하지 못했습니다. Windows 보안을 열고 Defender가 사용 중인지 확인하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<Finding>검사가 끝났습니다. Defender가 무언가를 찾았으며 회사 규칙에 따라 처리했습니다. 자세한 내용은 Windows 보안에서 확인할 수 있습니다.</Finding>
 				<Yes>예, 빠른 검사 시작</Yes>
+			</Group>
+			<Group Id="Device_PrinterQueue">
+				<What>인쇄 서비스를 잠시 중지하고 대기 중인 인쇄 작업을 삭제합니다. 그 다음 서비스를 다시 시작합니다.</What>
+				<Why>멈춘 인쇄 작업 하나가 뒤에 있는 모든 작업을 막는 경우가 많습니다.</Why>
+				<Keeps>문서와 설정된 프린터는 변경되지 않습니다. Windows는 다시 시작되지 않습니다.</Keeps>
+				<Loses>이 장치에서 대기 중인 모든 인쇄 작업이 사라지며, 다른 사용자의 작업도 포함됩니다.</Loses>
+				<Duration>보통 1분 이내, 길어도 몇 분이면 끝납니다.</Duration>
+				<Running>인쇄 대기열을 비우고 있습니다.</Running>
+				<Success>인쇄 대기열이 비었습니다. 문서를 다시 인쇄하세요. 안 되면 용지, 토너, 연결을 확인하거나 지원 팀에 문의하세요.</Success>
+				<Failure>인쇄 대기열을 완전히 비우지 못했습니다. 장치를 다시 시작하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
+				<Yes>예, 인쇄 작업 삭제</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
 				<What>회사의 그룹 정책을 Windows가 다시 적용하도록 합니다.</What>
@@ -2141,6 +2165,17 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 				<Keyword>Defender 검사</Keyword>
 				<Keyword>백신 확인</Keyword>
 				<Keyword>보안 경고</Keyword>
+			</Entry>
+			<Entry Id="D_Device_PrinterQueue">
+				<Keyword>프린터가 인쇄하지 않음</Keyword>
+				<Keyword>인쇄 작업이 멈춤</Keyword>
+				<Keyword>인쇄 대기열</Keyword>
+				<Keyword>인쇄할 수 없음</Keyword>
+				<Keyword>프린터가 작동하지 않음</Keyword>
+				<Keyword>인쇄가 안 됨</Keyword>
+				<Keyword>인쇄 대기열 비우기</Keyword>
+				<Keyword>인쇄 작업 삭제</Keyword>
+				<Keyword>프린터 응답 없음</Keyword>
 			</Entry>
 			<Entry Id="D_Device_GpUpdate">
 				<Keyword>네트워크 드라이브가 없음</Keyword>

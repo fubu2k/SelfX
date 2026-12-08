@@ -12,7 +12,7 @@
         number of "|" separators in SystemInfo_Export_Filter and the Copilot prompts;
       - Read-SelfXTextOverride: accepts UI, SystemInfo, Category, Message and Action texts; ignores unknown ids and ids with
         unexpected characters (an XPath fragment) without naming them; refuses duplicates; a problem never contains a text of the file;
-        refuses a file that is missing, a link, larger than 256 KB, empty, not valid XML, has a DTD, another root element or another
+        refuses a file that is missing, a link, larger than 512 KB, empty, not valid XML, has a DTD, another root element or another
         Culture (nothing of it is used);
       - Initialize-SelfXLanguage: without the folder or the file nothing changes; the override replaces single texts, for the
         culture of the loaded file (de-CH uses Texts\de.xml); other languages are not affected; an override adds a text that a
@@ -28,7 +28,7 @@
     Name    : Test-TextOverrides.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.0
+    Version : 3.1.4
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -37,6 +37,7 @@
     3.1.0    2026-11-27  fubu2k               Initial version.
     3.1.0    2026-11-29  fubu2k               Refusals by the parameter binding are recognised by the exception type, not by the English text (the
                                               tests also pass on Windows in other languages).
+    3.1.4    2026-12-08  fubu2k               Limit of the file 512 KB
 #>
 $ErrorActionPreference = 'Stop'
 trap { [Console]::Out.WriteLine("ERROR: $($_.Exception.GetType().FullName): $($_.Exception.Message)`n$($_.ScriptStackTrace)"); break }
@@ -193,8 +194,8 @@ try {
 	Assert-Equal (Read-SelfXTextOverride -Path $path -Culture 'de' -Reference $deReference).Loaded $false 'file: another root element is not loaded'
 	Write-Override 'de' '<UI><Health_Fix>x</Health_Fix></UI>' 'Culture="fr"'
 	Assert-Equal (Read-SelfXTextOverride -Path $path -Culture 'de' -Reference $deReference).Loaded $false 'file: another Culture than the file name is not loaded'
-	Write-Override 'de' ('<UI><Health_Fix>x</Health_Fix></UI>' + (' ' * 262200))
-	Assert-Equal (Read-SelfXTextOverride -Path $path -Culture 'de' -Reference $deReference).Loaded $false 'file: a file larger than 256 KB is not loaded'
+	Write-Override 'de' ('<UI><Health_Fix>x</Health_Fix></UI>' + (' ' * 524300))
+	Assert-Equal (Read-SelfXTextOverride -Path $path -Culture 'de' -Reference $deReference).Loaded $false 'file: a file larger than 512 KB is not loaded'
 	Remove-Item -LiteralPath $path
 	$linkTarget = Join-Path $root 'Elsewhere.xml'
 	Write-Override 'de' '<UI><Health_Fix>from the link target</Health_Fix></UI>'

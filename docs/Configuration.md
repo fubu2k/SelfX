@@ -418,6 +418,7 @@ Classification of the bundled actions:
 | No sound (`SelfX_Audio_Restore.ps1`) | redirected audio of a remote session, not tested | `Hide` |
 | Clear DNS cache (`SelfX_Device_ClearCache.ps1`) | DNS cache of the whole device | `Hide` |
 | Microsoft Store reset (`SelfX_Poste_WSReset.ps1`) | Store is not available on servers | `Hide` |
+| Print queue (`SelfX_Printer_ClearQueue.ps1`) | waiting print jobs of all users | `Hide` |
 | Time sync, network adapters, disk check, Intune restart, Defender scan, device logs (the package of the device, `SelfX_Device_CollectLogs.ps1`) | whole device or all users | `Hide` |
 | All repairs of the device status (Defender, updates, restart, apps, free up space) | whole device | `Hide` |
 
@@ -444,6 +445,50 @@ Bundled scripts for `System` actions:
 | `SelfX_Device_SyncTime.ps1` | Synchronize the clock with the time source (the time configuration stays unchanged) |
 | `SelfX_OneDrive_CHKDSK.ps1` | Schedule a disk check for the system drive at the next restart |
 | `SelfX_Device_CollectLogs.ps1` | Collect device logs and open an e-mail with the report |
+| `SelfX_Printer_ClearQueue.ps1` | Clear a stuck print queue, see [Print queue](#print-queue) |
+
+<a id="print-queue"></a>
+### Print queue
+
+The action *The printer does not print or a print job is stuck* (`D_Device_PrinterQueue`, `SelfX_Printer_ClearQueue.ps1`) uses the way that
+[Microsoft describes](https://learn.microsoft.com/troubleshoot/windows-server/printing/printer-not-responding): stop the service
+`Spooler`, delete the waiting jobs, start the service again.
+
+- **What is lost:** all waiting print jobs of the device, also those of other users. The confirmation says so. A normal user cannot start
+  the action while another user is signed in (`OtherSessions` = `Block`, active or disconnected session). Administrators can, and jobs
+  of users who have signed out can still be waiting.
+- **What is deleted:** only `*.SPL` and `*.SHD` directly in `%SystemRoot%\System32\spool\PRINTERS`, only while the service is stopped.
+  SelfX treats this folder as if users could create files in it. The files are therefore deleted by `SelfXService.exe /cleanspool`: it has no path
+  argument, opens the folder once, refuses a link in the path and deletes every file through its handle. Sub folders, links and other
+  files stay. No job file is read.
+- **Another spool folder:** when `DefaultSpoolDirectory` or the `SpoolDirectory` of a printer names another folder, SelfX deletes nothing
+  and only restarts the service. The result says so.
+- **Service disabled or missing:** SelfX changes nothing. It never changes the start type and never starts a disabled service.
+- **Service stopped but not disabled:** SelfX deletes the waiting jobs and starts the service.
+- **A stop that hangs:** SelfX waits 60 seconds, deletes nothing and reports a failure. It never ends `spoolsv.exe` by force.
+- **A held file:** a program that holds a job file or the folder with a special lock (oplock) can make the deletion wait. SelfX ends its
+  delete helper after 75 seconds, starts the service again and reports exit code 21; some jobs may be left.
+- **Services that depend on the spooler** are stopped with it and started again when they were running. They have 60 seconds together; when
+  this time is over, SelfX starts no further one, writes that to the log and reports exit code 22.
+- **Interrupted between stop and start:** when the SelfX service is stopped in this moment or the action is ended by its time limit, the print service
+  can stay stopped. Restart the device or run the action again.
+- **Not solved by it:** paper jam, empty toner, an unreachable printer, jobs on the print server.
+- **Log:** `%ProgramData%\SelfXService\Logs\SelfX_Printer_ClearQueue_<date>.log` has the state of the service before and after and the number of
+  deleted files, no names of documents, printers, servers, users or files.
+- **Block the action:** enter `D_Device_PrinterQueue` in the policy *Blocked actions* ([Policies](Policies.md)). It then applies to
+  administrators too.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | queue cleared, the service runs |
+| 10, 11 | service disabled (10) or not installed (11), nothing changed |
+| 12 | another spool folder (or it cannot be read): service restarted, jobs not deleted |
+| 20 | service did not stop in time, or a running service that depends on it is disabled and could not be started again; nothing deleted, the service runs |
+| 21 | jobs not or not all deleted (for example a file in use), the service runs |
+| 22 | the service or a service that depends on it does not run: restart the device. The window names only the print service; the log shows whether it runs (`Spooler after: Running`) and only a dependent service is missing |
+
+The device status has no check of the print service. If you add one (`<Service Name="Spooler" Expected="Running" />`), you can use the
+script as its repair; the example is in `Health_Config.xml`. It is never part of *Fix all problems*.
 
 <a id="disturb-hint"></a>
 ### Hint before disruptive actions
@@ -821,7 +866,7 @@ The checks only read. For a row to show the *Fix* button, store a repair script 
 ```xml
 <Remediations>
   <Remediation Id="IME" Script="SelfX_Intune_RestartService.ps1" />
-  <Remediation Id="Service" Name="Spooler" Script="Repair-Spooler.ps1" />
+  <Remediation Id="Service" Name="Spooler" Script="SelfX_Printer_ClearQueue.ps1" When="NotOK" OtherSessions="Block" TerminalServer="Hide" TimeoutSeconds="420" />
   <Remediation Id="Compliance" Script="SelfX_Defender_UpdateSignature.ps1" When="NotOK" Causes="Signatures" />
 </Remediations>
 ```
@@ -1918,7 +1963,7 @@ How it works:
   texts of the action; the further lines of `Explanation` appear below them, so a longer explanation of your own stays visible.
 - An identifier that no bundled file knows is **ignored** and written to the log of the user (`Logs\Users\<SID>`, see
   [Logs and retention](#logs-and-retention)). The log names the identifier and the reason, never the text.
-- The file must be valid XML without a DTD, at most 256 KB, and not a link. Otherwise SelfX does not use it at all.
+- The file must be valid XML without a DTD, at most 512 KB, and not a link. Otherwise SelfX does not use it at all.
 - The files in `Texts` are listed in `SelfX.Config.json` like your other configuration files. Nothing else may be in the folder
   (the package build stops on a file that is not named `<culture>.xml`).
 
