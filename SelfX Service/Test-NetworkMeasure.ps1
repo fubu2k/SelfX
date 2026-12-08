@@ -11,7 +11,7 @@
     Name    : Test-NetworkMeasure.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -19,7 +19,8 @@
     3.1.0    2026-11-27  fubu2k               Connection check: Group and Kind, 12 targets, group rows, verdict table, HostNames, Microsoft switch, order, time limit
     3.1.1    2026-12-07  fubu2k               F5: network drives (none, connected, remembered, not reachable, other providers), optional stage TCP 445, placeholders for the ticket, off
     3.1.2    2026-12-07  fubu2k               F5 review: WebDAV with DavWWWRoot, DFS path of the own domain, rest of the time limit, cache after a setting was switched off,
-                                              state of a drive that is not connected, SSHFS-Win
+                                              state of a drive that is not connected
+    3.1.3    2026-12-08  fubu2k               F5: SSHFS-Win (server to check, ticket, names for Copilot Chat, cache)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -537,6 +538,12 @@ foreach ($case in @(
 		$plainFile = Join-Path $folder 'plain.json'
 		Save-SelfXSystemInfoCache -Items @((New-SelfXInfoItem 'Network' 'Network drives' 'H:, P:'), (New-SelfXInfoItem 'Network' 'Network drives' 'None' -TicketValue 'None')) -Culture 'en' -Path $plainFile
 		Assert-Equal @((Read-SelfXSystemInfoCache -Culture 'en' -Path $plainFile).Items).Count 2 'cache: rows without a server name stay'
+		# Only drives whose ticket text is the letter alone: the row still belongs to the setting of the paths.
+		Save-SelfXSystemInfoCache -Items @((New-SelfXInfoItem 'Network' 'Network drives' (Get-SelfXNetworkDrivePathText $ssh) -TicketValue (Get-SelfXNetworkDrivePathText $ssh -Masked)), (New-SelfXInfoItem 'Network' 'Other' 'x')) -Culture 'en' -Path $plainFile
+		foreach ($case in @(@($false, $true, 0), @($true, $false, 1))) {
+			$kept = @((Read-SelfXSystemInfoCache -Culture 'en' -Path $plainFile -DrivePaths $case[0] -DriveCheckNames $case[1]).Items)
+			Assert-Equal "$(@($kept | Where-Object { $_.Value -match 'fs09' }).Count)/$(@($kept | Where-Object { $_.Property -eq 'Other' }).Count)" "$($case[2])/1" "cache, only SSHFS-Win: paths $($case[0]), check $($case[1])"
+		}
 		[IO.File]::Delete($plainFile)
 		foreach ($source in @(@('collected', $rows), @('cached', $cached))) {
 			$ticket = ConvertTo-SelfXSystemInfoText -Items $source[1] -ForTicket

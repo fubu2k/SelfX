@@ -25,7 +25,7 @@
     Name    : SystemInfo.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1, run in a background runspace)
-    Version : 3.1.12
+    Version : 3.1.13
 
     History:
     Version  Date        Author               Change
@@ -72,7 +72,8 @@
                                               the stage of the drives keeps the time limit of the whole run (Get-SelfXProbeTimeout)
                                               Read-SelfXSystemInfoCache drops cached rows with a server name when their setting is off now
                                               a drive that is not connected is marked in the row "Network drives" (not when SelfX runs elevated)
-                                              SSHFS-Win drives (\\sshfs\user@server): never contacted, only the letter in the ticket, server known to the Copilot filter
+    3.1.13   2026-12-08  fubu2k               F5: SSHFS-Win drives (\\sshfs\user@server): never contacted, only the letter in the ticket, server known to the Copilot
+                                              filter; the cached row of the paths is known by its network path
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -951,10 +952,10 @@ function Save-SelfXSystemInfoCache {
 
 function Test-SelfXCachedRowAllowed {
 	# May a cached row be shown with the settings of now? Only rows with a server name can be refused: they carry a TicketValue that differs
-	# from the value. The row of the paths is known by "\\<server n>" in it, every other one is a row of the check.
+	# from the value. The row of the paths is known by a network path ("\\") in its value, every other one is a row of the check.
 	param($Row, [bool]$DrivePaths, [bool]$DriveCheckNames)
 	if (-not "$($Row.TicketValue)" -or "$($Row.Value)" -ceq "$($Row.TicketValue)") { return $true }
-	if ("$($Row.TicketValue)".Contains('\\<server ')) { return $DrivePaths }
+	if ("$($Row.Value)".Contains('\\')) { return $DrivePaths }
 	return $DriveCheckNames
 }
 
