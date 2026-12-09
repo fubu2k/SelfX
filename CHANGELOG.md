@@ -150,6 +150,9 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   `Test-SelfXPackageWizard.ps1` und `Test-SelfXWizardGui.ps1`.
 - Geändertes Verhalten: Die Release-Datei mit den administrativen Vorlagen heißt jetzt `SelfX-Service-<Version>-admx.zip` (vorher
   `-policy.zip`). Ihr Inhalt ist gleich. Getestet mit `Test-SelfXRelease.ps1`; der Release-Workflow läuft mit dem nächsten Release.
+- Die Release-Notes sind kürzer: Die Tabelle der Downloads kommt direkt nach dem, was das Gerät braucht, dann die Schritte *Before you
+  update*, die Themen der Version und ein Link auf beide Changelogs für die Details, am Ende die Prüfung der Dateien. Getestet mit
+  `Test-SelfXRelease.ps1`; der Release-Workflow läuft mit dem nächsten Release.
 
 ### Installation
 
