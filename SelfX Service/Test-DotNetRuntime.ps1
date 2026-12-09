@@ -17,13 +17,15 @@
     Name    : Test-DotNetRuntime.ps1
     Package : SelfX Service
     Context : Developer PC / CI (any user)
-    Version : 1.0.0
+    Version : 1.1.0
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     1.0.0    2026-12-09  fubu2k               First version
+    1.1.0    2026-12-09  fubu2k               Bundle: type of every entry, place of runtimeconfig.json and deps.json, overlapping entries; the block SELFX-RUNTIME
+                                              with the stricter mask of the folders above, a variable DOTNET_ROLL_FORWARD* and the log line of Install.ps1
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -173,6 +175,16 @@ try {
 	$root = New-TestDotNet -Name 'parent' -Versions @('10.0.12')
 	Add-TestRule -Path (Split-Path -Parent $root) -Sid 'S-1-1-0' -Rights 'DeleteSubdirectoriesAndFiles'
 	Assert-Match (Get-Verdict $root) '^Refused: .*S-1-1-0' 'everyone may remove the .NET folder: refused'
+	# Delete alone on the folder that holds dotnet: it can be renamed away and another one put in its place.
+	foreach ($right in 'Delete', 'ReadAndExecute, Delete') {
+		$root = New-TestDotNet -Name ('parentdelete' + $right.Length) -Versions @('10.0.12')
+		Add-TestRule -Path (Split-Path -Parent $root) -Sid 'S-1-5-32-545' -Rights $right
+		Assert-Match (Get-Verdict $root) '^Refused: .*S-1-5-32-545' "users with '$right' on the folder that holds dotnet: refused"
+	}
+	$root = New-TestDotNet -Name 'parentread' -Versions @('10.0.12')
+	Add-TestRule -Path (Split-Path -Parent $root) -Sid 'S-1-5-32-545' -Rights 'ReadAndExecute, CreateDirectories'
+	Assert-Equal (Get-Verdict $root) 'Ready 10.0.12' 'users may read the folder that holds dotnet and create other folders in it'
+	Assert-Equal ($block.Contains('If($Parent) { $Dangerous = 0x100D0040 }')) $true 'the folders above: the same rights as RuntimeParentChangeRights of the service'
 	$root = New-TestDotNet -Name 'owner' -Versions @('10.0.12')
 	Assert-Match (Get-Verdict $root '' @('S-1-5-18', 'S-1-5-32-544')) '^Refused: ' 'an owner or writer that is not trusted: refused'
 	foreach ($part in 'shared\Microsoft.NETCore.App\10.0.12', 'host\fxr', 'shared') {
@@ -227,15 +239,27 @@ try {
 	finally { foreach ($name in $variables.Keys) { if ($null -eq $before[$name]) { [Environment]::SetEnvironmentVariable($name, [NullString]::Value) } else { [Environment]::SetEnvironmentVariable($name, $before[$name]) } } }
 
 	# --- Programs without a runtime (SelfXBundle.Common.ps1) ---
-	function New-TestBundle([string]$Name, [string[]]$Files, [string]$Config, [uint32]$Major = 6, [switch]$NoList) {
+	function New-TestBundle([string]$Name, [string[]]$Files, [string]$Config, [uint32]$Major = 6, [switch]$NoList, [hashtable]$Types = @{}, [switch]$ShiftConfig, [switch]$Overlap) {
+		# Every entry has its own bytes; the file *.runtimeconfig.json holds Config and the head names it. Types sets another type byte for a name,
+		# ShiftConfig names other bytes in the head than the entry, Overlap lets the second entry start at the place of the first.
 		$stream = New-Object IO.MemoryStream
 		$writer = New-Object IO.BinaryWriter($stream, (New-Object Text.UTF8Encoding($false)))
 		$writer.Write((New-Object byte[] 64)); $writer.Write([int64]0); $writer.Write([byte[]]$script:SelfXBundleSignature); $writer.Write((New-Object byte[] 16))
-		$configBytes = [Text.Encoding]::UTF8.GetBytes($Config)
-		$configAt = $stream.Position; $writer.Write([byte[]]$configBytes); $listAt = $stream.Position
+		$places = @()
+		foreach ($file in $Files) {
+			$content = $(if ($file -like '*.runtimeconfig.json') { [Text.Encoding]::UTF8.GetBytes($Config) } else { [byte[]](1, 2, 3, 4) })
+			$type = $(if ($Types.ContainsKey($file)) { $Types[$file] } elseif ($file -like '*.runtimeconfig.json') { 4 } elseif ($file -like '*.deps.json') { 3 } else { 1 })
+			$places += [pscustomobject]@{ Name = $file; Offset = $stream.Position; Size = $content.Length; Type = $type }
+			$writer.Write([byte[]]$content)
+		}
+		if ($Overlap -and $places.Count -gt 1) { $places[1].Offset = $places[0].Offset }
+		$configEntry = @($places | Where-Object { $_.Name -like '*.runtimeconfig.json' } | Select-Object -First 1)
+		$configAt = $(if ($configEntry) { $configEntry[0].Offset } else { 0 }); $configSize = $(if ($configEntry) { $configEntry[0].Size } else { 0 })
+		if ($ShiftConfig) { $configAt++; $configSize-- }
+		$listAt = $stream.Position
 		$writer.Write([uint32]$Major); $writer.Write([uint32]0); $writer.Write([int32]$Files.Count); $writer.Write('testid')
-		$writer.Write([int64]0); $writer.Write([int64]0); $writer.Write([int64]$configAt); $writer.Write([int64]$configBytes.Length); $writer.Write([uint64]0)
-		foreach ($file in $Files) { $writer.Write([int64]$configAt); $writer.Write([int64]1); $writer.Write([int64]0); $writer.Write([byte]1); $writer.Write($file) }
+		$writer.Write([int64]0); $writer.Write([int64]0); $writer.Write([int64]$configAt); $writer.Write([int64]$configSize); $writer.Write([uint64]0)
+		foreach ($place in $places) { $writer.Write([int64]$place.Offset); $writer.Write([int64]$place.Size); $writer.Write([int64]0); $writer.Write([byte]$place.Type); $writer.Write($place.Name) }
 		if (-not $NoList) { $stream.Position = 64; $writer.Write([int64]$listAt) }
 		$path = Join-Path $work $Name
 		[IO.File]::WriteAllBytes($path, $stream.ToArray())
@@ -243,17 +267,26 @@ try {
 		return $path
 	}
 	$good = '{"runtimeOptions":{"rollForward":"LatestPatch","framework":{"name":"Microsoft.NETCore.App","version":"10.0.16"},"configProperties":{"System.StartupHookProvider.IsSupported":false}}}'
-	function Get-BundleVerdict([string[]]$Files, [string]$Config) {
-		return (Get-SelfXBundleProblem -Info (Get-SelfXBundleInfo -Path (New-TestBundle -Name 'bundle.exe' -Files $Files -Config $Config)) -ExpectedFiles @('a.dll', 'b.json') -MinimumRuntime '10.0.16')
+	$expectedTest = @('a.dll', 'a.runtimeconfig.json')
+	function Get-BundleVerdict([string[]]$Files, [string]$Config, [hashtable]$Types = @{}, [switch]$ShiftConfig, [switch]$Overlap, [string[]]$Expected = $expectedTest) {
+		return (Get-SelfXBundleProblem -Info (Get-SelfXBundleInfo -Path (New-TestBundle -Name 'bundle.exe' -Files $Files -Config $Config -Types $Types -ShiftConfig:$ShiftConfig -Overlap:$Overlap)) -ExpectedFiles $Expected -MinimumRuntime '10.0.16')
 	}
-	Assert-Equal (Get-BundleVerdict @('b.json', 'a.dll') $good) '' 'bundle: the expected files'
-	Assert-Match (Get-BundleVerdict @('a.dll', 'b.json', 'System.Private.CoreLib.dll') $good) 'System\.Private\.CoreLib\.dll' 'bundle: a file of the runtime is refused'
-	Assert-Match (Get-BundleVerdict @('a.dll') $good) 'b\.json' 'bundle: a missing file is refused'
-	Assert-Match (Get-BundleVerdict @('a.dll', 'b.json') $good.Replace('"framework":{"name":"Microsoft.NETCore.App","version":"10.0.16"}', '"includedFrameworks":[{"name":"Microsoft.NETCore.App","version":"10.0.16"}]')) 'brings its own' 'bundle: self-contained is refused'
-	Assert-Match (Get-BundleVerdict @('a.dll', 'b.json') $good.Replace('10.0.16', '10.0.17')) 'asks for the runtime' 'bundle: the patch of the build machine is refused'
-	Assert-Match (Get-BundleVerdict @('a.dll', 'b.json') $good.Replace('LatestPatch', 'Major')) 'rollForward' 'bundle: another rollForward is refused'
-	Assert-Match (Get-BundleVerdict @('a.dll', 'b.json') $good.Replace('Microsoft.NETCore.App', 'Microsoft.WindowsDesktop.App')) 'framework' 'bundle: another framework is refused'
-	Assert-Match (Get-BundleVerdict @('a.dll', 'b.json') $good.Replace('"System.StartupHookProvider.IsSupported":false', '')) 'startup hooks' 'bundle: startup hooks must be off'
+	Assert-Equal (Get-BundleVerdict @('a.runtimeconfig.json', 'a.dll') $good) '' 'bundle: the expected files'
+	Assert-Match (Get-BundleVerdict @('a.dll', 'a.runtimeconfig.json', 'System.Private.CoreLib.dll') $good) 'System\.Private\.CoreLib\.dll' 'bundle: a file of the runtime is refused'
+	Assert-Match (Get-BundleVerdict @('a.runtimeconfig.json') $good) 'a\.dll' 'bundle: a missing file is refused'
+	Assert-Match (Get-BundleVerdict @('a.dll', 'a.runtimeconfig.json') $good.Replace('"framework":{"name":"Microsoft.NETCore.App","version":"10.0.16"}', '"includedFrameworks":[{"name":"Microsoft.NETCore.App","version":"10.0.16"}]')) 'brings its own' 'bundle: self-contained is refused'
+	Assert-Match (Get-BundleVerdict @('a.dll', 'a.runtimeconfig.json') $good.Replace('10.0.16', '10.0.17')) 'asks for the runtime' 'bundle: the patch of the build machine is refused'
+	Assert-Match (Get-BundleVerdict @('a.dll', 'a.runtimeconfig.json') $good.Replace('LatestPatch', 'Major')) 'rollForward' 'bundle: another rollForward is refused'
+	Assert-Match (Get-BundleVerdict @('a.dll', 'a.runtimeconfig.json') $good.Replace('Microsoft.NETCore.App', 'Microsoft.WindowsDesktop.App')) 'framework' 'bundle: another framework is refused'
+	Assert-Match (Get-BundleVerdict @('a.dll', 'a.runtimeconfig.json') $good.Replace('"System.StartupHookProvider.IsSupported":false', '')) 'startup hooks' 'bundle: startup hooks must be off'
+	foreach ($type in 0, 2, 3, 4, 5, 9) {
+		Assert-Match (Get-BundleVerdict @('a.dll', 'a.runtimeconfig.json') $good -Types @{ 'a.dll' = $type }) 'a\.dll has the type' "bundle: an assembly with the type byte $type is refused"
+	}
+	Assert-Match (Get-BundleVerdict @('a.dll', 'a.runtimeconfig.json') $good -Types @{ 'a.runtimeconfig.json' = 1 }) 'has the type' 'bundle: runtimeconfig.json with another type is refused'
+	Assert-Match (Get-BundleVerdict @('a.dll', 'b.json', 'a.runtimeconfig.json') $good -Expected @('a.dll', 'b.json', 'a.runtimeconfig.json')) 'b\.json has the type' 'bundle: a file of no known kind is refused'
+	Assert-Match (Get-BundleVerdict @('a.dll', 'a.runtimeconfig.json') $good -ShiftConfig) 'is not the entry' 'bundle: a runtimeconfig.json of the head at another place than its entry is refused'
+	Assert-Match (Get-BundleVerdict @('a.dll', 'x.dll', 'a.runtimeconfig.json') $good -Overlap -Expected @('a.dll', 'x.dll', 'a.runtimeconfig.json')) 'overlap' 'bundle: two entries that share bytes are refused'
+	Assert-Match (Get-BundleVerdict @('a.dll', 'a.deps.json', 'a.runtimeconfig.json') $good -Expected @('a.dll', 'a.deps.json', 'a.runtimeconfig.json')) 'deps\.json of the head is not the entry' 'bundle: a deps.json that the head does not name is refused'
 	foreach ($case in @(@{ Name = 'another version of the list'; Path = (New-TestBundle -Name 'v7.exe' -Files @('a') -Config $good -Major 7) }, @{ Name = 'no list'; Path = (New-TestBundle -Name 'nolist.exe' -Files @('a') -Config $good -NoList) }, @{ Name = 'no .NET program'; Path = $cmd })) {
 		$refused = $false
 		try { $null = Get-SelfXBundleInfo -Path $case.Path } catch { $refused = $true }
@@ -282,6 +315,76 @@ finally {
 	$base32 = [Microsoft.Win32.RegistryKey]::OpenBaseKey('CurrentUser', 'Registry32')
 	try { $base32.DeleteSubKeyTree($testKey, $false) } finally { $base32.Dispose() }
 }
+
+# --- DOTNET_ROLL_FORWARD of the machine or the service (Install.ps1) ---
+$installAst = [Management.Automation.Language.Parser]::ParseInput($installText, [ref]$null, [ref]$null)
+$rollDefinition = $installAst.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-SelfXRollForwardProblem' }, $true)
+Assert-Equal ($null -ne $rollDefinition) $true 'Install.ps1 defines Get-SelfXRollForwardProblem'
+if ($rollDefinition) {
+	. ([scriptblock]::Create($rollDefinition.Extent.Text))
+	$rollKey = 'SOFTWARE\SelfXRollTest_' + [guid]::NewGuid().ToString('N')
+	$base64 = [Microsoft.Win32.RegistryKey]::OpenBaseKey('CurrentUser', 'Registry64')
+	try {
+		function Get-RollVerdict { return (Get-SelfXRollForwardProblem -Hive CurrentUser -EnvironmentKey "$rollKey\Environment" -ServiceKey "$rollKey\Service") }
+		Assert-Equal (Get-RollVerdict) '' 'roll forward: no keys'
+		$environment = $base64.CreateSubKey("$rollKey\Environment"); $service = $base64.CreateSubKey("$rollKey\Service")
+		try {
+			[Environment]::SetEnvironmentVariable('DOTNET_ROLL_FORWARD', 'LatestMajor')
+			Assert-Equal (Get-RollVerdict) '' 'roll forward: the variables of this process do not count'
+			[Environment]::SetEnvironmentVariable('DOTNET_ROLL_FORWARD', [NullString]::Value)
+			$environment.SetValue('DOTNET_ROLL_FORWARD', 'latestpatch')
+			Assert-Equal (Get-RollVerdict) '' 'roll forward: LatestPatch (any case) is accepted'
+			foreach ($case in @(@('DOTNET_ROLL_FORWARD', 'LatestMajor'), @('DOTNET_ROLL_FORWARD', 'Disable'), @('DOTNET_ROLL_FORWARD_TO_PRERELEASE', '1'), @('DOTNET_ROLL_FORWARD_ON_NO_CANDIDATE_FX', '2'))) {
+				$environment.SetValue($case[0], $case[1])
+				Assert-Match (Get-RollVerdict) "machine variable $($case[0]) " "roll forward: $($case[0])=$($case[1]) of the machine is refused"
+				$environment.DeleteValue($case[0])
+			}
+			$environment.SetValue('DOTNET_ROLL_FORWARD', '')
+			Assert-Equal (Get-RollVerdict) '' 'roll forward: an empty value counts as not set'
+			$service.SetValue('Environment', [string[]]@('PATH=x', 'dotnet_roll_forward=Major'), 'MultiString')
+			Assert-Match (Get-RollVerdict) 'of the service' 'roll forward: a variable of the service is refused'
+			$service.SetValue('Environment', [string[]]@('DOTNET_ROLL_FORWARDX=Major', 'DOTNET_ROLL_FORWARD=LatestPatch', 'x'), 'MultiString')
+			Assert-Equal (Get-RollVerdict) '' 'roll forward: other names and LatestPatch of the service are no problem'
+		}
+		finally { $environment.Dispose(); $service.Dispose() }
+	}
+	finally { try { $base64.DeleteSubKeyTree($rollKey, $false) } finally { $base64.Dispose() } }
+}
+$assertDefinition = $installAst.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Assert-SelfXRuntime' }, $true).Extent.Text
+Assert-Equal ($assertDefinition.IndexOf('Get-SelfXRollForwardProblem') -gt $assertDefinition.IndexOf('Test-SelfXDotNetRuntime') -and $assertDefinition.IndexOf('Get-SelfXRollForwardProblem') -lt $assertDefinition.IndexOf('Test-SelfXRuntimeProbe')) $true 'Install.ps1: the variables are checked before the probe'
+Assert-Equal ([regex]::Match($assertDefinition, '(?s)If\(\$RollForward\)[^\n]*').Value.Contains('Register-SelfXTransientFailure')) $false 'Install.ps1: a roll forward variable is no transient failure (exit code 1)'
+Assert-Equal ($uninstallText.Contains('Get-SelfXRollForwardProblem')) $false 'Uninstall.ps1 does not check the variables'
+
+# --- The line of a run without runtime in Install.log, only under the rule of -ConfigOnly ---
+$transcriptDefinition = $installAst.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Start-SelfXCheckedTranscript' }, $true)
+Assert-Equal ($null -ne $transcriptDefinition) $true 'Install.ps1 defines Start-SelfXCheckedTranscript'
+if ($transcriptDefinition) {
+	. ([scriptblock]::Create($transcriptDefinition.Extent.Text))
+	$logWork = Join-Path ([IO.Path]::GetTempPath()) ('SelfXRuntimeLog_' + [guid]::NewGuid().ToString('N'))
+	[void][IO.Directory]::CreateDirectory((Join-Path $logWork 'Logs'))
+	$DataFolder = $logWork; $LogFolder = Join-Path $logWork 'Logs'
+	$script:transcripts = 0
+	try {
+		& {
+			function Start-Transcript { $script:transcripts++ }
+			function Test-SelfXPrivateData { param($DataFolder) return $false }
+			Assert-Equal (Start-SelfXCheckedTranscript) $false 'Install.log: no transcript into a data folder that is not protected'
+			function Test-SelfXPrivateData { param($DataFolder) return $true }
+			Assert-Equal (Start-SelfXCheckedTranscript) $true 'Install.log: a transcript into the protected data folder'
+			[IO.Directory]::Delete($LogFolder)
+			Assert-Equal (Start-SelfXCheckedTranscript) $false 'Install.log: no transcript without Logs'
+			$null = New-Item -ItemType Junction -Path $LogFolder -Value $logWork
+			try { Assert-Equal (Start-SelfXCheckedTranscript) $false 'Install.log: no transcript when Logs is a link' } finally { [IO.Directory]::Delete($LogFolder) }
+			function Test-SelfXPrivateData { param($DataFolder) throw 'unreadable' }
+			[void][IO.Directory]::CreateDirectory($LogFolder)
+			Assert-Equal (Start-SelfXCheckedTranscript) $false 'Install.log: no transcript when the check fails'
+		}
+		Assert-Equal $script:transcripts 1 'Install.log: one transcript only in the protected case'
+	}
+	finally { Remove-Item -LiteralPath $logWork -Recurse -Force -ErrorAction SilentlyContinue }
+}
+$stopCatch = [regex]::Match($installText, "(?s)Try \{ \`$RuntimeVersion = Assert-SelfXRuntime.*?exit \(Get-SelfXFailureExitCode\)").Value
+Assert-Equal ($stopCatch.Contains('Start-SelfXCheckedTranscript') -and $stopCatch.IndexOf('Start-SelfXCheckedTranscript') -lt $stopCatch.IndexOf('Write-Output "Installation stopped') -and $stopCatch.Contains('Stop-Transcript')) $true 'Install.ps1: the line of the stop goes into the checked transcript'
 
 # --- Order in the scripts: nothing is changed and no helper runs before the check ---
 $main = $installText.Substring($installText.IndexOf('# P7: PowerShell 7 first. Windows PowerShell 5.1 starts this script once'))

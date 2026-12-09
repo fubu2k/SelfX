@@ -26,7 +26,9 @@
     value is "not detected", so an installation of a version without the anchor is installed again.
     The programs use the .NET 10 runtime (x64) of the device: without a stable 10.0.x from $MinimumRuntime on in the default folder, SelfX is not
     detected (not for ConfigOnly), so Intune installs SelfX together with its dependency. Only the folders are read; rights and a start are the task of
-    Install.ps1. An update of .NET installs the new version before it removes the old one, so it does not change the result.
+    Install.ps1. The installers of .NET put the new patch in place before they remove the old one (Microsoft Learn, "Install .NET on Windows",
+    section "Choose when previous versions are removed"); only the host (host\fxr) is updated in place. A moment without it gives at most one more
+    installation of SelfX, never a loop: the detection and Install.ps1 ask for the same runtime.
     Does not start the service, contact the pipe, verify that it is running or execute
     remediation scripts. Writes an installed message and exits 0 when checks pass; for a missing prerequisite or a version
     mismatch it writes nothing and exits 0 as well (no output = not installed for Intune and for Configuration Manager; Configuration
@@ -72,6 +74,7 @@
     3.1.2    2026-12-07  fubu2k               Detect version 3.1.2
     3.1.2    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
     3.1.2    2026-12-09  fubu2k               Not detected without the .NET 10 runtime that the programs need (Test-SelfXDetectionRuntime)
+    3.1.2    2026-12-09  fubu2k               Comment: the order of a .NET update with its source
 #>
 
 $ExpectedVersion = '3.1.2'

@@ -22,7 +22,7 @@
     Name    : Test-FileManifest.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.5
+    Version : 3.1.6
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -57,6 +57,7 @@
     3.1.3    2026-12-04  fubu2k               P7-R1: checksums through Get-SelfXFileSha256 and Import-SelfXSecurityModule at the start (module path of PowerShell 7)
     3.1.4    2026-12-05  fubu2k               R7: the checks of the service source read all files of Service\SelfXService (partial files)
     3.1.5    2026-12-09  fubu2k               The two programs embed no .NET runtime
+    3.1.6    2026-12-09  fubu2k               Comment: the licence text is the one of the native starter
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -849,7 +850,7 @@ try {
 	foreach ($required in 'LICENSE.md', 'NOTICE.en.md', 'NOTICE.md', 'THIRD-PARTY-NOTICES.txt', 'dotnet-runtime.LICENSE.TXT', 'dotnet-runtime.THIRD-PARTY-NOTICES.TXT', 'dotnet-library.LICENSE.txt') {
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $pristine "App\Licenses\$required") -PathType Leaf) $true "fall-back: App\Licenses holds $required"
 	}
-	# The runtime inside a single-file program for Windows is under the Microsoft .NET Library License: the build copies the text from
+	# The native starter inside the programs for Windows (a part of the .NET runtime) is under the Microsoft .NET Library License: the build copies the text from
 	# tools\Licenses, and both notice files name the licence.
 	$libraryText = [IO.File]::ReadAllText((Join-Path $repository 'tools\Licenses\dotnet-library.LICENSE.txt'))
 	Assert-Equal ($libraryText.StartsWith('MICROSOFT SOFTWARE LICENSE TERMS') -and $libraryText -match 'MICROSOFT \.NET LIBRARY' -and $libraryText -match 'DISTRIBUTABLE CODE') $true 'fall-back: tools\Licenses\dotnet-library.LICENSE.txt is the Microsoft .NET Library License'

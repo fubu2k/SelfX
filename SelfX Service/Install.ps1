@@ -39,8 +39,10 @@
     installation with the old installation still in place (nothing is compiled on the device any more).
     .NET runtime: before anything is changed, the runtime Microsoft.NETCore.App 10.0.x (stable, $SelfXMinimumRuntime or newer) must be in its
     default folder, only SYSTEM, administrators and TrustedInstaller may change it, and SelfXService.exe of the checked package must start with it
-    (/runtimeprobe). A missing or too old runtime ends the run with 1618 (Intune tries again), an unsafe one or a failed probe with 1; the installed
-    version keeps running in both cases. SelfX never downloads or installs the runtime. -ConfigOnly makes the same check.
+    (/runtimeprobe). A missing or too old runtime ends the run with 1618 (Intune tries again), an unsafe one, a failed probe or a variable
+    DOTNET_ROLL_FORWARD* of the machine or the service with another value than LatestPatch with 1; the installed version keeps running in every
+    case, and an interrupted update is finished or rolled back only once the runtime is there. The line of such a stop also goes into
+    Logs\Install.log when ProgramData\SelfXService is protected. SelfX never downloads or installs the runtime. -ConfigOnly makes the same check.
     Trust mode (docs\Architecture.md): without -TrustedSigner the mode is Hash, as before (the files need no signature;
     AppLocker/WDAC allow them with hash rules). With -TrustedSigner <thumbprint>[,<thumbprint>] the mode is Signature:
     every .exe, .dll, .ps1, .psm1 and .psd1 of the package must have an Authenticode signature with the status Valid of one of
@@ -95,7 +97,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.22
+    Version : 3.1.23
 
     History:
     Version  Date        Author               Change
@@ -234,6 +236,10 @@
     3.1.22   2026-12-09  fubu2k               The programs use the .NET 10 runtime of the device: version, place, rights and a probe before the first change, also
                                               with -ConfigOnly (Test-SelfXDotNetRuntime, Test-SelfXRuntimeProbe, Assert-SelfXRuntime); missing or too old = 1618;
                                               the helper runs without DOTNET_*, CORECLR_* and COMPlus_* (Invoke-SelfXWithoutRuntimeVariables)
+    3.1.23   2026-12-09  fubu2k               Review of the .NET runtime: a folder above it may not be deleted by others (Delete, GENERIC_ALL); a variable
+                                              DOTNET_ROLL_FORWARD* of the machine or the service stops the run with 1 (Get-SelfXRollForwardProblem); the
+                                              line of a run without runtime also goes into Install.log under the rule of -ConfigOnly
+                                              (Start-SelfXCheckedTranscript); the lock block SELFX-LOCK is shared with Uninstall.ps1
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -412,15 +418,17 @@ function Get-SelfXDotNetLocation {
 
 function Get-SelfXRuntimeRightProblem {
 	# '' when only the trusted identities own the file or folder and may change it, otherwise the reason. By SID. A rule that applies only to
-	# child items says nothing about the item itself. Parent: a folder above the .NET folder (only rights that remove or take over what is below
-	# it count, and its owner is not compared). Throws when the rights cannot be read (the caller refuses the runtime).
+	# child items says nothing about the item itself. Parent: a folder above the .NET folder (only rights that remove, replace or take over
+	# what is below it count, and its owner is not compared). Throws when the rights cannot be read (the caller refuses the runtime).
 	param([Parameter(Mandatory = $true)]$Item, [Parameter(Mandatory = $true)][string[]]$TrustedSids, [switch]$Parent)
 	If(-not $Parent -and ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return "'$($Item.FullName)' is a link" }
 	$Sections = [Security.AccessControl.AccessControlSections]'Owner, Access'
 	If('System.IO.FileSystemAclExtensions' -as [type]) { $Acl = [IO.FileSystemAclExtensions]::GetAccessControl($Item, $Sections) } Else { $Acl = $Item.GetAccessControl($Sections) }
 	# WriteData, AppendData, DeleteSubdirectoriesAndFiles, Delete, ChangePermissions, TakeOwnership, GENERIC_ALL and GENERIC_WRITE.
 	$Dangerous = 0x500D0046
-	If($Parent) { $Dangerous = 0x100C0040 }
+	# Parent: DeleteSubdirectoriesAndFiles, Delete (rename the folder away and put another one in its place), ChangePermissions, TakeOwnership
+	# and GENERIC_ALL; the same as RuntimeParentChangeRights of the service.
+	If($Parent) { $Dangerous = 0x100D0040 }
 	Else
 	{
 		$Owner = $Acl.GetOwner([Security.Principal.SecurityIdentifier])
@@ -554,12 +562,76 @@ function Invoke-SelfXWithoutRuntimeVariables {
 }
 # SELFX-RUNTIME-END
 
+function Get-SelfXRollForwardProblem {
+	# '' or the reason: DOTNET_ROLL_FORWARD, DOTNET_ROLL_FORWARD_TO_PRERELEASE or DOTNET_ROLL_FORWARD_ON_NO_CANDIDATE_FX with another value than
+	# LatestPatch, as a variable of the machine (Session Manager\Environment) or in the value Environment of the service key. The probe runs without
+	# them, the service does not: with one of them it could start on another runtime than the probe, or not start after an update of .NET. Only the
+	# registry counts, never the variables of this process. An empty value counts as not set (the same rule as FindRollForwardProblem of the
+	# service). Throws when the values cannot be read. Hive, EnvironmentKey and ServiceKey are parameters for the tests only.
+	param(
+		[ValidateSet('LocalMachine', 'CurrentUser')][string]$Hive = 'LocalMachine',
+		[string]$EnvironmentKey = 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment',
+		[string]$ServiceKey = 'SYSTEM\CurrentControlSet\Services\SelfXService'
+	)
+	$Names = @('DOTNET_ROLL_FORWARD', 'DOTNET_ROLL_FORWARD_TO_PRERELEASE', 'DOTNET_ROLL_FORWARD_ON_NO_CANDIDATE_FX')
+	$Base = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]$Hive, [Microsoft.Win32.RegistryView]::Registry64)
+	Try
+	{
+		$Key = $Base.OpenSubKey($EnvironmentKey, $false)
+		If($null -ne $Key)
+		{
+			Try
+			{
+				ForEach($Name in $Names)
+				{
+					$Value = "$($Key.GetValue($Name, '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames))"
+					If($Value -and ($Value -ine 'LatestPatch')) { return "the machine variable $Name is set" }
+				}
+			}
+			Finally { $Key.Dispose() }
+		}
+		$Key = $Base.OpenSubKey($ServiceKey, $false)
+		If($null -ne $Key)
+		{
+			Try
+			{
+				ForEach($Line in @($Key.GetValue('Environment', @(), [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)))
+				{
+					$Parts = "$Line".Split([char[]]'=', 2)
+					If(($Parts.Count -eq 2) -and ($Names -contains $Parts[0]) -and $Parts[1] -and ($Parts[1] -ine 'LatestPatch')) { return "the variable $($Parts[0]) of the service is set" }
+				}
+			}
+			Finally { $Key.Dispose() }
+		}
+	}
+	Finally { $Base.Dispose() }
+	return ''
+}
+
+function Start-SelfXCheckedTranscript {
+	# Starts the transcript Logs\Install.log for a run that stops before its own transcript (no .NET runtime): only when ProgramData\SelfXService is
+	# protected as the installation leaves it and Logs is a folder and no link (the rule of -ConfigOnly). Returns $true when it runs; otherwise the
+	# line goes only to the output. Changes nothing else.
+	Try
+	{
+		If(-not (Test-Path -LiteralPath $LogFolder -PathType Container)) { return $false }
+		If(-not (Test-SelfXPrivateData -DataFolder $DataFolder)) { return $false }
+		If((Get-Item -LiteralPath $LogFolder -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }
+		Start-Transcript -Path (Join-Path $LogFolder 'Install.log') -Append | Out-Null
+		return $true
+	}
+	Catch { return $false }
+}
+
 function Assert-SelfXRuntime {
 	# The whole check of the .NET runtime for Exe (the SelfXService.exe that this run starts as its helper). Returns the version. Throws with a plain
-	# text; a missing or too old runtime is a transient failure (1618): the dependency can still arrive (Intune, Autopilot).
+	# text; a missing or too old runtime is a transient failure (1618): the dependency can still arrive (Intune, Autopilot). A variable
+	# DOTNET_ROLL_FORWARD* of the machine or the service is permanent (1): an administrator has to remove it.
 	param([Parameter(Mandatory = $true)][string]$Exe)
 	$Runtime = Test-SelfXDotNetRuntime
 	If(-not $Runtime.Ready) { Register-SelfXTransientFailure; throw "$($Runtime.Reason) Nothing was changed." }
+	$RollForward = Get-SelfXRollForwardProblem
+	If($RollForward) { throw "The .NET runtime is not used: $RollForward. SelfX accepts only LatestPatch there; remove the variable or set it to LatestPatch and restart the device. Nothing was changed." }
 	$Problem = Test-SelfXRuntimeProbe -Exe $Exe -Version $Runtime.Version
 	If($Problem) { throw "SelfXService.exe does not start with the .NET runtime $($Runtime.Version) of this device ($Problem). Repair the .NET runtime. Nothing was changed." }
 	return $Runtime.Version
@@ -1451,6 +1523,7 @@ function Remove-SelfXWorkFolder {
 	If(Test-Path -LiteralPath $Path) { throw "The work folder '$Path' could not be removed." }
 }
 
+# SELFX-LOCK-BEGIN (the same block in Install.ps1 and Uninstall.ps1; Test-Uninstall.ps1 compares them)
 function Get-SelfXPrivateSecurity {
 	# F15/F16/F24: the rights of the private copy InstallFolder\System (System\App and System\Config, what the service reads and starts as
 	# SYSTEM): SYSTEM (S-1-5-18) and Administrators (S-1-5-32-544) full control, not inherited, no other identity (by SID). Users cannot
@@ -1469,8 +1542,9 @@ function Get-SelfXPrivateSecurity {
 }
 
 function Enter-SelfXInstallLock {
-	# One run of Install.ps1 at a time. Intune, a second assignment or an administrator by hand could start a second run while the first
-	# one exchanges the same folders, the service and the trust anchor. The lock is the file InstallFolder.InstallLock next to the install
+	# One run of Install.ps1 or Uninstall.ps1 at a time, and no restart of the service for a new .NET runtime (SelfXService.exe
+	# /restartservice) during either. Intune, a second assignment or an administrator by hand could start a second run while the first
+	# one exchanges or removes the same folders, the service and the trust anchor. The lock is the file InstallFolder.InstallLock next to the install
 	# folder (fixed name, like the work folders of an update). It is created with CreateNew (an existing name, also a link, is never opened
 	# or followed), no sharing (nobody else can open it while it is held), DeleteOnClose (it goes when the run ends, also when the process
 	# is ended) and the rights of the private copy (SYSTEM and Administrators only) in the same call. Returns the open stream, which the
@@ -1510,6 +1584,7 @@ function Enter-SelfXInstallLock {
 	}
 	throw "The lock '$Path' could not be created."
 }
+# SELFX-LOCK-END
 
 function Get-SelfXPrivateProblem {
 	# F15/F16/F24: is this security descriptor one of the private copy? Returns '' when the owner is one of TrustedSids, the rules are not
@@ -3717,7 +3792,10 @@ $PowerShell7 = Test-SelfXPowerShell7
 Try { $RuntimeVersion = Assert-SelfXRuntime -Exe (Join-Path $BinFolder 'SelfXService.exe') }
 Catch
 {
+	# The line also goes into Logs\Install.log, but only under the rule of -ConfigOnly (Start-SelfXCheckedTranscript); Intune shows only the exit code.
+	$RuntimeTranscript = Start-SelfXCheckedTranscript
 	Write-Output "Installation stopped: $($_.Exception.Message)"
+	If($RuntimeTranscript) { Stop-Transcript | Out-Null }
 	exit (Get-SelfXFailureExitCode)
 }
 $CheckLines = New-Object System.Collections.Generic.List[string]
