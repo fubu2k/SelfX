@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.21
+    Version: 3.1.22
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -86,6 +86,7 @@
     3.1.19   2026-12-07  fubu2k               F5: network path and check of the network drives in the collector (default, setting, terminal server)
     3.1.20   2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
     3.1.21   2026-12-09  fubu2k               A waiting request survives a short restart of the service (mock with RequestSent)
+    3.1.22   2026-12-09  fubu2k               Window: the banner of a status that cannot be read shows no error text; a failed cached read is logged once per text
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1888,6 +1889,10 @@ try {
         # The window's own catch (status job breaks off) must not put the raw exception text into log and banner.
         $windowText = [IO.File]::ReadAllText("$sources\Self_X.ps1")
         Assert-Equal $windowText.Contains('Message = (ConvertTo-SelfXStatusMessage $_.Exception.Message); Items = @() }') $true 'Window: the EndInvoke catch of the status job cleans the error text'
+        Assert-Equal $windowText.Contains("`$Service_Unavailable_Text, `$Global:Health_Message)") $false 'Window: the banner of a status that cannot be read does not show the technical error text'
+        Assert-Equal $windowText.Contains("0xEA39, `$Service_Unavailable_Text, '') }") $true 'Window: the banner of a status that cannot be read shows the fixed text only'
+        Assert-Equal ($windowText -match 'ElseIf\(-not \$Data\.Ok -and "\$\(\$Data\.Message\)" -ne "\$Global:Health_LoggedMessage"\)\s*\{\s*Write-SelfXLog "Status check \(Cached\) failed: \$\(\$Data\.Message\)" Warning') $true 'Window: a failed read of the cached status is logged once per text'
+        Assert-Equal ($windowText -match '\$Global:Health_Unavailable = \$False\s*\r?\n\s*\$Global:Health_LoggedMessage = ''''') $true 'Window: a status read without error lets the next failure be logged again'
         Assert-Equal $windowText.Contains('Ok = $False; Message = $_.Exception.Message') $false 'Window: no raw exception text in the status data'
     }
     & {

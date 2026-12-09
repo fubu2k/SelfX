@@ -96,6 +96,9 @@ workflow checks that tag and `Version.txt` match.
   the service WebClient); a network capture is part of the manual tests.
 - The placeholder of the search (with *Ctrl+F*) and the name of the button that clears the search were shown in English in 22 languages.
   They now come from the language file. Tested with `Test-LanguageFiles.ps1` and `Test-UI.ps1`.
+- Changed behaviour: when the device status cannot be read (the service does not answer), the window shows only "The SelfX service is not
+  running" and no longer the technical error text of .NET below it. The error text goes to the user log, for the status read every minute
+  once per text. Tested with `Test-HealthStatus.ps1`; seen on a device before the change.
 
 ### Print queue
 
@@ -147,6 +150,8 @@ workflow checks that tag and `Version.txt` match.
 - The release notes are shorter: the table of the downloads comes right after what the device needs, then the steps *Before you update*,
   the topics of the version and a link to both changelogs for the details, and at the end the check of the files. Tested with
   `Test-SelfXRelease.ps1`; the release workflow runs with the next release.
+- The window of the package wizard (`Start-SelfXPackageWizard.cmd`) no longer leaves an empty console window open next to it: the start
+  file hands the window to PowerShell with a hidden console and ends at once. Tested with `Test-SelfXWizardGui.ps1`.
 
 ### Installation
 

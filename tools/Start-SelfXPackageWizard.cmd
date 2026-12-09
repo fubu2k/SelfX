@@ -11,11 +11,13 @@ rem setlocal keeps the change in this process; nothing is written to the machine
 rem Version 1.1.0 (2026-12-02): B14: PowerShell 7 is preferred (the dark title bar needs SelfXNative.dll, which loads only there). It is taken from its
 rem fixed folder under %ProgramFiles% only, never from the search path (a folder a user can write); without it the start falls back to Windows
 rem PowerShell 5.1 as before (the title bar then keeps the colors of Windows).
+rem Version 1.2.0 (2026-12-09): The window starts with start "" and a hidden console (-WindowStyle Hidden); this cmd.exe ends at once, so
+rem no empty console window stays open next to the wizard. The window shows its own errors; the exit code of the wizard is no longer passed on.
 setlocal
 set "PSModulePath="
 if not exist "%ProgramFiles%\PowerShell\7\pwsh.exe" goto windowspowershell
-"%ProgramFiles%\PowerShell\7\pwsh.exe" -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0Wizard\SelfXWizardGui.ps1"
-exit /b %ERRORLEVEL%
+start "" "%ProgramFiles%\PowerShell\7\pwsh.exe" -NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File "%~dp0Wizard\SelfXWizardGui.ps1"
+exit /b 0
 :windowspowershell
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0Wizard\SelfXWizardGui.ps1"
-exit /b %ERRORLEVEL%
+start "" "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File "%~dp0Wizard\SelfXWizardGui.ps1"
+exit /b 0

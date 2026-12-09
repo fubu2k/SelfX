@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.29.0
+    Version : 1.30.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -70,6 +70,8 @@
               1.27.0 (2026-12-05, fubu2k) R7: the fake payload lists every part of the service (folder Service\SelfXService) in SelfX.Binaries.json
               1.28.0 (2026-12-07, fubu2k) F3: field SupportAgent (agent ID, error at the field); an answer file with an empty SupportTeams is loaded, a value is refused
               1.29.0 (2026-12-07, fubu2k) F5: switches NetworkDrives (only with the measurement) and NetworkDrivePaths (always) on the page Connection check
+              1.30.0 (2026-12-09, fubu2k) Start file: the window starts with start "" and a hidden console, the start file ends at once;
+                                         the probe waits for the file of the stand-in
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -1298,6 +1300,8 @@ try {
     $startLine = @($cmdLines | Select-String -Pattern 'WindowsPowerShell\\v1\.0\\powershell\.exe' | Where-Object { $_.Line -notmatch '^\s*rem\b' } | ForEach-Object { $_.LineNumber })
     Assert ($setLocalLine.Count -eq 1 -and $clearLine.Count -eq 1 -and $startLine.Count -eq 1 -and $setLocalLine[0] -lt $clearLine[0] -and $clearLine[0] -lt $startLine[0]) 'the start file clears PSModulePath after setlocal (this process only) and before it starts Windows PowerShell'
     Assert ($cmdText -notmatch '(?i)setx\b|\breg\s+(add|delete)\b|HKLM|HKCU') 'the start file changes no setting of the machine or the user'
+    $wizardStarts = @($cmdLines | Where-Object { $_ -notmatch '^\s*rem\b' -and $_.Contains('-File "%~dp0Wizard\SelfXWizardGui.ps1"') })
+    Assert ($wizardStarts.Count -eq 2 -and @($wizardStarts | Where-Object { $_ -notmatch '^start "" "%(ProgramFiles|SystemRoot)%\\[^"]+\.exe" -NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File ' }).Count -eq 0) 'the start file hands both starts to start "" with a hidden console, so no console window stays open'
 
     # The start file runs in a copy with a stand-in for the window script that reports what Windows PowerShell 5.1 sees: the edition, whether
     # Get-FileHash can be found (the cmdlet of the report B7) and the module path.
@@ -1348,6 +1352,10 @@ exit 0
         $process = [System.Diagnostics.Process]::Start($info)
         $null = $process.StandardOutput.ReadToEnd(); $null = $process.StandardError.ReadToEnd()
         if (-not $process.WaitForExit(120000)) { $process.Kill(); throw 'The start file did not end within 120 seconds.' }
+        # The start file hands the window to start "" and ends at once: the stand-in writes its file a moment later.
+        $deadline = (Get-Date).AddSeconds(120)
+        while (-not (Test-Path -LiteralPath $probeFile) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
+        Start-Sleep -Milliseconds 300
         $table = [ordered]@{ ExitCode = $process.ExitCode }
         if (Test-Path -LiteralPath $probeFile) { foreach ($line in @([IO.File]::ReadAllText($probeFile) -split "`n")) { if ($line -match '^([a-z]+)=(.*)$') { $table[$Matches[1]] = $Matches[2] } } }
         return [pscustomobject]$table
@@ -1369,7 +1377,7 @@ exit 0
     New-Item -ItemType Directory -Path $noSeven -Force | Out-Null
     $fallback = Invoke-StarterProbe -ModulePath $null -ProgramFilesFolder $noSeven
     Assert ($fallback.ExitCode -eq 0 -and $fallback.edition -eq 'Desktop') 'no PowerShell 7 in %ProgramFiles%: the start file falls back to Windows PowerShell 5.1'
-    $sevenLine = @($cmdLines | Select-String -Pattern '^"%ProgramFiles%\\PowerShell\\7\\pwsh\.exe" -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0Wizard\\SelfXWizardGui\.ps1"\s*$' | ForEach-Object { $_.LineNumber })
+    $sevenLine = @($cmdLines | Select-String -Pattern '^start "" "%ProgramFiles%\\PowerShell\\7\\pwsh\.exe" -NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File "%~dp0Wizard\\SelfXWizardGui\.ps1"\s*$' | ForEach-Object { $_.LineNumber })
     Assert ($sevenLine.Count -eq 1 -and $clearLine.Count -eq 1 -and $clearLine[0] -lt $sevenLine[0] -and $sevenLine[0] -lt $startLine[0]) 'the start file runs PowerShell 7 from its fixed folder after PSModulePath is cleared and before the fallback'
     Assert (@($cmdLines | Select-String -Pattern '^\s*"?pwsh(\.exe)?"?\s' ).Count -eq 0 -and $cmdText -match '(?m)^if not exist "%ProgramFiles%\\PowerShell\\7\\pwsh\.exe" goto ') 'PowerShell 7 is never looked up on the search path (a folder a user can write)'
 
