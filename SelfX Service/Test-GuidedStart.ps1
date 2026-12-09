@@ -55,7 +55,7 @@
                                               of Search_Partial_Text; missing line break in the description
     3.1.5    2026-12-08  fubu2k               F9: print queue: order of "outlook drucker", "drucker geht nicht", "ich kann nicht drucken"; the chip of the printer in every language
     3.1.6    2026-12-09  fubu2k               Settings pages: search words of the six Settings actions in all 24 languages; the Teams camera and "No sound" stay
-                                              before them; never Teams; hidden on a terminal server; order of the hits in German and English; Select-SelfXSettingsActions
+                                              before them; never Teams; hidden on a terminal server; order of the hits in German and English; Select-SelfXSettingsActions; R1: "connection drops" and "mouse" (order written out)
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -253,6 +253,20 @@ try {
         $lang = Get-TestActions 'Client'
         $shown = @((Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search $case[1] -Expanded $false).Shown | ForEach-Object Id)
         Assert-True ($shown.Count -gt 0 -and $shown[0] -ceq $case[2]) "$($case[0]): '$($case[1])' lists $($case[2]) first ($($shown -join ', '))"
+    }
+    # R1: a dropped connection in general is no Bluetooth problem, and "mouse" alone finds the Bluetooth action only through its name or its
+    # explanation (no own search word for a plain mouse). The order of the hits is written to the output for the pull request.
+    foreach ($case in @(@('de', 'Verbindung bricht ab', 'Maus'), @('en', 'connection drops', 'mouse'))) {
+        [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language $case[0])
+        $lang = Get-TestActions 'Client'
+        $shown = @((Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search $case[1] -Expanded $false).Shown | ForEach-Object Id)
+        Assert-True (-not ($shown.Count -and $shown[0] -ceq 'D_Device_Bluetooth')) "$($case[0]): '$($case[1])' does not list D_Device_Bluetooth first ($($shown -join ', '))"
+        $bluetooth = @($lang.All | Where-Object Id -eq 'D_Device_Bluetooth')[0]
+        Assert-True (@($bluetooth.Keywords | Where-Object { $_ -notmatch '(?i)bluetooth' }).Count -eq 0) "$($case[0]): every search word of D_Device_Bluetooth names Bluetooth"
+        $mouseShown = @((Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search $case[2] -Expanded $false).Shown | ForEach-Object Id)
+        $withoutWords = [pscustomobject]@{ Name = $bluetooth.Name; ShortExplanation = $bluetooth.ShortExplanation; Keywords = [string[]]@() }
+        Assert-True ($mouseShown -contains 'D_Device_Bluetooth' -and (Test-SelfXActionMatch -Action $withoutWords -Search $case[2])) "$($case[0]): '$($case[2])' finds D_Device_Bluetooth through its name or explanation ($($mouseShown -join ', '))"
+        Write-Output "Search $($case[0]) '$($case[1])': $($shown -join ', ') | '$($case[2])': $($mouseShown -join ', ')"
     }
     # Select-SelfXSettingsActions of the window: an action whose page is not on the fixed list is hidden; the value is not logged.
     & {
