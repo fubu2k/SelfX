@@ -12,7 +12,7 @@
     Also checks the headers, the logging and the catalog / Health_Config references of all scripts.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-Scripts.ps1
 .NOTES
-    Version: 3.1.8
+    Version: 3.1.9
     History:
     3.1.8  2026-12-08  fubu2k          Free up space: time limit of the delete helper; a helper that is ended does not stop the other folders.
     3.1.3  2026-12-03  fubu2k          B23: stubbed run of Check-Compliance.ps1 (Windows PowerShell 5.1): the line SELFX-CAUSES, its order and its place before the result line.
@@ -56,6 +56,7 @@
     3.1.6  2026-12-06  fubu2k          F3: Detection.ps1 logs its result only while the install folder exists (without it, as on the CI runner, no
                                        log line is expected)
     3.1.7    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.1.9    2026-12-09  fubu2k               Device slow: a file held open with delete sharing is not counted as freed
 #>
 param([string]$SelfXInstallFolder = (Join-Path $env:ProgramFiles 'SelfXService'))
 $ErrorActionPreference = 'Stop'
@@ -428,6 +429,15 @@ try {
 	Assert-Equal "$(Test-Path (Join-Path $env:TEMP 'locked\keep.bin'))/$(Test-Path (Join-Path $env:TEMP 'locked\other.bin'))/$(Test-Path (Join-Path $env:TEMP 'sub'))/$(Test-Path (Join-Path $env:TEMP 'emptydir'))" 'True/False/False/False' 'Device slow: the file in use stays, everything else around it is deleted'
 	Assert-Equal ((Get-SandboxLog 'SelfX_Device_DeviceSlow') -match '3 item\(s\) removed, [\d.,]+ MB freed .*1 item\(s\) in use or not accessible') $true 'Device slow: log names removed items, freed size and items in use'
 	Remove-Item -LiteralPath (Join-Path $env:TEMP 'locked') -Recurse -Force
+	# A file that another program holds open with delete sharing may be deleted, but Windows frees its space only when that program closes
+	# it: it is never counted (the result named more than the drive gained).
+	New-SandboxBytes (Join-Path $env:TEMP 'free.bin') 1500
+	New-SandboxBytes (Join-Path $env:TEMP 'held.bin') 4000
+	$shared = [IO.File]::Open((Join-Path $env:TEMP 'held.bin'), [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]'ReadWrite, Delete')
+	try { $run = Invoke-TestScript 'SelfX_Device_DeviceSlow.ps1' } finally { $shared.Dispose() }
+	Assert-Equal (@($run.Output | ForEach-Object { "$_" }) -join '|') 'SELFX_FREED_BYTES=1500' 'Device slow: a file held open with delete sharing is not counted as freed'
+	Assert-Equal $run.ExitCode 0 'Device slow: a held file is no failure'
+	Remove-Item -LiteralPath (Join-Path $env:TEMP 'held.bin') -Force -ErrorAction SilentlyContinue
 	# An empty TEMP folder: nothing freed, result line with 0.
 	$run = Invoke-TestScript 'SelfX_Device_DeviceSlow.ps1'
 	Assert-Equal (@($run.Output | Where-Object { "$_" -match '^SELFX_FREED_BYTES=' }) -join '|') 'SELFX_FREED_BYTES=0' 'Device slow: empty TEMP = 0 bytes freed'

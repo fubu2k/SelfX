@@ -103,6 +103,12 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Geändertes Verhalten: Lässt sich der Gerätestatus nicht lesen (der Dienst antwortet nicht), zeigt das Fenster nur noch „Der SelfX-Dienst
   läuft nicht“ und darunter nicht mehr den technischen Fehlertext von .NET. Der Fehlertext steht im Nutzerlog, beim minütlichen Lesen des
   Status einmal je Text. Getestet mit `Test-HealthStatus.ps1`; vor der Änderung auf einem Gerät gesehen.
+- *Dein Gerät ist langsam* nannte mehr freigegebenen Platz, als das Laufwerk gewann. Eine Datei in `TEMP`, die ein laufendes Programm offen hält,
+  wird gelöscht, aber Windows gibt ihren Platz erst frei, wenn das Programm sie schließt. Eine solche Datei zählt nicht mehr mit. Getestet mit
+  `Test-Scripts.ps1`; die Ursache wurde auf einem Gerät gemessen (400 MB gezählt, nichts frei, bis das Programm die Datei schloss).
+- Die Zeit der gespeicherten Systeminformationen und das Ende der Pause nach dem Neuaufbau der Suche nennen jetzt immer das Datum. Vorher lasen
+  sich Spanisch, Italienisch, Portugiesisch, Französisch und Türkisch falsch, weil ihre Wörter nur zu einer Uhrzeit oder nur zu einem Datum
+  passten. Zeiten folgen wie bisher dem Regionsformat von Windows. Getestet mit `Test-HealthStatus.ps1` und `Test-LanguageFiles.ps1`.
 
 ### Druckerwarteschlange
 
@@ -210,6 +216,10 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   gegebenes Recht stoppt die Protokolle innerhalb einer Minute, und nach der Reparatur schreibt der Dienst ohne Neustart wieder. Getestet mit
   `Test-ServicePipe.ps1`; nicht auf einem Gerät ausprobiert. Mit der bisherigen Prüfung blieb auf einem Gerät ein Recht unbemerkt, das bei laufendem
   Dienst gegeben wurde.
+- Zusätzlich prüft jede Protokollzeile und jedes Lesen des gespeicherten Status den Datenordner unmittelbar davor. Ein Recht, das zwischen zwei
+  Prüfungen gegeben wird, stoppt beides sofort und nicht erst bis zu einer Minute später (Ereignis 4004). Auf einem Gerät waren in dieser Minute
+  noch ein Status aus dem Speicher und eine Zeile in `SelfXService.Requests.log` möglich. Getestet mit `Test-ServicePipe.ps1`; nach der Änderung nicht auf
+  einem Gerät ausprobiert.
 
 ## 3.1.2 (07.12.2026)
 
