@@ -83,9 +83,10 @@ WCAG 2.1 und 2.2, Stufe AA. Unten steht, was bisher auf einem Gerät geprüft is
 - **Bildschirmleser:** Listen, der Gerätestatus, das Hilfe-Fenster und das Statussymbol haben Namen. Geprüft mit Narrator.
 - **Status nicht nur über Farbe:** Das Statussymbol zeigt seinen Zustand mit Farbe und Form.
 - **Transparenz aus:** Die Windows-Einstellung für Transparenz wird beachtet.
+- **Animationen aus:** Ist diese Windows-Einstellung aus, zeigt der Status ein ruhendes Symbol statt eines drehenden.
 
-**Noch nicht auf einem Gerät geprüft:** die Windows-Einstellung „Animationen aus“, das Verschieben des Fensters zwischen
-Monitoren mit unterschiedlicher Skalierung und Narrator bei den aufklappbaren Bereichen des Paket-Assistenten.
+**Noch nicht auf einem Gerät geprüft:** das Verschieben des Fensters zwischen Monitoren mit unterschiedlicher Skalierung
+und Narrator bei den aufklappbaren Bereichen des Paket-Assistenten.
 
 ## Schnellstart
 

@@ -385,8 +385,8 @@ SelfX works with the keyboard and with a screen reader. The goal is WCAG 2.1 and
 - **Screen reader:** The main parts have names. Checked with Narrator.
 - **Colour:** The status icon also uses its shape, so a status is not only shown by colour.
 
-Not yet tested on a device: the Windows setting for animation effects and moving the window between monitors with
-different scaling. The full list of what was checked is in the [README](../README.md#accessibility).
+The Windows setting *Animation effects* is respected: while it is off, the status shows a still symbol instead of a
+turning one. Not yet tested on a device: moving the window between monitors with different scaling. The full list of what was checked is in the [README](../README.md#accessibility).
 
 ## Important notes
 

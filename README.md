@@ -80,9 +80,10 @@ Here is what is tested on a device so far. Anything else is listed as not yet te
 - **Screen reader:** lists, the device status, the help dialog and the status icon have names. Checked with Narrator.
 - **Status is not only colour:** the status icon shows its state with colour and shape.
 - **Transparency off:** the Windows transparency setting is respected.
+- **Animation effects off:** while this Windows setting is off, the status shows a still symbol instead of a turning one.
 
-**Not yet tested on a device:** the Windows setting for animation effects, moving the window between monitors with
-different scaling, and Narrator with the expandable sections of the package wizard.
+**Not yet tested on a device:** moving the window between monitors with different scaling, and Narrator with the
+expandable sections of the package wizard.
 
 ## Quick start
 
