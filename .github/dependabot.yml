@@ -11,7 +11,7 @@ updates:
   # Versions are fixed in the .csproj files; packages.lock.json (SelfXService) is checked in and the build restores in
   # locked mode, so an update that does not also update the lock file fails the build job "Build with .NET 10 (self-contained)".
   # The build loads the packages from nuget.org and requires their repository signature (NuGet.config); the NuGet audit runs during
-  # the restore. An update needs nothing besides the changed .csproj and packages.lock.json.
+  # the restore. An update to a new .NET patch version also needs the matching SDK (dotnet-version in both workflows) and NOTICE*.md.
   - package-ecosystem: nuget
     directories:
       - "/SelfX Service/Service/Projects/*"

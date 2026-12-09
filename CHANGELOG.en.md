@@ -126,7 +126,7 @@ workflow checks that tag and `Version.txt` match.
 ### Programs
 
 - .NET 10.0.16 instead of 10.0.15 (security update of December 2026) in `SelfXService.exe` and `SelfX.exe`. The build needs a .NET SDK
-  with this version, for example 10.0.405.
+  with this version, for example 10.0.405. The workflows of the repository now install exactly this SDK instead of using the one of the runner.
 
 ### Service and security
 

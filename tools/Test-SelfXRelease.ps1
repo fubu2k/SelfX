@@ -25,7 +25,7 @@
     Name    : Test-SelfXRelease.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.17
+    Version : 3.1.18
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -55,6 +55,7 @@
     3.1.16   2026-12-05  fubu2k               The archive of the administrative templates holds LICENSE.md of the repository root (same content); a missing
                                               LICENSE.md stops the build and the check of an archive reports it
     3.1.17   2026-12-05  fubu2k               R7: the test package holds the source of the service in the folder Service/SelfXService
+    3.1.18   2026-12-09  fubu2k               Both workflows install the same exact .NET SDK in a folder of its own before they build
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -568,6 +569,14 @@ Assert ([regex]::Matches($ci, 'Test-SelfXRelease\.ps1').Count -eq 2) 'this test 
 Assert ($ci -match "Count -ne 15") 'the count of the Windows PowerShell 5.1 tests is 15'
 Assert ($ci -notmatch 'Test-DiagnosticPayload|Test-SelfXAssistSchemas|SelfX\.Assist|Bin\\Assist') 'no test or step of the removed on-premises AI interface'
 Assert ($ci -match 'Save-Module PSScriptAnalyzer -RequiredVersion 1\.23\.0' -and $ci -match 'Get-AuthenticodeSignature' -and $ci -notmatch 'Install-Module PSScriptAnalyzer') 'PSScriptAnalyzer is loaded only with a valid Microsoft signature'
+
+# The exact .NET SDK: the same one in the PowerShell 7 tests, the build job and the release, in a folder of its own, before the first build.
+$sdkPattern = '(?m)^        uses: actions/setup-dotnet@[0-9a-f]{40} # v[0-9]+\.[0-9]+\.[0-9]+\r?\n        env:\r?\n          DOTNET_INSTALL_DIR: \$\{\{ runner\.temp \}\}\\dotnet-sdk\r?\n        with:\r?\n          dotnet-version: ([0-9]+\.[0-9]+\.[0-9]+)\r?$'
+$sdkCi = @([regex]::Matches($ci, $sdkPattern))
+$sdkRelease = @([regex]::Matches($release, $sdkPattern))
+Assert ($sdkCi.Count -eq 2 -and $sdkRelease.Count -eq 1 -and [regex]::Matches($ci + $release, 'actions/setup-dotnet@').Count -eq 3) 'both workflows install an exact .NET SDK in a folder of its own (two jobs of the CI, the build of the release)'
+Assert (@(@($sdkCi) + @($sdkRelease) | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique).Count -eq 1) 'every job installs the same .NET SDK'
+Assert ($sdkRelease.Count -eq 1 -and $sdkRelease[0].Index -lt $release.IndexOf('name: Build the programs')) 'the release installs the SDK before it builds the programs'
 
 # ---------------------------------------------------------------- docs
 Write-Host 'Docs'

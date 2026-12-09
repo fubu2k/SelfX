@@ -134,7 +134,8 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 ### Programme
 
 - .NET 10.0.16 statt 10.0.15 (Sicherheitsupdate vom Dezember 2026) in `SelfXService.exe` und `SelfX.exe`. Der Build braucht ein .NET
-  SDK mit dieser Version, zum Beispiel 10.0.405.
+  SDK mit dieser Version, zum Beispiel 10.0.405. Die Workflows des Repositorys installieren jetzt genau dieses SDK, statt das des Runners zu
+  nutzen.
 
 ### Dienst und Sicherheit
 
