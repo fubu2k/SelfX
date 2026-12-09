@@ -352,7 +352,8 @@
     3.1.44   2026-12-09  fubu2k               The time of the saved system information and the end of the pause of the search rebuild always with the date
     3.1.45   2026-12-09  fubu2k               Settings pages: catalogue actions with Context Settings open a page of the Settings app as the user (fixed list,
                                               Get-SelfXCatalogSettingsUri); an unknown page hides the action (warning in the user log); the result
-                                              "Page opened" (kind Opened) never says that the problem is solved; a failed start stands in the row
+                                              "Page opened" (kind Opened) never says that the problem is solved; a failed start stands in the row;
+                                              its text (Plain:Opened) is the text of the group or none, never the text of a success
                                               (Format-SelfXTime -WithDate): the texts of several languages fit only a date
 #>
 param(
@@ -3733,6 +3734,9 @@ Function Get-SelfXFlowText
 						return $Text
 					}
 				'Plain:Failure'   { If($Flow.Plain['Failure']) { return [string]$Flow.Plain['Failure'] }; return [string](Get-SelfXString 'Action_Failed_Text' $Flow.Name) }
+				# A page of the Settings app is open: the text of the group says what to do there. Without it the title "Page opened" stands
+				# alone; never the text of a success ("done") and never the freed space.
+				'Plain:Opened'    { If($Flow.Plain['Success']) { return [string]$Flow.Plain['Success'] }; return '' }
 				'Plain:NotNeeded' { If($Flow.Plain['NotNeeded']) { return [string]$Flow.Plain['NotNeeded'] }; return [string](Get-SelfXString 'Service_NotNeeded_Text') }
 				'Action_Timeout_Text' { return [string](Get-SelfXString 'Action_Timeout_Text' $Flow.Name) }
 				'Health_Apps_One_Started' { return [string](Get-SelfXString 'Health_Apps_One_Started' $Flow.AppName) }

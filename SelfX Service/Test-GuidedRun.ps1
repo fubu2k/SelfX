@@ -58,7 +58,8 @@
     3.1.3    2026-12-07  fubu2k               F5: optional stage Drives of the connection chain
     3.1.4    2026-12-08  fubu2k               F9: results of the print queue (exit codes 10, 11, 12, 20, 21, 22); never part of "Fix all problems"
     3.1.5    2026-12-09  fubu2k               Settings pages: status and kind Opened (never Success, nothing changed, no check, no next step); a Settings action of
-                                              the catalogue opens its page or shows the failed start in the row; Open-SelfXCatalogSettings with mocks
+                                              the catalogue opens its page or shows the failed start in the row; Open-SelfXCatalogSettings with mocks;
+                                              text key Plain:Opened (text of the group or none, never the text of a success; speech = title alone)
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
@@ -153,7 +154,7 @@ try {
         @('Unavailable', $null, '', 'NotPossible', $true, $true, $false, $true, $false, 'Service_Unavailable_Text'),
         @('Error', $null, '', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
         @('NotStarted', $null, '', 'Failed', $true, $true, $false, $true, $false, 'Plain:Failure'),
-        @('Opened', $null, '', 'Opened', $true, $false, $false, $false, $false, 'Plain:Success'),
+        @('Opened', $null, '', 'Opened', $true, $false, $false, $false, $false, 'Plain:Opened'),
         @('NotStarted', $null, 'FreeSpace', 'Failed', $true, $true, $false, $true, $false, 'Plain:Failure'),
         @('Whatever', $null, '', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
         @('Failed', 1, 'FreeSpace', 'Partial', $false, $false, $false, $true, $false, 'Health_FreeSpace_Partial'),
@@ -1103,6 +1104,22 @@ try {
             Assert-True ($flowS.Result.Kind -cne 'Success') "Settings page opened: $($case[0]); never solved"
         }
         Assert-Equal ($Global:SelfX_ResultTitleKeys['Opened']) 'Flow_Result_Opened' 'Opened: own title (Flow_Result_Opened), not the title of a success'
+        # The text of Opened: the text Success of the group, or none; never Action_Success_Text and never the freed space.
+        $openedFlow = New-SelfXFlowRecord -Key 'A:Opened' -Page 'Troubleshooting' -Name 'Bluetooth' -Group '' -Start 'Settings' -Row $settingsRow
+        $openedFlow.FreedBytes = [long]5GB
+        $openedFlow.Plain = @{ Success = 'The page is open. Switch Bluetooth on.' }
+        Assert-Equal (Get-SelfXFlowText -Flow $openedFlow -TextKey 'Plain:Opened') 'The page is open. Switch Bluetooth on.' 'Opened: the text Success of the group, without the freed space'
+        $openedFlow.Plain = @{}
+        Assert-Equal (Get-SelfXFlowText -Flow $openedFlow -TextKey 'Plain:Opened') '' 'Opened: a group without Success gives no text (no "done" text of a success)'
+        $openedFlow.State = New-SelfXFlowState -Phase Running
+        $Global:SelfX_Flows = @{ 'A:Opened' = $openedFlow }
+        Complete-SelfXFlow -Key 'A:Opened' -Status 'Opened'
+        Assert-Equal "$($openedFlow.ResultText)" '' 'Opened without a text: the result has no text'
+        $openedRow = [pscustomobject]@{ Name = 'Bluetooth'; Id = 'D_Device_Bluetooth'; Context = 'Settings' }
+        Set-SelfXRowFlowView -Row $openedRow -Flow $openedFlow
+        Assert-Equal "$($openedRow.ResultTitle)" 'Flow_Result_Opened|' 'Opened without a text: the title Page opened stays'
+        Assert-Equal "$($openedRow.ResultSpeech)" "$($openedRow.ResultTitle)" 'Opened without a text: screen readers hear the title alone'
+        Assert-True ("$($openedRow.ResultText)" -notmatch 'Action_Success_Text|Device_Slow_Freed') 'Opened: never the text of a success or the freed space'
         Assert-Equal ($Global:SelfX_ResultColors['Opened']) 'OkFg' 'Opened: color of the symbol'
         Assert-True ($guiText.Contains('<DataTrigger Binding="{Binding ResultKind}" Value="Opened"><Setter TargetName="ResultGlyph" Property="Foreground" Value="{DynamicResource OkFg}"/></DataTrigger>')) 'Opened: the symbol of the row has the same color'
         # Open-SelfXCatalogSettings: only a page of the fixed list, the address built in the code, Start-Process as the user; a failure is

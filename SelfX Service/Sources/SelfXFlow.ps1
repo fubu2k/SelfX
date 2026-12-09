@@ -68,7 +68,7 @@
                                               service not running or time limit = own text);
                                               Get-SelfXFixAllConfirm: the print queue is never part of "Fix all problems" (PrinterQueueScript)
     3.1.5    2026-12-09  fubu2k               Settings pages: status Opened and kind Opened (a page of the Settings app is open): nothing changed, no status check,
-                                              no next step, never "solved"
+                                              no next step, never "solved"; its text key Plain:Opened (the text of the group or none, no fallback)
 #>
 
 # Phases and kinds are fixed lists of the code; a value from outside is never used as a text key.
@@ -164,7 +164,8 @@ function Step-SelfXFlow {
 #             not prepared). Only read for MailReport with Status Success.
 # Returns Kind, NoChange (nothing was changed: "I changed nothing."), SkipCheck (no status check after it), TextKey (a UI key;
 # 'Plain:Success', 'Plain:Failure' and 'Plain:NotNeeded' mean the text of the group when it has one, else Action_Success_Text,
-# Action_Failed_Text or Service_NotNeeded_Text), Ticket, Copilot, Retry (next steps), ShowRunId (a failure, a timeout and every result of
+# Action_Failed_Text or Service_NotNeeded_Text; 'Plain:Opened' means the text Success of the group, else no text, never
+# Action_Success_Text and never the freed space), Ticket, Copilot, Retry (next steps), ShowRunId (a failure, a timeout and every result of
 # MailReport) and ShowExitCode (only for a failure
 # or a timeout). The window fills the placeholders of the text (name of the solution, drive, app).
 function Get-SelfXFlowResult {
@@ -305,7 +306,7 @@ function Get-SelfXFlowResult {
 		'Opened' {
 			# A page of the Settings app is open (Context Settings). SelfX changed nothing and cannot know whether the problem is solved:
 			# the kind is never Success, there is no status check and no next step; the text says what to do on the page.
-			$result.Kind = 'Opened'; $result.NoChange = $true; $result.SkipCheck = $true; $result.TextKey = 'Plain:Success'
+			$result.Kind = 'Opened'; $result.NoChange = $true; $result.SkipCheck = $true; $result.TextKey = 'Plain:Opened'
 			$result.Ticket = $false; $result.Copilot = $false; $result.Retry = $false; $result.ShowRunId = $false
 		}
 	}
