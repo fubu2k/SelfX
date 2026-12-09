@@ -21,7 +21,7 @@
     Name    : Test-ExitCodes.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.6
+    Version : 3.1.7
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -40,6 +40,7 @@
                                               -ConfigOnly and exits with the retry code
     3.1.5    2026-12-08  fubu2k               The lock of the former folder (until 3.1.2) is held too
     3.1.6    2026-12-09  fubu2k               A missing or too old .NET runtime is transient (Assert-SelfXRuntime)
+    3.1.7    2026-12-09  fubu2k               Uninstall.ps1: a lock that cannot be created exits through SelfXExitFailed, a held lock gives the retry code
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -103,7 +104,8 @@ Assert-Equal ($InstallText -match '\$ExitCode = \$script:SelfXExitSuccess') $tru
 Assert-Equal ($UninstallText -match 'Else \{ \$ExitCode = \$script:SelfXExitRetry \}') $true 'Uninstall.ps1: files still in use give the retry code'
 Assert-Equal ($UninstallText -match 'If\(\$ServiceLeft\) \{ \$ExitCode = \$script:SelfXExitFailed \}') $true 'R6b-R8: Uninstall.ps1: a service that sc.exe cannot delete gives 1'
 Assert-Equal ([regex]::Matches($UninstallText, '(?m)^[^#\r\n]*exit 1\b').Count) 0 'R6b-R10: Uninstall.ps1 has no exit 1 as a number'
-Assert-Equal ([regex]::Matches($UninstallText, '(?m)^[^#\r\n]*exit \$script:SelfXExitFailed\b').Count) 3 'R6b-R10: a relative path, a wrong target of -InstallFolder and a missing administrator right exit through SelfXExitFailed'
+Assert-Equal ([regex]::Matches($UninstallText, '(?m)^[^#\r\n]*exit \$script:SelfXExitFailed\b').Count) 4 'R6b-R10: a relative path, a wrong target of -InstallFolder, a missing administrator right and a lock that cannot be created exit through SelfXExitFailed'
+Assert-Equal ($UninstallText -match "If\(\`$LockBusy\) \{[^\n]*exit \`$script:SelfXExitRetry \}") $true 'Uninstall.ps1: a lock held by another run gives the retry code'
 
 # Dynamic: the functions of Install.ps1.
 $Tokens = $null; $ParseErrors = $null

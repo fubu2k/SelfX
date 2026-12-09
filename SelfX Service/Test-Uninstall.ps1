@@ -466,7 +466,7 @@ try {
 	Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-Assert-Equal $uninstallText.Contains('If(($RemainingFiles.Count -gt 0) -or $ServiceLeft -or $FormerLeft)') $true 'Former folders: a rest of the former program is no success (1618, tried again)'
+Assert-Equal $uninstallText.Contains('If(($RemainingFiles.Count -gt 0) -or $ServiceLeft -or $FormerLeft -or $script:SelfXWorkFolderFailed)') $true 'Former folders: a rest of the former program is no success (1618, tried again)'
 # F25: Uninstall.log is written only into protected folders. -RemoveLogs deletes ProgramData\SelfXService also on a run that ends with 1618; before
 # the retry a standard user can create Logs and turn it into a link. Rights are set with icacls on the test folder only (no administrator
 # rights needed).

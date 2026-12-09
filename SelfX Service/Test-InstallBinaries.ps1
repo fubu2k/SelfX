@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.24
+    Version : 3.1.25
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -125,6 +125,7 @@
     3.1.22   2026-12-08  fubu2k               Move from the former folders: layout Former, way back, removal of own files only, foreign files stay
     3.1.23   2026-12-08  fubu2k               Rest of an uninstallation that ended with 1618: empty folders are accepted, a link is not; Test-SelfXUninstallRest
     3.1.24   2026-12-09  fubu2k               Loads Invoke-SelfXWithoutRuntimeVariables (the delete helper runs without DOTNET_* and others)
+    3.1.25   2026-12-09  fubu2k               P7c: the first Start-Transcript of the script body counts (not one inside a function definition)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -592,7 +593,14 @@ exit 5
 		$text = [IO.File]::ReadAllText($file)
 		$at = $text.IndexOf('$PowerShellRun = Get-SelfXPowerShell7Restart')
 		$marker = $(if ($file -like '*Collect-DeviceLogs.ps1') { '$ScriptVersion = ' } else { '$IsAdmin = ' })
-		Assert-Equal ($at -gt 0 -and $at -lt $text.IndexOf($marker) -and ($file -like '*Collect-DeviceLogs.ps1' -or $text.IndexOf($marker) -lt $text.IndexOf('Start-Transcript'))) $true "P7c: $(Split-Path -Leaf $file) decides about PowerShell 7 before it changes anything"
+		# The first Start-Transcript of the script body (a function such as Start-SelfXCheckedTranscript only defines one).
+		$bodyAst = [Management.Automation.Language.Parser]::ParseInput($text, [ref]$null, [ref]$null)
+		$transcriptAt = @($bodyAst.FindAll({ param($node) $node -is [Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Start-Transcript' }, $true) | Where-Object {
+				$parent = $_.Parent
+				while ($null -ne $parent -and $parent -isnot [Management.Automation.Language.FunctionDefinitionAst]) { $parent = $parent.Parent }
+				$null -eq $parent
+			} | ForEach-Object { $_.Extent.StartOffset } | Sort-Object | Select-Object -First 1)
+		Assert-Equal ($at -gt 0 -and $at -lt $text.IndexOf($marker) -and ($file -like '*Collect-DeviceLogs.ps1' -or ($transcriptAt.Count -eq 1 -and $text.IndexOf($marker) -lt $transcriptAt[0]))) $true "P7c: $(Split-Path -Leaf $file) decides about PowerShell 7 before it changes anything"
 	}
 	$installText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1'))
 	Assert-Equal ([regex]::IsMatch($installText, "(?m)^[^#\r\n]*PSEdition -eq 'Core'\) \{ throw")) $false 'P7c: Install.ps1 runs in PowerShell 7 (no refusal of the edition Core)'

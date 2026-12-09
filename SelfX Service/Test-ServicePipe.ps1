@@ -7138,13 +7138,13 @@ Assert-True (-not ([regex]::Match($runtimeSource, '(?s)string ProcessRequest\(.*
 Assert-True ($runtimeSource.Contains('if (args.Length == 1 && args[0] == SelfXRuntime.RestartSwitch) return SelfXRuntime.RunRestart();')) 'Runtime: the restart switch has no value'
 
 # Review of the .NET runtime: the rights of the running runtime, the folders above it, the end of the restart helper and the machine variables.
-$review = Join-Path ([IO.Path]::GetTempPath()) ('SelfX-RuntimeReview-' + [guid]::NewGuid().ToString('N'))
+$review = [string](Join-Path ([IO.Path]::GetTempPath()) ('SelfX-RuntimeReview-' + [guid]::NewGuid().ToString('N')))
 try {
 	$icaclsExe = Join-Path ([Environment]::SystemDirectory) 'icacls.exe'
 	$me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 	[void][IO.Directory]::CreateDirectory((Join-Path $review 'Data\Logs'))
 	$null = & $icaclsExe $review /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' "*$($me):(OI)(CI)F" '*S-1-5-32-545:(OI)(CI)RX' 2>&1
-	$reviewVersion = Join-Path $review 'top\dotnet\shared\Microsoft.NETCore.App\10.0.17'
+	$reviewVersion = [string](Join-Path $review 'top\dotnet\shared\Microsoft.NETCore.App\10.0.17')
 	[void][IO.Directory]::CreateDirectory($reviewVersion)
 	[void][IO.Directory]::CreateDirectory((Join-Path $review 'top\dotnet\host\fxr\10.0.17'))
 	foreach ($file in 'top\dotnet\shared\Microsoft.NETCore.App\10.0.17\coreclr.dll', 'top\dotnet\host\fxr\10.0.17\hostfxr.dll') { [IO.File]::WriteAllText((Join-Path $review $file), 'x') }
@@ -7161,7 +7161,7 @@ try {
 	}
 	Assert-True ((Test-ReviewRights $reviewVersion) -eq 'True|') 'Runtime review: read and execute on a folder above is no problem'
 	# An update of .NET removed the folder of the running version: the folders above decide.
-	Assert-True ((Test-ReviewRights (Join-Path $review 'top\dotnet\shared\Microsoft.NETCore.App\10.0.16')) -eq 'True|') 'Runtime review: a version folder that is gone is judged by the folders above it'
+	Assert-True ((Test-ReviewRights ([string](Join-Path $review 'top\dotnet\shared\Microsoft.NETCore.App\10.0.16'))) -eq 'True|') 'Runtime review: a version folder that is gone is judged by the folders above it'
 	$null = & $icaclsExe (Join-Path $review 'top\dotnet\shared\Microsoft.NETCore.App') /grant '*S-1-5-32-545:(M)' 2>&1
 	Assert-True ((Test-ReviewRights (Join-Path $review 'top\dotnet\shared\Microsoft.NETCore.App\10.0.16')) -like 'False|*S-1-5-32-545*') 'Runtime review: ... and refused when users could create it again'
 	$null = & $icaclsExe (Join-Path $review 'top\dotnet\shared\Microsoft.NETCore.App') /remove:g '*S-1-5-32-545' 2>&1
@@ -7186,12 +7186,12 @@ try {
 	Assert-True (-not $safeField.GetValue($reviewService)) 'Runtime review: between two checks the state stays (at most RuntimeCheckInterval)'
 	[void]$verifyRuntime.Invoke($reviewService, [object[]]@($true))
 	Assert-True ($safeField.GetValue($reviewService)) 'Runtime review: protected again, the starts are allowed'
-	[SelfX.SelfXService].GetField('runtimeFolderForTest', $instanceFlags).SetValue($reviewService, (Join-Path $review 'nothing\a\b\10.0.17'))
+	[SelfX.SelfXService].GetField('runtimeFolderForTest', $instanceFlags).SetValue($reviewService, [string](Join-Path $review 'nothing\a\b\10.0.17'))
 	[void]$verifyRuntime.Invoke($reviewService, [object[]]@($true))
 	Assert-True (-not $safeField.GetValue($reviewService)) 'Runtime review: rights that cannot be read count as unprotected (fail closed)'
 	[void][SelfX.SelfXService].GetField('runtimeSafe', $instanceFlags).SetValue($reviewService, $false)
 	$reviewRun = [SelfX.SelfXService].GetMethod('RunScriptChecked', $instanceFlags)
-	$reviewAnswer = "$($reviewRun.Invoke($reviewService, [object[]]@((Join-Path $review 'x.ps1'), 'x.ps1', 60, 'test', $false, '', 'S-1-5-21-1', $false, $false, '')))"
+	$reviewAnswer = "$($reviewRun.Invoke($reviewService, [object[]]@([string](Join-Path $review 'x.ps1'), 'x.ps1', 60, 'test', $false, '', 'S-1-5-21-1', $false, $false, '')))"
 	Assert-True ($reviewAnswer -eq 'ERROR The .NET runtime is not protected') "Runtime review: no run while the runtime is not protected ($reviewAnswer)"
 	$reviewSource = Get-SelfXServiceSourceText
 	Assert-True ($reviewSource -match 'VerifyDataFolder\(\);\s*// Before the listener[^\n]*\n\s*VerifyRuntime\(true\);') 'Runtime review: the start checks the runtime before the listener'
@@ -7213,7 +7213,7 @@ try {
 
 	# The lock of the restart helper: the same behaviour as Enter-SelfXInstallLock.
 	$openLock = $runtimeType.GetMethod('OpenInstallLock', $runtimeFlags)
-	$lockPath = Join-Path $review 'SelfXService.InstallLock'
+	$lockPath = [string](Join-Path $review 'SelfXService.InstallLock')
 	$held = $openLock.Invoke($null, [object[]]@($lockPath))
 	try {
 		Assert-True ($null -ne $held) 'Runtime review: the helper takes a free lock'
