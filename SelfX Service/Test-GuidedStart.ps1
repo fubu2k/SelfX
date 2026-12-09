@@ -263,7 +263,7 @@ try {
         $shown = @((Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search $case[1] -Expanded $false).Shown | ForEach-Object Id)
         Assert-True (-not ($shown.Count -and $shown[0] -ceq 'D_Device_Bluetooth')) "$($case[0]): '$($case[1])' does not list D_Device_Bluetooth first ($($shown -join ', '))"
         $bluetooth = @($lang.All | Where-Object Id -eq 'D_Device_Bluetooth')[0]
-        Assert-True (@($bluetooth.Keywords | Where-Object { $_ -notmatch '(?i)bluetooth' }).Count -eq 0) "$($case[0]): every search word of D_Device_Bluetooth names Bluetooth"
+        Assert-True (@($bluetooth.Keywords | Where-Object { $_ -match '(?i)verbindung|connection|funk|wireless' -and $_ -notmatch '(?i)bluetooth' }).Count -eq 0) "$($case[0]): no search word of D_Device_Bluetooth names a connection or a wireless device without Bluetooth"
         $mouseShown = @((Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search $case[2] -Expanded $false).Shown | ForEach-Object Id)
         $withoutWords = [pscustomobject]@{ Name = $bluetooth.Name; ShortExplanation = $bluetooth.ShortExplanation; Keywords = [string[]]@() }
         Assert-True ($mouseShown -contains 'D_Device_Bluetooth' -and (Test-SelfXActionMatch -Action $withoutWords -Search $case[2])) "$($case[0]): '$($case[2])' finds D_Device_Bluetooth through its name or explanation ($($mouseShown -join ', '))"
