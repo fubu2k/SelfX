@@ -1,6 +1,6 @@
 # Release of SelfX Service: runs only when a version tag (v<major>.<minor>.<patch>) is pushed.
 # It builds the programs, the Intune package (.intunewin), the payload archive (programs, code and default configuration plus the package
-# tools), the SBOM, the administrative templates (policy.zip) and SHA256SUMS.txt, writes the release notes from CHANGELOG.en.md and PUBLISHES the release automatically. It does so only
+# tools), the SBOM, the administrative templates (admx.zip) and SHA256SUMS.txt, writes the release notes from CHANGELOG.en.md and PUBLISHES the release automatically. It does so only
 # when, in the same run,
 #   - all tests of the CI workflow (service-ci.yml) passed for the tagged commit,
 #   - the notes exist (the version has a section in CHANGELOG.en.md) and
@@ -211,7 +211,7 @@ jobs:
 
           # The folder holds exactly the five release files and SHA256SUMS.txt, the list has only well-formed lines and names exactly
           # those five files, and every hash matches.
-          wanted=$(printf '%s\n' "SelfX-Service-${version}.intunewin" "SelfX-Service-${version}.Detection.ps1" "SelfX-Service-${version}-payload.zip" "SelfX-Service-${version}.sbom.cdx.json" "SelfX-Service-${version}-policy.zip" | LC_ALL=C sort)
+          wanted=$(printf '%s\n' "SelfX-Service-${version}.intunewin" "SelfX-Service-${version}.Detection.ps1" "SelfX-Service-${version}-payload.zip" "SelfX-Service-${version}.sbom.cdx.json" "SelfX-Service-${version}-admx.zip" | LC_ALL=C sort)
           (
             cd release
             [ -f SHA256SUMS.txt ] || { echo "::error::SHA256SUMS.txt is missing."; exit 1; }

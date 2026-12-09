@@ -147,6 +147,8 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   Eine Antwortdatei ohne sie lässt beide aus.
 - Paket-Assistent: Das Feld *Support-Agent (Agent-ID)* ersetzt den Teams-Kontakt, nur für Windows 11. Getestet mit
   `Test-SelfXPackageWizard.ps1` und `Test-SelfXWizardGui.ps1`.
+- Geändertes Verhalten: Die Release-Datei mit den administrativen Vorlagen heißt jetzt `SelfX-Service-<Version>-admx.zip` (vorher
+  `-policy.zip`). Ihr Inhalt ist gleich. Getestet mit `Test-SelfXRelease.ps1`; der Release-Workflow läuft mit dem nächsten Release.
 
 ### Installation
 

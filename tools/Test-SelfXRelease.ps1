@@ -25,7 +25,7 @@
     Name    : Test-SelfXRelease.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.19
+    Version : 3.1.20
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -57,6 +57,7 @@
     3.1.17   2026-12-05  fubu2k               R7: the test package holds the source of the service in the folder Service/SelfXService
     3.1.18   2026-12-09  fubu2k               Both workflows install the same exact .NET SDK in a folder of its own before they build
     3.1.19   2026-12-09  fubu2k               Sixteen Windows PowerShell 5.1 tests (Test-DotNetRuntime.ps1); the notes start with the .NET runtime that is needed
+    3.1.20   2026-12-09  fubu2k               The release file with the administrative templates is SelfX-Service-<version>-admx.zip
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -153,7 +154,7 @@ Assert ($commonText -notmatch '(?i)\b(Invoke-Expression|iex|Start-Process|Invoke
 # ---------------------------------------------------------------- file names
 Write-Host 'Release file names'
 $names = Get-SelfXReleaseFileNames -Version '3.1.0'
-Assert (($names.Values -join '|') -eq 'SelfX-Service-3.1.0.intunewin|SelfX-Service-3.1.0.Detection.ps1|SelfX-Service-3.1.0-payload.zip|SelfX-Service-3.1.0.sbom.cdx.json|SelfX-Service-3.1.0-policy.zip|SHA256SUMS.txt') 'the six files are named after the version'
+Assert (($names.Values -join '|') -eq 'SelfX-Service-3.1.0.intunewin|SelfX-Service-3.1.0.Detection.ps1|SelfX-Service-3.1.0-payload.zip|SelfX-Service-3.1.0.sbom.cdx.json|SelfX-Service-3.1.0-admx.zip|SHA256SUMS.txt') 'the six files are named after the version'
 foreach ($bad in '', '3.1', 'v3.1.0', '3.1.0-rc1', '3.1.0 ', '3.1.0; x', '..\3.1.0', '3.1.0.0') {
     Assert (Test-Throws { Get-SelfXReleaseFileNames -Version $bad } 'Invalid version') "version '$bad' is refused"
 }
@@ -355,7 +356,7 @@ $sorted = @($zipNames); [Array]::Sort($sorted, [StringComparer]::Ordinal)
 Assert (($sorted -join '|') -eq ($zipNames -join '|')) 'the entries are in ordinal order'
 Assert (@($zipNames | Where-Object { $_ -in 'tools/Policy/SelfX.admx', 'tools/Policy/en-US/SelfX.adml', 'tools/Policy/de-DE/SelfX.adml' }).Count -eq 3) 'R4: the payload archive has the administrative templates (tools/Policy)'
 # R4: the release file with the administrative templates.
-$policyArchive = Join-Path $work 'policy.zip'
+$policyArchive = Join-Path $work 'admx.zip'
 $policyCount = New-SelfXPolicyArchive -RepositoryRoot $RepositoryRoot -Target $policyArchive
 $policyNames = Get-ZipNames -Path $policyArchive
 Assert ($policyCount -eq 4 -and ($policyNames -join '|') -ceq 'LICENSE.md|SelfX.admx|de-DE/SelfX.adml|en-US/SelfX.adml') "R4: the archive of the templates holds exactly the three templates and LICENSE.md in ordinal order ($($policyNames -join ', '))"
