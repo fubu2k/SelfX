@@ -19,6 +19,9 @@
     folder in use. Per-user settings and caches (HKCU\Software\SelfX,
     LOCALAPPDATA\SelfX) are not removed. The Windows event log SelfX (with its entries) and the source SelfXService are removed;
     a registration of the source in the Application log (older versions) is removed too, its old entries stay there.
+    The helper needs the .NET 10 runtime. When it is missing, too old, unsafe or does not start the helper, everything below Program Files and the
+    registration are removed, and ProgramData\SelfXService stays as it is (a line says so, exit code 0: a new try would have no helper either). The
+    .NET runtime belongs to the device: it is never removed.
     Install files locked by other programs are retried for up to 90 seconds (App\SelfXService.exe goes last: while another file is in use it
     stays, and the next run can finish the removal);
     an empty install folder that is still in use is left behind and
@@ -34,7 +37,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.18
+    Version : 3.1.19
 
     History:
     Version  Date        Author               Change
@@ -97,6 +100,9 @@
     3.1.18   2026-12-08  fubu2k               A run that ended with 1618 can be repeated: App\SelfXService.exe is deleted last (Remove-SelfXInstallFolder), so the
                                               next run (and Install.ps1) still finds SelfX in the folder and has the delete helper; before, every further
                                               run ended with 1. Folders without a file count as empty (Test-SelfXInstallFolderTarget)
+    3.1.19   2026-12-09  fubu2k               The delete helper needs the .NET 10 runtime of the device. Without a usable one (Get-SelfXHelperProblem) the service,
+                                              the registration and the program are removed all the same; ProgramData\SelfXService stays with its rights, is
+                                              named in the output and is never deleted by path (exit code 0). The .NET runtime itself is never removed
 #>
 
 [CmdletBinding()]
@@ -164,11 +170,14 @@ function Remove-SelfXAllShortcut {
 # Deletes folders as SYSTEM with the helper of SelfXService.exe (/removetree:, class SafeTree): every entry is opened once
 # without following links and deleted through that handle, so a user cannot redirect the delete with a junction between check
 # and delete. Returns $true only for exit code 0 with the marker line; there is no fallback to a delete by path.
+# Why the helper cannot be started at all (no usable .NET runtime, Get-SelfXHelperProblem); '' = it can.
+$script:SelfXHelperProblem = ''
 function Remove-SelfXTreeSafe
 {
 	param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)][string]$Path)
 	If(-not (Test-Path -LiteralPath $Exe -PathType Leaf)) { Write-Output "Not deleted (delete helper missing): $Path"; return $false }
-	$output = @(& $Exe "/removetree:$Path" 2>&1 | ForEach-Object { "$_" })
+	If($script:SelfXHelperProblem) { Write-Output "Not deleted (the delete helper cannot run): $Path"; return $false }
+	$output = @(Invoke-SelfXWithoutRuntimeVariables { & $Exe "/removetree:$Path" 2>&1 | ForEach-Object { "$_" } })
 	If(($LASTEXITCODE -eq 0) -and (@($output | Where-Object { $_ -eq 'SELFX-SAFEDELETE-OK' }).Count -eq 1)) { return $true }
 	Write-Output "Not deleted completely: $Path ($($output -join ' | '))"
 	return $false
@@ -183,7 +192,8 @@ function Protect-SelfXDataFolder
 {
 	param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)][string]$Path)
 	If(-not (Test-Path -LiteralPath $Exe -PathType Leaf)) { Write-Output "Not protected (helper missing): $Path"; return $false }
-	$output = @(& $Exe "/securedata:$Path" '/trusted:S-1-5-18;S-1-5-32-544' 2>&1 | ForEach-Object { "$_" })
+	If($script:SelfXHelperProblem) { Write-Output "Not protected again (the helper cannot run): $Path"; return $false }
+	$output = @(Invoke-SelfXWithoutRuntimeVariables { & $Exe "/securedata:$Path" '/trusted:S-1-5-18;S-1-5-32-544' 2>&1 | ForEach-Object { "$_" } })
 	If(($LASTEXITCODE -eq 0) -and (@($output | Where-Object { $_ -eq 'SELFX-SAFEDELETE-OK' }).Count -eq 1)) { return $true }
 	Write-Output "Not protected: $Path ($($output -join ' | '))"
 	return $false
@@ -192,14 +202,19 @@ function Protect-SelfXDataFolder
 # Removes the work folders that Install.ps1 can leave next to the install folder (-ConfigOnly: .ConfigStage, .ConfigOld, .ConfigStage.Failed and
 # for the private copy System\Config .SystemConfigStage, .SystemConfigOld, .SystemConfigStage.Failed;
 # update with a way back: .UpdateStage, .UpdateOld, .UpdateDone, .UpdateFailed) with the delete helper: a folder, a file, a junction or a
-# link at their place is removed, a link is never followed. Returns the paths that were found.
+# link at their place is removed, a link is never followed. Returns the paths that were found. When the helper cannot run, a work folder is deleted by path
+# only when it is a real folder that nobody but SYSTEM and the administrators may change (as Install.ps1 creates it): a left-over .UpdateOld
+# would otherwise look like an interrupted update to the next installation.
 function Remove-SelfXInstallWorkFolder
 {
 	param([Parameter(Mandatory = $true)][string]$InstallFolder, [Parameter(Mandatory = $true)][string]$SafeDeleteExe)
 	ForEach($Suffix in @('.ConfigStage', '.ConfigOld', '.ConfigStage.Failed', '.SystemConfigStage', '.SystemConfigOld', '.SystemConfigStage.Failed', '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed'))
 	{
 		$WorkFolder = $InstallFolder.TrimEnd('\') + $Suffix
-		If(Test-Path -LiteralPath $WorkFolder) { $null = Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $WorkFolder; $WorkFolder }
+		If(-not (Test-Path -LiteralPath $WorkFolder)) { continue }
+		If(-not $script:SelfXHelperProblem) { $null = Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $WorkFolder }
+		ElseIf(Test-SelfXUninstallLogFolder -Path $WorkFolder) { Remove-Item -LiteralPath $WorkFolder -Recurse -Force -ErrorAction SilentlyContinue }
+		$WorkFolder
 	}
 }
 
@@ -304,6 +319,194 @@ function Remove-SelfXEventLog
 	Catch { return "The event log $LogName could not be removed completely: $($_.Exception.Message)" }
 	If(-not $done.Count) { return "No event log $LogName to remove." }
 	return "Windows event log: $($done -join '; ')."
+}
+
+# SELFX-RUNTIME-BEGIN (the same block in Install.ps1 and Uninstall.ps1; Test-DotNetRuntime.ps1 compares them)
+# SelfXService.exe and SelfX.exe bring no .NET runtime. They use the .NET 10 runtime (x64) that is installed on the device; this is the
+# oldest accepted patch (the same value as SelfXMinimumRuntime of the build, SelfXRuntime.cs and Detection.ps1).
+$script:SelfXMinimumRuntime = '10.0.16'
+
+function Get-SelfXDotNetLocation {
+	# Where the programs look for .NET (AppHostDotNetSearch = Global): the registered place, otherwise the default place; never DOTNET_ROOT and
+	# never PATH. The installers of .NET write the value InstallLocation into the 32-bit view of the registry for every architecture, and the
+	# native starter reads it there. Default is ProgramFiles\dotnet; on a device with ARM64 the x64 version is in ProgramFiles\dotnet\x64.
+	# Returns Default and Registered ('' without a value). Hive, SubKey, ProgramFiles and Architecture are parameters for the tests only.
+	param(
+		[ValidateSet('LocalMachine', 'CurrentUser')][string]$Hive = 'LocalMachine',
+		[string]$SubKey = 'SOFTWARE\dotnet\Setup\InstalledVersions\x64',
+		[string]$ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'),
+		[string]$Architecture = ''
+	)
+	If(-not $Architecture) { $Architecture = "$([Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Environment', 'PROCESSOR_ARCHITECTURE', ''))" }
+	$Default = Join-Path $ProgramFiles 'dotnet'
+	If($Architecture -ieq 'ARM64') { $Default = Join-Path $Default 'x64' }
+	$Registered = ''
+	$Base = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]$Hive, [Microsoft.Win32.RegistryView]::Registry32)
+	Try
+	{
+		$Key = $Base.OpenSubKey($SubKey, $false)
+		If($null -ne $Key) { Try { $Registered = "$($Key.GetValue('InstallLocation', ''))" } Finally { $Key.Dispose() } }
+	}
+	Finally { $Base.Dispose() }
+	return [pscustomobject]@{ Default = $Default; Registered = $Registered }
+}
+
+function Get-SelfXRuntimeRightProblem {
+	# '' when only the trusted identities own the file or folder and may change it, otherwise the reason. By SID. A rule that applies only to
+	# child items says nothing about the item itself. Parent: a folder above the .NET folder (only rights that remove or take over what is below
+	# it count, and its owner is not compared). Throws when the rights cannot be read (the caller refuses the runtime).
+	param([Parameter(Mandatory = $true)]$Item, [Parameter(Mandatory = $true)][string[]]$TrustedSids, [switch]$Parent)
+	If(-not $Parent -and ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return "'$($Item.FullName)' is a link" }
+	$Sections = [Security.AccessControl.AccessControlSections]'Owner, Access'
+	If('System.IO.FileSystemAclExtensions' -as [type]) { $Acl = [IO.FileSystemAclExtensions]::GetAccessControl($Item, $Sections) } Else { $Acl = $Item.GetAccessControl($Sections) }
+	# WriteData, AppendData, DeleteSubdirectoriesAndFiles, Delete, ChangePermissions, TakeOwnership, GENERIC_ALL and GENERIC_WRITE.
+	$Dangerous = 0x500D0046
+	If($Parent) { $Dangerous = 0x100C0040 }
+	Else
+	{
+		$Owner = $Acl.GetOwner([Security.Principal.SecurityIdentifier])
+		If($null -eq $Owner -or $TrustedSids -notcontains $Owner.Value) { return "'$($Item.FullName)' belongs to another account ($(If($null -ne $Owner) { $Owner.Value } Else { 'unknown' }))" }
+	}
+	ForEach($Rule in $Acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]))
+	{
+		If($Rule.AccessControlType -ne [Security.AccessControl.AccessControlType]::Allow) { continue }
+		If($Rule.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) { continue }
+		If(([int]$Rule.FileSystemRights -band $Dangerous) -eq 0) { continue }
+		If($TrustedSids -contains $Rule.IdentityReference.Value) { continue }
+		return "'$($Item.FullName)' can be changed by normal users ($($Rule.IdentityReference.Value))"
+	}
+	return ''
+}
+
+function Test-SelfXDotNetRuntime {
+	# Looks for the runtime Microsoft.NETCore.App 10.0.x (x64) as the programs do, without starting anything. Returns Ready, Version and Reason.
+	#  - no 10.0.x from MinimumVersion on (missing, too old, only another major version, only x86, only a preview): Ready = $false. The
+	#    highest patch counts as a version (10.0.10 is newer than 10.0.9); a version folder without its list (deps.json) is ignored, as the
+	#    native starter does.
+	#  - another registered place, a link, or a file or folder that another account owns or may change: THROWS. The service runs this code as
+	#    SYSTEM. Also when the rights cannot be read. Checked: the .NET folder, host\fxr, shared and the version folder with all entries, and
+	#    the folders above.
+	param(
+		$Location = $null,
+		[version]$MinimumVersion = $script:SelfXMinimumRuntime,
+		# Tests only: the first folder above that is no longer checked, and the SIDs that count as trusted.
+		[string]$StopBefore = '',
+		[string[]]$TrustedSids = @('S-1-5-18', 'S-1-5-32-544', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
+	)
+	If($null -eq $Location) { $Location = Get-SelfXDotNetLocation }
+	$Root = [IO.Path]::GetFullPath($Location.Default).TrimEnd('\')
+	If($Location.Registered -and ($Location.Registered.TrimEnd('\') -ine $Root)) { throw "The .NET runtime is registered in '$($Location.Registered)'. SelfX uses only a runtime in the default folder '$Root'." }
+	$Need = "SelfX needs the .NET 10 runtime (x64) $MinimumVersion or a newer 10.0 patch. Install dotnet-runtime-10.0.x-win-x64.exe from Microsoft first (docs\Installation.md)."
+	$HostFolder = Join-Path $Root 'host\fxr'
+	$Framework = Join-Path $Root 'shared\Microsoft.NETCore.App'
+	If(-not (Test-Path -LiteralPath $Framework -PathType Container) -or -not (Test-Path -LiteralPath $HostFolder -PathType Container)) { return [pscustomobject]@{ Ready = $false; Version = $null; Reason = "The .NET runtime was not found in '$Root'. $Need" } }
+	$Found = $null
+	$Names = New-Object System.Collections.Generic.List[string]
+	ForEach($Folder in @(Get-ChildItem -LiteralPath $Framework -Directory -Force -ErrorAction Stop))
+	{
+		$Names.Add($Folder.Name)
+		If($Folder.Name -cnotmatch '^10\.0\.(0|[1-9][0-9]{0,4})\z') { continue }
+		If(-not (Test-Path -LiteralPath (Join-Path $Folder.FullName 'Microsoft.NETCore.App.deps.json') -PathType Leaf)) { continue }
+		If(($null -eq $Found) -or ([version]$Folder.Name -gt $Found)) { $Found = [version]$Folder.Name }
+	}
+	If(($null -eq $Found) -or ($Found -lt $MinimumVersion)) { return [pscustomobject]@{ Ready = $false; Version = $Found; Reason = "No usable .NET runtime was found in '$Framework' (versions there: $(If($Names.Count) { ($Names | Select-Object -First 10) -join ', ' } Else { 'none' })). $Need" } }
+	Try
+	{
+		$Open = New-Object System.Collections.Stack
+		$Items = @((Get-Item -LiteralPath $Root -Force -ErrorAction Stop), (Get-Item -LiteralPath (Join-Path $Root 'host') -Force -ErrorAction Stop), (Get-Item -LiteralPath (Join-Path $Root 'shared') -Force -ErrorAction Stop), (Get-Item -LiteralPath $Framework -Force -ErrorAction Stop))
+		$Problem = ''
+		ForEach($Item in $Items) { If(-not $Problem) { $Problem = Get-SelfXRuntimeRightProblem -Item $Item -TrustedSids $TrustedSids } }
+		$Open.Push((Get-Item -LiteralPath $HostFolder -Force -ErrorAction Stop))
+		$Open.Push((Get-Item -LiteralPath (Join-Path $Framework "$Found") -Force -ErrorAction Stop))
+		While(-not $Problem -and $Open.Count -gt 0)
+		{
+			# Checked before its content is listed: a link is never followed.
+			$Item = $Open.Pop()
+			$Problem = Get-SelfXRuntimeRightProblem -Item $Item -TrustedSids $TrustedSids
+			If(-not $Problem -and $Item.PSIsContainer) { ForEach($Child in @(Get-ChildItem -LiteralPath $Item.FullName -Force -ErrorAction Stop)) { $Open.Push($Child) } }
+		}
+		$Limit = $(If($StopBefore) { [IO.Path]::GetFullPath($StopBefore).TrimEnd('\') } Else { $null })
+		For($Above = $Items[0].Parent; -not $Problem -and ($null -ne $Above); $Above = $Above.Parent)
+		{
+			If($Limit -and ($Above.FullName.TrimEnd('\') -ieq $Limit)) { break }
+			$Problem = Get-SelfXRuntimeRightProblem -Item $Above -TrustedSids $TrustedSids -Parent
+		}
+	}
+	Catch { throw "The rights of the .NET runtime in '$Root' could not be read ($($_.Exception.GetType().Name)). It is not used." }
+	If($Problem) { throw "The .NET runtime is not used: $Problem. Only SYSTEM, administrators and TrustedInstaller may change it." }
+	return [pscustomobject]@{ Ready = $true; Version = $Found; Reason = '' }
+}
+
+function Test-SelfXRuntimeProbe {
+	# Starts the checked SelfXService.exe once with the fixed switch /runtimeprobe: it loads everything it needs, writes one line with the version
+	# and changes nothing. '' when it ends with 0 within TimeoutSeconds and the line names Version, otherwise the reason. The variables that
+	# influence a .NET program are removed for this process only; a process that has not ended in time is ended.
+	param(
+		[Parameter(Mandatory = $true)][string]$Exe,
+		[Parameter(Mandatory = $true)][version]$Version,
+		[int]$TimeoutSeconds = 60,
+		# Tests only: a stand-in program (cmd.exe) needs its own arguments.
+		[string]$Arguments = '/runtimeprobe'
+	)
+	$Start = New-Object System.Diagnostics.ProcessStartInfo
+	$Start.FileName = $Exe
+	$Start.Arguments = $Arguments
+	$Start.UseShellExecute = $false
+	$Start.CreateNoWindow = $true
+	$Start.RedirectStandardInput = $true
+	$Start.RedirectStandardOutput = $true
+	$Start.RedirectStandardError = $true
+	$Start.WorkingDirectory = [Environment]::SystemDirectory
+	ForEach($Name in @($Start.EnvironmentVariables.Keys)) { If("$Name" -match '^(DOTNET|CORECLR|COMPLUS|COREHOST)_') { $Start.EnvironmentVariables.Remove("$Name") } }
+	Try { $Process = [System.Diagnostics.Process]::Start($Start) }
+	Catch { return "$($_.Exception.GetBaseException().GetType().Name)" }
+	Try
+	{
+		$Output = $Process.StandardOutput.ReadToEndAsync()
+		$null = $Process.StandardError.ReadToEndAsync()
+		If(-not $Process.WaitForExit($TimeoutSeconds * 1000))
+		{
+			Try { $Process.Kill() } Catch { return "no answer within $TimeoutSeconds s; it could not be ended ($($_.Exception.GetType().Name))" }
+			$null = $Process.WaitForExit(5000)
+			return "no answer within $TimeoutSeconds s"
+		}
+		If($Process.ExitCode -ne 0) { return ('exit code 0x{0:X8}' -f $Process.ExitCode) }
+		If(-not $Output.Wait(5000) -or ("$($Output.Result)".Trim() -cne "SELFX-RUNTIME-OK $Version")) { return 'unexpected answer' }
+		return ''
+	}
+	Finally { $Process.Dispose() }
+}
+
+function Invoke-SelfXWithoutRuntimeVariables {
+	# Runs Action while the variables that influence a .NET program are not set in this process (DOTNET_STARTUP_HOOKS loads foreign code,
+	# DOTNET_ROLL_FORWARD chooses another runtime, CORECLR_* loads a profiler), and sets them again afterwards. The helper is started with the call
+	# operator, which passes its arguments unchanged; Windows PowerShell 5.1 has no argument list to do that with an environment of its own.
+	# Only this process is concerned; nothing on the device changes.
+	# [NullString]: PowerShell passes $null as an empty text, which .NET 9 and newer keep as an empty variable instead of removing it.
+	param([Parameter(Mandatory = $true)][scriptblock]$Action)
+	$SelfXRuntimeVariables = @{}
+	ForEach($Entry in @([Environment]::GetEnvironmentVariables().GetEnumerator())) { If("$($Entry.Key)" -match '^(DOTNET|CORECLR|COMPLUS|COREHOST)_') { $SelfXRuntimeVariables["$($Entry.Key)"] = "$($Entry.Value)" } }
+	Try
+	{
+		ForEach($Name in @($SelfXRuntimeVariables.Keys)) { [Environment]::SetEnvironmentVariable($Name, [NullString]::Value) }
+		& $Action
+	}
+	Finally { ForEach($Name in @($SelfXRuntimeVariables.Keys)) { [Environment]::SetEnvironmentVariable($Name, $SelfXRuntimeVariables[$Name]) } }
+}
+# SELFX-RUNTIME-END
+
+function Get-SelfXHelperProblem {
+	# '' when SelfXService.exe of the install folder can be used as the delete helper, otherwise the reason. A version in the former folder (until
+	# 3.1.2) brings its own runtime and needs no check. Never throws.
+	param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)][string]$FormerFolder)
+	If(-not (Test-Path -LiteralPath $Exe -PathType Leaf)) { return '' }
+	If($Exe.StartsWith($FormerFolder.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { return '' }
+	Try { $Runtime = Test-SelfXDotNetRuntime }
+	Catch { return $_.Exception.Message }
+	If(-not $Runtime.Ready) { return $Runtime.Reason }
+	$Problem = Test-SelfXRuntimeProbe -Exe $Exe -Version $Runtime.Version
+	If($Problem) { return "SelfXService.exe does not start with the .NET runtime $($Runtime.Version) ($Problem)." }
+	return ''
 }
 
 function Test-SelfXPowerShell7 {
@@ -614,7 +817,7 @@ function ConvertTo-SelfXRestartArgument {
 # default type "Retry": 3 tries, 5 minutes apart); every other failure ends with 1 (Intune type "Failed"). Only the places that call
 # Register-SelfXTransientFailure are transient: a folder that cannot be renamed because a file in it is open or the access is refused (not
 # a missing folder, not a target that exists), a service that does not stop or does not disappear, files that stay in use at the
-# uninstallation. A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a service that sc.exe
+# uninstallation, a .NET runtime that is missing or too old (Assert-SelfXRuntime). A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a service that sc.exe
 # cannot delete, a way back that fails in the same run and everything not named here is permanent: the default is 1, never 1618. When the
 # continuation of an interrupted update stops at a folder or a service in use, the run ends with 1618 and the next try continues it. An
 # unhandled exception before the Try block ends through PowerShell with 1 (the same value as SelfXExitFailed).
@@ -901,6 +1104,15 @@ If($SelfXProcesses.Count -gt 0) { Start-Sleep -Seconds 2 }
 $SafeDeleteExe = Join-Path $InstallFolder 'App\SelfXService.exe'
 If(-not (Test-Path -LiteralPath $SafeDeleteExe -PathType Leaf)) { $SafeDeleteExe = Join-Path $InstallFolder 'SelfXService.exe' }
 If($FormerProgram -and -not (Test-Path -LiteralPath $SafeDeleteExe -PathType Leaf)) { $SafeDeleteExe = Join-Path $FormerInstallFolder 'App\SelfXService.exe' }
+$script:SelfXHelperProblem = Get-SelfXHelperProblem -Exe $SafeDeleteExe -FormerFolder $FormerInstallFolder
+If($script:SelfXHelperProblem -and $FormerProgram)
+{
+	# The program in the former folder brings its own runtime: it can do the work.
+	Write-Output "The delete helper of '$InstallFolder' cannot run: $($script:SelfXHelperProblem)"
+	$SafeDeleteExe = Join-Path $FormerInstallFolder 'App\SelfXService.exe'
+	$script:SelfXHelperProblem = ''
+}
+If($script:SelfXHelperProblem) { Write-Output "The delete helper cannot run: $($script:SelfXHelperProblem) The program is removed; '$DataFolder' is kept." }
 $DataFoldersSafe = $true
 $DataFolders = @((Join-Path $DataFolder 'Reports'), (Join-Path $DataFolder 'Cache'), (Join-Path $DataFolder 'Inventory'))
 If($RemoveLogs) { $DataFolders += (Join-Path $DataFolder 'Logs\Users') }
@@ -971,5 +1183,6 @@ If(($RemainingFiles.Count -gt 0) -or $ServiceLeft -or $FormerLeft)
 	If($ServiceLeft) { $ExitCode = $script:SelfXExitFailed } Else { $ExitCode = $script:SelfXExitRetry }
 }
 Else { Write-Output 'SelfX removed.' }
+If($script:SelfXHelperProblem -and (Test-Path -LiteralPath $DataFolder)) { Write-Output "'$DataFolder' (logs, reports, cache) was kept with its rights because the delete helper needs the .NET 10 runtime. Delete it as an administrator, or install SelfX again and uninstall it with the runtime in place." }
 If($Transcript) { Stop-Transcript | Out-Null }
 exit $ExitCode

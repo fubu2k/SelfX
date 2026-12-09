@@ -342,7 +342,7 @@ function Test-SelfXListPlacement {
 # default type "Retry": 3 tries, 5 minutes apart); every other failure ends with 1 (Intune type "Failed"). Only the places that call
 # Register-SelfXTransientFailure are transient: a folder that cannot be renamed because a file in it is open or the access is refused (not
 # a missing folder, not a target that exists), a service that does not stop or does not disappear, files that stay in use at the
-# uninstallation. A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a service that sc.exe
+# uninstallation, a .NET runtime that is missing or too old (Assert-SelfXRuntime). A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a service that sc.exe
 # cannot delete, a way back that fails in the same run and everything not named here is permanent: the default is 1, never 1618. When the
 # continuation of an interrupted update stops at a folder or a service in use, the run ends with 1618 and the next try continues it. An
 # unhandled exception before the Try block ends through PowerShell with 1 (the same value as SelfXExitFailed).

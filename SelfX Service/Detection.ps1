@@ -24,6 +24,9 @@
     The trust anchor that Install.ps1 writes must exist: HKLM\SOFTWARE\SelfX\Trust (64-bit view) with the value Mode = Hash or
     Signature. The mode itself is not a problem (both are valid and it is only written to the log); a missing key or another
     value is "not detected", so an installation of a version without the anchor is installed again.
+    The programs use the .NET 10 runtime (x64) of the device: without a stable 10.0.x from $MinimumRuntime on in the default folder, SelfX is not
+    detected (not for ConfigOnly), so Intune installs SelfX together with its dependency. Only the folders are read; rights and a start are the task of
+    Install.ps1. An update of .NET installs the new version before it removes the old one, so it does not change the result.
     Does not start the service, contact the pipe, verify that it is running or execute
     remediation scripts. Writes an installed message and exits 0 when checks pass; for a missing prerequisite or a version
     mismatch it writes nothing and exits 0 as well (no output = not installed for Intune and for Configuration Manager; Configuration
@@ -68,6 +71,7 @@
                                               are checked again and the owner of the open file is checked through its handle, and only then the line is written
     3.1.2    2026-12-07  fubu2k               Detect version 3.1.2
     3.1.2    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.1.2    2026-12-09  fubu2k               Not detected without the .NET 10 runtime that the programs need (Test-SelfXDetectionRuntime)
 #>
 
 $ExpectedVersion = '3.1.2'
@@ -284,6 +288,43 @@ function Test-SelfXTrustAnchor {
 	Catch { return [pscustomobject]@{ Reason = 'trust anchor cannot be read'; Mode = $null } }
 }
 
+# The .NET runtime of the programs (the same rule as Test-SelfXDotNetRuntime in Install.ps1, without the rights): registered nowhere or in the default
+# folder (32-bit view of the registry, as the installers of .NET write it), host\fxr with a version, and a stable 10.0.x from Minimum on with its list.
+# Returns $null or the reason. Root and Registered are parameters for the tests only.
+$MinimumRuntime = '10.0.16'
+function Test-SelfXDetectionRuntime {
+	param([string]$Root = '', $Registered = $null, [version]$Minimum = $MinimumRuntime)
+	Try
+	{
+		If(-not $Root)
+		{
+			$Root = Join-Path $env:ProgramFiles 'dotnet'
+			If("$([Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Environment', 'PROCESSOR_ARCHITECTURE', ''))" -ieq 'ARM64') { $Root = Join-Path $Root 'x64' }
+		}
+		If($null -eq $Registered)
+		{
+			$Registered = ''
+			$base = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry32)
+			Try
+			{
+				$key = $base.OpenSubKey('SOFTWARE\dotnet\Setup\InstalledVersions\x64', $false)
+				If($null -ne $key) { Try { $Registered = "$($key.GetValue('InstallLocation', ''))" } Finally { $key.Dispose() } }
+			}
+			Finally { $base.Dispose() }
+		}
+		If("$Registered" -and ("$Registered".TrimEnd('\') -ine $Root.TrimEnd('\'))) { return '.NET runtime registered in another folder' }
+		$hosts = @(Get-ChildItem -LiteralPath (Join-Path $Root 'host\fxr') -Directory -Force -ErrorAction SilentlyContinue | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'hostfxr.dll') -PathType Leaf })
+		If($hosts.Count -eq 0) { return '.NET runtime missing' }
+		ForEach($folder in @(Get-ChildItem -LiteralPath (Join-Path $Root 'shared\Microsoft.NETCore.App') -Directory -Force -ErrorAction SilentlyContinue))
+		{
+			If($folder.Name -cnotmatch '^10\.0\.(0|[1-9][0-9]{0,4})\z') { continue }
+			If(([version]$folder.Name -ge $Minimum) -and (Test-Path -LiteralPath (Join-Path $folder.FullName 'Microsoft.NETCore.App.deps.json') -PathType Leaf)) { return $null }
+		}
+		return ".NET runtime $Minimum or a newer 10.0 patch missing"
+	}
+	Catch { return '.NET runtime cannot be checked' }
+}
+
 function Exit-Detection {
 	param([int]$Code, [string]$Reason)
 	Write-DetectionLog ("SelfX {0}: {1}" -f $ExpectedVersion, $Reason)
@@ -308,5 +349,11 @@ If($Result.Reason) { Exit-Detection 1 "not detected ($($Result.Reason))" }
 $Anchor = Test-SelfXTrustAnchor
 If($Anchor.Reason) { Exit-Detection 1 "not detected ($($Anchor.Reason))" }
 Write-DetectionLog "Trust mode: $($Anchor.Mode)."
+
+If($PackageKind -cne 'ConfigOnly')
+{
+	$RuntimeProblem = Test-SelfXDetectionRuntime
+	If($RuntimeProblem) { Exit-Detection 1 "not detected ($RuntimeProblem)" }
+}
 
 Exit-Detection 0 'detected'
