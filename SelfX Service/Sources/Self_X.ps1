@@ -350,11 +350,11 @@
     3.1.43   2026-12-09  fubu2k               Device status: when the status cannot be read (the service does not answer), the banner shows only the fixed
                                               text; the cleaned error text goes to the user log only (it was a technical .NET message)
     3.1.44   2026-12-09  fubu2k               The time of the saved system information and the end of the pause of the search rebuild always with the date
+                                              (Format-SelfXTime -WithDate): the texts of several languages fit only a date
     3.1.45   2026-12-09  fubu2k               Settings pages: catalogue actions with Context Settings open a page of the Settings app as the user (fixed list,
                                               Get-SelfXCatalogSettingsUri); an unknown page hides the action (warning in the user log); the result
                                               "Page opened" (kind Opened) never says that the problem is solved; a failed start stands in the row;
                                               its text (Plain:Opened) is the text of the group or none, never the text of a success
-                                              (Format-SelfXTime -WithDate): the texts of several languages fit only a date
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
