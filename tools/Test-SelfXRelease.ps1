@@ -254,6 +254,10 @@ Assert ($beforeNotes -match '(?m)^## Before you update$' -and $beforeNotes.Conta
 Assert ($beforeNotes.Contains('[Installation](https://github.com/owner/SelfX/blob/v3.2.0/docs/Installation.md#33-x)') -and $beforeNotes.Contains('[site](https://example.com/a)') -and $beforeNotes.Contains('[here](#top)')) 'a relative link of the changelog points to the file at the tag, other links stay'
 Assert ($beforeNotes.IndexOf('## Downloads') -lt $beforeNotes.IndexOf('## Before you update') -and $beforeNotes.IndexOf('## Before you update') -lt $beforeNotes.IndexOf('## What changed')) 'order: downloads, before you update, what changed'
 Assert ([regex]::Matches($beforeNotes, '(?m)^- Window$').Count -eq 1 -and $beforeNotes -notmatch 'long item|second item|old item') 'a topic is named once, its items and other versions are not in the notes'
+$onlyBeforeLog = Join-Path $work 'CHANGELOG-onlybefore.md'
+[IO.File]::WriteAllText($onlyBeforeLog, "## 3.2.1`n`n### Before you update`n`n1. Only step`n", $utf8)
+$onlyBeforeNotes = New-SelfXReleaseNotes -ChangelogPath $onlyBeforeLog -Version '3.2.1' -Repository 'owner/SelfX' -Attested $false
+Assert ($onlyBeforeNotes -match '(?m)^## Before you update$' -and $onlyBeforeNotes -notmatch '(?m)^## Changes$' -and $onlyBeforeNotes.Contains('1. Only step')) 'a section with only "Before you update" keeps that heading'
 $plainNotes = New-SelfXReleaseNotes -ChangelogPath $changelogPath -Version '3.0.2' -Repository 'owner/SelfX' -Attested $false
 Assert ($plainNotes -match '(?m)^## Changes$' -and $plainNotes -match '(?m)^- two$') 'a section without subheadings is in the notes as a whole'
 $realNotes = New-SelfXReleaseNotes -ChangelogPath $real -Version '3.1.2' -Repository 'owner/SelfX' -Attested $true

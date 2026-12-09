@@ -161,7 +161,7 @@ function Get-SelfXChangelogSection {
 function Get-SelfXChangelogDigest {
     # Shortens the section of a version for the release notes. Returns the lines below every "### Before you update" (without that
     # heading) and the names of the other subheadings of level 3, in their order. Code fences are kept as they are; a heading inside one
-    # does not count. A section without a subheading of level 3 is returned whole as Before (Topics empty), so nothing gets lost.
+    # does not count. A section without a subheading of level 3 is returned whole as Before (Topics empty, Subheadings 0), so nothing gets lost.
     param([Parameter(Mandatory = $true)][AllowEmptyString()][string]$Section)
     $lines = @($Section -split '\r?\n')
     $before = New-Object System.Collections.Generic.List[string]
@@ -180,8 +180,8 @@ function Get-SelfXChangelogDigest {
         }
         if ($inBefore) { $before.Add($line) }
     }
-    if ($subheadings -eq 0) { return [pscustomobject]@{ Before = $Section.Trim(); Topics = @() } }
-    return [pscustomobject]@{ Before = (($before -join "`n").Trim()); Topics = @($topics) }
+    if ($subheadings -eq 0) { return [pscustomobject]@{ Before = $Section.Trim(); Topics = @(); Subheadings = 0 } }
+    return [pscustomobject]@{ Before = (($before -join "`n").Trim()); Topics = @($topics); Subheadings = $subheadings }
 }
 
 function New-SelfXReleaseNotes {
@@ -239,7 +239,7 @@ The release workflow published this release only after all tests of the CI had p
     $parts.Add("## Needed on the device`n`n- .NET 10 runtime (x64), $($script:SelfXReleaseMinimumRuntime) or a newer 10.0 patch, machine-wide. It is not part of this release: install it first (docs/Installation.md). Without it the installation changes nothing and ends with 1618.`n- PowerShell 7 (x64), machine-wide.")
     $parts.Add($downloads)
     if ($digest.Before.Length -gt 0) {
-        $heading = $(if ($digest.Topics.Count -gt 0) { '## Before you update' } else { '## Changes' })
+        $heading = $(if ($digest.Subheadings -gt 0) { '## Before you update' } else { '## Changes' })
         # Relative links of the changelog point to files of the repository; on the release page they need the full address at the tag.
         $before = [regex]::Replace($digest.Before, '\]\((?![A-Za-z][A-Za-z0-9+.-]*:|#)([^)\s]+)\)', { param($m) '](https://github.com/' + $Repository + '/blob/v' + $Version + '/' + $m.Groups[1].Value + ')' })
         $parts.Add("$heading`n`n$before")
