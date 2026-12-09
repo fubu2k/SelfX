@@ -38,11 +38,23 @@ workflow checks that tag and `Version.txt` match.
   waits, at most once per version and day. A window that waits for its turn tries again by itself.
 - Variables that influence a .NET program (`DOTNET_*`, `CORECLR_*`, `COMPlus_*`, `COREHOST_*`) reach neither the helper nor the scripts that the service starts.
 - `SelfX.exe` shows no message box when the runtime is missing; it ends at once.
+- The service checks the rights of the runtime it runs with at its start and every 5 minutes. While users may change it, it starts no action and no check
+  as SYSTEM (reason code R43, event 4021). A folder above the runtime that users may delete counts as unsafe too.
+- A machine variable `DOTNET_ROLL_FORWARD`, `DOTNET_ROLL_FORWARD_TO_PRERELEASE` or `DOTNET_ROLL_FORWARD_ON_NO_CANDIDATE_FX` with another value than
+  `LatestPatch` stops `Install.ps1` with exit code 1, and the service does not restart itself for a new patch while it is set. A start on a runtime that
+  the service does not accept writes event 4023.
+- When the restart for a new patch changes nothing (an installation holds the lock), the service is free again at once and tries later. When the
+  service does not start again after the restart, event 4022 is written. A lock file that a power loss left behind no longer blocks the restart.
+- `Uninstall.ps1` takes the lock of `Install.ps1`: while an installation or a restart of the service runs, it changes nothing and ends with 1618. Without
+  the runtime it removes a work folder of an interrupted update only when every entry in it is as the installation creates it; an entry in use ends
+  the run with 1618.
+- When `Install.ps1` stops for a missing runtime, the line also goes into `Install.log`, but only while `%ProgramData%\SelfXService` is protected.
 - The documentation installs PowerShell 7 with `USE_MU=1`, so Microsoft Update or WSUS updates it too. Devices with `USE_MU=0` need a new installation
   for that.
 - Tested with `Test-DotNetRuntime.ps1`, `Test-ServicePipe.ps1` and, on a Windows Server runner of the CI, with the real service (test copies of `Install.ps1`): the update from 3.1.2, the way back, a
   newer patch (a copy of the runtime folder) and the uninstallation without the runtime. Not tried on a device: Windows 11 without .NET through Intune,
-  Autopilot, a real .NET update through Microsoft Update or WSUS, App Control and AppLocker, ARM64.
+  Autopilot, a real .NET update through Microsoft Update or WSUS, App Control and AppLocker, ARM64. The CI job also checks a runtime that users may
+  change (event 4021) and an uninstallation while the lock is held; not tried on a device: both of these, event 4022 and event 4023.
 
 ### Window
 

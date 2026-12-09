@@ -218,8 +218,8 @@ Block jedes Skripts; die Ausgabe des Builds und die Anleitung des Paketassistent
 | Code | Bedeutung | Intune-Typ | Beispiele |
 |---|---|---|---|
 | 0 | Erfolg | Erfolg | installiert, aktualisiert, entfernt; auch Autopilot ohne PowerShell 7 (die Installation bleibt in Windows PowerShell 5.1) |
-| 1618 | Vorübergehender Fehler, ein neuer Versuch ist sinnvoll | Wiederholen (3 Versuche, 5 Minuten Abstand) | ein anderer Lauf von `Install.ps1` läuft (er hält `<Installationsordner>.InstallLock`), ein Ordner, den eine laufende Aktion offen hält, ein Dienst, der nicht binnen 60 Sekunden stoppt oder nicht verschwindet, Dateien, die andere Programme bei der Deinstallation noch halten, die .NET 10 Runtime fehlt oder ist zu alt |
-| 1 | Jeder andere Fehler | Fehler | ungültiges Paket, falsche Signatur oder falscher Hash, Windows älter als 25H2, unsichere Rechte eines Ordners oder der .NET Runtime, ein Rückweg, der nicht fertig wurde, kein Administratorrecht, ein relatives `-InstallFolder` |
+| 1618 | Vorübergehender Fehler, ein neuer Versuch ist sinnvoll | Wiederholen (3 Versuche, 5 Minuten Abstand) | ein anderer Lauf von `Install.ps1` oder `Uninstall.ps1` oder ein Neustart des Dienstes für einen neuen .NET-Patch läuft (er hält `<Installationsordner>.InstallLock`), ein Ordner, den eine laufende Aktion offen hält, ein Dienst, der nicht binnen 60 Sekunden stoppt oder nicht verschwindet, Dateien, die andere Programme bei der Deinstallation noch halten, die .NET 10 Runtime fehlt oder ist zu alt |
+| 1 | Jeder andere Fehler | Fehler | ungültiges Paket, falsche Signatur oder falscher Hash, Windows älter als 25H2, unsichere Rechte eines Ordners oder der .NET Runtime, eine Maschinenvariable `DOTNET_ROLL_FORWARD*` mit einem anderen Wert als `LatestPatch`, ein Rückweg, der nicht fertig wurde, kein Administratorrecht, ein relatives `-InstallFolder` |
 
 Ein Sicherheits- oder Prüffehler ist nie vorübergehend: Er endet mit 1, und Intune behandelt 1 nicht als *Wiederholen*. Eine App mit der
 Zuweisung *Erforderlich* bietet Intune innerhalb von etwa 24 Stunden erneut an, wenn die Erkennung sie als nicht installiert meldet; ein
@@ -333,7 +333,10 @@ Deshalb gilt:
   ohne diese drei Apps).
 - Ohne die **.NET Runtime** ändert die Installation nichts und endet mit 1618. Intune versucht es drei Mal im Abstand von fünf Minuten und
   wertet die App später erneut aus (etwa einmal am Tag). Mit der Abhängigkeit aus [3.3](#33-net-10-runtime-als-eigene-win32-app) ist die
-  Runtime zuerst da.
+  Runtime zuerst da. Intune zeigt nur den Code 1618; der Grund steht in der Ausgabe des Laufs und, wenn SelfX schon installiert war, in der
+  letzten Zeile von `%ProgramData%\SelfXService\Logs\Install.log` (nur geschrieben, solange dieser Ordner so geschützt ist, wie ihn die
+  Installation hinterlässt). Ein unterbrochenes Update wird erst mit vorhandener Runtime fortgesetzt oder zurückgenommen; bis dahin bleibt
+  die bisherige Version, wie sie ist.
 - Ein fehlendes PowerShell 7 ist nur eine **Warnung**. SelfX startet dann keine Skripte,
   prüft aber vor jedem Start erneut und arbeitet, sobald PowerShell 7 da ist.
 - Ein **unsicheres** PowerShell 7 ist dagegen ein harter Abbruch (siehe Tabelle unten).
@@ -342,7 +345,8 @@ Deshalb gilt:
 |---|---|---|
 | Windows älter als 25H2 | Abbruch vor jeder Änderung, Exitcode 1. Eine vorhandene Installation bleibt unverändert. | nicht betroffen |
 | Die .NET 10 Runtime fehlt oder ist älter als 10.0.16; nur .NET 8, 9 oder 11, nur x86 oder nur eine Vorschau | Abbruch vor jeder Änderung, Exitcode 1618. Eine vorhandene Installation bleibt unverändert. | startet nicht; eine Version bis 3.1.2 bringt ihre eigene Laufzeit mit und läuft weiter |
-| Die .NET Runtime ist in einem anderen Ordner registriert, ist ein Link, ist für normale Nutzer änderbar, oder die Probe scheitert | Abbruch vor jeder Änderung, Exitcode 1. | startet für diese Laufzeit nicht neu |
+| Die .NET Runtime ist in einem anderen Ordner registriert, ist ein Link, ist für normale Nutzer änderbar (auch ein Ordner darüber, den Nutzer löschen dürfen), oder die Probe scheitert | Abbruch vor jeder Änderung, Exitcode 1. | startet für diese Laufzeit nicht neu; wird die Laufzeit, mit der er läuft, ungeschützt, startet er nichts als SYSTEM (R43, Ereignis 4021) |
+| Eine Maschinenvariable `DOTNET_ROLL_FORWARD`, `DOTNET_ROLL_FORWARD_TO_PRERELEASE` oder `DOTNET_ROLL_FORWARD_ON_NO_CANDIDATE_FX` (oder dieselbe im Wert `Environment` des Dienstes) mit einem anderen Wert als `LatestPatch` | Abbruch vor jeder Änderung, Exitcode 1. Variable entfernen und das Gerät neu starten. | startet sich für einen neuen Patch nicht selbst neu; mit einer Laufzeit, die er nicht annimmt, endet er sofort (Exitcode 3, Ereignis 4023) |
 | PowerShell 7 fehlt oder ist älter als die Mindestversion ([3.2](#32-powershell-7-als-eigene-win32-app)) | **Warnung** im Installationsprotokoll, die Installation läuft in Windows PowerShell 5.1 weiter. | startet kein Skript und meldet den Grund |
 | Der Ordner `%ProgramFiles%\PowerShell\7` oder `pwsh.exe` ist für normale Nutzer änderbar | Abbruch vor jeder Änderung, Exitcode 1. | startet nichts |
 
@@ -408,6 +412,11 @@ Standardname; nur einfache Verknüpfungsdateien, die auf `SelfX.exe` im Installa
 unter Apps & Features, den Autostart des Statussymbols, den Status-Cache und die Berichte.
 Offene SelfX-Fenster und Statussymbole werden vorher geschlossen. Hält ein anderes
 Programm eine Datei offen, versucht der Deinstaller es bis zu 90 Sekunden lang erneut. Danach endet er mit 1618 (erneut versuchen).
+Läuft gerade `Install.ps1` oder startet sich der Dienst für einen neuen .NET-Patch neu, ändert der Deinstaller nichts und endet ebenfalls mit
+1618 (er hält dieselbe Sperre `<Installationsordner>.InstallLock`). Ohne nutzbare .NET Runtime kann der Löschhelfer nicht laufen: Ein
+Arbeitsordner eines unterbrochenen Updates wird dann nur entfernt, wenn jeder Eintrag darin so ist, wie `Install.ps1` ihn anlegt (keine
+Verknüpfung, nur SYSTEM und Administratoren dürfen ihn ändern); sonst bleibt er, eine Zeile nennt ihn, und ein Eintrag in Benutzung beendet den
+Lauf mit 1618.
 `App\SelfXService.exe` bleibt, bis jede andere Datei weg ist; so kann der nächste Lauf oder eine Neuinstallation die Arbeit beenden.
 
 - Die Protokolle bleiben erhalten. Mit `-RemoveLogs` wird auch der Inhalt von `%ProgramData%\SelfXService`
@@ -1075,6 +1084,9 @@ spätestens etwa 15 Sekunden nach dieser Minute und beim Stoppen des Dienstes.
 | 4018 | Warnung | Den Schlüssel `HKLM\SOFTWARE\SelfX\Diagnostics` darf ein anderes Konto als SYSTEM und Administratoren ändern (oder ein solches Konto besitzt ihn); der Debug-Modus bleibt aus. Einmal geschrieben, bis der Schlüssel wieder geschützt ist. |
 | 4019 | Warnung | Den Richtlinienschlüssel `HKLM\SOFTWARE\Policies\SelfX` (oder seinen Unterschlüssel `BlockedActions`) darf ein anderes Konto als SYSTEM und Administratoren ändern (oder ein solches Konto besitzt ihn); es gilt keine Richtlinie, auch keine Sperre ([Richtlinien](Policies.md)). Einmal geschrieben, bis der Schlüssel wieder geschützt ist; hat die Drosselung es weggelassen, wird es bei der nächsten Prüfung geschrieben. |
 | 4020 | Warnung | Den Dienstschlüssel `HKLM\SOFTWARE\SelfX\Service` darf ein anderes Konto als SYSTEM und Administratoren ändern (oder ein solches Konto besitzt ihn), oder der Dienst kann ihn nicht schreiben; der Dienst veröffentlicht dort seinen Pipe-Namen nicht. Fenster und Status-Symbole nutzen dann den festen Namen. Geschrieben, wenn der Dienst zu lauschen beginnt; SelfX neu installieren repariert den Schlüssel. |
+| 4021 | Fehler | Die .NET-Laufzeit, mit der der Dienst läuft (`%ProgramFiles%\dotnet`), darf ein anderes Konto als SYSTEM, Administratoren und TrustedInstaller ändern, enthält eine Verknüpfung, oder ihre Rechte lassen sich nicht lesen; der Dienst startet keine Aktion und keine Prüfung als SYSTEM (Grundcode R43), bis sie wieder geschützt ist. Geprüft beim Start des Dienstes und alle 5 Minuten; geschrieben, wenn sich der Zustand ändert. |
+| 4022 | Fehler | Der Dienst wurde für einen neueren Patch der .NET-Laufzeit beendet und ließ sich nicht wieder starten. Geschrieben von `SelfXService.exe /restartservice`. Den Dienst `SelfXService` starten oder das Gerät neu starten. |
+| 4023 | Fehler | Der Dienst wurde mit einer Laufzeit gestartet, die er nicht annimmt (kein stabiles 10.0.x ab 10.0.16, zum Beispiel wegen einer Maschinenvariable `DOTNET_ROLL_FORWARD`); er endet mit Exitcode 3. |
 | 4099 | Warnung | Weitere Ereignisse einer ID wurden nicht geschrieben (Begrenzung). Geschrieben etwa 15 Sekunden nach dem Ende des Zeitfensters und beim Stoppen des Dienstes für jede noch offene Zahl (beim Herunterfahren von Windows nicht garantiert). |
 
 #### Felder für ein SIEM
@@ -1098,6 +1110,7 @@ ans Ende (seit Protokoll 1.3.0 die Vorgangsnummer in 4010-4012). Die Ereignisanz
 | 4018 | fester Text | - | - | - | - | - | - |
 | 4019 | fester Text | - | - | - | - | - | - |
 | 4020 | fester Text | - | - | - | - | - | - |
+| 4021-4023 | fester Text | - | - | - | - | - | - |
 | 4099 | fester Text | begrenzte Ereignis-ID (zum Beispiel `4002`) | Zahl der ausgelassenen Einträge in diesem Zeitfenster | - | - | - | - |
 
 Die Vorgangsnummer (8 Zeichen wie `K7M2QX4P`) ist derselbe Wert wie in der Start- und Endzeile von `SelfXService.log`,

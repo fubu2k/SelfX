@@ -40,11 +40,24 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   wartet, höchstens einmal je Version und Tag. Ein Fenster, das auf seinen Platz wartet, versucht es von selbst erneut.
 - Variablen, die ein .NET-Programm beeinflussen (`DOTNET_*`, `CORECLR_*`, `COMPlus_*`, `COREHOST_*`), erreichen weder den Helfer noch die Skripte, die der Dienst startet.
 - `SelfX.exe` zeigt kein Fehlerfenster, wenn die Laufzeit fehlt; es endet sofort.
+- Der Dienst prüft die Rechte der Laufzeit, mit der er läuft, beim Start und alle 5 Minuten. Solange Nutzer sie ändern dürfen, startet er keine Aktion und
+  keine Prüfung als SYSTEM (Grundcode R43, Ereignis 4021). Auch ein Ordner über der Laufzeit, den Nutzer löschen dürfen, gilt als unsicher.
+- Eine Maschinenvariable `DOTNET_ROLL_FORWARD`, `DOTNET_ROLL_FORWARD_TO_PRERELEASE` oder `DOTNET_ROLL_FORWARD_ON_NO_CANDIDATE_FX` mit einem anderen Wert
+  als `LatestPatch` beendet `Install.ps1` mit Exitcode 1, und der Dienst startet sich für einen neuen Patch nicht selbst neu, solange sie gesetzt ist. Ein
+  Start mit einer Laufzeit, die der Dienst nicht annimmt, schreibt Ereignis 4023.
+- Ändert der Neustart für einen neuen Patch nichts (eine Installation hält die Sperre), ist der Dienst sofort wieder frei und versucht es später. Startet
+  der Dienst nach dem Neustart nicht wieder, wird Ereignis 4022 geschrieben. Eine Sperrdatei, die ein Stromausfall hinterlassen hat, hält den Neustart
+  nicht mehr auf.
+- `Uninstall.ps1` nimmt die Sperre von `Install.ps1`: Während eine Installation oder ein Neustart des Dienstes läuft, ändert es nichts und endet mit
+  1618. Ohne Laufzeit entfernt es einen Arbeitsordner eines unterbrochenen Updates nur, wenn jeder Eintrag darin so ist, wie die Installation ihn
+  anlegt; ein Eintrag in Benutzung beendet den Lauf mit 1618.
+- Hält `Install.ps1` an, weil die Laufzeit fehlt, steht die Zeile auch in `Install.log`, aber nur, solange `%ProgramData%\SelfXService` geschützt ist.
 - Die Dokumentation installiert PowerShell 7 mit `USE_MU=1`; Microsoft Update oder WSUS aktualisiert es dann ebenfalls. Geräte mit `USE_MU=0` brauchen dafür eine
   neue Installation.
 - Getestet mit `Test-DotNetRuntime.ps1`, `Test-ServicePipe.ps1` und auf einem Windows-Server-Runner der CI mit dem echten Dienst (Testkopien von `Install.ps1`): dem Update von 3.1.2, dem Rückweg, einem
   neueren Patch (Kopie des Laufzeitordners) und der Deinstallation ohne die Laufzeit. Nicht auf einem Gerät probiert: Windows 11 ohne .NET über Intune,
-  Autopilot, ein echtes .NET-Update über Microsoft Update oder WSUS, App Control und AppLocker, ARM64.
+  Autopilot, ein echtes .NET-Update über Microsoft Update oder WSUS, App Control und AppLocker, ARM64. Der CI-Job prüft auch eine Laufzeit, die Nutzer
+  ändern dürfen (Ereignis 4021), und eine Deinstallation bei gehaltener Sperre; nicht auf einem Gerät probiert: beides, Ereignis 4022 und Ereignis 4023.
 
 ### Fenster
 

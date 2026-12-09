@@ -511,7 +511,8 @@ runtime in `%ProgramFiles%\dotnet`, so its files are **not** in `SelfX.Code.json
 | `Uninstall.ps1` | The same before it uses its helper; without it the data folder stays |
 | `Detection.ps1` | Only place and version |
 | Service, at its start | Its own version is a stable 10.0.x from the minimum on, otherwise it ends (exit code 3) |
-| Service, every 5 minutes | Newer patch or own folder gone, unchanged for 5 minutes, rights as above, probe |
+| Service, at its start and every 5 minutes | Rights of the runtime it runs with, as above (when its version folder is gone: the folders above it). Unprotected or unreadable: no action and no check as SYSTEM (R43, event 4021) until it is protected again |
+| Service, every 5 minutes | Newer patch or own folder gone, unchanged for 5 minutes, no `DOTNET_ROLL_FORWARD*` of the machine or the service other than `LatestPatch`, rights as above, probe |
 
 **Variables.** `DOTNET_*`, `CORECLR_*`, `COMPlus_*` and `COREHOST_*` can choose another runtime or load code into a .NET program.
 `Install.ps1` and `Uninstall.ps1` remove them from their own process while the helper runs and set them again; the service removes them from
@@ -521,11 +522,15 @@ every process it starts, also `pwsh.exe`.
 From then on new requests get `BUSY`. It writes the version and the time to `Cache\Runtime.restart.txt` (at most one restart per version in 24 hours)
 and starts `SelfXService.exe /restartservice`. This helper holds the lock of `Install.ps1`, checks that the registered service is its own program,
 and stops and starts the service through the service control manager. An ordered stop is no failure: the restarts after a failure are not used
-up. No request starts it, and a normal user cannot: the helper then ends without a change. At its start the service loads every assembly it can need, because an update of .NET can remove
+up. The service waits for the stop or for the end of the helper. When the helper changed nothing (exit code 2: an installation or uninstallation
+holds the lock, or the registered service is another program), the service frees both slots at once, removes the record and tries again at the
+next check. A lock file that a power loss left behind is deleted once, as `Install.ps1` does; a folder or a link at that name is never opened.
+When the stopped service does not start again, the helper writes event 4022. A start on a runtime that the program does not accept writes event 4023. No request starts it, and a normal user cannot: the helper then ends without a change. At its start the service loads every assembly it can need, because an update of .NET can remove
 the folder of the old patch while the service runs. The status icon does the same and is not restarted.
 
 **Limits.** The native starter inside the programs is renewed only with a new SelfX version. Whoever can change `%ProgramFiles%\dotnet` is already an
-administrator. A user who keeps the service busy without a pause can delay the restart until the next restart of the device.
+administrator. The check of the running runtime finds rights that were opened, not code that was already loaded: a change between two checks
+(at most 5 minutes) can reach the service. A user who keeps the service busy without a pause can delay the restart until the next restart of the device.
 
 ### Job object per run
 
@@ -741,7 +746,7 @@ name and no text of a request can stand in front of it. Background runs have no 
 
 - `SelfXService.log` is the audit trail: lines of the service (start, stop, policy, debug mode, background check), the start and the
   end line of every action (`RUN`, `APPRETRY`, repair) with the SID of the caller and the run ID, and the problems of the checks before
-  a start (R21 to R30, R32, R42). The end line carries at most 8 lines and 256 characters of the output; when the output is longer, the line
+  a start (R21 to R30, R32, R42, R43). The end line carries at most 8 lines and 256 characters of the output; when the output is longer, the line
   `[output shortened; the whole output of run <run id> is in SelfXService.Requests.log]` follows.
 - `SelfXService.Requests.log` takes what a request can cause at will: every refusal (also `BUSY`), request errors (R31), connection
   and listener errors, the line of a connection without a complete request, the start and end lines of `HEALTH` runs of a request, the
@@ -749,7 +754,7 @@ name and no text of a request can stand in front of it. Background runs have no 
   the output lines below it).
 
 The lines of requests share one limit of 20 lines a minute; the rest is counted in one summary line. A problem of the checks before a
-start (R21 to R30, R32, R42) goes to the audit log at most once per reason code and hour, whoever caused it (an action, a `HEALTH` request,
+start (R21 to R30, R32, R42, R43) goes to the audit log at most once per reason code and hour, whoever caused it (an action, a `HEALTH` request,
 the background check) and whatever its text (another script, file or run ID); every further line of that code in the hour goes to the
 request log. A file of the check that another program holds (every user who may read an installed file can open it without sharing) is
 R40: one line of fixed text in the request log, never in the audit log; the start is refused as before. One caller SID can start at
@@ -763,8 +768,8 @@ older files (`.old`, `.2.old`, `.3.old`), in every mode: at most 40 MB together 
 deletes older files as before.
 
 What a standard user can do to the audit log in one hour: 20 actions of about 1 KB each (start line, end line, 256 characters of
-output, marker; about 1.5 KB with output outside ASCII), so about 20 KB (30 KB). The problems of the checks add at most 12 lines an
-hour for all users together (12 codes, at most 600 characters each): about 7.5 KB (about 22 KB with text outside ASCII). `HEALTH`
+output, marker; about 1.5 KB with output outside ASCII), so about 20 KB (30 KB). The problems of the checks add at most 13 lines an
+hour for all users together (13 codes, at most 600 characters each): about 8 KB (about 24 KB with text outside ASCII). `HEALTH`
 requests, refusals and errors add nothing. That is at most about 28 KB an hour or 670 KB a day (about 52 KB and 1.25 MB). The audit log
 and its three older files hold 20 MB; a line is pushed out only after at least 15 MB of later lines, so after about 23 days at the
 earliest (about 12 days with text outside ASCII). A restart of the device does not reset the limits, but adds the start and stop
@@ -784,7 +789,7 @@ log line (`[R15] Request for '<script>' from <SID> (<user>) refused: another use
 `ERROR` text reaches the window as a plain error. A code keeps its meaning; a new reason gets the next free number. Refusals that are logged at most 20 times per minute (rate
 limit) in `SelfXService.Requests.log` are marked with *limited* (every refusal of a request, also `BUSY`). The rest is counted and named in one log line about 15 seconds after the minute at the latest and when the
 service stops; a refusal with an event (4002) writes it also when its line is left out (the event log has its own limit, then 4099). R21 to
-R30, R32 and R42 are problems of the checks before a start: the first line of each code in an hour is in `SelfXService.log`, every further
+R30, R32, R42 and R43 are problems of the checks before a start: the first line of each code in an hour is in `SelfXService.log`, every further
 one in `SelfXService.Requests.log` (limited); R40 is only in `SelfXService.Requests.log` (limited), see
 [Two service logs](#two-service-logs).
 
@@ -832,6 +837,7 @@ one in `SelfXService.Requests.log` (limited); R40 is only in `SelfXService.Reque
 | R40 | `ERROR Installed files are not intact` | a file of the check before a start is in use: another program holds it open without read sharing or locks a part of it, so it cannot be read; the start is refused as before (with `Service_FileCheck` = `Audit` a listed file is started anyway, as before). One line of fixed text without the file name (limited; no event of its own, event 4005 or 4007 of the check as before) |
 | R41 | `ERROR Action is not allowed` | `RUN` or `APPRETRY` of a script that the policy as read now does not block, while `BlockedActions` is not settled (last written less than 60 seconds ago or in the future, found missing for less than 60 seconds, or it cannot be read) and an earlier reading listed an Id that blocks it: group policy writes the list again; for every caller, also for elevated administrators ([Policies](Policies.md#check-and-troubleshoot)) (limited, event 4002) |
 | R42 | `ERROR PowerShell 7 is not trusted` | `pwsh.exe` has no valid signature of Microsoft Corporation under one of the two Microsoft roots, or it cannot be opened for the check, for example because another program holds it (event 4003 in both cases; the event and the log line name the reason) |
+| R43 | `ERROR The .NET runtime is not protected` | the .NET runtime that the service runs with can be changed by an account other than SYSTEM, Administrators and TrustedInstaller, contains a link, or its rights cannot be read (checked at the start of the service and every 5 minutes; event 4021 when it becomes unprotected) |
 
 `STATUS` answers `UNAVAILABLE TerminalServer` without a code and without a log line: it is the normal state answer on a
 terminal server, and the status icon of every user asks regularly.

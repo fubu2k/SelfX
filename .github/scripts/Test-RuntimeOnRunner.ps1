@@ -9,9 +9,11 @@
     2. The released version 3.1.2 (brings its own runtime) is installed; Install.ps1 of this build ends with 1618 and 3.1.2 keeps running.
     3. With .NET: a runtime that users can change gives 1; an error after the exchange puts 3.1.2 back; then the update works, the service names its
        runtime, Detection.ps1 detects.
-    4. A newer patch (a copy of the version folder) appears: the service restarts by itself and uses it, without a failure in the event log.
-    5. Without .NET again: the service does not start, Detection.ps1 does not detect, -ConfigOnly ends with 1618, Uninstall.ps1 ends with 0, removes the
-       program and keeps the data folder with its rights and .NET.
+    4. A newer patch (a copy of the version folder) appears: the service restarts by itself and uses it, without a failure in the event log. Then users
+       get a right on the runtime it runs with: within the check interval the service writes event 4021, refuses to start anything as SYSTEM, and uses
+       the runtime again when the right is gone.
+    5. Without .NET again: the service does not start, Detection.ps1 does not detect, -ConfigOnly ends with 1618; while the lock of Install.ps1 is held,
+       Uninstall.ps1 ends with 1618 and changes nothing; then it ends with 0, removes the program and keeps the data folder with its rights and .NET.
 
 .NOTES
     Name    : Test-RuntimeOnRunner.ps1
@@ -201,6 +203,18 @@ Assert-That ($failures.Count -eq 0) 'the service control manager saw no failure'
 Assert-That (-not (Test-Path -LiteralPath "$program.InstallLock")) 'the lock of the restart is gone'
 Assert-That ((Invoke-Script $detection).Output.Length -gt 0) 'Detection.ps1 still detects'
 
+Write-Output '=== 4b. The runtime of the service becomes changeable by users'
+$running = Join-Path $frameworks $next
+$since = Get-Date
+$null = & icacls.exe $running /grant '*S-1-5-32-545:(M)'
+try {
+    Assert-That (Wait-ForText $serviceLog 'The .NET runtime of the service is not protected' 420) 'the service finds the unprotected runtime within the check interval'
+    $unprotected = @(Get-WinEvent -FilterHashtable @{ LogName = 'SelfX'; Id = 4021; StartTime = $since } -ErrorAction SilentlyContinue)
+    Assert-That ($unprotected.Count -eq 1) 'event 4021 is written once'
+}
+finally { $null = & icacls.exe $running /remove:g '*S-1-5-32-545' }
+Assert-That (Wait-ForText $serviceLog 'The .NET runtime of the service is protected again.' 420) 'the service uses the runtime again when the right is gone'
+
 Write-Output '=== 5. Without .NET with this version'
 Stop-Service SelfXService
 Move-DotNet $dotnet $hidden
@@ -213,6 +227,14 @@ $programBefore = @(Get-ChildItem -LiteralPath $program -Recurse -File -Force | G
 Assert-That ((Invoke-Script $install @('-ConfigOnly')).Code -eq 1618) 'Install.ps1 -ConfigOnly ends with 1618'
 Assert-That ((@(Get-ChildItem -LiteralPath $program -Recurse -File -Force | Get-FileHash | ForEach-Object { "$($_.Path)|$($_.Hash)" }) -join "`n") -ceq $programBefore) 'the program folder is unchanged'
 $dataRights = (Get-Acl -LiteralPath $data).Sddl
+# Another run holds the lock (as Install.ps1 or the restart helper would): the uninstallation changes nothing and ends with 1618.
+$lock = [IO.File]::Open("$program.InstallLock", 'CreateNew', 'ReadWrite', 'None')
+try {
+    $result = Invoke-Script (Join-Path $package 'Uninstall.ps1') @('-RemoveLogs')
+    Assert-That ($result.Code -eq 1618) 'Uninstall.ps1 ends with 1618 while the lock is held'
+    Assert-That ((Get-Service SelfXService -ErrorAction SilentlyContinue) -and ((@(Get-ChildItem -LiteralPath $program -Recurse -File -Force | Get-FileHash | ForEach-Object { "$($_.Path)|$($_.Hash)" }) -join "`n") -ceq $programBefore)) 'the service and the program are unchanged'
+}
+finally { $lock.Dispose(); [IO.File]::Delete("$program.InstallLock") }
 $result = Invoke-Script (Join-Path $package 'Uninstall.ps1') @('-RemoveLogs')
 Assert-That ($result.Code -eq 0) 'Uninstall.ps1 ends with 0'
 Assert-That ($null -eq (Get-Service SelfXService -ErrorAction SilentlyContinue) -and -not (Test-Path -LiteralPath $program)) 'the service and the program are gone'

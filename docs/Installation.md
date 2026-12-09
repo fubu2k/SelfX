@@ -211,8 +211,8 @@ script; the build output and the guide of the package wizard name them too.
 | Code | Meaning | Intune type | Examples |
 |---|---|---|---|
 | 0 | Success | Success | installed, updated, removed; also Autopilot without PowerShell 7 (the installation stays in Windows PowerShell 5.1) |
-| 1618 | Transient failure, a new try makes sense | Retry (3 tries, 5 minutes apart) | another run of `Install.ps1` is in progress (it holds `<install folder>.InstallLock`), a folder that a running action holds open, a service that does not stop within 60 seconds or does not disappear, files that other programs still hold at the uninstallation, the .NET 10 runtime is missing or too old |
-| 1 | Every other failure | Failed | invalid package, wrong signature or hash, Windows older than 25H2, unsafe rights of a folder or of the .NET runtime, a way back that did not finish, no administrator right, a relative `-InstallFolder` |
+| 1618 | Transient failure, a new try makes sense | Retry (3 tries, 5 minutes apart) | another run of `Install.ps1` or `Uninstall.ps1`, or a restart of the service for a new .NET patch, is in progress (it holds `<install folder>.InstallLock`), a folder that a running action holds open, a service that does not stop within 60 seconds or does not disappear, files that other programs still hold at the uninstallation, the .NET 10 runtime is missing or too old |
+| 1 | Every other failure | Failed | invalid package, wrong signature or hash, Windows older than 25H2, unsafe rights of a folder or of the .NET runtime, a machine variable `DOTNET_ROLL_FORWARD*` other than `LatestPatch`, a way back that did not finish, no administrator right, a relative `-InstallFolder` |
 
 A failure of security or validation is never transient: it ends with 1, which Intune does not handle as *Retry*. For an app with the
 assignment *Required*, Intune offers it again within about 24 hours when the detection reports it as not installed; a new try comes, but
@@ -323,7 +323,9 @@ Autopilot installs apps in any order and must never fail because of SelfX. There
   use until these required apps are installed* = *Selected*, without these three apps).
 - Without the **.NET runtime** the installation changes nothing and ends with 1618. Intune tries three times, five minutes apart, and
   evaluates the app again later (about once a day). With the dependency of [3.3](#33-net-10-runtime-as-its-own-win32-app) the runtime is
-  there first.
+  there first. Intune shows only the code 1618; the reason is in the output of the run and, when SelfX was installed before, in the last
+  line of `%ProgramData%\SelfXService\Logs\Install.log` (written only while that folder is protected as the installation leaves it). An
+  update that was interrupted is finished or rolled back only once the runtime is there; until then the version of before stays as it is.
 - A missing PowerShell 7 is only a **warning**. SelfX then starts no scripts, but checks again
   before every start and works as soon as PowerShell 7 is there.
 - An **unsafe** PowerShell 7 is a hard stop instead (see the table below).
@@ -332,7 +334,8 @@ Autopilot installs apps in any order and must never fail because of SelfX. There
 |---|---|---|
 | Windows older than 25H2 | Stops before any change, exit code 1. An existing installation stays unchanged. | not affected |
 | The .NET 10 runtime is missing or older than 10.0.16; only .NET 8, 9 or 11, only x86 or only a preview | Stops before any change, exit code 1618. An existing installation stays unchanged. | does not start; a version up to 3.1.2 brings its own runtime and keeps running |
-| The .NET runtime is registered in another folder, is a link, can be changed by normal users, or the probe fails | Stops before any change, exit code 1. | does not restart for this runtime |
+| The .NET runtime is registered in another folder, is a link, can be changed by normal users (also a folder above it that users may delete), or the probe fails | Stops before any change, exit code 1. | does not restart for this runtime; when the runtime it runs with becomes unprotected, it starts nothing as SYSTEM (R43, event 4021) |
+| A machine variable `DOTNET_ROLL_FORWARD`, `DOTNET_ROLL_FORWARD_TO_PRERELEASE` or `DOTNET_ROLL_FORWARD_ON_NO_CANDIDATE_FX` (or the same in the value `Environment` of the service) with another value than `LatestPatch` | Stops before any change, exit code 1. Remove the variable and restart the device. | does not restart itself for a new patch; on a runtime it does not accept it ends at once (exit code 3, event 4023) |
 | PowerShell 7 is missing or older than the minimum version ([3.2](#32-powershell-7-as-its-own-win32-app)) | **Warning** in the installation log, the installation continues in Windows PowerShell 5.1. | starts no script and reports the reason |
 | The folder `%ProgramFiles%\PowerShell\7` or `pwsh.exe` can be changed by normal users | Stops before any change, exit code 1. | starts nothing |
 
@@ -395,7 +398,10 @@ version keeps running and the update waits.
 default name; only plain shortcut files that point to `SelfX.exe` of the install folder), the entry under Apps
 & features, the autostart of the status icon, the status cache and the reports. Open SelfX
 windows and status icons are closed first. If another program keeps a file open, the uninstaller
-tries again for up to 90 seconds. Then it ends with 1618 (try again). `App\SelfXService.exe` stays until every other file is gone, so the
+tries again for up to 90 seconds. Then it ends with 1618 (try again). While `Install.ps1` runs, or the service restarts for a new .NET patch,
+the uninstaller changes nothing and ends with 1618 as well (it holds the same lock `<install folder>.InstallLock`). Without a usable .NET
+runtime the delete helper cannot run: a work folder of an interrupted update is then removed only when every entry in it is as `Install.ps1`
+creates it (no link, only SYSTEM and administrators may change it); otherwise it stays and a line names it, and an entry in use ends the run with 1618. `App\SelfXService.exe` stays until every other file is gone, so the
 next run, or a new installation, can finish the work.
 
 - The logs are kept. With `-RemoveLogs`, the contents of `%ProgramData%\SelfXService` are deleted as well; the empty folder stays,
@@ -1031,6 +1037,9 @@ request(s) ...`) about 15 seconds after that minute at the latest and when the s
 | 4018 | Warning | The key `HKLM\SOFTWARE\SelfX\Diagnostics` can be changed by an account other than SYSTEM and Administrators (or such an account owns it); debug mode stays off. Written once until the key is protected again. |
 | 4019 | Warning | The policy key `HKLM\SOFTWARE\Policies\SelfX` (or its sub key `BlockedActions`) can be changed by an account other than SYSTEM and Administrators (or such an account owns it); no policy applies, also no blocked action ([Policies](Policies.md)). Written once until the key is protected again; when the rate limit left it out, it is written at the next check. |
 | 4020 | Warning | The service key `HKLM\SOFTWARE\SelfX\Service` can be changed by an account other than SYSTEM and Administrators (or such an account owns it), or the service cannot write it; the service does not publish its pipe name there. Windows and status icons then use the fixed name. Written when the service starts listening; install SelfX again to repair the key. |
+| 4021 | Error | The .NET runtime that the service runs with (`%ProgramFiles%\dotnet`) can be changed by an account other than SYSTEM, Administrators and TrustedInstaller, contains a link, or its rights cannot be read; the service starts no action and no check as SYSTEM (reason code R43) until it is protected again. Checked at the start of the service and every 5 minutes; written when the state changes. |
+| 4022 | Error | The service was stopped to use a newer patch of the .NET runtime and could not be started again. Written by `SelfXService.exe /restartservice`. Start the service `SelfXService` or restart the device. |
+| 4023 | Error | The service was started on a runtime that it does not accept (not a stable 10.0.x from 10.0.16 on, for example because of a machine variable `DOTNET_ROLL_FORWARD`); it ends with exit code 3. |
 | 4099 | Warning | Further events of one ID were not written (rate limit). Written about 15 seconds after the window has ended, and when the service stops for every count that is still open (at a shutdown of Windows not guaranteed). |
 
 #### Fields for a SIEM
@@ -1054,6 +1063,7 @@ a fixed English text; the order of the fields does not change: a new field is on
 | 4018 | fixed text | - | - | - | - | - | - |
 | 4019 | fixed text | - | - | - | - | - | - |
 | 4020 | fixed text | - | - | - | - | - | - |
+| 4021-4023 | fixed text | - | - | - | - | - | - |
 | 4099 | fixed text | event ID that was limited (for example `4002`) | number of entries left out in that window | - | - | - | - |
 
 The run ID (8 characters such as `K7M2QX4P`) is the same value as in the start and end line of `SelfXService.log`, in

@@ -183,7 +183,7 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
 | Script timeout | default 900 s, maximum 7200 s; health 240 s |
 | Rejected requests in the log | 20 per minute (every line a request can cause, also *busy*, request and connection errors, in `SelfXService.Requests.log`); log text cleaned and shortened to 600 characters; the text of an invalid name (R11) to 64 characters and its length |
 | System actions (`RUN` and `APPRETRY`) per caller SID | 20 in a sliding hour (`MaxActionStartsPerUserPerHour`, also administrators; more get *busy*, R39), kept over a restart in `Cache\AuditLimits.json`; a caller without a readable SID gets only `PING` and `STATUS` (R36, see above) |
-| Check problems in the audit log | one line per reason code (R21 to R30, R32, R42: `CheckProblemReasons`) and hour (`CheckProblemRepeatInterval`), in every scope and whatever the text, kept over a restart in `Cache\AuditLimits.json`; the rest in `SelfXService.Requests.log`. A file of the check in use by another program is R40, only in `SelfXService.Requests.log` |
+| Check problems in the audit log | one line per reason code (R21 to R30, R32, R42, R43: `CheckProblemReasons`) and hour (`CheckProblemRepeatInterval`), in every scope and whatever the text, kept over a restart in `Cache\AuditLimits.json`; the rest in `SelfXService.Requests.log`. A file of the check in use by another program is R40, only in `SelfXService.Requests.log` |
 | Service logs | `SelfXService.log` (audit trail: service, start and end of every action with at most 8 lines / 256 characters of output, check problems) and `SelfXService.Requests.log`; each rotates at 5 MB and keeps 3 older files (40 MB together) |
 
 - Pipe ACL: network access denied, local authenticated users only. The client checks that the pipe server is the
@@ -225,8 +225,9 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
   way through `<InstallFolder>.SystemConfigStage` and `.SystemConfigOld`, written with the rights of the private copy from the first
   moment and checked with `Test-SelfXPrivateTree`; an installation without a private `System` is refused before any change.
   `Uninstall.ps1` removes all these work folders. Nothing runs from a work folder.
-- One run of `Install.ps1` at a time: every run (also `-ConfigOnly`) holds the lock file `<InstallFolder>.InstallLock`
-  (`Enter-SelfXInstallLock`) from the administrator check to its end, before any change. It is created new, without sharing, with
+- One run of `Install.ps1` or `Uninstall.ps1` at a time: every run (also `-ConfigOnly`) holds the lock file `<InstallFolder>.InstallLock`
+  (`Enter-SelfXInstallLock`, block `SELFX-LOCK`, the same text in both scripts) from the administrator check to its end, before any change; so
+  does the restart helper of the service (`SelfXService.exe /restartservice`). It is created new, without sharing, with
   `DeleteOnClose` and the rights of the private copy in the same call. While another run holds it, the run changes nothing and ends
   with 1618. A left-over file is deleted without following a link; a folder or a junction at that name is an error. Never change
   anything before the lock is held.
@@ -265,10 +266,17 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
   and before its helper runs (`Assert-SelfXRuntime`: default folder, stable 10.0.x from the minimum on, only SYSTEM, Administrators and TrustedInstaller may
   change it, no link, probe `/runtimeprobe`); missing or too old = 1618, unsafe = 1. `Uninstall.ps1` without a usable runtime removes the program and leaves
   `%ProgramData%\SelfXService` as it is. Never delete there by path instead, never download, install or remove the runtime, never put it into the package or the
-  release, never set a value below `HKLM\SOFTWARE\Microsoft\.NET`. The block `SELFX-RUNTIME` is the same text in `Install.ps1` and `Uninstall.ps1`.
+  release, never set a value below `HKLM\SOFTWARE\Microsoft\.NET`. The block `SELFX-RUNTIME` is the same text in `Install.ps1` and `Uninstall.ps1`. The folders
+  above the runtime count with `Delete` and `GENERIC_ALL` too (`0x100D0040`, `RuntimeParentChangeRights` of the service). A variable `DOTNET_ROLL_FORWARD*` of
+  the machine or the service other than `LatestPatch` stops `Install.ps1` with 1 (`Get-SelfXRollForwardProblem`) and every self-restart of the service. Without
+  the helper, `Uninstall.ps1` removes a work folder only through `Remove-SelfXProtectedTree` (every entry checked first, one entry at a time, no recursion).
+- The service checks the rights of the runtime it runs with at its start (before the listener) and every 5 minutes (`VerifyRuntime`): unprotected or unreadable
+  = nothing starts as SYSTEM (`R43`, event 4021). Events 4022 (the restart helper could not start the service again) and 4023 (started on a runtime that is
+  not accepted) are written by the program itself.
 - The service restarts itself only for a newer patch of the runtime (`SelfXService.Runtime.cs`): both slots free and no caller waiting, rights and probe in
-  order, at most once per version in 24 hours (`Cache\Runtime.restart.txt`), through `SelfXService.exe /restartservice` under the lock of `Install.ps1`. No
-  request may lead there. `/runtimeprobe` and `/restartservice` take no value.
+  order, at most once per version in 24 hours (`Cache\Runtime.restart.txt`), through `SelfXService.exe /restartservice` under the lock of `Install.ps1`. The
+  service reads the exit code of the helper: 2 (nothing done) frees both slots at once and removes the record. No exception of the check may end the
+  service. No request may lead there. `/runtimeprobe` and `/restartservice` take no value.
 - Every start of a .NET program as SYSTEM or administrator is without `DOTNET_*`, `CORECLR_*`, `COMPlus_*` and `COREHOST_*`
   (`RemoveRuntimeVariables`, `Invoke-SelfXWithoutRuntimeVariables`).
 - Policy key `HKLM\SOFTWARE\Policies\SelfX` (group policy or Intune, template `tools\Policy\SelfX.admx`): the one named exception to

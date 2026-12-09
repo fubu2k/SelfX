@@ -539,7 +539,8 @@ Ort und Rechte.
 | `Uninstall.ps1` | Dasselbe, bevor es seinen Helfer nutzt; sonst bleibt der Datenordner stehen |
 | `Detection.ps1` | Nur Ort und Version |
 | Dienst beim Start | Seine eigene Version ist ein stabiles 10.0.x ab der Mindestversion, sonst endet er (Exitcode 3) |
-| Dienst alle 5 Minuten | Neuerer Patch oder eigener Ordner weg, 5 Minuten unverändert, Rechte wie oben, Probe |
+| Dienst beim Start und alle 5 Minuten | Rechte der Laufzeit, mit der er läuft, wie oben (ist ihr Versionsordner weg: die Ordner darüber). Ungeschützt oder nicht lesbar: keine Aktion und keine Prüfung als SYSTEM (R43, Ereignis 4021), bis sie wieder geschützt ist |
+| Dienst alle 5 Minuten | Neuerer Patch oder eigener Ordner weg, 5 Minuten unverändert, kein `DOTNET_ROLL_FORWARD*` der Maschine oder des Dienstes außer `LatestPatch`, Rechte wie oben, Probe |
 
 **Variablen.** `DOTNET_*`, `CORECLR_*`, `COMPlus_*` und `COREHOST_*` können eine andere Laufzeit wählen oder Code in ein .NET-Programm laden.
 `Install.ps1` und `Uninstall.ps1` entfernen sie aus dem eigenen Prozess, solange der Helfer läuft, und setzen sie danach wieder; der Dienst entfernt
@@ -549,12 +550,17 @@ sie aus jedem Prozess, den er startet, auch aus `pwsh.exe`.
 niemand wartet. Ab dann bekommen neue Anfragen `BUSY`. Er schreibt Version und Zeit in `Cache\Runtime.restart.txt` (höchstens ein Neustart je Version in
 24 Stunden) und startet `SelfXService.exe /restartservice`. Dieser Helfer hält die Sperre von `Install.ps1`, prüft, dass der registrierte Dienst sein
 eigenes Programm ist, und stoppt und startet den Dienst über die Dienststeuerung. Ein geordneter Stopp ist kein Fehler: Die Neustarts nach einem
-Fehler werden nicht verbraucht. Keine Anfrage löst ihn aus, und ein normaler Nutzer kann es nicht: Der Helfer endet dann ohne Änderung. Beim Start lädt der Dienst alle Assemblys, die er
+Fehler werden nicht verbraucht. Der Dienst wartet auf den Stopp oder auf das Ende des Helfers. Hat der Helfer nichts geändert (Exitcode 2: eine
+Installation oder Deinstallation hält die Sperre, oder der registrierte Dienst ist ein anderes Programm), gibt der Dienst beide Laufplätze sofort frei,
+entfernt den Eintrag und versucht es bei der nächsten Prüfung erneut. Eine Sperrdatei, die ein Stromausfall hinterlassen hat, löscht der Helfer
+einmal, wie `Install.ps1`; einen Ordner oder Link mit diesem Namen öffnet er nie. Startet der gestoppte Dienst nicht wieder, schreibt der Helfer
+Ereignis 4022. Ein Start mit einer Laufzeit, die das Programm nicht annimmt, schreibt Ereignis 4023. Keine Anfrage löst ihn aus, und ein normaler Nutzer kann es nicht: Der Helfer endet dann ohne Änderung. Beim Start lädt der Dienst alle Assemblys, die er
 brauchen kann, denn ein .NET-Update kann den Ordner des alten Patches entfernen, während der Dienst läuft. Das Statussymbol macht dasselbe und
 wird nicht neu gestartet.
 
 **Grenzen.** Der native Starter in den Programmen wird nur mit einer neuen SelfX-Version erneuert. Wer `%ProgramFiles%\dotnet` ändern kann, ist schon
-Administrator. Ein Nutzer, der den Dienst ohne Pause beschäftigt, kann den Neustart bis zum nächsten Neustart des Geräts verzögern.
+Administrator. Die Prüfung der laufenden Laufzeit erkennt geöffnete Rechte, nicht bereits geladenen Code: Eine Änderung zwischen zwei Prüfungen
+(höchstens 5 Minuten) kann den Dienst erreichen. Ein Nutzer, der den Dienst ohne Pause beschäftigt, kann den Neustart bis zum nächsten Neustart des Geräts verzögern.
 
 ### Job-Objekt je Lauf
 
@@ -782,7 +788,7 @@ Name und kein Text einer Anfrage davor geraten kann. Hintergrundläufe haben kei
 
 - `SelfXService.log` ist die Prüfspur: Zeilen des Dienstes (Start, Stopp, Richtlinie, Debug-Modus, Hintergrundprüfung), die Start- und
   die Endzeile jeder Aktion (`RUN`, `APPRETRY`, Reparatur) mit der SID des Aufrufers und der Vorgangsnummer, und die Probleme der
-  Prüfungen vor einem Start (R21 bis R30, R32, R42). Die Endzeile trägt höchstens 8 Zeilen und 256 Zeichen der Ausgabe; ist die Ausgabe
+  Prüfungen vor einem Start (R21 bis R30, R32, R42, R43). Die Endzeile trägt höchstens 8 Zeilen und 256 Zeichen der Ausgabe; ist die Ausgabe
   länger, folgt die Zeile `[output shortened; the whole output of run <Vorgangsnummer> is in SelfXService.Requests.log]`.
 - `SelfXService.Requests.log` nimmt auf, was eine Anfrage beliebig oft auslösen kann: jede Ablehnung (auch `BUSY`), Fehler einer
   Anfrage (R31), Verbindungs- und Listener-Fehler, die Zeile einer Verbindung ohne vollständige Anfrage, die Start- und Endzeilen der
@@ -790,7 +796,7 @@ Name und kein Text einer Anfrage davor geraten kann. Hintergrundläufe haben kei
   (`Output of run <Vorgangsnummer> of '<Skript>' for <SID>: <n> characters.` mit den Ausgabezeilen darunter).
 
 Die Zeilen der Anfragen teilen sich eine Grenze von 20 Zeilen je Minute; der Rest wird in einer Summenzeile gezählt. Ein Problem der
-Prüfungen vor einem Start (R21 bis R30, R32, R42) kommt höchstens einmal je Grundcode und Stunde ins Prüfprotokoll, gleich wer es ausgelöst
+Prüfungen vor einem Start (R21 bis R30, R32, R42, R43) kommt höchstens einmal je Grundcode und Stunde ins Prüfprotokoll, gleich wer es ausgelöst
 hat (eine Aktion, eine `HEALTH`-Anfrage, die Hintergrundprüfung) und gleich mit welchem Text (anderes Skript, andere Datei, andere
 Vorgangsnummer); jede weitere Zeile dieses Codes in der Stunde kommt ins Anfrageprotokoll. Eine Datei der Prüfung, die ein anderes
 Programm offen hält (jeder Nutzer, der eine installierte Datei lesen darf, kann sie ohne Freigabe öffnen), ist R40: eine Zeile mit festem
@@ -806,7 +812,7 @@ zusammen höchstens 40 MB (plus ein Eintrag je Datei). `Log_Retention_Days` lös
 
 Was ein Standardnutzer dem Prüfprotokoll in einer Stunde antun kann: 20 Aktionen mit je etwa 1 KB (Startzeile, Endzeile, 256 Zeichen
 Ausgabe, Hinweis; etwa 1,5 KB mit Ausgabe außerhalb von ASCII), also etwa 20 KB (30 KB). Die Probleme der Prüfungen fügen für alle Nutzer
-zusammen höchstens 12 Zeilen je Stunde hinzu (12 Codes, je höchstens 600 Zeichen): etwa 7,5 KB (etwa 22 KB mit Text außerhalb von ASCII).
+zusammen höchstens 13 Zeilen je Stunde hinzu (13 Codes, je höchstens 600 Zeichen): etwa 8 KB (etwa 24 KB mit Text außerhalb von ASCII).
 `HEALTH`-Anfragen, Ablehnungen und Fehler fügen nichts hinzu. Das sind höchstens etwa 28 KB je Stunde oder 670 KB am Tag (etwa 52 KB und
 1,25 MB). Das Prüfprotokoll und seine drei älteren Dateien fassen 20 MB; eine Zeile wird erst nach mindestens 15 MB späterer Zeilen
 hinausgeschoben, also frühestens nach etwa 23 Tagen (etwa 12 Tage mit Text außerhalb von ASCII). Ein Neustart des Geräts setzt die Grenzen
@@ -827,7 +833,7 @@ seiner Logzeile (`[R15] Request for '<Skript>' from <SID> (<user>) refused: anot
 jeder andere `ERROR`-Text kommt im Fenster als allgemeiner Fehler an. Ein Code behält seine Bedeutung; ein neuer Grund bekommt die nächste freie Nummer. Ablehnungen, die höchstens
 20-mal je Minute in `SelfXService.Requests.log` kommen (Drosselung), sind mit *gedrosselt* markiert (jede Ablehnung einer Anfrage, auch `BUSY`). Der Rest wird gezählt und spätestens etwa 15 Sekunden nach der Minute und beim
 Stoppen des Dienstes in einer Logzeile genannt; eine Ablehnung mit Ereignis (4002) schreibt es auch, wenn ihre Zeile ausgelassen wird (das Ereignisprotokoll hat
-eine eigene Grenze, danach 4099). R21 bis R30, R32 und R42 sind Probleme der Prüfungen vor einem Start: Die erste Zeile jedes Codes in einer
+eine eigene Grenze, danach 4099). R21 bis R30, R32, R42 und R43 sind Probleme der Prüfungen vor einem Start: Die erste Zeile jedes Codes in einer
 Stunde steht in `SelfXService.log`, jede weitere in `SelfXService.Requests.log` (gedrosselt); R40 steht nur in `SelfXService.Requests.log`
 (gedrosselt), siehe [Zwei Dienstprotokolle](#two-service-logs).
 
@@ -875,6 +881,7 @@ Stunde steht in `SelfXService.log`, jede weitere in `SelfXService.Requests.log` 
 | R40 | `ERROR Installed files are not intact` | eine Datei der Prüfung vor einem Start ist in Benutzung: Ein anderes Programm hält sie ohne Lesefreigabe offen oder sperrt einen Teil, sie ist nicht lesbar; der Start wird wie bisher abgelehnt (mit `Service_FileCheck` = `Audit` startet eine gelistete Datei wie bisher trotzdem). Eine Zeile mit festem Text ohne Dateinamen (gedrosselt; kein eigenes Ereignis, Ereignis 4005 oder 4007 der Prüfung wie bisher) |
 | R41 | `ERROR Action is not allowed` | `RUN` oder `APPRETRY` eines Skripts, das die Richtlinie beim Lesen gerade nicht sperrt, während `BlockedActions` nicht endgültig ist (zuletzt vor weniger als 60 Sekunden oder in der Zukunft geschrieben, seit weniger als 60 Sekunden fehlend gefunden, oder nicht lesbar) und ein früheres Lesen eine ID enthielt, die es sperrt: Die Gruppenrichtlinie schreibt die Liste neu; für jeden Aufrufer, auch für erhöhte Administratoren ([Richtlinien](Policies.md#prüfen-und-fehler-finden)) (gedrosselt, Ereignis 4002) |
 | R42 | `ERROR PowerShell 7 is not trusted` | `pwsh.exe` hat keine gültige Signatur von Microsoft Corporation unter einer der zwei Microsoft-Wurzeln, oder es lässt sich für die Prüfung nicht öffnen, zum Beispiel weil ein anderes Programm es hält (Ereignis 4003 in beiden Fällen; Ereignis und Logzeile nennen den Grund) |
+| R43 | `ERROR The .NET runtime is not protected` | die .NET-Laufzeit, mit der der Dienst läuft, darf ein anderes Konto als SYSTEM, Administratoren und TrustedInstaller ändern, enthält eine Verknüpfung, oder ihre Rechte lassen sich nicht lesen (geprüft beim Start des Dienstes und alle 5 Minuten; Ereignis 4021, wenn sie ungeschützt wird) |
 
 `STATUS` antwortet `UNAVAILABLE TerminalServer` ohne Code und ohne Logzeile: Das ist die normale Zustandsantwort auf einem
 Terminalserver, und das Status-Symbol jedes Nutzers fragt regelmäßig.
