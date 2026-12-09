@@ -1031,7 +1031,6 @@ namespace SelfX
             currentPipeName = pipeName;
             pipeInUseFailures = 0;
             VerifyDataFolder();
-            // Before the listener: no request is handled before the rights of the runtime are known.
             VerifyRuntime(true);
             if (dataFolderSafe)
             {

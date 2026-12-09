@@ -7194,7 +7194,7 @@ try {
 	$reviewAnswer = "$($reviewRun.Invoke($reviewService, [object[]]@([string](Join-Path $review 'x.ps1'), 'x.ps1', 60, 'test', $false, '', 'S-1-5-21-1', $false, $false, '')))"
 	Assert-True ($reviewAnswer -eq 'ERROR The .NET runtime is not protected') "Runtime review: no run while the runtime is not protected ($reviewAnswer)"
 	$reviewSource = Get-SelfXServiceSourceText
-	Assert-True ($reviewSource -match 'VerifyDataFolder\(\);\s*// Before the listener[^\n]*\n\s*VerifyRuntime\(true\);') 'Runtime review: the start checks the runtime before the listener'
+	Assert-True ($reviewSource -match 'VerifyDataFolder\(\);\s*VerifyRuntime\(true\);[\s\S]*?listener = new Thread\(ListenLoop\)') 'Runtime review: the start checks the runtime before the listener'
 	Assert-True ($reviewSource -match 'VerifyRuntime\(false\);\s*CheckRuntimeUpdate\(\);') 'Runtime review: the background loop checks it again'
 	Assert-True ([regex]::Matches($reviewSource, 'service\.EnableRuntimeCheck\(\);').Count -eq 2) 'Runtime review: the service and the console mode check it'
 
