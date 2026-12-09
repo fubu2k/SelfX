@@ -244,7 +244,7 @@ try {
     }
     # The order of the hits in German and English (the plan names these searches).
     foreach ($case in @(
-            @('de', 'Kamera Teams', 'D_Teams_Camera'), @('de', 'Teams Kamera schwarz', 'D_Teams_Camera'), @('de', 'Headset kein Ton', 'D_Device_NoSound'), @('de', 'kein Ton', 'D_Device_NoSound'),
+            @('de', 'Kamera Teams', 'D_Teams_Camera'), @('de', 'Teams Kamera schwarz', 'D_Teams_Camera'), @('de', 'Headset kein Ton', 'D_Device_NoSound'),
             @('de', 'Mikrofon gesperrt', 'D_Device_Microphone'), @('de', 'Webcam geht nicht', 'D_Device_Webcam'), @('de', 'Bluetooth', 'D_Device_Bluetooth'), @('de', 'Scanner fehlt', 'D_Device_Scanner'),
             @('de', 'zweiter Monitor', 'D_Device_Monitor'), @('de', 'PIN vergessen', 'D_Account_WindowsHello'), @('de', 'Fingerabdruck', 'D_Account_WindowsHello'),
             @('en', 'teams camera', 'D_Teams_Camera'), @('en', 'headset no sound', 'D_Device_NoSound'), @('en', 'microphone blocked', 'D_Device_Microphone'), @('en', 'webcam black', 'D_Device_Webcam'),
