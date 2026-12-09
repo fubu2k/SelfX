@@ -299,7 +299,7 @@ try {
 	}
 	$groupScripts = @{}
 	foreach ($action in $catalog.SelectNodes('//Action')) {
-		if ($action.Context.Trim() -eq 'Link') { continue }
+		if ($action.Context.Trim() -in 'Link', 'Settings') { continue }
 		$groupId = $action.Plain.Trim()
 		if (-not $groupScripts.ContainsKey($groupId)) { $groupScripts[$groupId] = New-Object System.Collections.Generic.List[string] }
 		if (-not $groupScripts[$groupId].Contains($action.Script.Trim())) { $groupScripts[$groupId].Add($action.Script.Trim()) }
