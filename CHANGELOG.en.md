@@ -101,6 +101,10 @@ workflow checks that tag and `Version.txt` match.
 
 ### Installation
 
+- Windows Server 2022 and 2025 with Desktop Experience are recognised again. `Install.ps1` read the value `ServerGuiShell` below
+  `ServerLevels`, but Windows writes `Server-Gui-Shell`, so the installation stopped on every server with "Server Core is not supported"
+  (also 3.1.2). Both names count now. Server Core and the Minimal Server Interface are still refused. Tested on the Windows Server 2022 and
+  2025 runners of GitHub; not tried on a terminal server of a company.
 - SelfX has its own folders: the program is in `%ProgramFiles%\SelfXService` and the data (logs, reports, status cache, inventory) in
   `%ProgramData%\SelfXService`. Before, both were called `SelfX`. Service, pipe, event log, registry keys, policies and the folders in
   the profile of a user keep their names.
