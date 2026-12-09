@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.20
+    Version: 3.1.21
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -85,6 +85,7 @@
                                               row without name, a name with a closing bracket or a line break, the detail stays unchanged
     3.1.19   2026-12-07  fubu2k               F5: network path and check of the network drives in the collector (default, setting, terminal server)
     3.1.20   2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.1.21   2026-12-09  fubu2k               A waiting request survives a short restart of the service (mock with RequestSent)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility

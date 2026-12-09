@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.21
+    Version: 3.1.22
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -131,6 +131,7 @@
                                        button, wrapping, no pointer without a device status, the focus stays in the search field
     3.1.21 2026-12-07  fubu2k          F3: support agent in the help window instead of the Teams chat: row only when it is available, no ID in a text,
                                        start with a mock (link, log lines without ID and link, failure in the row as a live region).
+    3.1.22 2026-12-09  fubu2k          SelfX.exe: console program with SelfX.manifest (consoleAllocationPolicy detached) instead of WinExe
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility

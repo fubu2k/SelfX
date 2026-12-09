@@ -34,6 +34,9 @@ namespace SelfX
         const int RuntimeIdleWaitMs = 30000;
         const int RuntimeStopWaitMs = 120000;
         const int RuntimeHelperPollMs = 250;
+        // The probe has ended: how long its output may still take, and how often the hold of both slots is tried again.
+        const int RuntimeProbeOutputWaitMs = 5000;
+        const int RuntimeHoldPollMs = 500;
         // GENERIC_ALL and GENERIC_WRITE: rules can carry them instead of the single rights.
         const FileSystemRights GenericChangeRights = (FileSystemRights)0x50000000;
         // The folders above the .NET folder: rights that remove, replace or take over the folder below them. Unlike ParentChangeRights of
@@ -350,7 +353,7 @@ namespace SelfX
                     }
                     if (probe.ExitCode != 0) { reason = "exit code " + probe.ExitCode; return false; }
                     string text;
-                    try { text = output.Wait(5000) ? output.Result : null; }
+                    try { text = output.Wait(RuntimeProbeOutputWaitMs) ? output.Result : null; }
                     catch (AggregateException) { text = null; }
                     if (text == null || !string.Equals(text.Trim(), SelfXRuntime.ProbeMarker + expected, StringComparison.Ordinal)) { reason = "unexpected answer"; return false; }
                     return true;
@@ -367,7 +370,7 @@ namespace SelfX
             while (!stopping)
             {
                 if (TryHoldForRuntime()) return true;
-                if (watch.ElapsedMilliseconds >= RuntimeIdleWaitMs || stopEvent.WaitOne(500)) return false;
+                if (watch.ElapsedMilliseconds >= RuntimeIdleWaitMs || stopEvent.WaitOne(RuntimeHoldPollMs)) return false;
             }
             return false;
         }

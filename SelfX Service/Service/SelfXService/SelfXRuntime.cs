@@ -41,6 +41,10 @@ namespace SelfX
         // At most this long the helper waits for the state Stopped. It starts the service again in every case.
         const int StopWaitSeconds = 300;
         const int StartAttempts = 3;
+        // How often the helper looks at the state while the service stops, how long one start may take, and the pause before the next try.
+        const int StopPollMs = 250;
+        const int StartWaitSeconds = 60;
+        const int StartRetryPauseMs = 5000;
         static readonly Regex StableVersionPattern = new Regex(@"^10\.0\.(0|[1-9][0-9]{0,4})\z", RegexOptions.CultureInvariant);
         // Variables that change which runtime a .NET program uses or that load code into it (DOTNET_ROLL_FORWARD, DOTNET_STARTUP_HOOKS,
         // CORECLR_PROFILER_PATH and others). No program that the service starts gets one of them.
@@ -183,7 +187,7 @@ namespace SelfX
             service.Refresh();
             while (service.Status != ServiceControllerStatus.Stopped && watch.Elapsed.TotalSeconds < StopWaitSeconds)
             {
-                Thread.Sleep(250);
+                Thread.Sleep(StopPollMs);
                 service.Refresh();
             }
             for (int attempt = 0; attempt < StartAttempts; attempt++)
@@ -191,11 +195,11 @@ namespace SelfX
                 try
                 {
                     service.Start();
-                    service.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(60));
+                    service.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(StartWaitSeconds));
                     return 0;
                 }
-                catch (InvalidOperationException) { Thread.Sleep(5000); }
-                catch (System.ServiceProcess.TimeoutException) { Thread.Sleep(5000); }
+                catch (InvalidOperationException) { Thread.Sleep(StartRetryPauseMs); }
+                catch (System.ServiceProcess.TimeoutException) { Thread.Sleep(StartRetryPauseMs); }
                 service.Refresh();
                 if (service.Status == ServiceControllerStatus.Running) return 0;
             }
