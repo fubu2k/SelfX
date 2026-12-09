@@ -45,8 +45,8 @@ expression or a licence other than MIT. The text of the Microsoft .NET Library L
 
 | Component | Version | Licence (source) | Shipped in | Licence text in `App\Licenses` |
 |---|---|---|---|---|
-| .NET runtime (`Microsoft.NETCore.App.Runtime.win-x64`) | 10.0.15 | Sources: MIT, Copyright (c) .NET Foundation and Contributors (`LICENSE.TXT` of the package). Inside a single-file program for Windows: Microsoft .NET Library License (see below) | `SelfXService.exe`, `SelfX.exe` | `dotnet-runtime.LICENSE.TXT`, `dotnet-runtime.THIRD-PARTY-NOTICES.TXT`, `dotnet-library.LICENSE.txt` |
-| Single-file host (`Microsoft.NETCore.App.Host.win-x64`, part of the .NET runtime, from the .NET SDK) | 10.0.15 | Microsoft .NET Library License, as the runtime inside a single-file program | `SelfXService.exe`, `SelfX.exe` | `dotnet-library.LICENSE.txt` |
+| .NET runtime (`Microsoft.NETCore.App.Runtime.win-x64`) | 10.0.16 | Sources: MIT, Copyright (c) .NET Foundation and Contributors (`LICENSE.TXT` of the package). Inside a single-file program for Windows: Microsoft .NET Library License (see below) | `SelfXService.exe`, `SelfX.exe` | `dotnet-runtime.LICENSE.TXT`, `dotnet-runtime.THIRD-PARTY-NOTICES.TXT`, `dotnet-library.LICENSE.txt` |
+| Single-file host (`Microsoft.NETCore.App.Host.win-x64`, part of the .NET runtime, from the .NET SDK) | 10.0.16 | Microsoft .NET Library License, as the runtime inside a single-file program | `SelfXService.exe`, `SelfX.exe` | `dotnet-library.LICENSE.txt` |
 | `System.ServiceProcess.ServiceController` | 10.0.15 | MIT (SPDX expression in the nuspec of the package signed by nuget.org) | `SelfXService.exe` | `System.ServiceProcess.ServiceController.LICENSE.txt` |
 | `System.Diagnostics.EventLog` (with `System.Diagnostics.EventLog.Messages`) | 10.0.15 | MIT (SPDX expression in the nuspec of the package signed by nuget.org) | `SelfXService.exe` | `System.Diagnostics.EventLog.LICENSE.txt` |
 
@@ -63,7 +63,7 @@ Used only by the build, not shipped:
 
 | Component | Version | Licence |
 |---|---|---|
-| `Microsoft.NET.ILLink.Tasks` (lock file of `SelfXService`) | 10.0.15 | MIT |
+| `Microsoft.NET.ILLink.Tasks` (lock file of `SelfXService`) | 10.0.16 | MIT |
 
 `App\Licenses` also holds [LICENSE.md](LICENSE.md), [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), this file and its German version [NOTICE.md](NOTICE.md).
 

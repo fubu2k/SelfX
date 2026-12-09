@@ -29,7 +29,8 @@
     <Compile Include="..\..\SelfXService\*.cs" LinkBase="SelfXService" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Microsoft package for ServiceBase (not part of the .NET runtime itself); fixed version. -->
+    <!-- Microsoft package for ServiceBase (not part of the .NET runtime itself); fixed version. Its assembly version counts up with every patch,
+         and the tests load the built service in PowerShell 7, which brings its own copy: not newer than the PowerShell 7 of the CI runner. -->
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.15" />
   </ItemGroup>
 </Project>

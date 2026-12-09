@@ -194,6 +194,16 @@ jobs:
         with:
           persist-credentials: false
 
+      # The build needs exactly this SDK: it brings the .NET runtime and the version of Microsoft.NET.ILLink.Tasks that packages.lock.json names
+      # (another one stops with NU1004). Its own folder hides the SDKs of the runner, so an update of the runner changes nothing. Change the version in all places
+      # together with the .NET packages (the test of the release build compares them).
+      - name: Install the .NET SDK of this build
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}\dotnet-sdk
+        with:
+          dotnet-version: 10.0.405
+
       - name: Run this part of the Test-*.ps1 in PowerShell 7
         shell: pwsh
         env:
@@ -275,7 +285,17 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Show the .NET SDKs of the runner
+      # The build needs exactly this SDK: it brings the .NET runtime and the version of Microsoft.NET.ILLink.Tasks that packages.lock.json names
+      # (another one stops with NU1004). Its own folder hides the SDKs of the runner, so an update of the runner changes nothing. Change the version in all places
+      # together with the .NET packages (the test of the release build compares them).
+      - name: Install the .NET SDK of this build
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}\dotnet-sdk
+        with:
+          dotnet-version: 10.0.405
+
+      - name: Show the .NET SDKs of this build
         shell: pwsh
         run: dotnet --list-sdks
 

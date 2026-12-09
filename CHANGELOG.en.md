@@ -123,6 +123,11 @@ workflow checks that tag and `Version.txt` match.
   a device with Windows 11: the move from 3.1.2, a failed and an interrupted move, the status icon, the configuration package and the
   uninstallation. Not tried on a device: the move through Intune and Autopilot, from 3.1.0 and 3.1.1, and on a terminal server.
 
+### Programs
+
+- .NET 10.0.16 instead of 10.0.15 (security update of December 2026) in `SelfXService.exe` and `SelfX.exe`. The build needs a .NET SDK
+  with this version, for example 10.0.405. The workflows of the repository now install exactly this SDK instead of using the one of the runner.
+
 ### Service and security
 
 - The service now checks its data folder as strictly as the scripts: when an account other than SYSTEM and the administrators may change
@@ -131,6 +136,7 @@ workflow checks that tag and `Version.txt` match.
   If you gave another account write access there, remove it before the update. Tested with `Test-ServicePipe.ps1`; not tried on a device.
 
 ## 3.1.2 (2026-12-07)
+
 This version fixes security findings in the service, the installation, the detection, the uninstallation, the reports and the
 package wizard. They were found and fixed with Claude Security. The section *Service and security* describes the changes.
 
