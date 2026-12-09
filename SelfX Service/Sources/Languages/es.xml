@@ -67,6 +67,7 @@
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
+	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -124,6 +125,8 @@
 		<Subtitle_Text>Aquí puede encontrar una solución entre las acciones disponibles.</Subtitle_Text>
 		<Run_solution_Text>Ejecutar acción</Run_solution_Text>
 		<Issue_filter_KeyWord_Text>Escriba una palabra clave</Issue_filter_KeyWord_Text>
+		<Search_Hint_Shortcut>{0} (Ctrl+F)</Search_Hint_Shortcut>
+		<Search_Clear_Name>Borrar la búsqueda</Search_Clear_Name>
 		<Available_Actions_Count>{0} acción(es) disponible(s)</Available_Actions_Count>
 		<Available_Actions_None>No se ha encontrado ninguna solución adecuada.</Available_Actions_None>
 		<Available_Actions_One>1 acción disponible</Available_Actions_One>

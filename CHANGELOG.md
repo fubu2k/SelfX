@@ -53,6 +53,8 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   und über ein VPN, ein DFS-Pfad mit laufendem und ausgeschaltetem Zielserver, die neue Stufe mit Narrator und bei 200 % Textgröße, ein
   Terminalserver, ein Laufwerk von SSHFS-Win. Ebenfalls nicht probiert: ob Windows selbst das Netz nutzt, wenn SelfX Liste und Pfade der Laufwerke liest (verbunden,
   getrennt, WebDAV mit dem Dienst WebClient); ein Netzwerk-Mitschnitt gehört zu den manuellen Tests.
+- Der Platzhalter der Suche (mit *Strg+F*) und der Name des Knopfs, der die Suche leert, erschienen in 22 Sprachen auf Englisch. Sie
+  kommen jetzt aus der Sprachdatei. Getestet mit `Test-LanguageFiles.ps1` und `Test-UI.ps1`.
 
 ### Druckerwarteschlange
 
