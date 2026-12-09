@@ -137,6 +137,9 @@ workflow checks that tag and `Version.txt` match.
   `Test-SelfXPackageWizard.ps1` and `Test-SelfXWizardGui.ps1`.
 - Changed behaviour: the release file with the administrative templates is now `SelfX-Service-<version>-admx.zip` (before `-policy.zip`).
   Its contents are the same. Tested with `Test-SelfXRelease.ps1`; the release workflow runs with the next release.
+- The release notes are shorter: the table of the downloads comes right after what the device needs, then the steps *Before you update*,
+  the topics of the version and a link to both changelogs for the details, and at the end the check of the files. Tested with
+  `Test-SelfXRelease.ps1`; the release workflow runs with the next release.
 
 ### Installation
 

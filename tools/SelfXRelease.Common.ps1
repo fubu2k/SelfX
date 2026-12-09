@@ -22,8 +22,10 @@
     is reproducible: entries in ordinal order of their names, a fixed time stamp, names with '/'. A link, a name outside the allowed
     characters or two entries with the same name stops the build (fail closed).
 
-    The release notes (New-SelfXReleaseNotes) are the fixed block "Needed on the device", the section of the version in CHANGELOG.en.md and the
-    fixed block "Files and how to verify". A changelog without that section is an error (Get-SelfXChangelogSection), so a release without notes cannot be created.
+    The release notes (New-SelfXReleaseNotes) are short, so the files are near the top of the release page: the fixed block "Needed on the
+    device", the table "Downloads", the steps "Before you update" of the version from CHANGELOG.en.md, "What changed" (the topics of the section
+    and a link to both changelogs at the tag; Get-SelfXChangelogDigest) and the fixed block "How to verify". A changelog without that section is
+    an error (Get-SelfXChangelogSection), so a release without notes cannot be created.
 
     The checksum file (New-SelfXChecksumFile, Get-SelfXChecksumProblems) has one line "<sha256 in lower case>  <file name>" per file in
     UTF-8 without BOM and LF; lines that start with '#' are comments. The check lists every difference: a changed, a missing or an
@@ -33,7 +35,7 @@
     Name    : SelfXRelease.Common.ps1
     Package : tools
     Context : Build machine / CI (any user; not installed, not shipped)
-    Version : 3.1.8
+    Version : 3.1.9
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -52,6 +54,8 @@
                                               ($script:SelfXPolicyArchiveRootFiles); a missing LICENSE.md stops the build, the check reports it
     3.1.7    2026-12-09  fubu2k               The notes start with what the device needs: the .NET 10 runtime (minimum version) and PowerShell 7
     3.1.8    2026-12-09  fubu2k               The release file with the administrative templates is SelfX-Service-<version>-admx.zip (was -policy.zip)
+    3.1.9    2026-12-09  fubu2k               Shorter notes: downloads near the top, only "Before you update" and the topics of the version, a link to the
+                                              changelogs at the tag for the details (Get-SelfXChangelogDigest)
 #>
 
 # A release version: <major>.<minor>.<patch> (the release workflow checks the tag against Version.txt with the same rule).
@@ -154,9 +158,37 @@ function Get-SelfXChangelogSection {
     return ($body -join "`n")
 }
 
+function Get-SelfXChangelogDigest {
+    # Shortens the section of a version for the release notes. Returns the lines below every "### Before you update" (without that
+    # heading) and the names of the other subheadings of level 3, in their order. Code fences are kept as they are; a heading inside one
+    # does not count. A section without a subheading of level 3 is returned whole as Before (Topics empty), so nothing gets lost.
+    param([Parameter(Mandatory = $true)][AllowEmptyString()][string]$Section)
+    $lines = @($Section -split '\r?\n')
+    $before = New-Object System.Collections.Generic.List[string]
+    $topics = New-Object System.Collections.Generic.List[string]
+    $fence = $false
+    $inBefore = $false
+    $subheadings = 0
+    foreach ($line in $lines) {
+        if ($line -match '^[ \t]*(```|~~~)') { $fence = -not $fence }
+        elseif (-not $fence -and $line -match '^###[ \t]+(.+?)[ \t]*$') {
+            $subheadings++
+            $title = $Matches[1]
+            $inBefore = ($title -eq 'Before you update')
+            if (-not $inBefore -and -not $topics.Contains($title)) { $topics.Add($title) }
+            continue
+        }
+        if ($inBefore) { $before.Add($line) }
+    }
+    if ($subheadings -eq 0) { return [pscustomobject]@{ Before = $Section.Trim(); Topics = @() } }
+    return [pscustomobject]@{ Before = (($before -join "`n").Trim()); Topics = @($topics) }
+}
+
 function New-SelfXReleaseNotes {
-    # The description of the release: the section of the version from the changelog and the fixed block "Files and how to verify".
-    # Attested = $true adds the line for the verification of the build provenance of the payload archive.
+    # The description of the release, short so the files are near the top of the release page:
+    #   "Needed on the device", the table "Downloads", the steps "Before you update" of the version (from CHANGELOG.en.md),
+    #   "What changed" (the topics of the section and a link to both changelogs at the tag) and "How to verify".
+    # The full text of the version stays in the changelog. Attested = $true adds the verification of the build provenance of the payload archive.
     param(
         [Parameter(Mandatory = $true)][string]$ChangelogPath,
         [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Version,
@@ -165,20 +197,24 @@ function New-SelfXReleaseNotes {
     )
     if ($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\z') { throw "Invalid repository name '$Repository' (expected <owner>/<name>)." }
     $section = Get-SelfXChangelogSection -Path $ChangelogPath -Version $Version
+    $digest = Get-SelfXChangelogDigest -Section $section
     $names = Get-SelfXReleaseFileNames -Version $Version
-    $block = @'
-## Files and how to verify
+    $downloads = @'
+## Downloads
 
 | File | What it is |
 | --- | --- |
-| `{PACKAGE}` | Intune Win32 app (`.intunewin`) with the default configuration, for tests. |
+| `{PAYLOAD}` | Programs, code and default configuration plus the package tools, to configure and package SelfX for your company. |
+| `{PACKAGE}` | Intune Win32 app with the default configuration, for tests. |
 | `{DETECTION}` | Detection script for that package. Upload this file to Intune, not the copy in the repository. |
-| `{PAYLOAD}` | Programs, code and default configuration of the package plus the package tools (`tools\Wizard` and the scripts of the assistant), to configure and package SelfX for your own company. |
+| `{POLICY}` | Administrative templates (`SelfX.admx`, `en-US\SelfX.adml`, `de-DE\SelfX.adml`) for group policy and Intune, with `LICENSE.md`. |
 | `{SBOM}` | Software bill of materials (CycloneDX 1.5). |
-| `{POLICY}` | Administrative templates (`SelfX.admx`, `en-US\SelfX.adml`, `de-DE\SelfX.adml`) for group policy and the ADMX import of Intune (docs/Policies.md), with `LICENSE.md`. |
-| `{CHECKSUMS}` | SHA-256 of all other files in this list. |
+| `{CHECKSUMS}` | SHA-256 of all other files. Check the files before you use them (see *How to verify*). |
+'@
+    $verify = @'
+## How to verify
 
-Check the files before you use them. Download all files into one folder and run this in PowerShell in that folder:
+Download all files into one folder and run this in PowerShell in that folder:
 
 ```powershell
 Get-Content -LiteralPath .\SHA256SUMS.txt | ForEach-Object {
@@ -197,11 +233,23 @@ The release workflow published this release only after all tests of the CI had p
     if ($Attested) {
         $attestation = "`nBuild provenance of the payload archive (needs the GitHub CLI):`n`n``````powershell`ngh attestation verify .\{PAYLOAD} --repo {REPOSITORY}`n```````n"
     }
-    $block = $block.Replace('{ATTESTATION}', $attestation)
-    $block = $block.Replace('{PACKAGE}', $names.Package).Replace('{DETECTION}', $names.Detection).Replace('{PAYLOAD}', $names.Payload)
-    $block = $block.Replace('{SBOM}', $names.Sbom).Replace('{POLICY}', $names.Policy).Replace('{CHECKSUMS}', $names.Checksums).Replace('{REPOSITORY}', $Repository)
-    $needed = "## Needed on the device`n`n- .NET 10 runtime (x64), $($script:SelfXReleaseMinimumRuntime) or a newer 10.0 patch, machine-wide. It is not part of this release: install it first (docs/Installation.md). Without it the installation changes nothing and ends with 1618.`n- PowerShell 7 (x64), machine-wide.`n`n"
-    $notes = $needed + $section + "`n`n" + ($block -replace '\r?\n', "`n").TrimEnd() + "`n"
+    $verify = $verify.Replace('{ATTESTATION}', $attestation)
+    $changelogLinks = "[CHANGELOG.en.md](https://github.com/$Repository/blob/v$Version/CHANGELOG.en.md) (English), [CHANGELOG.md](https://github.com/$Repository/blob/v$Version/CHANGELOG.md) (German)"
+    $parts = New-Object System.Collections.Generic.List[string]
+    $parts.Add("## Needed on the device`n`n- .NET 10 runtime (x64), $($script:SelfXReleaseMinimumRuntime) or a newer 10.0 patch, machine-wide. It is not part of this release: install it first (docs/Installation.md). Without it the installation changes nothing and ends with 1618.`n- PowerShell 7 (x64), machine-wide.")
+    $parts.Add($downloads)
+    if ($digest.Before.Length -gt 0) {
+        $heading = $(if ($digest.Topics.Count -gt 0) { '## Before you update' } else { '## Changes' })
+        $parts.Add("$heading`n`n$($digest.Before)")
+    }
+    $changed = "## What changed`n`n"
+    if ($digest.Topics.Count -gt 0) { $changed += (($digest.Topics | ForEach-Object { "- $_" }) -join "`n") + "`n`n" }
+    $changed += "All details of $Version, also what was not tried on a device: $changelogLinks."
+    $parts.Add($changed)
+    $parts.Add($verify)
+    $notes = (($parts | ForEach-Object { ($_ -replace '\r?\n', "`n").Trim() }) -join "`n`n") + "`n"
+    $notes = $notes.Replace('{PACKAGE}', $names.Package).Replace('{DETECTION}', $names.Detection).Replace('{PAYLOAD}', $names.Payload)
+    $notes = $notes.Replace('{SBOM}', $names.Sbom).Replace('{POLICY}', $names.Policy).Replace('{CHECKSUMS}', $names.Checksums).Replace('{REPOSITORY}', $Repository)
     if ($notes.Length -gt $script:SelfXReleaseNotesLimit) { throw "The release notes have $($notes.Length) characters; GitHub allows at most 125000." }
     return $notes
 }

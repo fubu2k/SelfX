@@ -7,8 +7,9 @@
       - static: tools\SelfXRelease.Common.ps1 and this test parse, are plain ASCII and use no syntax of PowerShell 7 only;
       - release notes: the section of a version is taken from CHANGELOG.en.md (heading with or without date, subheadings and code
         fences kept, no other version matched by prefix, CRLF), a missing, a doubled and an empty section, "Unreleased", an invalid
-        version and a missing file are errors; the fixed block "Files and how to verify" is there once, names the five files, and the
-        verification command in it works (positive and negative);
+        version and a missing file are errors; the notes have the blocks "Needed on the device", "Downloads", "Before you update" (only when the
+        section has it), "What changed" (topics and links to both changelogs) and "How to verify" in this order, name the six files, leave
+        out the items of the section, and the verification command in them works (positive and negative);
       - checksum file: format, order, comments, and the check finds a changed, a missing, an additional file, a line in the wrong format,
         a name twice, a list that lists itself, a subfolder, a link and a file set that is not the expected one;
       - payload archive: layout, content, reproducible bytes, every file of the assistant, and negative cases (missing required file,
@@ -25,7 +26,7 @@
     Name    : Test-SelfXRelease.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.20
+    Version : 3.1.21
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -58,6 +59,7 @@
     3.1.18   2026-12-09  fubu2k               Both workflows install the same exact .NET SDK in a folder of its own before they build
     3.1.19   2026-12-09  fubu2k               Sixteen Windows PowerShell 5.1 tests (Test-DotNetRuntime.ps1); the notes start with the .NET runtime that is needed
     3.1.20   2026-12-09  fubu2k               The release file with the administrative templates is SelfX-Service-<version>-admx.zip
+    3.1.21   2026-12-09  fubu2k               Shorter notes: downloads near the top, "Before you update", the topics and links to the changelogs
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -237,8 +239,24 @@ Assert ($realSection.Length -gt 20 -and $realSection -notmatch '(?m)^## ') 'the 
 # ---------------------------------------------------------------- release notes
 Write-Host 'Release notes'
 $notes = New-SelfXReleaseNotes -ChangelogPath $changelogPath -Version '3.1.0' -Repository 'owner/SelfX' -Attested $true
-Assert ($notes.StartsWith("## Needed on the device`n") -and $notes.IndexOf('.NET 10 runtime (x64), 10.0.') -gt 0 -and $notes.IndexOf('.NET 10 runtime (x64)') -lt $notes.IndexOf($section)) 'the notes start with the .NET runtime that the device needs, then comes the section of the version'
-Assert ([regex]::Matches($notes, '(?m)^## Files and how to verify$').Count -eq 1) 'the block "Files and how to verify" is there once'
+Assert ($notes.StartsWith("## Needed on the device`n") -and $notes.IndexOf('.NET 10 runtime (x64), 10.0.') -gt 0) 'the notes start with the .NET runtime that the device needs'
+foreach ($heading in '## Downloads', '## What changed', '## How to verify') {
+    Assert ([regex]::Matches($notes, '(?m)^' + [regex]::Escape($heading) + '$').Count -eq 1) "the block '$heading' is there once"
+}
+Assert ($notes.IndexOf('## Needed on the device') -lt $notes.IndexOf('## Downloads') -and $notes.IndexOf('## Downloads') -lt $notes.IndexOf('## What changed') -and $notes.IndexOf('## What changed') -lt $notes.IndexOf('## How to verify')) 'order: needed, downloads, what changed, how to verify'
+Assert ($notes -match '(?m)^- Added$' -and $notes -match '(?m)^- Fixed$' -and $notes -notmatch 'Item A|Intro line of 3\.1\.0') 'what changed lists the topics of the section, not its items'
+Assert ($notes.Contains('https://github.com/owner/SelfX/blob/v3.1.0/CHANGELOG.en.md') -and $notes.Contains('https://github.com/owner/SelfX/blob/v3.1.0/CHANGELOG.md')) 'the notes link both changelogs at the tag'
+Assert ($notes -notmatch '(?m)^## Before you update$') 'a section without "Before you update" gives no such block'
+$beforeLog = Join-Path $work 'CHANGELOG-before.md'
+[IO.File]::WriteAllText($beforeLog, "## 3.2.0 (unreleased)`n`n### Before you update`n`n1. Step one`n   ``````text`n### not a heading`n   ```````n`n### Window`n`n- long item`n`n### Window`n`n- second item`n`n## 3.1.0`n`n- old item`n", $utf8)
+$beforeNotes = New-SelfXReleaseNotes -ChangelogPath $beforeLog -Version '3.2.0' -Repository 'owner/SelfX' -Attested $false
+Assert ($beforeNotes -match '(?m)^## Before you update$' -and $beforeNotes.Contains('1. Step one') -and $beforeNotes.Contains('### not a heading')) 'the steps "Before you update" are in the notes, a code fence inside them kept'
+Assert ($beforeNotes.IndexOf('## Downloads') -lt $beforeNotes.IndexOf('## Before you update') -and $beforeNotes.IndexOf('## Before you update') -lt $beforeNotes.IndexOf('## What changed')) 'order: downloads, before you update, what changed'
+Assert ([regex]::Matches($beforeNotes, '(?m)^- Window$').Count -eq 1 -and $beforeNotes -notmatch 'long item|second item|old item') 'a topic is named once, its items and other versions are not in the notes'
+$plainNotes = New-SelfXReleaseNotes -ChangelogPath $changelogPath -Version '3.0.2' -Repository 'owner/SelfX' -Attested $false
+Assert ($plainNotes -match '(?m)^## Changes$' -and $plainNotes -match '(?m)^- two$') 'a section without subheadings is in the notes as a whole'
+$realNotes = New-SelfXReleaseNotes -ChangelogPath $real -Version '3.1.2' -Repository 'owner/SelfX' -Attested $true
+Assert ($realNotes -match '(?m)^## Before you update$' -and $realNotes.Length -lt (Get-SelfXChangelogSection -Path $real -Version '3.1.2').Length) 'the notes of the real 3.1.2 have its steps "Before you update" and are shorter than its section'
 foreach ($file in $names.Values) { Assert ($notes.Contains('`' + $file + '`')) "the notes name $file" }
 Assert ($notes -match 'gh attestation verify \.\\SelfX-Service-3\.1\.0-payload\.zip --repo owner/SelfX') 'with attestation the notes show the verification of the provenance'
 $notesPlain = New-SelfXReleaseNotes -ChangelogPath $changelogPath -Version '3.1.0' -Repository 'owner/SelfX' -Attested $false
