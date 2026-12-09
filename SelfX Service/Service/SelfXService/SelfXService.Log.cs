@@ -312,18 +312,21 @@ namespace SelfX
 
         void VerifyDataFolder()
         {
-            string reason;
-            bool safe = CheckDataFolder(out reason);
-            bool was = dataFolderSafe;
-            dataFolderSafe = safe;
-            if (!safe && was)
+            lock (dataFolderLock)
             {
-                // Nothing is written to the folder while it is not safe, so this goes to the Windows event log only.
-                SecurityEvent(EventDataFolderUnsafe, EventLogEntryType.Error, "The SelfX data folder is not protected: " + reason + ". The service writes no log, cache or report there until an administrator repairs it: remove the right of the other account; for a link or a foreign owner reinstall SelfX.");
-            }
-            else if (safe && !was)
-            {
-                Log("The data folder is protected again.");
+                string reason;
+                bool safe = CheckDataFolder(out reason);
+                bool was = dataFolderSafe;
+                dataFolderSafe = safe;
+                if (!safe && was)
+                {
+                    // Nothing is written to the folder while it is not safe, so this goes to the Windows event log only.
+                    SecurityEvent(EventDataFolderUnsafe, EventLogEntryType.Error, "The SelfX data folder is not protected: " + reason + ". The service writes no log, cache or report there until an administrator repairs it: remove the right of the other account; for a link or a foreign owner reinstall SelfX.");
+                }
+                else if (safe && !was)
+                {
+                    LogAudit("The data folder is protected again.");
+                }
             }
         }
 

@@ -118,7 +118,7 @@ Notes:
     Name    : SelfXService.cs
     Package : SelfX Service
     Context : System (LOCAL SYSTEM service; current user in /console mode)
-    Version : 3.1.4
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -421,6 +421,8 @@ Notes:
                                               making the helper wait, and after 240 seconds the rest is kept for the next run
     3.1.4    2026-12-08  fubu2k               CheckDataFolder also refuses a data folder, Logs, Cache or Inventory that another account may change (same mask
                                               as Sources\SelfXLog.ps1): no log, cache or health check (R22), event 4004
+    3.1.5    2026-12-09  fubu2k               VerifyDataFolder also every minute in the background loop and before every run, under a lock: a right given
+                                              later is found at once, and a repaired folder is used again without a restart (before: start and once a day)
 */
 
 using System;
@@ -833,10 +835,12 @@ namespace SelfX
         readonly SemaphoreSlim healthWaiting = new SemaphoreSlim(MaxWaitingHealthRequests, MaxWaitingHealthRequests);
         readonly ManualResetEvent stopEvent = new ManualResetEvent(false);
         volatile bool stopping;
-        // Defense in depth: ProgramData\SelfXService is checked when the service starts and before the daily housekeeping.
-        // While it is not safe (link, or an owner other than SYSTEM, administrators, TrustedInstaller or the service account)
-        // nothing is written there and no status cache is read or produced.
+        // Defense in depth: ProgramData\SelfXService is checked when the service starts, every minute in the background loop and
+        // before every run (VerifyDataFolder). While it is not safe (link, an owner other than SYSTEM, administrators, TrustedInstaller
+        // or the service account, or a right of another account to change it) nothing is written there and no status cache is read or
+        // produced. dataFolderLock keeps two checks from reporting the same change twice.
         volatile bool dataFolderSafe = true;
+        readonly object dataFolderLock = new object();
         static readonly string[] TrustedOwnerSids = { "S-1-5-18", "S-1-5-32-544", "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464" };
         // The first pipe instance is created with FirstPipeInstance: the service never joins a name that another process already owns.
         // F9: when another process holds the fixed name (pipeName), the first instance gets a fallback name instead (NewFallbackPipeName:

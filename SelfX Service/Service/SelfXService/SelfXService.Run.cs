@@ -57,6 +57,8 @@ namespace SelfX
                 LogCheckProblem(ReasonServiceStopping, ReasonTag(ReasonServiceStopping) + "The service is stopping; '" + scriptName + "' was not started.");
                 return "ERROR Service is stopping";
             }
+            // The rights of the data folder as they are now, not as at the last check of the background loop.
+            VerifyDataFolder();
             // PowerShell 7 at its fixed machine-wide location (no PATH search, no user-writable folder). A missing
             // installation fails the action with a clear text instead of running anything else.
             if (health && !dataFolderSafe)

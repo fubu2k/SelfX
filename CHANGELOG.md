@@ -144,6 +144,10 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   Zustandsprüfung (Ereignis 4004). Vorher zählten nur ein Link oder ein fremder Besitzer. Die Installation setzt ein solches Recht nie. Leserechte
   spielen keine Rolle. Hast du dort einem anderen Konto Schreibrechte gegeben, entferne sie vor dem Update. Getestet mit
   `Test-ServicePipe.ps1`; nicht auf einem Gerät ausprobiert.
+- Der Dienst prüft diese Rechte beim Start, jede Minute und vor jeder Aktion und Prüfung (vorher: beim Start und einmal am Tag). Ein später
+  gegebenes Recht stoppt die Protokolle innerhalb einer Minute, und nach der Reparatur schreibt der Dienst ohne Neustart wieder. Getestet mit
+  `Test-ServicePipe.ps1`; nicht auf einem Gerät ausprobiert. Mit der bisherigen Prüfung blieb auf einem Gerät ein Recht unbemerkt, das bei laufendem
+  Dienst gegeben wurde.
 
 ## 3.1.2 (07.12.2026)
 
