@@ -231,7 +231,8 @@ namespace SelfX
                 {
                     return new FileInfo(path).Create(FileMode.CreateNew, FileSystemRights.FullControl, FileShare.None, 4096, FileOptions.DeleteOnClose, security);
                 }
-                catch (IOException) when (attempt == 0)
+                // A folder at the name gives UnauthorizedAccessException, a file at the name IOException.
+                catch (Exception ex) when (attempt == 0 && (ex is IOException || ex is UnauthorizedAccessException))
                 {
                     FileAttributes attributes;
                     try { attributes = File.GetAttributes(path); }
