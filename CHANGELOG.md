@@ -151,7 +151,7 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   kleinere Versionsnummer hat als das Paket (`MinCodeVersion`).
 - Getestet mit `Test-Catalog.ps1`, `Test-GuidedRun.ps1`, `Test-GuidedStart.ps1`, `Test-Policy.ps1`, `Test-ServicePipe.ps1` und
   `Test-LanguageFiles.ps1`. Noch nicht auf einem Gerät ausprobiert: die sechs Seiten auf Windows 11 25H2 und 26H2, eine per Richtlinie gesperrte
-  Seite, Tastatur und Narrator, Deutsch und Englisch. Die Texte der übrigen 22 Sprachen sind maschinell übersetzt.
+  Seite, Tastatur, Deutsch und Englisch. Die Texte der übrigen 22 Sprachen sind maschinell übersetzt.
 
 ### Speicherplatz freigeben
 

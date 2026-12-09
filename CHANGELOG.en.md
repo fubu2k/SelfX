@@ -143,8 +143,8 @@ workflow checks that tag and `Version.txt` match.
 - An older version of SelfX shows these solutions with a catalogue copied by hand, but *Start* does nothing there. A configuration package
   of the wizard is refused on a device whose installed code has a lower version number than the package (`MinCodeVersion`).
 - Tested with `Test-Catalog.ps1`, `Test-GuidedRun.ps1`, `Test-GuidedStart.ps1`, `Test-Policy.ps1`, `Test-ServicePipe.ps1` and
-  `Test-LanguageFiles.ps1`. Not tried on a device yet: the six pages on Windows 11 25H2 and 26H2, a page blocked by policy, keyboard and
-  Narrator, German and English. The texts of the other 22 languages are machine translations.
+  `Test-LanguageFiles.ps1`. Not tried on a device yet: the six pages on Windows 11 25H2 and 26H2, a page blocked by policy, keyboard,
+  German and English. The texts of the other 22 languages are machine translations.
 
 ### Free up space
 
