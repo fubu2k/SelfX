@@ -144,6 +144,10 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
 ### Installation
 
+- Windows Server 2022 und 2025 mit Desktopdarstellung werden wieder erkannt. `Install.ps1` las den Wert `ServerGuiShell` unter
+  `ServerLevels`, Windows schreibt aber `Server-Gui-Shell`. Deshalb brach die Installation auf jedem Server mit „Server Core is not
+  supported“ ab (auch 3.1.2). Jetzt zählen beide Namen. Server Core und die minimale Serveroberfläche werden weiter abgelehnt. Getestet auf
+  den Runnern mit Windows Server 2022 und 2025 von GitHub; nicht auf einem Terminalserver einer Firma probiert.
 - SelfX hat eigene Ordner: Das Programm liegt in `%ProgramFiles%\SelfXService`, die Daten (Protokolle, Berichte, Status-Cache, Inventar)
   liegen in `%ProgramData%\SelfXService`. Vorher hießen beide `SelfX`. Dienst, Pipe, Ereignisprotokoll, Registry-Schlüssel, Richtlinien
   und die Ordner im Profil eines Nutzers behalten ihre Namen.

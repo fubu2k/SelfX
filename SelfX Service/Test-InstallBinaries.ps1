@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.25
+    Version : 3.1.26
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -124,8 +124,9 @@
     3.1.21   2026-12-08  fubu2k               SELFX_TEST_TRACE (CI): every check with the seconds since the start, so a run stopped at its time limit shows where
     3.1.22   2026-12-08  fubu2k               Move from the former folders: layout Former, way back, removal of own files only, foreign files stay
     3.1.23   2026-12-08  fubu2k               Rest of an uninstallation that ended with 1618: empty folders are accepted, a link is not; Test-SelfXUninstallRest
-    3.1.24   2026-12-09  fubu2k               Loads Invoke-SelfXWithoutRuntimeVariables (the delete helper runs without DOTNET_* and others)
-    3.1.25   2026-12-09  fubu2k               P7c: the first Start-Transcript of the script body counts (not one inside a function definition)
+    3.1.24   2026-12-09  fubu2k               Desktop of a server: Server-Gui-Shell and ServerGuiShell (Get-SelfXServerGuiShell)
+    3.1.25   2026-12-09  fubu2k               Loads Invoke-SelfXWithoutRuntimeVariables (the delete helper runs without DOTNET_* and others)
+    3.1.26   2026-12-09  fubu2k               P7c: the first Start-Transcript of the script body counts (not one inside a function definition)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -143,7 +144,7 @@ $tokens = $null
 $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Install.ps1'), [ref]$tokens, [ref]$parseErrors)
 Assert-Equal @($parseErrors).Count 0 'Install.ps1 parses'
-foreach ($name in 'Invoke-SelfXWithoutRuntimeVariables', 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'Start-SelfXPowerShell7', 'Get-SelfXProgramSourceFiles', 'Test-SelfXPrebuiltBinaries', 'Test-SelfXPowerShell7', 'Get-SelfXWindowsInfo', 'Test-SelfXWindowsSupport', 'Invoke-SelfXSafeDelete', 'Initialize-SelfXDataFolder', 'Get-SelfXServicePrivileges', 'Set-SelfXServicePrivileges') {
+foreach ($name in 'Invoke-SelfXWithoutRuntimeVariables', 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'Start-SelfXPowerShell7', 'Get-SelfXProgramSourceFiles', 'Test-SelfXPrebuiltBinaries', 'Test-SelfXPowerShell7', 'Get-SelfXWindowsInfo', 'Get-SelfXServerGuiShell', 'Test-SelfXWindowsSupport', 'Invoke-SelfXSafeDelete', 'Initialize-SelfXDataFolder', 'Get-SelfXServicePrivileges', 'Set-SelfXServicePrivileges') {
 	$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 	Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
 	if (-not $definition) { $script:errors | ForEach-Object { Write-Output "FAIL: $_" }; exit 1 }
@@ -1427,9 +1428,34 @@ foreach ($name in [IO.File]::ReadAllLines($Names)) {
 	Assert-Equal ((Test-WindowsSupportResult 26200 'Other' 'Client' 'Enterprise') -like "refused*product type 'Other'*") $true 'An unknown product type is refused'
 	Assert-Equal ((Test-WindowsSupportResult 0 'WinNT' 'Client' 'Enterprise') -like 'refused*build number cannot be read*') $true 'A build that cannot be read is refused'
 	Assert-Equal (Test-WindowsSupportResult 26200 'winnt' 'Client' 'Enterprise') 'accepted Client 26200' 'The product type is compared without case'
+	# The desktop of a server: Windows writes Server-Gui-Shell, Microsoft Learn names ServerGuiShell. Both count, only with the value 1.
+	$levelsKey = 'HKCU:\Software\SelfXTest_' + [guid]::NewGuid().ToString('N')
+	try {
+		$null = New-Item -Path $levelsKey -Force
+		Assert-Equal (Get-SelfXServerGuiShell -Path $levelsKey) 0 'Server Core (ServerLevels without a desktop value): no desktop'
+		Assert-Equal (Get-SelfXServerGuiShell -Path ($levelsKey + '\Missing')) 0 'ServerLevels missing: no desktop'
+		Set-ItemProperty -LiteralPath $levelsKey -Name 'ServerCore' -Value 1 -Type DWord
+		Set-ItemProperty -LiteralPath $levelsKey -Name 'Server-Gui-Mgmt' -Value 1 -Type DWord
+		Assert-Equal (Get-SelfXServerGuiShell -Path $levelsKey) 0 'Minimal Server Interface (Server-Gui-Mgmt only): no desktop'
+		Set-ItemProperty -LiteralPath $levelsKey -Name 'Server-Gui-Shell' -Value 1 -Type DWord
+		Assert-Equal (Get-SelfXServerGuiShell -Path $levelsKey) 1 'Server-Gui-Shell = 1 (as Windows Server 2022 and 2025 write it): desktop'
+		Set-ItemProperty -LiteralPath $levelsKey -Name 'Server-Gui-Shell' -Value 0 -Type DWord
+		Assert-Equal (Get-SelfXServerGuiShell -Path $levelsKey) 0 'Server-Gui-Shell = 0: no desktop'
+		Set-ItemProperty -LiteralPath $levelsKey -Name 'Server-Gui-Shell' -Value 'yes' -Type String
+		Assert-Equal (Get-SelfXServerGuiShell -Path $levelsKey) 0 'Server-Gui-Shell that is no number: no desktop'
+		Remove-ItemProperty -LiteralPath $levelsKey -Name 'Server-Gui-Shell'
+		Set-ItemProperty -LiteralPath $levelsKey -Name 'ServerGuiShell' -Value 1 -Type DWord
+		Assert-Equal (Get-SelfXServerGuiShell -Path $levelsKey) 1 'ServerGuiShell = 1 (the name of Microsoft Learn): desktop'
+	}
+	finally { Remove-Item -LiteralPath $levelsKey -Recurse -Force -ErrorAction SilentlyContinue }
 	# The facts of this computer are read from the registry (the result is not judged: the CI runs on Windows Server).
 	$readInfo = Get-SelfXWindowsInfo
 	Assert-Equal ($readInfo.Build -is [int] -and $readInfo.Build -gt 0 -and @('WinNT', 'ServerNT', 'LanmanNT') -contains $readInfo.ProductType) $true "The build number and the product type of this computer are read from the registry ($($readInfo.ProductType) $($readInfo.Build))"
+	# A server with the desktop (the CI runners: Windows Server 2022 and 2025 with explorer.exe) must be recognised as such from the real key.
+	if ($readInfo.ProductType -eq 'ServerNT' -and $readInfo.InstallationType -eq 'Server' -and (Test-Path -LiteralPath (Join-Path $env:SystemRoot 'explorer.exe') -PathType Leaf)) {
+		Assert-Equal $readInfo.ServerGuiShell 1 'This Windows Server with Desktop Experience is recognised from ServerLevels'
+		Assert-Equal ((Test-SelfXWindowsSupport -Info $readInfo).Kind) 'Server' 'This Windows Server with Desktop Experience is accepted'
+	}
 	$installText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1'))
 	Assert-Equal ($installText.IndexOf('$SelfXWindows = Test-SelfXWindowsSupport') -ge 0 -and $installText.IndexOf('$SelfXWindows = Test-SelfXWindowsSupport') -lt $installText.IndexOf('New-Item -ItemType Directory -Path $LogFolder')) $true 'The check of Windows runs before the installer changes anything'
 

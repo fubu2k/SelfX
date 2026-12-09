@@ -97,7 +97,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.23
+    Version : 3.1.24
 
     History:
     Version  Date        Author               Change
@@ -233,10 +233,12 @@
     3.1.21   2026-12-08  fubu2k               Installation on the rest of an uninstallation that ended with 1618: folders without a file count as empty
                                               (Test-SelfXInstallFolderTarget); a program to which neither the service nor the entry in Apps & Features points
                                               is no version to go back to (Test-SelfXUninstallRest), so a failure registers no service from the rest
-    3.1.22   2026-12-09  fubu2k               The programs use the .NET 10 runtime of the device: version, place, rights and a probe before the first change, also
+    3.1.22   2026-12-09  fubu2k               Windows Server with Desktop Experience is recognised by ServerLevels\Server-Gui-Shell (the name Windows writes) or
+                                              ServerGuiShell (Get-SelfXServerGuiShell); before, every server was refused as Server Core
+    3.1.23   2026-12-09  fubu2k               The programs use the .NET 10 runtime of the device: version, place, rights and a probe before the first change, also
                                               with -ConfigOnly (Test-SelfXDotNetRuntime, Test-SelfXRuntimeProbe, Assert-SelfXRuntime); missing or too old = 1618;
                                               the helper runs without DOTNET_*, CORECLR_* and COMPlus_* (Invoke-SelfXWithoutRuntimeVariables)
-    3.1.23   2026-12-09  fubu2k               Review of the .NET runtime: a folder above it may not be deleted by others (Delete, GENERIC_ALL); a variable
+    3.1.24   2026-12-09  fubu2k               Review of the .NET runtime: a folder above it may not be deleted by others (Delete, GENERIC_ALL); a variable
                                               DOTNET_ROLL_FORWARD* of the machine or the service stops the run with 1 (Get-SelfXRollForwardProblem); the
                                               line of a run without runtime also goes into Install.log under the rule of -ConfigOnly
                                               (Start-SelfXCheckedTranscript); the lock block SELFX-LOCK is shared with Uninstall.ps1
@@ -289,10 +291,21 @@ function Get-SelfXWindowsInfo {
 	Try { $Info.ProductType = [string](Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\ProductOptions' -Name ProductType -ErrorAction Stop).ProductType } Catch { $Info.ProductType = '' }
 	Try { $Info.InstallationType = [string](Get-ItemProperty -LiteralPath $CurrentVersion -Name InstallationType -ErrorAction Stop).InstallationType } Catch { $Info.InstallationType = '' }
 	Try { $Info.EditionId = [string](Get-ItemProperty -LiteralPath $CurrentVersion -Name EditionID -ErrorAction Stop).EditionID } Catch { $Info.EditionId = '' }
-	# Windows Server with Desktop Experience has ServerLevels\ServerGuiShell = 1; Server Core does not (Microsoft Learn, "Detecting Minimal
-	# Server Interface and Server Core").
-	Try { $Info.ServerGuiShell = [int](Get-ItemProperty -LiteralPath (Join-Path $CurrentVersion 'Server\ServerLevels') -Name ServerGuiShell -ErrorAction Stop).ServerGuiShell } Catch { $Info.ServerGuiShell = 0 }
+	$Info.ServerGuiShell = Get-SelfXServerGuiShell -Path (Join-Path $CurrentVersion 'Server\ServerLevels')
 	return [pscustomobject]$Info
+}
+
+function Get-SelfXServerGuiShell {
+	# 1 when the key ServerLevels says that the desktop (Desktop Experience) is installed, otherwise 0. Microsoft Learn ("Detecting Minimal
+	# Server Interface and Server Core") names the value ServerGuiShell, but Windows Server 2022 and 2025 write Server-Gui-Shell: both
+	# count. Only administrators and Windows can write this key. Server Core has neither value; a value that cannot be read counts as 0.
+	param([Parameter(Mandatory = $true)][string]$Path)
+	ForEach($Name in @('Server-Gui-Shell', 'ServerGuiShell'))
+	{
+		Try { If([int](Get-ItemProperty -LiteralPath $Path -Name $Name -ErrorAction Stop).$Name -eq 1) { return 1 } }
+		Catch { $null = $_ }
+	}
+	return 0
 }
 
 function Test-SelfXWindowsSupport {
