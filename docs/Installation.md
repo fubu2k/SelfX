@@ -380,7 +380,10 @@ Get-ChildItem '.\SelfX Service' -Filter 'Test-*.ps1' | ForEach-Object {
 ## Update to a new version
 
 **From 3.1.2 or older:** deploy the .NET 10 runtime first ([3.3](#33-net-10-runtime-as-its-own-win32-app)), then SelfX. Without it the old
-version keeps running and the update waits.
+version keeps running and the update waits. Before the rollout, change every rule that names `%ProgramFiles%\SelfX` or `%ProgramData%\SelfX`
+to `SelfXService` (ASR exclusions, AppLocker and App Control path rules, the published application on a terminal server, the data collection
+rule of the inventory, the detection script of Intune Remediations); a rule with the former path can block SelfX after the update. Users must
+pin a shortcut on the taskbar again. To go back to an older version, first uninstall the new one with its own `Uninstall.ps1`.
 
 1. Always deploy the **whole package**. The window and the service must fit together.
 2. The new version comes with the release. You do not change `Version.txt` or `$ExpectedVersion` yourself.

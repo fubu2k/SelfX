@@ -24,6 +24,12 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
    solchen Datei ab. Eine leere Zeile überspringt er.
 4. **Richtlinie *Support in Teams*:** Setze sie auf *Nicht konfiguriert*, bevor du die administrativen Vorlagen (`SelfX.admx`,
    `SelfX.adml`) tauschst. Sonst bleibt der Wert in `HKLM\SOFTWARE\Policies\SelfX` stehen. SelfX ignoriert ihn und nennt ihn im Log.
+5. **Regeln mit dem alten Pfad.** Das Programm zieht von `%ProgramFiles%\SelfX` nach `%ProgramFiles%\SelfXService` um, die Daten von
+   `%ProgramData%\SelfX` nach `%ProgramData%\SelfXService`. Stelle jede Regel, die den alten Pfad nennt, vor dem Rollout dieser Version auf
+   den neuen um: ASR-Ausnahmen, Pfadregeln in AppLocker und App Control, die veröffentlichte Anwendung auf Terminalservern, die
+   Datensammlungsregel des Inventars und das Erkennungsskript für Intune Remediations. Eine Regel mit dem alten Pfad kann SelfX nach dem
+   Update blockieren. Angeheftete Verknüpfungen in der Taskleiste müssen Nutzer neu anheften. Zurück auf eine ältere Version geht nur nach
+   einer Deinstallation mit dem neuen `Uninstall.ps1`.
 
 ### .NET-Laufzeit
 
