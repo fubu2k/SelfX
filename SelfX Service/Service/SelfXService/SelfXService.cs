@@ -118,7 +118,7 @@ Notes:
     Name    : SelfXService.cs
     Package : SelfX Service
     Context : System (LOCAL SYSTEM service; current user in /console mode)
-    Version : 3.1.7
+    Version : 3.1.8
 
     History:
     Version  Date        Author               Change
@@ -436,6 +436,7 @@ Notes:
                                               on a runtime that is not accepted writes event 4023; no restart while a DOTNET_ROLL_FORWARD* variable of the
                                               machine or the service is set; every exception of the check is caught; the folders above the runtime count
                                               also with Delete and GENERIC_ALL
+    3.1.8    2026-12-09  fubu2k               Comments: a file that another program holds is R40 (not R38) in the parts FileCheck, Trust and Log
 */
 
 using System;
@@ -650,7 +651,7 @@ namespace SelfX
         // to RequestLogName through the rate limit. The key is the fixed code, never the text, so the table holds at most
         // CheckProblemReasons.Length entries and is never cleared; the times are kept over a restart (AuditLimitsFileName). Bound:
         // 13 codes x 1 line an hour x at most MaxLogMessageLength (600) characters = at most about 8 KB an hour (about 24 KB with text
-        // outside ASCII). A file in use (R38) is never a line of the audit log.
+        // outside ASCII). A file in use (R40) is never a line of the audit log.
         static readonly TimeSpan CheckProblemRepeatInterval = TimeSpan.FromHours(1);
         static readonly string[] CheckProblemReasons = { ReasonServiceStopping, ReasonDataFolderUnsafe, ReasonPowerShellMissing, ReasonPowerShellUnprotected,
             ReasonPowerShellTooOld, ReasonPowerShellUntrusted, ReasonInstallationUnprotected, ReasonInstallationIncomplete, ReasonTrustAnchor, ReasonSignature, ReasonFilesDiffer, ReasonJobUnavailable, ReasonRuntimeUnprotected };

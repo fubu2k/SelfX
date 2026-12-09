@@ -97,7 +97,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.24
+    Version : 3.1.25
 
     History:
     Version  Date        Author               Change
@@ -241,7 +241,7 @@
     3.1.24   2026-12-09  fubu2k               Review of the .NET runtime: a folder above it may not be deleted by others (Delete, GENERIC_ALL); a variable
                                               DOTNET_ROLL_FORWARD* of the machine or the service stops the run with 1 (Get-SelfXRollForwardProblem); the
                                               line of a run without runtime also goes into Install.log under the rule of -ConfigOnly
-                                              (Start-SelfXCheckedTranscript); the lock block SELFX-LOCK is shared with Uninstall.ps1
+                                              (Start-SelfXCheckedTranscript); the lock block SELFX-LOCK is shared with Uninstall.ps1    3.1.25   2026-12-09  fubu2k               Comment in the catch of Get-SelfXServerGuiShell: an unreadable value counts as no desktop (fail closed)
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -303,7 +303,10 @@ function Get-SelfXServerGuiShell {
 	ForEach($Name in @('Server-Gui-Shell', 'ServerGuiShell'))
 	{
 		Try { If([int](Get-ItemProperty -LiteralPath $Path -Name $Name -ErrorAction Stop).$Name -eq 1) { return 1 } }
-		Catch { $null = $_ }
+		Catch {
+			# Fail closed: a value that is missing or cannot be read is no desktop; the next name is tried, then 0 (Server Core).
+			$null = $_
+		}
 	}
 	return 0
 }

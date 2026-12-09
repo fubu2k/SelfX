@@ -54,7 +54,7 @@ namespace SelfX
         static readonly string[] PriorityFiles = { "Tool_Config.xml", "Issues_List.xml" };
         // Last entry of the problem list when the check stopped at MaxFileProblems (the list is then incomplete).
         const string TruncatedProblem = "check stopped: more problems may exist";
-        // F8 (R38): problems of files that another program holds (IsFileInUse). A listed file is "in use: <name>" (before: "not readable:
+        // F8 (R40): problems of files that another program holds (IsFileInUse). A listed file is "in use: <name>" (before: "not readable:
         // <name>"; Service_FileCheck decides as before); a file list is FileInUseCheckProblem (it starts with "check failed:", so
         // Service_FileCheck=Audit is not used, as before with "check failed: IOException"); a list or catalog of the signature check ends
         // with InUseSignatureSuffix (before: " (not readable)"). They are logged as one fixed line (LogFilesInUse), never in the audit log.
@@ -366,7 +366,7 @@ namespace SelfX
             }
             catch (IOException ex) when (IsFileInUse(ex))
             {
-                // F8 (R38): another program holds a file list; fail closed as below.
+                // F8 (R40): another program holds a file list; fail closed as below.
                 problems.Add(FileInUseCheckProblem);
                 return false;
             }
@@ -493,7 +493,7 @@ namespace SelfX
                 List<string> fileProblems, signatureProblems;
                 VerifySignedLayout(installRoot, configRoot, anchor.Signers, signatureCache, pins, out fileProblems, out signatureProblems);
                 // The script that is started must itself be one of the files whose signature was accepted. F8: when it could not be
-                // opened because another program holds it (an "in use" problem of the file check names it), that is the reason (R38).
+                // opened because another program holds it (an "in use" problem of the file check names it), that is the reason (R40).
                 if (signatureProblems.Count == 0 && !pins.IsSignatureChecked(scriptPath))
                 {
                     bool scriptInUse = pins.Find(scriptPath) == null && fileProblems.Exists(delegate(string p)
@@ -505,7 +505,7 @@ namespace SelfX
                 }
                 if (signatureProblems.Count > 0)
                 {
-                    // F8: lists, catalogs and the script that another program holds (R38) are one fixed line through the rate limit; the
+                    // F8: lists, catalogs and the script that another program holds (R40) are one fixed line through the rate limit; the
                     // other problems keep the line of R29 (once per code and hour in the audit log). Nothing starts either way.
                     List<string> otherProblems = signatureProblems.FindAll(delegate(string p) { return !IsInUseProblem(p); });
                     if (otherProblems.Count < signatureProblems.Count) LogFilesInUse(scriptName, false);
@@ -553,7 +553,7 @@ namespace SelfX
             // Any error and a missing element mean "not Audit". Service_FileCheck is not a value of the policy (PolicyServiceValueNames).
             if (settingTrusted) audit = string.Equals(ReadToolConfigValueFromFile("Service_FileCheck"), "Audit", StringComparison.OrdinalIgnoreCase);
             string cutOff = truncated ? " The check stopped after " + MaxFileProblems + " problems; the list is incomplete." : "";
-            // F8: files that another program holds (R38) are one fixed line through the rate limit; the other problems keep the line of
+            // F8: files that another program holds (R40) are one fixed line through the rate limit; the other problems keep the line of
             // R30 (once per code and hour in the audit log). The decision above uses all problems, as before.
             List<string> otherProblems = problems.FindAll(delegate(string p) { return !IsInUseProblem(p); });
             if (otherProblems.Count < problems.Count) LogFilesInUse(scriptName, audit);
