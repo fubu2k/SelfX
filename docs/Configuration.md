@@ -477,7 +477,8 @@ block the action with `BlockedActions`.
 
 **Older versions:** A version of SelfX before this change does not know `Context` = `Settings`. With the new catalogue, its window shows
 the actions, but "Start" does nothing. The package wizard writes the code version of the package as `MinCodeVersion` into a configuration
-package, so `Install.ps1 -ConfigOnly` refuses it on an older version. Do not copy the catalogue to older devices by hand.
+package. `Install.ps1 -ConfigOnly` refuses such a package on a device whose installed code has a lower version number than the package.
+Do not copy the catalogue to older devices by hand.
 
 Bundled scripts for `System` actions:
 

@@ -147,7 +147,8 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   zeigt sie zuerst.
 - Auf einem Terminalserver nicht angeboten. Zum Sperren die Id in der Richtlinie *Gesperrte Aktionen* eintragen.
 - Eine ältere Version von SelfX zeigt diese Lösungen mit einem von Hand kopierten Katalog an, aber *Starten* tut dort nichts. Ein
-  Konfigurationspaket des Assistenten lehnt eine ältere Version ab (`MinCodeVersion`).
+  Konfigurationspaket des Assistenten wird auf einer älteren Version abgelehnt, also auf einem Gerät, dessen installierter Code eine
+  kleinere Versionsnummer hat als das Paket (`MinCodeVersion`).
 - Getestet mit `Test-Catalog.ps1`, `Test-GuidedRun.ps1`, `Test-GuidedStart.ps1`, `Test-Policy.ps1`, `Test-ServicePipe.ps1` und
   `Test-LanguageFiles.ps1`. Noch nicht auf einem Gerät ausprobiert: die sechs Seiten auf Windows 11 25H2 und 26H2, eine per Richtlinie gesperrte
   Seite, Tastatur und Narrator, Deutsch und Englisch. Die Texte der übrigen 22 Sprachen sind maschinell übersetzt.

@@ -496,8 +496,8 @@ Firma eine dieser Seiten, sperre auch die Aktion mit `BlockedActions`.
 
 **Ältere Versionen:** Eine Version von SelfX vor dieser Änderung kennt `Context` = `Settings` nicht. Mit dem neuen Katalog zeigt ihr
 Fenster die Aktionen, aber „Starten“ tut nichts. Der Paket-Assistent schreibt die Code-Version des Pakets als `MinCodeVersion` in ein
-Konfigurationspaket, deshalb lehnt `Install.ps1 -ConfigOnly` es auf einer älteren Version ab. Kopiere den Katalog nicht von Hand auf
-ältere Geräte.
+Konfigurationspaket. Ein solches Paket wird von `Install.ps1 -ConfigOnly` auf einem Gerät abgelehnt, dessen installierter Code eine
+kleinere Versionsnummer hat als das Paket. Kopiere den Katalog nicht von Hand auf ältere Geräte.
 
 Mitgelieferte Skripte für `System`-Aktionen:
 
