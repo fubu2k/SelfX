@@ -328,7 +328,7 @@ namespace SelfX
                 catch (Exception ex)
                 {
                     if (!(ex is IOException) && !(ex is UnauthorizedAccessException)) throw;
-                    // F8 (R38): a list or catalog that another program holds.
+                    // F8 (R40): a list or catalog that another program holds.
                     problems.Add("signature: " + name + (IsFileInUse(ex) ? InUseSignatureSuffix : " (not readable)"));
                     return null;
                 }

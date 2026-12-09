@@ -385,7 +385,7 @@ namespace SelfX
         }
 
         /// <summary>
-        /// F8 (R38): the check before a start met a file that another program holds (IsFileInUse). One line of fixed text, without the
+        /// F8 (R40): the check before a start met a file that another program holds (IsFileInUse). One line of fixed text, without the
         /// name of the file (every user who may read the file can cause it, as often as requests allow), through the rate limit of the
         /// rejected requests in RequestLogName and without an event of its own: never a line of the audit log. started: the start goes on
         /// anyway (Service_FileCheck=Audit); the line then has no reason code, as the line of R30.
