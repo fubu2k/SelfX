@@ -27,15 +27,17 @@ Intune and check it. It is written for administrators. You do not need programmi
 - SelfX Service is installed **once per device** and runs on-premises.
 - You do not need the .NET SDK or NuGet packages. The payload archive of a release contains the finished programs.
   Nothing is compiled on the devices.
-- The devices need **Windows 11 25H2** (build 26200 or newer) and **PowerShell 7.6 as MSI**, machine-wide
-  (how to install it: [Requirements](#requirements)). Terminal servers with **Windows Server 2022 or 2025** are supported too; they are
+- The devices need **Windows 11 25H2** (build 26200 or newer), the **.NET 10 runtime (x64), 10.0.16 or a newer 10.0 patch**, and
+  **PowerShell 7.6 as MSI**, both machine-wide (how to install them: [Requirements](#requirements)). Terminal servers with **Windows Server 2022 or 2025** are supported too; they are
   installed without Intune (see [Windows Server](#windows-server-terminal-server)).
 - Always deploy the **whole package**, never single files.
 - The version number in `SelfX Service\Version.txt` and the value `$ExpectedVersion` in
   `Detection.ps1` must be **the same**. Otherwise Intune does not detect the update. The version
   is a property of the code: the build writes it into `SelfX.Code.json`; the settings file
   `Tool_Config.xml` does not carry it.
-- If PowerShell 7 is missing, SelfX is still installed. This keeps Autopilot undisturbed.
+- If PowerShell 7 is missing, SelfX is still installed. If the .NET runtime is missing, nothing is changed and Intune tries again
+  (exit code 1618). Neither disturbs Autopilot, as long as none of the three apps blocks the status page.
+- A security update of .NET needs no new SelfX package: Microsoft Update or WSUS brings it, and the service restarts by itself to use it.
 
 ## Requirements
 
@@ -46,7 +48,7 @@ Intune and check it. It is written for administrators. You do not need programmi
 | Windows 11 25H2 (build 26200) or newer, 64-bit, or Windows Server 2022 or 2025 with Desktop Experience (build 20348 or newer) | On older versions, on Server Core, on a domain controller and on Windows Enterprise multi-session the installer stops before it changes anything. On Windows Server SelfX works as on a terminal server. |
 | PowerShell 7.6 (LTS) as **MSI**, machine-wide | Path `%ProgramFiles%\PowerShell\7\pwsh.exe`. How to install it: see the box below. The Store version (MSIX) does not work. |
 | Windows PowerShell 5.1 | Part of Windows. Intune starts `Install.ps1` and `Uninstall.ps1` with it; they go on in PowerShell 7 as soon as it is there and stay in 5.1 only without it ([Which PowerShell runs the installation](#which-powershell-runs-the-installation)). `Detection.ps1` runs in it. |
-| .NET | **Not needed.** The service and the starter bring everything with them. |
+| .NET 10 **runtime** (x64), 10.0.16 or a newer 10.0 patch, machine-wide | Folder `%ProgramFiles%\dotnet`. The service and the starter use it; SelfX does not bring, download or install it. Only the ".NET Runtime" is needed, not the Desktop Runtime, ASP.NET Core or the SDK. .NET 8, 9 or 11, a preview and the x86 version do not count. How to install it: [3.3](#33-net-10-runtime-as-its-own-win32-app). |
 
 > [!IMPORTANT]
 > **Install PowerShell 7 exactly like this. SelfX does not work with any other kind of installation.**
@@ -60,14 +62,16 @@ Intune and check it. It is written for administrators. You do not need programmi
 > 3. **Command** (Intune Win32 app, or by hand as an administrator):
 >
 >    ```text
->    msiexec.exe /package PowerShell-7.6.x-win-x64.msi /quiet DISABLE_TELEMETRY=1 USE_MU=0 ENABLE_MU=0
+>    msiexec.exe /package PowerShell-7.6.x-win-x64.msi /quiet DISABLE_TELEMETRY=1 USE_MU=1 ENABLE_MU=0
 >    ```
 >
 > 4. **Before SelfX:** in Intune as a dependency of the SelfX app with *Automatically install* = Yes
 >    ([3.2](#32-powershell-7-as-its-own-win32-app)). Without PowerShell 7 SelfX is installed, but starts no
 >    action until PowerShell 7 is there.
-> 5. **Keep it updated:** every new 7.6 release as a new version of the Win32 app. If you use Microsoft
->    Update or WSUS for it instead, install with `USE_MU=1`.
+> 5. **Keep it updated:** `USE_MU=1` lets Microsoft Update or WSUS update PowerShell 7. `ENABLE_MU=0` leaves the
+>    switch for Microsoft Update itself to your policy ([3.3](#33-net-10-runtime-as-its-own-win32-app), *Updates*). These
+>    updates can come up to two weeks after the release and as optional updates. For an urgent
+>    fix deploy the new 7.6 release as a new version of the Win32 app.
 >
 > Good to know: Microsoft publishes **no MSI from PowerShell 7.7 on**; 7.6 LTS is supported until
 > 14 November 2028. The PowerShell 7 that Microsoft plans to ship with the next Windows version is an MSIX
@@ -149,7 +153,7 @@ file `SelfX-Service-<version>.intunewin`.
 | Uninstall command | `%SystemRoot%\sysnative\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Uninstall.ps1` |
 | Install behavior | System |
 | Detection rule | Custom script: `SelfX-Service-<version>.Detection.ps1` from the folder `build` |
-| Requirement | Windows 11 25H2, see 3.3 |
+| Requirement | Windows 11 25H2, see 3.4 |
 | Dependency | App "PowerShell 7", *Automatically install* = Yes, see 3.2 |
 
 The detection reports "installed" only if the version, the registered service, the file
@@ -207,8 +211,8 @@ script; the build output and the guide of the package wizard name them too.
 | Code | Meaning | Intune type | Examples |
 |---|---|---|---|
 | 0 | Success | Success | installed, updated, removed; also Autopilot without PowerShell 7 (the installation stays in Windows PowerShell 5.1) |
-| 1618 | Transient failure, a new try makes sense | Retry (3 tries, 5 minutes apart) | another run of `Install.ps1` is in progress (it holds `<install folder>.InstallLock`), a folder that a running action holds open, a service that does not stop within 60 seconds or does not disappear, files that other programs still hold at the uninstallation |
-| 1 | Every other failure | Failed | invalid package, wrong signature or hash, Windows older than 25H2, unsafe rights of a folder, a way back that did not finish, no administrator right, a relative `-InstallFolder` |
+| 1618 | Transient failure, a new try makes sense | Retry (3 tries, 5 minutes apart) | another run of `Install.ps1` is in progress (it holds `<install folder>.InstallLock`), a folder that a running action holds open, a service that does not stop within 60 seconds or does not disappear, files that other programs still hold at the uninstallation, the .NET 10 runtime is missing or too old |
+| 1 | Every other failure | Failed | invalid package, wrong signature or hash, Windows older than 25H2, unsafe rights of a folder or of the .NET runtime, a way back that did not finish, no administrator right, a relative `-InstallFolder` |
 
 A failure of security or validation is never transient: it ends with 1, which Intune does not handle as *Retry*. For an app with the
 assignment *Required*, Intune offers it again within about 24 hours when the detection reports it as not installed; a new try comes, but
@@ -238,18 +242,68 @@ warning, the service refuses every start and says why).
 2. Install command, for example:
 
    ```text
-   msiexec.exe /package PowerShell-7.x.y-win-x64.msi /quiet DISABLE_TELEMETRY=1 USE_MU=0 ENABLE_MU=0
+   msiexec.exe /package PowerShell-7.x.y-win-x64.msi /quiet DISABLE_TELEMETRY=1 USE_MU=1 ENABLE_MU=0
    ```
 
    Do not change the installation folder. `ADD_PATH` is not needed. Test the command on a
    test device first.
 3. Detection rule: file `%ProgramFiles%\PowerShell\7\pwsh.exe`, file version greater than or
    equal to the minimum version above.
-4. Deploy new PowerShell versions as a new version of this app.
+4. With `USE_MU=1` Microsoft Update or WSUS keeps PowerShell 7 current (conditions in
+   [3.3](#33-net-10-runtime-as-its-own-win32-app), *Updates*). Deploy a new version of this app when a fix is urgent. A device that was
+   installed with `USE_MU=0` gets no updates this way until PowerShell 7 is installed again with `USE_MU=1`.
 5. In the SelfX app under *Dependencies*, add the app "PowerShell 7" with *Automatically
    install* = Yes. Intune then installs PowerShell 7 first.
 
-### 3.3 Requirement rule for Windows 11 25H2
+### 3.3 .NET 10 Runtime as its own Win32 app
+
+The service and the starter use the .NET 10 runtime of the device. **Minimum version: 10.0.16.**
+
+1. Download the installer `dotnet-runtime-10.0.x-win-x64.exe` (*.NET Runtime*, x64) from
+   [Microsoft](https://dotnet.microsoft.com/download/dotnet/10.0), check its signature and the SHA512 of the download page, and package it as a
+   **Win32 app**.
+2. Install command and uninstall command:
+
+   ```text
+   dotnet-runtime-10.0.x-win-x64.exe /install /quiet /norestart
+   dotnet-runtime-10.0.x-win-x64.exe /uninstall /quiet /norestart
+   ```
+
+   Exit code 3010 means success, a restart is pending (Intune: *Soft reboot*, a default return code). Do not change the folder
+   and its rights: only SYSTEM, administrators and TrustedInstaller may change it, otherwise `Install.ps1` stops with 1.
+3. Detection: a script, because Microsoft Update replaces the version folder. A rule for one fixed version would report the app as
+   missing after the first update. Run it as a 64-bit process:
+
+   ```powershell
+   $root = Join-Path $env:ProgramFiles 'dotnet\shared\Microsoft.NETCore.App'
+   $found = Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue | Where-Object {
+       $_.Name -match '^10\.0\.\d+$' -and [version]$_.Name -ge [version]'10.0.16' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'coreclr.dll'))
+   }
+   if ($found) { Write-Output 'Installed' }
+   exit 0
+   ```
+
+4. In the SelfX app under *Dependencies*, add this app with *Automatically install* = Yes, next to PowerShell 7.
+
+**Updates.** .NET updates come through **Microsoft Update** or **WSUS**; Windows Update alone does not bring them. SelfX makes no connection for
+this and changes no setting.
+
+- Intune: switch on *Allow Microsoft product updates* in the update ring (policy `Update/AllowMUUpdateService`).
+- WSUS: approve the product .NET 10.
+- Windows Server: without WSUS, .NET is updated automatically only when the DWORD `AllowAUOnServerOS` = 1 is set in
+  `HKLM\SOFTWARE\Microsoft\.NET`.
+- The value `BlockMU` in `HKLM\SOFTWARE\Microsoft\.NET` (or its sub key `10.0`) must not be set: it switches these updates off.
+
+**The running service.** The service writes the version of its runtime into `SelfXService.log` at every start. Every five minutes it checks for a
+newer 10.0 patch. When the patch has been in place for five minutes, its folder is protected and a probe with it works, the service
+restarts through the service control manager. It waits until no action or check runs and nobody waits for one. A window that waits
+meanwhile tries again by itself. An open window and the status icon go on; the starter uses the new runtime at its next start.
+There is at most one restart per version and day. While users keep the service busy without a pause, the restart waits; the next restart
+of the device uses the new patch in every case.
+
+**ARM64.** The programs are x64. On Windows on ARM they look for the x64 runtime in `%ProgramFiles%\dotnet\x64`. This was not tested.
+
+### 3.4 Requirement rule for Windows 11 25H2
 
 Check whether the portal offers "Windows 11 25H2" as the minimum operating system. If not, add
 a requirement rule of type *Script*: output data type *Integer*, operator *Greater than or equal
@@ -261,12 +315,15 @@ to*, value `26200`:
 
 Older devices then do not receive the app instead of failing with an error.
 
-### 3.4 Autopilot and the status page (ESP)
+### 3.5 Autopilot and the status page (ESP)
 
 Autopilot installs apps in any order and must never fail because of SelfX. Therefore:
 
-- Do **not** add SelfX or PowerShell 7 to the list of blocking apps of the ESP (*Block device
-  use until these required apps are installed* = *Selected*, without these two apps).
+- Do **not** add SelfX, the .NET runtime or PowerShell 7 to the list of blocking apps of the ESP (*Block device
+  use until these required apps are installed* = *Selected*, without these three apps).
+- Without the **.NET runtime** the installation changes nothing and ends with 1618. Intune tries three times, five minutes apart, and
+  evaluates the app again later (about once a day). With the dependency of [3.3](#33-net-10-runtime-as-its-own-win32-app) the runtime is
+  there first.
 - A missing PowerShell 7 is only a **warning**. SelfX then starts no scripts, but checks again
   before every start and works as soon as PowerShell 7 is there.
 - An **unsafe** PowerShell 7 is a hard stop instead (see the table below).
@@ -274,10 +331,12 @@ Autopilot installs apps in any order and must never fail because of SelfX. There
 | Situation on the device | Installer | Service |
 |---|---|---|
 | Windows older than 25H2 | Stops before any change, exit code 1. An existing installation stays unchanged. | not affected |
+| The .NET 10 runtime is missing or older than 10.0.16; only .NET 8, 9 or 11, only x86 or only a preview | Stops before any change, exit code 1618. An existing installation stays unchanged. | does not start; a version up to 3.1.2 brings its own runtime and keeps running |
+| The .NET runtime is registered in another folder, is a link, can be changed by normal users, or the probe fails | Stops before any change, exit code 1. | does not restart for this runtime |
 | PowerShell 7 is missing or older than the minimum version ([3.2](#32-powershell-7-as-its-own-win32-app)) | **Warning** in the installation log, the installation continues in Windows PowerShell 5.1. | starts no script and reports the reason |
 | The folder `%ProgramFiles%\PowerShell\7` or `pwsh.exe` can be changed by normal users | Stops before any change, exit code 1. | starts nothing |
 
-### 3.5 Assignment
+### 3.6 Assignment
 
 Assign the app to a device group as *Required*. Start with a small pilot group.
 
@@ -293,7 +352,8 @@ Test on a device that is not in production:
 5. On a device with several users: keep a second user signed in.
 6. Installation without PowerShell 7 (warning, SelfX works by itself later) and on
    Windows 11 24H2 (stops with exit code 1).
-7. An Autopilot run with both apps (the provisioning must not hang).
+7. Installation without the .NET runtime (nothing is changed, exit code 1618) and an Autopilot run with all three apps (the
+   provisioning must not hang).
 
 Check on the device:
 
@@ -315,6 +375,9 @@ Get-ChildItem '.\SelfX Service' -Filter 'Test-*.ps1' | ForEach-Object {
 ```
 
 ## Update to a new version
+
+**From 3.1.2 or older:** deploy the .NET 10 runtime first ([3.3](#33-net-10-runtime-as-its-own-win32-app)), then SelfX. Without it the old
+version keeps running and the update waits.
 
 1. Always deploy the **whole package**. The window and the service must fit together.
 2. The new version comes with the release. You do not change `Version.txt` or `$ExpectedVersion` yourself.
@@ -341,6 +404,9 @@ next run, or a new installation, can finish the work.
   with `-RemoveLogs`.
 - Settings of single users (`HKCU\Software\SelfX`, `%LOCALAPPDATA%\SelfX`) and the folder of the user in *Downloads*
   (`SelfX Reports`, `SelfX-Berichte` ...) are not removed.
+- Without a usable .NET runtime the service, the program and the registration are removed all the same. `%ProgramData%\SelfXService` stays with its
+  rights, also with `-RemoveLogs`, because the tool that deletes safely there needs .NET. The output says so; the exit code is 0.
+- The .NET runtime is never removed: other programs use it. Intune does not remove dependencies either.
 - The result is in `%ProgramData%\SelfXService\Logs\Uninstall.log`.
 
 ## Optional building blocks
@@ -359,7 +425,8 @@ enrolled in Intune; production servers cannot. Install SelfX by hand or with Con
    shown (`TerminalServer_RemoteHelp`), whether the status icon starts (`TerminalServer_Tray`) and
    writes the instructions `SelfX-Server-Guide.<language>.txt` instead of the Intune guide. No
    `.intunewin` file is built for it and `IntuneWinAppUtil.exe` is not needed.
-2. Install PowerShell 7 (MSI, machine-wide; minimum version in [3.2](#32-powershell-7-as-its-own-win32-app)) on the server.
+2. Install the .NET 10 runtime (x64; [3.3](#33-net-10-runtime-as-its-own-win32-app), also for its updates on servers) and PowerShell 7 (MSI,
+   machine-wide; minimum version in [3.2](#32-powershell-7-as-its-own-win32-app)) on the server.
 3. Copy the folder `package` of the output folder unchanged to the server or to a share that only
    administrators can change. Users may only read it: `Install.ps1` checks every file against the file
    lists, but whoever can change the share can also change the lists.
@@ -503,7 +570,8 @@ for a package signed with the certificate of your company a signer rule is avail
 
 1. **Base policy.** It belongs to your organization. It must allow supplemental policies (rule
    option 17) and allow the files signed by Microsoft, including
-   `%ProgramFiles%\PowerShell\7\pwsh.exe` and the Intune agent.
+   `%ProgramFiles%\PowerShell\7\pwsh.exe`, the .NET runtime in `%ProgramFiles%\dotnet` and the Intune agent. `SelfXService.exe` and
+   `SelfX.exe` load the DLLs of the runtime from there (see *.NET runtime* below).
 2. **Build the package** (step 2).
 3. **Create the supplemental policy**, in Windows PowerShell 5.1 on an administrator PC (module
    ConfigCI):
@@ -526,6 +594,15 @@ for a package signed with the certificate of your company a signer rule is avail
 6. **For every new version**, create the policy again and deploy it with the package, because
    every script change changes its hash. For staged rollouts, create the policy with
    `-PolicyId {new GUID}` per version and remove the old one when all devices are updated.
+
+**.NET runtime.** The files of the runtime are signed by Microsoft (`O=Microsoft Corporation`, most with the name `.NET`), as are the .NET files of
+PowerShell 7. The SelfX policies hold no rule for them. Allow them by signer, never by a path such as `%ProgramFiles%\dotnet\*` and not by
+hash (every patch has new hashes):
+
+- App Control: a base policy that allows Microsoft-signed files by publisher already covers them. Otherwise create signer rules with
+  `New-CIPolicy -Level Publisher -ScanPath "$env:ProgramFiles\dotnet" -UserPEs` and merge them into your policy.
+- AppLocker: needed only with the rule collection for DLLs. Use a publisher rule made from `coreclr.dll` and one from
+  `System.Private.CoreLib.dll` of the runtime, without file name and version.
 
 Notes: switch on rule option 19 ("Dynamic Code Security") only after a test in audit mode,
 because SelfX scripts use `Add-Type`. A local administrator can replace an unsigned policy. The
@@ -705,8 +782,9 @@ device; to switch on again, change the script or assign it again.
 
 `Install.ps1` runs with administrator rights, in Intune as SYSTEM. It checks **right at the
 start**, before it changes anything: Windows version, folder rights of PowerShell 7, the programs
-in `Bin` (SHA256 manifest) and the file list. If something does not match, it ends with exit
-code 1 and the existing installation stays unchanged. Then:
+in `Bin` (SHA256 manifest), the file list and the .NET runtime (version, place, rights and a start of the checked `SelfXService.exe` with
+it). If something does not match, it ends with exit code 1 (1618 for a missing or too old .NET runtime) and the existing installation
+stays unchanged. Then:
 
 1. It copies the new version into the work folder `%ProgramFiles%\SelfXService.UpdateStage` and checks it there against both
    lists while the installed version keeps running (details in [Update with a way back](#update-with-a-way-back)).
@@ -761,7 +839,7 @@ both look for PowerShell 7:
 - **A 32-bit Windows PowerShell** never starts PowerShell 7. `Install.ps1` stops as before and asks for the 64-bit
   PowerShell (`sysnative`); `Uninstall.ps1` stays in 5.1 with a warning.
 - **PowerShell 7 can be changed by normal users:** the run stays in 5.1, and `Install.ps1` stops before any change (as
-  before, see [3.4](#34-autopilot-and-the-status-page-esp)).
+  before, see [3.5](#35-autopilot-and-the-status-page-esp)).
 
 `Uninstall.ps1` leaves the install folder before the restart, so it can also be started from `%ProgramFiles%\SelfXService\App`. The
 waiting Windows PowerShell 5.1 is not ended when `Install.ps1` closes the SelfX processes.
@@ -858,8 +936,8 @@ at the same time. At the end it removes there only what is proven to be of SelfX
 A failure of this clean-up is a line in `Install.log` and no failure of the installation; the next full package tries again.
 
 **Licence texts on the device.** `%ProgramFiles%\SelfXService\App\Licenses` holds the licence texts of SelfX (`LICENSE.md`,
-`NOTICE.en.md`, `NOTICE.md`, `THIRD-PARTY-NOTICES.txt`) and of the third-party code inside `SelfXService.exe` and `SelfX.exe` (.NET runtime with its
-third-party notices and the Microsoft .NET Library License, `System.ServiceProcess.ServiceController`,
+`NOTICE.en.md`, `NOTICE.md`, `THIRD-PARTY-NOTICES.txt`) and of the third-party code inside `SelfXService.exe` and `SelfX.exe` (native starter of .NET with the
+licence and third-party notices of the .NET runtime and the Microsoft .NET Library License, `System.ServiceProcess.ServiceController`,
 `System.Diagnostics.EventLog`). They are code files, listed in
 `SelfX.Code.json`, and are part of the `.intunewin`. The configuration package carries the same texts in its folder `Licenses`;
 `Install.ps1 -ConfigOnly` does not install them (the texts of the full package stay on the device). The package has no third-party DLL and no Windows SDK projection.
@@ -1077,7 +1155,7 @@ deployment.
 
 | Message or situation | Meaning and solution |
 |---|---|
-| Installation ends with exit code 1618 | Transient: another run of `Install.ps1` is in progress (for example Intune and a run by hand), a folder of SelfX is in use (a file in it is open, for example a script of a running action or a `SelfX.exe` that still runs), the service does not stop within 60 seconds (for example an action of the service hangs) or stays registered, or files stay in use at the uninstallation. Nothing was changed, or the version of before runs again. Intune tries again three times, five minutes apart. If it stays: close the program that holds the file (the message names the folder) or restart the device. When the run continued an interrupted update, the next try finishes its way back. |
+| Installation ends with exit code 1618 | Transient: another run of `Install.ps1` is in progress (for example Intune and a run by hand), a folder of SelfX is in use (a file in it is open, for example a script of a running action or a `SelfX.exe` that still runs), the service does not stop within 60 seconds (for example an action of the service hangs) or stays registered, or files stay in use at the uninstallation, or the .NET 10 runtime is missing or too old (the output names the minimum version; install it, [3.3](#33-net-10-runtime-as-its-own-win32-app)). Nothing was changed, or the version of before runs again. Intune tries again three times, five minutes apart. If it stays: close the program that holds the file (the message names the folder) or restart the device. When the run continued an interrupted update, the next try finishes its way back. |
 | Installation ends with exit code 1 | For a failure after the start of the log, the last line of `Install.log` names the reason; the checks before it (signature, hash, file lists, Windows version, rights, `-InstallFolder`) write no log, run the install command in an elevated console to read their text. The existing installation stays unchanged or, when the update failed after the exchange, comes back (`The update failed, the version of before was put back and runs again: …`). |
 | `The update failed (…) and the way back did not finish (…)` | Rare: also the way back failed (for example a service that Windows keeps marked for deletion, or a file locked by another program). The message says whether the files of before are already back in the install folder or still in `%ProgramFiles%\SelfXService.UpdateOld`. Run the package again (Intune does it by itself, the detection reports "not installed"); it finishes the way back first. If the service stays marked for deletion, close the Services console or restart the device first. |
 | `Work folders of an interrupted update found: …` in `Install.log` | An earlier run stopped in the middle (power loss, ended task). `RolledBack`: the version of before was put back first, then the package was installed. `Completed`: the earlier run was complete, only the work folders were removed. `Discarded`: a work folder that the installer did not make was removed without being used. Nothing to do. |
@@ -1085,6 +1163,7 @@ deployment.
 | `The package is signed … but -TrustedSigner was not given` | A signed package was installed without `-TrustedSigner`. Add the parameter to the install command. |
 | Intune does not detect an update | You did not upload the detection script of this version. Upload `build\SelfX-Service-<version>.Detection.ps1`, not a copy from the repository. |
 | Defender blocks a SelfX program (Defender notification, event 1121 for the rule `01443614-cd74-433a-b99e-2ecdc07bfc25`) | The ASR rule for executable files decided against the file. Find the file with `tools\Get-SelfXAsrEvents.ps1` and follow [Defender ASR: rule for executable files](#defender-asr-rule-for-executable-files). |
+| The service does not start, or `SelfX.exe` ends at once without a window | The .NET 10 runtime was removed or is too old. Install it again ([3.3](#33-net-10-runtime-as-its-own-win32-app)) and restart the device. `Detection.ps1` reports SelfX as not installed, so Intune brings it back together with its dependency. |
 | SelfX starts no action | PowerShell 7 is missing or too old (warning in `Install.log`). Install the current PowerShell 7 ([3.2](#32-powershell-7-as-its-own-win32-app))). |
 
 ## Deployment checklist
@@ -1094,8 +1173,8 @@ deployment.
 3. All tests run without errors.
 4. Release archive downloaded and SHA256 checked, AppLocker rules replaced (if used).
 5. Package built; `.intunewin` **and** `…Detection.ps1` from `build` used.
-6. PowerShell 7 set up as a Win32 app and as a dependency; requirement rule Windows 11 25H2
-   set; neither SelfX nor PowerShell 7 blocks the ESP.
+6. The .NET 10 runtime (x64) and PowerShell 7 set up as Win32 apps and as dependencies, Microsoft Update or WSUS on for both; requirement
+   rule Windows 11 25H2 set; none of the three apps blocks the ESP.
 7. Checked on a test device (new installation, update, uninstall, standard user, Autopilot; if your tenant uses the ASR rule for
    executable files, also its events: [Defender ASR](#defender-asr-rule-for-executable-files)).
 8. Deploy to a pilot group first, then broadly.

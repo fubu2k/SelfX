@@ -13,12 +13,38 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
 ### Vor dem Update
 
-1. **`Support_Teams` entfällt.** SelfX öffnet keinen Teams-Chat mehr. Entferne die Einstellung aus deiner `Tool_Config.xml`. Ein Wert,
+1. **Erst die .NET 10 Runtime, dann SelfX.** Die Programme bringen keine .NET-Laufzeit mehr mit. Die Geräte brauchen die .NET 10 Runtime (x64), 10.0.16
+   oder einen neueren 10.0-Patch, maschinenweit. Verteile sie als eigene Win32-App und als Abhängigkeit von SelfX
+   ([Installation, 3.3](docs/de/Installation.md#33-net-10-runtime-als-eigene-win32-app)) und schalte Microsoft Update oder WSUS dafür ein. Ohne sie ändert das
+   Update nichts (Exitcode 1618), und die installierte Version läuft weiter. App Control und AppLocker mit DLL-Regeln müssen die von Microsoft
+   signierten Dateien der Laufzeit zulassen.
+2. **`Support_Teams` entfällt.** SelfX öffnet keinen Teams-Chat mehr. Entferne die Einstellung aus deiner `Tool_Config.xml`. Ein Wert,
    der dort bleibt, wird ignoriert, mit einer Warnung je Start im Nutzerlog.
-2. **Antwortdateien des Paket-Assistenten:** Lösche die Zeile `SupportTeams`, wenn sie einen Wert hat; der Assistent bricht bei einer
+3. **Antwortdateien des Paket-Assistenten:** Lösche die Zeile `SupportTeams`, wenn sie einen Wert hat; der Assistent bricht bei einer
    solchen Datei ab. Eine leere Zeile überspringt er.
-3. **Richtlinie *Support in Teams*:** Setze sie auf *Nicht konfiguriert*, bevor du die administrativen Vorlagen (`SelfX.admx`,
+4. **Richtlinie *Support in Teams*:** Setze sie auf *Nicht konfiguriert*, bevor du die administrativen Vorlagen (`SelfX.admx`,
    `SelfX.adml`) tauschst. Sonst bleibt der Wert in `HKLM\SOFTWARE\Policies\SelfX` stehen. SelfX ignoriert ihn und nennt ihn im Log.
+
+### .NET-Laufzeit
+
+- `SelfXService.exe` und `SelfX.exe` nutzen die .NET 10 Runtime des Geräts. Ein Sicherheitsupdate von .NET kommt über Microsoft Update oder WSUS und braucht kein
+  neues SelfX-Paket. SelfX lädt die Laufzeit nicht herunter und installiert sie nicht. In den Programmen steckt nur noch der native
+  Starter von .NET; er wird mit einer neuen SelfX-Version erneuert.
+- `Install.ps1` prüft die Laufzeit, bevor es etwas ändert: Version, Standardordner, Rechte (nur SYSTEM, Administratoren und TrustedInstaller dürfen sie
+  ändern), kein Link, und ein Start des geprüften Programms damit. Fehlend oder zu alt: Exitcode 1618. Unsicher, in einem anderen Ordner
+  oder nicht nutzbar: Exitcode 1. `-ConfigOnly` prüft dasselbe.
+- `Detection.ps1` meldet SelfX als nicht installiert, solange die Laufzeit fehlt; Intune installiert es dann zusammen mit seiner Abhängigkeit neu.
+- `Uninstall.ps1` läuft auch ohne die Laufzeit: Dienst, Registrierung und Programm werden entfernt, `%ProgramData%\SelfXService` bleibt mit seinen Rechten stehen
+  (Exitcode 0). Die Laufzeit entfernt es nie.
+- Der Dienst nennt seine Laufzeit in `SelfXService.log`. Ist ein neuerer 10.0-Patch installiert, startet er sich selbst neu, sobald nichts läuft und niemand
+  wartet, höchstens einmal je Version und Tag. Ein Fenster, das auf seinen Platz wartet, versucht es von selbst erneut.
+- Variablen, die ein .NET-Programm beeinflussen (`DOTNET_*`, `CORECLR_*`, `COMPlus_*`, `COREHOST_*`), erreichen weder den Helfer noch die Skripte, die der Dienst startet.
+- `SelfX.exe` zeigt kein Fehlerfenster, wenn die Laufzeit fehlt; es endet sofort.
+- Die Dokumentation installiert PowerShell 7 mit `USE_MU=1`; Microsoft Update oder WSUS aktualisiert es dann ebenfalls. Geräte mit `USE_MU=0` brauchen dafür eine
+  neue Installation.
+- Getestet mit `Test-DotNetRuntime.ps1`, `Test-ServicePipe.ps1` und auf einem Windows-Server-Runner der CI mit dem echten Dienst (Testkopien von `Install.ps1`): dem Update von 3.1.2, dem Rückweg, einem
+  neueren Patch (Kopie des Laufzeitordners) und der Deinstallation ohne die Laufzeit. Nicht auf einem Gerät probiert: Windows 11 ohne .NET über Intune,
+  Autopilot, ein echtes .NET-Update über Microsoft Update oder WSUS, App Control und AppLocker, ARM64.
 
 ### Fenster
 

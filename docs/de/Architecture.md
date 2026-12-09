@@ -51,7 +51,7 @@ dieses Vertrauens liegen. Es ist für Administratoren und Prüfer geschrieben.
 
 | Klasse | Inhalt | Geändert von | Ändert sich | Erfasst in |
 |---|---|---|---|---|
-| **Code** | `SelfXService.exe`, `SelfX.exe`, alle DLLs, alle `*.ps1` des Projekts (`Install.ps1`, `Uninstall.ps1`, `Sources\*.ps1`, `Scripts_to_run`, `HealthChecks`), die mitgelieferten Sprachdateien, die Standardbilder | dem Projekt (Release) | bei einem Programm-Update oder einem .NET-Sicherheitsupdate | `SelfX.Code.json` |
+| **Code** | `SelfXService.exe`, `SelfX.exe`, alle DLLs, alle `*.ps1` des Projekts (`Install.ps1`, `Uninstall.ps1`, `Sources\*.ps1`, `Scripts_to_run`, `HealthChecks`), die mitgelieferten Sprachdateien, die Standardbilder | dem Projekt (Release) | bei einem Programm-Update (ein .NET-Sicherheitsupdate braucht keins) | `SelfX.Code.json` |
 | **Konfiguration** | `Tool_Config.xml`, `Issues_List.xml`, `Health_Config.xml`, `Ticket_Config.xml`, `Network_Test_Config.xml`, `Branding\*`, Text-Überschreibungen | dem Administrator der Firma (Paketassistent) | jederzeit, ohne neues Release | `SelfX.Config.json` |
 | **Eigener Code der Firma** | eigene Skripte in `Scripts_to_run` oder `HealthChecks`, die der Katalog oder `Health_Config.xml` nennt | dem Administrator der Firma | selten | `SelfX.Config.json`, geprüft wie Code |
 
@@ -127,8 +127,8 @@ Paketwerkzeuge lehnen ein Paket ab, das ihn noch hat.
 
 | Quelle | Installiert als | Klasse |
 |---|---|---|
-| `Bin\Licenses\dotnet-runtime.LICENSE.TXT`, `dotnet-runtime.THIRD-PARTY-NOTICES.TXT` (vom Build aus dem Paket der .NET-Laufzeit kopiert) | `Licenses/<Name>` | Code |
-| `Bin\Licenses\dotnet-library.LICENSE.txt` (Microsoft .NET Library License der Laufzeit in den Single-File-Programmen, vom Build aus `tools\Licenses` kopiert) | `Licenses/<Name>` | Code |
+| `Bin\Licenses\dotnet-runtime.LICENSE.TXT`, `dotnet-runtime.THIRD-PARTY-NOTICES.TXT` (Lizenz und Hinweise der .NET-Laufzeit, vom Build aus dem Paket des nativen Starters `Microsoft.NETCore.App.Host.win-x64` kopiert) | `Licenses/<Name>` | Code |
+| `Bin\Licenses\dotnet-library.LICENSE.txt` (Microsoft .NET Library License des nativen Starters in den Programmen, vom Build aus `tools\Licenses` kopiert) | `Licenses/<Name>` | Code |
 | `Bin\Licenses\System.Diagnostics.EventLog.LICENSE.txt`, `System.ServiceProcess.ServiceController.LICENSE.txt` (vom Build geschrieben: ID, Version, Lizenz und Copyright aus dem nuspec, danach der MIT-Text der .NET-Laufzeit) | `Licenses/<Name>` | Code |
 | `LICENSE.md`, `NOTICE.md`, `NOTICE.en.md`, `THIRD-PARTY-NOTICES.txt` aus dem Stamm des Repositorys | `Licenses/<Name>` | Code |
 
@@ -525,6 +525,36 @@ Ohne nutzbares PowerShell 7 bleibt der Lauf mit einer Warnung in Windows PowerSh
 Modulpfad von PowerShell 7 geerbt hat. Das Ereignisprotokoll wird mit `[System.Diagnostics.EventLog]` und der Nachrichtendatei
 von .NET Framework angelegt und entfernt (wie mit Windows PowerShell 5.1). `Detection.ps1` bleibt in Windows PowerShell 5.1:
 Intune bietet für Erkennungsskripte kein PowerShell 7.
+
+### Die .NET Runtime des Geräts
+
+`SelfXService.exe` und `SelfX.exe` enthalten nur ihren eigenen Code, die beiden NuGet-Pakete (Dienst) und den nativen Starter von .NET. Sie nutzen
+die .NET 10 Runtime in `%ProgramFiles%\dotnet`; deren Dateien stehen also **nicht** in `SelfX.Code.json`. Geschützt sind sie wie `pwsh.exe`: durch
+Ort und Rechte.
+
+| Wer | Was geprüft wird |
+|---|---|
+| Build | Inhalt beider Programme (feste Dateiliste, keine Laufzeit), Mindestversion 10.0.16, nur Patches von 10.0 (`LatestPatch`), Startup-Hooks aus, Suche nur am registrierten Ort oder Standardort (`AppHostDotNetSearch=Global`: `DOTNET_ROOT` zählt nicht) |
+| `Install.ps1`, vor jeder Änderung und vor der ersten Nutzung seines Helfers; auch `-ConfigOnly` | Registrierter Ort = Standardort (32-Bit-Sicht der Registry), ein stabiles 10.0.x ab der Mindestversion, `host\fxr`; nur SYSTEM, Administratoren und TrustedInstaller dürfen Ordner und Dateien besitzen oder ändern; kein Link; danach die Probe `SelfXService.exe /runtimeprobe` mit Zeitlimit |
+| `Uninstall.ps1` | Dasselbe, bevor es seinen Helfer nutzt; sonst bleibt der Datenordner stehen |
+| `Detection.ps1` | Nur Ort und Version |
+| Dienst beim Start | Seine eigene Version ist ein stabiles 10.0.x ab der Mindestversion, sonst endet er (Exitcode 3) |
+| Dienst alle 5 Minuten | Neuerer Patch oder eigener Ordner weg, 5 Minuten unverändert, Rechte wie oben, Probe |
+
+**Variablen.** `DOTNET_*`, `CORECLR_*`, `COMPlus_*` und `COREHOST_*` können eine andere Laufzeit wählen oder Code in ein .NET-Programm laden.
+`Install.ps1` und `Uninstall.ps1` entfernen sie aus dem eigenen Prozess, solange der Helfer läuft, und setzen sie danach wieder; der Dienst entfernt
+sie aus jedem Prozess, den er startet, auch aus `pwsh.exe`.
+
+**Neustart für einen neuen Patch.** Der Dienst nimmt beide Laufplätze in einem Schritt, und nur, wenn sie frei und für niemanden reserviert sind und
+niemand wartet. Ab dann bekommen neue Anfragen `BUSY`. Er schreibt Version und Zeit in `Cache\Runtime.restart.txt` (höchstens ein Neustart je Version in
+24 Stunden) und startet `SelfXService.exe /restartservice`. Dieser Helfer hält die Sperre von `Install.ps1`, prüft, dass der registrierte Dienst sein
+eigenes Programm ist, und stoppt und startet den Dienst über die Dienststeuerung. Ein geordneter Stopp ist kein Fehler: Die Neustarts nach einem
+Fehler werden nicht verbraucht. Keine Anfrage löst ihn aus, und ein normaler Nutzer kann es nicht: Der Helfer endet dann ohne Änderung. Beim Start lädt der Dienst alle Assemblys, die er
+brauchen kann, denn ein .NET-Update kann den Ordner des alten Patches entfernen, während der Dienst läuft. Das Statussymbol macht dasselbe und
+wird nicht neu gestartet.
+
+**Grenzen.** Der native Starter in den Programmen wird nur mit einer neuen SelfX-Version erneuert. Wer `%ProgramFiles%\dotnet` ändern kann, ist schon
+Administrator. Ein Nutzer, der den Dienst ohne Pause beschäftigt, kann den Neustart bis zum nächsten Neustart des Geräts verzögern.
 
 ### Job-Objekt je Lauf
 

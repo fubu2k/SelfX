@@ -117,7 +117,9 @@ sie in das Skriptlog. Andere `SELFX_*`-Variablen aus der Umgebung des Dienstes e
   Client-Prozesses, wie Windows ihn meldet; Verbindungen, deren Besitzer sich nicht lesen lässt, teilen sich eine
   Grenze von 8. `Test-ServicePipe.ps1` prüft diese Grenzen mit dem echten Code des Dienstes.
 - Programme: `SelfXService.exe` und `SelfX.exe` sind .NET-10-Programme, die einmal auf einem Build-Rechner gebaut
-  werden (Ordner `Bin`). Die Installation prüft sie gegen das SHA256-Manifest, bevor sie etwas ändert; freigegeben
+  werden (Ordner `Bin`). Sie bringen keine .NET-Laufzeit mit: Sie nutzen die .NET 10 Runtime (x64, 10.0.16 oder ein neuerer 10.0-Patch) des
+  Geräts, die Microsoft Update oder WSUS aktuell hält ([Installation](../docs/de/Installation.md#33-net-10-runtime-als-eigene-win32-app)). Die
+  Installation prüft die Programme gegen das SHA256-Manifest, bevor sie etwas ändert; freigegeben
   werden sie mit AppLocker-Hash-Regeln. Auf dem Gerät wird nichts kompiliert. Siehe
   [Installation](../docs/de/Installation.md#schritt-2-paket-erstellen).
 - Text aus Anfragen wird vor dem Protokollieren bereinigt (Steuerzeichen und Zeilentrenner werden zu `?`, langer

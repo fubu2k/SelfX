@@ -34,7 +34,7 @@ Die aktuelle Version von SelfX Service, ihr Quellcode und ihre Releases stammen 
 
 ## Fremdkomponenten im Paket
 
-Das Paket liefert keine fremde DLL mit. Fremder Code steckt nur in den beiden eigenständigen Single-File-Programmen
+Das Paket liefert keine fremde DLL mit. Fremder Code steckt nur in den beiden Single-File-Programmen
 `SelfXService.exe` und `SelfX.exe`. Die Bibliotheken in `App\Audio`, `App\Disturb`, `App\Native` und `App\Search` sowie
 `SelfXSessionStarter.dll` werden aus den Quellen dieses Repositorys gebaut. Die Windows-SDK-Projektion
 (`Microsoft.Windows.SDK.NET.dll`, `WinRT.Runtime.dll`) gehört nicht mehr zu SelfX.
@@ -46,19 +46,22 @@ keinen Lizenzausdruck oder eine andere Lizenz als MIT hat. Den Text der Microsof
 
 | Komponente | Version | Lizenz (Beleg) | Enthalten in | Lizenztext in `App\Licenses` |
 |---|---|---|---|---|
-| .NET-Laufzeit (`Microsoft.NETCore.App.Runtime.win-x64`) | 10.0.16 | Quellen: MIT, Copyright (c) .NET Foundation and Contributors (`LICENSE.TXT` des Pakets). In einem Single-File-Programm für Windows: Microsoft .NET Library License (siehe unten) | `SelfXService.exe`, `SelfX.exe` | `dotnet-runtime.LICENSE.TXT`, `dotnet-runtime.THIRD-PARTY-NOTICES.TXT`, `dotnet-library.LICENSE.txt` |
-| Single-File-Host (`Microsoft.NETCore.App.Host.win-x64`, Teil der .NET-Laufzeit, aus dem .NET SDK) | 10.0.16 | Microsoft .NET Library License, wie die Laufzeit in einem Single-File-Programm | `SelfXService.exe`, `SelfX.exe` | `dotnet-library.LICENSE.txt` |
+| Nativer Starter von .NET (`Microsoft.NETCore.App.Host.win-x64`, Teil der .NET-Laufzeit, aus dem .NET SDK) | 10.0.16 | Quellen: MIT, Copyright (c) .NET Foundation and Contributors (`LICENSE.TXT` des Pakets). In einem Programm für Windows: Microsoft .NET Library License (siehe unten) | `SelfXService.exe`, `SelfX.exe` | `dotnet-runtime.LICENSE.TXT`, `dotnet-runtime.THIRD-PARTY-NOTICES.TXT`, `dotnet-library.LICENSE.txt` |
 | `System.ServiceProcess.ServiceController` | 10.0.15 | MIT (SPDX-Ausdruck im nuspec des von nuget.org signierten Pakets) | `SelfXService.exe` | `System.ServiceProcess.ServiceController.LICENSE.txt` |
 | `System.Diagnostics.EventLog` (mit `System.Diagnostics.EventLog.Messages`) | 10.0.15 | MIT (SPDX-Ausdruck im nuspec des von nuget.org signierten Pakets) | `SelfXService.exe` | `System.Diagnostics.EventLog.LICENSE.txt` |
 
-**Die .NET-Laufzeit in den Programmen.** Die Quellen von .NET stehen unter der MIT-Lizenz. Microsoft lizenziert die
-.NET-Laufzeit in einem Programm, das für Windows als einzelne Datei veröffentlicht wird, unter der Microsoft .NET Library License
-([Lizenzinformationen von .NET für Windows](https://github.com/dotnet/core/blob/main/license-information-windows.md)).
-`SelfXService.exe` und `SelfX.exe` sind solche Programme. Der Text ist die Lizenz, die mit dem .NET SDK für Windows kommt, und wird
+**Der native Starter in den Programmen.** Die Quellen von .NET stehen unter der MIT-Lizenz. Microsoft zählt den nativen Starter zur
+.NET-Laufzeit und lizenziert ihn in einem Programm für Windows unter der Microsoft .NET Library License
+([Lizenzinformationen von .NET](https://github.com/dotnet/core/blob/main/license-information.md),
+[für Windows](https://github.com/dotnet/core/blob/main/license-information-windows.md)).
+`SelfXService.exe` und `SelfX.exe` enthalten ihn. Der Text ist die Lizenz, die mit dem .NET SDK für Windows kommt, und wird
 als `App\Licenses\dotnet-library.LICENSE.txt` installiert. Diese Teile bleiben unter den Bedingungen von Microsoft; die MIT-Lizenz
-von SelfX gilt nur für den Code dieses Repositorys. Die Bedingungen erlauben, die Laufzeit als Teil eines Programms
+von SelfX gilt nur für den Code dieses Repositorys. Die Bedingungen erlauben, die Teile in einem Programm
 weiterzugeben, und knüpfen daran Auflagen, zum Beispiel zu den Weitergabebedingungen und zu den Marken von Microsoft. Wer SelfX
 weitergibt, gibt diese Teile unter diesen Bedingungen weiter.
+
+**Nötig, nicht enthalten: die .NET 10 Runtime von Microsoft** (`Microsoft.NETCore.App`, x64, 10.0.16 oder ein neuerer 10.0-Patch). Sie wird getrennt auf
+dem Gerät installiert; für sie gelten die Bedingungen von Microsoft. SelfX liefert sie nicht mit, lädt sie nicht herunter und installiert sie nicht.
 
 Nur für den Build verwendet, nicht ausgeliefert:
 
@@ -72,7 +75,7 @@ In `App\Licenses` liegen außerdem [LICENSE.md](LICENSE.md), [THIRD-PARTY-NOTICE
 
 SelfX Service enthält Teile anderer Hersteller. Wer SelfX Service herunterlädt, installiert, nutzt oder weitergibt,
 erkennt für diese Teile die Lizenzen an, die in dieser Datei genannt sind, zusätzlich zur MIT-Lizenz von SelfX. Dazu
-gehört die Microsoft .NET Library License für die .NET-Laufzeit in `SelfXService.exe` und `SelfX.exe`. Lies die
+gehört die Microsoft .NET Library License für den nativen Starter von .NET in `SelfXService.exe` und `SelfX.exe`. Lies die
 Lizenztexte vorher. Sie liegen in diesem Repository ([LICENSE.md](LICENSE.md), [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)) und
 auf jedem Gerät in `%ProgramFiles%\SelfXService\App\Licenses`. Wenn du mit einer Lizenz nicht einverstanden bist, nutze
 SelfX Service nicht.
