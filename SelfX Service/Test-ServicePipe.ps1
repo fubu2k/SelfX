@@ -35,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.44
+    Version : 3.1.45
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -290,6 +290,7 @@
     3.1.44   2026-12-09  fubu2k               Review of the .NET runtime: rights of the running runtime (R43, event 4021), Delete on a folder above, a version
                                               folder that is gone, record removed after exit code 2, lock file of the helper, DOTNET_ROLL_FORWARD*,
                                               13 codes of the checks before a start
+    3.1.45   2026-12-09  fubu2k               T7: a log line and a read of the status cache check the data folder again just before; only the way to unsafe
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -7015,6 +7016,30 @@ try {
 	$null = & $icaclsExe (Join-Path $dataRoot 'Logs') /remove:g '*S-1-5-32-545' 2>&1
 	[void]$verifyMethod.Invoke($dataService, @())
 	Assert-True ($dataSafeField.GetValue($dataService) -eq $true) 'Data folder rights: after the right was removed the state is safe again without a restart'
+	# T7: a log line and a read of the status cache check the folder again just before: a right given since the last check stops them at
+	# once, not at the next minute check. Only the way to unsafe is taken there; the way back stays with VerifyDataFolder.
+	$t7Write = [SelfX.SelfXService].GetMethod('WriteLogEntry', $instanceFlags)
+	$t7Cache = [SelfX.SelfXService].GetMethod('ReadFreshHealthCache', $instanceFlags)
+	$t7Log = Join-Path $dataRoot 'Logs\SelfXService.log'
+	$t7CacheFile = [string][SelfX.SelfXService].GetField('cacheFile', $instanceFlags).GetValue($dataService)
+	[IO.File]::WriteAllText($t7CacheFile, '[]')
+	function Get-T7Log { if (Test-Path -LiteralPath $t7Log) { return [IO.File]::ReadAllText($t7Log) }; return '' }
+	[void]$t7Write.Invoke($dataService, [object[]]@('SelfXService.log', 'T7 line while safe'))
+	Assert-True ((Get-T7Log).Contains('T7 line while safe')) 'T7: a protected data folder gets the log line'
+	Assert-True ($null -ne $t7Cache.Invoke($dataService, [object[]]@([TimeSpan]::FromMinutes(5)))) 'T7: a protected data folder gives the fresh status cache'
+	$null = & $icaclsExe (Join-Path $dataRoot 'Logs') /grant '*S-1-5-32-545:(W)' 2>&1
+	[void]$t7Write.Invoke($dataService, [object[]]@('SelfXService.log', 'T7 line after the right'))
+	Assert-True (-not (Get-T7Log).Contains('T7 line after the right') -and $dataSafeField.GetValue($dataService) -eq $false) 'T7: a right given after the last check stops the next log line at once and makes the state unsafe'
+	$null = & $icaclsExe (Join-Path $dataRoot 'Logs') /remove:g '*S-1-5-32-545' 2>&1
+	[void]$t7Write.Invoke($dataService, [object[]]@('SelfXService.log', 'T7 line before the next check'))
+	Assert-True (-not (Get-T7Log).Contains('T7 line before the next check') -and $dataSafeField.GetValue($dataService) -eq $false) 'T7: a log line never turns the state safe again; that is left to the next check'
+	[void]$verifyMethod.Invoke($dataService, @())
+	Assert-True ($dataSafeField.GetValue($dataService) -eq $true) 'T7: the next check makes the repaired folder safe again'
+	$null = & $icaclsExe (Join-Path $dataRoot 'Cache') /grant '*S-1-5-32-545:(W)' 2>&1
+	Assert-True ($null -eq $t7Cache.Invoke($dataService, [object[]]@([TimeSpan]::FromMinutes(5))) -and $dataSafeField.GetValue($dataService) -eq $false) 'T7: a right given after the last check stops the read of the status cache at once'
+	$null = & $icaclsExe (Join-Path $dataRoot 'Cache') /remove:g '*S-1-5-32-545' 2>&1
+	[void]$verifyMethod.Invoke($dataService, @())
+	Assert-True ($dataSafeField.GetValue($dataService) -eq $true) 'T7: safe again after the right on Cache was removed'
 } finally { Remove-Item -LiteralPath $dataRoot -Recurse -Force -ErrorAction SilentlyContinue }
 $logScriptText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\SelfXLog.ps1'))
 $serviceMask = [regex]::Match((Get-SelfXServiceSourceText), 'const int DataFolderChangeRights = (0x[0-9A-F]+);').Groups[1].Value

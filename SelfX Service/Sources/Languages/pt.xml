@@ -67,6 +67,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
+	  3.1.11   2026-12-09  fubu2k               Health_FixBlocked_Cooldown: the time is passed with the date; words that fit a date
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -100,7 +101,7 @@
 		<Health_FreeSpace_TeamsSkipped>O Teams estava aberto, por isso a cache foi mantida. Feche o Teams e execute Libertar espaço novamente para ganhar mais espaço.</Health_FreeSpace_TeamsSkipped>
 		<Health_FixBlocked_IndexBusy>A pesquisa está a criar o seu índice neste momento. Vou verificar novamente mais tarde.</Health_FixBlocked_IndexBusy>
 		<Health_FixBlocked_OnBattery>Ligue o dispositivo à corrente. A reconstrução demora algum tempo e precisa de alimentação.</Health_FixBlocked_OnBattery>
-		<Health_FixBlocked_Cooldown>Reconstruí a pesquisa há muito pouco tempo. Aguarde até às {0}.</Health_FixBlocked_Cooldown>
+		<Health_FixBlocked_Cooldown>Reconstruí a pesquisa há muito pouco tempo. Aguarde até {0}.</Health_FixBlocked_Cooldown>
 		<Health_FixBlocked_LowDisk>Há muito pouco espaço livre na unidade. Liberte primeiro algum espaço.</Health_FixBlocked_LowDisk>
 		<Health_FixBlocked_Unavailable>Esta reparação não está disponível no seu dispositivo neste momento.</Health_FixBlocked_Unavailable>
 		<Health_SearchIndex_Button>Reconstruir a pesquisa</Health_SearchIndex_Button>

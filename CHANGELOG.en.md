@@ -99,6 +99,12 @@ workflow checks that tag and `Version.txt` match.
 - Changed behaviour: when the device status cannot be read (the service does not answer), the window shows only "The SelfX service is not
   running" and no longer the technical error text of .NET below it. The error text goes to the user log, for the status read every minute
   once per text. Tested with `Test-HealthStatus.ps1`; seen on a device before the change.
+- *Your device is running slow* named more freed space than the drive gained. A file in `TEMP` that a running program holds open is deleted, but
+  Windows frees its space only when the program closes it. Such a file is no longer counted. Tested with `Test-Scripts.ps1`; the cause was
+  measured on a device (400 MB counted, nothing freed until the program closed the file).
+- The time of the saved system information and the end of the pause after a rebuild of the search now always name the date. Before, Spanish,
+  Italian, Portuguese, French and Turkish read wrongly, because their words fit either only a time or only a date. Times follow the
+  regional format of Windows, as before. Tested with `Test-HealthStatus.ps1` and `Test-LanguageFiles.ps1`.
 
 ### Print queue
 
@@ -197,6 +203,9 @@ workflow checks that tag and `Version.txt` match.
 - The service checks these rights at its start, every minute and before every action or check (before: at the start and once a day).
   A right given later stops the logs within a minute, and after the repair the service writes again without a restart. Tested with
   `Test-ServicePipe.ps1`; not tried on a device. On a device with the former check, a right given while the service ran was not noticed.
+- In addition, every log line and every read of the saved status checks the data folder just before. A right given between two checks stops
+  them at once, not up to a minute later (event 4004). On a device, a status read from memory and one line in `SelfXService.Requests.log`
+  were still possible in that minute. Tested with `Test-ServicePipe.ps1`; not tried on a device after the change.
 
 ## 3.1.2 (2026-12-07)
 

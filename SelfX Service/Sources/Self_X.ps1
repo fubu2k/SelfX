@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.43
+    Version : 3.1.44
 
     History:
     Version  Date        Author               Change
@@ -349,6 +349,8 @@
                                               off or uses another spool folder; as a repair of a company it has the texts of the action and is never part of "Fix all problems"
     3.1.43   2026-12-09  fubu2k               Device status: when the status cannot be read (the service does not answer), the banner shows only the fixed
                                               text; the cleaned error text goes to the user log only (it was a technical .NET message)
+    3.1.44   2026-12-09  fubu2k               The time of the saved system information and the end of the pause of the search rebuild always with the date
+                                              (Format-SelfXTime -WithDate): the texts of several languages fit only a date
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -5214,12 +5216,13 @@ $Health_Timer.Add_Tick({
 		}
 })
 
-# Formats a time in the time zone of the user: only the time for today, else date and time.
+# Formats a time in the time zone of the user: only the time for today, else date and time (regional format of Windows). WithDate: always
+# date and time, for texts whose words fit only a date ("Información del {0}", "fino al {0}").
 Function Format-SelfXTime
 	{
-		param([datetime]$Time)
+		param([datetime]$Time, [switch]$WithDate)
 		$Time = ConvertTo-SelfXUserTime $Time
-		If($Time.Date -eq [datetime]::Now.Date) { return $Time.ToString('t') }
+		If(-not $WithDate -and ($Time.Date -eq [datetime]::Now.Date)) { return $Time.ToString('t') }
 		return $Time.ToString('g')
 	}
 
@@ -5435,7 +5438,7 @@ Function Update-SelfXStatusView
 					$Blocked_Until = ''
 					If($Blocked -ceq 'Cooldown' -and "$($_.FixBlockedUntil)" -cmatch '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$')
 						{
-							$Blocked_Until = Format-SelfXTime ([datetime]::ParseExact("$($_.FixBlockedUntil)", "yyyy-MM-dd'T'HH:mm:ss'Z'", [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]'AssumeUniversal,AdjustToUniversal'))
+							$Blocked_Until = Format-SelfXTime -WithDate ([datetime]::ParseExact("$($_.FixBlockedUntil)", "yyyy-MM-dd'T'HH:mm:ss'Z'", [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]'AssumeUniversal,AdjustToUniversal'))
 						}
 					$Blocked_Text = Get-SelfXString "Health_FixBlocked_$Blocked" $Blocked_Until
 					# Shown next to a lock: "Not possible right now: <reason>".
@@ -5866,7 +5869,7 @@ Function Set-SysInfoBusy
 		$SysInfo_Spinner.Visibility = $(If($Busy) { 'Visible' } Else { 'Collapsed' })
 		$SysInfo_Refresh.IsEnabled = -not $Busy
 		$Chain_Recheck.IsEnabled = -not $Busy
-		If($Busy -and $Global:SysInfo_CachedAt) { $SysInfo_Status.Text = Get-SelfXString 'SystemInfo_Cached_Text' (Format-SelfXTime $Global:SysInfo_CachedAt) }
+		If($Busy -and $Global:SysInfo_CachedAt) { $SysInfo_Status.Text = Get-SelfXString 'SystemInfo_Cached_Text' (Format-SelfXTime -WithDate $Global:SysInfo_CachedAt) }
 		ElseIf($Busy) { $SysInfo_Status.Text = Get-SelfXString 'SystemInfo_Loading_Text' }
 		Else { $SysInfo_Status.Text = Get-SelfXString 'SystemInfo_Hint_Text' }
 	}

@@ -319,11 +319,11 @@ namespace SelfX
 
         /// <summary>
         /// The text of the status cache when it was written at most maxAge ago (and not in the future), null otherwise: the data folder
-        /// must have passed the safety check of the start, and the size limit of STATUS applies.
+        /// must pass its safety check again just before the read (T7), and the size limit of STATUS applies.
         /// </summary>
         string ReadFreshHealthCache(TimeSpan maxAge)
         {
-            if (!dataFolderSafe) return null;
+            if (!DataFolderStillSafe()) return null;
             for (int attempt = 0; attempt < 3; attempt++)
             {
                 try

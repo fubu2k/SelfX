@@ -118,7 +118,7 @@ Notes:
     Name    : SelfXService.cs
     Package : SelfX Service
     Context : System (LOCAL SYSTEM service; current user in /console mode)
-    Version : 3.1.8
+    Version : 3.1.9
 
     History:
     Version  Date        Author               Change
@@ -437,6 +437,9 @@ Notes:
                                               machine or the service is set; every exception of the check is caught; the folders above the runtime count
                                               also with Delete and GENERIC_ALL
     3.1.8    2026-12-09  fubu2k               Comments: a file that another program holds is R40 (not R38) in the parts FileCheck, Trust and Log
+    3.1.9    2026-12-09  fubu2k               T7: every log line and every read of the status cache checks the data folder again just before (DataFolderStillSafe):
+                                              a right given since the last check stops the write or read at once (event 4004) instead of up to a minute later;
+                                              only the change to unsafe is taken there. No change of the pipe or of a request
 */
 
 using System;
@@ -853,7 +856,8 @@ namespace SelfX
         readonly ManualResetEvent stopEvent = new ManualResetEvent(false);
         volatile bool stopping;
         // Defense in depth: ProgramData\SelfXService is checked when the service starts, every minute in the background loop and
-        // before every run (VerifyDataFolder). While it is not safe (link, an owner other than SYSTEM, administrators, TrustedInstaller
+        // before every run (VerifyDataFolder), and again just before every log line and every read of the status cache (DataFolderStillSafe,
+        // T7: only the change to unsafe). While it is not safe (link, an owner other than SYSTEM, administrators, TrustedInstaller
         // or the service account, or a right of another account to change it) nothing is written there and no status cache is read or
         // produced. dataFolderLock keeps two checks from reporting the same change twice.
         volatile bool dataFolderSafe = true;

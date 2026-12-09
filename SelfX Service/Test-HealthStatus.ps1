@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.22
+    Version: 3.1.23
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -87,6 +87,7 @@
     3.1.20   2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
     3.1.21   2026-12-09  fubu2k               A waiting request survives a short restart of the service (mock with RequestSent)
     3.1.22   2026-12-09  fubu2k               Window: the banner of a status that cannot be read shows no error text; a failed cached read is logged once per text
+    3.1.23   2026-12-09  fubu2k               Window: Format-SelfXTime -WithDate for the saved system information and the end of the pause of the search rebuild
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -697,6 +698,20 @@ try {
         }
         Assert-Equal ($windowText.Contains('$Health_Full_Timer.Interval = [TimeSpan]::FromMilliseconds($Global:SelfX_HealthRetryDelayMs)')) $true 'B54 review: the timer of the full check uses the delay'
         Assert-Equal ($windowText.Contains('$Health_Full_Timer.Stop()')) $true 'B54 review: closing the window stops the timer of the full check'
+        # Times in texts: only the time for today, date and time otherwise; with -WithDate always date and time (texts whose words fit only a
+        # date: the saved system information, the end of the pause of the search rebuild).
+        $timeNode = $windowAst.Find({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Format-SelfXTime' }, $true)
+        Assert-Equal ($null -ne $timeNode) $true 'Times: Self_X.ps1 defines Format-SelfXTime'
+        if ($timeNode) {
+            . ([scriptblock]::Create($timeNode.Extent.Text))
+            $nowUtc = [datetime]::UtcNow
+            $local = ConvertTo-SelfXUserTime $nowUtc
+            Assert-Equal (Format-SelfXTime $nowUtc) $local.ToString('t') 'Times: today only the time'
+            Assert-Equal (Format-SelfXTime -WithDate $nowUtc) $local.ToString('g') 'Times: with -WithDate also today date and time'
+            Assert-Equal (Format-SelfXTime $nowUtc.AddDays(3)) (ConvertTo-SelfXUserTime $nowUtc.AddDays(3)).ToString('g') 'Times: another day date and time'
+        }
+        Assert-Equal ($windowText.Contains("Get-SelfXString 'SystemInfo_Cached_Text' (Format-SelfXTime -WithDate `$Global:SysInfo_CachedAt)")) $true 'Times: the saved system information names the date'
+        Assert-Equal ($windowText -match '\$Blocked_Until = Format-SelfXTime -WithDate \(') $true 'Times: the end of the pause of the search rebuild names the date'
     }
     [xml]$remConfig = [IO.File]::ReadAllText("$sources\Health_Config.xml")
     $repair = $remConfig.CreateElement('Remediation')

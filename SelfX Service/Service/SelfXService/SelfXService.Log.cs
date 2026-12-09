@@ -310,6 +310,18 @@ namespace SelfX
             return true;
         }
 
+        /// <summary>
+        /// T7: the folder checked again just before it is used (a log line, the status cache), so a right that a user got since the last
+        /// check (at most a minute ago) is found before the write or read, not after. Only the change to unsafe is taken here; the way
+        /// back to safe stays with the check of the background loop and of a run, so a line or a read never turns the state safe.
+        /// </summary>
+        bool DataFolderStillSafe()
+        {
+            if (!dataFolderSafe) return false;
+            VerifyDataFolder();
+            return dataFolderSafe;
+        }
+
         void VerifyDataFolder()
         {
             lock (dataFolderLock)
@@ -748,7 +760,7 @@ namespace SelfX
         /// </summary>
         void WriteLogEntry(string fileName, string message)
         {
-            if (!dataFolderSafe) return;
+            if (!DataFolderStillSafe()) return;
             try
             {
                 lock (logLock)
