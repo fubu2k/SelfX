@@ -11,7 +11,7 @@
       SelfX-Service-<version>.Detection.ps1      its detection script (with the digests)
       SelfX-Service-<version>-payload.zip        programs, code and default configuration of the package plus the package tools
       SelfX-Service-<version>.sbom.cdx.json      bill of materials
-      SelfX-Service-<version>-policy.zip         administrative templates (SelfX.admx, en-US\SelfX.adml, de-DE\SelfX.adml) for group policy and Intune,
+      SelfX-Service-<version>-admx.zip           administrative templates (SelfX.admx, en-US\SelfX.adml, de-DE\SelfX.adml) for group policy and Intune,
                                                  with LICENSE.md
       SHA256SUMS.txt                             SHA-256 of all other files
 
@@ -33,7 +33,7 @@
     Name    : SelfXRelease.Common.ps1
     Package : tools
     Context : Build machine / CI (any user; not installed, not shipped)
-    Version : 3.1.7
+    Version : 3.1.8
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -51,6 +51,7 @@
     3.1.6    2026-12-05  fubu2k               The release file with the administrative templates also holds LICENSE.md of the repository root
                                               ($script:SelfXPolicyArchiveRootFiles); a missing LICENSE.md stops the build, the check reports it
     3.1.7    2026-12-09  fubu2k               The notes start with what the device needs: the .NET 10 runtime (minimum version) and PowerShell 7
+    3.1.8    2026-12-09  fubu2k               The release file with the administrative templates is SelfX-Service-<version>-admx.zip (was -policy.zip)
 #>
 
 # A release version: <major>.<minor>.<patch> (the release workflow checks the tag against Version.txt with the same rule).
@@ -109,7 +110,7 @@ function Get-SelfXReleaseFileNames {
         Detection = "SelfX-Service-$Version.Detection.ps1"
         Payload   = "SelfX-Service-$Version-payload.zip"
         Sbom      = "SelfX-Service-$Version.sbom.cdx.json"
-        Policy    = "SelfX-Service-$Version-policy.zip"
+        Policy    = "SelfX-Service-$Version-admx.zip"
         Checksums = 'SHA256SUMS.txt'
     }
 }
