@@ -48,8 +48,8 @@ keinen Lizenzausdruck oder eine andere Lizenz als MIT hat. Den Text der Microsof
 |---|---|---|---|---|
 | .NET-Laufzeit (`Microsoft.NETCore.App.Runtime.win-x64`) | 10.0.16 | Quellen: MIT, Copyright (c) .NET Foundation and Contributors (`LICENSE.TXT` des Pakets). In einem Single-File-Programm für Windows: Microsoft .NET Library License (siehe unten) | `SelfXService.exe`, `SelfX.exe` | `dotnet-runtime.LICENSE.TXT`, `dotnet-runtime.THIRD-PARTY-NOTICES.TXT`, `dotnet-library.LICENSE.txt` |
 | Single-File-Host (`Microsoft.NETCore.App.Host.win-x64`, Teil der .NET-Laufzeit, aus dem .NET SDK) | 10.0.16 | Microsoft .NET Library License, wie die Laufzeit in einem Single-File-Programm | `SelfXService.exe`, `SelfX.exe` | `dotnet-library.LICENSE.txt` |
-| `System.ServiceProcess.ServiceController` | 10.0.16 | MIT (SPDX-Ausdruck im nuspec des von nuget.org signierten Pakets) | `SelfXService.exe` | `System.ServiceProcess.ServiceController.LICENSE.txt` |
-| `System.Diagnostics.EventLog` (mit `System.Diagnostics.EventLog.Messages`) | 10.0.16 | MIT (SPDX-Ausdruck im nuspec des von nuget.org signierten Pakets) | `SelfXService.exe` | `System.Diagnostics.EventLog.LICENSE.txt` |
+| `System.ServiceProcess.ServiceController` | 10.0.15 | MIT (SPDX-Ausdruck im nuspec des von nuget.org signierten Pakets) | `SelfXService.exe` | `System.ServiceProcess.ServiceController.LICENSE.txt` |
+| `System.Diagnostics.EventLog` (mit `System.Diagnostics.EventLog.Messages`) | 10.0.15 | MIT (SPDX-Ausdruck im nuspec des von nuget.org signierten Pakets) | `SelfXService.exe` | `System.Diagnostics.EventLog.LICENSE.txt` |
 
 **Die .NET-Laufzeit in den Programmen.** Die Quellen von .NET stehen unter der MIT-Lizenz. Microsoft lizenziert die
 .NET-Laufzeit in einem Programm, das für Windows als einzelne Datei veröffentlicht wird, unter der Microsoft .NET Library License

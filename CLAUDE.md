@@ -396,6 +396,7 @@ A new health check or remediation: the same, with `Health_Config.xml` instead of
   "Build with .NET 10" must pass.
 - The workflows install one exact .NET SDK (`dotnet-version` in `service-ci.yml`, twice, and in `release.yml`). A new .NET patch version comes in one
   pull request: this version, the packages in the `.csproj`, `packages.lock.json` and the versions in `NOTICE.en.md` and `NOTICE.md`.
+  `System.ServiceProcess.ServiceController` must not be newer than the copy in the PowerShell 7 of the CI runner, otherwise the tests cannot load the built service.
 - Never add a package source, fallback folder, credentials or trusted author to `NuGet.config`, never set
   `signatureValidationMode` to anything but `require` and never name a package source in the build script or a
   project file. The build stops on environment variables that bypass `NuGet.config` (`Get-SelfXUnsafeBuildVariable`);
