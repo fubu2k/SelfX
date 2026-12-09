@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     Read-only Intune/SCCM detection for ProgramFiles\SelfXService. Requires App\SelfXService.exe, App\SelfX.exe,
-    Config\Tool_Config.xml, a registered SelfXService, an exact match of the code version 3.1.2 and the two file lists of the
+    Config\Tool_Config.xml, a registered SelfXService, an exact match of the code version 3.1.3 and the two file lists of the
     package. The code version is ToolVersion in App\SelfX.Code.json (the version is a property of the code;
     Tool_Config.xml is not read for it). App\SelfX.Code.json and Config\SelfX.Config.json must have the digests that
     tools\New-SelfXIntuneWin.ps1 writes into $ExpectedCodeHash and $ExpectedConfigHash of the Detection.ps1 it creates
@@ -39,7 +39,7 @@
     Name    : Detection.ps1
     Package : SelfX Service
     Context : Detection
-    Version : 3.1.2
+    Version : 3.1.3
     License : MIT License, Copyright (c) 2026 fubu2k (see LICENSE.md and NOTICE.en.md of the release; source and releases:
               https://github.com/fubu2k/SelfX). This file is also handed out on its own (upload to Intune), so it names its licence here.
 
@@ -75,9 +75,10 @@
     3.1.2    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
     3.1.2    2026-12-09  fubu2k               Not detected without the .NET 10 runtime that the programs need (Test-SelfXDetectionRuntime)
     3.1.2    2026-12-09  fubu2k               Comment: the order of a .NET update with its source
+    3.1.3    2026-12-09  fubu2k               Detect version 3.1.3
 #>
 
-$ExpectedVersion = '3.1.2'
+$ExpectedVersion = '3.1.3'
 # Digests of the two file lists of the package. tools\New-SelfXIntuneWin.ps1 replaces the placeholders in the Detection.ps1 it
 # writes to the build folder; the repository copy keeps them (version check only).
 $ExpectedCodeHash = '__SELFX_CODE_HASH__'

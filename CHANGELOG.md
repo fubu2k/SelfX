@@ -9,7 +9,7 @@ Die Version ist die eine Zeile von `SelfX Service\Version.txt`. `Detection.ps1` 
 sonst erkennt Intune das Update nicht (das Paketieren prüft das). Ein Release bekommt das Tag `v<Version>`; der
 Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
-## 3.1.3 (unveröffentlicht)
+## 3.1.3 (09.12.2026)
 
 ### Vor dem Update
 

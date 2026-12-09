@@ -511,7 +511,7 @@ Rules for tests:
   the former name: code touches there only what `Test-SelfXFormerProgram` and `Test-SelfXPrivateData` prove. `LICENSE.md` stays untouched, `NOTICE*` keeps the
   names of the origin. The old default name (until 3.1.0) appears only in the changelogs and in the cleanup
   constant of `Install.ps1` and `Uninstall.ps1` (`Test-ProductName.ps1` checks that).
-- **Changelog:** new entries go into the section of the next version in both changelog files (3.1.2 is
+- **Changelog:** new entries go into the section of the next version in both changelog files (3.1.3 is
   released; the first change after it opens `<next version> (unreleased)` at the top of both files, German `(unveröffentlicht)`), sorted into its topics: what
   changed, changed behaviour, and what was not tried on a device, in plain language. Facts only; no file versions
   (they are in the file headers).

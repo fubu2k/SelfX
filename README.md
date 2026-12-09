@@ -43,13 +43,14 @@ More pictures are in the [user manual](docs/User-Manual.md) and in the [package 
 
 **For users**
 
-- **Guided help:** more than 60 solutions in plain language, with search. Before anything runs, SelfX says what happens, what
+- **Guided help:** more than 70 solutions in plain language, with search. Before anything runs, SelfX says what happens, what
   stays and what can be lost. Nothing runs without *Yes*.
 - **Device status:** background checks (updates, disk space, Defender, BitLocker, company apps and more) with a
   **Fix** button where a repair exists.
 - **System information:** what the support asks for, in one place, ready to copy or export.
-- **Help when it did not work:** send the device logs, open a ticket by e-mail or ask Copilot Chat. The user sees
-  every e-mail and sends it; SelfX sends nothing by itself.
+- **Help when it did not work:** send the device logs, open a ticket by e-mail, ask Copilot Chat or, if the company
+  set one up, open its support agent in Microsoft 365 Copilot. The user sees every e-mail and sends it; SelfX sends
+  nothing by itself.
 - **Status icon** next to the clock, 24 languages, light and dark appearance, keyboard and screen reader support.
 
 **For IT**

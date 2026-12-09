@@ -787,7 +787,7 @@ C:\Program Files\SelfXService\App\Native\SelfXNative.dll
   nutzen, AppLocker oder App Control schützen den Inhalt weiter. Ein lokaler Administrator kann beides ändern (siehe
   [Architektur](Architecture.md#die-grenze-lokaler-administrator)).
 
-**5. Signieren ist keine Zusage.** Die Dokumentation von Microsoft zu dieser Regel sagt nicht, dass signierte Dateien durchgelassen
+**4. Signieren ist keine Zusage.** Die Dokumentation von Microsoft zu dieser Regel sagt nicht, dass signierte Dateien durchgelassen
 werden. Ein signiertes Paket (Vertrauensmodus Signatur) kann deshalb trotzdem blockiert werden; es gibt keine Zusage, dass das
 Signieren den Block löst. Teste dein signiertes Paket im Überwachungsmodus. Laut Übersicht der ASR-Regeln beachtet die Regel
 Indikatoren (IoC) für Dateien und Zertifikate; ein Indikator *Zulassen* für das Signaturzertifikat in Defender for Endpoint ist also
@@ -1017,7 +1017,7 @@ die Ablehnungen und Fehler von Anfragen (höchstens 20 Zeilen je Minute, der Res
 Fensters und die ganze Ausgabe jeder Aktion (Standardausgabe und Fehler, höchstens 20.000 Zeichen) unter
 `Output of run <Vorgangsnummer> of '<Skript>' for <SID>: <n> characters.`, eine eingerückte Zeile pro Ausgabezeile. Ein Nutzer kann
 höchstens 20 Aktionen als SYSTEM je Stunde starten (dann `BUSY`, Grundcode R39), jedes Problem der Prüfungen vor einem Start (R21 bis
-R30, R32, R42) kommt höchstens einmal je Code und Stunde in `SelfXService.log`, und beide Grenzen gelten über einen Neustart hinweg
+R30, R32, R42, R43) kommt höchstens einmal je Code und Stunde in `SelfXService.log`, und beide Grenzen gelten über einen Neustart hinweg
 (`%ProgramData%\SelfXService\Cache\AuditLimits.json`), so dass kein Nutzer die Start- und Endzeilen von Aktionen in kurzer Zeit aus
 `SelfXService.log` hinausschieben kann (Details: [Architektur](Architecture.md#two-service-logs)). Eine Datei der Prüfung, die ein
 anderes Programm offen hält, ist R40, eine Zeile in `SelfXService.Requests.log`. Der
