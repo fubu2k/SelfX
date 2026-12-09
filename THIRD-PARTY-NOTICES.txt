@@ -8,12 +8,12 @@ Whoever downloads, installs, uses or passes on SelfX Service accepts the license
 parts, in addition to the MIT License of SelfX Service. This includes the Microsoft .NET Library License (text B
 below). Read the licenses first. If you do not agree with a license, do not use SelfX Service.
 
-The package ships no third-party DLL. Third-party code is embedded only in the two self-contained single-file
+The package ships no third-party DLL. Third-party code is embedded only in the two single-file
 programs SelfXService.exe and SelfX.exe. The license texts are also installed on every device in
 %ProgramFiles%\SelfXService\App\Licenses.
 
 
-1. .NET runtime (Microsoft.NETCore.App.Runtime.win-x64)
+1. Native starter of .NET (Microsoft.NETCore.App.Host.win-x64), a part of the .NET runtime
 
    Copyright (c) .NET Foundation and Contributors. The sources are licensed under the MIT License (text A below).
    The .NET runtime uses third-party code of its own. Its notices are shipped unchanged as
@@ -21,13 +21,17 @@ programs SelfXService.exe and SelfX.exe. The license texts are also installed on
    https://github.com/dotnet/runtime/blob/main/THIRD-PARTY-NOTICES.TXT
 
 
-2. .NET runtime inside the single-file programs for Windows
+2. The native starter inside the programs for Windows
 
-   Microsoft licenses the .NET runtime and its host inside a program that is published as a single file for Windows
+   Microsoft counts the native starter as a part of the .NET runtime and licenses it inside a program for Windows
    under the Microsoft .NET Library License (text B below), not under the MIT License. SelfXService.exe and SelfX.exe
-   are such programs. Source: https://github.com/dotnet/core/blob/main/license-information-windows.md
+   contain it. Sources: https://github.com/dotnet/core/blob/main/license-information.md and
+   https://github.com/dotnet/core/blob/main/license-information-windows.md
    These parts stay under Microsoft's terms. Whoever passes SelfX Service on passes these parts on under these terms.
    The text is the LICENSE.txt of the .NET SDK for Windows; it is shipped as App\Licenses\dotnet-library.LICENSE.txt.
+
+   The .NET 10 runtime itself is needed on the device but is not part of SelfX Service. It is installed separately;
+   Microsoft's terms apply to it.
 
 
 3. System.ServiceProcess.ServiceController and System.Diagnostics.EventLog (in SelfXService.exe)

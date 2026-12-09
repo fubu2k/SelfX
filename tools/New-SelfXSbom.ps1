@@ -9,7 +9,9 @@
       - the programs of "SelfX Service\Bin" with their SHA-256 (from SelfX.Binaries.json, checked against the files),
       - the NuGet packages that are pinned by the lock files in SelfX Service\Service\Projects
         (name, version, SHA-512 content hash),
-      - the .NET SDK version that built the programs (the .NET runtime is part of the self-contained programs).
+      - the .NET SDK version that built the programs and the native starter of .NET inside them.
+    The .NET runtime is not part of the programs: it is named as a prerequisite with its minimum version (metadata, property selfx:prerequisite),
+    never as a component.
 
     Run it after tools\Build-SelfXBinaries.ps1. The release workflow (.github\workflows\release.yml) runs both.
 
@@ -26,13 +28,14 @@
     Name    : New-SelfXSbom.ps1
     Package : tools
     Context : Build machine (not installed, no administrator rights needed)
-    Version : 1.0.0
+    Version : 1.1.0
     Exit code: 0 = written, an exception otherwise
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     1.0.0    2026-11-23  fubu2k               Initial version.
+    1.1.0    2026-12-09  fubu2k               The native starter of .NET as a component; the .NET runtime as a prerequisite (it is no longer inside the programs)
 #>
 
 [CmdletBinding()]
@@ -100,6 +103,18 @@ foreach ($lock in Get-ChildItem -LiteralPath (Join-Path $PackageFolder 'Service\
     }
 }
 
+# The native starter inside SelfXService.exe and SelfX.exe, and the runtime that the device must have (not shipped).
+$hostVersion = "$($manifest.HostVersion)"
+$minimumRuntime = "$($manifest.MinimumRuntime)"
+foreach ($value in $hostVersion, $minimumRuntime) { if ($value -cnotmatch '^10\.0\.\d+\z') { throw "Unexpected .NET version in the manifest: '$value'" } }
+$components.Add([ordered]@{
+    type      = 'library'
+    'bom-ref' = "pkg:nuget/Microsoft.NETCore.App.Host.win-x64@$hostVersion"
+    name      = 'Microsoft.NETCore.App.Host.win-x64'
+    version   = $hostVersion
+    purl      = "pkg:nuget/Microsoft.NETCore.App.Host.win-x64@$hostVersion"
+})
+
 $bom = [ordered]@{
     bomFormat    = 'CycloneDX'
     specVersion  = '1.5'
@@ -107,7 +122,7 @@ $bom = [ordered]@{
     version      = 1
     metadata     = [ordered]@{
         timestamp = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
-        tools     = @([ordered]@{ vendor = 'fubu2k'; name = 'New-SelfXSbom.ps1'; version = '1.0.0' },
+        tools     = @([ordered]@{ vendor = 'fubu2k'; name = 'New-SelfXSbom.ps1'; version = '1.1.0' },
                       [ordered]@{ vendor = 'Microsoft'; name = '.NET SDK'; version = "$($manifest.SdkVersion)" })
         component = [ordered]@{
             type      = 'application'
@@ -115,6 +130,7 @@ $bom = [ordered]@{
             name      = 'SelfX Service'
             version   = $version
         }
+        properties = @([ordered]@{ name = 'selfx:prerequisite'; value = "Microsoft .NET Runtime (Microsoft.NETCore.App, x64) 10.0.x, $minimumRuntime or newer; installed separately, not included" })
     }
     components   = $components.ToArray()
 }

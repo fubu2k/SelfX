@@ -37,7 +37,7 @@
     Name    : SelfXPackage.Common.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.9
+    Version : 3.1.10
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -94,6 +94,7 @@
                                               and rights of every entry) and Remove-SelfXTreeNoLink (a link is removed, never followed; \\?\ paths)
     3.1.8    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
     3.1.9    2026-12-08  fubu2k               F9: code file SelfX_Printer_ClearQueue.ps1 (print queue)
+    3.1.10   2026-12-09  fubu2k               Comment of the exit codes: a missing or too old .NET runtime is transient
 #>
 
 # R7: the programs of Bin and their sources (relative to the package folder, '/' as separator). A source is a file Service/<name>.cs or
@@ -342,7 +343,7 @@ function Test-SelfXListPlacement {
 # default type "Retry": 3 tries, 5 minutes apart); every other failure ends with 1 (Intune type "Failed"). Only the places that call
 # Register-SelfXTransientFailure are transient: a folder that cannot be renamed because a file in it is open or the access is refused (not
 # a missing folder, not a target that exists), a service that does not stop or does not disappear, files that stay in use at the
-# uninstallation. A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a service that sc.exe
+# uninstallation, a .NET runtime that is missing or too old (Assert-SelfXRuntime). A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a service that sc.exe
 # cannot delete, a way back that fails in the same run and everything not named here is permanent: the default is 1, never 1618. When the
 # continuation of an interrupted update stops at a folder or a service in use, the run ends with 1618 and the next try continues it. An
 # unhandled exception before the Try block ends through PowerShell with 1 (the same value as SelfXExitFailed).

@@ -12,12 +12,49 @@ workflow checks that tag and `Version.txt` match.
 
 ### Before you update
 
-1. **`Support_Teams` is gone.** SelfX opens no Teams chat any more. Remove the setting from your `Tool_Config.xml`. A value that is left
+1. **First the .NET 10 runtime, then SelfX.** The programs no longer bring a .NET runtime. The devices need the .NET 10 runtime (x64), 10.0.16 or
+   a newer 10.0 patch, machine-wide. Deploy it as its own Win32 app and as a dependency of SelfX ([Installation, 3.3](docs/Installation.md#33-net-10-runtime-as-its-own-win32-app)),
+   and switch on Microsoft Update or WSUS for it. Without it the update changes nothing (exit code 1618) and the installed version keeps
+   running. App Control and AppLocker with DLL rules must allow the Microsoft-signed files of the runtime.
+2. **`Support_Teams` is gone.** SelfX opens no Teams chat any more. Remove the setting from your `Tool_Config.xml`. A value that is left
    there is ignored, with one warning in the user log at each start.
-2. **Answer files of the package wizard:** delete the line `SupportTeams` when it has a value; the wizard stops at such a file. An empty
+3. **Answer files of the package wizard:** delete the line `SupportTeams` when it has a value; the wizard stops at such a file. An empty
    line is skipped.
-3. **Policy *Support in Teams*:** set it to *Not configured* before you replace the administrative templates (`SelfX.admx`,
+4. **Policy *Support in Teams*:** set it to *Not configured* before you replace the administrative templates (`SelfX.admx`,
    `SelfX.adml`). Otherwise the value stays in `HKLM\SOFTWARE\Policies\SelfX`. SelfX ignores it and names it in the log.
+
+### .NET runtime
+
+- `SelfXService.exe` and `SelfX.exe` use the .NET 10 runtime of the device. A security update of .NET comes through Microsoft Update or WSUS and needs no new
+  SelfX package. SelfX does not download or install the runtime. Only the native starter of .NET is still inside the programs; it is
+  renewed with a new SelfX version.
+- `Install.ps1` checks the runtime before it changes anything: version, default folder, rights (only SYSTEM, administrators and TrustedInstaller may
+  change it), no link, and a start of the checked program with it. Missing or too old: exit code 1618. Unsafe, in another folder or not
+  usable: exit code 1. `-ConfigOnly` makes the same check.
+- `Detection.ps1` reports SelfX as not installed while the runtime is missing, so Intune installs it again together with its dependency.
+- `Uninstall.ps1` also works without the runtime: the service, the registration and the program are removed, `%ProgramData%\SelfXService` stays with its rights
+  (exit code 0). It never removes the runtime.
+- The service names its runtime in `SelfXService.log`. When a newer 10.0 patch is installed, it restarts by itself as soon as nothing runs and nobody
+  waits, at most once per version and day. A window that waits for its turn tries again by itself.
+- Variables that influence a .NET program (`DOTNET_*`, `CORECLR_*`, `COMPlus_*`, `COREHOST_*`) reach neither the helper nor the scripts that the service starts.
+- `SelfX.exe` shows no message box when the runtime is missing; it ends at once.
+- The service checks the rights of the runtime it runs with at its start and every 5 minutes. While users may change it, it starts no action and no check
+  as SYSTEM (reason code R43, event 4021). A folder above the runtime that users may delete counts as unsafe too.
+- A machine variable `DOTNET_ROLL_FORWARD`, `DOTNET_ROLL_FORWARD_TO_PRERELEASE` or `DOTNET_ROLL_FORWARD_ON_NO_CANDIDATE_FX` with another value than
+  `LatestPatch` stops `Install.ps1` with exit code 1, and the service does not restart itself for a new patch while it is set. A start on a runtime that
+  the service does not accept writes event 4023.
+- When the restart for a new patch changes nothing (an installation holds the lock), the service is free again at once and tries later. When the
+  service does not start again after the restart, event 4022 is written. A lock file that a power loss left behind no longer blocks the restart.
+- `Uninstall.ps1` takes the lock of `Install.ps1`: while an installation or a restart of the service runs, it changes nothing and ends with 1618. Without
+  the runtime it removes a work folder of an interrupted update only when every entry in it is as the installation creates it; an entry in use ends
+  the run with 1618.
+- When `Install.ps1` stops for a missing runtime, the line also goes into `Install.log`, but only while `%ProgramData%\SelfXService` is protected.
+- The documentation installs PowerShell 7 with `USE_MU=1`, so Microsoft Update or WSUS updates it too. Devices with `USE_MU=0` need a new installation
+  for that.
+- Tested with `Test-DotNetRuntime.ps1`, `Test-ServicePipe.ps1` and, on a Windows Server runner of the CI, with the real service and the real `Install.ps1` of this build (only the copy of 3.1.2 reads the desktop of the server by its real name): the update from 3.1.2, the way back, a
+  newer patch (a copy of the runtime folder) and the uninstallation without the runtime. Not tried on a device: Windows 11 without .NET through Intune,
+  Autopilot, a real .NET update through Microsoft Update or WSUS, App Control and AppLocker, ARM64. The CI job also checks a runtime that users may
+  change (event 4021) and an uninstallation while the lock is held; not tried on a device: both of these, event 4022 and event 4023.
 
 ### Window
 

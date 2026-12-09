@@ -22,8 +22,8 @@
     is reproducible: entries in ordinal order of their names, a fixed time stamp, names with '/'. A link, a name outside the allowed
     characters or two entries with the same name stops the build (fail closed).
 
-    The release notes (New-SelfXReleaseNotes) are the section of the version in CHANGELOG.en.md plus the fixed block "Files and how to
-    verify". A changelog without that section is an error (Get-SelfXChangelogSection), so a release without notes cannot be created.
+    The release notes (New-SelfXReleaseNotes) are the fixed block "Needed on the device", the section of the version in CHANGELOG.en.md and the
+    fixed block "Files and how to verify". A changelog without that section is an error (Get-SelfXChangelogSection), so a release without notes cannot be created.
 
     The checksum file (New-SelfXChecksumFile, Get-SelfXChecksumProblems) has one line "<sha256 in lower case>  <file name>" per file in
     UTF-8 without BOM and LF; lines that start with '#' are comments. The check lists every difference: a changed, a missing or an
@@ -33,7 +33,7 @@
     Name    : SelfXRelease.Common.ps1
     Package : tools
     Context : Build machine / CI (any user; not installed, not shipped)
-    Version : 3.1.6
+    Version : 3.1.7
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -50,10 +50,13 @@
                                               the build stops and the check of an archive reports a missing one
     3.1.6    2026-12-05  fubu2k               The release file with the administrative templates also holds LICENSE.md of the repository root
                                               ($script:SelfXPolicyArchiveRootFiles); a missing LICENSE.md stops the build, the check reports it
+    3.1.7    2026-12-09  fubu2k               The notes start with what the device needs: the .NET 10 runtime (minimum version) and PowerShell 7
 #>
 
 # A release version: <major>.<minor>.<patch> (the release workflow checks the tag against Version.txt with the same rule).
 $script:SelfXReleaseVersionPattern = '^[0-9]+\.[0-9]+\.[0-9]+\z'
+# The oldest patch of the .NET 10 runtime that the programs accept (Test-DotNetRuntime.ps1 compares it with the build).
+$script:SelfXReleaseMinimumRuntime = '10.0.16'
 # A file name in the release folder.
 $script:SelfXReleaseNamePattern = '^[A-Za-z0-9][A-Za-z0-9._-]*\z'
 # A name in the payload archive: plain relative names with '/', never '.' or '..' as a segment (same rule as the lists of the package).
@@ -196,7 +199,8 @@ The release workflow published this release only after all tests of the CI had p
     $block = $block.Replace('{ATTESTATION}', $attestation)
     $block = $block.Replace('{PACKAGE}', $names.Package).Replace('{DETECTION}', $names.Detection).Replace('{PAYLOAD}', $names.Payload)
     $block = $block.Replace('{SBOM}', $names.Sbom).Replace('{POLICY}', $names.Policy).Replace('{CHECKSUMS}', $names.Checksums).Replace('{REPOSITORY}', $Repository)
-    $notes = $section + "`n`n" + ($block -replace '\r?\n', "`n").TrimEnd() + "`n"
+    $needed = "## Needed on the device`n`n- .NET 10 runtime (x64), $($script:SelfXReleaseMinimumRuntime) or a newer 10.0 patch, machine-wide. It is not part of this release: install it first (docs/Installation.md). Without it the installation changes nothing and ends with 1618.`n- PowerShell 7 (x64), machine-wide.`n`n"
+    $notes = $needed + $section + "`n`n" + ($block -replace '\r?\n', "`n").TrimEnd() + "`n"
     if ($notes.Length -gt $script:SelfXReleaseNotesLimit) { throw "The release notes have $($notes.Length) characters; GitHub allows at most 125000." }
     return $notes
 }

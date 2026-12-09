@@ -538,12 +538,18 @@ namespace SelfX
         /// </summary>
         static bool AreParentsProtected(DirectoryInfo start, string stopBefore, string[] trustedSids, out string reason)
         {
+            return AreParentsProtected(start, stopBefore, trustedSids, ParentChangeRights, out reason);
+        }
+
+        /// <summary>AreParentsProtected with the rights that count (the .NET runtime counts more of them, SelfXService.Runtime.cs).</summary>
+        static bool AreParentsProtected(DirectoryInfo start, string stopBefore, string[] trustedSids, FileSystemRights dangerous, out string reason)
+        {
             reason = "";
             string limit = stopBefore == null ? null : Path.GetFullPath(stopBefore).TrimEnd('\\');
             for (DirectoryInfo parent = start.Parent; parent != null; parent = parent.Parent)
             {
                 if (limit != null && string.Equals(parent.FullName.TrimEnd('\\'), limit, StringComparison.OrdinalIgnoreCase)) break;
-                if (!IsProtectedAgainstChange(parent.GetAccessControl(), parent.FullName, ParentChangeRights, trustedSids, out reason)) return false;
+                if (!IsProtectedAgainstChange(parent.GetAccessControl(), parent.FullName, dangerous, trustedSids, out reason)) return false;
             }
             return true;
         }

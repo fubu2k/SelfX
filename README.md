@@ -105,8 +105,9 @@ different scaling, and Narrator with the expandable sections of the package wiza
    (`IntuneWinAppUtil.exe`). For a first test you can also use `SelfX-Service-<version>.intunewin` from the
    release; it contains the sample company *Contoso*.
 
-3. **Deploy with Intune.** Deploy PowerShell 7 (current version, MSI from Microsoft; minimum version in
-   [Installation, 3.2](docs/Installation.md#32-powershell-7-as-its-own-win32-app)) as its own Win32 app, then upload the SelfX package with its
+3. **Deploy with Intune.** Deploy the .NET 10 runtime (x64, 10.0.16 or a newer 10.0 patch;
+   [Installation, 3.3](docs/Installation.md#33-net-10-runtime-as-its-own-win32-app)) and PowerShell 7 (current version, MSI from Microsoft; minimum
+   version in [Installation, 3.2](docs/Installation.md#32-powershell-7-as-its-own-win32-app)) as their own Win32 apps, then upload the SelfX package with its
    detection script. Devices need Windows 11 25H2 (build 26200) or newer.
 
 Step by step: [Installation](docs/Installation.md) and [Package wizard](docs/Guided-Setup.md).
@@ -184,11 +185,12 @@ included in this repository; the build script verifies its Microsoft Authenticod
 
 MIT, see [LICENSE.md](LICENSE.md). This covers the code of this repository.
 
-The programs `SelfXService.exe` and `SelfX.exe` contain the .NET runtime of Microsoft. Inside a program that is
-published as a single file for Windows, Microsoft licenses this runtime under the Microsoft .NET Library License:
+The programs `SelfXService.exe` and `SelfX.exe` contain the native starter of .NET from Microsoft. Microsoft counts it
+as a part of the .NET runtime and licenses it inside a program for Windows under the Microsoft .NET Library License:
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) holds the text. These parts stay under Microsoft's terms. The
 package installs the text into `App\Licenses`. All third-party parts and their licenses are listed in the
-[notice of authors and sources](NOTICE.en.md).
+[notice of authors and sources](NOTICE.en.md). The .NET 10 runtime itself is not part of SelfX: it is installed separately, and
+Microsoft's terms apply to it.
 
 Whoever downloads, installs, uses or passes on SelfX Service accepts the MIT License and, for the parts named
 there, the Microsoft .NET Library License and the other licenses in `THIRD-PARTY-NOTICES.txt`. Read them first.

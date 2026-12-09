@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- SelfX.exe: starts the SelfX window or the status icon without a console window. .NET 10, self-contained, one file.
+  <!-- SelfX.exe: starts the SelfX window or the status icon without a console window. One file that uses the .NET 10 runtime of the device
+       (framework-dependent, see Directory.Build.props). OutputType Exe with SelfX.manifest: no console and no error window of the native
+       starter (SelfXLauncher.cs).
        The assemblies in the file are not compressed (faster start, see SelfXService.csproj).
        The source is ..\..\SelfXLauncher.cs.
        AssemblyTitle is the file description of SelfX.exe: Windows shows it as the name of the status icon in Settings >
@@ -7,7 +9,8 @@
        ApplicationIcon is the delivered default icon (pink tile with the white wrench, ..\..\..\Sources\Repair.ico, made by
        tools\New-SelfXDefaultIcon.ps1): Explorer and a pinned taskbar button show it for SelfX.exe. -->
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
+    <OutputType>Exe</OutputType>
+    <ApplicationManifest>SelfX.manifest</ApplicationManifest>
     <TargetFramework>net10.0-windows</TargetFramework>
     <AssemblyName>SelfX</AssemblyName>
     <RootNamespace>SelfX</RootNamespace>
@@ -16,7 +19,11 @@
     <Product>SelfX Service</Product>
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <SelfContained>true</SelfContained>
+    <SelfContained>false</SelfContained>
+    <!-- Only the registered or default place of .NET (not DOTNET_ROOT), only patches of 10.0, no code from DOTNET_STARTUP_HOOKS. -->
+    <RollForward>LatestPatch</RollForward>
+    <AppHostDotNetSearch>Global</AppHostDotNetSearch>
+    <StartupHookSupport>false</StartupHookSupport>
     <PublishSingleFile>true</PublishSingleFile>
     <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
     <PublishTrimmed>false</PublishTrimmed>
@@ -29,5 +36,10 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\SelfXLauncher.cs" Link="SelfXLauncher.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The oldest accepted runtime. Here and not as the property RuntimeFrameworkVersion, which would also take the native starter of
+         that old version into the program. -->
+    <FrameworkReference Update="Microsoft.NETCore.App" RuntimeFrameworkVersion="$(SelfXMinimumRuntime)" />
   </ItemGroup>
 </Project>

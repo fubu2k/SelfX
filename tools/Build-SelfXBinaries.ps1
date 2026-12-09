@@ -5,7 +5,8 @@
 
 .DESCRIPTION
     The devices do not compile anything. This script builds the three programs from the sources of the package
-    with the .NET SDK 10 (dotnet publish, self-contained: no .NET runtime is needed on the devices):
+    with the .NET SDK 10 (dotnet publish). The programs bring no .NET runtime: they use the .NET 10 runtime (x64) of the device, from the
+    version SelfXMinimumRuntime in Service\Projects\Directory.Build.props on:
 
       SelfX Service\Bin\SelfXService.exe          service (all .cs files of Service\SelfXService)
       SelfX Service\Bin\SelfX.exe                 starter without console window (Service\SelfXLauncher.cs)
@@ -18,7 +19,8 @@
 
     Every library folder (Audio, Disturb, Native, Search) holds exactly the one library built from this repository: when the
     publish output has another DLL (a third-party library), the build stops. Third-party code is shipped only inside the
-    single-file programs (the .NET runtime and the packages of SelfXService.exe).
+    single-file programs (the native starter of .NET and the packages of SelfXService.exe). The build reads the list of files inside both
+    programs and stops when a runtime or any other file than the expected ones is in it (SelfXBundle.Common.ps1).
 
     The project files are in SelfX Service\Service\Projects. The packages come from nuget.org: NuGet.config in the
     repository root allows only this source and requires the nuget.org repository signature with the owner Microsoft for
@@ -45,7 +47,7 @@
     Name    : Build-SelfXBinaries.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed)
-    Version : 3.1.2
+    Version : 3.1.3
     Exit code: 0 = built, an exception otherwise
 
     History:
@@ -66,6 +68,9 @@
     3.1.1    2026-12-02  fubu2k               The AppLocker rule script starts in Windows PowerShell 5.1 without PSModulePath (Invoke-SelfXWindowsPowerShell, B7)
     3.1.2    2026-12-05  fubu2k               R7: the source of the service is the folder Service\SelfXService; SelfX.Binaries.json lists every .cs file
                                               of it (Get-SelfXProgramSourceFiles; the folder holds only .cs files, so the listed files are the built files)
+    3.1.3    2026-12-09  fubu2k               The programs bring no .NET runtime any more: the content of both programs is checked (SelfXBundle.Common.ps1); the
+                                              licence texts come from the signed package of the native starter (Microsoft.NETCore.App.Host.win-x64),
+                                              whose starter must be the one of the SDK; SelfX.Binaries.json names MinimumRuntime and HostVersion
 #>
 
 [CmdletBinding()]
@@ -85,12 +90,16 @@ if (-not $OutputFolder) { $OutputFolder = Join-Path $PackageFolder 'Bin' }
 $NuGetConfig = Join-Path $RepositoryRoot 'NuGet.config'
 $PackageCache = Join-Path $RepositoryRoot '.nuget-cache'
 . (Join-Path $ScriptFolder 'SelfXNuGet.Common.ps1')
+. (Join-Path $ScriptFolder 'SelfXBundle.Common.ps1')
+$MinimumRuntime = Get-SelfXMinimumRuntime -ProjectsFolder $ProjectsFolder
 
 # Source (a file, or the folder of the service: every .cs file in it, Get-SelfXProgramSourceFiles), project and the file that is taken over
 # into Bin. Same sources as $script:SelfXProgramSources in SelfXPackage.Common.ps1.
 $Programs = [ordered]@{
-    'Service/SelfXService'           = @{ Project = 'SelfXService';        Output = 'SelfXService.exe' }
-    'Service/SelfXLauncher.cs'       = @{ Project = 'SelfXLauncher';       Output = 'SelfX.exe' }
+    'Service/SelfXService'           = @{ Project = 'SelfXService';        Output = 'SelfXService.exe'
+        Contents = @('SelfXService.dll', 'SelfXService.runtimeconfig.json', 'SelfXService.deps.json', 'System.Diagnostics.EventLog.dll', 'System.Diagnostics.EventLog.Messages.dll', 'System.ServiceProcess.ServiceController.dll') }
+    'Service/SelfXLauncher.cs'       = @{ Project = 'SelfXLauncher';       Output = 'SelfX.exe'
+        Contents = @('SelfX.dll', 'SelfX.runtimeconfig.json', 'SelfX.deps.json') }
     'Service/SelfXSessionStarter.cs' = @{ Project = 'SelfXSessionStarter'; Output = 'SelfXSessionStarter.dll' }
     # Library for PowerShell 7 (Core Audio, action "No sound"). No dependencies: Bin\Audio holds only SelfXAudio.dll.
     'Service/SelfXAudio.cs'          = @{ Project = 'SelfXAudio';          Folder = 'Audio'; Output = 'SelfXAudio.dll' }
@@ -104,13 +113,13 @@ $Programs = [ordered]@{
 }
 
 # Licence of the third-party code that is shipped: only these SPDX expressions are accepted (an unknown or missing licence stops the
-# build, CLAUDE.md 3.5). The .NET runtime is the base: its LICENSE.TXT is the MIT text of dotnet/runtime.
+# build, CLAUDE.md 3.5). The native starter of .NET is the base: the LICENSE.TXT of its package is the MIT text of dotnet/runtime.
 $script:SelfXAllowedLicenses = @('MIT')
-# The .NET runtime inside a program published as a single file for Windows is licensed under the Microsoft .NET Library License
+# The native starter inside a program for Windows counts as a part of the .NET runtime and is licensed under the Microsoft .NET Library License
 # (license information of .NET for Windows, github.com/dotnet/core, license-information-windows.md). The text is the LICENSE.txt
 # of the .NET SDK for Windows, kept in the repository so that the build gives the same file on every machine.
 $script:SelfXLibraryLicenseSource = Join-Path $PSScriptRoot 'Licenses\dotnet-library.LICENSE.txt'
-$script:SelfXRuntimePackId = 'microsoft.netcore.app.runtime.win-x64'
+$script:SelfXHostPackId = 'microsoft.netcore.app.host.win-x64'
 
 function Get-SelfXNuspecLicense {
     # Reads id, version, licence expression, copyright and repository of a package from its nuspec (XML without DTD). Throws when
@@ -139,24 +148,31 @@ function Get-SelfXNuspecLicense {
 
 function Export-SelfXLicenseTexts {
     # Writes the licence texts of the shipped third-party code into LicenseFolder and returns name -> SHA256:
-    #   dotnet-runtime.LICENSE.TXT, dotnet-runtime.THIRD-PARTY-NOTICES.TXT  from the runtime package that the self-contained programs
-    #                                                                       were built with (exactly one version in the package cache)
+    #   dotnet-runtime.LICENSE.TXT, dotnet-runtime.THIRD-PARTY-NOTICES.TXT  from the package of the native starter that both programs
+    #                                                                       contain (exactly one version in the package cache, the starter
+    #                                                                       in it is byte for byte the one of the SDK in SdkRoot)
     #   dotnet-library.LICENSE.txt                                          the Microsoft .NET Library License from tools\Licenses (the
-    #                                                                       runtime inside the single-file programs for Windows)
+    #                                                                       native starter inside the programs for Windows)
     #   <package id>.LICENSE.txt                                            for every package of the RID part (win-x64) of the lock files
-    #                                                                       of the self-contained programs: id, version, licence and
-    #                                                                       copyright of the nuspec, then the MIT text of the runtime
-    # Fail closed: a missing file, another licence or more than one runtime version stops the build.
-    param([Parameter(Mandatory = $true)][string]$PackageCache, [Parameter(Mandatory = $true)][string]$LicenseFolder, [Parameter(Mandatory = $true)][string[]]$LockFiles)
-    $runtimeRoot = Join-Path $PackageCache $script:SelfXRuntimePackId
+    #                                                                       of the programs: id, version, licence and copyright of the
+    #                                                                       nuspec, then the MIT text of dotnet/runtime
+    # Fail closed: a missing file, another licence, another starter or more than one version stops the build.
+    param([Parameter(Mandatory = $true)][string]$PackageCache, [Parameter(Mandatory = $true)][string]$LicenseFolder, [Parameter(Mandatory = $true)][string[]]$LockFiles, [Parameter(Mandatory = $true)][string]$SdkRoot)
+    $runtimeRoot = Join-Path $PackageCache $script:SelfXHostPackId
     $versions = @(Get-ChildItem -LiteralPath $runtimeRoot -Directory -ErrorAction SilentlyContinue)
-    if ($versions.Count -ne 1) { throw "Expected exactly one version of the .NET runtime package in the package cache, found $($versions.Count)." }
+    if ($versions.Count -ne 1) { throw "Expected exactly one version of the package of the native .NET starter in the package cache, found $($versions.Count)." }
     $runtime = Get-SelfXNuspecLicense -PackageFolder $versions[0].FullName
     $runtimeLicense = Join-Path $versions[0].FullName 'LICENSE.TXT'
     $runtimeNotices = Join-Path $versions[0].FullName 'THIRD-PARTY-NOTICES.TXT'
-    foreach ($file in $runtimeLicense, $runtimeNotices) { if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "The .NET runtime package $($runtime.Version) has no $(Split-Path -Leaf $file)." } }
+    foreach ($file in $runtimeLicense, $runtimeNotices) { if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "The package of the native .NET starter $($runtime.Version) has no $(Split-Path -Leaf $file)." } }
+    # The programs get their starter from the SDK: it must be the file of the signed package, so version and texts belong to what is shipped.
+    $starter = 'runtimes\win-x64\native\apphost.exe'
+    $packageStarter = Join-Path $versions[0].FullName $starter
+    $sdkStarter = Join-Path (Join-Path $SdkRoot "packs\Microsoft.NETCore.App.Host.win-x64\$($runtime.Version)") $starter
+    foreach ($file in $packageStarter, $sdkStarter) { if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "The native .NET starter $($runtime.Version) is missing: $file" } }
+    if ((Get-FileHash -LiteralPath $packageStarter -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $sdkStarter -Algorithm SHA256).Hash) { throw "The native .NET starter $($runtime.Version) of the SDK is not the one of the package signed by nuget.org." }
     $mitText = [IO.File]::ReadAllText($runtimeLicense)
-    if (-not $mitText.StartsWith('The MIT License (MIT)')) { throw 'LICENSE.TXT of the .NET runtime package is not the MIT licence.' }
+    if (-not $mitText.StartsWith('The MIT License (MIT)')) { throw 'LICENSE.TXT of the package of the native .NET starter is not the MIT licence.' }
     New-Item -ItemType Directory -Path $LicenseFolder -Force | Out-Null
     $utf8 = New-Object System.Text.UTF8Encoding($false)
     $written = [ordered]@{}
@@ -169,7 +185,7 @@ function Export-SelfXLicenseTexts {
         throw 'tools\Licenses\dotnet-library.LICENSE.txt is not the Microsoft .NET Library License.'
     }
     Copy-Item -LiteralPath $script:SelfXLibraryLicenseSource -Destination (Join-Path $LicenseFolder 'dotnet-library.LICENSE.txt')
-    # Packages of the RID part (win-x64) of the lock files: they are embedded in the self-contained programs. The project folder
+    # Packages of the RID part (win-x64) of the lock files: they are embedded in the programs. The project folder
     # names the program (SelfXService -> SelfXService.exe, SelfXLauncher -> SelfX.exe).
     $programOf = @{ SelfXService = 'SelfXService.exe'; SelfXLauncher = 'SelfX.exe' }
     $packages = New-Object 'System.Collections.Generic.SortedDictionary[string,object]' ([StringComparer]::OrdinalIgnoreCase)
@@ -177,7 +193,7 @@ function Export-SelfXLicenseTexts {
         $project = Split-Path -Leaf (Split-Path -Parent $lockFile)
         $lock = Get-Content -LiteralPath $lockFile -Raw | ConvertFrom-Json
         foreach ($framework in @($lock.dependencies.PSObject.Properties | Where-Object { $_.Name -match '/win-x64$' })) {
-            if (-not $programOf.ContainsKey($project)) { throw "The lock file of $project has packages for win-x64, but $project is no self-contained program of the package." }
+            if (-not $programOf.ContainsKey($project)) { throw "The lock file of $project has packages for win-x64, but $project is no program of the package." }
             foreach ($package in $framework.Value.PSObject.Properties) {
                 $key = "$($package.Name)|$($package.Value.resolved)"
                 if (-not $packages.ContainsKey($key)) { $packages[$key] = New-Object System.Collections.Generic.SortedSet[string] }
@@ -197,7 +213,7 @@ function Export-SelfXLicenseTexts {
         [IO.File]::WriteAllText($target, $header + $mitText, $utf8)
     }
     foreach ($item in @(Get-ChildItem -LiteralPath $LicenseFolder -File | Sort-Object Name)) { $written[$item.Name] = (Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash }
-    return [pscustomobject]@{ Files = $written; RuntimeVersion = $runtime.Version }
+    return [pscustomobject]@{ Files = $written; HostVersion = $runtime.Version }
 }
 
 function Test-SelfXSearchSlotOrder {
@@ -228,6 +244,12 @@ Push-Location -LiteralPath $RepositoryRoot
 try { $sdkVersion = ((& $dotnet.Source --version 2>&1) | Select-Object -First 1).ToString().Trim(); $sdkExit = $LASTEXITCODE }
 finally { Pop-Location }
 if ($sdkExit -ne 0 -or $sdkVersion -notmatch '^10\.') { throw "The .NET SDK 10 is required, found '$sdkVersion'. Install the .NET SDK 10 (https://dotnet.microsoft.com/download/dotnet/10.0)." }
+
+# The folder of the SDK that builds (the command dotnet can be a link to it): "10.0.x [<root>\sdk]" of --list-sdks.
+Push-Location -LiteralPath $RepositoryRoot
+try { $sdkLine = @(& $dotnet.Source --list-sdks | Where-Object { "$_".StartsWith("$sdkVersion [") }) } finally { Pop-Location }
+if ($sdkLine.Count -ne 1 -or $sdkLine[0] -notmatch '\[(.+)\\sdk\]\s*$') { throw "The folder of the .NET SDK $sdkVersion was not found." }
+$sdkRoot = $Matches[1]
 
 # No telemetry and no welcome text on the build machine.
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
@@ -279,14 +301,22 @@ try {
             $manifestBinaries["$($definition.Folder)/$($definition.Output)"] = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash
             continue
         }
+        if ($definition.Contents) {
+            # No runtime in the program and none next to it: exactly the expected files inside, nothing but the program in the output folder.
+            $problem = Get-SelfXBundleProblem -Info (Get-SelfXBundleInfo -Path $built) -ExpectedFiles $definition.Contents -MinimumRuntime $MinimumRuntime
+            if ($problem) { throw "$($definition.Output) must not be shipped: $problem." }
+            $extra = @(Get-ChildItem -LiteralPath $publishFolder -Recurse -File | Where-Object { $_.Name -ne $definition.Output })
+            if ($extra.Count -gt 0) { throw "dotnet publish of $($definition.Project) wrote more than $($definition.Output): $(@($extra | Select-Object -First 5 -ExpandProperty Name) -join ', ')." }
+            Write-Output "$($definition.Output): no .NET runtime inside, needs .NET $MinimumRuntime or a newer 10.0 patch on the device."
+        }
         $outputPath = Join-Path $OutputFolder $definition.Output
         Copy-Item -LiteralPath $built -Destination $outputPath -Force
         $manifestBinaries[$definition.Output] = (Get-FileHash -LiteralPath $outputPath -Algorithm SHA256).Hash
     }
     # Licence texts of the third-party code, read from the packages that were just restored (before the cache is deleted).
     $lockFiles = @(Get-ChildItem -LiteralPath $ProjectsFolder -Recurse -Filter 'packages.lock.json' -File | Sort-Object FullName | ForEach-Object { $_.FullName })
-    $licenses = Export-SelfXLicenseTexts -PackageCache $PackageCache -LicenseFolder (Join-Path $OutputFolder 'Licenses') -LockFiles $lockFiles
-    Write-Output "Licence texts of the .NET runtime $($licenses.RuntimeVersion) and of the packages in Bin\Licenses."
+    $licenses = Export-SelfXLicenseTexts -PackageCache $PackageCache -LicenseFolder (Join-Path $OutputFolder 'Licenses') -LockFiles $lockFiles -SdkRoot $sdkRoot
+    Write-Output "Licence texts of the native .NET starter $($licenses.HostVersion) and of the packages in Bin\Licenses."
 }
 finally {
     Pop-Location
@@ -306,6 +336,8 @@ $manifest = [ordered]@{
     Sources         = $manifestSources
     Binaries        = $manifestBinaries
     Licenses        = $licenses.Files
+    MinimumRuntime  = $MinimumRuntime
+    HostVersion     = $licenses.HostVersion
 }
 $manifestPath = Join-Path $OutputFolder 'SelfX.Binaries.json'
 [IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding($false)))

@@ -82,8 +82,8 @@ OneDrive, Outlook, Intune, Windows Update, network) and send device logs to the 
 | Part | Technology | Runs as |
 |---|---|---|
 | Window `Sources\Self_X.ps1`, status icon `Sources\SelfX_Tray.ps1` | PowerShell 7 + plain WPF, no third-party assemblies | signed-in user |
-| Service `Service\SelfXService\*.cs` (`SelfXService.exe`; one partial class `SelfX.SelfXService` in `SelfXService.cs` and `SelfXService.<task>.cs`, plus `SafeTree.cs`, `SelfXTrust.cs`, `Program.cs`) | C# / .NET 10, self-contained | LocalSystem |
-| Starter `Service\SelfXLauncher.cs` (`SelfX.exe`), `SelfXSessionStarter.cs`, `SelfXAudio.cs`, `SelfXDisturb.cs`, `SelfXNative.cs`, `SelfXSearch.cs` | C# / .NET 10 (session starter: netstandard2.0) | user / installer |
+| Service `Service\SelfXService\*.cs` (`SelfXService.exe`; one partial class `SelfX.SelfXService` in `SelfXService.cs` and `SelfXService.<task>.cs`, plus `SafeTree.cs`, `SelfXTrust.cs`, `SelfXRuntime.cs`, `Program.cs`) | C# / .NET 10, one file without a runtime: uses the .NET 10 runtime (x64) of the device, minimum 10.0.16 | LocalSystem |
+| Starter `Service\SelfXLauncher.cs` (`SelfX.exe`), `SelfXSessionStarter.cs`, `SelfXAudio.cs`, `SelfXDisturb.cs`, `SelfXNative.cs`, `SelfXSearch.cs` | C# / .NET 10 (session starter: netstandard2.0; `SelfX.exe` uses the runtime of the device, the four libraries the one of PowerShell 7) | user / installer |
 | Action and check scripts `Sources\Scripts_to_run`, `Sources\HealthChecks` | PowerShell 7 | user or SYSTEM, per catalogue |
 | `Install.ps1`, `Uninstall.ps1`, `Scripts_to_run\Collect-DeviceLogs.ps1` | **PowerShell 7 first**: started with Windows PowerShell 5.1 (Intune, Autopilot, by hand), each restarts itself once in the checked PowerShell 7 (`Get-SelfXPowerShell7Restart`, `Start-SelfXPowerShell7`, same text in all three, fixed path and command line, signer Microsoft Corporation under a fixed Microsoft root, a probe `-Version` just before, working folder System32, exit code passed back) and stays in 5.1 only without a usable PowerShell 7 (a 32-bit PowerShell never restarts: `Install.ps1` stops there, the other two stay in 5.1). Must stay **Windows PowerShell 5.1** compatible while that fallback exists; no `Get-FileHash` (use `Get-SelfXFileSha256`), `Microsoft.PowerShell.Security` only through `Import-SelfXSecurityModule`, no `*-EventLog` cmdlet | SYSTEM (Collect-DeviceLogs also user) |
 | `Detection.ps1` | **Windows PowerShell 5.1** (Intune offers no PowerShell 7 for detection scripts) | SYSTEM |
@@ -108,13 +108,13 @@ code (`R01` ...) in its log line only. Answers that a window or the status icon 
 
 | Path | Contents |
 |---|---|
-| `SelfX Service\` | The package: `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Version.txt`, 57 `Test-*.ps1`, `Service\` (C# sources: one file per program, the service in its folder `Service\SelfXService\`; `Service\Projects\` with the project files and `packages.lock.json`), `Sources\` |
+| `SelfX Service\` | The package: `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Version.txt`, 58 `Test-*.ps1`, `Service\` (C# sources: one file per program, the service in its folder `Service\SelfXService\`; `Service\Projects\` with the project files and `packages.lock.json`), `Sources\` |
 | `SelfX Service\Sources\` | Window, helpers (`SelfX*.ps1`, `Localization.ps1`, `SelfXPaths.ps1`), catalogue `Issues_List.xml`, `Health_Config.xml`, `Tool_Config.xml`, `Ticket_Config.xml`, `Network_Test_Config.xml`, `Languages\` (24 files), `Branding\`, `Scripts_to_run\` (37), `HealthChecks\` |
 | `SelfX Service\Bin\` | Not in Git. Output of `tools\Build-SelfXBinaries.ps1` with `SelfX.Binaries.json` and the licence texts in `Bin\Licenses` (the package installs them into `App\Licenses`) |
 | `tools\` | Administrative templates (`Policy\SelfX.admx`, `Policy\en-US\SelfX.adml`, `Policy\de-DE\SelfX.adml`, see `docs\Policies.md`), build (`Build-SelfXBinaries.ps1`), packaging (`New-SelfXIntuneWin.ps1`, `SelfXPackage.Common.ps1`), wizard (console `New-SelfXPackage.ps1`, window `Start-SelfXPackageWizard.cmd`, `Wizard\`), package source check (`SelfXNuGet.Common.ps1`), release (`SelfXRelease.Common.ps1`), signing (`SelfXSigning.ps1`), AppLocker / WDAC / SBOM / ASR tools, monitoring (`Intune\Detect-SelfXHealth.ps1`, `Intune\SelfX-Inventory-DCR.json`, see `docs\Monitoring.md`), and their tests |
 | `NuGet.config` | Package source of the build: nuget.org only, `signatureValidationMode=require`, trusted repository nuget.org with the owner Microsoft (exactly this value). Checked by `tools\SelfXNuGet.Common.ps1` before every build. |
 | `docs\`, `docs\de\`, `docs\images\` | Installation, Configuration, Architecture, Guided-Setup, User-Manual (English; German in `docs\de`) |
-| `.github\` | `workflows\service-ci.yml`, `workflows\release.yml`, `ISSUE_TEMPLATE\bug_report.yml`, `CODEOWNERS`, `dependabot.yml`, `PSScriptAnalyzerSettings.psd1` |
+| `.github\` | `workflows\service-ci.yml`, `workflows\release.yml`, `scripts\` (only for the workflows), `ISSUE_TEMPLATE\bug_report.yml`, `CODEOWNERS`, `dependabot.yml`, `PSScriptAnalyzerSettings.psd1` |
 | `build\`, `.nuget-cache\` | Not in Git (build output) |
 
 The repository keeps `Sources`. The package build sorts its files by class into `App` (code, listed in
@@ -183,7 +183,7 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
 | Script timeout | default 900 s, maximum 7200 s; health 240 s |
 | Rejected requests in the log | 20 per minute (every line a request can cause, also *busy*, request and connection errors, in `SelfXService.Requests.log`); log text cleaned and shortened to 600 characters; the text of an invalid name (R11) to 64 characters and its length |
 | System actions (`RUN` and `APPRETRY`) per caller SID | 20 in a sliding hour (`MaxActionStartsPerUserPerHour`, also administrators; more get *busy*, R39), kept over a restart in `Cache\AuditLimits.json`; a caller without a readable SID gets only `PING` and `STATUS` (R36, see above) |
-| Check problems in the audit log | one line per reason code (R21 to R30, R32, R42: `CheckProblemReasons`) and hour (`CheckProblemRepeatInterval`), in every scope and whatever the text, kept over a restart in `Cache\AuditLimits.json`; the rest in `SelfXService.Requests.log`. A file of the check in use by another program is R40, only in `SelfXService.Requests.log` |
+| Check problems in the audit log | one line per reason code (R21 to R30, R32, R42, R43: `CheckProblemReasons`) and hour (`CheckProblemRepeatInterval`), in every scope and whatever the text, kept over a restart in `Cache\AuditLimits.json`; the rest in `SelfXService.Requests.log`. A file of the check in use by another program is R40, only in `SelfXService.Requests.log` |
 | Service logs | `SelfXService.log` (audit trail: service, start and end of every action with at most 8 lines / 256 characters of output, check problems) and `SelfXService.Requests.log`; each rotates at 5 MB and keeps 3 older files (40 MB together) |
 
 - Pipe ACL: network access denied, local authenticated users only. The client checks that the pipe server is the
@@ -225,8 +225,9 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
   way through `<InstallFolder>.SystemConfigStage` and `.SystemConfigOld`, written with the rights of the private copy from the first
   moment and checked with `Test-SelfXPrivateTree`; an installation without a private `System` is refused before any change.
   `Uninstall.ps1` removes all these work folders. Nothing runs from a work folder.
-- One run of `Install.ps1` at a time: every run (also `-ConfigOnly`) holds the lock file `<InstallFolder>.InstallLock`
-  (`Enter-SelfXInstallLock`) from the administrator check to its end, before any change. It is created new, without sharing, with
+- One run of `Install.ps1` or `Uninstall.ps1` at a time: every run (also `-ConfigOnly`) holds the lock file `<InstallFolder>.InstallLock`
+  (`Enter-SelfXInstallLock`, block `SELFX-LOCK`, the same text in both scripts) from the administrator check to its end, before any change; so
+  does the restart helper of the service (`SelfXService.exe /restartservice`). It is created new, without sharing, with
   `DeleteOnClose` and the rights of the private copy in the same call. While another run holds it, the run changes nothing and ends
   with 1618. A left-over file is deleted without following a link; a folder or a junction at that name is an error. Never change
   anything before the lock is held.
@@ -261,6 +262,23 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
 - Diagnostics key `HKLM\SOFTWARE\SelfX\Diagnostics` (value `DebugUntilUtc` of the debug mode): created by `Install.ps1` with the
   rights of the trust anchor (`Set-SelfXDiagnosticsKey`), removed by `Uninstall.ps1`, only read by the service (`IsKeyProtected`,
   the same check as for the anchor). An unprotected key keeps the debug mode off (event 4018).
+- .NET runtime of the device: its files are in no list, so place and rights are checked. `Install.ps1` (also `-ConfigOnly`) checks it before any change
+  and before its helper runs (`Assert-SelfXRuntime`: default folder, stable 10.0.x from the minimum on, only SYSTEM, Administrators and TrustedInstaller may
+  change it, no link, probe `/runtimeprobe`); missing or too old = 1618, unsafe = 1. `Uninstall.ps1` without a usable runtime removes the program and leaves
+  `%ProgramData%\SelfXService` as it is. Never delete there by path instead, never download, install or remove the runtime, never put it into the package or the
+  release, never set a value below `HKLM\SOFTWARE\Microsoft\.NET`. The block `SELFX-RUNTIME` is the same text in `Install.ps1` and `Uninstall.ps1`. The folders
+  above the runtime count with `Delete` and `GENERIC_ALL` too (`0x100D0040`, `RuntimeParentChangeRights` of the service). A variable `DOTNET_ROLL_FORWARD*` of
+  the machine or the service other than `LatestPatch` stops `Install.ps1` with 1 (`Get-SelfXRollForwardProblem`) and every self-restart of the service. Without
+  the helper, `Uninstall.ps1` removes a work folder only through `Remove-SelfXProtectedTree` (every entry checked first, one entry at a time, no recursion).
+- The service checks the rights of the runtime it runs with at its start (before the listener) and every 5 minutes (`VerifyRuntime`): unprotected or unreadable
+  = nothing starts as SYSTEM (`R43`, event 4021). Events 4022 (the restart helper could not start the service again) and 4023 (started on a runtime that is
+  not accepted) are written by the program itself.
+- The service restarts itself only for a newer patch of the runtime (`SelfXService.Runtime.cs`): both slots free and no caller waiting, rights and probe in
+  order, at most once per version in 24 hours (`Cache\Runtime.restart.txt`), through `SelfXService.exe /restartservice` under the lock of `Install.ps1`. The
+  service reads the exit code of the helper: 2 (nothing done) frees both slots at once and removes the record. No exception of the check may end the
+  service. No request may lead there. `/runtimeprobe` and `/restartservice` take no value.
+- Every start of a .NET program as SYSTEM or administrator is without `DOTNET_*`, `CORECLR_*`, `COMPlus_*` and `COREHOST_*`
+  (`RemoveRuntimeVariables`, `Invoke-SelfXWithoutRuntimeVariables`).
 - Policy key `HKLM\SOFTWARE\Policies\SelfX` (group policy or Intune, template `tools\Policy\SelfX.admx`): the one named exception to
   "configuration only in `Config`". Read only when it and its sub key `BlockedActions` are protected like the trust anchor
   (`IsKeyProtected` in the service, `Get-SelfXPolicyKeyProblem` in `Sources\SelfXPolicy.ps1`); otherwise no policy applies (event 4019).
@@ -284,7 +302,7 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
 
 **3.5 Third-party code, licences and signatures**
 - No third-party DLL in the package. The package ships only DLLs built from the sources of this repository; third-party
-  code is allowed only as an assembly embedded in the single-file programs (the .NET runtime and the packages of
+  code is allowed only as an assembly embedded in the single-file programs (the native starter of .NET and the packages of
   `SelfXService.exe`). Every library folder of `Bin` holds only its own DLL (the build stops otherwise); there is no
   `Bin\WinRT` (Windows SDK projection) any more, and `Install.ps1`, the package tools and `Test-FileManifest.ps1` refuse it
   and every projection, MSAL, MCP or `Microsoft.Extensions` file. Prefer a direct call of a documented Windows API over a
@@ -300,8 +318,8 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
   `Test-SelfXRelease.ps1` and `Test-SelfXPackageWizard.ps1` compare the three lists. Every package carries the texts: the full package
   in `App\Licenses`, the configuration package in `Licenses` at its top (not installed). The wizard builds no package from a payload
   without them. The release file with the administrative templates holds `LICENSE.md` (`$script:SelfXPolicyArchiveRootFiles`), and the
-  scripts that are uploaded on their own (`Detection.ps1`, `tools\Intune\Detect-SelfXHealth.ps1`) name the licence in their header. The .NET
-  runtime inside the single-file programs for Windows is under the Microsoft .NET Library License: its text
+  scripts that are uploaded on their own (`Detection.ps1`, `tools\Intune\Detect-SelfXHealth.ps1`) name the licence in their header. The native
+  starter inside the programs (`Microsoft.NETCore.App.Host.win-x64`) counts as a part of the .NET runtime and is under the Microsoft .NET Library License: its text
   (`tools\Licenses\dotnet-library.LICENSE.txt`, the LICENSE.txt of the .NET SDK for Windows) is shipped as
   `App\Licenses\dotnet-library.LICENSE.txt`, and both notice files name it. The same text is the last part of
   `THIRD-PARTY-NOTICES.txt` in the root, which both notice files link; the package installs it into `App\Licenses` (`Test-FileManifest.ps1` compares the two texts): change
@@ -394,6 +412,11 @@ A new health check or remediation: the same, with `Health_Config.xml` instead of
   request. The NuGet audit runs during the restore; `NU1901` to `NU1905` are errors. Never switch the audit off
   (`NuGetAudit`, `NoWarn`) to get a build through. `tools\Test-SelfXNuGetConfig.ps1` and the CI job
   "Build with .NET 10" must pass.
+- `SelfXService.exe` and `SelfX.exe` are built without a runtime (`SelfContained=false`, `RollForward=LatestPatch`, `AppHostDotNetSearch=Global`,
+  `StartupHookSupport=false`). The build reads the content of both programs and stops on every file that is not in its list
+  (`tools\SelfXBundle.Common.ps1`). The minimum version is `SelfXMinimumRuntime` in `Directory.Build.props` and has to be the same in `SelfXRuntime.cs`, `Install.ps1`, `Uninstall.ps1`,
+  `Detection.ps1`, `SelfXRelease.Common.ps1`, `.github\scripts\Install-DotNetRuntime.ps1` and the docs (`Test-DotNetRuntime.ps1` compares them). Raise it only when a fix is
+  needed on every device; a .NET patch alone needs no release.
 - The workflows install one exact .NET SDK (`dotnet-version` in `service-ci.yml`, twice, and in `release.yml`). A new .NET patch version comes in one
   pull request: this version, the packages in the `.csproj`, `packages.lock.json` and the versions in `NOTICE.en.md` and `NOTICE.md`.
   `System.ServiceProcess.ServiceController` must not be newer than the copy in the PowerShell 7 of the CI runner, otherwise the tests cannot load the built service.
@@ -426,20 +449,21 @@ and a test checklist. Write titles, descriptions and commit messages in English.
 
 ## 5. Tests and quality
 
-All of these must pass locally and in CI (`.github\workflows\service-ci.yml`, six jobs; the PowerShell 7 tests run in
+All of these must pass locally and in CI (`.github\workflows\service-ci.yml`, seven jobs; the PowerShell 7 tests run in
 three parallel parts and the job "Tests in PowerShell 7" passes only when all parts passed) before a change counts
 as done. A failing or skipped test is reported, never hidden.
 
 | Set | Files | Where |
 |---|---|---|
-| Package tests | all 57 `SelfX Service\Test-*.ps1` | PowerShell 7 (job "Tests in PowerShell 7") |
+| Package tests | all 58 `SelfX Service\Test-*.ps1` | PowerShell 7 (job "Tests in PowerShell 7") |
 | Tool tests | `tools\Test-SelfXPackageWizard.ps1`, `Test-SelfXNuGetConfig.ps1`, `Test-SelfXAppLockerRules.ps1`, `Test-SelfXAsrEvents.ps1`, `Test-SelfXRelease.ps1`, `Test-SelfXWizardGui.ps1`, `Test-SelfXHealthDetection.ps1` | PowerShell 7 and Windows PowerShell 5.1 |
 | Documentation images | `tools\Test-SelfXDocImages.ps1` (every image in `docs\` is linked, every image link points to a file, alt text, names `selfx-<motif>-de.png` and `-en.png`, German pages link German images) | PowerShell 7 (job "Tests in PowerShell 7") |
 | Documentation links | `tools\Test-SelfXDocLinks.ps1` (every link between the Markdown files points to an existing file, exact case, and to an existing heading or `<a id>` anchor) | PowerShell 7 (job "Tests in PowerShell 7") |
-| Windows PowerShell 5.1 set (the CI expects exactly fifteen) | `Test-Compat51.ps1`, `Test-Detection.ps1`, `Test-ExitCodes.ps1`, `Test-FileManifest.ps1`, `Test-InstallBinaries.ps1`, `Test-InstallConfigOnly.ps1`, `Test-ProductName.ps1`, `Test-Uninstall.ps1` and the seven tool tests; then `Test-InstallBinaries.ps1`, `Test-InstallConfigOnly.ps1`, `Test-Uninstall.ps1`, `Test-FileManifest.ps1` and `Test-Detection.ps1` once more in Windows PowerShell 5.1 started from PowerShell 7 with `Start-Process` (module path of PowerShell 7) | job "Tests in Windows PowerShell 5.1" |
+| Windows PowerShell 5.1 set (the CI expects exactly sixteen) | `Test-Compat51.ps1`, `Test-Detection.ps1`, `Test-DotNetRuntime.ps1`, `Test-ExitCodes.ps1`, `Test-FileManifest.ps1`, `Test-InstallBinaries.ps1`, `Test-InstallConfigOnly.ps1`, `Test-ProductName.ps1`, `Test-Uninstall.ps1` and the seven tool tests; then `Test-InstallBinaries.ps1`, `Test-InstallConfigOnly.ps1`, `Test-Uninstall.ps1`, `Test-FileManifest.ps1` and `Test-Detection.ps1` once more in Windows PowerShell 5.1 started from PowerShell 7 with `Start-Process` (module path of PowerShell 7) | job "Tests in Windows PowerShell 5.1" |
 | Signing | `tools\Test-SelfXSigning.ps1` | both editions (job "Signing library") |
-| Build | `tools\Build-SelfXBinaries.ps1` twice, SBOM, `Test-InstallBinaries.ps1` and `Test-SafeDelete.ps1` with the built `Bin` (`SELFX_REQUIRE_BIN=1`), DLL load, service in console mode | job "Build with .NET 10 (self-contained)" |
-| Script analysis | PSScriptAnalyzer 1.23.0 on `SelfX Service` and `tools` with `.github\PSScriptAnalyzerSettings.psd1`; zero findings | job "PSScriptAnalyzer (security rules)" |
+| Build | `tools\Build-SelfXBinaries.ps1` twice, SBOM, `Test-InstallBinaries.ps1`, `Test-SafeDelete.ps1` and `Test-DotNetRuntime.ps1` with the built `Bin` (`SELFX_REQUIRE_BIN=1`), DLL load, service in console mode with the installed runtime | job "Build with .NET 10" |
+| Real installation | `.github\scripts\Test-RuntimeOnRunner.ps1` (refuses every computer that is no GitHub-hosted runner): install, update from 3.1.2, way back, restart for a newer patch, uninstall, each with and without .NET | job "Install, update and remove with and without .NET" |
+| Script analysis | PSScriptAnalyzer 1.23.0 on `SelfX Service`, `tools` and `.github\scripts` with `.github\PSScriptAnalyzerSettings.psd1`; zero findings | job "PSScriptAnalyzer (security rules)" |
 
 `tools\Test-SelfXNetworkMeasure.ps1` and `tools\Test-SelfXTicketRouting.ps1` are check tools for administrators,
 not CI tests.

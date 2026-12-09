@@ -35,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.42
+    Version : 3.1.44
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -286,6 +286,10 @@
     3.1.41   2026-12-08  fubu2k               CheckDataFolder: write rules for Users on the data folder, Logs, Cache and Inventory, also only for entries
     3.1.42   2026-12-09  fubu2k               VerifyDataFolder: a right given while the service runs and its removal change the state at the next check;
                                               the check runs every minute in the background loop and before every run, under a lock
+    3.1.43   2026-12-09  fubu2k               .NET runtime of the device: versions, when a restart is due, hold of both slots, rights, variables
+    3.1.44   2026-12-09  fubu2k               Review of the .NET runtime: rights of the running runtime (R43, event 4021), Delete on a folder above, a version
+                                              folder that is gone, record removed after exit code 2, lock file of the helper, DOTNET_ROLL_FORWARD*,
+                                              13 codes of the checks before a start
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2665,11 +2669,11 @@ Assert-True (@($healthLines | Where-Object { $_ -cmatch 'caller=;app=;' }).Count
 # Reason codes: one list of constants, no code twice, every refusal of ProcessRequest and ProcessAppRetry has one.
 $reasonFields = @([SelfX.SelfXService].GetFields($staticFlags) | Where-Object { $_.IsLiteral -and $_.FieldType -eq [string] -and $_.Name -like 'Reason*' })
 $reasonCodes = @($reasonFields | ForEach-Object { [string]$_.GetRawConstantValue() })
-Assert-True ($reasonFields.Count -eq 42) "Reason codes: 42 codes (R42 PowerShell 7 not trusted; F20: R41 list of the policy not settled; F10: R36 caller without SID, R37 turn of another caller, R38 action waits for a check; F8: R39 start limit per user, R40 file in use; got $($reasonFields.Count))"
+Assert-True ($reasonFields.Count -eq 43) "Reason codes: 43 codes (R43 .NET runtime not protected; R42 PowerShell 7 not trusted; F20: R41 list of the policy not settled; F10: R36 caller without SID, R37 turn of another caller, R38 action waits for a check; F8: R39 start limit per user, R40 file in use; got $($reasonFields.Count))"
 Assert-True (@($reasonCodes | Where-Object { $_ -cnotmatch '^R\d{2}\z' }).Count -eq 0) 'Reason codes: every code has the form R and two digits'
 Assert-True (@($reasonCodes | Select-Object -Unique).Count -eq $reasonCodes.Count) "Reason codes: no code twice ($(($reasonCodes | Group-Object | Where-Object Count -gt 1 | ForEach-Object Name) -join ', '))"
-$expected = @(1..42 | ForEach-Object { 'R{0:D2}' -f $_ })
-Assert-True ((@($reasonCodes | Sort-Object) -join ',') -ceq ($expected -join ',')) 'Reason codes: R01 to R42 without a gap'
+$expected = @(1..43 | ForEach-Object { 'R{0:D2}' -f $_ })
+Assert-True ((@($reasonCodes | Sort-Object) -join ',') -ceq ($expected -join ',')) 'Reason codes: R01 to R43 without a gap'
 foreach ($field in $reasonFields) {
 	$uses = ([regex]::Matches($sourceText, '\b' + $field.Name + '\b')).Count
 	Assert-True ($uses -ge 2) "Reason codes: $($field.Name) is used (found $($uses - 1) use)"
@@ -3195,7 +3199,7 @@ try {
 	$scriptNames = @($Script:SelfXPolicyDefinitions | Where-Object { $_.Service } | ForEach-Object { $_.Name })
 	Assert-True ((@($serviceNames | Sort-Object) -join ',') -ceq (@($scriptNames | Sort-Object) -join ',')) "R4: the values of the service are the values with Service = `$true in SelfXPolicy.ps1 ($($serviceNames -join ','))"
 	Assert-True ($sourceText.Contains('const string PolicyKeyPath = @"SOFTWARE\Policies\SelfX";') -and $sourceText.Contains('ReadPolicy(RegistryHive.LocalMachine, PolicyKeyPath, TrustAnchorWriterSids)') -and ([regex]::Matches($sourceText, 'IsKeyProtected\((key|blocked), writerSids, out problem\)')).Count -eq 5) 'R4: the service reads only HKLM\SOFTWARE\Policies\SelfX with the writers and the rights check of the trust anchor (key and BlockedActions)'
-	Assert-True ($sourceText.Contains('const int EventPolicyUnsafe = 4019;') -and -not [bool]$r1OperationalForR4.Invoke($null, [object[]]@(4019)) -and $sourceText.Contains('(4001-4008, 4018, 4019, 4020)')) 'R4: event 4019 has the rate limit of the security events (and the comment names it)'
+	Assert-True ($sourceText.Contains('const int EventPolicyUnsafe = 4019;') -and -not [bool]$r1OperationalForR4.Invoke($null, [object[]]@(4019)) -and $sourceText.Contains('(4001-4008, 4018, 4019, 4020, 4021)')) 'R4: event 4019 has the rate limit of the security events (and the comment names it)'
 	Assert-True ($sourceText.Contains('const int MaxPolicyServiceTextLength = 100;') -and $sourceText.Contains('text.Length > MaxPolicyServiceTextLength)') -and $sourceText.Contains('const int MaxPolicyDebugRecordBytes = 200;') -and $sourceText.Contains('stream.Length > MaxPolicyDebugRecordBytes)') -and -not $sourceText.Contains('text.Length > 100)') -and -not $sourceText.Contains('stream.Length > 200)')) 'R4-R: the limits of a policy text and of the debug record are constants'
 	Assert-True ($sourceText.Contains('bool SecurityEvent(int id, EventLogEntryType type, string message)') -and $sourceText.Contains('return WriteEventRecord(id, type, new string[] { message });')) 'R4-R: SecurityEvent returns whether the entry was written'
 	Assert-True ($sourceText -cnotmatch 'policyKeyForTest\s*=[^=]') 'R4: only a test sets the test key of the policy'
@@ -3769,16 +3773,16 @@ foreach ($badKey in @($null, '', 'TEST\user', 's-1-5-21-1-2-3-1001')) {
 Assert-True ([string]$limitKey.Invoke($null, [object[]]@('S-1-5-21-1-2-3-1001')) -ceq 'S-1-5-21-1-2-3-1001') 'F8: the key of the per-user limits is the SID of the caller'
 Assert-True ($sourceText -notmatch '"user:" \+') 'F8: no limit uses a key built from the user name'
 
-# g) A problem of the checks before a start (CheckProblemReasons: R21 to R30, R32, R42) reaches the audit log at most once per reason code and
+# g) A problem of the checks before a start (CheckProblemReasons: R21 to R30, R32, R42, R43) reaches the audit log at most once per reason code and
 #    hour in total, in every scope (service and background check, request, action run, health run) and whatever its text (another script,
-#    file or run ID); every further line goes to the request log through the rate limit. Bound: 12 codes x 1 line an hour x at most 600
-#    characters (+ "...", the time stamp and the line end) = at most 12 x 626 bytes, about 7.5 KB an hour with ASCII text.
+#    file or run ID); every further line goes to the request log through the rate limit. Bound: 13 codes x 1 line an hour x at most 600
+#    characters (+ "...", the time stamp and the line end) = at most 13 x 626 bytes, about 8 KB an hour with ASCII text.
 $scopeField = [SelfX.SelfXService].GetField('logScope', $staticFlags)
 $checkProblemMethod = [SelfX.SelfXService].GetMethod('LogCheckProblem', $instanceFlags)
 $checkReasons = @([string[]][SelfX.SelfXService].GetField('CheckProblemReasons', $staticFlags).GetValue($null))
 $checkExpected = @(@('ReasonServiceStopping', 'ReasonDataFolderUnsafe', 'ReasonPowerShellMissing', 'ReasonPowerShellUnprotected', 'ReasonPowerShellTooOld', 'ReasonPowerShellUntrusted', 'ReasonInstallationUnprotected',
-	'ReasonInstallationIncomplete', 'ReasonTrustAnchor', 'ReasonSignature', 'ReasonFilesDiffer', 'ReasonJobUnavailable') | ForEach-Object { [string][SelfX.SelfXService].GetField($_, $staticFlags).GetRawConstantValue() })
-Assert-True ($checkReasons.Count -eq 12 -and (@($checkReasons | Sort-Object) -join ',') -ceq (@($checkExpected | Sort-Object) -join ',')) "F8: the budget of the audit log holds the 12 fixed codes of the checks before a start ($($checkReasons -join ','))"
+	'ReasonInstallationIncomplete', 'ReasonTrustAnchor', 'ReasonSignature', 'ReasonFilesDiffer', 'ReasonJobUnavailable', 'ReasonRuntimeUnprotected') | ForEach-Object { [string][SelfX.SelfXService].GetField($_, $staticFlags).GetRawConstantValue() })
+Assert-True ($checkReasons.Count -eq 13 -and (@($checkReasons | Sort-Object) -join ',') -ceq (@($checkExpected | Sort-Object) -join ',')) "F8: the budget of the audit log holds the 13 fixed codes of the checks before a start ($($checkReasons -join ','))"
 Assert-True ([TimeSpan][SelfX.SelfXService].GetField('CheckProblemRepeatInterval', $staticFlags).GetValue($null) -eq [TimeSpan]::FromHours(1)) 'F8: one line per code and hour in the audit log'
 Assert-True ($null -eq [SelfX.SelfXService].GetField('MaxCheckProblemTexts', $staticFlags) -and $sourceText -notmatch 'checkProblemLogged\.Clear\(\)' -and $sourceText -match 'void LogCheckProblem\(string reasonCode, string message\)') 'F8: the budget is keyed by the fixed code only (no table of texts) and is never cleared'
 $f8MaxLine = 21 + [int][SelfX.SelfXService].GetField('MaxLogMessageLength', $staticFlags).GetValue($null) + 3 + 2
@@ -3806,14 +3810,14 @@ foreach ($minute in 0..11) {
 $hourAudit = Get-F8ProblemLines (Get-F8Since $f8AuditLog $auditBefore)
 $hourGrowth = (Get-F8Length $f8AuditLog) - $auditBefore
 $hourCodes = @($hourAudit | ForEach-Object { [regex]::Match($_, '\[(R\d\d)\]').Groups[1].Value } | Sort-Object -Unique)
-Assert-True ($hourAudit.Count -eq 12 -and $hourCodes.Count -eq 12 -and @($hourAudit | Where-Object { $_ -notmatch 'Check problem m0-0-1 ' }).Count -eq 0) "F8 (objection 1): 1056 check problems of one hour in every scope give 12 lines in the audit log, the first of each code ($($hourAudit.Count) lines)"
-Assert-True ($hourGrowth -le 12 * $f8MaxLine -and $hourGrowth -le 7.5KB) "F8 (objection 1): the check problems of one hour add at most 12 x $f8MaxLine bytes to the audit log ($hourGrowth bytes)"
+Assert-True ($hourAudit.Count -eq 13 -and $hourCodes.Count -eq 13 -and @($hourAudit | Where-Object { $_ -notmatch 'Check problem m0-0-1 ' }).Count -eq 0) "F8 (objection 1): 1056 check problems of one hour in every scope give 13 lines in the audit log, the first of each code ($($hourAudit.Count) lines)"
+Assert-True ($hourGrowth -le 13 * $f8MaxLine -and $hourGrowth -le 8KB) "F8 (objection 1): the check problems of one hour add at most 13 x $f8MaxLine bytes to the audit log ($hourGrowth bytes)"
 Assert-True ((Get-F8ProblemLines (Get-F8Since $f8RequestLog $requestBefore)).Count -eq 12 * $f8MaxRejected) "F8 (objection 1): the further check problems are in the request log, $f8MaxRejected lines a minute"
 $auditBefore = Get-F8Length $f8AuditLog
 Set-F8Clock $f8HourStart.AddMinutes(60)
 Reset-F8Window
 Invoke-F8Problems $sidService 'next'
-Assert-True ((Get-F8ProblemLines (Get-F8Since $f8AuditLog $auditBefore)).Count -eq 12) 'F8: one hour after its last line each code reaches the audit log once more'
+Assert-True ((Get-F8ProblemLines (Get-F8Since $f8AuditLog $auditBefore)).Count -eq 13) 'F8: one hour after its last line each code reaches the audit log once more'
 $auditBefore = Get-F8Length $f8AuditLog
 Set-F8Clock $f8HourStart.AddMinutes(200)
 Reset-F8Window
@@ -7021,6 +7025,238 @@ Assert-True ($dfLoop.Contains('VerifyDataFolder();')) 'Data folder rights: the b
 $dfRun = [regex]::Match($dfSource, 'string RunScriptChecked\([\s\S]*?if \(health && !dataFolderSafe\)').Value
 Assert-True ($dfRun.Contains('VerifyDataFolder();')) 'Data folder rights: every run checks the folder before it uses the state'
 Assert-True ($dfSource -match 'void VerifyDataFolder\(\)\s*\{\s*lock \(dataFolderLock\)') 'Data folder rights: the check and its event run under one lock'
+
+# The .NET runtime of the device: when the service restarts for a new patch, and that it never does so during a run or before a waiting caller.
+$runtimeType = [SelfX.SelfXService].Assembly.GetType('SelfX.SelfXRuntime')
+$runtimeFlags = [Reflection.BindingFlags]'NonPublic,Static'
+Assert-True ($null -ne $runtimeType) 'Runtime: the class SelfXRuntime exists'
+$parseVersion = $runtimeType.GetMethod('ParseVersion', $runtimeFlags)
+foreach ($case in @(@('10.0.16', $true), @('10.0.100', $true), @('10.0.0', $true), @('10.0.016', $false), @('10.0.17-rc.1', $false), @('10.1.0', $false), @('11.0.0', $false), @('9.0.16', $false), @('10.0.16 ', $false), @("10.0.16`n", $false), @('', $false), @($null, $false))) {
+	Assert-True (($null -ne $parseVersion.Invoke($null, [object[]]@($case[0]))) -eq $case[1]) "Runtime: the version '$($case[0])' is $(if ($case[1]) { 'accepted' } else { 'refused' })"
+}
+$supported = $runtimeType.GetMethod('IsSupported', $runtimeFlags)
+Assert-True ($supported.Invoke($null, [object[]]@([version]'10.0.16')) -and $supported.Invoke($null, [object[]]@([version]'10.0.17')) -and -not $supported.Invoke($null, [object[]]@([version]'10.0.15')) -and -not $supported.Invoke($null, [object[]]@($null))) 'Runtime: supported from the minimum version on'
+
+$due = [SelfX.SelfXService].GetMethod('IsRuntimeRestartDue', $runtimeFlags)
+$nowUtc = [datetime]::new(2026, 12, 9, 12, 0, 0, [DateTimeKind]::Utc)
+$old = $nowUtc.AddHours(-2)
+$never = [datetime]::MinValue
+function Test-RuntimeDue($Current, $Exists, $Newest, $Written, $RecordVersion, $RecordTime) {
+	return $due.Invoke($null, [object[]]@($(if ($Current) { [version]$Current } else { $null }), $Exists, $(if ($Newest) { [version]$Newest } else { $null }), $Written, $RecordVersion, $RecordTime, $nowUtc))
+}
+foreach ($case in @(
+		@('a newer patch', $true, @('10.0.16', $true, '10.0.17', $old, $null, $never)),
+		@('10.0.100 is newer than 10.0.99', $true, @('10.0.99', $true, '10.0.100', $old, $null, $never)),
+		@('the same patch', $false, @('10.0.17', $true, '10.0.17', $old, $null, $never)),
+		@('only an older patch', $false, @('10.0.17', $true, '10.0.16', $old, $null, $never)),
+		@('the own folder is gone, an older usable patch is there', $true, @('10.0.18', $false, '10.0.17', $old, $null, $never)),
+		@('a patch below the minimum', $false, @('10.0.16', $false, '10.0.15', $old, $null, $never)),
+		@('no runtime at all', $false, @('10.0.16', $false, $null, $old, $null, $never)),
+		@('the new folder still changes', $false, @('10.0.16', $true, '10.0.17', $nowUtc.AddMinutes(-4), $null, $never)),
+		@('the new folder is settled', $true, @('10.0.16', $true, '10.0.17', $nowUtc.AddMinutes(-5), $null, $never)),
+		@('a restart for this version less than a day ago', $false, @('10.0.16', $true, '10.0.17', $old, '10.0.17', $nowUtc.AddHours(-23))),
+		@('a restart for this version a day ago', $true, @('10.0.16', $true, '10.0.17', $old, '10.0.17', $nowUtc.AddHours(-24))),
+		@('a record in the future', $false, @('10.0.16', $true, '10.0.17', $old, '10.0.17', $nowUtc.AddHours(5))),
+		@('a restart for another version', $true, @('10.0.16', $true, '10.0.18', $old, '10.0.17', $nowUtc.AddHours(-1))))) {
+	$a = $case[2]
+	Assert-True ((Test-RuntimeDue $a[0] $a[1] $a[2] $a[3] $a[4] $a[5]) -eq $case[1]) "Runtime: $($case[0]): restart = $($case[1])"
+}
+$readRecord = [SelfX.SelfXService].GetMethod('TryReadRuntimeRecord', $runtimeFlags)
+foreach ($case in @(@('10.0.17|2026-12-09T12:00:00Z', $true), @('10.0.17|2026-12-09', $false), @('11.0.0|2026-12-09T12:00:00Z', $false), @('10.0.17', $false), @('', $false), @('10.0.17|2026-12-09T12:00:00Z|x', $false))) {
+	Assert-True ($readRecord.Invoke($null, [object[]]@($case[0], $null, [datetime]::MinValue)) -eq $case[1]) "Runtime: the record '$($case[0])' is $(if ($case[1]) { 'read' } else { 'refused' })"
+}
+
+$runtimeRoot = Join-Path ([IO.Path]::GetTempPath()) ('SelfX-Runtime-' + [guid]::NewGuid().ToString('N'))
+try {
+	[void][IO.Directory]::CreateDirectory((Join-Path $runtimeRoot 'Logs'))
+	$holdService = New-Object SelfX.SelfXService(('SelfX.RuntimeTest.' + [guid]::NewGuid().ToString('N')), (Join-Path $runtimeRoot 'Logs'))
+	$hold = [SelfX.SelfXService].GetMethod('TryHoldForRuntime', $instanceFlags)
+	$release = [SelfX.SelfXService].GetMethod('ReleaseRuntimeHold', $instanceFlags)
+	$enterSlot = [SelfX.SelfXService].GetMethod('TryEnterSlot', $instanceFlags)
+	$leaveSlot = [SelfX.SelfXService].GetMethod('LeaveSlot', $instanceFlags)
+	$slotKind = [SelfX.SelfXService].GetNestedType('SlotKind', [Reflection.BindingFlags]'NonPublic')
+	function Enter-TestSlot([string]$Key, [string]$Kind) { return "$($enterSlot.Invoke($holdService, [object[]]@($Key, [Enum]::Parse($slotKind, $Kind), $false)))" }
+	function Exit-TestSlot([string]$Key, [string]$Kind) { [void]$leaveSlot.Invoke($holdService, [object[]]@($Key, [Enum]::Parse($slotKind, $Kind))) }
+	$runSlot = [SelfX.SelfXService].GetField('runLock', $instanceFlags).GetValue($holdService)
+	$healthSlot = [SelfX.SelfXService].GetField('healthLock', $instanceFlags).GetValue($holdService)
+	Assert-True ($hold.Invoke($holdService, @()) -and $runSlot.CurrentCount -eq 0 -and $healthSlot.CurrentCount -eq 0) 'Runtime: an idle service can be held for the restart'
+	Assert-True ((Enter-TestSlot 'S-1-5-21-1' 'Action') -eq 'ActionRunning' -and (Enter-TestSlot 'S-1-5-21-2' 'Health') -eq 'ActionRunning') 'Runtime: while it is held new requests are busy'
+	[void]$release.Invoke($holdService, @())
+	[void]$release.Invoke($holdService, @())
+	Assert-True ($runSlot.CurrentCount -eq 1 -and $healthSlot.CurrentCount -eq 1) 'Runtime: both slots are free again, also after a second release'
+	Assert-True ((Enter-TestSlot 'S-1-5-21-2' 'Health') -eq 'TurnOfAnother' -and (Enter-TestSlot 'S-1-5-21-1' 'Action') -eq 'Taken') 'Runtime: without a restart the first caller that came meanwhile gets its turn'
+	Assert-True (-not $hold.Invoke($holdService, @())) 'Runtime: not during an action'
+	Exit-TestSlot 'S-1-5-21-1' 'Action'
+	Assert-True (-not $hold.Invoke($holdService, @())) 'Runtime: not while the free slot is kept for a waiting caller'
+	Assert-True ((Enter-TestSlot 'S-1-5-21-2' 'Health') -eq 'Taken' -and -not $hold.Invoke($holdService, @())) 'Runtime: not during a check'
+	Exit-TestSlot 'S-1-5-21-2' 'Health'
+	Assert-True ($hold.Invoke($holdService, @())) 'Runtime: again possible when nobody waits'
+	[void]$release.Invoke($holdService, @())
+
+	# The whole check does nothing in the console mode and in a test instance.
+	$check = [SelfX.SelfXService].GetMethod('CheckRuntimeUpdate', $instanceFlags)
+	[void]$check.Invoke($holdService, @())
+	Assert-True (-not (Test-Path -LiteralPath (Join-Path $runtimeRoot 'Cache\Runtime.restart.txt'))) 'Runtime: only the service under the service control manager restarts itself'
+
+	# Rights of the runtime: the same rule as Install.ps1.
+	$protected = [SelfX.SelfXService].GetMethod('IsRuntimeProtected', $runtimeFlags)
+	$icaclsExe = Join-Path ([Environment]::SystemDirectory) 'icacls.exe'
+	$me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+	$null = & $icaclsExe $runtimeRoot /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' "*$($me):(OI)(CI)F" '*S-1-5-32-545:(OI)(CI)RX' 2>&1
+	$versionFolder = Join-Path $runtimeRoot 'dotnet\shared\Microsoft.NETCore.App\10.0.17'
+	[void][IO.Directory]::CreateDirectory($versionFolder)
+	[void][IO.Directory]::CreateDirectory((Join-Path $runtimeRoot 'dotnet\host\fxr\10.0.17'))
+	foreach ($file in 'dotnet\shared\Microsoft.NETCore.App\10.0.17\coreclr.dll', 'dotnet\host\fxr\10.0.17\hostfxr.dll') { [IO.File]::WriteAllText((Join-Path $runtimeRoot $file), 'x') }
+	$runtimeTrusted = [string[]]@('S-1-5-18', 'S-1-5-32-544', $me)
+	function Test-RuntimeRights([string[]]$Sids) { $arguments = [object[]]@("$versionFolder", "$runtimeRoot", $Sids, ''); $ok = $protected.Invoke($null, $arguments); return "$ok|$($arguments[3])" }
+	Assert-True ((Test-RuntimeRights $runtimeTrusted) -eq 'True|') "Runtime rights: a protected folder passes ($(Test-RuntimeRights $runtimeTrusted))"
+	foreach ($part in '', '\host', '\host\fxr\10.0.17\hostfxr.dll', '\shared', '\shared\Microsoft.NETCore.App\10.0.17', '\shared\Microsoft.NETCore.App\10.0.17\coreclr.dll') {
+		$path = (Join-Path $runtimeRoot 'dotnet') + $part
+		$null = & $icaclsExe $path /grant '*S-1-5-32-545:(M)' 2>&1
+		Assert-True ((Test-RuntimeRights $runtimeTrusted) -like 'False|*S-1-5-32-545*') "Runtime rights: users may change 'dotnet$part': refused"
+		$null = & $icaclsExe $path /remove:g '*S-1-5-32-545' 2>&1
+	}
+	Assert-True ((Test-RuntimeRights ([string[]]@('S-1-5-18'))) -like 'False|*') 'Runtime rights: another owner is refused'
+	$junction = Join-Path $runtimeRoot 'dotnet\shared\Microsoft.NETCore.App\10.0.18'
+	$null = New-Item -ItemType Junction -Path $junction -Target $versionFolder
+	$linkArguments = [object[]]@("$junction", "$runtimeRoot", $runtimeTrusted, '')
+	Assert-True (-not $protected.Invoke($null, $linkArguments) -and "$($linkArguments[3])" -like '*is a link*') 'Runtime rights: a junction is refused'
+	[IO.Directory]::Delete($junction)
+}
+finally { Remove-Item -LiteralPath $runtimeRoot -Recurse -Force -ErrorAction SilentlyContinue }
+
+# No variable that influences a .NET program reaches a script, the probe or the restart helper.
+$removeRuntime = $runtimeType.GetMethod('RemoveRuntimeVariables', $runtimeFlags)
+$dictionary = (New-Object Diagnostics.ProcessStartInfo).EnvironmentVariables
+foreach ($name in 'DOTNET_STARTUP_HOOKS', 'dotnet_root', 'CORECLR_PROFILER', 'COMPlus_JitName', 'COREHOST_TRACE', 'DOTNETX', 'MY_DOTNET_X') { $dictionary[$name] = 'x' }
+[void]$removeRuntime.Invoke($null, [object[]]@(, $dictionary))
+$left = @($dictionary.Keys | Where-Object { $_ -match 'dotnet|coreclr|complus|corehost' } | Sort-Object)
+Assert-True (($left -join ',') -ieq 'DOTNETX,MY_DOTNET_X') "Runtime: exactly the variables with the four prefixes are removed (left: $($left -join ', '))"
+$runtimeSource = Get-SelfXServiceSourceText
+Assert-True ([regex]::Matches($runtimeSource, 'RemoveRuntimeVariables\(start(Info)?\.EnvironmentVariables\);').Count -eq 2) 'Runtime: the variables are removed for scripts and for the own program'
+Assert-True (-not ([regex]::Match($runtimeSource, '(?s)string ProcessRequest\(.*?\n        \}').Value -match 'Runtime')) 'Runtime: no request reaches the restart'
+Assert-True ($runtimeSource.Contains('if (args.Length == 1 && args[0] == SelfXRuntime.RestartSwitch) return SelfXRuntime.RunRestart();')) 'Runtime: the restart switch has no value'
+
+# Review of the .NET runtime: the rights of the running runtime, the folders above it, the end of the restart helper and the machine variables.
+$review = [string](Join-Path ([IO.Path]::GetTempPath()) ('SelfX-RuntimeReview-' + [guid]::NewGuid().ToString('N')))
+try {
+	$icaclsExe = Join-Path ([Environment]::SystemDirectory) 'icacls.exe'
+	$me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+	[void][IO.Directory]::CreateDirectory((Join-Path $review 'Data\Logs'))
+	$null = & $icaclsExe $review /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' "*$($me):(OI)(CI)F" '*S-1-5-32-545:(OI)(CI)RX' 2>&1
+	$reviewVersion = [string](Join-Path $review 'top\dotnet\shared\Microsoft.NETCore.App\10.0.17')
+	[void][IO.Directory]::CreateDirectory($reviewVersion)
+	[void][IO.Directory]::CreateDirectory((Join-Path $review 'top\dotnet\host\fxr\10.0.17'))
+	foreach ($file in 'top\dotnet\shared\Microsoft.NETCore.App\10.0.17\coreclr.dll', 'top\dotnet\host\fxr\10.0.17\hostfxr.dll') { [IO.File]::WriteAllText((Join-Path $review $file), 'x') }
+	$reviewTrusted = [string[]]@('S-1-5-18', 'S-1-5-32-544', $me)
+	$reviewProtected = [SelfX.SelfXService].GetMethod('IsRuntimeProtected', $runtimeFlags)
+	function Test-ReviewRights([string]$Folder) { $arguments = [object[]]@($Folder, $review, $reviewTrusted, ''); $ok = $reviewProtected.Invoke($null, $arguments); return "$ok|$($arguments[3])" }
+	Assert-True ((Test-ReviewRights $reviewVersion) -eq 'True|') "Runtime review: the protected test runtime passes ($(Test-ReviewRights $reviewVersion))"
+	# A folder above the .NET folder: Delete alone is enough to rename it away and put another one in its place.
+	foreach ($right in 'D', 'GA') {
+		$null = & $icaclsExe (Join-Path $review 'top') /grant "*S-1-5-32-545:($right)" 2>&1
+		Assert-True ((Test-ReviewRights $reviewVersion) -like 'False|*S-1-5-32-545*') "Runtime review: users with '$right' on a folder above the .NET folder: refused"
+		$null = & $icaclsExe (Join-Path $review 'top') /remove:g '*S-1-5-32-545' 2>&1
+		$null = & $icaclsExe (Join-Path $review 'top') /grant '*S-1-5-32-545:(RX)' 2>&1
+	}
+	Assert-True ((Test-ReviewRights $reviewVersion) -eq 'True|') 'Runtime review: read and execute on a folder above is no problem'
+	# An update of .NET removed the folder of the running version: the folders above decide.
+	Assert-True ((Test-ReviewRights ([string](Join-Path $review 'top\dotnet\shared\Microsoft.NETCore.App\10.0.16'))) -eq 'True|') 'Runtime review: a version folder that is gone is judged by the folders above it'
+	$null = & $icaclsExe (Join-Path $review 'top\dotnet\shared\Microsoft.NETCore.App') /grant '*S-1-5-32-545:(M)' 2>&1
+	Assert-True ((Test-ReviewRights (Join-Path $review 'top\dotnet\shared\Microsoft.NETCore.App\10.0.16')) -like 'False|*S-1-5-32-545*') 'Runtime review: ... and refused when users could create it again'
+	$null = & $icaclsExe (Join-Path $review 'top\dotnet\shared\Microsoft.NETCore.App') /remove:g '*S-1-5-32-545' 2>&1
+
+	# The running runtime: unprotected at the start and while the service runs, then protected again.
+	$reviewService = New-Object SelfX.SelfXService(('SelfX.RuntimeReview.' + [guid]::NewGuid().ToString('N')), (Join-Path $review 'Data\Logs'))
+	$reviewEvents = [System.Collections.Generic.List[object[]]]::new()
+	[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($reviewService, $reviewEvents)
+	foreach ($pair in @(@('runtimeFolderForTest', $reviewVersion), @('runtimeStopBeforeForTest', $review), @('runtimeTrustedForTest', $reviewTrusted))) { [SelfX.SelfXService].GetField($pair[0], $instanceFlags).SetValue($reviewService, $pair[1]) }
+	$verifyRuntime = [SelfX.SelfXService].GetMethod('VerifyRuntime', $instanceFlags)
+	$safeField = [SelfX.SelfXService].GetField('runtimeSafe', $instanceFlags)
+	[void]$verifyRuntime.Invoke($reviewService, [object[]]@($true))
+	Assert-True ($safeField.GetValue($reviewService) -and $reviewEvents.Count -eq 0) 'Runtime review: a test instance checks nothing before EnableRuntimeCheck'
+	[void][SelfX.SelfXService].GetMethod('EnableRuntimeCheck').Invoke($reviewService, @())
+	$null = & $icaclsExe $reviewVersion /grant '*S-1-5-32-545:(M)' 2>&1
+	[void]$verifyRuntime.Invoke($reviewService, [object[]]@($true))
+	Assert-True (-not $safeField.GetValue($reviewService) -and @($reviewEvents | Where-Object { $_[0] -eq 4021 }).Count -eq 1) 'Runtime review: an unprotected runtime blocks the starts and writes event 4021 once'
+	[void]$verifyRuntime.Invoke($reviewService, [object[]]@($true))
+	Assert-True (@($reviewEvents | Where-Object { $_[0] -eq 4021 }).Count -eq 1) 'Runtime review: no second event while it stays unprotected'
+	$null = & $icaclsExe $reviewVersion /remove:g '*S-1-5-32-545' 2>&1
+	[void]$verifyRuntime.Invoke($reviewService, [object[]]@($false))
+	Assert-True (-not $safeField.GetValue($reviewService)) 'Runtime review: between two checks the state stays (at most RuntimeCheckInterval)'
+	[void]$verifyRuntime.Invoke($reviewService, [object[]]@($true))
+	Assert-True ($safeField.GetValue($reviewService)) 'Runtime review: protected again, the starts are allowed'
+	[SelfX.SelfXService].GetField('runtimeFolderForTest', $instanceFlags).SetValue($reviewService, [string](Join-Path $review 'nothing\a\b\10.0.17'))
+	[void]$verifyRuntime.Invoke($reviewService, [object[]]@($true))
+	Assert-True (-not $safeField.GetValue($reviewService)) 'Runtime review: rights that cannot be read count as unprotected (fail closed)'
+	[void][SelfX.SelfXService].GetField('runtimeSafe', $instanceFlags).SetValue($reviewService, $false)
+	$reviewRun = [SelfX.SelfXService].GetMethod('RunScriptChecked', $instanceFlags)
+	$reviewAnswer = "$($reviewRun.Invoke($reviewService, [object[]]@([string](Join-Path $review 'x.ps1'), 'x.ps1', 60, 'test', $false, '', 'S-1-5-21-1', $false, $false, '')))"
+	Assert-True ($reviewAnswer -eq 'ERROR The .NET runtime is not protected') "Runtime review: no run while the runtime is not protected ($reviewAnswer)"
+	$reviewSource = Get-SelfXServiceSourceText
+	Assert-True ($reviewSource -match 'VerifyDataFolder\(\);\s*VerifyRuntime\(true\);[\s\S]*?listener = new Thread\(ListenLoop\)') 'Runtime review: the start checks the runtime before the listener'
+	Assert-True ($reviewSource -match 'VerifyRuntime\(false\);\s*CheckRuntimeUpdate\(\);') 'Runtime review: the background loop checks it again'
+	Assert-True ([regex]::Matches($reviewSource, 'service\.EnableRuntimeCheck\(\);').Count -eq 2) 'Runtime review: the service and the console mode check it'
+
+	# The restart helper changed nothing (exit code 2): the record of the restart goes, so the next check can try again.
+	$reviewRecord = Join-Path $review 'Data\Cache\Runtime.restart.txt'
+	[void][IO.Directory]::CreateDirectory((Split-Path -Parent $reviewRecord))
+	[IO.File]::WriteAllText($reviewRecord, '10.0.17|2026-12-09T12:00:00Z')
+	[void][SelfX.SelfXService].GetMethod('RemoveRuntimeRecord', $instanceFlags).Invoke($reviewService, @())
+	Assert-True (-not (Test-Path -LiteralPath $reviewRecord)) 'Runtime review: the record is removed after a restart that did not happen'
+	$restartBody = [regex]::Match($reviewSource, '(?s)void RestartForRuntime\(Version newest\).*?\n        \}').Value
+	Assert-True ($restartBody.Contains('helper.ExitCode') -and $restartBody -match 'if \(code == 2\)\s*\{[^}]*RemoveRuntimeRecord\(\);\s*return;' -and $restartBody.Contains('catch (InvalidOperationException')) 'Runtime review: the service reads the exit code of the helper and frees its slots at once'
+	$checkBody = [regex]::Match($reviewSource, '(?s)void CheckRuntimeUpdate\(\).*?\n        \}').Value
+	Assert-True ($checkBody.Contains('catch (Exception ex)') -and $checkBody.Contains('SelfXRuntime.ReadRollForwardProblem()')) 'Runtime review: no exception of the check ends the service; no restart with a roll forward variable'
+	Assert-True ([regex]::Match($reviewSource, '(?s)static bool ProbeRuntime\(.*?\n        \}').Value.Contains('catch (AggregateException)')) 'Runtime review: a failed read of the probe is an unexpected answer'
+	Assert-True ($reviewSource.Contains('SelfXRuntime.TryWriteEvent(SelfXService.EventRuntimeUnsupported') -and $reviewSource.Contains('TryWriteEvent(SelfXService.EventRuntimeRestartFailed')) 'Runtime review: events 4022 and 4023 are written by the program itself'
+
+	# The lock of the restart helper: the same behaviour as Enter-SelfXInstallLock.
+	$openLock = $runtimeType.GetMethod('OpenInstallLock', $runtimeFlags)
+	$lockPath = [string](Join-Path $review 'SelfXService.InstallLock')
+	$held = $openLock.Invoke($null, [object[]]@($lockPath))
+	try {
+		Assert-True ($null -ne $held) 'Runtime review: the helper takes a free lock'
+		Assert-True ($null -eq $openLock.Invoke($null, [object[]]@($lockPath))) 'Runtime review: a held lock is busy (exit code 2)'
+	} finally { if ($held) { $held.Dispose() } }
+	Assert-True (-not (Test-Path -LiteralPath $lockPath)) 'Runtime review: the lock goes when it is closed'
+	[IO.File]::WriteAllText($lockPath, 'left over')
+	$again = $openLock.Invoke($null, [object[]]@($lockPath))
+	Assert-True ($null -ne $again) 'Runtime review: a file left at the name is deleted once and the lock is taken'
+	if ($again) { $again.Dispose() }
+	[void][IO.Directory]::CreateDirectory($lockPath)
+	Assert-True ($null -eq $openLock.Invoke($null, [object[]]@($lockPath)) -and (Test-Path -LiteralPath $lockPath -PathType Container)) 'Runtime review: a folder at the name is never opened or removed'
+	[IO.Directory]::Delete($lockPath)
+	$null = New-Item -ItemType Junction -Path $lockPath -Target $reviewVersion
+	Assert-True ($null -eq $openLock.Invoke($null, [object[]]@($lockPath)) -and (Test-Path -LiteralPath (Join-Path $reviewVersion 'coreclr.dll'))) 'Runtime review: a junction at the name is never followed'
+	[IO.Directory]::Delete($lockPath)
+
+	# DOTNET_ROLL_FORWARD and its two companions of the machine or the service.
+	$rollForward = $runtimeType.GetMethod('FindRollForwardProblem', $runtimeFlags)
+	function Get-RollForward($Machine, $Service) {
+		$dictionary = [System.Collections.Generic.Dictionary[string, string]]::new([StringComparer]::OrdinalIgnoreCase)
+		foreach ($key in $Machine.Keys) { $dictionary[$key] = $Machine[$key] }
+		return "$($rollForward.Invoke($null, [object[]]@($dictionary, [string[]]$Service)))"
+	}
+	foreach ($case in @(
+			@('nothing set', @{}, @(), ''),
+			@('LatestPatch of the machine', @{ DOTNET_ROLL_FORWARD = 'LatestPatch' }, @(), ''),
+			@('latestpatch in another case', @{ dotnet_roll_forward = 'latestpatch' }, @(), ''),
+			@('LatestMajor of the machine', @{ DOTNET_ROLL_FORWARD = 'LatestMajor' }, @(), 'machine variable DOTNET_ROLL_FORWARD'),
+			@('Disable of the machine', @{ DOTNET_ROLL_FORWARD = 'Disable' }, @(), 'machine variable DOTNET_ROLL_FORWARD'),
+			@('previews of the machine', @{ DOTNET_ROLL_FORWARD_TO_PRERELEASE = '1' }, @(), 'DOTNET_ROLL_FORWARD_TO_PRERELEASE'),
+			@('the old variable of the machine', @{ DOTNET_ROLL_FORWARD_ON_NO_CANDIDATE_FX = '2' }, @(), 'DOTNET_ROLL_FORWARD_ON_NO_CANDIDATE_FX'),
+			@('an empty value', @{ DOTNET_ROLL_FORWARD = '' }, @('DOTNET_ROLL_FORWARD='), ''),
+			@('LatestMajor of the service', @{}, @('PATH=x', 'Dotnet_Roll_Forward=Major'), 'of the service'),
+			@('another variable of the service', @{}, @('DOTNET_ROLL_FORWARDX=Major', '=Major', 'x'), ''))) {
+		$found = Get-RollForward $case[1] $case[2]
+		if ($case[3]) { Assert-True ($found -like "*$($case[3])*") "Runtime review: $($case[0]) is a problem ($found)" }
+		else { Assert-True ($found -eq '') "Runtime review: $($case[0]) is no problem ($found)" }
+	}
+}
+finally {
+	Remove-Item -LiteralPath $review -Recurse -Force -ErrorAction SilentlyContinue
+}
 
 if ($script:errors.Count -gt 0) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }

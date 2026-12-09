@@ -31,6 +31,9 @@
     checked: it has signer rules without a file attribute, no hash rule when every file is signed, and the publishers it trusts are listed
     in the output. The policy ID stays fixed. The level Publisher trusts the signer: keep the signing certificate protected.
 
+    The programs load the .NET runtime from %ProgramFiles%\dotnet. Its files are signed by Microsoft and are not part of the package: the base policy
+    must allow them by signer, as the files of PowerShell 7 (docs\Installation.md, "App Control for Business (WDAC)"). This script writes no rule for them.
+
     Requirement: Windows PowerShell 5.1 on an administrator PC with the ConfigCI module (Windows 11 or Windows Server);
     the base policy must allow supplemental policies (rule option 17, "Allow Supplemental Policies"). Needs no
     administrator rights beyond reading the package folder; changes nothing on the PC.
@@ -63,7 +66,7 @@
     Name    : New-SelfXWdacPolicy.ps1
     Package : tools
     Context : Administrator PC (not installed, no device is changed)
-    Version : 1.2.0
+    Version : 1.2.1
     Exit code: 0 = policy created, an exception otherwise
 
     History:
@@ -73,6 +76,7 @@
     1.0.1    2026-11-27  fubu2k               The policy version comes from Version.txt (no longer from Tool_Config.xml)
     1.1.0    2026-11-27  fubu2k               New -Level Publisher: signer rule of the signing certificate, hash fallback for unsigned files
     1.2.0    2026-11-27  fubu2k               Reads the package layout App/Config (version from App\SelfX.Code.json, catalogs are not scanned), -DetectionFile
+    1.2.1    2026-12-09  fubu2k               Text: the .NET runtime is allowed by the base policy (signer)
 #>
 
 [CmdletBinding()]

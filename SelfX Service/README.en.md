@@ -116,7 +116,8 @@ variables of the service environment do not reach the script.
   whose owner cannot be read share one limit of 8. `Test-ServicePipe.ps1` checks these limits with the real service
   code.
 - Programs: `SelfXService.exe` and `SelfX.exe` are .NET 10 programs that are built once on a build machine (folder
-  `Bin`). The installation checks them against the SHA256 manifest before it changes anything; they are allowed with
+  `Bin`). They bring no .NET runtime: they use the .NET 10 runtime (x64, 10.0.16 or a newer 10.0 patch) of the device, which Microsoft Update or
+  WSUS keeps current ([Installation](../docs/Installation.md#33-net-10-runtime-as-its-own-win32-app)). The installation checks the programs against the SHA256 manifest before it changes anything; they are allowed with
   AppLocker hash rules. Nothing is compiled on the device. See
   [Installation](../docs/Installation.md#step-2-create-the-package).
 - Text from requests is cleaned before it is logged (control characters and line separators become `?`, long text

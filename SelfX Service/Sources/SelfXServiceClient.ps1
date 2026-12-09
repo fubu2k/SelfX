@@ -34,7 +34,7 @@
     Name    : SelfXServiceClient.ps1
     Package : SelfX Service
     Context : GUI helper
-    Version : 3.1.7
+    Version : 3.1.8
 
     History:
     Version  Date        Author               Change
@@ -80,6 +80,8 @@
                                               -WaitState (synchronized hashtable) gets the time of the last BUSY; Test-SelfXServiceTurnWaiting tells
                                               the window that the request waits. Answers and their meaning unchanged; without -WaitForTurn one request
                                               is sent, as before
+    3.1.8    2026-12-09  fubu2k               A request that waits for its turn (at least one BUSY) survives a short restart of the service (after an update of
+                                              .NET): while nothing was sent it is tried again for at most 90 s (SelfXServiceRestartWaitMs)
 #>
 
 $Script:SelfXDefaultPipeName = 'SelfX.Service'
@@ -247,7 +249,9 @@ function Invoke-SelfXServiceRequest {
 	param(
 		[Parameter(Mandatory = $true)][string]$Request,
 		[string]$PipeName = $Script:SelfXDefaultPipeName,
-		[int]$ConnectTimeoutMs = 3000
+		[int]$ConnectTimeoutMs = 3000,
+		# Becomes $true when the request was written on one of the names (the service may have received it).
+		[ref]$RequestSent
 	)
 	if ($PipeName -eq $Script:SelfXDefaultPipeName) {
 		$published = Get-SelfXPublishedPipeName
@@ -257,11 +261,16 @@ function Invoke-SelfXServiceRequest {
 				return (Invoke-SelfXPipeRequest -Request $Request -PipeName $published -ConnectTimeoutMs $ConnectTimeoutMs -Published -Sent ([ref]$sent))
 			}
 			catch {
-				if ($sent) { throw }
+				if ($sent) {
+					if ($null -ne $RequestSent) { $RequestSent.Value = $true }
+					throw
+				}
 			}
 		}
 	}
-	return (Invoke-SelfXPipeRequest -Request $Request -PipeName $PipeName -ConnectTimeoutMs $ConnectTimeoutMs)
+	$sentFixed = $false
+	try { return (Invoke-SelfXPipeRequest -Request $Request -PipeName $PipeName -ConnectTimeoutMs $ConnectTimeoutMs -Sent ([ref]$sentFixed)) }
+	finally { if ($null -ne $RequestSent) { $RequestSent.Value = $sentFixed } }
 }
 
 function Invoke-SelfXPipeRequest {
@@ -314,20 +323,32 @@ function Invoke-SelfXPipeRequest {
 # meanwhile (the request runs in a background runspace).
 $Script:SelfXTurnRetryMs = 5000
 $Script:SelfXTurnMaxWaitSeconds = 7800
+# After an update of .NET the service answers BUSY and restarts. A caller that already waits keeps trying for this time while no pipe answers.
+$Script:SelfXServiceRestartWaitMs = 90000
 
 function Invoke-SelfXServiceTurnRequest {
 	# Sends the request; while the answer is exactly BUSY and the maximum time is not over, waits SelfXTurnRetryMs and sends it again.
 	# Returns the last answer (also BUSY after the maximum time). An error of the connection ends the wait (the caller handles it as
-	# before). WaitState (optional, a synchronized hashtable shared with the window) gets LastBusyUtc, the time of the last BUSY.
+	# before), except after a BUSY while nothing was sent: the service restarts, and the request is tried again for SelfXServiceRestartWaitMs. A request
+	# that was sent is never repeated. WaitState (optional, a synchronized hashtable shared with the window) gets LastBusyUtc, the time of the last BUSY.
 	param(
 		[Parameter(Mandatory = $true)][string]$Request,
 		[string]$PipeName = $Script:SelfXDefaultPipeName,
 		[System.Collections.IDictionary]$WaitState = $null
 	)
 	$watch = [System.Diagnostics.Stopwatch]::StartNew()
+	$lastBusy = -1
 	while ($true) {
-		$response = Invoke-SelfXServiceRequest -Request $Request -PipeName $PipeName
+		$requestSent = $false
+		try { $response = Invoke-SelfXServiceRequest -Request $Request -PipeName $PipeName -RequestSent ([ref]$requestSent) }
+		catch {
+			if ($requestSent -or $lastBusy -lt 0 -or ($watch.ElapsedMilliseconds - $lastBusy) -gt $Script:SelfXServiceRestartWaitMs) { throw }
+			if ($null -ne $WaitState) { $WaitState['LastBusyUtc'] = [datetime]::UtcNow }
+			Start-Sleep -Milliseconds 2000
+			continue
+		}
 		if ("$response" -cne 'BUSY') { return $response }
+		$lastBusy = $watch.ElapsedMilliseconds
 		if ($null -ne $WaitState) { $WaitState['LastBusyUtc'] = [datetime]::UtcNow }
 		if (($watch.ElapsedMilliseconds + $Script:SelfXTurnRetryMs) -gt ($Script:SelfXTurnMaxWaitSeconds * 1000)) { return $response }
 		Start-Sleep -Milliseconds $Script:SelfXTurnRetryMs

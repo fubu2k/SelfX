@@ -11,6 +11,9 @@
     AppLocker uses its own Authenticode SHA256 of a file, not the file SHA256 of SelfX.Binaries.json. The file is checked to
     hold one hash rule for every program; anything else is an error.
 
+    The DLLs of the .NET runtime (%ProgramFiles%\dotnet, signed by Microsoft) get no rule here. With the rule collection for DLLs they need a
+    publisher rule of their own (docs\Installation.md, "App Control for Business (WDAC)").
+
     Mode Hash (default): one hash rule for every file. The rules change with every build; replace them for every new version.
 
     Mode Publisher: for a signed package (docs\Installation.md, "Set up once instead of per version"). The files in PathList must all
@@ -39,7 +42,7 @@
     Name    : New-SelfXAppLockerRules.ps1
     Package : tools
     Context : Build machine (any user; the cmdlets need no administrator rights)
-    Version : 1.1.0
+    Version : 1.1.1
     Exit code: 0 = written, 1 = error (the message is written to the output)
 
     History:
@@ -47,6 +50,7 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     1.0.0    2026-11-24  fubu2k               Initial version: SID instead of the name Everyone, runs in Windows PowerShell
     1.1.0    2026-11-27  fubu2k               New -Mode Publisher: one publisher rule per rule collection (Exe, Dll, Script) from the signature, no version
+    1.1.1    2026-12-09  fubu2k               Text: the DLLs of the .NET runtime need a publisher rule of their own
 #>
 [CmdletBinding()]
 param(

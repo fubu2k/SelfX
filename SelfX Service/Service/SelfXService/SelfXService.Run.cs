@@ -67,6 +67,13 @@ namespace SelfX
                 LogCheckProblem(ReasonDataFolderUnsafe, ReasonTag(ReasonDataFolderUnsafe) + "The data folder is not protected; '" + scriptName + "' was not started.");
                 return "ERROR Data folder is not protected";
             }
+            // The .NET runtime of the service as of the last check (start, then every RuntimeCheckInterval): a SYSTEM process must not go on
+            // loading code that normal users can change.
+            if (!runtimeSafe)
+            {
+                LogCheckProblem(ReasonRuntimeUnprotected, ReasonTag(ReasonRuntimeUnprotected) + "The .NET runtime of the service is not protected; '" + scriptName + "' was not started.");
+                return "ERROR The .NET runtime is not protected";
+            }
             string powershell = PowerShellPath;
             if (!File.Exists(powershell))
             {
@@ -264,6 +271,8 @@ namespace SelfX
             // Remove every inherited SELFX_* value (B48), so only values set below reach the script: a SID read from the client token,
             // the app ID of the own reading of the IME cache and the run ID of this start.
             RemoveServiceVariables(startInfo.EnvironmentVariables);
+            // PowerShell 7 is a .NET program: DOTNET_STARTUP_HOOKS or a profiler of the environment would load code into it.
+            SelfXRuntime.RemoveRuntimeVariables(startInfo.EnvironmentVariables);
             // B48: the run ID of this start for the script log, for every start (RUN, APPRETRY, HEALTH, background check). It comes
             // from NewRunId above; the check of its form only guards this place against a later change. Without the fixed form the
             // script log gets no run ID; the start goes on (the ID grants nothing), and one line without the value says why.

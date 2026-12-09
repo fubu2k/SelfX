@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.20
+    Version: 3.1.21
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -85,6 +85,7 @@
                                               row without name, a name with a closing bracket or a line break, the detail stays unchanged
     3.1.19   2026-12-07  fubu2k               F5: network path and check of the network drives in the collector (default, setting, terminal server)
     3.1.20   2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.1.21   2026-12-09  fubu2k               A waiting request survives a short restart of the service (mock with RequestSent)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -966,7 +967,7 @@ try {
         $savedMaxWait = $Script:SelfXTurnMaxWaitSeconds
         $Script:SelfXTurnRetryMs = 20
         try {
-            function Invoke-SelfXServiceRequest { param($Request, $PipeName) $script:turnRequests.Add("$Request"); if ($script:turnAnswers.Count -gt 0) { $script:turnAnswers.Dequeue() } else { 'BUSY' } }
+            function Invoke-SelfXServiceRequest { param($Request, $PipeName, [ref]$RequestSent) $script:turnRequests.Add("$Request"); if ($script:turnAnswers.Count -gt 0) { $script:turnAnswers.Dequeue() } else { 'BUSY' } }
             function New-TurnAnswers([string[]]$Answers) { $script:turnRequests = [System.Collections.Generic.List[string]]::new(); $script:turnAnswers = [System.Collections.Generic.Queue[string]]::new([string[]]@($Answers)) }
             $turnOk = 'HEALTH ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('[{"Id":"IME","Name":"","Status":"OK","Detail":"Running"}]'))
             $waitState = [hashtable]::Synchronized(@{})
@@ -1011,9 +1012,32 @@ try {
             $turnData = Get-SelfXStatusData -Mode Full
             Assert-Equal "$($turnData.Ok)|$($script:turnRequests.Count)" 'False|1' 'F10: without WaitForTurn the status job asks once, as before'
             # An error of the connection ends the wait: the action reports the service as unavailable, as before.
-            function Invoke-SelfXServiceRequest { param($Request, $PipeName) $script:turnRequests.Add("$Request"); throw [System.TimeoutException]::new('no pipe') }
+            function Invoke-SelfXServiceRequest { param($Request, $PipeName, [ref]$RequestSent) $script:turnRequests.Add("$Request"); throw [System.TimeoutException]::new('no pipe') }
             New-TurnAnswers @()
             Assert-Equal "$((Invoke-SelfXSystemAction -Script 'X_Fix.ps1' -WaitForTurn).Status)|$($script:turnRequests.Count)" 'Unavailable|1' 'F10: an error of the connection ends the wait'
+            # A restart of the service (after an update of .NET): after a BUSY a request that was not sent is tried again, a sent one never.
+            function Start-Sleep { param([int]$Milliseconds) $null = $Milliseconds }
+            $savedRestartWait = $Script:SelfXServiceRestartWaitMs
+            Assert-Equal $savedRestartWait 90000 'Restart: a waiting request survives a pause of 90 s'
+            function Invoke-SelfXServiceRequest {
+                param($Request, $PipeName, [ref]$RequestSent)
+                $script:turnRequests.Add("$Request")
+                $answer = $script:turnAnswers.Dequeue()
+                if ($answer -eq 'NOPIPE') { throw [System.TimeoutException]::new('no pipe') }
+                if ($answer -eq 'SENT') { $RequestSent.Value = $true; throw [System.IO.IOException]::new('broken') }
+                $answer
+            }
+            New-TurnAnswers @('BUSY', 'NOPIPE', 'NOPIPE', 'BUSY', 'DONE 0')
+            Assert-Equal "$((Invoke-SelfXSystemAction -Script 'X_Fix.ps1' -WaitForTurn).Status)|$($script:turnRequests.Count)" 'Success|5' 'Restart: a waiting request is sent again when the service is back'
+            New-TurnAnswers @('BUSY', 'SENT', 'DONE 0')
+            [void](Invoke-SelfXSystemAction -Script 'X_Fix.ps1' -WaitForTurn)
+            Assert-Equal $script:turnRequests.Count 2 'Restart: a request that was sent is never repeated'
+            $Script:SelfXServiceRestartWaitMs = -1
+            try {
+                New-TurnAnswers @('BUSY', 'NOPIPE', 'DONE 0')
+                Assert-Equal "$((Invoke-SelfXSystemAction -Script 'X_Fix.ps1' -WaitForTurn).Status)|$($script:turnRequests.Count)" 'Unavailable|2' 'Restart: after the time limit the service counts as unavailable'
+            }
+            finally { $Script:SelfXServiceRestartWaitMs = $savedRestartWait }
             # Older mocks and callers know only Id and Name: without -WaitForTurn nothing else is passed.
             function Get-SelfXServiceHealthReport { param($Id, $Name) [pscustomobject]@{ Id = $Id; Name = $Name; Status = 'OK'; Detail = 'x'; Remediation = '' } }
             Assert-Equal (@(Get-SelfXHealthCheckInfo -Id Disk -Name 'C:')[0].Status) OK 'F10: without WaitForTurn Get-SelfXHealthCheckInfo passes only Id and Name'

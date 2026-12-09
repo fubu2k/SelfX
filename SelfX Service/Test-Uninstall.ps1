@@ -17,7 +17,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.14
+    Version : 3.1.16
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -53,6 +53,9 @@
     3.1.13   2026-12-08  fubu2k               Former folders: same functions as Install.ps1, own files only, foreign files, links and rights
     3.1.14   2026-12-08  fubu2k               Remove-SelfXInstallFolder: a file in use keeps App\SelfXService.exe, the folder is accepted again and the next
                                               run removes it; foreign content without the program of SelfX is still refused
+    3.1.15   2026-12-09  fubu2k               Without a usable .NET runtime the delete helper is not started and the data folder stays
+    3.1.16   2026-12-09  fubu2k               Lock of Install.ps1 in Uninstall.ps1 (same block, before every change, 1618); work folders without the helper:
+                                              checked tree, junction, rights of users, read-only file, file in use (1618), no Remove-Item
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -269,6 +272,12 @@ try {
 		Assert-Equal ($lines -join ' | ') "Not deleted (delete helper missing): $data | Not protected (helper missing): $data" '-RemoveLogs without the delete helper: the reasons are written'
 		Assert-Equal $script:transcriptStops 1 '-RemoveLogs: the transcript ends before ProgramData\SelfXService is deleted'
 		Assert-Equal $Transcript $false '-RemoveLogs: the transcript is not ended a second time at the end'
+		# No usable .NET runtime: a helper that is there is not started, nothing is deleted.
+		$script:SelfXHelperProblem = 'no runtime'; $Transcript = $false; $SafeDeleteExe = Join-Path ([Environment]::SystemDirectory) 'cmd.exe'
+		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
+		$script:SelfXHelperProblem = ''
+		Assert-Equal (Test-Path -LiteralPath (Join-Path $data 'Logs\SelfXService.log')) $true '-RemoveLogs without a usable .NET runtime: nothing is deleted'
+		Assert-Equal (@($lines | Where-Object { "$_" -match '^Not (deleted \(the delete helper|protected again \(the helper) cannot run\)' }).Count) 2 '-RemoveLogs without a usable .NET runtime: the helper is not started, the reasons are written'
 		# The helper is replaced: it gets the helper path and ProgramData\SelfXService, once.
 		$script:helperCalls = New-Object System.Collections.Generic.List[string]
 		function Remove-SelfXTreeSafe { param([string]$Exe, [string]$Path) $script:helperCalls.Add("$Exe|$Path"); return $true }
@@ -309,6 +318,44 @@ try {
 	foreach ($suffix in '.ConfigStage', '.ConfigOld', '.ConfigStage.Failed', '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed') { Assert-Equal (Test-Path -LiteralPath ($install + $suffix)) $false "R3-R9: $suffix is gone" }
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $outside 'secret.log')) $true 'R3-R9: the target of a junction at the place of a work folder is untouched'
 	Assert-Equal (Test-Path -LiteralPath $install) $true 'R3-R9: the install folder itself is not touched by this step'
+
+	# Without a usable .NET runtime (no helper): a work folder goes only when every entry in it is as Install.ps1 leaves it, one entry at a time,
+	# never through a link. A link or a right of another account keeps the folder (one line); an entry in use is 1618.
+	foreach ($name in 'Test-SelfXUninstallEntry', 'Remove-SelfXProtectedTree') {
+		$found = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
+		Assert-Equal ($null -ne $found) $true "No helper: Uninstall.ps1 defines $name"
+		if ($found) { . ([scriptblock]::Create($found.Extent.Text)) }
+	}
+	$noHelper = Join-Path $temp 'NoHelper'
+	New-Item -ItemType Directory -Path $noHelper, ($noHelper + '.UpdateOld\App\Sub'), ($noHelper + '.ConfigStage'), ($noHelper + '.UpdateFailed'), ($noHelper + '.UpdateStage') -Force | Out-Null
+	[IO.File]::WriteAllText(($noHelper + '.UpdateOld\App\Sub\SelfX.exe'), 'old')
+	[IO.File]::WriteAllText(($noHelper + '.UpdateOld\App\readonly.txt'), 'old')
+	[IO.File]::SetAttributes(($noHelper + '.UpdateOld\App\readonly.txt'), [IO.FileAttributes]::ReadOnly)
+	$noHelperLink = $noHelper + '.ConfigStage\Link'
+	New-Item -ItemType Junction -Path $noHelperLink -Value $outside | Out-Null
+	$null = & (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') ($noHelper + '.UpdateFailed') /grant '*S-1-5-32-545:(OI)(CI)M' 2>&1
+	[IO.File]::WriteAllText(($noHelper + '.UpdateStage\held.txt'), 'held')
+	$held = [IO.File]::Open(($noHelper + '.UpdateStage\held.txt'), 'Open', 'Read', 'None')
+	$script:SelfXHelperProblem = 'no runtime'
+	try {
+		$found = @(Remove-SelfXInstallWorkFolder -InstallFolder $noHelper -SafeDeleteExe 'helper.exe')
+		Assert-Equal $found.Count 4 'No helper: the four work folders that were there are found'
+		Assert-Equal (Test-Path -LiteralPath ($noHelper + '.UpdateOld')) $false 'No helper: a work folder as Install.ps1 leaves it is removed (also a read-only file)'
+		Assert-Equal "$(Test-Path -LiteralPath ($noHelper + '.ConfigStage'))|$(Test-Path -LiteralPath (Join-Path $outside 'secret.log'))|$(Test-Path -LiteralPath (Join-Path $outside 'Sub\deep.txt'))" 'True|True|True' 'No helper: a work folder with a junction in it stays, the target is untouched'
+		Assert-Equal (Test-Path -LiteralPath ($noHelper + '.UpdateFailed')) $true 'No helper: a work folder that users may change stays'
+		Assert-Equal (Test-Path -LiteralPath ($noHelper + '.UpdateStage\held.txt')) $true 'No helper: a file in use stays'
+		Assert-Equal $script:SelfXWorkFolderFailed $true 'No helper: a file in use ends the run with 1618'
+		Assert-Equal @($script:SelfXWorkFolderLines | Where-Object { $_ -like 'Not deleted without the delete helper*' }).Count 2 'No helper: one line for each work folder that is refused'
+		Assert-Equal (Remove-SelfXProtectedTree -Path $noHelperLink) 'Refused' 'No helper: a junction itself is refused, never entered'
+		Assert-Equal (Remove-SelfXProtectedTree -Path (Join-Path $temp 'NoSuchFolder')) 'Removed' 'No helper: a folder that is not there needs nothing'
+	}
+	finally {
+		$held.Dispose()
+		$script:SelfXHelperProblem = ''
+		if (Test-Path -LiteralPath $noHelperLink) { [IO.Directory]::Delete($noHelperLink) }
+	}
+	Assert-Equal ([regex]::IsMatch($uninstallText, '(?m)^[^#\r\n]*Remove-Item[^\r\n]*\$WorkFolder')) $false 'No helper: a work folder is never deleted with Remove-Item'
+	Assert-Equal ($uninstallText.Contains('-or $script:SelfXWorkFolderFailed)')) $true 'No helper: a work folder that could not be deleted counts for the exit code'
 } finally {
 	Get-ChildItem -LiteralPath $temp -Force -ErrorAction SilentlyContinue | ForEach-Object {
 		if ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) { try { [IO.Directory]::Delete($_.FullName) } catch {} }
@@ -419,7 +466,7 @@ try {
 	Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-Assert-Equal $uninstallText.Contains('If(($RemainingFiles.Count -gt 0) -or $ServiceLeft -or $FormerLeft)') $true 'Former folders: a rest of the former program is no success (1618, tried again)'
+Assert-Equal $uninstallText.Contains('If(($RemainingFiles.Count -gt 0) -or $ServiceLeft -or $FormerLeft -or $script:SelfXWorkFolderFailed)') $true 'Former folders: a rest of the former program is no success (1618, tried again)'
 # F25: Uninstall.log is written only into protected folders. -RemoveLogs deletes ProgramData\SelfXService also on a run that ends with 1618; before
 # the retry a standard user can create Logs and turn it into a link. Rights are set with icacls on the test folder only (no administrator
 # rights needed).
@@ -454,6 +501,28 @@ if ($logFolderDefinition) {
 }
 $uninstallText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Uninstall.ps1'))
 $transcriptAt = $uninstallText.IndexOf('Start-Transcript -Path')
+
+# The lock of Install.ps1: the same text, taken before the log, the service and every folder; held = nothing changed, 1618.
+$lockPattern = '(?s)# SELFX-LOCK-BEGIN.*?# SELFX-LOCK-END'
+$installLockBlock = [regex]::Match([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1')), $lockPattern).Value
+Assert-Equal ($installLockBlock.Length -gt 1000 -and [regex]::Match($uninstallText, $lockPattern).Value.Replace("`r`n", "`n") -ceq $installLockBlock.Replace("`r`n", "`n")) $true 'Lock: the block SELFX-LOCK is the same text in Install.ps1 and Uninstall.ps1'
+$uninstallMain = $uninstallText.Substring($uninstallText.IndexOf('$IsAdmin = ([Security.Principal.WindowsPrincipal]'))
+$lockAt = $uninstallMain.IndexOf('$script:SelfXInstallLock = Enter-SelfXInstallLock -InstallFolder $InstallFolder')
+foreach ($later in 'Start-Transcript -Path', 'Stop-Service -Name $ServiceName', 'Remove-SelfXEventLog', 'Remove-SelfXInstallFolder -Path $InstallFolder') {
+	Assert-Equal ($lockAt -gt 0 -and $uninstallMain.IndexOf($later) -gt $lockAt) $true "Lock: Uninstall.ps1 holds the lock before $later"
+}
+Assert-Equal ($uninstallMain -match "If\(\`$LockBusy\) \{[^\n]*Nothing was changed[^\n]*exit \`$script:SelfXExitRetry \}") $true 'Lock: a held lock changes nothing and ends with 1618'
+Assert-Equal ($uninstallMain.Contains('$script:SelfXFormerLock = Enter-SelfXInstallLock -InstallFolder $FormerInstallFolder')) $true 'Lock: the former folder of a version up to 3.1.2 is locked too'
+. ([scriptblock]::Create($installLockBlock))
+$lockTemp = Join-Path ([IO.Path]::GetTempPath()) ('SelfXUninstallLock-' + [guid]::NewGuid().ToString('N'))
+[void][IO.Directory]::CreateDirectory($lockTemp)
+try {
+	$lockSids = @('S-1-5-18', 'S-1-5-32-544', [Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+	$first = Enter-SelfXInstallLock -InstallFolder (Join-Path $lockTemp 'SelfXService') -FullControlSids $lockSids
+	try { Assert-Equal "$($null -ne $first)|$($null -eq (Enter-SelfXInstallLock -InstallFolder (Join-Path $lockTemp 'SelfXService') -FullControlSids $lockSids))" 'True|True' 'Lock: a second run finds the lock held' }
+	finally { if ($first) { $first.Dispose() } }
+}
+finally { Remove-Item -LiteralPath $lockTemp -Recurse -Force -ErrorAction SilentlyContinue }
 $guard = "(Test-SelfXUninstallLogFolder -Path `$DataFolder) -and (Test-SelfXUninstallLogFolder -Path (Join-Path `$DataFolder 'Logs'))"
 Assert-Equal ([regex]::Matches($uninstallText, 'Start-Transcript').Count) 1 'F25: Uninstall.ps1 starts one transcript'
 Assert-Equal ($uninstallText.IndexOf($guard) -ge 0 -and $uninstallText.IndexOf($guard) -lt $transcriptAt -and ($transcriptAt - $uninstallText.IndexOf($guard)) -lt 300) $true 'F25: the transcript starts only after the check of ProgramData\SelfXService and Logs'
