@@ -2669,11 +2669,11 @@ Assert-True (@($healthLines | Where-Object { $_ -cmatch 'caller=;app=;' }).Count
 # Reason codes: one list of constants, no code twice, every refusal of ProcessRequest and ProcessAppRetry has one.
 $reasonFields = @([SelfX.SelfXService].GetFields($staticFlags) | Where-Object { $_.IsLiteral -and $_.FieldType -eq [string] -and $_.Name -like 'Reason*' })
 $reasonCodes = @($reasonFields | ForEach-Object { [string]$_.GetRawConstantValue() })
-Assert-True ($reasonFields.Count -eq 42) "Reason codes: 42 codes (R42 PowerShell 7 not trusted; F20: R41 list of the policy not settled; F10: R36 caller without SID, R37 turn of another caller, R38 action waits for a check; F8: R39 start limit per user, R40 file in use; got $($reasonFields.Count))"
+Assert-True ($reasonFields.Count -eq 43) "Reason codes: 43 codes (R43 .NET runtime not protected; R42 PowerShell 7 not trusted; F20: R41 list of the policy not settled; F10: R36 caller without SID, R37 turn of another caller, R38 action waits for a check; F8: R39 start limit per user, R40 file in use; got $($reasonFields.Count))"
 Assert-True (@($reasonCodes | Where-Object { $_ -cnotmatch '^R\d{2}\z' }).Count -eq 0) 'Reason codes: every code has the form R and two digits'
 Assert-True (@($reasonCodes | Select-Object -Unique).Count -eq $reasonCodes.Count) "Reason codes: no code twice ($(($reasonCodes | Group-Object | Where-Object Count -gt 1 | ForEach-Object Name) -join ', '))"
-$expected = @(1..42 | ForEach-Object { 'R{0:D2}' -f $_ })
-Assert-True ((@($reasonCodes | Sort-Object) -join ',') -ceq ($expected -join ',')) 'Reason codes: R01 to R42 without a gap'
+$expected = @(1..43 | ForEach-Object { 'R{0:D2}' -f $_ })
+Assert-True ((@($reasonCodes | Sort-Object) -join ',') -ceq ($expected -join ',')) 'Reason codes: R01 to R43 without a gap'
 foreach ($field in $reasonFields) {
 	$uses = ([regex]::Matches($sourceText, '\b' + $field.Name + '\b')).Count
 	Assert-True ($uses -ge 2) "Reason codes: $($field.Name) is used (found $($uses - 1) use)"
@@ -3773,10 +3773,10 @@ foreach ($badKey in @($null, '', 'TEST\user', 's-1-5-21-1-2-3-1001')) {
 Assert-True ([string]$limitKey.Invoke($null, [object[]]@('S-1-5-21-1-2-3-1001')) -ceq 'S-1-5-21-1-2-3-1001') 'F8: the key of the per-user limits is the SID of the caller'
 Assert-True ($sourceText -notmatch '"user:" \+') 'F8: no limit uses a key built from the user name'
 
-# g) A problem of the checks before a start (CheckProblemReasons: R21 to R30, R32, R42) reaches the audit log at most once per reason code and
+# g) A problem of the checks before a start (CheckProblemReasons: R21 to R30, R32, R42, R43) reaches the audit log at most once per reason code and
 #    hour in total, in every scope (service and background check, request, action run, health run) and whatever its text (another script,
-#    file or run ID); every further line goes to the request log through the rate limit. Bound: 12 codes x 1 line an hour x at most 600
-#    characters (+ "...", the time stamp and the line end) = at most 12 x 626 bytes, about 7.5 KB an hour with ASCII text.
+#    file or run ID); every further line goes to the request log through the rate limit. Bound: 13 codes x 1 line an hour x at most 600
+#    characters (+ "...", the time stamp and the line end) = at most 13 x 626 bytes, about 8 KB an hour with ASCII text.
 $scopeField = [SelfX.SelfXService].GetField('logScope', $staticFlags)
 $checkProblemMethod = [SelfX.SelfXService].GetMethod('LogCheckProblem', $instanceFlags)
 $checkReasons = @([string[]][SelfX.SelfXService].GetField('CheckProblemReasons', $staticFlags).GetValue($null))
@@ -3810,14 +3810,14 @@ foreach ($minute in 0..11) {
 $hourAudit = Get-F8ProblemLines (Get-F8Since $f8AuditLog $auditBefore)
 $hourGrowth = (Get-F8Length $f8AuditLog) - $auditBefore
 $hourCodes = @($hourAudit | ForEach-Object { [regex]::Match($_, '\[(R\d\d)\]').Groups[1].Value } | Sort-Object -Unique)
-Assert-True ($hourAudit.Count -eq 12 -and $hourCodes.Count -eq 12 -and @($hourAudit | Where-Object { $_ -notmatch 'Check problem m0-0-1 ' }).Count -eq 0) "F8 (objection 1): 1056 check problems of one hour in every scope give 12 lines in the audit log, the first of each code ($($hourAudit.Count) lines)"
-Assert-True ($hourGrowth -le 12 * $f8MaxLine -and $hourGrowth -le 7.5KB) "F8 (objection 1): the check problems of one hour add at most 12 x $f8MaxLine bytes to the audit log ($hourGrowth bytes)"
+Assert-True ($hourAudit.Count -eq 13 -and $hourCodes.Count -eq 13 -and @($hourAudit | Where-Object { $_ -notmatch 'Check problem m0-0-1 ' }).Count -eq 0) "F8 (objection 1): 1056 check problems of one hour in every scope give 13 lines in the audit log, the first of each code ($($hourAudit.Count) lines)"
+Assert-True ($hourGrowth -le 13 * $f8MaxLine -and $hourGrowth -le 8KB) "F8 (objection 1): the check problems of one hour add at most 13 x $f8MaxLine bytes to the audit log ($hourGrowth bytes)"
 Assert-True ((Get-F8ProblemLines (Get-F8Since $f8RequestLog $requestBefore)).Count -eq 12 * $f8MaxRejected) "F8 (objection 1): the further check problems are in the request log, $f8MaxRejected lines a minute"
 $auditBefore = Get-F8Length $f8AuditLog
 Set-F8Clock $f8HourStart.AddMinutes(60)
 Reset-F8Window
 Invoke-F8Problems $sidService 'next'
-Assert-True ((Get-F8ProblemLines (Get-F8Since $f8AuditLog $auditBefore)).Count -eq 12) 'F8: one hour after its last line each code reaches the audit log once more'
+Assert-True ((Get-F8ProblemLines (Get-F8Since $f8AuditLog $auditBefore)).Count -eq 13) 'F8: one hour after its last line each code reaches the audit log once more'
 $auditBefore = Get-F8Length $f8AuditLog
 Set-F8Clock $f8HourStart.AddMinutes(200)
 Reset-F8Window
