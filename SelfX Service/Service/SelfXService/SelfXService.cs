@@ -118,7 +118,7 @@ Notes:
     Name    : SelfXService.cs
     Package : SelfX Service
     Context : System (LOCAL SYSTEM service; current user in /console mode)
-    Version : 3.1.5
+    Version : 3.1.6
 
     History:
     Version  Date        Author               Change
@@ -423,6 +423,12 @@ Notes:
                                               as Sources\SelfXLog.ps1): no log, cache or health check (R22), event 4004
     3.1.5    2026-12-09  fubu2k               VerifyDataFolder also every minute in the background loop and before every run, under a lock: a right given
                                               later is found at once, and a repaired folder is used again without a restart (before: start and once a day)
+    3.1.6    2026-12-09  fubu2k               The program uses the .NET 10 runtime of the device (SelfXRuntime.cs): it runs only on a stable 10.0.x from the
+                                              minimum version on, loads all assemblies at the start (an update of .NET removes the old files) and
+                                              logs the version. /runtimeprobe (Install.ps1, Uninstall.ps1) changes nothing. After an update of .NET
+                                              the service restarts through the service control manager (SelfXService.Runtime.cs, /restartservice),
+                                              only without a run and without a waiting caller, at most once per version and day. DOTNET_*, CORECLR_*
+                                              and COMPlus_* never reach a script. No change of the pipe or of a request
 */
 
 using System;
@@ -1028,6 +1034,7 @@ namespace SelfX
             suppressedEventTimer = new Timer(OnSuppressedEventTimer, null, SuppressedEventTimerInterval, SuppressedEventTimerInterval);
             Log("Service started. Version " + Version + ", pipe '" + pipeName + "', code '" + installRoot + "', configuration '" + configRoot + "'.");
             LogEnvironmentMode();
+            LogRuntime();
             // R1: debug mode that an administrator switched on before the start is reported at once (log line and 4016).
             RefreshDebugMode();
         }

@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- SelfX Service: the Windows service (runs as LocalSystem). .NET 10 (LTS), self-contained, one file.
+  <!-- SelfX Service: the Windows service (runs as LocalSystem). One file that uses the .NET 10 runtime (LTS) of the device
+       (framework-dependent, see Directory.Build.props): an update of .NET needs no new package of SelfX.
        The assemblies in the file are not compressed: the runtime maps them from the file instead of unpacking them into private
        memory at every start (less private memory of the running service, faster start; the file is larger, the .intunewin hardly).
        The sources are all *.cs files of the folder ..\..\SelfXService (one partial class SelfX.SelfXService and its helper types). -->
@@ -10,7 +11,11 @@
     <RootNamespace>SelfX</RootNamespace>
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <SelfContained>true</SelfContained>
+    <SelfContained>false</SelfContained>
+    <!-- Only the registered or default place of .NET (not DOTNET_ROOT), only patches of 10.0, no code from DOTNET_STARTUP_HOOKS. -->
+    <RollForward>LatestPatch</RollForward>
+    <AppHostDotNetSearch>Global</AppHostDotNetSearch>
+    <StartupHookSupport>false</StartupHookSupport>
     <PublishSingleFile>true</PublishSingleFile>
     <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
     <PublishTrimmed>false</PublishTrimmed>
@@ -32,5 +37,15 @@
     <!-- Microsoft package for ServiceBase (not part of the .NET runtime itself); fixed version. Its assembly version counts up with every patch,
          and the tests load the built service in PowerShell 7, which brings its own copy: not newer than the PowerShell 7 of the CI runner. -->
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.15" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The signed package of the native starter that both programs contain, in the version of the SDK: the build takes the licence texts
+         from it and compares its starter with the one of the SDK (tools\Build-SelfXBinaries.ps1). -->
+    <PackageDownload Include="Microsoft.NETCore.App.Host.win-x64" Version="[$(BundledNETCoreAppPackageVersion)]" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The oldest accepted runtime. Here and not as the property RuntimeFrameworkVersion, which would also take the native starter of
+         that old version into the program. -->
+    <FrameworkReference Update="Microsoft.NETCore.App" RuntimeFrameworkVersion="$(SelfXMinimumRuntime)" />
   </ItemGroup>
 </Project>

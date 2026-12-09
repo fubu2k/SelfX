@@ -4,9 +4,13 @@
        - NuGetAudit checks every package, also the transitive ones (NuGetAuditMode=all), against the vulnerability data of nuget.org
          during the restore. Every known vulnerability (low, moderate, high, critical: NU1901 to NU1904) stops the build, and so does
          NU1905 (no vulnerability data available): the audit must not be skipped without a trace.
-       - DisableTransitiveFrameworkReferenceDownloads: a self-contained build only needs the runtime pack of Microsoft.NETCore.App.
-         Without this setting the restore also asks for the runtime packs of WindowsDesktop and AspNetCore, which no project uses. -->
+       - DisableTransitiveFrameworkReferenceDownloads: the build only needs the packs of Microsoft.NETCore.App.
+         Without this setting the restore also asks for the runtime packs of WindowsDesktop and AspNetCore, which no project uses.
+       - SelfXMinimumRuntime: the oldest patch of the .NET 10 runtime that SelfXService.exe and SelfX.exe accept on a device. The value stays the
+         same when the SDK of the build changes. The same version is in SelfXRuntime.cs, Install.ps1, Uninstall.ps1 and Detection.ps1
+         (Test-DotNetRuntime.ps1 compares them). -->
   <PropertyGroup>
+    <SelfXMinimumRuntime>10.0.16</SelfXMinimumRuntime>
     <NuGetAudit>true</NuGetAudit>
     <NuGetAuditMode>all</NuGetAuditMode>
     <NuGetAuditLevel>low</NuGetAuditLevel>

@@ -39,6 +39,16 @@ namespace SelfX
         /// </summary>
         public static int Main(string[] args)
         {
+            // The program runs only on the runtime that it was made for, also when a variable of the machine chose another one.
+            if (!SelfXRuntime.IsSupported(SelfXRuntime.CurrentVersion()))
+            {
+                Console.Error.WriteLine("SelfX Service needs the .NET 10 runtime " + SelfXRuntime.MinimumVersion + " or newer (10.0.x, x64), found: " + SelfXRuntime.CurrentFolder());
+                return SelfXRuntime.UnsupportedExitCode;
+            }
+            // Fixed switches without a value, only as the single argument.
+            if (args.Length == 1 && args[0] == SelfXRuntime.ProbeSwitch) return SelfXRuntime.RunProbe();
+            if (args.Length == 1 && args[0] == SelfXRuntime.RestartSwitch) return SelfXRuntime.RunRestart();
+
             string pipeName = SelfXService.DefaultPipeName;
             string logDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"SelfXService\Logs");
             bool console = false;
@@ -89,10 +99,14 @@ namespace SelfX
                 }
             }
 
+            // Before anything else of the service: an update of .NET removes the files of the running version.
+            System.Collections.Generic.List<string> missing = SelfXRuntime.LoadAll();
             SelfXService service = new SelfXService(pipeName, logDirectory);
+            service.NoteMissingRuntimeFiles(missing);
             if (!console)
             {
                 service.EnableSecurityEvents();
+                service.EnableRuntimeRestart();
                 ServiceBase.Run(service);
                 return 0;
             }
@@ -106,6 +120,7 @@ namespace SelfX
             };
             service.StartListening();
             Console.WriteLine("SelfX service " + SelfXService.Version + " listening on pipe '" + pipeName + "'. Press Ctrl+C to stop.");
+            Console.WriteLine(".NET runtime: " + SelfXRuntime.CurrentFolder());
             done.WaitOne();
             service.StopListening();
             return 0;

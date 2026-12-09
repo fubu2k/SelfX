@@ -200,6 +200,8 @@ namespace SelfX
                     // R1: run files of debug mode (14 days, 200 files), also after debug mode has ended.
                     CleanupRunFiles(MaxRunFiles);
                 }
+                CheckRuntimeUpdate();
+                if (stopping) return;
                 try
                 {
                     settings = ReadBackgroundSettings();

@@ -264,6 +264,8 @@ namespace SelfX
             // Remove every inherited SELFX_* value (B48), so only values set below reach the script: a SID read from the client token,
             // the app ID of the own reading of the IME cache and the run ID of this start.
             RemoveServiceVariables(startInfo.EnvironmentVariables);
+            // PowerShell 7 is a .NET program: DOTNET_STARTUP_HOOKS or a profiler of the environment would load code into it.
+            SelfXRuntime.RemoveRuntimeVariables(startInfo.EnvironmentVariables);
             // B48: the run ID of this start for the script log, for every start (RUN, APPRETRY, HEALTH, background check). It comes
             // from NewRunId above; the check of its form only guards this place against a later change. Without the fixed form the
             // script log gets no run ID; the start goes on (the ID grants nothing), and one line without the value says why.

@@ -3,7 +3,7 @@ Summary:
     Start SelfX or the SelfX status icon without any console window.
 
 Description:
-    Built as SelfX.exe (Windows application, no console) with tools\Build-SelfXBinaries.ps1; Install.ps1
+    Built as SelfX.exe (no console window, see below) with tools\Build-SelfXBinaries.ps1; Install.ps1
     copies it from Bin into the install folder. The desktop and Start Menu shortcuts start "SelfX.exe"; the HKLM Run entry
     "SelfXTray" starts "SelfX.exe /tray" at every sign-in.
     A shortcut or Run entry that starts powershell.exe directly always creates a console
@@ -26,12 +26,17 @@ Description:
     process set the foreground window (Windows gave that right to SelfX.exe for the click). When PowerShell ends, SelfX.exe
     ends. Without the window (CreateWindowEx failed) PowerShell is started as before and SelfX.exe exits.
     Built with the .NET 10 SDK (Projects\SelfXLauncher\SelfXLauncher.csproj); no remote API is used.
+    .NET: SelfX.exe uses the .NET 10 runtime of the device. Without it the native starter shows a window with an error for a Windows
+    application, here at every sign-in. SelfX.exe is therefore built as a console program whose manifest (SelfX.manifest,
+    consoleAllocationPolicy = detached) tells Windows 11 and Windows Server 2025 to open no console: without the runtime it ends
+    silently. Windows Server 2022 does not know the setting and opens a console; SelfX.exe leaves it at once (FreeConsole).
+    /tray loads all its assemblies at the start, because an update of .NET removes the old files while the status icon runs.
 
 Notes:
     Name    : SelfXLauncher.cs
     Package : SelfX Service
     Context : User (shortcut, HKLM Run entry)
-    Version : 2.6.1
+    Version : 2.7.0
 
     History:
     Version  Date        Author               Change
@@ -40,12 +45,16 @@ Notes:
                                               the icon belongs to SelfX.exe ("SelfX Service" in Settings)
     2.6.1    2026-12-03  fubu2k               B32 review: the registered window is checked again (process of the child) before every callback;
                                               header: built by Build-SelfXBinaries.ps1, not compiled by Install.ps1; stays running with /tray
+    2.7.0    2026-12-09  fubu2k               Uses the .NET 10 runtime of the device; console program without a console (manifest, FreeConsole), so no error
+                                              window without the runtime; /tray loads all assemblies at the start
     */
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
 
@@ -58,9 +67,34 @@ namespace SelfX
     {
         static readonly string[] Pages = { "Troubleshooting", "Status", "SystemInfo", "SendLogs" };
 
+        [DllImport("kernel32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool FreeConsole();
+
+        /// <summary>Loads every assembly that the program can need; one that cannot be loaded now is left out.</summary>
+        static void LoadAll()
+        {
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            Queue<Assembly> open = new Queue<Assembly>();
+            open.Enqueue(typeof(Launcher).Assembly);
+            while (open.Count > 0)
+            {
+                foreach (AssemblyName reference in open.Dequeue().GetReferencedAssemblies())
+                {
+                    if (!seen.Add(reference.Name)) { continue; }
+                    try { open.Enqueue(Assembly.Load(reference)); }
+                    catch (IOException) { }
+                    catch (BadImageFormatException) { }
+                }
+            }
+        }
+
         [STAThread]
         public static int Main(string[] args)
         {
+            // Only Windows Server 2022 gives the program a console of its own; in a command prompt it leaves the one of the caller.
+            FreeConsole();
             try
             {
                 string folder = AppDomain.CurrentDomain.BaseDirectory;
@@ -101,7 +135,7 @@ namespace SelfX
                 start.WindowStyle = ProcessWindowStyle.Hidden;
                 // Never passed on from the caller: only the host below sets it.
                 start.Environment.Remove(TrayHost.EnvironmentName);
-                if (tray) { return TrayHost.Run(start); }
+                if (tray) { LoadAll(); return TrayHost.Run(start); }
                 using (Process process = Process.Start(start)) { }
                 return 0;
             }
