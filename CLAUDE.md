@@ -435,7 +435,7 @@ A new health check or remediation: the same, with `Health_Config.xml` instead of
   (`Service\SelfXService\SelfXService.<task>.cs`) have no version of their own: a change to one of them gets its history line in
   `SelfXService.cs`.
 - Release: tag `v<Version.txt>` on `main`; `release.yml` runs the CI tests for the tagged commit, builds programs,
-  `.intunewin`, payload archive, SBOM, the archive of the administrative templates (`-policy.zip`) and `SHA256SUMS.txt`, takes the notes from the section of the version in
+  `.intunewin`, payload archive, SBOM, the archive of the administrative templates (`-admx.zip`) and `SHA256SUMS.txt`, takes the notes from the section of the version in
   `CHANGELOG.en.md` and **publishes** the release (a draft only with the repository variable `RELEASE_DRAFT=true`).
   A pushed tag is therefore a public release: create tags only on explicit request.
 - Upload to Intune the `build\SelfX-Service-<version>.Detection.ps1` that the build writes, not the copy in the

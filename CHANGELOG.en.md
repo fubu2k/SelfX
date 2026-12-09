@@ -135,6 +135,8 @@ workflow checks that tag and `Version.txt` match.
   answer file without them keeps both off.
 - Package wizard: the field *Support agent (agent ID)* replaces the Teams contact, only for Windows 11. Tested with
   `Test-SelfXPackageWizard.ps1` and `Test-SelfXWizardGui.ps1`.
+- Changed behaviour: the release file with the administrative templates is now `SelfX-Service-<version>-admx.zip` (before `-policy.zip`).
+  Its contents are the same. Tested with `Test-SelfXRelease.ps1`; the release workflow runs with the next release.
 
 ### Installation
 

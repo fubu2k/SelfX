@@ -19,7 +19,7 @@ configuration files of the package. It is written for administrators.
 ## How it works
 
 - **Files.** `SelfX.admx` with `en-US\SelfX.adml` and `de-DE\SelfX.adml`. They are in the release file
-  `SelfX-Service-<version>-policy.zip`, in the payload archive and in `tools\Policy` of the repository. They are not installed
+  `SelfX-Service-<version>-admx.zip`, in the payload archive and in `tools\Policy` of the repository. They are not installed
   on the devices. The release file also holds `LICENSE.md`, the licence of SelfX Service.
 - **Computer only.** Every setting is a computer policy (`HKLM`). There is no user policy.
 - **Order.** Policy before file: a value of the policy replaces the value of `Tool_Config.xml`, `Health_Config.xml` or
@@ -65,7 +65,7 @@ configuration files of the package. It is written for administrators.
 
 ## Active Directory: central store
 
-1. Unpack `SelfX-Service-<version>-policy.zip`.
+1. Unpack `SelfX-Service-<version>-admx.zip`.
 2. Copy `SelfX.admx` to `\\<domain>\SYSVOL\<domain>\Policies\PolicyDefinitions`.
 3. Copy `en-US\SelfX.adml` to `PolicyDefinitions\en-US` and `de-DE\SelfX.adml` to `PolicyDefinitions\de-DE`. Create a
    language folder when it is missing.

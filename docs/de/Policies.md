@@ -19,7 +19,7 @@ den Konfigurationsdateien des Pakets. Die Seite richtet sich an Administratoren.
 ## So funktioniert es
 
 - **Dateien.** `SelfX.admx` mit `en-US\SelfX.adml` und `de-DE\SelfX.adml`. Sie liegen in der Release-Datei
-  `SelfX-Service-<Version>-policy.zip`, im Payload-Archiv und im Repository unter `tools\Policy`. Sie werden nicht auf den
+  `SelfX-Service-<Version>-admx.zip`, im Payload-Archiv und im Repository unter `tools\Policy`. Sie werden nicht auf den
   Geräten installiert. Die Release-Datei enthält außerdem `LICENSE.md`, die Lizenz von SelfX Service.
 - **Nur Computer.** Jede Einstellung ist eine Computerrichtlinie (`HKLM`). Eine Benutzerrichtlinie gibt es nicht.
 - **Rangfolge.** Richtlinie vor Datei: Ein Wert der Richtlinie ersetzt den Wert aus `Tool_Config.xml`, `Health_Config.xml` oder
@@ -70,7 +70,7 @@ den Konfigurationsdateien des Pakets. Die Seite richtet sich an Administratoren.
 
 ## Active Directory: zentraler Speicher
 
-1. `SelfX-Service-<Version>-policy.zip` entpacken.
+1. `SelfX-Service-<Version>-admx.zip` entpacken.
 2. `SelfX.admx` nach `\\<Domäne>\SYSVOL\<Domäne>\Policies\PolicyDefinitions` kopieren.
 3. `en-US\SelfX.adml` nach `PolicyDefinitions\en-US` und `de-DE\SelfX.adml` nach `PolicyDefinitions\de-DE` kopieren. Fehlt ein
    Sprachordner, ihn anlegen.
