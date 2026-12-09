@@ -55,7 +55,8 @@
     3.1.3    2026-12-06  fubu2k               B61: Get-SelfXDisplayTitle: a bracket group of Latin text in a right-to-left title ("(C:)", "(chkdsk)")
                                               keeps its order (left-to-right marks around it); text direction marks of the input are removed
     3.1.4    2026-12-08  fubu2k               Text overrides: at most 512 KB (a full copy of a bundled language file must fit)
-    3.1.5    2026-12-09  fubu2k               Settings pages: the catalogue object carries the field Settings (page of the Settings app, Context Settings), not trimmed
+    3.1.5    2026-12-09  fubu2k               Settings pages: the catalogue object carries the field Settings (page of the Settings app, Context Settings), not trimmed;
+                                              Get-SelfXCatalogSettingsValue reads only the plain text of exactly one child element Settings
 #>
 
 $Script:SelfX_Language = $null
@@ -816,6 +817,24 @@ Function Get-SelfXSearchKeywords
 	return ,@()
 }
 
+Function Get-SelfXCatalogSettingsValue
+{
+	<#
+	.SYNOPSIS
+		The page of a Settings action exactly as written: the plain text of the one child element Settings, not trimmed.
+	.DESCRIPTION
+		Two elements Settings, an attribute on it, a child that is not plain text (an element, a comment, CDATA) or only an attribute
+		Settings on the action give '' (no page: the window hides the action). The property of the XML adapter is not used, because it
+		also returns an attribute of the action and joins the text around a comment or CDATA.
+	#>
+	param([System.Xml.XmlElement]$Action)
+	$Nodes = @($Action.SelectNodes('Settings'))
+	If($Nodes.Count -ne 1) { return '' }
+	If($Nodes[0].Attributes.Count) { return '' }
+	foreach($Child in $Nodes[0].ChildNodes) { If($Child.NodeType -ne [System.Xml.XmlNodeType]::Text) { return '' } }
+	return [string]$Nodes[0].InnerText
+}
+
 Function Get-SelfXLocalizedActions
 {
 	<#
@@ -845,7 +864,7 @@ Function Get-SelfXLocalizedActions
 				Buttons     = ([string]$Action.Buttons).Trim()
 				Script      = ([string]$Action.Script).Trim()
 				Link        = ([string]$Action.Link).Trim()
-				Settings    = [string]$Action.Settings
+				Settings    = Get-SelfXCatalogSettingsValue -Action $Action
 				Alerte_MSG  = Get-SelfXCatalogField -Action $Action -Field 'Alerte_MSG' -Catalog $Catalog
 				Context     = ([string]$Action.Context).Trim()
 				Requires    = ([string]$Action.Requires).Trim()

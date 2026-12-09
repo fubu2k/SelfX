@@ -55,7 +55,8 @@
                                               of Search_Partial_Text; missing line break in the description
     3.1.5    2026-12-08  fubu2k               F9: print queue: order of "outlook drucker", "drucker geht nicht", "ich kann nicht drucken"; the chip of the printer in every language
     3.1.6    2026-12-09  fubu2k               Settings pages: search words of the six Settings actions in all 24 languages; the Teams camera and "No sound" stay
-                                              before them; never Teams; hidden on a terminal server; order of the hits in German and English; Select-SelfXSettingsActions; R1: "connection drops" and "mouse" (order written out)
+                                              before them; never Teams; hidden on a terminal server; order of the hits in German and English; Select-SelfXSettingsActions; R1: "connection drops" and "mouse" (order written out);
+                                              R10: a catalogue of real XML (two elements, attributes, child, comment, CDATA, spaces, character reference)
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -267,6 +268,42 @@ try {
         $withoutWords = [pscustomobject]@{ Name = $bluetooth.Name; ShortExplanation = $bluetooth.ShortExplanation; Keywords = [string[]]@() }
         Assert-True ($mouseShown -contains 'D_Device_Bluetooth' -and (Test-SelfXActionMatch -Action $withoutWords -Search $case[2])) "$($case[0]): '$($case[2])' finds D_Device_Bluetooth through its name or explanation ($($mouseShown -join ', '))"
         Write-Output "Search $($case[0]) '$($case[1])': $($shown -join ', ') | '$($case[2])': $($mouseShown -join ', ')"
+    }
+    # R10: a catalogue of real XML through Get-SelfXLocalizedActions and Select-SelfXSettingsActions. Only the plain text of exactly one
+    # element Settings counts; every other form hides the action, and no value reaches the log.
+    & {
+        . ([scriptblock]::Create((Get-FunctionText 'Select-SelfXSettingsActions')))
+        $script:xmlLog = New-Object System.Collections.Generic.List[string]
+        function Write-SelfXLog { param($Message, $Level) $script:xmlLog.Add("$Level|$Message") }
+        $zwsp = [char]0x200B
+        $cases = [ordered]@{
+            'S_Valid'      = @('<Settings>bluetooth</Settings>', $true)
+            'S_Two'        = @('<Settings>bluetooth</Settings><Settings>display</Settings>', $false)
+            'S_TwoSame'    = @('<Settings>bluetooth</Settings><Settings>bluetooth</Settings>', $false)
+            'S_Attribute'  = @('<Settings mark="x">bluetooth</Settings>', $false)
+            'S_Child'      = @('<Settings><b>bluetooth</b></Settings>', $false)
+            'S_Comment'    = @('<Settings>blue<!--x-->tooth</Settings>', $false)
+            'S_Cdata'      = @('<Settings><![CDATA[bluetooth]]></Settings>', $false)
+            'S_Space'      = @('<Settings> bluetooth</Settings>', $false)
+            'S_LineBreak'  = @("<Settings>bluetooth`n</Settings>", $false)
+            'S_Empty'      = @('<Settings></Settings>', $false)
+            'S_Missing'    = @('', $false)
+            'S_ZeroWidth'  = @("<Settings>blue$($zwsp)tooth</Settings>", $false)
+            'S_CharRef'    = @('<Settings>blue&#116;ooth</Settings>', $true)
+        }
+        $actionsXml = foreach ($id in $cases.Keys) { "<Action Id=""$id""><Name>$id</Name>$($cases[$id][0])<Context>Settings</Context><TerminalServer>Hide</TerminalServer><Plain>Device_Bluetooth</Plain></Action>" }
+        $actionsXml = @($actionsXml) + '<Action Id="S_ActionAttribute" Settings="bluetooth"><Name>S_ActionAttribute</Name><Context>Settings</Context><TerminalServer>Hide</TerminalServer><Plain>Device_Bluetooth</Plain></Action>'
+        $doc = New-Object System.Xml.XmlDocument
+        $doc.XmlResolver = $null
+        $doc.LoadXml("<Actions><Quick_Solution/><Detailed_Solution>$($actionsXml -join '')</Detailed_Solution></Actions>")
+        $rows = @(Get-SelfXLocalizedActions -Catalog $doc -Section 'Detailed_Solution')
+        Assert-True ($rows.Count -eq ($cases.Count + 1)) "Real XML: every action is read ($($rows.Count))"
+        $shown = @(Select-SelfXSettingsActions $rows | ForEach-Object Id)
+        $expected = @($cases.Keys | Where-Object { $cases[$_][1] })
+        Assert-True (($shown -join ',') -ceq ($expected -join ',')) "Real XML: only a plain page of the list stays visible (shown: $($shown -join ', '))"
+        Assert-True (@($rows | Where-Object Id -eq 'S_CharRef')[0].Settings -ceq 'bluetooth') 'Real XML: a character reference gives the plain page name'
+        Assert-True ($script:xmlLog.Count -eq ($rows.Count - $expected.Count)) "Real XML: one warning per hidden action ($($script:xmlLog.Count))"
+        Assert-True (($script:xmlLog -join ' ') -notmatch '(?i)bluetooth|display|tooth') "Real XML: no value of the catalogue in the log ($($script:xmlLog -join ' | '))"
     }
     # Select-SelfXSettingsActions of the window: an action whose page is not on the fixed list is hidden; the value is not logged.
     & {
