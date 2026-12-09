@@ -35,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.41
+    Version : 3.1.42
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -284,6 +284,8 @@
     3.1.39   2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
     3.1.40   2026-12-08  fubu2k               F9: RUN of SelfX_Printer_ClearQueue.ps1 refused on a terminal server, with other sessions and by BlockedActions
     3.1.41   2026-12-08  fubu2k               CheckDataFolder: write rules for Users on the data folder, Logs, Cache and Inventory, also only for entries
+    3.1.42   2026-12-09  fubu2k               VerifyDataFolder: a right given while the service runs and its removal change the state at the next check;
+                                              the check runs every minute in the background loop and before every run, under a lock
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -6998,10 +7000,27 @@ try {
 		}
 	}
 	Assert-True ((Test-DataFolder) -eq 'True|') 'Data folder rights: passes again after the rule was removed'
+	# The state of the running service follows the rights at the next check, in both directions.
+	$verifyMethod = [SelfX.SelfXService].GetMethod('VerifyDataFolder', $instanceFlags)
+	$dataSafeField = [SelfX.SelfXService].GetField('dataFolderSafe', $instanceFlags)
+	[void]$verifyMethod.Invoke($dataService, @())
+	Assert-True ($dataSafeField.GetValue($dataService) -eq $true) 'Data folder rights: the state is safe after a check of a protected folder'
+	$null = & $icaclsExe (Join-Path $dataRoot 'Logs') /grant '*S-1-5-32-545:(W)' 2>&1
+	[void]$verifyMethod.Invoke($dataService, @())
+	Assert-True ($dataSafeField.GetValue($dataService) -eq $false) 'Data folder rights: a right given while the service runs makes the state unsafe at the next check'
+	$null = & $icaclsExe (Join-Path $dataRoot 'Logs') /remove:g '*S-1-5-32-545' 2>&1
+	[void]$verifyMethod.Invoke($dataService, @())
+	Assert-True ($dataSafeField.GetValue($dataService) -eq $true) 'Data folder rights: after the right was removed the state is safe again without a restart'
 } finally { Remove-Item -LiteralPath $dataRoot -Recurse -Force -ErrorAction SilentlyContinue }
 $logScriptText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\SelfXLog.ps1'))
 $serviceMask = [regex]::Match((Get-SelfXServiceSourceText), 'const int DataFolderChangeRights = (0x[0-9A-F]+);').Groups[1].Value
 Assert-True ($serviceMask -and $logScriptText.Contains("-band $serviceMask)")) "Data folder rights: the service and SelfXLog.ps1 use the same mask ($serviceMask)"
+$dfSource = Get-SelfXServiceSourceText
+$dfLoop = [regex]::Match($dfSource, 'void BackgroundLoop\(\)[\s\S]*?while \(!stopping\)\s*\{([\s\S]*?)if \(DateTime\.UtcNow - lastHousekeeping').Groups[1].Value
+Assert-True ($dfLoop.Contains('VerifyDataFolder();')) 'Data folder rights: the background loop checks the folder every minute, not only with the daily housekeeping'
+$dfRun = [regex]::Match($dfSource, 'string RunScriptChecked\([\s\S]*?if \(health && !dataFolderSafe\)').Value
+Assert-True ($dfRun.Contains('VerifyDataFolder();')) 'Data folder rights: every run checks the folder before it uses the state'
+Assert-True ($dfSource -match 'void VerifyDataFolder\(\)\s*\{\s*lock \(dataFolderLock\)') 'Data folder rights: the check and its event run under one lock'
 
 if ($script:errors.Count -gt 0) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }

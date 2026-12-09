@@ -136,6 +136,9 @@ workflow checks that tag and `Version.txt` match.
   `%ProgramData%\SelfXService`, `Logs`, `Cache` or `Inventory`, it writes no log and no status there and starts no health check (event 4004).
   Before, only a link or a foreign owner counted. The installation never sets such a right. Rights to read do not matter.
   If you gave another account write access there, remove it before the update. Tested with `Test-ServicePipe.ps1`; not tried on a device.
+- The service checks these rights at its start, every minute and before every action or check (before: at the start and once a day).
+  A right given later stops the logs within a minute, and after the repair the service writes again without a restart. Tested with
+  `Test-ServicePipe.ps1`; not tried on a device. On a device with the former check, a right given while the service ran was not noticed.
 
 ## 3.1.2 (2026-12-07)
 

@@ -188,11 +188,13 @@ namespace SelfX
             while (!stopping)
             {
                 TimeSpan wait = TimeSpan.FromSeconds(60);
+                // The rights of the data folder can change while the service runs: check them every minute, so a right for another
+                // account stops the logs within a minute and a repaired folder is used again without a restart.
+                VerifyDataFolder();
                 // Log housekeeping once a day, also when the background checks are disabled or paused.
                 if (DateTime.UtcNow - lastHousekeeping >= TimeSpan.FromHours(24))
                 {
                     lastHousekeeping = DateTime.UtcNow;
-                    VerifyDataFolder();
                     CleanupLogs();
                     CleanupReports();
                     // R1: run files of debug mode (14 days, 200 files), also after debug mode has ended.
