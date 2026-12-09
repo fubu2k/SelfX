@@ -122,8 +122,9 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   jetzt liegen oder hält das Löschen höchstens 300 Sekunden auf.
 - Das Löschen alter Dateien hat je Ordner eine Zeitgrenze: Nach 240 Sekunden bleibt der Rest für den nächsten Lauf. Wartet das Löschen
   selbst auf ein anderes Programm, wird es nach 300 Sekunden beendet, und der nächste Ordner folgt.
-- Getestet mit `Test-SafeDelete.ps1` (gehaltene Dateien und Ordner in einem temporären Ordner) und `Test-Scripts.ps1`. Nicht auf einem Gerät
-  ausprobiert: die ganze Aktion mit einer gehaltenen Datei in `Windows\Temp`.
+- Getestet mit `Test-SafeDelete.ps1` (gehaltene Dateien und Ordner in einem temporären Ordner) und `Test-Scripts.ps1`. Auf einem Gerät
+  ausprobiert: der Löschhelfer allein, während ein normaler Nutzer eine Datei in `Windows\Temp` offen hält (er endet nach wenigen Sekunden,
+  die gehaltene Datei bleibt). Nicht auf einem Gerät ausprobiert: die ganze Aktion mit einer gehaltenen Datei in `Windows\Temp`.
 
 ### Eigene Texte der Firma
 
@@ -261,9 +262,9 @@ Paket-Assistenten. Sie wurden mit Claude Security gefunden und behoben. Der Absc
   Installation ohne `System` (vor 3.1.2) endet es ohne Änderung: Installiere zuerst das vollständige Paket. Die Erkennung meldet SelfX
   als nicht installiert, wenn die private Kopie fehlt oder eine andere Version enthält, dann installiert Intune das vollständige Paket
   erneut. `Uninstall.ps1` entfernt auch die neuen Arbeitsordner `SelfX.SystemConfigStage` und `SelfX.SystemConfigOld`.
-- Nicht auf einem Gerät ausprobiert: Installation, Update von 3.1.1, `-ConfigOnly`, Deinstallation und Autopilot mit der privaten
-  Kopie, und die Sperre eines zweiten angemeldeten Benutzers auf einer Datei von `App` oder `Config`, während eine Aktion startet (die
-  Tests ohne Administratorrechte liefen durch, der Sperrtest mit dem Konto des Tests).
+- Auf einem Gerät ausprobiert mit der privaten Kopie (Kurztest von 3.1.2): Installation, Update von 3.1.1, `-ConfigOnly` und
+  Deinstallation. Nicht auf einem Gerät ausprobiert: Autopilot und die Sperre eines zweiten angemeldeten Benutzers auf einer Datei von
+  `App` oder `Config`, während eine Aktion startet (die Tests ohne Administratorrechte liefen durch, der Sperrtest mit dem Konto des Tests).
 - Eine Reparatur mit `When="NotOK"` startet für einen normalen Nutzer nur, solange die Zeile, die das Problem zeigt, selbst in den
   letzten 60 Minuten geprüft wurde (ihre eigene Zeit im Status-Cache). Vorher entschied die Schreibzeit des ganzen Status-Caches: Eine
   Prüfung einer einzelnen anderen Zeile gibt der Datei eine neue Zeit, behält aber die alten Zeilen; so konnte eine Zeile, die vor
@@ -488,8 +489,9 @@ Paket-Assistenten. Sie wurden mit Claude Security gefunden und behoben. Der Absc
   der erste noch läuft, und endet mit Exitcode 1618, damit Intune es später erneut versucht. Die Sperre ist die Datei
   `<Installationsordner>.InstallLock` neben dem Installationsordner. Sie verschwindet, wenn der Lauf endet.
 - Der Dienst hält das Job-Objekt eines Laufs in einem Handle-Typ, den Windows genau einmal schließt. Am Verhalten ändert sich nichts.
-- Nicht auf einem Gerät ausprobiert: ein Update von PowerShell 7 während der Dienst läuft, ein Stopp des Dienstes während einer
-  Aktion und zwei gleichzeitige Läufe von `Install.ps1` unter Intune (die automatischen Tests liefen).
+- Auf einem Gerät ausprobiert (Kurztest von 3.1.2): ein Stopp des Dienstes während einer Aktion (Ereignis 4012) und ein zweiter
+  `Install.ps1`, von Hand gestartet, während einer läuft (1618). Nicht auf einem Gerät ausprobiert: ein Update von PowerShell 7 während
+  der Dienst läuft und zwei gleichzeitige Läufe von `Install.ps1` unter Intune (die automatischen Tests liefen).
 - Der Bericht der Geräteprotokolle liest die eigenen Nutzerprotokolle mit derselben Prüfung wie der Sitzungsbericht: nur unter
   den eigenen Protokollordnern, kein Ordner und kein Link, und an der geöffneten Datei eine einfache Datei des Nutzers. Vorher
   wurde an der geöffneten Datei nur der Eigentümer geprüft.
@@ -505,8 +507,8 @@ Paket-Assistenten. Sie wurden mit Claude Security gefunden und behoben. Der Absc
   Bericht gleich angehängt“ (auch in den Texten der Geräteprotokolle und des Tickets).
 - Nicht auf einem Gerät ausprobiert: die E-Mail des Sitzungsberichts mit eingeschaltetem Ticket und Ticket-Zuordnung auf einem
   Terminalserver (die automatischen Tests liefen).
-- Nicht auf einem Gerät ausprobiert: ein offener Bericht während eines Updates, ein verschobener *Downloads*-Ordner auf einem zweiten
-  Laufwerk, `-RemoveLogs` unter Intune und die neue Transformation in einem Log-Analytics-Arbeitsbereich (die automatischen Tests liefen).
+- Auf einem Gerät ausprobiert (Kurztest von 3.1.2): ein Update, während der Nutzer den eigenen Gerätebericht offen hält. Nicht auf
+  einem Gerät ausprobiert: ein verschobener *Downloads*-Ordner auf einem zweiten Laufwerk, `-RemoveLogs` unter Intune und die neue Transformation in einem Log-Analytics-Arbeitsbereich (die automatischen Tests liefen).
 
 ### Für Nutzer
 

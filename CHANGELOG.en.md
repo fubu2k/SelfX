@@ -116,8 +116,9 @@ workflow checks that tag and `Version.txt` match.
   alone, or it delays the deletion for at most 300 seconds.
 - The deletion of old files has a time limit for each folder: after 240 seconds the rest is left for the next run. If the deletion itself
   waits for another program, it is ended after 300 seconds, and the next folder follows.
-- Tested with `Test-SafeDelete.ps1` (held files and folders in a temporary folder) and `Test-Scripts.ps1`. Not tried on a device: the whole
-  action with a held file in `Windows\Temp`.
+- Tested with `Test-SafeDelete.ps1` (held files and folders in a temporary folder) and `Test-Scripts.ps1`. Tried on a device: the delete
+  helper alone, while a normal user holds a file in `Windows\Temp` open (it ends after a few seconds, the held file stays). Not tried on a
+  device: the whole action with a held file in `Windows\Temp`.
 
 ### Own texts of the company
 
@@ -240,9 +241,9 @@ package wizard. They were found and fixed with Claude Security. The section *Ser
   installation without `System` (before 3.1.2) it stops without a change: install the full package first. Detection reports SelfX
   as not installed when the private copy is missing or holds another version, so Intune installs the full package again.
   `Uninstall.ps1` also removes the new work folders `SelfX.SystemConfigStage` and `SelfX.SystemConfigOld`.
-- Not tried on a device: installation, update from 3.1.1, `-ConfigOnly`, uninstallation and Autopilot with the private copy, and a
-  lock of a second signed-in user on a file of `App` or `Config` while an action starts (the tests without administrator rights
-  passed, the lock test with the account of the test).
+- Tried on a device with the private copy (short test of 3.1.2): installation, update from 3.1.1, `-ConfigOnly` and uninstallation.
+  Not tried on a device: Autopilot, and a lock of a second signed-in user on a file of `App` or `Config` while an action starts (the
+  tests without administrator rights passed, the lock test with the account of the test).
 - A repair with `When="NotOK"` starts for a normal user only while the row that shows the problem was itself checked in the last 60
   minutes (its own time in the status cache). Before, the write time of the whole status cache decided: a check of a single other row
   gives the file a new time but keeps the old rows, so a row that was not OK hours ago could still unlock its repair.
@@ -447,8 +448,9 @@ package wizard. They were found and fixed with Claude Security. The section *Ser
   still going and ends with exit code 1618, so Intune tries again later. The lock is the file `<install folder>.InstallLock` next to
   the install folder. It goes away when the run ends.
 - The service holds the job object of a run in a handle type that Windows closes exactly once. No behaviour changes.
-- Not tried on a device: a PowerShell 7 update while the service runs, a stop of the service during an action, and two runs of
-  `Install.ps1` at the same time under Intune (the automatic tests ran).
+- Tried on a device (short test of 3.1.2): a stop of the service during an action (event 4012), and a second `Install.ps1` started
+  by hand while one runs (1618). Not tried on a device: a PowerShell 7 update while the service runs, and two runs of `Install.ps1` at
+  the same time under Intune (the automatic tests ran).
 - The device logs report reads the own user logs through the same check as the session report: only below the own log
   folders, no folder and no link, and at the open file a plain file owned by the user. Before, only the owner was checked at
   the open file.
@@ -463,7 +465,8 @@ package wizard. They were found and fixed with Claude Security. The section *Ser
   gleich angehängt" (also in the texts of the device logs and the ticket).
 - Not tried on a device: the e-mail of the session report with the ticket on and ticket routing on a terminal server (the
   automatic tests ran).
-- Not tried on a device: a report held open during an update, a moved *Downloads* folder on a second drive, `-RemoveLogs` under
+- Tried on a device (short test of 3.1.2): an update while the user holds the own device report open. Not tried on a device: a moved
+  *Downloads* folder on a second drive, `-RemoveLogs` under
   Intune and the new transformation in a Log Analytics workspace (the automatic tests ran).
 
 ### For users
