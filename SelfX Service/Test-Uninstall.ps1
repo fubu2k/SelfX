@@ -17,7 +17,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.16
+    Version : 3.1.17
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -56,6 +56,7 @@
     3.1.15   2026-12-09  fubu2k               Without a usable .NET runtime the delete helper is not started and the data folder stays
     3.1.16   2026-12-09  fubu2k               Lock of Install.ps1 in Uninstall.ps1 (same block, before every change, 1618); work folders without the helper:
                                               checked tree, junction, rights of users, read-only file, file in use (1618), no Remove-Item
+    3.1.17   2026-12-09  fubu2k               Former data folder: -RemoveEmptyDataFolder removes it only when it is empty and has the rights of SelfX
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -406,6 +407,21 @@ try {
 	New-FormerCase
 	$null = Invoke-Former @('Reports', 'Cache', 'Inventory', 'Logs')
 	Assert-Equal (Get-Names $data) 'Foreign' 'Former folders: -RemoveLogs also removes the former logs, nothing else'
+	# The empty former data folder goes with -RemoveEmptyDataFolder (Uninstall.ps1 -RemoveLogs), only when nothing is left and its rights are those of SelfX.
+	New-FormerCase
+	$null = @(Remove-SelfXFormerInstallation -Folder $program -DataFolder $data -Delete $delete -DataNames @('Reports', 'Cache', 'Inventory', 'Logs') -TrustedSids $sids -Attempts 1 -DelaySeconds 0 -RemoveEmptyDataFolder)
+	Assert-Equal (Get-Names $data) 'Foreign' 'Former folders: a data folder with an entry of another program stays with -RemoveEmptyDataFolder'
+	[IO.Directory]::Delete((Join-Path $data 'Foreign'))
+	$lines = @(Remove-SelfXFormerInstallation -Folder $program -DataFolder $data -Delete $delete -DataNames @('Reports', 'Cache', 'Inventory', 'Logs') -TrustedSids $sids -Attempts 1 -DelaySeconds 0 -RemoveEmptyDataFolder)
+	Assert-Equal "$(Test-Path -LiteralPath $data)|$(@($lines | Where-Object { $_ -eq "Former data folder removed: $data." }).Count)" 'False|1' 'Former folders: an empty data folder with the rights of SelfX is removed with -RemoveEmptyDataFolder'
+	New-FormerCase
+	foreach ($name in 'Reports', 'Cache', 'Inventory', 'Logs', 'Foreign') { [IO.Directory]::Delete((Join-Path $data $name)) }
+	$null = @(Remove-SelfXFormerInstallation -Folder $program -DataFolder $data -Delete $delete -TrustedSids $sids -Attempts 1 -DelaySeconds 0)
+	Assert-Equal (Test-Path -LiteralPath $data) $true 'Former folders: without -RemoveEmptyDataFolder an empty data folder stays (Install.ps1)'
+	$null = & $icaclsExe $data /grant '*S-1-5-32-545:(OI)(CI)RX' 2>&1
+	$null = @(Remove-SelfXFormerInstallation -Folder $program -DataFolder $data -Delete $delete -TrustedSids $sids -Attempts 1 -DelaySeconds 0 -RemoveEmptyDataFolder)
+	Assert-Equal (Test-Path -LiteralPath $data) $true 'Former folders: an empty data folder with other rights is not ours and stays'
+	Assert-Equal $uninstallText.Contains('-DataOnly:(-not $RemoveFormer) -RemoveEmptyDataFolder:$RemoveLogs)') $true 'Former folders: Uninstall.ps1 removes the empty former data folder only with -RemoveLogs'
 	# Another program with the same folder names: nothing is touched.
 	New-FormerCase
 	[IO.File]::Delete((Join-Path $program 'App\SelfX.Code.json')); [IO.File]::WriteAllText((Join-Path $program 'Tool_Config.xml'), 'foreign')

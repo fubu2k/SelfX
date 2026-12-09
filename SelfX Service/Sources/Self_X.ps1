@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.42
+    Version : 3.1.43
 
     History:
     Version  Date        Author               Change
@@ -347,6 +347,8 @@
     3.1.41   2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
     3.1.42   2026-12-08  fubu2k               F9: results of the action "printer does not print" (SelfX_Printer_ClearQueue.ps1): own texts when the print service is switched
                                               off or uses another spool folder; as a repair of a company it has the texts of the action and is never part of "Fix all problems"
+    3.1.43   2026-12-09  fubu2k               Device status: when the status cannot be read (the service does not answer), the banner shows only the fixed
+                                              text; the cleaned error text goes to the user log only (it was a technical .NET message)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -5143,6 +5145,12 @@ $Health_Timer.Add_Tick({
 			If(-not $Data.Ok) { Write-SelfXLog "Status check ($($Data.Mode) $($Data.Id)) failed: $($Data.Message)" Warning }
 			Else { foreach($Item in @($Data.Items)) { Write-SelfXLog "Status $($Item.Property): $($Item.Status) - $($Item.Detail)" } }
 		}
+	# The banner no longer shows the error text: a failed read of the cached status (every minute) is logged once per text.
+	ElseIf(-not $Data.Ok -and "$($Data.Message)" -ne "$Global:Health_LoggedMessage")
+		{
+			Write-SelfXLog "Status check (Cached) failed: $($Data.Message)" Warning
+			$Global:Health_LoggedMessage = "$($Data.Message)"
+		}
 	If(-not $Data.Ok)
 		{
 			$Global:Health_Unavailable = $True
@@ -5538,7 +5546,8 @@ Function Update-SelfXStatusView
 		If($Global:Health_WaitShown) { $Status_Subtitle.Text = [string](Get-SelfXString 'Service_Waiting_Text') }
 
 		$Banner = $null
-		If($Global:Health_Unavailable -and -not $Cards.Count) { $Banner = @('ErrBg', 'ErrFg', 0xEA39, $Service_Unavailable_Text, $Global:Health_Message) }
+		# The error text of the check is technical (an exception of .NET or of the client); it goes to the user log, the banner keeps the fixed text.
+		If($Global:Health_Unavailable -and -not $Cards.Count) { $Banner = @('ErrBg', 'ErrFg', 0xEA39, $Service_Unavailable_Text, '') }
 		ElseIf(-not $Cards.Count) { $Banner = @('InfoBg', 'AccentText', 0xE946, (Get-SelfXString 'Status_Checking_Text'), '') }
 		ElseIf($Issues) { $Banner = @($(If($Errors) { 'ErrBg' } Else { 'WarnBg' }), $(If($Errors) { 'ErrFg' } Else { 'WarnFg' }), 0xE7BA, (Get-SelfXStatusBannerTitle -Title (Get-SelfXString 'Status_Issues_Title' $Issues) -Freshness $Freshness -Time $BannerTime), (Get-SelfXString 'Status_Issues_Text')) }
 		Else { $Banner = @('OkBg', 'OkFg', 0xE930, (Get-SelfXStatusBannerTitle -Title (Get-SelfXString 'Status_AllOk_Title') -Freshness $Freshness -Time $BannerTime), (Get-SelfXString 'Status_AllOk_Text')) }

@@ -100,6 +100,9 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   getrennt, WebDAV mit dem Dienst WebClient); ein Netzwerk-Mitschnitt gehört zu den manuellen Tests.
 - Der Platzhalter der Suche (mit *Strg+F*) und der Name des Knopfs, der die Suche leert, erschienen in 22 Sprachen auf Englisch. Sie
   kommen jetzt aus der Sprachdatei. Getestet mit `Test-LanguageFiles.ps1` und `Test-UI.ps1`.
+- Geändertes Verhalten: Lässt sich der Gerätestatus nicht lesen (der Dienst antwortet nicht), zeigt das Fenster nur noch „Der SelfX-Dienst
+  läuft nicht“ und darunter nicht mehr den technischen Fehlertext von .NET. Der Fehlertext steht im Nutzerlog, beim minütlichen Lesen des
+  Status einmal je Text. Getestet mit `Test-HealthStatus.ps1`; vor der Änderung auf einem Gerät gesehen.
 
 ### Druckerwarteschlange
 
@@ -153,6 +156,8 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Die Release-Notes sind kürzer: Die Tabelle der Downloads kommt direkt nach dem, was das Gerät braucht, dann die Schritte *Before you
   update*, die Themen der Version und ein Link auf beide Changelogs für die Details, am Ende die Prüfung der Dateien. Getestet mit
   `Test-SelfXRelease.ps1`; der Release-Workflow läuft mit dem nächsten Release.
+- Das Fenster des Paket-Assistenten (`Start-SelfXPackageWizard.cmd`) lässt kein leeres Konsolenfenster mehr daneben offen: Die
+  Startdatei übergibt das Fenster an PowerShell mit verborgener Konsole und endet sofort. Getestet mit `Test-SelfXWizardGui.ps1`.
 
 ### Installation
 
@@ -187,6 +192,9 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   einem Gerät mit Windows 11: der Umzug von 3.1.2, ein gescheiterter und ein abgebrochener Umzug, das Statussymbol, das
   Konfigurationspaket und die Deinstallation. Nicht auf einem Gerät ausprobiert: der Umzug über Intune und Autopilot, von 3.1.0 und 3.1.1
   und auf einem Terminalserver.
+- `Uninstall.ps1 -RemoveLogs` entfernt auch den früheren Datenordner `%ProgramData%\SelfX`, wenn er danach leer ist und noch die Rechte
+  von SelfX hat; vorher blieb er als leerer Ordner stehen. Ein Ordner mit einem Eintrag eines anderen Programms oder mit anderen Rechten
+  bleibt. Getestet mit `Test-Uninstall.ps1`.
 
 ### Programme
 

@@ -96,6 +96,9 @@ workflow checks that tag and `Version.txt` match.
   the service WebClient); a network capture is part of the manual tests.
 - The placeholder of the search (with *Ctrl+F*) and the name of the button that clears the search were shown in English in 22 languages.
   They now come from the language file. Tested with `Test-LanguageFiles.ps1` and `Test-UI.ps1`.
+- Changed behaviour: when the device status cannot be read (the service does not answer), the window shows only "The SelfX service is not
+  running" and no longer the technical error text of .NET below it. The error text goes to the user log, for the status read every minute
+  once per text. Tested with `Test-HealthStatus.ps1`; seen on a device before the change.
 
 ### Print queue
 
@@ -147,6 +150,8 @@ workflow checks that tag and `Version.txt` match.
 - The release notes are shorter: the table of the downloads comes right after what the device needs, then the steps *Before you update*,
   the topics of the version and a link to both changelogs for the details, and at the end the check of the files. Tested with
   `Test-SelfXRelease.ps1`; the release workflow runs with the next release.
+- The window of the package wizard (`Start-SelfXPackageWizard.cmd`) no longer leaves an empty console window open next to it: the start
+  file hands the window to PowerShell with a hidden console and ends at once. Tested with `Test-SelfXWizardGui.ps1`.
 
 ### Installation
 
@@ -177,6 +182,9 @@ workflow checks that tag and `Version.txt` match.
 - Tested with `Test-InstallBinaries.ps1`, `Test-Uninstall.ps1`, `Test-ExitCodes.ps1`, `Test-Detection.ps1` and `Test-TrayPin.ps1`, and on
   a device with Windows 11: the move from 3.1.2, a failed and an interrupted move, the status icon, the configuration package and the
   uninstallation. Not tried on a device: the move through Intune and Autopilot, from 3.1.0 and 3.1.1, and on a terminal server.
+- `Uninstall.ps1 -RemoveLogs` also removes the former data folder `%ProgramData%\SelfX` when it is empty afterwards and still has the
+  rights of SelfX; before, it stayed as an empty folder. A folder with an entry of another program or with other rights stays. Tested with
+  `Test-Uninstall.ps1`.
 
 ### Programs
 
