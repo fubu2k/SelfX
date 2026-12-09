@@ -69,7 +69,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Health_FixBlocked_Cooldown: the time is passed with the date; words that fit a date
-	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse")
+	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); confirmation buttons in the polite form (also Device_SendSessionLogs); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse")
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -1331,7 +1331,7 @@ Continuare?</Alerte_MSG>
 				<Running>Sto raccogliendo i log della sua sessione.</Running>
 				<Success>L’e-mail con il rapporto è aperta. Descriva il problema e la invii.</Success>
 				<Failure>Non sono riuscito a creare il rapporto. Contatti il supporto e descriva il problema.</Failure>
-				<Yes>Sì, raccogli i log</Yes>
+				<Yes>Sì, raccolga i log</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
 				<What>Chiudo subito Chrome. Poi elimino cache, cookie, cronologia e dati dei moduli salvati nel profilo predefinito.</What>
@@ -1608,7 +1608,7 @@ Continuare?</Alerte_MSG>
 				<Running>Sto aprendo la pagina.</Running>
 				<Success>La pagina è aperta. Attivi l’accesso al microfono, anche per le app e le app desktop. Controlli il tasto di disattivazione audio delle cuffie o del dispositivo. Se non vede la pagina, il suo reparto IT l’ha bloccata: Guida e supporto.</Success>
 				<Failure>Non sono riuscito ad aprire la pagina. Apra da sé le impostazioni di Windows o si rivolga al supporto.</Failure>
-				<Yes>Sì, apri la pagina</Yes>
+				<Yes>Sì, apra la pagina</Yes>
 			</Group>
 			<Group Id="Device_Webcam">
 				<What>Apro la pagina «Fotocamera» delle impostazioni di Windows.</What>
@@ -1619,7 +1619,7 @@ Continuare?</Alerte_MSG>
 				<Running>Sto aprendo la pagina.</Running>
 				<Success>La pagina è aperta. Attivi l’accesso alla fotocamera, anche per le app e le app desktop. Controlli se la fotocamera ha una copertura o un interruttore. Se non vede la pagina, il suo reparto IT l’ha bloccata: Guida e supporto.</Success>
 				<Failure>Non sono riuscito ad aprire la pagina. Apra da sé le impostazioni di Windows o si rivolga al supporto.</Failure>
-				<Yes>Sì, apri la pagina</Yes>
+				<Yes>Sì, apra la pagina</Yes>
 			</Group>
 			<Group Id="Device_Bluetooth">
 				<What>Apro la pagina «Bluetooth» delle impostazioni di Windows.</What>
@@ -1630,7 +1630,7 @@ Continuare?</Alerte_MSG>
 				<Running>Sto aprendo la pagina.</Running>
 				<Success>La pagina è aperta. Attivi il Bluetooth. Se il dispositivo non si connette ancora, lo rimuova e lo colleghi di nuovo. Se non vede la pagina, il suo reparto IT l’ha bloccata: Guida e supporto.</Success>
 				<Failure>Non sono riuscito ad aprire la pagina. Apra da sé le impostazioni di Windows o si rivolga al supporto.</Failure>
-				<Yes>Sì, apri la pagina</Yes>
+				<Yes>Sì, apra la pagina</Yes>
 			</Group>
 			<Group Id="Device_Scanner">
 				<What>Apro la pagina «Stampanti e scanner» delle impostazioni di Windows.</What>
@@ -1641,7 +1641,7 @@ Continuare?</Alerte_MSG>
 				<Running>Sto aprendo la pagina.</Running>
 				<Success>La pagina è aperta. Scelga «Aggiungi dispositivo» e attenda che Windows trovi lo scanner. Se non vede la pagina, il suo reparto IT l’ha bloccata: Guida e supporto.</Success>
 				<Failure>Non sono riuscito ad aprire la pagina. Apra da sé le impostazioni di Windows o si rivolga al supporto.</Failure>
-				<Yes>Sì, apri la pagina</Yes>
+				<Yes>Sì, apra la pagina</Yes>
 			</Group>
 			<Group Id="Device_Monitor">
 				<What>Apro la pagina «Schermo» delle impostazioni di Windows.</What>
@@ -1652,7 +1652,7 @@ Continuare?</Alerte_MSG>
 				<Running>Sto aprendo la pagina.</Running>
 				<Success>La pagina è aperta. Controlli il cavo e l’ingresso del monitor. Prema Windows+P, poi scelga «Rileva» nella pagina. Se non vede la pagina, il suo reparto IT l’ha bloccata: Guida e supporto.</Success>
 				<Failure>Non sono riuscito ad aprire la pagina. Apra da sé le impostazioni di Windows o si rivolga al supporto.</Failure>
-				<Yes>Sì, apri la pagina</Yes>
+				<Yes>Sì, apra la pagina</Yes>
 			</Group>
 			<Group Id="Account_WindowsHello">
 				<What>Apro le opzioni di accesso delle impostazioni di Windows.</What>
@@ -1663,7 +1663,7 @@ Continuare?</Alerte_MSG>
 				<Running>Sto aprendo la pagina.</Running>
 				<Success>La pagina è aperta. Per il PIN scelga «Ho dimenticato il PIN». Windows chiede l’accesso e una seconda conferma. Se funziona dipende dalla sua azienda. Se non vede la pagina, il suo reparto IT l’ha bloccata: Guida e supporto.</Success>
 				<Failure>Non sono riuscito ad aprire la pagina. Apra da sé le impostazioni di Windows o si rivolga al supporto.</Failure>
-				<Yes>Sì, apri la pagina</Yes>
+				<Yes>Sì, apra la pagina</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
