@@ -54,7 +54,7 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Hält `Install.ps1` an, weil die Laufzeit fehlt, steht die Zeile auch in `Install.log`, aber nur, solange `%ProgramData%\SelfXService` geschützt ist.
 - Die Dokumentation installiert PowerShell 7 mit `USE_MU=1`; Microsoft Update oder WSUS aktualisiert es dann ebenfalls. Geräte mit `USE_MU=0` brauchen dafür eine
   neue Installation.
-- Getestet mit `Test-DotNetRuntime.ps1`, `Test-ServicePipe.ps1` und auf einem Windows-Server-Runner der CI mit dem echten Dienst (Testkopien von `Install.ps1`): dem Update von 3.1.2, dem Rückweg, einem
+- Getestet mit `Test-DotNetRuntime.ps1`, `Test-ServicePipe.ps1` und auf einem Windows-Server-Runner der CI mit dem echten Dienst und dem echten `Install.ps1` dieses Builds (nur die Kopie von 3.1.2 liest den Desktop des Servers unter seinem echten Namen): dem Update von 3.1.2, dem Rückweg, einem
   neueren Patch (Kopie des Laufzeitordners) und der Deinstallation ohne die Laufzeit. Nicht auf einem Gerät probiert: Windows 11 ohne .NET über Intune,
   Autopilot, ein echtes .NET-Update über Microsoft Update oder WSUS, App Control und AppLocker, ARM64. Der CI-Job prüft auch eine Laufzeit, die Nutzer
   ändern dürfen (Ereignis 4021), und eine Deinstallation bei gehaltener Sperre; nicht auf einem Gerät probiert: beides, Ereignis 4022 und Ereignis 4023.

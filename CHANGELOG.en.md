@@ -51,7 +51,7 @@ workflow checks that tag and `Version.txt` match.
 - When `Install.ps1` stops for a missing runtime, the line also goes into `Install.log`, but only while `%ProgramData%\SelfXService` is protected.
 - The documentation installs PowerShell 7 with `USE_MU=1`, so Microsoft Update or WSUS updates it too. Devices with `USE_MU=0` need a new installation
   for that.
-- Tested with `Test-DotNetRuntime.ps1`, `Test-ServicePipe.ps1` and, on a Windows Server runner of the CI, with the real service (test copies of `Install.ps1`): the update from 3.1.2, the way back, a
+- Tested with `Test-DotNetRuntime.ps1`, `Test-ServicePipe.ps1` and, on a Windows Server runner of the CI, with the real service and the real `Install.ps1` of this build (only the copy of 3.1.2 reads the desktop of the server by its real name): the update from 3.1.2, the way back, a
   newer patch (a copy of the runtime folder) and the uninstallation without the runtime. Not tried on a device: Windows 11 without .NET through Intune,
   Autopilot, a real .NET update through Microsoft Update or WSUS, App Control and AppLocker, ARM64. The CI job also checks a runtime that users may
   change (event 4021) and an uninstallation while the lock is held; not tried on a device: both of these, event 4022 and event 4023.

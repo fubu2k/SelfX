@@ -108,8 +108,8 @@ function Wait-ForText([string]$Path, [string]$Text, [int]$Seconds) {
 }
 
 function Repair-DesktopCheck([string]$Path) {
-    # Install.ps1 reads the value ServerGuiShell; Windows Server 2022 and 2025 with Desktop Experience have Server-Gui-Shell, so Install.ps1 (also of 3.1.2)
-    # stops on every server. The test copies read the real name; everything else of them is unchanged. Without effect on an Install.ps1 that reads it already.
+    # Install.ps1 of 3.1.2 reads only the value ServerGuiShell; Windows Server 2022 and 2025 with Desktop Experience have Server-Gui-Shell, so it stops on
+    # every server. Only the copy of 3.1.2 gets the real name; everything else of it is unchanged. Install.ps1 of this build reads both names itself.
     $content = [IO.File]::ReadAllText($Path)
     [IO.File]::WriteAllText($Path, $content.Replace('-Name ServerGuiShell -ErrorAction Stop).ServerGuiShell', "-Name 'Server-Gui-Shell' -ErrorAction Stop).'Server-Gui-Shell'"), [Text.UTF8Encoding]::new($true))
 }
@@ -121,7 +121,6 @@ $detection = Join-Path $work 'Detection.ps1'
 $null = New-SelfXPayloadFromRepository -SourceFolder (Join-Path $root 'SelfX Service') -Target $package
 $null = New-SelfXDetectionScript -Stage $package -Target $detection
 $install = Join-Path $package 'Install.ps1'
-Repair-DesktopCheck $install
 
 # The last release whose programs bring their own runtime.
 $oldZip = Join-Path $work 'old.zip'
