@@ -22,6 +22,12 @@ workflow checks that tag and `Version.txt` match.
    line is skipped.
 4. **Policy *Support in Teams*:** set it to *Not configured* before you replace the administrative templates (`SelfX.admx`,
    `SelfX.adml`). Otherwise the value stays in `HKLM\SOFTWARE\Policies\SelfX`. SelfX ignores it and names it in the log.
+5. **Rules with the former path.** The program moves from `%ProgramFiles%\SelfX` to `%ProgramFiles%\SelfXService`, the data from
+   `%ProgramData%\SelfX` to `%ProgramData%\SelfXService`. Change every rule that names the former path to the new one before you roll out
+   this version: ASR exclusions, path rules in AppLocker and App Control, the published application on a terminal server, the data
+   collection rule of the inventory and the detection script of Intune Remediations. A rule with the former path can block SelfX after the
+   update. Users must pin a shortcut on the taskbar again. To go back to an older version, first uninstall this one with its own
+   `Uninstall.ps1`.
 
 ### .NET runtime
 
