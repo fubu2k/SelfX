@@ -67,7 +67,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
-	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse")
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1133,7 +1133,7 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 			<Action Id="D_Device_Monitor">
 				<Name>দ্বিতীয় মনিটর শনাক্ত হচ্ছে না</Name>
 				<Explanation>আপনার মনিটর কালো থাকে, বা Windows সেটি দেখায় না।</Explanation>
-				<Alerte_MSG>Windows সেটিংসের "ডিসপ্লে" পেজ খোলে। কেবল ও মনিটরের ইনপুট দেখুন। Windows+P চাপুন, তারপর পেজে "শনাক্ত করুন" বেছে নিন। SelfX নিজে কিছু পরিবর্তন করে না।
+				<Alerte_MSG>Windows সেটিংসের "ডিসপ্লে" পেজ খোলে। কেবল ও মনিটরের ইনপুট দেখুন। Windows+P চাপুন। পেজে "একাধিক ডিসপ্লে" খুলুন এবং "শনাক্ত করুন" বেছে নিন। SelfX নিজে কিছু পরিবর্তন করে না।
 
 আপনি কি চালিয়ে যেতে চান?</Alerte_MSG>
 			</Action>
@@ -1648,7 +1648,7 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Loses Nothing="true" />
 				<Duration>পেজ সঙ্গে সঙ্গে খোলে। যাচাইয়ে প্রায় এক মিনিট লাগে।</Duration>
 				<Running>আমি পেজটি খুলছি।</Running>
-				<Success>পেজটি খোলা আছে। কেবল ও মনিটরের ইনপুট দেখুন। Windows+P চাপুন, তারপর পেজে "শনাক্ত করুন" বেছে নিন। আপনি পেজটি না দেখলে আপনার IT সেটি ব্লক করেছে: সহায়তা ও সমর্থন।</Success>
+				<Success>পেজটি খোলা আছে। কেবল ও মনিটরের ইনপুট দেখুন। Windows+P চাপুন। পেজে "একাধিক ডিসপ্লে" খুলুন এবং "শনাক্ত করুন" বেছে নিন। আপনি পেজটি না দেখলে আপনার IT সেটি ব্লক করেছে: সহায়তা ও সমর্থন।</Success>
 				<Failure>আমি পেজটি খুলতে পারিনি। নিজে Windows সেটিংস খুলুন বা সাপোর্টের সাথে যোগাযোগ করুন।</Failure>
 				<Yes>হ্যাঁ, পেজ খুলুন</Yes>
 			</Group>

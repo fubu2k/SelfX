@@ -69,7 +69,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Health_FixBlocked_Cooldown: the time is passed with the date; words that fit a date
-	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse")
+	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -1135,7 +1135,7 @@ Voulez-vous continuer ?</Alerte_MSG>
 			<Action Id="D_Device_Monitor">
 				<Name>Un deuxième écran n’est pas détecté</Name>
 				<Explanation>Votre écran reste noir, ou Windows ne l’affiche pas.</Explanation>
-				<Alerte_MSG>La page « Affichage » des paramètres Windows s’ouvre. Vérifiez le câble et l’entrée de l’écran. Appuyez sur Windows+P, puis choisissez « Détecter » sur la page. SelfX ne modifie rien lui-même.
+				<Alerte_MSG>La page « Affichage » des paramètres Windows s’ouvre. Vérifiez le câble et l’entrée de l’écran. Appuyez sur Windows+P. Sur la page, ouvrez « Plusieurs écrans » et choisissez « Détecter ». SelfX ne modifie rien lui-même.
 
 Voulez-vous continuer ?</Alerte_MSG>
 			</Action>
@@ -1650,7 +1650,7 @@ Voulez-vous continuer ?</Alerte_MSG>
 				<Loses Nothing="true" />
 				<Duration>La page s’ouvre tout de suite. La vérification prend une minute.</Duration>
 				<Running>J’ouvre la page.</Running>
-				<Success>La page est ouverte. Vérifiez le câble et l’entrée de l’écran. Appuyez sur Windows+P, puis choisissez « Détecter » sur la page. Si vous ne voyez pas la page, votre service informatique l’a bloquée : Aide et support.</Success>
+				<Success>La page est ouverte. Vérifiez le câble et l’entrée de l’écran. Appuyez sur Windows+P. Sur la page, ouvrez « Plusieurs écrans » et choisissez « Détecter ». Si vous ne voyez pas la page, votre service informatique l’a bloquée : Aide et support.</Success>
 				<Failure>Je n’ai pas pu ouvrir la page. Ouvrez vous-même les paramètres Windows ou contactez le support.</Failure>
 				<Yes>Oui, ouvrir la page</Yes>
 			</Group>

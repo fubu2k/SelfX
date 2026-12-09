@@ -82,9 +82,10 @@
 	  2.4.24   2026-12-08  fubu2k               New action D_Device_PrinterQueue (clear the print queue, SelfX_Printer_ClearQueue.ps1, Context System)
 	  2.4.25   2026-12-09  fubu2k               New Context Settings with the field Settings (page of the Windows Settings app); new actions D_Device_Microphone,
 	                                            D_Device_Webcam, D_Device_Bluetooth, D_Device_Scanner, D_Device_Monitor and D_Account_WindowsHello
+	  2.4.26   2026-12-09  fubu2k               D_Device_Monitor: the confirmation says to open "Multiple displays" on the page before "Detect"
 -->
 <Actions>
-	<XML_Version>2.4.25</XML_Version>
+	<XML_Version>2.4.26</XML_Version>
 
 	<!-- Shared texts. Actions reference them with Ref="<Id>" so that a text is written and translated only once. -->
 	<Messages>
@@ -1158,7 +1159,7 @@ Do you want to continue?</Alerte_MSG>
 			<Context>Settings</Context>
 			<TerminalServer>Hide</TerminalServer>
 			<Category>Device</Category>
-			<Alerte_MSG>The display page of the Windows settings opens. Check the cable and the input of the monitor. Press Windows+P, then choose "Detect" on the page. SelfX changes nothing itself.
+			<Alerte_MSG>The display page of the Windows settings opens. Check the cable and the input of the monitor. Press Windows+P. On the page, open "Multiple displays" and choose "Detect". SelfX changes nothing itself.
 
 Do you want to continue?</Alerte_MSG>
 			<Plain>Device_Monitor</Plain>

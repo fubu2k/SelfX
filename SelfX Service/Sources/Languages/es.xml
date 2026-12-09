@@ -69,7 +69,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Health_FixBlocked_Cooldown: the time is passed with the date; words that fit a date
-	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse")
+	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -1135,7 +1135,7 @@ Si sigue sin imprimir, compruebe el papel, el tóner y la conexión de la impres
 			<Action Id="D_Device_Monitor">
 				<Name>No se detecta un segundo monitor</Name>
 				<Explanation>Su monitor se queda en negro, o Windows no lo muestra.</Explanation>
-				<Alerte_MSG>Se abre la página «Pantalla» de la configuración de Windows. Compruebe el cable y la entrada del monitor. Pulse Windows+P y luego elija «Detectar» en la página. SelfX no cambia nada por sí mismo.
+				<Alerte_MSG>Se abre la página «Pantalla» de la configuración de Windows. Compruebe el cable y la entrada del monitor. Pulse Windows+P. En la página, abra «Varias pantallas» y elija «Detectar». SelfX no cambia nada por sí mismo.
 
 ¿Quiere continuar?</Alerte_MSG>
 			</Action>
@@ -1650,7 +1650,7 @@ Si sigue sin imprimir, compruebe el papel, el tóner y la conexión de la impres
 				<Loses Nothing="true" />
 				<Duration>La página se abre al instante. La comprobación lleva un minuto.</Duration>
 				<Running>Estoy abriendo la página.</Running>
-				<Success>La página está abierta. Compruebe el cable y la entrada del monitor. Pulse Windows+P y luego elija «Detectar» en la página. Si no ve la página, su departamento de TI la ha bloqueado: Ayuda y soporte.</Success>
+				<Success>La página está abierta. Compruebe el cable y la entrada del monitor. Pulse Windows+P. En la página, abra «Varias pantallas» y elija «Detectar». Si no ve la página, su departamento de TI la ha bloqueado: Ayuda y soporte.</Success>
 				<Failure>No pude abrir la página. Abra usted mismo la configuración de Windows o póngase en contacto con el soporte.</Failure>
 				<Yes>Sí, abrir la página</Yes>
 			</Group>

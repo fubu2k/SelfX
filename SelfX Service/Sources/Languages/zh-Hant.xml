@@ -68,7 +68,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
-	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse")
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1134,7 +1134,7 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 			<Action Id="D_Device_Monitor">
 				<Name>偵測不到第二台顯示器</Name>
 				<Explanation>顯示器一直黑畫面，或 Windows 不顯示它。</Explanation>
-				<Alerte_MSG>將開啟 Windows 設定中的「顯示器」頁面。請檢查纜線和顯示器的輸入來源。按 Windows+P，然後在頁面上選擇「偵測」。SelfX 本身不做任何變更。
+				<Alerte_MSG>將開啟 Windows 設定中的「顯示器」頁面。請檢查纜線和顯示器的輸入來源。按 Windows+P。在頁面上開啟「多部顯示器」，然後選擇「偵測」。SelfX 本身不做任何變更。
 
 是否要繼續？</Alerte_MSG>
 			</Action>
@@ -1649,7 +1649,7 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 				<Loses Nothing="true" />
 				<Duration>頁面會立即開啟。檢查大約需要一分鐘。</Duration>
 				<Running>我正在開啟頁面。</Running>
-				<Success>頁面已開啟。請檢查纜線和顯示器的輸入來源。按 Windows+P，然後在頁面上選擇「偵測」。如果您看不到該頁面，表示您的 IT 部門已將其封鎖：說明與支援。</Success>
+				<Success>頁面已開啟。請檢查纜線和顯示器的輸入來源。按 Windows+P。在頁面上開啟「多部顯示器」，然後選擇「偵測」。如果您看不到該頁面，表示您的 IT 部門已將其封鎖：說明與支援。</Success>
 				<Failure>我無法開啟頁面。請您自行開啟 Windows 設定，或聯絡支援人員。</Failure>
 				<Yes>是，開啟頁面</Yes>
 			</Group>

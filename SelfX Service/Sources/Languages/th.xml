@@ -66,7 +66,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
-	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse")
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1132,7 +1132,7 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 			<Action Id="D_Device_Monitor">
 				<Name>ไม่พบจอภาพที่สอง</Name>
 				<Explanation>จอภาพยังเป็นสีดำ หรือ Windows ไม่แสดงจอนั้น</Explanation>
-				<Alerte_MSG>หน้า "จอแสดงผล" ในการตั้งค่า Windows จะเปิดขึ้น ตรวจสอบสายและช่องสัญญาณเข้าของจอภาพ กด Windows+P แล้วเลือก "ตรวจหา" ในหน้านั้น SelfX ไม่เปลี่ยนแปลงอะไรเอง
+				<Alerte_MSG>หน้า "จอแสดงผล" ในการตั้งค่า Windows จะเปิดขึ้น ตรวจสอบสายและช่องสัญญาณเข้าของจอภาพ กด Windows+P ในหน้านั้นให้เปิด "จอแสดงผลหลายจอ" แล้วเลือก "ตรวจหา" SelfX ไม่เปลี่ยนแปลงอะไรเอง
 
 คุณต้องการดำเนินการต่อหรือไม่</Alerte_MSG>
 			</Action>
@@ -1647,7 +1647,7 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Loses Nothing="true" />
 				<Duration>หน้าจะเปิดทันที การตรวจสอบใช้เวลาประมาณหนึ่งนาที</Duration>
 				<Running>กำลังเปิดหน้า</Running>
-				<Success>หน้าเปิดอยู่แล้ว ตรวจสอบสายและช่องสัญญาณเข้าของจอภาพ กด Windows+P แล้วเลือก "ตรวจหา" ในหน้านั้น หากไม่เห็นหน้านี้ แสดงว่าฝ่ายไอทีบล็อกไว้: ความช่วยเหลือและการสนับสนุน</Success>
+				<Success>หน้าเปิดอยู่แล้ว ตรวจสอบสายและช่องสัญญาณเข้าของจอภาพ กด Windows+P ในหน้านั้นให้เปิด "จอแสดงผลหลายจอ" แล้วเลือก "ตรวจหา" หากไม่เห็นหน้านี้ แสดงว่าฝ่ายไอทีบล็อกไว้: ความช่วยเหลือและการสนับสนุน</Success>
 				<Failure>เปิดหน้าไม่ได้ โปรดเปิดการตั้งค่า Windows เองหรือติดต่อฝ่ายสนับสนุน</Failure>
 				<Yes>ใช่ เปิดหน้า</Yes>
 			</Group>

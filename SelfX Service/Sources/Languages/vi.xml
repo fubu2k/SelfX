@@ -68,7 +68,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
-	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse")
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1134,7 +1134,7 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 			<Action Id="D_Device_Monitor">
 				<Name>Không nhận màn hình thứ hai</Name>
 				<Explanation>Màn hình của bạn vẫn đen, hoặc Windows không hiển thị nó.</Explanation>
-				<Alerte_MSG>Trang "Màn hình" trong cài đặt Windows sẽ mở ra. Kiểm tra cáp và cổng vào của màn hình. Nhấn Windows+P, rồi chọn "Phát hiện" trên trang. SelfX không tự thay đổi gì.
+				<Alerte_MSG>Trang "Màn hình" trong cài đặt Windows sẽ mở ra. Kiểm tra cáp và cổng vào của màn hình. Nhấn Windows+P. Trên trang, mở "Nhiều màn hình" và chọn "Phát hiện". SelfX không tự thay đổi gì.
 
 Bạn có muốn tiếp tục không?</Alerte_MSG>
 			</Action>
@@ -1649,7 +1649,7 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Loses Nothing="true" />
 				<Duration>Trang mở ngay. Việc kiểm tra mất một phút.</Duration>
 				<Running>Tôi đang mở trang.</Running>
-				<Success>Trang đã mở. Kiểm tra cáp và cổng vào của màn hình. Nhấn Windows+P, rồi chọn "Phát hiện" trên trang. Nếu bạn không thấy trang, bộ phận IT đã chặn trang đó: Trợ giúp và hỗ trợ.</Success>
+				<Success>Trang đã mở. Kiểm tra cáp và cổng vào của màn hình. Nhấn Windows+P. Trên trang, mở "Nhiều màn hình" và chọn "Phát hiện". Nếu bạn không thấy trang, bộ phận IT đã chặn trang đó: Trợ giúp và hỗ trợ.</Success>
 				<Failure>Tôi không mở được trang. Bạn hãy tự mở phần cài đặt Windows hoặc liên hệ bộ phận hỗ trợ.</Failure>
 				<Yes>Có, mở trang</Yes>
 			</Group>

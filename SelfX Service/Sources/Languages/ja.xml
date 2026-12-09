@@ -67,7 +67,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
-	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse")
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1133,7 +1133,7 @@ SelfX がファイルを削除したり変更したりすることはありま�
 			<Action Id="D_Device_Monitor">
 				<Name>2 台目のモニターが検出されない</Name>
 				<Explanation>モニターが真っ暗なまま、または Windows に表示されません。</Explanation>
-				<Alerte_MSG>Windows の設定の「ディスプレイ」ページが開きます。ケーブルとモニターの入力を確認してください。Windows+P を押してから、ページで「検出」を選んでください。SelfX 自身は何も変更しません。
+				<Alerte_MSG>Windows の設定の「ディスプレイ」ページが開きます。ケーブルとモニターの入力を確認してください。Windows+P を押してください。ページで「複数のディスプレイ」を開き、「検出」を選んでください。SelfX 自身は何も変更しません。
 
 続行しますか?</Alerte_MSG>
 			</Action>
@@ -1648,7 +1648,7 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Loses Nothing="true" />
 				<Duration>ページはすぐに開きます。確認には 1 分ほどかかります。</Duration>
 				<Running>ページを開いています。</Running>
-				<Success>ページが開きました。ケーブルとモニターの入力を確認してください。Windows+P を押してから、ページで「検出」を選んでください。ページが表示されない場合は、IT 部門がブロックしています: ヘルプとサポート。</Success>
+				<Success>ページが開きました。ケーブルとモニターの入力を確認してください。Windows+P を押してください。ページで「複数のディスプレイ」を開き、「検出」を選んでください。ページが表示されない場合は、IT 部門がブロックしています: ヘルプとサポート。</Success>
 				<Failure>ページを開けませんでした。Windows の設定をご自身で開くか、サポートにお問い合わせください。</Failure>
 				<Yes>はい、ページを開きます</Yes>
 			</Group>

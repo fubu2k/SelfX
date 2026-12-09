@@ -68,7 +68,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
-	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse")
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -1120,7 +1120,7 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 			<Action Id="D_Device_Monitor">
 				<Name>دوسرا مانیٹر پہچانا نہیں جاتا</Name>
 				<Explanation>آپ کا مانیٹر کالا رہتا ہے، یا Windows اسے نہیں دکھاتا۔</Explanation>
-				<Alerte_MSG>Windows کی ترتیبات کا "ڈسپلے" صفحہ کھلتا ہے۔ کیبل اور مانیٹر کا ان پٹ دیکھیں۔ Windows+P دبائیں، پھر صفحے پر "پتہ لگائیں" منتخب کریں۔ SelfX خود کچھ نہیں بدلتا۔
+				<Alerte_MSG>Windows کی ترتیبات کا "ڈسپلے" صفحہ کھلتا ہے۔ کیبل اور مانیٹر کا ان پٹ دیکھیں۔ Windows+P دبائیں۔ صفحے پر "متعدد ڈسپلے" کھولیں اور "پتہ لگائیں" منتخب کریں۔ SelfX خود کچھ نہیں بدلتا۔
 
 کیا آپ جاری رکھنا چاہتے ہیں؟</Alerte_MSG>
 			</Action>
@@ -1635,7 +1635,7 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Loses Nothing="true" />
 				<Duration>صفحہ فوراً کھلتا ہے۔ جانچ میں تقریباً ایک منٹ لگتا ہے۔</Duration>
 				<Running>میں صفحہ کھول رہا ہوں۔</Running>
-				<Success>صفحہ کھلا ہے۔ کیبل اور مانیٹر کا ان پٹ دیکھیں۔ Windows+P دبائیں، پھر صفحے پر "پتہ لگائیں" منتخب کریں۔ اگر آپ کو صفحہ نظر نہیں آتا تو آپ کی IT ٹیم نے اسے بلاک کیا ہے: مدد اور سپورٹ۔</Success>
+				<Success>صفحہ کھلا ہے۔ کیبل اور مانیٹر کا ان پٹ دیکھیں۔ Windows+P دبائیں۔ صفحے پر "متعدد ڈسپلے" کھولیں اور "پتہ لگائیں" منتخب کریں۔ اگر آپ کو صفحہ نظر نہیں آتا تو آپ کی IT ٹیم نے اسے بلاک کیا ہے: مدد اور سپورٹ۔</Success>
 				<Failure>میں صفحہ نہیں کھول سکا۔ Windows کی ترتیبات خود کھولیں یا سپورٹ سے رابطہ کریں۔</Failure>
 				<Yes>جی ہاں، صفحہ کھولیں</Yes>
 			</Group>

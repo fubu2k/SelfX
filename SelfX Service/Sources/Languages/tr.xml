@@ -69,7 +69,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Health_FixBlocked_Cooldown: the time is passed with the date; words that fit a date
-	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse")
+	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1135,7 +1135,7 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 			<Action Id="D_Device_Monitor">
 				<Name>İkinci monitör algılanmıyor</Name>
 				<Explanation>Monitörünüz siyah kalıyor veya Windows onu göstermiyor.</Explanation>
-				<Alerte_MSG>Windows ayarlarının “Ekran” sayfası açılır. Kabloyu ve monitörün girişini kontrol edin. Windows+P tuşlarına basın, ardından sayfada “Algıla”yı seçin. SelfX kendisi hiçbir şeyi değiştirmez.
+				<Alerte_MSG>Windows ayarlarının “Ekran” sayfası açılır. Kabloyu ve monitörün girişini kontrol edin. Windows+P tuşlarına basın. Sayfada “Birden çok ekran” bölümünü açın ve “Algıla”yı seçin. SelfX kendisi hiçbir şeyi değiştirmez.
 
 Devam etmek istiyor musunuz?</Alerte_MSG>
 			</Action>
@@ -1650,7 +1650,7 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 				<Loses Nothing="true" />
 				<Duration>Sayfa hemen açılır. Kontrol bir dakika sürer.</Duration>
 				<Running>Sayfayı açıyorum.</Running>
-				<Success>Sayfa açık. Kabloyu ve monitörün girişini kontrol edin. Windows+P tuşlarına basın, ardından sayfada “Algıla”yı seçin. Sayfayı görmüyorsanız BT ekibiniz onu engellemiştir: Yardım ve destek.</Success>
+				<Success>Sayfa açık. Kabloyu ve monitörün girişini kontrol edin. Windows+P tuşlarına basın. Sayfada “Birden çok ekran” bölümünü açın ve “Algıla”yı seçin. Sayfayı görmüyorsanız BT ekibiniz onu engellemiştir: Yardım ve destek.</Success>
 				<Failure>Sayfayı açamadım. Windows ayarlarını kendiniz açın veya destek ekibiyle iletişime geçin.</Failure>
 				<Yes>Evet, sayfayı aç</Yes>
 			</Group>

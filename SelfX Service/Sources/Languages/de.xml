@@ -69,7 +69,7 @@
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning
-	  3.1.10   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened; search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse")
+	  3.1.10   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened; search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1194,7 +1194,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 			<Action Id="D_Device_Monitor">
 				<Name>Ein zweiter Monitor wird nicht erkannt</Name>
 				<Explanation>Dein Monitor bleibt schwarz, oder Windows zeigt ihn nicht an.</Explanation>
-				<Alerte_MSG>Die Seite „Anzeige“ der Windows-Einstellungen wird geöffnet. Prüfe das Kabel und den Eingang am Monitor. Drücke Windows+P und wähle dann auf der Seite „Erkennen“. SelfX ändert selbst nichts.
+				<Alerte_MSG>Die Seite „Anzeige“ der Windows-Einstellungen wird geöffnet. Prüfe das Kabel und den Eingang am Monitor. Drücke Windows+P. Öffne auf der Seite „Mehrere Bildschirme“ und wähle „Erkennen“. SelfX ändert selbst nichts.
 
 Möchtest du fortfahren?</Alerte_MSG>
 			</Action>
@@ -1710,7 +1710,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Loses Nothing="true" />
 				<Duration>Die Seite öffnet sich sofort. Das Prüfen dauert eine Minute.</Duration>
 				<Running>Ich öffne die Seite.</Running>
-				<Success>Die Seite ist offen. Prüfe das Kabel und den Eingang am Monitor. Drücke Windows+P und wähle dann auf der Seite „Erkennen“. Siehst du die Seite nicht, hat deine IT sie gesperrt: Hilfe und Support.</Success>
+				<Success>Die Seite ist offen. Prüfe das Kabel und den Eingang am Monitor. Drücke Windows+P. Öffne auf der Seite „Mehrere Bildschirme“ und wähle „Erkennen“. Siehst du die Seite nicht, hat deine IT sie gesperrt: Hilfe und Support.</Success>
 				<Failure>Ich konnte die Seite nicht öffnen. Öffne die Windows-Einstellungen selbst oder wende dich an den Support.</Failure>
 				<Yes>Ja, Seite öffnen</Yes>
 			</Group>

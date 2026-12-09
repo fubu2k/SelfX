@@ -138,7 +138,7 @@ sie gesperrt: Öffne *Hilfe und Support*. Welche dieser Seiten du nutzen kannst,
 - **Die Kamera geht in Apps oder im Browser nicht:** Schalte den Zugriff auf die Kamera ein, auch für Apps und Desktop-Apps. Prüfe, ob deine Kamera eine Abdeckung oder einen Schalter hat. Für die Kamera in Teams gibt es eine eigene Lösung.
 - **Ein Bluetooth-Gerät verbindet sich nicht:** Schalte Bluetooth ein. Verbindet sich das Gerät noch immer nicht, entferne es und verbinde es neu.
 - **Der Scanner fehlt oder wird nicht gefunden:** Wähle *Gerät hinzufügen* und warte, bis Windows deinen Scanner findet.
-- **Ein zweiter Monitor wird nicht erkannt:** Prüfe das Kabel und den Eingang am Monitor. Drücke Windows+P und wähle dann auf der Seite *Erkennen*.
+- **Ein zweiter Monitor wird nicht erkannt:** Prüfe das Kabel und den Eingang am Monitor. Drücke Windows+P. Öffne auf der Seite *Mehrere Bildschirme* und wähle *Erkennen*.
 - **PIN vergessen, Fingerabdruck oder Gesicht geht nicht:** Wähle bei der PIN *Ich habe meine PIN vergessen*. Windows fragt nach deiner Anmeldung und einer zweiten Bestätigung. SelfX sieht und löscht nichts.
 
 Auf einem Terminalserver werden diese Lösungen nicht angeboten.

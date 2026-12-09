@@ -133,7 +133,7 @@ Your company decides which of these pages you can use.
 - **The camera does not work in apps or the browser:** switch on access to the camera, also for apps and desktop apps. Check whether your camera has a cover or a switch. For the camera in Teams there is a solution of its own.
 - **A Bluetooth device does not connect:** switch Bluetooth on. If the device still does not connect, remove it and connect it again.
 - **The scanner is missing or not found:** choose *Add device* and wait until Windows finds your scanner.
-- **A second monitor is not detected:** check the cable and the input of the monitor. Press Windows+P, then choose *Detect* on the page.
+- **A second monitor is not detected:** check the cable and the input of the monitor. Press Windows+P. On the page, open *Multiple displays* and choose *Detect*.
 - **Forgot your PIN, or fingerprint or face does not work:** for the PIN, choose *I forgot my PIN*. Windows asks you to sign in and to confirm a second time. SelfX does not see or delete anything.
 
 These solutions are not offered on a terminal server.

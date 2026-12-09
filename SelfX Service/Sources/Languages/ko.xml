@@ -67,7 +67,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
-	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse")
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1133,7 +1133,7 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 			<Action Id="D_Device_Monitor">
 				<Name>두 번째 모니터가 감지되지 않음</Name>
 				<Explanation>모니터가 검은 화면이거나 Windows에 표시되지 않습니다.</Explanation>
-				<Alerte_MSG>Windows 설정의 디스플레이 페이지가 열립니다. 케이블과 모니터 입력을 확인하십시오. Windows+P를 누른 다음 페이지에서 감지를 선택하십시오. SelfX는 직접 아무것도 변경하지 않습니다.
+				<Alerte_MSG>Windows 설정의 디스플레이 페이지가 열립니다. 케이블과 모니터 입력을 확인하십시오. Windows+P를 누르십시오. 페이지에서 여러 디스플레이를 열고 감지를 선택하십시오. SelfX는 직접 아무것도 변경하지 않습니다.
 
 계속하시겠습니까?</Alerte_MSG>
 			</Action>
@@ -1648,7 +1648,7 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 				<Loses Nothing="true" />
 				<Duration>페이지는 바로 열립니다. 확인에는 1분 정도 걸립니다.</Duration>
 				<Running>페이지를 여는 중입니다.</Running>
-				<Success>페이지가 열렸습니다. 케이블과 모니터 입력을 확인하십시오. Windows+P를 누른 다음 페이지에서 감지를 선택하십시오. 페이지가 보이지 않으면 IT 부서에서 차단한 것입니다: 도움말 및 지원.</Success>
+				<Success>페이지가 열렸습니다. 케이블과 모니터 입력을 확인하십시오. Windows+P를 누르십시오. 페이지에서 여러 디스플레이를 열고 감지를 선택하십시오. 페이지가 보이지 않으면 IT 부서에서 차단한 것입니다: 도움말 및 지원.</Success>
 				<Failure>페이지를 열 수 없습니다. Windows 설정을 직접 여시거나 지원팀에 문의하십시오.</Failure>
 				<Yes>예, 페이지 열기</Yes>
 			</Group>

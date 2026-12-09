@@ -68,7 +68,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Health_FixBlocked_Cooldown: the time is passed with the date; words that fit a date
-	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse")
+	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1134,7 +1134,7 @@ Pretende continuar?</Alerte_MSG>
 			<Action Id="D_Device_Monitor">
 				<Name>Um segundo monitor não é detetado</Name>
 				<Explanation>O monitor fica preto, ou o Windows não o mostra.</Explanation>
-				<Alerte_MSG>Abre-se a página «Ecrã» das definições do Windows. Verifique o cabo e a entrada do monitor. Prima Windows+P e depois escolha «Detetar» na página. O SelfX não altera nada por si.
+				<Alerte_MSG>Abre-se a página «Ecrã» das definições do Windows. Verifique o cabo e a entrada do monitor. Prima Windows+P. Na página, abra «Vários ecrãs» e escolha «Detetar». O SelfX não altera nada por si.
 
 Pretende continuar?</Alerte_MSG>
 			</Action>
@@ -1649,7 +1649,7 @@ Pretende continuar?</Alerte_MSG>
 				<Loses Nothing="true" />
 				<Duration>A página abre-se de imediato. A verificação demora um minuto.</Duration>
 				<Running>Estou a abrir a página.</Running>
-				<Success>A página está aberta. Verifique o cabo e a entrada do monitor. Prima Windows+P e depois escolha «Detetar» na página. Se não vir a página, a sua equipa de TI bloqueou-a: Ajuda e suporte.</Success>
+				<Success>A página está aberta. Verifique o cabo e a entrada do monitor. Prima Windows+P. Na página, abra «Vários ecrãs» e escolha «Detetar». Se não vir a página, a sua equipa de TI bloqueou-a: Ajuda e suporte.</Success>
 				<Failure>Não consegui abrir a página. Abra por si as definições do Windows ou contacte o suporte.</Failure>
 				<Yes>Sim, abrir a página</Yes>
 			</Group>

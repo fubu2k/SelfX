@@ -68,7 +68,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
-	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse")
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1134,7 +1134,7 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 			<Action Id="D_Device_Monitor">
 				<Name>检测不到第二台显示器</Name>
 				<Explanation>显示器一直黑屏，或 Windows 不显示它。</Explanation>
-				<Alerte_MSG>将打开 Windows 设置中的“屏幕”页面。请检查线缆和显示器的输入源。按 Windows+P，然后在页面上选择“检测”。SelfX 本身不做任何更改。
+				<Alerte_MSG>将打开 Windows 设置中的“屏幕”页面。请检查线缆和显示器的输入源。按 Windows+P。在页面上打开“多显示器”，然后选择“检测”。SelfX 本身不做任何更改。
 
 是否要继续？</Alerte_MSG>
 			</Action>
@@ -1649,7 +1649,7 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Loses Nothing="true" />
 				<Duration>页面会立即打开。检查大约需要一分钟。</Duration>
 				<Running>我正在打开页面。</Running>
-				<Success>页面已打开。请检查线缆和显示器的输入源。按 Windows+P，然后在页面上选择“检测”。如果您看不到该页面，说明您的 IT 部门已将其阻止：帮助和支持。</Success>
+				<Success>页面已打开。请检查线缆和显示器的输入源。按 Windows+P。在页面上打开“多显示器”，然后选择“检测”。如果您看不到该页面，说明您的 IT 部门已将其阻止：帮助和支持。</Success>
 				<Failure>我无法打开页面。请您自行打开 Windows 设置，或联系支持人员。</Failure>
 				<Yes>是，打开页面</Yes>
 			</Group>

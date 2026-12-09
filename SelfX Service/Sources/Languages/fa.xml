@@ -67,7 +67,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
-	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse")
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -1133,7 +1133,7 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 			<Action Id="D_Device_Monitor">
 				<Name>مانیتور دوم شناسایی نمی‌شود</Name>
 				<Explanation>مانیتور شما سیاه می‌ماند، یا Windows آن را نشان نمی‌دهد.</Explanation>
-				<Alerte_MSG>صفحهٔ «نمایشگر» در تنظیمات Windows باز می‌شود. کابل و ورودی مانیتور را بررسی کنید. Windows+P را فشار دهید و سپس در صفحه «تشخیص» را انتخاب کنید. SelfX خودش چیزی را تغییر نمی‌دهد.
+				<Alerte_MSG>صفحهٔ «نمایشگر» در تنظیمات Windows باز می‌شود. کابل و ورودی مانیتور را بررسی کنید. Windows+P را فشار دهید. در صفحه، «چند نمایشگر» را باز کنید و «تشخیص» را انتخاب کنید. SelfX خودش چیزی را تغییر نمی‌دهد.
 
 آیا می خواهید ادامه دهید؟</Alerte_MSG>
 			</Action>
@@ -1648,7 +1648,7 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Loses Nothing="true" />
 				<Duration>صفحه فوراً باز می‌شود. بررسی حدود یک دقیقه طول می‌کشد.</Duration>
 				<Running>در حال باز کردن صفحه هستم.</Running>
-				<Success>صفحه باز است. کابل و ورودی مانیتور را بررسی کنید. Windows+P را فشار دهید و سپس در صفحه «تشخیص» را انتخاب کنید. اگر صفحه را نمی‌بینید، واحد IT شما آن را مسدود کرده است: راهنما و پشتیبانی.</Success>
+				<Success>صفحه باز است. کابل و ورودی مانیتور را بررسی کنید. Windows+P را فشار دهید. در صفحه، «چند نمایشگر» را باز کنید و «تشخیص» را انتخاب کنید. اگر صفحه را نمی‌بینید، واحد IT شما آن را مسدود کرده است: راهنما و پشتیبانی.</Success>
 				<Failure>نتوانستم صفحه را باز کنم. تنظیمات Windows را خودتان باز کنید یا با پشتیبانی تماس بگیرید.</Failure>
 				<Yes>بله، صفحه را باز کن</Yes>
 			</Group>

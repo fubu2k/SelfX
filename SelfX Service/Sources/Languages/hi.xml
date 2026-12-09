@@ -67,7 +67,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
-	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse")
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1133,7 +1133,7 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 			<Action Id="D_Device_Monitor">
 				<Name>दूसरा मॉनिटर पहचाना नहीं जाता</Name>
 				<Explanation>आपका मॉनिटर काला रहता है, या Windows उसे नहीं दिखाता।</Explanation>
-				<Alerte_MSG>Windows सेटिंग्स का "डिस्प्ले" पेज खुलता है। केबल और मॉनिटर का इनपुट जाँचें। Windows+P दबाएँ, फिर पेज पर "पता लगाएँ" चुनें। SelfX स्वयं कुछ नहीं बदलता।
+				<Alerte_MSG>Windows सेटिंग्स का "डिस्प्ले" पेज खुलता है। केबल और मॉनिटर का इनपुट जाँचें। Windows+P दबाएँ। पेज पर "एकाधिक डिस्प्ले" खोलें और "पता लगाएँ" चुनें। SelfX स्वयं कुछ नहीं बदलता।
 
 क्या आप जारी रखना चाहते हैं?</Alerte_MSG>
 			</Action>
@@ -1648,7 +1648,7 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Loses Nothing="true" />
 				<Duration>पेज तुरंत खुलता है। जाँच में लगभग एक मिनट लगता है।</Duration>
 				<Running>मैं पेज खोल रहा हूँ।</Running>
-				<Success>पेज खुला है। केबल और मॉनिटर का इनपुट जाँचें। Windows+P दबाएँ, फिर पेज पर "पता लगाएँ" चुनें। अगर आपको पेज नहीं दिखता, तो आपकी IT टीम ने उसे ब्लॉक किया है: सहायता और समर्थन।</Success>
+				<Success>पेज खुला है। केबल और मॉनिटर का इनपुट जाँचें। Windows+P दबाएँ। पेज पर "एकाधिक डिस्प्ले" खोलें और "पता लगाएँ" चुनें। अगर आपको पेज नहीं दिखता, तो आपकी IT टीम ने उसे ब्लॉक किया है: सहायता और समर्थन।</Success>
 				<Failure>मैं पेज नहीं खोल सका। Windows सेटिंग्स स्वयं खोलें या सहायता टीम से संपर्क करें।</Failure>
 				<Yes>हाँ, पेज खोलें</Yes>
 			</Group>
