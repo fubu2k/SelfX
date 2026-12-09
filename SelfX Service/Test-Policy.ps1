@@ -16,7 +16,7 @@
     Name    : Test-Policy.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.6
+    Version : 3.1.7
 
     History:
     Version  Date        Author               Change
@@ -35,6 +35,8 @@
                                               window and the status icon (Get-SelfXHealthSwitchedOff, Remove-SelfXSwitchedOffHealthRows)
     3.1.5    2026-12-07  fubu2k               F3: Support_Agent accepts only Off (an agent ID is dropped, Off wins over the file); Support_Teams is no value
     3.1.6    2026-12-07  fubu2k               F5: SystemInfo_Drive_Paths and Network_Drives accept only Off; Off switches the attribute Drives off, never on
+    3.1.7    2026-12-09  fubu2k               Settings pages: BlockedActions removes the six Settings actions by their Id (also in another case), knows their Ids,
+                                              and leaves the other actions; no new value in the list of the policy
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -285,6 +287,22 @@ $catalog4 = Read-TestXml (Join-Path $sources 'Issues_List.xml')
 $unknownIds = @(if (Get-Command Get-SelfXPolicyUnknownIds -ErrorAction SilentlyContinue) { Get-SelfXPolicyUnknownIds -Policy (New-TestPolicy -Blocked @('D_NoSuchAction', 'd_defender_quickscan')) -Catalog $catalog4 } else { 'function missing' })
 Assert-True (($unknownIds -join ',') -ceq 'D_NoSuchAction') "blocked: an Id that no catalogue entry carries is named, an Id in another case is known ($($unknownIds -join ','))"
 Assert-True ((@(if (Get-Command Get-SelfXPolicyUnknownIds -ErrorAction SilentlyContinue) { Get-SelfXPolicyUnknownIds -Policy (New-SelfXPolicyResult) -Catalog $catalog4 } else { 'x' })).Count -eq 0) 'blocked: without a policy no Id is unknown'
+
+# Settings actions (pages of the Settings app) are blocked by their Id like a link action: only the blocked entry goes, the others stay.
+$settingsIds = @('D_Device_Microphone', 'D_Device_Webcam', 'D_Device_Bluetooth', 'D_Device_Scanner', 'D_Device_Monitor', 'D_Account_WindowsHello')
+$catalog5 = Read-TestXml (Join-Path $sources 'Issues_List.xml')
+$count5 = @($catalog5.SelectNodes('//Action')).Count
+Assert-True (@($settingsIds | Where-Object { $null -ne $catalog5.SelectSingleNode("//Action[@Id='$_' and Context='Settings']") }).Count -eq 6) 'blocked: the six Settings actions are in the catalogue'
+$removed5 = Remove-SelfXPolicyBlockedActions -Policy (New-TestPolicy -Blocked @('D_Device_Bluetooth', 'd_account_windowshello')) -Catalog $catalog5
+Assert-True ($removed5 -eq 2 -and $null -eq $catalog5.SelectSingleNode("//Action[@Id='D_Device_Bluetooth']") -and $null -eq $catalog5.SelectSingleNode("//Action[@Id='D_Account_WindowsHello']")) "blocked: a Settings action is removed by its Id, also in another case ($removed5 removed)"
+Assert-True (@($catalog5.SelectNodes('//Action')).Count -eq ($count5 - 2) -and @($settingsIds | Where-Object { $null -ne $catalog5.SelectSingleNode("//Action[@Id='$_']") }).Count -eq 4) 'blocked: the other Settings actions and all other actions stay'
+$catalog6 = Read-TestXml (Join-Path $sources 'Issues_List.xml')
+Assert-True (@(Get-SelfXPolicyBlockedScripts -Policy (New-TestPolicy -Blocked $settingsIds) -Catalog $catalog6).Count -eq 0) 'blocked: a Settings action blocks no script (it has none)'
+Assert-True (@(Get-SelfXPolicyUnknownIds -Policy (New-TestPolicy -Blocked $settingsIds) -Catalog $catalog6).Count -eq 0) 'blocked: the Ids of the Settings actions are known'
+$removedAll = Remove-SelfXPolicyBlockedActions -Policy (New-TestPolicy -Blocked $settingsIds) -Catalog $catalog6
+Assert-True ($removedAll -eq 6 -and @($catalog6.SelectNodes("//Action[Context='Settings']")).Count -eq 0) "blocked: all six Settings actions can be blocked ($removedAll removed)"
+Assert-True (@($names | Where-Object { $_ -match '(?i)settings_?page|ms-settings|SettingsPage' }).Count -eq 0) 'list: no value of the policy names a page of the Settings app'
+Assert-True ([IO.File]::ReadAllText((Join-Path $sources 'Tool_Config.xml')) -notmatch '(?i)ms-settings|SettingsPage') 'Tool_Config.xml: no setting for pages of the Settings app'
 
 # R4-R (1): no repair of the device status whose script is blocked. Q_Intune_Restart (and D_Intune_Sync) name SelfX_Intune_RestartService.ps1,
 # the repair of the row IME when a company adds it to Health_Config.xml (the delivered file has it as an example in a comment only; no

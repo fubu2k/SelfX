@@ -67,6 +67,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation)
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -472,6 +473,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Flow_Result_NotPossible>今は実行できません</Flow_Result_NotPossible>
 		<Flow_Result_NotNeeded>もう必要ありません</Flow_Result_NotNeeded>
 		<Flow_Result_Attention>内容をご確認ください</Flow_Result_Attention>
+		<Flow_Result_Opened>ページを開きました</Flow_Result_Opened>
 		<Flow_RunId_Text>サポート用の実行番号: {0}</Flow_RunId_Text>
 		<Flow_ExitCode_Text>エラーコード: {0}</Flow_ExitCode_Text>
 		<Flow_RunBar_Running>実行中: {0}</Flow_RunBar_Running>
@@ -1100,6 +1102,48 @@ SelfX がファイルを削除したり変更したりすることはありま�
 
 続行しますか?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_Microphone">
+				<Name>マイクが使えない</Name>
+				<Explanation>相手に声が届かない、またはアプリにマイクの音が入りません。</Explanation>
+				<Alerte_MSG>Windows の設定の「マイク」ページが開きます。マイクへのアクセスをオンにしてください。アプリとデスクトップ アプリも対象です。ヘッドセットや機器のミュート ボタンも確認してください。SelfX 自身は何も変更しません。
+
+続行しますか?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Webcam">
+				<Name>アプリやブラウザーでカメラが使えない</Name>
+				<Explanation>アプリやブラウザーにカメラの映像が表示されません。</Explanation>
+				<Alerte_MSG>Windows の設定の「カメラ」ページが開きます。カメラへのアクセスをオンにしてください。アプリとデスクトップ アプリも対象です。カメラにカバーやスイッチがないか確認してください。SelfX 自身は何も変更しません。
+
+続行しますか?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Bluetooth">
+				<Name>Bluetooth デバイスが接続できない</Name>
+				<Explanation>マウス、キーボード、ヘッドホンが Bluetooth で接続できません。</Explanation>
+				<Alerte_MSG>Windows の設定の「Bluetooth」ページが開きます。Bluetooth をオンにしてください。それでも接続できない場合は、デバイスを削除して接続し直してください。SelfX 自身は何も変更しません。
+
+続行しますか?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Scanner">
+				<Name>スキャナーがない、または見つからない</Name>
+				<Explanation>スキャナーが表示されない、またはプログラムが見つけられません。</Explanation>
+				<Alerte_MSG>Windows の設定の「プリンターとスキャナー」ページが開きます。「デバイスの追加」を選び、Windows がスキャナーを見つけるまでお待ちください。SelfX 自身は何も変更しません。
+
+続行しますか?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Monitor">
+				<Name>2 台目のモニターが検出されない</Name>
+				<Explanation>モニターが真っ暗なまま、または Windows に表示されません。</Explanation>
+				<Alerte_MSG>Windows の設定の「ディスプレイ」ページが開きます。ケーブルとモニターの入力を確認してください。Windows+P を押してから、ページで「検出」を選んでください。SelfX 自身は何も変更しません。
+
+続行しますか?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Account_WindowsHello">
+				<Name>PIN を忘れた、指紋や顔が使えない</Name>
+				<Explanation>PIN、指紋、顔でサインインできません (Windows Hello)。</Explanation>
+				<Alerte_MSG>Windows の設定のサインイン オプションが開きます。PIN で「PIN を忘れた場合」を選んでください。Windows がサインインと 2 回目の確認を求めます。利用できるかどうかは会社の設定によります。SelfX 自身は何も変更しません。
+
+続行しますか?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1552,6 +1596,72 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Failure>サービスを再起動できませんでした。デバイスを再起動してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<NotNeeded>このデバイスには Intune サービスがインストールされていません。</NotNeeded>
 				<Yes>はい、Intune サービスを再起動</Yes>
+			</Group>
+			<Group Id="Device_Microphone">
+				<What>Windows の設定の「マイク」ページを開きます。</What>
+				<Why>Windows では、すべてのアプリまたは一部のアプリでマイクをブロックできます。</Why>
+				<Keeps>私は何も変更しません。何をオンにするかはご自身で決めます。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>ページはすぐに開きます。確認には 1 分ほどかかります。</Duration>
+				<Running>ページを開いています。</Running>
+				<Success>ページが開きました。マイクへのアクセスをオンにしてください。アプリとデスクトップ アプリも対象です。ヘッドセットや機器のミュート ボタンも確認してください。ページが表示されない場合は、IT 部門がブロックしています: ヘルプとサポート。</Success>
+				<Failure>ページを開けませんでした。Windows の設定をご自身で開くか、サポートにお問い合わせください。</Failure>
+				<Yes>はい、ページを開きます</Yes>
+			</Group>
+			<Group Id="Device_Webcam">
+				<What>Windows の設定の「カメラ」ページを開きます。</What>
+				<Why>Windows では、すべてのアプリまたは一部のアプリでカメラをブロックできます。</Why>
+				<Keeps>私は何も変更しません。何をオンにするかはご自身で決めます。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>ページはすぐに開きます。確認には 1 分ほどかかります。</Duration>
+				<Running>ページを開いています。</Running>
+				<Success>ページが開きました。カメラへのアクセスをオンにしてください。アプリとデスクトップ アプリも対象です。カメラにカバーやスイッチがないか確認してください。ページが表示されない場合は、IT 部門がブロックしています: ヘルプとサポート。</Success>
+				<Failure>ページを開けませんでした。Windows の設定をご自身で開くか、サポートにお問い合わせください。</Failure>
+				<Yes>はい、ページを開きます</Yes>
+			</Group>
+			<Group Id="Device_Bluetooth">
+				<What>Windows の設定の「Bluetooth」ページを開きます。</What>
+				<Why>そこで Bluetooth をオンにして、デバイスを接続し直します。</Why>
+				<Keeps>私は何も変更しません。ほかのデバイスは接続されたままです。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>ページはすぐに開きます。再接続には数分かかります。</Duration>
+				<Running>ページを開いています。</Running>
+				<Success>ページが開きました。Bluetooth をオンにしてください。それでも接続できない場合は、デバイスを削除して接続し直してください。ページが表示されない場合は、IT 部門がブロックしています: ヘルプとサポート。</Success>
+				<Failure>ページを開けませんでした。Windows の設定をご自身で開くか、サポートにお問い合わせください。</Failure>
+				<Yes>はい、ページを開きます</Yes>
+			</Group>
+			<Group Id="Device_Scanner">
+				<What>Windows の設定の「プリンターとスキャナー」ページを開きます。</What>
+				<Why>そこで Windows がスキャナーを探して追加します。</Why>
+				<Keeps>私は何も変更しません。プリンターはそのままです。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>ページはすぐに開きます。検索には 1 分ほどかかります。</Duration>
+				<Running>ページを開いています。</Running>
+				<Success>ページが開きました。「デバイスの追加」を選び、Windows がスキャナーを見つけるまでお待ちください。ページが表示されない場合は、IT 部門がブロックしています: ヘルプとサポート。</Success>
+				<Failure>ページを開けませんでした。Windows の設定をご自身で開くか、サポートにお問い合わせください。</Failure>
+				<Yes>はい、ページを開きます</Yes>
+			</Group>
+			<Group Id="Device_Monitor">
+				<What>Windows の設定の「ディスプレイ」ページを開きます。</What>
+				<Why>そこで Windows がモニターをもう一度探します。</Why>
+				<Keeps>私は何も変更しません。ウィンドウやプログラムは開いたままです。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>ページはすぐに開きます。確認には 1 分ほどかかります。</Duration>
+				<Running>ページを開いています。</Running>
+				<Success>ページが開きました。ケーブルとモニターの入力を確認してください。Windows+P を押してから、ページで「検出」を選んでください。ページが表示されない場合は、IT 部門がブロックしています: ヘルプとサポート。</Success>
+				<Failure>ページを開けませんでした。Windows の設定をご自身で開くか、サポートにお問い合わせください。</Failure>
+				<Yes>はい、ページを開きます</Yes>
+			</Group>
+			<Group Id="Account_WindowsHello">
+				<What>Windows の設定のサインイン オプションを開きます。</What>
+				<Why>そこで新しい PIN を設定するか、指紋や顔を設定し直します。</Why>
+				<Keeps>私は何も見ず、何も削除しません。Windows が手順を案内します。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>ページはすぐに開きます。新しい PIN には数分かかります。</Duration>
+				<Running>ページを開いています。</Running>
+				<Success>ページが開きました。PIN で「PIN を忘れた場合」を選んでください。Windows がサインインと 2 回目の確認を求めます。利用できるかどうかは会社の設定によります。ページが表示されない場合は、IT 部門がブロックしています: ヘルプとサポート。</Success>
+				<Failure>ページを開けませんでした。Windows の設定をご自身で開くか、サポートにお問い合わせください。</Failure>
+				<Yes>はい、ページを開きます</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
@@ -2310,6 +2420,64 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Keyword>ファイルが見つからない</Keyword>
 				<Keyword>Outlookの検索で何も見つからない</Keyword>
 				<Keyword>検索が壊れている</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Microphone">
+				<Keyword>マイクが使えない</Keyword>
+				<Keyword>マイクが動かない</Keyword>
+				<Keyword>声が聞こえないと言われる</Keyword>
+				<Keyword>相手に声が届かない</Keyword>
+				<Keyword>マイクがミュート</Keyword>
+				<Keyword>マイクがブロック</Keyword>
+				<Keyword>マイクへのアクセス</Keyword>
+				<Keyword>マイクがない</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Webcam">
+				<Keyword>カメラが使えない</Keyword>
+				<Keyword>ウェブカメラが動かない</Keyword>
+				<Keyword>カメラが真っ黒</Keyword>
+				<Keyword>カメラの映像が出ない</Keyword>
+				<Keyword>カメラがブロック</Keyword>
+				<Keyword>カメラへのアクセス</Keyword>
+				<Keyword>カメラが見つからない</Keyword>
+				<Keyword>ブラウザーのカメラ</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Bluetooth">
+				<Keyword>Bluetooth</Keyword>
+				<Keyword>Bluetooth が接続できない</Keyword>
+				<Keyword>Bluetooth マウス</Keyword>
+				<Keyword>Bluetooth キーボード</Keyword>
+				<Keyword>ペアリング</Keyword>
+				<Keyword>Bluetooth がオフ</Keyword>
+				<Keyword>接続が切れる</Keyword>
+				<Keyword>ワイヤレス マウス</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Scanner">
+				<Keyword>スキャナー</Keyword>
+				<Keyword>スキャナーが見つからない</Keyword>
+				<Keyword>スキャナーがない</Keyword>
+				<Keyword>スキャンできない</Keyword>
+				<Keyword>スキャンが動かない</Keyword>
+				<Keyword>スキャナーを追加</Keyword>
+				<Keyword>スキャナーが表示されない</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Monitor">
+				<Keyword>2 台目のモニター</Keyword>
+				<Keyword>モニターが検出されない</Keyword>
+				<Keyword>モニターが真っ暗</Keyword>
+				<Keyword>外部ディスプレイ</Keyword>
+				<Keyword>信号なし</Keyword>
+				<Keyword>ドッキング ステーションのモニター</Keyword>
+				<Keyword>画面を拡張</Keyword>
+				<Keyword>サブモニター</Keyword>
+			</Entry>
+			<Entry Id="D_Account_WindowsHello">
+				<Keyword>PIN を忘れた</Keyword>
+				<Keyword>PIN をリセット</Keyword>
+				<Keyword>PIN が使えない</Keyword>
+				<Keyword>Windows Hello</Keyword>
+				<Keyword>指紋が使えない</Keyword>
+				<Keyword>顔認証が使えない</Keyword>
+				<Keyword>新しい PIN</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

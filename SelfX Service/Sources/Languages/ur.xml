@@ -68,6 +68,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation)
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -473,6 +474,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Flow_Result_NotPossible>ابھی ممکن نہیں</Flow_Result_NotPossible>
 		<Flow_Result_NotNeeded>اب اس کی ضرورت نہیں</Flow_Result_NotNeeded>
 		<Flow_Result_Attention>براہِ کرم اس پر ایک نظر ڈالیں</Flow_Result_Attention>
+		<Flow_Result_Opened>صفحہ کھل گیا</Flow_Result_Opened>
 		<Flow_RunId_Text>سپورٹ کے لیے رن آئی ڈی: {0}</Flow_RunId_Text>
 		<Flow_ExitCode_Text>خرابی کا کوڈ: {0}</Flow_ExitCode_Text>
 		<Flow_RunBar_Running>چل رہا ہے: {0}</Flow_RunBar_Running>
@@ -1087,6 +1089,48 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 
 کیا آپ جاری رکھنا چاہتے ہیں؟</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_Microphone">
+				<Name>مائیکروفون کام نہیں کرتا</Name>
+				<Explanation>دوسرے آپ کی آواز نہیں سنتے، یا کسی ایپ کو مائیکروفون سے آواز نہیں ملتی۔</Explanation>
+				<Alerte_MSG>Windows کی ترتیبات کا "مائیکروفون" صفحہ کھلتا ہے۔ مائیکروفون تک رسائی آن کریں، ایپس اور ڈیسک ٹاپ ایپس کے لیے بھی۔ اپنے ہیڈسیٹ یا آلے پر میوٹ بٹن دیکھیں۔ SelfX خود کچھ نہیں بدلتا۔
+
+کیا آپ جاری رکھنا چاہتے ہیں؟</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Webcam">
+				<Name>ایپس یا براؤزر میں کیمرہ کام نہیں کرتا</Name>
+				<Explanation>کوئی ایپ یا براؤزر آپ کے کیمرے کی تصویر نہیں دکھاتا۔</Explanation>
+				<Alerte_MSG>Windows کی ترتیبات کا "کیمرہ" صفحہ کھلتا ہے۔ کیمرے تک رسائی آن کریں، ایپس اور ڈیسک ٹاپ ایپس کے لیے بھی۔ دیکھیں کہ کیمرے پر کور یا سوئچ تو نہیں ہے۔ SelfX خود کچھ نہیں بدلتا۔
+
+کیا آپ جاری رکھنا چاہتے ہیں؟</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Bluetooth">
+				<Name>Bluetooth آلہ کنیکٹ نہیں ہوتا</Name>
+				<Explanation>آپ کا ماؤس، کی بورڈ یا ہیڈ فون Bluetooth سے کنیکٹ نہیں ہوتا۔</Explanation>
+				<Alerte_MSG>Windows کی ترتیبات کا "Bluetooth" صفحہ کھلتا ہے۔ Bluetooth آن کریں۔ اگر آلہ اب بھی کنیکٹ نہیں ہوتا تو اسے ہٹائیں اور دوبارہ کنیکٹ کریں۔ SelfX خود کچھ نہیں بدلتا۔
+
+کیا آپ جاری رکھنا چاہتے ہیں؟</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Scanner">
+				<Name>اسکینر نہیں ہے یا نہیں ملتا</Name>
+				<Explanation>آپ کا اسکینر نظر نہیں آتا، یا کوئی پروگرام اسے نہیں ڈھونڈ پاتا۔</Explanation>
+				<Alerte_MSG>Windows کی ترتیبات کا "پرنٹرز اور اسکینرز" صفحہ کھلتا ہے۔ "آلہ شامل کریں" منتخب کریں اور انتظار کریں جب تک Windows آپ کا اسکینر نہ ڈھونڈ لے۔ SelfX خود کچھ نہیں بدلتا۔
+
+کیا آپ جاری رکھنا چاہتے ہیں؟</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Monitor">
+				<Name>دوسرا مانیٹر پہچانا نہیں جاتا</Name>
+				<Explanation>آپ کا مانیٹر کالا رہتا ہے، یا Windows اسے نہیں دکھاتا۔</Explanation>
+				<Alerte_MSG>Windows کی ترتیبات کا "ڈسپلے" صفحہ کھلتا ہے۔ کیبل اور مانیٹر کا ان پٹ دیکھیں۔ Windows+P دبائیں، پھر صفحے پر "پتہ لگائیں" منتخب کریں۔ SelfX خود کچھ نہیں بدلتا۔
+
+کیا آپ جاری رکھنا چاہتے ہیں؟</Alerte_MSG>
+			</Action>
+			<Action Id="D_Account_WindowsHello">
+				<Name>PIN بھول گئے، یا فنگر پرنٹ یا چہرہ کام نہیں کرتا</Name>
+				<Explanation>آپ PIN، فنگر پرنٹ یا چہرے سے سائن ان نہیں کر پاتے (Windows Hello)۔</Explanation>
+				<Alerte_MSG>Windows کی ترتیبات کے سائن ان اختیارات کھلتے ہیں۔ PIN کے لیے "میں اپنا PIN بھول گیا" منتخب کریں۔ Windows سائن ان اور دوسری تصدیق مانگتا ہے۔ یہ کام کرے گا یا نہیں، یہ آپ کی کمپنی طے کرتی ہے۔ SelfX خود کچھ نہیں بدلتا۔
+
+کیا آپ جاری رکھنا چاہتے ہیں؟</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1539,6 +1583,72 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Failure>میں سروس دوبارہ شروع نہیں کر سکا۔ اپنا ڈیوائس دوبارہ شروع کریں۔ اگر اس سے مدد نہ ملے، تب سپورٹ سے رابطہ کریں۔</Failure>
 				<NotNeeded>Intune سروس اس ڈیوائس پر انسٹال نہیں ہے۔</NotNeeded>
 				<Yes>ہاں، Intune سروس دوبارہ شروع کریں</Yes>
+			</Group>
+			<Group Id="Device_Microphone">
+				<What>میں Windows کی ترتیبات کا "مائیکروفون" صفحہ کھولتا ہوں۔</What>
+				<Why>Windows تمام ایپس یا صرف کچھ ایپس کے لیے مائیکروفون بلاک کر سکتا ہے۔</Why>
+				<Keeps>میں خود کچھ نہیں بدلتا۔ کیا آن کرنا ہے، یہ آپ طے کرتے ہیں۔</Keeps>
+				<Loses Nothing="true" />
+				<Duration>صفحہ فوراً کھلتا ہے۔ جانچ میں تقریباً ایک منٹ لگتا ہے۔</Duration>
+				<Running>میں صفحہ کھول رہا ہوں۔</Running>
+				<Success>صفحہ کھلا ہے۔ مائیکروفون تک رسائی آن کریں، ایپس اور ڈیسک ٹاپ ایپس کے لیے بھی۔ اپنے ہیڈسیٹ یا آلے پر میوٹ بٹن دیکھیں۔ اگر آپ کو صفحہ نظر نہیں آتا تو آپ کی IT ٹیم نے اسے بلاک کیا ہے: مدد اور سپورٹ۔</Success>
+				<Failure>میں صفحہ نہیں کھول سکا۔ Windows کی ترتیبات خود کھولیں یا سپورٹ سے رابطہ کریں۔</Failure>
+				<Yes>جی ہاں، صفحہ کھولیں</Yes>
+			</Group>
+			<Group Id="Device_Webcam">
+				<What>میں Windows کی ترتیبات کا "کیمرہ" صفحہ کھولتا ہوں۔</What>
+				<Why>Windows تمام ایپس یا صرف کچھ ایپس کے لیے کیمرہ بلاک کر سکتا ہے۔</Why>
+				<Keeps>میں خود کچھ نہیں بدلتا۔ کیا آن کرنا ہے، یہ آپ طے کرتے ہیں۔</Keeps>
+				<Loses Nothing="true" />
+				<Duration>صفحہ فوراً کھلتا ہے۔ جانچ میں تقریباً ایک منٹ لگتا ہے۔</Duration>
+				<Running>میں صفحہ کھول رہا ہوں۔</Running>
+				<Success>صفحہ کھلا ہے۔ کیمرے تک رسائی آن کریں، ایپس اور ڈیسک ٹاپ ایپس کے لیے بھی۔ دیکھیں کہ کیمرے پر کور یا سوئچ تو نہیں ہے۔ اگر آپ کو صفحہ نظر نہیں آتا تو آپ کی IT ٹیم نے اسے بلاک کیا ہے: مدد اور سپورٹ۔</Success>
+				<Failure>میں صفحہ نہیں کھول سکا۔ Windows کی ترتیبات خود کھولیں یا سپورٹ سے رابطہ کریں۔</Failure>
+				<Yes>جی ہاں، صفحہ کھولیں</Yes>
+			</Group>
+			<Group Id="Device_Bluetooth">
+				<What>میں Windows کی ترتیبات کا "Bluetooth" صفحہ کھولتا ہوں۔</What>
+				<Why>وہاں آپ Bluetooth آن کرتے ہیں اور آلہ دوبارہ کنیکٹ کرتے ہیں۔</Why>
+				<Keeps>میں خود کچھ نہیں بدلتا۔ آپ کے دوسرے آلات کنیکٹ رہتے ہیں۔</Keeps>
+				<Loses Nothing="true" />
+				<Duration>صفحہ فوراً کھلتا ہے۔ دوبارہ کنیکٹ کرنے میں چند منٹ لگتے ہیں۔</Duration>
+				<Running>میں صفحہ کھول رہا ہوں۔</Running>
+				<Success>صفحہ کھلا ہے۔ Bluetooth آن کریں۔ اگر آلہ اب بھی کنیکٹ نہیں ہوتا تو اسے ہٹائیں اور دوبارہ کنیکٹ کریں۔ اگر آپ کو صفحہ نظر نہیں آتا تو آپ کی IT ٹیم نے اسے بلاک کیا ہے: مدد اور سپورٹ۔</Success>
+				<Failure>میں صفحہ نہیں کھول سکا۔ Windows کی ترتیبات خود کھولیں یا سپورٹ سے رابطہ کریں۔</Failure>
+				<Yes>جی ہاں، صفحہ کھولیں</Yes>
+			</Group>
+			<Group Id="Device_Scanner">
+				<What>میں Windows کی ترتیبات کا "پرنٹرز اور اسکینرز" صفحہ کھولتا ہوں۔</What>
+				<Why>وہاں Windows آپ کا اسکینر ڈھونڈتا ہے اور شامل کرتا ہے۔</Why>
+				<Keeps>میں خود کچھ نہیں بدلتا۔ آپ کے پرنٹر ویسے ہی رہتے ہیں۔</Keeps>
+				<Loses Nothing="true" />
+				<Duration>صفحہ فوراً کھلتا ہے۔ تلاش میں تقریباً ایک منٹ لگتا ہے۔</Duration>
+				<Running>میں صفحہ کھول رہا ہوں۔</Running>
+				<Success>صفحہ کھلا ہے۔ "آلہ شامل کریں" منتخب کریں اور انتظار کریں جب تک Windows آپ کا اسکینر نہ ڈھونڈ لے۔ اگر آپ کو صفحہ نظر نہیں آتا تو آپ کی IT ٹیم نے اسے بلاک کیا ہے: مدد اور سپورٹ۔</Success>
+				<Failure>میں صفحہ نہیں کھول سکا۔ Windows کی ترتیبات خود کھولیں یا سپورٹ سے رابطہ کریں۔</Failure>
+				<Yes>جی ہاں، صفحہ کھولیں</Yes>
+			</Group>
+			<Group Id="Device_Monitor">
+				<What>میں Windows کی ترتیبات کا "ڈسپلے" صفحہ کھولتا ہوں۔</What>
+				<Why>وہاں Windows آپ کا مانیٹر دوبارہ ڈھونڈتا ہے۔</Why>
+				<Keeps>میں خود کچھ نہیں بدلتا۔ آپ کی ونڈوز اور پروگرام کھلے رہتے ہیں۔</Keeps>
+				<Loses Nothing="true" />
+				<Duration>صفحہ فوراً کھلتا ہے۔ جانچ میں تقریباً ایک منٹ لگتا ہے۔</Duration>
+				<Running>میں صفحہ کھول رہا ہوں۔</Running>
+				<Success>صفحہ کھلا ہے۔ کیبل اور مانیٹر کا ان پٹ دیکھیں۔ Windows+P دبائیں، پھر صفحے پر "پتہ لگائیں" منتخب کریں۔ اگر آپ کو صفحہ نظر نہیں آتا تو آپ کی IT ٹیم نے اسے بلاک کیا ہے: مدد اور سپورٹ۔</Success>
+				<Failure>میں صفحہ نہیں کھول سکا۔ Windows کی ترتیبات خود کھولیں یا سپورٹ سے رابطہ کریں۔</Failure>
+				<Yes>جی ہاں، صفحہ کھولیں</Yes>
+			</Group>
+			<Group Id="Account_WindowsHello">
+				<What>میں Windows کی ترتیبات کے سائن ان اختیارات کھولتا ہوں۔</What>
+				<Why>وہاں آپ نیا PIN سیٹ کرتے ہیں یا فنگر پرنٹ یا چہرہ دوبارہ سیٹ اپ کرتے ہیں۔</Why>
+				<Keeps>میں کچھ نہیں دیکھتا اور کچھ نہیں مٹاتا۔ Windows آپ کو قدم بہ قدم بتاتا ہے۔</Keeps>
+				<Loses Nothing="true" />
+				<Duration>صفحہ فوراً کھلتا ہے۔ نیا PIN بنانے میں چند منٹ لگتے ہیں۔</Duration>
+				<Running>میں صفحہ کھول رہا ہوں۔</Running>
+				<Success>صفحہ کھلا ہے۔ PIN کے لیے "میں اپنا PIN بھول گیا" منتخب کریں۔ Windows سائن ان اور دوسری تصدیق مانگتا ہے۔ یہ کام کرے گا یا نہیں، یہ آپ کی کمپنی طے کرتی ہے۔ اگر آپ کو صفحہ نظر نہیں آتا تو آپ کی IT ٹیم نے اسے بلاک کیا ہے: مدد اور سپورٹ۔</Success>
+				<Failure>میں صفحہ نہیں کھول سکا۔ Windows کی ترتیبات خود کھولیں یا سپورٹ سے رابطہ کریں۔</Failure>
+				<Yes>جی ہاں، صفحہ کھولیں</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2295,6 +2405,64 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Keyword>فائل نہیں ملی</Keyword>
 				<Keyword>Outlook سرچ کچھ نہیں ڈھونڈ رہی</Keyword>
 				<Keyword>سرچ خراب ہے</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Microphone">
+				<Keyword>مائیکروفون کام نہیں کرتا</Keyword>
+				<Keyword>مائیک نہیں چل رہا</Keyword>
+				<Keyword>کوئی میری آواز نہیں سنتا</Keyword>
+				<Keyword>مائیکروفون میوٹ ہے</Keyword>
+				<Keyword>مائیکروفون بلاک ہے</Keyword>
+				<Keyword>مائیکروفون تک رسائی</Keyword>
+				<Keyword>مائیکروفون نہیں ہے</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Webcam">
+				<Keyword>کیمرہ کام نہیں کرتا</Keyword>
+				<Keyword>ویب کیم نہیں چل رہا</Keyword>
+				<Keyword>کیمرہ کالا ہے</Keyword>
+				<Keyword>کیمرے کی تصویر نہیں</Keyword>
+				<Keyword>کیمرہ بلاک ہے</Keyword>
+				<Keyword>کیمرے تک رسائی</Keyword>
+				<Keyword>کیمرہ نہیں ملا</Keyword>
+				<Keyword>براؤزر میں کیمرہ</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Bluetooth">
+				<Keyword>Bluetooth</Keyword>
+				<Keyword>بلوٹوتھ</Keyword>
+				<Keyword>بلوٹوتھ کنیکٹ نہیں ہوتا</Keyword>
+				<Keyword>بلوٹوتھ ماؤس</Keyword>
+				<Keyword>بلوٹوتھ کی بورڈ</Keyword>
+				<Keyword>آلہ جوڑیں</Keyword>
+				<Keyword>بلوٹوتھ بند ہے</Keyword>
+				<Keyword>کنکشن ٹوٹ جاتا ہے</Keyword>
+				<Keyword>وائرلیس ماؤس</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Scanner">
+				<Keyword>اسکینر</Keyword>
+				<Keyword>اسکینر نہیں ملا</Keyword>
+				<Keyword>اسکینر غائب ہے</Keyword>
+				<Keyword>اسکین نہیں ہو رہا</Keyword>
+				<Keyword>اسکین کام نہیں کرتا</Keyword>
+				<Keyword>اسکینر شامل کریں</Keyword>
+				<Keyword>اسکینر نظر نہیں آتا</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Monitor">
+				<Keyword>دوسرا مانیٹر</Keyword>
+				<Keyword>مانیٹر پہچانا نہیں گیا</Keyword>
+				<Keyword>مانیٹر کالا ہے</Keyword>
+				<Keyword>بیرونی ڈسپلے</Keyword>
+				<Keyword>کوئی سگنل نہیں</Keyword>
+				<Keyword>ڈاکنگ اسٹیشن پر مانیٹر</Keyword>
+				<Keyword>اسکرین بڑھائیں</Keyword>
+				<Keyword>دوسری اسکرین</Keyword>
+			</Entry>
+			<Entry Id="D_Account_WindowsHello">
+				<Keyword>PIN بھول گیا</Keyword>
+				<Keyword>PIN ری سیٹ کریں</Keyword>
+				<Keyword>PIN کام نہیں کرتا</Keyword>
+				<Keyword>Windows Hello</Keyword>
+				<Keyword>فنگر پرنٹ کام نہیں کرتا</Keyword>
+				<Keyword>چہرے کی شناخت کام نہیں کرتی</Keyword>
+				<Keyword>نیا PIN</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

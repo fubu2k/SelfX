@@ -68,6 +68,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation)
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -473,6 +474,7 @@
 		<Flow_Result_NotPossible>Зараз неможливо</Flow_Result_NotPossible>
 		<Flow_Result_NotNeeded>Більше не потрібно</Flow_Result_NotNeeded>
 		<Flow_Result_Attention>Будь ласка, перегляньте це</Flow_Result_Attention>
+		<Flow_Result_Opened>Сторінку відкрито</Flow_Result_Opened>
 		<Flow_RunId_Text>Номер операції для підтримки: {0}</Flow_RunId_Text>
 		<Flow_ExitCode_Text>Код помилки: {0}</Flow_ExitCode_Text>
 		<Flow_RunBar_Running>Виконується: {0}</Flow_RunBar_Running>
@@ -1101,6 +1103,48 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 
 Продовжити?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_Microphone">
+				<Name>Мікрофон не працює</Name>
+				<Explanation>Вас не чують, або застосунок не отримує звук з мікрофона.</Explanation>
+				<Alerte_MSG>Відкривається сторінка «Мікрофон» у параметрах Windows. Увімкніть доступ до мікрофона, також для застосунків і класичних застосунків. Перевірте кнопку вимкнення звуку на гарнітурі або пристрої. SelfX сам нічого не змінює.
+
+Продовжити?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Webcam">
+				<Name>Камера не працює в застосунках або браузері</Name>
+				<Explanation>Застосунок або браузер не показує зображення з камери.</Explanation>
+				<Alerte_MSG>Відкривається сторінка «Камера» у параметрах Windows. Увімкніть доступ до камери, також для застосунків і класичних застосунків. Перевірте, чи немає на камері шторки або перемикача. SelfX сам нічого не змінює.
+
+Продовжити?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Bluetooth">
+				<Name>Пристрій Bluetooth не підключається</Name>
+				<Explanation>Миша, клавіатура або навушники не підключаються через Bluetooth.</Explanation>
+				<Alerte_MSG>Відкривається сторінка «Bluetooth» у параметрах Windows. Увімкніть Bluetooth. Якщо пристрій і далі не підключається, видаліть його та підключіть знову. SelfX сам нічого не змінює.
+
+Продовжити?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Scanner">
+				<Name>Сканер відсутній або не знайдений</Name>
+				<Explanation>Сканер не відображається, або програма його не знаходить.</Explanation>
+				<Alerte_MSG>Відкривається сторінка «Принтери та сканери» у параметрах Windows. Виберіть «Додати пристрій» і зачекайте, доки Windows знайде сканер. SelfX сам нічого не змінює.
+
+Продовжити?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Monitor">
+				<Name>Другий монітор не виявляється</Name>
+				<Explanation>Монітор залишається чорним, або Windows його не показує.</Explanation>
+				<Alerte_MSG>Відкривається сторінка «Дисплей» у параметрах Windows. Перевірте кабель і вхід монітора. Натисніть Windows+P, потім виберіть на сторінці «Виявити». SelfX сам нічого не змінює.
+
+Продовжити?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Account_WindowsHello">
+				<Name>Забули PIN-код, відбиток або обличчя не працюють</Name>
+				<Explanation>Ви не можете увійти за допомогою PIN-коду, відбитка пальця чи обличчя (Windows Hello).</Explanation>
+				<Alerte_MSG>Відкриваються параметри входу в параметрах Windows. Для PIN-коду виберіть «Я забув свій PIN-код». Windows попросить увійти й підтвердити ще раз. Чи це працює, вирішує ваша компанія. SelfX сам нічого не змінює.
+
+Продовжити?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1553,6 +1597,72 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Failure>Я не зміг перезапустити службу. Перезапустіть пристрій. Якщо це не допомагає, зверніться до служби підтримки.</Failure>
 				<NotNeeded>Службу Intune не встановлено на цьому пристрої.</NotNeeded>
 				<Yes>Так, перезапустити службу Intune</Yes>
+			</Group>
+			<Group Id="Device_Microphone">
+				<What>Я відкриваю сторінку «Мікрофон» у параметрах Windows.</What>
+				<Why>Windows може блокувати мікрофон для всіх застосунків або лише для деяких.</Why>
+				<Keeps>Я сам нічого не змінюю. Ви вирішуєте, що ввімкнути.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Сторінка відкривається одразу. Перевірка триває хвилину.</Duration>
+				<Running>Я відкриваю сторінку.</Running>
+				<Success>Сторінку відкрито. Увімкніть доступ до мікрофона, також для застосунків і класичних застосунків. Перевірте кнопку вимкнення звуку на гарнітурі або пристрої. Якщо ви не бачите сторінку, ваш ІТ-відділ її заблокував: Довідка й підтримка.</Success>
+				<Failure>Я не зміг відкрити сторінку. Відкрийте параметри Windows самостійно або зверніться до служби підтримки.</Failure>
+				<Yes>Так, відкрити сторінку</Yes>
+			</Group>
+			<Group Id="Device_Webcam">
+				<What>Я відкриваю сторінку «Камера» у параметрах Windows.</What>
+				<Why>Windows може блокувати камеру для всіх застосунків або лише для деяких.</Why>
+				<Keeps>Я сам нічого не змінюю. Ви вирішуєте, що ввімкнути.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Сторінка відкривається одразу. Перевірка триває хвилину.</Duration>
+				<Running>Я відкриваю сторінку.</Running>
+				<Success>Сторінку відкрито. Увімкніть доступ до камери, також для застосунків і класичних застосунків. Перевірте, чи немає на камері шторки або перемикача. Якщо ви не бачите сторінку, ваш ІТ-відділ її заблокував: Довідка й підтримка.</Success>
+				<Failure>Я не зміг відкрити сторінку. Відкрийте параметри Windows самостійно або зверніться до служби підтримки.</Failure>
+				<Yes>Так, відкрити сторінку</Yes>
+			</Group>
+			<Group Id="Device_Bluetooth">
+				<What>Я відкриваю сторінку «Bluetooth» у параметрах Windows.</What>
+				<Why>Там ви вмикаєте Bluetooth і підключаєте пристрій заново.</Why>
+				<Keeps>Я сам нічого не змінюю. Інші пристрої залишаються підключеними.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Сторінка відкривається одразу. Повторне підключення триває кілька хвилин.</Duration>
+				<Running>Я відкриваю сторінку.</Running>
+				<Success>Сторінку відкрито. Увімкніть Bluetooth. Якщо пристрій і далі не підключається, видаліть його та підключіть знову. Якщо ви не бачите сторінку, ваш ІТ-відділ її заблокував: Довідка й підтримка.</Success>
+				<Failure>Я не зміг відкрити сторінку. Відкрийте параметри Windows самостійно або зверніться до служби підтримки.</Failure>
+				<Yes>Так, відкрити сторінку</Yes>
+			</Group>
+			<Group Id="Device_Scanner">
+				<What>Я відкриваю сторінку «Принтери та сканери» у параметрах Windows.</What>
+				<Why>Там Windows шукає сканер і додає його.</Why>
+				<Keeps>Я сам нічого не змінюю. Принтери залишаються як є.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Сторінка відкривається одразу. Пошук триває хвилину.</Duration>
+				<Running>Я відкриваю сторінку.</Running>
+				<Success>Сторінку відкрито. Виберіть «Додати пристрій» і зачекайте, доки Windows знайде сканер. Якщо ви не бачите сторінку, ваш ІТ-відділ її заблокував: Довідка й підтримка.</Success>
+				<Failure>Я не зміг відкрити сторінку. Відкрийте параметри Windows самостійно або зверніться до служби підтримки.</Failure>
+				<Yes>Так, відкрити сторінку</Yes>
+			</Group>
+			<Group Id="Device_Monitor">
+				<What>Я відкриваю сторінку «Дисплей» у параметрах Windows.</What>
+				<Why>Там Windows знову шукає монітор.</Why>
+				<Keeps>Я сам нічого не змінюю. Вікна й програми залишаються відкритими.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Сторінка відкривається одразу. Перевірка триває хвилину.</Duration>
+				<Running>Я відкриваю сторінку.</Running>
+				<Success>Сторінку відкрито. Перевірте кабель і вхід монітора. Натисніть Windows+P, потім виберіть на сторінці «Виявити». Якщо ви не бачите сторінку, ваш ІТ-відділ її заблокував: Довідка й підтримка.</Success>
+				<Failure>Я не зміг відкрити сторінку. Відкрийте параметри Windows самостійно або зверніться до служби підтримки.</Failure>
+				<Yes>Так, відкрити сторінку</Yes>
+			</Group>
+			<Group Id="Account_WindowsHello">
+				<What>Я відкриваю параметри входу в параметрах Windows.</What>
+				<Why>Там ви задаєте новий PIN-код або заново налаштовуєте відбиток чи обличчя.</Why>
+				<Keeps>Я нічого не бачу й не видаляю. Windows проведе вас крок за кроком.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Сторінка відкривається одразу. Новий PIN-код триває кілька хвилин.</Duration>
+				<Running>Я відкриваю сторінку.</Running>
+				<Success>Сторінку відкрито. Для PIN-коду виберіть «Я забув свій PIN-код». Windows попросить увійти й підтвердити ще раз. Чи це працює, вирішує ваша компанія. Якщо ви не бачите сторінку, ваш ІТ-відділ її заблокував: Довідка й підтримка.</Success>
+				<Failure>Я не зміг відкрити сторінку. Відкрийте параметри Windows самостійно або зверніться до служби підтримки.</Failure>
+				<Yes>Так, відкрити сторінку</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2309,6 +2419,63 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Keyword>файл не знайдено</Keyword>
 				<Keyword>пошук в Outlook нічого не знаходить</Keyword>
 				<Keyword>пошук зламаний</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Microphone">
+				<Keyword>мікрофон не працює</Keyword>
+				<Keyword>мене не чують</Keyword>
+				<Keyword>співрозмовники мене не чують</Keyword>
+				<Keyword>мікрофон вимкнено</Keyword>
+				<Keyword>мікрофон заблоковано</Keyword>
+				<Keyword>доступ до мікрофона</Keyword>
+				<Keyword>немає мікрофона</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Webcam">
+				<Keyword>камера не працює</Keyword>
+				<Keyword>вебкамера не працює</Keyword>
+				<Keyword>чорне зображення камери</Keyword>
+				<Keyword>немає зображення з камери</Keyword>
+				<Keyword>камеру заблоковано</Keyword>
+				<Keyword>доступ до камери</Keyword>
+				<Keyword>камеру не знайдено</Keyword>
+				<Keyword>камера в браузері</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Bluetooth">
+				<Keyword>Bluetooth</Keyword>
+				<Keyword>Bluetooth не підключається</Keyword>
+				<Keyword>миша Bluetooth</Keyword>
+				<Keyword>клавіатура Bluetooth</Keyword>
+				<Keyword>створення пари</Keyword>
+				<Keyword>Bluetooth вимкнено</Keyword>
+				<Keyword>з’єднання обривається</Keyword>
+				<Keyword>бездротова миша</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Scanner">
+				<Keyword>сканер</Keyword>
+				<Keyword>сканер не знайдено</Keyword>
+				<Keyword>немає сканера</Keyword>
+				<Keyword>не можу сканувати</Keyword>
+				<Keyword>сканування не працює</Keyword>
+				<Keyword>додати сканер</Keyword>
+				<Keyword>сканер не відображається</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Monitor">
+				<Keyword>другий монітор</Keyword>
+				<Keyword>монітор не виявлено</Keyword>
+				<Keyword>монітор чорний</Keyword>
+				<Keyword>зовнішній монітор</Keyword>
+				<Keyword>немає сигналу</Keyword>
+				<Keyword>монітор на док-станції</Keyword>
+				<Keyword>розширити екран</Keyword>
+				<Keyword>другий екран</Keyword>
+			</Entry>
+			<Entry Id="D_Account_WindowsHello">
+				<Keyword>забув PIN-код</Keyword>
+				<Keyword>скинути PIN-код</Keyword>
+				<Keyword>PIN-код не працює</Keyword>
+				<Keyword>Windows Hello</Keyword>
+				<Keyword>відбиток пальця не працює</Keyword>
+				<Keyword>розпізнавання обличчя не працює</Keyword>
+				<Keyword>новий PIN-код</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

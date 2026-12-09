@@ -66,6 +66,7 @@
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning
+	  3.1.10   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -514,6 +515,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Flow_Result_NotPossible>Not possible right now</Flow_Result_NotPossible>
 		<Flow_Result_NotNeeded>Not needed any more</Flow_Result_NotNeeded>
 		<Flow_Result_Attention>Please have a look at this</Flow_Result_Attention>
+		<Flow_Result_Opened>Page opened</Flow_Result_Opened>
 		<Flow_RunId_Text>Run ID for the support: {0}</Flow_RunId_Text>
 		<Flow_ExitCode_Text>Error code: {0}</Flow_ExitCode_Text>
 		<Flow_RunBar_Running>Running: {0}</Flow_RunBar_Running>
@@ -1182,6 +1184,72 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Failure>I could not restart the service. Restart your device. If that does not help, contact the support.</Failure>
 				<NotNeeded>The Intune service is not installed on this device.</NotNeeded>
 				<Yes>Yes, restart Intune service</Yes>
+			</Group>
+			<Group Id="Device_Microphone">
+				<What>I open the microphone page of the Windows settings.</What>
+				<Why>Windows can block the microphone for all apps or only for some.</Why>
+				<Keeps>I change nothing myself. You decide what to switch on.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>The page opens at once. The check takes a minute.</Duration>
+				<Running>I am opening the page.</Running>
+				<Success>The page is open. Switch on access to the microphone, also for apps and desktop apps. Check the mute switch on your headset or device. If the page is missing, your IT has blocked it: Help and support.</Success>
+				<Failure>I could not open the page. Open the Windows settings yourself or contact the support.</Failure>
+				<Yes>Yes, open the page</Yes>
+			</Group>
+			<Group Id="Device_Webcam">
+				<What>I open the camera page of the Windows settings.</What>
+				<Why>Windows can block the camera for all apps or only for some.</Why>
+				<Keeps>I change nothing myself. You decide what to switch on.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>The page opens at once. The check takes a minute.</Duration>
+				<Running>I am opening the page.</Running>
+				<Success>The page is open. Switch on access to the camera, also for apps and desktop apps. Check whether your camera has a cover or a switch. If the page is missing, your IT has blocked it: Help and support.</Success>
+				<Failure>I could not open the page. Open the Windows settings yourself or contact the support.</Failure>
+				<Yes>Yes, open the page</Yes>
+			</Group>
+			<Group Id="Device_Bluetooth">
+				<What>I open the Bluetooth page of the Windows settings.</What>
+				<Why>There you switch Bluetooth on and connect your device again.</Why>
+				<Keeps>I change nothing myself. Your other devices stay connected.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>The page opens at once. Connecting again takes a few minutes.</Duration>
+				<Running>I am opening the page.</Running>
+				<Success>The page is open. Switch Bluetooth on. If the device still does not connect, remove it and connect it again. If the page is missing, your IT has blocked it: Help and support.</Success>
+				<Failure>I could not open the page. Open the Windows settings yourself or contact the support.</Failure>
+				<Yes>Yes, open the page</Yes>
+			</Group>
+			<Group Id="Device_Scanner">
+				<What>I open the page for printers and scanners of the Windows settings.</What>
+				<Why>There Windows searches for your scanner and adds it.</Why>
+				<Keeps>I change nothing myself. Your printers stay as they are.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>The page opens at once. The search takes a minute.</Duration>
+				<Running>I am opening the page.</Running>
+				<Success>The page is open. Choose "Add device" and wait until Windows finds your scanner. If the page is missing, your IT has blocked it: Help and support.</Success>
+				<Failure>I could not open the page. Open the Windows settings yourself or contact the support.</Failure>
+				<Yes>Yes, open the page</Yes>
+			</Group>
+			<Group Id="Device_Monitor">
+				<What>I open the display page of the Windows settings.</What>
+				<Why>There Windows searches for your monitor again.</Why>
+				<Keeps>I change nothing myself. Your windows and programs stay open.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>The page opens at once. The check takes a minute.</Duration>
+				<Running>I am opening the page.</Running>
+				<Success>The page is open. Check the cable and the input of the monitor. Press Windows+P, then choose "Detect" on the page. If the page is missing, your IT has blocked it: Help and support.</Success>
+				<Failure>I could not open the page. Open the Windows settings yourself or contact the support.</Failure>
+				<Yes>Yes, open the page</Yes>
+			</Group>
+			<Group Id="Account_WindowsHello">
+				<What>I open the sign-in options of the Windows settings.</What>
+				<Why>There you set a new PIN or set up fingerprint or face again.</Why>
+				<Keeps>I do not see or delete anything. Windows guides you through it.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>The page opens at once. A new PIN takes a few minutes.</Duration>
+				<Running>I am opening the page.</Running>
+				<Success>The page is open. For the PIN, choose "I forgot my PIN". Windows asks you to sign in and to confirm a second time. Whether this works depends on your company. If the page is missing, your IT has blocked it: Help and support.</Success>
+				<Failure>I could not open the page. Open the Windows settings yourself or contact the support.</Failure>
+				<Yes>Yes, open the page</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
@@ -1997,6 +2065,65 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>Outlook search finds nothing</Keyword>
 				<Keyword>search broken</Keyword>
 				<Keyword>Explorer slow</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Microphone">
+				<Keyword>microphone does not work</Keyword>
+				<Keyword>mic not working</Keyword>
+				<Keyword>nobody can hear me</Keyword>
+				<Keyword>others cannot hear me</Keyword>
+				<Keyword>microphone is muted</Keyword>
+				<Keyword>microphone access</Keyword>
+				<Keyword>microphone blocked</Keyword>
+				<Keyword>no microphone</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Webcam">
+				<Keyword>camera does not work</Keyword>
+				<Keyword>webcam not working</Keyword>
+				<Keyword>webcam black</Keyword>
+				<Keyword>no camera picture</Keyword>
+				<Keyword>camera blocked</Keyword>
+				<Keyword>camera access</Keyword>
+				<Keyword>camera not found</Keyword>
+				<Keyword>browser camera</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Bluetooth">
+				<Keyword>bluetooth</Keyword>
+				<Keyword>bluetooth does not connect</Keyword>
+				<Keyword>bluetooth mouse</Keyword>
+				<Keyword>bluetooth keyboard</Keyword>
+				<Keyword>pair device</Keyword>
+				<Keyword>bluetooth off</Keyword>
+				<Keyword>connection drops</Keyword>
+				<Keyword>wireless mouse</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Scanner">
+				<Keyword>scanner</Keyword>
+				<Keyword>scanner not found</Keyword>
+				<Keyword>scanner missing</Keyword>
+				<Keyword>cannot scan</Keyword>
+				<Keyword>scan does not work</Keyword>
+				<Keyword>add scanner</Keyword>
+				<Keyword>scanner not shown</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Monitor">
+				<Keyword>second monitor</Keyword>
+				<Keyword>monitor not detected</Keyword>
+				<Keyword>monitor stays black</Keyword>
+				<Keyword>external display</Keyword>
+				<Keyword>no signal</Keyword>
+				<Keyword>docking station monitor</Keyword>
+				<Keyword>extend display</Keyword>
+				<Keyword>detect monitor</Keyword>
+			</Entry>
+			<Entry Id="D_Account_WindowsHello">
+				<Keyword>forgot PIN</Keyword>
+				<Keyword>PIN forgotten</Keyword>
+				<Keyword>reset PIN</Keyword>
+				<Keyword>Windows Hello</Keyword>
+				<Keyword>fingerprint does not work</Keyword>
+				<Keyword>face recognition does not work</Keyword>
+				<Keyword>PIN does not work</Keyword>
+				<Keyword>new PIN</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

@@ -102,7 +102,7 @@ zeigt, wie es ausgegangen ist. Solange in einer Zeile eine Frage offen ist, sind
 gesperrt; ihr Tooltip sagt *Beantworte zuerst die offene Frage.*
 
 Das Ergebnis bleibt in der Zeile stehen: **Das hat geklappt**, **Teilweise geklappt**, **Das hat nicht geklappt**,
-**Das hat zu lange gedauert**, **Gerade läuft schon etwas anderes**, **Gerade nicht möglich** oder **Nicht mehr nötig**.
+**Das hat zu lange gedauert**, **Gerade läuft schon etwas anderes**, **Gerade nicht möglich**, **Nicht mehr nötig** oder **Seite geöffnet**.
 Hat es nicht geklappt, ist **Ticket erstellen** der erste nächste Schritt (auf dem Client zusätzlich **Nicht gelöst?
 Copilot fragen**), und **Noch einmal versuchen** öffnet die Bestätigung erneut. Nach einem Fehlschlag oder einem
 Zeitlimit zeigt die Zeile eine **Vorgangsnummer**. Sie ist ein kurzer Code für genau diesen Versuch; nenne sie dem Support, dann
@@ -128,6 +128,20 @@ SelfX schreibt in kurzen Sätzen und spricht dich mit "du" an.
 
 - **Passwort vergessen oder abgelaufen:** öffnet die Seite, auf der du dein Kennwort selbst zurücksetzt.
 - **Anmeldemethoden verwalten:** öffnet die Sicherheitsinformationen deines Kontos, zum Beispiel für eine neue Telefonnummer oder eine neue Authenticator-App.
+
+**Lösungen, die eine Seite der Windows-Einstellungen öffnen:** Nach deiner Bestätigung öffnet SelfX die passende Seite der
+Windows-Einstellungen und sagt dir, was du dort tun kannst. SelfX ändert selbst nichts. Das Ergebnis heißt **Seite geöffnet**, denn ob
+es geholfen hat, siehst nur du. Siehst du die Seite nicht und zeigt Windows stattdessen die Startseite der Einstellungen, hat deine IT
+sie gesperrt: Öffne *Hilfe und Support*. Welche dieser Seiten du nutzen kannst, legt deine Firma fest.
+
+- **Das Mikrofon geht nicht:** Schalte den Zugriff auf das Mikrofon ein, auch für Apps und Desktop-Apps. Prüfe den Stummschalter an deinem Headset oder Gerät.
+- **Die Kamera geht in Apps oder im Browser nicht:** Schalte den Zugriff auf die Kamera ein, auch für Apps und Desktop-Apps. Prüfe, ob deine Kamera eine Abdeckung oder einen Schalter hat. Für die Kamera in Teams gibt es eine eigene Lösung.
+- **Ein Bluetooth-Gerät verbindet sich nicht:** Schalte Bluetooth ein. Verbindet sich das Gerät noch immer nicht, entferne es und verbinde es neu.
+- **Der Scanner fehlt oder wird nicht gefunden:** Wähle *Gerät hinzufügen* und warte, bis Windows deinen Scanner findet.
+- **Ein zweiter Monitor wird nicht erkannt:** Prüfe das Kabel und den Eingang am Monitor. Drücke Windows+P und wähle dann auf der Seite *Erkennen*.
+- **PIN vergessen, Fingerabdruck oder Gesicht geht nicht:** Wähle bei der PIN *Ich habe meine PIN vergessen*. Windows fragt nach deiner Anmeldung und einer zweiten Bestätigung. SelfX sieht und löscht nichts.
+
+Auf einem Terminalserver werden diese Lösungen nicht angeboten.
 
 **Weitere Beispiele:**
 

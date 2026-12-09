@@ -68,6 +68,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation)
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -473,6 +474,7 @@ Mô tả sự cố:</SessionReport_Mail_Body_Manual>
 		<Flow_Result_NotPossible>Hiện chưa thể thực hiện</Flow_Result_NotPossible>
 		<Flow_Result_NotNeeded>Không còn cần thiết nữa</Flow_Result_NotNeeded>
 		<Flow_Result_Attention>Vui lòng xem lại việc này</Flow_Result_Attention>
+		<Flow_Result_Opened>Đã mở trang</Flow_Result_Opened>
 		<Flow_RunId_Text>Mã số thao tác để gửi cho bộ phận hỗ trợ: {0}</Flow_RunId_Text>
 		<Flow_ExitCode_Text>Mã lỗi: {0}</Flow_ExitCode_Text>
 		<Flow_RunBar_Running>Đang chạy: {0}</Flow_RunBar_Running>
@@ -1101,6 +1103,48 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 
 Bạn có muốn tiếp tục không?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_Microphone">
+				<Name>Micrô không hoạt động</Name>
+				<Explanation>Người khác không nghe thấy bạn, hoặc một ứng dụng không nhận được âm thanh từ micrô.</Explanation>
+				<Alerte_MSG>Trang "Micrô" trong cài đặt Windows sẽ mở ra. Bật quyền truy cập micrô, cả cho ứng dụng và ứng dụng máy tính. Kiểm tra nút tắt tiếng trên tai nghe hoặc thiết bị. SelfX không tự thay đổi gì.
+
+Bạn có muốn tiếp tục không?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Webcam">
+				<Name>Camera không hoạt động trong ứng dụng hoặc trình duyệt</Name>
+				<Explanation>Một ứng dụng hoặc trình duyệt không hiển thị hình ảnh từ camera của bạn.</Explanation>
+				<Alerte_MSG>Trang "Camera" trong cài đặt Windows sẽ mở ra. Bật quyền truy cập camera, cả cho ứng dụng và ứng dụng máy tính. Kiểm tra xem camera có nắp che hoặc công tắc không. SelfX không tự thay đổi gì.
+
+Bạn có muốn tiếp tục không?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Bluetooth">
+				<Name>Thiết bị Bluetooth không kết nối</Name>
+				<Explanation>Chuột, bàn phím hoặc tai nghe của bạn không kết nối qua Bluetooth.</Explanation>
+				<Alerte_MSG>Trang "Bluetooth" trong cài đặt Windows sẽ mở ra. Bật Bluetooth. Nếu thiết bị vẫn không kết nối, hãy gỡ thiết bị rồi kết nối lại. SelfX không tự thay đổi gì.
+
+Bạn có muốn tiếp tục không?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Scanner">
+				<Name>Máy quét bị thiếu hoặc không tìm thấy</Name>
+				<Explanation>Máy quét của bạn không hiện ra, hoặc một chương trình không tìm thấy nó.</Explanation>
+				<Alerte_MSG>Trang "Máy in và máy quét" trong cài đặt Windows sẽ mở ra. Chọn "Thêm thiết bị" và chờ đến khi Windows tìm thấy máy quét. SelfX không tự thay đổi gì.
+
+Bạn có muốn tiếp tục không?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Monitor">
+				<Name>Không nhận màn hình thứ hai</Name>
+				<Explanation>Màn hình của bạn vẫn đen, hoặc Windows không hiển thị nó.</Explanation>
+				<Alerte_MSG>Trang "Màn hình" trong cài đặt Windows sẽ mở ra. Kiểm tra cáp và cổng vào của màn hình. Nhấn Windows+P, rồi chọn "Phát hiện" trên trang. SelfX không tự thay đổi gì.
+
+Bạn có muốn tiếp tục không?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Account_WindowsHello">
+				<Name>Quên mã PIN, vân tay hoặc khuôn mặt không hoạt động</Name>
+				<Explanation>Bạn không đăng nhập được bằng mã PIN, vân tay hoặc khuôn mặt (Windows Hello).</Explanation>
+				<Alerte_MSG>Các tùy chọn đăng nhập trong cài đặt Windows sẽ mở ra. Với mã PIN, chọn "Tôi quên mã PIN". Windows yêu cầu bạn đăng nhập và xác nhận lần thứ hai. Việc này có dùng được hay không do công ty của bạn quyết định. SelfX không tự thay đổi gì.
+
+Bạn có muốn tiếp tục không?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1553,6 +1597,72 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Failure>Tôi không thể khởi động lại dịch vụ. Hãy khởi động lại thiết bị. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<NotNeeded>Dịch vụ Intune chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, khởi động lại dịch vụ Intune</Yes>
+			</Group>
+			<Group Id="Device_Microphone">
+				<What>Tôi mở trang "Micrô" trong cài đặt Windows.</What>
+				<Why>Windows có thể chặn micrô cho mọi ứng dụng hoặc chỉ cho một số ứng dụng.</Why>
+				<Keeps>Tôi không tự thay đổi gì. Bạn quyết định bật những gì.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Trang mở ngay. Việc kiểm tra mất một phút.</Duration>
+				<Running>Tôi đang mở trang.</Running>
+				<Success>Trang đã mở. Bật quyền truy cập micrô, cả cho ứng dụng và ứng dụng máy tính. Kiểm tra nút tắt tiếng trên tai nghe hoặc thiết bị. Nếu bạn không thấy trang, bộ phận IT đã chặn trang đó: Trợ giúp và hỗ trợ.</Success>
+				<Failure>Tôi không mở được trang. Bạn hãy tự mở phần cài đặt Windows hoặc liên hệ bộ phận hỗ trợ.</Failure>
+				<Yes>Có, mở trang</Yes>
+			</Group>
+			<Group Id="Device_Webcam">
+				<What>Tôi mở trang "Camera" trong cài đặt Windows.</What>
+				<Why>Windows có thể chặn camera cho mọi ứng dụng hoặc chỉ cho một số ứng dụng.</Why>
+				<Keeps>Tôi không tự thay đổi gì. Bạn quyết định bật những gì.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Trang mở ngay. Việc kiểm tra mất một phút.</Duration>
+				<Running>Tôi đang mở trang.</Running>
+				<Success>Trang đã mở. Bật quyền truy cập camera, cả cho ứng dụng và ứng dụng máy tính. Kiểm tra xem camera có nắp che hoặc công tắc không. Nếu bạn không thấy trang, bộ phận IT đã chặn trang đó: Trợ giúp và hỗ trợ.</Success>
+				<Failure>Tôi không mở được trang. Bạn hãy tự mở phần cài đặt Windows hoặc liên hệ bộ phận hỗ trợ.</Failure>
+				<Yes>Có, mở trang</Yes>
+			</Group>
+			<Group Id="Device_Bluetooth">
+				<What>Tôi mở trang "Bluetooth" trong cài đặt Windows.</What>
+				<Why>Ở đó bạn bật Bluetooth và kết nối lại thiết bị.</Why>
+				<Keeps>Tôi không tự thay đổi gì. Các thiết bị khác vẫn được kết nối.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Trang mở ngay. Việc kết nối lại mất vài phút.</Duration>
+				<Running>Tôi đang mở trang.</Running>
+				<Success>Trang đã mở. Bật Bluetooth. Nếu thiết bị vẫn không kết nối, hãy gỡ thiết bị rồi kết nối lại. Nếu bạn không thấy trang, bộ phận IT đã chặn trang đó: Trợ giúp và hỗ trợ.</Success>
+				<Failure>Tôi không mở được trang. Bạn hãy tự mở phần cài đặt Windows hoặc liên hệ bộ phận hỗ trợ.</Failure>
+				<Yes>Có, mở trang</Yes>
+			</Group>
+			<Group Id="Device_Scanner">
+				<What>Tôi mở trang "Máy in và máy quét" trong cài đặt Windows.</What>
+				<Why>Ở đó Windows tìm máy quét và thêm nó vào.</Why>
+				<Keeps>Tôi không tự thay đổi gì. Máy in của bạn vẫn giữ nguyên.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Trang mở ngay. Việc tìm kiếm mất một phút.</Duration>
+				<Running>Tôi đang mở trang.</Running>
+				<Success>Trang đã mở. Chọn "Thêm thiết bị" và chờ đến khi Windows tìm thấy máy quét. Nếu bạn không thấy trang, bộ phận IT đã chặn trang đó: Trợ giúp và hỗ trợ.</Success>
+				<Failure>Tôi không mở được trang. Bạn hãy tự mở phần cài đặt Windows hoặc liên hệ bộ phận hỗ trợ.</Failure>
+				<Yes>Có, mở trang</Yes>
+			</Group>
+			<Group Id="Device_Monitor">
+				<What>Tôi mở trang "Màn hình" trong cài đặt Windows.</What>
+				<Why>Ở đó Windows tìm lại màn hình của bạn.</Why>
+				<Keeps>Tôi không tự thay đổi gì. Các cửa sổ và chương trình vẫn mở.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Trang mở ngay. Việc kiểm tra mất một phút.</Duration>
+				<Running>Tôi đang mở trang.</Running>
+				<Success>Trang đã mở. Kiểm tra cáp và cổng vào của màn hình. Nhấn Windows+P, rồi chọn "Phát hiện" trên trang. Nếu bạn không thấy trang, bộ phận IT đã chặn trang đó: Trợ giúp và hỗ trợ.</Success>
+				<Failure>Tôi không mở được trang. Bạn hãy tự mở phần cài đặt Windows hoặc liên hệ bộ phận hỗ trợ.</Failure>
+				<Yes>Có, mở trang</Yes>
+			</Group>
+			<Group Id="Account_WindowsHello">
+				<What>Tôi mở các tùy chọn đăng nhập trong cài đặt Windows.</What>
+				<Why>Ở đó bạn đặt mã PIN mới hoặc thiết lập lại vân tay hay khuôn mặt.</Why>
+				<Keeps>Tôi không xem và không xóa gì. Windows hướng dẫn bạn từng bước.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Trang mở ngay. Mã PIN mới mất vài phút.</Duration>
+				<Running>Tôi đang mở trang.</Running>
+				<Success>Trang đã mở. Với mã PIN, chọn "Tôi quên mã PIN". Windows yêu cầu bạn đăng nhập và xác nhận lần thứ hai. Việc này có dùng được hay không do công ty của bạn quyết định. Nếu bạn không thấy trang, bộ phận IT đã chặn trang đó: Trợ giúp và hỗ trợ.</Success>
+				<Failure>Tôi không mở được trang. Bạn hãy tự mở phần cài đặt Windows hoặc liên hệ bộ phận hỗ trợ.</Failure>
+				<Yes>Có, mở trang</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2310,6 +2420,64 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Keyword>không tìm thấy tệp</Keyword>
 				<Keyword>tìm kiếm Outlook không thấy gì</Keyword>
 				<Keyword>tìm kiếm hỏng</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Microphone">
+				<Keyword>micrô không hoạt động</Keyword>
+				<Keyword>mic không hoạt động</Keyword>
+				<Keyword>không ai nghe thấy tôi</Keyword>
+				<Keyword>người khác không nghe thấy tôi</Keyword>
+				<Keyword>micrô bị tắt tiếng</Keyword>
+				<Keyword>micrô bị chặn</Keyword>
+				<Keyword>quyền truy cập micrô</Keyword>
+				<Keyword>không có micrô</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Webcam">
+				<Keyword>camera không hoạt động</Keyword>
+				<Keyword>webcam không hoạt động</Keyword>
+				<Keyword>webcam bị đen</Keyword>
+				<Keyword>không có hình camera</Keyword>
+				<Keyword>camera bị chặn</Keyword>
+				<Keyword>quyền truy cập camera</Keyword>
+				<Keyword>không tìm thấy camera</Keyword>
+				<Keyword>camera trong trình duyệt</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Bluetooth">
+				<Keyword>Bluetooth</Keyword>
+				<Keyword>Bluetooth không kết nối</Keyword>
+				<Keyword>chuột Bluetooth</Keyword>
+				<Keyword>bàn phím Bluetooth</Keyword>
+				<Keyword>ghép đôi thiết bị</Keyword>
+				<Keyword>Bluetooth bị tắt</Keyword>
+				<Keyword>kết nối bị ngắt</Keyword>
+				<Keyword>chuột không dây</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Scanner">
+				<Keyword>máy quét</Keyword>
+				<Keyword>không tìm thấy máy quét</Keyword>
+				<Keyword>thiếu máy quét</Keyword>
+				<Keyword>không quét được</Keyword>
+				<Keyword>quét không hoạt động</Keyword>
+				<Keyword>thêm máy quét</Keyword>
+				<Keyword>scanner</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Monitor">
+				<Keyword>màn hình thứ hai</Keyword>
+				<Keyword>không nhận màn hình</Keyword>
+				<Keyword>màn hình bị đen</Keyword>
+				<Keyword>màn hình ngoài</Keyword>
+				<Keyword>không có tín hiệu</Keyword>
+				<Keyword>màn hình qua dock</Keyword>
+				<Keyword>mở rộng màn hình</Keyword>
+				<Keyword>màn hình phụ</Keyword>
+			</Entry>
+			<Entry Id="D_Account_WindowsHello">
+				<Keyword>quên mã PIN</Keyword>
+				<Keyword>đặt lại mã PIN</Keyword>
+				<Keyword>mã PIN không hoạt động</Keyword>
+				<Keyword>Windows Hello</Keyword>
+				<Keyword>vân tay không hoạt động</Keyword>
+				<Keyword>nhận diện khuôn mặt không hoạt động</Keyword>
+				<Keyword>mã PIN mới</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

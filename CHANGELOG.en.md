@@ -124,6 +124,28 @@ workflow checks that tag and `Version.txt` match.
   with simulated services. Not tried on a device: real stuck print jobs, a disabled print service, a second signed-in user, a
   print service that does not stop.
 
+### Pages of the Windows settings
+
+- Six new solutions open a page of the Windows settings and say in two or three sentences what to do there: *The microphone does not
+  work*, *The camera does not work in apps or the browser*, *A Bluetooth device does not connect*, *The scanner is missing or not found*,
+  *A second monitor is not detected* and *Forgot your PIN, or fingerprint or face does not work*. SelfX changes nothing itself.
+- New `Context` = `Settings` in `Issues_List.xml` with the element `Settings`: the name of a page of a fixed list in the code
+  (`privacy-microphone`, `privacy-webcam`, `bluetooth`, `printers`, `display`, `signinoptions`). SelfX builds the address itself; the catalogue
+  cannot name an address, a protocol, a parameter or a program. Any other value hides the action, with a warning in the user log.
+  `Script`, `Link`, `TimeoutSeconds`, `OtherSessions`, `Disruptive`, `Post_Action` and `Environment` are not allowed there.
+- The page opens for the signed-in user after the confirmation, without steps and without the service. The result says *Page opened*,
+  never that the problem is solved. If the page cannot be opened, the row says so.
+- A company can block pages of the Settings app (*Settings Page Visibility*). Windows then shows the start page; the result tells the user
+  that the IT has blocked the page. SelfX does not read this policy.
+- The page of the device status stays *Check for updates* only. The camera in Teams and *No sound* keep their solutions; the search lists
+  them first.
+- Not offered on a terminal server. To block one of them, enter its Id in the policy *Blocked actions*.
+- An older version of SelfX shows these solutions with a catalogue copied by hand, but *Start* does nothing there. A configuration package
+  of the wizard is refused on an older version (`MinCodeVersion`).
+- Tested with `Test-Catalog.ps1`, `Test-GuidedRun.ps1`, `Test-GuidedStart.ps1`, `Test-Policy.ps1`, `Test-ServicePipe.ps1` and
+  `Test-LanguageFiles.ps1`. Not tried on a device yet: the six pages on Windows 11 25H2 and 26H2, a page blocked by policy, keyboard and
+  Narrator, German and English. The texts of the other 22 languages are machine translations.
+
 ### Free up space
 
 - Fixed: a program that held a file in `Windows\Temp` in a certain way (oplock) could keep *Free up space* waiting until its time limit of

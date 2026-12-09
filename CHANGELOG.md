@@ -130,6 +130,28 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   simulierten Diensten. Nicht auf einem Gerät ausprobiert: echte hängende Druckaufträge, ein deaktivierter Druckdienst, ein zweiter
   angemeldeter Nutzer, ein Druckdienst, der nicht anhält.
 
+### Seiten der Windows-Einstellungen
+
+- Sechs neue Lösungen öffnen eine Seite der Windows-Einstellungen und sagen in zwei, drei Sätzen, was dort zu tun ist: *Das Mikrofon geht
+  nicht*, *Die Kamera geht in Apps oder im Browser nicht*, *Ein Bluetooth-Gerät verbindet sich nicht*, *Der Scanner fehlt oder wird nicht
+  gefunden*, *Ein zweiter Monitor wird nicht erkannt* und *PIN vergessen, Fingerabdruck oder Gesicht geht nicht*. SelfX ändert selbst nichts.
+- Neuer `Context` = `Settings` in `Issues_List.xml` mit dem Element `Settings`: Name einer Seite aus einer festen Liste im Code
+  (`privacy-microphone`, `privacy-webcam`, `bluetooth`, `printers`, `display`, `signinoptions`). SelfX baut die Adresse selbst; der Katalog
+  kann keine Adresse, kein Protokoll, keinen Parameter und kein Programm nennen. Jeder andere Wert blendet die Aktion aus, mit einer Warnung
+  im Nutzerlog. `Script`, `Link`, `TimeoutSeconds`, `OtherSessions`, `Disruptive`, `Post_Action` und `Environment` sind dort nicht erlaubt.
+- Die Seite öffnet sich nach der Bestätigung für den angemeldeten Nutzer, ohne Schritte und ohne Dienst. Das Ergebnis sagt *Seite geöffnet*,
+  nie, dass das Problem gelöst ist. Lässt sich die Seite nicht öffnen, sagt das die Zeile.
+- Eine Firma kann Seiten der Einstellungen-App sperren (*Sichtbarkeit der Einstellungsseiten*). Windows zeigt dann die Startseite; das
+  Ergebnis sagt dem Nutzer, dass die IT die Seite gesperrt hat. SelfX liest diese Richtlinie nicht.
+- Die Seite des Gerätestatus bleibt allein *Nach Updates suchen*. Die Kamera in Teams und *Kein Ton* behalten ihre Lösungen; die Suche
+  zeigt sie zuerst.
+- Auf einem Terminalserver nicht angeboten. Zum Sperren die Id in der Richtlinie *Gesperrte Aktionen* eintragen.
+- Eine ältere Version von SelfX zeigt diese Lösungen mit einem von Hand kopierten Katalog an, aber *Starten* tut dort nichts. Ein
+  Konfigurationspaket des Assistenten lehnt eine ältere Version ab (`MinCodeVersion`).
+- Getestet mit `Test-Catalog.ps1`, `Test-GuidedRun.ps1`, `Test-GuidedStart.ps1`, `Test-Policy.ps1`, `Test-ServicePipe.ps1` und
+  `Test-LanguageFiles.ps1`. Noch nicht auf einem Gerät ausprobiert: die sechs Seiten auf Windows 11 25H2 und 26H2, eine per Richtlinie gesperrte
+  Seite, Tastatur und Narrator, Deutsch und Englisch. Die Texte der übrigen 22 Sprachen sind maschinell übersetzt.
+
 ### Speicherplatz freigeben
 
 - Behoben: Ein Programm, das eine Datei in `Windows\Temp` auf bestimmte Weise hielt (Oplock), konnte *Speicherplatz freigeben* bis zum

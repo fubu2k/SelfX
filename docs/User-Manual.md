@@ -99,7 +99,7 @@ While a question is open in one row, the other start buttons are locked; their t
 *Answer the open question first.*
 
 The result stays in the row: **That worked**, **Partly done**, **That did not work**, **That took too long**,
-**Something else is running right now**, **Not possible right now** or **Not needed any more**. When it did not
+**Something else is running right now**, **Not possible right now**, **Not needed any more** or **Page opened**. When it did not
 work, **Create a ticket** is the first next step (on a client also **Not solved? Ask Copilot**) and
 **Try again** opens the confirmation again. After a failure or a time-out the row shows a **run ID**. It is a short code for exactly
 this attempt; give it to the support team and they find it at once. A ticket that you open from this result (also through
@@ -123,6 +123,20 @@ SelfX writes in short sentences. In German it addresses you as "du".
 
 - **Forgot or expired password:** opens the page where you can reset your password yourself.
 - **Manage sign-in methods:** opens the security info of your account, for example to add a new phone number or authenticator app.
+
+**Solutions that open a page of the Windows settings:** After you confirm, SelfX opens the right page of the Windows settings and tells
+you what to do there. SelfX changes nothing itself. The result says **Page opened**, because only you can see whether it helped.
+If the page is missing and Windows shows the start page of the settings instead, your IT has blocked it: open *Help and support*.
+Your company decides which of these pages you can use.
+
+- **The microphone does not work:** switch on access to the microphone, also for apps and desktop apps. Check the mute switch on your headset or device.
+- **The camera does not work in apps or the browser:** switch on access to the camera, also for apps and desktop apps. Check whether your camera has a cover or a switch. For the camera in Teams there is a solution of its own.
+- **A Bluetooth device does not connect:** switch Bluetooth on. If the device still does not connect, remove it and connect it again.
+- **The scanner is missing or not found:** choose *Add device* and wait until Windows finds your scanner.
+- **A second monitor is not detected:** check the cable and the input of the monitor. Press Windows+P, then choose *Detect* on the page.
+- **Forgot your PIN, or fingerprint or face does not work:** for the PIN, choose *I forgot my PIN*. Windows asks you to sign in and to confirm a second time. SelfX does not see or delete anything.
+
+These solutions are not offered on a terminal server.
 
 **More examples:**
 

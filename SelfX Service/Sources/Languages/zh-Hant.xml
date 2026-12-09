@@ -68,6 +68,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation)
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -473,6 +474,7 @@
 		<Flow_Result_NotPossible>目前無法執行</Flow_Result_NotPossible>
 		<Flow_Result_NotNeeded>已不再需要</Flow_Result_NotNeeded>
 		<Flow_Result_Attention>請查看一下</Flow_Result_Attention>
+		<Flow_Result_Opened>已開啟頁面</Flow_Result_Opened>
 		<Flow_RunId_Text>支援用的執行編號：{0}</Flow_RunId_Text>
 		<Flow_ExitCode_Text>錯誤代碼：{0}</Flow_ExitCode_Text>
 		<Flow_RunBar_Running>執行中：{0}</Flow_RunBar_Running>
@@ -1101,6 +1103,48 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 
 是否要繼續？</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_Microphone">
+				<Name>麥克風無法使用</Name>
+				<Explanation>別人聽不到您的聲音，或應用程式收不到麥克風的聲音。</Explanation>
+				<Alerte_MSG>將開啟 Windows 設定中的「麥克風」頁面。請開啟麥克風存取權，包括應用程式和傳統型應用程式。請檢查耳機或裝置上的靜音按鈕。SelfX 本身不做任何變更。
+
+是否要繼續？</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Webcam">
+				<Name>相機在應用程式或瀏覽器中無法使用</Name>
+				<Explanation>應用程式或瀏覽器不顯示您的相機畫面。</Explanation>
+				<Alerte_MSG>將開啟 Windows 設定中的「相機」頁面。請開啟相機存取權，包括應用程式和傳統型應用程式。請檢查相機是否有遮蓋或開關。SelfX 本身不做任何變更。
+
+是否要繼續？</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Bluetooth">
+				<Name>藍牙裝置無法連線</Name>
+				<Explanation>您的滑鼠、鍵盤或耳機無法透過藍牙連線。</Explanation>
+				<Alerte_MSG>將開啟 Windows 設定中的「藍牙」頁面。請開啟藍牙。如果裝置仍無法連線，請將其移除後重新連線。SelfX 本身不做任何變更。
+
+是否要繼續？</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Scanner">
+				<Name>掃描器不見了或找不到</Name>
+				<Explanation>掃描器沒有顯示，或程式找不到它。</Explanation>
+				<Alerte_MSG>將開啟 Windows 設定中的「印表機與掃描器」頁面。請選擇「新增裝置」，然後等待 Windows 找到您的掃描器。SelfX 本身不做任何變更。
+
+是否要繼續？</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Monitor">
+				<Name>偵測不到第二台顯示器</Name>
+				<Explanation>顯示器一直黑畫面，或 Windows 不顯示它。</Explanation>
+				<Alerte_MSG>將開啟 Windows 設定中的「顯示器」頁面。請檢查纜線和顯示器的輸入來源。按 Windows+P，然後在頁面上選擇「偵測」。SelfX 本身不做任何變更。
+
+是否要繼續？</Alerte_MSG>
+			</Action>
+			<Action Id="D_Account_WindowsHello">
+				<Name>忘記 PIN，或指紋、臉部無法使用</Name>
+				<Explanation>您無法使用 PIN、指紋或臉部登入 (Windows Hello)。</Explanation>
+				<Alerte_MSG>將開啟 Windows 設定中的登入選項。在 PIN 下選擇「我忘記 PIN 了」。Windows 會要求您登入並再次確認。能否使用取決於您的公司。SelfX 本身不做任何變更。
+
+是否要繼續？</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1553,6 +1597,72 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 				<Failure>我無法重新啟動服務。請重新啟動裝置。如果仍無效，請聯絡支援人員。</Failure>
 				<NotNeeded>此裝置上未安裝 Intune 服務。</NotNeeded>
 				<Yes>是，重新啟動 Intune 服務</Yes>
+			</Group>
+			<Group Id="Device_Microphone">
+				<What>我開啟 Windows 設定中的「麥克風」頁面。</What>
+				<Why>Windows 可以為所有應用程式或部分應用程式封鎖麥克風。</Why>
+				<Keeps>我自己不做任何變更。由您決定要開啟什麼。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>頁面會立即開啟。檢查大約需要一分鐘。</Duration>
+				<Running>我正在開啟頁面。</Running>
+				<Success>頁面已開啟。請開啟麥克風存取權，包括應用程式和傳統型應用程式。請檢查耳機或裝置上的靜音按鈕。如果您看不到該頁面，表示您的 IT 部門已將其封鎖：說明與支援。</Success>
+				<Failure>我無法開啟頁面。請您自行開啟 Windows 設定，或聯絡支援人員。</Failure>
+				<Yes>是，開啟頁面</Yes>
+			</Group>
+			<Group Id="Device_Webcam">
+				<What>我開啟 Windows 設定中的「相機」頁面。</What>
+				<Why>Windows 可以為所有應用程式或部分應用程式封鎖相機。</Why>
+				<Keeps>我自己不做任何變更。由您決定要開啟什麼。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>頁面會立即開啟。檢查大約需要一分鐘。</Duration>
+				<Running>我正在開啟頁面。</Running>
+				<Success>頁面已開啟。請開啟相機存取權，包括應用程式和傳統型應用程式。請檢查相機是否有遮蓋或開關。如果您看不到該頁面，表示您的 IT 部門已將其封鎖：說明與支援。</Success>
+				<Failure>我無法開啟頁面。請您自行開啟 Windows 設定，或聯絡支援人員。</Failure>
+				<Yes>是，開啟頁面</Yes>
+			</Group>
+			<Group Id="Device_Bluetooth">
+				<What>我開啟 Windows 設定中的「藍牙」頁面。</What>
+				<Why>您可以在那裡開啟藍牙並重新連線裝置。</Why>
+				<Keeps>我自己不做任何變更。您的其他裝置保持連線。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>頁面會立即開啟。重新連線需要幾分鐘。</Duration>
+				<Running>我正在開啟頁面。</Running>
+				<Success>頁面已開啟。請開啟藍牙。如果裝置仍無法連線，請將其移除後重新連線。如果您看不到該頁面，表示您的 IT 部門已將其封鎖：說明與支援。</Success>
+				<Failure>我無法開啟頁面。請您自行開啟 Windows 設定，或聯絡支援人員。</Failure>
+				<Yes>是，開啟頁面</Yes>
+			</Group>
+			<Group Id="Device_Scanner">
+				<What>我開啟 Windows 設定中的「印表機與掃描器」頁面。</What>
+				<Why>Windows 會在那裡搜尋並新增您的掃描器。</Why>
+				<Keeps>我自己不做任何變更。您的印表機保持不變。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>頁面會立即開啟。搜尋大約需要一分鐘。</Duration>
+				<Running>我正在開啟頁面。</Running>
+				<Success>頁面已開啟。請選擇「新增裝置」，然後等待 Windows 找到您的掃描器。如果您看不到該頁面，表示您的 IT 部門已將其封鎖：說明與支援。</Success>
+				<Failure>我無法開啟頁面。請您自行開啟 Windows 設定，或聯絡支援人員。</Failure>
+				<Yes>是，開啟頁面</Yes>
+			</Group>
+			<Group Id="Device_Monitor">
+				<What>我開啟 Windows 設定中的「顯示器」頁面。</What>
+				<Why>Windows 會在那裡重新搜尋您的顯示器。</Why>
+				<Keeps>我自己不做任何變更。您的視窗和程式保持開啟。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>頁面會立即開啟。檢查大約需要一分鐘。</Duration>
+				<Running>我正在開啟頁面。</Running>
+				<Success>頁面已開啟。請檢查纜線和顯示器的輸入來源。按 Windows+P，然後在頁面上選擇「偵測」。如果您看不到該頁面，表示您的 IT 部門已將其封鎖：說明與支援。</Success>
+				<Failure>我無法開啟頁面。請您自行開啟 Windows 設定，或聯絡支援人員。</Failure>
+				<Yes>是，開啟頁面</Yes>
+			</Group>
+			<Group Id="Account_WindowsHello">
+				<What>我開啟 Windows 設定中的登入選項。</What>
+				<Why>您可以在那裡設定新的 PIN，或重新設定指紋或臉部。</Why>
+				<Keeps>我不會查看或刪除任何內容。Windows 會逐步引導您。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>頁面會立即開啟。設定新的 PIN 需要幾分鐘。</Duration>
+				<Running>我正在開啟頁面。</Running>
+				<Success>頁面已開啟。在 PIN 下選擇「我忘記 PIN 了」。Windows 會要求您登入並再次確認。能否使用取決於您的公司。如果您看不到該頁面，表示您的 IT 部門已將其封鎖：說明與支援。</Success>
+				<Failure>我無法開啟頁面。請您自行開啟 Windows 設定，或聯絡支援人員。</Failure>
+				<Yes>是，開啟頁面</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2308,6 +2418,65 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 				<Keyword>找不到檔案</Keyword>
 				<Keyword>Outlook 搜尋找不到內容</Keyword>
 				<Keyword>搜尋壞了</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Microphone">
+				<Keyword>麥克風無法使用</Keyword>
+				<Keyword>麥克風沒有作用</Keyword>
+				<Keyword>別人聽不到我</Keyword>
+				<Keyword>對方聽不到我說話</Keyword>
+				<Keyword>麥克風靜音</Keyword>
+				<Keyword>麥克風被封鎖</Keyword>
+				<Keyword>麥克風存取權</Keyword>
+				<Keyword>沒有麥克風</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Webcam">
+				<Keyword>相機無法使用</Keyword>
+				<Keyword>網路攝影機沒有作用</Keyword>
+				<Keyword>相機黑畫面</Keyword>
+				<Keyword>沒有相機畫面</Keyword>
+				<Keyword>相機被封鎖</Keyword>
+				<Keyword>相機存取權</Keyword>
+				<Keyword>找不到相機</Keyword>
+				<Keyword>瀏覽器相機</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Bluetooth">
+				<Keyword>藍牙</Keyword>
+				<Keyword>Bluetooth</Keyword>
+				<Keyword>藍牙無法連線</Keyword>
+				<Keyword>藍牙滑鼠</Keyword>
+				<Keyword>藍牙鍵盤</Keyword>
+				<Keyword>配對裝置</Keyword>
+				<Keyword>藍牙已關閉</Keyword>
+				<Keyword>連線中斷</Keyword>
+				<Keyword>無線滑鼠</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Scanner">
+				<Keyword>掃描器</Keyword>
+				<Keyword>找不到掃描器</Keyword>
+				<Keyword>掃描器不見了</Keyword>
+				<Keyword>無法掃描</Keyword>
+				<Keyword>掃描沒有作用</Keyword>
+				<Keyword>新增掃描器</Keyword>
+				<Keyword>掃描器沒有顯示</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Monitor">
+				<Keyword>第二台顯示器</Keyword>
+				<Keyword>偵測不到顯示器</Keyword>
+				<Keyword>顯示器黑畫面</Keyword>
+				<Keyword>外接顯示器</Keyword>
+				<Keyword>沒有訊號</Keyword>
+				<Keyword>擴充座顯示器</Keyword>
+				<Keyword>延伸螢幕</Keyword>
+				<Keyword>副螢幕</Keyword>
+			</Entry>
+			<Entry Id="D_Account_WindowsHello">
+				<Keyword>忘記 PIN</Keyword>
+				<Keyword>重設 PIN</Keyword>
+				<Keyword>PIN 無法使用</Keyword>
+				<Keyword>Windows Hello</Keyword>
+				<Keyword>指紋無法使用</Keyword>
+				<Keyword>臉部辨識無法使用</Keyword>
+				<Keyword>新的 PIN</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

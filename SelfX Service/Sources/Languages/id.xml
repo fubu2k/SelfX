@@ -67,6 +67,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation)
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -472,6 +473,7 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<Flow_Result_NotPossible>Saat ini tidak mungkin</Flow_Result_NotPossible>
 		<Flow_Result_NotNeeded>Tidak diperlukan lagi</Flow_Result_NotNeeded>
 		<Flow_Result_Attention>Mohon periksa ini</Flow_Result_Attention>
+		<Flow_Result_Opened>Halaman dibuka</Flow_Result_Opened>
 		<Flow_RunId_Text>Nomor proses untuk dukungan: {0}</Flow_RunId_Text>
 		<Flow_ExitCode_Text>Kode error: {0}</Flow_ExitCode_Text>
 		<Flow_RunBar_Running>Sedang berjalan: {0}</Flow_RunBar_Running>
@@ -1100,6 +1102,48 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 
 Apakah Anda ingin melanjutkan?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_Microphone">
+				<Name>Mikrofon tidak berfungsi</Name>
+				<Explanation>Orang lain tidak mendengar Anda, atau aplikasi tidak menerima suara dari mikrofon.</Explanation>
+				<Alerte_MSG>Halaman "Mikrofon" di pengaturan Windows akan terbuka. Nyalakan akses ke mikrofon, juga untuk aplikasi dan aplikasi desktop. Periksa tombol bisu pada headset atau perangkat Anda. SelfX sendiri tidak mengubah apa pun.
+
+Apakah Anda ingin melanjutkan?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Webcam">
+				<Name>Kamera tidak berfungsi di aplikasi atau browser</Name>
+				<Explanation>Aplikasi atau browser tidak menampilkan gambar dari kamera Anda.</Explanation>
+				<Alerte_MSG>Halaman "Kamera" di pengaturan Windows akan terbuka. Nyalakan akses ke kamera, juga untuk aplikasi dan aplikasi desktop. Periksa apakah kamera Anda punya penutup atau sakelar. SelfX sendiri tidak mengubah apa pun.
+
+Apakah Anda ingin melanjutkan?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Bluetooth">
+				<Name>Perangkat Bluetooth tidak tersambung</Name>
+				<Explanation>Mouse, keyboard, atau headphone Anda tidak tersambung lewat Bluetooth.</Explanation>
+				<Alerte_MSG>Halaman "Bluetooth" di pengaturan Windows akan terbuka. Nyalakan Bluetooth. Jika perangkat masih tidak tersambung, hapus lalu sambungkan lagi. SelfX sendiri tidak mengubah apa pun.
+
+Apakah Anda ingin melanjutkan?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Scanner">
+				<Name>Pemindai tidak ada atau tidak ditemukan</Name>
+				<Explanation>Pemindai Anda tidak muncul, atau program tidak menemukannya.</Explanation>
+				<Alerte_MSG>Halaman "Printer dan pemindai" di pengaturan Windows akan terbuka. Pilih "Tambahkan perangkat" dan tunggu sampai Windows menemukan pemindai Anda. SelfX sendiri tidak mengubah apa pun.
+
+Apakah Anda ingin melanjutkan?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Monitor">
+				<Name>Monitor kedua tidak terdeteksi</Name>
+				<Explanation>Monitor Anda tetap hitam, atau Windows tidak menampilkannya.</Explanation>
+				<Alerte_MSG>Halaman "Layar" di pengaturan Windows akan terbuka. Periksa kabel dan input monitor. Tekan Windows+P, lalu pilih "Deteksi" di halaman. SelfX sendiri tidak mengubah apa pun.
+
+Apakah Anda ingin melanjutkan?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Account_WindowsHello">
+				<Name>Lupa PIN, sidik jari atau wajah tidak berfungsi</Name>
+				<Explanation>Anda tidak bisa masuk dengan PIN, sidik jari, atau wajah (Windows Hello).</Explanation>
+				<Alerte_MSG>Opsi masuk di pengaturan Windows akan terbuka. Untuk PIN, pilih "Saya lupa PIN saya". Windows meminta Anda masuk dan konfirmasi kedua. Apakah ini bisa, ditentukan oleh perusahaan Anda. SelfX sendiri tidak mengubah apa pun.
+
+Apakah Anda ingin melanjutkan?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1552,6 +1596,72 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 				<Failure>Saya tidak bisa memulai ulang layanan. Mulai ulang perangkat Anda. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<NotNeeded>Layanan Intune tidak terpasang di perangkat ini.</NotNeeded>
 				<Yes>Ya, mulai ulang layanan Intune</Yes>
+			</Group>
+			<Group Id="Device_Microphone">
+				<What>Saya membuka halaman "Mikrofon" di pengaturan Windows.</What>
+				<Why>Windows dapat memblokir mikrofon untuk semua aplikasi atau hanya untuk beberapa.</Why>
+				<Keeps>Saya sendiri tidak mengubah apa pun. Anda yang memutuskan apa yang dinyalakan.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Halaman langsung terbuka. Pemeriksaan butuh satu menit.</Duration>
+				<Running>Saya sedang membuka halaman.</Running>
+				<Success>Halaman sudah terbuka. Nyalakan akses ke mikrofon, juga untuk aplikasi dan aplikasi desktop. Periksa tombol bisu pada headset atau perangkat Anda. Jika Anda tidak melihat halaman, tim TI Anda telah memblokirnya: Bantuan dan dukungan.</Success>
+				<Failure>Saya tidak bisa membuka halaman. Buka sendiri pengaturan Windows atau hubungi dukungan teknis.</Failure>
+				<Yes>Ya, buka halaman</Yes>
+			</Group>
+			<Group Id="Device_Webcam">
+				<What>Saya membuka halaman "Kamera" di pengaturan Windows.</What>
+				<Why>Windows dapat memblokir kamera untuk semua aplikasi atau hanya untuk beberapa.</Why>
+				<Keeps>Saya sendiri tidak mengubah apa pun. Anda yang memutuskan apa yang dinyalakan.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Halaman langsung terbuka. Pemeriksaan butuh satu menit.</Duration>
+				<Running>Saya sedang membuka halaman.</Running>
+				<Success>Halaman sudah terbuka. Nyalakan akses ke kamera, juga untuk aplikasi dan aplikasi desktop. Periksa apakah kamera Anda punya penutup atau sakelar. Jika Anda tidak melihat halaman, tim TI Anda telah memblokirnya: Bantuan dan dukungan.</Success>
+				<Failure>Saya tidak bisa membuka halaman. Buka sendiri pengaturan Windows atau hubungi dukungan teknis.</Failure>
+				<Yes>Ya, buka halaman</Yes>
+			</Group>
+			<Group Id="Device_Bluetooth">
+				<What>Saya membuka halaman "Bluetooth" di pengaturan Windows.</What>
+				<Why>Di sana Anda menyalakan Bluetooth dan menyambungkan perangkat lagi.</Why>
+				<Keeps>Saya sendiri tidak mengubah apa pun. Perangkat lain tetap tersambung.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Halaman langsung terbuka. Menyambung ulang butuh beberapa menit.</Duration>
+				<Running>Saya sedang membuka halaman.</Running>
+				<Success>Halaman sudah terbuka. Nyalakan Bluetooth. Jika perangkat masih tidak tersambung, hapus lalu sambungkan lagi. Jika Anda tidak melihat halaman, tim TI Anda telah memblokirnya: Bantuan dan dukungan.</Success>
+				<Failure>Saya tidak bisa membuka halaman. Buka sendiri pengaturan Windows atau hubungi dukungan teknis.</Failure>
+				<Yes>Ya, buka halaman</Yes>
+			</Group>
+			<Group Id="Device_Scanner">
+				<What>Saya membuka halaman "Printer dan pemindai" di pengaturan Windows.</What>
+				<Why>Di sana Windows mencari pemindai Anda dan menambahkannya.</Why>
+				<Keeps>Saya sendiri tidak mengubah apa pun. Printer Anda tetap seperti semula.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Halaman langsung terbuka. Pencarian butuh satu menit.</Duration>
+				<Running>Saya sedang membuka halaman.</Running>
+				<Success>Halaman sudah terbuka. Pilih "Tambahkan perangkat" dan tunggu sampai Windows menemukan pemindai Anda. Jika Anda tidak melihat halaman, tim TI Anda telah memblokirnya: Bantuan dan dukungan.</Success>
+				<Failure>Saya tidak bisa membuka halaman. Buka sendiri pengaturan Windows atau hubungi dukungan teknis.</Failure>
+				<Yes>Ya, buka halaman</Yes>
+			</Group>
+			<Group Id="Device_Monitor">
+				<What>Saya membuka halaman "Layar" di pengaturan Windows.</What>
+				<Why>Di sana Windows mencari monitor Anda lagi.</Why>
+				<Keeps>Saya sendiri tidak mengubah apa pun. Jendela dan program tetap terbuka.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Halaman langsung terbuka. Pemeriksaan butuh satu menit.</Duration>
+				<Running>Saya sedang membuka halaman.</Running>
+				<Success>Halaman sudah terbuka. Periksa kabel dan input monitor. Tekan Windows+P, lalu pilih "Deteksi" di halaman. Jika Anda tidak melihat halaman, tim TI Anda telah memblokirnya: Bantuan dan dukungan.</Success>
+				<Failure>Saya tidak bisa membuka halaman. Buka sendiri pengaturan Windows atau hubungi dukungan teknis.</Failure>
+				<Yes>Ya, buka halaman</Yes>
+			</Group>
+			<Group Id="Account_WindowsHello">
+				<What>Saya membuka opsi masuk di pengaturan Windows.</What>
+				<Why>Di sana Anda menetapkan PIN baru atau menyiapkan lagi sidik jari atau wajah.</Why>
+				<Keeps>Saya tidak melihat atau menghapus apa pun. Windows memandu Anda langkah demi langkah.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Halaman langsung terbuka. PIN baru butuh beberapa menit.</Duration>
+				<Running>Saya sedang membuka halaman.</Running>
+				<Success>Halaman sudah terbuka. Untuk PIN, pilih "Saya lupa PIN saya". Windows meminta Anda masuk dan konfirmasi kedua. Apakah ini bisa, ditentukan oleh perusahaan Anda. Jika Anda tidak melihat halaman, tim TI Anda telah memblokirnya: Bantuan dan dukungan.</Success>
+				<Failure>Saya tidak bisa membuka halaman. Buka sendiri pengaturan Windows atau hubungi dukungan teknis.</Failure>
+				<Yes>Ya, buka halaman</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
@@ -2310,6 +2420,63 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 				<Keyword>file tidak ditemukan</Keyword>
 				<Keyword>Outlook pencarian tidak menemukan apa-apa</Keyword>
 				<Keyword>pencarian rusak</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Microphone">
+				<Keyword>mikrofon tidak berfungsi</Keyword>
+				<Keyword>suara saya tidak terdengar</Keyword>
+				<Keyword>orang lain tidak mendengar saya</Keyword>
+				<Keyword>mikrofon dibisukan</Keyword>
+				<Keyword>mikrofon diblokir</Keyword>
+				<Keyword>akses mikrofon</Keyword>
+				<Keyword>tidak ada mikrofon</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Webcam">
+				<Keyword>kamera tidak berfungsi</Keyword>
+				<Keyword>webcam tidak berfungsi</Keyword>
+				<Keyword>webcam hitam</Keyword>
+				<Keyword>tidak ada gambar kamera</Keyword>
+				<Keyword>kamera diblokir</Keyword>
+				<Keyword>akses kamera</Keyword>
+				<Keyword>kamera tidak ditemukan</Keyword>
+				<Keyword>kamera di browser</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Bluetooth">
+				<Keyword>Bluetooth</Keyword>
+				<Keyword>Bluetooth tidak tersambung</Keyword>
+				<Keyword>mouse Bluetooth</Keyword>
+				<Keyword>keyboard Bluetooth</Keyword>
+				<Keyword>memasangkan perangkat</Keyword>
+				<Keyword>Bluetooth mati</Keyword>
+				<Keyword>sambungan terputus</Keyword>
+				<Keyword>mouse nirkabel</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Scanner">
+				<Keyword>pemindai</Keyword>
+				<Keyword>scanner</Keyword>
+				<Keyword>pemindai tidak ditemukan</Keyword>
+				<Keyword>tidak bisa memindai</Keyword>
+				<Keyword>pindai tidak berfungsi</Keyword>
+				<Keyword>tambah pemindai</Keyword>
+				<Keyword>scanner tidak muncul</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Monitor">
+				<Keyword>monitor kedua</Keyword>
+				<Keyword>monitor tidak terdeteksi</Keyword>
+				<Keyword>monitor hitam</Keyword>
+				<Keyword>layar eksternal</Keyword>
+				<Keyword>tidak ada sinyal</Keyword>
+				<Keyword>monitor di docking station</Keyword>
+				<Keyword>perluas layar</Keyword>
+				<Keyword>layar kedua</Keyword>
+			</Entry>
+			<Entry Id="D_Account_WindowsHello">
+				<Keyword>lupa PIN</Keyword>
+				<Keyword>atur ulang PIN</Keyword>
+				<Keyword>PIN tidak berfungsi</Keyword>
+				<Keyword>Windows Hello</Keyword>
+				<Keyword>sidik jari tidak berfungsi</Keyword>
+				<Keyword>pengenalan wajah tidak berfungsi</Keyword>
+				<Keyword>PIN baru</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

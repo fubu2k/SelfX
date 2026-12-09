@@ -69,6 +69,7 @@
 	  3.1.7    2026-12-07  fubu2k               F3: UI keys Support_Agent_Label, _Text, _Button and _Failed (support agent in the help window); Support_Teams_Label and _Button removed
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning
+	  3.1.10   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -515,6 +516,7 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<Flow_Result_NotPossible>Gerade nicht möglich</Flow_Result_NotPossible>
 		<Flow_Result_NotNeeded>Nicht mehr nötig</Flow_Result_NotNeeded>
 		<Flow_Result_Attention>Bitte sieh dir das an</Flow_Result_Attention>
+		<Flow_Result_Opened>Seite geöffnet</Flow_Result_Opened>
 		<Flow_RunId_Text>Vorgangsnummer für den Support: {0}</Flow_RunId_Text>
 		<Flow_ExitCode_Text>Fehlercode: {0}</Flow_ExitCode_Text>
 		<Flow_RunBar_Running>Läuft: {0}</Flow_RunBar_Running>
@@ -1161,6 +1163,48 @@ Möchtest du fortfahren?</Alerte_MSG>
 
 Möchtest du fortfahren?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_Microphone">
+				<Name>Das Mikrofon geht nicht</Name>
+				<Explanation>Andere hören dich nicht, oder eine App bekommt nichts von deinem Mikrofon.</Explanation>
+				<Alerte_MSG>Die Seite „Mikrofon“ der Windows-Einstellungen wird geöffnet. Schalte den Zugriff auf das Mikrofon ein, auch für Apps und Desktop-Apps. Prüfe den Stummschalter an deinem Headset oder Gerät. SelfX ändert selbst nichts.
+
+Möchtest du fortfahren?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Webcam">
+				<Name>Die Kamera geht in Apps oder im Browser nicht</Name>
+				<Explanation>Eine App oder der Browser zeigt kein Bild von deiner Kamera.</Explanation>
+				<Alerte_MSG>Die Seite „Kamera“ der Windows-Einstellungen wird geöffnet. Schalte den Zugriff auf die Kamera ein, auch für Apps und Desktop-Apps. Prüfe, ob deine Kamera eine Abdeckung oder einen Schalter hat. SelfX ändert selbst nichts.
+
+Möchtest du fortfahren?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Bluetooth">
+				<Name>Ein Bluetooth-Gerät verbindet sich nicht</Name>
+				<Explanation>Deine Maus, Tastatur oder Kopfhörer verbinden sich nicht über Bluetooth.</Explanation>
+				<Alerte_MSG>Die Seite „Bluetooth“ der Windows-Einstellungen wird geöffnet. Schalte Bluetooth ein. Verbindet sich das Gerät noch immer nicht, entferne es und verbinde es neu. SelfX ändert selbst nichts.
+
+Möchtest du fortfahren?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Scanner">
+				<Name>Der Scanner fehlt oder wird nicht gefunden</Name>
+				<Explanation>Dein Scanner wird nicht angezeigt, oder ein Programm findet ihn nicht.</Explanation>
+				<Alerte_MSG>Die Seite „Drucker &amp; Scanner“ der Windows-Einstellungen wird geöffnet. Wähle „Gerät hinzufügen“ und warte, bis Windows deinen Scanner findet. SelfX ändert selbst nichts.
+
+Möchtest du fortfahren?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Monitor">
+				<Name>Ein zweiter Monitor wird nicht erkannt</Name>
+				<Explanation>Dein Monitor bleibt schwarz, oder Windows zeigt ihn nicht an.</Explanation>
+				<Alerte_MSG>Die Seite „Anzeige“ der Windows-Einstellungen wird geöffnet. Prüfe das Kabel und den Eingang am Monitor. Drücke Windows+P und wähle dann auf der Seite „Erkennen“. SelfX ändert selbst nichts.
+
+Möchtest du fortfahren?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Account_WindowsHello">
+				<Name>PIN vergessen, Fingerabdruck oder Gesicht geht nicht</Name>
+				<Explanation>Du kannst dich nicht mit PIN, Fingerabdruck oder Gesicht anmelden (Windows Hello).</Explanation>
+				<Alerte_MSG>Die Anmeldeoptionen der Windows-Einstellungen werden geöffnet. Wähle bei der PIN „Ich habe meine PIN vergessen“. Windows fragt nach deiner Anmeldung und einer zweiten Bestätigung. Ob das geht, legt deine Firma fest. SelfX ändert selbst nichts.
+
+Möchtest du fortfahren?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts per script group (Issues_List.xml: <Plain>) and per repair button (Fix_<Id>).
 		     Voice: "I" is SelfX, "you" is the user. One sentence has at most 14 words. -->
@@ -1614,6 +1658,72 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Failure>Ich konnte den Dienst nicht neu starten. Starte dein Gerät neu. Hilft das nicht, wende dich an den Support.</Failure>
 				<NotNeeded>Der Intune-Dienst ist auf diesem Gerät nicht installiert.</NotNeeded>
 				<Yes>Ja, Intune-Dienst neu starten</Yes>
+			</Group>
+			<Group Id="Device_Microphone">
+				<What>Ich öffne die Seite „Mikrofon“ der Windows-Einstellungen.</What>
+				<Why>Windows kann das Mikrofon für alle Apps oder nur für einige sperren.</Why>
+				<Keeps>Ich ändere selbst nichts. Du entscheidest, was du einschaltest.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Die Seite öffnet sich sofort. Das Prüfen dauert eine Minute.</Duration>
+				<Running>Ich öffne die Seite.</Running>
+				<Success>Die Seite ist offen. Schalte den Zugriff auf das Mikrofon ein, auch für Apps und Desktop-Apps. Prüfe den Stummschalter an deinem Headset oder Gerät. Siehst du die Seite nicht, hat deine IT sie gesperrt: Hilfe und Support.</Success>
+				<Failure>Ich konnte die Seite nicht öffnen. Öffne die Windows-Einstellungen selbst oder wende dich an den Support.</Failure>
+				<Yes>Ja, Seite öffnen</Yes>
+			</Group>
+			<Group Id="Device_Webcam">
+				<What>Ich öffne die Seite „Kamera“ der Windows-Einstellungen.</What>
+				<Why>Windows kann die Kamera für alle Apps oder nur für einige sperren.</Why>
+				<Keeps>Ich ändere selbst nichts. Du entscheidest, was du einschaltest.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Die Seite öffnet sich sofort. Das Prüfen dauert eine Minute.</Duration>
+				<Running>Ich öffne die Seite.</Running>
+				<Success>Die Seite ist offen. Schalte den Zugriff auf die Kamera ein, auch für Apps und Desktop-Apps. Prüfe, ob deine Kamera eine Abdeckung oder einen Schalter hat. Siehst du die Seite nicht, hat deine IT sie gesperrt: Hilfe und Support.</Success>
+				<Failure>Ich konnte die Seite nicht öffnen. Öffne die Windows-Einstellungen selbst oder wende dich an den Support.</Failure>
+				<Yes>Ja, Seite öffnen</Yes>
+			</Group>
+			<Group Id="Device_Bluetooth">
+				<What>Ich öffne die Seite „Bluetooth“ der Windows-Einstellungen.</What>
+				<Why>Dort schaltest du Bluetooth ein und verbindest dein Gerät neu.</Why>
+				<Keeps>Ich ändere selbst nichts. Deine anderen Geräte bleiben verbunden.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Die Seite öffnet sich sofort. Das neue Verbinden dauert ein paar Minuten.</Duration>
+				<Running>Ich öffne die Seite.</Running>
+				<Success>Die Seite ist offen. Schalte Bluetooth ein. Verbindet sich das Gerät noch immer nicht, entferne es und verbinde es neu. Siehst du die Seite nicht, hat deine IT sie gesperrt: Hilfe und Support.</Success>
+				<Failure>Ich konnte die Seite nicht öffnen. Öffne die Windows-Einstellungen selbst oder wende dich an den Support.</Failure>
+				<Yes>Ja, Seite öffnen</Yes>
+			</Group>
+			<Group Id="Device_Scanner">
+				<What>Ich öffne die Seite „Drucker &amp; Scanner“ der Windows-Einstellungen.</What>
+				<Why>Dort sucht Windows deinen Scanner und fügt ihn hinzu.</Why>
+				<Keeps>Ich ändere selbst nichts. Deine Drucker bleiben, wie sie sind.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Die Seite öffnet sich sofort. Die Suche dauert eine Minute.</Duration>
+				<Running>Ich öffne die Seite.</Running>
+				<Success>Die Seite ist offen. Wähle „Gerät hinzufügen“ und warte, bis Windows deinen Scanner findet. Siehst du die Seite nicht, hat deine IT sie gesperrt: Hilfe und Support.</Success>
+				<Failure>Ich konnte die Seite nicht öffnen. Öffne die Windows-Einstellungen selbst oder wende dich an den Support.</Failure>
+				<Yes>Ja, Seite öffnen</Yes>
+			</Group>
+			<Group Id="Device_Monitor">
+				<What>Ich öffne die Seite „Anzeige“ der Windows-Einstellungen.</What>
+				<Why>Dort sucht Windows deinen Monitor noch einmal.</Why>
+				<Keeps>Ich ändere selbst nichts. Deine Fenster und Programme bleiben offen.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Die Seite öffnet sich sofort. Das Prüfen dauert eine Minute.</Duration>
+				<Running>Ich öffne die Seite.</Running>
+				<Success>Die Seite ist offen. Prüfe das Kabel und den Eingang am Monitor. Drücke Windows+P und wähle dann auf der Seite „Erkennen“. Siehst du die Seite nicht, hat deine IT sie gesperrt: Hilfe und Support.</Success>
+				<Failure>Ich konnte die Seite nicht öffnen. Öffne die Windows-Einstellungen selbst oder wende dich an den Support.</Failure>
+				<Yes>Ja, Seite öffnen</Yes>
+			</Group>
+			<Group Id="Account_WindowsHello">
+				<What>Ich öffne die Anmeldeoptionen der Windows-Einstellungen.</What>
+				<Why>Dort legst du eine neue PIN fest oder richtest Fingerabdruck oder Gesicht neu ein.</Why>
+				<Keeps>Ich sehe und lösche nichts. Windows führt dich durch die Schritte.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Die Seite öffnet sich sofort. Eine neue PIN dauert ein paar Minuten.</Duration>
+				<Running>Ich öffne die Seite.</Running>
+				<Success>Die Seite ist offen. Wähle bei der PIN „Ich habe meine PIN vergessen“. Windows fragt nach deiner Anmeldung und einer zweiten Bestätigung. Ob das geht, legt deine Firma fest. Siehst du die Seite nicht, hat deine IT sie gesperrt: Hilfe und Support.</Success>
+				<Failure>Ich konnte die Seite nicht öffnen. Öffne die Windows-Einstellungen selbst oder wende dich an den Support.</Failure>
+				<Yes>Ja, Seite öffnen</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
@@ -2437,6 +2547,65 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>Suche in Outlook findet nichts</Keyword>
 				<Keyword>Suche kaputt</Keyword>
 				<Keyword>Explorer langsam</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Microphone">
+				<Keyword>Mikrofon geht nicht</Keyword>
+				<Keyword>Mikro geht nicht</Keyword>
+				<Keyword>man hört mich nicht</Keyword>
+				<Keyword>andere hören mich nicht</Keyword>
+				<Keyword>Mikrofon stumm</Keyword>
+				<Keyword>Mikrofon gesperrt</Keyword>
+				<Keyword>Mikrofonzugriff</Keyword>
+				<Keyword>kein Mikrofon</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Webcam">
+				<Keyword>Kamera geht nicht</Keyword>
+				<Keyword>Webcam geht nicht</Keyword>
+				<Keyword>Webcam schwarz</Keyword>
+				<Keyword>kein Kamerabild</Keyword>
+				<Keyword>Kamera gesperrt</Keyword>
+				<Keyword>Kamerazugriff</Keyword>
+				<Keyword>Kamera nicht gefunden</Keyword>
+				<Keyword>Kamera im Browser</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Bluetooth">
+				<Keyword>Bluetooth</Keyword>
+				<Keyword>Bluetooth verbindet nicht</Keyword>
+				<Keyword>Bluetooth-Maus</Keyword>
+				<Keyword>Bluetooth-Tastatur</Keyword>
+				<Keyword>Gerät koppeln</Keyword>
+				<Keyword>Bluetooth aus</Keyword>
+				<Keyword>Verbindung bricht ab</Keyword>
+				<Keyword>Funkmaus</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Scanner">
+				<Keyword>Scanner</Keyword>
+				<Keyword>Scanner nicht gefunden</Keyword>
+				<Keyword>Scanner fehlt</Keyword>
+				<Keyword>kann nicht scannen</Keyword>
+				<Keyword>Scannen geht nicht</Keyword>
+				<Keyword>Scanner hinzufügen</Keyword>
+				<Keyword>Scanner wird nicht angezeigt</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Monitor">
+				<Keyword>zweiter Monitor</Keyword>
+				<Keyword>Monitor wird nicht erkannt</Keyword>
+				<Keyword>Monitor bleibt schwarz</Keyword>
+				<Keyword>externer Bildschirm</Keyword>
+				<Keyword>kein Signal</Keyword>
+				<Keyword>Monitor an Dockingstation</Keyword>
+				<Keyword>Bildschirm erweitern</Keyword>
+				<Keyword>zweiter Bildschirm</Keyword>
+			</Entry>
+			<Entry Id="D_Account_WindowsHello">
+				<Keyword>PIN vergessen</Keyword>
+				<Keyword>PIN zurücksetzen</Keyword>
+				<Keyword>PIN geht nicht</Keyword>
+				<Keyword>Windows Hello</Keyword>
+				<Keyword>Fingerabdruck geht nicht</Keyword>
+				<Keyword>Gesichtserkennung geht nicht</Keyword>
+				<Keyword>neue PIN</Keyword>
+				<Keyword>Anmelden mit PIN</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>
