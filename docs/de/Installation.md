@@ -143,7 +143,7 @@ Microsoft-Signatur. Es lädt nichts nach Intune hoch.
 | `SelfX-Service-<Version>-admx.zip` | Administrative Vorlagen (`SelfX.admx`, `en-US\SelfX.adml`, `de-DE\SelfX.adml`) für Gruppenrichtlinien und den ADMX-Import von Intune, mit `LICENSE.md`. Siehe [Richtlinien](Policies.md). |
 | `SHA256SUMS.txt` | SHA-256 aller anderen Dateien. Die Release-Notes zeigen einen Befehl zur Prüfung. |
 
-Die Release-Notes stammen aus dem Abschnitt der Version in `CHANGELOG.en.md`. Zwei Repository-Variablen steuern den Release-Workflow: `RELEASE_DRAFT` = `true` legt einen Entwurf an statt ein veröffentlichtes Release, `RELEASE_ATTEST` = `false` schaltet die Herkunftsbestätigung des Archivs ab.
+Die Release-Notes sind kurz, damit die Dateien oben stehen: was das Gerät braucht, die Downloads, die Schritte *Before you update* der Version und ihre Themen aus `CHANGELOG.en.md`, mit einem Link auf beide Changelogs für die Details, und die Prüfung der Dateien. Zwei Repository-Variablen steuern den Release-Workflow: `RELEASE_DRAFT` = `true` legt einen Entwurf an statt ein veröffentlichtes Release, `RELEASE_ATTEST` = `false` schaltet die Herkunftsbestätigung des Archivs ab.
 
 ## Schritt 3: In Intune einrichten
 
