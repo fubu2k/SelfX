@@ -69,6 +69,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Health_FixBlocked_Cooldown: the time is passed with the date; words that fit a date
+	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); confirmation buttons in the polite form (also Device_SendSessionLogs); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -474,6 +475,7 @@ Descrizione del problema:</SessionReport_Mail_Body_Manual>
 		<Flow_Result_NotPossible>Al momento non è possibile</Flow_Result_NotPossible>
 		<Flow_Result_NotNeeded>Non è più necessario</Flow_Result_NotNeeded>
 		<Flow_Result_Attention>Per favore, controlli questo</Flow_Result_Attention>
+		<Flow_Result_Opened>Pagina aperta</Flow_Result_Opened>
 		<Flow_RunId_Text>Numero dell’operazione per il supporto: {0}</Flow_RunId_Text>
 		<Flow_ExitCode_Text>Codice di errore: {0}</Flow_ExitCode_Text>
 		<Flow_RunBar_Running>In corso: {0}</Flow_RunBar_Running>
@@ -1102,6 +1104,48 @@ Continuare?</Alerte_MSG>
 
 Continuare?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_Microphone">
+				<Name>Il microfono non funziona</Name>
+				<Explanation>Gli altri non la sentono, o un’app non riceve nulla dal suo microfono.</Explanation>
+				<Alerte_MSG>Si apre la pagina «Microfono» delle impostazioni di Windows. Attivi l’accesso al microfono, anche per le app e le app desktop. Controlli il tasto di disattivazione audio delle cuffie o del dispositivo. SelfX non modifica nulla da sé.
+
+Continuare?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Webcam">
+				<Name>La fotocamera non funziona nelle app o nel browser</Name>
+				<Explanation>Un’app o il browser non mostra l’immagine della sua fotocamera.</Explanation>
+				<Alerte_MSG>Si apre la pagina «Fotocamera» delle impostazioni di Windows. Attivi l’accesso alla fotocamera, anche per le app e le app desktop. Controlli se la fotocamera ha una copertura o un interruttore. SelfX non modifica nulla da sé.
+
+Continuare?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Bluetooth">
+				<Name>Un dispositivo Bluetooth non si connette</Name>
+				<Explanation>Il suo mouse, la tastiera o le cuffie non si connettono via Bluetooth.</Explanation>
+				<Alerte_MSG>Si apre la pagina «Bluetooth» delle impostazioni di Windows. Attivi il Bluetooth. Se il dispositivo non si connette ancora, lo rimuova e lo colleghi di nuovo. SelfX non modifica nulla da sé.
+
+Continuare?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Scanner">
+				<Name>Lo scanner manca o non viene trovato</Name>
+				<Explanation>Il suo scanner non compare, o un programma non lo trova.</Explanation>
+				<Alerte_MSG>Si apre la pagina «Stampanti e scanner» delle impostazioni di Windows. Scelga «Aggiungi dispositivo» e attenda che Windows trovi lo scanner. SelfX non modifica nulla da sé.
+
+Continuare?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Monitor">
+				<Name>Un secondo monitor non viene rilevato</Name>
+				<Explanation>Il monitor resta nero, o Windows non lo mostra.</Explanation>
+				<Alerte_MSG>Si apre la pagina «Schermo» delle impostazioni di Windows. Controlli il cavo e l’ingresso del monitor. Prema Windows+P. Nella pagina apra «Più schermi» e scelga «Rileva». SelfX non modifica nulla da sé.
+
+Continuare?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Account_WindowsHello">
+				<Name>PIN dimenticato, impronta o volto non funzionano</Name>
+				<Explanation>Non riesce ad accedere con PIN, impronta o volto (Windows Hello).</Explanation>
+				<Alerte_MSG>Si aprono le opzioni di accesso delle impostazioni di Windows. Per il PIN scelga «Ho dimenticato il PIN». Windows chiede l’accesso e una seconda conferma. Se funziona dipende dalla sua azienda. SelfX non modifica nulla da sé.
+
+Continuare?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1287,7 +1331,7 @@ Continuare?</Alerte_MSG>
 				<Running>Sto raccogliendo i log della sua sessione.</Running>
 				<Success>L’e-mail con il rapporto è aperta. Descriva il problema e la invii.</Success>
 				<Failure>Non sono riuscito a creare il rapporto. Contatti il supporto e descriva il problema.</Failure>
-				<Yes>Sì, raccogli i log</Yes>
+				<Yes>Sì, raccolga i log</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
 				<What>Chiudo subito Chrome. Poi elimino cache, cookie, cronologia e dati dei moduli salvati nel profilo predefinito.</What>
@@ -1554,6 +1598,72 @@ Continuare?</Alerte_MSG>
 				<Failure>Non sono riuscito a riavviare il servizio. Riavvii il dispositivo. Se non basta, si rivolga al supporto.</Failure>
 				<NotNeeded>Il servizio Intune non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, riavvii il servizio Intune</Yes>
+			</Group>
+			<Group Id="Device_Microphone">
+				<What>Apro la pagina «Microfono» delle impostazioni di Windows.</What>
+				<Why>Windows può bloccare il microfono per tutte le app o solo per alcune.</Why>
+				<Keeps>Non modifico nulla da me. Decide lei che cosa attivare.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>La pagina si apre subito. Il controllo richiede un minuto.</Duration>
+				<Running>Sto aprendo la pagina.</Running>
+				<Success>La pagina è aperta. Attivi l’accesso al microfono, anche per le app e le app desktop. Controlli il tasto di disattivazione audio delle cuffie o del dispositivo. Se non vede la pagina, il suo reparto IT l’ha bloccata: Guida e supporto.</Success>
+				<Failure>Non sono riuscito ad aprire la pagina. Apra da sé le impostazioni di Windows o si rivolga al supporto.</Failure>
+				<Yes>Sì, apra la pagina</Yes>
+			</Group>
+			<Group Id="Device_Webcam">
+				<What>Apro la pagina «Fotocamera» delle impostazioni di Windows.</What>
+				<Why>Windows può bloccare la fotocamera per tutte le app o solo per alcune.</Why>
+				<Keeps>Non modifico nulla da me. Decide lei che cosa attivare.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>La pagina si apre subito. Il controllo richiede un minuto.</Duration>
+				<Running>Sto aprendo la pagina.</Running>
+				<Success>La pagina è aperta. Attivi l’accesso alla fotocamera, anche per le app e le app desktop. Controlli se la fotocamera ha una copertura o un interruttore. Se non vede la pagina, il suo reparto IT l’ha bloccata: Guida e supporto.</Success>
+				<Failure>Non sono riuscito ad aprire la pagina. Apra da sé le impostazioni di Windows o si rivolga al supporto.</Failure>
+				<Yes>Sì, apra la pagina</Yes>
+			</Group>
+			<Group Id="Device_Bluetooth">
+				<What>Apro la pagina «Bluetooth» delle impostazioni di Windows.</What>
+				<Why>Lì attiva il Bluetooth e collega di nuovo il dispositivo.</Why>
+				<Keeps>Non modifico nulla da me. Gli altri dispositivi restano connessi.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>La pagina si apre subito. La nuova connessione richiede qualche minuto.</Duration>
+				<Running>Sto aprendo la pagina.</Running>
+				<Success>La pagina è aperta. Attivi il Bluetooth. Se il dispositivo non si connette ancora, lo rimuova e lo colleghi di nuovo. Se non vede la pagina, il suo reparto IT l’ha bloccata: Guida e supporto.</Success>
+				<Failure>Non sono riuscito ad aprire la pagina. Apra da sé le impostazioni di Windows o si rivolga al supporto.</Failure>
+				<Yes>Sì, apra la pagina</Yes>
+			</Group>
+			<Group Id="Device_Scanner">
+				<What>Apro la pagina «Stampanti e scanner» delle impostazioni di Windows.</What>
+				<Why>Lì Windows cerca il suo scanner e lo aggiunge.</Why>
+				<Keeps>Non modifico nulla da me. Le stampanti restano come sono.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>La pagina si apre subito. La ricerca richiede un minuto.</Duration>
+				<Running>Sto aprendo la pagina.</Running>
+				<Success>La pagina è aperta. Scelga «Aggiungi dispositivo» e attenda che Windows trovi lo scanner. Se non vede la pagina, il suo reparto IT l’ha bloccata: Guida e supporto.</Success>
+				<Failure>Non sono riuscito ad aprire la pagina. Apra da sé le impostazioni di Windows o si rivolga al supporto.</Failure>
+				<Yes>Sì, apra la pagina</Yes>
+			</Group>
+			<Group Id="Device_Monitor">
+				<What>Apro la pagina «Schermo» delle impostazioni di Windows.</What>
+				<Why>Lì Windows cerca di nuovo il monitor.</Why>
+				<Keeps>Non modifico nulla da me. Finestre e programmi restano aperti.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>La pagina si apre subito. Il controllo richiede un minuto.</Duration>
+				<Running>Sto aprendo la pagina.</Running>
+				<Success>La pagina è aperta. Controlli il cavo e l’ingresso del monitor. Prema Windows+P. Nella pagina apra «Più schermi» e scelga «Rileva». Se non vede la pagina, il suo reparto IT l’ha bloccata: Guida e supporto.</Success>
+				<Failure>Non sono riuscito ad aprire la pagina. Apra da sé le impostazioni di Windows o si rivolga al supporto.</Failure>
+				<Yes>Sì, apra la pagina</Yes>
+			</Group>
+			<Group Id="Account_WindowsHello">
+				<What>Apro le opzioni di accesso delle impostazioni di Windows.</What>
+				<Why>Lì imposta un nuovo PIN o configura di nuovo impronta o volto.</Why>
+				<Keeps>Non vedo e non elimino nulla. Windows la guida passo per passo.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>La pagina si apre subito. Un nuovo PIN richiede qualche minuto.</Duration>
+				<Running>Sto aprendo la pagina.</Running>
+				<Success>La pagina è aperta. Per il PIN scelga «Ho dimenticato il PIN». Windows chiede l’accesso e una seconda conferma. Se funziona dipende dalla sua azienda. Se non vede la pagina, il suo reparto IT l’ha bloccata: Guida e supporto.</Success>
+				<Failure>Non sono riuscito ad aprire la pagina. Apra da sé le impostazioni di Windows o si rivolga al supporto.</Failure>
+				<Yes>Sì, apra la pagina</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
@@ -2312,6 +2422,63 @@ Continuare?</Alerte_MSG>
 				<Keyword>file non trovato</Keyword>
 				<Keyword>ricerca di Outlook non trova nulla</Keyword>
 				<Keyword>ricerca rotta</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Microphone">
+				<Keyword>il microfono non funziona</Keyword>
+				<Keyword>microfono non va</Keyword>
+				<Keyword>non mi sentono</Keyword>
+				<Keyword>gli altri non mi sentono</Keyword>
+				<Keyword>microfono disattivato</Keyword>
+				<Keyword>microfono bloccato</Keyword>
+				<Keyword>accesso al microfono</Keyword>
+				<Keyword>nessun microfono</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Webcam">
+				<Keyword>la fotocamera non funziona</Keyword>
+				<Keyword>webcam non funziona</Keyword>
+				<Keyword>webcam nera</Keyword>
+				<Keyword>nessuna immagine dalla fotocamera</Keyword>
+				<Keyword>fotocamera bloccata</Keyword>
+				<Keyword>accesso alla fotocamera</Keyword>
+				<Keyword>fotocamera non trovata</Keyword>
+				<Keyword>fotocamera nel browser</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Bluetooth">
+				<Keyword>Bluetooth</Keyword>
+				<Keyword>Bluetooth non si connette</Keyword>
+				<Keyword>mouse Bluetooth</Keyword>
+				<Keyword>tastiera Bluetooth</Keyword>
+				<Keyword>associare dispositivo</Keyword>
+				<Keyword>Bluetooth disattivato</Keyword>
+				<Keyword>il Bluetooth si disconnette</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Scanner">
+				<Keyword>scanner</Keyword>
+				<Keyword>scanner non trovato</Keyword>
+				<Keyword>scanner mancante</Keyword>
+				<Keyword>non riesco a scansionare</Keyword>
+				<Keyword>la scansione non funziona</Keyword>
+				<Keyword>aggiungere scanner</Keyword>
+				<Keyword>scanner non visibile</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Monitor">
+				<Keyword>secondo monitor</Keyword>
+				<Keyword>monitor non rilevato</Keyword>
+				<Keyword>monitor resta nero</Keyword>
+				<Keyword>schermo esterno</Keyword>
+				<Keyword>nessun segnale</Keyword>
+				<Keyword>monitor sulla docking station</Keyword>
+				<Keyword>estendere lo schermo</Keyword>
+				<Keyword>secondo schermo</Keyword>
+			</Entry>
+			<Entry Id="D_Account_WindowsHello">
+				<Keyword>PIN dimenticato</Keyword>
+				<Keyword>reimpostare il PIN</Keyword>
+				<Keyword>il PIN non funziona</Keyword>
+				<Keyword>Windows Hello</Keyword>
+				<Keyword>l’impronta non funziona</Keyword>
+				<Keyword>il riconoscimento del volto non funziona</Keyword>
+				<Keyword>nuovo PIN</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

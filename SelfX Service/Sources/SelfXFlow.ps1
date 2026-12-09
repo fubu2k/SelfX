@@ -10,7 +10,7 @@
     Step-SelfXFlow             state and event in, new state out (Idle, Confirm, Running, Checking, Result), with the element
                                that gets the keyboard focus. An event that does not fit the state changes nothing.
     Get-SelfXFlowResult        answer of the service (or exit code of a user action) in, kind of the result out: Success,
-                               Partial, Failed, Timeout, Busy, NotPossible, NotNeeded or Attention, with the text key, the next
+                               Partial, Failed, Timeout, Busy, NotPossible, NotNeeded, Attention or Opened, with the text key, the next
                                steps and whether nothing was changed. Busy, OtherSessions, "not needed" and a start that the
                                window could not make (NotStarted) changed nothing - unless the part of the user of "Free up
                                space" ran already: then the result is Partial.
@@ -43,7 +43,7 @@
     Name    : SelfXFlow.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1; also loaded by Test-GuidedRun.ps1)
-    Version : 3.1.4
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -67,11 +67,13 @@
     3.1.4    2026-12-08  fubu2k               F9: special repair PrinterQueue (print service switched off or missing = not possible, other spool folder = partly,
                                               service not running or time limit = own text);
                                               Get-SelfXFixAllConfirm: the print queue is never part of "Fix all problems" (PrinterQueueScript)
+    3.1.5    2026-12-09  fubu2k               Settings pages: status Opened and kind Opened (a page of the Settings app is open): nothing changed, no status check,
+                                              no next step, never "solved"; its text key Plain:Opened (the text of the group or none, no fallback)
 #>
 
 # Phases and kinds are fixed lists of the code; a value from outside is never used as a text key.
 $Script:SelfXFlowPhases = @('Idle', 'Confirm', 'Running', 'Checking', 'Result')
-$Script:SelfXFlowKinds = @('Success', 'Partial', 'Failed', 'Timeout', 'Busy', 'NotPossible', 'NotNeeded', 'Attention')
+$Script:SelfXFlowKinds = @('Success', 'Partial', 'Failed', 'Timeout', 'Busy', 'NotPossible', 'NotNeeded', 'Attention', 'Opened')
 # Run ID of the service (protocol 1.3.0): the same alphabet as $Script:SelfXRunIdPattern of SelfXServiceClient.ps1.
 # \A and \z: '$' would also take a run ID with a line feed at its end.
 $Script:SelfXFlowRunIdPattern = '\A[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}\z'
@@ -152,8 +154,8 @@ function Step-SelfXFlow {
 # Result of a run.
 #   Status    Success, Failed, Timeout, Busy, OtherSessions, TerminalServer, NotNeeded, AppGone, Unavailable or Error (the status of
 #             ConvertFrom-SelfXActionResponse; a user action gives Success or Failed from its exit code), or NotStarted: the window
-#             could not start the action (script not found, process or runspace not created, link not opened) - nothing ran.
-#             Anything else is Error.
+#             could not start the action (script not found, process or runspace not created, link or page not opened) - nothing ran.
+#             Opened: a page of the Settings app was opened (Context Settings); the user does the rest there. Anything else is Error.
 #   Special   the repair that has its own words: FreeSpace, SearchIndex, Scan, AppRetry, Apps, Restart, MailReport, PrinterQueue or ''.
 #   PlainNotNeeded  the text group has a NotNeeded text (the result uses it instead of Service_NotNeeded_Text).
 #   UserPartRan     "Free up space": its part of the user has run (it deleted files). Every status but Success is Partial then: never
@@ -162,7 +164,8 @@ function Step-SelfXFlow {
 #             not prepared). Only read for MailReport with Status Success.
 # Returns Kind, NoChange (nothing was changed: "I changed nothing."), SkipCheck (no status check after it), TextKey (a UI key;
 # 'Plain:Success', 'Plain:Failure' and 'Plain:NotNeeded' mean the text of the group when it has one, else Action_Success_Text,
-# Action_Failed_Text or Service_NotNeeded_Text), Ticket, Copilot, Retry (next steps), ShowRunId (a failure, a timeout and every result of
+# Action_Failed_Text or Service_NotNeeded_Text; 'Plain:Opened' means the text Success of the group, else no text, never
+# Action_Success_Text and never the freed space), Ticket, Copilot, Retry (next steps), ShowRunId (a failure, a timeout and every result of
 # MailReport) and ShowExitCode (only for a failure
 # or a timeout). The window fills the placeholders of the text (name of the solution, drive, app).
 function Get-SelfXFlowResult {
@@ -174,7 +177,7 @@ function Get-SelfXFlowResult {
 		[bool]$UserPartRan = $false,
 		[string]$Report = ''
 	)
-	$known = @('Success', 'Failed', 'Timeout', 'Busy', 'OtherSessions', 'TerminalServer', 'NotNeeded', 'AppGone', 'Unavailable', 'Error', 'NotStarted')
+	$known = @('Success', 'Failed', 'Timeout', 'Busy', 'OtherSessions', 'TerminalServer', 'NotNeeded', 'AppGone', 'Unavailable', 'Error', 'NotStarted', 'Opened')
 	if ($Status -cnotin $known) { $Status = 'Error' }
 	$result = [pscustomobject]@{
 		Kind = 'Failed'; NoChange = $false; SkipCheck = $false; TextKey = 'Plain:Failure'
@@ -299,6 +302,12 @@ function Get-SelfXFlowResult {
 		'NotStarted' {
 			# The window could not start the action: nothing ran, there is no run ID and no exit code.
 			$result.NoChange = $true; $result.SkipCheck = $true; $result.Copilot = $false; $result.ShowRunId = $false
+		}
+		'Opened' {
+			# A page of the Settings app is open (Context Settings). SelfX changed nothing and cannot know whether the problem is solved:
+			# the kind is never Success, there is no status check and no next step; the text says what to do on the page.
+			$result.Kind = 'Opened'; $result.NoChange = $true; $result.SkipCheck = $true; $result.TextKey = 'Plain:Opened'
+			$result.Ticket = $false; $result.Copilot = $false; $result.Retry = $false; $result.ShowRunId = $false
 		}
 	}
 	if ($Special -ceq 'FreeSpace' -and $UserPartRan -and $Status -cne 'Success') {

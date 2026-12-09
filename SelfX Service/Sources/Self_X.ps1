@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.44
+    Version : 3.1.45
 
     History:
     Version  Date        Author               Change
@@ -351,6 +351,10 @@
                                               text; the cleaned error text goes to the user log only (it was a technical .NET message)
     3.1.44   2026-12-09  fubu2k               The time of the saved system information and the end of the pause of the search rebuild always with the date
                                               (Format-SelfXTime -WithDate): the texts of several languages fit only a date
+    3.1.45   2026-12-09  fubu2k               Settings pages: catalogue actions with Context Settings open a page of the Settings app as the user (fixed list,
+                                              Get-SelfXCatalogSettingsUri); an unknown page hides the action (warning in the user log); the result
+                                              "Page opened" (kind Opened) never says that the problem is solved; a failed start stands in the row;
+                                              its text (Plain:Opened) is the text of the group or none, never the text of a success
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -557,6 +561,20 @@ Function Select-SelfXLinkActions
 	}
 $Global:SelfX_Quick_Actions = @(Select-SelfXLinkActions $Global:SelfX_Quick_Actions)
 $Global:SelfX_Detailed_Actions = @(Select-SelfXLinkActions $Global:SelfX_Detailed_Actions)
+# Settings actions (Context Settings) open a page of the Settings app as the user. The field Settings only chooses a page of the fixed
+# list of the code (Get-SelfXCatalogSettingsUri); any other value hides the action (the value itself is not logged).
+Function Select-SelfXSettingsActions
+	{
+		param($Actions)
+		foreach($Action in $Actions)
+			{
+				If($Action.Context -ne 'Settings') { $Action; continue }
+				If(Get-SelfXCatalogSettingsUri ([string]$Action.Settings)) { $Action; continue }
+				Write-SelfXLog "Action '$($Action.Id)' is not shown: its Settings value is not a page of the fixed list of SelfX." 'Warning'
+			}
+	}
+$Global:SelfX_Quick_Actions = @(Select-SelfXSettingsActions $Global:SelfX_Quick_Actions)
+$Global:SelfX_Detailed_Actions = @(Select-SelfXSettingsActions $Global:SelfX_Detailed_Actions)
 # An action with <Requires>DomainJoined</Requires> is shown only on a domain or hybrid joined device (Win32_ComputerSystem.PartOfDomain).
 # Only a clear "not joined" hides it: if the state cannot be read, the action stays visible (its script checks again and ends with exit 3).
 Function Select-SelfXRequirementActions
@@ -1579,6 +1597,7 @@ $Global:SelfX_FlowTriggersXaml = @'
         <DataTrigger Binding="{Binding ResultKind}" Value="Busy"><Setter TargetName="ResultGlyph" Property="Foreground" Value="{DynamicResource WarnFg}"/></DataTrigger>
         <DataTrigger Binding="{Binding ResultKind}" Value="NotPossible"><Setter TargetName="ResultGlyph" Property="Foreground" Value="{DynamicResource WarnFg}"/></DataTrigger>
         <DataTrigger Binding="{Binding ResultKind}" Value="Attention"><Setter TargetName="ResultGlyph" Property="Foreground" Value="{DynamicResource WarnFg}"/></DataTrigger>
+        <DataTrigger Binding="{Binding ResultKind}" Value="Opened"><Setter TargetName="ResultGlyph" Property="Foreground" Value="{DynamicResource OkFg}"/></DataTrigger>
         <DataTrigger Binding="{Binding ResultNoChange}" Value="True"><Setter TargetName="ResultNoChange" Property="Visibility" Value="Visible"/></DataTrigger>
         <DataTrigger Binding="{Binding ResultExitCode}" Value=""><Setter TargetName="ResultExitCode" Property="Visibility" Value="Collapsed"/></DataTrigger>
         <DataTrigger Binding="{Binding ResultRunId}" Value=""><Setter TargetName="ResultRunId" Property="Visibility" Value="Collapsed"/></DataTrigger>
@@ -3526,7 +3545,7 @@ Function Get-SelfXFlowPlain
 Function New-SelfXFlowRecord
 	{
 		param([string]$Key, [ValidateSet('Troubleshooting', 'Status')][string]$Page, [string]$Name, [string]$Group,
-			[ValidateSet('User', 'System', 'Link', 'Repair', 'TwoPart', 'AppRetry')][string]$Start, $Row = $null, $Card = $null)
+			[ValidateSet('User', 'System', 'Link', 'Settings', 'Repair', 'TwoPart', 'AppRetry')][string]$Start, $Row = $null, $Card = $null)
 		$Old = $Global:SelfX_Flows[$Key]
 		[pscustomobject]@{
 			Key = $Key; Page = $Page; Name = $Name; Group = $Group; Start = $Start; Row = $Row; Card = $Card
@@ -3603,6 +3622,15 @@ Function Confirm-SelfXFlow
 					}
 				$Flow.State = Step-SelfXFlow -State $Flow.State -Trigger Confirm
 				Complete-SelfXFlow -Key $Key -Status 'NotStarted'
+				return
+			}
+		If($Flow.Start -eq 'Settings')
+			{
+				# A page of the Settings app opens as the user: no phases, nothing runs on the device and the service is not involved. The
+				# result says that the page is open, never that the problem is solved; a failed start stands in the row (nothing was opened).
+				$Global:SelfX_ConfirmKey = ''
+				$Flow.State = Step-SelfXFlow -State $Flow.State -Trigger Confirm
+				Complete-SelfXFlow -Key $Key -Status $(If(Open-SelfXCatalogSettings $Flow.Row) { 'Opened' } Else { 'NotStarted' })
 				return
 			}
 		$Next = Step-SelfXFlow -State $Flow.State -Trigger Confirm
@@ -3706,6 +3734,9 @@ Function Get-SelfXFlowText
 						return $Text
 					}
 				'Plain:Failure'   { If($Flow.Plain['Failure']) { return [string]$Flow.Plain['Failure'] }; return [string](Get-SelfXString 'Action_Failed_Text' $Flow.Name) }
+				# A page of the Settings app is open: the text of the group says what to do there. Without it the title "Page opened" stands
+				# alone; never the text of a success ("done") and never the freed space.
+				'Plain:Opened'    { If($Flow.Plain['Success']) { return [string]$Flow.Plain['Success'] }; return '' }
 				'Plain:NotNeeded' { If($Flow.Plain['NotNeeded']) { return [string]$Flow.Plain['NotNeeded'] }; return [string](Get-SelfXString 'Service_NotNeeded_Text') }
 				'Action_Timeout_Text' { return [string](Get-SelfXString 'Action_Timeout_Text' $Flow.Name) }
 				'Health_Apps_One_Started' { return [string](Get-SelfXString 'Health_Apps_One_Started' $Flow.AppName) }
@@ -3766,11 +3797,11 @@ Function Complete-SelfXFlowChecks
 
 # Glyphs of the phases: done (check mark), active (BusyGlyph instead), open (empty circle).
 $Global:SelfX_PhaseGlyphs = @{ Done = [string][char]0xE73E; Active = [string][char]0xE916; Open = [string][char]0xEA3A; Hidden = '' }
-$Global:SelfX_ResultGlyphs = @{ Success = 0xE73E; Partial = 0xE7BA; Failed = 0xEA39; Timeout = 0xE916; Busy = 0xE7BA; NotPossible = 0xE7BA; NotNeeded = 0xE946; Attention = 0xE7BA }
+$Global:SelfX_ResultGlyphs = @{ Success = 0xE73E; Partial = 0xE7BA; Failed = 0xEA39; Timeout = 0xE916; Busy = 0xE7BA; NotPossible = 0xE7BA; NotNeeded = 0xE946; Attention = 0xE7BA; Opened = 0xE8A7 }
 # Colors of the symbol of a result (the same as the triggers of ResultGlyph in the row).
-$Global:SelfX_ResultColors = @{ Success = 'OkFg'; NotNeeded = 'OkFg'; Failed = 'ErrFg'; Timeout = 'ErrFg'; Partial = 'WarnFg'; Busy = 'WarnFg'; NotPossible = 'WarnFg'; Attention = 'WarnFg' }
+$Global:SelfX_ResultColors = @{ Success = 'OkFg'; NotNeeded = 'OkFg'; Failed = 'ErrFg'; Timeout = 'ErrFg'; Partial = 'WarnFg'; Busy = 'WarnFg'; NotPossible = 'WarnFg'; Attention = 'WarnFg'; Opened = 'OkFg' }
 $Global:SelfX_ResultTitleKeys = @{ Success = 'Plain_Result_Success_Title'; Partial = 'Flow_Result_Partial'; Failed = 'Plain_Result_Failure_Title'; Timeout = 'Flow_Result_Timeout'
-	Busy = 'Flow_Result_Busy'; NotPossible = 'Flow_Result_NotPossible'; NotNeeded = 'Flow_Result_NotNeeded'; Attention = 'Flow_Result_Attention' }
+	Busy = 'Flow_Result_Busy'; NotPossible = 'Flow_Result_NotPossible'; NotNeeded = 'Flow_Result_NotNeeded'; Attention = 'Flow_Result_Attention'; Opened = 'Flow_Result_Opened' }
 
 # F10: the note below a running flow. The service runs one System action or check at a time and gives the slot to the callers in the order in
 # which they asked. While the System action of the flow (or the check after it) waits for its turn, the note says so in plain words;
@@ -4219,13 +4250,34 @@ Function Open-SelfXCatalogLink
 			}
 	}
 
+# Settings action of the catalogue (Context Settings): opens a page of the Settings app as the user. The address is built here from the
+# fixed list (Get-SelfXCatalogSettingsUri, checked again before the start); the catalogue only chooses the name of a page. No script runs
+# and the service is not involved. Returns $True when the page was opened.
+Function Open-SelfXCatalogSettings
+	{
+		param($Row)
+		$Uri = Get-SelfXCatalogSettingsUri ([string]$Row.Settings)
+		If(-not $Uri) { Write-SelfXLog "Settings action '$($Row.Id)' was not opened: the page is not on the fixed list of SelfX." 'Warning'; return $False }
+		Try
+			{
+				Start-Process -FilePath $Uri -ErrorAction Stop
+				Write-SelfXLog "Settings action '$($Row.Id)': page $([string]$Row.Settings) of the Settings app opened."
+				return $True
+			}
+		Catch
+			{
+				Write-SelfXLog "Settings action '$($Row.Id)' not opened ($($_.Exception.GetType().Name))." Warning
+				return $False
+			}
+	}
+
 # "Start" of a solution of the list: opens its confirmation in the row (no dialog). The way in (button of the row, "Send logs", the
 # status icon) does not matter: the row is brought onto the page first, so the confirmation is always where the user sees it.
 Function Run_Remediation($rowObj)
 	{
 		If(-not $rowObj) { return }
 		$Context = ([string]$rowObj.Context).Trim()
-		If(($Context -ne 'Link') -and [string]::IsNullOrWhiteSpace([string]$rowObj.Script)) { return }
+		If(($Context -ne 'Link') -and ($Context -ne 'Settings') -and [string]::IsNullOrWhiteSpace([string]$rowObj.Script)) { return }
 		# The action runs already (its start button is locked; this also covers a second request from the tray).
 		If($rowObj.Running) { return }
 		$Key = Get-SelfXActionKey $rowObj
@@ -4239,7 +4291,7 @@ Function Run_Remediation($rowObj)
 						Update-SelfXActionList
 					}
 			}
-		$Start = $(Switch($Context) { 'Link' { 'Link' } 'System' { 'System' } Default { 'User' } })
+		$Start = $(Switch($Context) { 'Link' { 'Link' } 'Settings' { 'Settings' } 'System' { 'System' } Default { 'User' } })
 		$Flow = New-SelfXFlowRecord -Key $Key -Page 'Troubleshooting' -Name "$($rowObj.Name)" -Group "$($rowObj.Plain)".Trim() -Start $Start -Row $rowObj
 		$Script_Name = ([string]$rowObj.Script).Trim()
 		$Flow.Special = $(If(([string]$rowObj.Post_Action).Trim() -in 'MailReport', 'MailSessionReport') { 'MailReport' } ElseIf($Script_Name -eq $Global:SelfX_ScanScript) { 'Scan' } ElseIf($Script_Name -eq $Global:SelfX_PrinterQueueScript) { 'PrinterQueue' } Else { '' })

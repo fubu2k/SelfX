@@ -32,7 +32,7 @@
     Name    : Test-GuidedStart.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.5
+    Version : 3.1.6
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -54,6 +54,9 @@
                                               catalogue in German and English, hint with help and the pointer above it, a blocked action, punctuation
                                               of Search_Partial_Text; missing line break in the description
     3.1.5    2026-12-08  fubu2k               F9: print queue: order of "outlook drucker", "drucker geht nicht", "ich kann nicht drucken"; the chip of the printer in every language
+    3.1.6    2026-12-09  fubu2k               Settings pages: search words of the six Settings actions in all 24 languages; the Teams camera and "No sound" stay
+                                              before them; never Teams; hidden on a terminal server; order of the hits in German and English; Select-SelfXSettingsActions; R1: "connection drops" and "mouse" (order written out);
+                                              R10: a catalogue of real XML (two elements, attributes, child, comment, CDATA, spaces, character reference)
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -205,6 +208,125 @@ try {
     $long = ('teams ' * 40).Trim()
     Assert-True ((Test-SelfXActionMatch -Action $multi -Search $long) -and (@(Get-SelfXSearchWords -Search $long)).Count -eq 8) 'A very long text: at most 8 words, no exception'
     Assert-True (Test-SelfXActionMatch -Action @($client.All | Where-Object Id -eq 'D_Teams_SoundCuts')[0] -Search 'teams sound') 'Delivered catalogue: "teams sound" finds the solution for Teams sound'
+
+    # --- Settings actions (pages of the Settings app): own search words in every language; the Teams camera and the sound stay first --------
+    $settingsIds = @('D_Device_Microphone', 'D_Device_Webcam', 'D_Device_Bluetooth', 'D_Device_Scanner', 'D_Device_Monitor', 'D_Account_WindowsHello')
+    $languageNames = @(Get-ChildItem -LiteralPath (Join-Path $sources 'Languages') -Filter '*.xml' | ForEach-Object { $_.BaseName })
+    Assert-True ($languageNames.Count -eq 24) "Settings actions: 24 language files ($($languageNames.Count))"
+    foreach ($culture in $languageNames) {
+        [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language $culture)
+        $lang = Get-TestActions 'Client'
+        foreach ($id in $settingsIds) {
+            $entry = @($lang.All | Where-Object Id -eq $id)[0]
+            Assert-True ($null -ne $entry -and $entry.Keywords.Count -ge 6) "${culture}: $id has its own search words ($(@($entry.Keywords).Count))"
+            foreach ($word in @($entry.Keywords)) {
+                $view = Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search $word -Expanded $false
+                Assert-True (@($view.Shown | Where-Object Id -eq $id).Count -eq 1) "${culture}: the search word '$word' finds $id"
+            }
+            # The brand Teams is never in a Settings action: "Teams camera" and the like stay with the actions of Teams.
+            Assert-True ((@($entry.Name, $entry.ShortExplanation) + @($entry.Keywords)) -join ' ' -notmatch '(?i)teams') "${culture}: $id does not name Teams"
+        }
+        # Every search word of the Teams camera and of "No sound" finds its own action before any Settings action (they stay at their actions).
+        foreach ($ownerId in 'D_Teams_Camera', 'D_Device_NoSound') {
+            $owner = @($lang.All | Where-Object Id -eq $ownerId)[0]
+            Assert-True ($null -ne $owner) "${culture}: $ownerId is in the catalogue"
+            foreach ($word in @(@($owner.Keywords) + @($owner.Name))) {
+                $shown = @((Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search $word -Expanded $false).Shown | ForEach-Object Id)
+                $ownerAt = [array]::IndexOf($shown, $ownerId)
+                $firstSettings = @($shown | Where-Object { $_ -cin $settingsIds } | ForEach-Object { [array]::IndexOf($shown, $_) } | Sort-Object | Select-Object -First 1)
+                Assert-True ($ownerAt -ge 0 -and (-not $firstSettings.Count -or $ownerAt -lt $firstSettings[0])) "${culture}: '$word' lists $ownerId before any Settings action ($($shown -join ', '))"
+            }
+        }
+        $teamsShown = @((Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search 'Teams' -Expanded $false).Shown | ForEach-Object Id)
+        Assert-True (@($teamsShown | Where-Object { $_ -cin $settingsIds }).Count -eq 0) "${culture}: the search Teams lists no Settings action"
+        # Terminal server: the Settings actions are classified Hide and not offered.
+        $serverLang = Get-TestActions 'TerminalServer'
+        Assert-True (@($serverLang.All | Where-Object { $_.Id -cin $settingsIds }).Count -eq 0) "${culture}: no Settings action on a terminal server"
+    }
+    # The order of the hits in German and English (the plan names these searches).
+    foreach ($case in @(
+            @('de', 'Kamera Teams', 'D_Teams_Camera'), @('de', 'Teams Kamera schwarz', 'D_Teams_Camera'), @('de', 'Headset kein Ton', 'D_Device_NoSound'),
+            @('de', 'Mikrofon gesperrt', 'D_Device_Microphone'), @('de', 'Webcam geht nicht', 'D_Device_Webcam'), @('de', 'Bluetooth', 'D_Device_Bluetooth'), @('de', 'Scanner fehlt', 'D_Device_Scanner'),
+            @('de', 'zweiter Monitor', 'D_Device_Monitor'), @('de', 'PIN vergessen', 'D_Account_WindowsHello'), @('de', 'Fingerabdruck', 'D_Account_WindowsHello'),
+            @('en', 'teams camera', 'D_Teams_Camera'), @('en', 'headset no sound', 'D_Device_NoSound'), @('en', 'microphone blocked', 'D_Device_Microphone'), @('en', 'webcam black', 'D_Device_Webcam'),
+            @('en', 'bluetooth mouse', 'D_Device_Bluetooth'), @('en', 'scanner not found', 'D_Device_Scanner'), @('en', 'monitor not detected', 'D_Device_Monitor'), @('en', 'forgot PIN', 'D_Account_WindowsHello'))) {
+        [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language $case[0])
+        $lang = Get-TestActions 'Client'
+        $shown = @((Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search $case[1] -Expanded $false).Shown | ForEach-Object Id)
+        Assert-True ($shown.Count -gt 0 -and $shown[0] -ceq $case[2]) "$($case[0]): '$($case[1])' lists $($case[2]) first ($($shown -join ', '))"
+    }
+    # R1: a dropped connection in general is no Bluetooth problem, and "mouse" alone finds the Bluetooth action only through its name or its
+    # explanation (no own search word for a plain mouse). The order of the hits is written to the output for the pull request.
+    foreach ($case in @(@('de', 'Verbindung bricht ab', 'Maus'), @('en', 'connection drops', 'mouse'))) {
+        [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language $case[0])
+        $lang = Get-TestActions 'Client'
+        $shown = @((Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search $case[1] -Expanded $false).Shown | ForEach-Object Id)
+        Assert-True (-not ($shown.Count -and $shown[0] -ceq 'D_Device_Bluetooth')) "$($case[0]): '$($case[1])' does not list D_Device_Bluetooth first ($($shown -join ', '))"
+        $bluetooth = @($lang.All | Where-Object Id -eq 'D_Device_Bluetooth')[0]
+        Assert-True (@($bluetooth.Keywords | Where-Object { $_ -match '(?i)verbindung|connection|funk|wireless' -and $_ -notmatch '(?i)bluetooth' }).Count -eq 0) "$($case[0]): no search word of D_Device_Bluetooth names a connection or a wireless device without Bluetooth"
+        $mouseShown = @((Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search $case[2] -Expanded $false).Shown | ForEach-Object Id)
+        $withoutWords = [pscustomobject]@{ Name = $bluetooth.Name; ShortExplanation = $bluetooth.ShortExplanation; Keywords = [string[]]@() }
+        Assert-True ($mouseShown -contains 'D_Device_Bluetooth' -and (Test-SelfXActionMatch -Action $withoutWords -Search $case[2])) "$($case[0]): '$($case[2])' finds D_Device_Bluetooth through its name or explanation ($($mouseShown -join ', '))"
+        Write-Output "Search $($case[0]) '$($case[1])': $($shown -join ', ') | '$($case[2])': $($mouseShown -join ', ')"
+    }
+    # R10: a catalogue of real XML through Get-SelfXLocalizedActions and Select-SelfXSettingsActions. Only the plain text of exactly one
+    # element Settings counts; every other form hides the action, and no value reaches the log.
+    & {
+        . ([scriptblock]::Create((Get-FunctionText 'Select-SelfXSettingsActions')))
+        $script:xmlLog = New-Object System.Collections.Generic.List[string]
+        function Write-SelfXLog { param($Message, $Level) $script:xmlLog.Add("$Level|$Message") }
+        $zwsp = [char]0x200B
+        $cases = [ordered]@{
+            'S_Valid'      = @('<Settings>bluetooth</Settings>', $true)
+            'S_Two'        = @('<Settings>bluetooth</Settings><Settings>display</Settings>', $false)
+            'S_TwoSame'    = @('<Settings>bluetooth</Settings><Settings>bluetooth</Settings>', $false)
+            'S_Attribute'  = @('<Settings mark="x">bluetooth</Settings>', $false)
+            'S_Child'      = @('<Settings><b>bluetooth</b></Settings>', $false)
+            'S_Comment'    = @('<Settings>blue<!--x-->tooth</Settings>', $false)
+            'S_Cdata'      = @('<Settings><![CDATA[bluetooth]]></Settings>', $false)
+            'S_Space'      = @('<Settings> bluetooth</Settings>', $false)
+            'S_LineBreak'  = @("<Settings>bluetooth`n</Settings>", $false)
+            'S_Empty'      = @('<Settings></Settings>', $false)
+            'S_Missing'    = @('', $false)
+            'S_ZeroWidth'  = @("<Settings>blue$($zwsp)tooth</Settings>", $false)
+            'S_CharRef'    = @('<Settings>blue&#116;ooth</Settings>', $true)
+        }
+        $actionsXml = foreach ($id in $cases.Keys) { "<Action Id=""$id""><Name>$id</Name>$($cases[$id][0])<Context>Settings</Context><TerminalServer>Hide</TerminalServer><Plain>Device_Bluetooth</Plain></Action>" }
+        $actionsXml = @($actionsXml) + '<Action Id="S_ActionAttribute" Settings="bluetooth"><Name>S_ActionAttribute</Name><Context>Settings</Context><TerminalServer>Hide</TerminalServer><Plain>Device_Bluetooth</Plain></Action>'
+        $doc = New-Object System.Xml.XmlDocument
+        $doc.XmlResolver = $null
+        $doc.LoadXml("<Actions><Quick_Solution/><Detailed_Solution>$($actionsXml -join '')</Detailed_Solution></Actions>")
+        $rows = @(Get-SelfXLocalizedActions -Catalog $doc -Section 'Detailed_Solution')
+        Assert-True ($rows.Count -eq ($cases.Count + 1)) "Real XML: every action is read ($($rows.Count))"
+        $shown = @(Select-SelfXSettingsActions $rows | ForEach-Object Id)
+        $expected = @($cases.Keys | Where-Object { $cases[$_][1] })
+        Assert-True (($shown -join ',') -ceq ($expected -join ',')) "Real XML: only a plain page of the list stays visible (shown: $($shown -join ', '))"
+        Assert-True (@($rows | Where-Object Id -eq 'S_CharRef')[0].Settings -ceq 'bluetooth') 'Real XML: a character reference gives the plain page name'
+        Assert-True ($script:xmlLog.Count -eq ($rows.Count - $expected.Count)) "Real XML: one warning per hidden action ($($script:xmlLog.Count))"
+        Assert-True (($script:xmlLog -join ' ') -notmatch '(?i)bluetooth|display|tooth') "Real XML: no value of the catalogue in the log ($($script:xmlLog -join ' | '))"
+    }
+    # Select-SelfXSettingsActions of the window: an action whose page is not on the fixed list is hidden; the value is not logged.
+    & {
+        . ([scriptblock]::Create((Get-FunctionText 'Select-SelfXSettingsActions')))
+        $script:settingsLog = New-Object System.Collections.Generic.List[string]
+        function Write-SelfXLog { param($Message, $Level) $script:settingsLog.Add("$Level|$Message") }
+        $rows = @(
+            [pscustomobject]@{ Id = 'A'; Context = 'Settings'; Settings = 'bluetooth' },
+            [pscustomobject]@{ Id = 'B'; Context = 'Settings'; Settings = 'ms-settings:secret-page' },
+            [pscustomobject]@{ Id = 'C'; Context = 'User'; Settings = '' },
+            [pscustomobject]@{ Id = 'D'; Context = 'Settings'; Settings = 'Bluetooth' },
+            [pscustomobject]@{ Id = 'E'; Context = 'Settings'; Settings = 'bluetooth ' },
+            [pscustomobject]@{ Id = 'F'; Context = 'Settings'; Settings = '' },
+            [pscustomobject]@{ Id = 'G'; Context = 'Link'; Settings = 'bluetooth' },
+            [pscustomobject]@{ Id = 'H'; Context = 'Settings'; Settings = 'windowsupdate-action' })
+        Assert-True ((@(Select-SelfXSettingsActions $rows) | ForEach-Object Id) -join ',' -ceq 'A,C,G') 'Settings actions: only a page of the fixed list is shown, other actions stay'
+        Assert-True ($script:settingsLog.Count -eq 5 -and @($script:settingsLog | Where-Object { $_ -notlike 'Warning|*' }).Count -eq 0) "Settings actions: one warning per hidden action ($($script:settingsLog.Count))"
+        Assert-True (($script:settingsLog -join ' ') -notmatch 'secret') 'Settings actions: the value of the catalogue is not logged'
+    }
+    Assert-True ($guiText.Contains('$Global:SelfX_Detailed_Actions = @(Select-SelfXSettingsActions $Global:SelfX_Detailed_Actions)') -and $guiText.Contains('$Global:SelfX_Quick_Actions = @(Select-SelfXSettingsActions $Global:SelfX_Quick_Actions)')) 'Settings actions: both lists are filtered'
+    Assert-True ($guiText.IndexOf('Select-SelfXSettingsActions $Global:SelfX_Quick_Actions') -lt $guiText.IndexOf('Initialize-SelfXActionDetails -Actions')) 'Settings actions: filtered before the list is built'
+    [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language 'en')
+    $client = Get-TestActions 'Client'
 
     # --- "Show more solutions" -------------------------------------------------------------------------------------------------
     $closed = Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search '' -Expanded $false

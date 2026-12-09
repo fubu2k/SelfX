@@ -35,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.45
+    Version : 3.1.46
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -291,6 +291,8 @@
                                               folder that is gone, record removed after exit code 2, lock file of the helper, DOTNET_ROLL_FORWARD*,
                                               13 codes of the checks before a start
     3.1.45   2026-12-09  fubu2k               T7: a log line and a read of the status cache check the data folder again just before; only the way to unsafe
+    3.1.46   2026-12-09  fubu2k               Settings pages: RUN for a script that a Settings entry of the catalogue names is refused (also for an administrator
+                                              and next to a System entry of the same script); a page name or an Id is no script
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1405,6 +1407,31 @@ Assert-True ((Invoke-EnvRequest 'Ts_Hide.ps1') -ceq 'ERROR TerminalServer') 'Mod
 # F8: refusals are in the request log of the service.
 $envLog = Join-Path $logDirectory 'SelfXService.Requests.log'
 Assert-True ((Test-Path -LiteralPath $envLog) -and ([IO.File]::ReadAllText($envLog) -match 'not available on a terminal server')) 'Mode TerminalServer: a refusal is logged'
+
+# --- Settings actions of the catalogue (Context Settings): no script, so the service has nothing to run. A script that a Settings entry
+# names anyway (a hand-edited catalogue; Test-Catalog.ps1 refuses it) is not a System action and is refused; a page name is no script name. ---
+Set-Content -LiteralPath (Join-Path $envConfig 'Issues_List.xml') -Value @'
+<Actions><Detailed_Solution>
+<Action Id="D_Device_Bluetooth"><Settings>bluetooth</Settings><Context>Settings</Context><TerminalServer>Hide</TerminalServer></Action>
+<Action Id="X_Smuggled"><Settings>display</Settings><Script>Ts_Smuggled.ps1</Script><Context>Settings</Context><TerminalServer>Show</TerminalServer></Action>
+<Action Id="X_Shown"><Settings>printers</Settings><Script>Ts_SettingsShow.ps1</Script><Context>Settings</Context><TerminalServer>Show</TerminalServer></Action>
+<Action Id="S_Twin"><Script>Ts_SettingsShow.ps1</Script><Context>System</Context><TerminalServer>Show</TerminalServer></Action>
+</Detailed_Solution></Actions>
+'@
+foreach ($name in 'Ts_Smuggled.ps1', 'Ts_SettingsShow.ps1') { Set-Content -LiteralPath (Join-Path $envApp "Scripts_to_run\$name") -Value 'exit 0' }
+Set-EnvTerminalServer $false
+Set-EnvConfig '<GUI_Config />'
+foreach ($case in @(
+	@('Ts_Smuggled.ps1', $false, 'ERROR Action is not allowed', 'a script named by a Settings entry is not a System action'),
+	@('Ts_Smuggled.ps1', $true, 'ERROR Action is not allowed', 'a script named by a Settings entry is refused for an elevated administrator too'),
+	@('Ts_SettingsShow.ps1', $false, 'ERROR Action is not allowed', 'a script named by a Settings entry and a System entry is refused (one script, one context)'))) {
+	$answer = Invoke-EnvRequest $case[0] $case[1]
+	Assert-True ($answer -ceq $case[2]) "Settings action: $($case[3]) ($($case[0]): '$answer')"
+}
+foreach ($page in 'bluetooth', 'ms-settings:bluetooth', 'bluetooth.ps1', 'D_Device_Bluetooth', 'D_Device_Bluetooth.ps1') {
+	$answer = Invoke-EnvRequest $page
+	Assert-True ($answer -like 'ERROR *' -and $answer -cne 'ERROR Script not found') "Settings action: RUN '$page' is refused ('$answer')"
+}
 
 # --- Rebuild of the Windows search with the shipped Health_Config.xml and Issues_List.xml: the script is on the whitelist only as a
 # remediation; refused on a terminal server (also for an administrator) and while another session cannot be ruled out. -----------

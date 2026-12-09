@@ -67,6 +67,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -472,6 +473,7 @@ Maelezo ya tatizo:</SessionReport_Mail_Body_Manual>
 		<Flow_Result_NotPossible>Haiwezekani kwa sasa</Flow_Result_NotPossible>
 		<Flow_Result_NotNeeded>Haihitajiki tena</Flow_Result_NotNeeded>
 		<Flow_Result_Attention>Tafadhali angalia hili</Flow_Result_Attention>
+		<Flow_Result_Opened>Ukurasa umefunguliwa</Flow_Result_Opened>
 		<Flow_RunId_Text>Nambari ya kazi kwa msaada: {0}</Flow_RunId_Text>
 		<Flow_ExitCode_Text>Msimbo wa hitilafu: {0}</Flow_ExitCode_Text>
 		<Flow_RunBar_Running>Inaendelea: {0}</Flow_RunBar_Running>
@@ -1100,6 +1102,48 @@ Je, ungependa kuendelea?</Alerte_MSG>
 
 Je, ungependa kuendelea?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_Microphone">
+				<Name>Maikrofoni haifanyi kazi</Name>
+				<Explanation>Wengine hawakusikii, au programu haipati sauti kutoka kwa maikrofoni yako.</Explanation>
+				<Alerte_MSG>Ukurasa wa "Maikrofoni" wa mipangilio ya Windows unafunguka. Washa ufikiaji wa maikrofoni, pia kwa programu na programu za kompyuta. Kagua kitufe cha kunyamazisha kwenye vipokea sauti au kifaa chako. SelfX yenyewe haibadilishi chochote.
+
+Je, ungependa kuendelea?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Webcam">
+				<Name>Kamera haifanyi kazi kwenye programu au kivinjari</Name>
+				<Explanation>Programu au kivinjari hakionyeshi picha kutoka kwa kamera yako.</Explanation>
+				<Alerte_MSG>Ukurasa wa "Kamera" wa mipangilio ya Windows unafunguka. Washa ufikiaji wa kamera, pia kwa programu na programu za kompyuta. Kagua kama kamera ina kifuniko au swichi. SelfX yenyewe haibadilishi chochote.
+
+Je, ungependa kuendelea?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Bluetooth">
+				<Name>Kifaa cha Bluetooth hakiunganiki</Name>
+				<Explanation>Kipanya, kibodi au vipokea sauti vyako haviunganiki kupitia Bluetooth.</Explanation>
+				<Alerte_MSG>Ukurasa wa "Bluetooth" wa mipangilio ya Windows unafunguka. Washa Bluetooth. Kifaa kikiendelea kutounganika, kiondoe kisha ukiunganishe tena. SelfX yenyewe haibadilishi chochote.
+
+Je, ungependa kuendelea?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Scanner">
+				<Name>Skana haipo au haipatikani</Name>
+				<Explanation>Skana yako haionekani, au programu haiipati.</Explanation>
+				<Alerte_MSG>Ukurasa wa "Printa na skana" wa mipangilio ya Windows unafunguka. Chagua "Ongeza kifaa" na usubiri hadi Windows ipate skana yako. SelfX yenyewe haibadilishi chochote.
+
+Je, ungependa kuendelea?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Monitor">
+				<Name>Skrini ya pili haitambuliwi</Name>
+				<Explanation>Skrini yako inabaki nyeusi, au Windows haiionyeshi.</Explanation>
+				<Alerte_MSG>Ukurasa wa "Onyesho" wa mipangilio ya Windows unafunguka. Kagua kebo na ingizo la skrini. Bonyeza Windows+P. Kwenye ukurasa, fungua "Maonyesho mengi" na uchague "Gundua". SelfX yenyewe haibadilishi chochote.
+
+Je, ungependa kuendelea?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Account_WindowsHello">
+				<Name>Umesahau PIN, au alama ya kidole au uso haifanyi kazi</Name>
+				<Explanation>Huwezi kuingia kwa PIN, alama ya kidole au uso (Windows Hello).</Explanation>
+				<Alerte_MSG>Chaguo za kuingia za mipangilio ya Windows zinafunguka. Kwa PIN, chagua "Nimesahau PIN yangu". Windows inaomba uingie na uthibitishe mara ya pili. Kampuni yako ndiyo inayoamua kama hili linawezekana. SelfX yenyewe haibadilishi chochote.
+
+Je, ungependa kuendelea?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1552,6 +1596,72 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Failure>Sikuweza kuanzisha upya huduma. Anzisha upya kifaa chako. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<NotNeeded>Huduma ya Intune haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, anzisha upya huduma ya Intune</Yes>
+			</Group>
+			<Group Id="Device_Microphone">
+				<What>Ninafungua ukurasa wa "Maikrofoni" wa mipangilio ya Windows.</What>
+				<Why>Windows inaweza kuzuia maikrofoni kwa programu zote au kwa baadhi tu.</Why>
+				<Keeps>Sibadilishi chochote mwenyewe. Wewe ndiye unayeamua cha kuwasha.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Ukurasa unafunguka mara moja. Ukaguzi unachukua dakika moja.</Duration>
+				<Running>Ninafungua ukurasa.</Running>
+				<Success>Ukurasa uko wazi. Washa ufikiaji wa maikrofoni, pia kwa programu na programu za kompyuta. Kagua kitufe cha kunyamazisha kwenye vipokea sauti au kifaa chako. Usipouona ukurasa, idara yako ya TEHAMA imeuzuia: Msaada na usaidizi.</Success>
+				<Failure>Sikuweza kufungua ukurasa. Fungua mipangilio ya Windows mwenyewe au wasiliana na usaidizi.</Failure>
+				<Yes>Ndiyo, fungua ukurasa</Yes>
+			</Group>
+			<Group Id="Device_Webcam">
+				<What>Ninafungua ukurasa wa "Kamera" wa mipangilio ya Windows.</What>
+				<Why>Windows inaweza kuzuia kamera kwa programu zote au kwa baadhi tu.</Why>
+				<Keeps>Sibadilishi chochote mwenyewe. Wewe ndiye unayeamua cha kuwasha.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Ukurasa unafunguka mara moja. Ukaguzi unachukua dakika moja.</Duration>
+				<Running>Ninafungua ukurasa.</Running>
+				<Success>Ukurasa uko wazi. Washa ufikiaji wa kamera, pia kwa programu na programu za kompyuta. Kagua kama kamera ina kifuniko au swichi. Usipouona ukurasa, idara yako ya TEHAMA imeuzuia: Msaada na usaidizi.</Success>
+				<Failure>Sikuweza kufungua ukurasa. Fungua mipangilio ya Windows mwenyewe au wasiliana na usaidizi.</Failure>
+				<Yes>Ndiyo, fungua ukurasa</Yes>
+			</Group>
+			<Group Id="Device_Bluetooth">
+				<What>Ninafungua ukurasa wa "Bluetooth" wa mipangilio ya Windows.</What>
+				<Why>Huko unawasha Bluetooth na kuunganisha kifaa chako tena.</Why>
+				<Keeps>Sibadilishi chochote mwenyewe. Vifaa vyako vingine vinabaki vimeunganishwa.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Ukurasa unafunguka mara moja. Kuunganisha tena kunachukua dakika chache.</Duration>
+				<Running>Ninafungua ukurasa.</Running>
+				<Success>Ukurasa uko wazi. Washa Bluetooth. Kifaa kikiendelea kutounganika, kiondoe kisha ukiunganishe tena. Usipouona ukurasa, idara yako ya TEHAMA imeuzuia: Msaada na usaidizi.</Success>
+				<Failure>Sikuweza kufungua ukurasa. Fungua mipangilio ya Windows mwenyewe au wasiliana na usaidizi.</Failure>
+				<Yes>Ndiyo, fungua ukurasa</Yes>
+			</Group>
+			<Group Id="Device_Scanner">
+				<What>Ninafungua ukurasa wa "Printa na skana" wa mipangilio ya Windows.</What>
+				<Why>Huko Windows inatafuta skana yako na kuiongeza.</Why>
+				<Keeps>Sibadilishi chochote mwenyewe. Printa zako zinabaki kama zilivyo.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Ukurasa unafunguka mara moja. Utafutaji unachukua dakika moja.</Duration>
+				<Running>Ninafungua ukurasa.</Running>
+				<Success>Ukurasa uko wazi. Chagua "Ongeza kifaa" na usubiri hadi Windows ipate skana yako. Usipouona ukurasa, idara yako ya TEHAMA imeuzuia: Msaada na usaidizi.</Success>
+				<Failure>Sikuweza kufungua ukurasa. Fungua mipangilio ya Windows mwenyewe au wasiliana na usaidizi.</Failure>
+				<Yes>Ndiyo, fungua ukurasa</Yes>
+			</Group>
+			<Group Id="Device_Monitor">
+				<What>Ninafungua ukurasa wa "Onyesho" wa mipangilio ya Windows.</What>
+				<Why>Huko Windows inaitafuta skrini yako tena.</Why>
+				<Keeps>Sibadilishi chochote mwenyewe. Madirisha na programu zako zinabaki wazi.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Ukurasa unafunguka mara moja. Ukaguzi unachukua dakika moja.</Duration>
+				<Running>Ninafungua ukurasa.</Running>
+				<Success>Ukurasa uko wazi. Kagua kebo na ingizo la skrini. Bonyeza Windows+P. Kwenye ukurasa, fungua "Maonyesho mengi" na uchague "Gundua". Usipouona ukurasa, idara yako ya TEHAMA imeuzuia: Msaada na usaidizi.</Success>
+				<Failure>Sikuweza kufungua ukurasa. Fungua mipangilio ya Windows mwenyewe au wasiliana na usaidizi.</Failure>
+				<Yes>Ndiyo, fungua ukurasa</Yes>
+			</Group>
+			<Group Id="Account_WindowsHello">
+				<What>Ninafungua chaguo za kuingia za mipangilio ya Windows.</What>
+				<Why>Huko unaweka PIN mpya au unaweka upya alama ya kidole au uso.</Why>
+				<Keeps>Sioni na sifuti chochote. Windows inakuongoza hatua kwa hatua.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Ukurasa unafunguka mara moja. PIN mpya inachukua dakika chache.</Duration>
+				<Running>Ninafungua ukurasa.</Running>
+				<Success>Ukurasa uko wazi. Kwa PIN, chagua "Nimesahau PIN yangu". Windows inaomba uingie na uthibitishe mara ya pili. Kampuni yako ndiyo inayoamua kama hili linawezekana. Usipouona ukurasa, idara yako ya TEHAMA imeuzuia: Msaada na usaidizi.</Success>
+				<Failure>Sikuweza kufungua ukurasa. Fungua mipangilio ya Windows mwenyewe au wasiliana na usaidizi.</Failure>
+				<Yes>Ndiyo, fungua ukurasa</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2302,6 +2412,63 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Keyword>faili halijapatikana</Keyword>
 				<Keyword>utafutaji wa Outlook haupati chochote</Keyword>
 				<Keyword>utafutaji umeharibika</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Microphone">
+				<Keyword>maikrofoni haifanyi kazi</Keyword>
+				<Keyword>maiki haifanyi kazi</Keyword>
+				<Keyword>hawanisikii</Keyword>
+				<Keyword>wengine hawanisikii</Keyword>
+				<Keyword>maikrofoni imenyamazishwa</Keyword>
+				<Keyword>maikrofoni imezuiwa</Keyword>
+				<Keyword>ufikiaji wa maikrofoni</Keyword>
+				<Keyword>hakuna maikrofoni</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Webcam">
+				<Keyword>kamera haifanyi kazi</Keyword>
+				<Keyword>kamera ya wavuti haifanyi kazi</Keyword>
+				<Keyword>kamera ni nyeusi</Keyword>
+				<Keyword>hakuna picha ya kamera</Keyword>
+				<Keyword>kamera imezuiwa</Keyword>
+				<Keyword>ufikiaji wa kamera</Keyword>
+				<Keyword>kamera haipatikani</Keyword>
+				<Keyword>kamera kwenye kivinjari</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Bluetooth">
+				<Keyword>Bluetooth</Keyword>
+				<Keyword>Bluetooth haiunganiki</Keyword>
+				<Keyword>kipanya cha Bluetooth</Keyword>
+				<Keyword>kibodi ya Bluetooth</Keyword>
+				<Keyword>kuoanisha kifaa</Keyword>
+				<Keyword>Bluetooth imezimwa</Keyword>
+				<Keyword>Bluetooth inakatika mara kwa mara</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Scanner">
+				<Keyword>skana</Keyword>
+				<Keyword>scanner</Keyword>
+				<Keyword>skana haipatikani</Keyword>
+				<Keyword>skana haipo</Keyword>
+				<Keyword>siwezi kuskani</Keyword>
+				<Keyword>kuskani hakufanyi kazi</Keyword>
+				<Keyword>ongeza skana</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Monitor">
+				<Keyword>skrini ya pili</Keyword>
+				<Keyword>skrini haitambuliwi</Keyword>
+				<Keyword>skrini ni nyeusi</Keyword>
+				<Keyword>skrini ya nje</Keyword>
+				<Keyword>hakuna mawimbi</Keyword>
+				<Keyword>skrini kwenye kituo cha kuunganisha</Keyword>
+				<Keyword>panua skrini</Keyword>
+				<Keyword>monita ya pili</Keyword>
+			</Entry>
+			<Entry Id="D_Account_WindowsHello">
+				<Keyword>nimesahau PIN</Keyword>
+				<Keyword>weka upya PIN</Keyword>
+				<Keyword>PIN haifanyi kazi</Keyword>
+				<Keyword>Windows Hello</Keyword>
+				<Keyword>alama ya kidole haifanyi kazi</Keyword>
+				<Keyword>utambuzi wa uso haufanyi kazi</Keyword>
+				<Keyword>PIN mpya</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

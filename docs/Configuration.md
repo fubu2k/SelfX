@@ -202,8 +202,9 @@ has a unique `Id`. The translations are linked through this `Id`.
 | `Name`, `Explanation`, `Alerte_MSG` | Title, explanation and confirmation text. The base text is English. |
 | `Plain` | Required. Id of a text group of the language file (`Catalog/Plain/Group`) with short plain-language texts: what happens, why it helps, what stays unchanged, what can be lost, how long it takes, progress, success and failure. One group per script, so all entries of a script share it. The text is only displayed. |
 | `Category` | Category, for example `Teams`, `Outlook`, `Intune`, `Device`. The display name comes from the language file. |
-| `Context` | `User`: the script runs as the signed-in user. `System`: the service runs it as SYSTEM. `Link`: it only opens an internet address from `Tool_Config.xml`. If the element is missing, `User` applies. |
-| `Script` | Name of the script in `Scripts_to_run`. Not needed for `Link`. |
+| `Context` | `User`: the script runs as the signed-in user. `System`: the service runs it as SYSTEM. `Link`: it only opens an internet address from `Tool_Config.xml`. `Settings`: it only opens a page of the Settings app, see [Pages of the Settings app](#settings-pages). If the element is missing, `User` applies. |
+| `Script` | Name of the script in `Scripts_to_run`. Not used with `Link` and `Settings`. |
+| `Settings` | Only for `Settings`: the name of a page of the fixed list, for example `bluetooth`. |
 | `Link` | Only for `Link`: name of the setting (`Link_<Name>`) in `Tool_Config.xml`. |
 | `TimeoutSeconds` | Only for `System`: time limit from 1 to 7200 seconds, default 900. |
 | `OtherSessions` | Only for `System`: `Block` prevents the action for normal users while another user is signed in. An active and a disconnected session both count (with fast user switching the session of the other user is disconnected, its programs keep running). Administrators are not affected. |
@@ -419,6 +420,7 @@ Classification of the bundled actions:
 | Clear DNS cache (`SelfX_Device_ClearCache.ps1`) | DNS cache of the whole device | `Hide` |
 | Microsoft Store reset (`SelfX_Poste_WSReset.ps1`) | Store is not available on servers | `Hide` |
 | Print queue (`SelfX_Printer_ClearQueue.ps1`) | waiting print jobs of all users | `Hide` |
+| Pages of the Settings app (microphone, camera, Bluetooth, scanner, monitor, Windows Hello) | settings of the device | `Hide` |
 | Time sync, network adapters, disk check, Intune restart, Defender scan, device logs (the package of the device, `SelfX_Device_CollectLogs.ps1`) | whole device or all users | `Hide` |
 | All repairs of the device status (Defender, updates, restart, apps, free up space) | whole device | `Hide` |
 
@@ -435,6 +437,47 @@ Classification of the bundled actions:
 - An empty value or `Off` hides the action.
 - An address that does not start with `https://` is invalid. The action is then not shown, and SelfX writes a warning to the log.
 - The action runs in the user context; the service is not involved. The user confirms in the dialog first.
+
+<a id="settings-pages"></a>
+### Pages of the Settings app (`Context` = `Settings`)
+
+Some problems are solved by a switch in the Windows settings, for example when apps may not use the microphone. For these,
+an action opens the right page of the Settings app and says in two or three sentences what to do there. SelfX changes nothing
+itself and reads no state of the device. The user confirms first; then the page opens for the signed-in user. No script runs,
+and the service is not involved. The result says "Page opened", never that the problem is solved.
+
+| Action | Problem | Page (`Settings`) |
+|---|---|---|
+| `D_Device_Microphone` | The microphone does not work | `privacy-microphone` |
+| `D_Device_Webcam` | The camera does not work in apps or the browser (the Teams camera keeps its own action) | `privacy-webcam` |
+| `D_Device_Bluetooth` | A Bluetooth device does not connect | `bluetooth` |
+| `D_Device_Scanner` | The scanner is missing or not found | `printers` |
+| `D_Device_Monitor` | A second monitor is not detected | `display` |
+| `D_Account_WindowsHello` | Forgot your PIN, or fingerprint or face does not work | `signinoptions` |
+
+- `Settings` names one page of the fixed list above, exactly as written (case counts, no spaces). SelfX builds the address
+  `ms-settings:<page>` in its code. The catalogue cannot name an address, a protocol, a parameter or a program. Any other value hides
+  the action, and SelfX writes a warning to the user log. Every page is in the
+  [ms-settings list of Microsoft Learn](https://learn.microsoft.com/windows/apps/develop/launch/launch-settings) for Windows 11.
+- Not allowed with `Settings`: `Script`, `Link`, `TimeoutSeconds`, `OtherSessions`, `Disruptive`, `Post_Action` and `Environment`.
+  `Test-Catalog.ps1` checks this.
+- The list is separate from the page of the device status (`windowsupdate-action`, [Repairs](#repairs)).
+- All six actions are `TerminalServer` = `Hide`.
+- To hide one of them, put its Id into the policy `BlockedActions` ([Policies](Policies.md)). There is no setting of its own.
+- PIN of Windows Hello: Windows asks the user to sign in and to confirm a second time. Whether the user can reset the PIN depends on
+  the settings of the company ([PIN reset](https://learn.microsoft.com/windows/security/identity-protection/hello-for-business/pin-reset)).
+  SelfX does not see or delete anything.
+
+**Pages blocked by the company (`SettingsPageVisibility`):** A company can hide pages of the Settings app with the policy
+*Settings Page Visibility* (group policy) or *Page Visibility List* (Intune). Windows then shows the start page of the Settings app
+instead ([Microsoft Learn](https://learn.microsoft.com/windows/configuration/settings/page-visibility)). SelfX does not read this
+policy. Instead, the result tells the user: "If the page is missing, your IT has blocked it: Help and support." If your company blocks one of these pages, also
+block the action with `BlockedActions`.
+
+**Older versions:** A version of SelfX before this change does not know `Context` = `Settings`. With the new catalogue, its window shows
+the actions, but "Start" does nothing. The package wizard writes the code version of the package as `MinCodeVersion` into a configuration
+package. `Install.ps1 -ConfigOnly` refuses such a package on a device whose installed code has a lower version number than the package.
+Do not copy the catalogue to older devices by hand.
 
 Bundled scripts for `System` actions:
 

@@ -26,7 +26,7 @@
     Name    : Test-GuidedRun.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.4
+    Version : 3.1.5
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -57,6 +57,9 @@
                                               its turn at the service); the window waits for its turn (-WaitForTurn of the action and of the check)
     3.1.3    2026-12-07  fubu2k               F5: optional stage Drives of the connection chain
     3.1.4    2026-12-08  fubu2k               F9: results of the print queue (exit codes 10, 11, 12, 20, 21, 22); never part of "Fix all problems"
+    3.1.5    2026-12-09  fubu2k               Settings pages: status and kind Opened (never Success, nothing changed, no check, no next step); a Settings action of
+                                              the catalogue opens its page or shows the failed start in the row; Open-SelfXCatalogSettings with mocks;
+                                              text key Plain:Opened (text of the group or none, never the text of a success; speech = title alone)
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
@@ -151,6 +154,7 @@ try {
         @('Unavailable', $null, '', 'NotPossible', $true, $true, $false, $true, $false, 'Service_Unavailable_Text'),
         @('Error', $null, '', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
         @('NotStarted', $null, '', 'Failed', $true, $true, $false, $true, $false, 'Plain:Failure'),
+        @('Opened', $null, '', 'Opened', $true, $false, $false, $false, $false, 'Plain:Opened'),
         @('NotStarted', $null, 'FreeSpace', 'Failed', $true, $true, $false, $true, $false, 'Plain:Failure'),
         @('Whatever', $null, '', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
         @('Failed', 1, 'FreeSpace', 'Partial', $false, $false, $false, $true, $false, 'Health_FreeSpace_Partial'),
@@ -213,6 +217,14 @@ try {
     }
     $ns = Get-SelfXFlowResult -Status NotStarted -ExitCode 5
     Assert-Equal "$($ns.SkipCheck)/$($ns.ShowExitCode)/$($ns.ShowRunId)" 'True/False/False' 'NotStarted: no check, no exit code, no run ID'
+    # A page of the Settings app is open: SelfX changed nothing and does not know whether the problem is solved.
+    $opened = Get-SelfXFlowResult -Status 'Opened'
+    Assert-Equal "$($opened.Kind)/$($opened.NoChange)/$($opened.SkipCheck)/$($opened.ShowExitCode)" 'Opened/True/True/False' 'Opened: own kind, nothing changed, no check, no exit code'
+    Assert-True ($opened.Kind -cne 'Success') 'Opened: never the kind Success (solved)'
+    Assert-Equal (Get-SelfXFlowResult -Status 'opened').Kind 'Failed' 'Opened: the status is compared with its case (another case is an unknown status)'
+    $openedState = Step-SelfXFlow -State (New-SelfXFlowState -Phase Running -Checks $true) -Trigger Answer -Result $opened
+    Assert-Equal "$($openedState.Phase)/$($openedState.Kind)/$($openedState.NoChange)" 'Result/Opened/True' 'Opened: straight to the result, also when a check would follow'
+    Assert-Equal (@(Get-SelfXFlowPhases -State $openedState | Where-Object { $_.Mark -ne 'Hidden' })).Count 0 'Opened: no phases'
 
     # S1: "Free up space" after its part of the user: every status but Success is Partial, never "I changed nothing".
     foreach ($case in @(@('Failed', $false, $false), @('Timeout', $true, $true), @('Busy', $false, $false), @('OtherSessions', $false, $false), @('TerminalServer', $false, $false),
@@ -1071,6 +1083,75 @@ try {
             Assert-Equal $Global:SelfX_ConfirmKey '' "Link opened: $($case[0]); no question open"
         }
         Assert-True (-not ((& $fn 'Open-SelfXCatalogLink') -match 'msgbar')) 'Link: no message bar, the result is in the row'
+
+        # Settings action (Context Settings): the page opens (result Opened) or the failed start stands in the row; the service is never asked.
+        $settingsRow = [pscustomobject]@{ Name = 'Bluetooth'; Id = 'D_Device_Bluetooth'; Settings = 'bluetooth'; Context = 'Settings'; Script = '' }
+        foreach ($case in @(@($false, 'Result/True/Failed'), @($true, 'Result/True/Opened'))) {
+            $flowS = New-SelfXFlowRecord -Key 'A:D_Device_Bluetooth' -Page 'Troubleshooting' -Name 'Bluetooth' -Group '' -Start 'Settings' -Row $settingsRow
+            $flowS.State = New-SelfXFlowState -Phase Confirm
+            $Global:SelfX_Flows = @{ 'A:D_Device_Bluetooth' = $flowS }
+            $Global:SelfX_ConfirmKey = 'A:D_Device_Bluetooth'
+            $script:settingsResult = $case[0]
+            $script:serviceCalls = 0
+            function Open-SelfXCatalogSettings { param($Row) $script:settingsResult }
+            function Start-SelfXFlowRun { param($Flow) $script:serviceCalls++ }
+            $viewsBefore = $script:views.Count
+            Confirm-SelfXFlow -Key 'A:D_Device_Bluetooth'
+            Assert-Equal "$($flowS.State.Phase)/$($flowS.State.NoChange)/$($flowS.Result.Kind)" $case[1] "Settings page opened: $($case[0])"
+            Assert-Equal $Global:SelfX_ConfirmKey '' "Settings page opened: $($case[0]); no question open"
+            Assert-Equal $script:serviceCalls 0 "Settings page opened: $($case[0]); nothing is started through the service or a script"
+            Assert-True ($script:views.Count -gt $viewsBefore -and $script:views[$script:views.Count - 1] -match '/True$') "Settings page opened: $($case[0]); the result is announced (live region)"
+            Assert-True ($flowS.Result.Kind -cne 'Success') "Settings page opened: $($case[0]); never solved"
+        }
+        Assert-Equal ($Global:SelfX_ResultTitleKeys['Opened']) 'Flow_Result_Opened' 'Opened: own title (Flow_Result_Opened), not the title of a success'
+        # The text of Opened: the text Success of the group, or none; never Action_Success_Text and never the freed space.
+        $openedFlow = New-SelfXFlowRecord -Key 'A:Opened' -Page 'Troubleshooting' -Name 'Bluetooth' -Group '' -Start 'Settings' -Row $settingsRow
+        $openedFlow.FreedBytes = [long]5GB
+        $openedFlow.Plain = @{ Success = 'The page is open. Switch Bluetooth on.' }
+        Assert-Equal (Get-SelfXFlowText -Flow $openedFlow -TextKey 'Plain:Opened') 'The page is open. Switch Bluetooth on.' 'Opened: the text Success of the group, without the freed space'
+        $openedFlow.Plain = @{}
+        Assert-Equal (Get-SelfXFlowText -Flow $openedFlow -TextKey 'Plain:Opened') '' 'Opened: a group without Success gives no text (no "done" text of a success)'
+        $openedFlow.State = New-SelfXFlowState -Phase Running
+        $Global:SelfX_Flows = @{ 'A:Opened' = $openedFlow }
+        Complete-SelfXFlow -Key 'A:Opened' -Status 'Opened'
+        Assert-Equal "$($openedFlow.ResultText)" '' 'Opened without a text: the result has no text'
+        $openedRow = [pscustomobject]@{ Name = 'Bluetooth'; Id = 'D_Device_Bluetooth'; Context = 'Settings' }
+        Set-SelfXRowFlowView -Row $openedRow -Flow $openedFlow
+        Assert-Equal "$($openedRow.ResultTitle)" 'Flow_Result_Opened|' 'Opened without a text: the title Page opened stays'
+        Assert-Equal "$($openedRow.ResultSpeech)" "$($openedRow.ResultTitle)" 'Opened without a text: screen readers hear the title alone'
+        Assert-True ("$($openedRow.ResultText)" -notmatch 'Action_Success_Text|Device_Slow_Freed') 'Opened: never the text of a success or the freed space'
+        Assert-Equal ($Global:SelfX_ResultColors['Opened']) 'OkFg' 'Opened: color of the symbol'
+        Assert-True ($guiText.Contains('<DataTrigger Binding="{Binding ResultKind}" Value="Opened"><Setter TargetName="ResultGlyph" Property="Foreground" Value="{DynamicResource OkFg}"/></DataTrigger>')) 'Opened: the symbol of the row has the same color'
+        # Open-SelfXCatalogSettings: only a page of the fixed list, the address built in the code, Start-Process as the user; a failure is
+        # logged with the type of the error only.
+        & {
+            . ([scriptblock]::Create((& $fn 'Open-SelfXCatalogSettings')))
+            . (Join-Path $sources 'SelfXEnvironment.ps1')
+            $script:started = New-Object System.Collections.Generic.List[string]
+            $script:startFails = $false
+            function Start-Process {
+                param([string]$FilePath, $ArgumentList, $ErrorAction)
+                if ($null -ne $ArgumentList) { throw 'no arguments' }
+                if ($script:startFails) { throw [System.ComponentModel.Win32Exception]::new(2, 'C:\secret\path') }
+                $script:started.Add($FilePath)
+            }
+            $script:log.Clear()
+            Assert-True (Open-SelfXCatalogSettings ([pscustomobject]@{ Id = 'D_Device_Bluetooth'; Settings = 'bluetooth' })) 'Settings: a page of the list opens'
+            Assert-Equal ($script:started -join ',') 'ms-settings:bluetooth' 'Settings: the address is built from the fixed list (ms-settings:<page>)'
+            foreach ($bad in 'ms-settings:bluetooth', 'https://example.com', 'bluetooth?x', 'bluetooth&x', '..\bluetooth', ' bluetooth', 'Bluetooth', '', 'windowsupdate-action', ('b' * 300)) {
+                $script:started.Clear()
+                $label = "$bad".Substring(0, [Math]::Min(30, "$bad".Length))
+                Assert-Equal (Open-SelfXCatalogSettings ([pscustomobject]@{ Id = 'X'; Settings = $bad })) $false "Settings: '$label' is not opened"
+                Assert-Equal $script:started.Count 0 "Settings: '$label' starts nothing"
+            }
+            $script:log.Clear()
+            $script:startFails = $true
+            Assert-Equal (Open-SelfXCatalogSettings ([pscustomobject]@{ Id = 'D_Device_Bluetooth'; Settings = 'bluetooth' })) $false 'Settings: a failed start gives false'
+            Assert-True (($script:log -join ' ') -match 'Win32Exception' -and ($script:log -join ' ') -notmatch 'secret') "Settings: the failed start is logged with the type of the error only ($($script:log -join ' '))"
+        }
+        $settingsFn = & $fn 'Open-SelfXCatalogSettings'
+        Assert-True ($settingsFn.IndexOf('Get-SelfXCatalogSettingsUri') -gt 0 -and $settingsFn.IndexOf('Get-SelfXCatalogSettingsUri') -lt $settingsFn.IndexOf('Start-Process') -and $settingsFn.Contains('Start-Process -FilePath $Uri -ErrorAction Stop')) 'Settings: the page is checked again just before the start, the start has no arguments'
+        Assert-True ($settingsFn -notmatch 'Invoke-SelfXService|Start-SelfXSystemAction|ArgumentList|Invoke-Expression') 'Settings: no service, no arguments, no expression'
 
         # Get-SelfXFlowPlain: a group that is no plain name gives no texts (and is never looked up).
         $script:plainCalls = 0

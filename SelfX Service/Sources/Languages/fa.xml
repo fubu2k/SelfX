@@ -67,6 +67,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -472,6 +473,7 @@
 		<Flow_Result_NotPossible>فعلاً امکان‌پذیر نیست</Flow_Result_NotPossible>
 		<Flow_Result_NotNeeded>دیگر لازم نیست</Flow_Result_NotNeeded>
 		<Flow_Result_Attention>لطفاً به این نگاه کنید</Flow_Result_Attention>
+		<Flow_Result_Opened>صفحه باز شد</Flow_Result_Opened>
 		<Flow_RunId_Text>شماره‌ی عملیات برای پشتیبانی: {0}</Flow_RunId_Text>
 		<Flow_ExitCode_Text>کد خطا: {0}</Flow_ExitCode_Text>
 		<Flow_RunBar_Running>در حال اجرا: {0}</Flow_RunBar_Running>
@@ -1100,6 +1102,48 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 
 آیا می خواهید ادامه دهید؟</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_Microphone">
+				<Name>میکروفون کار نمی‌کند</Name>
+				<Explanation>دیگران صدای شما را نمی‌شنوند، یا یک برنامه صدایی از میکروفون دریافت نمی‌کند.</Explanation>
+				<Alerte_MSG>صفحهٔ «میکروفون» در تنظیمات Windows باز می‌شود. دسترسی به میکروفون را روشن کنید، برای برنامه‌ها و برنامه‌های دسکتاپ هم. دکمهٔ بی‌صدا روی هدست یا دستگاه را بررسی کنید. SelfX خودش چیزی را تغییر نمی‌دهد.
+
+آیا می خواهید ادامه دهید؟</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Webcam">
+				<Name>دوربین در برنامه‌ها یا مرورگر کار نمی‌کند</Name>
+				<Explanation>یک برنامه یا مرورگر تصویری از دوربین شما نشان نمی‌دهد.</Explanation>
+				<Alerte_MSG>صفحهٔ «دوربین» در تنظیمات Windows باز می‌شود. دسترسی به دوربین را روشن کنید، برای برنامه‌ها و برنامه‌های دسکتاپ هم. بررسی کنید که دوربین درپوش یا کلید نداشته باشد. SelfX خودش چیزی را تغییر نمی‌دهد.
+
+آیا می خواهید ادامه دهید؟</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Bluetooth">
+				<Name>دستگاه Bluetooth وصل نمی‌شود</Name>
+				<Explanation>ماوس، صفحه‌کلید یا هدفون شما از طریق Bluetooth وصل نمی‌شود.</Explanation>
+				<Alerte_MSG>صفحهٔ «Bluetooth» در تنظیمات Windows باز می‌شود. Bluetooth را روشن کنید. اگر دستگاه هنوز وصل نمی‌شود، آن را حذف کنید و دوباره وصل کنید. SelfX خودش چیزی را تغییر نمی‌دهد.
+
+آیا می خواهید ادامه دهید؟</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Scanner">
+				<Name>اسکنر نیست یا پیدا نمی‌شود</Name>
+				<Explanation>اسکنر شما نمایش داده نمی‌شود، یا یک برنامه آن را پیدا نمی‌کند.</Explanation>
+				<Alerte_MSG>صفحهٔ «چاپگرها و اسکنرها» در تنظیمات Windows باز می‌شود. «افزودن دستگاه» را انتخاب کنید و صبر کنید تا Windows اسکنر شما را پیدا کند. SelfX خودش چیزی را تغییر نمی‌دهد.
+
+آیا می خواهید ادامه دهید؟</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Monitor">
+				<Name>مانیتور دوم شناسایی نمی‌شود</Name>
+				<Explanation>مانیتور شما سیاه می‌ماند، یا Windows آن را نشان نمی‌دهد.</Explanation>
+				<Alerte_MSG>صفحهٔ «نمایشگر» در تنظیمات Windows باز می‌شود. کابل و ورودی مانیتور را بررسی کنید. Windows+P را فشار دهید. در صفحه، «چند نمایشگر» را باز کنید و «تشخیص» را انتخاب کنید. SelfX خودش چیزی را تغییر نمی‌دهد.
+
+آیا می خواهید ادامه دهید؟</Alerte_MSG>
+			</Action>
+			<Action Id="D_Account_WindowsHello">
+				<Name>PIN را فراموش کرده‌اید، یا اثر انگشت یا چهره کار نمی‌کند</Name>
+				<Explanation>نمی‌توانید با PIN، اثر انگشت یا چهره وارد شوید (Windows Hello).</Explanation>
+				<Alerte_MSG>گزینه‌های ورود در تنظیمات Windows باز می‌شود. برای PIN، «PIN خود را فراموش کرده‌ام» را انتخاب کنید. Windows ورود و تأیید دوم را می‌خواهد. اینکه این کار شدنی باشد را شرکت شما تعیین می‌کند. SelfX خودش چیزی را تغییر نمی‌دهد.
+
+آیا می خواهید ادامه دهید؟</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1552,6 +1596,72 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Failure>نتوانستم سرویس را دوباره راه‌اندازی کنم. دستگاه خود را دوباره راه‌اندازی کنید. اگر این کمک نکرد، با پشتیبانی تماس بگیرید.</Failure>
 				<NotNeeded>سرویس Intune روی این دستگاه نصب نشده است.</NotNeeded>
 				<Yes>بله، راه‌اندازی مجدد سرویس Intune</Yes>
+			</Group>
+			<Group Id="Device_Microphone">
+				<What>صفحهٔ «میکروفون» در تنظیمات Windows را باز می‌کنم.</What>
+				<Why>Windows می‌تواند میکروفون را برای همهٔ برنامه‌ها یا فقط برخی مسدود کند.</Why>
+				<Keeps>من خودم چیزی را تغییر نمی‌دهم. شما تصمیم می‌گیرید چه چیزی را روشن کنید.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>صفحه فوراً باز می‌شود. بررسی حدود یک دقیقه طول می‌کشد.</Duration>
+				<Running>در حال باز کردن صفحه هستم.</Running>
+				<Success>صفحه باز است. دسترسی به میکروفون را روشن کنید، برای برنامه‌ها و برنامه‌های دسکتاپ هم. دکمهٔ بی‌صدا روی هدست یا دستگاه را بررسی کنید. اگر صفحه را نمی‌بینید، واحد IT شما آن را مسدود کرده است: راهنما و پشتیبانی.</Success>
+				<Failure>نتوانستم صفحه را باز کنم. تنظیمات Windows را خودتان باز کنید یا با پشتیبانی تماس بگیرید.</Failure>
+				<Yes>بله، صفحه را باز کن</Yes>
+			</Group>
+			<Group Id="Device_Webcam">
+				<What>صفحهٔ «دوربین» در تنظیمات Windows را باز می‌کنم.</What>
+				<Why>Windows می‌تواند دوربین را برای همهٔ برنامه‌ها یا فقط برخی مسدود کند.</Why>
+				<Keeps>من خودم چیزی را تغییر نمی‌دهم. شما تصمیم می‌گیرید چه چیزی را روشن کنید.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>صفحه فوراً باز می‌شود. بررسی حدود یک دقیقه طول می‌کشد.</Duration>
+				<Running>در حال باز کردن صفحه هستم.</Running>
+				<Success>صفحه باز است. دسترسی به دوربین را روشن کنید، برای برنامه‌ها و برنامه‌های دسکتاپ هم. بررسی کنید که دوربین درپوش یا کلید نداشته باشد. اگر صفحه را نمی‌بینید، واحد IT شما آن را مسدود کرده است: راهنما و پشتیبانی.</Success>
+				<Failure>نتوانستم صفحه را باز کنم. تنظیمات Windows را خودتان باز کنید یا با پشتیبانی تماس بگیرید.</Failure>
+				<Yes>بله، صفحه را باز کن</Yes>
+			</Group>
+			<Group Id="Device_Bluetooth">
+				<What>صفحهٔ «Bluetooth» در تنظیمات Windows را باز می‌کنم.</What>
+				<Why>در آنجا Bluetooth را روشن می‌کنید و دستگاه را دوباره وصل می‌کنید.</Why>
+				<Keeps>من خودم چیزی را تغییر نمی‌دهم. دستگاه‌های دیگر شما وصل می‌مانند.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>صفحه فوراً باز می‌شود. اتصال دوباره چند دقیقه طول می‌کشد.</Duration>
+				<Running>در حال باز کردن صفحه هستم.</Running>
+				<Success>صفحه باز است. Bluetooth را روشن کنید. اگر دستگاه هنوز وصل نمی‌شود، آن را حذف کنید و دوباره وصل کنید. اگر صفحه را نمی‌بینید، واحد IT شما آن را مسدود کرده است: راهنما و پشتیبانی.</Success>
+				<Failure>نتوانستم صفحه را باز کنم. تنظیمات Windows را خودتان باز کنید یا با پشتیبانی تماس بگیرید.</Failure>
+				<Yes>بله، صفحه را باز کن</Yes>
+			</Group>
+			<Group Id="Device_Scanner">
+				<What>صفحهٔ «چاپگرها و اسکنرها» در تنظیمات Windows را باز می‌کنم.</What>
+				<Why>در آنجا Windows اسکنر شما را جستجو و اضافه می‌کند.</Why>
+				<Keeps>من خودم چیزی را تغییر نمی‌دهم. چاپگرهای شما همان‌طور می‌مانند.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>صفحه فوراً باز می‌شود. جستجو حدود یک دقیقه طول می‌کشد.</Duration>
+				<Running>در حال باز کردن صفحه هستم.</Running>
+				<Success>صفحه باز است. «افزودن دستگاه» را انتخاب کنید و صبر کنید تا Windows اسکنر شما را پیدا کند. اگر صفحه را نمی‌بینید، واحد IT شما آن را مسدود کرده است: راهنما و پشتیبانی.</Success>
+				<Failure>نتوانستم صفحه را باز کنم. تنظیمات Windows را خودتان باز کنید یا با پشتیبانی تماس بگیرید.</Failure>
+				<Yes>بله، صفحه را باز کن</Yes>
+			</Group>
+			<Group Id="Device_Monitor">
+				<What>صفحهٔ «نمایشگر» در تنظیمات Windows را باز می‌کنم.</What>
+				<Why>در آنجا Windows دوباره مانیتور شما را جستجو می‌کند.</Why>
+				<Keeps>من خودم چیزی را تغییر نمی‌دهم. پنجره‌ها و برنامه‌های شما باز می‌مانند.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>صفحه فوراً باز می‌شود. بررسی حدود یک دقیقه طول می‌کشد.</Duration>
+				<Running>در حال باز کردن صفحه هستم.</Running>
+				<Success>صفحه باز است. کابل و ورودی مانیتور را بررسی کنید. Windows+P را فشار دهید. در صفحه، «چند نمایشگر» را باز کنید و «تشخیص» را انتخاب کنید. اگر صفحه را نمی‌بینید، واحد IT شما آن را مسدود کرده است: راهنما و پشتیبانی.</Success>
+				<Failure>نتوانستم صفحه را باز کنم. تنظیمات Windows را خودتان باز کنید یا با پشتیبانی تماس بگیرید.</Failure>
+				<Yes>بله، صفحه را باز کن</Yes>
+			</Group>
+			<Group Id="Account_WindowsHello">
+				<What>گزینه‌های ورود در تنظیمات Windows را باز می‌کنم.</What>
+				<Why>در آنجا PIN جدید تنظیم می‌کنید یا اثر انگشت یا چهره را دوباره راه‌اندازی می‌کنید.</Why>
+				<Keeps>من چیزی را نمی‌بینم و حذف نمی‌کنم. Windows شما را گام‌به‌گام راهنمایی می‌کند.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>صفحه فوراً باز می‌شود. تنظیم PIN جدید چند دقیقه طول می‌کشد.</Duration>
+				<Running>در حال باز کردن صفحه هستم.</Running>
+				<Success>صفحه باز است. برای PIN، «PIN خود را فراموش کرده‌ام» را انتخاب کنید. Windows ورود و تأیید دوم را می‌خواهد. اینکه این کار شدنی باشد را شرکت شما تعیین می‌کند. اگر صفحه را نمی‌بینید، واحد IT شما آن را مسدود کرده است: راهنما و پشتیبانی.</Success>
+				<Failure>نتوانستم صفحه را باز کنم. تنظیمات Windows را خودتان باز کنید یا با پشتیبانی تماس بگیرید.</Failure>
+				<Yes>بله، صفحه را باز کن</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2307,6 +2417,64 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Keyword>فایل پیدا نشد</Keyword>
 				<Keyword>جستجوی Outlook چیزی پیدا نمی‌کند</Keyword>
 				<Keyword>جستجو خراب است</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Microphone">
+				<Keyword>میکروفون کار نمی‌کند</Keyword>
+				<Keyword>میکروفون خراب است</Keyword>
+				<Keyword>کسی صدایم را نمی‌شنود</Keyword>
+				<Keyword>دیگران صدایم را نمی‌شنوند</Keyword>
+				<Keyword>میکروفون بی‌صدا است</Keyword>
+				<Keyword>میکروفون مسدود است</Keyword>
+				<Keyword>دسترسی به میکروفون</Keyword>
+				<Keyword>میکروفون وجود ندارد</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Webcam">
+				<Keyword>دوربین کار نمی‌کند</Keyword>
+				<Keyword>وب‌کم کار نمی‌کند</Keyword>
+				<Keyword>تصویر دوربین سیاه است</Keyword>
+				<Keyword>تصویری از دوربین نیست</Keyword>
+				<Keyword>دوربین مسدود است</Keyword>
+				<Keyword>دسترسی به دوربین</Keyword>
+				<Keyword>دوربین پیدا نمی‌شود</Keyword>
+				<Keyword>دوربین در مرورگر</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Bluetooth">
+				<Keyword>Bluetooth</Keyword>
+				<Keyword>بلوتوث</Keyword>
+				<Keyword>بلوتوث وصل نمی‌شود</Keyword>
+				<Keyword>ماوس بلوتوث</Keyword>
+				<Keyword>صفحه‌کلید بلوتوث</Keyword>
+				<Keyword>جفت کردن دستگاه</Keyword>
+				<Keyword>بلوتوث خاموش است</Keyword>
+				<Keyword>Bluetooth مدام قطع می‌شود</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Scanner">
+				<Keyword>اسکنر</Keyword>
+				<Keyword>اسکنر پیدا نمی‌شود</Keyword>
+				<Keyword>اسکنر نیست</Keyword>
+				<Keyword>نمی‌توانم اسکن کنم</Keyword>
+				<Keyword>اسکن کار نمی‌کند</Keyword>
+				<Keyword>افزودن اسکنر</Keyword>
+				<Keyword>اسکنر نمایش داده نمی‌شود</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Monitor">
+				<Keyword>مانیتور دوم</Keyword>
+				<Keyword>مانیتور شناسایی نمی‌شود</Keyword>
+				<Keyword>مانیتور سیاه است</Keyword>
+				<Keyword>نمایشگر خارجی</Keyword>
+				<Keyword>سیگنال وجود ندارد</Keyword>
+				<Keyword>مانیتور روی داک</Keyword>
+				<Keyword>گسترش صفحه</Keyword>
+				<Keyword>صفحهٔ دوم</Keyword>
+			</Entry>
+			<Entry Id="D_Account_WindowsHello">
+				<Keyword>PIN را فراموش کردم</Keyword>
+				<Keyword>بازنشانی PIN</Keyword>
+				<Keyword>PIN کار نمی‌کند</Keyword>
+				<Keyword>Windows Hello</Keyword>
+				<Keyword>اثر انگشت کار نمی‌کند</Keyword>
+				<Keyword>تشخیص چهره کار نمی‌کند</Keyword>
+				<Keyword>PIN جدید</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

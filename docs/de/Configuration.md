@@ -210,8 +210,9 @@ Aktion hat eine eindeutige `Id`. Die Übersetzungen werden über diese `Id` zuge
 | `Name`, `Explanation`, `Alerte_MSG` | Titel, Erklärung und Bestätigungstext. Der Basistext ist Englisch. |
 | `Plain` | Pflicht. Kennung einer Textgruppe der Sprachdatei (`Catalog/Plain/Group`) mit kurzen Texten in einfacher Sprache: was passiert, warum es hilft, was unverändert bleibt, was verloren gehen kann, wie lange es dauert, Fortschritt, Erfolg und Misserfolg. Eine Gruppe je Skript, alle Einträge eines Skripts teilen sie. Der Text wird nur angezeigt. |
 | `Category` | Kategorie, zum Beispiel `Teams`, `Outlook`, `Intune`, `Device`. Der Anzeigename kommt aus der Sprachdatei. |
-| `Context` | `User`: Das Skript läuft als angemeldeter Nutzer. `System`: Der Dienst führt es als SYSTEM aus. `Link`: Es öffnet nur eine Internetadresse aus `Tool_Config.xml`. Fehlt das Element, gilt `User`. |
-| `Script` | Name des Skripts in `Scripts_to_run`. Bei `Link` nicht nötig. |
+| `Context` | `User`: Das Skript läuft als angemeldeter Nutzer. `System`: Der Dienst führt es als SYSTEM aus. `Link`: Es öffnet nur eine Internetadresse aus `Tool_Config.xml`. `Settings`: Es öffnet nur eine Seite der Einstellungen-App, siehe [Seiten der Einstellungen-App](#settings-pages). Fehlt das Element, gilt `User`. |
+| `Script` | Name des Skripts in `Scripts_to_run`. Bei `Link` und `Settings` nicht verwendet. |
+| `Settings` | Nur bei `Settings`: Name einer Seite der festen Liste, zum Beispiel `bluetooth`. |
 | `Link` | Nur bei `Link`: Name der Einstellung (`Link_<Name>`) in `Tool_Config.xml`. |
 | `TimeoutSeconds` | Nur bei `System`: Zeitlimit von 1 bis 7200 Sekunden, Standard 900. |
 | `OtherSessions` | Nur bei `System`: `Block` verhindert die Aktion für normale Nutzer, solange ein anderer Nutzer angemeldet ist. Eine aktive und eine getrennte Sitzung zählen beide (beim schnellen Benutzerwechsel ist die Sitzung des anderen Nutzers getrennt, seine Programme laufen weiter). Administratoren sind nicht betroffen. |
@@ -438,6 +439,7 @@ Einstufung der mitgelieferten Aktionen:
 | DNS-Cache leeren (`SelfX_Device_ClearCache.ps1`) | DNS-Cache des ganzen Geräts | `Hide` |
 | Microsoft Store zurücksetzen (`SelfX_Poste_WSReset.ps1`) | Store gibt es auf Servern nicht | `Hide` |
 | Druckerwarteschlange (`SelfX_Printer_ClearQueue.ps1`) | wartende Druckaufträge aller Nutzer | `Hide` |
+| Seiten der Einstellungen-App (Mikrofon, Kamera, Bluetooth, Scanner, Monitor, Windows Hello) | Einstellungen des Geräts | `Hide` |
 | Uhrzeit, Netzwerkadapter, Datenträgerprüfung, Intune-Neustart, Defender-Scan, Geräteprotokolle (das Paket des Geräts, `SelfX_Device_CollectLogs.ps1`) | ganzes Gerät oder alle Nutzer | `Hide` |
 | Alle Reparaturen des Gerätestatus (Defender, Updates, Neustart, Apps, Speicherplatz freigeben) | ganzes Gerät | `Hide` |
 
@@ -453,6 +455,48 @@ Einstufung der mitgelieferten Aktionen:
 - Leer oder `Off` blendet die Aktion aus.
 - Eine Adresse, die nicht mit `https://` beginnt, ist ungültig. Die Aktion wird dann nicht angezeigt, und SelfX schreibt eine Warnung ins Protokoll.
 - Die Aktion läuft im Nutzerkontext, der Dienst ist nicht beteiligt. Der Nutzer bestätigt vorher im Dialog.
+
+<a id="settings-pages"></a>
+### Seiten der Einstellungen-App (`Context` = `Settings`)
+
+Manche Probleme löst ein Schalter in den Windows-Einstellungen, zum Beispiel wenn Apps das Mikrofon nicht nutzen dürfen. Dafür
+öffnet eine Aktion die passende Seite der Einstellungen-App und sagt in zwei, drei Sätzen, was dort zu tun ist. SelfX ändert selbst
+nichts und liest keinen Zustand des Geräts. Der Nutzer bestätigt zuerst, dann öffnet sich die Seite für den angemeldeten Nutzer. Es
+läuft kein Skript, und der Dienst ist nicht beteiligt. Das Ergebnis sagt „Seite geöffnet“, nie, dass das Problem gelöst ist.
+
+| Aktion | Problem | Seite (`Settings`) |
+|---|---|---|
+| `D_Device_Microphone` | Das Mikrofon geht nicht | `privacy-microphone` |
+| `D_Device_Webcam` | Die Kamera geht in Apps oder im Browser nicht (die Teams-Kamera behält ihre eigene Aktion) | `privacy-webcam` |
+| `D_Device_Bluetooth` | Ein Bluetooth-Gerät verbindet sich nicht | `bluetooth` |
+| `D_Device_Scanner` | Der Scanner fehlt oder wird nicht gefunden | `printers` |
+| `D_Device_Monitor` | Ein zweiter Monitor wird nicht erkannt | `display` |
+| `D_Account_WindowsHello` | PIN vergessen, Fingerabdruck oder Gesicht geht nicht | `signinoptions` |
+
+- `Settings` nennt eine Seite der festen Liste oben, genau so geschrieben (Groß-/Kleinschreibung zählt, keine Leerzeichen). SelfX baut
+  die Adresse `ms-settings:<Seite>` im Code. Der Katalog kann keine Adresse, kein Protokoll, keinen Parameter und kein Programm nennen.
+  Jeder andere Wert blendet die Aktion aus, und SelfX schreibt eine Warnung ins Nutzerlog. Jede Seite steht in der
+  [ms-settings-Liste von Microsoft Learn](https://learn.microsoft.com/windows/apps/develop/launch/launch-settings) für Windows 11.
+- Nicht erlaubt mit `Settings`: `Script`, `Link`, `TimeoutSeconds`, `OtherSessions`, `Disruptive`, `Post_Action` und `Environment`.
+  `Test-Catalog.ps1` prüft das.
+- Die Liste ist getrennt von der Seite des Gerätestatus (`windowsupdate-action`, [Reparaturen](#reparaturen)).
+- Alle sechs Aktionen sind `TerminalServer` = `Hide`.
+- Um eine davon auszublenden, trage ihre Id in die Richtlinie `BlockedActions` ein ([Richtlinien](Policies.md)). Eine eigene Einstellung
+  gibt es nicht.
+- PIN von Windows Hello: Windows fragt nach der Anmeldung und einer zweiten Bestätigung. Ob der Nutzer die PIN zurücksetzen kann, hängt
+  von den Einstellungen der Firma ab ([PIN zurücksetzen](https://learn.microsoft.com/windows/security/identity-protection/hello-for-business/pin-reset)).
+  SelfX sieht und löscht nichts.
+
+**Von der Firma gesperrte Seiten (`SettingsPageVisibility`):** Eine Firma kann Seiten der Einstellungen-App mit der Richtlinie
+*Sichtbarkeit der Einstellungsseiten* (Gruppenrichtlinie) oder *Page Visibility List* (Intune) ausblenden. Windows zeigt dann die
+Startseite der Einstellungen-App ([Microsoft Learn](https://learn.microsoft.com/windows/configuration/settings/page-visibility)). SelfX
+liest diese Richtlinie nicht. Stattdessen sagt das Ergebnis: „Siehst du die Seite nicht, hat deine IT sie gesperrt: Hilfe und Support.“ Sperrt deine
+Firma eine dieser Seiten, sperre auch die Aktion mit `BlockedActions`.
+
+**Ältere Versionen:** Eine Version von SelfX vor dieser Änderung kennt `Context` = `Settings` nicht. Mit dem neuen Katalog zeigt ihr
+Fenster die Aktionen, aber „Starten“ tut nichts. Der Paket-Assistent schreibt die Code-Version des Pakets als `MinCodeVersion` in ein
+Konfigurationspaket. Ein solches Paket wird von `Install.ps1 -ConfigOnly` auf einem Gerät abgelehnt, dessen installierter Code eine
+kleinere Versionsnummer hat als das Paket. Kopiere den Katalog nicht von Hand auf ältere Geräte.
 
 Mitgelieferte Skripte für `System`-Aktionen:
 

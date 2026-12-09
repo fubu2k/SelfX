@@ -67,6 +67,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -472,6 +473,7 @@
 		<Flow_Result_NotPossible>غير ممكن حاليًا</Flow_Result_NotPossible>
 		<Flow_Result_NotNeeded>لم يعد ضروريًا</Flow_Result_NotNeeded>
 		<Flow_Result_Attention>يرجى إلقاء نظرة على هذا</Flow_Result_Attention>
+		<Flow_Result_Opened>تم فتح الصفحة</Flow_Result_Opened>
 		<Flow_RunId_Text>رقم العملية للدعم: {0}</Flow_RunId_Text>
 		<Flow_ExitCode_Text>رمز الخطأ: {0}</Flow_ExitCode_Text>
 		<Flow_RunBar_Running>قيد التشغيل: {0}</Flow_RunBar_Running>
@@ -1100,6 +1102,48 @@
 
 هل تريد المتابعة؟</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_Microphone">
+				<Name>الميكروفون لا يعمل</Name>
+				<Explanation>لا يسمعك الآخرون، أو لا يتلقى أحد التطبيقات صوتًا من الميكروفون.</Explanation>
+				<Alerte_MSG>تُفتح صفحة "الميكروفون" في إعدادات Windows. شغّل الوصول إلى الميكروفون، وكذلك للتطبيقات وتطبيقات سطح المكتب. تحقق من زر كتم الصوت في سماعة الرأس أو الجهاز. لا يغيّر SelfX أي شيء بنفسه.
+
+هل تريد المتابعة؟</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Webcam">
+				<Name>الكاميرا لا تعمل في التطبيقات أو المتصفح</Name>
+				<Explanation>لا يعرض تطبيق أو المتصفح صورة من الكاميرا.</Explanation>
+				<Alerte_MSG>تُفتح صفحة "الكاميرا" في إعدادات Windows. شغّل الوصول إلى الكاميرا، وكذلك للتطبيقات وتطبيقات سطح المكتب. تحقق مما إذا كان للكاميرا غطاء أو مفتاح. لا يغيّر SelfX أي شيء بنفسه.
+
+هل تريد المتابعة؟</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Bluetooth">
+				<Name>جهاز Bluetooth لا يتصل</Name>
+				<Explanation>الماوس أو لوحة المفاتيح أو السماعات لا تتصل عبر Bluetooth.</Explanation>
+				<Alerte_MSG>تُفتح صفحة "Bluetooth" في إعدادات Windows. شغّل Bluetooth. إذا ظل الجهاز لا يتصل، فأزله ثم وصّله من جديد. لا يغيّر SelfX أي شيء بنفسه.
+
+هل تريد المتابعة؟</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Scanner">
+				<Name>الماسح الضوئي مفقود أو لا يتم العثور عليه</Name>
+				<Explanation>لا يظهر الماسح الضوئي، أو لا يعثر عليه أحد البرامج.</Explanation>
+				<Alerte_MSG>تُفتح صفحة "الطابعات والماسحات الضوئية" في إعدادات Windows. اختر "إضافة جهاز" وانتظر حتى يعثر Windows على الماسح الضوئي. لا يغيّر SelfX أي شيء بنفسه.
+
+هل تريد المتابعة؟</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Monitor">
+				<Name>لا يتم اكتشاف شاشة ثانية</Name>
+				<Explanation>تبقى الشاشة سوداء، أو لا يعرضها Windows.</Explanation>
+				<Alerte_MSG>تُفتح صفحة "الشاشة" في إعدادات Windows. تحقق من الكبل ومن مدخل الشاشة. اضغط Windows+P. في الصفحة، افتح "شاشات عرض متعددة" واختر "كشف". لا يغيّر SelfX أي شيء بنفسه.
+
+هل تريد المتابعة؟</Alerte_MSG>
+			</Action>
+			<Action Id="D_Account_WindowsHello">
+				<Name>نسيت رقم PIN، أو البصمة أو الوجه لا يعمل</Name>
+				<Explanation>لا يمكنك تسجيل الدخول برقم PIN أو البصمة أو الوجه (Windows Hello).</Explanation>
+				<Alerte_MSG>تُفتح خيارات تسجيل الدخول في إعدادات Windows. في PIN، اختر "نسيت رقم التعريف الشخصي". يطلب Windows تسجيل الدخول وتأكيدًا ثانيًا. تحدد شركتك ما إذا كان ذلك متاحًا. لا يغيّر SelfX أي شيء بنفسه.
+
+هل تريد المتابعة؟</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1552,6 +1596,72 @@
 				<Failure>لم أتمكن من إعادة تشغيل الخدمة. أعد تشغيل جهازك. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<NotNeeded>خدمة Intune غير مثبّتة على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، أعد تشغيل خدمة Intune</Yes>
+			</Group>
+			<Group Id="Device_Microphone">
+				<What>أفتح صفحة "الميكروفون" في إعدادات Windows.</What>
+				<Why>يمكن لـ Windows حظر الميكروفون لكل التطبيقات أو لبعضها فقط.</Why>
+				<Keeps>لا أغيّر أي شيء بنفسي. أنت تقرر ما الذي تشغّله.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>تُفتح الصفحة فورًا. يستغرق الفحص دقيقة تقريبًا.</Duration>
+				<Running>أفتح الصفحة الآن.</Running>
+				<Success>الصفحة مفتوحة. شغّل الوصول إلى الميكروفون، وكذلك للتطبيقات وتطبيقات سطح المكتب. تحقق من زر كتم الصوت في سماعة الرأس أو الجهاز. إذا لم تظهر الصفحة، فقد حظرها قسم تقنية المعلومات لديك: المساعدة والدعم.</Success>
+				<Failure>لم أتمكن من فتح الصفحة. افتح إعدادات Windows بنفسك أو تواصل مع الدعم.</Failure>
+				<Yes>نعم، افتح الصفحة</Yes>
+			</Group>
+			<Group Id="Device_Webcam">
+				<What>أفتح صفحة "الكاميرا" في إعدادات Windows.</What>
+				<Why>يمكن لـ Windows حظر الكاميرا لكل التطبيقات أو لبعضها فقط.</Why>
+				<Keeps>لا أغيّر أي شيء بنفسي. أنت تقرر ما الذي تشغّله.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>تُفتح الصفحة فورًا. يستغرق الفحص دقيقة تقريبًا.</Duration>
+				<Running>أفتح الصفحة الآن.</Running>
+				<Success>الصفحة مفتوحة. شغّل الوصول إلى الكاميرا، وكذلك للتطبيقات وتطبيقات سطح المكتب. تحقق مما إذا كان للكاميرا غطاء أو مفتاح. إذا لم تظهر الصفحة، فقد حظرها قسم تقنية المعلومات لديك: المساعدة والدعم.</Success>
+				<Failure>لم أتمكن من فتح الصفحة. افتح إعدادات Windows بنفسك أو تواصل مع الدعم.</Failure>
+				<Yes>نعم، افتح الصفحة</Yes>
+			</Group>
+			<Group Id="Device_Bluetooth">
+				<What>أفتح صفحة "Bluetooth" في إعدادات Windows.</What>
+				<Why>هناك تشغّل Bluetooth وتوصل جهازك من جديد.</Why>
+				<Keeps>لا أغيّر أي شيء بنفسي. تبقى أجهزتك الأخرى متصلة.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>تُفتح الصفحة فورًا. تستغرق إعادة الاتصال بضع دقائق.</Duration>
+				<Running>أفتح الصفحة الآن.</Running>
+				<Success>الصفحة مفتوحة. شغّل Bluetooth. إذا ظل الجهاز لا يتصل، فأزله ثم وصّله من جديد. إذا لم تظهر الصفحة، فقد حظرها قسم تقنية المعلومات لديك: المساعدة والدعم.</Success>
+				<Failure>لم أتمكن من فتح الصفحة. افتح إعدادات Windows بنفسك أو تواصل مع الدعم.</Failure>
+				<Yes>نعم، افتح الصفحة</Yes>
+			</Group>
+			<Group Id="Device_Scanner">
+				<What>أفتح صفحة "الطابعات والماسحات الضوئية" في إعدادات Windows.</What>
+				<Why>هناك يبحث Windows عن الماسح الضوئي ويضيفه.</Why>
+				<Keeps>لا أغيّر أي شيء بنفسي. تبقى طابعاتك كما هي.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>تُفتح الصفحة فورًا. يستغرق البحث دقيقة تقريبًا.</Duration>
+				<Running>أفتح الصفحة الآن.</Running>
+				<Success>الصفحة مفتوحة. اختر "إضافة جهاز" وانتظر حتى يعثر Windows على الماسح الضوئي. إذا لم تظهر الصفحة، فقد حظرها قسم تقنية المعلومات لديك: المساعدة والدعم.</Success>
+				<Failure>لم أتمكن من فتح الصفحة. افتح إعدادات Windows بنفسك أو تواصل مع الدعم.</Failure>
+				<Yes>نعم، افتح الصفحة</Yes>
+			</Group>
+			<Group Id="Device_Monitor">
+				<What>أفتح صفحة "الشاشة" في إعدادات Windows.</What>
+				<Why>هناك يبحث Windows عن الشاشة من جديد.</Why>
+				<Keeps>لا أغيّر أي شيء بنفسي. تبقى النوافذ والبرامج مفتوحة.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>تُفتح الصفحة فورًا. يستغرق الفحص دقيقة تقريبًا.</Duration>
+				<Running>أفتح الصفحة الآن.</Running>
+				<Success>الصفحة مفتوحة. تحقق من الكبل ومن مدخل الشاشة. اضغط Windows+P. في الصفحة، افتح "شاشات عرض متعددة" واختر "كشف". إذا لم تظهر الصفحة، فقد حظرها قسم تقنية المعلومات لديك: المساعدة والدعم.</Success>
+				<Failure>لم أتمكن من فتح الصفحة. افتح إعدادات Windows بنفسك أو تواصل مع الدعم.</Failure>
+				<Yes>نعم، افتح الصفحة</Yes>
+			</Group>
+			<Group Id="Account_WindowsHello">
+				<What>أفتح خيارات تسجيل الدخول في إعدادات Windows.</What>
+				<Why>هناك تعيّن رقم PIN جديدًا أو تعيد إعداد البصمة أو الوجه.</Why>
+				<Keeps>لا أرى أي شيء ولا أحذف أي شيء. يرشدك Windows خطوة بخطوة.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>تُفتح الصفحة فورًا. يستغرق رقم PIN الجديد بضع دقائق.</Duration>
+				<Running>أفتح الصفحة الآن.</Running>
+				<Success>الصفحة مفتوحة. في PIN، اختر "نسيت رقم التعريف الشخصي". يطلب Windows تسجيل الدخول وتأكيدًا ثانيًا. تحدد شركتك ما إذا كان ذلك متاحًا. إذا لم تظهر الصفحة، فقد حظرها قسم تقنية المعلومات لديك: المساعدة والدعم.</Success>
+				<Failure>لم أتمكن من فتح الصفحة. افتح إعدادات Windows بنفسك أو تواصل مع الدعم.</Failure>
+				<Yes>نعم، افتح الصفحة</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2307,6 +2417,64 @@
 				<Keyword>الملف غير موجود</Keyword>
 				<Keyword>بحث Outlook لا يجد شيئًا</Keyword>
 				<Keyword>البحث معطل</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Microphone">
+				<Keyword>الميكروفون لا يعمل</Keyword>
+				<Keyword>المايك لا يعمل</Keyword>
+				<Keyword>لا أحد يسمعني</Keyword>
+				<Keyword>الآخرون لا يسمعونني</Keyword>
+				<Keyword>الميكروفون مكتوم</Keyword>
+				<Keyword>الميكروفون محظور</Keyword>
+				<Keyword>الوصول إلى الميكروفون</Keyword>
+				<Keyword>لا يوجد ميكروفون</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Webcam">
+				<Keyword>الكاميرا لا تعمل</Keyword>
+				<Keyword>كاميرا الويب لا تعمل</Keyword>
+				<Keyword>الكاميرا سوداء</Keyword>
+				<Keyword>لا توجد صورة من الكاميرا</Keyword>
+				<Keyword>الكاميرا محظورة</Keyword>
+				<Keyword>الوصول إلى الكاميرا</Keyword>
+				<Keyword>لم يتم العثور على الكاميرا</Keyword>
+				<Keyword>الكاميرا في المتصفح</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Bluetooth">
+				<Keyword>Bluetooth</Keyword>
+				<Keyword>بلوتوث</Keyword>
+				<Keyword>البلوتوث لا يتصل</Keyword>
+				<Keyword>ماوس بلوتوث</Keyword>
+				<Keyword>لوحة مفاتيح بلوتوث</Keyword>
+				<Keyword>إقران جهاز</Keyword>
+				<Keyword>البلوتوث متوقف</Keyword>
+				<Keyword>Bluetooth ينقطع باستمرار</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Scanner">
+				<Keyword>الماسح الضوئي</Keyword>
+				<Keyword>سكانر</Keyword>
+				<Keyword>لم يتم العثور على الماسح</Keyword>
+				<Keyword>الماسح الضوئي مفقود</Keyword>
+				<Keyword>لا أستطيع المسح الضوئي</Keyword>
+				<Keyword>المسح لا يعمل</Keyword>
+				<Keyword>إضافة ماسح ضوئي</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Monitor">
+				<Keyword>شاشة ثانية</Keyword>
+				<Keyword>الشاشة غير مكتشفة</Keyword>
+				<Keyword>الشاشة سوداء</Keyword>
+				<Keyword>شاشة خارجية</Keyword>
+				<Keyword>لا توجد إشارة</Keyword>
+				<Keyword>شاشة على محطة الإرساء</Keyword>
+				<Keyword>توسيع الشاشة</Keyword>
+				<Keyword>الشاشة الثانية</Keyword>
+			</Entry>
+			<Entry Id="D_Account_WindowsHello">
+				<Keyword>نسيت رقم PIN</Keyword>
+				<Keyword>إعادة تعيين PIN</Keyword>
+				<Keyword>رقم PIN لا يعمل</Keyword>
+				<Keyword>Windows Hello</Keyword>
+				<Keyword>البصمة لا تعمل</Keyword>
+				<Keyword>التعرف على الوجه لا يعمل</Keyword>
+				<Keyword>رقم PIN جديد</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

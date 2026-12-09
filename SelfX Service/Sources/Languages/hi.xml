@@ -67,6 +67,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -472,6 +473,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Flow_Result_NotPossible>अभी संभव नहीं है</Flow_Result_NotPossible>
 		<Flow_Result_NotNeeded>अब इसकी ज़रूरत नहीं है</Flow_Result_NotNeeded>
 		<Flow_Result_Attention>कृपया इस पर एक नज़र डालें</Flow_Result_Attention>
+		<Flow_Result_Opened>पेज खुल गया</Flow_Result_Opened>
 		<Flow_RunId_Text>सहायता के लिए रन आईडी: {0}</Flow_RunId_Text>
 		<Flow_ExitCode_Text>त्रुटि कोड: {0}</Flow_ExitCode_Text>
 		<Flow_RunBar_Running>चल रहा है: {0}</Flow_RunBar_Running>
@@ -1100,6 +1102,48 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 
 क्या आप जारी रखना चाहते हैं?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_Microphone">
+				<Name>माइक्रोफ़ोन काम नहीं करता</Name>
+				<Explanation>दूसरे आपकी आवाज़ नहीं सुनते, या किसी ऐप को माइक्रोफ़ोन से आवाज़ नहीं मिलती।</Explanation>
+				<Alerte_MSG>Windows सेटिंग्स का "माइक्रोफ़ोन" पेज खुलता है। माइक्रोफ़ोन की पहुँच चालू करें, ऐप्स और डेस्कटॉप ऐप्स के लिए भी। अपने हेडसेट या डिवाइस पर म्यूट बटन जाँचें। SelfX स्वयं कुछ नहीं बदलता।
+
+क्या आप जारी रखना चाहते हैं?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Webcam">
+				<Name>ऐप्स या ब्राउज़र में कैमरा काम नहीं करता</Name>
+				<Explanation>कोई ऐप या ब्राउज़र आपके कैमरे की तस्वीर नहीं दिखाता।</Explanation>
+				<Alerte_MSG>Windows सेटिंग्स का "कैमरा" पेज खुलता है। कैमरे की पहुँच चालू करें, ऐप्स और डेस्कटॉप ऐप्स के लिए भी। देखें कि कैमरे पर कवर या स्विच तो नहीं है। SelfX स्वयं कुछ नहीं बदलता।
+
+क्या आप जारी रखना चाहते हैं?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Bluetooth">
+				<Name>Bluetooth डिवाइस कनेक्ट नहीं होता</Name>
+				<Explanation>आपका माउस, कीबोर्ड या हेडफ़ोन Bluetooth से कनेक्ट नहीं होता।</Explanation>
+				<Alerte_MSG>Windows सेटिंग्स का "Bluetooth" पेज खुलता है। Bluetooth चालू करें। अगर डिवाइस अब भी कनेक्ट नहीं होता, तो उसे हटाएँ और फिर से कनेक्ट करें। SelfX स्वयं कुछ नहीं बदलता।
+
+क्या आप जारी रखना चाहते हैं?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Scanner">
+				<Name>स्कैनर नहीं है या नहीं मिलता</Name>
+				<Explanation>आपका स्कैनर नहीं दिखता, या कोई प्रोग्राम उसे नहीं ढूँढ पाता।</Explanation>
+				<Alerte_MSG>Windows सेटिंग्स का "प्रिंटर और स्कैनर" पेज खुलता है। "डिवाइस जोड़ें" चुनें और तब तक प्रतीक्षा करें जब तक Windows आपका स्कैनर न ढूँढ ले। SelfX स्वयं कुछ नहीं बदलता।
+
+क्या आप जारी रखना चाहते हैं?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Monitor">
+				<Name>दूसरा मॉनिटर पहचाना नहीं जाता</Name>
+				<Explanation>आपका मॉनिटर काला रहता है, या Windows उसे नहीं दिखाता।</Explanation>
+				<Alerte_MSG>Windows सेटिंग्स का "डिस्प्ले" पेज खुलता है। केबल और मॉनिटर का इनपुट जाँचें। Windows+P दबाएँ। पेज पर "एकाधिक डिस्प्ले" खोलें और "पता लगाएँ" चुनें। SelfX स्वयं कुछ नहीं बदलता।
+
+क्या आप जारी रखना चाहते हैं?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Account_WindowsHello">
+				<Name>PIN भूल गए, या फ़िंगरप्रिंट या चेहरा काम नहीं करता</Name>
+				<Explanation>आप PIN, फ़िंगरप्रिंट या चेहरे से साइन इन नहीं कर पाते (Windows Hello)।</Explanation>
+				<Alerte_MSG>Windows सेटिंग्स के साइन-इन विकल्प खुलते हैं। PIN के लिए "मैं अपना PIN भूल गया" चुनें। Windows साइन इन और दूसरी पुष्टि माँगता है। यह काम करेगा या नहीं, यह आपकी कंपनी तय करती है। SelfX स्वयं कुछ नहीं बदलता।
+
+क्या आप जारी रखना चाहते हैं?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1552,6 +1596,72 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Failure>मैं सर्विस दोबारा शुरू नहीं कर पाया। अपना डिवाइस दोबारा चालू करें। इससे मदद न मिले तो सपोर्ट से संपर्क करें।</Failure>
 				<NotNeeded>इस डिवाइस पर Intune सेवा इंस्टॉल नहीं है।</NotNeeded>
 				<Yes>हाँ, Intune सेवा पुनः आरंभ करें</Yes>
+			</Group>
+			<Group Id="Device_Microphone">
+				<What>मैं Windows सेटिंग्स का "माइक्रोफ़ोन" पेज खोलता हूँ।</What>
+				<Why>Windows सभी ऐप्स या केवल कुछ ऐप्स के लिए माइक्रोफ़ोन ब्लॉक कर सकता है।</Why>
+				<Keeps>मैं स्वयं कुछ नहीं बदलता। क्या चालू करना है, यह आप तय करते हैं।</Keeps>
+				<Loses Nothing="true" />
+				<Duration>पेज तुरंत खुलता है। जाँच में लगभग एक मिनट लगता है।</Duration>
+				<Running>मैं पेज खोल रहा हूँ।</Running>
+				<Success>पेज खुला है। माइक्रोफ़ोन की पहुँच चालू करें, ऐप्स और डेस्कटॉप ऐप्स के लिए भी। अपने हेडसेट या डिवाइस पर म्यूट बटन जाँचें। अगर आपको पेज नहीं दिखता, तो आपकी IT टीम ने उसे ब्लॉक किया है: सहायता और समर्थन।</Success>
+				<Failure>मैं पेज नहीं खोल सका। Windows सेटिंग्स स्वयं खोलें या सहायता टीम से संपर्क करें।</Failure>
+				<Yes>हाँ, पेज खोलें</Yes>
+			</Group>
+			<Group Id="Device_Webcam">
+				<What>मैं Windows सेटिंग्स का "कैमरा" पेज खोलता हूँ।</What>
+				<Why>Windows सभी ऐप्स या केवल कुछ ऐप्स के लिए कैमरा ब्लॉक कर सकता है।</Why>
+				<Keeps>मैं स्वयं कुछ नहीं बदलता। क्या चालू करना है, यह आप तय करते हैं।</Keeps>
+				<Loses Nothing="true" />
+				<Duration>पेज तुरंत खुलता है। जाँच में लगभग एक मिनट लगता है।</Duration>
+				<Running>मैं पेज खोल रहा हूँ।</Running>
+				<Success>पेज खुला है। कैमरे की पहुँच चालू करें, ऐप्स और डेस्कटॉप ऐप्स के लिए भी। देखें कि कैमरे पर कवर या स्विच तो नहीं है। अगर आपको पेज नहीं दिखता, तो आपकी IT टीम ने उसे ब्लॉक किया है: सहायता और समर्थन।</Success>
+				<Failure>मैं पेज नहीं खोल सका। Windows सेटिंग्स स्वयं खोलें या सहायता टीम से संपर्क करें।</Failure>
+				<Yes>हाँ, पेज खोलें</Yes>
+			</Group>
+			<Group Id="Device_Bluetooth">
+				<What>मैं Windows सेटिंग्स का "Bluetooth" पेज खोलता हूँ।</What>
+				<Why>वहाँ आप Bluetooth चालू करते हैं और डिवाइस फिर से कनेक्ट करते हैं।</Why>
+				<Keeps>मैं स्वयं कुछ नहीं बदलता। आपके दूसरे डिवाइस कनेक्ट रहते हैं।</Keeps>
+				<Loses Nothing="true" />
+				<Duration>पेज तुरंत खुलता है। फिर से कनेक्ट करने में कुछ मिनट लगते हैं।</Duration>
+				<Running>मैं पेज खोल रहा हूँ।</Running>
+				<Success>पेज खुला है। Bluetooth चालू करें। अगर डिवाइस अब भी कनेक्ट नहीं होता, तो उसे हटाएँ और फिर से कनेक्ट करें। अगर आपको पेज नहीं दिखता, तो आपकी IT टीम ने उसे ब्लॉक किया है: सहायता और समर्थन।</Success>
+				<Failure>मैं पेज नहीं खोल सका। Windows सेटिंग्स स्वयं खोलें या सहायता टीम से संपर्क करें।</Failure>
+				<Yes>हाँ, पेज खोलें</Yes>
+			</Group>
+			<Group Id="Device_Scanner">
+				<What>मैं Windows सेटिंग्स का "प्रिंटर और स्कैनर" पेज खोलता हूँ।</What>
+				<Why>वहाँ Windows आपका स्कैनर ढूँढता है और जोड़ता है।</Why>
+				<Keeps>मैं स्वयं कुछ नहीं बदलता। आपके प्रिंटर वैसे ही रहते हैं।</Keeps>
+				<Loses Nothing="true" />
+				<Duration>पेज तुरंत खुलता है। खोज में लगभग एक मिनट लगता है।</Duration>
+				<Running>मैं पेज खोल रहा हूँ।</Running>
+				<Success>पेज खुला है। "डिवाइस जोड़ें" चुनें और तब तक प्रतीक्षा करें जब तक Windows आपका स्कैनर न ढूँढ ले। अगर आपको पेज नहीं दिखता, तो आपकी IT टीम ने उसे ब्लॉक किया है: सहायता और समर्थन।</Success>
+				<Failure>मैं पेज नहीं खोल सका। Windows सेटिंग्स स्वयं खोलें या सहायता टीम से संपर्क करें।</Failure>
+				<Yes>हाँ, पेज खोलें</Yes>
+			</Group>
+			<Group Id="Device_Monitor">
+				<What>मैं Windows सेटिंग्स का "डिस्प्ले" पेज खोलता हूँ।</What>
+				<Why>वहाँ Windows आपका मॉनिटर फिर से ढूँढता है।</Why>
+				<Keeps>मैं स्वयं कुछ नहीं बदलता। आपकी विंडो और प्रोग्राम खुले रहते हैं।</Keeps>
+				<Loses Nothing="true" />
+				<Duration>पेज तुरंत खुलता है। जाँच में लगभग एक मिनट लगता है।</Duration>
+				<Running>मैं पेज खोल रहा हूँ।</Running>
+				<Success>पेज खुला है। केबल और मॉनिटर का इनपुट जाँचें। Windows+P दबाएँ। पेज पर "एकाधिक डिस्प्ले" खोलें और "पता लगाएँ" चुनें। अगर आपको पेज नहीं दिखता, तो आपकी IT टीम ने उसे ब्लॉक किया है: सहायता और समर्थन।</Success>
+				<Failure>मैं पेज नहीं खोल सका। Windows सेटिंग्स स्वयं खोलें या सहायता टीम से संपर्क करें।</Failure>
+				<Yes>हाँ, पेज खोलें</Yes>
+			</Group>
+			<Group Id="Account_WindowsHello">
+				<What>मैं Windows सेटिंग्स के साइन-इन विकल्प खोलता हूँ।</What>
+				<Why>वहाँ आप नया PIN सेट करते हैं या फ़िंगरप्रिंट या चेहरा फिर से सेट करते हैं।</Why>
+				<Keeps>मैं कुछ नहीं देखता और कुछ नहीं हटाता। Windows आपको चरण-दर-चरण बताता है।</Keeps>
+				<Loses Nothing="true" />
+				<Duration>पेज तुरंत खुलता है। नया PIN बनाने में कुछ मिनट लगते हैं।</Duration>
+				<Running>मैं पेज खोल रहा हूँ।</Running>
+				<Success>पेज खुला है। PIN के लिए "मैं अपना PIN भूल गया" चुनें। Windows साइन इन और दूसरी पुष्टि माँगता है। यह काम करेगा या नहीं, यह आपकी कंपनी तय करती है। अगर आपको पेज नहीं दिखता, तो आपकी IT टीम ने उसे ब्लॉक किया है: सहायता और समर्थन।</Success>
+				<Failure>मैं पेज नहीं खोल सका। Windows सेटिंग्स स्वयं खोलें या सहायता टीम से संपर्क करें।</Failure>
+				<Yes>हाँ, पेज खोलें</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2307,6 +2417,62 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Keyword>फ़ाइल नहीं मिली</Keyword>
 				<Keyword>Outlook खोज में कुछ नहीं मिलता</Keyword>
 				<Keyword>खोज खराब है</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Microphone">
+				<Keyword>माइक्रोफ़ोन काम नहीं करता</Keyword>
+				<Keyword>माइक नहीं चल रहा</Keyword>
+				<Keyword>कोई मेरी आवाज़ नहीं सुनता</Keyword>
+				<Keyword>माइक्रोफ़ोन म्यूट है</Keyword>
+				<Keyword>माइक्रोफ़ोन ब्लॉक है</Keyword>
+				<Keyword>माइक्रोफ़ोन की पहुँच</Keyword>
+				<Keyword>माइक्रोफ़ोन नहीं है</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Webcam">
+				<Keyword>कैमरा काम नहीं करता</Keyword>
+				<Keyword>वेबकैम नहीं चल रहा</Keyword>
+				<Keyword>कैमरा काला दिखता है</Keyword>
+				<Keyword>कैमरे की तस्वीर नहीं</Keyword>
+				<Keyword>कैमरा ब्लॉक है</Keyword>
+				<Keyword>कैमरे की पहुँच</Keyword>
+				<Keyword>कैमरा नहीं मिला</Keyword>
+				<Keyword>ब्राउज़र में कैमरा</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Bluetooth">
+				<Keyword>Bluetooth</Keyword>
+				<Keyword>Bluetooth कनेक्ट नहीं होता</Keyword>
+				<Keyword>Bluetooth माउस</Keyword>
+				<Keyword>Bluetooth कीबोर्ड</Keyword>
+				<Keyword>डिवाइस पेयर करें</Keyword>
+				<Keyword>Bluetooth बंद है</Keyword>
+				<Keyword>Bluetooth बार-बार कट जाता है</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Scanner">
+				<Keyword>स्कैनर</Keyword>
+				<Keyword>स्कैनर नहीं मिला</Keyword>
+				<Keyword>स्कैनर गायब है</Keyword>
+				<Keyword>स्कैन नहीं हो रहा</Keyword>
+				<Keyword>स्कैन काम नहीं करता</Keyword>
+				<Keyword>स्कैनर जोड़ें</Keyword>
+				<Keyword>स्कैनर नहीं दिखता</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Monitor">
+				<Keyword>दूसरा मॉनिटर</Keyword>
+				<Keyword>मॉनिटर पहचाना नहीं गया</Keyword>
+				<Keyword>मॉनिटर काला है</Keyword>
+				<Keyword>बाहरी डिस्प्ले</Keyword>
+				<Keyword>कोई सिग्नल नहीं</Keyword>
+				<Keyword>डॉकिंग स्टेशन पर मॉनिटर</Keyword>
+				<Keyword>स्क्रीन बढ़ाएँ</Keyword>
+				<Keyword>दूसरी स्क्रीन</Keyword>
+			</Entry>
+			<Entry Id="D_Account_WindowsHello">
+				<Keyword>PIN भूल गया</Keyword>
+				<Keyword>PIN रीसेट करें</Keyword>
+				<Keyword>PIN काम नहीं करता</Keyword>
+				<Keyword>Windows Hello</Keyword>
+				<Keyword>फ़िंगरप्रिंट काम नहीं करता</Keyword>
+				<Keyword>चेहरा पहचान काम नहीं करती</Keyword>
+				<Keyword>नया PIN</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

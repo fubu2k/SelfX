@@ -7,9 +7,12 @@
     Sources\Issues_List.xml (or as a remediation in Sources\Health_Config.xml). Every signed-in user can send
     that request through the named pipe. This test keeps that whitelist safe for every release:
 
-      - every action has a unique Id, a Context of exactly User, System or Link; User and System actions have a plain
+      - every action has a unique Id, a Context of exactly User, System, Link or Settings; User and System actions have a plain
         script file name (letters, digits, _ - . only, no path, no "..", ends with .ps1) that exists in Scripts_to_run;
         Link actions have no script and name a Tool_Config.xml key Link_<Name> with a valid https address;
+        Settings actions have exactly one element Settings with a page of the fixed list of the catalogue (Get-SelfXCatalogSettingsUri)
+        and none of Script, Link, TimeoutSeconds, OtherSessions, Disruptive, Post_Action and Environment; no other action has Settings;
+        the list of the catalogue and the list of the device status stay apart (negative examples, injection);
       - no script is listed with both contexts (the service accepts a script when ANY entry says System);
       - every remediation of Health_Config.xml points to an existing plain file name, is not listed as a
         user action, and has a TimeoutSeconds between 1 and 7200 when it is set;
@@ -34,7 +37,7 @@
     Name    : Test-Catalog.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.4
+    Version : 3.1.5
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -48,6 +51,8 @@
     3.1.0    2026-12-04  fubu2k               R8b: optional element Environment (TerminalServer), Post_Action MailSessionReport, session report entries and script (negative examples)
     3.1.3    2026-12-05  fubu2k               The two entries of each send-logs action have the same name in the catalogue and in every language file (the list shows the action once)
     3.1.4    2026-12-05  fubu2k               Comment only: the name of the system action in the R8b comment is the current one
+    3.1.5    2026-12-09  fubu2k               Settings pages: Context Settings (field Settings, page of the fixed list of the catalogue; forbidden fields; negative examples
+                                              and injection), the six delivered Settings actions, both lists of pages apart, Hide on a terminal server
     3.1.0    2026-11-28  fubu2k               Classification of Office licence reset, OneDrive reset and group policy update (Show) and of No sound (Hide) checked by name;
                                               what a terminal server offers is decided by Test-SelfXShownInEnvironment (the rule of the window)
     3.1.0    2026-11-28  fubu2k               OtherSessions the same on every remediation and System action of a script (the service applies the
@@ -136,7 +141,10 @@ foreach ($action in @($catalog.SelectNodes('//Action'))) {
 	Assert-True ("$($action.Requires)".Trim() -in '', 'DomainJoined') "Action $id has no Requires or Requires=DomainJoined (found '$($action.Requires)')"
 	Assert-True (-not $seenIds.ContainsKey($id)) "Action Id is unique: $id"
 	$seenIds[$id] = $true
-	Assert-True ($context -ceq 'User' -or $context -ceq 'System' -or $context -ceq 'Link') "Action $id has Context User, System or Link (found '$context')"
+	Assert-True ($context -cin @('User', 'System', 'Link', 'Settings')) "Action $id has Context User, System, Link or Settings (found '$context')"
+	# A Settings action opens a page of the Settings app as the user (no script, no service); its rules are checked below
+	# (Get-SettingsActionProblems, after SelfXEnvironment.ps1 is loaded).
+	if ($context -ceq 'Settings') { continue }
 	if ($context -ceq 'Link') {
 		# A link action opens an https address from Tool_Config.xml in the browser of the user: no script, no service, no OtherSessions.
 		$linkKey = "$($action.Link)".Trim()
@@ -486,6 +494,108 @@ foreach ($badPage in @('', 'WindowsUpdate-Action', ' windowsupdate-action', 'win
 	Assert-True ((Get-SelfXSettingsUri $badPage) -ceq '') "Settings page '$badPage' is not on the fixed list"
 }
 
+# --- Settings actions of the catalogue --------------------------------------------------------------
+# Context Settings opens a page of the Settings app as the user. The element Settings only chooses a page of the fixed list of the
+# catalogue (Get-SelfXCatalogSettingsUri, compared exactly); the fields of scripts and links are not allowed there, and no other action
+# has Settings. The service is never asked: a Settings action has no script.
+function Get-SettingsActionProblems {
+	param([xml]$Catalog)
+	$problems = New-Object System.Collections.Generic.List[string]
+	foreach ($action in @($Catalog.SelectNodes('//Action'))) {
+		$id = $action.GetAttribute('Id')
+		$nodes = @($action.SelectNodes('Settings'))
+		if ("$($action.Context)".Trim() -cne 'Settings') {
+			if ($nodes.Count) { $problems.Add("Action $id has Settings only with Context Settings") }
+			continue
+		}
+		if ($nodes.Count -ne 1) { $problems.Add("Settings action $id has exactly one element Settings (found $($nodes.Count))"); continue }
+		if ($nodes[0].Attributes.Count -or @($nodes[0].ChildNodes | Where-Object { $_.NodeType -ne [System.Xml.XmlNodeType]::Text }).Count) {
+			$problems.Add("Settings action ${id}: Settings is plain text without attributes or elements")
+			continue
+		}
+		if (-not (Get-SelfXCatalogSettingsUri $nodes[0].InnerText)) { $problems.Add("Settings action ${id}: Settings is a page of the fixed list (found '$($nodes[0].InnerText)')") }
+		foreach ($field in 'Script', 'Link', 'TimeoutSeconds', 'OtherSessions', 'Disruptive', 'Post_Action', 'Environment') {
+			if (@($action.SelectNodes($field)).Count) { $problems.Add("Settings action $id has no $field") }
+		}
+	}
+	return $problems.ToArray()
+}
+$settingsProblems = @(Get-SettingsActionProblems $catalog)
+Assert-True ($settingsProblems.Count -eq 0) ("Settings actions: one page of the fixed list, none of the fields of scripts and links" + $(if ($settingsProblems.Count) { ": $($settingsProblems -join '; ')" } else { '' }))
+$settingsGood = '<Action Id="S"><Settings>bluetooth</Settings><Context>Settings</Context><TerminalServer>Hide</TerminalServer></Action>'
+$settingsEveryPage = (@('privacy-microphone', 'privacy-webcam', 'bluetooth', 'printers', 'display', 'signinoptions') | ForEach-Object { "<Action Id=""S_$_""><Settings>$_</Settings><Context>Settings</Context></Action>" }) -join ''
+$settingsExamples = [ordered]@{
+	'a valid example'                       = @($settingsGood, 0)
+	'every page of the list'                = @($settingsEveryPage, 0)
+	'no Settings'                           = @('<Action Id="S"><Context>Settings</Context></Action>', 1)
+	'two Settings'                          = @('<Action Id="S"><Settings>bluetooth</Settings><Settings>display</Settings><Context>Settings</Context></Action>', 1)
+	'empty'                                 = @('<Action Id="S"><Settings></Settings><Context>Settings</Context></Action>', 1)
+	'with the protocol'                     = @('<Action Id="S"><Settings>ms-settings:bluetooth</Settings><Context>Settings</Context></Action>', 1)
+	'an https address'                      = @('<Action Id="S"><Settings>https://example.com</Settings><Context>Settings</Context></Action>', 1)
+	'a parameter (?)'                       = @('<Action Id="S"><Settings>bluetooth?x=1</Settings><Context>Settings</Context></Action>', 1)
+	'a parameter (&)'                       = @('<Action Id="S"><Settings>bluetooth&amp;x</Settings><Context>Settings</Context></Action>', 1)
+	'a path (..)'                           = @('<Action Id="S"><Settings>..\bluetooth</Settings><Context>Settings</Context></Action>', 1)
+	'a space'                               = @('<Action Id="S"><Settings> bluetooth</Settings><Context>Settings</Context></Action>', 1)
+	'another case'                          = @('<Action Id="S"><Settings>Bluetooth</Settings><Context>Settings</Context></Action>', 1)
+	'a page of the device status'           = @('<Action Id="S"><Settings>windowsupdate-action</Settings><Context>Settings</Context></Action>', 1)
+	'a page that is not on the list'        = @('<Action Id="S"><Settings>about</Settings><Context>Settings</Context></Action>', 1)
+	'a very long value'                     = @("<Action Id=""S""><Settings>$('b' * 5000)</Settings><Context>Settings</Context></Action>", 1)
+	'an element inside'                     = @('<Action Id="S"><Settings><x>bluetooth</x></Settings><Context>Settings</Context></Action>', 1)
+	'an attribute'                          = @('<Action Id="S"><Settings Uri="https://example.com">bluetooth</Settings><Context>Settings</Context></Action>', 1)
+	'with a Script'                         = @('<Action Id="S"><Settings>bluetooth</Settings><Script>A.ps1</Script><Context>Settings</Context></Action>', 1)
+	'with a Link'                           = @('<Action Id="S"><Settings>bluetooth</Settings><Link>Link_X</Link><Context>Settings</Context></Action>', 1)
+	'with TimeoutSeconds'                   = @('<Action Id="S"><Settings>bluetooth</Settings><TimeoutSeconds>60</TimeoutSeconds><Context>Settings</Context></Action>', 1)
+	'with OtherSessions'                    = @('<Action Id="S"><Settings>bluetooth</Settings><OtherSessions>Block</OtherSessions><Context>Settings</Context></Action>', 1)
+	'with Disruptive'                       = @('<Action Id="S"><Settings>bluetooth</Settings><Disruptive>True</Disruptive><Context>Settings</Context></Action>', 1)
+	'with Post_Action'                      = @('<Action Id="S"><Settings>bluetooth</Settings><Post_Action>MailReport</Post_Action><Context>Settings</Context></Action>', 1)
+	'with Environment'                      = @('<Action Id="S"><Settings>bluetooth</Settings><Environment>TerminalServer</Environment><Context>Settings</Context></Action>', 1)
+	'with an empty Script'                  = @('<Action Id="S"><Settings>bluetooth</Settings><Script></Script><Context>Settings</Context></Action>', 1)
+	'all forbidden fields'                  = @('<Action Id="S"><Settings>bluetooth</Settings><Script>A.ps1</Script><Link>Link_X</Link><TimeoutSeconds>9</TimeoutSeconds><OtherSessions>Block</OtherSessions><Disruptive>True</Disruptive><Post_Action>MailReport</Post_Action><Environment>TerminalServer</Environment><Context>Settings</Context></Action>', 7)
+	'Settings on a User action'             = @('<Action Id="U"><Script>A.ps1</Script><Settings>bluetooth</Settings><Context>User</Context></Action>', 1)
+	'Settings on a System action'           = @('<Action Id="Y"><Script>A.ps1</Script><Settings>bluetooth</Settings><Context>System</Context></Action>', 1)
+	'Settings on a Link action'             = @('<Action Id="L"><Link>Link_X</Link><Settings>bluetooth</Settings><Context>Link</Context></Action>', 1)
+	'Context in lower case'                 = @('<Action Id="S"><Settings>bluetooth</Settings><Context>settings</Context></Action>', 1)
+}
+foreach ($name in $settingsExamples.Keys) {
+	$found = @(Get-SettingsActionProblems ([xml]"<Actions><Detailed_Solution>$($settingsExamples[$name][0])</Detailed_Solution></Actions>"))
+	Assert-True ($found.Count -eq $settingsExamples[$name][1]) "Settings rule: $name gives $($settingsExamples[$name][1]) problem(s) (found $($found.Count): $($found -join '; '))"
+}
+# The two lists of pages stay apart: the device status opens only windowsupdate-action, the catalogue only its six pages.
+$catalogPages = @('privacy-microphone', 'privacy-webcam', 'bluetooth', 'printers', 'display', 'signinoptions')
+Assert-True ((@($script:SelfXCatalogSettingsPages) -join ',') -ceq ($catalogPages -join ',')) "The fixed list of the catalogue has exactly the six pages (found $(@($script:SelfXCatalogSettingsPages) -join ', '))"
+Assert-True ((@($script:SelfXSettingsPages) -join ',') -ceq 'windowsupdate-action') "The list of the device status is unchanged: windowsupdate-action only (found $(@($script:SelfXSettingsPages) -join ', '))"
+foreach ($page in $catalogPages) {
+	Assert-True ((Get-SelfXCatalogSettingsUri $page) -ceq "ms-settings:$page") "Catalogue page $page gives ms-settings:$page"
+	Assert-True ((Get-SelfXSettingsUri $page) -ceq '') "Catalogue page $page is not a page of the device status"
+}
+Assert-True ((Get-SelfXCatalogSettingsUri 'windowsupdate-action') -ceq '') 'The page of the device status is not a page of the catalogue'
+# Invisible characters: the comparison is ordinal, a name with a zero width space or a soft hyphen is no page (of either list).
+foreach ($hidden in [char]0x200B, [char]0x00AD, [char]0x200D, [char]0xFEFF) {
+	Assert-True ((Get-SelfXCatalogSettingsUri "blue$($hidden)tooth") -ceq '' -and (Get-SelfXCatalogSettingsUri "bluetooth$hidden") -ceq '') "Catalogue page with the invisible character U+$(([int]$hidden).ToString('X4')) is not on the fixed list"
+	Assert-True ((Get-SelfXSettingsUri "windows$($hidden)update-action") -ceq '') "Page of the device status with the invisible character U+$(([int]$hidden).ToString('X4')) is not on the list"
+}
+foreach ($badPage in @($null, '', ' ', 'ms-settings:', 'ms-settings:bluetooth', 'https://example.com', 'https:bluetooth', 'bluetooth?', 'bluetooth?x=1', 'bluetooth&x', '&', '?',
+		'..', '..\bluetooth', '../bluetooth', 'bluetooth\..', ' bluetooth', 'bluetooth ', 'blue tooth', "bluetooth`t", "bluetooth`n", 'Bluetooth', 'BLUETOOTH', 'Privacy-Microphone',
+		'bluetooth;calc', 'bluetooth calc.exe', 'calc.exe', 'cmd /c', '%WINDIR%', 'file:///C:/Windows', '\\server\share', ('b' * 5000), ('bluetooth' * 100), "blue$([char]0x200B)tooth", "bluetoot$([char]0x0127)")) {
+	Assert-True ((Get-SelfXCatalogSettingsUri $badPage) -ceq '') "Catalogue page '$("$badPage".Substring(0, [Math]::Min(40, "$badPage".Length)))' is not on the fixed list"
+}
+# The delivered actions: the table of the plan, TerminalServer Hide (on a terminal server the window does not offer them).
+$expectedSettingsActions = [ordered]@{
+	'D_Device_Microphone' = 'privacy-microphone'; 'D_Device_Webcam' = 'privacy-webcam'; 'D_Device_Bluetooth' = 'bluetooth'
+	'D_Device_Scanner' = 'printers'; 'D_Device_Monitor' = 'display'; 'D_Account_WindowsHello' = 'signinoptions'
+}
+$deliveredSettings = @($catalog.SelectNodes("//Action[Context='Settings']"))
+Assert-True ($deliveredSettings.Count -eq $expectedSettingsActions.Count) "The catalogue has exactly $($expectedSettingsActions.Count) Settings actions (found $($deliveredSettings.Count))"
+foreach ($id in $expectedSettingsActions.Keys) {
+	$entry = $catalog.SelectSingleNode("//Action[@Id='$id']")
+	Assert-True ($null -ne $entry) "Settings action $id is in the catalogue"
+	if ($null -eq $entry) { continue }
+	Assert-True ("$($entry.Context)" -ceq 'Settings' -and "$($entry.Settings)" -ceq $expectedSettingsActions[$id]) "$id opens the page $($expectedSettingsActions[$id]) (found '$($entry.Settings)')"
+	Assert-True ("$($entry.TerminalServer)" -ceq 'Hide') "$id is classified TerminalServer Hide"
+	Assert-True (-not (Test-SelfXShownInEnvironment 'TerminalServer' "$($entry.TerminalServer)") -and (Test-SelfXShownInEnvironment 'Client' "$($entry.TerminalServer)")) "${id}: not offered on a terminal server, offered on Windows 11"
+	Assert-True ($null -ne $entry.SelectSingleNode('parent::Detailed_Solution')) "$id is a more specific solution (Detailed_Solution)"
+}
+
 # --- Scripts that can run as SYSTEM ----------------------------------------------------------------
 $systemScripts = @($contexts.Keys | Where-Object { $contexts[$_] -contains 'System' }) + @($remediationScripts | ForEach-Object { $_.ToLowerInvariant() })
 foreach ($name in ($systemScripts | Sort-Object -Unique)) {
@@ -560,7 +670,7 @@ foreach ($action in @($catalog.SelectNodes('//Action'))) {
 	$group = "$($plainNodes[0].InnerText)".Trim()
 	Assert-True ($group -cmatch '^[A-Za-z0-9_]{1,60}$') "Action ${id}: Plain is a text group Id (found '$group')"
 	Assert-True (-not $group.StartsWith('Fix_')) "Action ${id}: Plain is not a repair group (Fix_...)"
-	$scriptKey = "$($action.Script)$($action.Link)".Trim().ToLowerInvariant()
+	$scriptKey = "$($action.Script)$($action.Link)$($action.Settings)".Trim().ToLowerInvariant()
 	if (-not $groupBySript.ContainsKey($scriptKey)) { $groupBySript[$scriptKey] = $group }
 	Assert-True ($groupBySript[$scriptKey] -ceq $group) "Action ${id}: every entry of $scriptKey uses the same text group (found '$group', expected '$($groupBySript[$scriptKey])')"
 	$expectedGroups.Add($group)

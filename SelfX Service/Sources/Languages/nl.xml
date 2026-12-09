@@ -67,6 +67,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -472,6 +473,7 @@ Beschrijving van het probleem:</SessionReport_Mail_Body_Manual>
 		<Flow_Result_NotPossible>Nu niet mogelijk</Flow_Result_NotPossible>
 		<Flow_Result_NotNeeded>Niet meer nodig</Flow_Result_NotNeeded>
 		<Flow_Result_Attention>Kijk hier even naar</Flow_Result_Attention>
+		<Flow_Result_Opened>Pagina geopend</Flow_Result_Opened>
 		<Flow_RunId_Text>Meldingsnummer voor de support: {0}</Flow_RunId_Text>
 		<Flow_ExitCode_Text>Foutcode: {0}</Flow_ExitCode_Text>
 		<Flow_RunBar_Running>Bezig: {0}</Flow_RunBar_Running>
@@ -1100,6 +1102,48 @@ Wilt u doorgaan?</Alerte_MSG>
 
 Wilt u doorgaan?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_Microphone">
+				<Name>De microfoon werkt niet</Name>
+				<Explanation>Anderen horen u niet, of een app krijgt niets van uw microfoon.</Explanation>
+				<Alerte_MSG>De pagina ‘Microfoon’ van de Windows-instellingen wordt geopend. Schakel de toegang tot de microfoon in, ook voor apps en bureaublad-apps. Controleer de dempknop op uw headset of apparaat. SelfX verandert zelf niets.
+
+Wilt u doorgaan?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Webcam">
+				<Name>De camera werkt niet in apps of de browser</Name>
+				<Explanation>Een app of de browser toont geen beeld van uw camera.</Explanation>
+				<Alerte_MSG>De pagina ‘Camera’ van de Windows-instellingen wordt geopend. Schakel de toegang tot de camera in, ook voor apps en bureaublad-apps. Controleer of uw camera een klepje of een schakelaar heeft. SelfX verandert zelf niets.
+
+Wilt u doorgaan?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Bluetooth">
+				<Name>Een Bluetooth-apparaat maakt geen verbinding</Name>
+				<Explanation>Uw muis, toetsenbord of koptelefoon maakt geen verbinding via Bluetooth.</Explanation>
+				<Alerte_MSG>De pagina ‘Bluetooth’ van de Windows-instellingen wordt geopend. Schakel Bluetooth in. Maakt het apparaat nog steeds geen verbinding, verwijder het dan en verbind het opnieuw. SelfX verandert zelf niets.
+
+Wilt u doorgaan?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Scanner">
+				<Name>De scanner ontbreekt of wordt niet gevonden</Name>
+				<Explanation>Uw scanner verschijnt niet, of een programma vindt hem niet.</Explanation>
+				<Alerte_MSG>De pagina ‘Printers en scanners’ van de Windows-instellingen wordt geopend. Kies ‘Apparaat toevoegen’ en wacht tot Windows uw scanner vindt. SelfX verandert zelf niets.
+
+Wilt u doorgaan?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Monitor">
+				<Name>Een tweede monitor wordt niet herkend</Name>
+				<Explanation>Uw monitor blijft zwart, of Windows toont hem niet.</Explanation>
+				<Alerte_MSG>De pagina ‘Beeldscherm’ van de Windows-instellingen wordt geopend. Controleer de kabel en de ingang van de monitor. Druk op Windows+P. Open op de pagina ‘Meerdere beeldschermen’ en kies ‘Detecteren’. SelfX verandert zelf niets.
+
+Wilt u doorgaan?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Account_WindowsHello">
+				<Name>Pincode vergeten, vingerafdruk of gezicht werkt niet</Name>
+				<Explanation>U kunt niet aanmelden met pincode, vingerafdruk of gezicht (Windows Hello).</Explanation>
+				<Alerte_MSG>De aanmeldingsopties van de Windows-instellingen worden geopend. Kies bij de pincode ‘Ik ben mijn pincode vergeten’. Windows vraagt om aanmelding en een tweede bevestiging. Of dit werkt, bepaalt uw organisatie. SelfX verandert zelf niets.
+
+Wilt u doorgaan?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1552,6 +1596,72 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Failure>Ik kon de service niet opnieuw starten. Start uw apparaat opnieuw. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<NotNeeded>De Intune-service is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, Intune-service opnieuw starten</Yes>
+			</Group>
+			<Group Id="Device_Microphone">
+				<What>Ik open de pagina ‘Microfoon’ van de Windows-instellingen.</What>
+				<Why>Windows kan de microfoon voor alle apps of alleen voor sommige blokkeren.</Why>
+				<Keeps>Ik verander zelf niets. U bepaalt wat u inschakelt.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>De pagina opent meteen. Het controleren duurt een minuut.</Duration>
+				<Running>Ik open de pagina.</Running>
+				<Success>De pagina is open. Schakel de toegang tot de microfoon in, ook voor apps en bureaublad-apps. Controleer de dempknop op uw headset of apparaat. Ziet u de pagina niet, dan heeft uw IT-afdeling die geblokkeerd: Hulp en ondersteuning.</Success>
+				<Failure>Ik kon de pagina niet openen. Open zelf de Windows-instellingen of neem contact op met de support.</Failure>
+				<Yes>Ja, pagina openen</Yes>
+			</Group>
+			<Group Id="Device_Webcam">
+				<What>Ik open de pagina ‘Camera’ van de Windows-instellingen.</What>
+				<Why>Windows kan de camera voor alle apps of alleen voor sommige blokkeren.</Why>
+				<Keeps>Ik verander zelf niets. U bepaalt wat u inschakelt.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>De pagina opent meteen. Het controleren duurt een minuut.</Duration>
+				<Running>Ik open de pagina.</Running>
+				<Success>De pagina is open. Schakel de toegang tot de camera in, ook voor apps en bureaublad-apps. Controleer of uw camera een klepje of een schakelaar heeft. Ziet u de pagina niet, dan heeft uw IT-afdeling die geblokkeerd: Hulp en ondersteuning.</Success>
+				<Failure>Ik kon de pagina niet openen. Open zelf de Windows-instellingen of neem contact op met de support.</Failure>
+				<Yes>Ja, pagina openen</Yes>
+			</Group>
+			<Group Id="Device_Bluetooth">
+				<What>Ik open de pagina ‘Bluetooth’ van de Windows-instellingen.</What>
+				<Why>Daar schakelt u Bluetooth in en verbindt u uw apparaat opnieuw.</Why>
+				<Keeps>Ik verander zelf niets. Uw andere apparaten blijven verbonden.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>De pagina opent meteen. Opnieuw verbinden duurt een paar minuten.</Duration>
+				<Running>Ik open de pagina.</Running>
+				<Success>De pagina is open. Schakel Bluetooth in. Maakt het apparaat nog steeds geen verbinding, verwijder het dan en verbind het opnieuw. Ziet u de pagina niet, dan heeft uw IT-afdeling die geblokkeerd: Hulp en ondersteuning.</Success>
+				<Failure>Ik kon de pagina niet openen. Open zelf de Windows-instellingen of neem contact op met de support.</Failure>
+				<Yes>Ja, pagina openen</Yes>
+			</Group>
+			<Group Id="Device_Scanner">
+				<What>Ik open de pagina ‘Printers en scanners’ van de Windows-instellingen.</What>
+				<Why>Daar zoekt Windows uw scanner en voegt hem toe.</Why>
+				<Keeps>Ik verander zelf niets. Uw printers blijven zoals ze zijn.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>De pagina opent meteen. Het zoeken duurt een minuut.</Duration>
+				<Running>Ik open de pagina.</Running>
+				<Success>De pagina is open. Kies ‘Apparaat toevoegen’ en wacht tot Windows uw scanner vindt. Ziet u de pagina niet, dan heeft uw IT-afdeling die geblokkeerd: Hulp en ondersteuning.</Success>
+				<Failure>Ik kon de pagina niet openen. Open zelf de Windows-instellingen of neem contact op met de support.</Failure>
+				<Yes>Ja, pagina openen</Yes>
+			</Group>
+			<Group Id="Device_Monitor">
+				<What>Ik open de pagina ‘Beeldscherm’ van de Windows-instellingen.</What>
+				<Why>Daar zoekt Windows uw monitor opnieuw.</Why>
+				<Keeps>Ik verander zelf niets. Uw vensters en programma’s blijven open.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>De pagina opent meteen. Het controleren duurt een minuut.</Duration>
+				<Running>Ik open de pagina.</Running>
+				<Success>De pagina is open. Controleer de kabel en de ingang van de monitor. Druk op Windows+P. Open op de pagina ‘Meerdere beeldschermen’ en kies ‘Detecteren’. Ziet u de pagina niet, dan heeft uw IT-afdeling die geblokkeerd: Hulp en ondersteuning.</Success>
+				<Failure>Ik kon de pagina niet openen. Open zelf de Windows-instellingen of neem contact op met de support.</Failure>
+				<Yes>Ja, pagina openen</Yes>
+			</Group>
+			<Group Id="Account_WindowsHello">
+				<What>Ik open de aanmeldingsopties van de Windows-instellingen.</What>
+				<Why>Daar stelt u een nieuwe pincode in of richt u vingerafdruk of gezicht opnieuw in.</Why>
+				<Keeps>Ik zie en verwijder niets. Windows helpt u stap voor stap.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>De pagina opent meteen. Een nieuwe pincode duurt een paar minuten.</Duration>
+				<Running>Ik open de pagina.</Running>
+				<Success>De pagina is open. Kies bij de pincode ‘Ik ben mijn pincode vergeten’. Windows vraagt om aanmelding en een tweede bevestiging. Of dit werkt, bepaalt uw organisatie. Ziet u de pagina niet, dan heeft uw IT-afdeling die geblokkeerd: Hulp en ondersteuning.</Success>
+				<Failure>Ik kon de pagina niet openen. Open zelf de Windows-instellingen of neem contact op met de support.</Failure>
+				<Yes>Ja, pagina openen</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
@@ -2312,6 +2422,63 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Keyword>bestand niet gevonden</Keyword>
 				<Keyword>Outlook-zoeken vindt niets</Keyword>
 				<Keyword>zoeken kapot</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Microphone">
+				<Keyword>microfoon werkt niet</Keyword>
+				<Keyword>micro doet het niet</Keyword>
+				<Keyword>ze horen me niet</Keyword>
+				<Keyword>anderen horen me niet</Keyword>
+				<Keyword>microfoon gedempt</Keyword>
+				<Keyword>microfoon geblokkeerd</Keyword>
+				<Keyword>toegang tot microfoon</Keyword>
+				<Keyword>geen microfoon</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Webcam">
+				<Keyword>camera werkt niet</Keyword>
+				<Keyword>webcam doet het niet</Keyword>
+				<Keyword>webcam zwart</Keyword>
+				<Keyword>geen camerabeeld</Keyword>
+				<Keyword>camera geblokkeerd</Keyword>
+				<Keyword>toegang tot camera</Keyword>
+				<Keyword>camera niet gevonden</Keyword>
+				<Keyword>camera in browser</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Bluetooth">
+				<Keyword>Bluetooth</Keyword>
+				<Keyword>Bluetooth maakt geen verbinding</Keyword>
+				<Keyword>Bluetooth-muis</Keyword>
+				<Keyword>Bluetooth-toetsenbord</Keyword>
+				<Keyword>apparaat koppelen</Keyword>
+				<Keyword>Bluetooth uit</Keyword>
+				<Keyword>Bluetooth valt steeds weg</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Scanner">
+				<Keyword>scanner</Keyword>
+				<Keyword>scanner niet gevonden</Keyword>
+				<Keyword>scanner ontbreekt</Keyword>
+				<Keyword>kan niet scannen</Keyword>
+				<Keyword>scannen werkt niet</Keyword>
+				<Keyword>scanner toevoegen</Keyword>
+				<Keyword>scanner niet zichtbaar</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Monitor">
+				<Keyword>tweede monitor</Keyword>
+				<Keyword>monitor niet herkend</Keyword>
+				<Keyword>monitor blijft zwart</Keyword>
+				<Keyword>extern beeldscherm</Keyword>
+				<Keyword>geen signaal</Keyword>
+				<Keyword>monitor aan dockingstation</Keyword>
+				<Keyword>beeldscherm uitbreiden</Keyword>
+				<Keyword>tweede scherm</Keyword>
+			</Entry>
+			<Entry Id="D_Account_WindowsHello">
+				<Keyword>pincode vergeten</Keyword>
+				<Keyword>pincode opnieuw instellen</Keyword>
+				<Keyword>pincode werkt niet</Keyword>
+				<Keyword>Windows Hello</Keyword>
+				<Keyword>vingerafdruk werkt niet</Keyword>
+				<Keyword>gezichtsherkenning werkt niet</Keyword>
+				<Keyword>nieuwe pincode</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

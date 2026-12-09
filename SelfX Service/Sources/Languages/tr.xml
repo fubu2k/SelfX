@@ -69,6 +69,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Health_FixBlocked_Cooldown: the time is passed with the date; words that fit a date
+	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -474,6 +475,7 @@ Sorunun açıklaması:</SessionReport_Mail_Body_Manual>
 		<Flow_Result_NotPossible>Şu anda mümkün değil</Flow_Result_NotPossible>
 		<Flow_Result_NotNeeded>Artık gerekli değil</Flow_Result_NotNeeded>
 		<Flow_Result_Attention>Lütfen buna bir göz atın</Flow_Result_Attention>
+		<Flow_Result_Opened>Sayfa açıldı</Flow_Result_Opened>
 		<Flow_RunId_Text>Destek için işlem numarası: {0}</Flow_RunId_Text>
 		<Flow_ExitCode_Text>Hata kodu: {0}</Flow_ExitCode_Text>
 		<Flow_RunBar_Running>Çalışıyor: {0}</Flow_RunBar_Running>
@@ -1102,6 +1104,48 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 
 Devam etmek istiyor musunuz?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_Microphone">
+				<Name>Mikrofon çalışmıyor</Name>
+				<Explanation>Diğerleri sizi duymuyor veya bir uygulama mikrofonunuzdan ses almıyor.</Explanation>
+				<Alerte_MSG>Windows ayarlarının “Mikrofon” sayfası açılır. Mikrofon erişimini, uygulamalar ve masaüstü uygulamaları için de açın. Kulaklığınızdaki veya cihazınızdaki sessiz düğmesini kontrol edin. SelfX kendisi hiçbir şeyi değiştirmez.
+
+Devam etmek istiyor musunuz?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Webcam">
+				<Name>Kamera uygulamalarda veya tarayıcıda çalışmıyor</Name>
+				<Explanation>Bir uygulama veya tarayıcı kameranızdan görüntü göstermiyor.</Explanation>
+				<Alerte_MSG>Windows ayarlarının “Kamera” sayfası açılır. Kamera erişimini, uygulamalar ve masaüstü uygulamaları için de açın. Kameranızda bir kapak veya düğme olup olmadığını kontrol edin. SelfX kendisi hiçbir şeyi değiştirmez.
+
+Devam etmek istiyor musunuz?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Bluetooth">
+				<Name>Bir Bluetooth cihazı bağlanmıyor</Name>
+				<Explanation>Fareniz, klavyeniz veya kulaklığınız Bluetooth ile bağlanmıyor.</Explanation>
+				<Alerte_MSG>Windows ayarlarının “Bluetooth” sayfası açılır. Bluetooth’u açın. Cihaz hâlâ bağlanmıyorsa onu kaldırın ve yeniden bağlayın. SelfX kendisi hiçbir şeyi değiştirmez.
+
+Devam etmek istiyor musunuz?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Scanner">
+				<Name>Tarayıcı cihaz eksik veya bulunamıyor</Name>
+				<Explanation>Tarayıcınız görünmüyor veya bir program onu bulamıyor.</Explanation>
+				<Alerte_MSG>Windows ayarlarının “Yazıcılar ve tarayıcılar” sayfası açılır. “Cihaz ekle”yi seçin ve Windows tarayıcınızı bulana kadar bekleyin. SelfX kendisi hiçbir şeyi değiştirmez.
+
+Devam etmek istiyor musunuz?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Monitor">
+				<Name>İkinci monitör algılanmıyor</Name>
+				<Explanation>Monitörünüz siyah kalıyor veya Windows onu göstermiyor.</Explanation>
+				<Alerte_MSG>Windows ayarlarının “Ekran” sayfası açılır. Kabloyu ve monitörün girişini kontrol edin. Windows+P tuşlarına basın. Sayfada “Birden çok ekran” bölümünü açın ve “Algıla”yı seçin. SelfX kendisi hiçbir şeyi değiştirmez.
+
+Devam etmek istiyor musunuz?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Account_WindowsHello">
+				<Name>PIN unutuldu, parmak izi veya yüz çalışmıyor</Name>
+				<Explanation>PIN, parmak izi veya yüzünüzle oturum açamıyorsunuz (Windows Hello).</Explanation>
+				<Alerte_MSG>Windows ayarlarının oturum açma seçenekleri açılır. PIN için “PIN’imi unuttum”u seçin. Windows oturum açmanızı ve ikinci bir onay ister. Bunun çalışıp çalışmadığını şirketiniz belirler. SelfX kendisi hiçbir şeyi değiştirmez.
+
+Devam etmek istiyor musunuz?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1554,6 +1598,72 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 				<Failure>Hizmeti yeniden başlatamadım. Cihazınızı yeniden başlatın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<NotNeeded>Intune hizmeti bu cihazda yüklü değil.</NotNeeded>
 				<Yes>Evet, Intune hizmetini yeniden başlatın</Yes>
+			</Group>
+			<Group Id="Device_Microphone">
+				<What>Windows ayarlarının “Mikrofon” sayfasını açıyorum.</What>
+				<Why>Windows mikrofonu tüm uygulamalar veya yalnızca bazıları için engelleyebilir.</Why>
+				<Keeps>Kendim hiçbir şeyi değiştirmiyorum. Neyi açacağınıza siz karar verirsiniz.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Sayfa hemen açılır. Kontrol bir dakika sürer.</Duration>
+				<Running>Sayfayı açıyorum.</Running>
+				<Success>Sayfa açık. Mikrofon erişimini, uygulamalar ve masaüstü uygulamaları için de açın. Kulaklığınızdaki veya cihazınızdaki sessiz düğmesini kontrol edin. Sayfayı görmüyorsanız BT ekibiniz onu engellemiştir: Yardım ve destek.</Success>
+				<Failure>Sayfayı açamadım. Windows ayarlarını kendiniz açın veya destek ekibiyle iletişime geçin.</Failure>
+				<Yes>Evet, sayfayı aç</Yes>
+			</Group>
+			<Group Id="Device_Webcam">
+				<What>Windows ayarlarının “Kamera” sayfasını açıyorum.</What>
+				<Why>Windows kamerayı tüm uygulamalar veya yalnızca bazıları için engelleyebilir.</Why>
+				<Keeps>Kendim hiçbir şeyi değiştirmiyorum. Neyi açacağınıza siz karar verirsiniz.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Sayfa hemen açılır. Kontrol bir dakika sürer.</Duration>
+				<Running>Sayfayı açıyorum.</Running>
+				<Success>Sayfa açık. Kamera erişimini, uygulamalar ve masaüstü uygulamaları için de açın. Kameranızda bir kapak veya düğme olup olmadığını kontrol edin. Sayfayı görmüyorsanız BT ekibiniz onu engellemiştir: Yardım ve destek.</Success>
+				<Failure>Sayfayı açamadım. Windows ayarlarını kendiniz açın veya destek ekibiyle iletişime geçin.</Failure>
+				<Yes>Evet, sayfayı aç</Yes>
+			</Group>
+			<Group Id="Device_Bluetooth">
+				<What>Windows ayarlarının “Bluetooth” sayfasını açıyorum.</What>
+				<Why>Orada Bluetooth’u açar ve cihazınızı yeniden bağlarsınız.</Why>
+				<Keeps>Kendim hiçbir şeyi değiştirmiyorum. Diğer cihazlarınız bağlı kalır.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Sayfa hemen açılır. Yeniden bağlanmak birkaç dakika sürer.</Duration>
+				<Running>Sayfayı açıyorum.</Running>
+				<Success>Sayfa açık. Bluetooth’u açın. Cihaz hâlâ bağlanmıyorsa onu kaldırın ve yeniden bağlayın. Sayfayı görmüyorsanız BT ekibiniz onu engellemiştir: Yardım ve destek.</Success>
+				<Failure>Sayfayı açamadım. Windows ayarlarını kendiniz açın veya destek ekibiyle iletişime geçin.</Failure>
+				<Yes>Evet, sayfayı aç</Yes>
+			</Group>
+			<Group Id="Device_Scanner">
+				<What>Windows ayarlarının “Yazıcılar ve tarayıcılar” sayfasını açıyorum.</What>
+				<Why>Orada Windows tarayıcınızı arar ve ekler.</Why>
+				<Keeps>Kendim hiçbir şeyi değiştirmiyorum. Yazıcılarınız olduğu gibi kalır.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Sayfa hemen açılır. Arama bir dakika sürer.</Duration>
+				<Running>Sayfayı açıyorum.</Running>
+				<Success>Sayfa açık. “Cihaz ekle”yi seçin ve Windows tarayıcınızı bulana kadar bekleyin. Sayfayı görmüyorsanız BT ekibiniz onu engellemiştir: Yardım ve destek.</Success>
+				<Failure>Sayfayı açamadım. Windows ayarlarını kendiniz açın veya destek ekibiyle iletişime geçin.</Failure>
+				<Yes>Evet, sayfayı aç</Yes>
+			</Group>
+			<Group Id="Device_Monitor">
+				<What>Windows ayarlarının “Ekran” sayfasını açıyorum.</What>
+				<Why>Orada Windows monitörünüzü yeniden arar.</Why>
+				<Keeps>Kendim hiçbir şeyi değiştirmiyorum. Pencereleriniz ve programlarınız açık kalır.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Sayfa hemen açılır. Kontrol bir dakika sürer.</Duration>
+				<Running>Sayfayı açıyorum.</Running>
+				<Success>Sayfa açık. Kabloyu ve monitörün girişini kontrol edin. Windows+P tuşlarına basın. Sayfada “Birden çok ekran” bölümünü açın ve “Algıla”yı seçin. Sayfayı görmüyorsanız BT ekibiniz onu engellemiştir: Yardım ve destek.</Success>
+				<Failure>Sayfayı açamadım. Windows ayarlarını kendiniz açın veya destek ekibiyle iletişime geçin.</Failure>
+				<Yes>Evet, sayfayı aç</Yes>
+			</Group>
+			<Group Id="Account_WindowsHello">
+				<What>Windows ayarlarının oturum açma seçeneklerini açıyorum.</What>
+				<Why>Orada yeni bir PIN belirler veya parmak izini ya da yüzü yeniden kurarsınız.</Why>
+				<Keeps>Hiçbir şeyi görmüyor ve silmiyorum. Windows size adım adım yol gösterir.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Sayfa hemen açılır. Yeni bir PIN birkaç dakika sürer.</Duration>
+				<Running>Sayfayı açıyorum.</Running>
+				<Success>Sayfa açık. PIN için “PIN’imi unuttum”u seçin. Windows oturum açmanızı ve ikinci bir onay ister. Bunun çalışıp çalışmadığını şirketiniz belirler. Sayfayı görmüyorsanız BT ekibiniz onu engellemiştir: Yardım ve destek.</Success>
+				<Failure>Sayfayı açamadım. Windows ayarlarını kendiniz açın veya destek ekibiyle iletişime geçin.</Failure>
+				<Yes>Evet, sayfayı aç</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2303,6 +2413,62 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 				<Keyword>dosya bulunamadı</Keyword>
 				<Keyword>Outlook araması bir şey bulamıyor</Keyword>
 				<Keyword>arama bozuk</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Microphone">
+				<Keyword>mikrofon çalışmıyor</Keyword>
+				<Keyword>beni duymuyorlar</Keyword>
+				<Keyword>diğerleri beni duymuyor</Keyword>
+				<Keyword>mikrofon sessizde</Keyword>
+				<Keyword>mikrofon engellendi</Keyword>
+				<Keyword>mikrofon erişimi</Keyword>
+				<Keyword>mikrofon yok</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Webcam">
+				<Keyword>kamera çalışmıyor</Keyword>
+				<Keyword>web kamerası çalışmıyor</Keyword>
+				<Keyword>kamera siyah</Keyword>
+				<Keyword>kamera görüntüsü yok</Keyword>
+				<Keyword>kamera engellendi</Keyword>
+				<Keyword>kamera erişimi</Keyword>
+				<Keyword>kamera bulunamadı</Keyword>
+				<Keyword>tarayıcıda kamera</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Bluetooth">
+				<Keyword>Bluetooth</Keyword>
+				<Keyword>Bluetooth bağlanmıyor</Keyword>
+				<Keyword>Bluetooth fare</Keyword>
+				<Keyword>Bluetooth klavye</Keyword>
+				<Keyword>cihaz eşleştirme</Keyword>
+				<Keyword>Bluetooth kapalı</Keyword>
+				<Keyword>Bluetooth sürekli kesiliyor</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Scanner">
+				<Keyword>tarayıcı cihaz</Keyword>
+				<Keyword>tarayıcı bulunamadı</Keyword>
+				<Keyword>tarayıcı yok</Keyword>
+				<Keyword>tarama yapamıyorum</Keyword>
+				<Keyword>tarama çalışmıyor</Keyword>
+				<Keyword>tarayıcı ekle</Keyword>
+				<Keyword>scanner</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Monitor">
+				<Keyword>ikinci monitör</Keyword>
+				<Keyword>monitör algılanmıyor</Keyword>
+				<Keyword>monitör siyah</Keyword>
+				<Keyword>harici ekran</Keyword>
+				<Keyword>sinyal yok</Keyword>
+				<Keyword>yerleştirme istasyonunda monitör</Keyword>
+				<Keyword>ekranı genişlet</Keyword>
+				<Keyword>ikinci ekran</Keyword>
+			</Entry>
+			<Entry Id="D_Account_WindowsHello">
+				<Keyword>PIN unuttum</Keyword>
+				<Keyword>PIN sıfırlama</Keyword>
+				<Keyword>PIN çalışmıyor</Keyword>
+				<Keyword>Windows Hello</Keyword>
+				<Keyword>parmak izi çalışmıyor</Keyword>
+				<Keyword>yüz tanıma çalışmıyor</Keyword>
+				<Keyword>yeni PIN</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

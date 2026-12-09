@@ -66,6 +66,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -471,6 +472,7 @@
 		<Flow_Result_NotPossible>ตอนนี้ยังทำไม่ได้</Flow_Result_NotPossible>
 		<Flow_Result_NotNeeded>ไม่จำเป็นแล้ว</Flow_Result_NotNeeded>
 		<Flow_Result_Attention>โปรดตรวจดูเรื่องนี้</Flow_Result_Attention>
+		<Flow_Result_Opened>เปิดหน้าแล้ว</Flow_Result_Opened>
 		<Flow_RunId_Text>หมายเลขการทำงานสำหรับฝ่ายสนับสนุน: {0}</Flow_RunId_Text>
 		<Flow_ExitCode_Text>รหัสข้อผิดพลาด: {0}</Flow_ExitCode_Text>
 		<Flow_RunBar_Running>กำลังทำงาน: {0}</Flow_RunBar_Running>
@@ -1099,6 +1101,48 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 
 คุณต้องการดำเนินการต่อหรือไม่</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_Microphone">
+				<Name>ไมโครโฟนใช้งานไม่ได้</Name>
+				<Explanation>คนอื่นไม่ได้ยินเสียงคุณ หรือแอปไม่ได้รับเสียงจากไมโครโฟน</Explanation>
+				<Alerte_MSG>หน้า "ไมโครโฟน" ในการตั้งค่า Windows จะเปิดขึ้น เปิดการเข้าถึงไมโครโฟน รวมถึงสำหรับแอปและแอปเดสก์ท็อป ตรวจสอบปุ่มปิดเสียงบนชุดหูฟังหรืออุปกรณ์ SelfX ไม่เปลี่ยนแปลงอะไรเอง
+
+คุณต้องการดำเนินการต่อหรือไม่</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Webcam">
+				<Name>กล้องใช้งานไม่ได้ในแอปหรือเบราว์เซอร์</Name>
+				<Explanation>แอปหรือเบราว์เซอร์ไม่แสดงภาพจากกล้องของคุณ</Explanation>
+				<Alerte_MSG>หน้า "กล้อง" ในการตั้งค่า Windows จะเปิดขึ้น เปิดการเข้าถึงกล้อง รวมถึงสำหรับแอปและแอปเดสก์ท็อป ตรวจสอบว่ากล้องมีฝาปิดหรือสวิตช์หรือไม่ SelfX ไม่เปลี่ยนแปลงอะไรเอง
+
+คุณต้องการดำเนินการต่อหรือไม่</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Bluetooth">
+				<Name>อุปกรณ์ Bluetooth เชื่อมต่อไม่ได้</Name>
+				<Explanation>เมาส์ คีย์บอร์ด หรือหูฟังเชื่อมต่อผ่าน Bluetooth ไม่ได้</Explanation>
+				<Alerte_MSG>หน้า "Bluetooth" ในการตั้งค่า Windows จะเปิดขึ้น เปิด Bluetooth หากอุปกรณ์ยังเชื่อมต่อไม่ได้ ให้ลบออกแล้วเชื่อมต่อใหม่ SelfX ไม่เปลี่ยนแปลงอะไรเอง
+
+คุณต้องการดำเนินการต่อหรือไม่</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Scanner">
+				<Name>ไม่มีสแกนเนอร์หรือหาไม่เจอ</Name>
+				<Explanation>สแกนเนอร์ไม่แสดงขึ้น หรือโปรแกรมหาสแกนเนอร์ไม่เจอ</Explanation>
+				<Alerte_MSG>หน้า "เครื่องพิมพ์และสแกนเนอร์" ในการตั้งค่า Windows จะเปิดขึ้น เลือก "เพิ่มอุปกรณ์" และรอจนกว่า Windows จะพบสแกนเนอร์ SelfX ไม่เปลี่ยนแปลงอะไรเอง
+
+คุณต้องการดำเนินการต่อหรือไม่</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Monitor">
+				<Name>ไม่พบจอภาพที่สอง</Name>
+				<Explanation>จอภาพยังเป็นสีดำ หรือ Windows ไม่แสดงจอนั้น</Explanation>
+				<Alerte_MSG>หน้า "จอแสดงผล" ในการตั้งค่า Windows จะเปิดขึ้น ตรวจสอบสายและช่องสัญญาณเข้าของจอภาพ กด Windows+P ในหน้านั้นให้เปิด "จอแสดงผลหลายจอ" แล้วเลือก "ตรวจหา" SelfX ไม่เปลี่ยนแปลงอะไรเอง
+
+คุณต้องการดำเนินการต่อหรือไม่</Alerte_MSG>
+			</Action>
+			<Action Id="D_Account_WindowsHello">
+				<Name>ลืม PIN หรือลายนิ้วมือหรือใบหน้าใช้งานไม่ได้</Name>
+				<Explanation>คุณลงชื่อเข้าใช้ด้วย PIN ลายนิ้วมือ หรือใบหน้าไม่ได้ (Windows Hello)</Explanation>
+				<Alerte_MSG>ตัวเลือกการลงชื่อเข้าใช้ในการตั้งค่า Windows จะเปิดขึ้น สำหรับ PIN ให้เลือก "ฉันลืม PIN" Windows จะขอให้ลงชื่อเข้าใช้และยืนยันอีกครั้ง บริษัทของคุณเป็นผู้กำหนดว่าวิธีนี้ใช้ได้หรือไม่ SelfX ไม่เปลี่ยนแปลงอะไรเอง
+
+คุณต้องการดำเนินการต่อหรือไม่</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1551,6 +1595,72 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Failure>ฉันรีสตาร์ตบริการไม่ได้ โปรดรีสตาร์ตอุปกรณ์ หากยังไม่ได้ผล โปรดติดต่อฝ่ายสนับสนุน</Failure>
 				<NotNeeded>ไม่ได้ติดตั้งบริการ Intune บนอุปกรณ์นี้</NotNeeded>
 				<Yes>ใช่ รีสตาร์ตบริการ Intune</Yes>
+			</Group>
+			<Group Id="Device_Microphone">
+				<What>จะเปิดหน้า "ไมโครโฟน" ในการตั้งค่า Windows</What>
+				<Why>Windows สามารถบล็อกไมโครโฟนสำหรับแอปทั้งหมดหรือบางแอปได้</Why>
+				<Keeps>ไม่มีการเปลี่ยนแปลงใดๆ โดยอัตโนมัติ คุณเป็นผู้เลือกว่าจะเปิดอะไร</Keeps>
+				<Loses Nothing="true" />
+				<Duration>หน้าจะเปิดทันที การตรวจสอบใช้เวลาประมาณหนึ่งนาที</Duration>
+				<Running>กำลังเปิดหน้า</Running>
+				<Success>หน้าเปิดอยู่แล้ว เปิดการเข้าถึงไมโครโฟน รวมถึงสำหรับแอปและแอปเดสก์ท็อป ตรวจสอบปุ่มปิดเสียงบนชุดหูฟังหรืออุปกรณ์ หากไม่เห็นหน้านี้ แสดงว่าฝ่ายไอทีบล็อกไว้: ความช่วยเหลือและการสนับสนุน</Success>
+				<Failure>เปิดหน้าไม่ได้ โปรดเปิดการตั้งค่า Windows เองหรือติดต่อฝ่ายสนับสนุน</Failure>
+				<Yes>ใช่ เปิดหน้า</Yes>
+			</Group>
+			<Group Id="Device_Webcam">
+				<What>จะเปิดหน้า "กล้อง" ในการตั้งค่า Windows</What>
+				<Why>Windows สามารถบล็อกกล้องสำหรับแอปทั้งหมดหรือบางแอปได้</Why>
+				<Keeps>ไม่มีการเปลี่ยนแปลงใดๆ โดยอัตโนมัติ คุณเป็นผู้เลือกว่าจะเปิดอะไร</Keeps>
+				<Loses Nothing="true" />
+				<Duration>หน้าจะเปิดทันที การตรวจสอบใช้เวลาประมาณหนึ่งนาที</Duration>
+				<Running>กำลังเปิดหน้า</Running>
+				<Success>หน้าเปิดอยู่แล้ว เปิดการเข้าถึงกล้อง รวมถึงสำหรับแอปและแอปเดสก์ท็อป ตรวจสอบว่ากล้องมีฝาปิดหรือสวิตช์หรือไม่ หากไม่เห็นหน้านี้ แสดงว่าฝ่ายไอทีบล็อกไว้: ความช่วยเหลือและการสนับสนุน</Success>
+				<Failure>เปิดหน้าไม่ได้ โปรดเปิดการตั้งค่า Windows เองหรือติดต่อฝ่ายสนับสนุน</Failure>
+				<Yes>ใช่ เปิดหน้า</Yes>
+			</Group>
+			<Group Id="Device_Bluetooth">
+				<What>จะเปิดหน้า "Bluetooth" ในการตั้งค่า Windows</What>
+				<Why>ที่นั่นคุณเปิด Bluetooth และเชื่อมต่ออุปกรณ์ใหม่ได้</Why>
+				<Keeps>ไม่มีการเปลี่ยนแปลงใดๆ โดยอัตโนมัติ อุปกรณ์อื่นยังคงเชื่อมต่ออยู่</Keeps>
+				<Loses Nothing="true" />
+				<Duration>หน้าจะเปิดทันที การเชื่อมต่อใหม่ใช้เวลาสองสามนาที</Duration>
+				<Running>กำลังเปิดหน้า</Running>
+				<Success>หน้าเปิดอยู่แล้ว เปิด Bluetooth หากอุปกรณ์ยังเชื่อมต่อไม่ได้ ให้ลบออกแล้วเชื่อมต่อใหม่ หากไม่เห็นหน้านี้ แสดงว่าฝ่ายไอทีบล็อกไว้: ความช่วยเหลือและการสนับสนุน</Success>
+				<Failure>เปิดหน้าไม่ได้ โปรดเปิดการตั้งค่า Windows เองหรือติดต่อฝ่ายสนับสนุน</Failure>
+				<Yes>ใช่ เปิดหน้า</Yes>
+			</Group>
+			<Group Id="Device_Scanner">
+				<What>จะเปิดหน้า "เครื่องพิมพ์และสแกนเนอร์" ในการตั้งค่า Windows</What>
+				<Why>ที่นั่น Windows จะค้นหาสแกนเนอร์และเพิ่มให้</Why>
+				<Keeps>ไม่มีการเปลี่ยนแปลงใดๆ โดยอัตโนมัติ เครื่องพิมพ์ยังคงเหมือนเดิม</Keeps>
+				<Loses Nothing="true" />
+				<Duration>หน้าจะเปิดทันที การค้นหาใช้เวลาประมาณหนึ่งนาที</Duration>
+				<Running>กำลังเปิดหน้า</Running>
+				<Success>หน้าเปิดอยู่แล้ว เลือก "เพิ่มอุปกรณ์" และรอจนกว่า Windows จะพบสแกนเนอร์ หากไม่เห็นหน้านี้ แสดงว่าฝ่ายไอทีบล็อกไว้: ความช่วยเหลือและการสนับสนุน</Success>
+				<Failure>เปิดหน้าไม่ได้ โปรดเปิดการตั้งค่า Windows เองหรือติดต่อฝ่ายสนับสนุน</Failure>
+				<Yes>ใช่ เปิดหน้า</Yes>
+			</Group>
+			<Group Id="Device_Monitor">
+				<What>จะเปิดหน้า "จอแสดงผล" ในการตั้งค่า Windows</What>
+				<Why>ที่นั่น Windows จะค้นหาจอภาพอีกครั้ง</Why>
+				<Keeps>ไม่มีการเปลี่ยนแปลงใดๆ โดยอัตโนมัติ หน้าต่างและโปรแกรมยังเปิดอยู่</Keeps>
+				<Loses Nothing="true" />
+				<Duration>หน้าจะเปิดทันที การตรวจสอบใช้เวลาประมาณหนึ่งนาที</Duration>
+				<Running>กำลังเปิดหน้า</Running>
+				<Success>หน้าเปิดอยู่แล้ว ตรวจสอบสายและช่องสัญญาณเข้าของจอภาพ กด Windows+P ในหน้านั้นให้เปิด "จอแสดงผลหลายจอ" แล้วเลือก "ตรวจหา" หากไม่เห็นหน้านี้ แสดงว่าฝ่ายไอทีบล็อกไว้: ความช่วยเหลือและการสนับสนุน</Success>
+				<Failure>เปิดหน้าไม่ได้ โปรดเปิดการตั้งค่า Windows เองหรือติดต่อฝ่ายสนับสนุน</Failure>
+				<Yes>ใช่ เปิดหน้า</Yes>
+			</Group>
+			<Group Id="Account_WindowsHello">
+				<What>จะเปิดตัวเลือกการลงชื่อเข้าใช้ในการตั้งค่า Windows</What>
+				<Why>ที่นั่นคุณตั้ง PIN ใหม่หรือตั้งค่าลายนิ้วมือหรือใบหน้าใหม่ได้</Why>
+				<Keeps>ไม่มีการดูหรือลบข้อมูลใดๆ Windows จะแนะนำทีละขั้นตอน</Keeps>
+				<Loses Nothing="true" />
+				<Duration>หน้าจะเปิดทันที การตั้ง PIN ใหม่ใช้เวลาสองสามนาที</Duration>
+				<Running>กำลังเปิดหน้า</Running>
+				<Success>หน้าเปิดอยู่แล้ว สำหรับ PIN ให้เลือก "ฉันลืม PIN" Windows จะขอให้ลงชื่อเข้าใช้และยืนยันอีกครั้ง บริษัทของคุณเป็นผู้กำหนดว่าวิธีนี้ใช้ได้หรือไม่ หากไม่เห็นหน้านี้ แสดงว่าฝ่ายไอทีบล็อกไว้: ความช่วยเหลือและการสนับสนุน</Success>
+				<Failure>เปิดหน้าไม่ได้ โปรดเปิดการตั้งค่า Windows เองหรือติดต่อฝ่ายสนับสนุน</Failure>
+				<Yes>ใช่ เปิดหน้า</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2298,6 +2408,62 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Keyword>ไม่พบไฟล์</Keyword>
 				<Keyword>การค้นหาใน Outlook ไม่พบอะไร</Keyword>
 				<Keyword>การค้นหาเสีย</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Microphone">
+				<Keyword>ไมโครโฟนใช้งานไม่ได้</Keyword>
+				<Keyword>ไมค์ไม่ทำงาน</Keyword>
+				<Keyword>คนอื่นไม่ได้ยินเสียง</Keyword>
+				<Keyword>ไมโครโฟนถูกปิดเสียง</Keyword>
+				<Keyword>ไมโครโฟนถูกบล็อก</Keyword>
+				<Keyword>การเข้าถึงไมโครโฟน</Keyword>
+				<Keyword>ไม่มีไมโครโฟน</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Webcam">
+				<Keyword>กล้องใช้งานไม่ได้</Keyword>
+				<Keyword>เว็บแคมไม่ทำงาน</Keyword>
+				<Keyword>กล้องจอดำ</Keyword>
+				<Keyword>ไม่มีภาพจากกล้อง</Keyword>
+				<Keyword>กล้องถูกบล็อก</Keyword>
+				<Keyword>การเข้าถึงกล้อง</Keyword>
+				<Keyword>หากล้องไม่เจอ</Keyword>
+				<Keyword>กล้องในเบราว์เซอร์</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Bluetooth">
+				<Keyword>Bluetooth</Keyword>
+				<Keyword>Bluetooth เชื่อมต่อไม่ได้</Keyword>
+				<Keyword>เมาส์ Bluetooth</Keyword>
+				<Keyword>คีย์บอร์ด Bluetooth</Keyword>
+				<Keyword>จับคู่อุปกรณ์</Keyword>
+				<Keyword>Bluetooth ปิดอยู่</Keyword>
+				<Keyword>Bluetooth หลุดบ่อย</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Scanner">
+				<Keyword>สแกนเนอร์</Keyword>
+				<Keyword>หาสแกนเนอร์ไม่เจอ</Keyword>
+				<Keyword>ไม่มีสแกนเนอร์</Keyword>
+				<Keyword>สแกนไม่ได้</Keyword>
+				<Keyword>การสแกนไม่ทำงาน</Keyword>
+				<Keyword>เพิ่มสแกนเนอร์</Keyword>
+				<Keyword>scanner</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Monitor">
+				<Keyword>จอที่สอง</Keyword>
+				<Keyword>ไม่พบจอภาพ</Keyword>
+				<Keyword>จอภาพดำ</Keyword>
+				<Keyword>จอภายนอก</Keyword>
+				<Keyword>ไม่มีสัญญาณ</Keyword>
+				<Keyword>จอต่อด็อก</Keyword>
+				<Keyword>ขยายหน้าจอ</Keyword>
+				<Keyword>จอภาพที่สอง</Keyword>
+			</Entry>
+			<Entry Id="D_Account_WindowsHello">
+				<Keyword>ลืม PIN</Keyword>
+				<Keyword>รีเซ็ต PIN</Keyword>
+				<Keyword>PIN ใช้ไม่ได้</Keyword>
+				<Keyword>Windows Hello</Keyword>
+				<Keyword>ลายนิ้วมือใช้ไม่ได้</Keyword>
+				<Keyword>สแกนใบหน้าไม่ได้</Keyword>
+				<Keyword>PIN ใหม่</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

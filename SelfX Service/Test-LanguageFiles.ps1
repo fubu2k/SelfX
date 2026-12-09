@@ -51,7 +51,7 @@
     Name    : Test-LanguageFiles.ps1
     Package : SelfX Service
     Context : Packaging tool (run by the administrator before building the package; not installed)
-    Version : 3.1.2
+    Version : 3.1.3
     Exit code: 0 = no errors, 1 = errors found
 
     History:
@@ -64,6 +64,7 @@
     3.1.1    2026-12-03  fubu2k               B38 review: suffix -mu without hyphen, self-test of the patterns, Japanese marked as not checked
     3.1.1    2026-12-03  fubu2k               de: Mail_Cut_Text is in the Sie form (it stands in the e-mail to the support) and is left out of the form-of-address check ($Address_Exempt)
     3.1.2    2026-12-03  fubu2k               B65: missing plain-language texts (Catalog/Plain/Group) and UI texts Plain_* are errors in every language
+    3.1.3    2026-12-09  fubu2k               it: a confirmation button ("Sì, ...") with the informal imperative (apri, avvia, raccogli ...) is an error; self-test cases
 #>
 param(
 	[string]$SourcesFolder = (Join-Path $PSScriptRoot 'Sources'),
@@ -157,6 +158,8 @@ $Reboot_Daily = @{
 # Thai, Korean). "(?-i:ti)" = this word only in lower case ("TI" is the abbreviation for IT in es, it, pt). Extra = a pattern that is used as written (elision, suffix). Rule: de = Du (the source language), the others with a
 # difference between the forms = polite (vous, usted, Lei, u, Sie-like), pl = the informal form (Polish business software uses it, and
 # the files use it throughout), en, ja, th, ar, sw = no difference in the pronoun, nothing to check.
+# Italian: the confirmation buttons start with "Sì, " and an imperative; the informal one (apri, avvia ...) is the same word as the third person
+# of many verbs in other texts ("Windows aggiorna ..."), so the Extra pattern checks it only right after "Sì, ".
 # Indonesian: the possessive -mu is a suffix (perangkatmu, TI-mu), so the Extra pattern takes a whole word that ends in -mu with or without a hyphen.
 # Real words that end in "mu" are excluded by name: temu, ilmu, jamu, tamu (common words; id.xml holds none of them in a text today; add a word
 # here when the test reports a word that is no possessive). These lists can also report a text that is correct (de: "Ihre" or "Sie können" at the start
@@ -174,7 +177,7 @@ $Address_Rules = @{
 	'fr' = @{ Rule = 'polite (vous)'; Boundary = $true; Words = 'tu|toi|ton|ta|tes|te'; Extra = '(?<![\p{L}\p{M}])t[''\u2019](?=\p{L})' }
 	'hi' = @{ Rule = 'polite (आप)'; Boundary = $true; Words = 'तुम|तुम्हारा|तुम्हारे|तुम्हारी|तुम्हें|तू|तेरा|तेरे|तेरी|तुझे|तुझको' }
 	'id' = @{ Rule = 'polite (Anda, saya)'; Boundary = $true; Words = 'kamu|kau|engkau|aku'; Extra = '(?<![\p{L}\p{M}])(?!(?:temu|ilmu|jamu|tamu)(?![\p{L}\p{M}]))\p{L}+?-?mu(?![\p{L}\p{M}])' }
-	'it' = @{ Rule = 'polite (Lei)'; Boundary = $true; Words = 'tu|tuo|tua|tuoi|tue|(?-i:ti)' }
+	'it' = @{ Rule = 'polite (Lei)'; Boundary = $true; Words = 'tu|tuo|tua|tuoi|tue|(?-i:ti)'; Extra = '(?<![\p{L}\p{M}])Sì, (?:apri|raccogli|avvia|riavvia|aggiorna|svuota|sincronizza|riprova|ripristina|riporta|rimuovi|ricostruisci|pianifica|libera|elimina|cancella|attiva|esegui|chiudi|scegli|controlla|verifica|prova)(?![\p{L}\p{M}])' }
 	'ja' = @{ Rule = 'polite (です/ます), not checked'; Words = $null }
 	'ko' = @{ Rule = 'polite (-ㅂ니다, -세요; not -해요, -게요)'; Boundary = $false; Words = '(?:게요|이에요|예요|해요|돼요|아요|어요)(?![가-힣])' }
 	'nl' = @{ Rule = 'polite (u)'; Boundary = $true; Words = 'je|jij|jouw|jou|jezelf|jullie' }
@@ -235,6 +238,10 @@ $Address_SelfTest = @(
 	@{ Culture = 'de'; Expect = 'Clean'; Text = 'Öffne deine Datei.' }
 	@{ Culture = 'pl'; Expect = 'Error'; Text = 'Pan może otworzyć plik.' }
 	@{ Culture = 'pl'; Expect = 'Clean'; Text = 'Otwórz plik.' }
+	@{ Culture = 'it'; Expect = 'Error'; Text = 'Sì, apri la pagina' }
+	@{ Culture = 'it'; Expect = 'Error'; Text = 'Sì, raccogli i log' }
+	@{ Culture = 'it'; Expect = 'Clean'; Text = 'Sì, apra la pagina' }
+	@{ Culture = 'it'; Expect = 'Clean'; Text = 'Windows aggiorna il sistema.' }
 )
 $SelfTest_Failed = 0
 foreach($Case in $Address_SelfTest)

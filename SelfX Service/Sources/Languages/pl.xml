@@ -67,6 +67,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
+	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 -->
 <SelfX_Language Culture="pl" Name="Polish" NativeName="Polski" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -472,6 +473,7 @@ Opis problemu:</SessionReport_Mail_Body_Manual>
 		<Flow_Result_NotPossible>Teraz nie jest to możliwe</Flow_Result_NotPossible>
 		<Flow_Result_NotNeeded>Nie jest już potrzebne</Flow_Result_NotNeeded>
 		<Flow_Result_Attention>Proszę na to spojrzeć</Flow_Result_Attention>
+		<Flow_Result_Opened>Strona otwarta</Flow_Result_Opened>
 		<Flow_RunId_Text>Numer zgłoszenia dla pomocy technicznej: {0}</Flow_RunId_Text>
 		<Flow_ExitCode_Text>Kod błędu: {0}</Flow_ExitCode_Text>
 		<Flow_RunBar_Running>Trwa: {0}</Flow_RunBar_Running>
@@ -1100,6 +1102,48 @@ Czy chcesz kontynuować?</Alerte_MSG>
 
 Czy chcesz kontynuować?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_Microphone">
+				<Name>Mikrofon nie działa</Name>
+				<Explanation>Inni Cię nie słyszą albo aplikacja nie dostaje nic z mikrofonu.</Explanation>
+				<Alerte_MSG>Otwiera się strona „Mikrofon” w ustawieniach Windows. Włącz dostęp do mikrofonu, także dla aplikacji i aplikacji klasycznych. Sprawdź przycisk wyciszenia na zestawie słuchawkowym lub urządzeniu. SelfX sam niczego nie zmienia.
+
+Czy chcesz kontynuować?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Webcam">
+				<Name>Kamera nie działa w aplikacjach lub w przeglądarce</Name>
+				<Explanation>Aplikacja lub przeglądarka nie pokazuje obrazu z kamery.</Explanation>
+				<Alerte_MSG>Otwiera się strona „Aparat” w ustawieniach Windows. Włącz dostęp do kamery, także dla aplikacji i aplikacji klasycznych. Sprawdź, czy kamera ma zasłonkę lub przełącznik. SelfX sam niczego nie zmienia.
+
+Czy chcesz kontynuować?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Bluetooth">
+				<Name>Urządzenie Bluetooth się nie łączy</Name>
+				<Explanation>Mysz, klawiatura lub słuchawki nie łączą się przez Bluetooth.</Explanation>
+				<Alerte_MSG>Otwiera się strona „Bluetooth” w ustawieniach Windows. Włącz Bluetooth. Jeśli urządzenie nadal się nie łączy, usuń je i połącz ponownie. SelfX sam niczego nie zmienia.
+
+Czy chcesz kontynuować?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Scanner">
+				<Name>Brak skanera lub nie można go znaleźć</Name>
+				<Explanation>Skaner się nie pokazuje albo program go nie znajduje.</Explanation>
+				<Alerte_MSG>Otwiera się strona „Drukarki i skanery” w ustawieniach Windows. Wybierz „Dodaj urządzenie” i poczekaj, aż Windows znajdzie skaner. SelfX sam niczego nie zmienia.
+
+Czy chcesz kontynuować?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Device_Monitor">
+				<Name>Drugi monitor nie jest wykrywany</Name>
+				<Explanation>Monitor pozostaje czarny albo Windows go nie pokazuje.</Explanation>
+				<Alerte_MSG>Otwiera się strona „Ekran” w ustawieniach Windows. Sprawdź kabel i wejście monitora. Naciśnij Windows+P. Na stronie otwórz „Wiele wyświetlaczy” i wybierz „Wykryj”. SelfX sam niczego nie zmienia.
+
+Czy chcesz kontynuować?</Alerte_MSG>
+			</Action>
+			<Action Id="D_Account_WindowsHello">
+				<Name>Zapomniany PIN, odcisk palca lub twarz nie działa</Name>
+				<Explanation>Nie możesz się zalogować kodem PIN, odciskiem palca ani twarzą (Windows Hello).</Explanation>
+				<Alerte_MSG>Otwierają się opcje logowania w ustawieniach Windows. Przy kodzie PIN wybierz „Nie pamiętam numeru PIN”. Windows poprosi o zalogowanie i drugie potwierdzenie. Czy to działa, zależy od Twojej firmy. SelfX sam niczego nie zmienia.
+
+Czy chcesz kontynuować?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1552,6 +1596,72 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Failure>Nie udało się ponownie uruchomić usługi. Uruchom ponownie urządzenie. Jeśli to nie pomoże, skontaktuj się ze wsparciem technicznym.</Failure>
 				<NotNeeded>Usługa Intune nie jest zainstalowana na tym urządzeniu.</NotNeeded>
 				<Yes>Tak, uruchom ponownie usługę Intune</Yes>
+			</Group>
+			<Group Id="Device_Microphone">
+				<What>Otwieram stronę „Mikrofon” w ustawieniach Windows.</What>
+				<Why>Windows może zablokować mikrofon dla wszystkich aplikacji albo tylko dla niektórych.</Why>
+				<Keeps>Sam niczego nie zmieniam. Ty decydujesz, co włączyć.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Strona otwiera się od razu. Sprawdzenie trwa minutę.</Duration>
+				<Running>Otwieram stronę.</Running>
+				<Success>Strona jest otwarta. Włącz dostęp do mikrofonu, także dla aplikacji i aplikacji klasycznych. Sprawdź przycisk wyciszenia na zestawie słuchawkowym lub urządzeniu. Jeśli nie widzisz strony, Twój dział IT ją zablokował: Pomoc i wsparcie.</Success>
+				<Failure>Nie udało się otworzyć strony. Otwórz ustawienia Windows samodzielnie lub skontaktuj się ze wsparciem technicznym.</Failure>
+				<Yes>Tak, otwórz stronę</Yes>
+			</Group>
+			<Group Id="Device_Webcam">
+				<What>Otwieram stronę „Aparat” w ustawieniach Windows.</What>
+				<Why>Windows może zablokować kamerę dla wszystkich aplikacji albo tylko dla niektórych.</Why>
+				<Keeps>Sam niczego nie zmieniam. Ty decydujesz, co włączyć.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Strona otwiera się od razu. Sprawdzenie trwa minutę.</Duration>
+				<Running>Otwieram stronę.</Running>
+				<Success>Strona jest otwarta. Włącz dostęp do kamery, także dla aplikacji i aplikacji klasycznych. Sprawdź, czy kamera ma zasłonkę lub przełącznik. Jeśli nie widzisz strony, Twój dział IT ją zablokował: Pomoc i wsparcie.</Success>
+				<Failure>Nie udało się otworzyć strony. Otwórz ustawienia Windows samodzielnie lub skontaktuj się ze wsparciem technicznym.</Failure>
+				<Yes>Tak, otwórz stronę</Yes>
+			</Group>
+			<Group Id="Device_Bluetooth">
+				<What>Otwieram stronę „Bluetooth” w ustawieniach Windows.</What>
+				<Why>Tam włączasz Bluetooth i łączysz urządzenie ponownie.</Why>
+				<Keeps>Sam niczego nie zmieniam. Inne urządzenia pozostają połączone.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Strona otwiera się od razu. Ponowne połączenie trwa kilka minut.</Duration>
+				<Running>Otwieram stronę.</Running>
+				<Success>Strona jest otwarta. Włącz Bluetooth. Jeśli urządzenie nadal się nie łączy, usuń je i połącz ponownie. Jeśli nie widzisz strony, Twój dział IT ją zablokował: Pomoc i wsparcie.</Success>
+				<Failure>Nie udało się otworzyć strony. Otwórz ustawienia Windows samodzielnie lub skontaktuj się ze wsparciem technicznym.</Failure>
+				<Yes>Tak, otwórz stronę</Yes>
+			</Group>
+			<Group Id="Device_Scanner">
+				<What>Otwieram stronę „Drukarki i skanery” w ustawieniach Windows.</What>
+				<Why>Tam Windows szuka skanera i go dodaje.</Why>
+				<Keeps>Sam niczego nie zmieniam. Drukarki zostają bez zmian.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Strona otwiera się od razu. Wyszukiwanie trwa minutę.</Duration>
+				<Running>Otwieram stronę.</Running>
+				<Success>Strona jest otwarta. Wybierz „Dodaj urządzenie” i poczekaj, aż Windows znajdzie skaner. Jeśli nie widzisz strony, Twój dział IT ją zablokował: Pomoc i wsparcie.</Success>
+				<Failure>Nie udało się otworzyć strony. Otwórz ustawienia Windows samodzielnie lub skontaktuj się ze wsparciem technicznym.</Failure>
+				<Yes>Tak, otwórz stronę</Yes>
+			</Group>
+			<Group Id="Device_Monitor">
+				<What>Otwieram stronę „Ekran” w ustawieniach Windows.</What>
+				<Why>Tam Windows ponownie szuka monitora.</Why>
+				<Keeps>Sam niczego nie zmieniam. Okna i programy pozostają otwarte.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Strona otwiera się od razu. Sprawdzenie trwa minutę.</Duration>
+				<Running>Otwieram stronę.</Running>
+				<Success>Strona jest otwarta. Sprawdź kabel i wejście monitora. Naciśnij Windows+P. Na stronie otwórz „Wiele wyświetlaczy” i wybierz „Wykryj”. Jeśli nie widzisz strony, Twój dział IT ją zablokował: Pomoc i wsparcie.</Success>
+				<Failure>Nie udało się otworzyć strony. Otwórz ustawienia Windows samodzielnie lub skontaktuj się ze wsparciem technicznym.</Failure>
+				<Yes>Tak, otwórz stronę</Yes>
+			</Group>
+			<Group Id="Account_WindowsHello">
+				<What>Otwieram opcje logowania w ustawieniach Windows.</What>
+				<Why>Tam ustawiasz nowy PIN albo ponownie konfigurujesz odcisk palca lub twarz.</Why>
+				<Keeps>Niczego nie widzę i nie usuwam. Windows przeprowadzi Cię przez kroki.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Strona otwiera się od razu. Nowy PIN zajmuje kilka minut.</Duration>
+				<Running>Otwieram stronę.</Running>
+				<Success>Strona jest otwarta. Przy kodzie PIN wybierz „Nie pamiętam numeru PIN”. Windows poprosi o zalogowanie i drugie potwierdzenie. Czy to działa, zależy od Twojej firmy. Jeśli nie widzisz strony, Twój dział IT ją zablokował: Pomoc i wsparcie.</Success>
+				<Failure>Nie udało się otworzyć strony. Otwórz ustawienia Windows samodzielnie lub skontaktuj się ze wsparciem technicznym.</Failure>
+				<Yes>Tak, otwórz stronę</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
@@ -2312,6 +2422,63 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>nie znaleziono pliku</Keyword>
 				<Keyword>wyszukiwanie w Outlooku nic nie znajduje</Keyword>
 				<Keyword>wyszukiwanie jest zepsute</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Microphone">
+				<Keyword>mikrofon nie działa</Keyword>
+				<Keyword>mikro nie działa</Keyword>
+				<Keyword>nie słychać mnie</Keyword>
+				<Keyword>inni mnie nie słyszą</Keyword>
+				<Keyword>mikrofon wyciszony</Keyword>
+				<Keyword>mikrofon zablokowany</Keyword>
+				<Keyword>dostęp do mikrofonu</Keyword>
+				<Keyword>brak mikrofonu</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Webcam">
+				<Keyword>kamera nie działa</Keyword>
+				<Keyword>kamerka nie działa</Keyword>
+				<Keyword>czarny obraz z kamery</Keyword>
+				<Keyword>brak obrazu z kamery</Keyword>
+				<Keyword>kamera zablokowana</Keyword>
+				<Keyword>dostęp do kamery</Keyword>
+				<Keyword>nie znaleziono kamery</Keyword>
+				<Keyword>kamera w przeglądarce</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Bluetooth">
+				<Keyword>Bluetooth</Keyword>
+				<Keyword>Bluetooth się nie łączy</Keyword>
+				<Keyword>mysz Bluetooth</Keyword>
+				<Keyword>klawiatura Bluetooth</Keyword>
+				<Keyword>parowanie urządzenia</Keyword>
+				<Keyword>Bluetooth wyłączony</Keyword>
+				<Keyword>Bluetooth się rozłącza</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Scanner">
+				<Keyword>skaner</Keyword>
+				<Keyword>nie znaleziono skanera</Keyword>
+				<Keyword>brak skanera</Keyword>
+				<Keyword>nie mogę skanować</Keyword>
+				<Keyword>skanowanie nie działa</Keyword>
+				<Keyword>dodaj skaner</Keyword>
+				<Keyword>skaner niewidoczny</Keyword>
+			</Entry>
+			<Entry Id="D_Device_Monitor">
+				<Keyword>drugi monitor</Keyword>
+				<Keyword>monitor nie jest wykrywany</Keyword>
+				<Keyword>monitor jest czarny</Keyword>
+				<Keyword>monitor zewnętrzny</Keyword>
+				<Keyword>brak sygnału</Keyword>
+				<Keyword>monitor na stacji dokującej</Keyword>
+				<Keyword>rozszerz ekran</Keyword>
+				<Keyword>drugi ekran</Keyword>
+			</Entry>
+			<Entry Id="D_Account_WindowsHello">
+				<Keyword>zapomniany PIN</Keyword>
+				<Keyword>resetowanie PIN</Keyword>
+				<Keyword>PIN nie działa</Keyword>
+				<Keyword>Windows Hello</Keyword>
+				<Keyword>odcisk palca nie działa</Keyword>
+				<Keyword>rozpoznawanie twarzy nie działa</Keyword>
+				<Keyword>nowy PIN</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>
