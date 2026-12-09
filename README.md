@@ -43,13 +43,14 @@ More pictures are in the [user manual](docs/User-Manual.md) and in the [package 
 
 **For users**
 
-- **Guided help:** more than 60 solutions in plain language, with search. Before anything runs, SelfX says what happens, what
+- **Guided help:** more than 70 solutions in plain language, with search. Before anything runs, SelfX says what happens, what
   stays and what can be lost. Nothing runs without *Yes*.
 - **Device status:** background checks (updates, disk space, Defender, BitLocker, company apps and more) with a
   **Fix** button where a repair exists.
 - **System information:** what the support asks for, in one place, ready to copy or export.
-- **Help when it did not work:** send the device logs, open a ticket by e-mail or ask Copilot Chat. The user sees
-  every e-mail and sends it; SelfX sends nothing by itself.
+- **Help when it did not work:** send the device logs, open a ticket by e-mail, ask Copilot Chat or, if the company
+  set one up, open its support agent in Microsoft 365 Copilot. The user sees every e-mail and sends it; SelfX sends
+  nothing by itself.
 - **Status icon** next to the clock, 24 languages, light and dark appearance, keyboard and screen reader support.
 
 **For IT**
@@ -79,9 +80,10 @@ Here is what is tested on a device so far. Anything else is listed as not yet te
 - **Screen reader:** lists, the device status, the help dialog and the status icon have names. Checked with Narrator.
 - **Status is not only colour:** the status icon shows its state with colour and shape.
 - **Transparency off:** the Windows transparency setting is respected.
+- **Animation effects off:** while this Windows setting is off, the status shows a still symbol instead of a turning one.
 
-**Not yet tested on a device:** the Windows setting for animation effects, moving the window between monitors with
-different scaling, and Narrator with the expandable sections of the package wizard.
+**Not yet tested on a device:** moving the window between monitors with different scaling, and Narrator with the
+expandable sections of the package wizard.
 
 ## Quick start
 

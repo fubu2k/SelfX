@@ -44,13 +44,14 @@ Weitere Bilder stehen im [Benutzerhandbuch](docs/de/User-Manual.md) und in der A
 
 **Für Nutzer**
 
-- **Geführte Hilfe:** mehr als 60 Lösungen in einfacher Sprache, mit Suche. Bevor etwas läuft, sagt SelfX, was passiert,
+- **Geführte Hilfe:** mehr als 70 Lösungen in einfacher Sprache, mit Suche. Bevor etwas läuft, sagt SelfX, was passiert,
   was bleibt und was verloren gehen kann. Ohne *Ja* läuft nichts.
 - **Gerätestatus:** Prüfungen im Hintergrund (Updates, Speicherplatz, Defender, BitLocker, Firmen-Apps und mehr),
   mit der Schaltfläche **Beheben**, wo es eine Reparatur gibt.
 - **Systeminformationen:** alles, was der Support fragt, an einer Stelle, zum Kopieren oder Exportieren.
-- **Hilfe, wenn es nicht geklappt hat:** Geräteprotokolle senden, ein Ticket per E-Mail eröffnen oder Copilot Chat
-  fragen. Der Nutzer sieht jede E-Mail und sendet sie selbst; SelfX schickt nichts von allein.
+- **Hilfe, wenn es nicht geklappt hat:** Geräteprotokolle senden, ein Ticket per E-Mail eröffnen, Copilot Chat fragen
+  oder, wenn die Firma einen eingerichtet hat, ihren Support-Agenten in Microsoft 365 Copilot öffnen. Der Nutzer sieht
+  jede E-Mail und sendet sie selbst; SelfX schickt nichts von allein.
 - **Statussymbol** neben der Uhr, 24 Sprachen, helles und dunkles Design, Bedienung mit Tastatur und Sprachausgabe.
 
 **Für die IT**
@@ -82,9 +83,10 @@ WCAG 2.1 und 2.2, Stufe AA. Unten steht, was bisher auf einem Gerät geprüft is
 - **Bildschirmleser:** Listen, der Gerätestatus, das Hilfe-Fenster und das Statussymbol haben Namen. Geprüft mit Narrator.
 - **Status nicht nur über Farbe:** Das Statussymbol zeigt seinen Zustand mit Farbe und Form.
 - **Transparenz aus:** Die Windows-Einstellung für Transparenz wird beachtet.
+- **Animationen aus:** Ist diese Windows-Einstellung aus, zeigt der Status ein ruhendes Symbol statt eines drehenden.
 
-**Noch nicht auf einem Gerät geprüft:** die Windows-Einstellung „Animationen aus“, das Verschieben des Fensters zwischen
-Monitoren mit unterschiedlicher Skalierung und Narrator bei den aufklappbaren Bereichen des Paket-Assistenten.
+**Noch nicht auf einem Gerät geprüft:** das Verschieben des Fensters zwischen Monitoren mit unterschiedlicher Skalierung
+und Narrator bei den aufklappbaren Bereichen des Paket-Assistenten.
 
 ## Schnellstart
 

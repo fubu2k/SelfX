@@ -409,8 +409,9 @@ SelfX lässt sich mit der Tastatur und mit einem Bildschirmleser bedienen. Ziel 
 - **Bildschirmleser:** Die wichtigsten Bereiche haben Namen. Geprüft mit Narrator.
 - **Farbe:** Das Statussymbol nutzt zusätzlich seine Form. Ein Status wird also nicht nur über Farbe gezeigt.
 
-Noch nicht auf einem Gerät geprüft: die Windows-Einstellung „Animationen aus“ und das Verschieben des Fensters zwischen
-Monitoren mit unterschiedlicher Skalierung. Die vollständige Liste, was geprüft ist, steht in der [README](../../README.de.md#barrierefreiheit).
+Die Windows-Einstellung „Animationseffekte“ wird beachtet: Ist sie aus, zeigt der Status ein ruhendes Symbol statt
+eines drehenden. Noch nicht auf einem Gerät geprüft: das Verschieben des Fensters zwischen Monitoren mit unterschiedlicher
+Skalierung. Die vollständige Liste, was geprüft ist, steht in der [README](../../README.de.md#barrierefreiheit).
 
 ## Wichtige Hinweise
 

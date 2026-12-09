@@ -754,7 +754,7 @@ C:\Program Files\SelfXService\App\Native\SelfXNative.dll
   them, AppLocker or App Control still protect the content. A local administrator can change both (see
   [Architecture](Architecture.md#the-limit-local-administrator)).
 
-**5. Signing is no guarantee.** The documentation of Microsoft for this rule does not say that signed files pass. A signed package
+**4. Signing is no guarantee.** The documentation of Microsoft for this rule does not say that signed files pass. A signed package
 (trust mode Signature) can therefore still be blocked, and there is no guarantee that signing solves the block: test your signed
 package in audit mode. According to the ASR rules overview the rule honors indicators of compromise for files and certificates, so an
 *Allow* indicator for the signing certificate in Defender for Endpoint is one more option. This was not tried with SelfX.
@@ -973,7 +973,7 @@ follow at most 8 lines and 256 characters of the output of the script; when the 
 the refusals and errors of requests (at most 20 lines a minute, the rest counted in one line), the status checks of the window and the
 whole output of every action (standard output and errors, at most 20,000 characters) below `Output of run <run id> of '<script>' for
 <SID>: <n> characters.`, one indented line per output line. A user can start at most 20 actions as SYSTEM per hour (then `BUSY`,
-reason code R39), each problem of the checks before a start (R21 to R30, R32, R42) reaches `SelfXService.log` at most once per code and
+reason code R39), each problem of the checks before a start (R21 to R30, R32, R42, R43) reaches `SelfXService.log` at most once per code and
 hour, and both limits are kept over a restart in `%ProgramData%\SelfXService\Cache\AuditLimits.json`, so no user can push the start and end
 lines of actions out of `SelfXService.log` in a short time (details: [Architecture](Architecture.md#two-service-logs)). A file of the
 check that another program holds is R40, one line in `SelfXService.Requests.log`. The service starts every PowerShell 7 child with `NO_COLOR=1` and without an

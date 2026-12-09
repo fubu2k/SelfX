@@ -8,7 +8,7 @@ The version is the one line of `SelfX Service\Version.txt`. `Detection.ps1` must
 Intune does not detect the update (the packaging checks this). A release gets the tag `v<version>`; the release
 workflow checks that tag and `Version.txt` match.
 
-## 3.1.3 (unreleased)
+## 3.1.3 (2026-12-09)
 
 ### Before you update
 
