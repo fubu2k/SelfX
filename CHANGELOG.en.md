@@ -115,6 +115,10 @@ workflow checks that tag and `Version.txt` match.
 - A configuration package (`-ConfigOnly`) writes its log only into a data folder with the rights of SelfX. Otherwise it stops before it
   changes anything; install the full package first.
 - `Uninstall.ps1` also removes a version in the former folders. When a file of it is in use, it ends with 1618 (try again).
+- Fixed: after an uninstallation that ended with 1618 because a file was in use, every further uninstallation and every new installation
+  ended with 1. `Uninstall.ps1` now deletes `App\SelfXService.exe` last, so the next run recognises the folder and can finish. A folder
+  with other files is still refused. When a new installation fails on such a rest, no service is registered from it.
+  Tried on a device with Windows 11, with a file held open by a normal user. Not tried: the new attempt through Intune.
 - Tested with `Test-InstallBinaries.ps1`, `Test-Uninstall.ps1`, `Test-ExitCodes.ps1`, `Test-Detection.ps1` and `Test-TrayPin.ps1`, and on
   a device with Windows 11: the move from 3.1.2, a failed and an interrupted move, the status icon, the configuration package and the
   uninstallation. Not tried on a device: the move through Intune and Autopilot, from 3.1.0 and 3.1.1, and on a terminal server.
@@ -123,6 +127,13 @@ workflow checks that tag and `Version.txt` match.
 
 - .NET 10.0.16 instead of 10.0.15 (security update of December 2026) in `SelfXService.exe` and `SelfX.exe`. The build needs a .NET SDK
   with this version, for example 10.0.405.
+
+### Service and security
+
+- The service now checks its data folder as strictly as the scripts: when an account other than SYSTEM and the administrators may change
+  `%ProgramData%\SelfXService`, `Logs`, `Cache` or `Inventory`, it writes no log and no status there and starts no health check (event 4004).
+  Before, only a link or a foreign owner counted. The installation never sets such a right. Rights to read do not matter.
+  If you gave another account write access there, remove it before the update. Tested with `Test-ServicePipe.ps1`; not tried on a device.
 
 ## 3.1.2 (2026-12-07)
 

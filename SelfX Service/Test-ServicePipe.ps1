@@ -35,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.40
+    Version : 3.1.41
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -283,6 +283,7 @@
                                               refusals
     3.1.39   2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
     3.1.40   2026-12-08  fubu2k               F9: RUN of SelfX_Printer_ClearQueue.ps1 refused on a terminal server, with other sessions and by BlockedActions
+    3.1.41   2026-12-08  fubu2k               CheckDataFolder: write rules for Users on the data folder, Logs, Cache and Inventory, also only for entries
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -6973,6 +6974,34 @@ Assert-True ($f7Next -gt 0 -and $f7Next -lt $f7Listen.IndexOf('Interlocked.Incre
 Assert-True ($f7Listen -match 'if \(server == null\)\s*\{[^}]*server = CreateFirstPipeInstance\(security\);') 'F7: FirstPipeInstance only for the first instance, while the service holds none (F9: CreateFirstPipeInstance)'
 $f7NoDataPath = [regex]::Match($f7Listen, 'catch \(IOException ex\) when \(ex\.HResult == ErrorNoDataHResult && !stopping\)[\s\S]*?continue;').Value
 Assert-True ($f7NoDataPath.Contains('DisconnectNamedPipe(current.SafePipeHandle)') -and $f7NoDataPath.Contains('server = current;') -and $f7NoDataPath.Contains('LogRejected(') -and -not $f7NoDataPath.Contains('Sleep') -and -not $f7NoDataPath.Contains('Dispose')) 'F7: after ERROR_NO_DATA the instance is reset and waits again, without a pause and without closing it'
+
+# CheckDataFolder: the service writes only into folders that no other account may change. Rights are set with icacls on test folders only.
+$dataRoot = Join-Path ([IO.Path]::GetTempPath()) ('SelfX-DataRights-' + [guid]::NewGuid().ToString('N'))
+try {
+	foreach ($name in 'Logs', 'Cache', 'Inventory') { [void][IO.Directory]::CreateDirectory((Join-Path $dataRoot $name)) }
+	$icaclsExe = Join-Path ([Environment]::SystemDirectory) 'icacls.exe'
+	$me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+	$null = & $icaclsExe $dataRoot /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' "*$($me):(OI)(CI)F" 2>&1
+	Assert-True ($LASTEXITCODE -eq 0) 'Data folder rights: the rights of the test folder are set'
+	$dataService = New-Object SelfX.SelfXService(('SelfX.DataTest.' + [guid]::NewGuid().ToString('N')), (Join-Path $dataRoot 'Logs'))
+	$dataMethod = [SelfX.SelfXService].GetMethod('CheckDataFolder', $instanceFlags)
+	function Test-DataFolder { $arguments = [object[]]@(''); $safe = $dataMethod.Invoke($dataService, $arguments); return "$safe|$($arguments[0])" }
+	Assert-True ((Test-DataFolder) -eq 'True|') "Data folder rights: a protected folder passes ($(Test-DataFolder))"
+	foreach ($name in '', 'Logs', 'Cache', 'Inventory') {
+		$path = $(if ($name) { Join-Path $dataRoot $name } else { $dataRoot })
+		foreach ($case in @(@('(W)', 'True False'), @('(OI)(IO)(W)', 'True False'), @('(DC)', 'True False'), @('(RX)', 'False True'))) {
+			$null = & $icaclsExe $path /grant "*S-1-5-32-545:$($case[0])" 2>&1
+			$result = Test-DataFolder
+			$refused = $result.StartsWith('False|') -and $result.Contains('S-1-5-32-545')
+			Assert-True ("$refused $($result -eq 'True|')" -eq $case[1]) "Data folder rights: '$name' with $($case[0]) for Users ($result)"
+			$null = & $icaclsExe $path /remove:g '*S-1-5-32-545' 2>&1
+		}
+	}
+	Assert-True ((Test-DataFolder) -eq 'True|') 'Data folder rights: passes again after the rule was removed'
+} finally { Remove-Item -LiteralPath $dataRoot -Recurse -Force -ErrorAction SilentlyContinue }
+$logScriptText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\SelfXLog.ps1'))
+$serviceMask = [regex]::Match((Get-SelfXServiceSourceText), 'const int DataFolderChangeRights = (0x[0-9A-F]+);').Groups[1].Value
+Assert-True ($serviceMask -and $logScriptText.Contains("-band $serviceMask)")) "Data folder rights: the service and SelfXLog.ps1 use the same mask ($serviceMask)"
 
 if ($script:errors.Count -gt 0) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }

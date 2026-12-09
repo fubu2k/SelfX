@@ -332,7 +332,8 @@ Get-ChildItem '.\SelfX Service' -Filter 'Test-*.ps1' | ForEach-Object {
 default name; only plain shortcut files that point to `SelfX.exe` of the install folder), the entry under Apps
 & features, the autostart of the status icon, the status cache and the reports. Open SelfX
 windows and status icons are closed first. If another program keeps a file open, the uninstaller
-tries again for up to 90 seconds.
+tries again for up to 90 seconds. Then it ends with 1618 (try again). `App\SelfXService.exe` stays until every other file is gone, so the
+next run, or a new installation, can finish the work.
 
 - The logs are kept. With `-RemoveLogs`, the contents of `%ProgramData%\SelfXService` are deleted as well; the empty folder stays,
   and only SYSTEM and the administrators can open it.
@@ -935,7 +936,7 @@ request(s) ...`) about 15 seconds after that minute at the latest and when the s
 | 4001 | Error | The pipe name already belongs to another process. The service accepts connections on a fallback name and publishes it in `HKLM\SOFTWARE\SelfX\Service` (see [Architecture](Architecture.md#pipe-protocol)); windows and status icons that do not read it reach the service only after a restart. When no fallback name can be created either, the service accepts no connections and tries again every second. The SelfX log names both names. |
 | 4002 | Warning | A request or connection was rejected (invalid, not allowed, limit). |
 | 4003 | Warning | PowerShell 7 is not protected against changes by users, is not signed by Microsoft as expected, or `pwsh.exe` cannot be opened for the signature check (for example because another program holds it); actions as SYSTEM are not started. The text names the reason. |
-| 4004 | Error | `%ProgramData%\SelfXService` is not protected (link or foreign owner); the service writes nothing there until an administrator repairs it (reinstall SelfX). |
+| 4004 | Error | `%ProgramData%\SelfXService` is not protected (link, foreign owner, or a right for another account to change it); the service writes nothing there until an administrator repairs it: remove the right of the other account by hand; for a link or a foreign owner reinstall SelfX. |
 | 4005 | Error | Installed scripts or configurations do not match `SelfX.Code.json` and `SelfX.Config.json`; the service starts nothing. With `Service_FileCheck` = `Audit` only a warning. Also written with its own text (*The SelfX installation folder or a file in it can be changed by normal users, its private copy for SYSTEM can be opened by them, or its rights cannot be read ...*) when an identity other than SYSTEM, Administrators and TrustedInstaller may change the install folder, `App`, `Config` or an entry below them, may open anything in the private copy `System`, or when the rights cannot be read: then always an error, also with `Audit` and in both trust modes. The SelfX log names the folder or file and the SID. |
 | 4006 | Error | The trust anchor `HKLM\SOFTWARE\SelfX\Trust` is missing, invalid or can be changed by an identity other than SYSTEM and Administrators; the service starts nothing. Install SelfX again. |
 | 4007 | Error | Trust mode signature: an installed script or library has no valid signature of an allowed signer, or a signed catalog (`SelfX.Code.cat`, `SelfX.Config.cat`) is missing or does not match; the service starts nothing, also with `Service_FileCheck` = `Audit`. The SelfX log names the file and the reason. |

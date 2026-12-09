@@ -255,7 +255,15 @@ namespace SelfX
         }
 
         /// <summary>
-        /// Check ProgramData\SelfXService: no link, and an owner that only administrators can set. The installer prepares
+        /// The rights to change a folder of the data folder (or, through a rule for its entries, a file in it): WriteData, AppendData,
+        /// WriteExtendedAttributes, DeleteSubdirectoriesAndFiles, WriteAttributes, Delete, ChangePermissions, TakeOwnership and the generic
+        /// rights. The same mask as in Sources\SelfXLog.ps1 (Test-SelfXLogMachineFolder); Test-ServicePipe.ps1 compares both.
+        /// </summary>
+        const int DataFolderChangeRights = 0x520D0156;
+
+        /// <summary>
+        /// Check ProgramData\SelfXService: no link, an owner that only administrators can set, and no right for any other account to
+        /// change the folder or its entries (every allow rule counts). The installer prepares
         /// the folder; this check is the second line of defense when a user changed it later or created it before an update.
         /// </summary>
         bool CheckDataFolder(out string reason)
@@ -275,11 +283,20 @@ namespace SelfX
                         reason = "'" + path + "' is a link";
                         return false;
                     }
-                    SecurityIdentifier owner = (SecurityIdentifier)directory.GetAccessControl().GetOwner(typeof(SecurityIdentifier));
+                    DirectorySecurity security = directory.GetAccessControl();
+                    SecurityIdentifier owner = (SecurityIdentifier)security.GetOwner(typeof(SecurityIdentifier));
                     string ownerSid = owner == null ? "" : owner.Value;
                     if (ownerSid != current && Array.IndexOf(TrustedOwnerSids, ownerSid) < 0)
                     {
                         reason = "'" + path + "' is owned by an account that is not trusted";
+                        return false;
+                    }
+                    foreach (FileSystemAccessRule rule in security.GetAccessRules(true, true, typeof(SecurityIdentifier)))
+                    {
+                        if (rule.AccessControlType != AccessControlType.Allow || ((int)rule.FileSystemRights & DataFolderChangeRights) == 0) continue;
+                        string writer = rule.IdentityReference.Value;
+                        if (writer == current || Array.IndexOf(TrustedOwnerSids, writer) >= 0) continue;
+                        reason = "'" + path + "' can be changed by an account that is not trusted (" + writer + ")";
                         return false;
                     }
                 }
@@ -302,7 +319,7 @@ namespace SelfX
             if (!safe && was)
             {
                 // Nothing is written to the folder while it is not safe, so this goes to the Windows event log only.
-                SecurityEvent(EventDataFolderUnsafe, EventLogEntryType.Error, "The SelfX data folder is not protected: " + reason + ". The service writes no log, cache or report there until an administrator repairs it (reinstall SelfX).");
+                SecurityEvent(EventDataFolderUnsafe, EventLogEntryType.Error, "The SelfX data folder is not protected: " + reason + ". The service writes no log, cache or report there until an administrator repairs it: remove the right of the other account; for a link or a foreign owner reinstall SelfX.");
             }
             else if (safe && !was)
             {
