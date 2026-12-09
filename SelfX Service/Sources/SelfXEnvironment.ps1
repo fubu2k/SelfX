@@ -41,7 +41,8 @@
                                               view allows it and Show_Status_Page is True) and Get-SelfXStatusOpenPage (page of a click on the icon)
     3.1.6    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
     3.1.7    2026-12-09  fubu2k               Settings pages: second fixed list of pages for catalogue actions with Context Settings (Get-SelfXCatalogSettingsUri);
-                                              the list of the device status stays windowsupdate-action only
+                                              the list of the device status stays windowsupdate-action only; both lists compare ordinal
+                                              (Test-SelfXSettingsPageListed): -cin ignored invisible characters such as a zero width space
 #>
 
 function ConvertTo-SelfXEnvironmentMode {
@@ -178,10 +179,19 @@ function Get-SelfXStatusOpenPage {
 # configuration only chooses one of them, it can never name another address, protocol or program.
 $script:SelfXSettingsPages = @('windowsupdate-action')
 
+function Test-SelfXSettingsPageListed {
+	# True when the page is exactly (ordinal: same characters, same case) one of the list. -cin would compare with the rules of a culture,
+	# which ignore invisible characters such as a zero width space; such a name must never count as a page of the list.
+	param([AllowNull()][AllowEmptyString()][string]$Page, [string[]]$List)
+	foreach ($entry in $List) { if ([string]::Equals("$Page", $entry, [StringComparison]::Ordinal)) { return $true } }
+	return $false
+}
+
 function Get-SelfXSettingsUri {
-	# Page of the fixed list -> 'ms-settings:<page>'; any other value (also another case, spaces or a full address) -> ''.
+	# Page of the fixed list -> 'ms-settings:<page>'; any other value (also another case, spaces, invisible characters or a full
+	# address) -> ''.
 	param([AllowNull()][AllowEmptyString()][string]$Page)
-	if ("$Page" -cin $script:SelfXSettingsPages) { return "ms-settings:$Page" }
+	if (Test-SelfXSettingsPageListed -Page $Page -List $script:SelfXSettingsPages) { return "ms-settings:$Page" }
 	return ''
 }
 
@@ -191,10 +201,10 @@ function Get-SelfXSettingsUri {
 $script:SelfXCatalogSettingsPages = @('privacy-microphone', 'privacy-webcam', 'bluetooth', 'printers', 'display', 'signinoptions')
 
 function Get-SelfXCatalogSettingsUri {
-	# Page of the fixed list of the catalogue -> 'ms-settings:<page>'; any other value (another case, spaces, a full address, a
-	# parameter, a page of the device status) -> ''.
+	# Page of the fixed list of the catalogue -> 'ms-settings:<page>'; any other value (another case, spaces, invisible characters, a
+	# full address, a parameter, a page of the device status) -> ''.
 	param([AllowNull()][AllowEmptyString()][string]$Page)
-	if ("$Page" -cin $script:SelfXCatalogSettingsPages) { return "ms-settings:$Page" }
+	if (Test-SelfXSettingsPageListed -Page $Page -List $script:SelfXCatalogSettingsPages) { return "ms-settings:$Page" }
 	return ''
 }
 

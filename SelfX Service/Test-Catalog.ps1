@@ -523,9 +523,10 @@ function Get-SettingsActionProblems {
 $settingsProblems = @(Get-SettingsActionProblems $catalog)
 Assert-True ($settingsProblems.Count -eq 0) ("Settings actions: one page of the fixed list, none of the fields of scripts and links" + $(if ($settingsProblems.Count) { ": $($settingsProblems -join '; ')" } else { '' }))
 $settingsGood = '<Action Id="S"><Settings>bluetooth</Settings><Context>Settings</Context><TerminalServer>Hide</TerminalServer></Action>'
+$settingsEveryPage = (@('privacy-microphone', 'privacy-webcam', 'bluetooth', 'printers', 'display', 'signinoptions') | ForEach-Object { "<Action Id=""S_$_""><Settings>$_</Settings><Context>Settings</Context></Action>" }) -join ''
 $settingsExamples = [ordered]@{
 	'a valid example'                       = @($settingsGood, 0)
-	'every page of the list'                = @((@('privacy-microphone', 'privacy-webcam', 'bluetooth', 'printers', 'display', 'signinoptions') | ForEach-Object { "<Action Id=""S_$_""><Settings>$_</Settings><Context>Settings</Context></Action>" }) -join '', 0)
+	'every page of the list'                = @($settingsEveryPage, 0)
 	'no Settings'                           = @('<Action Id="S"><Context>Settings</Context></Action>', 1)
 	'two Settings'                          = @('<Action Id="S"><Settings>bluetooth</Settings><Settings>display</Settings><Context>Settings</Context></Action>', 1)
 	'empty'                                 = @('<Action Id="S"><Settings></Settings><Context>Settings</Context></Action>', 1)
@@ -568,6 +569,11 @@ foreach ($page in $catalogPages) {
 	Assert-True ((Get-SelfXSettingsUri $page) -ceq '') "Catalogue page $page is not a page of the device status"
 }
 Assert-True ((Get-SelfXCatalogSettingsUri 'windowsupdate-action') -ceq '') 'The page of the device status is not a page of the catalogue'
+# Invisible characters: the comparison is ordinal, a name with a zero width space or a soft hyphen is no page (of either list).
+foreach ($hidden in [char]0x200B, [char]0x00AD, [char]0x200D, [char]0xFEFF) {
+	Assert-True ((Get-SelfXCatalogSettingsUri "blue$($hidden)tooth") -ceq '' -and (Get-SelfXCatalogSettingsUri "bluetooth$hidden") -ceq '') "Catalogue page with the invisible character U+$(([int]$hidden).ToString('X4')) is not on the fixed list"
+	Assert-True ((Get-SelfXSettingsUri "windows$($hidden)update-action") -ceq '') "Page of the device status with the invisible character U+$(([int]$hidden).ToString('X4')) is not on the list"
+}
 foreach ($badPage in @($null, '', ' ', 'ms-settings:', 'ms-settings:bluetooth', 'https://example.com', 'https:bluetooth', 'bluetooth?', 'bluetooth?x=1', 'bluetooth&x', '&', '?',
 		'..', '..\bluetooth', '../bluetooth', 'bluetooth\..', ' bluetooth', 'bluetooth ', 'blue tooth', "bluetooth`t", "bluetooth`n", 'Bluetooth', 'BLUETOOTH', 'Privacy-Microphone',
 		'bluetooth;calc', 'bluetooth calc.exe', 'calc.exe', 'cmd /c', '%WINDIR%', 'file:///C:/Windows', '\\server\share', ('b' * 5000), ('bluetooth' * 100), "blue$([char]0x200B)tooth", "bluetoot$([char]0x0127)")) {

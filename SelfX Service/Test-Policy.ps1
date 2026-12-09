@@ -297,7 +297,8 @@ $removed5 = Remove-SelfXPolicyBlockedActions -Policy (New-TestPolicy -Blocked @(
 Assert-True ($removed5 -eq 2 -and $null -eq $catalog5.SelectSingleNode("//Action[@Id='D_Device_Bluetooth']") -and $null -eq $catalog5.SelectSingleNode("//Action[@Id='D_Account_WindowsHello']")) "blocked: a Settings action is removed by its Id, also in another case ($removed5 removed)"
 Assert-True (@($catalog5.SelectNodes('//Action')).Count -eq ($count5 - 2) -and @($settingsIds | Where-Object { $null -ne $catalog5.SelectSingleNode("//Action[@Id='$_']") }).Count -eq 4) 'blocked: the other Settings actions and all other actions stay'
 $catalog6 = Read-TestXml (Join-Path $sources 'Issues_List.xml')
-Assert-True (@(Get-SelfXPolicyBlockedScripts -Policy (New-TestPolicy -Blocked $settingsIds) -Catalog $catalog6).Count -eq 0) 'blocked: a Settings action blocks no script (it has none)'
+$settingsScripts = Get-SelfXPolicyBlockedScripts -Policy (New-TestPolicy -Blocked $settingsIds) -Catalog $catalog6
+Assert-True ($settingsScripts.Count -eq 0) "blocked: a Settings action blocks no script (it has none; found $($settingsScripts.Count))"
 Assert-True (@(Get-SelfXPolicyUnknownIds -Policy (New-TestPolicy -Blocked $settingsIds) -Catalog $catalog6).Count -eq 0) 'blocked: the Ids of the Settings actions are known'
 $removedAll = Remove-SelfXPolicyBlockedActions -Policy (New-TestPolicy -Blocked $settingsIds) -Catalog $catalog6
 Assert-True ($removedAll -eq 6 -and @($catalog6.SelectNodes("//Action[Context='Settings']")).Count -eq 0) "blocked: all six Settings actions can be blocked ($removedAll removed)"
