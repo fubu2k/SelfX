@@ -248,7 +248,7 @@ try {
             @('de', 'Mikrofon gesperrt', 'D_Device_Microphone'), @('de', 'Webcam geht nicht', 'D_Device_Webcam'), @('de', 'Bluetooth', 'D_Device_Bluetooth'), @('de', 'Scanner fehlt', 'D_Device_Scanner'),
             @('de', 'zweiter Monitor', 'D_Device_Monitor'), @('de', 'PIN vergessen', 'D_Account_WindowsHello'), @('de', 'Fingerabdruck', 'D_Account_WindowsHello'),
             @('en', 'teams camera', 'D_Teams_Camera'), @('en', 'headset no sound', 'D_Device_NoSound'), @('en', 'microphone blocked', 'D_Device_Microphone'), @('en', 'webcam black', 'D_Device_Webcam'),
-            @('en', 'bluetooth mouse', 'D_Device_Bluetooth'), @('en', 'scanner not found', 'D_Device_Scanner'), @('en', 'second monitor', 'D_Device_Monitor'), @('en', 'forgot PIN', 'D_Account_WindowsHello'))) {
+            @('en', 'bluetooth mouse', 'D_Device_Bluetooth'), @('en', 'scanner not found', 'D_Device_Scanner'), @('en', 'monitor not detected', 'D_Device_Monitor'), @('en', 'forgot PIN', 'D_Account_WindowsHello'))) {
         [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language $case[0])
         $lang = Get-TestActions 'Client'
         $shown = @((Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search $case[1] -Expanded $false).Shown | ForEach-Object Id)
