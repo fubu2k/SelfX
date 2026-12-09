@@ -392,7 +392,11 @@ Get-ChildItem '.\SelfX Service' -Filter 'Test-*.ps1' | ForEach-Object {
 ## Update auf eine neue Version
 
 **Von 3.1.2 oder älter:** Verteile zuerst die .NET 10 Runtime ([3.3](#33-net-10-runtime-als-eigene-win32-app)), dann SelfX. Ohne sie läuft die
-alte Version weiter, und das Update wartet.
+alte Version weiter, und das Update wartet. Stelle vor dem Rollout jede Regel, die `%ProgramFiles%\SelfX` oder `%ProgramData%\SelfX` nennt,
+auf `SelfXService` um (ASR-Ausnahmen, Pfadregeln in AppLocker und App Control, die veröffentlichte Anwendung auf Terminalservern, die
+Datensammlungsregel des Inventars, das Erkennungsskript für Intune Remediations); eine Regel mit dem alten Pfad kann SelfX nach dem Update
+blockieren. Angeheftete Verknüpfungen in der Taskleiste müssen Nutzer neu anheften. Zurück auf eine ältere Version geht nur nach einer
+Deinstallation mit dem neuen `Uninstall.ps1`.
 
 1. Verteile immer das **ganze Paket**. Oberfläche und Dienst müssen zusammenpassen.
 2. Die neue Version kommt mit dem Release. Du änderst `Version.txt` und `$ExpectedVersion` nicht selbst.
