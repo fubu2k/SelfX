@@ -248,9 +248,10 @@ Assert ($notes -match '(?m)^- Added$' -and $notes -match '(?m)^- Fixed$' -and $n
 Assert ($notes.Contains('https://github.com/owner/SelfX/blob/v3.1.0/CHANGELOG.en.md') -and $notes.Contains('https://github.com/owner/SelfX/blob/v3.1.0/CHANGELOG.md')) 'the notes link both changelogs at the tag'
 Assert ($notes -notmatch '(?m)^## Before you update$') 'a section without "Before you update" gives no such block'
 $beforeLog = Join-Path $work 'CHANGELOG-before.md'
-[IO.File]::WriteAllText($beforeLog, "## 3.2.0 (unreleased)`n`n### Before you update`n`n1. Step one`n   ``````text`n### not a heading`n   ```````n`n### Window`n`n- long item`n`n### Window`n`n- second item`n`n## 3.1.0`n`n- old item`n", $utf8)
+[IO.File]::WriteAllText($beforeLog, "## 3.2.0 (unreleased)`n`n### Before you update`n`n1. Step one, see [Installation](docs/Installation.md#33-x), [site](https://example.com/a) and [here](#top)`n   ``````text`n### not a heading`n   ```````n`n### Window`n`n- long item`n`n### Window`n`n- second item`n`n## 3.1.0`n`n- old item`n", $utf8)
 $beforeNotes = New-SelfXReleaseNotes -ChangelogPath $beforeLog -Version '3.2.0' -Repository 'owner/SelfX' -Attested $false
 Assert ($beforeNotes -match '(?m)^## Before you update$' -and $beforeNotes.Contains('1. Step one') -and $beforeNotes.Contains('### not a heading')) 'the steps "Before you update" are in the notes, a code fence inside them kept'
+Assert ($beforeNotes.Contains('[Installation](https://github.com/owner/SelfX/blob/v3.2.0/docs/Installation.md#33-x)') -and $beforeNotes.Contains('[site](https://example.com/a)') -and $beforeNotes.Contains('[here](#top)')) 'a relative link of the changelog points to the file at the tag, other links stay'
 Assert ($beforeNotes.IndexOf('## Downloads') -lt $beforeNotes.IndexOf('## Before you update') -and $beforeNotes.IndexOf('## Before you update') -lt $beforeNotes.IndexOf('## What changed')) 'order: downloads, before you update, what changed'
 Assert ([regex]::Matches($beforeNotes, '(?m)^- Window$').Count -eq 1 -and $beforeNotes -notmatch 'long item|second item|old item') 'a topic is named once, its items and other versions are not in the notes'
 $plainNotes = New-SelfXReleaseNotes -ChangelogPath $changelogPath -Version '3.0.2' -Repository 'owner/SelfX' -Attested $false

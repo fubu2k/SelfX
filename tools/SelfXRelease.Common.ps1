@@ -240,7 +240,9 @@ The release workflow published this release only after all tests of the CI had p
     $parts.Add($downloads)
     if ($digest.Before.Length -gt 0) {
         $heading = $(if ($digest.Topics.Count -gt 0) { '## Before you update' } else { '## Changes' })
-        $parts.Add("$heading`n`n$($digest.Before)")
+        # Relative links of the changelog point to files of the repository; on the release page they need the full address at the tag.
+        $before = [regex]::Replace($digest.Before, '\]\((?![A-Za-z][A-Za-z0-9+.-]*:|#)([^)\s]+)\)', { param($m) '](https://github.com/' + $Repository + '/blob/v' + $Version + '/' + $m.Groups[1].Value + ')' })
+        $parts.Add("$heading`n`n$before")
     }
     $changed = "## What changed`n`n"
     if ($digest.Topics.Count -gt 0) { $changed += (($digest.Topics | ForEach-Object { "- $_" }) -join "`n") + "`n`n" }
