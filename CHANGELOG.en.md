@@ -51,6 +51,8 @@ workflow checks that tag and `Version.txt` match.
   path with the file server behind it on and off, the new stage with Narrator and at 200 % text size, a terminal server, a drive of SSHFS-Win. Also not tried:
   whether Windows itself uses the network when SelfX reads the list and the paths of the drives (connected, not connected, WebDAV with
   the service WebClient); a network capture is part of the manual tests.
+- The placeholder of the search (with *Ctrl+F*) and the name of the button that clears the search were shown in English in 22 languages.
+  They now come from the language file. Tested with `Test-LanguageFiles.ps1` and `Test-UI.ps1`.
 
 ### Print queue
 
