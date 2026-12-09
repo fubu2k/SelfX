@@ -38,8 +38,8 @@ jobs:
           SELFX_TEST_TRACE: '1'
         run: |
           $failed = New-Object System.Collections.Generic.List[string]
-          $tests = @(Get-ChildItem -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'SelfX Service') -Filter 'Test-*.ps1' | Where-Object { $_.Name -in 'Test-Compat51.ps1', 'Test-Detection.ps1', 'Test-ExitCodes.ps1', 'Test-FileManifest.ps1', 'Test-InstallBinaries.ps1', 'Test-InstallConfigOnly.ps1', 'Test-ProductName.ps1', 'Test-Uninstall.ps1' }) + @(Get-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXPackageWizard.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXNuGetConfig.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXAppLockerRules.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXAsrEvents.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXRelease.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXWizardGui.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXHealthDetection.ps1')) | Sort-Object Name
-          if (@($tests).Count -ne 15) { throw 'The fifteen Windows PowerShell 5.1 tests were not found.' }
+          $tests = @(Get-ChildItem -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'SelfX Service') -Filter 'Test-*.ps1' | Where-Object { $_.Name -in 'Test-Compat51.ps1', 'Test-Detection.ps1', 'Test-DotNetRuntime.ps1', 'Test-ExitCodes.ps1', 'Test-FileManifest.ps1', 'Test-InstallBinaries.ps1', 'Test-InstallConfigOnly.ps1', 'Test-ProductName.ps1', 'Test-Uninstall.ps1' }) + @(Get-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXPackageWizard.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXNuGetConfig.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXAppLockerRules.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXAsrEvents.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXRelease.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXWizardGui.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXHealthDetection.ps1')) | Sort-Object Name
+          if (@($tests).Count -ne 16) { throw 'The sixteen Windows PowerShell 5.1 tests were not found.' }
           foreach ($test in $tests) {
             Write-Output "::group::$($test.Name)"
             # Each test in its own process, so mocks and globals of one test cannot affect the next.
@@ -111,7 +111,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Analyze SelfX Service and tools
+      - name: Analyze SelfX Service, tools and the scripts of the workflows
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -131,7 +131,7 @@ jobs:
           Write-Output "PSScriptAnalyzer 1.23.0: $($signed.Count) files with a valid Microsoft signature."
           Import-Module (Join-Path $moduleFolder 'PSScriptAnalyzer.psd1')
           $settings = Join-Path $env:GITHUB_WORKSPACE '.github\PSScriptAnalyzerSettings.psd1'
-          $results = @('SelfX Service', 'tools') | ForEach-Object {
+          $results = @('SelfX Service', 'tools', '.github\scripts') | ForEach-Object {
             Invoke-ScriptAnalyzer -Path (Join-Path $env:GITHUB_WORKSPACE $_) -Recurse -Settings $settings
           }
           $results | Format-Table RuleName, Severity, ScriptName, Line, Message -AutoSize -Wrap | Out-String -Width 220
@@ -194,7 +194,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The build needs exactly this SDK: it brings the .NET runtime and the version of Microsoft.NET.ILLink.Tasks that packages.lock.json names
+      # The build needs exactly this SDK: it brings the native starter of the programs and the version of Microsoft.NET.ILLink.Tasks that packages.lock.json names
       # (another one stops with NU1004). Its own folder hides the SDKs of the runner, so an update of the runner changes nothing. Change the version in all places
       # together with the .NET packages (the test of the release build compares them).
       - name: Install the .NET SDK of this build
@@ -273,11 +273,11 @@ jobs:
             exit 1
           fi
 
-  # .NET 10 build of the service, the starter and the session starter (phase 1 of the move to .NET 10 / PowerShell 7).
+  # .NET 10 build of the service, the starter and the session starter. The programs bring no .NET runtime: they use the one of the device.
   # Builds with tools\Build-SelfXBinaries.ps1 twice and compares the SHA256 (the build must be reproducible), checks the result the way
   # Install.ps1 does, loads the session starter in Windows PowerShell 5.1 and starts the service once in console mode.
   dotnet-build:
-    name: Build with .NET 10 (self-contained)
+    name: Build with .NET 10
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -285,7 +285,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The build needs exactly this SDK: it brings the .NET runtime and the version of Microsoft.NET.ILLink.Tasks that packages.lock.json names
+      # The build needs exactly this SDK: it brings the native starter of the programs and the version of Microsoft.NET.ILLink.Tasks that packages.lock.json names
       # (another one stops with NU1004). Its own folder hides the SDKs of the runner, so an update of the runner changes nothing. Change the version in all places
       # together with the .NET packages (the test of the release build compares them).
       - name: Install the .NET SDK of this build
@@ -298,6 +298,11 @@ jobs:
       - name: Show the .NET SDKs of this build
         shell: pwsh
         run: dotnet --list-sdks
+
+      # The built programs run below: they need the runtime of the device (Program Files\dotnet), not the SDK folder of the build.
+      - name: Install the .NET runtime that the programs need
+        shell: pwsh
+        run: '& (Join-Path $env:GITHUB_WORKSPACE ''.github\scripts\Install-DotNetRuntime.ps1'')'
 
       - name: Build with tools\Build-SelfXBinaries.ps1 (twice) and compare
         shell: powershell
@@ -337,6 +342,9 @@ jobs:
           $libs = @($bom.components | Where-Object type -eq 'library')
           if ($files.Count -lt 3) { throw "Too few program entries: $($files.Count)" }
           if (-not ($libs | Where-Object { $_.name -eq 'System.ServiceProcess.ServiceController' })) { throw 'ServiceController package is missing.' }
+          if ($libs | Where-Object { $_.name -like 'Microsoft.NETCore.App.Runtime*' }) { throw 'The .NET runtime is listed as a delivered part.' }
+          if (@($libs | Where-Object { $_.name -eq 'Microsoft.NETCore.App.Host.win-x64' }).Count -ne 1) { throw 'The native starter is missing.' }
+          if ((Get-Content -LiteralPath $out -Raw) -notmatch 'selfx:prerequisite') { throw 'The .NET runtime is not named as a prerequisite.' }
           foreach ($file in $files) { if ($file.hashes[0].content -notmatch '^[0-9a-f]{64}$') { throw "Bad hash for $($file.name)" } }
           foreach ($lib in $libs) { if ($lib.hashes -and $lib.hashes[0].content -notmatch '^[0-9a-f]{128}$') { throw "Bad hash for $($lib.name)" } }
           "SBOM: $($files.Count) programs, $($libs.Count) packages."
@@ -360,7 +368,7 @@ jobs:
           Add-Type -LiteralPath (Join-Path $package 'Bin\SelfXSessionStarter.dll')
           'Active sessions: ' + (([SelfXInstall.SessionStarter]::GetActiveSessionIds()) -join ', ')
 
-      - name: Delete helper of SelfXService.exe (M1) - Install.ps1 data folder tests and Test-SafeDelete.ps1 with the built Bin
+      - name: Delete helper (M1), programs without a runtime, probe - Install.ps1 data folder tests, Test-SafeDelete.ps1 and Test-DotNetRuntime.ps1 with the built Bin
         shell: powershell
         env:
           SELFX_REQUIRE_BIN: '1'
@@ -368,7 +376,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $package = Join-Path $env:GITHUB_WORKSPACE 'SelfX Service'
           foreach ($shell in 'powershell.exe', (Get-Command pwsh).Source) {
-            foreach ($test in 'Test-InstallBinaries.ps1', 'Test-SafeDelete.ps1') {
+            foreach ($test in 'Test-InstallBinaries.ps1', 'Test-SafeDelete.ps1', 'Test-DotNetRuntime.ps1') {
               "::group::$test in $shell"
               & $shell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $package $test)
               $code = $LASTEXITCODE
@@ -497,7 +505,7 @@ jobs:
             if ($state -eq 1) { throw 'A pipe of this job was confirmed as the service.' }
           } finally { $client.Dispose(); $server.Dispose() }
 
-      - name: Start the service in console mode
+      - name: Start the service in console mode with the installed .NET runtime
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -512,3 +520,38 @@ jobs:
           if ($alive) { Stop-Process -Id $process.Id -Force }
           "alive=$alive pipe=$pipeExists"
           if (-not ($alive -and $pipeExists)) { throw 'The service did not start or did not create its pipe.' }
+          # DOTNET_ROOT of this job names the SDK folder of the build; the program must not use it.
+          $line = @(Get-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'svc.out') | Where-Object { $_ -like '.NET runtime: *' })
+          if ($line.Count -ne 1 -or -not $line[0].StartsWith('.NET runtime: ' + (Join-Path $env:ProgramFiles 'dotnet\shared\Microsoft.NETCore.App\10.0.'), [StringComparison]::OrdinalIgnoreCase)) { throw 'The service does not name the installed .NET runtime.' }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bin
+          path: SelfX Service/Bin
+          if-no-files-found: error
+          retention-days: 1
+
+  # The real Install.ps1, service and Uninstall.ps1 on a runner that is thrown away: without .NET nothing is changed and the installed version
+  # keeps running; with .NET the update from the last release, the way back and the restart of the service for a newer patch.
+  runtime-on-runner:
+    name: Install, update and remove with and without .NET
+    needs: dotnet-build
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bin
+          path: SelfX Service/Bin
+
+      - name: Install the .NET runtime that the programs need
+        shell: pwsh
+        run: '& (Join-Path $env:GITHUB_WORKSPACE ''.github\scripts\Install-DotNetRuntime.ps1'')'
+
+      - name: Install, update and remove SelfX with and without .NET
+        shell: pwsh
+        run: '& (Join-Path $env:GITHUB_WORKSPACE ''.github\scripts\Test-RuntimeOnRunner.ps1'')'

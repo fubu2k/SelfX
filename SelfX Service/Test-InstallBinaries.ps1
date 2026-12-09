@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.23
+    Version : 3.1.24
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -124,6 +124,7 @@
     3.1.21   2026-12-08  fubu2k               SELFX_TEST_TRACE (CI): every check with the seconds since the start, so a run stopped at its time limit shows where
     3.1.22   2026-12-08  fubu2k               Move from the former folders: layout Former, way back, removal of own files only, foreign files stay
     3.1.23   2026-12-08  fubu2k               Rest of an uninstallation that ended with 1618: empty folders are accepted, a link is not; Test-SelfXUninstallRest
+    3.1.24   2026-12-09  fubu2k               Loads Invoke-SelfXWithoutRuntimeVariables (the delete helper runs without DOTNET_* and others)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -141,7 +142,7 @@ $tokens = $null
 $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Install.ps1'), [ref]$tokens, [ref]$parseErrors)
 Assert-Equal @($parseErrors).Count 0 'Install.ps1 parses'
-foreach ($name in 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'Start-SelfXPowerShell7', 'Get-SelfXProgramSourceFiles', 'Test-SelfXPrebuiltBinaries', 'Test-SelfXPowerShell7', 'Get-SelfXWindowsInfo', 'Test-SelfXWindowsSupport', 'Invoke-SelfXSafeDelete', 'Initialize-SelfXDataFolder', 'Get-SelfXServicePrivileges', 'Set-SelfXServicePrivileges') {
+foreach ($name in 'Invoke-SelfXWithoutRuntimeVariables', 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-SelfXPowerShell7Signature', 'ConvertTo-SelfXRestartArgument', 'Get-SelfXPowerShell7Restart', 'Start-SelfXPowerShell7', 'Get-SelfXProgramSourceFiles', 'Test-SelfXPrebuiltBinaries', 'Test-SelfXPowerShell7', 'Get-SelfXWindowsInfo', 'Test-SelfXWindowsSupport', 'Invoke-SelfXSafeDelete', 'Initialize-SelfXDataFolder', 'Get-SelfXServicePrivileges', 'Set-SelfXServicePrivileges') {
 	$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 	Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
 	if (-not $definition) { $script:errors | ForEach-Object { Write-Output "FAIL: $_" }; exit 1 }

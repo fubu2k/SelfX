@@ -74,7 +74,7 @@ jobs:
           [IO.File]::WriteAllText((Join-Path $folder 'RELEASE_NOTES.md'), $notes, (New-Object System.Text.UTF8Encoding($false)))
           $notes
 
-      # The build needs exactly this SDK: it brings the .NET runtime and the version of Microsoft.NET.ILLink.Tasks that packages.lock.json names
+      # The build needs exactly this SDK: it brings the native starter of the programs and the version of Microsoft.NET.ILLink.Tasks that packages.lock.json names
       # (another one stops with NU1004). Its own folder hides the SDKs of the runner, so an update of the runner changes nothing. Change the version in all places
       # together with the .NET packages (tools\Test-SelfXRelease.ps1 compares them).
       - name: Install the .NET SDK of this build

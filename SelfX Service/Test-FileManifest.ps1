@@ -22,7 +22,7 @@
     Name    : Test-FileManifest.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.4
+    Version : 3.1.5
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -56,6 +56,7 @@
     3.1.2    2026-12-04  fubu2k               P7: loads Get-SelfXFileSha256 (SHA256 through .NET instead of Get-FileHash)
     3.1.3    2026-12-04  fubu2k               P7-R1: checksums through Get-SelfXFileSha256 and Import-SelfXSecurityModule at the start (module path of PowerShell 7)
     3.1.4    2026-12-05  fubu2k               R7: the checks of the service source read all files of Service\SelfXService (partial files)
+    3.1.5    2026-12-09  fubu2k               The two programs embed no .NET runtime
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -884,10 +885,10 @@ try {
 		Assert-Equal ([IO.File]::ReadAllText((Join-Path $builtBin 'Licenses\dotnet-library.LICENSE.txt')).StartsWith('MICROSOFT SOFTWARE LICENSE TERMS')) $true 'fall-back (Bin): the text of the Microsoft .NET Library License is in Bin\Licenses'
 		foreach ($program in 'SelfXService.exe', 'SelfX.exe') {
 			$bundle = Get-BundleContent (Join-Path $builtBin $program)
-			Assert-Equal ($bundle.Names.Count -gt 50 -and $bundle.Deps.Length -gt 100) $true "fall-back (Bin): the bundle of $program is read ($($bundle.Names.Count) files, format $($bundle.Major))"
+			Assert-Equal ($bundle.Names.Count -gt 2 -and $bundle.Deps.Length -gt 100) $true "fall-back (Bin): the bundle of $program is read ($($bundle.Names.Count) files, format $($bundle.Major))"
 			Assert-Equal (@($bundle.Names | Where-Object { ('/' + $_) -match $forbidden }) -join ', ') '' "fall-back (Bin): $program embeds no projection, MSAL, MCP or Microsoft.Extensions assembly"
 			Assert-Equal ($bundle.Deps -match $forbidden.Replace('(^|[\\/"\s])', '"')) $false "fall-back (Bin): the deps.json of $program names no such package"
-			Assert-Equal ($bundle.Names -contains 'System.Private.CoreLib.dll') $true "fall-back (Bin): $program embeds the .NET runtime (licence text in App\Licenses)"
+			Assert-Equal (@($bundle.Names | Where-Object { $_ -match '^(System\.Private\.|System\.Runtime|coreclr|clrjit|hostpolicy|mscor)' }) -join ', ') '' "fall-back (Bin): $program embeds no .NET runtime"
 		}
 	} elseif ($env:SELFX_REQUIRE_BIN -eq '1') {
 		Assert-Equal 'missing' 'present' 'fall-back (Bin): SELFX_REQUIRE_BIN=1 but Bin\SelfX.Binaries.json is missing'

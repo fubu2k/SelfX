@@ -17,7 +17,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.14
+    Version : 3.1.15
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -53,6 +53,7 @@
     3.1.13   2026-12-08  fubu2k               Former folders: same functions as Install.ps1, own files only, foreign files, links and rights
     3.1.14   2026-12-08  fubu2k               Remove-SelfXInstallFolder: a file in use keeps App\SelfXService.exe, the folder is accepted again and the next
                                               run removes it; foreign content without the program of SelfX is still refused
+    3.1.15   2026-12-09  fubu2k               Without a usable .NET runtime the delete helper is not started and the data folder stays
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -269,6 +270,12 @@ try {
 		Assert-Equal ($lines -join ' | ') "Not deleted (delete helper missing): $data | Not protected (helper missing): $data" '-RemoveLogs without the delete helper: the reasons are written'
 		Assert-Equal $script:transcriptStops 1 '-RemoveLogs: the transcript ends before ProgramData\SelfXService is deleted'
 		Assert-Equal $Transcript $false '-RemoveLogs: the transcript is not ended a second time at the end'
+		# No usable .NET runtime: a helper that is there is not started, nothing is deleted.
+		$script:SelfXHelperProblem = 'no runtime'; $Transcript = $false; $SafeDeleteExe = Join-Path ([Environment]::SystemDirectory) 'cmd.exe'
+		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
+		$script:SelfXHelperProblem = ''
+		Assert-Equal (Test-Path -LiteralPath (Join-Path $data 'Logs\SelfXService.log')) $true '-RemoveLogs without a usable .NET runtime: nothing is deleted'
+		Assert-Equal (@($lines | Where-Object { "$_" -match '^Not (deleted \(the delete helper|protected again \(the helper) cannot run\)' }).Count) 2 '-RemoveLogs without a usable .NET runtime: the helper is not started, the reasons are written'
 		# The helper is replaced: it gets the helper path and ProgramData\SelfXService, once.
 		$script:helperCalls = New-Object System.Collections.Generic.List[string]
 		function Remove-SelfXTreeSafe { param([string]$Exe, [string]$Path) $script:helperCalls.Add("$Exe|$Path"); return $true }

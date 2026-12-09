@@ -25,7 +25,7 @@
     Name    : Test-SelfXRelease.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.18
+    Version : 3.1.19
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -56,6 +56,7 @@
                                               LICENSE.md stops the build and the check of an archive reports it
     3.1.17   2026-12-05  fubu2k               R7: the test package holds the source of the service in the folder Service/SelfXService
     3.1.18   2026-12-09  fubu2k               Both workflows install the same exact .NET SDK in a folder of its own before they build
+    3.1.19   2026-12-09  fubu2k               Sixteen Windows PowerShell 5.1 tests (Test-DotNetRuntime.ps1); the notes start with the .NET runtime that is needed
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -235,7 +236,7 @@ Assert ($realSection.Length -gt 20 -and $realSection -notmatch '(?m)^## ') 'the 
 # ---------------------------------------------------------------- release notes
 Write-Host 'Release notes'
 $notes = New-SelfXReleaseNotes -ChangelogPath $changelogPath -Version '3.1.0' -Repository 'owner/SelfX' -Attested $true
-Assert ($notes.StartsWith($section)) 'the notes start with the section of the version'
+Assert ($notes.StartsWith("## Needed on the device`n") -and $notes.IndexOf('.NET 10 runtime (x64), 10.0.') -gt 0 -and $notes.IndexOf('.NET 10 runtime (x64)') -lt $notes.IndexOf($section)) 'the notes start with the .NET runtime that the device needs, then comes the section of the version'
 Assert ([regex]::Matches($notes, '(?m)^## Files and how to verify$').Count -eq 1) 'the block "Files and how to verify" is there once'
 foreach ($file in $names.Values) { Assert ($notes.Contains('`' + $file + '`')) "the notes name $file" }
 Assert ($notes -match 'gh attestation verify \.\\SelfX-Service-3\.1\.0-payload\.zip --repo owner/SelfX') 'with attestation the notes show the verification of the provenance'
@@ -566,7 +567,7 @@ Write-Host '.github\workflows\service-ci.yml'
 $ci = [IO.File]::ReadAllText((Join-Path $RepositoryRoot '.github/workflows/service-ci.yml'))
 Assert ($ci -match '(?m)^  workflow_call:\s*$') 'the CI workflow can be called by the release workflow'
 Assert ([regex]::Matches($ci, 'Test-SelfXRelease\.ps1').Count -eq 2) 'this test runs in Windows PowerShell 5.1 and in PowerShell 7'
-Assert ($ci -match "Count -ne 15") 'the count of the Windows PowerShell 5.1 tests is 15'
+Assert ($ci -match "Count -ne 16") 'the count of the Windows PowerShell 5.1 tests is 16'
 Assert ($ci -notmatch 'Test-DiagnosticPayload|Test-SelfXAssistSchemas|SelfX\.Assist|Bin\\Assist') 'no test or step of the removed on-premises AI interface'
 Assert ($ci -match 'Save-Module PSScriptAnalyzer -RequiredVersion 1\.23\.0' -and $ci -match 'Get-AuthenticodeSignature' -and $ci -notmatch 'Install-Module PSScriptAnalyzer') 'PSScriptAnalyzer is loaded only with a valid Microsoft signature'
 

@@ -21,7 +21,7 @@
     Name    : Test-ExitCodes.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.5
+    Version : 3.1.6
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -39,6 +39,7 @@
                                               throws and is not followed; the protected DACL; the call stands after the administrator check and before
                                               -ConfigOnly and exits with the retry code
     3.1.5    2026-12-08  fubu2k               The lock of the former folder (until 3.1.2) is held too
+    3.1.6    2026-12-09  fubu2k               A missing or too old .NET runtime is transient (Assert-SelfXRuntime)
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -77,8 +78,9 @@ Assert-Equal (Get-SelfXFailureExitCode) 1618 'after a transient failure the exit
 $script:SelfXTransientFailure = $false
 
 # Where the transient failure is registered: exactly the places of Install.ps1 (folder in use, service stop refused, service stop after
-# the time limit of R6b-R12, service still registered), none in Uninstall.ps1.
-Assert-Equal ([regex]::Matches($InstallText, '(?m)^[^#\r\n]*Register-SelfXTransientFailure').Count) 5 'Install.ps1: the definition and the four places (no other call)'
+# the time limit of R6b-R12, service still registered, .NET runtime missing or too old), none in Uninstall.ps1.
+Assert-Equal ([regex]::Matches($InstallText, '(?m)^[^#\r\n]*Register-SelfXTransientFailure').Count) 6 'Install.ps1: the definition and the five places (no other call)'
+Assert-Equal ([regex]::Matches([regex]::Match($InstallText, '(?s)function Assert-SelfXRuntime \{.*?\r?\n\}').Value, 'If\(-not \$Runtime\.Ready\) \{ Register-SelfXTransientFailure; throw').Count) 1 'a missing or too old .NET runtime is transient, an unsafe one and a failed probe are not'
 $stopDefinition = [regex]::Match($InstallText, '(?s)function Stop-SelfXService \{.*?\r?\n\}').Value
 Assert-Equal ([regex]::Matches($stopDefinition, '(?m)^[^#\r\n]*Register-SelfXTransientFailure').Count) 2 'R6b-R12: Stop-SelfXService registers a transient failure for a refused stop and for a stop after the time limit'
 Assert-Equal ([regex]::Matches($UninstallText, '(?m)^[^#\r\n]*Register-SelfXTransientFailure').Count) 1 'Uninstall.ps1: only the definition'

@@ -200,7 +200,11 @@ try {
     Assert-Equal ($installText -match '\$Shortcut\.TargetPath = \$LauncherExe') $true 'Shortcut starts SelfX.exe'
     Assert-Equal ($installText.Contains('''SelfXTray'' -Value "`"$LauncherExe`" /tray"')) $true 'Run entry starts SelfX.exe /tray'
     $launcherProject = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\Projects\SelfXLauncher\SelfXLauncher.csproj'))
-    Assert-Equal ($launcherProject -match '<OutputType>WinExe</OutputType>') $true 'SelfX.exe is a Windows application (no console)'
+    # A console program whose manifest asks for no console: without the .NET runtime it ends without a message box of the native starter.
+    Assert-Equal ($launcherProject -match '<OutputType>Exe</OutputType>' -and $launcherProject -match '<ApplicationManifest>SelfX\.manifest</ApplicationManifest>') $true 'SelfX.exe shows no error box of .NET and has its manifest'
+    [xml]$launcherManifest = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\Projects\SelfXLauncher\SelfX.manifest'))
+    Assert-Equal $launcherManifest.SelectSingleNode("//*[local-name()='consoleAllocationPolicy']").InnerText 'detached' 'SelfX.exe gets no console window'
+    Assert-Equal $launcherManifest.SelectSingleNode("//*[local-name()='requestedExecutionLevel']").GetAttribute('level') 'asInvoker' 'SelfX.exe runs with the rights of the user'
     foreach ($file in 'Self_X.ps1', 'SelfX_Tray.ps1') {
         $text = [IO.File]::ReadAllText("$sources\$file")
         Assert-Equal ($text -match '(?i)Start-Process[^\r\n]*(powershell|cmd)\.exe') $false "$file starts no console process with Start-Process"
