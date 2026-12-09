@@ -1442,6 +1442,11 @@ foreach ($name in [IO.File]::ReadAllLines($Names)) {
 	# The facts of this computer are read from the registry (the result is not judged: the CI runs on Windows Server).
 	$readInfo = Get-SelfXWindowsInfo
 	Assert-Equal ($readInfo.Build -is [int] -and $readInfo.Build -gt 0 -and @('WinNT', 'ServerNT', 'LanmanNT') -contains $readInfo.ProductType) $true "The build number and the product type of this computer are read from the registry ($($readInfo.ProductType) $($readInfo.Build))"
+	# A server with the desktop (the CI runners: Windows Server 2022 and 2025 with explorer.exe) must be recognised as such from the real key.
+	if ($readInfo.ProductType -eq 'ServerNT' -and $readInfo.InstallationType -eq 'Server' -and (Test-Path -LiteralPath (Join-Path $env:SystemRoot 'explorer.exe') -PathType Leaf)) {
+		Assert-Equal $readInfo.ServerGuiShell 1 'This Windows Server with Desktop Experience is recognised from ServerLevels'
+		Assert-Equal ((Test-SelfXWindowsSupport -Info $readInfo).Kind) 'Server' 'This Windows Server with Desktop Experience is accepted'
+	}
 	$installText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1'))
 	Assert-Equal ($installText.IndexOf('$SelfXWindows = Test-SelfXWindowsSupport') -ge 0 -and $installText.IndexOf('$SelfXWindows = Test-SelfXWindowsSupport') -lt $installText.IndexOf('New-Item -ItemType Directory -Path $LogFolder')) $true 'The check of Windows runs before the installer changes anything'
 
