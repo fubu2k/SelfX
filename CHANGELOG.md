@@ -142,7 +142,7 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Die Seite öffnet sich nach der Bestätigung für den angemeldeten Nutzer, ohne Schritte und ohne Dienst. Das Ergebnis sagt *Seite geöffnet*,
   nie, dass das Problem gelöst ist. Lässt sich die Seite nicht öffnen, sagt das die Zeile.
 - Eine Firma kann Seiten der Einstellungen-App sperren (*Sichtbarkeit der Einstellungsseiten*). Windows zeigt dann die Startseite; das
-  Ergebnis sagt dem Nutzer, dass die IT die Seite gesperrt hat. SelfX liest diese Richtlinie nicht.
+  Ergebnis sagt dem Nutzer, was zu tun ist, wenn die Seite fehlt (Hilfe und Support öffnen). SelfX liest diese Richtlinie nicht.
 - Die Seite des Gerätestatus bleibt allein *Nach Updates suchen*. Die Kamera in Teams und *Kein Ton* behalten ihre Lösungen; die Suche
   zeigt sie zuerst.
 - Auf einem Terminalserver nicht angeboten. Zum Sperren die Id in der Richtlinie *Gesperrte Aktionen* eintragen.

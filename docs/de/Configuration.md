@@ -490,8 +490,7 @@ läuft kein Skript, und der Dienst ist nicht beteiligt. Das Ergebnis sagt „Sei
 **Von der Firma gesperrte Seiten (`SettingsPageVisibility`):** Eine Firma kann Seiten der Einstellungen-App mit der Richtlinie
 *Sichtbarkeit der Einstellungsseiten* (Gruppenrichtlinie) oder *Page Visibility List* (Intune) ausblenden. Windows zeigt dann die
 Startseite der Einstellungen-App ([Microsoft Learn](https://learn.microsoft.com/windows/configuration/settings/page-visibility)). SelfX
-liest diese Richtlinie nicht. Intune legt den Wert an einer Stelle ab, die Microsoft nicht dokumentiert; SelfX könnte ihn also nicht
-sicher sehen. Stattdessen sagt das Ergebnis: „Siehst du die Seite nicht, hat deine IT sie gesperrt: Hilfe und Support.“ Sperrt deine
+liest diese Richtlinie nicht. Stattdessen sagt das Ergebnis: „Siehst du die Seite nicht, hat deine IT sie gesperrt: Hilfe und Support.“ Sperrt deine
 Firma eine dieser Seiten, sperre auch die Aktion mit `BlockedActions`.
 
 **Ältere Versionen:** Eine Version von SelfX vor dieser Änderung kennt `Context` = `Settings` nicht. Mit dem neuen Katalog zeigt ihr

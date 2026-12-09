@@ -471,8 +471,7 @@ and the service is not involved. The result says "Page opened", never that the p
 **Pages blocked by the company (`SettingsPageVisibility`):** A company can hide pages of the Settings app with the policy
 *Settings Page Visibility* (group policy) or *Page Visibility List* (Intune). Windows then shows the start page of the Settings app
 instead ([Microsoft Learn](https://learn.microsoft.com/windows/configuration/settings/page-visibility)). SelfX does not read this
-policy. Intune keeps the value in a place that Microsoft does not document, so SelfX could not see it reliably. Instead, the result
-tells the user: "If the page is missing, your IT has blocked it: Help and support." If your company blocks one of these pages, also
+policy. Instead, the result tells the user: "If the page is missing, your IT has blocked it: Help and support." If your company blocks one of these pages, also
 block the action with `BlockedActions`.
 
 **Older versions:** A version of SelfX before this change does not know `Context` = `Settings`. With the new catalogue, its window shows

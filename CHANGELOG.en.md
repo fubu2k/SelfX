@@ -136,7 +136,7 @@ workflow checks that tag and `Version.txt` match.
 - The page opens for the signed-in user after the confirmation, without steps and without the service. The result says *Page opened*,
   never that the problem is solved. If the page cannot be opened, the row says so.
 - A company can block pages of the Settings app (*Settings Page Visibility*). Windows then shows the start page; the result tells the user
-  that the IT has blocked the page. SelfX does not read this policy.
+  what to do when the page is missing (open Help and support). SelfX does not read this policy.
 - The page of the device status stays *Check for updates* only. The camera in Teams and *No sound* keep their solutions; the search lists
   them first.
 - Not offered on a terminal server. To block one of them, enter its Id in the policy *Blocked actions*.
