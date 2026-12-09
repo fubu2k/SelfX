@@ -165,8 +165,8 @@ Hinweise:
 
 - **Gesperrte Aktionen.** IDs aus dem Katalog `Issues_List.xml` eintragen, zum Beispiel `D_Defender_QuickScan`; Groß- und
   Kleinschreibung spielt keine Rolle. Eine gesperrte ID sperrt ihr Skript als Ganzes: Das Fenster blendet jeden Eintrag davon aus,
-  und der Dienst lehnt es für jeden Nutzer ab, auch für Administratoren (Logcode `R35`). Link-Aktionen werden über ihre ID
-  ausgeblendet. Eine ID, die kein Eintrag des Katalogs trägt, sperrt nichts; die Protokolle nennen sie.
+  und der Dienst lehnt es für jeden Nutzer ab, auch für Administratoren (Logcode `R35`). Link- und Settings-Aktionen werden über
+  ihre ID ausgeblendet. Eine ID, die kein Eintrag des Katalogs trägt, sperrt nichts; die Protokolle nennen sie.
 - **Reparaturen des Gerätestatus.** Sperrbar sind nur Aktionen des Katalogs. Eine Reparatur des Gerätestatus ist nur gesperrt, wenn
   ein gesperrter Katalogeintrag dasselbe Skript nennt: Das Fenster zeigt dann keinen Knopf dafür und lässt sie bei *Alle Probleme
   beheben* weg. Im gelieferten Paket hat keine Reparatur einen Katalogeintrag, `BlockedActions` sperrt also keine davon. Beispiel:

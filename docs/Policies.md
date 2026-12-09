@@ -158,7 +158,7 @@ Notes:
 
 - **Blocked actions.** Enter Ids of the catalogue `Issues_List.xml`, for example `D_Defender_QuickScan`; case does not matter. A
   blocked Id blocks its script as a whole: the window hides every entry of it, and the service refuses it for every user, also for
-  administrators (log code `R35`). Link actions are hidden by their Id. An Id that no entry of the catalogue carries blocks
+  administrators (log code `R35`). Link and Settings actions are hidden by their Id. An Id that no entry of the catalogue carries blocks
   nothing; the logs name it.
 - **Repairs of the device status.** Only actions of the catalogue can be blocked. A repair of the device status is blocked only
   when a blocked catalogue entry names the same script: the window then offers no button for it and leaves it out of *Fix all
