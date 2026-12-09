@@ -225,10 +225,10 @@
                                               the version there is registered again after a failure (layout Former, Restore-SelfXFormerRegistration); at the
                                               end only its own files are removed (Remove-SelfXFormerInstallation); the lock of the former folder is held too
     3.1.21   2026-12-08  fubu2k               Installation on the rest of an uninstallation that ended with 1618: folders without a file count as empty
-    3.1.22   2026-12-09  fubu2k               Windows Server with Desktop Experience is recognised by ServerLevels\Server-Gui-Shell (the name Windows writes) or
-                                              ServerGuiShell (Get-SelfXServerGuiShell); before, every server was refused as Server Core
                                               (Test-SelfXInstallFolderTarget); a program to which neither the service nor the entry in Apps & Features points
                                               is no version to go back to (Test-SelfXUninstallRest), so a failure registers no service from the rest
+    3.1.22   2026-12-09  fubu2k               Windows Server with Desktop Experience is recognised by ServerLevels\Server-Gui-Shell (the name Windows writes) or
+                                              ServerGuiShell (Get-SelfXServerGuiShell); before, every server was refused as Server Core
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
