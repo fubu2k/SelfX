@@ -136,6 +136,7 @@ signature. It uploads nothing to Intune.
 | `SelfX-Service-<version>.Detection.ps1` | The detection script of that package. |
 | `SelfX-Service-<version>-payload.zip` | The payload archive: the package folder as it is packed (`Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Bin`, `App` with `SelfX.Code.json`, `Config` with the default configuration and `SelfX.Config.json`, `Service`), the package assistant and the scripts it calls (`tools`), `LICENSE.md`, `NOTICE.md`, `NOTICE.en.md`, `THIRD-PARTY-NOTICES.txt`. Use it to configure and package SelfX for your company. |
 | `SelfX-Service-<version>.sbom.cdx.json` | Bill of materials (SBOM). |
+| `SelfX-Service-<version>-admx.zip` | Administrative templates (`SelfX.admx`, `en-US\SelfX.adml`, `de-DE\SelfX.adml`) for group policy and the ADMX import of Intune, with `LICENSE.md`. See [Policies](Policies.md). |
 | `SHA256SUMS.txt` | SHA-256 of all other files. The release notes show a command to check them. |
 
 The release notes come from the section of the version in `CHANGELOG.en.md`. Two repository variables control the release workflow: `RELEASE_DRAFT` = `true` creates a draft instead of a published release, `RELEASE_ATTEST` = `false` turns off the provenance attestation of the archive.

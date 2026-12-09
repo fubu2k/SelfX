@@ -140,6 +140,7 @@ Microsoft-Signatur. Es lädt nichts nach Intune hoch.
 | `SelfX-Service-<Version>.Detection.ps1` | Das Erkennungsskript dieses Pakets. |
 | `SelfX-Service-<Version>-payload.zip` | Das Nutzlast-Archiv: der Paketordner, wie er gepackt wird (`Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Bin`, `App` mit `SelfX.Code.json`, `Config` mit der Standardkonfiguration und `SelfX.Config.json`, `Service`), der Paketassistent und die Skripte, die er aufruft (`tools`), `LICENSE.md`, `NOTICE.md`, `NOTICE.en.md`, `THIRD-PARTY-NOTICES.txt`. Damit konfigurierst und packst du SelfX für deine Firma. |
 | `SelfX-Service-<Version>.sbom.cdx.json` | Stückliste (SBOM). |
+| `SelfX-Service-<Version>-admx.zip` | Administrative Vorlagen (`SelfX.admx`, `en-US\SelfX.adml`, `de-DE\SelfX.adml`) für Gruppenrichtlinien und den ADMX-Import von Intune, mit `LICENSE.md`. Siehe [Richtlinien](Policies.md). |
 | `SHA256SUMS.txt` | SHA-256 aller anderen Dateien. Die Release-Notes zeigen einen Befehl zur Prüfung. |
 
 Die Release-Notes stammen aus dem Abschnitt der Version in `CHANGELOG.en.md`. Zwei Repository-Variablen steuern den Release-Workflow: `RELEASE_DRAFT` = `true` legt einen Entwurf an statt ein veröffentlichtes Release, `RELEASE_ATTEST` = `false` schaltet die Herkunftsbestätigung des Archivs ab.
