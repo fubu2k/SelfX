@@ -33,11 +33,28 @@ namespace SelfX
         // How long one check waits for a moment without a run and without a waiting caller, and for the stop by the helper.
         const int RuntimeIdleWaitMs = 30000;
         const int RuntimeStopWaitMs = 120000;
+        const int RuntimeHelperPollMs = 250;
         // GENERIC_ALL and GENERIC_WRITE: rules can carry them instead of the single rights.
         const FileSystemRights GenericChangeRights = (FileSystemRights)0x50000000;
+        // The folders above the .NET folder: rights that remove, replace or take over the folder below them. Unlike ParentChangeRights of
+        // PowerShell 7 also Delete (rename the folder away and create a new one) and GENERIC_ALL. The same mask as -Parent in the block
+        // SELFX-RUNTIME of Install.ps1 and Uninstall.ps1 (0x100D0040).
+        const FileSystemRights RuntimeParentChangeRights = FileSystemRights.DeleteSubdirectoriesAndFiles | FileSystemRights.Delete |
+            FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership | (FileSystemRights)0x10000000;
 
         // Only the real service restarts itself (EnableRuntimeRestart), never the console mode or a test instance.
         bool runtimeRestartEnabled;
+        // The rights of the runtime that this process uses (VerifyRuntime): checked only in the programs on the runtime of the device
+        // (EnableRuntimeCheck: service and console mode), never in a test instance inside PowerShell 7. Until a check found a problem it is
+        // true; the first check runs in StartListening before the listener.
+        bool runtimeCheckEnabled;
+        volatile bool runtimeSafe = true;
+        DateTime lastRuntimeRightsCheck = DateTime.MinValue;
+        readonly object runtimeRightsLock = new object();
+        // Tests only: the version folder, the first folder above that is not checked, and the trusted SIDs (null = the real values).
+        string runtimeFolderForTest;
+        string runtimeStopBeforeForTest;
+        string[] runtimeTrustedForTest;
         bool runtimeRestartHold;
         DateTime lastRuntimeCheck = DateTime.MinValue;
         string lastRuntimeNote = "";
@@ -47,6 +64,42 @@ namespace SelfX
         public void EnableRuntimeRestart()
         {
             runtimeRestartEnabled = true;
+        }
+
+        /// <summary>Called by Program for the service and the console mode: the rights of the runtime are checked (VerifyRuntime).</summary>
+        public void EnableRuntimeCheck()
+        {
+            runtimeCheckEnabled = true;
+        }
+
+        /// <summary>
+        /// The rights of the runtime that this process uses: at the start (force) and then at most every RuntimeCheckInterval. While normal
+        /// users may change it, or while its rights cannot be read, no script starts (R43, RunScriptChecked); event 4021 when it becomes
+        /// unprotected, a line of the audit log when it is protected again. A missing version folder (an update of .NET removed it while the
+        /// service runs) is judged by the folders above it: nothing can be loaded from it, and only who may change them could create it again.
+        /// </summary>
+        void VerifyRuntime(bool force)
+        {
+            if (!runtimeCheckEnabled) return;
+            lock (runtimeRightsLock)
+            {
+                DateTime now = DateTime.UtcNow;
+                if (!force && lastRuntimeRightsCheck <= now && now - lastRuntimeRightsCheck < RuntimeCheckInterval) return;
+                lastRuntimeRightsCheck = now;
+                string reason;
+                bool safe = IsRuntimeProtected(runtimeFolderForTest ?? SelfXRuntime.CurrentFolder(), runtimeStopBeforeForTest, runtimeTrustedForTest, out reason);
+                bool was = runtimeSafe;
+                runtimeSafe = safe;
+                if (!safe && was)
+                {
+                    Log("The .NET runtime of the service is not protected: " + reason + ". No SelfX action or check runs as SYSTEM until it is protected again.");
+                    SecurityEvent(EventRuntimeUnprotected, EventLogEntryType.Error, "The .NET runtime that the SelfX service uses is not protected: " + reason + ". No SelfX action or check runs as SYSTEM until only SYSTEM, administrators and TrustedInstaller may change the .NET folder.");
+                }
+                else if (safe && !was)
+                {
+                    LogAudit("The .NET runtime of the service is protected again.");
+                }
+            }
         }
 
         /// <summary>Called by Program: assemblies that could not be loaded at the start (normally none), for the log.</summary>
@@ -159,6 +212,13 @@ namespace SelfX
                     return;
                 }
                 if (!IsRuntimeRestartDue(SelfXRuntime.CurrentVersion(), currentExists, newest, Directory.GetLastWriteTimeUtc(newestFolder), recordVersion, recordUtc, now)) return;
+                // The probe runs without these variables, the service under the service control manager with them.
+                string rollForward = SelfXRuntime.ReadRollForwardProblem();
+                if (rollForward.Length > 0)
+                {
+                    LogRuntimeNote("The .NET runtime " + newest + " is not used: " + rollForward + " (only " + SelfXRuntime.AcceptedRollForward + " is accepted). The service does not restart itself.");
+                    return;
+                }
                 string reason;
                 if (!IsRuntimeProtected(newestFolder, null, null, out reason))
                 {
@@ -180,9 +240,19 @@ namespace SelfX
             }
             catch (IOException ex) { LogRuntimeNote("The .NET runtime could not be checked: " + ex.GetType().Name + "."); }
             catch (UnauthorizedAccessException ex) { LogRuntimeNote("The .NET runtime could not be checked: " + ex.GetType().Name + "."); }
+            catch (Exception ex)
+            {
+                // The check runs on the thread of the background loop: no exception of it may end the service (and use up a restart after a
+                // failure). The next check comes after RuntimeCheckInterval.
+                LogRuntimeNote("The .NET runtime could not be checked: " + ex.GetType().Name + ".");
+            }
         }
 
-        /// <summary>With both slots held: writes the record, reads it back, starts the helper and waits for the stop that it sends.</summary>
+        /// <summary>
+        /// With both slots held: writes the record, reads it back, starts the helper and waits for the stop that it sends or for its end. Exit
+        /// code 2 (an installation holds the lock, the registered service is another program, the service could not be stopped): nothing was
+        /// done, the record is removed and the slots are freed at once; the next check tries again. A stop is reported by OnStop (stopEvent).
+        /// </summary>
         void RestartForRuntime(Version newest)
         {
             string record = newest + "|" + DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
@@ -195,16 +265,56 @@ namespace SelfX
                 return;
             }
             Log("The .NET runtime " + newest + " is installed (the service runs with " + SelfXRuntime.CurrentVersion() + "): the service restarts.");
+            Process helper;
             try
             {
-                using (Process helper = Process.Start(OwnProgramStart(SelfXRuntime.RestartSwitch, false))) { }
+                helper = Process.Start(OwnProgramStart(SelfXRuntime.RestartSwitch, false));
             }
             catch (System.ComponentModel.Win32Exception ex)
             {
                 Log("The restart helper could not be started (error " + ex.NativeErrorCode + ").");
                 return;
             }
-            if (!stopEvent.WaitOne(RuntimeStopWaitMs)) Log("The service was not restarted (an installation may be in progress). The new runtime is used after the next start.");
+            catch (InvalidOperationException ex)
+            {
+                Log("The restart helper could not be started (" + ex.GetType().Name + ").");
+                return;
+            }
+            using (helper)
+            {
+                Stopwatch watch = Stopwatch.StartNew();
+                while (!stopEvent.WaitOne(RuntimeHelperPollMs))
+                {
+                    if (helper.HasExited) break;
+                    if (watch.ElapsedMilliseconds >= RuntimeStopWaitMs)
+                    {
+                        Log("The service was not restarted within " + (RuntimeStopWaitMs / 1000) + " s. The new runtime is used after the next start.");
+                        return;
+                    }
+                }
+                // The helper ends only after the stop that it sent: a set stopEvent means the service stops now.
+                if (stopEvent.WaitOne(0)) return;
+                int code = helper.ExitCode;
+                if (code == 2)
+                {
+                    Log("The restart helper changed nothing (an installation holds its lock, or the registered service is not this program). The service goes on; the next check tries again.");
+                    RemoveRuntimeRecord();
+                    return;
+                }
+                Log("The restart helper ended with exit code " + code + " without a stop of the service. The new runtime is used after the next start.");
+            }
+        }
+
+        /// <summary>Removes Cache\Runtime.restart.txt after a restart that did not happen (only while the data folder is safe, never through a link).</summary>
+        void RemoveRuntimeRecord()
+        {
+            string path = RuntimeRecordPath();
+            try
+            {
+                if (dataFolderSafe && !IsLinkOrFolder(path) && File.Exists(path)) File.Delete(path);
+            }
+            catch (IOException ex) { Log(RuntimeRestartFileName + " could not be removed (" + ex.GetType().Name + "); the next restart for this version waits for its time."); }
+            catch (UnauthorizedAccessException ex) { Log(RuntimeRestartFileName + " could not be removed (" + ex.GetType().Name + "); the next restart for this version waits for its time."); }
         }
 
         /// <summary>This program with one fixed switch, without a window and without the variables that influence a .NET program.</summary>
@@ -239,7 +349,10 @@ namespace SelfX
                         return false;
                     }
                     if (probe.ExitCode != 0) { reason = "exit code " + probe.ExitCode; return false; }
-                    if (!output.Wait(5000) || !string.Equals(output.Result.Trim(), SelfXRuntime.ProbeMarker + expected, StringComparison.Ordinal)) { reason = "unexpected answer"; return false; }
+                    string text;
+                    try { text = output.Wait(5000) ? output.Result : null; }
+                    catch (AggregateException) { text = null; }
+                    if (text == null || !string.Equals(text.Trim(), SelfXRuntime.ProbeMarker + expected, StringComparison.Ordinal)) { reason = "unexpected answer"; return false; }
                     return true;
                 }
             }
@@ -298,8 +411,8 @@ namespace SelfX
 
         /// <summary>
         /// Only SYSTEM, Administrators and TrustedInstaller may own or change what the host loads: the dotnet folder, host\fxr, shared and
-        /// the version folder with every entry; nothing there may be a link. The folders above as for PowerShell 7. The same rule as
-        /// Test-SelfXDotNetRuntime of Install.ps1. Tests only: stopBefore and trustedSids as in IsPathChainProtected.
+        /// the version folder with every entry; nothing there may be a link. The folders above with RuntimeParentChangeRights. The same rule
+        /// as Test-SelfXDotNetRuntime of Install.ps1. Tests only: stopBefore and trustedSids as in IsPathChainProtected.
         /// </summary>
         static bool IsRuntimeProtected(string versionFolder, string stopBefore, string[] trustedSids, out string reason)
         {
@@ -318,7 +431,8 @@ namespace SelfX
                 }
                 Stack<DirectoryInfo> open = new Stack<DirectoryInfo>();
                 open.Push(new DirectoryInfo(Path.Combine(host.FullName, "fxr")));
-                open.Push(version);
+                // A version folder that is gone (VerifyRuntime after an update of .NET) is judged by the folders above it.
+                if (version.Exists) open.Push(version);
                 while (open.Count > 0)
                 {
                     DirectoryInfo folder = open.Pop();
@@ -330,7 +444,7 @@ namespace SelfX
                         else if (!IsRuntimeEntryProtected(entry, trustedSids, out reason)) return false;
                     }
                 }
-                return AreParentsProtected(root, stopBefore, trustedSids, out reason);
+                return AreParentsProtected(root, stopBefore, trustedSids, RuntimeParentChangeRights, out reason);
             }
             catch (Exception ex)
             {

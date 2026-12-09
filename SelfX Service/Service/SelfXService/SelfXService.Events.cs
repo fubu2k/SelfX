@@ -40,7 +40,7 @@ namespace SelfX
         }
 
         /// <summary>
-        /// Write a security-relevant event (4001-4008, 4018, 4019, 4020) to the log SelfX: one field, a fixed text. Returns true only when the
+        /// Write a security-relevant event (4001-4008, 4018, 4019, 4020, 4021) to the log SelfX: one field, a fixed text. Returns true only when the
         /// entry was written (see WriteEventRecord).
         /// </summary>
         bool SecurityEvent(int id, EventLogEntryType type, string message)
@@ -49,7 +49,7 @@ namespace SelfX
         }
 
         /// <summary>True for the operational events 4010-4014 and (R1) 4016-4017 (own rate limit), false for the security events
-        /// (4001-4008, 4018, 4019, 4020).</summary>
+        /// (4001-4008, 4018, 4019, 4020, 4021).</summary>
         static bool IsOperationalEvent(int id)
         {
             return (id >= EventActionStarted && id <= EventAppInstallFailed) || id == EventDebugOn || id == EventDebugOff;

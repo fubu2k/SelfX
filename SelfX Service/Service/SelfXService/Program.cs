@@ -42,7 +42,10 @@ namespace SelfX
             // The program runs only on the runtime that it was made for, also when a variable of the machine chose another one.
             if (!SelfXRuntime.IsSupported(SelfXRuntime.CurrentVersion()))
             {
-                Console.Error.WriteLine("SelfX Service needs the .NET 10 runtime " + SelfXRuntime.MinimumVersion + " or newer (10.0.x, x64), found: " + SelfXRuntime.CurrentFolder());
+                string unsupported = "SelfX Service needs the .NET 10 runtime " + SelfXRuntime.MinimumVersion + " or newer (10.0.x, x64), found: " + SelfXRuntime.CurrentFolder();
+                Console.Error.WriteLine(unsupported);
+                // Started as the service (no argument): the restarts that Windows makes after this failure get an explanation in the log SelfX.
+                if (args.Length == 0) SelfXRuntime.TryWriteEvent(SelfXService.EventRuntimeUnsupported, System.Diagnostics.EventLogEntryType.Error, unsupported + ". The service does not start. Remove the machine variables DOTNET_ROLL_FORWARD* or install the .NET 10 runtime (x64) again.");
                 return SelfXRuntime.UnsupportedExitCode;
             }
             // Fixed switches without a value, only as the single argument.
@@ -106,6 +109,7 @@ namespace SelfX
             if (!console)
             {
                 service.EnableSecurityEvents();
+                service.EnableRuntimeCheck();
                 service.EnableRuntimeRestart();
                 ServiceBase.Run(service);
                 return 0;
@@ -118,6 +122,8 @@ namespace SelfX
                 e.Cancel = true;
                 done.Set();
             };
+            // The console mode runs scripts with the runtime of the device as well: the same check of its rights.
+            service.EnableRuntimeCheck();
             service.StartListening();
             Console.WriteLine("SelfX service " + SelfXService.Version + " listening on pipe '" + pipeName + "'. Press Ctrl+C to stop.");
             Console.WriteLine(".NET runtime: " + SelfXRuntime.CurrentFolder());

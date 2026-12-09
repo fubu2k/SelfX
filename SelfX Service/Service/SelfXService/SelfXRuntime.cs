@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
@@ -44,6 +45,13 @@ namespace SelfX
         // Variables that change which runtime a .NET program uses or that load code into it (DOTNET_ROLL_FORWARD, DOTNET_STARTUP_HOOKS,
         // CORECLR_PROFILER_PATH and others). No program that the service starts gets one of them.
         static readonly string[] VariablePrefixes = { "DOTNET_", "CORECLR_", "COMPLUS_", "COREHOST_" };
+        // Variables of the machine or of the service that choose another runtime than the one the probes found. The probes run without
+        // them, the service under the service control manager does not: with one of them it could start on another major version than the
+        // probe, or not start at all after an update of .NET removed the old patch. LatestPatch is the value of the programs themselves.
+        internal static readonly string[] RollForwardVariables = { "DOTNET_ROLL_FORWARD", "DOTNET_ROLL_FORWARD_TO_PRERELEASE", "DOTNET_ROLL_FORWARD_ON_NO_CANDIDATE_FX" };
+        internal const string AcceptedRollForward = "LatestPatch";
+        const string MachineEnvironmentKey = @"SYSTEM\CurrentControlSet\Control\Session Manager\Environment";
+        const string ServiceEnvironmentValue = "Environment";
 
         /// <summary>The version of a folder name: only a stable 10.0.x, otherwise null (10.0.10 is newer than 10.0.9).</summary>
         internal static Version ParseVersion(string name)
@@ -143,7 +151,8 @@ namespace SelfX
         /// service starts this helper itself and waits; no request leads here. The helper holds the lock of Install.ps1 during the restart
         /// (an installation and a restart never work on the service at the same time) and does nothing when an installation holds it, or
         /// when the registered service is not this program. A normal user cannot create the lock and cannot control the service.
-        /// 0 = restarted, 2 = nothing was done, 1 = the service was stopped but did not start again.
+        /// 0 = restarted, 2 = nothing was done (the service reads it and frees its slots), 1 = the service was stopped but did not start
+        /// again (event 4022 in the log SelfX, because the stopped service cannot log it).
         /// </summary>
         internal static int RunRestart()
         {
@@ -152,12 +161,15 @@ namespace SelfX
             if (!string.Equals(Path.GetFileName(folder), "App", StringComparison.OrdinalIgnoreCase) || !IsRegisteredProgram(program)) return 2;
             try
             {
-                using (OpenInstallLock(Path.GetDirectoryName(folder) + ".InstallLock"))
+                using (FileStream installLock = OpenInstallLock(Path.GetDirectoryName(folder) + ".InstallLock"))
                 using (ServiceController service = new ServiceController(SelfXService.DefaultServiceName))
                 {
-                    if (service.Status != ServiceControllerStatus.Running) return 2;
+                    if (installLock == null || service.Status != ServiceControllerStatus.Running) return 2;
                     service.Stop();
-                    return StartAgain(service);
+                    int result = StartAgain(service);
+                    // The service that would log this is stopped: the entry in the log SelfX is the only trace.
+                    if (result != 0) TryWriteEvent(SelfXService.EventRuntimeRestartFailed, EventLogEntryType.Error, "SelfXService was stopped to use a new .NET runtime and could not be started again. Start the service SelfXService or restart the device; until then no SelfX action runs as SYSTEM.");
+                    return result;
                 }
             }
             catch (IOException) { return 2; }
@@ -199,7 +211,12 @@ namespace SelfX
             }
         }
 
-        /// <summary>The same lock as Enter-SelfXInstallLock of Install.ps1: created new, no sharing, deleted on close, only SYSTEM and Administrators.</summary>
+        /// <summary>
+        /// The same lock as Enter-SelfXInstallLock of Install.ps1: created new, no sharing, deleted on close, only SYSTEM and Administrators.
+        /// Null when it cannot be taken: another run holds it, or a folder or a link to a folder has its name (never opened or followed). A
+        /// file left at the name (the device lost power while the lock was held) is deleted once and the lock is taken again: DeleteFile
+        /// removes a link itself, never its target, and fails with a sharing violation while another run holds the file.
+        /// </summary>
         static FileStream OpenInstallLock(string path)
         {
             FileSecurity security = new FileSecurity();
@@ -208,7 +225,114 @@ namespace SelfX
             {
                 security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(sid), FileSystemRights.FullControl, AccessControlType.Allow));
             }
-            return new FileInfo(path).Create(FileMode.CreateNew, FileSystemRights.FullControl, FileShare.None, 4096, FileOptions.DeleteOnClose, security);
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                try
+                {
+                    return new FileInfo(path).Create(FileMode.CreateNew, FileSystemRights.FullControl, FileShare.None, 4096, FileOptions.DeleteOnClose, security);
+                }
+                catch (IOException) when (attempt == 0)
+                {
+                    FileAttributes attributes;
+                    try { attributes = File.GetAttributes(path); }
+                    catch (FileNotFoundException) { continue; }
+                    catch (DirectoryNotFoundException) { return null; }
+                    // GetAttributes does not follow a link: a junction or a link to a folder has the attribute Directory.
+                    if ((attributes & FileAttributes.Directory) != 0) return null;
+                    try { File.Delete(path); }
+                    catch (IOException) { return null; }
+                    catch (UnauthorizedAccessException) { return null; }
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Pure: '' when none of RollForwardVariables is set to another value than AcceptedRollForward, otherwise the reason. machine holds
+        /// the variables of the machine (name, value), service the lines NAME=VALUE of the value Environment of the service key. Names are
+        /// compared without case, as Windows does; an empty value counts as not set.
+        /// </summary>
+        internal static string FindRollForwardProblem(IDictionary<string, string> machine, string[] service)
+        {
+            foreach (string name in RollForwardVariables)
+            {
+                if (machine != null)
+                {
+                    foreach (KeyValuePair<string, string> pair in machine)
+                    {
+                        if (string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(pair.Value) && !string.Equals(pair.Value, AcceptedRollForward, StringComparison.OrdinalIgnoreCase))
+                        {
+                            return "the machine variable " + name + " is set";
+                        }
+                    }
+                }
+                foreach (string line in service ?? new string[0])
+                {
+                    int equals = line == null ? -1 : line.IndexOf('=');
+                    if (equals <= 0 || !string.Equals(line.Substring(0, equals), name, StringComparison.OrdinalIgnoreCase)) continue;
+                    string value = line.Substring(equals + 1);
+                    if (value.Length > 0 && !string.Equals(value, AcceptedRollForward, StringComparison.OrdinalIgnoreCase)) return "the variable " + name + " of the service is set";
+                }
+            }
+            return "";
+        }
+
+        /// <summary>
+        /// FindRollForwardProblem with the variables of the machine (Session Manager\Environment) and the value Environment of the service
+        /// key, never with those of this process. Fail closed: values that cannot be read are a problem.
+        /// </summary>
+        internal static string ReadRollForwardProblem()
+        {
+            try
+            {
+                Dictionary<string, string> machine = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                using (RegistryKey key = Registry.LocalMachine.OpenSubKey(MachineEnvironmentKey, false))
+                {
+                    if (key != null)
+                    {
+                        foreach (string name in RollForwardVariables)
+                        {
+                            object value = key.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+                            if (value != null) machine[name] = Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture);
+                        }
+                    }
+                }
+                string[] service = null;
+                using (RegistryKey key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\" + SelfXService.DefaultServiceName, false))
+                {
+                    object value = key == null ? null : key.GetValue(ServiceEnvironmentValue, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+                    if (value is string[]) service = (string[])value;
+                    else if (value != null) service = new string[] { Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) };
+                }
+                return FindRollForwardProblem(machine, service);
+            }
+            catch (Exception ex) when (ex is System.Security.SecurityException || ex is UnauthorizedAccessException || ex is IOException)
+            {
+                return "the variables of the machine could not be read (" + ex.GetType().Name + ")";
+            }
+        }
+
+        /// <summary>
+        /// One entry in the log SelfX (source SelfXService), for the program itself when the service cannot write it: the restart helper and a
+        /// start on a runtime that the program does not accept. A failure changes nothing (the source can be missing before the installation).
+        /// </summary>
+        internal static void TryWriteEvent(int id, EventLogEntryType type, string message)
+        {
+            try { WriteEventCore(id, type, message); }
+            catch (Exception)
+            {
+                // Nothing else can report it: the program ends with its exit code in any case, which the service control manager records.
+            }
+        }
+
+        // Its own method, so that a missing assembly of the event log ends in the catch above and not in the caller.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void WriteEventCore(int id, EventLogEntryType type, string message)
+        {
+            using (EventLog log = new EventLog(SelfXService.EventLogName, ".", SelfXService.EventSourceName))
+            {
+                log.WriteEvent(new EventInstance(id, 0, type), message);
+            }
         }
     }
 }

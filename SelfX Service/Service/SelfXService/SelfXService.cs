@@ -118,7 +118,7 @@ Notes:
     Name    : SelfXService.cs
     Package : SelfX Service
     Context : System (LOCAL SYSTEM service; current user in /console mode)
-    Version : 3.1.6
+    Version : 3.1.7
 
     History:
     Version  Date        Author               Change
@@ -429,6 +429,13 @@ Notes:
                                               the service restarts through the service control manager (SelfXService.Runtime.cs, /restartservice),
                                               only without a run and without a waiting caller, at most once per version and day. DOTNET_*, CORECLR_*
                                               and COMPlus_* never reach a script. No change of the pipe or of a request
+    3.1.7    2026-12-09  fubu2k               Review of the .NET runtime: the rights of the runtime the service runs with are checked at the start and every
+                                              5 minutes (R43, event 4021: nothing starts as SYSTEM while users may change it); the service reads the exit
+                                              code of the restart helper (2 = nothing done: slots free at once, the record of the restart is removed); the
+                                              helper writes event 4022 when the service does not start again and takes a left-over lock file once; a start
+                                              on a runtime that is not accepted writes event 4023; no restart while a DOTNET_ROLL_FORWARD* variable of the
+                                              machine or the service is set; every exception of the check is caught; the folders above the runtime count
+                                              also with Delete and GENERIC_ALL
 */
 
 using System;
@@ -545,6 +552,9 @@ namespace SelfX
         // (no file name) through the rate limit of the rejected requests in SelfXService.Requests.log, never in the audit log, no
         // event of its own. The start is decided as before (refused; Service_FileCheck=Audit as before for a listed file).
         const string ReasonFileInUse = "R40";
+        // The .NET runtime that the service runs with can be changed by normal users or its rights cannot be read (checked at the start and
+        // every RuntimeCheckInterval, SelfXService.Runtime.cs); nothing starts as SYSTEM until it is protected again (event 4021).
+        const string ReasonRuntimeUnprotected = "R43";
 
         /// <summary>F10: the kind of a request at the slot (TryEnterSlot): RUN and APPRETRY, HEALTH of a user, the background check.</summary>
         enum SlotKind
@@ -624,7 +634,7 @@ namespace SelfX
         // F8: at most this many System actions (RUN and APPRETRY together) start for one caller SID in ActionStartWindow (sliding);
         // a further request is BUSY (R36). The start times are kept over a restart (AuditLimitsFileName). What one user can add to the
         // audit log in an hour: 20 actions of about 1 KB (1.5 KB with output outside ASCII) = 20 KB; the check problems of all users
-        // together (CheckProblemReasons) at most about 7.5 KB (22 KB); HEALTH, refusals and errors nothing. That is at most about 28 KB an
+        // together (CheckProblemReasons) at most about 8 KB (24 KB); HEALTH, refusals and errors nothing. That is at most about 28 KB an
         // hour, 670 KB a day (52 KB, 1.25 MB): a line of the audit log is pushed out only after at least 15 MB of later lines (the audit
         // log and its three older files hold 20 MB), after about 23 days at the earliest (about 12 days). A restart of the device adds
         // the start and stop lines of the service, about 1 KB, and resets neither limit; a restart takes about a minute, so a user who
@@ -639,11 +649,11 @@ namespace SelfX
         // CheckProblemRepeatInterval, whoever caused it (RUN, APPRETRY, HEALTH, background check); every further line of that code goes
         // to RequestLogName through the rate limit. The key is the fixed code, never the text, so the table holds at most
         // CheckProblemReasons.Length entries and is never cleared; the times are kept over a restart (AuditLimitsFileName). Bound:
-        // 12 codes x 1 line an hour x at most MaxLogMessageLength (600) characters = at most about 7.5 KB an hour (about 22 KB with text
+        // 13 codes x 1 line an hour x at most MaxLogMessageLength (600) characters = at most about 8 KB an hour (about 24 KB with text
         // outside ASCII). A file in use (R38) is never a line of the audit log.
         static readonly TimeSpan CheckProblemRepeatInterval = TimeSpan.FromHours(1);
         static readonly string[] CheckProblemReasons = { ReasonServiceStopping, ReasonDataFolderUnsafe, ReasonPowerShellMissing, ReasonPowerShellUnprotected,
-            ReasonPowerShellTooOld, ReasonPowerShellUntrusted, ReasonInstallationUnprotected, ReasonInstallationIncomplete, ReasonTrustAnchor, ReasonSignature, ReasonFilesDiffer, ReasonJobUnavailable };
+            ReasonPowerShellTooOld, ReasonPowerShellUntrusted, ReasonInstallationUnprotected, ReasonInstallationIncomplete, ReasonTrustAnchor, ReasonSignature, ReasonFilesDiffer, ReasonJobUnavailable, ReasonRuntimeUnprotected };
         readonly Dictionary<string, DateTime> checkProblemLogged = new Dictionary<string, DateTime>(StringComparer.Ordinal);
         // F8: the record of both limits of the audit log (the start times of actionStarts and the times of checkProblemLogged), so a
         // restart of the service or the device gives nobody new starts or new lines: Cache\AuditLimits.json (SYSTEM and administrators
@@ -864,8 +874,9 @@ namespace SelfX
         // Own classic log "SelfX" (Applications and Services Logs), source SelfXService; Install.ps1 creates both and moves
         // the source of older versions out of the Application log. Every entry has its fields as separate insertion strings
         // (EventInstance): field 1 is a fixed English text, the other fields follow in a fixed order (docs\Installation.md).
-        const string EventLogName = "SelfX";
-        const string EventSourceName = "SelfXService";
+        // Internal: SelfXRuntime writes its few entries itself (restart helper, start on a runtime that is not accepted).
+        internal const string EventLogName = "SelfX";
+        internal const string EventSourceName = "SelfXService";
         bool securityEventsEnabled;
         EventLog eventLog;
         bool eventLogWriteFailed;
@@ -891,6 +902,13 @@ namespace SelfX
         const int EventFilesChanged = 4005;
         const int EventTrustAnchor = 4006;
         const int EventSignature = 4007;
+        // .NET runtime of the device (SelfXService.Runtime.cs): the runtime the service runs with can be changed by normal users (security
+        // event, rate limited like the others, written when the state changes). Written by the program itself, at most once per start:
+        // the restart helper stopped the service for a new patch and could not start it again (4022); the service was started on a runtime
+        // that it does not accept and ends with exit code 3 (4023).
+        const int EventRuntimeUnprotected = 4021;
+        internal const int EventRuntimeRestartFailed = 4022;
+        internal const int EventRuntimeUnsupported = 4023;
         // Mode TerminalServer: a request for an action that is not classified TerminalServer Show was refused.
         // (Event 4009, "session host but Environment_Mode Client", is no longer written: the mode comes from Windows.)
         const int EventTerminalServerRefused = 4008;
@@ -1013,6 +1031,8 @@ namespace SelfX
             currentPipeName = pipeName;
             pipeInUseFailures = 0;
             VerifyDataFolder();
+            // Before the listener: no request is handled before the rights of the runtime are known.
+            VerifyRuntime(true);
             if (dataFolderSafe)
             {
                 try { Directory.CreateDirectory(Path.GetDirectoryName(cacheFile)); } catch { }

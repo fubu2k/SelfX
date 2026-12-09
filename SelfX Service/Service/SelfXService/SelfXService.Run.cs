@@ -67,6 +67,13 @@ namespace SelfX
                 LogCheckProblem(ReasonDataFolderUnsafe, ReasonTag(ReasonDataFolderUnsafe) + "The data folder is not protected; '" + scriptName + "' was not started.");
                 return "ERROR Data folder is not protected";
             }
+            // The .NET runtime of the service as of the last check (start, then every RuntimeCheckInterval): a SYSTEM process must not go on
+            // loading code that normal users can change.
+            if (!runtimeSafe)
+            {
+                LogCheckProblem(ReasonRuntimeUnprotected, ReasonTag(ReasonRuntimeUnprotected) + "The .NET runtime of the service is not protected; '" + scriptName + "' was not started.");
+                return "ERROR The .NET runtime is not protected";
+            }
             string powershell = PowerShellPath;
             if (!File.Exists(powershell))
             {
