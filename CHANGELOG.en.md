@@ -182,9 +182,6 @@ workflow checks that tag and `Version.txt` match.
 - Tested with `Test-InstallBinaries.ps1`, `Test-Uninstall.ps1`, `Test-ExitCodes.ps1`, `Test-Detection.ps1` and `Test-TrayPin.ps1`, and on
   a device with Windows 11: the move from 3.1.2, a failed and an interrupted move, the status icon, the configuration package and the
   uninstallation. Not tried on a device: the move through Intune and Autopilot, from 3.1.0 and 3.1.1, and on a terminal server.
-- `Uninstall.ps1 -RemoveLogs` also removes the former data folder `%ProgramData%\SelfX` when it is empty afterwards and still has the
-  rights of SelfX; before, it stayed as an empty folder. A folder with an entry of another program or with other rights stays. Tested with
-  `Test-Uninstall.ps1`.
 
 ### Programs
 

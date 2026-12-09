@@ -5161,6 +5161,7 @@ $Health_Timer.Add_Tick({
 	Else
 		{
 			$Global:Health_Unavailable = $False
+			$Global:Health_LoggedMessage = ''
 			Switch($Data.Mode)
 				{
 					'Cached' {

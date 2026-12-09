@@ -1892,6 +1892,7 @@ try {
         Assert-Equal $windowText.Contains("`$Service_Unavailable_Text, `$Global:Health_Message)") $false 'Window: the banner of a status that cannot be read does not show the technical error text'
         Assert-Equal $windowText.Contains("0xEA39, `$Service_Unavailable_Text, '') }") $true 'Window: the banner of a status that cannot be read shows the fixed text only'
         Assert-Equal ($windowText -match 'ElseIf\(-not \$Data\.Ok -and "\$\(\$Data\.Message\)" -ne "\$Global:Health_LoggedMessage"\)\s*\{\s*Write-SelfXLog "Status check \(Cached\) failed: \$\(\$Data\.Message\)" Warning') $true 'Window: a failed read of the cached status is logged once per text'
+        Assert-Equal ($windowText -match '\$Global:Health_Unavailable = \$False\s*\r?\n\s*\$Global:Health_LoggedMessage = ''''') $true 'Window: a status read without error lets the next failure be logged again'
         Assert-Equal $windowText.Contains('Ok = $False; Message = $_.Exception.Message') $false 'Window: no raw exception text in the status data'
     }
     & {
