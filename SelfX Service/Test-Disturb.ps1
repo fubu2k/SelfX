@@ -20,7 +20,7 @@
     Name    : Test-Disturb.ps1
     Package : SelfX Service
     Context : Packaging test (not installed)
-    Version : 3.1.7
+    Version : 3.1.8
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -41,6 +41,7 @@
     3.1.5    2026-12-09  fubu2k               XML_Version of the catalogue is 2.4.25 (pages of the Settings app)
     3.1.6    2026-12-09  fubu2k               XML_Version of the catalogue is 2.4.26 (text of the monitor action)
     3.1.7    2026-12-10  fubu2k               XML_Version of the catalogue is 2.4.27 (keyboard action)
+    3.1.8    2026-12-10  fubu2k               XML_Version of the catalogue is 2.4.28 (out-of-office action)
 #>
 $ErrorActionPreference = 'Stop'
 $sources = Join-Path $PSScriptRoot 'Sources'
@@ -106,7 +107,7 @@ foreach ($action in @($catalog.SelectNodes('//Action'))) {
 }
 foreach ($scriptName in $expectedScripts) { Assert-True (@($marked | Where-Object { "$($_.Script)".Trim() -ceq $scriptName }).Count -gt 0) "The script $scriptName is used by a marked action" }
 Assert-True (@($marked | Where-Object { "$($_.Context)".Trim() -eq 'Link' }).Count -eq 0) 'No link action is marked'
-Assert-Equal "$($catalog.Actions.XML_Version)".Trim() '2.4.27' 'XML_Version of the catalogue'
+Assert-Equal "$($catalog.Actions.XML_Version)".Trim() '2.4.28' 'XML_Version of the catalogue'
 
 . (Join-Path $sources 'Localization.ps1')
 [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language 'en')
