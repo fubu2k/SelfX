@@ -70,7 +70,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Health_FixBlocked_Cooldown: the time is passed with the date; words that fit a date
 	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
-	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
+	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -123,6 +123,7 @@
 		<Keyboard_Layout_NotNeeded_Named>Su teclado ya está en {0}. Si sigue escribiendo caracteres incorrectos, pulse Windows+Espacio y elija su teclado.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Su departamento de TI lo ha establecido así. No he cambiado nada. Si su teclado sigue escribiendo caracteres incorrectos, use Ayuda y soporte.</Keyboard_Layout_Managed>
 		<Keyboard_Layout_Unknown>No encontré ningún teclado para el idioma de su Windows. No he cambiado nada. Pulse Windows+Espacio y elija su teclado, o use Ayuda y soporte.</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>He cambiado la configuración de su teclado. Si su teclado sigue escribiendo caracteres incorrectos, pulse Windows+Espacio y elija su teclado.</Keyboard_Layout_Saved>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Error</Health_Error_Button>
 		<Health_Pending_Button>Pendiente</Health_Pending_Button>
@@ -2511,7 +2512,6 @@ Si sigue sin imprimir, compruebe el papel, el tóner y la conexión de la impres
 				<Keyword>falta la Ñ</Keyword>
 				<Keyword>teclado inglés</Keyword>
 				<Keyword>distribución del teclado</Keyword>
-				<Keyword>idioma del teclado</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

@@ -69,7 +69,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Health_FixBlocked_Cooldown: the time is passed with the date; words that fit a date
 	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
-	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
+	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -122,6 +122,7 @@
 		<Keyboard_Layout_NotNeeded_Named>O teclado já está em: {0}. Se continuar a escrever carateres errados, prima Windows+Espaço e escolha o teclado.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>A sua equipa de TI definiu isto. Não alterei nada. Se o teclado continuar a escrever carateres errados, use Ajuda e suporte.</Keyboard_Layout_Managed>
 		<Keyboard_Layout_Unknown>Não encontrei nenhum teclado para o idioma do Windows. Não alterei nada. Prima Windows+Espaço e escolha o teclado, ou use Ajuda e suporte.</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>Alterei as definições do teclado. Se o teclado continuar a escrever carateres errados, prima Windows+Espaço e escolha o teclado.</Keyboard_Layout_Saved>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Erro</Health_Error_Button>
 		<Health_Pending_Button>Pendente</Health_Pending_Button>
@@ -2502,7 +2503,6 @@ Pretende continuar?</Alerte_MSG>
 				<Keyword>falta o Ç</Keyword>
 				<Keyword>teclado inglês</Keyword>
 				<Keyword>disposição do teclado</Keyword>
-				<Keyword>idioma do teclado</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

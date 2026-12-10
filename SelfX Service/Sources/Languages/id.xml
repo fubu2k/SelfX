@@ -68,7 +68,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
-	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -121,6 +121,7 @@
 		<Keyboard_Layout_NotNeeded_Named>Keyboard Anda sudah diatur ke: {0}. Jika masih mengetik karakter yang salah, tekan Windows+Spasi dan pilih keyboard Anda.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Tim TI Anda telah menetapkan ini. Saya tidak mengubah apa pun. Jika keyboard Anda masih mengetik karakter yang salah, gunakan Bantuan dan dukungan.</Keyboard_Layout_Managed>
 		<Keyboard_Layout_Unknown>Saya tidak menemukan keyboard untuk bahasa Windows Anda. Saya tidak mengubah apa pun. Tekan Windows+Spasi dan pilih keyboard Anda, atau gunakan Bantuan dan dukungan.</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>Saya telah mengubah pengaturan keyboard Anda. Jika masih mengetik karakter yang salah, tekan Windows+Spasi dan pilih keyboard Anda.</Keyboard_Layout_Saved>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Kesalahan</Health_Error_Button>
 		<Health_Pending_Button>Tertunda</Health_Pending_Button>
@@ -2508,7 +2509,6 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 				<Keyword>karakter khusus salah</Keyword>
 				<Keyword>keyboard bahasa Inggris</Keyword>
 				<Keyword>tata letak keyboard</Keyword>
-				<Keyword>bahasa keyboard</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

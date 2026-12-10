@@ -68,7 +68,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
-	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -121,6 +121,7 @@
 		<Keyboard_Layout_NotNeeded_Named>صفحه‌کلید شما از قبل روی این زبان است: {0}. اگر هنوز نویسه‌های اشتباه تایپ می‌کند، Windows+Space را فشار دهید و صفحه‌کلید خود را انتخاب کنید.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>واحد IT شما این را تعیین کرده است. چیزی را تغییر ندادم. اگر صفحه‌کلید هنوز نویسه‌های اشتباه تایپ می‌کند، از راهنما و پشتیبانی استفاده کنید.</Keyboard_Layout_Managed>
 		<Keyboard_Layout_Unknown>صفحه‌کلیدی برای زبان Windows شما پیدا نکردم. چیزی را تغییر ندادم. Windows+Space را فشار دهید و صفحه‌کلید خود را انتخاب کنید، یا از راهنما و پشتیبانی استفاده کنید.</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>تنظیمات صفحه‌کلید شما را تغییر دادم. اگر هنوز نویسه‌های اشتباه تایپ می‌کند، Windows+Space را فشار دهید و صفحه‌کلید خود را انتخاب کنید.</Keyboard_Layout_Saved>
 		<Health_Check_Button>تأیید</Health_Check_Button>
 		<Health_Error_Button>خطا</Health_Error_Button>
 		<Health_Pending_Button>در انتظار</Health_Pending_Button>
@@ -2506,7 +2507,6 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Keyword>حروف اشتباه</Keyword>
 				<Keyword>صفحه‌کلید انگلیسی</Keyword>
 				<Keyword>چیدمان صفحه‌کلید</Keyword>
-				<Keyword>زبان صفحه‌کلید</Keyword>
 				<Keyword>تایپ لاتین</Keyword>
 			</Entry>
 		</Search>

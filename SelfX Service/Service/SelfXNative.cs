@@ -514,7 +514,10 @@ namespace SelfX
                 if (LowBits(GetKeyboardLayout(0)) == expected) return LayoutAlreadyActive;
                 IntPtr loaded = LoadKeyboardLayoutW(layoutId, KlfActivate | KlfSubstituteOk | KlfReorder);
                 if (loaded == IntPtr.Zero) return LayoutNotConfirmed;
-                return LowBits(GetKeyboardLayout(0)) == LowBits(loaded) ? LayoutActivated : LayoutNotConfirmed;
+                // Compared with the layout that was asked for, not with the returned handle: with a substitute of the user
+                // (HKCU\Keyboard Layout\Substitutes, KLF_SUBSTITUTE_OK) Windows returns and activates the substitute, which is not the
+                // layout of the language list.
+                return LowBits(GetKeyboardLayout(0)) == expected ? LayoutActivated : LayoutNotConfirmed;
             }
             catch (DllNotFoundException) { return LayoutNotConfirmed; }
             catch (EntryPointNotFoundException) { return LayoutNotConfirmed; }

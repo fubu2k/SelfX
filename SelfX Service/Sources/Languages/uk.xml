@@ -69,7 +69,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
-	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -122,6 +122,7 @@
 		<Keyboard_Layout_NotNeeded_Named>Клавіатуру вже налаштовано на мову: {0}. Якщо вона й далі друкує не ті символи, натисніть Windows+Пробіл і виберіть розкладку.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Це налаштував ваш ІТ-відділ. Нічого не змінено. Якщо клавіатура й далі друкує не ті символи, скористайтеся розділом «Довідка й підтримка».</Keyboard_Layout_Managed>
 		<Keyboard_Layout_Unknown>Не знайдено розкладки для мови вашої Windows. Нічого не змінено. Натисніть Windows+Пробіл і виберіть розкладку або скористайтеся розділом «Довідка й підтримка».</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>Налаштування клавіатури змінено. Якщо клавіатура й далі друкує не ті символи, натисніть Windows+Пробіл і виберіть розкладку.</Keyboard_Layout_Saved>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Помилка</Health_Error_Button>
 		<Health_Pending_Button>Очікує</Health_Pending_Button>
@@ -2507,7 +2508,6 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Keyword>спецсимволи неправильно</Keyword>
 				<Keyword>англійська розкладка</Keyword>
 				<Keyword>розкладка клавіатури</Keyword>
-				<Keyword>мова клавіатури</Keyword>
 				<Keyword>друкує латиницею</Keyword>
 			</Entry>
 		</Search>

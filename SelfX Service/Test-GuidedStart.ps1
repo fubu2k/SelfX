@@ -59,7 +59,8 @@
                                               R10: a catalogue of real XML (two elements, attributes, child, comment, CDATA, spaces, character reference)
     3.1.7    2026-12-10  fubu2k               F12: the keyboard action: its search words find it in all 24 languages, it is offered on a terminal
                                               server, and a keyboard that does not work at all (de "Tastatur geht nicht", en "keyboard not working")
-                                              does not list it first and does not match all words
+                                              does not list it first and does not match all words; a complaint about the language
+                                              ("englische Sprache", "English language") does not fit it with all words
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -277,6 +278,13 @@ try {
         $lang = Get-TestActions 'Client'
         $shown = @((Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search $case[1] -Expanded $false).Shown | ForEach-Object Id)
         Assert-True ($shown.Count -gt 0 -and $shown[0] -ceq 'D_Device_KeyboardLayout') "$($case[0]): '$($case[1])' lists D_Device_KeyboardLayout first ($($shown -join ', '))"
+    }
+    # A complaint about the language of Windows or of a program is no keyboard problem: the keyboard action must not fit all its words.
+    foreach ($case in @(@('de', 'englische Sprache'), @('de', 'Sprache falsch'), @('de', 'Outlook auf Englisch'), @('en', 'English language'), @('en', 'wrong language'))) {
+        [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language $case[0])
+        $lang = Get-TestActions 'Client'
+        $keyboard = @($lang.All | Where-Object Id -eq 'D_Device_KeyboardLayout')[0]
+        Assert-True (-not (Test-SelfXActionMatch -Action $keyboard -Search $case[1])) "$($case[0]): '$($case[1])' does not fit D_Device_KeyboardLayout with all words"
     }
     foreach ($case in @(@('de', 'Tastatur geht nicht'), @('de', 'Tastatur kaputt'), @('en', 'keyboard not working'), @('en', 'keyboard broken'))) {
         [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language $case[0])

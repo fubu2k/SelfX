@@ -69,7 +69,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
-	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -122,6 +122,7 @@
 		<Keyboard_Layout_NotNeeded_Named>آپ کا کی بورڈ پہلے ہی اس زبان پر ہے: {0}۔ اگر یہ اب بھی غلط حروف لکھتا ہے تو Windows+Space دبائیں اور اپنا کی بورڈ منتخب کریں۔</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>یہ آپ کی IT ٹیم نے طے کیا ہے۔ میں نے کچھ نہیں بدلا۔ اگر کی بورڈ اب بھی غلط حروف لکھتا ہے تو مدد اور سپورٹ استعمال کریں۔</Keyboard_Layout_Managed>
 		<Keyboard_Layout_Unknown>مجھے آپ کی Windows کی زبان کے لیے کوئی کی بورڈ نہیں ملا۔ میں نے کچھ نہیں بدلا۔ Windows+Space دبائیں اور اپنا کی بورڈ منتخب کریں، یا مدد اور سپورٹ استعمال کریں۔</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>میں نے آپ کے کی بورڈ کی ترتیبات بدل دی ہیں۔ اگر یہ اب بھی غلط حروف لکھتا ہے تو Windows+Space دبائیں اور اپنا کی بورڈ منتخب کریں۔</Keyboard_Layout_Saved>
 		<Health_Check_Button>ٹھیک ہے</Health_Check_Button>
 		<Health_Error_Button>خرابی</Health_Error_Button>
 		<Health_Pending_Button>زیر التوا</Health_Pending_Button>
@@ -2493,7 +2494,6 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Keyword>غلط علامات</Keyword>
 				<Keyword>انگریزی کی بورڈ</Keyword>
 				<Keyword>کی بورڈ لے آؤٹ</Keyword>
-				<Keyword>کی بورڈ کی زبان</Keyword>
 				<Keyword>لاطینی حروف</Keyword>
 			</Entry>
 		</Search>

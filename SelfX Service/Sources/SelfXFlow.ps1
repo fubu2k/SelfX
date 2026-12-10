@@ -71,7 +71,7 @@
                                               no next step, never "solved"; its text key Plain:Opened (the text of the group or none, no fallback)
     3.1.6    2026-12-10  fubu2k               F12: special action KeyboardLayout (user action "The keyboard types wrong characters"): exit code 10 = set by the IT,
                                               11 = no layout that can be set, both not possible and nothing changed (own texts);
-                                              Get-SelfXKeyboardLanguageName (name of the display language in the language of the window)
+                                              Get-SelfXKeyboardLanguageName (name of the display language in the language of the window); Get-SelfXKeyboardSessionTextKey (success that the session did not take at once)
 #>
 
 # Phases and kinds are fixed lists of the code; a value from outside is never used as a text key.
@@ -541,6 +541,16 @@ function Get-SelfXKeyboardLanguageName {
 	try { $window = [Globalization.CultureInfo]::GetCultureInfo($WindowCulture) } catch { return '' }
 	if ($window.TwoLetterISOLanguageName -cne $DisplayCulture.TwoLetterISOLanguageName) { return '' }
 	return $WindowName
+}
+
+# F12: text key of the success of "The keyboard types wrong characters" when the window could not make the layout the active one of the
+# session (Invoke-SelfXKeyboardSessionLayout gave anything but Activated or AlreadyActive): the settings are changed, the keyboard may
+# change only after Windows+Space or the next sign-in. '' = the text of the group (the session took the layout) or no success at all.
+function Get-SelfXKeyboardSessionTextKey {
+	param($ExitCode = $null, [AllowNull()][AllowEmptyString()][string]$SessionLayout)
+	if ($null -eq $ExitCode -or "$ExitCode" -cne '0') { return '' }
+	if ($SessionLayout -cin @('Activated', 'AlreadyActive')) { return '' }
+	return 'Keyboard_Layout_Saved'
 }
 
 # Run ID for the error text: only the 8 characters of protocol 1.3.0; anything else (missing, other text) gives ''.

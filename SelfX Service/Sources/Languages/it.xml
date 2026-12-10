@@ -70,7 +70,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Health_FixBlocked_Cooldown: the time is passed with the date; words that fit a date
 	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); confirmation buttons in the polite form (also Device_SendSessionLogs); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
-	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
+	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -123,6 +123,7 @@
 		<Keyboard_Layout_NotNeeded_Named>La tastiera è già impostata su: {0}. Se scrive ancora caratteri sbagliati, prema Windows+Barra spaziatrice e scelga la tastiera.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Lo ha stabilito il reparto IT. Non ho modificato nulla. Se la tastiera scrive ancora caratteri sbagliati, usi Guida e supporto.</Keyboard_Layout_Managed>
 		<Keyboard_Layout_Unknown>Non ho trovato nessuna tastiera per la lingua di Windows. Non ho modificato nulla. Prema Windows+Barra spaziatrice e scelga la tastiera, oppure usi Guida e supporto.</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>Ho modificato le impostazioni della tastiera. Se la tastiera scrive ancora caratteri sbagliati, prema Windows+Barra spaziatrice e scelga la tastiera.</Keyboard_Layout_Saved>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Errore</Health_Error_Button>
 		<Health_Pending_Button>In sospeso</Health_Pending_Button>
@@ -2512,7 +2513,6 @@ Continuare?</Alerte_MSG>
 				<Keyword>mancano gli accenti</Keyword>
 				<Keyword>tastiera inglese</Keyword>
 				<Keyword>layout della tastiera</Keyword>
-				<Keyword>lingua della tastiera</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

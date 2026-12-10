@@ -68,7 +68,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
-	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -121,6 +121,7 @@
 		<Keyboard_Layout_NotNeeded_Named>আপনার কিবোর্ড আগে থেকেই এই ভাষায় সেট আছে: {0}। এখনও ভুল অক্ষর লিখলে Windows+Space চাপুন এবং আপনার কিবোর্ড বেছে নিন।</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>এটি আপনার IT ঠিক করে দিয়েছে। আমি কিছুই বদলাইনি। কিবোর্ড এখনও ভুল অক্ষর লিখলে সহায়তা ও সমর্থন ব্যবহার করুন।</Keyboard_Layout_Managed>
 		<Keyboard_Layout_Unknown>আপনার Windows-এর ভাষার জন্য আমি কোনো কিবোর্ড পাইনি। আমি কিছুই বদলাইনি। Windows+Space চাপুন এবং আপনার কিবোর্ড বেছে নিন, অথবা সহায়তা ও সমর্থন ব্যবহার করুন।</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>আমি আপনার কিবোর্ডের সেটিংস বদলেছি। এখনও ভুল অক্ষর লিখলে Windows+Space চাপুন এবং আপনার কিবোর্ড বেছে নিন।</Keyboard_Layout_Saved>
 		<Health_Check_Button>ঠিক আছে</Health_Check_Button>
 		<Health_Error_Button>ত্রুটি</Health_Error_Button>
 		<Health_Pending_Button>মুলতুবি</Health_Pending_Button>
@@ -2504,7 +2505,6 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Keyword>ভুল চিহ্ন</Keyword>
 				<Keyword>ইংরেজি কিবোর্ড</Keyword>
 				<Keyword>কিবোর্ড লেআউট</Keyword>
-				<Keyword>কিবোর্ডের ভাষা</Keyword>
 				<Keyword>বাংলা লেখা যাচ্ছে না</Keyword>
 			</Entry>
 		</Search>

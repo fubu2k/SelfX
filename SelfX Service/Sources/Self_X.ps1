@@ -359,6 +359,7 @@
                                               text "already set" name the display language in the language of the window when they are the same;
                                               after exit code 0 or 3 the window activates the layout in the running session while it is in front
                                               (Invoke-SelfXKeyboardSessionLayout; 3 becomes a success when that changed the layout); own texts for 10 and 11
+                                              and for a change that the session did not take at once (Keyboard_Layout_Saved)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -3458,6 +3459,7 @@ $UserRun_Timer.Add_Tick({
 			# documents it (SelfX window in front, input settings of the session, default keyboard of the language). Nothing of the output of
 			# the script is used: the layout comes from the language list that Windows reports. "Already set" becomes a success when this
 			# changed the layout of the session.
+			$Session_Layout = ''
 			If(($Run.Script -ceq $Global:SelfX_KeyboardLayoutScript) -and ($Code -eq 0 -or $Code -eq 3))
 				{
 					$Session_Layout = Invoke-SelfXKeyboardSessionLayout -Handle ([IntPtr]$Global:SelfX_Hwnd)
@@ -3478,6 +3480,13 @@ $UserRun_Timer.Add_Tick({
 					# Session report without a usable folder (its own exit code): the text of B-2; status, ticket and retry stay as for a failure.
 					$Exit_Text_Key = Get-SelfXSessionReportExitTextKey -PostAction $Run.PostAction -ExitCode $Code
 					If($Exit_Text_Key) { $Mail_Text = [string](Get-SelfXString $Exit_Text_Key) }
+				}
+			# F12: the settings are changed, but the session did not take the layout (window not in front, an input method per window, a
+			# layout that cannot be activated this way): the text says so instead of promising the new keyboard at once.
+			If($Run.Script -ceq $Global:SelfX_KeyboardLayoutScript)
+				{
+					$Keyboard_Text_Key = Get-SelfXKeyboardSessionTextKey -ExitCode $Code -SessionLayout $Session_Layout
+					If($Keyboard_Text_Key) { $Mail_Text = [string](Get-SelfXString $Keyboard_Text_Key) }
 				}
 			Complete-SelfXFlow -Key $Run.FlowKey -Status (Get-SelfXUserActionStatus -ExitCode $Code -PlainNotNeeded $HasNotNeeded) -ExitCode $Code -Text $Mail_Text -Report $Mail_Report
 		}

@@ -1181,7 +1181,7 @@ Do you want to continue?</Alerte_MSG>
 		<Action Id="D_Device_KeyboardLayout">
 			<Name>The keyboard types wrong characters</Name>
 			<Buttons>Ok_Cancel</Buttons>
-			<Explanation>Your keyboard suddenly types wrong letters or special characters, for example Y and Z are swapped.</Explanation>
+			<Explanation>Your keyboard suddenly types wrong letters or special characters. For example, Y and Z are swapped.</Explanation>
 			<Script>SelfX_Keyboard_ResetLayout.ps1</Script>
 			<Context>User</Context>
 			<TerminalServer>Show</TerminalServer>

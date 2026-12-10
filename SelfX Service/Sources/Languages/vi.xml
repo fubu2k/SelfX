@@ -69,7 +69,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
-	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -122,6 +122,7 @@
 		<Keyboard_Layout_NotNeeded_Named>Bàn phím của bạn đã theo: {0}. Nếu vẫn gõ sai ký tự, hãy nhấn Windows+Space và chọn bàn phím của bạn.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Bộ phận IT của bạn đã đặt như vậy. Tôi không thay đổi gì. Nếu bàn phím vẫn gõ sai ký tự, hãy dùng Trợ giúp và hỗ trợ.</Keyboard_Layout_Managed>
 		<Keyboard_Layout_Unknown>Tôi không tìm thấy bàn phím cho ngôn ngữ Windows của bạn. Tôi không thay đổi gì. Nhấn Windows+Space và chọn bàn phím của bạn, hoặc dùng Trợ giúp và hỗ trợ.</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>Tôi đã thay đổi cài đặt bàn phím của bạn. Nếu vẫn gõ sai ký tự, hãy nhấn Windows+Space và chọn bàn phím của bạn.</Keyboard_Layout_Saved>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Lỗi</Health_Error_Button>
 		<Health_Pending_Button>Đang chờ</Health_Pending_Button>
@@ -2509,7 +2510,6 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Keyword>mất dấu</Keyword>
 				<Keyword>bàn phím tiếng Anh</Keyword>
 				<Keyword>bố cục bàn phím</Keyword>
-				<Keyword>ngôn ngữ bàn phím</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

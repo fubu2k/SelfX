@@ -15,19 +15,25 @@ workflow checks that tag and `Version.txt` match.
 - New solution *The keyboard types wrong characters* (for example Y and Z swapped): SelfX sets the keyboard of the user back to the layout
   of the Windows display language. It runs as the user, without the service, and changes only the own profile; it is also offered on a
   terminal server.
-- The target is the first layout of the language list that belongs to the display language (German (Switzerland) stays German
-  (Switzerland)), else the default layout of the language from a fixed table. Layouts of other languages stay installed.
-- After the change the window makes the layout the active one of the session while it is in front, for the default keyboard of a
-  language. A program that was already open may take it only after a switch to its window.
+- The target is the first layout of the entry of the language list that belongs to the display language, whatever keyboard it is
+  (German (Switzerland) stays German (Switzerland), English with a German keyboard stays a German keyboard), else the default layout of
+  the language from a fixed table. Layouts of other languages stay installed. When everything is already set, SelfX changes nothing.
+- After the change the window makes the layout the active one of the session while it is in front, for a layout such as `0407:00000407`
+  (language and keyboard with the same ID). When that does not work, the result says that the setting is changed and that Windows+Space
+  switches the keyboard. A program that was already open may take the layout only after a switch to its window.
+- The module International comes from the system folder only, and every command used must be the cmdlet of Windows; a module of the
+  same name in a module folder of the user is not used.
 - If the IT set the language settings (policy *Hide the select language group options*) or Windows refuses the change, SelfX changes
   nothing and says so. Without a display language or a layout that can be set (for example an input method editor), it changes nothing
-  either. When a step fails, the settings from before are set again.
+  either. When a step fails, SelfX sets the settings from before again; when that fails too, the result is a failure and the user log
+  says so.
 - The search finds it with words such as *keyboard wrong*, *Y and Z swapped* and *keyboard layout* in all 24 languages. A search for a
   keyboard that does not work at all does not list it first.
 - To block the action, enter `D_Device_KeyboardLayout` in the policy *Blocked actions*.
 - Tested with `Test-KeyboardLayout.ps1` (new), `Test-NativeLoad.ps1`, `Test-GuidedRun.ps1`, `Test-GuidedStart.ps1` and `Test-Catalog.ps1`,
-  with a simulated language list. Not tried on a device: the change of the keyboard in a real session, programs that were already open,
-  a policy of the IT, a terminal server session.
+  with a simulated language list; the test of the module International only reads the language list in processes of its own. Not tried
+  on a device: the change of the keyboard in a real session, a substitute layout (Dvorak), programs that were already open, a policy of
+  the IT, a terminal server session.
 
 ## 3.1.3 (2026-12-09)
 

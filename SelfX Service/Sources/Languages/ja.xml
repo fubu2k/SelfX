@@ -68,7 +68,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
-	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -121,6 +121,7 @@
 		<Keyboard_Layout_NotNeeded_Named>キーボードはすでに次の言語に設定されています: {0}。それでも違う文字が入力される場合は、Windows+Space を押してキーボードを選んでください。</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>この設定は IT 部門が決めています。何も変更していません。それでも違う文字が入力される場合は、ヘルプとサポートを使ってください。</Keyboard_Layout_Managed>
 		<Keyboard_Layout_Unknown>Windows の言語に合うキーボードが見つかりませんでした。何も変更していません。Windows+Space を押してキーボードを選ぶか、ヘルプとサポートを使ってください。</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>キーボードの設定を変更しました。それでも違う文字が入力される場合は、Windows+Space を押してキーボードを選んでください。</Keyboard_Layout_Saved>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>エラー</Health_Error_Button>
 		<Health_Pending_Button>保留中</Health_Pending_Button>
@@ -2508,7 +2509,6 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Keyword>記号がおかしい</Keyword>
 				<Keyword>英語キーボード</Keyword>
 				<Keyword>キーボード配列</Keyword>
-				<Keyword>キーボードの言語</Keyword>
 				<Keyword>入力言語</Keyword>
 			</Entry>
 		</Search>

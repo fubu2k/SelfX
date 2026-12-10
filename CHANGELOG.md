@@ -16,19 +16,25 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Neue Lösung *Die Tastatur schreibt falsche Zeichen* (zum Beispiel Y und Z vertauscht): SelfX stellt die Tastatur des Nutzers wieder auf
   das Layout der Windows-Anzeigesprache. Sie läuft als Nutzer, ohne den Dienst, und ändert nur das eigene Profil; es gibt sie auch auf
   dem Terminalserver.
-- Ziel ist das erste Layout der Sprachliste, das zur Anzeigesprache gehört (Deutsch (Schweiz) bleibt Deutsch (Schweiz)), sonst das
-  Standardlayout der Sprache aus einer festen Tabelle. Layouts anderer Sprachen bleiben installiert.
-- Nach der Änderung macht das Fenster das Layout zum aktiven der Sitzung, solange es vorne ist, für die Standardtastatur einer Sprache.
-  Ein schon offenes Programm übernimmt es eventuell erst nach einem Wechsel in sein Fenster.
+- Ziel ist das erste Layout des Eintrags der Sprachliste, der zur Anzeigesprache gehört, egal welche Tastatur es ist (Deutsch (Schweiz)
+  bleibt Deutsch (Schweiz), Englisch mit deutscher Tastatur bleibt deutsche Tastatur), sonst das Standardlayout der Sprache aus einer
+  festen Tabelle. Layouts anderer Sprachen bleiben installiert. Steht schon alles richtig, ändert SelfX nichts.
+- Nach der Änderung macht das Fenster das Layout zum aktiven der Sitzung, solange es vorne ist, für ein Layout wie `0407:00000407`
+  (Sprache und Tastatur mit derselben ID). Gelingt das nicht, sagt das Ergebnis, dass die Einstellung geändert ist und Windows+Leertaste
+  die Tastatur wechselt. Ein schon offenes Programm übernimmt das Layout eventuell erst nach einem Wechsel in sein Fenster.
+- Das Modul International kommt nur aus dem Systemordner, und jeder genutzte Befehl muss das Cmdlet von Windows sein; ein Modul gleichen
+  Namens in einem Modulordner des Nutzers wird nicht benutzt.
 - Hat die IT die Spracheinstellungen festgelegt (Richtlinie *Sprachgruppenoptionen ausblenden*) oder lehnt Windows die Änderung ab, ändert
   SelfX nichts und sagt das. Ohne Anzeigesprache oder ohne Layout, das sich setzen lässt (zum Beispiel ein Eingabemethoden-Editor), ändert
-  es ebenfalls nichts. Scheitert ein Schritt, sind die Einstellungen von vorher wieder gesetzt.
+  es ebenfalls nichts. Scheitert ein Schritt, setzt SelfX die Einstellungen von vorher wieder; gelingt auch das nicht, ist das Ergebnis
+  ein Fehler und das Nutzerlog sagt es.
 - Die Suche findet sie mit Wörtern wie *Tastatur falsch*, *Y und Z vertauscht* und *Tastaturlayout* in allen 24 Sprachen. Eine Suche nach
   einer Tastatur, die gar nicht geht, zeigt sie nicht zuerst.
 - Zum Sperren `D_Device_KeyboardLayout` in der Richtlinie *Gesperrte Aktionen* eintragen.
 - Getestet mit `Test-KeyboardLayout.ps1` (neu), `Test-NativeLoad.ps1`, `Test-GuidedRun.ps1`, `Test-GuidedStart.ps1` und `Test-Catalog.ps1`,
-  mit einer simulierten Sprachliste. Nicht auf einem Gerät ausprobiert: die Umstellung in einer echten Sitzung, schon offene Programme,
-  eine Richtlinie der IT, eine Terminalserver-Sitzung.
+  mit einer simulierten Sprachliste; der Test des Moduls International liest in eigenen Prozessen nur die Sprachliste. Nicht auf einem
+  Gerät ausprobiert: die Umstellung in einer echten Sitzung, ein Ersatzlayout (Dvorak), schon offene Programme, eine Richtlinie der IT,
+  eine Terminalserver-Sitzung.
 
 ## 3.1.3 (09.12.2026)
 

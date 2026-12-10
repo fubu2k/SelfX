@@ -62,7 +62,8 @@
                                               text key Plain:Opened (text of the group or none, never the text of a success; speech = title alone)
     3.1.6    2026-12-10  fubu2k               F12: results of the keyboard action (10 = set by the IT, 11 = no layout: not possible, nothing changed,
                                               own texts in all 24 files); Get-SelfXKeyboardLanguageName; the window activates the layout only after
-                                              0 or 3 and turns 3 into a success only when the session layout changed
+                                              0 or 3 and turns 3 into a success only when the session layout changed; Get-SelfXKeyboardSessionTextKey (own text when
+                                              the session did not take the layout)
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
@@ -562,11 +563,20 @@ try {
     Assert-True ($keyboardGui.Contains("`$Global:SelfX_KeyboardLayoutScript = 'SelfX_Keyboard_ResetLayout.ps1'")) 'F12: the window knows the keyboard script by its fixed name'
     Assert-True ($keyboardGui -match "\(\`$Run\.Script -ceq \`$Global:SelfX_KeyboardLayoutScript\) -and \(\`$Code -eq 0 -or \`$Code -eq 3\)") 'F12: the session layout is set only after exit code 0 or 3 of the keyboard script'
     Assert-True ($keyboardGui.Contains("If((`$Code -eq 3) -and (`$Session_Layout -ceq 'Activated')) { `$Code = 0 }")) 'F12: "already set" becomes a success only when the session layout changed'
+    # A success that the session did not take at once gets its own text (Keyboard_Layout_Saved); every other result keeps its text.
+    foreach ($case in @(@(0, 'Activated', ''), @(0, 'AlreadyActive', ''), @(0, 'NotForeground', 'Keyboard_Layout_Saved'), @(0, 'PerWindow', 'Keyboard_Layout_Saved'),
+            @(0, 'Invalid', 'Keyboard_Layout_Saved'), @(0, 'NotConfirmed', 'Keyboard_Layout_Saved'), @(0, 'Other', 'Keyboard_Layout_Saved'), @(0, 'NoLibrary', 'Keyboard_Layout_Saved'),
+            @(0, 'Failed', 'Keyboard_Layout_Saved'), @(0, '', 'Keyboard_Layout_Saved'), @(0, 'activated', 'Keyboard_Layout_Saved'), @(3, 'NotForeground', ''), @(3, 'Other', ''),
+            @(1, 'NotForeground', ''), @(10, 'Other', ''), @(11, '', ''), @($null, 'Other', ''))) {
+        Assert-Equal (Get-SelfXKeyboardSessionTextKey -ExitCode $case[0] -SessionLayout $case[1]) $case[2] "F12: text key after exit code '$($case[0])' and session '$($case[1])'"
+    }
+    Assert-True ($keyboardGui.Contains('$Session_Layout = ' + "''")) 'F12: the session result is reset for every finished run'
+    Assert-True ($keyboardGui.Contains('$Keyboard_Text_Key = Get-SelfXKeyboardSessionTextKey -ExitCode $Code -SessionLayout $Session_Layout')) 'F12: the window takes the text of a success that the session did not take'
     foreach ($file in Get-ChildItem -LiteralPath (Join-Path $sources 'Languages') -Filter '*.xml') {
         $doc = New-Object System.Xml.XmlDocument
         $doc.XmlResolver = $null
         $doc.Load([Xml.XmlReader]::Create($file.FullName, (New-Object Xml.XmlReaderSettings -Property @{ DtdProcessing = [Xml.DtdProcessing]::Prohibit })))
-        foreach ($key in 'Keyboard_Layout_Managed', 'Keyboard_Layout_Unknown', 'Keyboard_Layout_What_Named', 'Keyboard_Layout_NotNeeded_Named') {
+        foreach ($key in 'Keyboard_Layout_Managed', 'Keyboard_Layout_Unknown', 'Keyboard_Layout_Saved', 'Keyboard_Layout_What_Named', 'Keyboard_Layout_NotNeeded_Named') {
             $node = $doc.SelectSingleNode("/SelfX_Language/UI/$key")
             Assert-True ($null -ne $node -and $node.InnerText.Trim()) "$($file.Name): $key exists"
             if ($key -like '*_Named') { Assert-True ($null -ne $node -and $node.InnerText.Contains('{0}')) "$($file.Name): $key names the language" }

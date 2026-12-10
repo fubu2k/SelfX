@@ -48,6 +48,10 @@
                             user becomes the active layout of the session (ActivateInputLocale), while the SelfX window is in front.
                             Returns Activated, AlreadyActive, NotForeground, PerWindow, Invalid, NotConfirmed, Other (a layout that
                             cannot be activated this way), NoLibrary or Failed; never throws.
+    ConvertTo-SelfXKeyboardSessionResult, Test-SelfXKeyboardSessionLibrary, Invoke-SelfXActivateInputLocale  F12: parts of
+                            Invoke-SelfXKeyboardSessionLayout (name of a result, library loaded, the one native call).
+    Test-SelfXInternationalCommand  F12: true only when each named command is the cmdlet of the module International of Windows (same
+                            function as in SelfX_Keyboard_ResetLayout.ps1).
 
     Without the library: the window has no own taskbar identity, the status icon keeps old icon handles until it ends, and the pipe
     client cannot confirm the service (SelfXServiceClient.ps1), so it sends no request and shows the service as not available. The
@@ -58,7 +62,7 @@
     Name    : SelfXNative.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1; also by the package wizard and Test-NativeLoad.ps1)
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -78,7 +82,8 @@
     3.1.2    2026-12-03  fubu2k               B67: Invoke-SelfXMaximizedResync (a maximized window gets its own WM_SIZE through ResendMaximizedSize).
     3.1.3    2026-12-06  fubu2k               F11: description only: without the library the pipe client sends no request (also no status request).
     3.1.4    2026-12-10  fubu2k               F12: Get-SelfXKeyboardSessionLayoutId and Invoke-SelfXKeyboardSessionLayout (keyboard layout of the display
-                                              language in the running session after SelfX_Keyboard_ResetLayout.ps1).
+                                              language in the running session after SelfX_Keyboard_ResetLayout.ps1); Test-SelfXInternationalCommand
+                                              (only the cmdlet of Windows reads the language list).
 #>
 
 # Open file handle of the checked DLL; it stays open until the process ends (see above).
@@ -419,23 +424,57 @@ function Get-SelfXKeyboardSessionLayoutId {
 	return $Tip.Substring(5).ToUpperInvariant()
 }
 
+function Test-SelfXInternationalCommand {
+	# True only when every name of $Names runs the cmdlet of Windows: command type Cmdlet of the module International, implemented in an
+	# assembly of the global assembly cache of Windows. A function, an alias or a script module of the same name (for example a module
+	# Microsoft.InternationalSettings.Commands in a module folder of the user, which the manifest of International loads by name) is refused.
+	# The same function is in SelfX_Keyboard_ResetLayout.ps1 and SelfXNative.ps1 (Test-KeyboardLayout.ps1 compares both).
+	param([Parameter(Mandatory = $true)][string[]]$Names)
+	$assemblies = (Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::Windows)) 'Microsoft.NET\assembly') + '\'
+	foreach ($name in $Names) {
+		$command = Get-Command -Name $name -ErrorAction SilentlyContinue
+		if (@($command).Count -ne 1 -or $command.CommandType -ne [Management.Automation.CommandTypes]::Cmdlet -or "$($command.ModuleName)" -cne 'International') { return $false }
+		$location = "$($command.ImplementingType.Assembly.Location)"
+		if (-not $location.StartsWith($assemblies, [StringComparison]::OrdinalIgnoreCase)) { return $false }
+	}
+	return $true
+}
+
+function ConvertTo-SelfXKeyboardSessionResult {
+	# Name of a result of ActivateInputLocale (0 to 5); 'Failed' for every other value.
+	param($Code)
+	if ($Code -is [int] -and $Code -ge 0 -and $Code -lt $Script:SelfXKeyboardSessionResults.Count) { return $Script:SelfXKeyboardSessionResults[$Code] }
+	return 'Failed'
+}
+
+function Test-SelfXKeyboardSessionLibrary {
+	# True when SelfXNative.dll is loaded (Initialize-SelfXNative).
+	return [bool]('SelfX.SelfXNative' -as [type])
+}
+
+function Invoke-SelfXActivateInputLocale {
+	# The one call of ActivateInputLocale (a function of its own, so the tests can replace it without touching the session).
+	param([Parameter(Mandatory = $true)][IntPtr]$Handle, [Parameter(Mandatory = $true)][string]$LayoutId)
+	return [int][SelfX.SelfXNative]::ActivateInputLocale($Handle, $LayoutId)
+}
+
 function Invoke-SelfXKeyboardSessionLayout {
 	# The window calls it on its UI thread after SelfX_Keyboard_ResetLayout.ps1 ended with 0 or 3: the first layout of the language list
 	# (the target of the script) becomes the active layout of the session. The layout ID comes from Windows only (module International of
-	# the system folder) and is checked; nothing of the script output is used.
+	# the system folder, its cmdlet checked with Test-SelfXInternationalCommand) and is checked; nothing of the script output is used.
 	param([Parameter(Mandatory = $true)][IntPtr]$Handle)
-	if ($Handle -eq [IntPtr]::Zero -or -not ('SelfX.SelfXNative' -as [type])) { return 'NoLibrary' }
+	if ($Handle -eq [IntPtr]::Zero -or -not (Test-SelfXKeyboardSessionLibrary)) { return 'NoLibrary' }
 	try {
 		$system = [Environment]::GetFolderPath([Environment+SpecialFolder]::System)
 		$module = Import-Module -Name (Join-Path $system 'WindowsPowerShell\v1.0\Modules\International\International.psd1') -PassThru -ErrorAction Stop
 		if (-not $module -or -not ("$($module.Path)".StartsWith((Join-Path $system 'WindowsPowerShell\'), [StringComparison]::OrdinalIgnoreCase))) { return 'Failed' }
+		# The manifest loads its part by name from the module path of this window; only the cmdlet of Windows is used.
+		if (-not (Test-SelfXInternationalCommand -Names @('Get-WinUserLanguageList'))) { return 'Failed' }
 		$first = @(Get-WinUserLanguageList)[0]
 		$tip = $(if ($first) { "$(@($first.InputMethodTips)[0])" } else { '' })
 		$id = Get-SelfXKeyboardSessionLayoutId $tip
 		if (-not $id) { return 'Other' }
-		$code = [int][SelfX.SelfXNative]::ActivateInputLocale($Handle, $id)
-		if ($code -ge 0 -and $code -lt $Script:SelfXKeyboardSessionResults.Count) { return $Script:SelfXKeyboardSessionResults[$code] }
-		return 'Failed'
+		return (ConvertTo-SelfXKeyboardSessionResult (Invoke-SelfXActivateInputLocale -Handle $Handle -LayoutId $id))
 	}
 	catch { return 'Failed' }
 }

@@ -68,7 +68,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
-	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="pl" Name="Polish" NativeName="Polski" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -121,6 +121,7 @@
 		<Keyboard_Layout_NotNeeded_Named>Klawiatura jest już ustawiona na: {0}. Jeśli nadal wpisuje złe znaki, naciśnij Windows+Spacja i wybierz klawiaturę.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Tak ustawił to Twój dział IT. Nic nie zostało zmienione. Jeśli klawiatura nadal wpisuje złe znaki, użyj opcji Pomoc i wsparcie.</Keyboard_Layout_Managed>
 		<Keyboard_Layout_Unknown>Nie znaleziono klawiatury dla języka Twojego Windowsa. Nic nie zostało zmienione. Naciśnij Windows+Spacja i wybierz klawiaturę albo użyj opcji Pomoc i wsparcie.</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>Ustawienia klawiatury zostały zmienione. Jeśli klawiatura nadal wpisuje złe znaki, naciśnij Windows+Spacja i wybierz klawiaturę.</Keyboard_Layout_Saved>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Błąd</Health_Error_Button>
 		<Health_Pending_Button>Oczekujące</Health_Pending_Button>
@@ -2512,7 +2513,6 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>brak polskich znaków</Keyword>
 				<Keyword>angielska klawiatura</Keyword>
 				<Keyword>układ klawiatury</Keyword>
-				<Keyword>język klawiatury</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

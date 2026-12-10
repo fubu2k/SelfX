@@ -69,7 +69,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
-	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -122,6 +122,7 @@
 		<Keyboard_Layout_NotNeeded_Named>鍵盤已設定為：{0}。如果仍輸入錯誤的字元，請按 Windows+空白鍵並選擇鍵盤。</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>這是您的 IT 部門設定的。我沒有做任何變更。如果鍵盤仍輸入錯誤的字元，請使用說明與支援。</Keyboard_Layout_Managed>
 		<Keyboard_Layout_Unknown>找不到適用於您 Windows 語言的鍵盤。我沒有做任何變更。請按 Windows+空白鍵並選擇鍵盤，或使用說明與支援。</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>我已變更您的鍵盤設定。如果仍輸入錯誤的字元，請按 Windows+空白鍵並選擇鍵盤。</Keyboard_Layout_Saved>
 		<Health_Check_Button>確定</Health_Check_Button>
 		<Health_Error_Button>錯誤</Health_Error_Button>
 		<Health_Pending_Button>待處理</Health_Pending_Button>
@@ -2507,7 +2508,6 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 				<Keyword>特殊字元錯誤</Keyword>
 				<Keyword>英文鍵盤</Keyword>
 				<Keyword>鍵盤配置</Keyword>
-				<Keyword>鍵盤語言</Keyword>
 				<Keyword>輸入法不對</Keyword>
 			</Entry>
 		</Search>

@@ -65,7 +65,7 @@
     3.1.5    2026-12-07  fubu2k               F5: eighteen methods (GetDriveRemoteName): state 0 and no path for a local drive, a free letter and every text that is no drive letter
     3.1.6    2026-12-08  fubu2k               New GUID of the icon (new path of SelfX.exe)
     3.1.7    2026-12-10  fubu2k               F12: nineteen methods (ActivateInputLocale): refuses zero, invalid and foreign windows and every layout ID
-                                              that is not of the form 0000xxxx; a window of this thread that is not in front changes nothing (2);
+                                              that is not of the form 0000xxxx; with the layout that is active now it changes nothing (1 or 2);
                                               table of Get-SelfXKeyboardSessionLayoutId
 #>
 $ErrorActionPreference = 'Stop'
@@ -728,12 +728,19 @@ catch { [IO.File]::WriteAllText($out, "error=$($_.Exception.GetType().Name)") }
 			$probe.ShowInTaskbar = $false
 			$own = $probe.Handle
 			Assert-Equal ([SelfX.SelfXNative]::GetWindowDpiLevel($own)) 'PerMonitorV2' 'built library: a window of a Per Monitor v2 thread is Per Monitor v2'
-			# F12: only a layout ID of the default device of a language (0000xxxx) is taken; the hidden window of this test is never in front,
-			# so a valid ID changes nothing (2 = not in front) and the keyboard of this session stays as it is.
+			# F12: only a layout ID of the default device of a language (0000xxxx) is taken. A valid ID is the layout that is active now, so the
+			# call can never change the keyboard of this session: 2 while no window of this process is in front (the hidden window of this
+			# test), else 1 (already active).
 			foreach ($badId in $null, '', '0407', '00000407 ', '0407:00000407', '00010407', 'A0000407', '0000040G', '..\x', "0000040`0") {
 				Assert-Equal ([SelfX.SelfXNative]::ActivateInputLocale($own, $badId)) 4 "built library: ActivateInputLocale refuses the layout ID '$($badId -replace "`0", '<NUL>')'"
 			}
-			Assert-Equal ([SelfX.SelfXNative]::ActivateInputLocale($own, '00000407')) 2 'built library: ActivateInputLocale changes nothing while no window of this process is in front'
+			$activeLayout = [Int64][System.Windows.Forms.InputLanguage]::CurrentInputLanguage.Handle
+			$activeLanguage = $activeLayout -band 0xFFFF
+			if ((($activeLayout -shr 16) -band 0xFFFF) -eq $activeLanguage) {
+				$activeId = '0000{0:X4}' -f $activeLanguage
+				Assert-Equal (([SelfX.SelfXNative]::ActivateInputLocale($own, $activeId)) -in 1, 2) $true "built library: ActivateInputLocale with the active layout $activeId changes nothing (1 or 2)"
+			}
+			else { Write-Output "The active layout of this session is not the default keyboard of its language: the call with a valid layout ID is skipped." }
 			# B34: the re-sync changes the size by one pixel and back; the window ends with its size. The client size is the one of WinForms.
 			$sizeBefore = "$($probe.Width)x$($probe.Height)"
 			Assert-Equal ([SelfX.SelfXNative]::ResyncWindowSize($own)) $true 'built library: ResyncWindowSize accepts a window of this thread'

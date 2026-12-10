@@ -67,7 +67,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning
 	  3.1.10   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened; search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
-	  3.1.11   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
+	  3.1.11   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -120,6 +120,7 @@
 		<Keyboard_Layout_NotNeeded_Named>Your keyboard is already set to {0}. If it still types wrong characters, press Windows+Space and choose your keyboard.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Your IT has set this. I changed nothing. If your keyboard still types wrong characters, use Help and support.</Keyboard_Layout_Managed>
 		<Keyboard_Layout_Unknown>I could not find a keyboard for the language of your Windows. I changed nothing. Press Windows+Space and choose your keyboard, or use Help and support.</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>I changed your keyboard settings. If your keyboard still types wrong characters, press Windows+Space and choose your keyboard.</Keyboard_Layout_Saved>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Error</Health_Error_Button>
 		<Health_Pending_Button>Pending</Health_Pending_Button>
@@ -2149,7 +2150,6 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>accents missing</Keyword>
 				<Keyword>English keyboard</Keyword>
 				<Keyword>keyboard layout</Keyword>
-				<Keyword>keyboard language</Keyword>
 				<Keyword>wrong letters</Keyword>
 			</Entry>
 		</Search>

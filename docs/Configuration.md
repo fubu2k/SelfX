@@ -544,23 +544,31 @@ only the own profile (`HKCU`). That is why it is offered on a terminal server to
 
 - **Language:** the display language of the user as it is active now (`GetUserDefaultUILanguage`), never the region or the regional
   format. When a new display language is chosen but takes effect only at the next sign-in, SelfX changes nothing.
-- **Target layout:** the first layout of the language list of the user whose keyboard belongs to the display language. German
-  (Switzerland) therefore stays German (Switzerland). Without one, SelfX takes the default layout of the language from a fixed table
+- **Target layout:** the first layout of the first entry of the language list that belongs to the display language, whatever keyboard
+  it is. German (Switzerland) therefore stays German (Switzerland), and English with a German keyboard keeps the German keyboard. A user
+  who has only the US keyboard in the German entry keeps it too. Without such an entry, SelfX takes the default layout of the language from a fixed table
   ([Microsoft Learn: default input profiles](https://learn.microsoft.com/windows-hardware/manufacture/desktop/default-input-locales-for-windows-language-packs)).
   Only layout IDs of the form `0407:00000407` are used. Input method editors (Japanese, Korean, Chinese, Vietnamese) are not set; the
   result then says that SelfX found no layout.
 - **What changes:** the language moves to the first place of the language list, the target layout to the first place of its layouts, and
   a default input method of the user (`Set-WinDefaultInputMethodOverride`) that differs is set to it. Layouts of other languages stay
-  installed. When a step fails, SelfX sets the list and the default input method from before again.
+  installed. When the language is already first with the target layout first, SelfX changes nothing (also for a layout of the table).
+  When a step fails, SelfX sets the list and the default input method from before again.
+- **Module International:** SelfX loads it from the system folder only. Because it loads one of its parts by name, the script first sets
+  the module path of its own process to the folders of PowerShell 7 and Windows. Afterwards every command it uses must be the cmdlet of
+  Windows; otherwise SelfX reads and changes nothing (exit code 1). The window checks the same before it reads the language list.
 - **Running session:** after the script the window makes the layout the active one of the session (`LoadKeyboardLayout` with
   `KLF_ACTIVATE` and `KLF_REORDER`, the way that Windows documents for the program in front). This happens only while the SelfX window is
-  in front, while all windows share one input method and only for the default keyboard of a language (`0000xxxx`, for example German,
-  English (United States), French). For other layouts (for example German (Austria), Spanish, Dutch with US International) the new setting
-  applies to windows that are opened or switched to afterwards. A program that was already open may take the new layout only after the
-  user switches to its window.
+  in front, while all windows share one input method and only for a layout whose language and keyboard have the same ID
+  (`0407:00000407`, for example German, English (United States), French; not German (Austria) `0C07:00000407`, Spanish `0C0A:0000040A` or
+  Dutch with US International). A substitute layout of the user (`HKCU\Keyboard Layout\Substitutes`) does not count as switched. When the
+  session did not take the layout, the result says that the setting is changed and that Windows+Space switches the keyboard. When Windows
+  applies the new setting then was not checked on a device. A program that was already open may take the new layout only after the user
+  switches to its window.
 - **Set by the IT:** when the policy *Hide the select language group options* (`HideLanguageSelection`, Globalization.admx, group
-  policy or Intune `ADMX_Globalization`) is on for the user or the computer, or when Windows refuses the change, SelfX changes nothing
-  and says "Your IT has set this." Windows has no policy that locks the keyboard list itself. A script of the company that sets the list
+  policy or Intune `ADMX_Globalization`) is on, or when Windows refuses the change, SelfX changes nothing and says "Your IT has set this."
+  Microsoft describes the policy as a user policy (`HKCU`); SelfX reads the same value below `HKLM` too. The policy only hides options and
+  does not stop programs; SelfX takes it as a sign that the IT sets the language. Windows has no policy that locks the keyboard list itself. A script of the company that sets the list
   again later (for example an Intune remediation) is not recognized and overwrites the change.
 - **Log:** the user log has the language tags and layout IDs before and after. No typed text, no window title.
 - **Block the action:** enter `D_Device_KeyboardLayout` in the policy *Blocked actions* ([Policies](Policies.md)).
@@ -571,7 +579,7 @@ only the own profile (`HKCU`). That is why it is offered on a terminal server to
 | 3 | already set; the window may still activate the layout in the session (the result is then a success) |
 | 10 | set by the IT (policy or refused change), nothing changed |
 | 11 | no display language or no layout that can be set, nothing changed |
-| 1 | failure, the settings from before are set again |
+| 1 | failure; the settings from before are set again where possible (otherwise the user log says so) |
 
 <a id="disturb-hint"></a>
 ### Hint before disruptive actions

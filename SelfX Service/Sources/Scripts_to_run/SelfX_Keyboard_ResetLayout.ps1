@@ -12,22 +12,25 @@
          GetUserDefaultUILanguage: the language of the user, else the preferred language of the system, else the install language).
          Region and regional format are not used. When a new display language is chosen but not active yet (Get-WinUILanguageOverride
          differs), nothing is changed (exit 11).
-      3. Target layout: the first layout of the language list of the user whose keyboard belongs to the display language (same primary
-         language, so German (Switzerland) stays German (Switzerland)); without one, the default layout of the display language from the
-         fixed table below (Microsoft: "Default input profiles (input locales) in Windows"). Input method editors (Japanese, Korean,
-         Chinese, Vietnamese) are not used: the target is always of the form 0407:00000407 and is checked strictly. Without a target
-         nothing is changed (exit 11).
-      4. Already right (the language is first in the list, the target is its first layout and no other default input method is set):
-         nothing is changed (exit 3).
+      3. Target layout: the first layout of the first entry of the language list that belongs to the display language (same primary
+         language, so German (Switzerland) stays German (Switzerland)), whatever keyboard it is: English with a German keyboard stays a
+         German keyboard. Without such an entry or layout, the default layout of the display language from the fixed table below
+         (Microsoft: "Default input profiles (input locales) in Windows"). Input method editors (Japanese, Korean, Chinese, Vietnamese) are
+         not used: the target is always of the form 0407:00000407 and is checked strictly. Without a target nothing is changed (exit 11).
+      4. Already right (the language of the target is first in the list, the target is its first layout and no other default input
+         method is set; also for a target from the table): nothing is changed (exit 3).
       5. Otherwise: the language goes to the first place of the list and the target to the first place of its layouts. Layouts of other
          languages stay in the list. A default input method of the user that differs is set to the target. Then both are read back; when
-         a step fails or the result differs, the list and the default input method from before are set again (exit 1).
+         a step fails or the result differs, the list and the default input method from before are set again (exit 1, also when that
+         fails: the log says so).
     The window then activates the target in the running session, where Windows documents it (Invoke-SelfXKeyboardSessionLayout in
     SelfXNative.ps1); this script does not.
-    The module International is loaded from the system folder only (never by name). Logs to the user log of SelfX (SelfXLog.ps1): language
+    The module International is loaded from the system folder only (never by name), with the module path of this process set to the
+    folders of PowerShell 7 and Windows first: its part Microsoft.InternationalSettings.Commands is loaded by name. Every command that is
+    used must then be the cmdlet of Windows (Test-SelfXInternationalCommand), else nothing is read or changed (exit 1). Logs to the user log of SelfX (SelfXLog.ps1): language
     tags and layout IDs before and after, nothing typed, no window title, of an error only its type.
     Exit 0 = changed; 3 = already right; 10 = set by the IT, nothing changed; 11 = no display language or no layout that can be set,
-    nothing changed; 1 = failure (the settings from before are back).
+    nothing changed; 1 = failure (the settings from before are set again when possible).
 
 .NOTES
     Name    : SelfX_Keyboard_ResetLayout.ps1
@@ -62,7 +65,10 @@ $script:SelfXKeyboardDefaults = @{
 	'nl-NL' = '0413:00020409'; 'pl-PL' = '0415:00000415'; 'pt-BR' = '0416:00000416'; 'pt-PT' = '0816:00000816'; 'ru-RU' = '0419:00000419'
 	'sw-KE' = '0441:00000409'; 'th-TH' = '041E:0000041E'; 'tr-TR' = '041F:0000041F'; 'uk-UA' = '0422:00020422'; 'ur-PK' = '0420:00000420'
 }
-# Policy "Hide the select language group options" (Globalization.admx, HideLanguageSelection): user and computer.
+# Commands of the module International that this script uses; each must be the cmdlet of Windows after the import.
+$script:SelfXInternationalCommandNames = @('Get-WinUserLanguageList', 'Set-WinUserLanguageList', 'New-WinUserLanguageList', 'Get-WinDefaultInputMethodOverride', 'Set-WinDefaultInputMethodOverride', 'Get-WinUILanguageOverride')
+# Policy "Hide the select language group options" (Globalization.admx, HideLanguageSelection). Microsoft documents it as a user policy;
+# the same value below HKLM is read too, so a value written there also stops the action.
 $script:SelfXKeyboardPolicyKey = 'Software\Policies\Microsoft\Control Panel\International'
 $script:SelfXKeyboardPolicyValue = 'HideLanguageSelection'
 
@@ -114,15 +120,38 @@ function Test-SelfXKeyboardManaged {
 	return $false
 }
 
+function Test-SelfXInternationalCommand {
+	# True only when every name of $Names runs the cmdlet of Windows: command type Cmdlet of the module International, implemented in an
+	# assembly of the global assembly cache of Windows. A function, an alias or a script module of the same name (for example a module
+	# Microsoft.InternationalSettings.Commands in a module folder of the user, which the manifest of International loads by name) is refused.
+	# The same function is in SelfX_Keyboard_ResetLayout.ps1 and SelfXNative.ps1 (Test-KeyboardLayout.ps1 compares both).
+	param([Parameter(Mandatory = $true)][string[]]$Names)
+	$assemblies = (Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::Windows)) 'Microsoft.NET\assembly') + '\'
+	foreach ($name in $Names) {
+		$command = Get-Command -Name $name -ErrorAction SilentlyContinue
+		if (@($command).Count -ne 1 -or $command.CommandType -ne [Management.Automation.CommandTypes]::Cmdlet -or "$($command.ModuleName)" -cne 'International') { return $false }
+		$location = "$($command.ImplementingType.Assembly.Location)"
+		if (-not $location.StartsWith($assemblies, [StringComparison]::OrdinalIgnoreCase)) { return $false }
+	}
+	return $true
+}
+
 function Import-SelfXInternationalModule {
-	# The module International of Windows, from the system folder only (a module path of the user could put another module of the same
-	# name first). It is natively compatible with PowerShell 7 (no compatibility session); a module from another place is refused.
+	# The module International of Windows, from the system folder only. Its manifest loads Microsoft.InternationalSettings.Commands by name,
+	# so the module path of this process is set to the folders of PowerShell 7 and Windows first (a module folder of the user could hold a
+	# module of that name). It is natively compatible with PowerShell 7 (no compatibility session); a module from another place, or a
+	# command that is not the cmdlet of Windows, is refused.
 	$system = [Environment]::GetFolderPath([Environment+SpecialFolder]::System)
-	$path = Join-Path $system 'WindowsPowerShell\v1.0\Modules\International\International.psd1'
+	$systemModules = Join-Path $system 'WindowsPowerShell\v1.0\Modules'
+	[Environment]::SetEnvironmentVariable('PSModulePath', ((Join-Path $PSHOME 'Modules') + ';' + $systemModules), [EnvironmentVariableTarget]::Process)
+	$path = Join-Path $systemModules 'International\International.psd1'
 	if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw [IO.FileNotFoundException]::new('The module International is missing.') }
 	$module = Import-Module -Name $path -PassThru -ErrorAction Stop
 	if (-not $module -or -not ("$($module.Path)".StartsWith((Join-Path $system 'WindowsPowerShell\'), [StringComparison]::OrdinalIgnoreCase))) {
 		throw [InvalidOperationException]::new('The module International was not loaded from the system folder.')
+	}
+	if (-not (Test-SelfXInternationalCommand -Names $script:SelfXInternationalCommandNames)) {
+		throw [InvalidOperationException]::new('A command of the module International is not the cmdlet of Windows.')
 	}
 }
 
@@ -140,9 +169,10 @@ function Get-SelfXKeyboardDisplayLanguage {
 }
 
 function Find-SelfXKeyboardTarget {
-	# Target layout for the display language: the first layout of the list whose keyboard belongs to the display language (in a language
-	# of the same primary language), else the default from the table. Returns Tip, Index (place of the language in the list, -1 = none),
-	# FromList and Tag (language of the list entry, or the display language when the list has none), or $null.
+	# Target layout for the display language: the first valid layout of the first entry of the list that belongs to the display language
+	# (same primary language), whatever keyboard it is (English with a German keyboard keeps the German keyboard); else the default from
+	# the table. Returns Tip, Index (place of the language in the list, -1 = none), FromList and Tag (language of the list entry, or the
+	# display language when the list has none), or $null.
 	param([Parameter(Mandatory = $true)][Globalization.CultureInfo]$Display, [AllowNull()]$List)
 	$primary = Get-SelfXKeyboardPrimaryLanguage -Culture $Display
 	if ($primary -lt 0) { return $null }
@@ -153,7 +183,7 @@ function Find-SelfXKeyboardTarget {
 		try { $culture = [Globalization.CultureInfo]::GetCultureInfo($tag) } catch { continue }
 		if ((Get-SelfXKeyboardPrimaryLanguage -Culture $culture) -ne $primary) { continue }
 		foreach ($tip in @($entries[$i].InputMethodTips)) {
-			if ((Get-SelfXKeyboardKeyboardPrimary "$tip") -eq $primary) {
+			if (Test-SelfXKeyboardTip "$tip") {
 				return [pscustomobject]@{ Tip = "$tip"; Index = $i; FromList = $true; Tag = $tag }
 			}
 		}
@@ -167,9 +197,10 @@ function Find-SelfXKeyboardTarget {
 }
 
 function Test-SelfXKeyboardAlreadyRight {
-	# The language of the target is first, the target is its first layout and no other default input method is set.
+	# The language of the target is first, the target is its first layout and no other default input method is set. Also for a target
+	# from the table (Dutch with the United States-International keyboard is first in its own entry).
 	param([Parameter(Mandatory = $true)]$Target, [AllowNull()]$List, [AllowNull()][AllowEmptyString()][string]$Override)
-	if (-not $Target.FromList -or $Target.Index -ne 0) { return $false }
+	if ($Target.Index -ne 0) { return $false }
 	$first = @(@($List)[0].InputMethodTips)
 	if (-not $first.Count -or "$($first[0])" -cne $Target.Tip) { return $false }
 	return (-not $Override -or $Override -ieq $Target.Tip)
@@ -243,14 +274,17 @@ function Invoke-SelfXKeyboardLayoutReset {
 	} catch {
 		$errorType = $_.Exception.GetType().Name
 		$managed = $_.Exception -is [UnauthorizedAccessException] -or $_.Exception.GetBaseException() -is [UnauthorizedAccessException]
+		$restored = $false
 		try {
 			Set-WinUserLanguageList -LanguageList $before -Force -ErrorAction Stop
 			if ($setOverride) { Set-WinDefaultInputMethodOverride -InputTip $overrideBefore -ErrorAction Stop }
+			$restored = $true
 			Write-SelfXLog "The keyboard could not be changed ($errorType); the settings from before are set again." Error
 		} catch {
 			Write-SelfXLog "The keyboard could not be changed ($errorType) and the settings from before could not be set again ($($_.Exception.GetType().Name))." Error
 		}
-		if ($managed) { return 10 }
+		# "Set by the IT" says that nothing changed: only when the settings from before are back.
+		if ($managed -and $restored) { return 10 }
 		return 1
 	}
 	Write-SelfXLog "After: $(Get-SelfXKeyboardLogText $after); default input method $(if (Test-SelfXKeyboardTip $overrideAfter) { $overrideAfter.ToUpperInvariant() } elseif ($overrideAfter) { 'other' } else { 'none' })."
