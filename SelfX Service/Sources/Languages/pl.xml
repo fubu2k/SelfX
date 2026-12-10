@@ -68,6 +68,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
 -->
 <SelfX_Language Culture="pl" Name="Polish" NativeName="Polski" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -116,6 +117,10 @@
 		<Printer_Queue_Off>Usługa drukowania jest na tym urządzeniu wyłączona lub nie istnieje. Zwykle tak ustawił to dział IT. Jeśli chcesz drukować, skontaktuj się ze wsparciem technicznym.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Usługa drukowania została uruchomiona ponownie. Nie udało się usunąć oczekujących zadań. Jeśli nadal nie drukuje, skontaktuj się ze wsparciem technicznym.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Nie udało się ponownie uruchomić usługi drukowania. Uruchom ponownie urządzenie. Jeśli to nie pomoże, skontaktuj się ze wsparciem technicznym.</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>Przywracam klawiaturę na: {0}.</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>Klawiatura jest już ustawiona na: {0}. Jeśli nadal wpisuje złe znaki, naciśnij Windows+Spacja i wybierz klawiaturę.</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>Tak ustawił to Twój dział IT. Nic nie zostało zmienione. Jeśli klawiatura nadal wpisuje złe znaki, użyj opcji Pomoc i wsparcie.</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>Nie znaleziono klawiatury dla języka Twojego Windowsa. Nic nie zostało zmienione. Naciśnij Windows+Spacja i wybierz klawiaturę albo użyj opcji Pomoc i wsparcie.</Keyboard_Layout_Unknown>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Błąd</Health_Error_Button>
 		<Health_Pending_Button>Oczekujące</Health_Pending_Button>
@@ -1144,6 +1149,13 @@ Czy chcesz kontynuować?</Alerte_MSG>
 
 Czy chcesz kontynuować?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>Klawiatura wpisuje złe znaki</Name>
+				<Explanation>Klawiatura nagle wpisuje złe litery lub znaki specjalne, na przykład brakuje polskich znaków.</Explanation>
+				<Alerte_MSG>Przywracam klawiaturę na język Twojego Windowsa. Inne klawiatury pozostają zainstalowane. Zmieniają się tylko Twoje ustawienia.
+
+Czy chcesz kontynuować?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1662,6 +1674,18 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Success>Strona jest otwarta. Przy kodzie PIN wybierz „Nie pamiętam numeru PIN”. Windows poprosi o zalogowanie i drugie potwierdzenie. Czy to działa, zależy od Twojej firmy. Jeśli nie widzisz strony, Twój dział IT ją zablokował: Pomoc i wsparcie.</Success>
 				<Failure>Nie udało się otworzyć strony. Otwórz ustawienia Windows samodzielnie lub skontaktuj się ze wsparciem technicznym.</Failure>
 				<Yes>Tak, otwórz stronę</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>Przywracam klawiaturę na język Twojego Windowsa.</What>
+				<Why>Windows+Spacja lub Alt+Shift przełączają klawiaturę. Często dzieje się to przypadkiem.</Why>
+				<Keeps>Inne klawiatury pozostają zainstalowane. Twoje programy pozostają otwarte. Zmieniają się tylko Twoje ustawienia.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>To trwa kilka sekund.</Duration>
+				<Running>Ustawiam klawiaturę.</Running>
+				<Success>Klawiatura znów jest ustawiona na język Twojego Windowsa. Otwarty program może jej użyć dopiero po przejściu do jego okna. Windows+Spacja przełącza między Twoimi klawiaturami.</Success>
+				<Failure>Nie udało się ustawić klawiatury. Twoje ustawienia są takie jak wcześniej. Wybierz klawiaturę obok zegara na pasku zadań. Jeśli to nie pomoże, skontaktuj się ze wsparciem technicznym.</Failure>
+				<NotNeeded>Klawiatura jest już ustawiona na język Twojego Windowsa. Jeśli nadal wpisuje złe znaki, naciśnij Windows+Spacja i wybierz klawiaturę.</NotNeeded>
+				<Yes>Tak, ustaw klawiaturę</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
@@ -2479,6 +2503,16 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>odcisk palca nie działa</Keyword>
 				<Keyword>rozpoznawanie twarzy nie działa</Keyword>
 				<Keyword>nowy PIN</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>zła klawiatura</Keyword>
+				<Keyword>Y i Z zamienione</Keyword>
+				<Keyword>złe znaki</Keyword>
+				<Keyword>złe znaki specjalne</Keyword>
+				<Keyword>brak polskich znaków</Keyword>
+				<Keyword>angielska klawiatura</Keyword>
+				<Keyword>układ klawiatury</Keyword>
+				<Keyword>język klawiatury</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

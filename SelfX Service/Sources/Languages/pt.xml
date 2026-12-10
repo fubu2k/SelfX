@@ -69,6 +69,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Health_FixBlocked_Cooldown: the time is passed with the date; words that fit a date
 	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -117,6 +118,10 @@
 		<Printer_Queue_Off>O serviço de impressão está desligado ou não existe neste dispositivo. Normalmente foi o departamento de TI que o definiu assim. Contacte o suporte se precisar de imprimir.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Reiniciei o serviço de impressão. Não consegui eliminar os trabalhos em espera. Se continuar sem imprimir, contacte o suporte.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Não consegui voltar a iniciar o serviço de impressão. Reinicie o dispositivo. Se isso não ajudar, contacte o suporte.</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>Volto a pôr o teclado em: {0}.</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>O teclado já está em: {0}. Se continuar a escrever carateres errados, prima Windows+Espaço e escolha o teclado.</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>A sua equipa de TI definiu isto. Não alterei nada. Se o teclado continuar a escrever carateres errados, use Ajuda e suporte.</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>Não encontrei nenhum teclado para o idioma do Windows. Não alterei nada. Prima Windows+Espaço e escolha o teclado, ou use Ajuda e suporte.</Keyboard_Layout_Unknown>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Erro</Health_Error_Button>
 		<Health_Pending_Button>Pendente</Health_Pending_Button>
@@ -1145,6 +1150,13 @@ Pretende continuar?</Alerte_MSG>
 
 Pretende continuar?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>O teclado escreve carateres errados</Name>
+				<Explanation>O teclado escreve de repente letras ou carateres especiais errados, por exemplo faltam os acentos ou o Ç.</Explanation>
+				<Alerte_MSG>Volto a pôr o teclado no idioma do Windows. Os outros teclados continuam instalados. Só mudam as suas próprias definições.
+
+Pretende continuar?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1663,6 +1675,18 @@ Pretende continuar?</Alerte_MSG>
 				<Success>A página está aberta. No PIN, escolha «Esqueci-me do PIN». O Windows pede o início de sessão e uma segunda confirmação. Depende da sua empresa se isto funciona. Se não vir a página, a sua equipa de TI bloqueou-a: Ajuda e suporte.</Success>
 				<Failure>Não consegui abrir a página. Abra por si as definições do Windows ou contacte o suporte.</Failure>
 				<Yes>Sim, abrir a página</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>Volto a pôr o teclado no idioma do Windows.</What>
+				<Why>Windows+Espaço ou Alt+Shift mudam de teclado. Isto acontece muitas vezes sem querer.</Why>
+				<Keeps>Os outros teclados continuam instalados. Os programas continuam abertos. Só mudam as suas próprias definições.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Demora alguns segundos.</Duration>
+				<Running>Estou a configurar o teclado.</Running>
+				<Success>O teclado voltou a estar no idioma do Windows. Um programa já aberto talvez só o use depois de voltar à janela dele. Com Windows+Espaço muda entre os seus teclados.</Success>
+				<Failure>Não consegui configurar o teclado. As definições estão como antes. Escolha o teclado junto ao relógio na barra de tarefas. Se isso não ajudar, contacte o suporte.</Failure>
+				<NotNeeded>O teclado já está no idioma do Windows. Se continuar a escrever carateres errados, prima Windows+Espaço e escolha o teclado.</NotNeeded>
+				<Yes>Sim, configurar o teclado</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2468,6 +2492,17 @@ Pretende continuar?</Alerte_MSG>
 				<Keyword>a impressão digital não funciona</Keyword>
 				<Keyword>reconhecimento facial não funciona</Keyword>
 				<Keyword>novo PIN</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>teclado errado</Keyword>
+				<Keyword>Y e Z trocados</Keyword>
+				<Keyword>carateres errados</Keyword>
+				<Keyword>carateres especiais errados</Keyword>
+				<Keyword>faltam acentos</Keyword>
+				<Keyword>falta o Ç</Keyword>
+				<Keyword>teclado inglês</Keyword>
+				<Keyword>disposição do teclado</Keyword>
+				<Keyword>idioma do teclado</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

@@ -53,6 +53,12 @@
     GetDriveRemoteName                   F5: state (connected, remembered) and network path of a drive letter of the calling logon session
                                          (WNetGetConnectionW, mpr.dll, documented). The method opens no file and makes no connection
                                          itself; whether Windows uses the network was not measured. Also for a remembered drive that is not connected.
+    ActivateInputLocale                  F12: makes the keyboard layout of the display language the active input locale of the session after
+                                         the action "The keyboard types wrong characters" (LoadKeyboardLayoutW with KLF_ACTIVATE and
+                                         KLF_REORDER, user32.dll, documented: since Windows 8 for the whole system when the calling process
+                                         owns the window with the keyboard focus). Only from the thread of a SelfX window while a window of
+                                         this process is in the foreground and the input settings are those of the session
+                                         (SPI_GETTHREADLOCALINPUTSETTINGS); only layout IDs of the default device of a language (0000xxxx).
     SelfXTrayIcon (class)                The status icon in the notification area on the hidden window of SelfX.exe /tray (B32): Windows
                                          names the icon in Settings > Taskbar after the program that owns its window ("SelfX Service"
                                          instead of "PowerShell 7"). Shell_NotifyIcon with a fixed GUID (shell32.dll), a hidden window of
@@ -65,7 +71,8 @@
     The only path it takes is the expected program file of the host of SelfXTrayIcon, which it only compares. It only acts on the
     calling process, on the calling thread, on a window of that process (the window methods refuse a window of another process), on
     an icon handle of that process, on a pipe handle that the caller already opened and on the icon of the status icon on the checked
-    host window; AllowForeground passes the right of the caller to set the foreground window to one process of the same session. Every input is checked; an invalid one is refused (false or -1), the
+    host window; AllowForeground passes the right of the caller to set the foreground window to one process of the same session;
+    ActivateInputLocale changes only the active keyboard layout of the own session (Windows loads the layout from its system folder). Every input is checked; an invalid one is refused (false or -1), the
     methods never throw for a failing Windows call. The system DLLs are loaded from the system folder only
     (DefaultDllImportSearchPaths). The library is listed with its SHA256 in Bin\SelfX.Binaries.json and SelfX.Code.json and
     installed by Install.ps1 into the folder Native of the install folder (writable only by administrators); SelfXNative.ps1
@@ -98,6 +105,7 @@
     3.1.1    2026-12-03  fubu2k               B67: ResendMaximizedSize (layout of a maximized window after a change of the display scaling): its own
                                               WM_SIZE with the real client size, only for a maximized window of the calling thread.
     3.1.3    2026-12-07  fubu2k               F5: GetDriveRemoteName (state and network path of a drive letter, also of a drive that a group policy connected).
+    3.1.4    2026-12-10  fubu2k               F12: ActivateInputLocale (keyboard layout of the display language in the running session).
 */
 using System;
 using System.Runtime.InteropServices;
@@ -187,6 +195,25 @@ namespace SelfX
         private const int DriveStateRemembered = 2;
         // Step of ResyncWindowSize: one physical pixel, then back to the old size.
         private const int ResyncStepPx = 1;
+        // ActivateInputLocale (F12). LoadKeyboardLayoutW flags (winuser.h): KLF_ACTIVATE, KLF_SUBSTITUTE_OK, KLF_REORDER. Since Windows 8
+        // KLF_ACTIVATE and KLF_REORDER make the layout the active one for the system (the session), and LoadKeyboardLayout does so when the
+        // calling process owns the window with the keyboard focus (Microsoft Learn, LoadKeyboardLayoutW).
+        private const uint KlfActivate = 0x00000001;
+        private const uint KlfSubstituteOk = 0x00000002;
+        private const uint KlfReorder = 0x00000008;
+        // SPI_GETTHREADLOCALINPUTSETTINGS (Windows 8): TRUE when every app window keeps its own input method ("Let me use a different
+        // input method for each app window"); then there is no input method of the session to set.
+        private const uint SpiGetThreadLocalInputSettings = 0x104E;
+        // A keyboard layout ID of the default device of a language: "0000" and the language ID (for example 00000407). Its input locale
+        // (HKL) is the language ID in both words; layouts of another device (00010407) have a handle that cannot be known beforehand.
+        private static readonly Regex DefaultLayoutPattern = new Regex("\\A0000[0-9A-Fa-f]{4}\\z", RegexOptions.CultureInvariant);
+        // Results of ActivateInputLocale.
+        private const int LayoutActivated = 0;
+        private const int LayoutAlreadyActive = 1;
+        private const int LayoutNotForeground = 2;
+        private const int LayoutPerWindow = 3;
+        private const int LayoutInvalid = 4;
+        private const int LayoutNotConfirmed = 5;
 
         [StructLayout(LayoutKind.Sequential)]
         private struct Rect
@@ -358,6 +385,23 @@ namespace SelfX
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int WNetGetConnectionW(string localName, [Out] char[] remoteName, ref int length);
 
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern IntPtr GetKeyboardLayout(uint threadId);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern IntPtr LoadKeyboardLayoutW(string layoutId, uint flags);
+
+        [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SystemParametersInfoBool(uint action, uint uiParam, [MarshalAs(UnmanagedType.Bool)] out bool value, uint winIni);
+
         private static bool IsValidAppId(string appId)
         {
             return !string.IsNullOrEmpty(appId) && appId.Length <= MaxAppIdLength && AppIdPattern.IsMatch(appId);
@@ -447,6 +491,39 @@ namespace SelfX
             }
             catch (DllNotFoundException) { return DriveStateNone; }
             catch (EntryPointNotFoundException) { return DriveStateNone; }
+        }
+
+        /// <summary>F12: makes the keyboard layout of the default device of a language ("00000407") the active input locale of the session, as
+        /// Windows documents it: LoadKeyboardLayoutW with KLF_ACTIVATE and KLF_REORDER, from the thread of a window of this process while a
+        /// window of this process has the keyboard focus. 0 = activated, 1 = it was already active, 2 = no window of this process is in the
+        /// foreground (nothing is changed), 3 = every app window keeps its own input method (nothing is changed), 4 = invalid input (a window of
+        /// another thread or process, a layout ID that is not of this form), 5 = Windows did not confirm it (the call failed, or another layout
+        /// is active afterwards, for example a substitute of the user). Sends no message to any window and changes no setting of the user.</summary>
+        public static int ActivateInputLocale(IntPtr hwnd, string layoutId)
+        {
+            if (layoutId == null || !DefaultLayoutPattern.IsMatch(layoutId)) return LayoutInvalid;
+            try
+            {
+                if (!IsOwnThreadWindow(hwnd)) return LayoutInvalid;
+                if (!IsOwnWindow(GetForegroundWindow())) return LayoutNotForeground;
+                bool perWindow;
+                if (!SystemParametersInfoBool(SpiGetThreadLocalInputSettings, 0, out perWindow, 0)) return LayoutNotConfirmed;
+                if (perWindow) return LayoutPerWindow;
+                uint language = Convert.ToUInt32(layoutId.Substring(4), 16);
+                uint expected = (language << 16) | language;
+                if (LowBits(GetKeyboardLayout(0)) == expected) return LayoutAlreadyActive;
+                IntPtr loaded = LoadKeyboardLayoutW(layoutId, KlfActivate | KlfSubstituteOk | KlfReorder);
+                if (loaded == IntPtr.Zero) return LayoutNotConfirmed;
+                return LowBits(GetKeyboardLayout(0)) == LowBits(loaded) ? LayoutActivated : LayoutNotConfirmed;
+            }
+            catch (DllNotFoundException) { return LayoutNotConfirmed; }
+            catch (EntryPointNotFoundException) { return LayoutNotConfirmed; }
+        }
+
+        // An input locale (HKL) is a 32 bit value in a handle: language ID in the low word, device in the high word.
+        private static uint LowBits(IntPtr handle)
+        {
+            return unchecked((uint)handle.ToInt64());
         }
 
         /// <summary>Releases an icon handle of the calling process (created with Bitmap.GetHicon). False for a zero handle or when

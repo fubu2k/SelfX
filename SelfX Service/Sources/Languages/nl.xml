@@ -68,6 +68,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -116,6 +117,10 @@
 		<Printer_Queue_Off>De afdrukservice is op dit apparaat uitgeschakeld of bestaat niet. Meestal heeft uw IT-afdeling dat zo ingesteld. Neem contact op met de support als u wilt afdrukken.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Ik heb de afdrukservice opnieuw gestart. De wachtende afdruktaken kon ik niet verwijderen. Wordt er nog steeds niets afgedrukt, neem dan contact op met de support.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Ik kon de afdrukservice niet weer starten. Start uw apparaat opnieuw. Helpt dat niet, neem dan contact op met de support.</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>Ik zet uw toetsenbord terug op {0}.</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>Uw toetsenbord staat al op {0}. Typt het nog steeds verkeerde tekens, druk dan op Windows+Spatie en kies uw toetsenbord.</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>Uw IT-afdeling heeft dit zo ingesteld. Ik heb niets gewijzigd. Typt uw toetsenbord nog steeds verkeerde tekens, gebruik dan Hulp en ondersteuning.</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>Ik heb geen toetsenbord gevonden voor de taal van uw Windows. Ik heb niets gewijzigd. Druk op Windows+Spatie en kies uw toetsenbord, of gebruik Hulp en ondersteuning.</Keyboard_Layout_Unknown>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Fout</Health_Error_Button>
 		<Health_Pending_Button>In behandeling</Health_Pending_Button>
@@ -1144,6 +1149,13 @@ Wilt u doorgaan?</Alerte_MSG>
 
 Wilt u doorgaan?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>Het toetsenbord typt verkeerde tekens</Name>
+				<Explanation>Uw toetsenbord typt plotseling verkeerde letters of speciale tekens, bijvoorbeeld zijn Y en Z verwisseld.</Explanation>
+				<Alerte_MSG>Ik zet uw toetsenbord terug op de taal van uw Windows. Andere toetsenborden blijven geïnstalleerd. Alleen uw eigen instellingen veranderen.
+
+Wilt u doorgaan?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1662,6 +1674,18 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Success>De pagina is open. Kies bij de pincode ‘Ik ben mijn pincode vergeten’. Windows vraagt om aanmelding en een tweede bevestiging. Of dit werkt, bepaalt uw organisatie. Ziet u de pagina niet, dan heeft uw IT-afdeling die geblokkeerd: Hulp en ondersteuning.</Success>
 				<Failure>Ik kon de pagina niet openen. Open zelf de Windows-instellingen of neem contact op met de support.</Failure>
 				<Yes>Ja, pagina openen</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>Ik zet uw toetsenbord terug op de taal van uw Windows.</What>
+				<Why>Windows+Spatie of Alt+Shift wisselen van toetsenbord. Dat gebeurt vaak per ongeluk.</Why>
+				<Keeps>Andere toetsenborden blijven geïnstalleerd. Uw programma’s blijven open. Alleen uw eigen instellingen veranderen.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Dit duurt een paar seconden.</Duration>
+				<Running>Ik stel uw toetsenbord in.</Running>
+				<Success>Uw toetsenbord staat weer op de taal van uw Windows. Een geopend programma gebruikt het misschien pas als u naar het venster ervan gaat. Met Windows+Spatie wisselt u tussen uw toetsenborden.</Success>
+				<Failure>Ik kon uw toetsenbord niet instellen. Uw instellingen zijn zoals eerst. Kies uw toetsenbord naast de klok op de taakbalk. Helpt dat niet, neem dan contact op met de support.</Failure>
+				<NotNeeded>Uw toetsenbord staat al op de taal van uw Windows. Typt het nog steeds verkeerde tekens, druk dan op Windows+Spatie en kies uw toetsenbord.</NotNeeded>
+				<Yes>Ja, toetsenbord instellen</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
@@ -2479,6 +2503,16 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Keyword>vingerafdruk werkt niet</Keyword>
 				<Keyword>gezichtsherkenning werkt niet</Keyword>
 				<Keyword>nieuwe pincode</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>toetsenbord verkeerd</Keyword>
+				<Keyword>Y en Z verwisseld</Keyword>
+				<Keyword>verkeerde tekens</Keyword>
+				<Keyword>speciale tekens verkeerd</Keyword>
+				<Keyword>accenten ontbreken</Keyword>
+				<Keyword>Engels toetsenbord</Keyword>
+				<Keyword>toetsenbordindeling</Keyword>
+				<Keyword>toetsenbordtaal</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

@@ -8,6 +8,27 @@ The version is the one line of `SelfX Service\Version.txt`. `Detection.ps1` must
 Intune does not detect the update (the packaging checks this). A release gets the tag `v<version>`; the release
 workflow checks that tag and `Version.txt` match.
 
+## 3.1.4 (unreleased)
+
+### Keyboard layout
+
+- New solution *The keyboard types wrong characters* (for example Y and Z swapped): SelfX sets the keyboard of the user back to the layout
+  of the Windows display language. It runs as the user, without the service, and changes only the own profile; it is also offered on a
+  terminal server.
+- The target is the first layout of the language list that belongs to the display language (German (Switzerland) stays German
+  (Switzerland)), else the default layout of the language from a fixed table. Layouts of other languages stay installed.
+- After the change the window makes the layout the active one of the session while it is in front, for the default keyboard of a
+  language. A program that was already open may take it only after a switch to its window.
+- If the IT set the language settings (policy *Hide the select language group options*) or Windows refuses the change, SelfX changes
+  nothing and says so. Without a display language or a layout that can be set (for example an input method editor), it changes nothing
+  either. When a step fails, the settings from before are set again.
+- The search finds it with words such as *keyboard wrong*, *Y and Z swapped* and *keyboard layout* in all 24 languages. A search for a
+  keyboard that does not work at all does not list it first.
+- To block the action, enter `D_Device_KeyboardLayout` in the policy *Blocked actions*.
+- Tested with `Test-KeyboardLayout.ps1` (new), `Test-NativeLoad.ps1`, `Test-GuidedRun.ps1`, `Test-GuidedStart.ps1` and `Test-Catalog.ps1`,
+  with a simulated language list. Not tried on a device: the change of the keyboard in a real session, programs that were already open,
+  a policy of the IT, a terminal server session.
+
 ## 3.1.3 (2026-12-09)
 
 ### Before you update

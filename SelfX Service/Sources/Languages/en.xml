@@ -67,6 +67,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning
 	  3.1.10   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened; search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.11   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -115,6 +116,10 @@
 		<Printer_Queue_Off>The print service is switched off on this device or does not exist. Usually your IT has set it this way. Contact the support if you need to print.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>I restarted the print service. I could not delete the waiting print jobs. If it still does not print, contact the support.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>I could not start the print service again. Restart your device. If that does not help, contact the support.</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>I set your keyboard back to {0}.</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>Your keyboard is already set to {0}. If it still types wrong characters, press Windows+Space and choose your keyboard.</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>Your IT has set this. I changed nothing. If your keyboard still types wrong characters, use Help and support.</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>I could not find a keyboard for the language of your Windows. I changed nothing. Press Windows+Space and choose your keyboard, or use Help and support.</Keyboard_Layout_Unknown>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Error</Health_Error_Button>
 		<Health_Pending_Button>Pending</Health_Pending_Button>
@@ -1251,6 +1256,18 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Failure>I could not open the page. Open the Windows settings yourself or contact the support.</Failure>
 				<Yes>Yes, open the page</Yes>
 			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>I set your keyboard back to the language of your Windows.</What>
+				<Why>Windows+Space or Alt+Shift switch to another keyboard. This often happens by accident.</Why>
+				<Keeps>Other keyboards stay installed. Your programs stay open. Only your own settings change.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>This takes a few seconds.</Duration>
+				<Running>I am setting your keyboard.</Running>
+				<Success>Your keyboard is set to the language of your Windows again. An open program may only use it after you switch to its window. Windows+Space switches between your keyboards.</Success>
+				<Failure>I could not set your keyboard. Your settings are as before. Choose your keyboard next to the clock in the taskbar. If that does not help, contact the support.</Failure>
+				<NotNeeded>Your keyboard is already set to the language of your Windows. If it still types wrong characters, press Windows+Space and choose your keyboard.</NotNeeded>
+				<Yes>Yes, set keyboard</Yes>
+			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
 		<Search>
@@ -2123,6 +2140,17 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>face recognition does not work</Keyword>
 				<Keyword>PIN does not work</Keyword>
 				<Keyword>new PIN</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>keyboard wrong</Keyword>
+				<Keyword>Y and Z swapped</Keyword>
+				<Keyword>wrong characters</Keyword>
+				<Keyword>special characters wrong</Keyword>
+				<Keyword>accents missing</Keyword>
+				<Keyword>English keyboard</Keyword>
+				<Keyword>keyboard layout</Keyword>
+				<Keyword>keyboard language</Keyword>
+				<Keyword>wrong letters</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

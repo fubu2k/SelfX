@@ -43,7 +43,7 @@
     Name    : SelfXFlow.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1; also loaded by Test-GuidedRun.ps1)
-    Version : 3.1.5
+    Version : 3.1.6
 
     History:
     Version  Date        Author               Change
@@ -69,6 +69,9 @@
                                               Get-SelfXFixAllConfirm: the print queue is never part of "Fix all problems" (PrinterQueueScript)
     3.1.5    2026-12-09  fubu2k               Settings pages: status Opened and kind Opened (a page of the Settings app is open): nothing changed, no status check,
                                               no next step, never "solved"; its text key Plain:Opened (the text of the group or none, no fallback)
+    3.1.6    2026-12-10  fubu2k               F12: special action KeyboardLayout (user action "The keyboard types wrong characters"): exit code 10 = set by the IT,
+                                              11 = no layout that can be set, both not possible and nothing changed (own texts);
+                                              Get-SelfXKeyboardLanguageName (name of the display language in the language of the window)
 #>
 
 # Phases and kinds are fixed lists of the code; a value from outside is never used as a text key.
@@ -156,7 +159,7 @@ function Step-SelfXFlow {
 #             ConvertFrom-SelfXActionResponse; a user action gives Success or Failed from its exit code), or NotStarted: the window
 #             could not start the action (script not found, process or runspace not created, link or page not opened) - nothing ran.
 #             Opened: a page of the Settings app was opened (Context Settings); the user does the rest there. Anything else is Error.
-#   Special   the repair that has its own words: FreeSpace, SearchIndex, Scan, AppRetry, Apps, Restart, MailReport, PrinterQueue or ''.
+#   Special   the repair that has its own words: FreeSpace, SearchIndex, Scan, AppRetry, Apps, Restart, MailReport, PrinterQueue, KeyboardLayout or ''.
 #   PlainNotNeeded  the text group has a NotNeeded text (the result uses it instead of Service_NotNeeded_Text).
 #   UserPartRan     "Free up space": its part of the user has run (it deleted files). Every status but Success is Partial then: never
 #             "I changed nothing". The window shows the free space before and now.
@@ -172,7 +175,7 @@ function Get-SelfXFlowResult {
 	param(
 		[string]$Status,
 		$ExitCode = $null,
-		[ValidateSet('', 'FreeSpace', 'SearchIndex', 'Scan', 'AppRetry', 'Apps', 'Restart', 'MailReport', 'PrinterQueue')][string]$Special = '',
+		[ValidateSet('', 'FreeSpace', 'SearchIndex', 'Scan', 'AppRetry', 'Apps', 'Restart', 'MailReport', 'PrinterQueue', 'KeyboardLayout')][string]$Special = '',
 		[bool]$PlainNotNeeded = $false,
 		[bool]$UserPartRan = $false,
 		[string]$Report = ''
@@ -255,6 +258,13 @@ function Get-SelfXFlowResult {
 			elseif ($Special -ceq 'PrinterQueue' -and $code -eq 22) {
 				# The jobs may be gone, but the print service does not run: the text must say that, not "could not clear the queue".
 				$result.TextKey = 'Printer_Queue_NotRunning'; $result.ShowExitCode = $false
+			}
+			elseif ($Special -ceq 'KeyboardLayout' -and $null -ne $code -and $code -in @(10, 11)) {
+				# The keyboard of the user was not changed (SelfX_Keyboard_ResetLayout.ps1): the IT set the language settings (10), or there is no
+				# display language or no layout that can be set (11). Another try gives the same result; help comes from the support.
+				$result.Kind = 'NotPossible'; $result.NoChange = $true
+				$result.TextKey = $(if ($code -eq 10) { 'Keyboard_Layout_Managed' } else { 'Keyboard_Layout_Unknown' })
+				$result.Copilot = $false; $result.Retry = $false; $result.ShowRunId = $false; $result.ShowExitCode = $false
 			}
 			elseif (-not $Special -and $PlainNotNeeded -and $code -eq $Script:SelfXUserNotNeededExitCode) {
 				# A System action whose script says "nothing to do" (exit code 3, for example the IME restart without the service) and whose
@@ -519,6 +529,18 @@ function Get-SelfXUserActionStatus {
 	if ($code -eq 0) { return 'Success' }
 	if ($code -eq $Script:SelfXUserNotNeededExitCode -and $PlainNotNeeded) { return 'NotNeeded' }
 	return 'Failed'
+}
+
+# F12: name of the display language of Windows for the confirmation of "The keyboard types wrong characters", in the language of the
+# window: the native name of the language file (NativeName, for example "Deutsch") when the file is of the same language as the display
+# language, else '' (the text of the group without a name stands then). Nothing is read from the device here.
+function Get-SelfXKeyboardLanguageName {
+	param([AllowNull()][AllowEmptyString()][string]$WindowCulture, [AllowNull()][AllowEmptyString()][string]$WindowName, [AllowNull()][Globalization.CultureInfo]$DisplayCulture)
+	if (-not $WindowCulture -or -not $DisplayCulture -or -not "$($DisplayCulture.Name)") { return '' }
+	if (-not $WindowName -or $WindowName.Length -gt 40 -or $WindowName -match '[\p{C}<>{}]') { return '' }
+	try { $window = [Globalization.CultureInfo]::GetCultureInfo($WindowCulture) } catch { return '' }
+	if ($window.TwoLetterISOLanguageName -cne $DisplayCulture.TwoLetterISOLanguageName) { return '' }
+	return $WindowName
 }
 
 # Run ID for the error text: only the 8 characters of protocol 1.3.0; anything else (missing, other text) gives ''.

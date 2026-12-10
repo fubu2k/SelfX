@@ -70,6 +70,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Health_FixBlocked_Cooldown: the time is passed with the date; words that fit a date
 	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); confirmation buttons in the polite form (also Device_SendSessionLogs); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -118,6 +119,10 @@
 		<Printer_Queue_Off>Il servizio di stampa è disattivato o non esiste su questo dispositivo. Di solito lo ha deciso il reparto IT. Si rivolga al supporto se deve stampare.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Ho riavviato il servizio di stampa. Non sono riuscito a eliminare le stampe in attesa. Se ancora non stampa, si rivolga al supporto.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Non sono riuscito a riavviare il servizio di stampa. Riavvii il dispositivo. Se non basta, si rivolga al supporto.</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>Reimposto la tastiera su: {0}.</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>La tastiera è già impostata su: {0}. Se scrive ancora caratteri sbagliati, prema Windows+Barra spaziatrice e scelga la tastiera.</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>Lo ha stabilito il reparto IT. Non ho modificato nulla. Se la tastiera scrive ancora caratteri sbagliati, usi Guida e supporto.</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>Non ho trovato nessuna tastiera per la lingua di Windows. Non ho modificato nulla. Prema Windows+Barra spaziatrice e scelga la tastiera, oppure usi Guida e supporto.</Keyboard_Layout_Unknown>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Errore</Health_Error_Button>
 		<Health_Pending_Button>In sospeso</Health_Pending_Button>
@@ -1146,6 +1151,13 @@ Continuare?</Alerte_MSG>
 
 Continuare?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>La tastiera scrive caratteri sbagliati</Name>
+				<Explanation>La tastiera scrive all’improvviso lettere o caratteri speciali sbagliati, per esempio mancano le lettere accentate.</Explanation>
+				<Alerte_MSG>Reimposto la tastiera sulla lingua di Windows. Le altre tastiere restano installate. Cambiano solo le Sue impostazioni.
+
+Continuare?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1664,6 +1676,18 @@ Continuare?</Alerte_MSG>
 				<Success>La pagina è aperta. Per il PIN scelga «Ho dimenticato il PIN». Windows chiede l’accesso e una seconda conferma. Se funziona dipende dalla sua azienda. Se non vede la pagina, il suo reparto IT l’ha bloccata: Guida e supporto.</Success>
 				<Failure>Non sono riuscito ad aprire la pagina. Apra da sé le impostazioni di Windows o si rivolga al supporto.</Failure>
 				<Yes>Sì, apra la pagina</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>Reimposto la tastiera sulla lingua di Windows.</What>
+				<Why>Windows+Barra spaziatrice o Alt+Maiusc cambiano tastiera. Spesso succede per sbaglio.</Why>
+				<Keeps>Le altre tastiere restano installate. I programmi restano aperti. Cambiano solo le Sue impostazioni.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Richiede pochi secondi.</Duration>
+				<Running>Sto impostando la tastiera.</Running>
+				<Success>La tastiera è di nuovo impostata sulla lingua di Windows. Un programma già aperto potrebbe usarla solo dopo che Lei torna alla sua finestra. Con Windows+Barra spaziatrice passa da una tastiera all’altra.</Success>
+				<Failure>Non sono riuscito a impostare la tastiera. Le impostazioni sono come prima. Scelga la tastiera accanto all’orologio nella barra delle applicazioni. Se non basta, si rivolga al supporto.</Failure>
+				<NotNeeded>La tastiera è già impostata sulla lingua di Windows. Se scrive ancora caratteri sbagliati, prema Windows+Barra spaziatrice e scelga la tastiera.</NotNeeded>
+				<Yes>Sì, imposti la tastiera</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
@@ -2479,6 +2503,16 @@ Continuare?</Alerte_MSG>
 				<Keyword>l’impronta non funziona</Keyword>
 				<Keyword>il riconoscimento del volto non funziona</Keyword>
 				<Keyword>nuovo PIN</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>tastiera sbagliata</Keyword>
+				<Keyword>Y e Z invertite</Keyword>
+				<Keyword>caratteri sbagliati</Keyword>
+				<Keyword>caratteri speciali sbagliati</Keyword>
+				<Keyword>mancano gli accenti</Keyword>
+				<Keyword>tastiera inglese</Keyword>
+				<Keyword>layout della tastiera</Keyword>
+				<Keyword>lingua della tastiera</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

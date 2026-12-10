@@ -70,6 +70,7 @@
 	  3.1.8    2026-12-07  fubu2k               F5: Network_Drives_Disconnected, Latency_Drive, Latency_Dfs, Check_Drives, Verdict_DrivesDown and the UI keys Flow_Chain_Drives and _Text (network drives in the connection check)
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning
 	  3.1.10   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened; search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.11   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -118,6 +119,10 @@
 		<Printer_Queue_Off>Der Druckdienst ist auf diesem Gerät ausgeschaltet oder nicht vorhanden. Meist hat deine IT das so festgelegt. Wende dich an den Support, wenn du drucken möchtest.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Ich habe den Druckdienst neu gestartet. Die wartenden Druckaufträge konnte ich nicht löschen. Druckt es immer noch nicht, wende dich an den Support.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Ich konnte den Druckdienst nicht wieder starten. Starte dein Gerät neu. Hilft das nicht, wende dich an den Support.</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>Ich stelle deine Tastatur wieder auf {0}.</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>Deine Tastatur ist schon auf {0} eingestellt. Schreibt sie trotzdem falsche Zeichen, drücke Windows+Leertaste und wähle deine Tastatur.</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>Das hat deine IT festgelegt. Ich habe nichts geändert. Schreibt deine Tastatur weiter falsche Zeichen, nutze Hilfe und Support.</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>Ich habe keine Tastatur für die Sprache deines Windows gefunden. Ich habe nichts geändert. Drücke Windows+Leertaste und wähle deine Tastatur oder nutze Hilfe und Support.</Keyboard_Layout_Unknown>
 		<Health_Check_Button>In Ordnung</Health_Check_Button>
 		<Health_Error_Button>Fehler</Health_Error_Button>
 		<Health_Pending_Button>Bald erledigen</Health_Pending_Button>
@@ -1205,6 +1210,13 @@ Möchtest du fortfahren?</Alerte_MSG>
 
 Möchtest du fortfahren?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>Die Tastatur schreibt falsche Zeichen</Name>
+				<Explanation>Deine Tastatur schreibt plötzlich falsche Buchstaben oder Sonderzeichen, zum Beispiel sind Y und Z vertauscht.</Explanation>
+				<Alerte_MSG>Ich stelle deine Tastatur wieder auf die Sprache deines Windows. Andere Tastaturen bleiben installiert. Nur deine eigenen Einstellungen ändern sich.
+
+Möchtest du fortfahren?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts per script group (Issues_List.xml: <Plain>) and per repair button (Fix_<Id>).
 		     Voice: "I" is SelfX, "you" is the user. One sentence has at most 14 words. -->
@@ -1724,6 +1736,18 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Success>Die Seite ist offen. Wähle bei der PIN „Ich habe meine PIN vergessen“. Windows fragt nach deiner Anmeldung und einer zweiten Bestätigung. Ob das geht, legt deine Firma fest. Siehst du die Seite nicht, hat deine IT sie gesperrt: Hilfe und Support.</Success>
 				<Failure>Ich konnte die Seite nicht öffnen. Öffne die Windows-Einstellungen selbst oder wende dich an den Support.</Failure>
 				<Yes>Ja, Seite öffnen</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>Ich stelle deine Tastatur wieder auf die Sprache deines Windows.</What>
+				<Why>Windows+Leertaste oder Alt+Umschalt wechseln die Tastatur. Das passiert oft aus Versehen.</Why>
+				<Keeps>Andere Tastaturen bleiben installiert. Deine Programme bleiben offen. Nur deine eigenen Einstellungen ändern sich.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Das dauert wenige Sekunden.</Duration>
+				<Running>Ich stelle deine Tastatur um.</Running>
+				<Success>Deine Tastatur steht wieder auf der Sprache deines Windows. Ein offenes Programm übernimmt sie eventuell erst, wenn du in sein Fenster wechselst. Mit Windows+Leertaste wechselst du zwischen deinen Tastaturen.</Success>
+				<Failure>Ich konnte deine Tastatur nicht umstellen. Deine Einstellungen sind wie vorher. Wähle deine Tastatur neben der Uhr in der Taskleiste. Hilft das nicht, wende dich an den Support.</Failure>
+				<NotNeeded>Deine Tastatur steht schon auf der Sprache deines Windows. Schreibt sie trotzdem falsche Zeichen, drücke Windows+Leertaste und wähle deine Tastatur.</NotNeeded>
+				<Yes>Ja, Tastatur umstellen</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
@@ -2605,6 +2629,18 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>Gesichtserkennung geht nicht</Keyword>
 				<Keyword>neue PIN</Keyword>
 				<Keyword>Anmelden mit PIN</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>Tastatur falsch</Keyword>
+				<Keyword>Y und Z vertauscht</Keyword>
+				<Keyword>falsche Zeichen</Keyword>
+				<Keyword>Sonderzeichen falsch</Keyword>
+				<Keyword>Umlaute fehlen</Keyword>
+				<Keyword>englische Tastatur</Keyword>
+				<Keyword>Tastaturlayout</Keyword>
+				<Keyword>Tastatursprache</Keyword>
+				<Keyword>falsche Buchstaben</Keyword>
+				<Keyword>QWERTZ</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

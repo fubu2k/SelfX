@@ -12,7 +12,7 @@
     Also checks the headers, the logging and the catalog / Health_Config references of all scripts.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-Scripts.ps1
 .NOTES
-    Version: 3.1.10
+    Version: 3.1.11
     History:
     3.1.8  2026-12-08  fubu2k          Free up space: time limit of the delete helper; a helper that is ended does not stop the other folders.
     3.1.3  2026-12-03  fubu2k          B23: stubbed run of Check-Compliance.ps1 (Windows PowerShell 5.1): the line SELFX-CAUSES, its order and its place before the result line.
@@ -58,6 +58,7 @@
     3.1.7    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
     3.1.9    2026-12-09  fubu2k               Device slow: a file held open with delete sharing is not counted as freed
     3.1.10   2026-12-09  fubu2k               Settings actions of the catalogue (pages of the Settings app) have no script, like Link actions
+    3.1.11   2026-12-10  fubu2k               F12: the group Device_KeyboardLayout has its NotNeeded text (exit 3 of SelfX_Keyboard_ResetLayout.ps1); its own test is Test-KeyboardLayout.ps1
 #>
 param([string]$SelfXInstallFolder = (Join-Path $env:ProgramFiles 'SelfXService'))
 $ErrorActionPreference = 'Stop'
@@ -344,7 +345,8 @@ try {
 		@{ Group = 'OneDrive_Reset'; Script = 'SelfX_OneDrive_Reset.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
 		@{ Group = 'Intune_Restart'; Script = 'SelfX_Intune_RestartService.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
 		@{ Group = 'Fix_IME'; Script = 'SelfX_Intune_RestartService.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
-		@{ Group = 'Fix_Applications'; Script = 'SelfX_Apps_RetryInstall.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') }
+		@{ Group = 'Fix_Applications'; Script = 'SelfX_Apps_RetryInstall.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
+		@{ Group = 'Device_KeyboardLayout'; Script = 'SelfX_Keyboard_ResetLayout.ps1'; Needs = @('NotNeeded'); Code = @('return 3') }
 	)
 	foreach ($culture in 'en', 'de') {
 		foreach ($group in $plainDocs[$culture].SelectNodes('/SelfX_Language/Catalog/Plain/Group')) {

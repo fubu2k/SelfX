@@ -42,6 +42,12 @@
     ConvertTo-SelfXDevicePixel  pure: physical pixels of a size in device independent units at a DPI, rounded like Windows (MulDiv).
     Test-SelfXLayoutFit     pure: does the layout size of the window (device independent units) match its client size in pixels?
     Get-SelfXWindowBoundsDip  pure: position and size of a window in device independent units from physical pixels and the DPI.
+    Get-SelfXKeyboardSessionLayoutId  pure: the keyboard layout ID (0000xxxx) of a layout ID 0407:00000407 whose keyboard is the default
+                            device of its own language, else ''. Only such a layout has an input locale that Windows can activate as documented.
+    Invoke-SelfXKeyboardSessionLayout  F12, window only: after SelfX_Keyboard_ResetLayout.ps1 the first layout of the language list of the
+                            user becomes the active layout of the session (ActivateInputLocale), while the SelfX window is in front.
+                            Returns Activated, AlreadyActive, NotForeground, PerWindow, Invalid, NotConfirmed, Other (a layout that
+                            cannot be activated this way), NoLibrary or Failed; never throws.
 
     Without the library: the window has no own taskbar identity, the status icon keeps old icon handles until it ends, and the pipe
     client cannot confirm the service (SelfXServiceClient.ps1), so it sends no request and shows the service as not available. The
@@ -71,6 +77,8 @@
                                               Get-SelfXWindowBoundsDip (size saved on closing after such a change).
     3.1.2    2026-12-03  fubu2k               B67: Invoke-SelfXMaximizedResync (a maximized window gets its own WM_SIZE through ResendMaximizedSize).
     3.1.3    2026-12-06  fubu2k               F11: description only: without the library the pipe client sends no request (also no status request).
+    3.1.4    2026-12-10  fubu2k               F12: Get-SelfXKeyboardSessionLayoutId and Invoke-SelfXKeyboardSessionLayout (keyboard layout of the display
+                                              language in the running session after SelfX_Keyboard_ResetLayout.ps1).
 #>
 
 # Open file handle of the checked DLL; it stays open until the process ends (see above).
@@ -398,4 +406,36 @@ function Get-SelfXWindowBoundsDip {
 		Width  = [int][Math]::Round($WidthPx * $scale, [MidpointRounding]::AwayFromZero)
 		Height = [int][Math]::Round($HeightPx * $scale, [MidpointRounding]::AwayFromZero)
 	}
+}
+
+# F12: layout ID of the form 0407:00000407 whose keyboard is the default device of its own language (language and keyboard the same ID).
+$Script:SelfXKeyboardSessionTipPattern = '\A([0-9A-Fa-f]{4}):0000\1\z'
+$Script:SelfXKeyboardSessionResults = @('Activated', 'AlreadyActive', 'NotForeground', 'PerWindow', 'Invalid', 'NotConfirmed')
+
+function Get-SelfXKeyboardSessionLayoutId {
+	# '00000407' for '0407:00000407', '' for every other text (another device of the language, another language, an input method editor).
+	param([AllowNull()][AllowEmptyString()][string]$Tip)
+	if (-not $Tip -or $Tip -notmatch $Script:SelfXKeyboardSessionTipPattern) { return '' }
+	return $Tip.Substring(5).ToUpperInvariant()
+}
+
+function Invoke-SelfXKeyboardSessionLayout {
+	# The window calls it on its UI thread after SelfX_Keyboard_ResetLayout.ps1 ended with 0 or 3: the first layout of the language list
+	# (the target of the script) becomes the active layout of the session. The layout ID comes from Windows only (module International of
+	# the system folder) and is checked; nothing of the script output is used.
+	param([Parameter(Mandatory = $true)][IntPtr]$Handle)
+	if ($Handle -eq [IntPtr]::Zero -or -not ('SelfX.SelfXNative' -as [type])) { return 'NoLibrary' }
+	try {
+		$system = [Environment]::GetFolderPath([Environment+SpecialFolder]::System)
+		$module = Import-Module -Name (Join-Path $system 'WindowsPowerShell\v1.0\Modules\International\International.psd1') -PassThru -ErrorAction Stop
+		if (-not $module -or -not ("$($module.Path)".StartsWith((Join-Path $system 'WindowsPowerShell\'), [StringComparison]::OrdinalIgnoreCase))) { return 'Failed' }
+		$first = @(Get-WinUserLanguageList)[0]
+		$tip = $(if ($first) { "$(@($first.InputMethodTips)[0])" } else { '' })
+		$id = Get-SelfXKeyboardSessionLayoutId $tip
+		if (-not $id) { return 'Other' }
+		$code = [int][SelfX.SelfXNative]::ActivateInputLocale($Handle, $id)
+		if ($code -ge 0 -and $code -lt $Script:SelfXKeyboardSessionResults.Count) { return $Script:SelfXKeyboardSessionResults[$code] }
+		return 'Failed'
+	}
+	catch { return 'Failed' }
 }

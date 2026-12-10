@@ -68,6 +68,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -116,6 +117,10 @@
 		<Printer_Queue_Off>Huduma ya kuchapisha imezimwa au haipo kwenye kifaa hiki. Kwa kawaida idara yako ya TEHAMA ndiyo imeamua hivyo. Wasiliana na msaada ikiwa unahitaji kuchapisha.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Nimeanzisha upya huduma ya kuchapisha. Sikuweza kufuta kazi zinazosubiri. Ikiwa bado haichapishi, wasiliana na msaada.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Sikuweza kuanzisha tena huduma ya kuchapisha. Anzisha upya kifaa chako. Ikiwa hilo halisaidii, wasiliana na msaada.</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>Ninarudisha kibodi yako kwenye: {0}.</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>Kibodi yako tayari iko kwenye: {0}. Ikiendelea kuandika herufi zisizo sahihi, bonyeza Windows+Space na uchague kibodi yako.</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>Idara yako ya TEHAMA imeweka hivi. Sikubadilisha chochote. Kibodi ikiendelea kuandika herufi zisizo sahihi, tumia Msaada na usaidizi.</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>Sikupata kibodi ya lugha ya Windows yako. Sikubadilisha chochote. Bonyeza Windows+Space na uchague kibodi yako, au tumia Msaada na usaidizi.</Keyboard_Layout_Unknown>
 		<Health_Check_Button>Sawa</Health_Check_Button>
 		<Health_Error_Button>Hitilafu</Health_Error_Button>
 		<Health_Pending_Button>Inasubiri</Health_Pending_Button>
@@ -1144,6 +1149,13 @@ Je, ungependa kuendelea?</Alerte_MSG>
 
 Je, ungependa kuendelea?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>Kibodi inaandika herufi zisizo sahihi</Name>
+				<Explanation>Kibodi yako ghafla inaandika herufi au alama maalum zisizo sahihi, kwa mfano Y na Z zimebadilishana.</Explanation>
+				<Alerte_MSG>Ninarudisha kibodi yako kwenye lugha ya Windows yako. Kibodi nyingine zinabaki zimesakinishwa. Mipangilio yako mwenyewe pekee ndiyo inabadilika.
+
+Je, ungependa kuendelea?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1662,6 +1674,18 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Success>Ukurasa uko wazi. Kwa PIN, chagua "Nimesahau PIN yangu". Windows inaomba uingie na uthibitishe mara ya pili. Kampuni yako ndiyo inayoamua kama hili linawezekana. Usipouona ukurasa, idara yako ya TEHAMA imeuzuia: Msaada na usaidizi.</Success>
 				<Failure>Sikuweza kufungua ukurasa. Fungua mipangilio ya Windows mwenyewe au wasiliana na usaidizi.</Failure>
 				<Yes>Ndiyo, fungua ukurasa</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>Ninarudisha kibodi yako kwenye lugha ya Windows yako.</What>
+				<Why>Windows+Space au Alt+Shift hubadilisha kibodi. Hii mara nyingi hutokea kwa bahati mbaya.</Why>
+				<Keeps>Kibodi nyingine zinabaki zimesakinishwa. Programu zako zinabaki wazi. Mipangilio yako mwenyewe pekee ndiyo inabadilika.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Hii inachukua sekunde chache.</Duration>
+				<Running>Ninaweka kibodi yako.</Running>
+				<Success>Kibodi yako iko tena kwenye lugha ya Windows yako. Programu iliyo wazi huenda itaitumia tu baada ya kwenda kwenye dirisha lake. Kwa Windows+Space unabadilisha kati ya kibodi zako.</Success>
+				<Failure>Sikuweza kuweka kibodi yako. Mipangilio yako iko kama awali. Chagua kibodi yako karibu na saa kwenye upau wa kazi. Isiposaidia, wasiliana na msaada.</Failure>
+				<NotNeeded>Kibodi yako tayari iko kwenye lugha ya Windows yako. Ikiendelea kuandika herufi zisizo sahihi, bonyeza Windows+Space na uchague kibodi yako.</NotNeeded>
+				<Yes>Ndiyo, weka kibodi</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2469,6 +2493,15 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Keyword>alama ya kidole haifanyi kazi</Keyword>
 				<Keyword>utambuzi wa uso haufanyi kazi</Keyword>
 				<Keyword>PIN mpya</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>kibodi si sahihi</Keyword>
+				<Keyword>Y na Z zimebadilishana</Keyword>
+				<Keyword>herufi zisizo sahihi</Keyword>
+				<Keyword>alama maalum si sahihi</Keyword>
+				<Keyword>kibodi ya Kiingereza</Keyword>
+				<Keyword>mpangilio wa kibodi</Keyword>
+				<Keyword>lugha ya kibodi</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

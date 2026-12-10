@@ -27,7 +27,7 @@
     Name    : Test-NativeLoad.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI; not installed)
-    Version : 3.1.6
+    Version : 3.1.7
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -64,6 +64,9 @@
                                               sent, also PING, and counts as not sent; control without -Published on a test pipe (network denied)
     3.1.5    2026-12-07  fubu2k               F5: eighteen methods (GetDriveRemoteName): state 0 and no path for a local drive, a free letter and every text that is no drive letter
     3.1.6    2026-12-08  fubu2k               New GUID of the icon (new path of SelfX.exe)
+    3.1.7    2026-12-10  fubu2k               F12: nineteen methods (ActivateInputLocale): refuses zero, invalid and foreign windows and every layout ID
+                                              that is not of the form 0000xxxx; a window of this thread that is not in front changes nothing (2);
+                                              table of Get-SelfXKeyboardSessionLayoutId
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -413,6 +416,12 @@ try {
 	}
 
 	# --- B34: size saved on closing after a change of the scaling, from pixels (values measured on Windows 11 build 26300) ---
+	# F12: only a layout ID whose keyboard is the default device of its own language gives a layout ID for the session.
+	foreach ($case in @(@('0407:00000407', '00000407'), @('0807:00000807', '00000807'), @('040c:0000040c', '0000040C'), @('0C07:00000407', ''), @('0C0A:0000040A', ''),
+			@('0413:00020409', ''), @('0407:00010407', ''), @('0411:{03B5835F-F03C-411B-9CE2-AA23E1171E36}{A76C93D9-5523-4E90-AAFA-4DB112F9AC76}', ''), @('', ''), @($null, ''),
+			@('0407:00000407 ', ''), @("0407:00000407`n", ''), @('0407:000004070', ''))) {
+		Assert-Equal (Get-SelfXKeyboardSessionLayoutId $case[0]) $case[1] "F12: layout ID for the session of '$($case[0])'"
+	}
 	$hasBounds = [bool](Get-Command Get-SelfXWindowBoundsDip -ErrorAction SilentlyContinue)
 	Assert-Equal $hasBounds $true 'B34: Get-SelfXWindowBoundsDip exists'
 	if ($hasBounds) {
@@ -491,7 +500,7 @@ try {
 		Assert-Equal (Initialize-SelfXNative -InstallFolder (Join-Path $root 'does-not-exist')) $true 'built library: a second call uses the loaded library'
 		$methods = @([SelfX.SelfXNative].GetMethods([Reflection.BindingFlags]'Public,Static,DeclaredOnly') | ForEach-Object Name | Sort-Object -Unique)
 		# Same list as the step "SelfXNative.dll loads in PowerShell 7" of .github\workflows\service-ci.yml.
-		Assert-Equal ($methods -join ',') 'AllowForeground,DestroyIcon,EnsurePerMonitorV2Thread,GetCaptionButtonBounds,GetCaptionFrameMetrics,GetClientSize,GetDriveRemoteName,GetPipeServerState,GetThreadDpiLevel,GetWindowDpiLevel,ResendMaximizedSize,ResyncWindowSize,SetBackdrop,SetCaptionColor,SetDarkFrame,SetProcessAppId,SetRoundCorners,SetWindowIdentity' 'built library: exactly the eighteen public methods'
+		Assert-Equal ($methods -join ',') 'ActivateInputLocale,AllowForeground,DestroyIcon,EnsurePerMonitorV2Thread,GetCaptionButtonBounds,GetCaptionFrameMetrics,GetClientSize,GetDriveRemoteName,GetPipeServerState,GetThreadDpiLevel,GetWindowDpiLevel,ResendMaximizedSize,ResyncWindowSize,SetBackdrop,SetCaptionColor,SetDarkFrame,SetProcessAppId,SetRoundCorners,SetWindowIdentity' 'built library: exactly the nineteen public methods'
 		# B32: SelfXTrayIcon (status icon on the window of SelfX.exe /tray). Only refusals here; nothing is shown in the notification area.
 		$trayType = [SelfX.SelfXTrayIcon]
 		Assert-Equal ($trayType.GetMethods([Reflection.BindingFlags]'Public,Static,DeclaredOnly') | ForEach-Object Name | Sort-Object -Unique) 'Create' 'built library: SelfXTrayIcon has one public static method (Create)'
@@ -656,6 +665,7 @@ catch { [IO.File]::WriteAllText($out, "error=$($_.Exception.GetType().Name)") }
 			Assert-Equal "$c,$f,$p,$v" '0,0,0,0' "built library: GetCaptionFrameMetrics gives zero metrics for the handle $bad"
 			Assert-Equal ([SelfX.SelfXNative]::ResyncWindowSize($bad)) $false "built library: ResyncWindowSize refuses the handle $bad"
 			Assert-Equal ([SelfX.SelfXNative]::ResendMaximizedSize($bad)) $false "built library: ResendMaximizedSize refuses the handle $bad"
+			Assert-Equal ([SelfX.SelfXNative]::ActivateInputLocale($bad, '00000407')) 4 "built library: ActivateInputLocale refuses the handle $bad"
 			$cw = 1; $ch = 1
 			Assert-Equal ([SelfX.SelfXNative]::GetClientSize($bad, [ref]$cw, [ref]$ch)) $false "built library: GetClientSize refuses the handle $bad"
 			Assert-Equal "$cw,$ch" '0,0' "built library: GetClientSize gives zero for the handle $bad"
@@ -689,6 +699,7 @@ catch { [IO.File]::WriteAllText($out, "error=$($_.Exception.GetType().Name)") }
 				Assert-Equal (Get-SelfXCaptionFrameMetrics -Handle $handle) $null 'built library: no metrics of a window of another process'
 				Assert-Equal ([SelfX.SelfXNative]::ResyncWindowSize($handle)) $false 'built library: ResyncWindowSize refuses a window of another process'
 				Assert-Equal ([SelfX.SelfXNative]::ResendMaximizedSize($handle)) $false 'built library: ResendMaximizedSize refuses a window of another process'
+				Assert-Equal ([SelfX.SelfXNative]::ActivateInputLocale($handle, '00000407')) 4 'built library: ActivateInputLocale refuses a window of another process'
 				Assert-Equal (Get-SelfXClientSize -Handle $handle) $null 'built library: no client size of a window of another process'
 				$foreignChecked = $true
 			}
@@ -717,6 +728,12 @@ catch { [IO.File]::WriteAllText($out, "error=$($_.Exception.GetType().Name)") }
 			$probe.ShowInTaskbar = $false
 			$own = $probe.Handle
 			Assert-Equal ([SelfX.SelfXNative]::GetWindowDpiLevel($own)) 'PerMonitorV2' 'built library: a window of a Per Monitor v2 thread is Per Monitor v2'
+			# F12: only a layout ID of the default device of a language (0000xxxx) is taken; the hidden window of this test is never in front,
+			# so a valid ID changes nothing (2 = not in front) and the keyboard of this session stays as it is.
+			foreach ($badId in $null, '', '0407', '00000407 ', '0407:00000407', '00010407', 'A0000407', '0000040G', '..\x', "0000040`0") {
+				Assert-Equal ([SelfX.SelfXNative]::ActivateInputLocale($own, $badId)) 4 "built library: ActivateInputLocale refuses the layout ID '$($badId -replace "`0", '<NUL>')'"
+			}
+			Assert-Equal ([SelfX.SelfXNative]::ActivateInputLocale($own, '00000407')) 2 'built library: ActivateInputLocale changes nothing while no window of this process is in front'
 			# B34: the re-sync changes the size by one pixel and back; the window ends with its size. The client size is the one of WinForms.
 			$sizeBefore = "$($probe.Width)x$($probe.Height)"
 			Assert-Equal ([SelfX.SelfXNative]::ResyncWindowSize($own)) $true 'built library: ResyncWindowSize accepts a window of this thread'

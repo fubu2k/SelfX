@@ -67,6 +67,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -115,6 +116,10 @@
 		<Printer_Queue_Off>บริการพิมพ์บนอุปกรณ์นี้ปิดอยู่หรือไม่มี โดยปกติฝ่ายไอทีของคุณเป็นผู้กำหนดไว้ หากคุณต้องการพิมพ์ โปรดติดต่อฝ่ายสนับสนุน</Printer_Queue_Off>
 		<Printer_Queue_Restarted>ฉันรีสตาร์ตบริการพิมพ์แล้ว แต่ลบงานพิมพ์ที่รออยู่ไม่ได้ หากยังพิมพ์ไม่ได้ โปรดติดต่อฝ่ายสนับสนุน</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>ฉันเริ่มบริการพิมพ์อีกครั้งไม่ได้ โปรดรีสตาร์ตอุปกรณ์ หากยังไม่ได้ผล โปรดติดต่อฝ่ายสนับสนุน</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>ฉันตั้งแป้นพิมพ์ของคุณกลับเป็น: {0}</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>แป้นพิมพ์ของคุณตั้งเป็น {0} อยู่แล้ว หากยังพิมพ์อักขระผิด ให้กด Windows+Space แล้วเลือกแป้นพิมพ์ของคุณ</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>ฝ่ายไอทีของคุณกำหนดไว้แบบนี้ ฉันไม่ได้เปลี่ยนแปลงอะไร หากแป้นพิมพ์ยังพิมพ์อักขระผิด โปรดใช้ความช่วยเหลือและการสนับสนุน</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>ฉันไม่พบแป้นพิมพ์สำหรับภาษาของ Windows ของคุณ ฉันไม่ได้เปลี่ยนแปลงอะไร กด Windows+Space แล้วเลือกแป้นพิมพ์ของคุณ หรือใช้ความช่วยเหลือและการสนับสนุน</Keyboard_Layout_Unknown>
 		<Health_Check_Button>ตกลง</Health_Check_Button>
 		<Health_Error_Button>ข้อผิดพลาด</Health_Error_Button>
 		<Health_Pending_Button>รอดำเนินการ</Health_Pending_Button>
@@ -1143,6 +1148,13 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 
 คุณต้องการดำเนินการต่อหรือไม่</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>แป้นพิมพ์พิมพ์อักขระผิด</Name>
+				<Explanation>แป้นพิมพ์ของคุณพิมพ์ตัวอักษรหรืออักขระพิเศษผิดขึ้นมาทันที เช่น พิมพ์เป็นภาษาอังกฤษแทนภาษาไทย</Explanation>
+				<Alerte_MSG>ฉันตั้งแป้นพิมพ์ของคุณกลับเป็นภาษาของ Windows ของคุณ แป้นพิมพ์อื่นยังติดตั้งอยู่ เปลี่ยนเฉพาะการตั้งค่าของคุณเองเท่านั้น
+
+คุณต้องการดำเนินการต่อหรือไม่</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1661,6 +1673,18 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Success>หน้าเปิดอยู่แล้ว สำหรับ PIN ให้เลือก "ฉันลืม PIN" Windows จะขอให้ลงชื่อเข้าใช้และยืนยันอีกครั้ง บริษัทของคุณเป็นผู้กำหนดว่าวิธีนี้ใช้ได้หรือไม่ หากไม่เห็นหน้านี้ แสดงว่าฝ่ายไอทีบล็อกไว้: ความช่วยเหลือและการสนับสนุน</Success>
 				<Failure>เปิดหน้าไม่ได้ โปรดเปิดการตั้งค่า Windows เองหรือติดต่อฝ่ายสนับสนุน</Failure>
 				<Yes>ใช่ เปิดหน้า</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>ฉันตั้งแป้นพิมพ์ของคุณกลับเป็นภาษาของ Windows ของคุณ</What>
+				<Why>Windows+Space หรือ Alt+Shift จะสลับแป้นพิมพ์ ซึ่งมักเกิดขึ้นโดยไม่ตั้งใจ</Why>
+				<Keeps>แป้นพิมพ์อื่นยังติดตั้งอยู่ โปรแกรมของคุณยังเปิดอยู่ เปลี่ยนเฉพาะการตั้งค่าของคุณเองเท่านั้น</Keeps>
+				<Loses Nothing="true" />
+				<Duration>ใช้เวลาไม่กี่วินาที</Duration>
+				<Running>ฉันกำลังตั้งค่าแป้นพิมพ์ของคุณ</Running>
+				<Success>แป้นพิมพ์ของคุณกลับมาเป็นภาษาของ Windows แล้ว โปรแกรมที่เปิดอยู่อาจใช้ได้หลังจากที่คุณสลับไปที่หน้าต่างของโปรแกรมนั้น กด Windows+Space เพื่อสลับระหว่างแป้นพิมพ์</Success>
+				<Failure>ฉันตั้งค่าแป้นพิมพ์ของคุณไม่ได้ การตั้งค่าของคุณยังเหมือนเดิม เลือกแป้นพิมพ์ข้างนาฬิกาบนแถบงาน หากยังไม่ได้ผล โปรดติดต่อฝ่ายสนับสนุน</Failure>
+				<NotNeeded>แป้นพิมพ์ของคุณตั้งเป็นภาษาของ Windows อยู่แล้ว หากยังพิมพ์อักขระผิด ให้กด Windows+Space แล้วเลือกแป้นพิมพ์ของคุณ</NotNeeded>
+				<Yes>ใช่ ตั้งค่าแป้นพิมพ์</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2464,6 +2488,15 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Keyword>ลายนิ้วมือใช้ไม่ได้</Keyword>
 				<Keyword>สแกนใบหน้าไม่ได้</Keyword>
 				<Keyword>PIN ใหม่</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>แป้นพิมพ์ผิด</Keyword>
+				<Keyword>พิมพ์ผิดภาษา</Keyword>
+				<Keyword>อักขระผิด</Keyword>
+				<Keyword>อักขระพิเศษผิด</Keyword>
+				<Keyword>แป้นพิมพ์ภาษาอังกฤษ</Keyword>
+				<Keyword>เค้าโครงแป้นพิมพ์</Keyword>
+				<Keyword>ภาษาแป้นพิมพ์</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

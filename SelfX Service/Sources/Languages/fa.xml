@@ -68,6 +68,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -116,6 +117,10 @@
 		<Printer_Queue_Off>سرویس چاپ در این دستگاه خاموش است یا وجود ندارد. معمولاً بخش فناوری اطلاعات آن را این‌طور تنظیم کرده است. اگر نیاز به چاپ دارید، با پشتیبانی تماس بگیرید.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>سرویس چاپ را دوباره راه‌اندازی کردم. نتوانستم کارهای چاپ در انتظار را حذف کنم. اگر هنوز چاپ نمی‌کند، با پشتیبانی تماس بگیرید.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>نتوانستم سرویس چاپ را دوباره شروع کنم. دستگاه خود را دوباره راه‌اندازی کنید. اگر این کمک نکرد، با پشتیبانی تماس بگیرید.</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>صفحه‌کلید شما را دوباره روی این زبان تنظیم می‌کنم: {0}.</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>صفحه‌کلید شما از قبل روی این زبان است: {0}. اگر هنوز نویسه‌های اشتباه تایپ می‌کند، Windows+Space را فشار دهید و صفحه‌کلید خود را انتخاب کنید.</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>واحد IT شما این را تعیین کرده است. چیزی را تغییر ندادم. اگر صفحه‌کلید هنوز نویسه‌های اشتباه تایپ می‌کند، از راهنما و پشتیبانی استفاده کنید.</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>صفحه‌کلیدی برای زبان Windows شما پیدا نکردم. چیزی را تغییر ندادم. Windows+Space را فشار دهید و صفحه‌کلید خود را انتخاب کنید، یا از راهنما و پشتیبانی استفاده کنید.</Keyboard_Layout_Unknown>
 		<Health_Check_Button>تأیید</Health_Check_Button>
 		<Health_Error_Button>خطا</Health_Error_Button>
 		<Health_Pending_Button>در انتظار</Health_Pending_Button>
@@ -1144,6 +1149,13 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 
 آیا می خواهید ادامه دهید؟</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>صفحه‌کلید نویسه‌های اشتباه تایپ می‌کند</Name>
+				<Explanation>صفحه‌کلید شما ناگهان حروف یا نویسه‌های ویژهٔ اشتباه تایپ می‌کند، مثلاً حروف لاتین به‌جای فارسی.</Explanation>
+				<Alerte_MSG>صفحه‌کلید شما را دوباره روی زبان Windows شما تنظیم می‌کنم. صفحه‌کلیدهای دیگر نصب می‌مانند. فقط تنظیمات خود شما تغییر می‌کند.
+
+آیا می خواهید ادامه دهید؟</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1662,6 +1674,18 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Success>صفحه باز است. برای PIN، «PIN خود را فراموش کرده‌ام» را انتخاب کنید. Windows ورود و تأیید دوم را می‌خواهد. اینکه این کار شدنی باشد را شرکت شما تعیین می‌کند. اگر صفحه را نمی‌بینید، واحد IT شما آن را مسدود کرده است: راهنما و پشتیبانی.</Success>
 				<Failure>نتوانستم صفحه را باز کنم. تنظیمات Windows را خودتان باز کنید یا با پشتیبانی تماس بگیرید.</Failure>
 				<Yes>بله، صفحه را باز کن</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>صفحه‌کلید شما را دوباره روی زبان Windows شما تنظیم می‌کنم.</What>
+				<Why>Windows+Space یا Alt+Shift صفحه‌کلید را عوض می‌کنند. این اغلب ناخواسته پیش می‌آید.</Why>
+				<Keeps>صفحه‌کلیدهای دیگر نصب می‌مانند. برنامه‌های شما باز می‌مانند. فقط تنظیمات خود شما تغییر می‌کند.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>این کار چند ثانیه طول می‌کشد.</Duration>
+				<Running>صفحه‌کلید شما را تنظیم می‌کنم.</Running>
+				<Success>صفحه‌کلید شما دوباره روی زبان Windows شما است. برنامه‌ای که باز است شاید فقط پس از رفتن به پنجره‌اش از آن استفاده کند. با Windows+Space بین صفحه‌کلیدهای خود جابه‌جا می‌شوید.</Success>
+				<Failure>نتوانستم صفحه‌کلید شما را تنظیم کنم. تنظیمات شما مثل قبل است. صفحه‌کلید خود را کنار ساعت در نوار وظیفه انتخاب کنید. اگر کمکی نکرد، با پشتیبانی تماس بگیرید.</Failure>
+				<NotNeeded>صفحه‌کلید شما از قبل روی زبان Windows شما است. اگر هنوز نویسه‌های اشتباه تایپ می‌کند، Windows+Space را فشار دهید و صفحه‌کلید خود را انتخاب کنید.</NotNeeded>
+				<Yes>بله، تنظیم صفحه‌کلید</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2475,6 +2499,15 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Keyword>اثر انگشت کار نمی‌کند</Keyword>
 				<Keyword>تشخیص چهره کار نمی‌کند</Keyword>
 				<Keyword>PIN جدید</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>صفحه‌کلید اشتباه</Keyword>
+				<Keyword>نویسه‌های اشتباه</Keyword>
+				<Keyword>حروف اشتباه</Keyword>
+				<Keyword>صفحه‌کلید انگلیسی</Keyword>
+				<Keyword>چیدمان صفحه‌کلید</Keyword>
+				<Keyword>زبان صفحه‌کلید</Keyword>
+				<Keyword>تایپ لاتین</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

@@ -68,6 +68,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -116,6 +117,10 @@
 		<Printer_Queue_Off>इस डिवाइस पर प्रिंट सर्विस बंद है या मौजूद नहीं है। आम तौर पर आपके IT विभाग ने इसे ऐसे सेट किया होता है। अगर आपको प्रिंट करना हो, तो सपोर्ट से संपर्क करें।</Printer_Queue_Off>
 		<Printer_Queue_Restarted>मैंने प्रिंट सर्विस दोबारा शुरू कर दी। मैं प्रतीक्षारत प्रिंट जॉब नहीं हटा पाया। अगर फिर भी प्रिंट न हो, तो सपोर्ट से संपर्क करें।</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>मैं प्रिंट सर्विस दोबारा शुरू नहीं कर पाया। अपना डिवाइस दोबारा चालू करें। इससे मदद न मिले तो सपोर्ट से संपर्क करें।</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>मैं आपके कीबोर्ड को फिर से इस भाषा पर सेट करता हूँ: {0}।</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>आपका कीबोर्ड पहले से इस भाषा पर है: {0}। अगर यह अब भी गलत अक्षर लिखता है, तो Windows+Space दबाएँ और अपना कीबोर्ड चुनें।</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>यह आपकी IT टीम ने तय किया है। मैंने कुछ नहीं बदला। अगर कीबोर्ड अब भी गलत अक्षर लिखता है, तो सहायता और समर्थन का इस्तेमाल करें।</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>मुझे आपकी Windows की भाषा के लिए कोई कीबोर्ड नहीं मिला। मैंने कुछ नहीं बदला। Windows+Space दबाएँ और अपना कीबोर्ड चुनें, या सहायता और समर्थन का इस्तेमाल करें।</Keyboard_Layout_Unknown>
 		<Health_Check_Button>ठीक है</Health_Check_Button>
 		<Health_Error_Button>त्रुटि</Health_Error_Button>
 		<Health_Pending_Button>लंबित</Health_Pending_Button>
@@ -1144,6 +1149,13 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 
 क्या आप जारी रखना चाहते हैं?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>कीबोर्ड गलत अक्षर लिखता है</Name>
+				<Explanation>आपका कीबोर्ड अचानक गलत अक्षर या विशेष चिह्न लिखता है, जैसे हिंदी की जगह अंग्रेज़ी अक्षर।</Explanation>
+				<Alerte_MSG>मैं आपके कीबोर्ड को फिर से आपकी Windows की भाषा पर सेट करता हूँ। दूसरे कीबोर्ड इंस्टॉल रहते हैं। सिर्फ़ आपकी अपनी सेटिंग्स बदलती हैं।
+
+क्या आप जारी रखना चाहते हैं?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1662,6 +1674,18 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Success>पेज खुला है। PIN के लिए "मैं अपना PIN भूल गया" चुनें। Windows साइन इन और दूसरी पुष्टि माँगता है। यह काम करेगा या नहीं, यह आपकी कंपनी तय करती है। अगर आपको पेज नहीं दिखता, तो आपकी IT टीम ने उसे ब्लॉक किया है: सहायता और समर्थन।</Success>
 				<Failure>मैं पेज नहीं खोल सका। Windows सेटिंग्स स्वयं खोलें या सहायता टीम से संपर्क करें।</Failure>
 				<Yes>हाँ, पेज खोलें</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>मैं आपके कीबोर्ड को फिर से आपकी Windows की भाषा पर सेट करता हूँ।</What>
+				<Why>Windows+Space या Alt+Shift कीबोर्ड बदल देते हैं। ऐसा अक्सर गलती से होता है।</Why>
+				<Keeps>दूसरे कीबोर्ड इंस्टॉल रहते हैं। आपके प्रोग्राम खुले रहते हैं। सिर्फ़ आपकी अपनी सेटिंग्स बदलती हैं।</Keeps>
+				<Loses Nothing="true" />
+				<Duration>इसमें कुछ सेकंड लगते हैं।</Duration>
+				<Running>मैं आपका कीबोर्ड सेट कर रहा हूँ।</Running>
+				<Success>आपका कीबोर्ड फिर से आपकी Windows की भाषा पर है। खुला हुआ प्रोग्राम शायद उसकी विंडो पर जाने के बाद ही इसे इस्तेमाल करे। Windows+Space से आप अपने कीबोर्ड के बीच बदलते हैं।</Success>
+				<Failure>मैं आपका कीबोर्ड सेट नहीं कर सका। आपकी सेटिंग्स पहले जैसी हैं। टास्कबार में घड़ी के पास अपना कीबोर्ड चुनें। इससे मदद न मिले तो सपोर्ट से संपर्क करें।</Failure>
+				<NotNeeded>आपका कीबोर्ड पहले से आपकी Windows की भाषा पर है। अगर यह अब भी गलत अक्षर लिखता है, तो Windows+Space दबाएँ और अपना कीबोर्ड चुनें।</NotNeeded>
+				<Yes>हाँ, कीबोर्ड सेट करें</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2473,6 +2497,15 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Keyword>फ़िंगरप्रिंट काम नहीं करता</Keyword>
 				<Keyword>चेहरा पहचान काम नहीं करती</Keyword>
 				<Keyword>नया PIN</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>कीबोर्ड गलत</Keyword>
+				<Keyword>गलत अक्षर</Keyword>
+				<Keyword>गलत चिह्न</Keyword>
+				<Keyword>अंग्रेज़ी कीबोर्ड</Keyword>
+				<Keyword>कीबोर्ड लेआउट</Keyword>
+				<Keyword>कीबोर्ड की भाषा</Keyword>
+				<Keyword>हिंदी टाइप नहीं होती</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

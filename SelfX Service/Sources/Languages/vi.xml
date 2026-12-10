@@ -69,6 +69,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed and _Unknown
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -117,6 +118,10 @@
 		<Printer_Queue_Off>Dịch vụ in trên thiết bị này đã tắt hoặc không có. Thường là do bộ phận CNTT thiết lập như vậy. Hãy liên hệ bộ phận hỗ trợ nếu bạn cần in.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Tôi đã khởi động lại dịch vụ in. Tôi không thể xóa các lệnh in đang chờ. Nếu vẫn không in được, hãy liên hệ bộ phận hỗ trợ.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Tôi không thể khởi động lại dịch vụ in. Hãy khởi động lại thiết bị. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>Tôi đặt lại bàn phím của bạn theo: {0}.</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>Bàn phím của bạn đã theo: {0}. Nếu vẫn gõ sai ký tự, hãy nhấn Windows+Space và chọn bàn phím của bạn.</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>Bộ phận IT của bạn đã đặt như vậy. Tôi không thay đổi gì. Nếu bàn phím vẫn gõ sai ký tự, hãy dùng Trợ giúp và hỗ trợ.</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>Tôi không tìm thấy bàn phím cho ngôn ngữ Windows của bạn. Tôi không thay đổi gì. Nhấn Windows+Space và chọn bàn phím của bạn, hoặc dùng Trợ giúp và hỗ trợ.</Keyboard_Layout_Unknown>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Lỗi</Health_Error_Button>
 		<Health_Pending_Button>Đang chờ</Health_Pending_Button>
@@ -1145,6 +1150,13 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 
 Bạn có muốn tiếp tục không?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>Bàn phím gõ sai ký tự</Name>
+				<Explanation>Bàn phím của bạn đột nhiên gõ sai chữ cái hoặc ký tự đặc biệt, ví dụ mất dấu tiếng Việt.</Explanation>
+				<Alerte_MSG>Tôi đặt lại bàn phím của bạn theo ngôn ngữ Windows của bạn. Các bàn phím khác vẫn được cài đặt. Chỉ cài đặt của riêng bạn thay đổi.
+
+Bạn có muốn tiếp tục không?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1663,6 +1675,18 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Success>Trang đã mở. Với mã PIN, chọn "Tôi quên mã PIN". Windows yêu cầu bạn đăng nhập và xác nhận lần thứ hai. Việc này có dùng được hay không do công ty của bạn quyết định. Nếu bạn không thấy trang, bộ phận IT đã chặn trang đó: Trợ giúp và hỗ trợ.</Success>
 				<Failure>Tôi không mở được trang. Bạn hãy tự mở phần cài đặt Windows hoặc liên hệ bộ phận hỗ trợ.</Failure>
 				<Yes>Có, mở trang</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>Tôi đặt lại bàn phím của bạn theo ngôn ngữ Windows của bạn.</What>
+				<Why>Windows+Space hoặc Alt+Shift chuyển bàn phím. Việc này thường xảy ra do vô tình.</Why>
+				<Keeps>Các bàn phím khác vẫn được cài đặt. Các chương trình của bạn vẫn mở. Chỉ cài đặt của riêng bạn thay đổi.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Việc này mất vài giây.</Duration>
+				<Running>Tôi đang đặt bàn phím của bạn.</Running>
+				<Success>Bàn phím của bạn đã trở lại ngôn ngữ Windows của bạn. Chương trình đang mở có thể chỉ dùng nó sau khi bạn chuyển sang cửa sổ của chương trình đó. Nhấn Windows+Space để chuyển giữa các bàn phím.</Success>
+				<Failure>Tôi không thể đặt bàn phím của bạn. Cài đặt của bạn vẫn như trước. Chọn bàn phím cạnh đồng hồ trên thanh tác vụ. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
+				<NotNeeded>Bàn phím của bạn đã theo ngôn ngữ Windows của bạn. Nếu vẫn gõ sai ký tự, hãy nhấn Windows+Space và chọn bàn phím của bạn.</NotNeeded>
+				<Yes>Có, đặt bàn phím</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2477,6 +2501,15 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Keyword>vân tay không hoạt động</Keyword>
 				<Keyword>nhận diện khuôn mặt không hoạt động</Keyword>
 				<Keyword>mã PIN mới</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>bàn phím sai</Keyword>
+				<Keyword>gõ sai ký tự</Keyword>
+				<Keyword>ký tự đặc biệt sai</Keyword>
+				<Keyword>mất dấu</Keyword>
+				<Keyword>bàn phím tiếng Anh</Keyword>
+				<Keyword>bố cục bàn phím</Keyword>
+				<Keyword>ngôn ngữ bàn phím</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>
