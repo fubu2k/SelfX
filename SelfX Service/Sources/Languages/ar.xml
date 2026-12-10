@@ -68,6 +68,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -116,6 +117,11 @@
 		<Printer_Queue_Off>خدمة الطباعة متوقفة على هذا الجهاز أو غير موجودة. عادةً ما يحدد قسم تقنية المعلومات ذلك. اتصل بالدعم إذا كنت بحاجة إلى الطباعة.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>أعدت تشغيل خدمة الطباعة. لم أتمكن من حذف مهام الطباعة المنتظرة. إذا استمرت المشكلة، فاتصل بالدعم.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>لم أتمكن من تشغيل خدمة الطباعة من جديد. أعد تشغيل جهازك. إذا لم يساعد ذلك، فاتصل بالدعم.</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>أعيد لوحة المفاتيح إلى: {0}.</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>لوحة المفاتيح مضبوطة بالفعل على: {0}. إذا كانت لا تزال تكتب أحرفًا خاطئة، فاضغط Windows+Space واختر لوحة المفاتيح.</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>حدد قسم تقنية المعلومات لديك هذا الإعداد. لم أغيّر شيئًا. إذا كانت لوحة المفاتيح لا تزال تكتب أحرفًا خاطئة، فاستخدم المساعدة والدعم.</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>لم أجد لوحة مفاتيح للغة Windows لديك. لم أغيّر شيئًا. اضغط Windows+Space واختر لوحة المفاتيح، أو استخدم المساعدة والدعم.</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>لقد غيّرت إعدادات لوحة المفاتيح. إذا كانت لا تزال تكتب أحرفًا خاطئة، فاضغط Windows+Space واختر لوحة المفاتيح.</Keyboard_Layout_Saved>
 		<Health_Check_Button>موافق</Health_Check_Button>
 		<Health_Error_Button>خطأ</Health_Error_Button>
 		<Health_Pending_Button>معلق</Health_Pending_Button>
@@ -1144,6 +1150,13 @@
 
 هل تريد المتابعة؟</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>لوحة المفاتيح تكتب أحرفًا خاطئة</Name>
+				<Explanation>تكتب لوحة المفاتيح فجأة أحرفًا أو رموزًا خاطئة، مثلًا أحرفًا لاتينية بدل العربية.</Explanation>
+				<Alerte_MSG>أعيد لوحة المفاتيح إلى لغة Windows لديك. تبقى لوحات المفاتيح الأخرى مثبتة. تتغير إعداداتك الخاصة فقط.
+
+هل تريد المتابعة؟</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1662,6 +1675,18 @@
 				<Success>الصفحة مفتوحة. في PIN، اختر "نسيت رقم التعريف الشخصي". يطلب Windows تسجيل الدخول وتأكيدًا ثانيًا. تحدد شركتك ما إذا كان ذلك متاحًا. إذا لم تظهر الصفحة، فقد حظرها قسم تقنية المعلومات لديك: المساعدة والدعم.</Success>
 				<Failure>لم أتمكن من فتح الصفحة. افتح إعدادات Windows بنفسك أو تواصل مع الدعم.</Failure>
 				<Yes>نعم، افتح الصفحة</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>أعيد لوحة المفاتيح إلى لغة Windows لديك.</What>
+				<Why>يبدّل Windows+Space أو Alt+Shift لوحة المفاتيح. يحدث هذا غالبًا عن طريق الخطأ.</Why>
+				<Keeps>تبقى لوحات المفاتيح الأخرى مثبتة. تبقى برامجك مفتوحة. تتغير إعداداتك الخاصة فقط.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>يستغرق ذلك بضع ثوانٍ.</Duration>
+				<Running>أضبط لوحة المفاتيح.</Running>
+				<Success>أصبحت لوحة المفاتيح مضبوطة على لغة Windows لديك مرة أخرى. قد لا يستخدمها برنامج مفتوح إلا بعد الانتقال إلى نافذته. يبدّل Windows+Space بين لوحات المفاتيح لديك.</Success>
+				<Failure>لم أتمكن من ضبط لوحة المفاتيح. إعداداتك كما كانت. اختر لوحة المفاتيح بجانب الساعة في شريط المهام. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
+				<NotNeeded>لوحة المفاتيح مضبوطة بالفعل على لغة Windows لديك. إذا كانت لا تزال تكتب أحرفًا خاطئة، فاضغط Windows+Space واختر لوحة المفاتيح.</NotNeeded>
+				<Yes>نعم، اضبط لوحة المفاتيح</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2475,6 +2500,14 @@
 				<Keyword>البصمة لا تعمل</Keyword>
 				<Keyword>التعرف على الوجه لا يعمل</Keyword>
 				<Keyword>رقم PIN جديد</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>لوحة المفاتيح خاطئة</Keyword>
+				<Keyword>أحرف خاطئة</Keyword>
+				<Keyword>رموز خاطئة</Keyword>
+				<Keyword>لوحة مفاتيح إنجليزية</Keyword>
+				<Keyword>تخطيط لوحة المفاتيح</Keyword>
+				<Keyword>تكتب بالإنجليزية</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

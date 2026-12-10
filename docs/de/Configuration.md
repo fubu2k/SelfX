@@ -435,6 +435,7 @@ Einstufung der mitgelieferten Aktionen:
 | Gruppenrichtlinien aktualisieren (`SelfX_Device_GpUpdate.ps1`) | nur die Richtlinien des angemeldeten Nutzers: Auf Windows Server startet das Skript `gpupdate.exe /target:user /force`, nie den Computer-Teil; auf Windows 11 `gpupdate.exe /force` | `Show` |
 | Kennwort zurücksetzen, Sicherheitsinformationen (Links) | Browser des Nutzers | `Show` |
 | Protokolle deiner Sitzung sammeln und per E-Mail an den Support senden (`SelfX_Device_CollectSessionLogs.ps1`) | eigenes Konto und eigene Sitzung, nur auf einem Terminalserver | `Show` |
+| Tastatur schreibt falsche Zeichen (`SelfX_Keyboard_ResetLayout.ps1`) | Sprachliste und Standard-Eingabemethode des eigenen Profils, siehe [Tastaturlayout](#tastaturlayout) | `Show` |
 | Kein Ton (`SelfX_Audio_Restore.ps1`) | umgeleiteter Ton einer Remotesitzung, nicht getestet | `Hide` |
 | DNS-Cache leeren (`SelfX_Device_ClearCache.ps1`) | DNS-Cache des ganzen Geräts | `Hide` |
 | Microsoft Store zurücksetzen (`SelfX_Poste_WSReset.ps1`) | Store gibt es auf Servern nicht | `Hide` |
@@ -551,6 +552,53 @@ stoppen, die wartenden Aufträge löschen, den Dienst wieder starten.
 
 Der Gerätestatus prüft den Druckdienst nicht. Legst du eine Prüfung an (`<Service Name="Spooler" Expected="Running" />`), kannst du das Skript
 als Reparatur dafür nutzen; das Beispiel steht in `Health_Config.xml`. Es ist nie Teil von *Alle Probleme beheben*.
+
+<a id="tastaturlayout"></a>
+### Tastaturlayout
+
+Die Aktion *Die Tastatur schreibt falsche Zeichen* (`D_Device_KeyboardLayout`, `SelfX_Keyboard_ResetLayout.ps1`, `Context` = `User`) stellt
+die Tastatur des angemeldeten Nutzers wieder auf das Layout der Windows-Anzeigesprache, zum Beispiel wenn Windows+Leertaste oder
+Alt+Umschalt eine deutsche Tastatur auf Englisch (USA) umgestellt hat und Y und Z vertauscht sind. Sie läuft mit den Rechten des Nutzers,
+ohne den Dienst, und ändert nur das eigene Profil (`HKCU`). Deshalb gibt es sie auch auf dem Terminalserver (`TerminalServer` = `Show`).
+
+- **Sprache:** die Anzeigesprache des Nutzers, so wie sie gerade gilt (`GetUserDefaultUILanguage`), nie die Region oder das
+  Gebietsschema. Ist eine neue Anzeigesprache gewählt, die erst bei der nächsten Anmeldung gilt, ändert SelfX nichts.
+- **Ziel-Layout:** das erste Layout des ersten Eintrags der Sprachliste, der zur Anzeigesprache gehört, egal welche Tastatur es ist.
+  Deutsch (Schweiz) bleibt also Deutsch (Schweiz), und Englisch mit deutscher Tastatur behält die deutsche Tastatur. Wer im deutschen
+  Eintrag nur die US-Tastatur hat, behält sie ebenfalls. Gibt es keinen solchen Eintrag, nimmt SelfX das Standardlayout der Sprache aus einer festen Tabelle
+  ([Microsoft Learn: Standard-Eingabeprofile](https://learn.microsoft.com/windows-hardware/manufacture/desktop/default-input-locales-for-windows-language-packs)).
+  Es gelten nur Layout-IDs der Form `0407:00000407`. Eingabemethoden-Editoren (Japanisch, Koreanisch, Chinesisch, Vietnamesisch) setzt SelfX
+  nicht; das Ergebnis sagt dann, dass SelfX kein Layout gefunden hat.
+- **Was sich ändert:** Die Sprache rückt an die erste Stelle der Sprachliste, das Ziel-Layout an die erste Stelle ihrer Layouts, und eine
+  abweichende Standard-Eingabemethode des Nutzers (`Set-WinDefaultInputMethodOverride`) wird darauf gesetzt. Layouts anderer Sprachen
+  bleiben installiert. Steht die Sprache schon vorne mit dem Ziel-Layout zuerst, ändert SelfX nichts (auch bei einem Layout aus der
+  Tabelle). Scheitert ein Schritt, setzt SelfX die Liste und die Standard-Eingabemethode von vorher wieder.
+- **Modul International:** SelfX lädt es nur aus dem Systemordner. Weil es einen Teil mit Namen nachlädt, setzt das Skript vorher den
+  Modulpfad seines eigenen Prozesses auf die Ordner von PowerShell 7 und Windows. Danach muss jeder genutzte Befehl das Cmdlet von Windows
+  sein; sonst liest und ändert SelfX nichts (Exit-Code 1). Das Fenster prüft dasselbe, bevor es die Sprachliste liest.
+- **Laufende Sitzung:** Nach dem Skript macht das Fenster das Layout zum aktiven der Sitzung (`LoadKeyboardLayout` mit `KLF_ACTIVATE` und
+  `KLF_REORDER`, der Weg, den Windows für das Programm im Vordergrund dokumentiert). Das geschieht nur, solange das SelfX-Fenster vorne
+  ist, alle Fenster eine gemeinsame Eingabemethode haben, und nur für ein Layout, dessen Sprache und Tastatur dieselbe ID haben
+  (`0407:00000407`, zum Beispiel Deutsch, Englisch (USA), Französisch; nicht Deutsch (Österreich) `0C07:00000407`, Spanisch `0C0A:0000040A`
+  oder Niederländisch mit US-International). Ein Ersatzlayout des Nutzers (`HKCU\Keyboard Layout\Substitutes`) zählt nicht als
+  umgestellt. Hat die Sitzung das Layout nicht übernommen, sagt das Ergebnis, dass die Einstellung geändert ist und Windows+Leertaste
+  die Tastatur wechselt. Wann Windows die neue Einstellung dann anwendet, ist nicht auf einem Gerät geprüft. Ein schon offenes Programm
+  übernimmt das Layout eventuell erst, wenn der Nutzer in sein Fenster wechselt.
+- **Von der IT festgelegt:** Ist die Richtlinie *Sprachgruppenoptionen ausblenden* (`HideLanguageSelection`, Globalization.admx,
+  Gruppenrichtlinie oder Intune `ADMX_Globalization`) aktiv, oder lehnt Windows die Änderung ab, ändert SelfX nichts und sagt „Das hat
+  deine IT festgelegt.“ Microsoft beschreibt die Richtlinie als Benutzerrichtlinie (`HKCU`); SelfX liest denselben Wert auch unter `HKLM`.
+  Die Richtlinie blendet nur Optionen aus und hindert Programme nicht; SelfX nimmt sie als Zeichen, dass die IT die Sprache festlegt. Eine Richtlinie, die die Tastaturliste selbst sperrt, hat Windows nicht. Ein Skript
+  der Firma, das die Liste später wieder setzt (zum Beispiel eine Intune-Wartung), erkennt SelfX nicht; es überschreibt die Änderung.
+- **Protokoll:** Im Nutzerlog stehen die Sprach-Tags und Layout-IDs vorher und nachher. Keine Eingaben, keine Fenstertitel.
+- **Aktion sperren:** `D_Device_KeyboardLayout` in der Richtlinie *Gesperrte Aktionen* eintragen ([Richtlinien](Policies.md)).
+
+| Exit-Code | Bedeutung |
+|---|---|
+| 0 | geändert |
+| 3 | schon richtig; das Fenster kann das Layout trotzdem in der Sitzung aktivieren (das Ergebnis ist dann ein Erfolg) |
+| 10 | von der IT festgelegt (Richtlinie oder abgelehnte Änderung), nichts geändert |
+| 11 | keine Anzeigesprache oder kein Layout, das sich setzen lässt, nichts geändert |
+| 1 | Fehler; die Einstellungen von vorher werden wieder gesetzt, soweit das geht (sonst steht es im Nutzerlog) |
 
 <a id="disturb-hint"></a>
 ### Hinweis vor störenden Aktionen

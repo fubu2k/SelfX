@@ -68,6 +68,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -116,6 +117,11 @@
 		<Printer_Queue_Off>Layanan cetak dimatikan atau tidak ada di perangkat ini. Biasanya tim TI yang mengaturnya begitu. Hubungi dukungan teknis jika Anda perlu mencetak.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Saya sudah memulai ulang layanan cetak. Saya tidak bisa menghapus tugas cetak yang menunggu. Jika masih tidak mencetak, hubungi dukungan teknis.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Saya tidak bisa memulai layanan cetak lagi. Mulai ulang perangkat Anda. Jika itu tidak membantu, hubungi dukungan teknis.</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>Saya mengembalikan keyboard Anda ke: {0}.</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>Keyboard Anda sudah diatur ke: {0}. Jika masih mengetik karakter yang salah, tekan Windows+Spasi dan pilih keyboard Anda.</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>Tim TI Anda telah menetapkan ini. Saya tidak mengubah apa pun. Jika keyboard Anda masih mengetik karakter yang salah, gunakan Bantuan dan dukungan.</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>Saya tidak menemukan keyboard untuk bahasa Windows Anda. Saya tidak mengubah apa pun. Tekan Windows+Spasi dan pilih keyboard Anda, atau gunakan Bantuan dan dukungan.</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>Saya telah mengubah pengaturan keyboard Anda. Jika masih mengetik karakter yang salah, tekan Windows+Spasi dan pilih keyboard Anda.</Keyboard_Layout_Saved>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Kesalahan</Health_Error_Button>
 		<Health_Pending_Button>Tertunda</Health_Pending_Button>
@@ -1144,6 +1150,13 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 
 Apakah Anda ingin melanjutkan?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>Keyboard mengetik karakter yang salah</Name>
+				<Explanation>Keyboard Anda tiba-tiba mengetik huruf atau karakter khusus yang salah, misalnya Y dan Z tertukar.</Explanation>
+				<Alerte_MSG>Saya mengembalikan keyboard Anda ke bahasa Windows Anda. Keyboard lain tetap terpasang. Hanya pengaturan Anda sendiri yang berubah.
+
+Apakah Anda ingin melanjutkan?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1662,6 +1675,18 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 				<Success>Halaman sudah terbuka. Untuk PIN, pilih "Saya lupa PIN saya". Windows meminta Anda masuk dan konfirmasi kedua. Apakah ini bisa, ditentukan oleh perusahaan Anda. Jika Anda tidak melihat halaman, tim TI Anda telah memblokirnya: Bantuan dan dukungan.</Success>
 				<Failure>Saya tidak bisa membuka halaman. Buka sendiri pengaturan Windows atau hubungi dukungan teknis.</Failure>
 				<Yes>Ya, buka halaman</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>Saya mengembalikan keyboard Anda ke bahasa Windows Anda.</What>
+				<Why>Windows+Spasi atau Alt+Shift mengganti keyboard. Ini sering terjadi tanpa sengaja.</Why>
+				<Keeps>Keyboard lain tetap terpasang. Program Anda tetap terbuka. Hanya pengaturan Anda sendiri yang berubah.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Ini memerlukan beberapa detik.</Duration>
+				<Running>Saya sedang mengatur keyboard Anda.</Running>
+				<Success>Keyboard Anda kembali ke bahasa Windows Anda. Program yang sudah terbuka mungkin baru memakainya setelah Anda beralih ke jendelanya. Dengan Windows+Spasi Anda beralih antar keyboard.</Success>
+				<Failure>Saya tidak dapat mengatur keyboard Anda. Pengaturan Anda tetap seperti sebelumnya. Pilih keyboard Anda di dekat jam pada bilah tugas. Jika tidak membantu, hubungi dukungan.</Failure>
+				<NotNeeded>Keyboard Anda sudah diatur ke bahasa Windows Anda. Jika masih mengetik karakter yang salah, tekan Windows+Spasi dan pilih keyboard Anda.</NotNeeded>
+				<Yes>Ya, atur keyboard</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
@@ -2476,6 +2501,14 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 				<Keyword>sidik jari tidak berfungsi</Keyword>
 				<Keyword>pengenalan wajah tidak berfungsi</Keyword>
 				<Keyword>PIN baru</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>keyboard salah</Keyword>
+				<Keyword>Y dan Z tertukar</Keyword>
+				<Keyword>karakter salah</Keyword>
+				<Keyword>karakter khusus salah</Keyword>
+				<Keyword>keyboard bahasa Inggris</Keyword>
+				<Keyword>tata letak keyboard</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

@@ -68,6 +68,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -116,6 +117,11 @@
 		<Printer_Queue_Off>এই ডিভাইসে প্রিন্ট সার্ভিস বন্ধ আছে বা নেই। সাধারণত আপনার আইটি বিভাগ এভাবে ঠিক করে দেয়। আপনার প্রিন্ট করার দরকার হলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Printer_Queue_Off>
 		<Printer_Queue_Restarted>আমি প্রিন্ট সার্ভিস পুনরায় চালু করেছি। অপেক্ষমাণ প্রিন্ট জব মুছতে পারিনি। তবুও প্রিন্ট না হলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>আমি প্রিন্ট সার্ভিস আবার চালু করতে পারিনি। আপনার ডিভাইস পুনরায় চালু করুন। এতেও কাজ না হলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>আমি আপনার কিবোর্ড আবার এই ভাষায় সেট করছি: {0}।</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>আপনার কিবোর্ড আগে থেকেই এই ভাষায় সেট আছে: {0}। এখনও ভুল অক্ষর লিখলে Windows+Space চাপুন এবং আপনার কিবোর্ড বেছে নিন।</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>এটি আপনার IT ঠিক করে দিয়েছে। আমি কিছুই বদলাইনি। কিবোর্ড এখনও ভুল অক্ষর লিখলে সহায়তা ও সমর্থন ব্যবহার করুন।</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>আপনার Windows-এর ভাষার জন্য আমি কোনো কিবোর্ড পাইনি। আমি কিছুই বদলাইনি। Windows+Space চাপুন এবং আপনার কিবোর্ড বেছে নিন, অথবা সহায়তা ও সমর্থন ব্যবহার করুন।</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>আমি আপনার কিবোর্ডের সেটিংস বদলেছি। এখনও ভুল অক্ষর লিখলে Windows+Space চাপুন এবং আপনার কিবোর্ড বেছে নিন।</Keyboard_Layout_Saved>
 		<Health_Check_Button>ঠিক আছে</Health_Check_Button>
 		<Health_Error_Button>ত্রুটি</Health_Error_Button>
 		<Health_Pending_Button>মুলতুবি</Health_Pending_Button>
@@ -1144,6 +1150,13 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 
 আপনি কি চালিয়ে যেতে চান?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>কিবোর্ড ভুল অক্ষর লিখছে</Name>
+				<Explanation>আপনার কিবোর্ড হঠাৎ ভুল অক্ষর বা বিশেষ চিহ্ন লিখছে, যেমন বাংলার বদলে ইংরেজি অক্ষর।</Explanation>
+				<Alerte_MSG>আমি আপনার কিবোর্ড আবার আপনার Windows-এর ভাষায় সেট করছি। অন্য কিবোর্ডগুলো ইনস্টল থাকবে। শুধু আপনার নিজের সেটিংস বদলাবে।
+
+আপনি কি চালিয়ে যেতে চান?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1662,6 +1675,18 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Success>পেজটি খোলা আছে। PIN-এর জন্য "আমি আমার PIN ভুলে গেছি" বেছে নিন। Windows সাইন ইন এবং দ্বিতীয় নিশ্চিতকরণ চায়। এটি কাজ করবে কি না, তা আপনার কোম্পানি ঠিক করে। আপনি পেজটি না দেখলে আপনার IT সেটি ব্লক করেছে: সহায়তা ও সমর্থন।</Success>
 				<Failure>আমি পেজটি খুলতে পারিনি। নিজে Windows সেটিংস খুলুন বা সাপোর্টের সাথে যোগাযোগ করুন।</Failure>
 				<Yes>হ্যাঁ, পেজ খুলুন</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>আমি আপনার কিবোর্ড আবার আপনার Windows-এর ভাষায় সেট করছি।</What>
+				<Why>Windows+Space বা Alt+Shift কিবোর্ড বদলে দেয়। এটা প্রায়ই ভুল করে ঘটে।</Why>
+				<Keeps>অন্য কিবোর্ডগুলো ইনস্টল থাকবে। আপনার প্রোগ্রামগুলো খোলা থাকবে। শুধু আপনার নিজের সেটিংস বদলাবে।</Keeps>
+				<Loses Nothing="true" />
+				<Duration>এতে কয়েক সেকেন্ড লাগে।</Duration>
+				<Running>আমি আপনার কিবোর্ড সেট করছি।</Running>
+				<Success>আপনার কিবোর্ড আবার আপনার Windows-এর ভাষায় সেট হয়েছে। খোলা প্রোগ্রাম হয়তো তার উইন্ডোতে যাওয়ার পরেই এটি ব্যবহার করবে। Windows+Space দিয়ে আপনি কিবোর্ড বদলাতে পারেন।</Success>
+				<Failure>আমি আপনার কিবোর্ড সেট করতে পারিনি। আপনার সেটিংস আগের মতোই আছে। টাস্কবারে ঘড়ির পাশে আপনার কিবোর্ড বেছে নিন। তাতে কাজ না হলে সাপোর্টের সাথে যোগাযোগ করুন।</Failure>
+				<NotNeeded>আপনার কিবোর্ড আগে থেকেই আপনার Windows-এর ভাষায় সেট আছে। এখনও ভুল অক্ষর লিখলে Windows+Space চাপুন এবং আপনার কিবোর্ড বেছে নিন।</NotNeeded>
+				<Yes>হ্যাঁ, কিবোর্ড সেট করুন</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2473,6 +2498,14 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Keyword>আঙুলের ছাপ কাজ করছে না</Keyword>
 				<Keyword>মুখ শনাক্তকরণ কাজ করছে না</Keyword>
 				<Keyword>নতুন PIN</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>কিবোর্ড ভুল</Keyword>
+				<Keyword>ভুল অক্ষর</Keyword>
+				<Keyword>ভুল চিহ্ন</Keyword>
+				<Keyword>ইংরেজি কিবোর্ড</Keyword>
+				<Keyword>কিবোর্ড লেআউট</Keyword>
+				<Keyword>বাংলা লেখা যাচ্ছে না</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

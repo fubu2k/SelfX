@@ -69,6 +69,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -117,6 +118,11 @@
 		<Printer_Queue_Off>此裝置上的列印服務已關閉或不存在。通常這是您的 IT 部門設定的。如果您需要列印，請聯絡支援人員。</Printer_Queue_Off>
 		<Printer_Queue_Restarted>我已重新啟動列印服務。我無法刪除等待中的列印工作。如果仍然無法列印，請聯絡支援人員。</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>我無法重新啟動列印服務。請重新啟動裝置。如果仍無效，請聯絡支援人員。</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>我會將鍵盤還原為：{0}。</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>鍵盤已設定為：{0}。如果仍輸入錯誤的字元，請按 Windows+空白鍵並選擇鍵盤。</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>這是您的 IT 部門設定的。我沒有做任何變更。如果鍵盤仍輸入錯誤的字元，請使用說明與支援。</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>找不到適用於您 Windows 語言的鍵盤。我沒有做任何變更。請按 Windows+空白鍵並選擇鍵盤，或使用說明與支援。</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>我已變更您的鍵盤設定。如果仍輸入錯誤的字元，請按 Windows+空白鍵並選擇鍵盤。</Keyboard_Layout_Saved>
 		<Health_Check_Button>確定</Health_Check_Button>
 		<Health_Error_Button>錯誤</Health_Error_Button>
 		<Health_Pending_Button>待處理</Health_Pending_Button>
@@ -1145,6 +1151,13 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 
 是否要繼續？</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>鍵盤輸入了錯誤的字元</Name>
+				<Explanation>鍵盤突然輸入錯誤的字母或特殊字元，例如 Y 和 Z 互換了。</Explanation>
+				<Alerte_MSG>我會將鍵盤還原為您的 Windows 語言。其他鍵盤仍會保留安裝。只有您自己的設定會改變。
+
+是否要繼續？</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1663,6 +1676,18 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 				<Success>頁面已開啟。在 PIN 下選擇「我忘記 PIN 了」。Windows 會要求您登入並再次確認。能否使用取決於您的公司。如果您看不到該頁面，表示您的 IT 部門已將其封鎖：說明與支援。</Success>
 				<Failure>我無法開啟頁面。請您自行開啟 Windows 設定，或聯絡支援人員。</Failure>
 				<Yes>是，開啟頁面</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>我會將鍵盤還原為您的 Windows 語言。</What>
+				<Why>Windows+空白鍵或 Alt+Shift 會切換鍵盤。這通常是不小心按到的。</Why>
+				<Keeps>其他鍵盤仍會保留安裝。您的程式會保持開啟。只有您自己的設定會改變。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>只需幾秒鐘。</Duration>
+				<Running>正在設定鍵盤。</Running>
+				<Success>鍵盤已還原為您的 Windows 語言。已開啟的程式可能要在您切換到其視窗後才會使用它。按 Windows+空白鍵可在鍵盤之間切換。</Success>
+				<Failure>無法設定鍵盤。您的設定與之前相同。請在工作列的時鐘旁選擇鍵盤。如果仍無法解決，請聯絡支援人員。</Failure>
+				<NotNeeded>鍵盤已設定為您的 Windows 語言。如果仍輸入錯誤的字元，請按 Windows+空白鍵並選擇鍵盤。</NotNeeded>
+				<Yes>是，設定鍵盤</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2476,6 +2501,14 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 				<Keyword>指紋無法使用</Keyword>
 				<Keyword>臉部辨識無法使用</Keyword>
 				<Keyword>新的 PIN</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>鍵盤錯誤</Keyword>
+				<Keyword>字元錯誤</Keyword>
+				<Keyword>特殊字元錯誤</Keyword>
+				<Keyword>英文鍵盤</Keyword>
+				<Keyword>鍵盤配置</Keyword>
+				<Keyword>輸入法不對</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

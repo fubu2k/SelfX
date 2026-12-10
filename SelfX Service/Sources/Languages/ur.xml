@@ -69,6 +69,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -117,6 +118,11 @@
 		<Printer_Queue_Off>اس ڈیوائس پر پرنٹ سروس بند ہے یا موجود نہیں۔ عموماً آپ کے آئی ٹی شعبے نے اسے ایسے سیٹ کیا ہوتا ہے۔ اگر آپ کو پرنٹ کرنا ہو تو سپورٹ سے رابطہ کریں۔</Printer_Queue_Off>
 		<Printer_Queue_Restarted>میں نے پرنٹ سروس دوبارہ شروع کر دی۔ میں منتظر پرنٹ جابز حذف نہیں کر سکا۔ اگر پھر بھی پرنٹ نہ ہو تو سپورٹ سے رابطہ کریں۔</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>میں پرنٹ سروس دوبارہ شروع نہیں کر سکا۔ اپنا ڈیوائس دوبارہ شروع کریں۔ اگر اس سے مدد نہ ملے، تب سپورٹ سے رابطہ کریں۔</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>میں آپ کا کی بورڈ دوبارہ اس زبان پر لگاتا ہوں: {0}۔</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>آپ کا کی بورڈ پہلے ہی اس زبان پر ہے: {0}۔ اگر یہ اب بھی غلط حروف لکھتا ہے تو Windows+Space دبائیں اور اپنا کی بورڈ منتخب کریں۔</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>یہ آپ کی IT ٹیم نے طے کیا ہے۔ میں نے کچھ نہیں بدلا۔ اگر کی بورڈ اب بھی غلط حروف لکھتا ہے تو مدد اور سپورٹ استعمال کریں۔</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>مجھے آپ کی Windows کی زبان کے لیے کوئی کی بورڈ نہیں ملا۔ میں نے کچھ نہیں بدلا۔ Windows+Space دبائیں اور اپنا کی بورڈ منتخب کریں، یا مدد اور سپورٹ استعمال کریں۔</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>میں نے آپ کے کی بورڈ کی ترتیبات بدل دی ہیں۔ اگر یہ اب بھی غلط حروف لکھتا ہے تو Windows+Space دبائیں اور اپنا کی بورڈ منتخب کریں۔</Keyboard_Layout_Saved>
 		<Health_Check_Button>ٹھیک ہے</Health_Check_Button>
 		<Health_Error_Button>خرابی</Health_Error_Button>
 		<Health_Pending_Button>زیر التوا</Health_Pending_Button>
@@ -1131,6 +1137,13 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 
 کیا آپ جاری رکھنا چاہتے ہیں؟</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>کی بورڈ غلط حروف لکھتا ہے</Name>
+				<Explanation>آپ کا کی بورڈ اچانک غلط حروف یا خاص علامات لکھتا ہے، مثلاً اردو کی جگہ لاطینی حروف۔</Explanation>
+				<Alerte_MSG>میں آپ کا کی بورڈ دوبارہ آپ کی Windows کی زبان پر لگاتا ہوں۔ دوسرے کی بورڈ انسٹال رہتے ہیں۔ صرف آپ کی اپنی ترتیبات بدلتی ہیں۔
+
+کیا آپ جاری رکھنا چاہتے ہیں؟</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1649,6 +1662,18 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Success>صفحہ کھلا ہے۔ PIN کے لیے "میں اپنا PIN بھول گیا" منتخب کریں۔ Windows سائن ان اور دوسری تصدیق مانگتا ہے۔ یہ کام کرے گا یا نہیں، یہ آپ کی کمپنی طے کرتی ہے۔ اگر آپ کو صفحہ نظر نہیں آتا تو آپ کی IT ٹیم نے اسے بلاک کیا ہے: مدد اور سپورٹ۔</Success>
 				<Failure>میں صفحہ نہیں کھول سکا۔ Windows کی ترتیبات خود کھولیں یا سپورٹ سے رابطہ کریں۔</Failure>
 				<Yes>جی ہاں، صفحہ کھولیں</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>میں آپ کا کی بورڈ دوبارہ آپ کی Windows کی زبان پر لگاتا ہوں۔</What>
+				<Why>Windows+Space یا Alt+Shift کی بورڈ بدل دیتے ہیں۔ یہ اکثر غلطی سے ہوتا ہے۔</Why>
+				<Keeps>دوسرے کی بورڈ انسٹال رہتے ہیں۔ آپ کے پروگرام کھلے رہتے ہیں۔ صرف آپ کی اپنی ترتیبات بدلتی ہیں۔</Keeps>
+				<Loses Nothing="true" />
+				<Duration>اس میں چند سیکنڈ لگتے ہیں۔</Duration>
+				<Running>میں آپ کا کی بورڈ سیٹ کر رہا ہوں۔</Running>
+				<Success>آپ کا کی بورڈ دوبارہ آپ کی Windows کی زبان پر ہے۔ کھلا ہوا پروگرام شاید اسے اپنی ونڈو پر جانے کے بعد ہی استعمال کرے۔ Windows+Space سے آپ اپنے کی بورڈز کے درمیان بدلتے ہیں۔</Success>
+				<Failure>میں آپ کا کی بورڈ سیٹ نہیں کر سکا۔ آپ کی ترتیبات پہلے جیسی ہیں۔ ٹاسک بار میں گھڑی کے پاس اپنا کی بورڈ منتخب کریں۔ اگر اس سے مدد نہ ملے تو سپورٹ سے رابطہ کریں۔</Failure>
+				<NotNeeded>آپ کا کی بورڈ پہلے ہی آپ کی Windows کی زبان پر ہے۔ اگر یہ اب بھی غلط حروف لکھتا ہے تو Windows+Space دبائیں اور اپنا کی بورڈ منتخب کریں۔</NotNeeded>
+				<Yes>جی ہاں، کی بورڈ سیٹ کریں</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2462,6 +2487,14 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Keyword>فنگر پرنٹ کام نہیں کرتا</Keyword>
 				<Keyword>چہرے کی شناخت کام نہیں کرتی</Keyword>
 				<Keyword>نیا PIN</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>کی بورڈ غلط</Keyword>
+				<Keyword>غلط حروف</Keyword>
+				<Keyword>غلط علامات</Keyword>
+				<Keyword>انگریزی کی بورڈ</Keyword>
+				<Keyword>کی بورڈ لے آؤٹ</Keyword>
+				<Keyword>لاطینی حروف</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

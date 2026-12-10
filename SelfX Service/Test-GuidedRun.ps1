@@ -26,7 +26,7 @@
     Name    : Test-GuidedRun.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.5
+    Version : 3.1.6
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -60,6 +60,10 @@
     3.1.5    2026-12-09  fubu2k               Settings pages: status and kind Opened (never Success, nothing changed, no check, no next step); a Settings action of
                                               the catalogue opens its page or shows the failed start in the row; Open-SelfXCatalogSettings with mocks;
                                               text key Plain:Opened (text of the group or none, never the text of a success; speech = title alone)
+    3.1.6    2026-12-10  fubu2k               F12: results of the keyboard action (10 = set by the IT, 11 = no layout: not possible, nothing changed,
+                                              own texts in all 24 files); Get-SelfXKeyboardLanguageName; the window activates the layout only after
+                                              0 or 3 and turns 3 into a success only when the session layout changed; Get-SelfXKeyboardSessionTextKey (own text when
+                                              the session did not take the layout)
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
@@ -184,7 +188,13 @@ try {
         @('OtherSessions', $null, 'PrinterQueue', 'NotPossible', $true, $true, $false, $true, $false, 'Service_OtherSessions_Text'),
         @('Success', 0, 'AppRetry', 'Success', $false, $false, $false, $false, $false, 'Health_Apps_One_Started'),
         @('Success', 0, 'Restart', 'Success', $false, $false, $false, $false, $false, 'Health_Restart_Started'),
-        @('Success', 0, 'MailReport', 'Failed', $false, $true, $false, $true, $true, 'Report_Mail_Failed_Text')
+        @('Success', 0, 'MailReport', 'Failed', $false, $true, $false, $true, $true, 'Report_Mail_Failed_Text'),
+        @('Success', 0, 'KeyboardLayout', 'Success', $false, $false, $false, $false, $false, 'Plain:Success'),
+        @('NotNeeded', 3, 'KeyboardLayout', 'NotNeeded', $true, $false, $false, $false, $false, 'Service_NotNeeded_Text'),
+        @('Failed', 10, 'KeyboardLayout', 'NotPossible', $true, $true, $false, $false, $false, 'Keyboard_Layout_Managed'),
+        @('Failed', 11, 'KeyboardLayout', 'NotPossible', $true, $true, $false, $false, $false, 'Keyboard_Layout_Unknown'),
+        @('Failed', 1, 'KeyboardLayout', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
+        @('Failed', 12, 'KeyboardLayout', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure')
     )
     foreach ($r in $results) {
         $res = Get-SelfXFlowResult -Status $r[0] -ExitCode $r[1] -Special $r[2]
@@ -536,6 +546,42 @@ try {
         Assert-True ($name -cin $allowed) "IsDefault only on the allowed buttons ($name)"
     }
     Assert-True ($guiText -notmatch 'Name="(ConfirmYes|ConfirmNo|DialogYes)"[^>]*IsDefault') 'The confirmation has no default button'
+
+    # F12: the keyboard action. The confirmation names the display language only in the language of the window (native name of the
+    # language file); a user action that ends with 3 is NotNeeded only with the text of its group.
+    $deCh = [Globalization.CultureInfo]::GetCultureInfo('de-CH')
+    foreach ($case in @(@('de', 'Deutsch', 'de-DE', 'Deutsch'), @('de', 'Deutsch', 'de-CH', 'Deutsch'), @('en', 'English', 'de-DE', ''), @('pt', "Portugu$([char]0xEA)s", 'pt-BR', "Portugu$([char]0xEA)s"),
+            @('zh-Hans', 'Chinese (Simplified)', 'zh-CN', 'Chinese (Simplified)'), @('', 'Deutsch', 'de-DE', ''), @('de', '', 'de-DE', ''), @('xx-invalid-culture', 'X', 'de-DE', ''),
+            @('de', 'Deutsch {0}', 'de-DE', ''), @('de', "Deutsch`n", 'de-DE', ''), @('de', ('D' * 41), 'de-DE', ''))) {
+        Assert-Equal (Get-SelfXKeyboardLanguageName -WindowCulture $case[0] -WindowName $case[1] -DisplayCulture ([Globalization.CultureInfo]::GetCultureInfo($case[2]))) $case[3] "F12: name of the display language $($case[2]) in the window language '$($case[0])'"
+    }
+    Assert-Equal (Get-SelfXKeyboardLanguageName -WindowCulture 'de' -WindowName 'Deutsch' -DisplayCulture $null) '' 'F12: no name without a display language'
+    Assert-Equal (Get-SelfXKeyboardLanguageName -WindowCulture 'de' -WindowName 'Deutsch' -DisplayCulture $deCh) 'Deutsch' 'F12: German (Switzerland) is German'
+    Assert-Equal (Get-SelfXUserActionStatus -ExitCode 3 -PlainNotNeeded $true) 'NotNeeded' 'F12: exit 3 of the keyboard action with its text is NotNeeded'
+    Assert-Equal (Get-SelfXUserActionStatus -ExitCode 10 -PlainNotNeeded $true) 'Failed' 'F12: exit 10 goes to the special result (Failed first)'
+    $keyboardGui = [IO.File]::ReadAllText($guiPath)
+    Assert-True ($keyboardGui.Contains("`$Global:SelfX_KeyboardLayoutScript = 'SelfX_Keyboard_ResetLayout.ps1'")) 'F12: the window knows the keyboard script by its fixed name'
+    Assert-True ($keyboardGui -match "\(\`$Run\.Script -ceq \`$Global:SelfX_KeyboardLayoutScript\) -and \(\`$Code -eq 0 -or \`$Code -eq 3\)") 'F12: the session layout is set only after exit code 0 or 3 of the keyboard script'
+    Assert-True ($keyboardGui.Contains("If((`$Code -eq 3) -and (`$Session_Layout -ceq 'Activated')) { `$Code = 0 }")) 'F12: "already set" becomes a success only when the session layout changed'
+    # A success that the session did not take at once gets its own text (Keyboard_Layout_Saved); every other result keeps its text.
+    foreach ($case in @(@(0, 'Activated', ''), @(0, 'AlreadyActive', ''), @(0, 'NotForeground', 'Keyboard_Layout_Saved'), @(0, 'PerWindow', 'Keyboard_Layout_Saved'),
+            @(0, 'Invalid', 'Keyboard_Layout_Saved'), @(0, 'NotConfirmed', 'Keyboard_Layout_Saved'), @(0, 'Other', 'Keyboard_Layout_Saved'), @(0, 'NoLibrary', 'Keyboard_Layout_Saved'),
+            @(0, 'Failed', 'Keyboard_Layout_Saved'), @(0, '', 'Keyboard_Layout_Saved'), @(0, 'activated', 'Keyboard_Layout_Saved'), @(3, 'NotForeground', ''), @(3, 'Other', ''),
+            @(1, 'NotForeground', ''), @(10, 'Other', ''), @(11, '', ''), @($null, 'Other', ''))) {
+        Assert-Equal (Get-SelfXKeyboardSessionTextKey -ExitCode $case[0] -SessionLayout $case[1]) $case[2] "F12: text key after exit code '$($case[0])' and session '$($case[1])'"
+    }
+    Assert-True ($keyboardGui.Contains('$Session_Layout = ' + "''")) 'F12: the session result is reset for every finished run'
+    Assert-True ($keyboardGui.Contains('$Keyboard_Text_Key = Get-SelfXKeyboardSessionTextKey -ExitCode $Code -SessionLayout $Session_Layout')) 'F12: the window takes the text of a success that the session did not take'
+    foreach ($file in Get-ChildItem -LiteralPath (Join-Path $sources 'Languages') -Filter '*.xml') {
+        $doc = New-Object System.Xml.XmlDocument
+        $doc.XmlResolver = $null
+        $doc.Load([Xml.XmlReader]::Create($file.FullName, (New-Object Xml.XmlReaderSettings -Property @{ DtdProcessing = [Xml.DtdProcessing]::Prohibit })))
+        foreach ($key in 'Keyboard_Layout_Managed', 'Keyboard_Layout_Unknown', 'Keyboard_Layout_Saved', 'Keyboard_Layout_What_Named', 'Keyboard_Layout_NotNeeded_Named') {
+            $node = $doc.SelectSingleNode("/SelfX_Language/UI/$key")
+            Assert-True ($null -ne $node -and $node.InnerText.Trim()) "$($file.Name): $key exists"
+            if ($key -like '*_Named') { Assert-True ($null -ne $node -and $node.InnerText.Contains('{0}')) "$($file.Name): $key names the language" }
+        }
+    }
 
     # Texts: every Flow_* key of the window exists in en.xml and de.xml; the removed step texts are gone in all 24 files.
     $keys = @([regex]::Matches(([IO.File]::ReadAllText($guiPath) + [IO.File]::ReadAllText((Join-Path $sources 'SelfXFlow.ps1'))), "'(Flow_[A-Za-z_]+)'") | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)

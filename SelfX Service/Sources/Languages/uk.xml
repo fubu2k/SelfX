@@ -69,6 +69,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -117,6 +118,11 @@
 		<Printer_Queue_Off>Служба друку на цьому пристрої вимкнена або відсутня. Зазвичай так налаштував ваш ІТ-відділ. Якщо вам потрібно друкувати, зверніться до служби підтримки.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Я перезапустив службу друку. Я не зміг видалити завдання, що очікують. Якщо друк усе ще не працює, зверніться до служби підтримки.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Я не зміг знову запустити службу друку. Перезапустіть пристрій. Якщо це не допомагає, зверніться до служби підтримки.</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>Я поверну клавіатуру на мову: {0}.</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>Клавіатуру вже налаштовано на мову: {0}. Якщо вона й далі друкує не ті символи, натисніть Windows+Пробіл і виберіть розкладку.</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>Це налаштував ваш ІТ-відділ. Нічого не змінено. Якщо клавіатура й далі друкує не ті символи, скористайтеся розділом «Довідка й підтримка».</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>Не знайдено розкладки для мови вашої Windows. Нічого не змінено. Натисніть Windows+Пробіл і виберіть розкладку або скористайтеся розділом «Довідка й підтримка».</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>Налаштування клавіатури змінено. Якщо клавіатура й далі друкує не ті символи, натисніть Windows+Пробіл і виберіть розкладку.</Keyboard_Layout_Saved>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Помилка</Health_Error_Button>
 		<Health_Pending_Button>Очікує</Health_Pending_Button>
@@ -1145,6 +1151,13 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 
 Продовжити?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>Клавіатура друкує не ті символи</Name>
+				<Explanation>Клавіатура раптом друкує не ті літери чи спецсимволи, наприклад латиницю замість кирилиці.</Explanation>
+				<Alerte_MSG>Я поверну клавіатуру на мову вашої Windows. Інші розкладки залишаться встановленими. Зміняться лише ваші власні налаштування.
+
+Продовжити?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1663,6 +1676,18 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Success>Сторінку відкрито. Для PIN-коду виберіть «Я забув свій PIN-код». Windows попросить увійти й підтвердити ще раз. Чи це працює, вирішує ваша компанія. Якщо ви не бачите сторінку, ваш ІТ-відділ її заблокував: Довідка й підтримка.</Success>
 				<Failure>Я не зміг відкрити сторінку. Відкрийте параметри Windows самостійно або зверніться до служби підтримки.</Failure>
 				<Yes>Так, відкрити сторінку</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>Я поверну клавіатуру на мову вашої Windows.</What>
+				<Why>Windows+Пробіл або Alt+Shift перемикають розкладку. Часто це стається випадково.</Why>
+				<Keeps>Інші розкладки залишаться встановленими. Ваші програми залишаться відкритими. Зміняться лише ваші власні налаштування.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Це займе кілька секунд.</Duration>
+				<Running>Я налаштовую клавіатуру.</Running>
+				<Success>Клавіатуру знову налаштовано на мову вашої Windows. Уже відкрита програма може перейти на неї лише після переходу в її вікно. Windows+Пробіл перемикає ваші розкладки.</Success>
+				<Failure>Мені не вдалося налаштувати клавіатуру. Ваші налаштування залишилися такими, як раніше. Виберіть розкладку біля годинника на панелі завдань. Якщо це не допоможе, зверніться до служби підтримки.</Failure>
+				<NotNeeded>Клавіатуру вже налаштовано на мову вашої Windows. Якщо вона й далі друкує не ті символи, натисніть Windows+Пробіл і виберіть розкладку.</NotNeeded>
+				<Yes>Так, налаштувати клавіатуру</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2475,6 +2500,15 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Keyword>відбиток пальця не працює</Keyword>
 				<Keyword>розпізнавання обличчя не працює</Keyword>
 				<Keyword>новий PIN-код</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>неправильна клавіатура</Keyword>
+				<Keyword>неправильна розкладка</Keyword>
+				<Keyword>не ті символи</Keyword>
+				<Keyword>спецсимволи неправильно</Keyword>
+				<Keyword>англійська розкладка</Keyword>
+				<Keyword>розкладка клавіатури</Keyword>
+				<Keyword>друкує латиницею</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

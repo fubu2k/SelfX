@@ -69,6 +69,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -117,6 +118,11 @@
 		<Printer_Queue_Off>此设备上的打印服务已关闭或不存在。通常这是您的 IT 部门设置的。如果您需要打印，请联系支持人员。</Printer_Queue_Off>
 		<Printer_Queue_Restarted>我已重新启动打印服务。我无法删除等待中的打印作业。如果仍然无法打印，请联系支持人员。</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>我无法重新启动打印服务。请重新启动设备。如果仍无效，请联系支持人员。</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>我会把键盘恢复为：{0}。</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>键盘已设置为：{0}。如果仍输入错误的字符，请按 Windows+空格键并选择键盘。</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>这是您的 IT 部门设定的。我没有做任何更改。如果键盘仍输入错误的字符，请使用帮助和支持。</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>找不到适用于您的 Windows 语言的键盘。我没有做任何更改。请按 Windows+空格键并选择键盘，或使用帮助和支持。</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>我已更改您的键盘设置。如果仍输入错误的字符，请按 Windows+空格键并选择键盘。</Keyboard_Layout_Saved>
 		<Health_Check_Button>确定</Health_Check_Button>
 		<Health_Error_Button>错误</Health_Error_Button>
 		<Health_Pending_Button>待处理</Health_Pending_Button>
@@ -1145,6 +1151,13 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 
 是否要继续？</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>键盘输入了错误的字符</Name>
+				<Explanation>键盘突然输入错误的字母或特殊字符，例如 Y 和 Z 互换了。</Explanation>
+				<Alerte_MSG>我会把键盘恢复为您的 Windows 语言。其他键盘仍然保留安装。只有您自己的设置会改变。
+
+是否要继续？</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1663,6 +1676,18 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Success>页面已打开。在 PIN 下选择“我忘记了我的 PIN”。Windows 会要求您登录并再次确认。能否使用取决于您的公司。如果您看不到该页面，说明您的 IT 部门已将其阻止：帮助和支持。</Success>
 				<Failure>我无法打开页面。请您自行打开 Windows 设置，或联系支持人员。</Failure>
 				<Yes>是，打开页面</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>我会把键盘恢复为您的 Windows 语言。</What>
+				<Why>Windows+空格键或 Alt+Shift 会切换键盘。这常常是不小心按到的。</Why>
+				<Keeps>其他键盘仍然保留安装。您的程序保持打开。只有您自己的设置会改变。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>只需几秒钟。</Duration>
+				<Running>正在设置键盘。</Running>
+				<Success>键盘已恢复为您的 Windows 语言。已打开的程序可能要在您切换到其窗口后才使用它。按 Windows+空格键可在键盘之间切换。</Success>
+				<Failure>无法设置键盘。您的设置与之前相同。请在任务栏的时钟旁选择键盘。如果仍无法解决，请联系支持人员。</Failure>
+				<NotNeeded>键盘已设置为您的 Windows 语言。如果仍输入错误的字符，请按 Windows+空格键并选择键盘。</NotNeeded>
+				<Yes>是，设置键盘</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2476,6 +2501,14 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Keyword>指纹无法使用</Keyword>
 				<Keyword>人脸识别无法使用</Keyword>
 				<Keyword>新的 PIN</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>键盘错误</Keyword>
+				<Keyword>字符错误</Keyword>
+				<Keyword>特殊字符错误</Keyword>
+				<Keyword>英文键盘</Keyword>
+				<Keyword>键盘布局</Keyword>
+				<Keyword>输入法不对</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

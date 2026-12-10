@@ -32,7 +32,7 @@
     Name    : Test-GuidedStart.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.6
+    Version : 3.1.7
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -57,6 +57,10 @@
     3.1.6    2026-12-09  fubu2k               Settings pages: search words of the six Settings actions in all 24 languages; the Teams camera and "No sound" stay
                                               before them; never Teams; hidden on a terminal server; order of the hits in German and English; Select-SelfXSettingsActions; R1: "connection drops" and "mouse" (order written out);
                                               R10: a catalogue of real XML (two elements, attributes, child, comment, CDATA, spaces, character reference)
+    3.1.7    2026-12-10  fubu2k               F12: the keyboard action: its search words find it in all 24 languages, it is offered on a terminal
+                                              server, and a keyboard that does not work at all (de "Tastatur geht nicht", en "keyboard not working")
+                                              does not list it first and does not match all words; a complaint about the language
+                                              ("englische Sprache", "English language") does not fit it with all words
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -254,6 +258,43 @@ try {
         $lang = Get-TestActions 'Client'
         $shown = @((Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search $case[1] -Expanded $false).Shown | ForEach-Object Id)
         Assert-True ($shown.Count -gt 0 -and $shown[0] -ceq $case[2]) "$($case[0]): '$($case[1])' lists $($case[2]) first ($($shown -join ', '))"
+    }
+    # F12: the keyboard action (wrong layout). Its search words find it in every language; it is offered on a terminal server (Show). A
+    # keyboard that does not work at all is a device problem: that search must not list the keyboard action first nor fit it with all words.
+    foreach ($culture in $languageNames) {
+        [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language $culture)
+        $lang = Get-TestActions 'Client'
+        $keyboard = @($lang.All | Where-Object Id -eq 'D_Device_KeyboardLayout')[0]
+        Assert-True ($null -ne $keyboard -and $keyboard.Keywords.Count -ge 6) "${culture}: D_Device_KeyboardLayout has its own search words ($(@($keyboard.Keywords).Count))"
+        foreach ($word in @($keyboard.Keywords)) {
+            $view = Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search $word -Expanded $false
+            Assert-True (@($view.Shown | Where-Object Id -eq 'D_Device_KeyboardLayout').Count -eq 1) "${culture}: the search word '$word' finds D_Device_KeyboardLayout"
+        }
+        $serverLang = Get-TestActions 'TerminalServer'
+        Assert-True (@($serverLang.All | Where-Object Id -eq 'D_Device_KeyboardLayout').Count -eq 1) "${culture}: the keyboard action is offered on a terminal server"
+    }
+    foreach ($case in @(@('de', 'Y und Z vertauscht'), @('de', 'Tastatur falsch'), @('de', 'Umlaute fehlen'), @('en', 'wrong characters'), @('en', 'Y and Z swapped'))) {
+        [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language $case[0])
+        $lang = Get-TestActions 'Client'
+        $shown = @((Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search $case[1] -Expanded $false).Shown | ForEach-Object Id)
+        Assert-True ($shown.Count -gt 0 -and $shown[0] -ceq 'D_Device_KeyboardLayout') "$($case[0]): '$($case[1])' lists D_Device_KeyboardLayout first ($($shown -join ', '))"
+    }
+    # A complaint about the language of Windows or of a program is no keyboard problem: the keyboard action must not fit all its words.
+    foreach ($case in @(@('de', 'englische Sprache'), @('de', 'Sprache falsch'), @('de', 'Outlook auf Englisch'), @('en', 'English language'), @('en', 'wrong language'))) {
+        [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language $case[0])
+        $lang = Get-TestActions 'Client'
+        $keyboard = @($lang.All | Where-Object Id -eq 'D_Device_KeyboardLayout')[0]
+        Assert-True (-not (Test-SelfXActionMatch -Action $keyboard -Search $case[1])) "$($case[0]): '$($case[1])' does not fit D_Device_KeyboardLayout with all words"
+    }
+    foreach ($case in @(@('de', 'Tastatur geht nicht'), @('de', 'Tastatur kaputt'), @('en', 'keyboard not working'), @('en', 'keyboard broken'))) {
+        [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language $case[0])
+        $lang = Get-TestActions 'Client'
+        $keyboard = @($lang.All | Where-Object Id -eq 'D_Device_KeyboardLayout')[0]
+        $view = Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search $case[1] -Expanded $false
+        $shown = @($view.Shown | ForEach-Object Id)
+        Assert-True (-not (Test-SelfXActionMatch -Action $keyboard -Search $case[1])) "$($case[0]): '$($case[1])' does not fit D_Device_KeyboardLayout with all words"
+        Assert-True (-not ($shown.Count -and $shown[0] -ceq 'D_Device_KeyboardLayout')) "$($case[0]): '$($case[1])' does not list D_Device_KeyboardLayout first ($($shown -join ', '))"
+        Write-Output "Search $($case[0]) '$($case[1])': $($shown -join ', ') (partial: $($view.Partial))"
     }
     # R1: a dropped connection in general is no Bluetooth problem, and "mouse" alone finds the Bluetooth action only through its name or its
     # explanation (no own search word for a plain mouse). The order of the hits is written to the output for the pull request.

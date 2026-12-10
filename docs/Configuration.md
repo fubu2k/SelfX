@@ -416,6 +416,7 @@ Classification of the bundled actions:
 | Group policy update (`SelfX_Device_GpUpdate.ps1`) | policies of the signed-in user only: on Windows Server the script runs `gpupdate.exe /target:user /force`, never the computer part; on Windows 11 `gpupdate.exe /force` | `Show` |
 | Password reset, security info (links) | browser of the user | `Show` |
 | Collect the logs of your session and send them to the support by e-mail (`SelfX_Device_CollectSessionLogs.ps1`) | own account and session, only on a terminal server | `Show` |
+| Keyboard types wrong characters (`SelfX_Keyboard_ResetLayout.ps1`) | language list and default input method of the own profile, see [Keyboard layout](#keyboard-layout) | `Show` |
 | No sound (`SelfX_Audio_Restore.ps1`) | redirected audio of a remote session, not tested | `Hide` |
 | Clear DNS cache (`SelfX_Device_ClearCache.ps1`) | DNS cache of the whole device | `Hide` |
 | Microsoft Store reset (`SelfX_Poste_WSReset.ps1`) | Store is not available on servers | `Hide` |
@@ -532,6 +533,53 @@ The action *The printer does not print or a print job is stuck* (`D_Device_Print
 
 The device status has no check of the print service. If you add one (`<Service Name="Spooler" Expected="Running" />`), you can use the
 script as its repair; the example is in `Health_Config.xml`. It is never part of *Fix all problems*.
+
+<a id="keyboard-layout"></a>
+### Keyboard layout
+
+The action *The keyboard types wrong characters* (`D_Device_KeyboardLayout`, `SelfX_Keyboard_ResetLayout.ps1`, `Context` = `User`) sets the
+keyboard of the signed-in user back to the layout of the Windows display language, for example after Windows+Space or Alt+Shift switched
+a German keyboard to English (United States) and Y and Z are swapped. It runs with the rights of the user, without the service, and changes
+only the own profile (`HKCU`). That is why it is offered on a terminal server too (`TerminalServer` = `Show`).
+
+- **Language:** the display language of the user as it is active now (`GetUserDefaultUILanguage`), never the region or the regional
+  format. When a new display language is chosen but takes effect only at the next sign-in, SelfX changes nothing.
+- **Target layout:** the first layout of the first entry of the language list that belongs to the display language, whatever keyboard
+  it is. German (Switzerland) therefore stays German (Switzerland), and English with a German keyboard keeps the German keyboard. A user
+  who has only the US keyboard in the German entry keeps it too. Without such an entry, SelfX takes the default layout of the language from a fixed table
+  ([Microsoft Learn: default input profiles](https://learn.microsoft.com/windows-hardware/manufacture/desktop/default-input-locales-for-windows-language-packs)).
+  Only layout IDs of the form `0407:00000407` are used. Input method editors (Japanese, Korean, Chinese, Vietnamese) are not set; the
+  result then says that SelfX found no layout.
+- **What changes:** the language moves to the first place of the language list, the target layout to the first place of its layouts, and
+  a default input method of the user (`Set-WinDefaultInputMethodOverride`) that differs is set to it. Layouts of other languages stay
+  installed. When the language is already first with the target layout first, SelfX changes nothing (also for a layout of the table).
+  When a step fails, SelfX sets the list and the default input method from before again.
+- **Module International:** SelfX loads it from the system folder only. Because it loads one of its parts by name, the script first sets
+  the module path of its own process to the folders of PowerShell 7 and Windows. Afterwards every command it uses must be the cmdlet of
+  Windows; otherwise SelfX reads and changes nothing (exit code 1). The window checks the same before it reads the language list.
+- **Running session:** after the script the window makes the layout the active one of the session (`LoadKeyboardLayout` with
+  `KLF_ACTIVATE` and `KLF_REORDER`, the way that Windows documents for the program in front). This happens only while the SelfX window is
+  in front, while all windows share one input method and only for a layout whose language and keyboard have the same ID
+  (`0407:00000407`, for example German, English (United States), French; not German (Austria) `0C07:00000407`, Spanish `0C0A:0000040A` or
+  Dutch with US International). A substitute layout of the user (`HKCU\Keyboard Layout\Substitutes`) does not count as switched. When the
+  session did not take the layout, the result says that the setting is changed and that Windows+Space switches the keyboard. When Windows
+  applies the new setting then was not checked on a device. A program that was already open may take the new layout only after the user
+  switches to its window.
+- **Set by the IT:** when the policy *Hide the select language group options* (`HideLanguageSelection`, Globalization.admx, group
+  policy or Intune `ADMX_Globalization`) is on, or when Windows refuses the change, SelfX changes nothing and says "Your IT has set this."
+  Microsoft describes the policy as a user policy (`HKCU`); SelfX reads the same value below `HKLM` too. The policy only hides options and
+  does not stop programs; SelfX takes it as a sign that the IT sets the language. Windows has no policy that locks the keyboard list itself. A script of the company that sets the list
+  again later (for example an Intune remediation) is not recognized and overwrites the change.
+- **Log:** the user log has the language tags and layout IDs before and after. No typed text, no window title.
+- **Block the action:** enter `D_Device_KeyboardLayout` in the policy *Blocked actions* ([Policies](Policies.md)).
+
+| Exit code | Meaning |
+|---|---|
+| 0 | changed |
+| 3 | already set; the window may still activate the layout in the session (the result is then a success) |
+| 10 | set by the IT (policy or refused change), nothing changed |
+| 11 | no display language or no layout that can be set, nothing changed |
+| 1 | failure; the settings from before are set again where possible (otherwise the user log says so) |
 
 <a id="disturb-hint"></a>
 ### Hint before disruptive actions

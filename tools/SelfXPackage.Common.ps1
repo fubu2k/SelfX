@@ -37,7 +37,7 @@
     Name    : SelfXPackage.Common.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.10
+    Version : 3.1.11
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -95,6 +95,7 @@
     3.1.8    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
     3.1.9    2026-12-08  fubu2k               F9: code file SelfX_Printer_ClearQueue.ps1 (print queue)
     3.1.10   2026-12-09  fubu2k               Comment of the exit codes: a missing or too old .NET runtime is transient
+    3.1.11   2026-12-10  fubu2k               F12: code file SelfX_Keyboard_ResetLayout.ps1 (keyboard layout)
 #>
 
 # R7: the programs of Bin and their sources (relative to the package folder, '/' as separator). A source is a file Service/<name>.cs or
@@ -143,7 +144,7 @@ $script:SelfXCodeFileNames = @(
     'Scripts_to_run/SelfX_Device_FreeSpace.ps1', 'Scripts_to_run/SelfX_Device_FreeSpaceUser.ps1',
     'Scripts_to_run/SelfX_Device_GpUpdate.ps1', 'Scripts_to_run/SelfX_Device_Restart.ps1',
     'Scripts_to_run/SelfX_Device_SyncTime.ps1', 'Scripts_to_run/SelfX_Excel_NewInstance.ps1',
-    'Scripts_to_run/SelfX_Excel_Reboot.ps1', 'Scripts_to_run/SelfX_Intune_RestartService.ps1',
+    'Scripts_to_run/SelfX_Excel_Reboot.ps1', 'Scripts_to_run/SelfX_Intune_RestartService.ps1', 'Scripts_to_run/SelfX_Keyboard_ResetLayout.ps1',
     'Scripts_to_run/SelfX_Office_ResetLicence.ps1', 'Scripts_to_run/SelfX_OneDrive_CHKDSK.ps1',
     'Scripts_to_run/SelfX_OneDrive_Reboot.ps1', 'Scripts_to_run/SelfX_OneDrive_Reset.ps1',
     'Scripts_to_run/SelfX_OneDrive_Run.ps1', 'Scripts_to_run/SelfX_Outlook_CleanAutoComplete.ps1',

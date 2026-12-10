@@ -70,6 +70,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Health_FixBlocked_Cooldown: the time is passed with the date; words that fit a date
 	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -118,6 +119,11 @@
 		<Printer_Queue_Off>Le service d’impression est désactivé ou absent sur cet appareil. En général, c’est votre service informatique qui l’a décidé. Contactez le support si vous devez imprimer.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>J’ai redémarré le service d’impression. Je n’ai pas pu supprimer les impressions en attente. Si l’impression ne fonctionne toujours pas, contactez le support.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Je n’ai pas pu relancer le service d’impression. Redémarrez votre appareil. Si cela ne suffit pas, contactez le support.</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>Je remets votre clavier sur : {0}.</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>Votre clavier est déjà réglé sur : {0}. S’il tape toujours de mauvais caractères, appuyez sur Windows+Espace et choisissez votre clavier.</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>Votre service informatique a défini ce réglage. Je n’ai rien modifié. Si votre clavier tape toujours de mauvais caractères, utilisez Aide et support.</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>Je n’ai trouvé aucun clavier pour la langue de votre Windows. Je n’ai rien modifié. Appuyez sur Windows+Espace et choisissez votre clavier, ou utilisez Aide et support.</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>J’ai modifié les paramètres de votre clavier. Si votre clavier tape toujours de mauvais caractères, appuyez sur Windows+Espace et choisissez votre clavier.</Keyboard_Layout_Saved>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Erreur</Health_Error_Button>
 		<Health_Pending_Button>En attente</Health_Pending_Button>
@@ -1146,6 +1152,13 @@ Voulez-vous continuer ?</Alerte_MSG>
 
 Voulez-vous continuer ?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>Le clavier tape de mauvais caractères</Name>
+				<Explanation>Votre clavier tape soudain de mauvaises lettres ou de mauvais caractères spéciaux, par exemple A et Q sont inversés.</Explanation>
+				<Alerte_MSG>Je remets votre clavier sur la langue de votre Windows. Les autres claviers restent installés. Seuls vos propres paramètres changent.
+
+Voulez-vous continuer ?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1664,6 +1677,18 @@ Voulez-vous continuer ?</Alerte_MSG>
 				<Success>La page est ouverte. Pour le code PIN, choisissez « J’ai oublié mon code PIN ». Windows vous demande de vous connecter et une deuxième confirmation. Cela dépend de votre entreprise. Si vous ne voyez pas la page, votre service informatique l’a bloquée : Aide et support.</Success>
 				<Failure>Je n’ai pas pu ouvrir la page. Ouvrez vous-même les paramètres Windows ou contactez le support.</Failure>
 				<Yes>Oui, ouvrir la page</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>Je remets votre clavier sur la langue de votre Windows.</What>
+				<Why>Windows+Espace ou Alt+Maj changent de clavier. Cela arrive souvent par erreur.</Why>
+				<Keeps>Les autres claviers restent installés. Vos programmes restent ouverts. Seuls vos propres paramètres changent.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Cela prend quelques secondes.</Duration>
+				<Running>Je règle votre clavier.</Running>
+				<Success>Votre clavier est de nouveau réglé sur la langue de votre Windows. Un programme déjà ouvert ne l’utilise parfois qu’une fois que vous revenez dans sa fenêtre. Windows+Espace permet de passer d’un clavier à l’autre.</Success>
+				<Failure>Je n’ai pas pu régler votre clavier. Vos paramètres sont comme avant. Choisissez votre clavier près de l’horloge dans la barre des tâches. Si cela ne suffit pas, contactez le support.</Failure>
+				<NotNeeded>Votre clavier est déjà réglé sur la langue de votre Windows. S’il tape toujours de mauvais caractères, appuyez sur Windows+Espace et choisissez votre clavier.</NotNeeded>
+				<Yes>Oui, régler le clavier</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2477,6 +2502,17 @@ Voulez-vous continuer ?</Alerte_MSG>
 				<Keyword>l’empreinte ne marche pas</Keyword>
 				<Keyword>la reconnaissance faciale ne marche pas</Keyword>
 				<Keyword>nouveau code PIN</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>clavier faux</Keyword>
+				<Keyword>A et Q inversés</Keyword>
+				<Keyword>Y et Z inversés</Keyword>
+				<Keyword>mauvais caractères</Keyword>
+				<Keyword>caractères spéciaux faux</Keyword>
+				<Keyword>accents manquants</Keyword>
+				<Keyword>clavier anglais</Keyword>
+				<Keyword>disposition du clavier</Keyword>
+				<Keyword>clavier QWERTY</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

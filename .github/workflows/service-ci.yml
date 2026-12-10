@@ -466,7 +466,7 @@ jobs:
           [void][Reflection.Assembly]::LoadFrom((Join-Path $folder 'SelfXNative.dll'))
           $type = [SelfX.SelfXNative]
           $methods = @($type.GetMethods([Reflection.BindingFlags]'Public,Static,DeclaredOnly') | ForEach-Object Name | Sort-Object -Unique)
-          if (($methods -join ',') -ne 'AllowForeground,DestroyIcon,EnsurePerMonitorV2Thread,GetCaptionButtonBounds,GetCaptionFrameMetrics,GetClientSize,GetDriveRemoteName,GetPipeServerState,GetThreadDpiLevel,GetWindowDpiLevel,ResendMaximizedSize,ResyncWindowSize,SetBackdrop,SetCaptionColor,SetDarkFrame,SetProcessAppId,SetRoundCorners,SetWindowIdentity') { throw "Unexpected public methods: $($methods -join ', ')" }
+          if (($methods -join ',') -ne 'ActivateInputLocale,AllowForeground,DestroyIcon,EnsurePerMonitorV2Thread,GetCaptionButtonBounds,GetCaptionFrameMetrics,GetClientSize,GetDriveRemoteName,GetPipeServerState,GetThreadDpiLevel,GetWindowDpiLevel,ResendMaximizedSize,ResyncWindowSize,SetBackdrop,SetCaptionColor,SetDarkFrame,SetProcessAppId,SetRoundCorners,SetWindowIdentity') { throw "Unexpected public methods: $($methods -join ', ')" }
           # Window methods: a zero handle is refused without an exception and without a change.
           if ([SelfX.SelfXNative]::SetBackdrop([IntPtr]::Zero, $true)) { throw 'SetBackdrop accepted a zero window handle.' }
           if ([SelfX.SelfXNative]::SetDarkFrame([IntPtr]::Zero, $true)) { throw 'SetDarkFrame accepted a zero window handle.' }

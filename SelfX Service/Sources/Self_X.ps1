@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.45
+    Version : 3.1.46
 
     History:
     Version  Date        Author               Change
@@ -355,6 +355,11 @@
                                               Get-SelfXCatalogSettingsUri); an unknown page hides the action (warning in the user log); the result
                                               "Page opened" (kind Opened) never says that the problem is solved; a failed start stands in the row;
                                               its text (Plain:Opened) is the text of the group or none, never the text of a success
+    3.1.46   2026-12-10  fubu2k               F12: action "The keyboard types wrong characters" (SelfX_Keyboard_ResetLayout.ps1): the confirmation and the
+                                              text "already set" name the display language in the language of the window when they are the same;
+                                              after exit code 0 or 3 the window activates the layout in the running session while it is in front
+                                              (Invoke-SelfXKeyboardSessionLayout; 3 becomes a success when that changed the layout); own texts for 10 and 11
+                                              and for a change that the session did not take at once (Keyboard_Layout_Saved)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -3450,6 +3455,17 @@ $UserRun_Timer.Add_Tick({
 			$RunFlow = $Global:SelfX_Flows[$Run.FlowKey]
 			$HasNotNeeded = [bool]($RunFlow -and $RunFlow.Plain -and $RunFlow.Plain['NotNeeded'])
 			If($RunFlow -and ($null -ne $Freed)) { $RunFlow.FreedBytes = $Freed; Write-SelfXLog "User action $($Run.Script): $Freed byte(s) freed." }
+			# F12: after the keyboard action the layout of the display language becomes the active layout of the session, where Windows
+			# documents it (SelfX window in front, input settings of the session, default keyboard of the language). Nothing of the output of
+			# the script is used: the layout comes from the language list that Windows reports. "Already set" becomes a success when this
+			# changed the layout of the session.
+			$Session_Layout = ''
+			If(($Run.Script -ceq $Global:SelfX_KeyboardLayoutScript) -and ($Code -eq 0 -or $Code -eq 3))
+				{
+					$Session_Layout = Invoke-SelfXKeyboardSessionLayout -Handle ([IntPtr]$Global:SelfX_Hwnd)
+					Write-SelfXLog "Keyboard layout in the session: $Session_Layout."
+					If(($Code -eq 3) -and ($Session_Layout -ceq 'Activated')) { $Code = 0 }
+				}
 			$Mail_Text = ''
 			$Mail_Report = ''
 			# Session report of a terminal server: after the script ended with 0 the window prepares the e-mail for the file of the own folder.
@@ -3464,6 +3480,13 @@ $UserRun_Timer.Add_Tick({
 					# Session report without a usable folder (its own exit code): the text of B-2; status, ticket and retry stay as for a failure.
 					$Exit_Text_Key = Get-SelfXSessionReportExitTextKey -PostAction $Run.PostAction -ExitCode $Code
 					If($Exit_Text_Key) { $Mail_Text = [string](Get-SelfXString $Exit_Text_Key) }
+				}
+			# F12: the settings are changed, but the session did not take the layout (window not in front, an input method per window, a
+			# layout that cannot be activated this way): the text says so instead of promising the new keyboard at once.
+			If($Run.Script -ceq $Global:SelfX_KeyboardLayoutScript)
+				{
+					$Keyboard_Text_Key = Get-SelfXKeyboardSessionTextKey -ExitCode $Code -SessionLayout $Session_Layout
+					If($Keyboard_Text_Key) { $Mail_Text = [string](Get-SelfXString $Keyboard_Text_Key) }
 				}
 			Complete-SelfXFlow -Key $Run.FlowKey -Status (Get-SelfXUserActionStatus -ExitCode $Code -PlainNotNeeded $HasNotNeeded) -ExitCode $Code -Text $Mail_Text -Report $Mail_Report
 		}
@@ -4294,11 +4317,20 @@ Function Run_Remediation($rowObj)
 		$Start = $(Switch($Context) { 'Link' { 'Link' } 'Settings' { 'Settings' } 'System' { 'System' } Default { 'User' } })
 		$Flow = New-SelfXFlowRecord -Key $Key -Page 'Troubleshooting' -Name "$($rowObj.Name)" -Group "$($rowObj.Plain)".Trim() -Start $Start -Row $rowObj
 		$Script_Name = ([string]$rowObj.Script).Trim()
-		$Flow.Special = $(If(([string]$rowObj.Post_Action).Trim() -in 'MailReport', 'MailSessionReport') { 'MailReport' } ElseIf($Script_Name -eq $Global:SelfX_ScanScript) { 'Scan' } ElseIf($Script_Name -eq $Global:SelfX_PrinterQueueScript) { 'PrinterQueue' } Else { '' })
+		$Flow.Special = $(If(([string]$rowObj.Post_Action).Trim() -in 'MailReport', 'MailSessionReport') { 'MailReport' } ElseIf($Script_Name -eq $Global:SelfX_ScanScript) { 'Scan' } ElseIf($Script_Name -eq $Global:SelfX_PrinterQueueScript) { 'PrinterQueue' } ElseIf($Script_Name -ceq $Global:SelfX_KeyboardLayoutScript) { 'KeyboardLayout' } Else { '' })
 		# Disruptive action (<Disruptive>True</Disruptive>): a warning line when the own session looks busy. Only the state of the own session is read.
 		$Disturb_Text = Get-SelfXDisturbWarning -Enabled $Global:SelfX_DisturbWarning -Disruptive (([string]$rowObj.Disruptive).Trim() -eq 'True') -Text (Get-SelfXString 'Disturb_Warning_Text')
 		If($Disturb_Text) { Write-SelfXLog "Action '$($rowObj.Id)': disturbance hint added to the confirmation." }
-		Open-SelfXFlow -Flow $Flow -Fallback "$($rowObj.Alerte_MSG)" -System ($Start -eq 'System') -Disturb $Disturb_Text
+		# F12: the keyboard action names the display language of Windows in the language of the window (only when both are the same language).
+		$Keyboard_What = ''
+		$Keyboard_Name = ''
+		If($Flow.Special -ceq 'KeyboardLayout')
+			{
+				$Keyboard_Name = Get-SelfXKeyboardLanguageName -WindowCulture "$($SelfX_UI_Language.Culture)" -WindowName "$($SelfX_UI_Language.Name)" -DisplayCulture ([System.Globalization.CultureInfo]::CurrentUICulture)
+				If($Keyboard_Name) { $Keyboard_What = [string](Get-SelfXString 'Keyboard_Layout_What_Named' $Keyboard_Name) }
+			}
+		Open-SelfXFlow -Flow $Flow -Fallback "$($rowObj.Alerte_MSG)" -System ($Start -eq 'System') -Disturb $Disturb_Text -What $Keyboard_What
+		If($Keyboard_Name -and $Flow.Plain) { $Flow.Plain['NotNeeded'] = [string](Get-SelfXString 'Keyboard_Layout_NotNeeded_Named' $Keyboard_Name) }
 	}
 
 # "Start" of a repair of the device status (not the Settings pages: they only open a page of the Settings app as the user).
@@ -4419,6 +4451,9 @@ $Global:SelfX_SearchIndexScript = 'SelfX_Search_ResetIndex.ps1'
 # Print queue (action D_Device_PrinterQueue; a company can also use it as a repair): own texts per exit code; deletes the waiting print jobs
 # of all users, so it is never in "Fix all problems".
 $Global:SelfX_PrinterQueueScript = 'SelfX_Printer_ClearQueue.ps1'
+# Keyboard layout of the display language (action D_Device_KeyboardLayout, user context): own texts for 10 and 11; after 0 or 3 the window
+# activates the layout in the running session (Invoke-SelfXKeyboardSessionLayout).
+$Global:SelfX_KeyboardLayoutScript = 'SelfX_Keyboard_ResetLayout.ps1'
 # Text groups of the repairs (Catalog/Plain Fix_<Id>) with the script they describe (Health_Config.xml of the project). Fix_Updates opens
 # a page of the Settings app and has no guided run. Fix_IME belongs to the example repair of the Intune service row (commented out in
 # the delivered Health_Config.xml): a company that turns it on gets these texts and "Not needed any more" when the service is missing.

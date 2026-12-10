@@ -37,7 +37,7 @@
     Name    : Test-Catalog.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.5
+    Version : 3.1.6
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -53,6 +53,7 @@
     3.1.4    2026-12-05  fubu2k               Comment only: the name of the system action in the R8b comment is the current one
     3.1.5    2026-12-09  fubu2k               Settings pages: Context Settings (field Settings, page of the fixed list of the catalogue; forbidden fields; negative examples
                                               and injection), the six delivered Settings actions, both lists of pages apart, Hide on a terminal server
+    3.1.6    2026-12-10  fubu2k               F12: the keyboard action (SelfX_Keyboard_ResetLayout.ps1) runs as the user and is offered on a terminal server (Show)
     3.1.0    2026-11-28  fubu2k               Classification of Office licence reset, OneDrive reset and group policy update (Show) and of No sound (Hide) checked by name;
                                               what a terminal server offers is decided by Test-SelfXShownInEnvironment (the rule of the window)
     3.1.0    2026-11-28  fubu2k               OtherSessions the same on every remediation and System action of a script (the service applies the
@@ -250,6 +251,7 @@ $expectedClassification = [ordered]@{
 	'SelfX_OneDrive_Reset.ps1'      = 'Show'
 	'SelfX_Device_GpUpdate.ps1'     = 'Show'
 	'SelfX_Audio_Restore.ps1'       = 'Hide'
+	'SelfX_Keyboard_ResetLayout.ps1' = 'Show'
 }
 foreach ($scriptName in $expectedClassification.Keys) {
 	$entries = @($catalog.SelectNodes('//Action') | Where-Object { "$($_.Script)".Trim() -ceq $scriptName })

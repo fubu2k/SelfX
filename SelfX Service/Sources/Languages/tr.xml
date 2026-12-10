@@ -70,6 +70,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Health_FixBlocked_Cooldown: the time is passed with the date; words that fit a date
 	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -118,6 +119,11 @@
 		<Printer_Queue_Off>Yazdırma hizmeti bu cihazda kapalı veya yok. Genellikle bunu BT ekibiniz böyle ayarlamıştır. Yazdırmanız gerekiyorsa destek ekibiyle iletişime geçin.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Yazdırma hizmetini yeniden başlattım. Bekleyen yazdırma işlerini silemedim. Hâlâ yazdırmıyorsa destek ekibiyle iletişime geçin.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Yazdırma hizmetini yeniden başlatamadım. Cihazınızı yeniden başlatın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>Klavyenizi yeniden şu dile ayarlıyorum: {0}.</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>Klavyeniz zaten şu dile ayarlı: {0}. Hâlâ yanlış karakterler yazıyorsa Windows+Ara Çubuğu tuşlarına basın ve klavyenizi seçin.</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>Bunu BT ekibiniz belirledi. Hiçbir şeyi değiştirmedim. Klavyeniz hâlâ yanlış karakterler yazıyorsa Yardım ve destek bölümünü kullanın.</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>Windows dilinize uygun bir klavye bulamadım. Hiçbir şeyi değiştirmedim. Windows+Ara Çubuğu tuşlarına basın ve klavyenizi seçin ya da Yardım ve destek bölümünü kullanın.</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>Klavye ayarlarınızı değiştirdim. Hâlâ yanlış karakterler yazıyorsa Windows+Ara Çubuğu tuşlarına basın ve klavyenizi seçin.</Keyboard_Layout_Saved>
 		<Health_Check_Button>Tamam</Health_Check_Button>
 		<Health_Error_Button>Hata</Health_Error_Button>
 		<Health_Pending_Button>Bekliyor</Health_Pending_Button>
@@ -1146,6 +1152,13 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 
 Devam etmek istiyor musunuz?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>Klavye yanlış karakterler yazıyor</Name>
+				<Explanation>Klavyeniz aniden yanlış harfler veya özel karakterler yazıyor, örneğin Ğ, Ş veya İ çıkmıyor.</Explanation>
+				<Alerte_MSG>Klavyenizi yeniden Windows dilinize ayarlıyorum. Diğer klavyeler yüklü kalır. Yalnızca kendi ayarlarınız değişir.
+
+Devam etmek istiyor musunuz?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1664,6 +1677,18 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 				<Success>Sayfa açık. PIN için “PIN’imi unuttum”u seçin. Windows oturum açmanızı ve ikinci bir onay ister. Bunun çalışıp çalışmadığını şirketiniz belirler. Sayfayı görmüyorsanız BT ekibiniz onu engellemiştir: Yardım ve destek.</Success>
 				<Failure>Sayfayı açamadım. Windows ayarlarını kendiniz açın veya destek ekibiyle iletişime geçin.</Failure>
 				<Yes>Evet, sayfayı aç</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>Klavyenizi yeniden Windows dilinize ayarlıyorum.</What>
+				<Why>Windows+Ara Çubuğu veya Alt+Shift klavyeyi değiştirir. Bu çoğu zaman yanlışlıkla olur.</Why>
+				<Keeps>Diğer klavyeler yüklü kalır. Programlarınız açık kalır. Yalnızca kendi ayarlarınız değişir.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Bu birkaç saniye sürer.</Duration>
+				<Running>Klavyenizi ayarlıyorum.</Running>
+				<Success>Klavyeniz yeniden Windows dilinize ayarlandı. Açık bir program onu ancak penceresine geçtiğinizde kullanabilir. Windows+Ara Çubuğu ile klavyeleriniz arasında geçiş yaparsınız.</Success>
+				<Failure>Klavyenizi ayarlayamadım. Ayarlarınız önceki gibi. Klavyenizi görev çubuğunda saatin yanından seçin. Bu işe yaramazsa destek ekibine başvurun.</Failure>
+				<NotNeeded>Klavyeniz zaten Windows dilinize ayarlı. Hâlâ yanlış karakterler yazıyorsa Windows+Ara Çubuğu tuşlarına basın ve klavyenizi seçin.</NotNeeded>
+				<Yes>Evet, klavyeyi ayarla</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2469,6 +2494,16 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 				<Keyword>parmak izi çalışmıyor</Keyword>
 				<Keyword>yüz tanıma çalışmıyor</Keyword>
 				<Keyword>yeni PIN</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>klavye yanlış</Keyword>
+				<Keyword>yanlış karakterler</Keyword>
+				<Keyword>özel karakterler yanlış</Keyword>
+				<Keyword>Türkçe karakterler yok</Keyword>
+				<Keyword>İngilizce klavye</Keyword>
+				<Keyword>klavye düzeni</Keyword>
+				<Keyword>Q klavye</Keyword>
+				<Keyword>F klavye</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

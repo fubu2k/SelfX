@@ -68,6 +68,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning; Problem_Chip_Printer names only the printer (machine translation)
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
+	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -116,6 +117,11 @@
 		<Printer_Queue_Off>このデバイスでは印刷サービスがオフになっているか、存在しません。通常は IT 部門がそのように設定しています。印刷が必要な場合は、サポートに連絡してください。</Printer_Queue_Off>
 		<Printer_Queue_Restarted>印刷サービスを再起動しました。待機中の印刷ジョブは削除できませんでした。それでも印刷できない場合は、サポートに連絡してください。</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>印刷サービスを再び開始できませんでした。デバイスを再起動してください。それでも解決しない場合は、サポートに連絡してください。</Printer_Queue_NotRunning>
+		<Keyboard_Layout_What_Named>キーボードを次の言語に戻します: {0}。</Keyboard_Layout_What_Named>
+		<Keyboard_Layout_NotNeeded_Named>キーボードはすでに次の言語に設定されています: {0}。それでも違う文字が入力される場合は、Windows+Space を押してキーボードを選んでください。</Keyboard_Layout_NotNeeded_Named>
+		<Keyboard_Layout_Managed>この設定は IT 部門が決めています。何も変更していません。それでも違う文字が入力される場合は、ヘルプとサポートを使ってください。</Keyboard_Layout_Managed>
+		<Keyboard_Layout_Unknown>Windows の言語に合うキーボードが見つかりませんでした。何も変更していません。Windows+Space を押してキーボードを選ぶか、ヘルプとサポートを使ってください。</Keyboard_Layout_Unknown>
+		<Keyboard_Layout_Saved>キーボードの設定を変更しました。それでも違う文字が入力される場合は、Windows+Space を押してキーボードを選んでください。</Keyboard_Layout_Saved>
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>エラー</Health_Error_Button>
 		<Health_Pending_Button>保留中</Health_Pending_Button>
@@ -1144,6 +1150,13 @@ SelfX がファイルを削除したり変更したりすることはありま�
 
 続行しますか?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Device_KeyboardLayout">
+				<Name>キーボードで違う文字が入力される</Name>
+				<Explanation>キーボードで急に違う文字や記号が入力されます。たとえば、記号の位置が変わります。</Explanation>
+				<Alerte_MSG>キーボードを Windows の言語に戻します。ほかのキーボードはインストールされたままです。変わるのはご自身の設定だけです。
+
+続行しますか?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1662,6 +1675,18 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Success>ページが開きました。PIN で「PIN を忘れた場合」を選んでください。Windows がサインインと 2 回目の確認を求めます。利用できるかどうかは会社の設定によります。ページが表示されない場合は、IT 部門がブロックしています: ヘルプとサポート。</Success>
 				<Failure>ページを開けませんでした。Windows の設定をご自身で開くか、サポートにお問い合わせください。</Failure>
 				<Yes>はい、ページを開きます</Yes>
+			</Group>
+			<Group Id="Device_KeyboardLayout">
+				<What>キーボードを Windows の言語に戻します。</What>
+				<Why>Windows+Space や Alt+Shift でキーボードが切り替わります。多くの場合、うっかり起こります。</Why>
+				<Keeps>ほかのキーボードはインストールされたままです。プログラムは開いたままです。変わるのはご自身の設定だけです。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>数秒で終わります。</Duration>
+				<Running>キーボードを設定しています。</Running>
+				<Success>キーボードが Windows の言語に戻りました。開いているプログラムでは、そのウィンドウに切り替えてから反映される場合があります。Windows+Space でキーボードを切り替えられます。</Success>
+				<Failure>キーボードを設定できませんでした。設定は以前のままです。タスク バーの時計の横でキーボードを選んでください。解決しない場合は、サポートに連絡してください。</Failure>
+				<NotNeeded>キーボードはすでに Windows の言語に設定されています。それでも違う文字が入力される場合は、Windows+Space を押してキーボードを選んでください。</NotNeeded>
+				<Yes>はい、キーボードを設定</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
@@ -2477,6 +2502,14 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Keyword>指紋が使えない</Keyword>
 				<Keyword>顔認証が使えない</Keyword>
 				<Keyword>新しい PIN</Keyword>
+			</Entry>
+			<Entry Id="D_Device_KeyboardLayout">
+				<Keyword>キーボードがおかしい</Keyword>
+				<Keyword>違う文字が出る</Keyword>
+				<Keyword>記号がおかしい</Keyword>
+				<Keyword>英語キーボード</Keyword>
+				<Keyword>キーボード配列</Keyword>
+				<Keyword>入力言語</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

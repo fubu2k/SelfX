@@ -83,9 +83,10 @@
 	  2.4.25   2026-12-09  fubu2k               New Context Settings with the field Settings (page of the Windows Settings app); new actions D_Device_Microphone,
 	                                            D_Device_Webcam, D_Device_Bluetooth, D_Device_Scanner, D_Device_Monitor and D_Account_WindowsHello
 	  2.4.26   2026-12-09  fubu2k               D_Device_Monitor: the confirmation says to open "Multiple displays" on the page before "Detect"
+	  2.4.27   2026-12-10  fubu2k               New action D_Device_KeyboardLayout (keyboard layout of the display language, SelfX_Keyboard_ResetLayout.ps1, Context User)
 -->
 <Actions>
-	<XML_Version>2.4.26</XML_Version>
+	<XML_Version>2.4.27</XML_Version>
 
 	<!-- Shared texts. Actions reference them with Ref="<Id>" so that a text is written and translated only once. -->
 	<Messages>
@@ -1176,6 +1177,19 @@ Do you want to continue?</Alerte_MSG>
 
 Do you want to continue?</Alerte_MSG>
 			<Plain>Account_WindowsHello</Plain>
+		</Action>
+		<Action Id="D_Device_KeyboardLayout">
+			<Name>The keyboard types wrong characters</Name>
+			<Buttons>Ok_Cancel</Buttons>
+			<Explanation>Your keyboard suddenly types wrong letters or special characters. For example, Y and Z are swapped.</Explanation>
+			<Script>SelfX_Keyboard_ResetLayout.ps1</Script>
+			<Context>User</Context>
+			<TerminalServer>Show</TerminalServer>
+			<Category>Device</Category>
+			<Alerte_MSG>Your keyboard is set back to the language of your Windows. Other keyboards stay installed. Only your own settings change.
+
+Do you want to continue?</Alerte_MSG>
+			<Plain>Device_KeyboardLayout</Plain>
 		</Action>
 	</Detailed_Solution>
 </Actions>
