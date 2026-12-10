@@ -69,6 +69,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
+	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 -->
 <SelfX_Language Culture="pl" Name="Polish" NativeName="Polski" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1157,6 +1158,15 @@ Czy chcesz kontynuować?</Alerte_MSG>
 
 Czy chcesz kontynuować?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Outlook_OutOfOffice">
+				<Name>Ustaw odpowiedź o nieobecności (odpowiedzi automatyczne)</Name>
+				<Explanation>Wkrótce wyjeżdżasz, na przykład na urlop, i inni mają dostać automatyczną odpowiedź. Odpowiedź o nieobecności ustawiasz sam na stronie internetowej swojej skrzynki pocztowej.</Explanation>
+				<Alerte_MSG>Strona odpowiedzi automatycznych Twojej skrzynki pocztowej otworzy się w przeglądarce internetowej. Zaloguj się kontem służbowym. Tam włączasz odpowiedź o nieobecności i piszesz jej treść. SelfX nie widzi ani Twojego logowania, ani Twojego tekstu.
+
+W klasycznym Outlooku działa to też przez Plik &gt; Odpowiedzi automatyczne.
+
+Czy chcesz kontynuować?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1687,6 +1697,17 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Failure>Nie udało się ustawić klawiatury. Twoje ustawienia są takie jak wcześniej. Wybierz klawiaturę obok zegara na pasku zadań. Jeśli to nie pomoże, skontaktuj się ze wsparciem technicznym.</Failure>
 				<NotNeeded>Klawiatura jest już ustawiona na język Twojego Windowsa. Jeśli nadal wpisuje złe znaki, naciśnij Windows+Spacja i wybierz klawiaturę.</NotNeeded>
 				<Yes>Tak, ustaw klawiaturę</Yes>
+			</Group>
+			<Group Id="Outlook_OutOfOffice">
+				<What>Otwieram w przeglądarce stronę Twoich odpowiedzi automatycznych.</What>
+				<Why>Tam sam włączasz odpowiedź o nieobecności i piszesz jej treść.</Why>
+				<Keeps>Nie widzę ani Twojego logowania, ani Twojego tekstu. Niczego nie zmieniam na urządzeniu.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Strona otwiera się od razu. Ustawienie odpowiedzi zajmie kilka minut.</Duration>
+				<Running>Otwieram stronę w przeglądarce.</Running>
+				<Success>Strona jest otwarta. Zaloguj się kontem służbowym i włącz odpowiedź.</Success>
+				<Failure>Nie mogłem otworzyć strony. W klasycznym Outlooku użyj Plik &gt; Odpowiedzi automatyczne. Albo skontaktuj się ze wsparciem technicznym.</Failure>
+				<Yes>Tak, otwórz stronę</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
@@ -2513,6 +2534,16 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>brak polskich znaków</Keyword>
 				<Keyword>angielska klawiatura</Keyword>
 				<Keyword>układ klawiatury</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_OutOfOffice">
+				<Keyword>odpowiedź o nieobecności</Keyword>
+				<Keyword>asystent nieobecności</Keyword>
+				<Keyword>automatyczna odpowiedź</Keyword>
+				<Keyword>urlop</Keyword>
+				<Keyword>poza biurem</Keyword>
+				<Keyword>odpowiedzi automatyczne</Keyword>
+				<Keyword>jestem na urlopie</Keyword>
+				<Keyword>autoodpowiedź</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

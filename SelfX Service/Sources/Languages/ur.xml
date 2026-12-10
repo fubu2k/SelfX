@@ -70,6 +70,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
+	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -1144,6 +1145,15 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 
 کیا آپ جاری رکھنا چاہتے ہیں؟</Alerte_MSG>
 			</Action>
+			<Action Id="D_Outlook_OutOfOffice">
+				<Name>دفتر سے باہر کا پیغام ترتیب دیں (خودکار جوابات)</Name>
+				<Explanation>آپ جلد غیر حاضر ہوں گے، مثلاً چھٹی پر، اور دوسروں کو خودکار جواب ملنا چاہیے۔ دفتر سے باہر کا پیغام آپ خود اپنے میل باکس کے ویب صفحے پر ترتیب دیتے ہیں۔</Explanation>
+				<Alerte_MSG>آپ کے میل باکس کے خودکار جوابات کا صفحہ آپ کے ویب براؤزر میں کھلے گا۔ اپنے دفتری اکاؤنٹ سے سائن ان کریں۔ وہاں آپ دفتر سے باہر کا پیغام آن کرتے ہیں اور متن لکھتے ہیں۔ SelfX نہ آپ کا سائن ان دیکھتا ہے اور نہ آپ کا متن۔
+
+کلاسک Outlook میں یہ فائل &gt; خودکار جوابات سے بھی ہو سکتا ہے۔
+
+کیا آپ جاری رکھنا چاہتے ہیں؟</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1674,6 +1684,17 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Failure>میں آپ کا کی بورڈ سیٹ نہیں کر سکا۔ آپ کی ترتیبات پہلے جیسی ہیں۔ ٹاسک بار میں گھڑی کے پاس اپنا کی بورڈ منتخب کریں۔ اگر اس سے مدد نہ ملے تو سپورٹ سے رابطہ کریں۔</Failure>
 				<NotNeeded>آپ کا کی بورڈ پہلے ہی آپ کی Windows کی زبان پر ہے۔ اگر یہ اب بھی غلط حروف لکھتا ہے تو Windows+Space دبائیں اور اپنا کی بورڈ منتخب کریں۔</NotNeeded>
 				<Yes>جی ہاں، کی بورڈ سیٹ کریں</Yes>
+			</Group>
+			<Group Id="Outlook_OutOfOffice">
+				<What>میں آپ کے براؤزر میں آپ کے خودکار جوابات کا صفحہ کھولتا ہوں۔</What>
+				<Why>وہاں آپ خود دفتر سے باہر کا پیغام آن کرتے ہیں اور متن لکھتے ہیں۔</Why>
+				<Keeps>میں نہ آپ کا سائن ان دیکھتا ہوں اور نہ آپ کا متن۔ میں آپ کے ڈیوائس پر کچھ تبدیل نہیں کرتا۔</Keeps>
+				<Loses Nothing="true" />
+				<Duration>صفحہ فوراً کھل جاتا ہے۔ جواب ترتیب دینے میں چند منٹ لگتے ہیں۔</Duration>
+				<Running>میں آپ کے براؤزر میں صفحہ کھول رہا ہوں۔</Running>
+				<Success>صفحہ کھل گیا ہے۔ دفتری اکاؤنٹ سے سائن ان کریں اور جواب آن کریں۔</Success>
+				<Failure>میں صفحہ نہیں کھول سکا۔ کلاسک Outlook میں فائل &gt; خودکار جوابات استعمال کریں۔ یا سپورٹ سے رابطہ کریں۔</Failure>
+				<Yes>ہاں، صفحہ کھولیں</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2495,6 +2516,16 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Keyword>انگریزی کی بورڈ</Keyword>
 				<Keyword>کی بورڈ لے آؤٹ</Keyword>
 				<Keyword>لاطینی حروف</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_OutOfOffice">
+				<Keyword>دفتر سے باہر کا پیغام</Keyword>
+				<Keyword>غیر حاضری معاون</Keyword>
+				<Keyword>خودکار جواب</Keyword>
+				<Keyword>چھٹی</Keyword>
+				<Keyword>خودکار جوابات</Keyword>
+				<Keyword>دفتر سے باہر</Keyword>
+				<Keyword>چھٹیوں پر</Keyword>
+				<Keyword>غیر حاضری کا پیغام</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

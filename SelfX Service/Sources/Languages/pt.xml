@@ -70,6 +70,7 @@
 	  3.1.11   2026-12-09  fubu2k               Health_FixBlocked_Cooldown: the time is passed with the date; words that fit a date
 	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
+	  3.1.14   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1158,6 +1159,15 @@ Pretende continuar?</Alerte_MSG>
 
 Pretende continuar?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Outlook_OutOfOffice">
+				<Name>Configurar a resposta de ausência (respostas automáticas)</Name>
+				<Explanation>Vai estar ausente, por exemplo de férias, e os outros devem receber uma resposta automática. Configura por si a resposta de ausência na página web da sua caixa de correio.</Explanation>
+				<Alerte_MSG>A página das respostas automáticas da sua caixa de correio abre-se no seu navegador. Inicie sessão com a sua conta profissional. Aí ativa a resposta de ausência e escreve o texto. O SelfX não vê o seu início de sessão nem o seu texto.
+
+No Outlook clássico também funciona com Ficheiro &gt; Respostas Automáticas.
+
+Pretende continuar?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1688,6 +1698,17 @@ Pretende continuar?</Alerte_MSG>
 				<Failure>Não consegui configurar o teclado. As definições estão como antes. Escolha o teclado junto ao relógio na barra de tarefas. Se isso não ajudar, contacte o suporte.</Failure>
 				<NotNeeded>O teclado já está no idioma do Windows. Se continuar a escrever carateres errados, prima Windows+Espaço e escolha o teclado.</NotNeeded>
 				<Yes>Sim, configurar o teclado</Yes>
+			</Group>
+			<Group Id="Outlook_OutOfOffice">
+				<What>Abro no navegador a página das suas respostas automáticas.</What>
+				<Why>Aí ativa por si a resposta de ausência e escreve o texto.</Why>
+				<Keeps>Não vejo o seu início de sessão nem o seu texto. Não altero nada no dispositivo.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>A página abre-se de imediato. Configurar a resposta demora poucos minutos.</Duration>
+				<Running>Estou a abrir a página no navegador.</Running>
+				<Success>A página está aberta. Inicie sessão com a sua conta profissional e ative a resposta.</Success>
+				<Failure>Não consegui abrir a página. No Outlook clássico use Ficheiro &gt; Respostas Automáticas. Ou contacte o suporte.</Failure>
+				<Yes>Sim, abrir a página</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2503,6 +2524,16 @@ Pretende continuar?</Alerte_MSG>
 				<Keyword>falta o Ç</Keyword>
 				<Keyword>teclado inglês</Keyword>
 				<Keyword>disposição do teclado</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_OutOfOffice">
+				<Keyword>mensagem de ausência</Keyword>
+				<Keyword>assistente de ausência</Keyword>
+				<Keyword>resposta automática</Keyword>
+				<Keyword>férias</Keyword>
+				<Keyword>fora do escritório</Keyword>
+				<Keyword>respostas automáticas</Keyword>
+				<Keyword>resposta de ausência</Keyword>
+				<Keyword>estou de férias</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

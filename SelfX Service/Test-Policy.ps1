@@ -16,7 +16,7 @@
     Name    : Test-Policy.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.7
+    Version : 3.1.8
 
     History:
     Version  Date        Author               Change
@@ -37,6 +37,8 @@
     3.1.6    2026-12-07  fubu2k               F5: SystemInfo_Drive_Paths and Network_Drives accept only Off; Off switches the attribute Drives off, never on
     3.1.7    2026-12-09  fubu2k               Settings pages: BlockedActions removes the six Settings actions by their Id (also in another case), knows their Ids,
                                               and leaves the other actions; no new value in the list of the policy
+    3.1.8    2026-12-10  fubu2k               F11: every Link_ setting of the delivered Tool_Config.xml (also Link_OutOfOffice) is a forbidden name and no
+                                              policy value; BlockedActions removes D_Outlook_OutOfOffice by its Id (also in another case) and nothing else
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -304,6 +306,22 @@ $removedAll = Remove-SelfXPolicyBlockedActions -Policy (New-TestPolicy -Blocked 
 Assert-True ($removedAll -eq 6 -and @($catalog6.SelectNodes("//Action[Context='Settings']")).Count -eq 0) "blocked: all six Settings actions can be blocked ($removedAll removed)"
 Assert-True (@($names | Where-Object { $_ -match '(?i)settings_?page|ms-settings|SettingsPage' }).Count -eq 0) 'list: no value of the policy names a page of the Settings app'
 Assert-True ([IO.File]::ReadAllText((Join-Path $sources 'Tool_Config.xml')) -notmatch '(?i)ms-settings|SettingsPage') 'Tool_Config.xml: no setting for pages of the Settings app'
+
+# F11: every link of a catalogue action (Link_<Name> in Tool_Config.xml) stays in the package: it is a forbidden name and no policy value.
+# The out-of-office action is blocked by its Id like the other link actions.
+$linkNames = @((Read-TestXml (Join-Path $sources 'Tool_Config.xml')).SelectNodes('/GUI_Config/*') | ForEach-Object { $_.LocalName } | Where-Object { $_ -clike 'Link_*' })
+Assert-True ($linkNames -ccontains 'Link_OutOfOffice') "Tool_Config.xml: Link_OutOfOffice is an element ($($linkNames -join ', '))"
+foreach ($linkName in $linkNames) {
+	Assert-True ($Script:SelfXPolicyForbiddenNames -ccontains $linkName) "list: $linkName is a forbidden name"
+	Assert-True ($null -eq (Get-SelfXPolicyDefinition -Name $linkName)) "list: $linkName is no policy value"
+}
+$catalog7 = Read-TestXml (Join-Path $sources 'Issues_List.xml')
+$count7 = @($catalog7.SelectNodes('//Action')).Count
+Assert-True ($null -ne $catalog7.SelectSingleNode("//Action[@Id='D_Outlook_OutOfOffice' and normalize-space(Context)='Link' and normalize-space(Link)='Link_OutOfOffice']")) 'blocked: D_Outlook_OutOfOffice is a link action of the catalogue'
+Assert-True (@(Get-SelfXPolicyUnknownIds -Policy (New-TestPolicy -Blocked @('D_Outlook_OutOfOffice')) -Catalog $catalog7).Count -eq 0) 'blocked: the Id D_Outlook_OutOfOffice is known'
+Assert-True ((Get-SelfXPolicyBlockedScripts -Policy (New-TestPolicy -Blocked @('D_Outlook_OutOfOffice')) -Catalog $catalog7).Count -eq 0) 'blocked: the out-of-office action blocks no script (it has none)'
+$removed7 = Remove-SelfXPolicyBlockedActions -Policy (New-TestPolicy -Blocked @('d_outlook_outofoffice')) -Catalog $catalog7
+Assert-True ($removed7 -eq 1 -and $null -eq $catalog7.SelectSingleNode("//Action[@Id='D_Outlook_OutOfOffice']") -and @($catalog7.SelectNodes('//Action')).Count -eq ($count7 - 1)) "blocked: D_Outlook_OutOfOffice is removed by its Id, also in another case, and nothing else ($removed7 removed)"
 
 # R4-R (1): no repair of the device status whose script is blocked. Q_Intune_Restart (and D_Intune_Sync) name SelfX_Intune_RestartService.ps1,
 # the repair of the row IME when a company adds it to Health_Config.xml (the delivered file has it as an example in a comment only; no

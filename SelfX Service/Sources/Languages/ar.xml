@@ -69,6 +69,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
+	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -1157,6 +1158,15 @@
 
 هل تريد المتابعة؟</Alerte_MSG>
 			</Action>
+			<Action Id="D_Outlook_OutOfOffice">
+				<Name>إعداد رسالة خارج المكتب (الردود التلقائية)</Name>
+				<Explanation>ستكون غائباً، مثلاً في إجازة، ويجب أن يتلقى الآخرون رداً تلقائياً. تُعدّ رسالة خارج المكتب بنفسك على صفحة الويب الخاصة بصندوق بريدك.</Explanation>
+				<Alerte_MSG>ستُفتح صفحة الردود التلقائية لصندوق بريدك في متصفح الويب. سجّل الدخول باستخدام حساب العمل. هناك تشغّل رسالة خارج المكتب وتكتب النص. لا يرى SelfX تسجيل دخولك ولا نصك.
+
+في Outlook الكلاسيكي يمكنك أيضاً استخدام ملف &gt; الردود التلقائية.
+
+هل تريد المتابعة؟</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1687,6 +1697,17 @@
 				<Failure>لم أتمكن من ضبط لوحة المفاتيح. إعداداتك كما كانت. اختر لوحة المفاتيح بجانب الساعة في شريط المهام. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<NotNeeded>لوحة المفاتيح مضبوطة بالفعل على لغة Windows لديك. إذا كانت لا تزال تكتب أحرفًا خاطئة، فاضغط Windows+Space واختر لوحة المفاتيح.</NotNeeded>
 				<Yes>نعم، اضبط لوحة المفاتيح</Yes>
+			</Group>
+			<Group Id="Outlook_OutOfOffice">
+				<What>أفتح في متصفحك صفحة الردود التلقائية الخاصة بك.</What>
+				<Why>هناك تشغّل رسالة خارج المكتب وتكتب النص بنفسك.</Why>
+				<Keeps>لا أرى تسجيل دخولك ولا نصك. لا أغيّر شيئاً على جهازك.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>تُفتح الصفحة فوراً. يستغرق إعداد الرد بضع دقائق.</Duration>
+				<Running>أفتح الصفحة في متصفحك.</Running>
+				<Success>الصفحة مفتوحة. سجّل الدخول بحساب العمل وشغّل الرد.</Success>
+				<Failure>لم أتمكن من فتح الصفحة. في Outlook الكلاسيكي استخدم ملف &gt; الردود التلقائية. أو اتصل بالدعم.</Failure>
+				<Yes>نعم، افتح الصفحة</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2508,6 +2529,16 @@
 				<Keyword>لوحة مفاتيح إنجليزية</Keyword>
 				<Keyword>تخطيط لوحة المفاتيح</Keyword>
 				<Keyword>تكتب بالإنجليزية</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_OutOfOffice">
+				<Keyword>رسالة خارج المكتب</Keyword>
+				<Keyword>مساعد خارج المكتب</Keyword>
+				<Keyword>رد تلقائي</Keyword>
+				<Keyword>إجازة</Keyword>
+				<Keyword>الردود التلقائية</Keyword>
+				<Keyword>خارج المكتب</Keyword>
+				<Keyword>في إجازة</Keyword>
+				<Keyword>رسالة الغياب</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

@@ -9,7 +9,7 @@
 
       - every action has a unique Id, a Context of exactly User, System, Link or Settings; User and System actions have a plain
         script file name (letters, digits, _ - . only, no path, no "..", ends with .ps1) that exists in Scripts_to_run;
-        Link actions have no script and name a Tool_Config.xml key Link_<Name> with a valid https address;
+        Link actions have no script and name a Tool_Config.xml key Link_<Name> with a valid https address (Link_OutOfOffice: also empty / Off, it is delivered empty);
         Settings actions have exactly one element Settings with a page of the fixed list of the catalogue (Get-SelfXCatalogSettingsUri)
         and none of Script, Link, TimeoutSeconds, OtherSessions, Disruptive, Post_Action and Environment; no other action has Settings;
         the list of the catalogue and the list of the device status stay apart (negative examples, injection);
@@ -37,7 +37,7 @@
     Name    : Test-Catalog.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.6
+    Version : 3.1.7
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -54,6 +54,9 @@
     3.1.5    2026-12-09  fubu2k               Settings pages: Context Settings (field Settings, page of the fixed list of the catalogue; forbidden fields; negative examples
                                               and injection), the six delivered Settings actions, both lists of pages apart, Hide on a terminal server
     3.1.6    2026-12-10  fubu2k               F12: the keyboard action (SelfX_Keyboard_ResetLayout.ps1) runs as the user and is offered on a terminal server (Show)
+    3.1.7    2026-12-10  fubu2k               F11: the setting of a link action is an element of Tool_Config.xml with a valid https address or empty / Off
+                                              (only Link_OutOfOffice, the action is then not shown); the out-of-office action is a link
+                                              action of the category Outlook and is offered on a terminal server (Show)
     3.1.0    2026-11-28  fubu2k               Classification of Office licence reset, OneDrive reset and group policy update (Show) and of No sound (Hide) checked by name;
                                               what a terminal server offers is decided by Test-SelfXShownInEnvironment (the rule of the window)
     3.1.0    2026-11-28  fubu2k               OtherSessions the same on every remediation and System action of a script (the service applies the
@@ -152,9 +155,17 @@ foreach ($action in @($catalog.SelectNodes('//Action'))) {
 		Assert-True ($scriptName -eq '') "Link action $id has no Script (found '$scriptName')"
 		Assert-True ("$($action.OtherSessions)".Trim() -eq '' -and "$($action.Post_Action)".Trim() -eq '' -and "$($action.TimeoutSeconds)".Trim() -eq '') "Link action $id has no OtherSessions, Post_Action or TimeoutSeconds"
 		Assert-True ($linkKey -cmatch '^Link_[A-Za-z0-9]{1,40}$') "Link action ${id}: Link is a Tool_Config.xml key of the form Link_<Name> (found '$linkKey')"
-		$linkValue = "$($toolConfig.GUI_Config.$linkKey)".Trim()
-		$linkResult = Resolve-SelfXCatalogLink -Key $linkKey -Value $linkValue
-		Assert-True ($linkResult.State -ceq 'Ok') "Link action ${id}: Tool_Config.xml has a valid https address for $linkKey (state $($linkResult.State))"
+		# The setting is an element of Tool_Config.xml: a valid https address, or empty / Off (then the window does not show the action).
+		# Link_OutOfOffice depends on the mail server of the company and may stay empty (Test-SupportLinks.ps1 checks that it is delivered empty).
+		$linkNode = $null
+		if ($linkKey -cmatch '^Link_[A-Za-z0-9]{1,40}$') { $linkNode = $toolConfig.SelectSingleNode("/GUI_Config/$linkKey") }
+		Assert-True ($null -ne $linkNode) "Link action ${id}: Tool_Config.xml has the setting $linkKey"
+		$linkResult = Resolve-SelfXCatalogLink -Key $linkKey -Value "$(if ($linkNode) { $linkNode.InnerText })".Trim()
+		$allowedStates = $(if ($linkKey -ceq 'Link_OutOfOffice') { @('Ok', 'Off') } else { @('Ok') })
+		Assert-True ($linkResult.State -cin $allowedStates) "Link action ${id}: $linkKey is $($allowedStates -join ' or ') (state $($linkResult.State))"
+		if ($id -ceq 'D_Outlook_OutOfOffice') {
+			Assert-True ($linkKey -ceq 'Link_OutOfOffice' -and "$($action.Category)".Trim() -ceq 'Outlook' -and "$($action.TerminalServer)".Trim() -ceq 'Show' -and "$($action.Plain)".Trim() -ceq 'Outlook_OutOfOffice') 'D_Outlook_OutOfOffice: Link_OutOfOffice, category Outlook, TerminalServer Show, text group Outlook_OutOfOffice'
+		}
 		continue
 	}
 	Assert-True ("$($action.Link)".Trim() -eq '') "Action $id has no Link (only Context Link uses it)"

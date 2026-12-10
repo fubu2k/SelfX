@@ -70,6 +70,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
+	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1158,6 +1159,15 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 
 Bạn có muốn tiếp tục không?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Outlook_OutOfOffice">
+				<Name>Thiết lập thư vắng mặt (trả lời tự động)</Name>
+				<Explanation>Bạn sắp vắng mặt, ví dụ đi nghỉ phép, và người khác cần nhận được thư trả lời tự động. Bạn tự thiết lập thư vắng mặt trên trang web của hộp thư.</Explanation>
+				<Alerte_MSG>Trang trả lời tự động của hộp thư sẽ mở trong trình duyệt web. Hãy đăng nhập bằng tài khoản công việc. Tại đó bạn bật thư vắng mặt và viết nội dung. SelfX không thấy thông tin đăng nhập cũng như nội dung của bạn.
+
+Trong Outlook cổ điển, bạn cũng có thể dùng Tệp &gt; Trả lời Tự động.
+
+Bạn có muốn tiếp tục không?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1688,6 +1698,17 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Failure>Tôi không thể đặt bàn phím của bạn. Cài đặt của bạn vẫn như trước. Chọn bàn phím cạnh đồng hồ trên thanh tác vụ. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<NotNeeded>Bàn phím của bạn đã theo ngôn ngữ Windows của bạn. Nếu vẫn gõ sai ký tự, hãy nhấn Windows+Space và chọn bàn phím của bạn.</NotNeeded>
 				<Yes>Có, đặt bàn phím</Yes>
+			</Group>
+			<Group Id="Outlook_OutOfOffice">
+				<What>Tôi mở trang trả lời tự động của bạn trong trình duyệt.</What>
+				<Why>Tại đó bạn tự bật thư vắng mặt và viết nội dung.</Why>
+				<Keeps>Tôi không thấy thông tin đăng nhập cũng như nội dung của bạn. Tôi không thay đổi gì trên thiết bị của bạn.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Trang mở ngay. Thiết lập thư trả lời mất vài phút.</Duration>
+				<Running>Tôi đang mở trang trong trình duyệt.</Running>
+				<Success>Trang đã mở. Hãy đăng nhập bằng tài khoản công việc và bật thư trả lời.</Success>
+				<Failure>Tôi không thể mở trang. Trong Outlook cổ điển hãy dùng Tệp &gt; Trả lời Tự động. Hoặc liên hệ bộ phận hỗ trợ.</Failure>
+				<Yes>Có, mở trang</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2510,6 +2531,16 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Keyword>mất dấu</Keyword>
 				<Keyword>bàn phím tiếng Anh</Keyword>
 				<Keyword>bố cục bàn phím</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_OutOfOffice">
+				<Keyword>thư vắng mặt</Keyword>
+				<Keyword>trợ lý vắng mặt</Keyword>
+				<Keyword>trả lời tự động</Keyword>
+				<Keyword>nghỉ phép</Keyword>
+				<Keyword>vắng mặt</Keyword>
+				<Keyword>đi nghỉ</Keyword>
+				<Keyword>tin nhắn vắng mặt</Keyword>
+				<Keyword>out of office</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

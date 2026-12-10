@@ -71,6 +71,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning
 	  3.1.10   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened; search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.11   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
+	  3.1.12   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1218,6 +1219,15 @@ Möchtest du fortfahren?</Alerte_MSG>
 
 Möchtest du fortfahren?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Outlook_OutOfOffice">
+				<Name>Abwesenheitsnotiz einrichten (automatische Antworten)</Name>
+				<Explanation>Du bist bald weg, zum Beispiel im Urlaub, und andere sollen eine automatische Antwort bekommen. Deine Abwesenheitsnotiz richtest du selbst auf der Webseite deines Postfachs ein.</Explanation>
+				<Alerte_MSG>Die Seite für die automatischen Antworten deines Postfachs öffnet sich in deinem Webbrowser. Melde dich mit deinem Firmenkonto an. Dort schaltest du deine Abwesenheitsnotiz ein und schreibst den Text. SelfX sieht weder deine Anmeldung noch deinen Text.
+
+Im klassischen Outlook geht es auch über Datei &gt; Automatische Antworten.
+
+Möchtest du fortfahren?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts per script group (Issues_List.xml: <Plain>) and per repair button (Fix_<Id>).
 		     Voice: "I" is SelfX, "you" is the user. One sentence has at most 14 words. -->
@@ -1749,6 +1759,17 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Failure>Ich konnte deine Tastatur nicht umstellen. Deine Einstellungen sind wie vorher. Wähle deine Tastatur neben der Uhr in der Taskleiste. Hilft das nicht, wende dich an den Support.</Failure>
 				<NotNeeded>Deine Tastatur steht schon auf der Sprache deines Windows. Schreibt sie trotzdem falsche Zeichen, drücke Windows+Leertaste und wähle deine Tastatur.</NotNeeded>
 				<Yes>Ja, Tastatur umstellen</Yes>
+			</Group>
+			<Group Id="Outlook_OutOfOffice">
+				<What>Ich öffne die Seite für deine automatischen Antworten in deinem Browser.</What>
+				<Why>Dort schaltest du deine Abwesenheitsnotiz ein und schreibst den Text selbst.</Why>
+				<Keeps>Ich sehe weder deine Anmeldung noch deinen Text. Ich ändere nichts an deinem Gerät.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Die Seite öffnet sich sofort. Die Abwesenheitsnotiz richtest du in wenigen Minuten ein.</Duration>
+				<Running>Ich öffne die Seite in deinem Browser.</Running>
+				<Success>Die Seite ist offen. Melde dich mit deinem Firmenkonto an und schalte die Antwort ein.</Success>
+				<Failure>Ich konnte die Seite nicht öffnen. Im klassischen Outlook geht es über Datei &gt; Automatische Antworten. Oder wende dich an den Support.</Failure>
+				<Yes>Ja, Seite öffnen</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
@@ -2641,6 +2662,18 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>Tastaturlayout</Keyword>
 				<Keyword>falsche Buchstaben</Keyword>
 				<Keyword>QWERTZ</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_OutOfOffice">
+				<Keyword>Abwesenheitsnotiz</Keyword>
+				<Keyword>Abwesenheitsassistent</Keyword>
+				<Keyword>automatische Antwort</Keyword>
+				<Keyword>Urlaub</Keyword>
+				<Keyword>Out of Office</Keyword>
+				<Keyword>automatische Antworten</Keyword>
+				<Keyword>Abwesenheit einrichten</Keyword>
+				<Keyword>Abwesenheitsmeldung</Keyword>
+				<Keyword>Urlaubsnotiz</Keyword>
+				<Keyword>Autoreply</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

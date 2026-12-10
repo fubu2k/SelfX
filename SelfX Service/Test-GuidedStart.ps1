@@ -26,13 +26,14 @@
         the explanation of the catalogue);
       - blocked repair: lock symbol and "Not possible right now: <reason>"; repair that opens the Settings app: symbol E8A7 and
         "opens the Settings"; an invalid page of the Settings app gets no button (Get-SelfXSettingsUri);
+      - the out-of-office action (Context Link) with and without its address, its search words and the named terms;
       - the new texts in en.xml and de.xml and in all 24 language files; the removed texts are gone.
     Run in PowerShell 7: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-GuidedStart.ps1
 .NOTES
     Name    : Test-GuidedStart.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.7
+    Version : 3.1.8
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -61,6 +62,10 @@
                                               server, and a keyboard that does not work at all (de "Tastatur geht nicht", en "keyboard not working")
                                               does not list it first and does not match all words; a complaint about the language
                                               ("englische Sprache", "English language") does not fit it with all words
+    3.1.8    2026-12-10  fubu2k               F11: the out-of-office action (Context Link): shown only with a valid https address in Link_OutOfOffice
+                                              (empty, Off, spaces, http, javascript:, user@, an own server), on a terminal server too, no value in the
+                                              log; its search words find it in all 24 languages and the four named terms list it first; without the
+                                              address no other solution fits one of the named terms with all words
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -295,6 +300,68 @@ try {
         Assert-True (-not (Test-SelfXActionMatch -Action $keyboard -Search $case[1])) "$($case[0]): '$($case[1])' does not fit D_Device_KeyboardLayout with all words"
         Assert-True (-not ($shown.Count -and $shown[0] -ceq 'D_Device_KeyboardLayout')) "$($case[0]): '$($case[1])' does not list D_Device_KeyboardLayout first ($($shown -join ', '))"
         Write-Output "Search $($case[0]) '$($case[1])': $($shown -join ', ') (partial: $($view.Partial))"
+    }
+    # F11: the out-of-office action (Context Link) is shown only with a valid https address in Link_OutOfOffice. Select-SelfXLinkActions of
+    # the window decides with Resolve-SelfXCatalogLink of SupportLinks.ps1; Get-SelfXText is mocked (no file is read, the other link
+    # actions keep an address). The first four search words of every language are the four named terms (out-of-office note, out-of-office
+    # assistant, automatic reply, vacation): with the address they list the action first; without it no other solution fits one of them
+    # with all words (a hit for only some of the words is written to the output for the pull request).
+    & {
+        . (Join-Path $sources 'TicketMail.ps1')
+        . (Join-Path $sources 'SupportLinks.ps1')
+        . ([scriptblock]::Create((Get-FunctionText 'Select-SelfXLinkActions')))
+        $script:oooValue = ''
+        $script:oooLog = New-Object System.Collections.Generic.List[string]
+        function Get-SelfXText { param($Name, $Default) if ("$Name" -ceq 'Link_OutOfOffice') { return $script:oooValue } return 'https://example.com/' }
+        function Write-SelfXLog { param($Message, $Level) $script:oooLog.Add("$Level|$Message") }
+        function Get-OooActions([string]$Mode, [string]$Value) {
+            $script:oooValue = $Value
+            $all = Get-TestActions $Mode
+            $quick = @(Select-SelfXLinkActions $all.Quick)
+            $detailed = @(Select-SelfXLinkActions $all.Detailed)
+            return [pscustomobject]@{ Quick = $quick; Detailed = $detailed; All = @($quick + $detailed) }
+        }
+        $oooId = 'D_Outlook_OutOfOffice'
+        $entry = $catalogXml.SelectSingleNode("//Action[@Id='$oooId']")
+        Assert-True ($null -ne $entry -and $entry.Link -ceq 'Link_OutOfOffice' -and $entry.Context -ceq 'Link' -and $entry.TerminalServer -ceq 'Show' -and $entry.Category -ceq 'Outlook' -and -not $entry.Script) 'Out of office: a link action of the category Outlook, TerminalServer Show, no script'
+        [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language 'en')
+        $badValues = @('', '   ', 'Off', 'off', 'http://mail.example.com/owa/', 'file:///C:/Windows/System32/cmd.exe', 'javascript:alert(1)', 'https://user@mail.example.com/owa/',
+            'https://mail.example.com/o wa/', ('https://mail.example.com/' + ('a' * 2100)))
+        foreach ($value in $badValues) {
+            $script:oooLog.Clear()
+            $actions = Get-OooActions 'Client' $value
+            $short = $value.Substring(0, [Math]::Min(40, $value.Length))
+            Assert-True (@($actions.All | Where-Object Id -eq $oooId).Count -eq 0) "Out of office: '$short' hides the action"
+            Assert-True (@($actions.All | Where-Object Id -eq 'D_Account_PasswordReset').Count -eq 1) "Out of office: '$short' leaves the other link actions"
+            $isOff = (-not $value.Trim()) -or ($value.Trim() -ieq 'Off')
+            Assert-True ($isOff -eq (@($script:oooLog | Where-Object { $_ -like "*$oooId*" }).Count -eq 0)) "Out of office: '$short' writes a warning only for an invalid value"
+            if ($value.Trim()) { Assert-True (@($script:oooLog | Where-Object { $_.Contains($value.Trim()) }).Count -eq 0) "Out of office: the value '$short' is not in the log" }
+        }
+        foreach ($value in 'https://mail.example.com/owa/', '  https://outlook.example.com/mail/options/mail/automaticReplies  ') {
+            Assert-True (@((Get-OooActions 'Client' $value).All | Where-Object Id -eq $oooId).Count -eq 1) "Out of office: '$($value.Trim())' shows the action"
+            Assert-True (@((Get-OooActions 'TerminalServer' $value).All | Where-Object Id -eq $oooId).Count -eq 1) "Out of office: '$($value.Trim())' shows the action on a terminal server"
+        }
+        Assert-True (@((Get-OooActions 'TerminalServer' '').All | Where-Object Id -eq $oooId).Count -eq 0) 'Out of office: empty hides the action on a terminal server too'
+        foreach ($culture in $languageNames) {
+            [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language $culture)
+            $on = Get-OooActions 'Client' 'https://mail.example.com/owa/'
+            $ooo = @($on.All | Where-Object Id -eq $oooId)[0]
+            Assert-True ($null -ne $ooo -and @($ooo.Keywords).Count -ge 6) "${culture}: $oooId has its own search words ($(@($ooo.Keywords).Count))"
+            foreach ($word in @($ooo.Keywords)) {
+                $view = Get-SelfXActionView -Quick $on.Quick -Detailed $on.Detailed -Search $word -Expanded $false
+                Assert-True (@($view.Shown | Where-Object Id -eq $oooId).Count -eq 1) "${culture}: the search word '$word' finds $oooId"
+            }
+            $named = @($ooo.Keywords | Select-Object -First 4)
+            $off = Get-OooActions 'Client' ''
+            foreach ($term in $named) {
+                $shown = @((Get-SelfXActionView -Quick $on.Quick -Detailed $on.Detailed -Search $term -Expanded $false).Shown | ForEach-Object Id)
+                Assert-True ($shown.Count -gt 0 -and $shown[0] -ceq $oooId) "${culture}: '$term' lists $oooId first ($($shown -join ', '))"
+                $others = @($off.All | Where-Object { Test-SelfXActionMatch -Action $_ -Search $term } | ForEach-Object Id)
+                Assert-True ($others.Count -eq 0) "${culture}: without the address no solution fits '$term' with all words ($($others -join ', '))"
+                $offView = Get-SelfXActionView -Quick $off.Quick -Detailed $off.Detailed -Search $term -Expanded $false
+                if (@($offView.Shown).Count) { Write-Output "Search $culture '$term' without the address: $(@($offView.Shown | ForEach-Object Id) -join ', ') (partial: $($offView.Partial))" }
+            }
+        }
     }
     # R1: a dropped connection in general is no Bluetooth problem, and "mouse" alone finds the Bluetooth action only through its name or its
     # explanation (no own search word for a plain mouse). The order of the hits is written to the output for the pull request.

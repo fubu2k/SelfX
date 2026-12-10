@@ -69,6 +69,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
+	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1157,6 +1158,15 @@ SelfX がファイルを削除したり変更したりすることはありま�
 
 続行しますか?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Outlook_OutOfOffice">
+				<Name>不在時の自動応答を設定する</Name>
+				<Explanation>休暇などでしばらく不在にするので、相手に自動で返信したい場合です。不在時のメッセージは、メールボックスの Web ページでご自身で設定します。</Explanation>
+				<Alerte_MSG>メールボックスの自動応答のページが Web ブラウザーで開きます。職場のアカウントでサインインしてください。そのページで不在時の応答をオンにし、本文を入力します。SelfX がサインインや本文を見ることはありません。
+
+クラシック Outlook では、ファイル &gt; 自動応答 からも設定できます。
+
+続行しますか?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1687,6 +1697,17 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Failure>キーボードを設定できませんでした。設定は以前のままです。タスク バーの時計の横でキーボードを選んでください。解決しない場合は、サポートに連絡してください。</Failure>
 				<NotNeeded>キーボードはすでに Windows の言語に設定されています。それでも違う文字が入力される場合は、Windows+Space を押してキーボードを選んでください。</NotNeeded>
 				<Yes>はい、キーボードを設定</Yes>
+			</Group>
+			<Group Id="Outlook_OutOfOffice">
+				<What>ブラウザーで、自動応答の設定ページを開きます。</What>
+				<Why>そのページで、ご自身で不在時の応答をオンにし、本文を入力します。</Why>
+				<Keeps>サインインも本文も見ません。デバイスには何も変更を加えません。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>ページはすぐに開きます。応答の設定は数分で終わります。</Duration>
+				<Running>ブラウザーでページを開いています。</Running>
+				<Success>ページが開きました。職場のアカウントでサインインし、応答をオンにしてください。</Success>
+				<Failure>ページを開けませんでした。クラシック Outlook の ファイル &gt; 自動応答 を使うか、サポートに連絡してください。</Failure>
+				<Yes>はい、ページを開く</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
@@ -2510,6 +2531,16 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Keyword>英語キーボード</Keyword>
 				<Keyword>キーボード配列</Keyword>
 				<Keyword>入力言語</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_OutOfOffice">
+				<Keyword>不在通知</Keyword>
+				<Keyword>不在時アシスタント</Keyword>
+				<Keyword>自動応答</Keyword>
+				<Keyword>休暇</Keyword>
+				<Keyword>自動返信</Keyword>
+				<Keyword>外出中</Keyword>
+				<Keyword>不在メッセージ</Keyword>
+				<Keyword>休暇中</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

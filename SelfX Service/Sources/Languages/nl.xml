@@ -69,6 +69,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
+	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1157,6 +1158,15 @@ Wilt u doorgaan?</Alerte_MSG>
 
 Wilt u doorgaan?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Outlook_OutOfOffice">
+				<Name>Uw afwezigheidsbericht instellen (automatische antwoorden)</Name>
+				<Explanation>U bent binnenkort weg, bijvoorbeeld op vakantie, en anderen moeten een automatisch antwoord krijgen. U stelt uw afwezigheidsbericht zelf in op de webpagina van uw postvak.</Explanation>
+				<Alerte_MSG>De pagina voor de automatische antwoorden van uw postvak wordt geopend in uw webbrowser. Meld u aan met uw bedrijfsaccount. Daar zet u uw afwezigheidsbericht aan en schrijft u de tekst. SelfX ziet uw aanmelding en uw tekst niet.
+
+In klassiek Outlook kan het ook via Bestand &gt; Automatische antwoorden.
+
+Wilt u doorgaan?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1687,6 +1697,17 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Failure>Ik kon uw toetsenbord niet instellen. Uw instellingen zijn zoals eerst. Kies uw toetsenbord naast de klok op de taakbalk. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<NotNeeded>Uw toetsenbord staat al op de taal van uw Windows. Typt het nog steeds verkeerde tekens, druk dan op Windows+Spatie en kies uw toetsenbord.</NotNeeded>
 				<Yes>Ja, toetsenbord instellen</Yes>
+			</Group>
+			<Group Id="Outlook_OutOfOffice">
+				<What>Ik open in uw browser de pagina voor uw automatische antwoorden.</What>
+				<Why>Daar zet u zelf uw afwezigheidsbericht aan en schrijft u de tekst.</Why>
+				<Keeps>Ik zie uw aanmelding en uw tekst niet. Ik verander niets op uw apparaat.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>De pagina opent meteen. Het antwoord instellen duurt enkele minuten.</Duration>
+				<Running>Ik open de pagina in uw browser.</Running>
+				<Success>De pagina is open. Meld u aan met uw bedrijfsaccount en zet het antwoord aan.</Success>
+				<Failure>Ik kon de pagina niet openen. Gebruik in klassiek Outlook Bestand &gt; Automatische antwoorden. Of neem contact op met de support.</Failure>
+				<Yes>Ja, pagina openen</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
@@ -2513,6 +2534,16 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Keyword>accenten ontbreken</Keyword>
 				<Keyword>Engels toetsenbord</Keyword>
 				<Keyword>toetsenbordindeling</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_OutOfOffice">
+				<Keyword>afwezigheidsbericht</Keyword>
+				<Keyword>afwezigheidsassistent</Keyword>
+				<Keyword>automatisch antwoord</Keyword>
+				<Keyword>vakantie</Keyword>
+				<Keyword>out of office</Keyword>
+				<Keyword>automatische antwoorden</Keyword>
+				<Keyword>vakantiebericht</Keyword>
+				<Keyword>afwezigheidsmelding</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

@@ -69,6 +69,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
+	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1157,6 +1158,15 @@ Je, ungependa kuendelea?</Alerte_MSG>
 
 Je, ungependa kuendelea?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Outlook_OutOfOffice">
+				<Name>Weka jibu la kutokuwepo ofisini (majibu ya kiotomatiki)</Name>
+				<Explanation>Hutakuwepo kwa muda, kwa mfano ukiwa likizo, na wengine wanapaswa kupata jibu la kiotomatiki. Unaweka jibu la kutokuwepo ofisini mwenyewe kwenye ukurasa wa wavuti wa sanduku lako la barua.</Explanation>
+				<Alerte_MSG>Ukurasa wa majibu ya kiotomatiki wa sanduku lako la barua utafunguka kwenye kivinjari chako. Ingia kwa akaunti yako ya kazi. Hapo unawasha jibu la kutokuwepo ofisini na kuandika maandishi. SelfX haioni kuingia kwako wala maandishi yako.
+
+Katika Outlook ya kawaida unaweza pia kutumia Faili &gt; Majibu ya Kiotomatiki.
+
+Je, ungependa kuendelea?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1687,6 +1697,17 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Failure>Sikuweza kuweka kibodi yako. Mipangilio yako iko kama awali. Chagua kibodi yako karibu na saa kwenye upau wa kazi. Isiposaidia, wasiliana na msaada.</Failure>
 				<NotNeeded>Kibodi yako tayari iko kwenye lugha ya Windows yako. Ikiendelea kuandika herufi zisizo sahihi, bonyeza Windows+Space na uchague kibodi yako.</NotNeeded>
 				<Yes>Ndiyo, weka kibodi</Yes>
+			</Group>
+			<Group Id="Outlook_OutOfOffice">
+				<What>Ninafungua ukurasa wa majibu yako ya kiotomatiki kwenye kivinjari chako.</What>
+				<Why>Hapo unawasha jibu la kutokuwepo ofisini mwenyewe na kuandika maandishi.</Why>
+				<Keeps>Sioni kuingia kwako wala maandishi yako. Sibadilishi chochote kwenye kifaa chako.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Ukurasa unafunguka mara moja. Kuweka jibu kunachukua dakika chache.</Duration>
+				<Running>Ninafungua ukurasa kwenye kivinjari chako.</Running>
+				<Success>Ukurasa umefunguka. Ingia kwa akaunti ya kazi na uwashe jibu.</Success>
+				<Failure>Sikuweza kufungua ukurasa. Katika Outlook ya kawaida tumia Faili &gt; Majibu ya Kiotomatiki. Au wasiliana na msaada.</Failure>
+				<Yes>Ndiyo, fungua ukurasa</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2502,6 +2523,16 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Keyword>alama maalum si sahihi</Keyword>
 				<Keyword>kibodi ya Kiingereza</Keyword>
 				<Keyword>mpangilio wa kibodi</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_OutOfOffice">
+				<Keyword>ujumbe wa kutokuwepo ofisini</Keyword>
+				<Keyword>msaidizi wa kutokuwepo</Keyword>
+				<Keyword>jibu la kiotomatiki</Keyword>
+				<Keyword>likizo</Keyword>
+				<Keyword>majibu ya kiotomatiki</Keyword>
+				<Keyword>nje ya ofisi</Keyword>
+				<Keyword>niko likizo</Keyword>
+				<Keyword>jibu otomatiki</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

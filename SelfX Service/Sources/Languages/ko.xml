@@ -69,6 +69,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
+	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1157,6 +1158,15 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 
 계속하시겠습니까?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Outlook_OutOfOffice">
+				<Name>부재 중 자동 회신 설정</Name>
+				<Explanation>휴가 등으로 한동안 자리를 비워 다른 사람에게 자동 회신을 보내려는 경우입니다. 부재 중 메시지는 사서함 웹 페이지에서 직접 설정합니다.</Explanation>
+				<Alerte_MSG>사서함의 자동 회신 페이지가 웹 브라우저에서 열립니다. 회사 계정으로 로그인하세요. 그 페이지에서 부재 중 회신을 켜고 내용을 작성합니다. SelfX는 로그인 정보나 내용을 보지 않습니다.
+
+클래식 Outlook에서는 파일 &gt; 자동 회신으로도 설정할 수 있습니다.
+
+계속하시겠습니까?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1687,6 +1697,17 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 				<Failure>키보드를 설정하지 못했습니다. 설정은 이전과 같습니다. 작업 표시줄의 시계 옆에서 키보드를 선택하세요. 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<NotNeeded>키보드가 이미 Windows 언어로 설정되어 있습니다. 그래도 잘못된 문자가 입력되면 Windows+Space를 누르고 키보드를 선택하세요.</NotNeeded>
 				<Yes>예, 키보드 설정</Yes>
+			</Group>
+			<Group Id="Outlook_OutOfOffice">
+				<What>브라우저에서 자동 회신 설정 페이지를 엽니다.</What>
+				<Why>그 페이지에서 부재 중 회신을 직접 켜고 내용을 작성합니다.</Why>
+				<Keeps>로그인 정보나 내용을 보지 않습니다. 장치에서는 아무것도 변경하지 않습니다.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>페이지는 바로 열립니다. 회신 설정은 몇 분이면 됩니다.</Duration>
+				<Running>브라우저에서 페이지를 열고 있습니다.</Running>
+				<Success>페이지가 열렸습니다. 회사 계정으로 로그인하고 회신을 켜세요.</Success>
+				<Failure>페이지를 열지 못했습니다. 클래식 Outlook에서 파일 &gt; 자동 회신을 사용하거나 지원 팀에 문의하세요.</Failure>
+				<Yes>예, 페이지 열기</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
@@ -2509,6 +2530,16 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 				<Keyword>영문 키보드</Keyword>
 				<Keyword>키보드 레이아웃</Keyword>
 				<Keyword>한영 전환</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_OutOfOffice">
+				<Keyword>부재 중 메시지</Keyword>
+				<Keyword>부재 중 도우미</Keyword>
+				<Keyword>자동 회신</Keyword>
+				<Keyword>휴가</Keyword>
+				<Keyword>자동 응답</Keyword>
+				<Keyword>부재 알림</Keyword>
+				<Keyword>휴가 중</Keyword>
+				<Keyword>부재중 설정</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

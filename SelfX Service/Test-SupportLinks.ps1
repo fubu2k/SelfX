@@ -12,13 +12,14 @@
     Name    : Test-SupportLinks.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-28  fubu2k               Tests for Get-SelfXProviderSettings (publisher: name and https address).
     3.1.1    2026-12-07  fubu2k               F3: no Teams chat (msteams: refused); support agent (valid and invalid IDs, injection, off, terminal server).
+    3.1.2    2026-12-10  fubu2k               F11: Link_OutOfOffice (empty, Off, https of Exchange Online and of an own server, http, file:, javascript:, user@, spaces, very long; delivered empty).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -126,6 +127,33 @@ foreach ($badKey in '', 'PasswordReset', 'Link_', 'Link_a b', 'Link_a;b', 'link_
 	Assert-Equal (Get-LinkState $badKey 'https://example.com/') 'BadKey' "catalogue link: key '$badKey' is refused"
 }
 Assert-Equal (Get-LinkState ('Link_' + ('a' * 40)) 'https://example.com/') 'Ok' 'catalogue link: key with 40 characters is accepted'
+
+# F11: the out-of-office link goes the same way. Empty or Off hides the action; only an https address without a user name is opened.
+$oooKey = 'Link_OutOfOffice'
+Assert-Equal (Get-LinkState $oooKey '') 'Off' 'out of office: empty = not shown'
+Assert-Equal (Get-LinkState $oooKey '   ') 'Off' 'out of office: only spaces = not shown'
+Assert-Equal (Get-LinkState $oooKey $null) 'Off' 'out of office: missing = not shown'
+Assert-Equal (Get-LinkState $oooKey 'Off') 'Off' 'out of office: Off = not shown'
+Assert-Equal (Get-LinkState $oooKey 'OFF') 'Off' 'out of office: OFF = not shown'
+Assert-Equal (Resolve-SelfXCatalogLink -Key $oooKey -Value 'https://outlook.example.com/mail/options/mail/automaticReplies').Uri 'https://outlook.example.com/mail/options/mail/automaticReplies' 'out of office: https address is opened as it is'
+Assert-Equal (Resolve-SelfXCatalogLink -Key $oooKey -Value '  https://mail.example.com/owa/  ').Uri 'https://mail.example.com/owa/' 'out of office: own Exchange server, spaces around are trimmed'
+Assert-Equal (Resolve-SelfXCatalogLink -Key $oooKey -Value 'https://mail.example.com/owa/#path=/options/automaticreply').State 'Ok' 'out of office: an address with a fragment is accepted'
+foreach ($bad in 'http://mail.example.com/owa/', 'file:///C:/Windows/System32/cmd.exe', 'file://server/share/x.html', 'javascript:alert(1)', 'JavaScript:alert(document.cookie)',
+		'https://user@mail.example.com/owa/', 'https://user:pw@mail.example.com/owa/', 'https://mail.example.com/o wa/', "https://mail.example.com/owa/`tx", "https://mail.example.com/owa/`r`nx",
+		('https://mail.example.com/' + ('a' * 2100)), 'mailto:a@example.com', 'ms-outlook:', 'outlook.exe /c ipm.note', 'mail.example.com/owa', 'https://') {
+	Assert-Equal (Get-LinkState $oooKey $bad) 'Invalid' "out of office: '$($bad.Substring(0, [Math]::Min(60, $bad.Length)))' is refused"
+	Assert-Equal ([bool](Resolve-SelfXCatalogLink -Key $oooKey -Value $bad).Uri) $false "out of office: '$($bad.Substring(0, [Math]::Min(60, $bad.Length)))' gives no address"
+}
+$xmlSettings = New-Object System.Xml.XmlReaderSettings
+$xmlSettings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
+$xmlSettings.XmlResolver = $null
+$toolXml = New-Object System.Xml.XmlDocument
+$xmlReader = [System.Xml.XmlReader]::Create((Join-Path $PSScriptRoot 'Sources\Tool_Config.xml'), $xmlSettings)
+try { $toolXml.Load($xmlReader) } finally { $xmlReader.Dispose() }
+$oooNode = $toolXml.SelectSingleNode('/GUI_Config/Link_OutOfOffice')
+Assert-Equal ($null -ne $oooNode) $true 'out of office: Tool_Config.xml has the element Link_OutOfOffice'
+Assert-Equal "$($oooNode.InnerText)" '' 'out of office: Tool_Config.xml delivers it empty'
+Assert-Equal (Get-LinkState $oooKey "$($oooNode.InnerText)") 'Off' 'out of office: the delivered value hides the action'
 
 # --- the sources use the checks and start no program by a bare name ----------------------------------------
 $gui = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\Self_X.ps1'))

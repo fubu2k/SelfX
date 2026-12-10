@@ -28,7 +28,7 @@
     Name    : SelfXPolicy.ps1
     Package : SelfX Service
     Context : User and System, dot-sourced
-    Version : 3.1.6
+    Version : 3.1.7
 
     History:
     Version  Date        Author               Change
@@ -45,6 +45,7 @@
                                               check that is off has no repair as SYSTEM
     3.1.5    2026-12-07  fubu2k               F3: Support_Teams and the kind Teams removed; Support_Agent accepts only Off (the agent ID comes only from the package)
     3.1.6    2026-12-07  fubu2k               F5: Network_Drives and SystemInfo_Drive_Paths accept only Off; a choice for Network_Test_Config.xml is written as its text
+    3.1.7    2026-12-10  fubu2k               F11: Link_OutOfOffice added to the forbidden names (like the other catalogue links it stays in the package)
 #>
 
 # The key of the policies (64-bit view of HKLM) and its sub key with the blocked actions.
@@ -147,7 +148,7 @@ $Script:SelfXPolicyDefinitions = @(
 $Script:SelfXPolicyForbiddenNames = @(
 	'Service_FileCheck', 'Service_Privileges', 'Environment_Mode', 'TerminalServer_Tray', 'TerminalServer_Copilot', 'Brand_Logo',
 	'Brand_Icon', 'About_Logo', 'Brand_Logo_Height', 'Shortcut_Desktop', 'Shortcut_StartMenu', 'Shortcut_Name',
-	'SystemInfo_Internet_Test_Host', 'SystemInfo_Internet_Test_Port', 'Link_PasswordReset', 'Link_SecurityInfo', 'Trust', 'Signers', 'Mode',
+	'SystemInfo_Internet_Test_Host', 'SystemInfo_Internet_Test_Port', 'Link_PasswordReset', 'Link_SecurityInfo', 'Link_OutOfOffice', 'Trust', 'Signers', 'Mode',
 	'Tool_Color', 'Brand_TitleBar_Color', 'Brand_Run_Button_Color', 'Brand_Info_Button_Color'
 )
 
