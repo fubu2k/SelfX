@@ -182,7 +182,7 @@ try {
 	Assert-True (@($world.Calls | Where-Object { $_ -like 'New-List*' }).Count -eq 0) 'English with a German keyboard: no layout of the table is added'
 	Reset-World @(, @('en-US', '0409:00000407')) -Display 'en-US'
 	Assert-Equal (Invoke-SelfXKeyboardLayoutReset) 3 'English with a German keyboard first: already right'
-	Reset-World @(@('en-US', '0409:00000409'), @('de-DE', '0411:{03B5835F-F03C-411B-9CE2-AA23E1171E36}{A76C93D9-5523-4E90-AAFA-4DB112F9AC76}', '0407:00010407'))
+	Reset-World @(@('en-US', '0409:00000409'), @('de-DE', @('0411:{03B5835F-F03C-411B-9CE2-AA23E1171E36}{A76C93D9-5523-4E90-AAFA-4DB112F9AC76}', '0407:00010407')))
 	Assert-Equal (Invoke-SelfXKeyboardLayoutReset) 0 'German entry whose first input method is no layout ID: changed'
 	Assert-Equal (Get-WorldText) 'de-DE[0407:00010407 0411:{03B5835F-F03C-411B-9CE2-AA23E1171E36}{A76C93D9-5523-4E90-AAFA-4DB112F9AC76}],en-US[0409:00000409]' 'German entry whose first input method is no layout ID: its first layout ID goes first'
 
@@ -342,6 +342,11 @@ Assert-Equal @($catalog.SelectNodes("//Action[Script='SelfX_Keyboard_ResetLayout
 #------------------------------------------------------------------------------------------------
 # Explanation of the action: sentences of at most 14 words in English (catalogue) and German
 #------------------------------------------------------------------------------------------------
+# The catalogue is read again: the test of BlockedActions above removed the entry from the first copy.
+$catalog = New-Object System.Xml.XmlDocument
+$catalog.XmlResolver = $null
+$reader = [System.Xml.XmlReader]::Create((Join-Path $sources 'Issues_List.xml'), $settings)
+try { $catalog.Load($reader) } finally { $reader.Dispose() }
 $germanDoc = New-Object System.Xml.XmlDocument
 $germanDoc.XmlResolver = $null
 $germanReader = [System.Xml.XmlReader]::Create((Join-Path $sources 'Languages\de.xml'), $settings)
