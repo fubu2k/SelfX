@@ -73,9 +73,9 @@ function Reset-World([object[]]$Entries, [string]$Override = '', [string]$Displa
 	[Globalization.CultureInfo]::CurrentUICulture = [Globalization.CultureInfo]::GetCultureInfo($Display)
 }
 function ConvertTo-FakeList([object[]]$Entries) {
-	$list = New-Object System.Collections.Generic.List[object]
+	$list = [System.Collections.Generic.List[object]]::new()
 	foreach ($entry in $Entries) {
-		$tips = New-Object System.Collections.Generic.List[string]
+		$tips = [System.Collections.Generic.List[string]]::new()
 		foreach ($tip in @($entry[1])) { if ("$tip") { $tips.Add("$tip") } }
 		$list.Add([pscustomobject]@{ LanguageTag = "$($entry[0])"; InputMethodTips = $tips })
 	}
@@ -196,8 +196,8 @@ try {
 	Assert-Equal (Get-WorldText) 'en-US[0409:00000409],de-DE[0407:00000407]' 'failing write: the list from before is set again'
 	Assert-Equal $world.Override '0409:00000409' 'failing write: the default input method from before stays'
 	Assert-True (@($world.Calls | Where-Object { $_ -eq 'Set-List force=True' }).Count -eq 2) 'failing write: one try and one restore'
-	Assert-True (-not (@($world.Log) -match 'SECRET')) 'failing write: the text of the error is not logged'
-	Assert-True (@($world.Log) -match 'IOException') 'failing write: the type of the error is logged'
+	Assert-True ((@($world.Log) -join "`n") -notmatch 'SECRET') 'failing write: the text of the error is not logged'
+	Assert-True ((@($world.Log) -join "`n") -match 'IOException') 'failing write: the type of the error is logged'
 	Reset-World @(@('en-US', '0409:00000409'), @('de-DE', '0407:00000407')) -Override '0409:00000409'
 	$world.ReadBackOther = $true
 	Assert-Equal (Invoke-SelfXKeyboardLayoutReset) 1 'read-back differs: exit 1'
@@ -206,7 +206,7 @@ try {
 	Reset-World @(@('en-US', '0409:00000409'), @('de-DE', '0407:00000407'))
 	$world.SetError = [IO.IOException]::new('broken'); $world.SetErrorOnce = $false
 	Assert-Equal (Invoke-SelfXKeyboardLayoutReset) 1 'restore fails too: exit 1'
-	Assert-True (@($world.Log) -match 'could not be set again') 'restore fails too: logged'
+	Assert-True ((@($world.Log) -join "`n") -match 'could not be set again') 'restore fails too: logged'
 
 	# Invalid layout IDs in the list are never a target; the default of the table is taken instead.
 	foreach ($bad in '0407:0000040G', '0407:00000407 ', "0407:00000407`n", '0407:000004070', '407:00000407', ' 0407:00000407', '0407-00000407', '0407:{00000407}') {
