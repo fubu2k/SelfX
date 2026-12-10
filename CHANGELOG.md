@@ -29,7 +29,7 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   aber Lösungen zeigen, die zu einigen davon passen.
 - Der Paket-Assistent fragt keine Link-Adressen ab (auch die beiden bisherigen nicht); trage die Adresse wie die anderen `Link_`-Werte
   in `Tool_Config.xml` ein.
-- Getestet mit `Test-SupportLinks.ps1`, `Test-Policy.ps1`, `Test-Catalog.ps1`, `Test-GuidedStart.ps1` und `Test-LanguageFiles.ps1`.
+- Getestet mit `Test-SupportLinks.ps1`, `Test-Policy.ps1`, `Test-Catalog.ps1`, `Test-GuidedStart.ps1`, `Test-LanguageFiles.ps1` und `Test-Disturb.ps1`.
   Nicht auf einem Gerät ausprobiert: das Öffnen einer echten Seite von Exchange Online oder eines eigenen Exchange-Servers, die Lösung auf
   einem Terminalserver.
 

@@ -68,7 +68,7 @@
 	  3.1.9    2026-12-08  fubu2k               F9: D_Device_PrinterQueue (texts, group Device_PrinterQueue, search words), UI keys Printer_Queue_Off, _Restarted and _NotRunning
 	  3.1.10   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened; search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.11   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
-	  3.1.12   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
+	  3.1.12   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -2169,7 +2169,6 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>out-of-office assistant</Keyword>
 				<Keyword>automatic reply</Keyword>
 				<Keyword>vacation</Keyword>
-				<Keyword>out of office</Keyword>
 				<Keyword>automatic replies</Keyword>
 				<Keyword>auto reply</Keyword>
 				<Keyword>holiday</Keyword>

@@ -459,6 +459,9 @@ Einstufung der mitgelieferten Aktionen:
   2000 Zeichen. Die Aktion wird dann nicht angezeigt, und SelfX schreibt eine Warnung ins Protokoll (die Id und die Einstellung, nicht
   den Wert).
 - Die Aktion läuft im Nutzerkontext, der Dienst ist nicht beteiligt. Der Nutzer bestätigt vorher im Dialog.
+- Die Adresse kommt nur aus dem Paket. Eine falsche oder nur ähnlich aussehende Adresse (zum Beispiel mit einem Buchstaben eines
+  anderen Alphabets im Hostnamen) führt die Nutzer zur Anmeldung auf einer fremden Seite. Prüfe jede Adresse vor dem Verteilen mit
+  einem zweiten Konto.
 - Eine Richtlinie kann diese Adressen nicht setzen: Sie kommen nur aus dem Paket. Um eine Aktion dauerhaft auszublenden, trage ihre Id
   in die Richtlinie *Gesperrte Aktionen* ein ([Richtlinien](Policies.md)).
 - Firewall und Proxy: Die Seite öffnet der Browser des Nutzers. Erlaube ausgehend **TCP 443** zum Server der Seite (bei
@@ -471,8 +474,9 @@ mit seinem Firmenkonto an und schaltet die Antwort ein; SelfX sieht weder die An
 und keine eigene Anmeldung.
 
 - **Exchange Online:** Microsoft dokumentiert keine feste Adresse für die Seite der automatischen Antworten. So findest du deine
-  Adresse: Öffne Outlook im Web mit einem Testkonto, öffne die *Einstellungen*, wähle *E-Mail* > *Automatische Antworten* und kopiere
-  die Adresse aus der Adresszeile des Browsers. Prüfe sie mit einem zweiten Konto, bevor du sie verteilst.
+  Adresse: Öffne Outlook im Web mit einem Testkonto, wähle *Einstellungen* > *Konten* > *Automatische Antworten* (in der klassischen
+  Version *Einstellungen* > *Konto* > *Automatische Antworten*, [Microsoft-Support](https://support.microsoft.com/office/0c193ab0-b9e1-4058-84be-a5b014242290)) und kopiere die Adresse aus der Adresszeile
+  des Browsers. Prüfe sie mit einem zweiten Konto, bevor du sie verteilst.
 - **Eigener Exchange-Server:** Outlook im Web läuft unter `https://<Server>/owa`
   ([Microsoft Learn](https://learn.microsoft.com/exchange/clients/outlook-on-the-web/outlook-on-the-web)). Nimm die Adresse wie oben,
   oder nimm die Startseite, zum Beispiel `https://mail.example.com/owa/`. Dann öffnet der Nutzer die automatischen Antworten in den

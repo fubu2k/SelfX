@@ -20,6 +20,8 @@
     3.1.0    2026-11-28  fubu2k               Tests for Get-SelfXProviderSettings (publisher: name and https address).
     3.1.1    2026-12-07  fubu2k               F3: no Teams chat (msteams: refused); support agent (valid and invalid IDs, injection, off, terminal server).
     3.1.2    2026-12-10  fubu2k               F11: Link_OutOfOffice (empty, Off, https of Exchange Online and of an own server, http, file:, javascript:, user@, spaces, very long; delivered empty).
+                                              Review: data:, ms-settings:, UNC and //host refused; no-break space, U+202E, U+200B and U+2066 in the path
+                                              only escaped, the same characters in the host removed; a host with Cyrillic letters is accepted (recorded).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -144,6 +146,25 @@ foreach ($bad in 'http://mail.example.com/owa/', 'file:///C:/Windows/System32/cm
 	Assert-Equal (Get-LinkState $oooKey $bad) 'Invalid' "out of office: '$($bad.Substring(0, [Math]::Min(60, $bad.Length)))' is refused"
 	Assert-Equal ([bool](Resolve-SelfXCatalogLink -Key $oooKey -Value $bad).Uri) $false "out of office: '$($bad.Substring(0, [Math]::Min(60, $bad.Length)))' gives no address"
 }
+foreach ($bad in 'data:text/html,<b>x</b>', 'ms-settings:network', '\\server\share', '//server/share') {
+	Assert-Equal (Get-LinkState $oooKey $bad) 'Invalid' "out of office: '$bad' is refused"
+	Assert-Equal ([bool](Resolve-SelfXCatalogLink -Key $oooKey -Value $bad).Uri) $false "out of office: '$bad' gives no address"
+}
+# Invisible and direction characters (and the no-break space) are never opened as they are: in the path .NET escapes them, in the host
+# it removes them. Either way the address that is opened holds none of them unescaped.
+$hidden = [char[]]@([char]0x00A0, [char]0x202E, [char]0x200B, [char]0x2066)
+foreach ($code in 0x00A0, 0x202E, 0x200B, 0x2066) {
+	$name = 'U+{0:X4}' -f $code
+	foreach ($value in @(('https://mail.example.com/o' + [char]$code + 'wa/'), ('https://mail' + [char]$code + '.example.com/owa/'))) {
+		$link = Resolve-SelfXCatalogLink -Key $oooKey -Value $value
+		Assert-Equal ($link.State -ceq 'Invalid' -or ($link.State -ceq 'Ok' -and "$($link.Uri)".StartsWith('https://') -and "$($link.Uri)".IndexOfAny($hidden) -lt 0)) $true "out of office: $name is refused or only opened escaped (state $($link.State))"
+	}
+	Assert-Equal (Resolve-SelfXCatalogLink -Key $oooKey -Value ('https://mail.example.com/o' + [char]$code + 'wa/')).Uri ('https://mail.example.com/o' + [uri]::EscapeDataString([string][char]$code) + 'wa/') "out of office: $name in the path is escaped"
+}
+# A host with a letter of another alphabet (Cyrillic a) is a valid https address and is accepted; the docs tell administrators to check
+# every address before they deploy it.
+$lookAlike = 'https://m' + [char]0x0430 + 'il.example.com/owa/'
+Assert-Equal (Get-LinkState $oooKey $lookAlike) 'Ok' 'out of office: a host with a Cyrillic letter is accepted (recorded, see Configuration.md)'
 $xmlSettings = New-Object System.Xml.XmlReaderSettings
 $xmlSettings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
 $xmlSettings.XmlResolver = $null

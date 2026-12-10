@@ -65,7 +65,8 @@
     3.1.8    2026-12-10  fubu2k               F11: the out-of-office action (Context Link): shown only with a valid https address in Link_OutOfOffice
                                               (empty, Off, spaces, http, javascript:, user@, an own server), on a terminal server too, no value in the
                                               log; its search words find it in all 24 languages and the four named terms list it first; without the
-                                              address no other solution fits one of the named terms with all words
+                                              address no other solution and no repair button of the device status fits any of its search words with
+                                              all words, and no search word of it is a search word of another action (review)
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -304,8 +305,9 @@ try {
     # F11: the out-of-office action (Context Link) is shown only with a valid https address in Link_OutOfOffice. Select-SelfXLinkActions of
     # the window decides with Resolve-SelfXCatalogLink of SupportLinks.ps1; Get-SelfXText is mocked (no file is read, the other link
     # actions keep an address). The first four search words of every language are the four named terms (out-of-office note, out-of-office
-    # assistant, automatic reply, vacation): with the address they list the action first; without it no other solution fits one of them
-    # with all words (a hit for only some of the words is written to the output for the pull request).
+    # assistant, automatic reply, vacation): with the address they list the action first. Without the address no other solution and no
+    # repair button of the device status (Fix_<Id>) fits any of its search words with all words, and no search word of it is also a
+    # search word of another action or repair button. A hit for only some of the words is written to the output for the pull request.
     & {
         . (Join-Path $sources 'TicketMail.ps1')
         . (Join-Path $sources 'SupportLinks.ps1')
@@ -351,13 +353,19 @@ try {
                 $view = Get-SelfXActionView -Quick $on.Quick -Detailed $on.Detailed -Search $word -Expanded $false
                 Assert-True (@($view.Shown | Where-Object Id -eq $oooId).Count -eq 1) "${culture}: the search word '$word' finds $oooId"
             }
-            $named = @($ooo.Keywords | Select-Object -First 4)
-            $off = Get-OooActions 'Client' ''
-            foreach ($term in $named) {
+            foreach ($term in @($ooo.Keywords | Select-Object -First 4)) {
                 $shown = @((Get-SelfXActionView -Quick $on.Quick -Detailed $on.Detailed -Search $term -Expanded $false).Shown | ForEach-Object Id)
                 Assert-True ($shown.Count -gt 0 -and $shown[0] -ceq $oooId) "${culture}: '$term' lists $oooId first ($($shown -join ', '))"
-                $others = @($off.All | Where-Object { Test-SelfXActionMatch -Action $_ -Search $term } | ForEach-Object Id)
-                Assert-True ($others.Count -eq 0) "${culture}: without the address no solution fits '$term' with all words ($($others -join ', '))"
+            }
+            $off = Get-OooActions 'Client' ''
+            $fixRows = @(Get-SelfXFixSearchRows -Ids $Global:SelfX_FixSearchIds)
+            Assert-True ($fixRows.Count -eq $Global:SelfX_FixSearchIds.Count) "${culture}: every repair button has its search row ($($fixRows.Count))"
+            $otherWords = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::CurrentCultureIgnoreCase)
+            foreach ($row in @(@($off.All) + $fixRows)) { foreach ($word in @($row.Keywords)) { if ("$word") { [void]$otherWords.Add("$word") } } }
+            foreach ($term in @($ooo.Keywords)) {
+                Assert-True (-not $otherWords.Contains("$term")) "${culture}: the search word '$term' of $oooId is no search word of another action or repair button"
+                $others = @(@($off.All) + $fixRows | Where-Object { Test-SelfXActionMatch -Action $_ -Search $term } | ForEach-Object Id)
+                Assert-True ($others.Count -eq 0) "${culture}: without the address no solution or repair button fits '$term' with all words ($($others -join ', '))"
                 $offView = Get-SelfXActionView -Quick $off.Quick -Detailed $off.Detailed -Search $term -Expanded $false
                 if (@($offView.Shown).Count) { Write-Output "Search $culture '$term' without the address: $(@($offView.Shown | ForEach-Object Id) -join ', ') (partial: $($offView.Partial))" }
             }

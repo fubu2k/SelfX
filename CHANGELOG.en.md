@@ -27,7 +27,7 @@ workflow checks that tag and `Version.txt` match.
   some of them.
 - The package wizard does not ask for link addresses (nor for the two that existed before); enter the address in `Tool_Config.xml` like
   the other `Link_` values.
-- Tested with `Test-SupportLinks.ps1`, `Test-Policy.ps1`, `Test-Catalog.ps1`, `Test-GuidedStart.ps1` and `Test-LanguageFiles.ps1`.
+- Tested with `Test-SupportLinks.ps1`, `Test-Policy.ps1`, `Test-Catalog.ps1`, `Test-GuidedStart.ps1`, `Test-LanguageFiles.ps1` and `Test-Disturb.ps1`.
   Not tried on a device: opening a real page of Exchange Online or of an own Exchange server, the solution on a terminal server.
 
 ### Keyboard layout
