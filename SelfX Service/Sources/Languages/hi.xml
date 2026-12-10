@@ -69,6 +69,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
+	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1157,6 +1158,15 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 
 क्या आप जारी रखना चाहते हैं?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Outlook_OutOfOffice">
+				<Name>कार्यालय से बाहर का संदेश सेट करें (स्वचालित उत्तर)</Name>
+				<Explanation>आप जल्द ही अनुपस्थित रहेंगे, जैसे छुट्टी पर, और दूसरों को स्वचालित उत्तर मिलना चाहिए। कार्यालय से बाहर का संदेश आप खुद अपने मेलबॉक्स के वेब पेज पर सेट करते हैं।</Explanation>
+				<Alerte_MSG>आपके मेलबॉक्स के स्वचालित उत्तरों का पेज आपके वेब ब्राउज़र में खुलेगा। अपने कार्य खाते से साइन इन करें। वहाँ आप कार्यालय से बाहर का संदेश चालू करते हैं और टेक्स्ट लिखते हैं। SelfX न आपका साइन-इन देखता है, न आपका टेक्स्ट।
+
+क्लासिक Outlook में यह फ़ाइल &gt; स्वचालित उत्तर से भी होता है।
+
+क्या आप जारी रखना चाहते हैं?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1687,6 +1697,17 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Failure>मैं आपका कीबोर्ड सेट नहीं कर सका। आपकी सेटिंग्स पहले जैसी हैं। टास्कबार में घड़ी के पास अपना कीबोर्ड चुनें। इससे मदद न मिले तो सपोर्ट से संपर्क करें।</Failure>
 				<NotNeeded>आपका कीबोर्ड पहले से आपकी Windows की भाषा पर है। अगर यह अब भी गलत अक्षर लिखता है, तो Windows+Space दबाएँ और अपना कीबोर्ड चुनें।</NotNeeded>
 				<Yes>हाँ, कीबोर्ड सेट करें</Yes>
+			</Group>
+			<Group Id="Outlook_OutOfOffice">
+				<What>मैं आपके ब्राउज़र में आपके स्वचालित उत्तरों का पेज खोलता हूँ।</What>
+				<Why>वहाँ आप खुद कार्यालय से बाहर का संदेश चालू करते हैं और टेक्स्ट लिखते हैं।</Why>
+				<Keeps>मैं न आपका साइन-इन देखता हूँ, न आपका टेक्स्ट। मैं आपके डिवाइस पर कुछ नहीं बदलता।</Keeps>
+				<Loses Nothing="true" />
+				<Duration>पेज तुरंत खुल जाता है। उत्तर सेट करने में कुछ मिनट लगते हैं।</Duration>
+				<Running>मैं आपके ब्राउज़र में पेज खोल रहा हूँ।</Running>
+				<Success>पेज खुला है। कार्य खाते से साइन इन करें और उत्तर चालू करें।</Success>
+				<Failure>मैं पेज नहीं खोल पाया। क्लासिक Outlook में फ़ाइल &gt; स्वचालित उत्तर इस्तेमाल करें। या सपोर्ट से संपर्क करें।</Failure>
+				<Yes>हाँ, पेज खोलें</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2506,6 +2527,16 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Keyword>अंग्रेज़ी कीबोर्ड</Keyword>
 				<Keyword>कीबोर्ड लेआउट</Keyword>
 				<Keyword>हिंदी टाइप नहीं होती</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_OutOfOffice">
+				<Keyword>कार्यालय से बाहर संदेश</Keyword>
+				<Keyword>अनुपस्थिति सहायक</Keyword>
+				<Keyword>स्वचालित उत्तर</Keyword>
+				<Keyword>छुट्टी</Keyword>
+				<Keyword>ऑटो रिप्लाई</Keyword>
+				<Keyword>आउट ऑफ़ ऑफ़िस</Keyword>
+				<Keyword>छुट्टी पर हूँ</Keyword>
+				<Keyword>अनुपस्थिति संदेश</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

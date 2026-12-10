@@ -71,6 +71,7 @@
 	  3.1.11   2026-12-09  fubu2k               Health_FixBlocked_Cooldown: the time is passed with the date; words that fit a date
 	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
+	  3.1.14   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1159,6 +1160,15 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 
 Devam etmek istiyor musunuz?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Outlook_OutOfOffice">
+				<Name>Ofis dışı yanıtınızı ayarlayın (otomatik yanıtlar)</Name>
+				<Explanation>Bir süre ofiste olmayacaksınız, örneğin tatildesiniz, ve diğerleri otomatik bir yanıt almalı. Ofis dışı yanıtınızı posta kutunuzun web sayfasında kendiniz ayarlarsınız.</Explanation>
+				<Alerte_MSG>Posta kutunuzun otomatik yanıtlar sayfası web tarayıcınızda açılır. İş hesabınızla oturum açın. Orada ofis dışı yanıtınızı açar ve metni yazarsınız. SelfX ne oturum açmanızı ne de metninizi görür.
+
+Klasik Outlook'ta bunu Dosya &gt; Otomatik Yanıtlar ile de yapabilirsiniz.
+
+Devam etmek istiyor musunuz?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1689,6 +1699,17 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 				<Failure>Klavyenizi ayarlayamadım. Ayarlarınız önceki gibi. Klavyenizi görev çubuğunda saatin yanından seçin. Bu işe yaramazsa destek ekibine başvurun.</Failure>
 				<NotNeeded>Klavyeniz zaten Windows dilinize ayarlı. Hâlâ yanlış karakterler yazıyorsa Windows+Ara Çubuğu tuşlarına basın ve klavyenizi seçin.</NotNeeded>
 				<Yes>Evet, klavyeyi ayarla</Yes>
+			</Group>
+			<Group Id="Outlook_OutOfOffice">
+				<What>Tarayıcınızda otomatik yanıtlarınızın sayfasını açıyorum.</What>
+				<Why>Orada ofis dışı yanıtınızı kendiniz açar ve metni yazarsınız.</Why>
+				<Keeps>Ne oturum açmanızı ne de metninizi görüyorum. Cihazınızda hiçbir şeyi değiştirmiyorum.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Sayfa hemen açılır. Yanıtı ayarlamak birkaç dakika sürer.</Duration>
+				<Running>Sayfayı tarayıcınızda açıyorum.</Running>
+				<Success>Sayfa açık. İş hesabınızla oturum açın ve yanıtı açın.</Success>
+				<Failure>Sayfayı açamadım. Klasik Outlook'ta Dosya &gt; Otomatik Yanıtlar'ı kullanın. Veya destek ekibiyle iletişime geçin.</Failure>
+				<Yes>Evet, sayfayı açın</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2504,6 +2525,15 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 				<Keyword>klavye düzeni</Keyword>
 				<Keyword>Q klavye</Keyword>
 				<Keyword>F klavye</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_OutOfOffice">
+				<Keyword>ofis dışı mesajı</Keyword>
+				<Keyword>ofis dışı yardımcısı</Keyword>
+				<Keyword>otomatik yanıt</Keyword>
+				<Keyword>tatil</Keyword>
+				<Keyword>otomatik yanıtlar</Keyword>
+				<Keyword>izindeyim</Keyword>
+				<Keyword>yıllık izin</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

@@ -71,6 +71,7 @@
 	  3.1.11   2026-12-09  fubu2k               Health_FixBlocked_Cooldown: the time is passed with the date; words that fit a date
 	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); confirmation buttons in the polite form (also Device_SendSessionLogs); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
+	  3.1.14   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -1159,6 +1160,15 @@ Continuare?</Alerte_MSG>
 
 Continuare?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Outlook_OutOfOffice">
+				<Name>Impostare la risposta di assenza (risposte automatiche)</Name>
+				<Explanation>Sarà assente, ad esempio in ferie, e gli altri devono ricevere una risposta automatica. Imposta da sé la risposta di assenza sulla pagina web della sua casella di posta.</Explanation>
+				<Alerte_MSG>La pagina delle risposte automatiche della sua casella di posta si apre nel browser web. Acceda con il suo account aziendale. Lì attiva la risposta di assenza e scrive il testo. SelfX non vede né il suo accesso né il suo testo.
+
+In Outlook classico funziona anche con File &gt; Risposte automatiche.
+
+Continuare?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1689,6 +1699,17 @@ Continuare?</Alerte_MSG>
 				<Failure>Non sono riuscito a impostare la tastiera. Le impostazioni sono come prima. Scelga la tastiera accanto all’orologio nella barra delle applicazioni. Se non basta, si rivolga al supporto.</Failure>
 				<NotNeeded>La tastiera è già impostata sulla lingua di Windows. Se scrive ancora caratteri sbagliati, prema Windows+Barra spaziatrice e scelga la tastiera.</NotNeeded>
 				<Yes>Sì, imposti la tastiera</Yes>
+			</Group>
+			<Group Id="Outlook_OutOfOffice">
+				<What>Apro nel browser la pagina delle sue risposte automatiche.</What>
+				<Why>Lì attiva da sé la risposta di assenza e scrive il testo.</Why>
+				<Keeps>Non vedo né il suo accesso né il suo testo. Non modifico nulla sul dispositivo.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>La pagina si apre subito. Impostare la risposta richiede pochi minuti.</Duration>
+				<Running>Sto aprendo la pagina nel browser.</Running>
+				<Success>La pagina è aperta. Acceda con il suo account aziendale e attivi la risposta.</Success>
+				<Failure>Non sono riuscito ad aprire la pagina. In Outlook classico usi File &gt; Risposte automatiche. Oppure si rivolga al supporto.</Failure>
+				<Yes>Sì, apra la pagina</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
@@ -2513,6 +2534,15 @@ Continuare?</Alerte_MSG>
 				<Keyword>mancano gli accenti</Keyword>
 				<Keyword>tastiera inglese</Keyword>
 				<Keyword>layout della tastiera</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_OutOfOffice">
+				<Keyword>messaggio di assenza</Keyword>
+				<Keyword>assistente fuori sede</Keyword>
+				<Keyword>risposta automatica</Keyword>
+				<Keyword>ferie</Keyword>
+				<Keyword>risposte automatiche</Keyword>
+				<Keyword>vacanza</Keyword>
+				<Keyword>risposta di assenza</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

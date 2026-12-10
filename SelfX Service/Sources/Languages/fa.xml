@@ -69,6 +69,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
+	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -1157,6 +1158,15 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 
 آیا می خواهید ادامه دهید؟</Alerte_MSG>
 			</Action>
+			<Action Id="D_Outlook_OutOfOffice">
+				<Name>تنظیم پیام خارج از دفتر (پاسخ‌های خودکار)</Name>
+				<Explanation>به‌زودی غایب هستید، مثلاً در مرخصی، و دیگران باید پاسخ خودکار دریافت کنند. پیام خارج از دفتر را خودتان در صفحهٔ وب صندوق پستی خود تنظیم می‌کنید.</Explanation>
+				<Alerte_MSG>صفحهٔ پاسخ‌های خودکار صندوق پستی شما در مرورگر وب باز می‌شود. با حساب کاری خود وارد شوید. در آنجا پیام خارج از دفتر را روشن می‌کنید و متن را می‌نویسید. SelfX نه ورود شما را می‌بیند و نه متن شما را.
+
+در Outlook کلاسیک این کار از مسیر پرونده &gt; پاسخ‌های خودکار هم انجام می‌شود.
+
+آیا می خواهید ادامه دهید؟</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1687,6 +1697,17 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Failure>نتوانستم صفحه‌کلید شما را تنظیم کنم. تنظیمات شما مثل قبل است. صفحه‌کلید خود را کنار ساعت در نوار وظیفه انتخاب کنید. اگر کمکی نکرد، با پشتیبانی تماس بگیرید.</Failure>
 				<NotNeeded>صفحه‌کلید شما از قبل روی زبان Windows شما است. اگر هنوز نویسه‌های اشتباه تایپ می‌کند، Windows+Space را فشار دهید و صفحه‌کلید خود را انتخاب کنید.</NotNeeded>
 				<Yes>بله، تنظیم صفحه‌کلید</Yes>
+			</Group>
+			<Group Id="Outlook_OutOfOffice">
+				<What>صفحهٔ پاسخ‌های خودکار شما را در مرورگر باز می‌کنم.</What>
+				<Why>در آنجا خودتان پیام خارج از دفتر را روشن می‌کنید و متن را می‌نویسید.</Why>
+				<Keeps>نه ورود شما را می‌بینم و نه متن شما را. چیزی روی دستگاه شما تغییر نمی‌دهم.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>صفحه فوراً باز می‌شود. تنظیم پاسخ چند دقیقه طول می‌کشد.</Duration>
+				<Running>صفحه را در مرورگر شما باز می‌کنم.</Running>
+				<Success>صفحه باز است. با حساب کاری وارد شوید و پاسخ را روشن کنید.</Success>
+				<Failure>نتوانستم صفحه را باز کنم. در Outlook کلاسیک از پرونده &gt; پاسخ‌های خودکار استفاده کنید. یا با پشتیبانی تماس بگیرید.</Failure>
+				<Yes>بله، باز کردن صفحه</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2508,6 +2529,15 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Keyword>صفحه‌کلید انگلیسی</Keyword>
 				<Keyword>چیدمان صفحه‌کلید</Keyword>
 				<Keyword>تایپ لاتین</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_OutOfOffice">
+				<Keyword>پیام خارج از دفتر</Keyword>
+				<Keyword>دستیار خارج از دفتر</Keyword>
+				<Keyword>پاسخ خودکار</Keyword>
+				<Keyword>مرخصی</Keyword>
+				<Keyword>پاسخ‌های خودکار</Keyword>
+				<Keyword>تعطیلات</Keyword>
+				<Keyword>پیام غیبت</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

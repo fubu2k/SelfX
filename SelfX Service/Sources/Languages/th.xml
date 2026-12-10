@@ -68,6 +68,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
+	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1156,6 +1157,15 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 
 คุณต้องการดำเนินการต่อหรือไม่</Alerte_MSG>
 			</Action>
+			<Action Id="D_Outlook_OutOfOffice">
+				<Name>ตั้งค่าข้อความไม่อยู่ที่สำนักงาน (การตอบกลับอัตโนมัติ)</Name>
+				<Explanation>คุณกำลังจะไม่อยู่ เช่น ลาพักร้อน และต้องการให้ผู้อื่นได้รับการตอบกลับอัตโนมัติ คุณตั้งค่าข้อความไม่อยู่ที่สำนักงานได้เองบนหน้าเว็บของกล่องจดหมาย</Explanation>
+				<Alerte_MSG>หน้าการตอบกลับอัตโนมัติของกล่องจดหมายจะเปิดในเว็บเบราว์เซอร์ ลงชื่อเข้าใช้ด้วยบัญชีที่ทำงาน ที่นั่นคุณเปิดข้อความไม่อยู่ที่สำนักงานและเขียนข้อความ SelfX ไม่เห็นการลงชื่อเข้าใช้หรือข้อความของคุณ
+
+ใน Outlook แบบคลาสสิก ทำได้ด้วย ไฟล์ &gt; การตอบกลับอัตโนมัติ เช่นกัน
+
+คุณต้องการดำเนินการต่อหรือไม่</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1686,6 +1696,17 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Failure>ฉันตั้งค่าแป้นพิมพ์ของคุณไม่ได้ การตั้งค่าของคุณยังเหมือนเดิม เลือกแป้นพิมพ์ข้างนาฬิกาบนแถบงาน หากยังไม่ได้ผล โปรดติดต่อฝ่ายสนับสนุน</Failure>
 				<NotNeeded>แป้นพิมพ์ของคุณตั้งเป็นภาษาของ Windows อยู่แล้ว หากยังพิมพ์อักขระผิด ให้กด Windows+Space แล้วเลือกแป้นพิมพ์ของคุณ</NotNeeded>
 				<Yes>ใช่ ตั้งค่าแป้นพิมพ์</Yes>
+			</Group>
+			<Group Id="Outlook_OutOfOffice">
+				<What>ฉันเปิดหน้าการตอบกลับอัตโนมัติของคุณในเบราว์เซอร์</What>
+				<Why>ที่นั่นคุณเปิดข้อความไม่อยู่ที่สำนักงานและเขียนข้อความด้วยตัวเอง</Why>
+				<Keeps>ฉันไม่เห็นการลงชื่อเข้าใช้หรือข้อความของคุณ และฉันไม่เปลี่ยนแปลงอะไรบนอุปกรณ์ของคุณ</Keeps>
+				<Loses Nothing="true" />
+				<Duration>หน้าจอจะเปิดทันที การตั้งค่าการตอบกลับใช้เวลาไม่กี่นาที</Duration>
+				<Running>ฉันกำลังเปิดหน้าในเบราว์เซอร์ของคุณ</Running>
+				<Success>หน้าจอเปิดอยู่แล้ว ลงชื่อเข้าใช้ด้วยบัญชีที่ทำงานและเปิดการตอบกลับ</Success>
+				<Failure>ฉันเปิดหน้าไม่ได้ ใน Outlook แบบคลาสสิกให้ใช้ ไฟล์ &gt; การตอบกลับอัตโนมัติ หรือติดต่อฝ่ายสนับสนุน</Failure>
+				<Yes>ใช่ เปิดหน้า</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2497,6 +2518,16 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Keyword>อักขระพิเศษผิด</Keyword>
 				<Keyword>แป้นพิมพ์ภาษาอังกฤษ</Keyword>
 				<Keyword>เค้าโครงแป้นพิมพ์</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_OutOfOffice">
+				<Keyword>ข้อความไม่อยู่ที่สำนักงาน</Keyword>
+				<Keyword>ผู้ช่วยไม่อยู่ที่สำนักงาน</Keyword>
+				<Keyword>ตอบกลับอัตโนมัติ</Keyword>
+				<Keyword>ลาพักร้อน</Keyword>
+				<Keyword>การตอบกลับอัตโนมัติ</Keyword>
+				<Keyword>ไม่อยู่ที่สำนักงาน</Keyword>
+				<Keyword>วันหยุดพักผ่อน</Keyword>
+				<Keyword>ลาพักผ่อน</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

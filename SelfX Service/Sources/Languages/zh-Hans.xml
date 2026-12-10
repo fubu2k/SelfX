@@ -70,6 +70,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
+	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1158,6 +1159,15 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 
 是否要继续？</Alerte_MSG>
 			</Action>
+			<Action Id="D_Outlook_OutOfOffice">
+				<Name>设置外出自动答复</Name>
+				<Explanation>您将要外出，例如休假，希望他人收到自动答复。您可以在邮箱的网页上自行设置外出消息。</Explanation>
+				<Alerte_MSG>邮箱的自动答复页面将在您的 Web 浏览器中打开。请使用工作账户登录。您在该页面上开启外出答复并编写内容。SelfX 看不到您的登录信息，也看不到您的内容。
+
+在经典 Outlook 中，也可以通过 文件 &gt; 自动答复 进行设置。
+
+是否要继续？</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1688,6 +1698,17 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Failure>无法设置键盘。您的设置与之前相同。请在任务栏的时钟旁选择键盘。如果仍无法解决，请联系支持人员。</Failure>
 				<NotNeeded>键盘已设置为您的 Windows 语言。如果仍输入错误的字符，请按 Windows+空格键并选择键盘。</NotNeeded>
 				<Yes>是，设置键盘</Yes>
+			</Group>
+			<Group Id="Outlook_OutOfOffice">
+				<What>我会在您的浏览器中打开自动答复的设置页面。</What>
+				<Why>您可以在那里自行开启外出答复并编写内容。</Why>
+				<Keeps>我看不到您的登录信息和内容。我不会更改您设备上的任何内容。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>页面会立即打开。设置答复只需几分钟。</Duration>
+				<Running>我正在浏览器中打开该页面。</Running>
+				<Success>页面已打开。请使用工作账户登录并开启答复。</Success>
+				<Failure>我无法打开该页面。请在经典 Outlook 中使用 文件 &gt; 自动答复，或联系支持人员。</Failure>
+				<Yes>是，打开页面</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2509,6 +2530,16 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Keyword>英文键盘</Keyword>
 				<Keyword>键盘布局</Keyword>
 				<Keyword>输入法不对</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_OutOfOffice">
+				<Keyword>外出通知</Keyword>
+				<Keyword>外出助理</Keyword>
+				<Keyword>自动答复</Keyword>
+				<Keyword>休假</Keyword>
+				<Keyword>自动回复</Keyword>
+				<Keyword>不在办公室</Keyword>
+				<Keyword>外出消息</Keyword>
+				<Keyword>度假</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

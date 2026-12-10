@@ -69,6 +69,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
+	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1157,6 +1158,15 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 
 আপনি কি চালিয়ে যেতে চান?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Outlook_OutOfOffice">
+				<Name>অফিসের বাইরে থাকার বার্তা সেট করুন (স্বয়ংক্রিয় উত্তর)</Name>
+				<Explanation>আপনি শীঘ্রই অনুপস্থিত থাকবেন, যেমন ছুটিতে, এবং অন্যরা একটি স্বয়ংক্রিয় উত্তর পাবেন। অফিসের বাইরে থাকার বার্তা আপনি নিজেই আপনার মেলবক্সের ওয়েব পৃষ্ঠায় সেট করেন।</Explanation>
+				<Alerte_MSG>আপনার মেলবক্সের স্বয়ংক্রিয় উত্তরের পৃষ্ঠাটি আপনার ওয়েব ব্রাউজারে খুলবে। আপনার কাজের অ্যাকাউন্ট দিয়ে সাইন ইন করুন। সেখানে আপনি অফিসের বাইরে থাকার বার্তা চালু করেন এবং লেখাটি লেখেন। SelfX আপনার সাইন-ইন বা আপনার লেখা কোনোটিই দেখে না।
+
+ক্লাসিক Outlook-এ ফাইল &gt; স্বয়ংক্রিয় উত্তর দিয়েও এটি করা যায়।
+
+আপনি কি চালিয়ে যেতে চান?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1687,6 +1697,17 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Failure>আমি আপনার কিবোর্ড সেট করতে পারিনি। আপনার সেটিংস আগের মতোই আছে। টাস্কবারে ঘড়ির পাশে আপনার কিবোর্ড বেছে নিন। তাতে কাজ না হলে সাপোর্টের সাথে যোগাযোগ করুন।</Failure>
 				<NotNeeded>আপনার কিবোর্ড আগে থেকেই আপনার Windows-এর ভাষায় সেট আছে। এখনও ভুল অক্ষর লিখলে Windows+Space চাপুন এবং আপনার কিবোর্ড বেছে নিন।</NotNeeded>
 				<Yes>হ্যাঁ, কিবোর্ড সেট করুন</Yes>
+			</Group>
+			<Group Id="Outlook_OutOfOffice">
+				<What>আমি আপনার ব্রাউজারে আপনার স্বয়ংক্রিয় উত্তরের পেজটি খুলি।</What>
+				<Why>সেখানে আপনি নিজেই অফিসের বাইরে থাকার বার্তা চালু করেন এবং লেখাটি লেখেন।</Why>
+				<Keeps>আমি আপনার সাইন-ইন বা আপনার লেখা কোনোটিই দেখি না। আমি আপনার ডিভাইসে কিছু বদলাই না।</Keeps>
+				<Loses Nothing="true" />
+				<Duration>পেজটি তাৎক্ষণিক খুলবে। উত্তর সেট করতে কয়েক মিনিট লাগে।</Duration>
+				<Running>আমি আপনার ব্রাউজারে পেজটি খুলছি।</Running>
+				<Success>পেজটি খোলা আছে। কাজের অ্যাকাউন্ট দিয়ে সাইন ইন করুন এবং উত্তর চালু করুন।</Success>
+				<Failure>আমি পেজটি খুলতে পারিনি। ক্লাসিক Outlook-এ ফাইল &gt; স্বয়ংক্রিয় উত্তর ব্যবহার করুন। অথবা সাপোর্টের সঙ্গে যোগাযোগ করুন।</Failure>
+				<Yes>হ্যাঁ, পেজ খুলুন</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2506,6 +2527,16 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Keyword>ইংরেজি কিবোর্ড</Keyword>
 				<Keyword>কিবোর্ড লেআউট</Keyword>
 				<Keyword>বাংলা লেখা যাচ্ছে না</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_OutOfOffice">
+				<Keyword>অফিসের বাইরে বার্তা</Keyword>
+				<Keyword>অনুপস্থিতি সহকারী</Keyword>
+				<Keyword>স্বয়ংক্রিয় উত্তর</Keyword>
+				<Keyword>ছুটি</Keyword>
+				<Keyword>অটো রিপ্লাই</Keyword>
+				<Keyword>ছুটিতে আছি</Keyword>
+				<Keyword>অনুপস্থিতি বার্তা</Keyword>
+				<Keyword>আউট অফ অফিস</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

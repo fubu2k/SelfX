@@ -70,6 +70,7 @@
 	  3.1.10   2026-12-09  fubu2k               UI keys Search_Hint_Shortcut and Search_Clear_Name (placeholder of the search and name of its clear button; before, the English text was shown)
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
+	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1158,6 +1159,15 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 
 Продовжити?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Outlook_OutOfOffice">
+				<Name>Налаштувати відповідь про відсутність (автоматичні відповіді)</Name>
+				<Explanation>Ви скоро будете відсутні, наприклад у відпустці, і інші мають отримувати автоматичну відповідь. Відповідь про відсутність ви налаштовуєте самі на веб-сторінці своєї поштової скриньки.</Explanation>
+				<Alerte_MSG>Сторінка автоматичних відповідей вашої поштової скриньки відкриється у веб-браузері. Увійдіть із робочим обліковим записом. Там ви вмикаєте відповідь про відсутність і пишете текст. SelfX не бачить ні ваш вхід, ні ваш текст.
+
+У класичному Outlook це також можна зробити через Файл &gt; Автоматичні відповіді.
+
+Продовжити?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1688,6 +1698,17 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Failure>Мені не вдалося налаштувати клавіатуру. Ваші налаштування залишилися такими, як раніше. Виберіть розкладку біля годинника на панелі завдань. Якщо це не допоможе, зверніться до служби підтримки.</Failure>
 				<NotNeeded>Клавіатуру вже налаштовано на мову вашої Windows. Якщо вона й далі друкує не ті символи, натисніть Windows+Пробіл і виберіть розкладку.</NotNeeded>
 				<Yes>Так, налаштувати клавіатуру</Yes>
+			</Group>
+			<Group Id="Outlook_OutOfOffice">
+				<What>Я відкриваю в браузері сторінку ваших автоматичних відповідей.</What>
+				<Why>Там ви самі вмикаєте відповідь про відсутність і пишете текст.</Why>
+				<Keeps>Я не бачу ні ваш вхід, ні ваш текст. На вашому пристрої я нічого не змінюю.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Сторінка відкривається одразу. Налаштування відповіді займе кілька хвилин.</Duration>
+				<Running>Я відкриваю сторінку в браузері.</Running>
+				<Success>Сторінку відкрито. Увійдіть із робочим обліковим записом і ввімкніть відповідь.</Success>
+				<Failure>Я не зміг відкрити сторінку. У класичному Outlook виберіть Файл &gt; Автоматичні відповіді. Або зверніться до служби підтримки.</Failure>
+				<Yes>Так, відкрити сторінку</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2509,6 +2530,16 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Keyword>англійська розкладка</Keyword>
 				<Keyword>розкладка клавіатури</Keyword>
 				<Keyword>друкує латиницею</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_OutOfOffice">
+				<Keyword>повідомлення про відсутність</Keyword>
+				<Keyword>помічник відсутності</Keyword>
+				<Keyword>автоматична відповідь</Keyword>
+				<Keyword>відпустка</Keyword>
+				<Keyword>поза офісом</Keyword>
+				<Keyword>автовідповідь</Keyword>
+				<Keyword>автоматичні відповіді</Keyword>
+				<Keyword>їду у відпустку</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>

@@ -84,9 +84,10 @@
 	                                            D_Device_Webcam, D_Device_Bluetooth, D_Device_Scanner, D_Device_Monitor and D_Account_WindowsHello
 	  2.4.26   2026-12-09  fubu2k               D_Device_Monitor: the confirmation says to open "Multiple displays" on the page before "Detect"
 	  2.4.27   2026-12-10  fubu2k               New action D_Device_KeyboardLayout (keyboard layout of the display language, SelfX_Keyboard_ResetLayout.ps1, Context User)
+	  2.4.28   2026-12-10  fubu2k               New action D_Outlook_OutOfOffice (out-of-office reply, Context Link, setting Link_OutOfOffice, empty by default = not shown)
 -->
 <Actions>
-	<XML_Version>2.4.27</XML_Version>
+	<XML_Version>2.4.28</XML_Version>
 
 	<!-- Shared texts. Actions reference them with Ref="<Id>" so that a text is written and translated only once. -->
 	<Messages>
@@ -446,6 +447,22 @@ Do you want to continue?</Alerte_MSG>
 
 Do you want to continue?</Alerte_MSG>
 			<Plain>Outlook_AutoComplete</Plain>
+		</Action>
+
+		<Action Id="D_Outlook_OutOfOffice">
+			<Name>Set up your out-of-office reply (automatic replies)</Name>
+			<Buttons>Ok_Cancel</Buttons>
+			<Explanation>You will be away, for example on vacation, and others should get an automatic reply. You set up your out-of-office reply yourself on the web page of your mailbox.</Explanation>
+			<Link>Link_OutOfOffice</Link>
+			<Context>Link</Context>
+			<TerminalServer>Show</TerminalServer>
+			<Category>Outlook</Category>
+			<Alerte_MSG>The page for the automatic replies of your mailbox opens in your web browser. Sign in with your work account. There you switch on your out-of-office reply and write the text. SelfX sees neither your sign-in nor your text.
+
+In classic Outlook this also works with File &gt; Automatic Replies.
+
+Do you want to continue?</Alerte_MSG>
+			<Plain>Outlook_OutOfOffice</Plain>
 		</Action>
 
 		<Action Id="D_Excel_NewInstance">

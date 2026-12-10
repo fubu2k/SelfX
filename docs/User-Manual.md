@@ -119,10 +119,13 @@ reached. SelfX does not open your files for that.
 
 SelfX writes in short sentences. In German it addresses you as "du".
 
-**Solutions for account and sign-in:** They only open a web page and change nothing on your device.
+**Solutions that open a web page (account, sign-in, out-of-office reply):** They only open a web page and change nothing on your device.
 
 - **Forgot or expired password:** opens the page where you can reset your password yourself.
 - **Manage sign-in methods:** opens the security info of your account, for example to add a new phone number or authenticator app.
+- **Set up your out-of-office reply:** opens the page for the automatic replies of your mailbox, for example before your vacation. You
+  sign in with your work account and switch the reply on yourself. SelfX sees neither your sign-in nor your text. In classic Outlook
+  this also works with *File* > *Automatic Replies*. You see this solution only when your company set it up.
 
 **Solutions that open a page of the Windows settings:** After you confirm, SelfX opens the right page of the Windows settings and tells
 you what to do there. SelfX changes nothing itself. The result says **Page opened**, because only you can see whether it helped.

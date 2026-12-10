@@ -426,18 +426,42 @@ Classification of the bundled actions:
 | All repairs of the device status (Defender, updates, restart, apps, free up space) | whole device | `Hide` |
 
 
-**Account actions with a web address (`Context` = `Link`):** They open an address from
-`Tool_Config.xml` in the web browser. Two account actions are included:
+**Actions with a web address (`Context` = `Link`):** They open an address from
+`Tool_Config.xml` in the web browser. Three actions are included:
 
 | Action | Setting | Default |
 |---|---|---|
 | Forgot or expired password (`D_Account_PasswordReset`) | `Link_PasswordReset` | `https://passwordreset.microsoftonline.com/` |
 | Manage sign-in methods (`D_Account_SecurityInfo`) | `Link_SecurityInfo` | `https://mysignins.microsoft.com/security-info` |
+| Set up your out-of-office reply (`D_Outlook_OutOfOffice`) | `Link_OutOfOffice` | empty (not shown) |
 
 - Replace the address if your company uses its own page.
 - An empty value or `Off` hides the action.
-- An address that does not start with `https://` is invalid. The action is then not shown, and SelfX writes a warning to the log.
+- An address that does not start with `https://` is invalid. So is an address with a user name, a space, an invisible or formatting character (for example a no-break space or a zero-width
+  space) or more than 2000 characters.
+  The action is then not shown, and SelfX writes a warning to the log (the Id and the setting, not the value).
 - The action runs in the user context; the service is not involved. The user confirms in the dialog first.
+- The address comes only from the package. A wrong address or one that only looks like the right one (for example with a letter of
+  another alphabet in the host name) leads users to sign in on a foreign page. Check every address with a second account before you
+  deploy it.
+- A policy cannot set these addresses: they come only from the package. To hide an action for good, enter its Id in the policy
+  *Blocked actions* ([Policies](Policies.md)).
+- Firewall and proxy: the browser of the user opens the page. Allow outgoing **TCP 443** to the server of the page (for
+  `Link_OutOfOffice` the mail server or Exchange Online).
+
+<a id="out-of-office"></a>
+**Out-of-office reply (`Link_OutOfOffice`):** The page for automatic replies depends on where the mailboxes are, so the
+setting is empty and the action is hidden until you enter an address. SelfX only opens the page. The user signs in there with the work
+account and switches the reply on; SelfX sees neither the sign-in nor the text and uses no Graph, no token and no sign-in of its own.
+
+- **Exchange Online:** Microsoft documents no fixed address for the page of automatic replies. Find your address like this: open Outlook
+  on the web with a test account, choose *Settings* > *Accounts* > *Automatic replies* (in the classic version *Settings* > *Account* >
+  *Automatic replies*, [Microsoft Support](https://support.microsoft.com/office/0c193ab0-b9e1-4058-84be-a5b014242290)) and copy the address from the address bar of the browser. Check it with a second
+  account before you deploy it.
+- **Own Exchange server:** Outlook on the web runs at `https://<server>/owa`
+  ([Microsoft Learn](https://learn.microsoft.com/exchange/clients/outlook-on-the-web/outlook-on-the-web)). Take the address as above, or
+  use the start page, for example `https://mail.example.com/owa/`. Then the user opens the automatic replies in the settings.
+- In classic Outlook the user can also use *File* > *Automatic Replies*; the confirmation of the action says so.
 
 <a id="settings-pages"></a>
 ### Pages of the Settings app (`Context` = `Settings`)

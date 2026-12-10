@@ -71,6 +71,7 @@
 	  3.1.11   2026-12-09  fubu2k               Health_FixBlocked_Cooldown: the time is passed with the date; words that fit a date
 	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
+	  3.1.14   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -1159,6 +1160,15 @@ Voulez-vous continuer ?</Alerte_MSG>
 
 Voulez-vous continuer ?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Outlook_OutOfOffice">
+				<Name>Configurer votre message d’absence (réponses automatiques)</Name>
+				<Explanation>Vous allez être absent, par exemple en vacances, et les autres doivent recevoir une réponse automatique. Vous configurez vous-même votre message d’absence sur la page web de votre boîte aux lettres.</Explanation>
+				<Alerte_MSG>La page des réponses automatiques de votre boîte aux lettres s’ouvre dans votre navigateur web. Connectez-vous avec votre compte professionnel. Vous y activez votre message d’absence et rédigez le texte. SelfX ne voit ni votre connexion ni votre texte.
+
+Dans Outlook classique, cela fonctionne aussi avec Fichier &gt; Réponses automatiques.
+
+Voulez-vous continuer ?</Alerte_MSG>
+			</Action>
 		</Actions>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
@@ -1689,6 +1699,17 @@ Voulez-vous continuer ?</Alerte_MSG>
 				<Failure>Je n’ai pas pu régler votre clavier. Vos paramètres sont comme avant. Choisissez votre clavier près de l’horloge dans la barre des tâches. Si cela ne suffit pas, contactez le support.</Failure>
 				<NotNeeded>Votre clavier est déjà réglé sur la langue de votre Windows. S’il tape toujours de mauvais caractères, appuyez sur Windows+Espace et choisissez votre clavier.</NotNeeded>
 				<Yes>Oui, régler le clavier</Yes>
+			</Group>
+			<Group Id="Outlook_OutOfOffice">
+				<What>J’ouvre dans votre navigateur la page de vos réponses automatiques.</What>
+				<Why>Vous y activez vous-même votre message d’absence et rédigez le texte.</Why>
+				<Keeps>Je ne vois ni votre connexion ni votre texte. Je ne modifie rien sur votre appareil.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>La page s’ouvre immédiatement. Configurer la réponse prend quelques minutes.</Duration>
+				<Running>J’ouvre la page dans votre navigateur.</Running>
+				<Success>La page est ouverte. Connectez-vous avec votre compte professionnel et activez la réponse.</Success>
+				<Failure>Je n’ai pas pu ouvrir la page. Dans Outlook classique, utilisez Fichier &gt; Réponses automatiques. Ou contactez le support.</Failure>
+				<Yes>Oui, ouvrir la page</Yes>
 			</Group>
 		</Plain>
 		<Search>
@@ -2513,6 +2534,16 @@ Voulez-vous continuer ?</Alerte_MSG>
 				<Keyword>clavier anglais</Keyword>
 				<Keyword>disposition du clavier</Keyword>
 				<Keyword>clavier QWERTY</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_OutOfOffice">
+				<Keyword>message d’absence</Keyword>
+				<Keyword>assistant d’absence du bureau</Keyword>
+				<Keyword>réponse automatique</Keyword>
+				<Keyword>vacances</Keyword>
+				<Keyword>absent du bureau</Keyword>
+				<Keyword>réponses automatiques</Keyword>
+				<Keyword>congés</Keyword>
+				<Keyword>gestionnaire d’absence</Keyword>
 			</Entry>
 		</Search>
 	</Catalog>
