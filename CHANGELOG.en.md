@@ -21,6 +21,10 @@ workflow checks that tag and `Version.txt` match.
   [Configuration](docs/Configuration.md#out-of-office). The address is checked like the other link actions: https only, no user name, no
   spaces, at most 2000 characters; anything else hides the solution with a warning in the log.
 - A policy cannot set the address. To block the solution, enter `D_Outlook_OutOfOffice` in the policy *Blocked actions*.
+- **Changed for every link of SelfX** (support website, publisher, wiki, link actions, mail addresses of the help window): an address with
+  an invisible, formatting or control character or a space of another kind (for example a no-break space, a zero-width space or a
+  character that changes the reading direction) is refused, also in the host name. Such a link is not shown.
+  Before, some of these characters stayed in the host name of the opened address.
 - Firewall: outgoing TCP 443 from the devices to the mail server or Exchange Online (the browser opens the page).
 - The search finds it with words such as *out-of-office message*, *automatic reply* and *vacation* in all 24 languages. Without an
   address no other solution fits one of these terms with all its words; a search with several words can still list solutions that fit

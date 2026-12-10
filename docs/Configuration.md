@@ -437,7 +437,8 @@ Classification of the bundled actions:
 
 - Replace the address if your company uses its own page.
 - An empty value or `Off` hides the action.
-- An address that does not start with `https://` is invalid. So is an address with a user name, a space or more than 2000 characters.
+- An address that does not start with `https://` is invalid. So is an address with a user name, a space, an invisible or formatting character (for example a no-break space or a zero-width
+  space) or more than 2000 characters.
   The action is then not shown, and SelfX writes a warning to the log (the Id and the setting, not the value).
 - The action runs in the user context; the service is not involved. The user confirms in the dialog first.
 - The address comes only from the package. A wrong address or one that only looks like the right one (for example with a letter of

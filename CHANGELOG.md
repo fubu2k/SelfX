@@ -23,6 +23,10 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   Benutzername, keine Leerzeichen, höchstens 2000 Zeichen; alles andere blendet die Lösung mit einer Warnung im Protokoll aus.
 - Eine Richtlinie kann die Adresse nicht setzen. Um die Lösung zu sperren, trage `D_Outlook_OutOfOffice` in die Richtlinie *Gesperrte
   Aktionen* ein.
+- **Geändert für jeden Link von SelfX** (Support-Website, Herausgeber, Wiki, Link-Aktionen, Mailadressen des Hilfe-Fensters): Eine Adresse
+  mit einem unsichtbaren, Format- oder Steuerzeichen oder einem Leerzeichen anderer Art (zum Beispiel einem geschützten Leerzeichen,
+  einem Leerzeichen ohne Breite oder einem Zeichen, das die Leserichtung ändert) wird abgelehnt, auch im Hostnamen. Ein solcher Link wird
+  nicht angezeigt. Vorher blieben einige dieser Zeichen im Hostnamen der geöffneten Adresse stehen.
 - Firewall: ausgehend TCP 443 von den Geräten zum Mailserver oder zu Exchange Online (die Seite öffnet der Browser).
 - Die Suche findet sie mit Wörtern wie *Abwesenheitsnotiz*, *Abwesenheitsassistent*, *automatische Antwort* und *Urlaub* in allen
   24 Sprachen. Ohne Adresse passt keine andere Lösung mit allen Wörtern zu einem dieser Begriffe; eine Suche mit mehreren Wörtern kann

@@ -455,8 +455,8 @@ Einstufung der mitgelieferten Aktionen:
 
 - Ersetze die Adresse, wenn dein Unternehmen eine eigene Seite nutzt.
 - Leer oder `Off` blendet die Aktion aus.
-- Eine Adresse, die nicht mit `https://` beginnt, ist ungültig. Ebenso eine Adresse mit Benutzername, Leerzeichen oder mehr als
-  2000 Zeichen. Die Aktion wird dann nicht angezeigt, und SelfX schreibt eine Warnung ins Protokoll (die Id und die Einstellung, nicht
+- Eine Adresse, die nicht mit `https://` beginnt, ist ungültig. Ebenso eine Adresse mit Benutzername, Leerzeichen, einem unsichtbaren
+  oder Formatzeichen (zum Beispiel einem geschützten oder einem Leerzeichen ohne Breite) oder mehr als 2000 Zeichen. Die Aktion wird dann nicht angezeigt, und SelfX schreibt eine Warnung ins Protokoll (die Id und die Einstellung, nicht
   den Wert).
 - Die Aktion läuft im Nutzerkontext, der Dienst ist nicht beteiligt. Der Nutzer bestätigt vorher im Dialog.
 - Die Adresse kommt nur aus dem Paket. Eine falsche oder nur ähnlich aussehende Adresse (zum Beispiel mit einem Buchstaben eines

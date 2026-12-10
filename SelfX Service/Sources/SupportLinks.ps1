@@ -24,7 +24,7 @@
     Name    : SupportLinks.ps1
     Package : SelfX Service
     Context : Dot-sourced by Self_X.ps1 (user context); also loaded by Test-SupportLinks.ps1
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -34,6 +34,9 @@
     3.1.0    2026-11-29  fubu2k               Comment only: UserName.ps1 (greeting with the first name) is removed
     3.1.1    2026-12-07  fubu2k               F3: no Teams chat any more (msteams: is refused); support agent: Test-SelfXAgentId, Get-SelfXSupportAgent,
                                               Test-SelfXSupportAgentUri
+    3.1.2    2026-12-10  fubu2k               F11 review: Get-SelfXSafeUri refuses an address with an invisible, formatting or control character
+                                              or a space of another kind (\p{Cf}, \p{Z}, \p{Cc}, for example U+00A0, U+200B, U+202E, U+2066), also
+                                              in the host, where .NET keeps some of them unescaped; applies to every link of SelfX
 #>
 
 function Test-SelfXAgentId {
@@ -71,6 +74,9 @@ function Get-SelfXSafeUri {
 	$text = "$Uri".Trim()
 	if (-not $text -or $text.Length -gt 2000) { return $null }
 	if ($text -match '[\x00-\x20\x7F]') { return $null }
+	# Invisible, formatting and direction characters and spaces of another kind (for example U+00A0, U+200B, U+202E, U+2066) make an
+	# address look like another one; in the host .NET keeps some of them unescaped. A real address never needs them.
+	if ($text -match '[\p{Cf}\p{Z}\p{Cc}]') { return $null }
 	if ($text -match '^(?i:https):') {
 		$parsed = $null
 		if (-not [uri]::TryCreate($text, [UriKind]::Absolute, [ref]$parsed)) { return $null }
