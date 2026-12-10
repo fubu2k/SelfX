@@ -124,10 +124,14 @@ sind. SelfX öffnet dafür keine deiner Dateien.
 
 SelfX schreibt in kurzen Sätzen und spricht dich mit "du" an.
 
-**Lösungen für Konto und Anmeldung:** Du öffnest nur eine Webseite und änderst nichts auf deinem Gerät.
+**Lösungen, die eine Webseite öffnen (Konto, Anmeldung, Abwesenheitsnotiz):** Du öffnest nur eine Webseite und änderst nichts auf deinem Gerät.
 
 - **Passwort vergessen oder abgelaufen:** öffnet die Seite, auf der du dein Kennwort selbst zurücksetzt.
 - **Anmeldemethoden verwalten:** öffnet die Sicherheitsinformationen deines Kontos, zum Beispiel für eine neue Telefonnummer oder eine neue Authenticator-App.
+- **Abwesenheitsnotiz einrichten:** öffnet die Seite für die automatischen Antworten deines Postfachs, zum Beispiel vor deinem Urlaub.
+  Du meldest dich mit deinem Firmenkonto an und schaltest die Antwort selbst ein. SelfX sieht weder deine Anmeldung noch deinen Text.
+  Im klassischen Outlook geht es auch über *Datei* > *Automatische Antworten*. Du siehst diese Lösung nur, wenn deine Firma sie
+  eingerichtet hat.
 
 **Lösungen, die eine Seite der Windows-Einstellungen öffnen:** Nach deiner Bestätigung öffnet SelfX die passende Seite der
 Windows-Einstellungen und sagt dir, was du dort tun kannst. SelfX ändert selbst nichts. Das Ergebnis heißt **Seite geöffnet**, denn ob

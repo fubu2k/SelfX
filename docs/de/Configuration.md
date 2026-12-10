@@ -444,18 +444,40 @@ Einstufung der mitgelieferten Aktionen:
 | Uhrzeit, Netzwerkadapter, Datenträgerprüfung, Intune-Neustart, Defender-Scan, Geräteprotokolle (das Paket des Geräts, `SelfX_Device_CollectLogs.ps1`) | ganzes Gerät oder alle Nutzer | `Hide` |
 | Alle Reparaturen des Gerätestatus (Defender, Updates, Neustart, Apps, Speicherplatz freigeben) | ganzes Gerät | `Hide` |
 
-**Konto-Aktionen mit Internetadresse (`Context` = `Link`):** Sie öffnen eine Adresse aus
-`Tool_Config.xml` im Webbrowser. Mitgeliefert sind zwei Konto-Aktionen:
+**Aktionen mit Internetadresse (`Context` = `Link`):** Sie öffnen eine Adresse aus
+`Tool_Config.xml` im Webbrowser. Mitgeliefert sind drei Aktionen:
 
 | Aktion | Einstellung | Standard |
 |---|---|---|
 | Passwort vergessen oder abgelaufen (`D_Account_PasswordReset`) | `Link_PasswordReset` | `https://passwordreset.microsoftonline.com/` |
 | Anmeldemethoden verwalten (`D_Account_SecurityInfo`) | `Link_SecurityInfo` | `https://mysignins.microsoft.com/security-info` |
+| Abwesenheitsnotiz einrichten (`D_Outlook_OutOfOffice`) | `Link_OutOfOffice` | leer (nicht angezeigt) |
 
 - Ersetze die Adresse, wenn dein Unternehmen eine eigene Seite nutzt.
 - Leer oder `Off` blendet die Aktion aus.
-- Eine Adresse, die nicht mit `https://` beginnt, ist ungültig. Die Aktion wird dann nicht angezeigt, und SelfX schreibt eine Warnung ins Protokoll.
+- Eine Adresse, die nicht mit `https://` beginnt, ist ungültig. Ebenso eine Adresse mit Benutzername, Leerzeichen oder mehr als
+  2000 Zeichen. Die Aktion wird dann nicht angezeigt, und SelfX schreibt eine Warnung ins Protokoll (die Id und die Einstellung, nicht
+  den Wert).
 - Die Aktion läuft im Nutzerkontext, der Dienst ist nicht beteiligt. Der Nutzer bestätigt vorher im Dialog.
+- Eine Richtlinie kann diese Adressen nicht setzen: Sie kommen nur aus dem Paket. Um eine Aktion dauerhaft auszublenden, trage ihre Id
+  in die Richtlinie *Gesperrte Aktionen* ein ([Richtlinien](Policies.md)).
+- Firewall und Proxy: Die Seite öffnet der Browser des Nutzers. Erlaube ausgehend **TCP 443** zum Server der Seite (bei
+  `Link_OutOfOffice` der Mailserver oder Exchange Online).
+
+<a id="out-of-office"></a>
+**Abwesenheitsnotiz (`Link_OutOfOffice`):** Die Seite für automatische Antworten hängt davon ab, wo die Postfächer liegen. Deshalb ist
+die Einstellung leer und die Aktion ausgeblendet, bis du eine Adresse einträgst. SelfX öffnet nur die Seite. Der Nutzer meldet sich dort
+mit seinem Firmenkonto an und schaltet die Antwort ein; SelfX sieht weder die Anmeldung noch den Text und nutzt kein Graph, kein Token
+und keine eigene Anmeldung.
+
+- **Exchange Online:** Microsoft dokumentiert keine feste Adresse für die Seite der automatischen Antworten. So findest du deine
+  Adresse: Öffne Outlook im Web mit einem Testkonto, öffne die *Einstellungen*, wähle *E-Mail* > *Automatische Antworten* und kopiere
+  die Adresse aus der Adresszeile des Browsers. Prüfe sie mit einem zweiten Konto, bevor du sie verteilst.
+- **Eigener Exchange-Server:** Outlook im Web läuft unter `https://<Server>/owa`
+  ([Microsoft Learn](https://learn.microsoft.com/exchange/clients/outlook-on-the-web/outlook-on-the-web)). Nimm die Adresse wie oben,
+  oder nimm die Startseite, zum Beispiel `https://mail.example.com/owa/`. Dann öffnet der Nutzer die automatischen Antworten in den
+  Einstellungen.
+- Im klassischen Outlook geht es auch über *Datei* > *Automatische Antworten*; die Bestätigung der Aktion sagt das.
 
 <a id="settings-pages"></a>
 ### Seiten der Einstellungen-App (`Context` = `Settings`)

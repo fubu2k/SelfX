@@ -11,6 +11,28 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
 ## 3.1.4 (unveröffentlicht)
 
+### Abwesenheitsnotiz
+
+- Neue Lösung *Abwesenheitsnotiz einrichten* (Kategorie Outlook): Sie öffnet die Seite für die automatischen Antworten des Postfachs im
+  Browser des Nutzers. Der Nutzer meldet sich dort an und schaltet die Antwort ein; SelfX sieht weder die Anmeldung noch den Text. Die
+  Bestätigung nennt auch *Datei* > *Automatische Antworten* im klassischen Outlook. Sie läuft als Nutzer, ohne den Dienst, und wird auch
+  auf einem Terminalserver angeboten.
+- Die Adresse ist die neue Einstellung `Link_OutOfOffice` in `Tool_Config.xml`. Sie ist **standardmäßig leer, die Lösung wird also nicht
+  angezeigt**, bis du die https-Adresse deiner Seite einträgst (Exchange Online oder eigener Exchange-Server). So findest du sie:
+  [Konfiguration](docs/de/Configuration.md#out-of-office). Die Adresse wird wie bei den anderen Link-Aktionen geprüft: nur https, kein
+  Benutzername, keine Leerzeichen, höchstens 2000 Zeichen; alles andere blendet die Lösung mit einer Warnung im Protokoll aus.
+- Eine Richtlinie kann die Adresse nicht setzen. Um die Lösung zu sperren, trage `D_Outlook_OutOfOffice` in die Richtlinie *Gesperrte
+  Aktionen* ein.
+- Firewall: ausgehend TCP 443 von den Geräten zum Mailserver oder zu Exchange Online (die Seite öffnet der Browser).
+- Die Suche findet sie mit Wörtern wie *Abwesenheitsnotiz*, *Abwesenheitsassistent*, *automatische Antwort* und *Urlaub* in allen
+  24 Sprachen. Ohne Adresse passt keine andere Lösung mit allen Wörtern zu einem dieser Begriffe; eine Suche mit mehreren Wörtern kann
+  aber Lösungen zeigen, die zu einigen davon passen.
+- Der Paket-Assistent fragt keine Link-Adressen ab (auch die beiden bisherigen nicht); trage die Adresse wie die anderen `Link_`-Werte
+  in `Tool_Config.xml` ein.
+- Getestet mit `Test-SupportLinks.ps1`, `Test-Policy.ps1`, `Test-Catalog.ps1`, `Test-GuidedStart.ps1` und `Test-LanguageFiles.ps1`.
+  Nicht auf einem Gerät ausprobiert: das Öffnen einer echten Seite von Exchange Online oder eines eigenen Exchange-Servers, die Lösung auf
+  einem Terminalserver.
+
 ### Tastaturlayout
 
 - Neue Lösung *Die Tastatur schreibt falsche Zeichen* (zum Beispiel Y und Z vertauscht): SelfX stellt die Tastatur des Nutzers wieder auf
