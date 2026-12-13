@@ -208,6 +208,9 @@ public static class SelfXTestHoldFolder
 	$f25User = Join-Path $f25 'Reports\S-1-5-21-1-2-3-1002'
 	[void][IO.Directory]::CreateDirectory($f25User)
 	[IO.File]::WriteAllText((Join-Path $f25 'other.txt'), 'x')
+	# The folders above give only the account of the test any right (the temporary folder of the runner may give others more), so only
+	# the rule on the folder of the user decides.
+	& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $f25 /inheritance:r /grant:r "*$($me):(OI)(CI)F" | Out-Null
 	& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $f25User /inheritance:r /grant:r "*$($me):(OI)(CI)F" '*S-1-5-32-546:(OI)(CI)RX' | Out-Null
 	$held = [SelfXTestHoldFolder]::Hold($f25User)
 	try {
