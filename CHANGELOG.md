@@ -157,6 +157,21 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Getestet mit `Test-UI.ps1` (statische Prüfungen und ein Ersatz für die Prüfung der Erhöhung). Nicht auf einem Gerät ausprobiert: ein
   erhöhtes Fenster mit einer echten Benutzer-Aktion, UAC aus, das Fenster eines anderen Administrators in der Sitzung eines Benutzers.
 
+### Installation und Deinstallation unter der Installationssperre
+
+- Ein angemeldeter Benutzer kann `Install.ps1` und `Uninstall.ps1` nicht mehr endlos warten lassen. Beide halten während des Laufs die
+  Installationssperre; ein Lauf, der wartet, blockiert also jede weitere Installation, jedes Update und jede Deinstallation.
+- Der Lösch-Helfer von `SelfXService.exe` (`/securedata:`, `/cleandata:`, `/removetree:`) beendet sich nach 5 Minuten selbst. Bisher hielt
+  ihn ein eigener Bericht in `Reports\<SID>`, auf dem der Benutzer einen Oplock hielt und nie freigab, dauerhaft auf. **Geändert:** Passiert
+  das bei der Vorbereitung des Datenordners, endet `Install.ps1` mit 1618 (Intune versucht es später erneut), statt zu warten. Gibt ein
+  Programm die Datei rechtzeitig frei, ändert sich nichts.
+- `Install.ps1 -ConfigOnly` und das Update nehmen den Lösch-Helfer und seine Liste aus der privaten Kopie `System\App`, `Uninstall.ps1`
+  liest `Tool_Config.xml` zuerst aus `System\Config`. Benutzer können diese Kopien nicht öffnen und also auch nicht festhalten.
+- Ein Ordner `Reports\<SID>`, den sein Benutzer nur lesen darf und ohne Freigabe offen hält, stoppt nicht mehr jede Installation und jedes
+  Update. Er bleibt und wird genannt, wie ein Ordner, den ein Benutzer ändern darf.
+- Getestet mit `Test-ExitCodes.ps1` (ein Ersatz für den Helfer) und `Test-SafeDelete.ps1` (ein ohne Freigabe gehaltener Ordner; braucht
+  den gebauten Helfer). Nicht auf einem Gerät ausprobiert: ein echter Oplock eines Benutzers während einer Installation durch Intune.
+
 ## 3.1.3 (09.12.2026)
 
 ### Vor dem Update

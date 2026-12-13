@@ -21,7 +21,7 @@
     Name    : Test-ExitCodes.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.7
+    Version : 3.1.8
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -41,6 +41,8 @@
     3.1.5    2026-12-08  fubu2k               The lock of the former folder (until 3.1.2) is held too
     3.1.6    2026-12-09  fubu2k               A missing or too old .NET runtime is transient (Assert-SelfXRuntime)
     3.1.7    2026-12-09  fubu2k               Uninstall.ps1: a lock that cannot be created exits through SelfXExitFailed, a held lock gives the retry code
+    3.1.8    2026-12-13  fubu2k               F24: a delete helper that ended at its time limit (exit 4 with SELFX-SAFEDELETE-TIMEOUT) is transient, every
+                                              other failure of the helper is not; the data folder step of Install.ps1 exits with the retry code for it
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -80,7 +82,7 @@ $script:SelfXTransientFailure = $false
 
 # Where the transient failure is registered: exactly the places of Install.ps1 (folder in use, service stop refused, service stop after
 # the time limit of R6b-R12, service still registered, .NET runtime missing or too old), none in Uninstall.ps1.
-Assert-Equal ([regex]::Matches($InstallText, '(?m)^[^#\r\n]*Register-SelfXTransientFailure').Count) 6 'Install.ps1: the definition and the five places (no other call)'
+Assert-Equal ([regex]::Matches($InstallText, '(?m)^[^#\r\n]*Register-SelfXTransientFailure').Count) 7 'Install.ps1: the definition and the six places (no other call)'
 Assert-Equal ([regex]::Matches([regex]::Match($InstallText, '(?s)function Assert-SelfXRuntime \{.*?\r?\n\}').Value, 'If\(-not \$Runtime\.Ready\) \{ Register-SelfXTransientFailure; throw').Count) 1 'a missing or too old .NET runtime is transient, an unsafe one and a failed probe are not'
 $stopDefinition = [regex]::Match($InstallText, '(?s)function Stop-SelfXService \{.*?\r?\n\}').Value
 Assert-Equal ([regex]::Matches($stopDefinition, '(?m)^[^#\r\n]*Register-SelfXTransientFailure').Count) 2 'R6b-R12: Stop-SelfXService registers a transient failure for a refused stop and for a stop after the time limit'
@@ -253,6 +255,28 @@ Assert-Equal ($AdminAt -gt 0 -and $LockAt -gt $AdminAt -and $LockAt -lt $Install
 $FormerLockAt = $InstallText.IndexOf('$script:SelfXFormerLock = Enter-SelfXInstallLock -InstallFolder $FormerInstallFolder')
 Assert-Equal ($FormerLockAt -gt $LockAt -and $FormerLockAt -lt $InstallText.IndexOf("`nIf(`$ConfigOnly)") -and $InstallText.Substring($FormerLockAt, 450).Contains('exit $script:SelfXExitRetry')) $true 'Lock: the former folder is locked too (a package up to 3.1.2 must not run at the same time), held = retry code'
 Assert-Equal ($InstallText.Substring($LockAt, 400).Contains('exit $script:SelfXExitRetry')) $true 'Lock: a run that finds the lock held ends with the retry code'
+
+# F24: Invoke-SelfXSafeDelete registers a transient failure only for the time limit of the helper (exit 4 and the line SELFX-SAFEDELETE-TIMEOUT);
+# a stand-in (cmd.exe) prints the lines, nothing is deleted. The data folder step of Install.ps1 exits with the retry code for it.
+$InstallAst = [Management.Automation.Language.Parser]::ParseInput($InstallText, [ref]$null, [ref]$null)
+. ([scriptblock]::Create((Get-FunctionText $InstallAst 'Invoke-SelfXSafeDelete')))
+. ([scriptblock]::Create((Get-FunctionText $InstallAst 'Invoke-SelfXWithoutRuntimeVariables')))
+$Cmd = Join-Path ([Environment]::SystemDirectory) 'cmd.exe'
+foreach ($Case in @(
+	@{ Args = @('/d', '/c', 'echo SELFX-SAFEDELETE-TIMEOUT& exit /b 4'); Transient = $true; Name = 'time limit of the helper' },
+	@{ Args = @('/d', '/c', 'echo SELFX-SAFEDELETE-ERROR: x& exit /b 1'); Transient = $false; Name = 'other failure of the helper' },
+	@{ Args = @('/d', '/c', 'echo SELFX-SAFEDELETE-ERROR: x& exit /b 4'); Transient = $false; Name = 'exit 4 without the time-out line' })) {
+	$script:SelfXTransientFailure = $false
+	$Threw = $false
+	try { Invoke-SelfXSafeDelete -Exe $Cmd -Arguments $Case.Args } catch { $Threw = $true }
+	Assert-Equal $Threw $true "F24: $($Case.Name) throws"
+	Assert-Equal $script:SelfXTransientFailure $Case.Transient "F24: $($Case.Name) is transient: $($Case.Transient)"
+}
+$script:SelfXTransientFailure = $false
+$DataStep = [regex]::Match($InstallText, '(?s)Try \{ Initialize-SelfXDataFolder -Path \$DataFolder[^\n]*\}\s*Catch\s*\{.*?\n\}').Value
+Assert-Equal ($DataStep -match 'If\(-not \$script:SelfXTransientFailure\) \{ throw \}' -and $DataStep.Contains('exit $script:SelfXExitRetry')) $true 'F24: the data folder step exits with the retry code only for a transient failure'
+$SafeTreeText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\SelfXService\SafeTree.cs'))
+Assert-Equal ($SafeTreeText -match 'public const int SafeDeleteTimeoutExitCode = 4;' -and $SafeTreeText.Contains('Environment.Exit(SafeDeleteTimeoutExitCode)') -and $SafeTreeText.Contains('"SELFX-SAFEDELETE-TIMEOUT"')) $true 'F24: the helper ends itself with exit 4 and the time-out line'
 
 If($script:errors.Count -gt 0)
 {

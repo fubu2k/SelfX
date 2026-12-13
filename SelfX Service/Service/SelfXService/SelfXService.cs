@@ -118,8 +118,7 @@ Notes:
     Name    : SelfXService.cs
     Package : SelfX Service
     Context : System (LOCAL SYSTEM service; current user in /console mode)
-    Version : 3.1.10
-
+    Version : 3.1.11
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -448,6 +447,9 @@ Notes:
                                               are opened through handles without following a link (SafeTree.ListReportFolders, CleanReportFolder,
                                               FILE_COMPLETE_IF_OPLOCKED): a folder or report in use is left instead of ending the run; a read-only report
                                               stays as before. No change of the pipe or of a request
+    3.1.11   2026-12-13  fubu2k               F24: SafeTree.Run (/removetree:, /cleandata:, /securedata:) ends itself after SafeDeleteTimeLimitSeconds
+                                              with exit 4 and the line SELFX-SAFEDELETE-TIMEOUT (an entry held with an oplock no longer keeps the
+                                              install lock for good)
 */
 
 using System;

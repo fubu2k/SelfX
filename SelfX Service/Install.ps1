@@ -97,8 +97,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.26
-
+    Version : 3.1.27
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -246,6 +245,9 @@
                                               keep it marked for deletion, so neither the new nor the old version could start it): another path, account or
                                               type is changed in place (Set-SelfXServiceConfig, Win32_Service.Change) and read again; the change to
                                               Service_Privileges = Default removes the list of required privileges (Remove-SelfXServicePrivilegeList)
+    3.1.27   2026-12-13  fubu2k               F24: the delete helper and its list are taken from the private copy System\App when it is there (a user
+                                              cannot hold them with an oplock); a delete helper that ended at its time limit makes the data folder
+                                              step end with 1618; the exit code block names this case
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -903,7 +905,8 @@ function ConvertTo-SelfXRestartArgument {
 # default type "Retry": 3 tries, 5 minutes apart); every other failure ends with 1 (Intune type "Failed"). Only the places that call
 # Register-SelfXTransientFailure are transient: a folder that cannot be renamed because a file in it is open or the access is refused (not
 # a missing folder, not a target that exists), a service that does not stop or does not disappear, files that stay in use at the
-# uninstallation, a .NET runtime that is missing or too old (Assert-SelfXRuntime). A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a service that sc.exe
+# uninstallation, a .NET runtime that is missing or too old (Assert-SelfXRuntime), a delete helper that ended at its time limit (an entry
+# held with an oplock, Invoke-SelfXSafeDelete). A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a service that sc.exe
 # cannot delete, a way back that fails in the same run and everything not named here is permanent: the default is 1, never 1618. When the
 # continuation of an interrupted update stops at a folder or a service in use, the run ends with 1618 and the next try continues it. An
 # unhandled exception before the Try block ends through PowerShell with 1 (the same value as SelfXExitFailed).
@@ -2868,9 +2871,14 @@ function Compare-SelfXInstallTimeSettings {
 function Get-SelfXInstalledDeleteHelper {
 	# The delete helper for the work folders: SelfXService.exe of the installation, used only when its SHA256 is the one in the installed
 	# App\SelfX.Code.json (otherwise nothing is deleted by it: fail closed). Returns the path.
+	# F24: the private copy System\App first (only SYSTEM and administrators can open it). Every user can read App\SelfX.Code.json and
+	# hold an oplock on it; the read would then wait without end while this run holds the install lock. An installation without the
+	# private copy (before 3.1.3) uses App as before.
 	param([Parameter(Mandatory = $true)][string]$InstallFolder)
-	$Exe = Join-Path $InstallFolder 'App\SelfXService.exe'
-	$ListPath = Join-Path $InstallFolder 'App\SelfX.Code.json'
+	$App = Join-Path $InstallFolder 'System\App'
+	If(-not (Test-Path -LiteralPath (Join-Path $App 'SelfX.Code.json') -PathType Leaf)) { $App = Join-Path $InstallFolder 'App' }
+	$Exe = Join-Path $App 'SelfXService.exe'
+	$ListPath = Join-Path $App 'SelfX.Code.json'
 	If(-not (Test-Path -LiteralPath $Exe -PathType Leaf) -or -not (Test-Path -LiteralPath $ListPath -PathType Leaf)) { throw 'The installation is incomplete (App\SelfXService.exe or App\SelfX.Code.json is missing). Install the full package first. Nothing was changed.' }
 	$Entry = @(Read-SelfXFileList -Path $ListPath -ListName 'SelfX.Code.json' -Where 'the installation folder' | Where-Object { $_.Name -ceq 'SelfXService.exe' })
 	If($Entry.Count -ne 1) { throw 'App\SelfX.Code.json does not list SelfXService.exe. Nothing was changed.' }
@@ -3254,6 +3262,9 @@ function Invoke-SelfXSafeDelete {
 	$exitCode = $LASTEXITCODE
 	If(($exitCode -ne 0) -or (@($output | Where-Object { $_ -eq 'SELFX-SAFEDELETE-OK' }).Count -ne 1))
 	{
+		# F24: the helper ended itself after its time limit (an entry that a user holds with an oplock and never lets go). Nothing unsafe
+		# is left; the next try starts again (1618).
+		If(($exitCode -eq 4) -and (@($output | Where-Object { $_ -eq 'SELFX-SAFEDELETE-TIMEOUT' }).Count -eq 1)) { Register-SelfXTransientFailure }
 		throw "The delete helper failed (exit code $exitCode): $($output -join ' | ')"
 	}
 }
@@ -3865,7 +3876,15 @@ $CheckLines.Add("Package files checked against SelfX.Code.json and SelfX.Config.
 # Logs may contain script output; only SYSTEM and administrators can read them. F1: owner and rights of the folder are set first
 # (a missing folder is created with them), then links and foreign-owned entries are deleted, all on one handle of the folder. The
 # helper is the checked SelfXService.exe of the package.
-Initialize-SelfXDataFolder -Path $DataFolder -SafeDeleteExe (Join-Path $BinFolder 'SelfXService.exe')
+# F24: a helper that ended at its time limit (an entry held with an oplock) ends the run with 1618: Intune tries again later. Every other
+# failure stops the run as before (1). No transcript yet: the folder is not prepared.
+Try { Initialize-SelfXDataFolder -Path $DataFolder -SafeDeleteExe (Join-Path $BinFolder 'SelfXService.exe') }
+Catch
+{
+	If(-not $script:SelfXTransientFailure) { throw }
+	Write-Output "Installation stopped: $($_.Exception.Message) Try again later; nothing was installed."
+	exit $script:SelfXExitRetry
+}
 New-Item -ItemType Directory -Path $LogFolder -Force | Out-Null
 # The SelfX window, the status icon and the user actions log as the user into Logs\Users\<SID> (SelfXLog.ps1).
 # Users may only create their own folder (CREATOR OWNER = full control on it); they cannot list the Users

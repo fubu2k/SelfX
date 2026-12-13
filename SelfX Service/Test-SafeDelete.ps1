@@ -21,7 +21,7 @@
     Name    : Test-SafeDelete.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.9
+    Version : 3.1.10
     Exit code: 0 = all checks passed (or skipped), 1 = errors found
 
     History:
@@ -50,6 +50,8 @@
                                               test, removes a link without following it and keeps the folder itself
     3.1.9    2026-12-13  fubu2k               F27: SafeTree.CleanReportFolder (report housekeeping of the service) opens the folder of a user and its
                                               reports with OpenChild (static count 10)
+    3.1.10   2026-12-13  fubu2k               F25: a folder of a user held without sharing that the user may only read is kept and named; without a
+                                              rule of another account it stays an error; F24: static check of the time limit of the helper
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -185,6 +187,39 @@ try {
 	Assert-Equal "$(Test-Path -LiteralPath $report)/$(Test-Path -LiteralPath (Join-Path $busy 'other.txt'))" 'True/False' 'F17: the entry in use stays, the other entry is removed'
 	$r = Invoke-Helper @("/cleandata:$busy", '/trusted:S-1-5-99-1')
 	Assert-Equal "$($r.Ok)/$(Test-Path -LiteralPath (Join-Path $busy 'Reports'))" 'True/False' "F17: once it is closed, the entry is removed ($($r.Output))"
+
+	# 6a2. F25: the user of Reports\<SID> may only read the folder (Guests here, not trusted) and holds it open without any sharing, so it
+	# cannot be listed. It is kept and named; the clean-up goes on. The same folder that only trusted accounts may open stays an error.
+	if (-not ('SelfXTestHoldFolder' -as [type])) {
+		Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+public static class SelfXTestHoldFolder
+{
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
+    // FILE_LIST_DIRECTORY, no sharing at all, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS (a folder).
+    public static SafeFileHandle Hold(string path) { return CreateFileW(path, 0x1, 0, IntPtr.Zero, 3, 0x02000000, IntPtr.Zero); }
+}
+'@
+	}
+	$f25 = Join-Path $temp 'Busy25'
+	$f25User = Join-Path $f25 'Reports\S-1-5-21-1-2-3-1002'
+	[void][IO.Directory]::CreateDirectory($f25User)
+	[IO.File]::WriteAllText((Join-Path $f25 'other.txt'), 'x')
+	& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $f25User /inheritance:r /grant:r "*$($me):(OI)(CI)F" '*S-1-5-32-546:(OI)(CI)RX' | Out-Null
+	$held = [SelfXTestHoldFolder]::Hold($f25User)
+	try {
+		Assert-Equal $held.IsInvalid $false 'F25: the test holds the folder of the user without sharing'
+		$r = Invoke-Helper @("/cleandata:$f25", "/trusted:$me")
+	} finally { $held.Dispose() }
+	Assert-Equal $r.Ok $true "F25: a held folder that its user may only read does not stop the clean-up ($($r.Output))"
+	Assert-Equal ($r.Output -match [regex]::Escape("SELFX-SAFEDELETE-INUSE: $f25User")) $true "F25: the held folder is named ($($r.Output))"
+	& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $f25User /remove:g '*S-1-5-32-546' | Out-Null
+	$held = [SelfXTestHoldFolder]::Hold($f25User)
+	try { $r = Invoke-Helper @("/cleandata:$f25", "/trusted:$me") } finally { $held.Dispose() }
+	Assert-Equal $r.Ok $false "F25: a held folder that only trusted accounts may open stays an error ($($r.Output))"
 
 	# 6b. F1, /securedata: (the data folder of Install.ps1). A folder can get the owner Administrators only with administrator rights, so
 	#     a run without them checks what needs no such right; Test-InstallBinaries.ps1 runs Initialize-SelfXDataFolder with them.
@@ -697,6 +732,8 @@ public static class SelfXTestReparse
 	$judgedBody = [regex]::Match($safeTree, '(?s)static void RemoveJudged\(.*?\n        }\r?\n').Value
 	Assert-Equal ($judgedBody.Contains('OpenChild(folder, folderPath, entry, DELETE | READ_CONTROL | FILE_READ_ATTRIBUTES,') -and $judgedBody.IndexOf('MustRemove(handle') -lt $judgedBody.IndexOf('RemoveOpen(handle')) $true 'F17: RemoveJudged judges the entry again on the handle that deletes it'
 	Assert-Equal ([regex]::Matches($safeTree, '(?m)^\s+using \(SafeFileHandle handle = Open\((child|path),').Count) 0 'in-place race: no child is opened by its path'
+	Assert-Equal ($safeTree -match 'BusyFolderOthersCanOpen\(folder, child, entry, trusted\)' -and $safeTree -match 'DaclProblem\(folder, trusted, -1\)') $true 'F25: a held folder is kept when an account that is not trusted may open it at all (any allow rule)'
+	Assert-Equal ($safeTree.Contains('SELFX-SAFEDELETE-TIMEOUT') -and $safeTree.Contains('Environment.Exit(SafeDeleteTimeoutExitCode)')) $true 'F24: the helper ends itself after its time limit'
 	Assert-Equal ($safeTree -match 'EnumerateFileSystemEntries|Directory\.Get|new DirectoryInfo') $false 'relative open: no folder is listed by its path'
 	Assert-Equal ($safeTree.Contains('RootDirectory = folder.DangerousGetHandle()') -and $safeTree.Contains('FILE_OPEN_REPARSE_POINT_OPTION') -and $safeTree.Contains('FileFullDirectoryRestartInfo')) $true 'relative open: entries are listed through the folder handle and opened relative to it without following a link'
 	Assert-Equal ($safeTree.Contains('if (handle.IsInvalid || PathMatches(handle, path)) return handle;')) $true 'relative open: the final path check stays as a second guard'

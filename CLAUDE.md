@@ -373,6 +373,10 @@ still breaks one of them is an open finding: do not copy it, and do not take it 
   limited). In the pull request, name what a user's lock blocks. The service never waits on such a lock without a time limit.
 - One user must not be able to keep the single run slot or the health slot for good: a new action, check or wait queue
   states how other users get their turn.
+- Code that runs as SYSTEM or administrator never opens a file or folder that a user can read without a time limit: a user can hold an
+  oplock on it and never let it go (also while `Install.ps1` or `Uninstall.ps1` holds the install lock). Read the private copy in
+  `System` instead where there is one, open with `FILE_COMPLETE_IF_OPLOCKED` where the code can, and put a time limit around the rest
+  (the delete helper ends itself after `SafeDeleteTimeLimitSeconds`; `Install.ps1` then ends with 1618).
 
 *Decisions*
 - Fail closed on every check that grants a SYSTEM action: a policy, `BlockedActions`, `Health_Config.xml`, or a health check that

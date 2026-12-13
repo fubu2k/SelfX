@@ -41,8 +41,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.21
-
+    Version : 3.1.22
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -116,6 +115,8 @@
                                               below it, so the open transcript is never judged for removal), then /cleandata: without /trusted: empties
                                               it through one handle (Clear-SelfXDataFolder). A folder that could not be protected is named and not
                                               emptied, and the run ends with 1; an entry that stays in use in the protected folder is only named
+    3.1.22   2026-12-13  fubu2k               F24: Tool_Config.xml is read from the private copy System\Config first (a user cannot hold it with an
+                                              oplock while the lock is held); the exit code block names the time limit of the delete helper
 #>
 
 [CmdletBinding()]
@@ -1003,7 +1004,8 @@ function ConvertTo-SelfXRestartArgument {
 # default type "Retry": 3 tries, 5 minutes apart); every other failure ends with 1 (Intune type "Failed"). Only the places that call
 # Register-SelfXTransientFailure are transient: a folder that cannot be renamed because a file in it is open or the access is refused (not
 # a missing folder, not a target that exists), a service that does not stop or does not disappear, files that stay in use at the
-# uninstallation, a .NET runtime that is missing or too old (Assert-SelfXRuntime). A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a service that sc.exe
+# uninstallation, a .NET runtime that is missing or too old (Assert-SelfXRuntime), a delete helper that ended at its time limit (an entry
+# held with an oplock, Invoke-SelfXSafeDelete). A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a service that sc.exe
 # cannot delete, a way back that fails in the same run and everything not named here is permanent: the default is 1, never 1618. When the
 # continuation of an interrupted update stops at a folder or a service in use, the run ends with 1618 and the next try continues it. An
 # unhandled exception before the Try block ends through PowerShell with 1 (the same value as SelfXExitFailed).
@@ -1191,7 +1193,9 @@ $ShortcutName = 'SelfX Service'
 $LegacyShortcutName = 'SelfX (Self fix)'
 $RemoveFormer = -not [string]::Equals($InstallFolder.TrimEnd('\'), $FormerInstallFolder, [StringComparison]::OrdinalIgnoreCase)
 $FormerProgram = $RemoveFormer -and (Test-SelfXFormerProgram -Folder $FormerInstallFolder)
-$ToolConfigFiles = @((Join-Path $InstallFolder 'Config\Tool_Config.xml'), (Join-Path $InstallFolder 'Tool_Config.xml'))
+# F24: the private copy (System\Config, only SYSTEM and administrators can open it) first: a user can open and hold Config\Tool_Config.xml
+# with an oplock, and the read below would then wait without end while this run holds the install lock.
+$ToolConfigFiles = @((Join-Path $InstallFolder 'System\Config\Tool_Config.xml'), (Join-Path $InstallFolder 'Config\Tool_Config.xml'), (Join-Path $InstallFolder 'Tool_Config.xml'))
 If($FormerProgram) { $ToolConfigFiles += (Join-Path $FormerInstallFolder 'Config\Tool_Config.xml') }
 $ToolConfigFile = $ToolConfigFiles | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
 If($ToolConfigFile)

@@ -125,6 +125,12 @@ namespace SelfX
             0x02000000 | 0x10000000 | 0x40000000;
         // Rounds of open, judge, replace and create. A folder that another account creates again after every delete stops the run.
         const int SecureDataAttempts = 5;
+        // F24: /removetree:, /cleandata: and /securedata: run under the install lock of Install.ps1 and Uninstall.ps1. A user who may read an
+        // entry (an own report in Reports\<SID>) can hold an oplock on it and never let it go; an open or a delete of that entry then waits
+        // without end and so would every later installation. After this time the helper ends itself with SafeDeleteTimeoutExitCode and
+        // the line SELFX-SAFEDELETE-TIMEOUT; Install.ps1 ends with 1618 (try again later). A holder that lets go in time changes nothing.
+        const int SafeDeleteTimeLimitSeconds = 300;
+        public const int SafeDeleteTimeoutExitCode = 4;
 
         [StructLayout(LayoutKind.Sequential)]
         struct FILE_ATTRIBUTE_TAG_INFO { public uint FileAttributes; public uint ReparseTag; }
@@ -425,10 +431,11 @@ namespace SelfX
             return problem != null && (problem.StartsWith("can be changed by ", StringComparison.Ordinal) || problem == "is owned by an account that is not trusted");
         }
 
-        // F17: true when the folder (held by another handle without share-read, so it cannot be listed) is a real folder of a trusted owner
-        // whose rules let an account that is not trusted change it (an area of a user, as Reports\<SID>); judged on a handle without
-        // FILE_LIST_DIRECTORY that does not follow a link.
-        static bool BusyFolderOthersCanChange(SafeFileHandle folder, string path, Entry entry, HashSet<string> trusted)
+        // F17, F25: true when the folder (held by another handle without share-read, so it cannot be listed) is a real folder of a trusted
+        // owner whose rules let an account that is not trusted open it (an area of a user, as Reports\<SID>, also when that user may only
+        // read it); judged on a handle without FILE_LIST_DIRECTORY that does not follow a link. Such a folder is kept and named instead
+        // of stopping every installation and update.
+        static bool BusyFolderOthersCanOpen(SafeFileHandle folder, string path, Entry entry, HashSet<string> trusted)
         {
             int error;
             using (SafeFileHandle handle = OpenRelative(folder, entry.Name, READ_CONTROL | FILE_READ_ATTRIBUTES, FILE_DIRECTORY_FILE, out error))
@@ -437,7 +444,7 @@ namespace SelfX
                 if (handle.IsInvalid || !PathMatches(handle, path) || !GetAttributes(handle, out attributes)) return false;
                 if ((attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0 || (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0) return false;
                 string owner = GetOwnerSid(handle);
-                return owner != null && trusted.Contains(owner) && OthersCanChange(handle, trusted);
+                return owner != null && trusted.Contains(owner) && OthersCanOpen(handle, trusted);
             }
         }
 
@@ -504,7 +511,7 @@ namespace SelfX
                         if (error == ERROR_SHARING_VIOLATION && listable)
                         {
                             if (othersCanChange == null) othersCanChange = OthersCanChange(folder, trusted);
-                            if (othersCanChange.Value || BusyFolderOthersCanChange(folder, child, entry, trusted)) { result.KeepInUse(child); continue; }
+                            if (othersCanChange.Value || BusyFolderOthersCanOpen(folder, child, entry, trusted)) { result.KeepInUse(child); continue; }
                         }
                         result.Fail(child, error);
                         continue;
@@ -1034,7 +1041,20 @@ namespace SelfX
         // F1: null when the folder behind the handle belongs to a trusted owner and its rules give no other SID a right to change it
         // (add, write, delete, change rules or owner). Every allow rule counts, also one that only applies to the entries below the folder:
         // it would let that account change them. Owner and rules come from one read of the handle, never from the path.
-        static string DataFolderProblem(SafeFileHandle handle, HashSet<string> trusted)
+        static string DataFolderProblem(SafeFileHandle handle, HashSet<string> trusted) { return DaclProblem(handle, trusted, DataChangeRights); }
+
+        // F25: true when owner and rules could be read and an account that is not trusted owns the folder or holds any allow rule on it
+        // (also only to read it, as the user of Reports\<SID>). Only an account that may open a folder can hold it open; a folder held
+        // without sharing that only trusted accounts may open stays an error. Rules that cannot be read count as false (strict).
+        static bool OthersCanOpen(SafeFileHandle folder, HashSet<string> trusted)
+        {
+            string problem = DaclProblem(folder, trusted, -1);
+            return problem != null && (problem.StartsWith("can be changed by ", StringComparison.Ordinal) || problem == "is owned by an account that is not trusted");
+        }
+
+        // The reason why a folder is not protected, or null: owner not trusted, no rules, a rule of an unknown kind, or an allow rule of
+        // an account that is not trusted with one of the rights in mask.
+        static string DaclProblem(SafeFileHandle handle, HashSet<string> trusted, int mask)
         {
             IntPtr owner, group, dacl, sacl, descriptor;
             if (GetSecurityInfo(handle, SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION, out owner, out group, out dacl, out sacl, out descriptor) != 0)
@@ -1050,7 +1070,7 @@ namespace SelfX
                 {
                     QualifiedAce rule = ace as QualifiedAce;
                     if (rule == null) return "has a rule of an unknown kind";
-                    if (rule.AceQualifier != AceQualifier.AccessAllowed || (rule.AccessMask & DataChangeRights) == 0) continue;
+                    if (rule.AceQualifier != AceQualifier.AccessAllowed || (rule.AccessMask & mask) == 0) continue;
                     if (!trusted.Contains(rule.SecurityIdentifier.Value)) return "can be changed by " + rule.SecurityIdentifier.Value;
                 }
                 return null;
@@ -1140,6 +1160,14 @@ namespace SelfX
             string full = FullPathOrNull(path);
             if (full == null) { Console.WriteLine("SELFX-SAFEDELETE-ERROR: the path must be an absolute local path."); return 2; }
             Result result = new Result();
+            // F24: the watchdog ends the process even while the main thread waits in an open or a delete (Environment.Exit does not wait
+            // for that thread). Nothing is half done in a way that a user could use: every step works on a handle, and the next run starts
+            // again from the beginning.
+            using Timer watchdog = new Timer(_ =>
+            {
+                try { Console.WriteLine("SELFX-SAFEDELETE-TIMEOUT"); Console.Out.Flush(); }
+                finally { Environment.Exit(SafeDeleteTimeoutExitCode); }
+            }, null, SafeDeleteTimeLimitSeconds * 1000, Timeout.Infinite);
             try
             {
                 if (mode == "removetree")

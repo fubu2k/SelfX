@@ -151,6 +151,21 @@ workflow checks that tag and `Version.txt` match.
 - Tested with `Test-UI.ps1` (static checks and a stand-in for the elevation check). Not tried on a device: an elevated window with a
   real user action, UAC off, the window of another administrator in the session of a user.
 
+### Installation and uninstallation under the install lock
+
+- A signed-in user can no longer keep `Install.ps1` or `Uninstall.ps1` waiting without end. Both hold the install lock while they run, so a
+  run that waits blocks every later installation, update and uninstallation.
+- The delete helper of `SelfXService.exe` (`/securedata:`, `/cleandata:`, `/removetree:`) ends itself after 5 minutes. Before, an own
+  report in `Reports\<SID>` on which the user held an oplock that is never released kept it waiting for good. **Changed:** when that
+  happens while the data folder is prepared, `Install.ps1` ends with 1618 (Intune tries again later) instead of waiting. A program that
+  lets go of the file in time changes nothing.
+- `Install.ps1 -ConfigOnly` and the update take the delete helper and its list from the private copy `System\App`, `Uninstall.ps1`
+  reads `Tool_Config.xml` from `System\Config` first. Users cannot open these copies, so they cannot hold them.
+- A folder `Reports\<SID>` that its user may only read and keeps open without sharing no longer stops every installation and update. It
+  is kept and named, like a folder that a user may change.
+- Tested with `Test-ExitCodes.ps1` (a stand-in for the helper) and `Test-SafeDelete.ps1` (a folder held without sharing; needs the built
+  helper). Not tried on a device: a real oplock of a user during an installation by Intune.
+
 ## 3.1.3 (2026-12-09)
 
 ### Before you update
