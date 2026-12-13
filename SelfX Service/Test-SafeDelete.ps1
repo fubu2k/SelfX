@@ -208,20 +208,24 @@ public static class SelfXTestHoldFolder
 	$f25User = Join-Path $f25 'Reports\S-1-5-21-1-2-3-1002'
 	[void][IO.Directory]::CreateDirectory($f25User)
 	[IO.File]::WriteAllText((Join-Path $f25 'other.txt'), 'x')
-	# The folders above give only the account of the test any right (the temporary folder of the runner may give others more), so only
-	# the rule on the folder of the user decides.
-	& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $f25 /inheritance:r /grant:r "*$($me):(OI)(CI)F" | Out-Null
-	& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $f25User /inheritance:r /grant:r "*$($me):(OI)(CI)F" '*S-1-5-32-546:(OI)(CI)RX' | Out-Null
+	# The folders above give only the account of the test any right (the temporary folder of the runner gives SYSTEM and the
+	# administrators more), each set explicitly, so only the rule on the folder of the user decides. Trusted: the owner of the files of
+	# this test ($me, the group Administrators when the test runs elevated) and the account of the test (owner of new folders).
+	$f25Sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+	$f25Trusted = "/trusted:$me;$f25Sid"
+	$icacls = Join-Path ([Environment]::SystemDirectory) 'icacls.exe'
+	foreach ($f25Folder in @($f25, (Join-Path $f25 'Reports'))) { & $icacls $f25Folder /inheritance:r /grant:r "*$($me):(OI)(CI)F" "*$($f25Sid):(OI)(CI)F" | Out-Null }
+	& $icacls $f25User /inheritance:r /grant:r "*$($me):(OI)(CI)F" "*$($f25Sid):(OI)(CI)F" '*S-1-5-32-546:(OI)(CI)RX' | Out-Null
 	$held = [SelfXTestHoldFolder]::Hold($f25User)
 	try {
 		Assert-Equal $held.IsInvalid $false 'F25: the test holds the folder of the user without sharing'
-		$r = Invoke-Helper @("/cleandata:$f25", "/trusted:$me")
+		$r = Invoke-Helper @("/cleandata:$f25", $f25Trusted)
 	} finally { $held.Dispose() }
 	Assert-Equal $r.Ok $true "F25: a held folder that its user may only read does not stop the clean-up ($($r.Output))"
 	Assert-Equal ($r.Output -match [regex]::Escape("SELFX-SAFEDELETE-INUSE: $f25User")) $true "F25: the held folder is named ($($r.Output))"
-	& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $f25User /remove:g '*S-1-5-32-546' | Out-Null
+	& $icacls $f25User /remove:g '*S-1-5-32-546' | Out-Null
 	$held = [SelfXTestHoldFolder]::Hold($f25User)
-	try { $r = Invoke-Helper @("/cleandata:$f25", "/trusted:$me") } finally { $held.Dispose() }
+	try { $r = Invoke-Helper @("/cleandata:$f25", $f25Trusted) } finally { $held.Dispose() }
 	Assert-Equal $r.Ok $false "F25: a held folder that only trusted accounts may open stays an error ($($r.Output))"
 
 	# 6b. F1, /securedata: (the data folder of Install.ps1). A folder can get the owner Administrators only with administrator rights, so
