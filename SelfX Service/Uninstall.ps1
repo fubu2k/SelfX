@@ -41,7 +41,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.23
+    Version : 3.1.24
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -119,6 +119,8 @@
                                               oplock while the lock is held); the exit code block names the time limit of the delete helper
     3.1.23   2026-12-13  fubu2k               F34: the data folder comes from Get-SelfXDataRoot (block SELFX-DATAROOT), read before the service key is
                                               removed
+    3.1.24   2026-12-13  fubu2k               F32: without a usable .NET runtime -RemoveLogs neither protects nor empties the data folder and does not
+                                              end with 1 (the folder stays as it is, as documented)
 #>
 
 [CmdletBinding()]
@@ -1381,7 +1383,10 @@ ForEach($Line in $script:SelfXWorkFolderLines) { Write-Output $Line }
 $DataFolderUnprotected = $false
 If($RemoveLogs)
 {
-	If($DataFoldersSafe)
+	# Without a delete helper (no usable .NET runtime) ProgramData\SelfXService stays as it is (CLAUDE.md 3.4): nothing is protected or emptied,
+	# and the line at the end says so. That is no failure of the uninstallation.
+	If($script:SelfXHelperProblem) { Write-Output "Without the delete helper '$DataFolder' is neither protected nor emptied." }
+	ElseIf($DataFoldersSafe)
 	{
 		$DataFolderProtected = $false
 		ForEach($Line in @(Protect-SelfXDataFolder -Exe $SafeDeleteExe -Path $DataFolder)) { If($Line -is [string]) { Write-Output $Line } Else { $DataFolderProtected = $Line } }
