@@ -183,6 +183,20 @@ workflow checks that tag and `Version.txt` match.
 - Tested with `Test-Detection.ps1` (the same block in all readers) and `Test-InstallBinaries.ps1` (publishing in a test key). Not tried
   on a device: an installation while a user holds `%ProgramData%\SelfXService`, the service and the scripts in the fallback folder.
 
+### Device logs: Teams installer logs with a time limit
+
+- The section of the Teams installer logs of the device log report (`Collect-DeviceLogs.ps1`, run as SYSTEM) searches `C:\Windows\Temp`
+  and other folders where users can create or read files. A user who held such a file with an oplock that is never released kept the
+  collection, and with it the single action slot of the service, waiting until the time limit of the action (30 minutes). Now this
+  section runs on its own and is left out after 120 seconds, with one line in the report; the rest of the report is collected as before.
+- Tested with `Test-UserView.ps1` (static checks). Not tried on a device: a real oplock during a collection.
+
+### Known limits
+
+- Two availability limits that every user can cause are documented and not closed yet: a user who holds `pwsh.exe` of PowerShell 7
+  open without read sharing stops every System action, and a user who holds a file of `App` or `Config` open stops the update (1618)
+  and can stop its way back. See [Architecture](docs/Architecture.md#known-limits-files-that-every-user-may-read).
+
 ## 3.1.3 (2026-12-09)
 
 ### Before you update

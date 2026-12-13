@@ -116,6 +116,10 @@
                                        users (their object IDs), unknown forms and the old layout without a user segment are left out, and the
                                        key count names only these keys. For a local or domain account (no Entra SID) the object ID is not known:
                                        only the device keys and keys named by the own SID stay (fail closed).
+    1.3.12   fubu2k                    F36: the report writer stops at its first failure and sets rights only through its own handle (no
+                                       Set-Acl by name). F35: the section of the Teams installer logs, which opens files in C:\Windows\Temp,
+                                       runs in a runspace of its own and is left out after 120 seconds (Invoke-SafeLimited), so a file that a
+                                       user holds with an oplock no longer keeps the collection waiting until the time limit of the action.
 #>
 
 [CmdletBinding()]
@@ -431,7 +435,7 @@ if ($PowerShellRun.Restart) {
 }
 if ($PSVersionTable.PSEdition -eq 'Desktop') { Write-Warning $PowerShellRun.Line }
 
-$ScriptVersion = '1.3.11'
+$ScriptVersion = '1.3.12'
 if ($UserView) {
     try { $null = [Security.Principal.SecurityIdentifier]::new("$CallerSid") } catch { Write-Error 'The user view needs a valid -CallerSid.'; exit 2 }
     # Only the SID of a user account (local/domain S-1-5-21-..., Entra ID S-1-12-1-...), never a group or a well-known SID.
@@ -619,6 +623,47 @@ function Invoke-Safe {
     catch {
         Add-Line "[collector] $Label failed: $($_.Exception.Message)"
         $script:Problems.Add("$Label : $($_.Exception.Message)")
+    }
+}
+# F35: a section that opens files in folders where every user can create or read files (C:\Windows\Temp for the Teams installer logs)
+# runs in a runspace of its own with a time limit. A user can hold such a file with an oplock and never let it go; an open of it then
+# waits without end, and the collector runs as SYSTEM in the single action slot of the service. After the limit the section is left
+# out with one line; the waiting thread is not stopped (that would wait for the same open) and ends with this process. Functions and
+# variables of the section are passed by name; the section sees nothing else of this script.
+function Invoke-SafeLimited {
+    param(
+        [Parameter(Mandatory = $true)][string]$Label,
+        [Parameter(Mandatory = $true)][int]$Seconds,
+        [string[]]$Functions = @(),
+        [hashtable]$Variables = @{},
+        [Parameter(Mandatory = $true)][scriptblock]$Script
+    )
+    $shell = $null
+    $done = $false
+    try {
+        $definitions = foreach ($name in $Functions) { "function $name {`n" + (Get-Item -LiteralPath "Function:\$name" -ErrorAction Stop).ScriptBlock.ToString() + "`n}" }
+        $shell = [PowerShell]::Create()
+        $shell.Runspace = [runspacefactory]::CreateRunspace()
+        $shell.Runspace.Open()
+        foreach ($name in $Variables.Keys) { $shell.Runspace.SessionStateProxy.SetVariable($name, $Variables[$name]) }
+        [void]$shell.AddScript((@($definitions) -join "`n") + "`n" + $Script.ToString())
+        $async = $shell.BeginInvoke()
+        if (-not $async.AsyncWaitHandle.WaitOne($Seconds * 1000)) {
+            Add-Line "[collector] $Label left out: not finished within $Seconds seconds (a file there is kept waiting)."
+            $script:Problems.Add("$Label : not finished within $Seconds seconds")
+            return
+        }
+        $done = $true
+        foreach ($line in @($shell.EndInvoke($async))) { if ($null -ne $line) { Add-Line "$line" } }
+        if ($shell.Streams.Error.Count) { throw $shell.Streams.Error[0].Exception }
+    }
+    catch {
+        Add-Line "[collector] $Label failed: $($_.Exception.Message)"
+        $script:Problems.Add("$Label : $($_.Exception.Message)")
+    }
+    finally {
+        # Only a finished runspace is closed: closing one that still waits would wait as well.
+        if ($done -and $shell) { $shell.Runspace.Dispose(); $shell.Dispose() }
     }
 }
 function Get-RegistryValues {
@@ -1419,7 +1464,8 @@ Invoke-Safe 'Teams packages' {
         Get-AppxProvisionedPackage -Online -ErrorAction Stop | Where-Object { $_.DisplayName -match 'Teams' } | ForEach-Object { "    $($_.PackageName) $($_.Version)" }
     }
 }
-Invoke-Safe 'Teams bootstrapper logs' {
+Invoke-SafeLimited -Label 'Teams bootstrapper logs' -Seconds 120 -Functions @('Test-TrustedLogFile', 'Get-FileText') `
+    -Variables @{ outFile = $outFile; trustedOwners = $trustedOwners; UserView = [bool]$UserView } -Script {
     ''
     '--- Teams installer logs (teamsbootstrapper, MSTeams), newest first'
     $folders = @("$env:SystemRoot\Temp", "$env:SystemRoot\SystemTemp", "$env:ProgramData\Microsoft\Teams", $env:TEMP, "$env:SystemRoot\IMECache") | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -Unique

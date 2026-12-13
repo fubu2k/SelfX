@@ -467,6 +467,23 @@ Schutz vor einem Administrator bietet nur **App Control for Business (WDAC)** im
 Genau dort hilft die Signatur am meisten: Eine Signer-Regel ersetzt die Hashregeln jeder Version.
 Siehe [Installation](Installation.md#app-control-for-business-wdac).
 
+## Bekannte Grenzen: Dateien, die jeder Benutzer lesen darf
+
+Zwei Grenzen der Verfügbarkeit sind bekannt und noch nicht geschlossen. Keine von beiden verschafft einem Benutzer Rechte; jede lässt einen
+angemeldeten Benutzer etwas für alle Benutzer stoppen, solange er ein Handle offen hält.
+
+- **PowerShell 7 festgehalten.** Jeder Benutzer darf `%ProgramFiles%\PowerShell\7\pwsh.exe` lesen. Öffnet ein Benutzer die Datei ohne
+  Lesefreigabe, stoppt das jede System-Aktion, jede App-Wiederholung und jede Statusprüfung des Dienstes, bis das Handle geschlossen ist:
+  Der Dienst kann die Datei für seine Prüfung nicht öffnen und startet nichts (`R42`, Ereignis 4003 einmal pro Stunde; es nennt das Konto
+  nicht). Um das zu schließen, braucht es eine Kopie von PowerShell 7, die nur SYSTEM und Administratoren öffnen können; das Paket bringt
+  keine mit. Den Prozess findest du als Administrator mit einem Handle-Werkzeug; beende ihn.
+- **Dateien in `App` oder `Config` festgehalten.** Jeder Benutzer darf den Installationsordner lesen. Ein Handle auf eine Datei oder einen
+  Ordner unter `App` oder `Config` (auch ein Konsolenfenster, dessen Arbeitsordner dort liegt) stoppt das Umbenennen beim Update und bei
+  `-ConfigOnly`: Der Lauf endet mit 1618, und Intune versucht es erneut. Wird das Handle geöffnet, während der Austausch läuft, kann auch
+  der Rückweg stehen bleiben; der nächste Lauf setzt ihn fort, und der Dienst läuft bis dahin unter Umständen nicht. Um das zu schließen,
+  braucht es einen Austausch, der keine Ordner umbenennt, die Benutzer öffnen dürfen. Die private Kopie `System` (die Dateien, die der
+  Dienst prüft und startet) können Benutzer nicht festhalten.
+
 ## Wer prüft was
 
 | Komponente | Läuft als | Heute | Ziel |

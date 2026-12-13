@@ -190,6 +190,22 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   Testschlüssel). Nicht auf einem Gerät ausprobiert: eine Installation, während ein Benutzer `%ProgramData%\SelfXService` hält, der Dienst
   und die Skripte im Ausweichordner.
 
+### Geräteprotokolle: Teams-Installationsprotokolle mit Zeitlimit
+
+- Der Abschnitt der Teams-Installationsprotokolle im Bericht der Geräteprotokolle (`Collect-DeviceLogs.ps1`, läuft als SYSTEM) durchsucht
+  `C:\Windows\Temp` und andere Ordner, in denen Benutzer Dateien anlegen oder lesen können. Hielt ein Benutzer so eine Datei mit einem
+  Oplock fest, den er nie freigab, wartete die Sammlung und mit ihr der einzige Aktionsplatz des Dienstes bis zum Zeitlimit der Aktion
+  (30 Minuten). Jetzt läuft dieser Abschnitt für sich und wird nach 120 Sekunden mit einer Zeile im Bericht ausgelassen; der Rest des
+  Berichts wird wie bisher gesammelt.
+- Getestet mit `Test-UserView.ps1` (statische Prüfungen). Nicht auf einem Gerät ausprobiert: ein echter Oplock während einer Sammlung.
+
+### Bekannte Grenzen
+
+- Zwei Grenzen der Verfügbarkeit, die jeder Benutzer auslösen kann, sind beschrieben und noch nicht geschlossen: Ein Benutzer, der
+  `pwsh.exe` von PowerShell 7 ohne Lesefreigabe offen hält, stoppt jede System-Aktion, und ein Benutzer, der eine Datei in `App` oder
+  `Config` offen hält, stoppt das Update (1618) und kann dessen Rückweg stoppen. Siehe
+  [Architektur](docs/de/Architecture.md#bekannte-grenzen-dateien-die-jeder-benutzer-lesen-darf).
+
 ## 3.1.3 (09.12.2026)
 
 ### Vor dem Update

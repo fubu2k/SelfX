@@ -443,6 +443,22 @@ Protection against an administrator comes only from **App Control for Business (
 mode. This is where the signature helps most: one signer rule replaces the hash rules of each
 version. See [Installation](Installation.md#app-control-for-business-wdac).
 
+## Known limits: files that every user may read
+
+Two availability limits are known and not closed yet. Neither lets a user gain rights; each lets one signed-in user stop something for
+all users for as long as that user keeps a handle open.
+
+- **PowerShell 7 held open.** Every user may read `%ProgramFiles%\PowerShell\7\pwsh.exe`. A user who opens it without read sharing
+  stops every System action, app retry and health check of the service until the handle is closed: the service cannot open the file
+  for its check and starts nothing (`R42`, event 4003 once an hour; it does not name the account). Closing this needs a copy of
+  PowerShell 7 that only SYSTEM and administrators can open, which the package does not ship. Find the process with a handle tool as an
+  administrator and end it.
+- **Files of `App` or `Config` held open.** Every user may read the install folder. A handle on a file or folder below `App` or `Config`
+  (also a console window whose working folder is there) stops the rename of the update and of `-ConfigOnly`: the run ends with 1618 and
+  Intune tries again. When the handle is opened while the exchange runs, the way back can stop too; the next run continues it, and the
+  service may not run until then. Closing this needs an exchange that does not rename folders that users may open. The private copy
+  `System` (the files the service checks and starts) cannot be held by users.
+
 ## Who checks what
 
 | Component | Runs as | Today | Target |

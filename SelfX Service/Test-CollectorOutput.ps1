@@ -14,12 +14,14 @@
     Name    : Test-CollectorOutput.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 2.8.0
+    Version : 2.8.1
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    2.8.1    2026-12-13  fubu2k               F36: the report writer stops at its first failure (7d, a planted file held open keeps its rules) and
+                                              sets rights only through its handle (7e, static checks)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
