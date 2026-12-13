@@ -31,9 +31,7 @@
     Name    : SupportReport.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user)
-    Version : 3.1.10
-
-
+    Version : 3.1.11
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -69,6 +67,8 @@
                                               7 only (the attributes of the handle); Get-SelfXStreamOwnerSid moved here from SessionReport.ps1.
                                               Send-SelfXReportMail and Send-SelfXSessionReport take Cc (the ticket path of the session report)
     3.1.10   2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.1.11   2026-12-13  fubu2k               F34: the report folder and the user log folders are below Get-SelfXLogDataRoot when SelfXPaths.ps1 is
+                                              loaded
 #>
 
 function ConvertTo-SelfXMailtoLink {
@@ -374,7 +374,7 @@ function Show-SelfXFileInFolder {
 
 function Get-SelfXReportFolder {
     # Report folder of the current user, written by the System action and readable only by this user.
-    param([string]$Root = (Join-Path $env:ProgramData 'SelfXService\Reports'))
+    param([string]$Root = $(if (Get-Command -Name Get-SelfXLogDataRoot -CommandType Function -ErrorAction Ignore) { Join-Path (Get-SelfXLogDataRoot) 'Reports' } else { Join-Path $env:ProgramData 'SelfXService\Reports' }))
     return (Join-Path $Root ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value))
 }
 
@@ -452,7 +452,7 @@ function Get-SelfXUserLogFiles {
     # files that another account owns (for example planted in a folder that account created in advance)
     # are skipped, as in SelfXLog.ps1 (Get-SelfXUserLogFolder).
     param(
-        [string]$UsersRoot = (Join-Path $env:ProgramData 'SelfXService\Logs\Users'),
+        [string]$UsersRoot = $(if (Get-Command -Name Get-SelfXLogDataRoot -CommandType Function -ErrorAction Ignore) { Join-Path (Get-SelfXLogDataRoot) 'Logs\Users' } else { Join-Path $env:ProgramData 'SelfXService\Logs\Users' }),
         [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value),
         [int]$Days = 7,
         [string]$Folder = '',
@@ -581,7 +581,7 @@ function Add-SelfXUserLogsToReport {
     # logs added. The copy is in the profile of the user, so nothing here crosses a privilege boundary.
     param(
         [Parameter(Mandatory = $true)][string]$Report,
-        [string]$UsersRoot = (Join-Path $env:ProgramData 'SelfXService\Logs\Users'),
+        [string]$UsersRoot = $(if (Get-Command -Name Get-SelfXLogDataRoot -CommandType Function -ErrorAction Ignore) { Join-Path (Get-SelfXLogDataRoot) 'Logs\Users' } else { Join-Path $env:ProgramData 'SelfXService\Logs\Users' }),
         [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value),
         [int]$Days = 7,
         [string]$LocalRoot = (Join-Path $env:LOCALAPPDATA 'SelfX\Logs'),
@@ -713,7 +713,7 @@ function Send-SelfXSupportReport {
         [string]$ReportFolder = (Get-SelfXReportFolder),
         [string]$Destination = (Join-Path $env:LOCALAPPDATA 'SelfX\Reports'),
         $Days = 7,
-        [string]$UsersRoot = (Join-Path $env:ProgramData 'SelfXService\Logs\Users'),
+        [string]$UsersRoot = $(if (Get-Command -Name Get-SelfXLogDataRoot -CommandType Function -ErrorAction Ignore) { Join-Path (Get-SelfXLogDataRoot) 'Logs\Users' } else { Join-Path $env:ProgramData 'SelfXService\Logs\Users' }),
         [string]$Mode = ''
     )
     $report = Get-SelfXLatestReport -Folder $ReportFolder

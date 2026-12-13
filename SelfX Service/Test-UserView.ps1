@@ -18,7 +18,7 @@
     Name    : Test-UserView.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 2.8.26
+    Version : 2.8.27
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -31,6 +31,8 @@
     2.8.26   2026-12-06  fubu2k               Collect-DeviceLogs.ps1 1.3.11 (F13): ConvertTo-EntraObjectId, Test-OwnWin32AppsKey and the
                                               Win32Apps section with made-up keys: keys of other users named by their object ID (GUID),
                                               unknown forms and the old layout are left out, the key count names only own and device keys.
+    2.8.27   2026-12-13  fubu2k               Collect-DeviceLogs.ps1 1.3.12 (F35, F36): the section of the Teams installer logs runs through Invoke-
+                                              SafeLimited with 120 seconds; version check 1.3.12
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -257,8 +259,9 @@ Test-Pattern 'Write-Host "  \$\(Hide-OtherUsers \$finding\)"' 'console output of
 Test-Pattern 'function Add-Line \{ param\(\[string\]\$Text\) \$writer\.WriteLine\(\(Hide-OtherUsers \$Text\)\) \}' 'every report line passes through Hide-OtherUsers'
 Test-Pattern 'function Add-FileTail \{\s*param[^\r\n]*\s*Add-Line ''''\s*#[^\r\n]*\s*if \(\$UserView\) \{[^}]*return \}' 'file tails (IME, CBS, DISM, setup, Windows Update) are omitted'
 Test-Pattern 'function Add-FilteredLines \{\s*param[^\r\n]*\s*if \(\$UserView\) \{[^}]*return \}' 'filtered log lines are omitted'
-Test-Pattern "\`$ScriptVersion = '1\.3\.11'" 'script version 1.3.11'
-Test-Pattern "(?s)Invoke-Safe 'Teams bootstrapper logs'.*?Test-TrustedLogFile -File \`$candidate -Root \`$folder -TrustedOwnerSids \`$trustedOwners" 'Teams installer logs: only trusted files (owner, links) are listed and read'
+Test-Pattern "\`$ScriptVersion = '1\.3\.12'" 'script version 1.3.12'
+Test-Pattern "(?s)Invoke-SafeLimited -Label 'Teams bootstrapper logs' -Seconds 120.*?Test-TrustedLogFile -File \`$candidate -Root \`$folder -TrustedOwnerSids \`$trustedOwners" 'Teams installer logs: only trusted files (owner, links) are listed and read'
+Test-Pattern "(?s)function Invoke-SafeLimited \{.*?WaitOne\(\`$Seconds \* 1000\).*?left out: not finished within" 'F35: a limited section waits at most its time limit and is then left out with one line'
 
 if ($script:errors.Count) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }

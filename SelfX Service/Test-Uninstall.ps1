@@ -17,7 +17,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.16
+    Version : 3.1.18
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -56,6 +56,13 @@
     3.1.15   2026-12-09  fubu2k               Without a usable .NET runtime the delete helper is not started and the data folder stays
     3.1.16   2026-12-09  fubu2k               Lock of Install.ps1 in Uninstall.ps1 (same block, before every change, 1618); work folders without the helper:
                                               checked tree, junction, rights of users, read-only file, file in use (1618), no Remove-Item
+    3.1.17   2026-12-13  fubu2k               F32: -RemoveLogs protects ProgramData\SelfXService first and empties it afterwards, never deletes it itself;
+                                              Protect-SelfXDataFolder and Clear-SelfXDataFolder with a stand-in for the helper (the account of this run
+                                              is trusted, so the open transcript is kept; protected with an entry left; not protected; /cleandata:
+                                              without /trusted:); the transcript ends after the protection and before the emptying, goes on when the
+                                              folder is not protected, and such a folder gives exit code 1
+    3.1.18   2026-12-13  fubu2k               F34: the service key keeps only DataFolder while a fallback data folder exists (static); Test-
+                                              SelfXFallbackDataFolder with an existing, a missing and a fixed folder and another form of the name
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -119,6 +126,26 @@ Assert-Equal ([regex]::IsMatch($uninstallSource, "(?m)^[^#\r\n]*DiagnosticsBase 
 Assert-Equal $uninstallSource.Contains("`$ServiceKeyBase.DeleteSubKeyTree('SOFTWARE\SelfX\Service', `$false)") $true 'F9: HKLM\SOFTWARE\SelfX\Service (key of the published pipe name) is removed'
 Assert-Equal ([regex]::IsMatch($uninstallSource, "(?m)^[^#\r\n]*ServiceKeyBase = \[Microsoft\.Win32\.RegistryKey\]::OpenBaseKey\(\[Microsoft\.Win32\.RegistryHive\]::LocalMachine, \[Microsoft\.Win32\.RegistryView\]::Registry64\)")) $true 'F9: Service: 64-bit view of HKLM'
 Assert-Equal ([regex]::IsMatch($uninstallSource, "(?m)^[^#\r\n]*(DeleteSubKey(Tree)?|Remove-Item)[^\r\n]*SelfX\\Support")) $false 'HKLM\SOFTWARE\SelfX\Support is not removed'
+# F34: while a fallback data folder exists, the service key stays with the value DataFolder only (a new installation uses that folder again);
+# otherwise it is removed as before.
+$keepStep = [regex]::Match($uninstallSource, '(?s)If\(\$KeepDataFolderName\)\s*\{.*?\}\s*Else \{ \$ServiceKeyBase\.DeleteSubKeyTree').Value
+Assert-Equal ($keepStep.Contains("If(`$Name -cne 'DataFolder') { `$ServiceKey.DeleteValue(`$Name, `$false) }")) $true 'F34: only the values other than DataFolder are removed while a fallback data folder exists'
+Assert-Equal ($uninstallSource.Contains('$KeepDataFolderName = Test-SelfXFallbackDataFolder -DataFolder $DataFolder')) $true 'F34: the decision comes from the data folder of Get-SelfXDataRoot'
+$fallbackDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Test-SelfXFallbackDataFolder' }, $true)
+Assert-Equal ($null -ne $fallbackDefinition) $true 'F34: Uninstall.ps1 defines Test-SelfXFallbackDataFolder'
+if ($fallbackDefinition) {
+	. ([scriptblock]::Create($fallbackDefinition.Extent.Text))
+	$f34Root = Join-Path ([IO.Path]::GetTempPath()) ('SelfXFallbackTests-' + [guid]::NewGuid().ToString('N'))
+	try {
+		$f34Fallback = Join-Path $f34Root ('SelfXService.' + ('0f' * 16))
+		[void][IO.Directory]::CreateDirectory($f34Fallback)
+		[void][IO.Directory]::CreateDirectory((Join-Path $f34Root 'SelfXService'))
+		Assert-Equal (Test-SelfXFallbackDataFolder -DataFolder $f34Fallback) $true 'F34: an existing fallback data folder keeps the name'
+		Assert-Equal (Test-SelfXFallbackDataFolder -DataFolder (Join-Path $f34Root 'SelfXService')) $false 'F34: the fixed data folder does not'
+		Assert-Equal (Test-SelfXFallbackDataFolder -DataFolder (Join-Path $f34Root ('SelfXService.' + ('1e' * 16)))) $false 'F34: a fallback that is gone does not'
+		Assert-Equal (Test-SelfXFallbackDataFolder -DataFolder (Join-Path $f34Root ('SelfXService.' + ('0F' * 16)))) $false 'F34: another form of the name does not'
+	} finally { [IO.Directory]::Delete($f34Root, $true) }
+}
 
 # Both layouts (3.1.0): App\ and Config\ and, for an installation of an older version, everything directly in the install folder.
 $uninstallText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Uninstall.ps1'))
@@ -243,61 +270,131 @@ try {
 	[IO.File]::WriteAllText((Join-Path $outside 'secret.log'), 'must survive')
 	[IO.File]::WriteAllText((Join-Path $outside 'Sub\deep.txt'), 'must survive too')
 
-	# -RemoveLogs: the rest of ProgramData\SelfXService is deleted only by the handle-based delete helper (/removetree:, never by path) and before the
-	# install folder with the helper is removed. The step of Uninstall.ps1 runs here with a data folder in the temporary folder.
+	# -RemoveLogs: the rest of ProgramData\SelfXService is deleted only by the handle-based delete helper (never by path) and before the
+	# install folder with the helper is removed. F32: the folder itself is never deleted (a user could take the free name before it is created
+	# again): /securedata: protects it first (Protect-SelfXDataFolder), then /cleandata: without /trusted: empties it (Clear-SelfXDataFolder).
+	# The step of Uninstall.ps1 runs here with a data folder in the temporary folder.
 	Assert-Equal ([regex]::IsMatch($uninstallText, '(?m)^[^#\r\n]*(Remove-Item|\[IO\.(Directory|File)\]::Delete)[^\r\n]*\$DataFolder')) $false '-RemoveLogs: nothing below ProgramData\SelfXService is deleted by path'
-	Assert-Equal ($uninstallText.IndexOf('Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder') -gt 0) $true '-RemoveLogs: ProgramData\SelfXService is deleted by the delete helper'
-	Assert-Equal ($uninstallText.IndexOf('Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder') -lt $uninstallText.IndexOf($removeStep)) $true '-RemoveLogs: ProgramData\SelfXService is deleted before the install folder (with the helper) is removed'
-	$removeLogsStep = $ast.Find({ param($node) $node -is [Management.Automation.Language.IfStatementAst] -and $node.Clauses[0].Item1.Extent.Text -eq '$RemoveLogs' -and $node.Extent.Text.Contains('Remove-SelfXTreeSafe') }, $true)
+	Assert-Equal ([regex]::IsMatch($uninstallText, '(?m)^[^#\r\n]*Remove-SelfXTreeSafe -Exe \$SafeDeleteExe -Path \$DataFolder\b')) $false 'F32: -RemoveLogs never deletes ProgramData\SelfXService itself'
+	$protectAt = $uninstallText.IndexOf('Protect-SelfXDataFolder -Exe $SafeDeleteExe -Path $DataFolder')
+	$clearAt = $uninstallText.IndexOf('Clear-SelfXDataFolder -Exe $SafeDeleteExe -Path $DataFolder')
+	Assert-Equal ($protectAt -gt 0 -and $protectAt -lt $clearAt) $true 'F32: ProgramData\SelfXService is protected before it is emptied'
+	Assert-Equal ($clearAt -lt $uninstallText.IndexOf($removeStep)) $true '-RemoveLogs: ProgramData\SelfXService is emptied before the install folder (with the helper) is removed'
+	$removeLogsStep = $ast.Find({ param($node) $node -is [Management.Automation.Language.IfStatementAst] -and $node.Clauses[0].Item1.Extent.Text -eq '$RemoveLogs' -and $node.Extent.Text.Contains('Protect-SelfXDataFolder') }, $true)
+	$exitStep = $ast.Find({ param($node) $node -is [Management.Automation.Language.IfStatementAst] -and $node.Clauses[0].Item1.Extent.Text -eq '$DataFolderUnprotected' }, $true)
 	$safeDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Remove-SelfXTreeSafe' }, $true)
 	$protectDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Protect-SelfXDataFolder' }, $true)
+	$clearDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Clear-SelfXDataFolder' }, $true)
 	Assert-Equal ($null -ne $protectDefinition) $true 'F19: Uninstall.ps1 defines Protect-SelfXDataFolder'
-	Assert-Equal ($uninstallText.IndexOf('"/securedata:$Path" ''/trusted:S-1-5-18;S-1-5-32-544''') -gt 0) $true 'F19: the data folder is protected by the helper with SYSTEM and the administrators only'
-	Assert-Equal ($uninstallText.IndexOf('Protect-SelfXDataFolder -Exe $SafeDeleteExe -Path $DataFolder') -gt $uninstallText.IndexOf('Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder')) $true 'F19: the data folder is protected after it was deleted'
+	Assert-Equal ($null -ne $clearDefinition) $true 'F32: Uninstall.ps1 defines Clear-SelfXDataFolder'
 	Assert-Equal ($null -ne $removeLogsStep) $true 'Uninstall.ps1 has the -RemoveLogs step for ProgramData\SelfXService'
+	Assert-Equal ($null -ne $exitStep) $true 'F32: Uninstall.ps1 counts a data folder that could not be protected in its exit code'
 	Assert-Equal ($null -ne $safeDefinition) $true 'Uninstall.ps1 defines Remove-SelfXTreeSafe'
-	if ($removeLogsStep -and $safeDefinition -and $protectDefinition) {
+	if ($removeLogsStep -and $exitStep -and $protectDefinition -and $clearDefinition) {
 		$data = Join-Path $temp 'ProgramData\SelfXService'
 		[void][IO.Directory]::CreateDirectory((Join-Path $data 'Logs'))
 		[IO.File]::WriteAllText((Join-Path $data 'Logs\SelfXService.log'), 'machine log')
 		$DataFolder = $data
-		$script:transcriptStops = 0
-		function Stop-Transcript { $script:transcriptStops++ }
-		# The helper is missing (for example the install folder is gone already): nothing is deleted, the reason is written.
-		. ([scriptblock]::Create($safeDefinition.Extent.Text))
 		. ([scriptblock]::Create($protectDefinition.Extent.Text))
-		$RemoveLogs = $true; $DataFoldersSafe = $true; $Transcript = $true; $SafeDeleteExe = Join-Path $temp 'NoInstall\App\SelfXService.exe'
+		. ([scriptblock]::Create($clearDefinition.Extent.Text))
+		# F32: both functions with a stand-in for the helper (a script in the temporary folder that writes down its arguments and answers like
+		# SafeTree.Run). The account of this run is trusted below the folder besides SYSTEM and the administrators: the open transcript
+		# Logs\Uninstall.log can belong to an administrator who uninstalls by hand, and /securedata: then keeps it instead of judging it for
+		# removal (a held entry of a trusted owner is kept without an error: Test-SafeDelete.ps1, F17).
+		function Invoke-SelfXWithoutRuntimeVariables { param([scriptblock]$Action) & $Action }
+		$fakeHelper = Join-Path $temp 'FakeHelper.ps1'
+		[IO.File]::WriteAllText($fakeHelper, '$global:SelfXFakeHelperCalls.Add($args -join ''|''); $global:SelfXFakeHelperOutput; exit $global:SelfXFakeHelperExit')
+		$global:SelfXFakeHelperCalls = New-Object System.Collections.Generic.List[string]
+		function Invoke-FakeHelper([scriptblock]$Call, [string[]]$Output, [int]$Code) {
+			$global:SelfXFakeHelperCalls.Clear(); $global:SelfXFakeHelperOutput = $Output; $global:SelfXFakeHelperExit = $Code
+			$all = @(& $Call)
+			$lines = @($all | Where-Object { $_ -is [string] })
+			[pscustomobject]@{ Lines = $lines; First = "$($lines | Select-Object -First 1)"; Result = (@($all | Where-Object { $_ -is [bool] }) -join ','); Calls = ($global:SelfXFakeHelperCalls -join ';') }
+		}
+		$runSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+		$runTrusted = @('S-1-5-18', 'S-1-5-32-544'); if ($runTrusted -notcontains $runSid) { $runTrusted += $runSid }
+		$r = Invoke-FakeHelper { Protect-SelfXDataFolder -Exe $fakeHelper -Path $data } @('SELFX-SAFEDELETE-OK') 0
+		Assert-Equal "$($r.Result)|$($r.Lines.Count)" 'True|0' 'F32: a protected data folder gives $true without a line'
+		Assert-Equal $r.Calls "/securedata:$data|/trusted:$($runTrusted -join ';')" 'F32: /securedata: trusts SYSTEM, the administrators and the account of this run, nothing else'
+		Assert-Equal (@((($r.Calls -split '/trusted:')[1]) -split ';') -contains $runSid) $true 'F32: the account of this run (owner of the open transcript) is trusted below the data folder'
+		# Owner and rules are set, but an entry could not be removed (SafeTree.Run writes SELFX-SAFEDELETE-FAILED only after that): protected.
+		$r = Invoke-FakeHelper { Protect-SelfXDataFolder -Exe $fakeHelper -Path $data } @("SELFX-SAFEDELETE-ERROR: $data\Logs\Install.log (Windows error 32)", 'SELFX-SAFEDELETE-FAILED: 1') 1
+		$prefixOk = $r.First.StartsWith('Protected, but not every link or entry of another owner in it could be removed yet: ' + $data + ' (')
+		Assert-Equal "$($r.Result)|$($r.Lines.Count)|$prefixOk" 'True|1|True' 'F32: protected with an entry that could not be removed: $true, and the line says that it is protected'
+		# Not protected (SafeTree.SecureData gave up and SELFX-SAFEDELETE-ERROR ends the output), no marker, another exit code: $false and the reason.
+		foreach ($case in @(
+			@(@("SELFX-SAFEDELETE-ERROR: $data is owned by an account that is not trusted and is in use: it cannot be replaced"), 1),
+			@(@('SELFX-SAFEDELETE-ERROR: UnauthorizedAccessException'), 1),
+			@(@('nothing'), 0),
+			@(@('SELFX-SAFEDELETE-FAILED: 1'), 2))) {
+			$r = Invoke-FakeHelper { Protect-SelfXDataFolder -Exe $fakeHelper -Path $data } $case[0] $case[1]
+			$prefixOk = $r.First.StartsWith('Not protected: ' + $data + ' (')
+			Assert-Equal "$($r.Result)|$($r.Lines.Count)|$prefixOk" 'False|1|True' "F32: not protected ($($case[0][0]), exit code $($case[1])): `$false and the reason"
+		}
+		# Clear-SelfXDataFolder: /cleandata: without /trusted: (no owner is kept; the folder itself stays). What stays is named.
+		$r = Invoke-FakeHelper { Clear-SelfXDataFolder -Exe $fakeHelper -Path $data } @('SELFX-SAFEDELETE-OK') 0
+		Assert-Equal "$($r.Calls)|$($r.Lines.Count)" "/cleandata:$data|0" 'F32: the data folder is emptied with /cleandata: and without /trusted:, without a line'
+		foreach ($case in @(
+			@(@("SELFX-SAFEDELETE-INUSE: $data\Logs\SelfXService.log (in use in a folder that a user can change; kept)", 'SELFX-SAFEDELETE-OK'), 0),
+			@(@("SELFX-SAFEDELETE-ERROR: $data\Logs\SelfXService.log (Windows error 5)", 'SELFX-SAFEDELETE-FAILED: 1'), 1))) {
+			$r = Invoke-FakeHelper { Clear-SelfXDataFolder -Exe $fakeHelper -Path $data } $case[0] $case[1]
+			$prefixOk = $r.First.StartsWith('Not deleted completely: ' + $data + ' (')
+			Assert-Equal "$($r.Lines.Count)|$prefixOk" '1|True' "F32: an entry that stays in the protected folder is named ($($case[0][0]))"
+		}
+		Remove-Item -Path Function:\Invoke-SelfXWithoutRuntimeVariables, Function:\Invoke-FakeHelper
+		Remove-Variable -Name SelfXFakeHelperCalls, SelfXFakeHelperOutput, SelfXFakeHelperExit -Scope Global
+
+		$script:stepCalls = New-Object System.Collections.Generic.List[string]
+		function Stop-Transcript { $script:stepCalls.Add('stop transcript') }
+		# The helper is missing (for example the install folder is gone already): nothing is deleted, the reason is written, the run fails.
+		$RemoveLogs = $true; $DataFoldersSafe = $true; $Transcript = $true; $DataFolderUnprotected = $false; $SafeDeleteExe = Join-Path $temp 'NoInstall\App\SelfXService.exe'
 		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $data 'Logs\SelfXService.log')) $true '-RemoveLogs without the delete helper: nothing is deleted'
-		Assert-Equal ($lines -join ' | ') "Not deleted (delete helper missing): $data | Not protected (helper missing): $data" '-RemoveLogs without the delete helper: the reasons are written'
-		Assert-Equal $script:transcriptStops 1 '-RemoveLogs: the transcript ends before ProgramData\SelfXService is deleted'
-		Assert-Equal $Transcript $false '-RemoveLogs: the transcript is not ended a second time at the end'
+		Assert-Equal ($lines -join ' | ') "Not protected (helper missing): $data" '-RemoveLogs without the delete helper: the reason is written'
+		Assert-Equal "$($script:stepCalls.Count)|$Transcript|$DataFolderUnprotected" '0|True|True' 'F32: not protected: the transcript goes on (it records the reason) and the run fails'
 		# No usable .NET runtime: a helper that is there is not started, nothing is deleted.
-		$script:SelfXHelperProblem = 'no runtime'; $Transcript = $false; $SafeDeleteExe = Join-Path ([Environment]::SystemDirectory) 'cmd.exe'
+		$script:SelfXHelperProblem = 'no runtime'; $DataFolderUnprotected = $false; $SafeDeleteExe = Join-Path ([Environment]::SystemDirectory) 'cmd.exe'
 		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
 		$script:SelfXHelperProblem = ''
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $data 'Logs\SelfXService.log')) $true '-RemoveLogs without a usable .NET runtime: nothing is deleted'
-		Assert-Equal (@($lines | Where-Object { "$_" -match '^Not (deleted \(the delete helper|protected again \(the helper) cannot run\)' }).Count) 2 '-RemoveLogs without a usable .NET runtime: the helper is not started, the reasons are written'
-		# The helper is replaced: it gets the helper path and ProgramData\SelfXService, once.
-		$script:helperCalls = New-Object System.Collections.Generic.List[string]
-		function Remove-SelfXTreeSafe { param([string]$Exe, [string]$Path) $script:helperCalls.Add("$Exe|$Path"); return $true }
-		function Protect-SelfXDataFolder { param([string]$Exe, [string]$Path) $script:helperCalls.Add("protect:$Exe|$Path"); return $true }
-		$SafeDeleteExe = 'C:\Program Files\SelfXService\App\SelfXService.exe'; $Transcript = $false
+		Assert-Equal ($lines -join ' | ') "Not protected again (the helper cannot run): $data" '-RemoveLogs without a usable .NET runtime: the helper is not started, the reason is written'
+		Assert-Equal $DataFolderUnprotected $false '-RemoveLogs without a usable .NET runtime: no failure of the uninstallation (the folder stays as it is)'
+		# The helper is replaced. F32: the folder is protected while the transcript still runs (it records the result; its file belongs to a
+		# trusted account), then the transcript ends and the folder is emptied. The folder itself never goes to /removetree:.
+		function Remove-SelfXTreeSafe { param([string]$Exe, [string]$Path) $script:stepCalls.Add("removetree:$Exe|$Path"); return $true }
+		function Protect-SelfXDataFolder { param([string]$Exe, [string]$Path) $script:stepCalls.Add("protect:$Exe|$Path"); return $script:protectResult }
+		function Clear-SelfXDataFolder { param([string]$Exe, [string]$Path) $script:stepCalls.Add("clear:$Exe|$Path") }
+		$stepExe = 'C:\Program Files\SelfXService\App\SelfXService.exe'
+		$script:protectResult = $true; $SafeDeleteExe = $stepExe; $Transcript = $true; $DataFolderUnprotected = $false; $script:stepCalls.Clear()
 		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
-		Assert-Equal ($script:helperCalls -join ';') "C:\Program Files\SelfXService\App\SelfXService.exe|$data;protect:C:\Program Files\SelfXService\App\SelfXService.exe|$data" '-RemoveLogs: the delete helper gets ProgramData\SelfXService, then F19 protects it'
-		Assert-Equal $lines.Count 0 '-RemoveLogs: no message when the helper deleted the folder'
-		Assert-Equal $script:transcriptStops 1 '-RemoveLogs: no transcript is ended when none runs'
+		Assert-Equal ($script:stepCalls -join ';') "protect:$stepExe|$data;stop transcript;clear:$stepExe|$data" 'F32: protected first (the transcript still runs), then the transcript ends, then the folder is emptied; it is never deleted itself'
+		Assert-Equal "$($lines.Count)|$Transcript|$DataFolderUnprotected" '0|False|False' 'F32: protected and emptied: no message, the transcript is not ended a second time at the end, the run does not fail'
+		$script:stepCalls.Clear(); $Transcript = $false
+		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
+		Assert-Equal ($script:stepCalls -join ';') "protect:$stepExe|$data;clear:$stepExe|$data" '-RemoveLogs: no transcript is ended when none runs'
+		# Not protected: the folder is not emptied, the transcript goes on, the run fails.
+		$script:protectResult = $false; $Transcript = $true; $script:stepCalls.Clear()
+		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
+		Assert-Equal "$($script:stepCalls -join ';')|$Transcript|$DataFolderUnprotected" "protect:$stepExe|$data|True|True" 'F32: a data folder that could not be protected is not emptied, the transcript records it and the run fails'
 		# The user data could not be removed safely: ProgramData\SelfXService is not handed to the helper.
-		$script:helperCalls.Clear(); $DataFoldersSafe = $false; $Transcript = $true
+		$script:stepCalls.Clear(); $DataFoldersSafe = $false; $Transcript = $true; $DataFolderUnprotected = $false
 		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
-		Assert-Equal $script:helperCalls.Count 0 '-RemoveLogs: ProgramData\SelfXService is not deleted when the user data could not be removed'
+		Assert-Equal $script:stepCalls.Count 0 '-RemoveLogs: ProgramData\SelfXService is not deleted when the user data could not be removed'
 		Assert-Equal ($lines -join ' | ') 'ProgramData\SelfXService was not deleted because the user data could not be removed safely.' '-RemoveLogs: the reason is written'
-		Assert-Equal $Transcript $true '-RemoveLogs: the transcript goes on when nothing is deleted'
+		Assert-Equal "$Transcript|$DataFolderUnprotected" 'True|False' '-RemoveLogs: the transcript goes on when nothing is deleted, and the exit code stays as before'
 		# Without -RemoveLogs nothing happens.
-		$script:helperCalls.Clear(); $RemoveLogs = $false; $DataFoldersSafe = $true
+		$script:stepCalls.Clear(); $RemoveLogs = $false; $DataFoldersSafe = $true
 		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
-		Assert-Equal "$($script:helperCalls.Count)|$($lines.Count)" '0|0' 'Without -RemoveLogs ProgramData\SelfXService is not touched'
-		Remove-Item -Path Function:\Stop-Transcript, Function:\Remove-SelfXTreeSafe, Function:\Protect-SelfXDataFolder
+		Assert-Equal "$($script:stepCalls.Count)|$($lines.Count)" '0|0' 'Without -RemoveLogs ProgramData\SelfXService is not touched'
+		# F32: the exit code. A data folder that could not be protected gives 1 and a line, also when everything else was removed; otherwise
+		# the exit code stays as it was.
+		$script:SelfXExitFailed = 1
+		foreach ($case in @(@($true, 0, 1, 1), @($true, 1618, 1, 1), @($false, 0, 0, 0), @($false, 1618, 1618, 0))) {
+			$DataFolderUnprotected = $case[0]; $ExitCode = $case[1]
+			$lines = @(. ([scriptblock]::Create($exitStep.Extent.Text)))
+			Assert-Equal "$ExitCode|$($lines.Count)" "$($case[2])|$($case[3])" "F32: exit code with an unprotected data folder = $($case[0]) after $($case[1])"
+		}
+		Remove-Item -Path Function:\Stop-Transcript, Function:\Remove-SelfXTreeSafe, Function:\Protect-SelfXDataFolder, Function:\Clear-SelfXDataFolder
 	}
 
 	# R3-R9: the work folders next to the install folder, run in the temporary folder: a folder, a file and a junction to a folder outside are

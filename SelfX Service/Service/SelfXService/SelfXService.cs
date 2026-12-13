@@ -118,8 +118,7 @@ Notes:
     Name    : SelfXService.cs
     Package : SelfX Service
     Context : System (LOCAL SYSTEM service; current user in /console mode)
-    Version : 3.1.9
-
+    Version : 3.1.12
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -440,6 +439,20 @@ Notes:
     3.1.9    2026-12-09  fubu2k               T7: every log line and every read of the status cache checks the data folder again just before (DataFolderStillSafe):
                                               a right given since the last check stops the write or read at once (event 4004) instead of up to a minute later;
                                               only the change to unsafe is taken there. No change of the pipe or of a request
+    3.1.10   2026-12-13  fubu2k               F27: the daily report housekeeping runs on a thread of its own (StartReportHousekeeping), no longer on the
+                                              background loop, and cleans every folder Reports\<SID> on a further thread with a time limit of 60 s
+                                              (ReportFolderTimeLimitSeconds). A folder whose clean-up still waits (an oplock of its user that is never
+                                              acknowledged) is left, the other folders are cleaned, and later runs leave only that folder while the
+                                              earlier thread still waits; one log line per run names the number of such folders. Folders and reports
+                                              are opened through handles without following a link (SafeTree.ListReportFolders, CleanReportFolder,
+                                              FILE_COMPLETE_IF_OPLOCKED): a folder or report in use is left instead of ending the run; a read-only report
+                                              stays as before. No change of the pipe or of a request
+    3.1.11   2026-12-13  fubu2k               F24: SafeTree.Run (/removetree:, /cleandata:, /securedata:) ends itself after SafeDeleteTimeLimitSeconds
+                                              with exit 4 and the line SELFX-SAFEDELETE-TIMEOUT (an entry held with an oplock no longer keeps the
+                                              install lock for good)
+    3.1.12   2026-12-13  fubu2k               F34: ResolveDataFolder (SelfXService.Pipe.cs): the data folder is ProgramData\SelfXService or the
+                                              fallback named in the value DataFolder of the protected service key; Program.cs takes the log folder
+                                              from it
 */
 
 using System;
@@ -671,6 +684,9 @@ namespace SelfX
         const int DefaultLogRetentionDays = 90;
         // Device log reports (Reports\<SID>) are kept for 7 days at most; the collect action applies the same limit.
         const int ReportRetentionDays = 7;
+        // F27: the report housekeeping waits at most this long for the clean-up of one folder Reports\<SID>. A user can make a delete in
+        // the own folder wait for good (an oplock that is never acknowledged): that folder is then left for a later day.
+        const int ReportFolderTimeLimitSeconds = 60;
         // Pipe hardening: every local user can open the pipe, so a connection that sends nothing (or never reads the
         // answer) must not hold a thread forever, and one user must not use up all connections or the run slot.
         const int RequestReadTimeoutMs = 5000;

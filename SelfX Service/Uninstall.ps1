@@ -30,17 +30,18 @@
     does not count as failure. A service that is only marked for deletion (still opened by
     another program such as the Services console) does not count as failure either.
     Writes ProgramData\SelfXService\Logs\Uninstall.log when the Logs folder exists (with -RemoveLogs it ends before that folder is deleted).
-    With -RemoveLogs an empty ProgramData\SelfXService stays that only SYSTEM and the administrators can open (F19).
+    With -RemoveLogs an empty ProgramData\SelfXService stays that only SYSTEM and the administrators can open (F19). The folder itself is
+    never deleted (F32): it is protected first and emptied afterwards, so its name is never free; when it cannot be protected, it is
+    not emptied and the run ends with 1.
     Service availability is interrupted; Windows is not restarted. Exits 1 for missing
-    administrator rights or remaining files/service, and 0 otherwise. Several deletion
+    administrator rights, remaining files/service or (-RemoveLogs) a data folder that could not be protected, and 0 otherwise. Several deletion
     errors are suppressed, so exit 0 does not verify every shortcut or registry removal.
 
 .NOTES
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.20
-
+    Version : 3.1.25
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -109,6 +110,20 @@
                                               held = 1618); without the helper a work folder is removed only after a check of every entry and one entry at a
                                               time without recursion (Remove-SelfXProtectedTree; refused: a line, not deletable: 1618); a folder above the
                                               runtime may not be deleted by others
+    3.1.21   2026-12-13  fubu2k               F32: -RemoveLogs no longer deletes ProgramData\SelfXService and creates it again in a second step (a user
+                                              could take the free name in between): /securedata: protects the folder that is there (this account trusted
+                                              below it, so the open transcript is never judged for removal), then /cleandata: without /trusted: empties
+                                              it through one handle (Clear-SelfXDataFolder). A folder that could not be protected is named and not
+                                              emptied, and the run ends with 1; an entry that stays in use in the protected folder is only named
+    3.1.22   2026-12-13  fubu2k               F24: Tool_Config.xml is read from the private copy System\Config first (a user cannot hold it with an
+                                              oplock while the lock is held); the exit code block names the time limit of the delete helper
+    3.1.23   2026-12-13  fubu2k               F34: the data folder comes from Get-SelfXDataRoot (block SELFX-DATAROOT), read before the service key is
+                                              removed
+    3.1.24   2026-12-13  fubu2k               F32: without a usable .NET runtime -RemoveLogs neither protects nor empties the data folder and does not
+                                              end with 1 (the folder stays as it is, as documented)
+    3.1.25   2026-12-13  fubu2k               F34: while a fallback data folder still exists, HKLM\SOFTWARE\SelfX\Service stays with the value
+                                              DataFolder only (Test-SelfXFallbackDataFolder), so a new installation uses that folder again instead of
+                                              leaving it behind
 #>
 
 [CmdletBinding()]
@@ -119,7 +134,57 @@ param(
 
 $ServiceName = 'SelfXService'
 $UninstallKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\SelfX'
-$DataFolder = Join-Path $env:ProgramData 'SelfXService'
+# F34: the fixed ProgramData\SelfXService or the fallback that Install.ps1 published (read before the service key is removed).
+# SELFX-DATAROOT-BEGIN (F34: the same text in Install.ps1, Uninstall.ps1, Detection.ps1, Sources\SelfXPaths.ps1, Collect-DeviceLogs.ps1 and
+# tools\Intune\Detect-SelfXHealth.ps1; a test compares them)
+# The data folder is ProgramData\SelfXService, or the fallback ProgramData\SelfXService.<32 lower-case hexadecimal characters> that
+# Install.ps1 uses and publishes in HKLM\SOFTWARE\SelfX\Service (value DataFolder) when the fixed folder belongs to another account and
+# cannot be replaced (a standard user created it before the installation and holds it open). The value is read only while the key is
+# owned by SYSTEM or Administrators and no other identity may change it, and used only in that exact form; anything else, also a key or
+# value that cannot be read, means the fixed name. The root is the folder CommonApplicationData of Windows, never a variable of the caller.
+function Get-SelfXDataRoot {
+	$SelfXDataBase = [Environment]::GetFolderPath('CommonApplicationData')
+	$SelfXDataName = 'SelfXService'
+	$SelfXDataHive = $null
+	$SelfXDataKey = $null
+	try {
+		$SelfXDataHive = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
+		$SelfXDataKey = $SelfXDataHive.OpenSubKey('SOFTWARE\SelfX\Service', $false)
+		if ($null -ne $SelfXDataKey) {
+			$SelfXDataAcl = $SelfXDataKey.GetAccessControl([System.Security.AccessControl.AccessControlSections]'Access, Owner')
+			$SelfXDataOwner = $SelfXDataAcl.GetOwner([System.Security.Principal.SecurityIdentifier])
+			$SelfXDataWriters = @('S-1-5-18', 'S-1-5-32-544')
+			$SelfXDataWrite = [int][System.Security.AccessControl.RegistryRights]'SetValue, CreateSubKey, CreateLink, Delete, ChangePermissions, TakeOwnership'
+			$SelfXDataWrite = $SelfXDataWrite -bor 0x10000000 -bor 0x40000000
+			$SelfXDataSafe = ($null -ne $SelfXDataOwner) -and ($SelfXDataWriters -contains $SelfXDataOwner.Value)
+			foreach ($SelfXDataRule in $SelfXDataAcl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])) {
+				if ($SelfXDataRule.AccessControlType -ne [System.Security.AccessControl.AccessControlType]::Allow) { continue }
+				if (-not ([int]$SelfXDataRule.RegistryRights -band $SelfXDataWrite)) { continue }
+				if ($SelfXDataWriters -notcontains $SelfXDataRule.IdentityReference.Value) { $SelfXDataSafe = $false }
+			}
+			if ($SelfXDataSafe -and (@($SelfXDataKey.GetValueNames()) -ccontains 'DataFolder') -and ($SelfXDataKey.GetValueKind('DataFolder') -eq [Microsoft.Win32.RegistryValueKind]::String)) {
+				$SelfXDataValue = $SelfXDataKey.GetValue('DataFolder', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+				if (($SelfXDataValue -is [string]) -and ($SelfXDataValue -cmatch '\ASelfXService\.[0-9a-f]{32}\z')) { $SelfXDataName = $SelfXDataValue }
+			}
+		}
+	}
+	catch { $SelfXDataName = 'SelfXService' }
+	finally {
+		if ($null -ne $SelfXDataKey) { $SelfXDataKey.Dispose() }
+		if ($null -ne $SelfXDataHive) { $SelfXDataHive.Dispose() }
+	}
+	return (Join-Path $SelfXDataBase $SelfXDataName)
+}
+# SELFX-DATAROOT-END
+
+function Test-SelfXFallbackDataFolder {
+	# F34: true when the data folder is a fallback (SelfXService.<32 lower-case hexadecimal characters, the name Get-SelfXDataRoot took from the
+	# protected service key) and the folder still exists. Then the key keeps the value DataFolder after the uninstallation.
+	param([Parameter(Mandatory = $true)][string]$DataFolder)
+	If((Split-Path -Leaf $DataFolder) -cnotmatch '\ASelfXService\.[0-9a-f]{32}\z') { Return $false }
+	Return [bool](Test-Path -LiteralPath $DataFolder -PathType Container)
+}
+$DataFolder = Get-SelfXDataRoot
 # The folders until 3.1.2 (an update that was not cleaned, or a device that was never updated): Remove-SelfXFormerInstallation.
 $FormerInstallFolder = Join-Path $env:ProgramFiles 'SelfX'
 $FormerDataFolder = Join-Path $env:ProgramData 'SelfX'
@@ -193,16 +258,44 @@ function Remove-SelfXTreeSafe
 # SelfXService.exe (/securedata:, SafeTree.SecureData: created in one call with its final owner and rules; an existing folder of another
 # owner or with other rules is replaced, a link is removed and never followed). Without it a standard user could create
 # ProgramData\SelfXService\Inventory\SelfX.Inventory.json (default rights of ProgramData) and a data collection rule of the inventory would read it.
-# Returns $true only for exit code 0 with the marker line.
+# F32: it runs on the folder that is still there; the folder is never deleted before, so its name is never free for a user to take. The account
+# of this run (SYSTEM, or the administrator who runs it by hand) is trusted below the folder as for the log (Test-SelfXUninstallLogFolder):
+# Logs\Uninstall.log, which the transcript of this run holds open, can belong to it and is then kept, never judged for removal. The rules of
+# the folder are SYSTEM and Administrators only either way; Clear-SelfXDataFolder deletes every entry afterwards.
+# Returns $true when the folder is protected: exit code 0 with the marker line, or exit code 1 with the count of entries that could not be
+# removed (SafeTree.Run writes SELFX-SAFEDELETE-FAILED only after owner and rules are set; a folder it could not protect ends with
+# SELFX-SAFEDELETE-ERROR instead). $false otherwise.
 function Protect-SelfXDataFolder
 {
 	param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)][string]$Path)
 	If(-not (Test-Path -LiteralPath $Exe -PathType Leaf)) { Write-Output "Not protected (helper missing): $Path"; return $false }
 	If($script:SelfXHelperProblem) { Write-Output "Not protected again (the helper cannot run): $Path"; return $false }
-	$output = @(Invoke-SelfXWithoutRuntimeVariables { & $Exe "/securedata:$Path" '/trusted:S-1-5-18;S-1-5-32-544' 2>&1 | ForEach-Object { "$_" } })
-	If(($LASTEXITCODE -eq 0) -and (@($output | Where-Object { $_ -eq 'SELFX-SAFEDELETE-OK' }).Count -eq 1)) { return $true }
+	$TrustedSids = @('S-1-5-18', 'S-1-5-32-544')
+	$Account = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+	If($TrustedSids -notcontains $Account) { $TrustedSids += $Account }
+	$output = @(Invoke-SelfXWithoutRuntimeVariables { & $Exe "/securedata:$Path" "/trusted:$($TrustedSids -join ';')" 2>&1 | ForEach-Object { "$_" } })
+	$exitCode = $LASTEXITCODE
+	If(($exitCode -eq 0) -and (@($output | Where-Object { $_ -eq 'SELFX-SAFEDELETE-OK' }).Count -eq 1)) { return $true }
+	If(($exitCode -eq 1) -and (@($output | Where-Object { $_ -match '^SELFX-SAFEDELETE-FAILED: [0-9]+$' }).Count -eq 1))
+	{
+		Write-Output "Protected, but not every link or entry of another owner in it could be removed yet: $Path ($($output -join ' | '))"
+		return $true
+	}
 	Write-Output "Not protected: $Path ($($output -join ' | '))"
 	return $false
+}
+
+# F32: empties the data folder after Protect-SelfXDataFolder, while only SYSTEM and the administrators can change it, in one call of the helper
+# (/cleandata: without /trusted:, so no owner is kept): every entry is listed through the handle of the folder, opened without following a
+# link and deleted through its handle; the folder itself stays with its owner and rules. Nothing is deleted by path. An entry in use stays
+# and is named, as before (the folder stays protected; the exit code does not change).
+function Clear-SelfXDataFolder
+{
+	param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)][string]$Path)
+	If(-not (Test-Path -LiteralPath $Exe -PathType Leaf)) { Write-Output "Not deleted (delete helper missing): $Path"; return }
+	$output = @(Invoke-SelfXWithoutRuntimeVariables { & $Exe "/cleandata:$Path" 2>&1 | ForEach-Object { "$_" } })
+	If(($LASTEXITCODE -eq 0) -and (@($output | Where-Object { $_ -eq 'SELFX-SAFEDELETE-OK' }).Count -eq 1) -and (@($output | Where-Object { $_ -like 'SELFX-SAFEDELETE-INUSE:*' }).Count -eq 0)) { return }
+	Write-Output "Not deleted completely: $Path ($($output -join ' | '))"
 }
 
 # Removes the work folders that Install.ps1 can leave next to the install folder (-ConfigOnly: .ConfigStage, .ConfigOld, .ConfigStage.Failed and
@@ -968,7 +1061,8 @@ function ConvertTo-SelfXRestartArgument {
 # default type "Retry": 3 tries, 5 minutes apart); every other failure ends with 1 (Intune type "Failed"). Only the places that call
 # Register-SelfXTransientFailure are transient: a folder that cannot be renamed because a file in it is open or the access is refused (not
 # a missing folder, not a target that exists), a service that does not stop or does not disappear, files that stay in use at the
-# uninstallation, a .NET runtime that is missing or too old (Assert-SelfXRuntime). A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a service that sc.exe
+# uninstallation, a .NET runtime that is missing or too old (Assert-SelfXRuntime), a delete helper that ended at its time limit (an entry
+# held with an oplock, Invoke-SelfXSafeDelete). A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a service that sc.exe
 # cannot delete, a way back that fails in the same run and everything not named here is permanent: the default is 1, never 1618. When the
 # continuation of an interrupted update stops at a folder or a service in use, the run ends with 1618 and the next try continues it. An
 # unhandled exception before the Try block ends through PowerShell with 1 (the same value as SelfXExitFailed).
@@ -1156,7 +1250,9 @@ $ShortcutName = 'SelfX Service'
 $LegacyShortcutName = 'SelfX (Self fix)'
 $RemoveFormer = -not [string]::Equals($InstallFolder.TrimEnd('\'), $FormerInstallFolder, [StringComparison]::OrdinalIgnoreCase)
 $FormerProgram = $RemoveFormer -and (Test-SelfXFormerProgram -Folder $FormerInstallFolder)
-$ToolConfigFiles = @((Join-Path $InstallFolder 'Config\Tool_Config.xml'), (Join-Path $InstallFolder 'Tool_Config.xml'))
+# F24: the private copy (System\Config, only SYSTEM and administrators can open it) first: a user can open and hold Config\Tool_Config.xml
+# with an oplock, and the read below would then wait without end while this run holds the install lock.
+$ToolConfigFiles = @((Join-Path $InstallFolder 'System\Config\Tool_Config.xml'), (Join-Path $InstallFolder 'Config\Tool_Config.xml'), (Join-Path $InstallFolder 'Tool_Config.xml'))
 If($FormerProgram) { $ToolConfigFiles += (Join-Path $FormerInstallFolder 'Config\Tool_Config.xml') }
 $ToolConfigFile = $ToolConfigFiles | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
 If($ToolConfigFile)
@@ -1224,10 +1320,28 @@ Try
 }
 Catch { Write-Output "HKLM\SOFTWARE\SelfX\Diagnostics could not be removed: $($_.Exception.GetType().Name)" }
 # F9: the service key (PipeName, the pipe name that the service published; created by Install.ps1; 64-bit view).
+# F34: while the data folder is a fallback that still exists (SelfXService.<32 hex>, it stays after every uninstallation, with -RemoveLogs empty
+# and protected), the key stays with the value DataFolder only, so a new installation finds and uses that folder again instead of leaving it
+# behind and choosing another name. The key keeps its rights (only SYSTEM and administrators may change it).
+$KeepDataFolderName = Test-SelfXFallbackDataFolder -DataFolder $DataFolder
 Try
 {
 	$ServiceKeyBase = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
-	Try { $ServiceKeyBase.DeleteSubKeyTree('SOFTWARE\SelfX\Service', $false) } Finally { $ServiceKeyBase.Dispose() }
+	Try
+	{
+		If($KeepDataFolderName)
+		{
+			$ServiceKey = $ServiceKeyBase.OpenSubKey('SOFTWARE\SelfX\Service', $true)
+			If($null -ne $ServiceKey)
+			{
+				Try { ForEach($Name in @($ServiceKey.GetValueNames())) { If($Name -cne 'DataFolder') { $ServiceKey.DeleteValue($Name, $false) } } }
+				Finally { $ServiceKey.Dispose() }
+			}
+			Write-Output "HKLM\SOFTWARE\SelfX\Service is kept with the value DataFolder: '$DataFolder' stays, and a new installation uses it again."
+		}
+		Else { $ServiceKeyBase.DeleteSubKeyTree('SOFTWARE\SelfX\Service', $false) }
+	}
+	Finally { $ServiceKeyBase.Dispose() }
 }
 Catch { Write-Output "HKLM\SOFTWARE\SelfX\Service could not be removed: $($_.Exception.GetType().Name)" }
 
@@ -1289,16 +1403,28 @@ $null = @(Remove-SelfXInstallWorkFolder -InstallFolder $InstallFolder -SafeDelet
 ForEach($Line in $script:SelfXWorkFolderLines) { Write-Output $Line }
 # -RemoveLogs: the rest of ProgramData\SelfXService is deleted by the same helper, here, while it still exists in the install folder. It is never
 # deleted by path: users may create ProgramData\SelfXService (default rights of ProgramData), for example again after a run that ended with 1618,
-# and could swap a folder in it for a junction while it is deleted. Without the helper nothing is deleted. The transcript (Logs\Uninstall.log,
-# deleted with the folder) ends first, so it does not keep its file open.
+# and could swap a folder in it for a junction while it is deleted. Without the helper nothing is deleted.
+# F32: the folder itself is never deleted, so no user can take its name and keep it. First Protect-SelfXDataFolder gives it its final owner and
+# rules on one handle (F19: an empty, protected folder stays, so no standard user can create the inventory file of a collector there); only
+# then does Clear-SelfXDataFolder delete everything in it. The transcript records the protection and ends before Logs\Uninstall.log is deleted
+# with the rest, so it does not keep its file open. A folder that could not be protected is a failure (exit code 1 below): it is not emptied,
+# and the transcript goes on.
+$DataFolderUnprotected = $false
 If($RemoveLogs)
 {
-	If($DataFoldersSafe)
+	# Without a delete helper (no usable .NET runtime) ProgramData\SelfXService stays as it is (CLAUDE.md 3.4): nothing is protected or emptied,
+	# and the line at the end says so. That is no failure of the uninstallation.
+	If($script:SelfXHelperProblem) { Write-Output "Not protected again (the helper cannot run): $DataFolder" }
+	ElseIf($DataFoldersSafe)
 	{
-		If($Transcript) { Stop-Transcript | Out-Null; $Transcript = $false }
-		ForEach($Line in @(Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder)) { If($Line -is [string]) { Write-Output $Line } }
-		# F19: an empty, protected ProgramData\SelfXService stays, so no standard user can create the inventory file of a collector there.
-		ForEach($Line in @(Protect-SelfXDataFolder -Exe $SafeDeleteExe -Path $DataFolder)) { If($Line -is [string]) { Write-Output $Line } }
+		$DataFolderProtected = $false
+		ForEach($Line in @(Protect-SelfXDataFolder -Exe $SafeDeleteExe -Path $DataFolder)) { If($Line -is [string]) { Write-Output $Line } Else { $DataFolderProtected = $Line } }
+		If($DataFolderProtected -eq $true)
+		{
+			If($Transcript) { Stop-Transcript | Out-Null; $Transcript = $false }
+			ForEach($Line in @(Clear-SelfXDataFolder -Exe $SafeDeleteExe -Path $DataFolder)) { Write-Output $Line }
+		}
+		Else { $DataFolderUnprotected = $true }
 	}
 	Else { Write-Output "ProgramData\SelfXService was not deleted because the user data could not be removed safely." }
 }
@@ -1348,6 +1474,12 @@ If(($RemainingFiles.Count -gt 0) -or $ServiceLeft -or $FormerLeft -or $script:Se
 	If($ServiceLeft) { $ExitCode = $script:SelfXExitFailed } Else { $ExitCode = $script:SelfXExitRetry }
 }
 Else { Write-Output 'SelfX removed.' }
+# F32: with -RemoveLogs a data folder that could not be protected is a failure, also when everything else was removed: another account may own it.
+If($DataFolderUnprotected)
+{
+	Write-Output "'$DataFolder' could not be made a folder that only SYSTEM and the administrators can open (see above), so it was not emptied. Check its owner and rights."
+	$ExitCode = $script:SelfXExitFailed
+}
 If($script:SelfXHelperProblem -and (Test-Path -LiteralPath $DataFolder)) { Write-Output "'$DataFolder' (logs, reports, cache) was kept with its rights because the delete helper needs the .NET 10 runtime. Delete it as an administrator, or install SelfX again and uninstall it with the runtime in place." }
 If($Transcript) { Stop-Transcript | Out-Null }
 exit $ExitCode

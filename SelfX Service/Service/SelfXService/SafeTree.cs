@@ -47,6 +47,7 @@ namespace SelfX
         const uint OPEN_EXISTING = 3;
         const uint FILE_FLAG_BACKUP_SEMANTICS = 0x02000000;
         const uint FILE_FLAG_OPEN_REPARSE_POINT = 0x00200000;
+        const uint FILE_ATTRIBUTE_READONLY = 0x1;
         const uint FILE_ATTRIBUTE_DIRECTORY = 0x10;
         const uint FILE_ATTRIBUTE_REPARSE_POINT = 0x400;
         const int FileBasicInfo = 0;
@@ -85,10 +86,11 @@ namespace SelfX
         const uint FILE_SYNCHRONOUS_IO_NONALERT = 0x00000020;
         const uint FILE_OPEN_FOR_BACKUP_INTENT = 0x00004000;
         const uint FILE_OPEN_REPARSE_POINT_OPTION = 0x00200000;
-        // /cleanspool and /cleanold: the open of an entry that breaks an oplock of another handle returns at once instead of waiting for its holder.
+        // /cleanspool, /cleanold: and the report housekeeping: the open of an entry that breaks an oplock of another handle returns at once instead of waiting for its holder.
         // The status is a success code with a valid handle; that handle is not used. This does not cover every oplock: with a
         // read-handle oplock the open succeeds and the deletion waits, and with an oplock on the folder its open can wait. The limit for
-        // these cases is the caller: SelfX_Printer_ClearQueue.ps1 ends the helper after 75 seconds, SelfX_Device_FreeSpace.ps1 after 300.
+        // these cases is the caller: SelfX_Printer_ClearQueue.ps1 ends the helper after 75 seconds, SelfX_Device_FreeSpace.ps1 after 300, and
+        // the report housekeeping of the service (CleanReportFolder, F27) leaves a folder after ReportFolderTimeLimitSeconds.
         const uint FILE_COMPLETE_IF_OPLOCKED = 0x00000100;
         const int STATUS_OPLOCK_BREAK_IN_PROGRESS = 0x00000108;
         const int FileFullDirectoryInfo = 14;
@@ -123,6 +125,12 @@ namespace SelfX
             0x02000000 | 0x10000000 | 0x40000000;
         // Rounds of open, judge, replace and create. A folder that another account creates again after every delete stops the run.
         const int SecureDataAttempts = 5;
+        // F24: /removetree:, /cleandata: and /securedata: run under the install lock of Install.ps1 and Uninstall.ps1. A user who may read an
+        // entry (an own report in Reports\<SID>) can hold an oplock on it and never let it go; an open or a delete of that entry then waits
+        // without end and so would every later installation. After this time the helper ends itself with SafeDeleteTimeoutExitCode and
+        // the line SELFX-SAFEDELETE-TIMEOUT; Install.ps1 ends with 1618 (try again later). A holder that lets go in time changes nothing.
+        const int SafeDeleteTimeLimitSeconds = 300;
+        public const int SafeDeleteTimeoutExitCode = 4;
 
         [StructLayout(LayoutKind.Sequential)]
         struct FILE_ATTRIBUTE_TAG_INFO { public uint FileAttributes; public uint ReparseTag; }
@@ -423,10 +431,11 @@ namespace SelfX
             return problem != null && (problem.StartsWith("can be changed by ", StringComparison.Ordinal) || problem == "is owned by an account that is not trusted");
         }
 
-        // F17: true when the folder (held by another handle without share-read, so it cannot be listed) is a real folder of a trusted owner
-        // whose rules let an account that is not trusted change it (an area of a user, as Reports\<SID>); judged on a handle without
-        // FILE_LIST_DIRECTORY that does not follow a link.
-        static bool BusyFolderOthersCanChange(SafeFileHandle folder, string path, Entry entry, HashSet<string> trusted)
+        // F17, F25: true when the folder (held by another handle without share-read, so it cannot be listed) is a real folder of a trusted
+        // owner whose rules let an account that is not trusted open it (an area of a user, as Reports\<SID>, also when that user may only
+        // read it); judged on a handle without FILE_LIST_DIRECTORY that does not follow a link. Such a folder is kept and named instead
+        // of stopping every installation and update.
+        static bool BusyFolderOthersCanOpen(SafeFileHandle folder, string path, Entry entry, HashSet<string> trusted)
         {
             int error;
             using (SafeFileHandle handle = OpenRelative(folder, entry.Name, READ_CONTROL | FILE_READ_ATTRIBUTES, FILE_DIRECTORY_FILE, out error))
@@ -435,7 +444,7 @@ namespace SelfX
                 if (handle.IsInvalid || !PathMatches(handle, path) || !GetAttributes(handle, out attributes)) return false;
                 if ((attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0 || (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0) return false;
                 string owner = GetOwnerSid(handle);
-                return owner != null && trusted.Contains(owner) && OthersCanChange(handle, trusted);
+                return owner != null && trusted.Contains(owner) && OthersCanOpen(handle, trusted);
             }
         }
 
@@ -502,7 +511,7 @@ namespace SelfX
                         if (error == ERROR_SHARING_VIOLATION && listable)
                         {
                             if (othersCanChange == null) othersCanChange = OthersCanChange(folder, trusted);
-                            if (othersCanChange.Value || BusyFolderOthersCanChange(folder, child, entry, trusted)) { result.KeepInUse(child); continue; }
+                            if (othersCanChange.Value || BusyFolderOthersCanOpen(folder, child, entry, trusted)) { result.KeepInUse(child); continue; }
                         }
                         result.Fail(child, error);
                         continue;
@@ -674,6 +683,114 @@ namespace SelfX
             finally
             {
                 foreach (KeyValuePair<DateTime, SafeFileHandle> file in files) file.Value.Dispose();
+            }
+            return removed;
+        }
+
+        // F27: a report of "Send device logs" in Reports\<SID>, by its name: DeviceLogs-*.txt or DeviceLogs-*.zip.
+        static bool IsReportFileName(string name)
+        {
+            return name.StartsWith("DeviceLogs-", StringComparison.Ordinal) &&
+                (name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
+        }
+
+        // F27: the folder Reports of the report housekeeping: a real folder exactly at its path (no link in it or above it) whose owner is
+        // trusted, opened with FILE_LIST_DIRECTORY and held without share-delete. null when it is missing or not such a folder.
+        static SafeFileHandle OpenReportRoot(string root, HashSet<string> trusted)
+        {
+            SafeFileHandle handle = Open(root, READ_CONTROL | FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY);
+            uint attributes;
+            string owner;
+            if (!handle.IsInvalid && PathMatches(handle, root) && GetAttributes(handle, out attributes) && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0 &&
+                (attributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0 && (owner = GetOwnerSid(handle)) != null && trusted.Contains(owner)) return handle;
+            handle.Dispose();
+            return null;
+        }
+
+        /// <summary>
+        /// F27: the names of the real folders (no link) directly in the folder Reports (root), from one listing through a handle of it
+        /// (OpenReportRoot). null with error 0 when the folder is missing or is not a real folder of a trusted owner at its path; null with
+        /// the Windows error when it cannot be listed.
+        /// </summary>
+        internal static List<string> ListReportFolders(string root, HashSet<string> trusted, out int error)
+        {
+            error = 0;
+            using (SafeFileHandle handle = OpenReportRoot(root, trusted))
+            {
+                if (handle == null) return null;
+                List<Entry> children = new List<Entry>();
+                if (!ListChildren(handle, children, out error)) return null;
+                List<string> names = new List<string>();
+                foreach (Entry entry in children)
+                {
+                    if ((entry.Attributes & FILE_ATTRIBUTE_DIRECTORY) != 0 && (entry.Attributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0) names.Add(entry.Name);
+                }
+                return names;
+            }
+        }
+
+        /// <summary>
+        /// F27: the report housekeeping of one folder Reports\&lt;name&gt; (a SID, checked by the caller) in the service process. The folder is
+        /// opened relative to a handle of Reports of its own (OpenReportRoot, closed right after) and used only when that handle is a real
+        /// folder of a trusted owner. Every file named like a report (DeviceLogs-*.txt or .zip) whose last write time is before cutoff is
+        /// opened relative to the folder, judged again on that handle and deleted through it; then the folder itself, through its handle,
+        /// when it is empty. Links, folders and read-only files stay (DeleteFile did not delete a read-only report before either), and so
+        /// does an entry in use: a sharing violation, or an oplock of another handle that the open would have to break
+        /// (FILE_COMPLETE_IF_OPLOCKED). A user can still make an open or a delete in the own folder wait for good (a read-handle oplock
+        /// that is never acknowledged): the caller runs this on a thread of its own with a time limit. Returns the number of deleted files.
+        /// </summary>
+        internal static int CleanReportFolder(string root, string name, DateTime cutoff, HashSet<string> trusted)
+        {
+            Entry entry = new Entry { Name = name, Attributes = FILE_ATTRIBUTE_DIRECTORY };
+            string path;
+            bool listable, redirected;
+            int error;
+            // DELETE only to remove the folder when it is empty. A folder that another handle holds without share-delete (a console window
+            // in it) is opened again without it: its old reports still go and the folder stays, as before.
+            bool canDelete = true;
+            SafeFileHandle opened;
+            using (SafeFileHandle rootHandle = OpenReportRoot(root, trusted))
+            {
+                if (rootHandle == null) return 0;
+                opened = OpenChild(rootHandle, root, entry, DELETE | READ_CONTROL | FILE_READ_ATTRIBUTES, out path, out listable, out redirected, out error, FILE_COMPLETE_IF_OPLOCKED);
+                if (opened.IsInvalid && !redirected && error == ERROR_SHARING_VIOLATION)
+                {
+                    opened.Dispose();
+                    canDelete = false;
+                    opened = OpenChild(rootHandle, root, entry, READ_CONTROL | FILE_READ_ATTRIBUTES, out path, out listable, out redirected, out error, FILE_COMPLETE_IF_OPLOCKED);
+                }
+            }
+            int removed = 0;
+            using (SafeFileHandle folder = opened)
+            {
+                uint attributes;
+                string owner;
+                if (folder.IsInvalid || !GetAttributes(folder, out attributes) || (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0 || (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0 ||
+                    (owner = GetOwnerSid(folder)) == null || !trusted.Contains(owner)) return 0;
+                List<Entry> children = new List<Entry>();
+                int listError;
+                if (!ListChildren(folder, children, out listError)) return 0;
+                long cutoffTime = cutoff.ToFileTimeUtc();
+                foreach (Entry child in children)
+                {
+                    if (!IsReportFileName(child.Name) || (child.Attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) != 0) continue;
+                    string childPath;
+                    bool childListable, childRedirected;
+                    int childError;
+                    using (SafeFileHandle file = OpenChild(folder, path, child, DELETE | FILE_READ_ATTRIBUTES, out childPath, out childListable, out childRedirected, out childError, FILE_COMPLETE_IF_OPLOCKED))
+                    {
+                        // Judged again on the handle that deletes: the entry may have been replaced after the listing.
+                        FILE_BASIC_INFO info;
+                        if (file.IsInvalid || !GetFileInformationByHandleEx(file, FileBasicInfo, out info, (uint)Marshal.SizeOf(typeof(FILE_BASIC_INFO)))) continue;
+                        if ((info.FileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_READONLY)) != 0) continue;
+                        if (info.LastWriteTime < 0 || info.LastWriteTime >= cutoffTime) continue;
+                        int deleteError;
+                        if (DeleteByHandle(file, out deleteError)) removed++;
+                    }
+                }
+                // Fails with ERROR_DIR_NOT_EMPTY while the folder still has an entry: it then stays.
+                int folderError;
+                if (canDelete && (attributes & FILE_ATTRIBUTE_READONLY) == 0) DeleteByHandle(folder, out folderError);
             }
             return removed;
         }
@@ -924,7 +1041,20 @@ namespace SelfX
         // F1: null when the folder behind the handle belongs to a trusted owner and its rules give no other SID a right to change it
         // (add, write, delete, change rules or owner). Every allow rule counts, also one that only applies to the entries below the folder:
         // it would let that account change them. Owner and rules come from one read of the handle, never from the path.
-        static string DataFolderProblem(SafeFileHandle handle, HashSet<string> trusted)
+        static string DataFolderProblem(SafeFileHandle handle, HashSet<string> trusted) { return DaclProblem(handle, trusted, DataChangeRights); }
+
+        // F25: true when owner and rules could be read and an account that is not trusted owns the folder or holds any allow rule on it
+        // (also only to read it, as the user of Reports\<SID>). Only an account that may open a folder can hold it open; a folder held
+        // without sharing that only trusted accounts may open stays an error. Rules that cannot be read count as false (strict).
+        static bool OthersCanOpen(SafeFileHandle folder, HashSet<string> trusted)
+        {
+            string problem = DaclProblem(folder, trusted, -1);
+            return problem != null && (problem.StartsWith("can be changed by ", StringComparison.Ordinal) || problem == "is owned by an account that is not trusted");
+        }
+
+        // The reason why a folder is not protected, or null: owner not trusted, no rules, a rule of an unknown kind, or an allow rule of
+        // an account that is not trusted with one of the rights in mask.
+        static string DaclProblem(SafeFileHandle handle, HashSet<string> trusted, int mask)
         {
             IntPtr owner, group, dacl, sacl, descriptor;
             if (GetSecurityInfo(handle, SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION, out owner, out group, out dacl, out sacl, out descriptor) != 0)
@@ -940,7 +1070,7 @@ namespace SelfX
                 {
                     QualifiedAce rule = ace as QualifiedAce;
                     if (rule == null) return "has a rule of an unknown kind";
-                    if (rule.AceQualifier != AceQualifier.AccessAllowed || (rule.AccessMask & DataChangeRights) == 0) continue;
+                    if (rule.AceQualifier != AceQualifier.AccessAllowed || (rule.AccessMask & mask) == 0) continue;
                     if (!trusted.Contains(rule.SecurityIdentifier.Value)) return "can be changed by " + rule.SecurityIdentifier.Value;
                 }
                 return null;
@@ -1030,6 +1160,14 @@ namespace SelfX
             string full = FullPathOrNull(path);
             if (full == null) { Console.WriteLine("SELFX-SAFEDELETE-ERROR: the path must be an absolute local path."); return 2; }
             Result result = new Result();
+            // F24: the watchdog ends the process even while the main thread waits in an open or a delete (Environment.Exit does not wait
+            // for that thread). Nothing is half done in a way that a user could use: every step works on a handle, and the next run starts
+            // again from the beginning.
+            using Timer watchdog = new Timer(_ =>
+            {
+                try { Console.WriteLine("SELFX-SAFEDELETE-TIMEOUT"); Console.Out.Flush(); }
+                finally { Environment.Exit(SafeDeleteTimeoutExitCode); }
+            }, null, SafeDeleteTimeLimitSeconds * 1000, Timeout.Infinite);
             try
             {
                 if (mode == "removetree")

@@ -34,7 +34,7 @@
     Name    : SelfXServiceClient.ps1
     Package : SelfX Service
     Context : GUI helper
-    Version : 3.1.8
+    Version : 3.1.9
 
     History:
     Version  Date        Author               Change
@@ -82,6 +82,9 @@
                                               is sent, as before
     3.1.8    2026-12-09  fubu2k               A request that waits for its turn (at least one BUSY) survives a short restart of the service (after an update of
                                               .NET): while nothing was sent it is tried again for at most 90 s (SelfXServiceRestartWaitMs)
+    3.1.9    2026-12-13  fubu2k               F1, F22, F37, F38, F39: Start-SelfXHiddenPowerShell -UserAction starts a user action of an elevated window with
+                                              the unelevated token of the desktop shell of the same user (SelfXUserStart, SelfXNative.dll); without it
+                                              nothing starts (fail closed). Test-SelfXProcessElevated (Administrators by SID; unreadable = elevated)
 #>
 
 $Script:SelfXDefaultPipeName = 'SelfX.Service'
@@ -130,6 +133,16 @@ function Get-SelfXPowerShellPath {
 	return $path
 }
 
+function Test-SelfXProcessElevated {
+	# True when the token of this process holds the group Administrators (S-1-5-32-544) as an enabled group, that is when the window
+	# was started elevated (or UAC is off). A filtered token of an administrator holds the group as deny-only and gives false. When
+	# the token cannot be read, the process counts as elevated (fail closed): a user action then starts only through StartAsShellUser.
+	try {
+		$principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+		return [bool]$principal.IsInRole((New-Object Security.Principal.SecurityIdentifier('S-1-5-32-544')))
+	} catch { return $true }
+}
+
 function Start-SelfXHiddenPowerShell {
 	# Starts a PowerShell script in the user context without a console window. CREATE_NO_WINDOW
 	# (CreateNoWindow) creates no console at all, so nothing flashes and Windows Terminal (default
@@ -137,12 +150,18 @@ function Start-SelfXHiddenPowerShell {
 	# -PassThru returns the process (the caller watches HasExited / ExitCode and disposes it).
 	# -CaptureOutput redirects the standard output (UTF-8) for a script that reports one short result line; the caller reads it with
 	# StandardOutput.ReadToEnd() after the process has ended and before it disposes the process. Only for a script with a tiny output.
+	# -UserAction (F1, F22, F37, F38, F39): the script is a user action of the catalogue or the user part of a repair. It never runs
+	# elevated: in an elevated window it starts with the unelevated token of the desktop shell of the same user and session
+	# (SelfXUserStart.StartAsShellUser of SelfXNative.dll, which returns an object with Id, HasExited, ExitCode, StandardOutput and
+	# Dispose like a process). When that is not possible (no shell, another user, UAC off, the library is not loaded), nothing starts
+	# and the function throws; the caller shows "not started". A window that is not elevated starts the script as before.
 	param(
 		[Parameter(Mandatory = $true)][string]$Path,
 		[string]$Arguments = '',
 		[string]$WorkingDirectory = $env:SystemRoot,
 		[switch]$PassThru,
-		[switch]$CaptureOutput
+		[switch]$CaptureOutput,
+		[switch]$UserAction
 	)
 	$start = New-Object System.Diagnostics.ProcessStartInfo
 	$start.FileName = Get-SelfXPowerShellPath
@@ -154,6 +173,23 @@ function Start-SelfXHiddenPowerShell {
 	if ($CaptureOutput) {
 		$start.RedirectStandardOutput = $true
 		$start.StandardOutputEncoding = New-Object System.Text.UTF8Encoding($false)
+	}
+	if ($UserAction -and (Test-SelfXProcessElevated)) {
+		if (-not ('SelfX.SelfXUserStart' -as [type])) {
+			if (Get-Command -Name 'Write-SelfXLog' -CommandType Function -ErrorAction Ignore) { Write-SelfXLog 'User action not started: the window runs elevated and SelfXNative.dll is not loaded.' 'Warning' }
+			throw 'A user action is not started with administrator rights.'
+		}
+		try { $process = [SelfX.SelfXUserStart]::StartAsShellUser($start.FileName, $start.Arguments, $WorkingDirectory, [bool]$CaptureOutput) }
+		catch {
+			# The texts of StartAsShellUser are fixed (no path, no user name).
+			$reason = $_.Exception
+			if ($reason.InnerException) { $reason = $reason.InnerException }
+			if (Get-Command -Name 'Write-SelfXLog' -CommandType Function -ErrorAction Ignore) { Write-SelfXLog ('User action not started: the window runs elevated and the action could not be started without administrator rights ({0}). Start SelfX without "Run as administrator".' -f $reason.Message) 'Warning' }
+			throw
+		}
+		if ($PassThru) { return $process }
+		$process.Dispose()
+		return
 	}
 	$process = [System.Diagnostics.Process]::Start($start)
 	if ($PassThru) { return $process }

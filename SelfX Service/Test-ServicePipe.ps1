@@ -35,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.46
+    Version : 3.1.47
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -293,6 +293,10 @@
     3.1.45   2026-12-09  fubu2k               T7: a log line and a read of the status cache check the data folder again just before; only the way to unsafe
     3.1.46   2026-12-09  fubu2k               Settings pages: RUN for a script that a Settings entry of the catalogue names is refused (also for an administrator
                                               and next to a System entry of the same script); a page name or an Id is no script
+    3.1.47   2026-12-13  fubu2k               F27: report housekeeping with a time limit per folder (reportFolderLimitForTest): an old report held with
+                                              a read-handle oplock and a folder held without sharing do not stop the run; the folders after them are
+                                              cleaned, a later run while the holds are in place leaves the waiting folder at once and cleans the others,
+                                              the waiting thread ends with the oplock; a read-only report stays; the background loop only starts it
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2359,6 +2363,108 @@ Remove-Item -LiteralPath $oldOther -Force
 [void]$reportService.CleanupReports()
 Assert-True (-not (Test-Path -LiteralPath $sidOld)) 'Reports: an empty SID folder is removed'
 Assert-True (Test-Path -LiteralPath $sidNew) 'Reports: the folder with a recent report stays'
+
+# F27: the report housekeeping never waits for good. A user who holds an own old report with a read-handle oplock (FSCTL_REQUEST_OPLOCK,
+# read and handle caching, share read/write/delete, never acknowledged) can make its delete wait, and a user who holds the own folder
+# without sharing made the listing fail and ended the run. Every folder of a user is cleaned on a thread of its own with a time limit (here
+# 5 s through reportFolderLimitForTest instead of ReportFolderTimeLimitSeconds): the folders after the held ones are cleaned, a later run
+# while the oplock is still held leaves only that folder (at once) and cleans the others, and the waiting thread ends when the oplock is
+# released. Whether Windows makes the delete wait is written out: a housekeeping that does not wait is fine too. Only files of the test.
+Assert-True ($loop.Contains('StartReportHousekeeping();') -and -not $loop.Contains('CleanupReports();') -and $sourceText.Contains('const int ReportFolderTimeLimitSeconds = 60;')) 'F27: the background loop only starts the report housekeeping on a thread of its own (time limit 60 s per folder) and never waits for it'
+if (-not ('SelfXPipeTestOplock' -as [type])) {
+	Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+public static class SelfXPipeTestOplock
+{
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool DeviceIoControl(SafeFileHandle handle, uint code, IntPtr input, uint inputSize, IntPtr output, uint outputSize, IntPtr returned, IntPtr overlapped);
+    // Existing file: GENERIC_READ, share read/write/delete, OPEN_EXISTING, FILE_FLAG_OVERLAPPED; FSCTL_REQUEST_OPLOCK with
+    // OPLOCK_LEVEL_CACHE_READ and _HANDLE. 997 = the oplock is held. The buffers stay allocated: Windows writes into them when it breaks.
+    public static SafeFileHandle HoldReadHandle(string path, out int error)
+    {
+        SafeFileHandle handle = CreateFileW(path, 0x80000000, 7, IntPtr.Zero, 3, 0x40000000, IntPtr.Zero);
+        if (handle.IsInvalid) { error = Marshal.GetLastWin32Error(); return handle; }
+        IntPtr pending = Marshal.AllocHGlobal(64), input = Marshal.AllocHGlobal(12), output = Marshal.AllocHGlobal(64);
+        for (int i = 0; i < 64; i++) { Marshal.WriteByte(pending, i, 0); Marshal.WriteByte(output, i, 0); }
+        Marshal.WriteInt16(input, 0, 1); Marshal.WriteInt16(input, 2, 12); Marshal.WriteInt32(input, 4, 3); Marshal.WriteInt32(input, 8, 1);
+        error = DeviceIoControl(handle, 0x00090240, input, 12, output, 24, IntPtr.Zero, pending) ? 0 : Marshal.GetLastWin32Error();
+        return handle;
+    }
+    // Existing folder: FILE_LIST_DIRECTORY, no sharing, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS.
+    public static SafeFileHandle HoldFolder(string path)
+    {
+        return CreateFileW(path, 1, 0, IntPtr.Zero, 3, 0x02000000, IntPtr.Zero);
+    }
+}
+'@
+}
+$f27Service = New-Object SelfX.SelfXService(('SelfX.ReportTest.' + [guid]::NewGuid().ToString('N')), $logDirectory)
+$f27LimitField = [SelfX.SelfXService].GetField('reportFolderLimitForTest', $instanceFlags)
+$f27WaitingField = [SelfX.SelfXService].GetField('reportFoldersWaiting', $instanceFlags)
+$f27LockField = [SelfX.SelfXService].GetField('reportFolderLock', $instanceFlags)
+Assert-True ($null -ne $f27LimitField -and $null -ne $f27WaitingField -and $null -ne $f27LockField) 'F27: the service has the time limit per folder and the list of folders whose thread still waits'
+$f27LimitField.SetValue($f27Service, [Nullable[TimeSpan]][TimeSpan]::FromSeconds(5))
+function Test-F27Waiting([string]$Name) {
+	$lockObject = $f27LockField.GetValue($f27Service)
+	[System.Threading.Monitor]::Enter($lockObject)
+	try { return $f27WaitingField.GetValue($f27Service).Contains($Name) } finally { [System.Threading.Monitor]::Exit($lockObject) }
+}
+# In the order of the listing: the report held with the oplock, the folder held without sharing, then a folder with an old and an old
+# read-only report.
+$f27Held = Join-Path $reportRoot 'S-1-5-21-1-2-3-2001'
+$f27Busy = Join-Path $reportRoot 'S-1-5-21-1-2-3-2002'
+$f27After = Join-Path $reportRoot 'S-1-5-21-1-2-3-2003'
+New-Item -ItemType Directory -Path $f27Held, $f27Busy, $f27After -Force | Out-Null
+$f27HeldReport = Join-Path $f27Held 'DeviceLogs-PC-20260101-000000.txt'
+$f27BusyReport = Join-Path $f27Busy 'DeviceLogs-PC-20260101-000000.zip'
+$f27AfterReport = Join-Path $f27After 'DeviceLogs-PC-20260101-000000.txt'
+$f27ReadOnly = Join-Path $f27After 'DeviceLogs-PC-20260101-000001.zip'
+foreach ($file in $f27HeldReport, $f27BusyReport, $f27AfterReport, $f27ReadOnly) { Set-Content -LiteralPath $file -Value 'x'; (Get-Item -LiteralPath $file).LastWriteTime = $old }
+(Get-Item -LiteralPath $f27ReadOnly).IsReadOnly = $true
+$f27Error = 0
+$f27Hold = [SelfXPipeTestOplock]::HoldReadHandle($f27HeldReport, [ref]$f27Error)
+$f27Folder = [SelfXPipeTestOplock]::HoldFolder($f27Busy)
+$f27Waits = $false
+try {
+	Assert-True ($f27Error -eq 997 -and -not $f27Folder.IsInvalid) "F27: setup, the read-handle oplock on the old report and the folder without sharing are held ($f27Error)"
+	$f27Watch = [Diagnostics.Stopwatch]::StartNew()
+	$f27First = $f27Service.CleanupReports()
+	$f27Seconds = $f27Watch.Elapsed.TotalSeconds
+	$f27Waits = Test-F27Waiting 'S-1-5-21-1-2-3-2001'
+	Write-Output "F27: the delete of a report with a read-handle oplock $(if ($f27Waits) { 'waits: the folder is left' } else { 'does not wait' }) ($([math]::Round($f27Seconds, 1)) s)."
+	Assert-True ($f27Seconds -lt 30 -and $f27First -ge 1) "F27: the housekeeping ends after the time limit per folder while a delete waits ($([math]::Round($f27Seconds, 1)) s, deleted $f27First)"
+	Assert-True (-not (Test-Path -LiteralPath $f27AfterReport)) 'F27: the old report of a folder after the held ones is deleted'
+	Assert-True (Test-Path -LiteralPath $f27ReadOnly) 'F27: an old read-only report stays (DeleteFile did not delete it before either)'
+	Assert-True (Test-Path -LiteralPath $f27BusyReport) 'F27: a folder held without sharing is left without ending the run'
+	Assert-True (Test-Path -LiteralPath $newReport) 'F27: a recent report stays'
+	# A later run while both holds are still in place: a new old report in another folder is deleted with its folder.
+	$f27Later = Join-Path $reportRoot 'S-1-5-21-1-2-3-2004'
+	New-Item -ItemType Directory -Path $f27Later -Force | Out-Null
+	$f27LaterReport = Join-Path $f27Later 'DeviceLogs-PC-20260103-000000.zip'
+	Set-Content -LiteralPath $f27LaterReport -Value 'x'
+	(Get-Item -LiteralPath $f27LaterReport).LastWriteTime = $old
+	$f27Watch.Restart()
+	$f27Second = $f27Service.CleanupReports()
+	$f27Seconds = $f27Watch.Elapsed.TotalSeconds
+	Assert-True ($f27Second -eq 1 -and -not (Test-Path -LiteralPath $f27Later)) "F27: a later run while the holds are in place cleans the other folders (old report and empty folder gone; deleted $f27Second)"
+	if ($f27Waits) {
+		Assert-True ((Test-F27Waiting 'S-1-5-21-1-2-3-2001') -and $f27Seconds -lt 4) "F27: the later run leaves the folder whose delete still waits at once, without a second thread there ($([math]::Round($f27Seconds, 1)) s)"
+		Assert-True ([IO.File]::ReadAllText((Join-Path $logDirectory 'SelfXService.log')) -match 'Report housekeeping: 1 folder\(s\) of users left for a later day') 'F27: the audit log names the number of folders that were left (one line per run)'
+	}
+} finally {
+	$f27Hold.Dispose()
+	$f27Folder.Dispose()
+}
+# The holds end: the waiting thread deletes the report and frees the folder; the next run cleans what was left.
+$f27End = [Diagnostics.Stopwatch]::StartNew()
+while ((Test-F27Waiting 'S-1-5-21-1-2-3-2001') -and $f27End.Elapsed.TotalSeconds -lt 20) { Start-Sleep -Milliseconds 100 }
+Assert-True (-not (Test-F27Waiting 'S-1-5-21-1-2-3-2001')) 'F27: when the oplock is released, the waiting thread ends and frees the folder for later runs'
+[void]$f27Service.CleanupReports()
+Assert-True (-not (Test-Path -LiteralPath $f27HeldReport) -and -not (Test-Path -LiteralPath $f27Busy)) 'F27: without the holds the next run cleans both folders that were held (reports and folders gone)'
 
 # --- Event log SelfX: fields as separate insertion strings, cleaning, SID setting, health changes, rate limits ---------------------
 # Test instances collect the entries in the field eventsForTest instead of writing to the Windows event log (nothing is registered).

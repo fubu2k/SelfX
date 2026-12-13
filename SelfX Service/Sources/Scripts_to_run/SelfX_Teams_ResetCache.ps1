@@ -8,8 +8,11 @@
     15 seconds), removes selected cache folders under APPDATA\Microsoft\Teams (classic Teams) and
     the content of LOCALAPPDATA\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams (new
     Teams). Starts Teams again: the new Teams through its app ID, the classic Teams through its
-    executable. Active calls and unsaved work end; caches are rebuilt and signing in again may be
-    required. Items that cannot be removed are logged; the action continues.
+    executable, but only when that is Microsoft\Teams\current\Teams.exe below Program Files or, while the
+    action does not run elevated, of the own profile (SelfXOffice.ps1, Get-SelfXClassicTeamsPath); a
+    process named Teams elsewhere is closed and not started again. Active calls and unsaved work end;
+    caches are rebuilt and signing in again may be required. Items that cannot be removed are logged;
+    the action continues.
     Logs to ProgramData\SelfXService\Logs\Users\<SID> (SelfXLog.ps1).
     Exit 0 = done; exit 1 = at least one cache item could not be removed; exit 3 = Teams is not installed (no Teams process of
     this session, no data folder of the new or the classic Teams): nothing was done (the window shows "Not needed any more" with
@@ -19,7 +22,7 @@
     Name    : SelfX_Teams_ResetCache.ps1
     Package : SelfX Service
     Context : User
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -27,6 +30,7 @@
     1.0.0    2022-10-04  Damien Van Robaeys   Initial version (SelfX Standard / SelfX Admin)
     3.1.1    2026-12-02  fubu2k               Not installed (no Teams process, no data folder): exit 3 instead of 0 (the window said Teams had started again)
     3.1.2    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.1.3    2026-12-13  fubu2k               F23: the classic Teams is started again only from a fixed program place (Get-SelfXClassicTeamsPath), never from any process named Teams
 #>
 
 # Logging to ProgramData\SelfXService\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
@@ -52,7 +56,10 @@ function Get-SelfXTeamsProcesses { @(Get-Process -Name 'ms-teams', 'msteams', 'T
 # Stop Teams before cleanup to reduce locked cache files and immediate cache rewrites.
 $teams = Get-SelfXTeamsProcesses
 $newTeams = [bool]($teams | Where-Object { $_.ProcessName -in @('ms-teams', 'msteams') })
-$classicExe = $teams | Where-Object { $_.ProcessName -eq 'Teams' -and $_.Path } | Select-Object -First 1 -ExpandProperty Path
+# F23: any account can start a program named Teams in this session; it is started again only from a fixed place of the classic Teams.
+$classicProcessPath = $teams | Where-Object { $_.ProcessName -eq 'Teams' -and $_.Path } | Select-Object -First 1 -ExpandProperty Path
+$classicExe = Get-SelfXClassicTeamsPath -ProcessPath $classicProcessPath
+if ($classicProcessPath -and -not $classicExe) { Write-SelfXLog 'A process named Teams does not run from a program place of the classic Teams (or this action runs elevated); it is closed but not started again.' Warning }
 Write-SelfXLog "Closing $($teams.Count) Teams process(es)."
 $teams | Stop-Process -Force -ErrorAction SilentlyContinue
 for ($i = 0; $i -lt 15 -and (Get-SelfXTeamsProcesses).Count; $i++) { Start-Sleep -Seconds 1 }

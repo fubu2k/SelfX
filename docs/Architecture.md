@@ -443,6 +443,22 @@ Protection against an administrator comes only from **App Control for Business (
 mode. This is where the signature helps most: one signer rule replaces the hash rules of each
 version. See [Installation](Installation.md#app-control-for-business-wdac).
 
+## Known limits: files that every user may read
+
+Two availability limits are known and not closed yet. Neither lets a user gain rights; each lets one signed-in user stop something for
+all users for as long as that user keeps a handle open.
+
+- **PowerShell 7 held open.** Every user may read `%ProgramFiles%\PowerShell\7\pwsh.exe`. A user who opens it without read sharing
+  stops every System action, app retry and health check of the service until the handle is closed: the service cannot open the file
+  for its check and starts nothing (`R42`, event 4003 once an hour; it does not name the account). Closing this needs a copy of
+  PowerShell 7 that only SYSTEM and administrators can open, which the package does not ship. Find the process with a handle tool as an
+  administrator and end it.
+- **Files of `App` or `Config` held open.** Every user may read the install folder. A handle on a file or folder below `App` or `Config`
+  (also a console window whose working folder is there) stops the rename of the update and of `-ConfigOnly`: the run ends with 1618 and
+  Intune tries again. When the handle is opened while the exchange runs, the way back can stop too; the next run continues it, and the
+  service may not run until then. Closing this needs an exchange that does not rename folders that users may open. The private copy
+  `System` (the files the service checks and starts) cannot be held by users.
+
 ## Who checks what
 
 | Component | Runs as | Today | Target |
@@ -862,6 +878,15 @@ The window `Sources\Self_X.ps1` and the status icon `Sources\SelfX_Tray.ps1` run
 `Sources\SelfX_Styles.xaml` are a code file, loaded from a fixed path and checked before parsing; colors of the branding
 enter only as checked `#RRGGBB` values (`ConvertTo-SelfXColor`) in brushes. Native calls come only from `Native\SelfXNative.dll`
 after its hash check (`SelfXNative.ps1`); without it the window works with the fallbacks below.
+
+User actions (catalogue entries with `Context` = `User`) and the user part of a repair never run elevated. When an administrator
+starts the window with "Run as administrator", the window starts these scripts with the unelevated token of the desktop shell of
+the same user and session (`Start-SelfXHiddenPowerShell -UserAction`, `SelfXUserStart.StartAsShellUser` of `SelfXNative.dll`:
+`GetShellWindow`, `DuplicateTokenEx`, `CreateProcessWithTokenW`). The shell token must belong to the same user, to the same session
+and must not be elevated. When that is not possible (no desktop shell, the window runs as another administrator than the signed-in
+user, UAC is off, the library is not loaded), the action does not start (result *not started*, a warning in the user log). So a user
+script never deletes or starts something with administrator rights on a path that unelevated code of the same account can bend
+(environment variables in `HKCU\Environment`, links in the profile). System actions are not affected: the service starts them.
 
 | Part | How it works | Fallback |
 |---|---|---|

@@ -219,7 +219,7 @@ Block jedes Skripts; die Ausgabe des Builds und die Anleitung des Paketassistent
 | Code | Bedeutung | Intune-Typ | Beispiele |
 |---|---|---|---|
 | 0 | Erfolg | Erfolg | installiert, aktualisiert, entfernt; auch Autopilot ohne PowerShell 7 (die Installation bleibt in Windows PowerShell 5.1) |
-| 1618 | Vorübergehender Fehler, ein neuer Versuch ist sinnvoll | Wiederholen (3 Versuche, 5 Minuten Abstand) | ein anderer Lauf von `Install.ps1` oder `Uninstall.ps1` oder ein Neustart des Dienstes für einen neuen .NET-Patch läuft (er hält `<Installationsordner>.InstallLock`), ein Ordner, den eine laufende Aktion offen hält, ein Dienst, der nicht binnen 60 Sekunden stoppt oder nicht verschwindet, Dateien, die andere Programme bei der Deinstallation noch halten, die .NET 10 Runtime fehlt oder ist zu alt |
+| 1618 | Vorübergehender Fehler, ein neuer Versuch ist sinnvoll | Wiederholen (3 Versuche, 5 Minuten Abstand) | ein anderer Lauf von `Install.ps1` oder `Uninstall.ps1` oder ein Neustart des Dienstes für einen neuen .NET-Patch läuft (er hält `<Installationsordner>.InstallLock`), ein Ordner, den eine laufende Aktion offen hält, ein Dienst, der nicht binnen 60 Sekunden stoppt oder nicht verschwindet, Dateien, die andere Programme bei der Deinstallation noch halten, die .NET 10 Runtime fehlt oder ist zu alt, die Vorbereitung des Datenordners ist nicht binnen 5 Minuten fertig (ein Programm lässt eine Datei dort warten, zum Beispiel ein eigener Bericht eines Benutzers) |
 | 1 | Jeder andere Fehler | Fehler | ungültiges Paket, falsche Signatur oder falscher Hash, Windows älter als 25H2, unsichere Rechte eines Ordners oder der .NET Runtime, eine Maschinenvariable `DOTNET_ROLL_FORWARD*` mit einem anderen Wert als `LatestPatch`, ein Rückweg, der nicht fertig wurde, kein Administratorrecht, ein relatives `-InstallFolder` |
 
 Ein Sicherheits- oder Prüffehler ist nie vorübergehend: Er endet mit 1, und Intune behandelt 1 nicht als *Wiederholen*. Eine App mit der
@@ -371,6 +371,12 @@ Teste auf einem Gerät, das nicht produktiv ist:
 7. Installation ohne die .NET Runtime (nichts wird geändert, Exitcode 1618) und ein Autopilot-Lauf mit allen drei Apps (die
    Bereitstellung darf nicht hängen).
 
+Gibt es `%ProgramData%\SelfXService` schon und gehört der Ordner einem anderen Konto, das ihn in Benutzung hält (ein Standardbenutzer
+kann ihn vor der Installation anlegen), nutzt SelfX ihn nicht: Es legt seinen Datenordner als `%ProgramData%\SelfXService.<32 Zeichen>`
+an und vermerkt den Namen in `HKLM\SOFTWARE\SelfX\Service` (Wert `DataFolder`). `Install.log` und die Dateien unten liegen dann in
+diesem Ordner. Der fremde Ordner bleibt, wie er ist; lösche ihn von Hand, sobald ihn nichts mehr hält. `Uninstall.ps1` behält den Ausweichordner (mit
+`-RemoveLogs` leer) und den Wert `DataFolder`, damit die nächste Installation wieder denselben Ordner nutzt.
+
 Prüfen auf dem Gerät:
 
 ```powershell
@@ -425,7 +431,9 @@ Lauf mit 1618.
 `App\SelfXService.exe` bleibt, bis jede andere Datei weg ist; so kann der nächste Lauf oder eine Neuinstallation die Arbeit beenden.
 
 - Die Protokolle bleiben erhalten. Mit `-RemoveLogs` wird auch der Inhalt von `%ProgramData%\SelfXService`
-  gelöscht; der leere Ordner bleibt, und nur SYSTEM und die Administratoren können ihn öffnen.
+  gelöscht; der leere Ordner bleibt, und nur SYSTEM und die Administratoren können ihn öffnen. Der Ordner selbst wird nie gelöscht: Er wird
+  zuerst geschützt und danach geleert. Lässt er sich nicht schützen (zum Beispiel weil er einem anderen Konto gehört und in Benutzung ist),
+  wird er nicht geleert und der Exitcode ist 1.
 - Was eine Version bis 3.1.2 in `%ProgramFiles%\SelfX` und `%ProgramData%\SelfX` hinterlassen hat, wird auch entfernt, nur Dateien von
   SelfX; ihre Protokolle nur mit `-RemoveLogs`.
 - Einstellungen einzelner Nutzer (`HKCU\Software\SelfX`, `%LOCALAPPDATA%\SelfX`) und der Ordner des Nutzers in
@@ -922,8 +930,10 @@ einem Fehler zurückkommt und wann ein zweiter Lauf nötig ist, steht unten. Die
    Taskleisten-Einstellungen und die Wahl „immer anzeigen“ bleiben.
 4. **Abschließen.** Rechte, eine zweite Prüfung der installierten Dateien, Ereignisprotokoll, Vertrauensanker, Debug-Schlüssel,
    Dienst, Verknüpfungen, Apps & Features, Autostart des Statussymbols. Der Dienst bleibt angemeldet, wenn er schon auf
-   `App\SelfXService.exe` zeigt und als LocalSystem in einem eigenen Prozess läuft; neu angelegt wird er bei einem anderen Pfad,
-   einem anderen Konto oder Typ oder wenn `Service_Privileges` auf `Default` wechselt. Dann entsteht der leere geschützte Ordner `SelfXService.UpdateDone`: Ab diesem Moment gilt die neue Version. Die Arbeitsordner
+   `App\SelfXService.exe` zeigt und als LocalSystem in einem eigenen Prozess läuft. Bei einem anderen Pfad, einem anderen Konto oder
+   Typ wird er an seiner Stelle geändert und erneut geprüft; wechselt `Service_Privileges` auf `Default`, wird seine Liste der Rechte
+   entfernt. Ein angemeldeter Dienst wird dafür nie gelöscht, so kann ein Programm, das den Dienst offen hält, das Update nicht
+   blockieren. Dann entsteht der leere geschützte Ordner `SelfXService.UpdateDone`: Ab diesem Moment gilt die neue Version. Die Arbeitsordner
    werden gelöscht, und das Statussymbol startet in jeder aktiven Sitzung neu.
 
 **Scheitert ein Schritt aus 3 oder 4** (auch wenn `SelfXService.UpdateDone` nicht angelegt werden kann), kommt die Version von vorher in zwei

@@ -17,7 +17,7 @@
     Name    : Test-InstallConfigOnly.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.8
+    Version : 3.1.9
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -41,6 +41,9 @@
                                               can read, a failure of the private copy, an interrupted run (SystemConfigOld, SystemConfigStage) and a lock on
                                               Config before System\Config is changed; Uninstall.ps1 removes the private work folders
     3.1.8    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.1.9    2026-12-13  fubu2k               F24, F34: the delete helper of -ConfigOnly is taken from the private copy System\App (changed and
+                                              missing helper there; the public App\SelfXService.exe is not used); the data folder step clears the
+                                              transient flag twice
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -400,12 +403,16 @@ try {
 
 	# ---- the installation
 	Reset-Fixture
-	Remove-Item -LiteralPath (Join-Path $install 'App\SelfXService.exe')
-	Assert-Equal ((Invoke-Config) -like 'refused: The installation is incomplete*') $true 'No service program in the installation: refused'
+	# F24: the delete helper and its list come from the private copy System\App (users cannot hold them with an oplock).
+	Remove-Item -LiteralPath (Join-Path $install 'System\App\SelfXService.exe')
+	Assert-Equal ((Invoke-Config) -like 'refused: The installation is incomplete*') $true 'No service program in the private copy: refused'
+	Reset-Fixture
+	[IO.File]::WriteAllText((Join-Path $install 'System\App\SelfXService.exe'), 'changed program')
+	Assert-Equal ((Invoke-Config) -like 'refused: System\App\SelfXService.exe does not match System\App\SelfX.Code.json*') $true 'Delete helper that does not match its list: not used, refused'
+	Test-NothingChanged 'Changed delete helper'
 	Reset-Fixture
 	[IO.File]::WriteAllText((Join-Path $install 'App\SelfXService.exe'), 'changed program')
-	Assert-Equal ((Invoke-Config) -like 'refused: App\SelfXService.exe does not match App\SelfX.Code.json*') $true 'Delete helper that does not match its list: not used, refused'
-	Test-NothingChanged 'Changed delete helper'
+	Assert-Equal ((Invoke-Config) -like 'refused: App\SelfXService.exe*') $false 'F24: the public App\SelfXService.exe is not used as the delete helper'
 	Reset-Fixture
 	Remove-Item -LiteralPath (Join-Path $install 'Config') -Recurse -Force
 	Assert-Equal ((Invoke-Config) -like 'refused: The installation has no Config\Tool_Config.xml*') $true 'No installed configuration: refused'

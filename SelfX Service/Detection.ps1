@@ -21,6 +21,9 @@
     installs the update. The private copy of the service (System\App\SelfX.Code.json and System\Config\SelfX.Config.json, readable by
     SYSTEM and Administrators only) must hold the same lists: the same version and the same digests as App and Config (with the
     placeholders: the two lists must exist); an installation without it (before 3.1.2) or with another copy is not detected.
+    Every user can open the lists of App and Config, so a user can keep one open, lock it or hold an oplock on it. These two are read with a
+    time limit (Read-SelfXPublicList); a list that stays in use or is not read within 10 seconds is judged by its private copy, which must
+    then have the same size. Every other error of these reads, and every read of the private copies, is handled as before.
     The trust anchor that Install.ps1 writes must exist: HKLM\SOFTWARE\SelfX\Trust (64-bit view) with the value Mode = Hash or
     Signature. The mode itself is not a problem (both are valid and it is only written to the log); a missing key or another
     value is "not detected", so an installation of a version without the anchor is installed again.
@@ -76,6 +79,12 @@
     3.1.2    2026-12-09  fubu2k               Not detected without the .NET 10 runtime that the programs need (Test-SelfXDetectionRuntime)
     3.1.2    2026-12-09  fubu2k               Comment: the order of a .NET update with its source
     3.1.3    2026-12-09  fubu2k               Detect version 3.1.3
+    3.1.3    2026-12-13  fubu2k               F31: App\SelfX.Code.json and Config\SelfX.Config.json are read with a time limit (Read-SelfXPublicList); a
+                                              list that another program keeps in use (errors 32 and 33, 3 tries) or that is not read within 10 seconds
+                                              (an oplock) is judged by its private copy, which must have the same size (Test-SelfXListInUse). Other read
+                                              errors and the private copies as before
+    3.1.3    2026-12-13  fubu2k               F34: the log folder comes from Get-SelfXDataRoot (block SELFX-DATAROOT): ProgramData\SelfXService or the
+                                              fallback that Install.ps1 published in the protected service key
 #>
 
 $ExpectedVersion = '3.1.3'
@@ -90,7 +99,48 @@ $InstallFolder = Join-Path $env:ProgramFiles 'SelfXService'
 # Code in App, configuration in Config (Install.ps1).
 $AppFolder = Join-Path $InstallFolder 'App'
 $ToolConfigFile = Join-Path $InstallFolder 'Config\Tool_Config.xml'
-$LogFolder = Join-Path $env:ProgramData 'SelfXService\Logs'
+# SELFX-DATAROOT-BEGIN (F34: the same text in Install.ps1, Uninstall.ps1, Detection.ps1, Sources\SelfXPaths.ps1, Collect-DeviceLogs.ps1 and
+# tools\Intune\Detect-SelfXHealth.ps1; a test compares them)
+# The data folder is ProgramData\SelfXService, or the fallback ProgramData\SelfXService.<32 lower-case hexadecimal characters> that
+# Install.ps1 uses and publishes in HKLM\SOFTWARE\SelfX\Service (value DataFolder) when the fixed folder belongs to another account and
+# cannot be replaced (a standard user created it before the installation and holds it open). The value is read only while the key is
+# owned by SYSTEM or Administrators and no other identity may change it, and used only in that exact form; anything else, also a key or
+# value that cannot be read, means the fixed name. The root is the folder CommonApplicationData of Windows, never a variable of the caller.
+function Get-SelfXDataRoot {
+	$SelfXDataBase = [Environment]::GetFolderPath('CommonApplicationData')
+	$SelfXDataName = 'SelfXService'
+	$SelfXDataHive = $null
+	$SelfXDataKey = $null
+	try {
+		$SelfXDataHive = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
+		$SelfXDataKey = $SelfXDataHive.OpenSubKey('SOFTWARE\SelfX\Service', $false)
+		if ($null -ne $SelfXDataKey) {
+			$SelfXDataAcl = $SelfXDataKey.GetAccessControl([System.Security.AccessControl.AccessControlSections]'Access, Owner')
+			$SelfXDataOwner = $SelfXDataAcl.GetOwner([System.Security.Principal.SecurityIdentifier])
+			$SelfXDataWriters = @('S-1-5-18', 'S-1-5-32-544')
+			$SelfXDataWrite = [int][System.Security.AccessControl.RegistryRights]'SetValue, CreateSubKey, CreateLink, Delete, ChangePermissions, TakeOwnership'
+			$SelfXDataWrite = $SelfXDataWrite -bor 0x10000000 -bor 0x40000000
+			$SelfXDataSafe = ($null -ne $SelfXDataOwner) -and ($SelfXDataWriters -contains $SelfXDataOwner.Value)
+			foreach ($SelfXDataRule in $SelfXDataAcl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])) {
+				if ($SelfXDataRule.AccessControlType -ne [System.Security.AccessControl.AccessControlType]::Allow) { continue }
+				if (-not ([int]$SelfXDataRule.RegistryRights -band $SelfXDataWrite)) { continue }
+				if ($SelfXDataWriters -notcontains $SelfXDataRule.IdentityReference.Value) { $SelfXDataSafe = $false }
+			}
+			if ($SelfXDataSafe -and (@($SelfXDataKey.GetValueNames()) -ccontains 'DataFolder') -and ($SelfXDataKey.GetValueKind('DataFolder') -eq [Microsoft.Win32.RegistryValueKind]::String)) {
+				$SelfXDataValue = $SelfXDataKey.GetValue('DataFolder', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+				if (($SelfXDataValue -is [string]) -and ($SelfXDataValue -cmatch '\ASelfXService\.[0-9a-f]{32}\z')) { $SelfXDataName = $SelfXDataValue }
+			}
+		}
+	}
+	catch { $SelfXDataName = 'SelfXService' }
+	finally {
+		if ($null -ne $SelfXDataKey) { $SelfXDataKey.Dispose() }
+		if ($null -ne $SelfXDataHive) { $SelfXDataHive.Dispose() }
+	}
+	return (Join-Path $SelfXDataBase $SelfXDataName)
+}
+# SELFX-DATAROOT-END
+$LogFolder = Join-Path (Get-SelfXDataRoot) 'Logs'
 
 # F1: true for a real folder (no link) that SYSTEM, the administrators or the account of this process own and that gives no other SID a
 # right to change it (write, append, delete, change rights or owner; every allow rule counts). By SID. A folder that cannot be checked is
@@ -169,15 +219,74 @@ function Get-SelfXFilesDigest {
 	finally { $sha.Dispose() }
 }
 
+# F31: true when the exception or one of its inner exceptions is the error 32 (ERROR_SHARING_VIOLATION: another program keeps the file open
+# without read sharing) or 33 (ERROR_LOCK_VIOLATION: another program has locked a part of it). Every other error is not "in use".
+function Test-SelfXInUseError {
+	param($Exception)
+	For($current = $Exception; $null -ne $current; $current = $current.InnerException)
+	{
+		If(@(-2147024864, -2147024863) -contains $current.HResult) { return $true }
+	}
+	return $false
+}
+
+# F31: App\SelfX.Code.json and Config\SelfX.Config.json can be opened by every user (the private copies in System cannot). A user could keep one
+# of them open without read sharing, lock a part of it or hold an oplock whose break is never acknowledged, so that the read of SYSTEM fails or
+# waits without end: the user would decide the result of the detection. This reads such a public list with the same Get-Content -Raw as before,
+# but in a runspace of its own with a time limit, and returns what Get-Content returned. A sharing or lock violation (Test-SelfXInUseError) is
+# tried 3 times in all, 0.5 seconds apart; when it stays, or when the read does not end within 10 seconds, the cause is stored in InUse under
+# Path and nothing is returned: the private copy then decides (Test-SelfXInstalledPackage, Test-SelfXListInUse). A path that is already in
+# InUse is not read again (no second wait). Every other error record of Get-Content is written to the error stream again and a terminating
+# error is thrown again, so the result and the error output stay as before. Only for the two public lists: the private copies are read with
+# Get-Content as before.
+function Read-SelfXPublicList {
+	param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][AllowEmptyCollection()][hashtable]$InUse)
+	If($InUse.ContainsKey($Path)) { return }
+	$fullPath = $PSCmdlet.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+	For($attempt = 1; $attempt -le 3; $attempt++)
+	{
+		# The runspace is opened before the time limit starts, so that a slow start is not taken for a lock.
+		$runspace = [Management.Automation.Runspaces.RunspaceFactory]::CreateRunspace([Management.Automation.Runspaces.InitialSessionState]::CreateDefault())
+		$runspace.Open()
+		$shell = [PowerShell]::Create()
+		$shell.Runspace = $runspace
+		[void]$shell.AddCommand('Microsoft.PowerShell.Management\Get-Content').AddParameter('LiteralPath', $fullPath).AddParameter('Raw')
+		$async = $shell.BeginInvoke()
+		# A list of at most 1 MB on the local disk is read in far less than 10 seconds; an open that waits longer waits for another program (an
+		# oplock that is not released). That read is left as it is: stopping or closing it would wait for the same open. It ends with the process.
+		If(-not $async.AsyncWaitHandle.WaitOne(10000)) { $InUse[$Path] = 'not read within 10 seconds'; return }
+		Try
+		{
+			$failure = $null
+			$output = $null
+			Try { $output = $shell.EndInvoke($async) } Catch { $failure = $_.Exception }
+			$records = @($shell.Streams.Error)
+			$busy = Test-SelfXInUseError -Exception $failure
+			ForEach($record in $records) { If(Test-SelfXInUseError -Exception $record.Exception) { $busy = $true } }
+			If(-not $busy)
+			{
+				ForEach($record in $records) { $PSCmdlet.WriteError($record) }
+				If($null -ne $failure) { throw $failure }
+				return $output
+			}
+		}
+		Finally { $shell.Dispose(); $runspace.Dispose() }
+		If($attempt -lt 3) { Start-Sleep -Milliseconds 500 }
+	}
+	$InUse[$Path] = 'in use by another program'
+}
+
 # Version of the installed code: ToolVersion of SelfX.Code.json (a version file of the project, never the configuration). Returns $null when
 # the list is missing, too large, not valid JSON or has no version of 1 to 30 letters, digits, '.' or '-'.
+# F31: with InUse (App\SelfX.Code.json) the list is read by Read-SelfXPublicList; a list in use then gives $null and stands in InUse.
 function Get-SelfXInstalledVersion {
-	param([Parameter(Mandatory = $true)][string]$Path)
+	param([Parameter(Mandatory = $true)][string]$Path, [hashtable]$InUse)
 	Try
 	{
 		$item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
 		If($item.PSIsContainer -or $item.Length -gt 1048576) { return $null }
-		$list = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+		If($PSBoundParameters.ContainsKey('InUse')) { $list = Read-SelfXPublicList -Path $Path -InUse $InUse | ConvertFrom-Json }
+		Else { $list = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json }
 		If(-not $list) { return $null }
 		$version = "$($list.ToolVersion)".Trim()
 		If($version -notmatch '^[0-9A-Za-z.\-]{1,30}\z') { return $null }
@@ -187,13 +296,16 @@ function Get-SelfXInstalledVersion {
 }
 
 # Returns $null when the installed file list (SelfX.Code.json or SelfX.Config.json) has the expected digest, otherwise the reason.
+# F31: with InUse (the list of App or Config) the list is read by Read-SelfXPublicList; a list in use then stands in InUse and the reason does
+# not count (the caller checks InUse).
 function Test-SelfXFilesList {
-	param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][string]$ExpectedHash)
+	param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][string]$ExpectedHash, [hashtable]$InUse)
 	$name = Split-Path -Leaf $Path
 	If(-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return "$name missing" }
 	Try
 	{
-		$list = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+		If($PSBoundParameters.ContainsKey('InUse')) { $list = Read-SelfXPublicList -Path $Path -InUse $InUse | ConvertFrom-Json }
+		Else { $list = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json }
 		If(-not $list -or "$($list.ManifestVersion)" -ne '1' -or -not $list.Files) { return "$name has an unknown format" }
 		$files = @{}
 		ForEach($property in @($list.Files.PSObject.Properties)) { $files[$property.Name] = "$($property.Value)" }
@@ -201,6 +313,22 @@ function Test-SelfXFilesList {
 		If((Get-SelfXFilesDigest -Files $files) -ne $ExpectedHash.ToUpperInvariant()) { return "$name differs from the package" }
 	}
 	Catch { return "$name cannot be read" }
+	return $null
+}
+
+# F31: a public list that Read-SelfXPublicList could not read (State: the cause) is judged by its private copy in System, which no user can open
+# and which passed its own checks. Install.ps1 writes that copy byte for byte, so both must have the same size. The sizes are read without
+# opening the content of the files, which neither a lock nor an oplock of another program stops. Returns $null or the reason.
+function Test-SelfXListInUse {
+	param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][string]$CopyPath, [Parameter(Mandatory = $true)][string]$State)
+	$name = Split-Path -Leaf $Path
+	Try
+	{
+		$public = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+		$copy = Get-Item -LiteralPath $CopyPath -Force -ErrorAction Stop
+		If($public.PSIsContainer -or $copy.PSIsContainer -or $public.Length -ne $copy.Length) { return "$name was $State and differs in size from its private copy" }
+	}
+	Catch { return "$name was $State and its size cannot be compared with its private copy" }
 	return $null
 }
 
@@ -221,6 +349,8 @@ function Test-SelfXInstalledPackage {
 		[string]$Kind = 'Full'
 	)
 	$notes = New-Object System.Collections.Generic.List[string]
+	# F31: the public lists of App and Config that could not be read because another program kept them in use (Read-SelfXPublicList).
+	$inUse = @{}
 	If(@('Full', 'FullWithoutConfig', 'ConfigOnly') -cnotcontains $Kind) { return [pscustomobject]@{ Reason = 'invalid package kind in this script'; Notes = $notes.ToArray() } }
 	# R3: while the work folder of an update with the version of before exists and the mark of a complete update does not, the update did not
 	# finish (Install.ps1 finishes or undoes it at its next run): not installed, whatever the install folder holds at this moment.
@@ -229,9 +359,14 @@ function Test-SelfXInstalledPackage {
 	# Compare the package catalog version, not the service protocol version. The configuration package does not check the code.
 	If($Kind -ne 'ConfigOnly')
 	{
-		$installedVersion = Get-SelfXInstalledVersion -Path (Join-Path $InstallFolder 'App\SelfX.Code.json')
-		If($null -eq $installedVersion) { return [pscustomobject]@{ Reason = 'no code version in SelfX.Code.json'; Notes = $notes.ToArray() } }
-		If($installedVersion -ne $ExpectedVersion) { return [pscustomobject]@{ Reason = "installed version $installedVersion"; Notes = $notes.ToArray() } }
+		$codeList = Join-Path (Join-Path $InstallFolder 'App') 'SelfX.Code.json'
+		$installedVersion = Get-SelfXInstalledVersion -Path $codeList -InUse $inUse
+		# F31: a list in use gives no version; the private copy below decides, and its size is compared at the end.
+		If(-not $inUse.ContainsKey($codeList))
+		{
+			If($null -eq $installedVersion) { return [pscustomobject]@{ Reason = 'no code version in SelfX.Code.json'; Notes = $notes.ToArray() } }
+			If($installedVersion -ne $ExpectedVersion) { return [pscustomobject]@{ Reason = "installed version $installedVersion"; Notes = $notes.ToArray() } }
+		}
 		# F15/F16/F24: the private copy that the service reads has the same code version.
 		$systemVersion = Get-SelfXInstalledVersion -Path (Join-Path $InstallFolder 'System\App\SelfX.Code.json')
 		If($null -eq $systemVersion) { return [pscustomobject]@{ Reason = 'no private copy System\App\SelfX.Code.json'; Notes = $notes.ToArray() } }
@@ -253,8 +388,10 @@ function Test-SelfXInstalledPackage {
 		{
 			ForEach($path in $paths)
 			{
-				$problem = Test-SelfXFilesList -Path $path -ExpectedHash $check.Expected
-				If($problem) { return [pscustomobject]@{ Reason = $(If($path -ceq $paths[1]) { "private copy: $problem" } Else { $problem }); Notes = $notes.ToArray() } }
+				# F31: only the public list (App or Config) is read by Read-SelfXPublicList and may be in use; the private copy is read as before.
+				If($path -ceq $paths[0]) { $problem = Test-SelfXFilesList -Path $path -ExpectedHash $check.Expected -InUse $inUse }
+				Else { $problem = Test-SelfXFilesList -Path $path -ExpectedHash $check.Expected }
+				If($problem -and -not $inUse.ContainsKey($path)) { return [pscustomobject]@{ Reason = $(If($path -ceq $paths[1]) { "private copy: $problem" } Else { $problem }); Notes = $notes.ToArray() } }
 			}
 		}
 		ElseIf($check.Expected -ceq $check.Placeholder)
@@ -263,6 +400,15 @@ function Test-SelfXInstalledPackage {
 			If(-not (Test-Path -LiteralPath $paths[1] -PathType Leaf)) { return [pscustomobject]@{ Reason = "private copy: $($check.File) missing"; Notes = $notes.ToArray() } }
 		}
 		Else { return [pscustomobject]@{ Reason = "invalid digest of $($check.File) in this script"; Notes = $notes.ToArray() } }
+	}
+	# F31: a public list that was in use is judged by its private copy, which passed the checks above; both must also have the same size.
+	ForEach($pair in @(@('App', 'SelfX.Code.json'), @('Config', 'SelfX.Config.json')))
+	{
+		$publicList = Join-Path (Join-Path $InstallFolder $pair[0]) $pair[1]
+		If(-not $inUse.ContainsKey($publicList)) { continue }
+		$problem = Test-SelfXListInUse -Path $publicList -CopyPath (Join-Path (Join-Path (Join-Path $InstallFolder 'System') $pair[0]) $pair[1]) -State $inUse[$publicList]
+		If($problem) { return [pscustomobject]@{ Reason = $problem; Notes = $notes.ToArray() } }
+		$notes.Add("$($pair[0])\$($pair[1]) was $($inUse[$publicList]): its private copy in System, which has the same size, decided.")
 	}
 	return [pscustomobject]@{ Reason = $null; Notes = $notes.ToArray() }
 }

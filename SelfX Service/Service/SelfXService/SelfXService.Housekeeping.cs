@@ -264,47 +264,115 @@ namespace SelfX
             return deleted;
         }
 
+        // F27: the report housekeeping. A user can hold an own report or the own folder Reports\<SID> (the collect action gives that user
+        // read rights there) so that an open or a delete of the service waits for good (an oplock that is never acknowledged). So the
+        // housekeeping runs on a thread of its own (StartReportHousekeeping), never on the thread of the background loop, and every folder
+        // of a user on a further thread with the time limit ReportFolderTimeLimitSeconds. A folder whose thread is still busy after that
+        // limit is left and named in reportFoldersWaiting until that thread ends; later runs leave it at once, so at most one thread waits
+        // per folder and the other folders are cleaned every day.
+        int reportHousekeepingRunning;
+        readonly object reportFolderLock = new object();
+        readonly HashSet<string> reportFoldersWaiting = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // Tests only (Test-ServicePipe.ps1 sets it through reflection on a test instance): a shorter time limit per folder. Null in the service.
+        TimeSpan? reportFolderLimitForTest;
+
+        // F27: the result of the thread of one folder; written and read under reportFolderLock.
+        sealed class ReportFolderRun
+        {
+            public int Removed;
+            public string Error;
+            public bool Done;
+            public bool Overran;
+        }
+
+        /// <summary>
+        /// F27: starts the daily report housekeeping (CleanupReports) on a thread of its own and returns at once, so the background loop
+        /// (health check, rights of the data folder and of the runtime, retention, restart for a .NET update) never waits for it. Nothing
+        /// is started while a run still goes on; a run ends after at most one time limit per folder.
+        /// </summary>
+        void StartReportHousekeeping()
+        {
+            if (Interlocked.CompareExchange(ref reportHousekeepingRunning, 1, 0) != 0) return;
+            try
+            {
+                Thread thread = new Thread(delegate()
+                {
+                    try { CleanupReports(); }
+                    finally { Interlocked.Exchange(ref reportHousekeepingRunning, 0); }
+                });
+                thread.IsBackground = true;
+                thread.Name = "SelfXReportHousekeeping";
+                thread.Start();
+            }
+            catch (Exception ex)
+            {
+                Interlocked.Exchange(ref reportHousekeepingRunning, 0);
+                Log("Report housekeeping error: " + ex.Message);
+            }
+        }
+
         /// <summary>
         /// Delete old device log reports: ProgramData\SelfXService\Reports\(user SID)\DeviceLogs-*.txt and .zip older than
         /// ReportRetentionDays, then empty user folders. Only folders named like a SID, only files named like a report, no links,
         /// and only folders owned by SYSTEM or administrators (the collect action creates them with a protected ACL), so
         /// a manipulated folder can never make SYSTEM delete other files.
+        /// F27: through handles that do not follow a link (SafeTree.ListReportFolders, SafeTree.CleanReportFolder). Every folder of a user is
+        /// cleaned on a thread of its own and waited for at most ReportFolderTimeLimitSeconds; a folder or report in use is left for a later
+        /// day and the other folders are still cleaned.
         /// </summary>
         public int CleanupReports()
         {
             if (!dataFolderSafe) return 0;
             int deleted = 0;
+            int left = 0;
             try
             {
                 string dataRoot = Path.GetDirectoryName(logDirectory.TrimEnd('\\'));
                 if (string.IsNullOrEmpty(dataRoot)) return 0;
-                DirectoryInfo root = new DirectoryInfo(Path.Combine(dataRoot, "Reports"));
-                if (!root.Exists || !IsTrustedFolder(root)) return 0;
-                DateTime limit = DateTime.UtcNow.AddDays(-ReportRetentionDays);
-                foreach (DirectoryInfo folder in root.GetDirectories())
+                string root = Path.Combine(dataRoot, "Reports");
+                // Owners of Reports and of its folders: SYSTEM, the administrator group, the service account and the account of this process.
+                HashSet<string> trusted = new HashSet<string>(TrustedOwnerSids, StringComparer.OrdinalIgnoreCase);
+                using (WindowsIdentity identity = WindowsIdentity.GetCurrent()) trusted.Add(identity.User.Value);
+                int listError;
+                List<string> names = SafeTree.ListReportFolders(root, trusted, out listError);
+                if (names == null)
                 {
-                    if (!Regex.IsMatch(folder.Name, @"\AS-1-[0-9]+(-[0-9]+)+\z") || !IsTrustedFolder(folder)) continue;
-                    foreach (FileInfo file in folder.GetFiles())
+                    // A missing folder, a link or a folder of another owner is no error (as before); a folder that cannot be listed is.
+                    if (listError != 0) Log("Report housekeeping error: the folder Reports cannot be listed (Windows error " + listError + ").");
+                    return 0;
+                }
+                DateTime limit = DateTime.UtcNow.AddDays(-ReportRetentionDays);
+                TimeSpan folderLimit = reportFolderLimitForTest ?? TimeSpan.FromSeconds(ReportFolderTimeLimitSeconds);
+                foreach (string name in names)
+                {
+                    if (stopping) break;
+                    if (!Regex.IsMatch(name, @"\AS-1-[0-9]+(-[0-9]+)+\z")) continue;
+                    lock (reportFolderLock)
                     {
-                        string extension = file.Extension.ToLowerInvariant();
-                        if (!file.Name.StartsWith("DeviceLogs-", StringComparison.Ordinal) || (extension != ".txt" && extension != ".zip")) continue;
-                        if ((file.Attributes & FileAttributes.ReparsePoint) != 0) continue;
-                        if (file.LastWriteTimeUtc >= limit) continue;
-                        try
+                        // A thread of an earlier run still waits in this folder: no second one.
+                        if (reportFoldersWaiting.Contains(name)) { left++; continue; }
+                    }
+                    ReportFolderRun run = new ReportFolderRun();
+                    Thread worker = new Thread(delegate() { RunReportFolder(root, name, limit, trusted, run); });
+                    worker.IsBackground = true;
+                    worker.Name = "SelfXReportFolder";
+                    worker.Start();
+                    worker.Join(folderLimit);
+                    string error = null;
+                    lock (reportFolderLock)
+                    {
+                        if (run.Done) { deleted += run.Removed; error = run.Error; }
+                        else
                         {
-                            file.Delete();
-                            deleted++;
+                            run.Overran = true;
+                            reportFoldersWaiting.Add(name);
+                            left++;
                         }
-                        catch { }
                     }
-                    try
-                    {
-                        // Directory.Delete without recursion fails while the folder still has content.
-                        if (folder.GetFileSystemInfos().Length == 0) folder.Delete();
-                    }
-                    catch { }
+                    if (error != null) Log("Report housekeeping error: " + error);
                 }
                 if (deleted > 0) Log("Report housekeeping: " + deleted + " report file(s) older than " + ReportRetentionDays + " days deleted.");
+                if (left > 0) Log("Report housekeeping: " + left + " folder(s) of users left for a later day (a report or the folder is in use; time limit " + (int)folderLimit.TotalSeconds + " s per folder).");
             }
             catch (Exception ex)
             {
@@ -314,20 +382,21 @@ namespace SelfX
         }
 
         /// <summary>
-        /// True when the folder is no link and owned by SYSTEM, an administrator group or the service account.
+        /// F27: the thread of one folder of CleanupReports. Never throws (an exception would end the service); the result goes to run, and a
+        /// folder that was left because this thread overran its time limit is free again for later runs when it ends.
         /// </summary>
-        bool IsTrustedFolder(DirectoryInfo directory)
+        void RunReportFolder(string root, string name, DateTime limit, HashSet<string> trusted, ReportFolderRun run)
         {
-            try
+            int removed = 0;
+            string error = null;
+            try { removed = SafeTree.CleanReportFolder(root, name, limit, trusted); }
+            catch (Exception ex) { error = ex.GetType().Name; }
+            lock (reportFolderLock)
             {
-                if ((directory.Attributes & FileAttributes.ReparsePoint) != 0) return false;
-                SecurityIdentifier owner = (SecurityIdentifier)directory.GetAccessControl().GetOwner(typeof(SecurityIdentifier));
-                string ownerSid = owner == null ? "" : owner.Value;
-                return ownerSid == WindowsIdentity.GetCurrent().User.Value || Array.IndexOf(TrustedOwnerSids, ownerSid) >= 0;
-            }
-            catch
-            {
-                return false;
+                run.Removed = removed;
+                run.Error = error;
+                run.Done = true;
+                if (run.Overran) reportFoldersWaiting.Remove(name);
             }
         }
     }

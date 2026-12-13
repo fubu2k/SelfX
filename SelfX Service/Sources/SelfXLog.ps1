@@ -52,8 +52,7 @@
     Name    : SelfXLog.ps1
     Package : SelfX Service
     Context : User and System (dot-sourced)
-    Version : 3.1.7
-
+    Version : 3.1.8
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -89,6 +88,8 @@
                                               change them), and the owner and rules of the open file at its handle (Test-SelfXLogStream); otherwise the
                                               line is not written. Before, the folders were checked once at the start by path
     3.1.7    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.1.8    2026-12-13  fubu2k               F34: Initialize-SelfXLog takes the data folder from Get-SelfXLogDataRoot (SelfXPaths.ps1: the published name below %ProgramData%) unless -DataRoot
+                                              is given
 #>
 
 $Script:SelfXLogState = $null
@@ -381,7 +382,7 @@ function Invoke-SelfXLogHousekeeping {
 function Initialize-SelfXLog {
 	param(
 		[Parameter(Mandatory = $true)][string]$Component,
-		[string]$DataRoot = (Join-Path $env:ProgramData 'SelfXService'),
+		[string]$DataRoot = '',
 		[string]$ConfigPath = '',
 		[ValidateSet('Auto', 'User', 'System')][string]$Mode = 'Auto',
 		[string]$LocalRoot = ''
@@ -391,6 +392,11 @@ function Initialize-SelfXLog {
 		if (-not $ConfigPath -and $PSScriptRoot) {
 			if (-not (Get-Command -Name Get-SelfXConfigPath -CommandType Function -ErrorAction SilentlyContinue)) { . (Join-Path $PSScriptRoot 'SelfXPaths.ps1') }
 			$ConfigPath = Get-SelfXConfigPath -Name 'Tool_Config.xml' -CodeRoot $PSScriptRoot
+		}
+		# F34: the data folder (ProgramData\SelfXService or the fallback that Install.ps1 published, Get-SelfXLogDataRoot of SelfXPaths.ps1).
+		if (-not $DataRoot) {
+			if (-not (Get-Command -Name Get-SelfXLogDataRoot -CommandType Function -ErrorAction SilentlyContinue) -and $PSScriptRoot) { . (Join-Path $PSScriptRoot 'SelfXPaths.ps1') }
+			$DataRoot = Get-SelfXLogDataRoot
 		}
 		$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 		$sid = $identity.User.Value

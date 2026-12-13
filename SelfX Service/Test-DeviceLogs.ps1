@@ -10,7 +10,7 @@
     Module autoloading is disabled and SystemRoot points to a non-existent folder.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DeviceLogs.ps1
 .NOTES
-    Version: 3.1.14
+    Version: 3.1.15
     History:
     3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
                                        Support_Mail); an address that is not one plain address is not used.
@@ -49,6 +49,7 @@
                                        pass the own folders (static)
     3.1.13 2026-12-06  fubu2k          The subject of the device logs e-mail starts with the fixed marker [SelfX] (static and in the run)
     3.1.14   2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.1.15   2026-12-13  fubu2k               An old report of another user that is held open is kept and counted; the report of the caller is still made
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -585,6 +586,22 @@ try {
     Assert-Equal (Invoke-Wrapper) 0 'F1: the report is made with a foreign-writable folder of another user in Reports'
     Assert-Equal (Test-Path -LiteralPath (Join-Path $otherUnsafe 'DeviceLogs-C.zip')) $true 'F1: an old report in a folder that Users may change is not deleted'
     Assert-Equal (Test-Path -LiteralPath $otherSafe) $false 'F1: an old report in a safe folder of another user is deleted with its folder'
+    # An old report that its user keeps open without delete sharing (every user may read the own folder) is kept with its folder and
+    # counted; it never stops the report of the caller. Once it is closed, a later run removes it.
+    $otherHeld = Join-Path $root 'S-1-5-21-1-2-3-1005'
+    [void][IO.Directory]::CreateDirectory($otherHeld)
+    $heldFile = Join-Path $otherHeld 'DeviceLogs-D.zip'
+    Set-Content -LiteralPath $heldFile -Value 'old'
+    (Get-Item -LiteralPath $heldFile).LastWriteTime = (Get-Date).AddDays(-20)
+    $heldStream = [IO.File]::Open($heldFile, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+    try {
+        Assert-Equal (Invoke-Wrapper) 0 'An old report of another user that is in use does not stop the report of the caller'
+    } finally { $heldStream.Dispose() }
+    Assert-Equal (Test-Path -LiteralPath $heldFile) $true 'An old report that is in use is kept with its folder'
+    Assert-Equal (@($script:wrapperOutput) -contains 'Old reports not removed (in use or not accessible): 1') $true 'The report that is in use is counted in the output, without its name'
+    Assert-Equal (Invoke-Wrapper) 0 'Report made after the old report was closed'
+    Assert-Equal (Test-Path -LiteralPath $otherHeld) $false 'The closed old report is removed with its folder'
+    Assert-Equal (@($script:wrapperOutput | Where-Object { "$_" -like 'Old reports not removed*' }).Count) 0 'No count line when every old report was removed'
     # A file in the place of a folder is not a folder.
     $plainFile = Join-Path $temp 'PlainFile'
     Set-Content -LiteralPath $plainFile -Value 'x'

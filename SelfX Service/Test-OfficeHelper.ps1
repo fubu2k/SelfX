@@ -12,17 +12,20 @@
         version, newest first), refusal of untrusted values, no path when nothing valid is found, Word and Excel;
       - Get-SelfXOfficeLicenseFolder: Licenses and <version>\Licensing of every version folder, only existing folders;
       - Get-SelfXOwnSessionProcess and Close-SelfXOwnSessionProcess: only processes of the own Windows session, the
-        process is asked to close first and ended only when it does not close.
+        process is asked to close first and ended only when it does not close;
+      - Get-SelfXClassicTeamsPath: only Microsoft\Teams\current\Teams.exe below Program Files, or of the profile without
+        elevation; other folders, "..", UNC and relative paths and arguments are refused without opening the file.
 
 .NOTES
     Name    : Test-OfficeHelper.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 2.8.4
+    Version : 2.8.5
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    2.8.5    2026-12-13  fubu2k               F23: Get-SelfXClassicTeamsPath (fixed program places of the classic Teams; the profile only without elevation)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -190,6 +193,33 @@ try {
 	$global:FakeProcesses.Clear(); $global:SelfXTestCalls.Clear()
 	New-FakeProcess 'OUTLOOK' 1 $false $true
 	Assert-Equal (Close-SelfXOwnSessionProcess -Name 'OUTLOOK') $false 'process: a process that cannot be ended is reported'
+
+	# --- Classic Teams (F23) --------------------------------------------------------------------------
+	# Any account can start a program named Teams in the session: only the fixed places of the classic Teams are accepted, the one of
+	# the profile only while this process is not elevated. A refused path is never opened (Get-Item is stubbed for those checks).
+	$savedLocalAppData = $env:LOCALAPPDATA
+	try {
+		$env:LOCALAPPDATA = Join-Path $sandbox 'TeamsProfile'
+		$teamsMachine = Join-Path $pf86 'Microsoft\Teams\current\Teams.exe'
+		$teamsProfile = Join-Path $env:LOCALAPPDATA 'Microsoft\Teams\current\Teams.exe'
+		foreach ($file in $teamsMachine, $teamsProfile) { New-SandboxFile $file }
+		$isElevated = (New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())).IsInRole((New-Object Security.Principal.SecurityIdentifier('S-1-5-32-544')))
+		Assert-Equal (Get-SelfXClassicTeamsPath -ProcessPath $teamsMachine) $teamsMachine 'classic Teams: Microsoft\Teams\current below Program Files is accepted'
+		Assert-Equal (Get-SelfXClassicTeamsPath -ProcessPath ('"' + $teamsMachine + '"')) $teamsMachine 'classic Teams: quotes around the value are removed'
+		Assert-Equal (Get-SelfXClassicTeamsPath -ProcessPath $teamsProfile) $(if ($isElevated) { '' } else { $teamsProfile }) "classic Teams: the program of the profile only without elevation (elevated: $isElevated)"
+		$global:SelfXTestCalls.Clear()
+		function global:Get-Item { param([Parameter(Position = 0)]$Path, $LiteralPath, [switch]$Force, $ErrorAction) $global:SelfXTestCalls.Add("Get-Item $LiteralPath$Path"); return $null }
+		try {
+			Assert-Equal (Get-SelfXClassicTeamsPath -ProcessPath (Join-Path $sandbox 'Planted\Teams.exe')) '' 'classic Teams: a program named Teams in another folder is refused'
+			Assert-Equal (Get-SelfXClassicTeamsPath -ProcessPath (Join-Path $pf64 'Vendor\Teams.exe')) '' 'classic Teams: another folder below Program Files is refused'
+			Assert-Equal (Get-SelfXClassicTeamsPath -ProcessPath (Join-Path $pf86 'Microsoft\Teams\current\..\..\..\..\Planted\Teams.exe')) '' 'classic Teams: ".." out of the program place is refused'
+			Assert-Equal (Get-SelfXClassicTeamsPath -ProcessPath '\\192.0.2.10\share\Microsoft\Teams\current\Teams.exe') '' 'classic Teams: UNC path is refused'
+			Assert-Equal (Get-SelfXClassicTeamsPath -ProcessPath 'Microsoft\Teams\current\Teams.exe') '' 'classic Teams: relative path is refused'
+			Assert-Equal (Get-SelfXClassicTeamsPath -ProcessPath '') '' 'classic Teams: empty value is refused'
+			Assert-Equal (Get-SelfXClassicTeamsPath -ProcessPath ($teamsMachine + '" /x')) '' 'classic Teams: arguments after the path are refused'
+		} finally { Remove-Item -LiteralPath Function:\Get-Item -ErrorAction SilentlyContinue }
+		Assert-Equal ($global:SelfXTestCalls -join ';') '' 'classic Teams: a refused path is never opened'
+	} finally { $env:LOCALAPPDATA = $savedLocalAppData }
 
 	# --- Sources ------------------------------------------------------------------------------------
 	$text = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\SelfXOffice.ps1'))

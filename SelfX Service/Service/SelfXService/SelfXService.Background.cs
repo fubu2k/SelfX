@@ -196,7 +196,8 @@ namespace SelfX
                 {
                     lastHousekeeping = DateTime.UtcNow;
                     CleanupLogs();
-                    CleanupReports();
+                    // F27: on a thread of its own with a time limit per folder of a user; this loop never waits for it.
+                    StartReportHousekeeping();
                     // R1: run files of debug mode (14 days, 200 files), also after debug mode has ended.
                     CleanupRunFiles(MaxRunFiles);
                 }

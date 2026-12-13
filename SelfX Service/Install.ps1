@@ -97,8 +97,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.25
-
+    Version : 3.1.28
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -242,6 +241,17 @@
                                               DOTNET_ROLL_FORWARD* of the machine or the service stops the run with 1 (Get-SelfXRollForwardProblem); the
                                               line of a run without runtime also goes into Install.log under the rule of -ConfigOnly
                                               (Start-SelfXCheckedTranscript); the lock block SELFX-LOCK is shared with Uninstall.ps1    3.1.25   2026-12-09  fubu2k               Comment in the catch of Get-SelfXServerGuiShell: an unreadable value counts as no desktop (fail closed)
+    3.1.26   2026-12-13  fubu2k               F33: a registered service is never deleted to register it again (a handle that a standard user holds on it would
+                                              keep it marked for deletion, so neither the new nor the old version could start it): another path, account or
+                                              type is changed in place (Set-SelfXServiceConfig, Win32_Service.Change) and read again; the change to
+                                              Service_Privileges = Default removes the list of required privileges (Remove-SelfXServicePrivilegeList)
+    3.1.27   2026-12-13  fubu2k               F24: the delete helper and its list are taken from the private copy System\App when it is there (a user
+                                              cannot hold them with an oplock); a delete helper that ended at its time limit makes the data folder
+                                              step end with 1618; the exit code block names this case
+    3.1.28   2026-12-13  fubu2k               F34: a data folder that belongs to another account and cannot be replaced is left alone: the run takes
+                                              the published folder, the fixed one or a new fallback SelfXService.<32 hex> and publishes the name in
+                                              HKLM\SOFTWARE\SelfX\Service (value DataFolder, Publish-SelfXDataFolder); Get-SelfXDataRoot (block SELFX-
+                                              DATAROOT); the service key may hold DataFolder
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -267,7 +277,50 @@ $ConfigSource = Join-Path $PackageFolder 'Config'
 $BinFolder = Join-Path $PackageFolder 'Bin'
 $AppFolder = Join-Path $InstallFolder 'App'
 $ConfigFolder = Join-Path $InstallFolder 'Config'
-$DataFolder = Join-Path $env:ProgramData 'SelfXService'
+# F34: the data folder is the fixed ProgramData\SelfXService or the fallback that an earlier run published (Get-SelfXDataRoot); the
+# preparation below may choose a new fallback when the fixed folder belongs to another account.
+# SELFX-DATAROOT-BEGIN (F34: the same text in Install.ps1, Uninstall.ps1, Detection.ps1, Sources\SelfXPaths.ps1, Collect-DeviceLogs.ps1 and
+# tools\Intune\Detect-SelfXHealth.ps1; a test compares them)
+# The data folder is ProgramData\SelfXService, or the fallback ProgramData\SelfXService.<32 lower-case hexadecimal characters> that
+# Install.ps1 uses and publishes in HKLM\SOFTWARE\SelfX\Service (value DataFolder) when the fixed folder belongs to another account and
+# cannot be replaced (a standard user created it before the installation and holds it open). The value is read only while the key is
+# owned by SYSTEM or Administrators and no other identity may change it, and used only in that exact form; anything else, also a key or
+# value that cannot be read, means the fixed name. The root is the folder CommonApplicationData of Windows, never a variable of the caller.
+function Get-SelfXDataRoot {
+	$SelfXDataBase = [Environment]::GetFolderPath('CommonApplicationData')
+	$SelfXDataName = 'SelfXService'
+	$SelfXDataHive = $null
+	$SelfXDataKey = $null
+	try {
+		$SelfXDataHive = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
+		$SelfXDataKey = $SelfXDataHive.OpenSubKey('SOFTWARE\SelfX\Service', $false)
+		if ($null -ne $SelfXDataKey) {
+			$SelfXDataAcl = $SelfXDataKey.GetAccessControl([System.Security.AccessControl.AccessControlSections]'Access, Owner')
+			$SelfXDataOwner = $SelfXDataAcl.GetOwner([System.Security.Principal.SecurityIdentifier])
+			$SelfXDataWriters = @('S-1-5-18', 'S-1-5-32-544')
+			$SelfXDataWrite = [int][System.Security.AccessControl.RegistryRights]'SetValue, CreateSubKey, CreateLink, Delete, ChangePermissions, TakeOwnership'
+			$SelfXDataWrite = $SelfXDataWrite -bor 0x10000000 -bor 0x40000000
+			$SelfXDataSafe = ($null -ne $SelfXDataOwner) -and ($SelfXDataWriters -contains $SelfXDataOwner.Value)
+			foreach ($SelfXDataRule in $SelfXDataAcl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])) {
+				if ($SelfXDataRule.AccessControlType -ne [System.Security.AccessControl.AccessControlType]::Allow) { continue }
+				if (-not ([int]$SelfXDataRule.RegistryRights -band $SelfXDataWrite)) { continue }
+				if ($SelfXDataWriters -notcontains $SelfXDataRule.IdentityReference.Value) { $SelfXDataSafe = $false }
+			}
+			if ($SelfXDataSafe -and (@($SelfXDataKey.GetValueNames()) -ccontains 'DataFolder') -and ($SelfXDataKey.GetValueKind('DataFolder') -eq [Microsoft.Win32.RegistryValueKind]::String)) {
+				$SelfXDataValue = $SelfXDataKey.GetValue('DataFolder', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+				if (($SelfXDataValue -is [string]) -and ($SelfXDataValue -cmatch '\ASelfXService\.[0-9a-f]{32}\z')) { $SelfXDataName = $SelfXDataValue }
+			}
+		}
+	}
+	catch { $SelfXDataName = 'SelfXService' }
+	finally {
+		if ($null -ne $SelfXDataKey) { $SelfXDataKey.Dispose() }
+		if ($null -ne $SelfXDataHive) { $SelfXDataHive.Dispose() }
+	}
+	return (Join-Path $SelfXDataBase $SelfXDataName)
+}
+# SELFX-DATAROOT-END
+$DataFolder = Get-SelfXDataRoot
 $LogFolder = Join-Path $DataFolder 'Logs'
 # The folders until 3.1.2. An update moves the program out of them (Get-SelfXFormerLayout, Restore-SelfXFormerRegistration,
 # Remove-SelfXFormerInstallation). No move when -InstallFolder names the former folder itself.
@@ -899,7 +952,8 @@ function ConvertTo-SelfXRestartArgument {
 # default type "Retry": 3 tries, 5 minutes apart); every other failure ends with 1 (Intune type "Failed"). Only the places that call
 # Register-SelfXTransientFailure are transient: a folder that cannot be renamed because a file in it is open or the access is refused (not
 # a missing folder, not a target that exists), a service that does not stop or does not disappear, files that stay in use at the
-# uninstallation, a .NET runtime that is missing or too old (Assert-SelfXRuntime). A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a service that sc.exe
+# uninstallation, a .NET runtime that is missing or too old (Assert-SelfXRuntime), a delete helper that ended at its time limit (an entry
+# held with an oplock, Invoke-SelfXSafeDelete). A refused package, a wrong signature or hash, an unsupported Windows, an unsafe folder or rights, a service that sc.exe
 # cannot delete, a way back that fails in the same run and everything not named here is permanent: the default is 1, never 1618. When the
 # continuation of an interrupted update stops at a folder or a service in use, the run ends with 1618 and the next try continues it. An
 # unhandled exception before the Try block ends through PowerShell with 1 (the same value as SelfXExitFailed).
@@ -2575,7 +2629,7 @@ function Set-SelfXDiagnosticsKey {
 function Test-SelfXServiceKeyState {
 	# F9: reads the service key back with the rule of the service (IsKeyProtected in SelfXService.cs), as Test-SelfXDiagnosticsKeyState: the
 	# owner is one of TrustedSids, the rights are not inherited, no identity other than TrustedSids has an Allow rule that may change the key,
-	# and the key holds no sub key and no value other than PipeName. Rules and the owner are read as SIDs. Returns $null or the problem.
+	# and the key holds no sub key and no value other than PipeName and DataFolder (F34). Rules and the owner are read as SIDs. Returns $null or the problem.
 	param(
 		[ValidateSet('LocalMachine', 'CurrentUser')][string]$Hive = 'LocalMachine',
 		[string]$SubKey = 'SOFTWARE\SelfX\Service',
@@ -2603,12 +2657,60 @@ function Test-SelfXServiceKeyState {
 				Return "the key can be changed by $($Rule.IdentityReference.Value)"
 			}
 			If(@($Key.GetSubKeyNames()).Count -gt 0) { return 'the key has a sub key' }
-			ForEach($Name in @($Key.GetValueNames())) { If($Name -cne 'PipeName') { return "the key holds the value '$Name'" } }
+			ForEach($Name in @($Key.GetValueNames())) { If(($Name -cne 'PipeName') -and ($Name -cne 'DataFolder')) { return "the key holds the value '$Name'" } }
 		}
 		Finally { $Key.Dispose() }
 	}
 	Finally { $Base.Dispose() }
 	Return $null
+}
+
+function New-SelfXFallbackDataName {
+	# F34: SelfXService.<32 lower-case hexadecimal characters>, 128 bits of the cryptographic random number generator: a user cannot
+	# create the folder in advance, because nobody knows the name before this run chooses it.
+	$Bytes = New-Object byte[] 16
+	$Generator = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+	Try { $Generator.GetBytes($Bytes) } Finally { $Generator.Dispose() }
+	Return ('SelfXService.' + (($Bytes | ForEach-Object { $_.ToString('x2') }) -join ''))
+}
+
+function Publish-SelfXDataFolder {
+	# F34: writes the name of a fallback data folder into the value DataFolder of HKLM\SOFTWARE\SelfX\Service after Set-SelfXServiceKey created or repaired
+	# the key with its rights, or removes the value for the fixed name. Only these two forms are accepted. The value is read
+	# back; a difference throws. Returns 'fixed name' or 'fallback, published'. Hive, SubKey, OwnerSid and FullControlSids are parameters for
+	# the tests only.
+	param(
+		[Parameter(Mandatory = $true)][string]$DataFolder,
+		[ValidateSet('LocalMachine', 'CurrentUser')][string]$Hive = 'LocalMachine',
+		[string]$SubKey = 'SOFTWARE\SelfX\Service',
+		[string]$OwnerSid = 'S-1-5-32-544',
+		[string[]]$FullControlSids = @('S-1-5-18', 'S-1-5-32-544')
+	)
+	$Name = Split-Path -Leaf $DataFolder
+	$Fallback = $Name -cmatch '\ASelfXService\.[0-9a-f]{32}\z'
+	If(-not $Fallback -and ($Name -cne 'SelfXService')) { throw "'$Name' is not a name of the data folder." }
+	$null = Set-SelfXServiceKey -Hive $Hive -SubKey $SubKey -OwnerSid $OwnerSid -FullControlSids $FullControlSids
+	$Base = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]$Hive, [Microsoft.Win32.RegistryView]::Registry64)
+	Try
+	{
+		$Key = $Base.OpenSubKey($SubKey, $true)
+		If($null -eq $Key) { throw 'The service key could not be opened.' }
+		Try
+		{
+			If($Fallback) { $Key.SetValue('DataFolder', $Name, [Microsoft.Win32.RegistryValueKind]::String) }
+			Else { $Key.DeleteValue('DataFolder', $false) }
+			$Key.Flush()
+			$Written = $Key.GetValue('DataFolder', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+		}
+		Finally { $Key.Dispose() }
+	}
+	Finally { $Base.Dispose() }
+	If($Fallback -and ("$Written" -cne $Name)) { throw 'The name of the data folder was not written.' }
+	If(-not $Fallback -and ($null -ne $Written)) { throw 'The name of the data folder was not removed.' }
+	$Problem = Test-SelfXServiceKeyState -Hive $Hive -SubKey $SubKey -TrustedSids $FullControlSids
+	If($Problem) { throw "The service key is not as expected after the data folder was published: $Problem." }
+	If($Fallback) { Return 'fallback, published' }
+	Return 'fixed name'
 }
 
 function Set-SelfXServiceKey {
@@ -2864,13 +2966,19 @@ function Compare-SelfXInstallTimeSettings {
 function Get-SelfXInstalledDeleteHelper {
 	# The delete helper for the work folders: SelfXService.exe of the installation, used only when its SHA256 is the one in the installed
 	# App\SelfX.Code.json (otherwise nothing is deleted by it: fail closed). Returns the path.
+	# F24: the private copy System\App first (only SYSTEM and administrators can open it). Every user can read App\SelfX.Code.json and
+	# hold an oplock on it; the read would then wait without end while this run holds the install lock. An installation without the
+	# private copy (before 3.1.3) uses App as before.
 	param([Parameter(Mandatory = $true)][string]$InstallFolder)
-	$Exe = Join-Path $InstallFolder 'App\SelfXService.exe'
-	$ListPath = Join-Path $InstallFolder 'App\SelfX.Code.json'
-	If(-not (Test-Path -LiteralPath $Exe -PathType Leaf) -or -not (Test-Path -LiteralPath $ListPath -PathType Leaf)) { throw 'The installation is incomplete (App\SelfXService.exe or App\SelfX.Code.json is missing). Install the full package first. Nothing was changed.' }
+	$Rel = 'System\App'
+	If(-not (Test-Path -LiteralPath (Join-Path (Join-Path $InstallFolder $Rel) 'SelfX.Code.json') -PathType Leaf)) { $Rel = 'App' }
+	$App = Join-Path $InstallFolder $Rel
+	$Exe = Join-Path $App 'SelfXService.exe'
+	$ListPath = Join-Path $App 'SelfX.Code.json'
+	If(-not (Test-Path -LiteralPath $Exe -PathType Leaf) -or -not (Test-Path -LiteralPath $ListPath -PathType Leaf)) { throw "The installation is incomplete ($Rel\SelfXService.exe or $Rel\SelfX.Code.json is missing). Install the full package first. Nothing was changed." }
 	$Entry = @(Read-SelfXFileList -Path $ListPath -ListName 'SelfX.Code.json' -Where 'the installation folder' | Where-Object { $_.Name -ceq 'SelfXService.exe' })
-	If($Entry.Count -ne 1) { throw 'App\SelfX.Code.json does not list SelfXService.exe. Nothing was changed.' }
-	If((Get-SelfXFileSha256 -LiteralPath $Exe) -ne $Entry[0].Hash) { throw 'App\SelfXService.exe does not match App\SelfX.Code.json: it is not used to delete folders. Install the full package again. Nothing was changed.' }
+	If($Entry.Count -ne 1) { throw "$Rel\SelfX.Code.json does not list SelfXService.exe. Nothing was changed." }
+	If((Get-SelfXFileSha256 -LiteralPath $Exe) -ne $Entry[0].Hash) { throw "$Rel\SelfXService.exe does not match $Rel\SelfX.Code.json: it is not used to delete folders. Install the full package again. Nothing was changed." }
 	Return $Exe
 }
 
@@ -3250,6 +3358,9 @@ function Invoke-SelfXSafeDelete {
 	$exitCode = $LASTEXITCODE
 	If(($exitCode -ne 0) -or (@($output | Where-Object { $_ -eq 'SELFX-SAFEDELETE-OK' }).Count -ne 1))
 	{
+		# F24: the helper ended itself after its time limit (an entry that a user holds with an oplock and never lets go). Nothing unsafe
+		# is left; the next try starts again (1618).
+		If(($exitCode -eq 4) -and (@($output | Where-Object { $_ -eq 'SELFX-SAFEDELETE-TIMEOUT' }).Count -eq 1)) { Register-SelfXTransientFailure }
 		throw "The delete helper failed (exit code $exitCode): $($output -join ' | ')"
 	}
 }
@@ -3291,7 +3402,7 @@ function Get-SelfXServiceConfig {
 	# control manager stores them (Win32_Service.PathName and StartName = lpBinaryPathName and lpServiceStartName of QUERY_SERVICE_CONFIG; no
 	# name resolution, the same text in every language of Windows). The type is the number in the value Type of the service key
 	# (SERVICE_WIN32_OWN_PROCESS = 0x10; Win32_Service.ServiceType also shows 0x110 as "Own Process"). A value that cannot be read is '' or -1,
-	# so the caller registers the service anew.
+	# so the caller changes the registration in place and checks it again.
 	param([Parameter(Mandatory = $true)][string]$Name)
 	$Service = @(Get-CimInstance -ClassName Win32_Service -Filter "Name = '$Name'" -ErrorAction SilentlyContinue)
 	If($Service.Count -ne 1) { return $null }
@@ -3304,10 +3415,32 @@ function Get-SelfXServiceConfig {
 function Test-SelfXServicePrivilegeList {
 	# R3-R: does the service carry a list of required privileges (value RequiredPrivileges of its key, written by sc.exe privs)? Windows
 	# documents no call that removes the list again (SERVICE_REQUIRED_PRIVILEGES_INFO), so a change to Service_Privileges = Default
-	# registers the service anew.
+	# removes the value from the key of the stopped service (Remove-SelfXServicePrivilegeList).
 	param([Parameter(Mandatory = $true)][string]$Name)
 	$Key = Get-Item -LiteralPath "HKLM:\SYSTEM\CurrentControlSet\Services\$Name" -ErrorAction SilentlyContinue
 	Return ($null -ne $Key) -and (@($Key.GetValueNames()) -contains 'RequiredPrivileges')
+}
+
+function Remove-SelfXServicePrivilegeList {
+	# F33: Service_Privileges = Default after Restricted. The list of required privileges is removed from the key of the stopped service; the
+	# service gets all LocalSystem privileges when it starts again. The service is not deleted for this: Windows only marks a service for
+	# deletion while any program holds a handle to it (a standard user may open it to read its state), and a marked service can be neither
+	# registered again nor started. The caller checks the result (Test-SelfXServicePrivilegeList). One place, so the tests can replace it.
+	param([Parameter(Mandatory = $true)][string]$Name)
+	Remove-ItemProperty -LiteralPath "HKLM:\SYSTEM\CurrentControlSet\Services\$Name" -Name 'RequiredPrivileges' -ErrorAction Stop
+}
+
+function Set-SelfXServiceConfig {
+	# F33: points a registered service to BinaryPathName and lets it run as LocalSystem in its own process, in place (Win32_Service.Change, that
+	# is ChangeServiceConfig; it takes effect at the next start, the caller stops the service first). The values are passed as data, not as a
+	# command line. The service is not deleted and registered anew: Windows only marks a service for deletion while any program holds a handle
+	# to it (a standard user may open it to read its state), and a marked service can be neither registered again nor started, also not on the
+	# way back. The caller reads the registration again and checks it. One place, so the tests can replace it.
+	param([Parameter(Mandatory = $true)][string]$Name, [Parameter(Mandatory = $true)][string]$BinaryPathName)
+	$Service = @(Get-CimInstance -ClassName Win32_Service -Filter "Name = '$Name'" -ErrorAction Stop)
+	If($Service.Count -ne 1) { throw "The service $Name could not be read; it was not changed." }
+	$Result = Invoke-CimMethod -InputObject $Service[0] -MethodName Change -Arguments @{ PathName = $BinaryPathName; ServiceType = [byte]16; DesktopInteract = $false; StartName = 'LocalSystem'; StartPassword = '' } -ErrorAction Stop
+	If($Result.ReturnValue -ne 0) { throw "The service $Name could not be changed (Win32_Service.Change returned $($Result.ReturnValue))." }
 }
 
 function Get-SelfXServiceStatus {
@@ -3356,12 +3489,15 @@ function Remove-SelfXService {
 }
 
 function Set-SelfXServiceRegistration {
-	# R3-R: the service of the install folder, registered and started. A service that exists, points to exactly "<ServiceExe>" (whole
-	# value, case ignored), runs as LocalSystem in its own process stays registered: it is stopped, display name and automatic start are set
-	# again. Otherwise (not registered, another path, another account, another type, a value that cannot be read, or the change to
-	# Service_Privileges = Default while a privilege list is set) it is deleted, checked to be gone, and registered anew (New-Service:
-	# LocalSystem, own process). Then description, restart after a failure and privileges, and the service is started. A failed description or
-	# restart setting is a warning only (the service works without them). Can run twice without harm.
+	# R3-R: the service of the install folder, registered and started. A service that is not registered is registered (New-Service:
+	# LocalSystem, own process). F33: a service that exists is never deleted here (Windows only marks a service for deletion while any program
+	# holds a handle to it; a standard user may open it to read its state, and a marked service can be neither registered again nor started,
+	# also not on the way back). It is stopped; when it does not point to exactly "<ServiceExe>" (whole value, case ignored), does not run as
+	# LocalSystem or not in its own process, or a value cannot be read, it is changed in place (Set-SelfXServiceConfig) and read again: a
+	# registration that still differs stops the step. With Service_Privileges = Default a list of required privileges is removed
+	# (Remove-SelfXServicePrivilegeList) and checked to be gone. Display name and automatic start are set again. Then description, restart
+	# after a failure and privileges, and the service is started. A failed description or restart setting is a warning only (the service
+	# works without them). Can run twice without harm.
 	param(
 		[Parameter(Mandatory = $true)][string]$Name,
 		[Parameter(Mandatory = $true)][string]$DisplayName,
@@ -3371,25 +3507,35 @@ function Set-SelfXServiceRegistration {
 	)
 	$Expected = '"' + $ServiceExe + '"'
 	$Current = Get-SelfXServiceConfig -Name $Name
-	$Reason = $(
-		If($null -eq $Current) { 'not registered' }
-		ElseIf($Current.Path -ine $Expected) { 'another path' }
-		ElseIf($Current.Account -ine 'LocalSystem') { 'another account' }
-		ElseIf($Current.Type -ne 0x10) { 'another type' }
-		ElseIf(($PrivilegeMode -eq 'Default') -and (Test-SelfXServicePrivilegeList -Name $Name)) { 'a privilege list for Default' }
-		Else { '' }
-	)
-	If($Reason)
+	If($null -eq $Current)
 	{
-		If($null -ne $Current) { Remove-SelfXService -Name $Name -WaitSeconds $WaitSeconds }
 		New-Service -Name $Name -DisplayName $DisplayName -BinaryPathName $Expected -StartupType Automatic | Out-Null
-		"Service $Name registered ($Reason)."
+		"Service $Name registered (not registered)."
 	}
 	Else
 	{
+		$Reason = $(
+			If($Current.Path -ine $Expected) { 'another path' }
+			ElseIf($Current.Account -ine 'LocalSystem') { 'another account' }
+			ElseIf($Current.Type -ne 0x10) { 'another type' }
+			Else { '' }
+		)
 		Stop-SelfXService -Name $Name
+		If($Reason)
+		{
+			Set-SelfXServiceConfig -Name $Name -BinaryPathName $Expected
+			$After = Get-SelfXServiceConfig -Name $Name
+			If(($null -eq $After) -or ($After.Path -ine $Expected) -or ($After.Account -ine 'LocalSystem') -or ($After.Type -ne 0x10)) { throw "The service $Name was changed, but it does not point to `"$ServiceExe`" as LocalSystem in its own process." }
+			"Service $Name changed in place ($Reason)."
+		}
+		Else { "Service $Name kept (same path)." }
+		If(($PrivilegeMode -eq 'Default') -and (Test-SelfXServicePrivilegeList -Name $Name))
+		{
+			Remove-SelfXServicePrivilegeList -Name $Name
+			If(Test-SelfXServicePrivilegeList -Name $Name) { throw "The list of required privileges of the service $Name is still set (Service_Privileges = Default)." }
+			"Service ${Name}: list of required privileges removed (Service_Privileges = Default)."
+		}
 		Set-Service -Name $Name -DisplayName $DisplayName -StartupType Automatic
-		"Service $Name kept (same path)."
 	}
 	$Result = Invoke-SelfXServiceTool -Arguments @('description', $Name, 'Runs the SelfX Service actions that need administrator rights. Only scripts listed with Context System in the local SelfX catalog are accepted.')
 	If($Result.ExitCode -ne 0) { Write-Warning "sc.exe description failed (exit code $($Result.ExitCode)): the service has no description." }
@@ -3826,7 +3972,46 @@ $CheckLines.Add("Package files checked against SelfX.Code.json and SelfX.Config.
 # Logs may contain script output; only SYSTEM and administrators can read them. F1: owner and rights of the folder are set first
 # (a missing folder is created with them), then links and foreign-owned entries are deleted, all on one handle of the folder. The
 # helper is the checked SelfXService.exe of the package.
-Initialize-SelfXDataFolder -Path $DataFolder -SafeDeleteExe (Join-Path $BinFolder 'SelfXService.exe')
+# F34: the folder that an earlier run published is tried first, then the fixed ProgramData\SelfXService, then a new fallback
+# ProgramData\SelfXService.<32 lower-case hexadecimal characters> (128 bits of the cryptographic random number generator). A folder that
+# belongs to another account and cannot be replaced (a standard user created it before the installation and holds it open, gave it rules
+# that shut out SYSTEM, or filled it with a tree too deep to remove) is left as it is and never used: nothing of SelfX goes there. The
+# chosen name is published in HKLM\SOFTWARE\SelfX\Service (value DataFolder, Publish-SelfXDataFolder), which every reader checks
+# (Get-SelfXDataRoot, SelfXService.ResolveDataFolder). F24: when no folder could be prepared and one of them ended at the time limit of
+# the helper, the run ends with 1618 (try again later); otherwise with 1. No transcript yet: no folder is prepared.
+$DataRoot = [Environment]::GetFolderPath('CommonApplicationData')
+$DataCandidates = New-Object System.Collections.Generic.List[string]
+$DataCandidates.Add($DataFolder)
+$FixedDataFolder = Join-Path $DataRoot 'SelfXService'
+If(-not [string]::Equals($DataFolder, $FixedDataFolder, [StringComparison]::OrdinalIgnoreCase)) { $DataCandidates.Add($FixedDataFolder) }
+$DataCandidates.Add((Join-Path $DataRoot (New-SelfXFallbackDataName)))
+$DataFailures = New-Object System.Collections.Generic.List[string]
+$DataTransient = $false
+$DataReady = $false
+ForEach($DataFolder in @($DataCandidates))
+{
+	$script:SelfXTransientFailure = $false
+	Try { Initialize-SelfXDataFolder -Path $DataFolder -SafeDeleteExe (Join-Path $BinFolder 'SelfXService.exe'); $DataReady = $true }
+	Catch
+	{
+		If($script:SelfXTransientFailure) { $DataTransient = $true }
+		$DataFailures.Add("$DataFolder`: $($_.Exception.Message)")
+	}
+	If($DataReady) { break }
+}
+If(-not $DataReady)
+{
+	If($DataTransient)
+	{
+		Write-Output "Installation stopped: no data folder could be prepared ($($DataFailures -join ' | ')). Try again later; nothing was installed."
+		exit $script:SelfXExitRetry
+	}
+	throw "No data folder could be prepared: $($DataFailures -join ' | ')"
+}
+$script:SelfXTransientFailure = $false
+$LogFolder = Join-Path $DataFolder 'Logs'
+$CheckLines.Add("Data folder $DataFolder prepared ($(Publish-SelfXDataFolder -DataFolder $DataFolder)).")
+If($DataFailures.Count) { $CheckLines.Add("Not used as the data folder (it belongs to another account or could not be prepared): $($DataFailures -join ' | ')") }
 New-Item -ItemType Directory -Path $LogFolder -Force | Out-Null
 # The SelfX window, the status icon and the user actions log as the user into Logs\Users\<SID> (SelfXLog.ps1).
 # Users may only create their own folder (CREATOR OWNER = full control on it); they cannot list the Users

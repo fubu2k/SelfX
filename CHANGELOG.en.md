@@ -59,6 +59,145 @@ workflow checks that tag and `Version.txt` match.
   on a device: the change of the keyboard in a real session, a substitute layout (Dvorak), programs that were already open, a policy of
   the IT, a terminal server session.
 
+### Uninstallation
+
+- `Uninstall.ps1 -RemoveLogs` no longer deletes `%ProgramData%\SelfXService` itself to create it again in a second step. In between, a
+  standard user could create the folder, hold it open and own it, and the run still ended with 0. Now the folder stays: it first gets its
+  final owner and rights (only SYSTEM and the administrators), then everything in it is deleted. The result is the same as before: an
+  empty folder that only SYSTEM and the administrators can open.
+- **Changed behaviour:** when the folder cannot be protected (for example because it belongs to another account and is in use), it is not
+  emptied, the output names it and the run ends with 1 (before: 0). An entry that stays in use in the protected folder is named, as before;
+  the exit code does not change for it.
+- Tested with `Test-Uninstall.ps1` (with a stand-in for the delete helper) and `Test-SafeDelete.ps1`. Not tried on a device: `-RemoveLogs`
+  under Intune, by hand as an administrator, and with a user who creates the folder during the uninstallation.
+
+### Detection
+
+- A signed-in user can no longer decide the result of the detection (`Detection.ps1`). Every user may read `App\SelfX.Code.json` and
+  `Config\SelfX.Config.json`, so a user could keep one of them open, lock it or hold an oplock on it. The detection then reported SelfX as
+  not installed (Intune or Configuration Manager installed it again and again) or waited without end. Now it reads these two lists with a
+  time limit of 10 seconds. A list that is still in use after 3 tries, or that is not read in time, is judged by its private copy in
+  `System`, which users cannot open and which must then have the same size. The private copies and every other read error are handled as
+  before.
+- Changed behaviour: a list in `App` or `Config` that another program keeps in use, or whose read takes longer than 10 seconds, no longer
+  means "not installed" when its private copy is in order and has the same size; the detection writes a line about it into its log. A
+  run of the detection takes a little longer, because the two lists are read in a runspace of their own. The fix works only with the new
+  detection script: upload `SelfX-Service-<version>.Detection.ps1` of the build together with the update.
+- New checks in `Test-Detection.ps1`: a list kept open without read sharing, with a locked range and under an oplock that is never
+  released; a private copy in use; a list that may not be read. Not tried on a device: a lock or an oplock of a standard user during a
+  real run of the detection by Intune or Configuration Manager.
+
+### Service and security
+
+- The daily clean-up of old device log reports (`%ProgramData%\SelfXService\Reports`, reports older than 7 days) no longer runs on the
+  thread of the background health check, and the service waits at most 60 seconds for each folder of a user. Before, a user who kept an
+  own old report open so that its delete had to wait (an oplock that the program never releases) stopped that thread until the service
+  restarted: no background health check, no check of the rights of the data folder and of the .NET runtime, no clean-up of logs and run
+  files and no restart for a .NET update. A user who held the own report folder open without sharing ended the clean-up of all folders
+  after it, every day while the folder was held.
+- Now such a folder is left and the other folders are cleaned. While the clean-up of that folder still waits, later runs skip only this
+  folder; when the program releases the report, the waiting clean-up finishes. When folders were left, `SelfXService.log` gets one line
+  per run with their number. A report or folder that is in use without such a wait (for example open in a program that does not share
+  it) is left until a later day as well.
+- Changed: the clean-up opens the folders and reports through handles without following a link, like the other clean-ups of the service.
+  A read-only report stays, as before.
+- Tested with `Test-ServicePipe.ps1` (a report held with a read-handle oplock, a folder held without sharing, a read-only report) and
+  `Test-SafeDelete.ps1`. Not tried on a device.
+
+### Teams
+
+- *Solve an issue with Teams* (`SelfX_Teams_ResetCache.ps1`) and the Teams restart (`SelfX_Teams_Reboot.ps1`) start the classic Teams
+  again only from its own program: `Microsoft\Teams\current\Teams.exe` below Program Files or in the profile (`%LOCALAPPDATA%`). Before,
+  they started again whatever program ran under the name Teams in the session, and every account that can start a program there can give
+  its own program that name. Such a program is now closed but not started again (a warning in the user log); the new Teams is started
+  through its app ID instead when it is installed.
+- **Changed:** when the window runs elevated (for example an administrator who helps in the session of a user), the classic Teams of the
+  profile is closed but not started again, because the account can change that file without elevation. A classic Teams below Program Files
+  is still started again. The new Teams is not affected.
+- Tested with `Test-OfficeHelper.ps1` and `Test-Scripts.ps1`. Not tried on a device: a real classic Teams, an elevated window in the
+  session of another user.
+
+### Further fixes from the security review
+
+- **Update of the service registration:** `Install.ps1` no longer deletes the service `SelfXService` and creates it again when its path,
+  account or type differs. It stops the service and changes it in place (`Win32_Service.Change`), removes `RequiredPrivileges` for the
+  setting `Default`, and reads the registration back before the start. Before, a standard user who held a handle on the service kept the
+  deleted service "marked for deletion", and the update and the way back failed with no service that could start. **Changed:** a change
+  that fails now leaves the old service registered and usable; the log line says "changed in place" instead of "registered".
+- **Rebuild of the search index:** the row *Search index* of the device status and `SelfX_Search_ResetIndex.ps1` measure only the
+  `SearchIndexer.exe` that the service `WSearch` runs (process ID from the service control manager, session 0). Before, a user could start
+  an own program named SearchIndexer and make SYSTEM rebuild the index. When the service process cannot be found, the value is *Unknown*.
+- **Device logs report as SYSTEM:** when the report file cannot be created, the collector stops at that point. It no longer sets rights
+  by name on a file or link in `C:\Windows\Temp` that a user may have placed there; the rights of a new report are set when it is created
+  and again through the same handle.
+- **Clean-up of old reports in the device log action:** an old report or report folder that a user keeps open no longer makes the action
+  fail for every other user. Such an entry is skipped and counted; the collection goes on.
+- Tested with `Test-InstallBinaries.ps1`, `Test-HealthStatus.ps1`, `Test-Scripts.ps1`, `Test-CollectorOutput.ps1` and
+  `Test-DeviceLogs.ps1` (all with stand-ins, not run yet). Not tried on a device: an update with a user who holds a handle on the
+  service, a real `Win32_Service.Change`.
+
+### User actions never run elevated
+
+- When an administrator starts SelfX with "Run as administrator", user actions (catalogue entries with `Context` = `User`, for example
+  the browser and Teams actions) and the user part of *Free up space* now run with the normal, unelevated rights of the same user. Before, they ran with administrator rights. These scripts work on paths that
+  unelevated programs of the same account can change (environment variables such as `TEMP` and `LOCALAPPDATA` in
+  `HKCU\Environment`, links in the profile), so such a program could make an elevated run delete or start something it could not
+  reach itself.
+- The window uses the token of the desktop shell (Explorer) of the same user and session. **Changed behaviour:** when that is not
+  possible, the user action does not start (result *not started*, a warning in the user log). This happens when SelfX runs elevated as
+  another administrator than the signed-in user, when UAC is off or with the built-in Administrator without Admin Approval Mode, and
+  when no desktop shell runs. Start SelfX without "Run as administrator" in these cases. A window that is not elevated starts user
+  actions as before. System actions are not affected.
+- Tested with `Test-UI.ps1` (static checks and a stand-in for the elevation check). Not tried on a device: an elevated window with a
+  real user action, UAC off, the window of another administrator in the session of a user.
+
+### Installation and uninstallation under the install lock
+
+- A signed-in user can no longer keep `Install.ps1` or `Uninstall.ps1` waiting without end. Both hold the install lock while they run, so a
+  run that waits blocks every later installation, update and uninstallation.
+- The delete helper of `SelfXService.exe` (`/securedata:`, `/cleandata:`, `/removetree:`) ends itself after 5 minutes. Before, an own
+  report in `Reports\<SID>` on which the user held an oplock that is never released kept it waiting for good. **Changed:** when that
+  happens while the data folder is prepared, `Install.ps1` ends with 1618 (Intune tries again later) instead of waiting. A program that
+  lets go of the file in time changes nothing.
+- `Install.ps1 -ConfigOnly` and the update take the delete helper and its list from the private copy `System\App`, `Uninstall.ps1`
+  reads `Tool_Config.xml` from `System\Config` first. Users cannot open these copies, so they cannot hold them.
+- A folder `Reports\<SID>` that its user may only read and keeps open without sharing no longer stops every installation and update. It
+  is kept and named, like a folder that a user may change.
+- Tested with `Test-ExitCodes.ps1` (a stand-in for the helper) and `Test-SafeDelete.ps1` (a folder held without sharing; needs the built
+  helper). Not tried on a device: a real oplock of a user during an installation by Intune.
+
+### Data folder that another account holds
+
+- A standard user could create `%ProgramData%\SelfXService` before the installation and make every installation and the move from
+  the old folders fail: by keeping the folder open, by giving it rules that shut SYSTEM out, or by filling it with a tree too deep to
+  remove. Now `Install.ps1` leaves such a folder alone and creates its data folder as `%ProgramData%\SelfXService.<32 characters>` (a
+  random name nobody can know in advance). It notes the name in `HKLM\SOFTWARE\SelfX\Service` (value `DataFolder`, only SYSTEM and
+  administrators can change it).
+- The service, the scripts, the detection (`Detection.ps1`), the device log action and the detection script of Intune Remediations
+  (`tools\Intune\Detect-SelfXHealth.ps1`) all take the folder from that value, and only while the key is protected and the name has
+  exactly this form. Otherwise they use `%ProgramData%\SelfXService` as before. A later update keeps using the folder it chose.
+- **Changed behaviour:** on such a device the logs, the cache, the reports and the inventory file are in the other folder; the data
+  collection rule `SelfX-Inventory-DCR.json` does not collect the inventory file there. Upload the new
+  `SelfX-Service-<version>.Detection.ps1` and the new `Detect-SelfXHealth.ps1`. `Uninstall.ps1` leaves the folder as before (with
+  `-RemoveLogs` empty and protected) and keeps the key with the value `DataFolder` only while the folder exists, so a new installation
+  uses that folder again instead of leaving it behind.
+- Tested with `Test-Detection.ps1` (the same block in all readers) and `Test-InstallBinaries.ps1` (publishing in a test key). Not tried
+  on a device: an installation while a user holds `%ProgramData%\SelfXService`, the service and the scripts in the fallback folder.
+
+### Device logs: Teams installer logs with a time limit
+
+- The section of the Teams installer logs of the device log report (`Collect-DeviceLogs.ps1`, run as SYSTEM) searches `C:\Windows\Temp`
+  and other folders where users can create or read files. A user who held such a file with an oplock that is never released kept the
+  collection, and with it the single action slot of the service, waiting until the time limit of the action (30 minutes). Now this
+  section runs on its own and is left out after 120 seconds, with one line in the report; the rest of the report is collected as before.
+- Tested with `Test-UserView.ps1` (static checks). Not tried on a device: a real oplock during a collection.
+
+### Known limits
+
+- Two availability limits that every user can cause are documented and not closed yet: a user who holds `pwsh.exe` of PowerShell 7
+  open without read sharing stops every System action, and a user who holds a file of `App` or `Config` open stops the update (1618)
+  and can stop its way back. See [Architecture](docs/Architecture.md#known-limits-files-that-every-user-may-read).
+
 ## 3.1.3 (2026-12-09)
 
 ### Before you update

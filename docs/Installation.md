@@ -212,7 +212,7 @@ script; the build output and the guide of the package wizard name them too.
 | Code | Meaning | Intune type | Examples |
 |---|---|---|---|
 | 0 | Success | Success | installed, updated, removed; also Autopilot without PowerShell 7 (the installation stays in Windows PowerShell 5.1) |
-| 1618 | Transient failure, a new try makes sense | Retry (3 tries, 5 minutes apart) | another run of `Install.ps1` or `Uninstall.ps1`, or a restart of the service for a new .NET patch, is in progress (it holds `<install folder>.InstallLock`), a folder that a running action holds open, a service that does not stop within 60 seconds or does not disappear, files that other programs still hold at the uninstallation, the .NET 10 runtime is missing or too old |
+| 1618 | Transient failure, a new try makes sense | Retry (3 tries, 5 minutes apart) | another run of `Install.ps1` or `Uninstall.ps1`, or a restart of the service for a new .NET patch, is in progress (it holds `<install folder>.InstallLock`), a folder that a running action holds open, a service that does not stop within 60 seconds or does not disappear, files that other programs still hold at the uninstallation, the .NET 10 runtime is missing or too old, the preparation of the data folder did not end within 5 minutes (a program keeps a file there waiting, for example a user's own report) |
 | 1 | Every other failure | Failed | invalid package, wrong signature or hash, Windows older than 25H2, unsafe rights of a folder or of the .NET runtime, a machine variable `DOTNET_ROLL_FORWARD*` other than `LatestPatch`, a way back that did not finish, no administrator right, a relative `-InstallFolder` |
 
 A failure of security or validation is never transient: it ends with 1, which Intune does not handle as *Retry*. For an app with the
@@ -359,6 +359,12 @@ Test on a device that is not in production:
 7. Installation without the .NET runtime (nothing is changed, exit code 1618) and an Autopilot run with all three apps (the
    provisioning must not hang).
 
+When `%ProgramData%\SelfXService` already exists and belongs to another account that keeps it in use (a standard user can create it
+before the installation), SelfX does not use it: it creates its data folder as `%ProgramData%\SelfXService.<32 characters>` and notes
+the name in `HKLM\SOFTWARE\SelfX\Service` (value `DataFolder`). `Install.log` and the lines below are then in that folder. The foreign
+folder stays as it is; delete it by hand once nothing holds it any more. `Uninstall.ps1` keeps the fallback folder (with `-RemoveLogs`
+empty) and the value `DataFolder`, so the next installation uses the same folder again.
+
 Check on the device:
 
 ```powershell
@@ -409,7 +415,8 @@ creates it (no link, only SYSTEM and administrators may change it); otherwise it
 next run, or a new installation, can finish the work.
 
 - The logs are kept. With `-RemoveLogs`, the contents of `%ProgramData%\SelfXService` are deleted as well; the empty folder stays,
-  and only SYSTEM and the administrators can open it.
+  and only SYSTEM and the administrators can open it. The folder itself is never deleted: it is protected first and emptied afterwards.
+  When it cannot be protected (for example it belongs to another account and is in use), it is not emptied and the exit code is 1.
 - What a version up to 3.1.2 left in `%ProgramFiles%\SelfX` and `%ProgramData%\SelfX` is removed too, only files of SelfX; its logs only
   with `-RemoveLogs`.
 - Settings of single users (`HKCU\Software\SelfX`, `%LOCALAPPDATA%\SelfX`) and the folder of the user in *Downloads*
@@ -882,8 +889,9 @@ failure, and when a second run is needed, is listed below. The order:
    the entry of the status icon in the taskbar settings and the choice "always show" stay.
 4. **Finish.** Rights, a second check of the installed files, event log, trust anchor, debug key, service, shortcuts, Apps &
    features, autostart of the status icon. The service stays registered when it already points to `App\SelfXService.exe` and runs as
-   LocalSystem in its own process; it is registered anew for another path, another account or type, or when `Service_Privileges`
-   changes to `Default`. Then the empty protected folder
+   LocalSystem in its own process. For another path, another account or type it is changed in place and checked again; when
+   `Service_Privileges` changes to `Default`, its list of privileges is removed. A registered service is never deleted for this, so a
+   program that keeps the service open cannot block the update. Then the empty protected folder
    `SelfXService.UpdateDone` is created: from this moment the new version counts. The work folders are deleted and the status icon
    starts again in every active session.
 

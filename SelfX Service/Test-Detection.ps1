@@ -17,7 +17,7 @@
     Name    : Test-Detection.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.5
+    Version : 3.1.7
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -38,6 +38,12 @@
     3.1.4    2026-12-06  fubu2k               F3: no log line while the install folder is missing; Test-SelfXDetectionLogStream reads the owner of the open
                                               file; Write-DetectionLog checks both folders again after the open (static)
     3.1.5    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.1.6    2026-12-13  fubu2k               F31: a list of App or Config kept open without read sharing, with a locked range or under an oplock that
+                                              is never released is judged by its private copy (same size: detected; another size: not detected); a
+                                              private copy in use and another read error of a public list give the result of before
+    3.1.7    2026-12-13  fubu2k               F34: the block SELFX-DATAROOT is the same in Install.ps1, Uninstall.ps1, Detection.ps1, SelfXPaths.ps1
+                                              and Detect-SelfXHealth.ps1, plain ASCII, with the pattern of the service; Get-SelfXDataRoot does not
+                                              follow the variable ProgramData
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -64,7 +70,7 @@ function Import-DetectionFunction([string]$Script, [string[]]$Names) {
 $detectionScript = Join-Path $PSScriptRoot 'Detection.ps1'
 $commonScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\SelfXPackage.Common.ps1'
 
-Import-DetectionFunction $detectionScript @('Get-SelfXFilesDigest', 'Test-SelfXFilesList', 'Get-SelfXInstalledVersion', 'Test-SelfXInstalledPackage')
+Import-DetectionFunction $detectionScript @('Get-SelfXFilesDigest', 'Test-SelfXInUseError', 'Read-SelfXPublicList', 'Test-SelfXFilesList', 'Test-SelfXListInUse', 'Get-SelfXInstalledVersion', 'Test-SelfXInstalledPackage')
 # P7-R1: this process may be Windows PowerShell 5.1 with the module path of PowerShell 7 (CI step of service-ci.yml). Like Install.ps1,
 # it loads Microsoft.PowerShell.Security from $PSHOME first (the function of Install.ps1; Detection.ps1 itself needs no module of it).
 $installAst = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Install.ps1'), [ref]$null, [ref]$null)
@@ -202,6 +208,103 @@ try {
 	Remove-Item -LiteralPath (Join-Path $systemConfig 'System\Config\SelfX.Config.json')
 	Assert-Equal (Test-Installed $systemConfig -CodeDigest '__SELFX_CODE_HASH__' -ConfigDigest '__SELFX_CONFIG_HASH__').Reason 'private copy: SelfX.Config.json missing' 'private copy: with the placeholders the lists of System must exist'
 	Assert-Equal (Test-Installed $installedOk -CodeDigest '__SELFX_CODE_HASH__' -ConfigDigest '__SELFX_CONFIG_HASH__').Reason $null 'private copy: with the placeholders a complete installation is accepted'
+	# F31: every user can open App\SelfX.Code.json and Config\SelfX.Config.json. A list there that another program keeps open without read
+	# sharing or with a locked range (errors 32 and 33) is judged by its private copy in System, which must have the same size. The private
+	# copies are read as before (in use there is still "not detected"), and every other read error of a public list gives the result of before.
+	Assert-Equal (Det_Test-SelfXInUseError -Exception (New-Object IO.IOException('in use', -2147024864))) $true 'F31: error 32 (sharing violation) is in use'
+	Assert-Equal (Det_Test-SelfXInUseError -Exception (New-Object Exception('outer', (New-Object IO.IOException('locked', -2147024863))))) $true 'F31: error 33 (lock violation) inside another exception is in use'
+	Assert-Equal (Det_Test-SelfXInUseError -Exception (New-Object UnauthorizedAccessException('denied'))) $false 'F31: access denied is not in use'
+	Assert-Equal (Det_Test-SelfXInUseError -Exception $null) $false 'F31: no exception is not in use'
+	$lockedFolder = New-InstalledFolder '3.0.2' $codeInstalled $configInstalled
+	foreach ($case in @(
+			@{ List = 'App\SelfX.Code.json'; Share = [IO.FileShare]::None; Range = $false; Name = 'App\SelfX.Code.json kept open without read sharing' },
+			@{ List = 'Config\SelfX.Config.json'; Share = [IO.FileShare]::None; Range = $false; Name = 'Config\SelfX.Config.json kept open without read sharing' },
+			@{ List = 'App\SelfX.Code.json'; Share = [IO.FileShare]::ReadWrite; Range = $true; Name = 'App\SelfX.Code.json with a locked range' })) {
+		$hold = [IO.File]::Open((Join-Path $lockedFolder $case.List), [IO.FileMode]::Open, [IO.FileAccess]::Read, $case.Share)
+		try {
+			if ($case.Range) { $hold.Lock(0, $hold.Length) }
+			$result = Test-Installed $lockedFolder
+		} finally { $hold.Dispose() }
+		Assert-Equal $result.Reason $null "F31: $($case.Name): the private copy decides (detected)"
+		Assert-Equal ((@($result.Notes) -join ' ') -like "*$($case.List) was in use by another program*") $true "F31: $($case.Name): the log note names the list"
+	}
+	Assert-Equal (Test-Installed $lockedFolder).Reason $null 'F31: the same installation without a lock is detected'
+	# A list in App that differs from its private copy is still found: by its digest while it can be read, by its size while it is in use.
+	$lockedOther = New-InstalledFolder '3.0.2' $codeInstalled $configInstalled
+	$otherCodeList = [ordered]@{ ManifestVersion = 1; ToolVersion = '3.0.2'; Files = [ordered]@{ 'Self_X.ps1' = 'aa11'; 'Uninstall.ps1' = 'cc33'; 'SelfXService.exe' = 'dd44'; 'Extra.ps1' = 'ee55' } }
+	[IO.File]::WriteAllText((Join-Path $lockedOther 'App\SelfX.Code.json'), ($otherCodeList | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding($false)))
+	Assert-Equal (Test-Installed $lockedOther).Reason 'SelfX.Code.json differs from the package' 'F31: another code list in App is found while it can be read'
+	$hold = [IO.File]::Open((Join-Path $lockedOther 'App\SelfX.Code.json'), [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+	try { $result = Test-Installed $lockedOther } finally { $hold.Dispose() }
+	Assert-Equal $result.Reason 'SelfX.Code.json was in use by another program and differs in size from its private copy' 'F31: a list in use with another size than its private copy is not detected'
+	# The private copies are read as before: in use there is not detected (no second try, no other copy decides).
+	$hold = [IO.File]::Open((Join-Path $lockedFolder 'System\App\SelfX.Code.json'), [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+	try { $result = Test-Installed $lockedFolder } finally { $hold.Dispose() }
+	Assert-Equal $result.Reason 'no private copy System\App\SelfX.Code.json' 'F31: System\App\SelfX.Code.json in use is not detected, as before'
+	$hold = [IO.File]::Open((Join-Path $lockedFolder 'System\Config\SelfX.Config.json'), [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+	try { $result = Test-Installed $lockedFolder } finally { $hold.Dispose() }
+	Assert-Equal ("$($result.Reason)" -like 'private copy: SelfX.Config.json*') $true "F31: System\Config\SelfX.Config.json in use is not detected, as before ($($result.Reason))"
+	# Another read error of a public list (here: no right to read its content) is no "in use": the error of Get-Content is written to the error
+	# stream and the reason is the one of before.
+	$deniedFolder = New-InstalledFolder '3.0.2' $codeInstalled $configInstalled
+	$deniedList = Join-Path $deniedFolder 'App\SelfX.Code.json'
+	$icaclsTool = Join-Path ([Environment]::SystemDirectory) 'icacls.exe'
+	$account = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+	$null = & $icaclsTool $deniedList /deny "*$($account):(RD)" 2>&1
+	Assert-Equal $LASTEXITCODE 0 'F31: the deny rule of the test is set'
+	try {
+		$deniedInUse = @{}
+		$out = @(Det_Test-SelfXFilesList -Path $deniedList -ExpectedHash $digestCode -InUse $deniedInUse -ErrorAction Continue 2>&1)
+		Assert-Equal (@($out | Where-Object { $_ -is [string] }) -join '|') 'SelfX.Code.json has an unknown format' 'F31: a public list that cannot be read for another reason keeps the reason of before'
+		Assert-Equal (@($out | Where-Object { $_ -is [Management.Automation.ErrorRecord] }).Count -ge 1) $true 'F31: the error of Get-Content is written to the error stream, as before'
+		Assert-Equal $deniedInUse.Count 0 'F31: a read error that is not 32 or 33 is not taken for a list in use'
+		Assert-Equal (Test-Installed $deniedFolder).Reason 'no code version in SelfX.Code.json' 'F31: such an installation is not detected, as before'
+	} finally { $null = & $icaclsTool $deniedList /remove:d "*$account" 2>&1 }
+	# An oplock whose break is never acknowledged (a standard user can take one on a file that they may only read): the read of the public list
+	# ends after 10 seconds, the private copy decides, and the list is not read a second time.
+	if (-not ('SelfXTestOplock' -as [type])) {
+		Add-Type -TypeDefinition @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+public static class SelfXTestOplock
+{
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool DeviceIoControl(SafeFileHandle handle, uint code, IntPtr inBuffer, uint inSize, IntPtr outBuffer, uint outSize, IntPtr returned, IntPtr overlapped);
+    // Opens the file for reading (GENERIC_READ, share read, write and delete, OPEN_EXISTING, FILE_FLAG_OVERLAPPED) and asks for an exclusive
+    // oplock (FSCTL_REQUEST_OPLOCK_LEVEL_1). ERROR_IO_PENDING means granted: the returned handle holds it until it is closed, and its break is
+    // never acknowledged, so another open of the file waits until then. Null when it was not granted. The OVERLAPPED is never freed: the
+    // request completes only when the handle is closed (a few bytes in a test).
+    public static SafeFileHandle Take(string path)
+    {
+        SafeFileHandle handle = CreateFileW(path, 0x80000000, 7, IntPtr.Zero, 3, 0x40000000, IntPtr.Zero);
+        if (handle.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error());
+        IntPtr overlapped = Marshal.AllocHGlobal(64);
+        for (int i = 0; i < 64; i++) Marshal.WriteByte(overlapped, i, 0);
+        if (!DeviceIoControl(handle, 0x00090000, IntPtr.Zero, 0, IntPtr.Zero, 0, IntPtr.Zero, overlapped) && Marshal.GetLastWin32Error() == 997) return handle;
+        handle.Dispose();
+        return null;
+    }
+}
+'@
+	}
+	$oplockFolder = New-InstalledFolder '3.0.2' $codeInstalled $configInstalled
+	$oplock = $null
+	for ($try = 0; $try -lt 20 -and $null -eq $oplock; $try++) {
+		$oplock = [SelfXTestOplock]::Take((Join-Path $oplockFolder 'App\SelfX.Code.json'))
+		if ($null -eq $oplock) { Start-Sleep -Milliseconds 250 }
+	}
+	if ($null -eq $oplock) { Write-Output 'Skipped: F31 oplock check, no oplock was granted on the test list (another program had it open).' }
+	else {
+		$watch = [Diagnostics.Stopwatch]::StartNew()
+		try { $result = Test-Installed $oplockFolder } finally { $oplock.Dispose(); $watch.Stop() }
+		Assert-Equal $result.Reason $null 'F31: App\SelfX.Code.json under an oplock that is never released: the private copy decides (detected)'
+		Assert-Equal ((@($result.Notes) -join ' ') -like '*App\SelfX.Code.json was not read within 10 seconds*') $true 'F31: the log note says that the list was not read in time'
+		Assert-Equal ($watch.Elapsed.TotalSeconds -lt 60) $true "F31: the detection does not wait for the holder of the oplock ($([int]$watch.Elapsed.TotalSeconds) s)"
+	}
 	# R3-R9: the work folders of an update next to the install folder, one case per row of the state table that Detection can see.
 	$updateBase = [IO.Path]::GetFullPath($installedOk).TrimEnd('\')
 	foreach ($case in @(
@@ -461,6 +564,26 @@ $detectionAst = [Management.Automation.Language.Parser]::ParseFile($detectionScr
 $restartNames = @('Get-SelfXPowerShell7Restart', 'Start-SelfXPowerShell7', 'Test-SelfXPowerShell7Start', 'New-SelfXPowerShell7StartInfo', 'ConvertTo-SelfXRestartArgument', 'Test-SelfXPowerShell7Signature')
 Assert-Equal @($detectionAst.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $restartNames -contains $node.Name }, $true)).Count 0 'P7-R9: Detection.ps1 has no function of the restart in PowerShell 7'
 Assert-Equal ([IO.File]::ReadAllText($detectionScript) -match '(?i)pwsh|ProcessStartInfo|Diagnostics\.Process\]::Start|Start-Process') $false 'P7-R9: Detection.ps1 starts no pwsh.exe and no other process'
+
+# F34: the data folder comes from one text block SELFX-DATAROOT, the same in every reader that runs as SYSTEM or installs (Get-SelfXDataRoot),
+# with the same pattern of the fallback name as the service (FallbackDataFolderPattern) and as Install.ps1 (Publish-SelfXDataFolder).
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$dataRootFiles = @('Install.ps1', 'Uninstall.ps1', 'Detection.ps1', 'Sources\SelfXPaths.ps1') | ForEach-Object { Join-Path $PSScriptRoot $_ }
+$dataRootFiles += Join-Path $repoRoot 'tools\Intune\Detect-SelfXHealth.ps1'
+$dataRootBlocks = @($dataRootFiles | ForEach-Object { $m = [regex]::Match([IO.File]::ReadAllText($_), '(?s)# SELFX-DATAROOT-BEGIN.*?# SELFX-DATAROOT-END'); if ($m.Success) { $m.Value.Replace("`r`n", "`n") } else { '' } })
+Assert-Equal ($dataRootBlocks[0].Length -gt 500) $true 'F34: Install.ps1 has the block SELFX-DATAROOT'
+for ($i = 1; $i -lt $dataRootBlocks.Count; $i++) { Assert-Equal ($dataRootBlocks[$i] -ceq $dataRootBlocks[0]) $true "F34: $(Split-Path -Leaf $dataRootFiles[$i]) has the same block SELFX-DATAROOT as Install.ps1" }
+Assert-Equal ($dataRootBlocks[0] -match '[^\x00-\x7F]') $false 'F34: the block SELFX-DATAROOT is plain ASCII (Detect-SelfXHealth.ps1, Windows PowerShell 5.1)'
+Assert-Equal ($dataRootBlocks[0].Contains("'\ASelfXService\.[0-9a-f]{32}\z'") -and $dataRootBlocks[0].Contains("'S-1-5-18', 'S-1-5-32-544'")) $true 'F34: only the exact fallback form, only a key that SYSTEM or Administrators own and change'
+$pipeSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\SelfXService\SelfXService.Pipe.cs'))
+Assert-Equal ($pipeSource.Contains('new Regex(@"\ASelfXService\.[0-9a-f]{32}\z"') -and $pipeSource.Contains('IsKeyProtected(key, TrustAnchorWriterSids, out problem)')) $true 'F34: the service reads the value with the same pattern, only from a protected key'
+Assert-Equal ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1')).Contains("`$Fallback = `$Name -cmatch '\ASelfXService\.[0-9a-f]{32}\z'")) $true 'F34: Install.ps1 publishes only the same form'
+. ([scriptblock]::Create($dataRootBlocks[0]))
+$dataRootNow = Get-SelfXDataRoot
+$dataRootBase = [Environment]::GetFolderPath('CommonApplicationData')
+Assert-Equal ([string]::Equals((Split-Path -Parent $dataRootNow), $dataRootBase, [StringComparison]::OrdinalIgnoreCase) -and ((Split-Path -Leaf $dataRootNow) -cmatch '\ASelfXService(\.[0-9a-f]{32})?\z')) $true "F34: Get-SelfXDataRoot gives the fixed folder or a fallback below CommonApplicationData ($dataRootNow)"
+$savedProgramData = $env:ProgramData
+try { $env:ProgramData = 'C:\Elsewhere'; Assert-Equal (Get-SelfXDataRoot) $dataRootNow 'F34: the variable ProgramData of the caller does not move the data folder' } finally { $env:ProgramData = $savedProgramData }
 
 if ($script:errors.Count) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }

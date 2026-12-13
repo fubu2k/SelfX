@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.23
+    Version: 3.1.25
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -88,6 +88,9 @@
     3.1.21   2026-12-09  fubu2k               A waiting request survives a short restart of the service (mock with RequestSent)
     3.1.22   2026-12-09  fubu2k               Window: the banner of a status that cannot be read shows no error text; a failed cached read is logged once per text
     3.1.23   2026-12-09  fubu2k               Window: Format-SelfXTime -WithDate for the saved system information and the end of the pause of the search rebuild
+    3.1.24   2026-12-13  fubu2k               F26: row SearchIndex with the real reader of the memory: only the SearchIndexer.exe of WSearch counts (process ID
+                                              of the service, name, session 0), a SearchIndexer.exe of a user never; an unreadable service is unreadable
+    3.1.25   2026-12-13  fubu2k               The stand-in of Start-SelfXHiddenPowerShell accepts -UserAction (user part of a repair, F38)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -111,6 +114,7 @@ $rebootReader = (Get-Command Get-SelfXPendingRebootMarkers).ScriptBlock
 $updateSearchReader = (Get-Command Get-SelfXUpdateSearchResult).ScriptBlock
 $wuaRebootTitlesReader = (Get-Command Get-SelfXWuaRebootTitles).ScriptBlock
 $downloadReader = (Get-Command Get-SelfXAppDownloads).ScriptBlock
+$searchMemoryReader = (Get-Command Get-SelfXSearchIndexerMemory).ScriptBlock
 
 # Makes the service type available: loads the program built from the real project file (same compiler settings and
 # packages as the release build). Runs in PowerShell 7 and needs the .NET SDK 10.
@@ -1538,7 +1542,7 @@ try {
         function Complete-SelfXFlow { param($Key, $Status, $ExitCode, $RunId, $Text, $Report) $script:completed.Add("$Key/$Status/$Text") }
         function Get-SelfXReportMailText { param($Report) }
         function Resolve-SelfXScriptPath { param($Folder, $FileName, $CodeRoot) if ($FileName -eq 'SelfX_Device_FreeSpaceUser.ps1') { "C:\SelfX\App\Scripts_to_run\$FileName" } }
-        function Start-SelfXHiddenPowerShell { param($Path, $WorkingDirectory, [switch]$PassThru) $script:userStarted = $Path; $script:fakeUser }
+        function Start-SelfXHiddenPowerShell { param($Path, $WorkingDirectory, [switch]$PassThru, [switch]$UserAction) $script:userStarted = $Path; $script:fakeUser }
         function Start-SelfXSystemAction { param($Script, $ActionName, [switch]$RefreshHealth, $HealthId, $HealthName) $script:systemStarted = "$Script/$HealthId/$HealthName"; $Global:SvcAction_Running = $true; $Global:SvcAction_Script = $Script }
         $FreeSpace_Timer = New-Object PSObject
         $FreeSpace_Timer | Add-Member ScriptMethod Start { $script:timerStarted = $true }
@@ -2165,6 +2169,47 @@ try {
             [IO.File]::Delete("$temp\Tool_Config.xml")
         } finally { $instance.Dispose() }
     }
+    # --- F26: the memory of the row is that of the SearchIndexer.exe of the service WSearch only (process ID from the Service Control
+    # Manager, name SearchIndexer, session 0). A program a user names SearchIndexer.exe never counts. Mocks only: nothing is read. ---
+    & {
+        $script:f26Services = @([pscustomobject]@{ Name = 'WSearch'; ProcessId = 4321 })
+        $script:f26Processes = @(
+            [pscustomobject]@{ Id = 4321; ProcessName = 'SearchIndexer'; SessionId = 0; PrivateMemorySize64 = [long](300MB) },
+            [pscustomobject]@{ Id = 9876; ProcessName = 'SearchIndexer'; SessionId = 2; PrivateMemorySize64 = [long](6GB) },
+            [pscustomobject]@{ Id = 5555; ProcessName = 'notepad'; SessionId = 0; PrivateMemorySize64 = [long](6GB) })
+        $script:f26ServiceFails = $false; $script:f26PerfFilter = ''
+        function Get-CimInstance { param($ClassName, $Filter, $ErrorAction)
+            if ($ClassName -eq 'Win32_Service') {
+                if ($Filter -ne "Name='WSearch'") { throw 'Mock: unexpected service filter' }
+                if ($script:f26ServiceFails) { throw 'Mock: WMI denied' }
+                return $script:f26Services
+            }
+            if ($ClassName -eq 'Win32_PerfFormattedData_PerfProc_Process') { $script:f26PerfFilter = "$Filter"; return @() }
+            throw "Mock: unexpected class $ClassName"
+        }
+        function Get-Process { param([int]$Id = 0, [string]$Name = '', $ErrorAction)
+            if ($Name) { throw 'Mock: a process must never be found by its name' }
+            $found = @($script:f26Processes | Where-Object { $_.Id -eq $Id })
+            if (-not $found.Count) { throw 'Mock: no such process' }
+            return $found[0]
+        }
+        Assert-Equal (& $searchMemoryReader) ([long](300MB)) 'F26 SearchIndex: only the SearchIndexer.exe of WSearch is measured, not a larger SearchIndexer.exe of a user'
+        Assert-Equal $script:f26PerfFilter 'IDProcess=4321' 'F26 SearchIndex: the private working set in the log is read for the process of WSearch'
+        Assert-Equal ([int](Get-SelfXSearchIndexerProcess).Id) 4321 'F26 SearchIndex: the process of the row is the one the Service Control Manager names for WSearch'
+        $script:f26Services = @([pscustomobject]@{ Name = 'WSearch'; ProcessId = 9876 })
+        Assert-Equal (& $searchMemoryReader) ([long]-1) 'F26 SearchIndex: a process ID of WSearch that is a process in a user session does not count (unreadable)'
+        $script:f26Services = @([pscustomobject]@{ Name = 'WSearch'; ProcessId = 5555 })
+        Assert-Equal (& $searchMemoryReader) ([long]-1) 'F26 SearchIndex: a process ID of WSearch that is not SearchIndexer does not count (unreadable)'
+        $script:f26Services = @([pscustomobject]@{ Name = 'WSearch'; ProcessId = 0 })
+        Assert-Equal (& $searchMemoryReader) ([long]-1) 'F26 SearchIndex: WSearch without a process = unreadable, also while a SearchIndexer.exe of a user runs'
+        $script:f26Services = @([pscustomobject]@{ Name = 'WSearch'; ProcessId = 7777 })
+        Assert-Equal (& $searchMemoryReader) ([long]-1) 'F26 SearchIndex: a process of WSearch that is gone = unreadable'
+        $script:f26Services = @()
+        Assert-Equal (& $searchMemoryReader) ([long]-1) 'F26 SearchIndex: no entry for WSearch = unreadable'
+        $script:f26Services = @([pscustomobject]@{ Name = 'WSearch'; ProcessId = 4321 }); $script:f26ServiceFails = $true
+        Assert-Equal (& $searchMemoryReader) ([long]-1) 'F26 SearchIndex: the service cannot be read = unreadable (fail closed)'
+        Assert-Equal ($null -eq (Get-SelfXSearchIndexerProcess)) $true 'F26 SearchIndex: no process when the service cannot be read'
+    }
     # --- Row SearchIndex (Windows search): read only; every probe is replaced by a mock, nothing is loaded or changed. ---
     $script:sBuild = 26200; $script:sService = [pscustomobject]@{ Status = 'Running'; StartType = 'Automatic' }; $script:sBytes = [long](6GB)
     $script:sCatalog = [pscustomobject]@{ Available = $true; Hresult = 0; Status = 0; PausedReason = -1; ItemCount = 1000 }
@@ -2234,6 +2279,29 @@ try {
     $script:sBytes = [long]-1
     Assert-Equal (Get-SearchRow)[0].Status Unknown 'SearchIndex: an unreadable memory is Unknown'
     $script:sBytes = [long](6GB)
+    # F26: the row with the real reader of the memory. A SearchIndexer.exe of a user with 6 GB leaves the row OK; the indexer of WSearch decides.
+    & {
+        $script:f26Processes = @(
+            [pscustomobject]@{ Id = 4321; ProcessName = 'SearchIndexer'; SessionId = 0; PrivateMemorySize64 = [long](300MB) },
+            [pscustomobject]@{ Id = 9876; ProcessName = 'SearchIndexer'; SessionId = 2; PrivateMemorySize64 = [long](6GB) })
+        function Get-SelfXSearchIndexerMemory { & $searchMemoryReader }
+        function Get-CimInstance { param($ClassName, $Filter, $ErrorAction)
+            if ($ClassName -eq 'Win32_Service') { return @([pscustomobject]@{ Name = 'WSearch'; ProcessId = 4321 }) }
+            if ($ClassName -eq 'Win32_PerfFormattedData_PerfProc_Process') { return @() }
+            throw "Mock: unexpected class $ClassName"
+        }
+        function Get-Process { param([int]$Id = 0, [string]$Name = '', $ErrorAction)
+            if ($Name) { throw 'Mock: a process must never be found by its name' }
+            $found = @($script:f26Processes | Where-Object { $_.Id -eq $Id })
+            if (-not $found.Count) { throw 'Mock: no such process' }
+            return $found[0]
+        }
+        $row = (Get-SearchRow)[0]
+        Assert-Equal "$($row.Status)/$($row.Reason)" 'OK/Normal' 'F26 SearchIndex: a SearchIndexer.exe of a user with 6 GB does not make the row an error'
+        $script:f26Processes[0].PrivateMemorySize64 = [long](6GB)
+        $row = (Get-SearchRow)[0]
+        Assert-Equal "$($row.Status)/$($row.Reason)/$($row.MemoryGB)" 'Error/High/6' 'F26 SearchIndex: a high memory of the indexer of WSearch is still an error'
+    }
     # No row.
     $script:productType = 'Server'; Assert-Equal (Get-SearchRow).Count 0 'SearchIndex: no row on a server'
     $script:productType = 'WinNT'; $script:sBuild = 22631; Assert-Equal (Get-SearchRow).Count 0 'SearchIndex: no row before Windows 11 25H2 (build 26200)'

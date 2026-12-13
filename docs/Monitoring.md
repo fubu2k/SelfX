@@ -114,6 +114,10 @@ The result is in the package under *Device status*, column *Pre-remediation dete
 
 With `<Inventory Enabled="true" />` in `Health_Config.xml` (or the question in the wizard) the service appends one
 line to `%ProgramData%\SelfXService\Inventory\SelfX.Inventory.json` after every full check. Default: off.
+On a device where the installation had to use a fallback data folder (`%ProgramData%\SelfXService.<32 characters>`, because another
+account held `%ProgramData%\SelfXService`; see [Installation](Installation.md)), the file is in that folder, and the data collection
+rule `SelfX-Inventory-DCR.json`, which reads only the fixed path, does not collect it. The folder `%ProgramData%\SelfXService` on such
+a device belongs to that other account: its content is not from SelfX.
 
 - Format: JSON Lines (one JSON object per line), UTF-8 without byte order mark, fixed schema.
 - Rights: like the cache (SYSTEM and administrators). The service does not write through a link.
