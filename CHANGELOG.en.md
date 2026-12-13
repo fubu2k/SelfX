@@ -178,8 +178,9 @@ workflow checks that tag and `Version.txt` match.
   exactly this form. Otherwise they use `%ProgramData%\SelfXService` as before. A later update keeps using the folder it chose.
 - **Changed behaviour:** on such a device the logs, the cache, the reports and the inventory file are in the other folder; the data
   collection rule `SelfX-Inventory-DCR.json` does not collect the inventory file there. Upload the new
-  `SelfX-Service-<version>.Detection.ps1` and the new `Detect-SelfXHealth.ps1`. `Uninstall.ps1` without `-RemoveLogs` leaves the
-  folder as before, but removes the key; a new installation after it uses the fixed folder again or chooses a new name.
+  `SelfX-Service-<version>.Detection.ps1` and the new `Detect-SelfXHealth.ps1`. `Uninstall.ps1` leaves the folder as before (with
+  `-RemoveLogs` empty and protected) and keeps the key with the value `DataFolder` only while the folder exists, so a new installation
+  uses that folder again instead of leaving it behind.
 - Tested with `Test-Detection.ps1` (the same block in all readers) and `Test-InstallBinaries.ps1` (publishing in a test key). Not tried
   on a device: an installation while a user holds `%ProgramData%\SelfXService`, the service and the scripts in the fallback folder.
 

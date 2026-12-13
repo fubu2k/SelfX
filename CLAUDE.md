@@ -253,6 +253,8 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
   `Uninstall.ps1`, `Detection.ps1`, `Sources\SelfXPaths.ps1` and `tools\Intune\Detect-SelfXHealth.ps1`; `Test-Detection.ps1` compares them)
   and `ResolveDataFolder` of the service: the value only while the key is protected and only in that exact form, otherwise the fixed
   name; the root is the folder CommonApplicationData of Windows, never a variable. Never build the path of the data folder by hand.
+  While a fallback folder exists, `Uninstall.ps1` keeps the service key with the value `DataFolder` only (`Test-SelfXFallbackDataFolder`),
+  so a new installation uses that folder again; otherwise it removes the key.
 - Read XML without DTD. Read a file once and check what was read (no second look by path).
 
 **3.4 No compiling on the device; integrity**

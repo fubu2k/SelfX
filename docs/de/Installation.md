@@ -374,7 +374,8 @@ Teste auf einem Gerät, das nicht produktiv ist:
 Gibt es `%ProgramData%\SelfXService` schon und gehört der Ordner einem anderen Konto, das ihn in Benutzung hält (ein Standardbenutzer
 kann ihn vor der Installation anlegen), nutzt SelfX ihn nicht: Es legt seinen Datenordner als `%ProgramData%\SelfXService.<32 Zeichen>`
 an und vermerkt den Namen in `HKLM\SOFTWARE\SelfX\Service` (Wert `DataFolder`). `Install.log` und die Dateien unten liegen dann in
-diesem Ordner. Der fremde Ordner bleibt, wie er ist; lösche ihn von Hand, sobald ihn nichts mehr hält.
+diesem Ordner. Der fremde Ordner bleibt, wie er ist; lösche ihn von Hand, sobald ihn nichts mehr hält. `Uninstall.ps1` behält den Ausweichordner (mit
+`-RemoveLogs` leer) und den Wert `DataFolder`, damit die nächste Installation wieder denselben Ordner nutzt.
 
 Prüfen auf dem Gerät:
 

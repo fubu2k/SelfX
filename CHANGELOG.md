@@ -184,8 +184,9 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   Name genau diese Form hat. Sonst nutzen sie wie bisher `%ProgramData%\SelfXService`. Ein späteres Update bleibt beim gewählten Ordner.
 - **Geändertes Verhalten:** Auf so einem Gerät liegen Protokolle, Cache, Berichte und Inventardatei im anderen Ordner; die
   Datensammlungsregel `SelfX-Inventory-DCR.json` sammelt die Inventardatei dort nicht. Lade das neue
-  `SelfX-Service-<Version>.Detection.ps1` und das neue `Detect-SelfXHealth.ps1` hoch. `Uninstall.ps1` ohne `-RemoveLogs` lässt den Ordner
-  wie bisher stehen, entfernt aber den Schlüssel; eine neue Installation danach nutzt wieder den festen Ordner oder wählt einen neuen Namen.
+  `SelfX-Service-<Version>.Detection.ps1` und das neue `Detect-SelfXHealth.ps1` hoch. `Uninstall.ps1` lässt den Ordner wie bisher stehen (mit
+  `-RemoveLogs` leer und geschützt) und behält den Schlüssel nur mit dem Wert `DataFolder`, solange der Ordner existiert. So nutzt eine
+  neue Installation diesen Ordner wieder, statt ihn verwaist liegen zu lassen.
 - Getestet mit `Test-Detection.ps1` (derselbe Block in allen Lesern) und `Test-InstallBinaries.ps1` (Veröffentlichen in einem
   Testschlüssel). Nicht auf einem Gerät ausprobiert: eine Installation, während ein Benutzer `%ProgramData%\SelfXService` hält, der Dienst
   und die Skripte im Ausweichordner.

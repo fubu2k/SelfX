@@ -362,7 +362,8 @@ Test on a device that is not in production:
 When `%ProgramData%\SelfXService` already exists and belongs to another account that keeps it in use (a standard user can create it
 before the installation), SelfX does not use it: it creates its data folder as `%ProgramData%\SelfXService.<32 characters>` and notes
 the name in `HKLM\SOFTWARE\SelfX\Service` (value `DataFolder`). `Install.log` and the lines below are then in that folder. The foreign
-folder stays as it is; delete it by hand once nothing holds it any more.
+folder stays as it is; delete it by hand once nothing holds it any more. `Uninstall.ps1` keeps the fallback folder (with `-RemoveLogs`
+empty) and the value `DataFolder`, so the next installation uses the same folder again.
 
 Check on the device:
 

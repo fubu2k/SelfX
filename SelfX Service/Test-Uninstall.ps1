@@ -17,7 +17,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.17
+    Version : 3.1.18
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -61,6 +61,8 @@
                                               is trusted, so the open transcript is kept; protected with an entry left; not protected; /cleandata:
                                               without /trusted:); the transcript ends after the protection and before the emptying, goes on when the
                                               folder is not protected, and such a folder gives exit code 1
+    3.1.18   2026-12-13  fubu2k               F34: the service key keeps only DataFolder while a fallback data folder exists (static); Test-
+                                              SelfXFallbackDataFolder with an existing, a missing and a fixed folder and another form of the name
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -124,6 +126,26 @@ Assert-Equal ([regex]::IsMatch($uninstallSource, "(?m)^[^#\r\n]*DiagnosticsBase 
 Assert-Equal $uninstallSource.Contains("`$ServiceKeyBase.DeleteSubKeyTree('SOFTWARE\SelfX\Service', `$false)") $true 'F9: HKLM\SOFTWARE\SelfX\Service (key of the published pipe name) is removed'
 Assert-Equal ([regex]::IsMatch($uninstallSource, "(?m)^[^#\r\n]*ServiceKeyBase = \[Microsoft\.Win32\.RegistryKey\]::OpenBaseKey\(\[Microsoft\.Win32\.RegistryHive\]::LocalMachine, \[Microsoft\.Win32\.RegistryView\]::Registry64\)")) $true 'F9: Service: 64-bit view of HKLM'
 Assert-Equal ([regex]::IsMatch($uninstallSource, "(?m)^[^#\r\n]*(DeleteSubKey(Tree)?|Remove-Item)[^\r\n]*SelfX\\Support")) $false 'HKLM\SOFTWARE\SelfX\Support is not removed'
+# F34: while a fallback data folder exists, the service key stays with the value DataFolder only (a new installation uses that folder again);
+# otherwise it is removed as before.
+$keepStep = [regex]::Match($uninstallSource, '(?s)If\(\$KeepDataFolderName\)\s*\{.*?\}\s*Else \{ \$ServiceKeyBase\.DeleteSubKeyTree').Value
+Assert-Equal ($keepStep.Contains("If(`$Name -cne 'DataFolder') { `$ServiceKey.DeleteValue(`$Name, `$false) }")) $true 'F34: only the values other than DataFolder are removed while a fallback data folder exists'
+Assert-Equal ($uninstallSource.Contains('$KeepDataFolderName = Test-SelfXFallbackDataFolder -DataFolder $DataFolder')) $true 'F34: the decision comes from the data folder of Get-SelfXDataRoot'
+$fallbackDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Test-SelfXFallbackDataFolder' }, $true)
+Assert-Equal ($null -ne $fallbackDefinition) $true 'F34: Uninstall.ps1 defines Test-SelfXFallbackDataFolder'
+if ($fallbackDefinition) {
+	. ([scriptblock]::Create($fallbackDefinition.Extent.Text))
+	$f34Root = Join-Path ([IO.Path]::GetTempPath()) ('SelfXFallbackTests-' + [guid]::NewGuid().ToString('N'))
+	try {
+		$f34Fallback = Join-Path $f34Root ('SelfXService.' + ('0f' * 16))
+		[void][IO.Directory]::CreateDirectory($f34Fallback)
+		[void][IO.Directory]::CreateDirectory((Join-Path $f34Root 'SelfXService'))
+		Assert-Equal (Test-SelfXFallbackDataFolder -DataFolder $f34Fallback) $true 'F34: an existing fallback data folder keeps the name'
+		Assert-Equal (Test-SelfXFallbackDataFolder -DataFolder (Join-Path $f34Root 'SelfXService')) $false 'F34: the fixed data folder does not'
+		Assert-Equal (Test-SelfXFallbackDataFolder -DataFolder (Join-Path $f34Root ('SelfXService.' + ('1e' * 16)))) $false 'F34: a fallback that is gone does not'
+		Assert-Equal (Test-SelfXFallbackDataFolder -DataFolder (Join-Path $f34Root ('SelfXService.' + ('0F' * 16)))) $false 'F34: another form of the name does not'
+	} finally { [IO.Directory]::Delete($f34Root, $true) }
+}
 
 # Both layouts (3.1.0): App\ and Config\ and, for an installation of an older version, everything directly in the install folder.
 $uninstallText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Uninstall.ps1'))

@@ -41,7 +41,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.24
+    Version : 3.1.25
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -121,6 +121,9 @@
                                               removed
     3.1.24   2026-12-13  fubu2k               F32: without a usable .NET runtime -RemoveLogs neither protects nor empties the data folder and does not
                                               end with 1 (the folder stays as it is, as documented)
+    3.1.25   2026-12-13  fubu2k               F34: while a fallback data folder still exists, HKLM\SOFTWARE\SelfX\Service stays with the value
+                                              DataFolder only (Test-SelfXFallbackDataFolder), so a new installation uses that folder again instead of
+                                              leaving it behind
 #>
 
 [CmdletBinding()]
@@ -173,6 +176,14 @@ function Get-SelfXDataRoot {
 	return (Join-Path $SelfXDataBase $SelfXDataName)
 }
 # SELFX-DATAROOT-END
+
+function Test-SelfXFallbackDataFolder {
+	# F34: true when the data folder is a fallback (SelfXService.<32 lower-case hexadecimal characters, the name Get-SelfXDataRoot took from the
+	# protected service key) and the folder still exists. Then the key keeps the value DataFolder after the uninstallation.
+	param([Parameter(Mandatory = $true)][string]$DataFolder)
+	If((Split-Path -Leaf $DataFolder) -cnotmatch '\ASelfXService\.[0-9a-f]{32}\z') { Return $false }
+	Return [bool](Test-Path -LiteralPath $DataFolder -PathType Container)
+}
 $DataFolder = Get-SelfXDataRoot
 # The folders until 3.1.2 (an update that was not cleaned, or a device that was never updated): Remove-SelfXFormerInstallation.
 $FormerInstallFolder = Join-Path $env:ProgramFiles 'SelfX'
@@ -1309,10 +1320,28 @@ Try
 }
 Catch { Write-Output "HKLM\SOFTWARE\SelfX\Diagnostics could not be removed: $($_.Exception.GetType().Name)" }
 # F9: the service key (PipeName, the pipe name that the service published; created by Install.ps1; 64-bit view).
+# F34: while the data folder is a fallback that still exists (SelfXService.<32 hex>, it stays after every uninstallation, with -RemoveLogs empty
+# and protected), the key stays with the value DataFolder only, so a new installation finds and uses that folder again instead of leaving it
+# behind and choosing another name. The key keeps its rights (only SYSTEM and administrators may change it).
+$KeepDataFolderName = Test-SelfXFallbackDataFolder -DataFolder $DataFolder
 Try
 {
 	$ServiceKeyBase = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
-	Try { $ServiceKeyBase.DeleteSubKeyTree('SOFTWARE\SelfX\Service', $false) } Finally { $ServiceKeyBase.Dispose() }
+	Try
+	{
+		If($KeepDataFolderName)
+		{
+			$ServiceKey = $ServiceKeyBase.OpenSubKey('SOFTWARE\SelfX\Service', $true)
+			If($null -ne $ServiceKey)
+			{
+				Try { ForEach($Name in @($ServiceKey.GetValueNames())) { If($Name -cne 'DataFolder') { $ServiceKey.DeleteValue($Name, $false) } } }
+				Finally { $ServiceKey.Dispose() }
+			}
+			Write-Output "HKLM\SOFTWARE\SelfX\Service is kept with the value DataFolder: '$DataFolder' stays, and a new installation uses it again."
+		}
+		Else { $ServiceKeyBase.DeleteSubKeyTree('SOFTWARE\SelfX\Service', $false) }
+	}
+	Finally { $ServiceKeyBase.Dispose() }
 }
 Catch { Write-Output "HKLM\SOFTWARE\SelfX\Service could not be removed: $($_.Exception.GetType().Name)" }
 
