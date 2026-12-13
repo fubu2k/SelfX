@@ -297,7 +297,8 @@ try {
 		Assert-Equal (@((($r.Calls -split '/trusted:')[1]) -split ';') -contains $runSid) $true 'F32: the account of this run (owner of the open transcript) is trusted below the data folder'
 		# Owner and rules are set, but an entry could not be removed (SafeTree.Run writes SELFX-SAFEDELETE-FAILED only after that): protected.
 		$r = Invoke-FakeHelper { Protect-SelfXDataFolder -Exe $fakeHelper -Path $data } @("SELFX-SAFEDELETE-ERROR: $data\Logs\Install.log (Windows error 32)", 'SELFX-SAFEDELETE-FAILED: 1') 1
-		Assert-Equal "$($r.Result)|$($r.Lines.Count)|$($r.First.StartsWith("Protected, but not every link or entry of another owner in it could be removed yet: $data ("))" 'True|1|True' 'F32: protected with an entry that could not be removed: $true, and the line says that it is protected'
+		$prefixOk = $r.First.StartsWith('Protected, but not every link or entry of another owner in it could be removed yet: ' + $data + ' (')
+		Assert-Equal "$($r.Result)|$($r.Lines.Count)|$prefixOk" 'True|1|True' 'F32: protected with an entry that could not be removed: $true, and the line says that it is protected'
 		# Not protected (SafeTree.SecureData gave up and SELFX-SAFEDELETE-ERROR ends the output), no marker, another exit code: $false and the reason.
 		foreach ($case in @(
 			@(@("SELFX-SAFEDELETE-ERROR: $data is owned by an account that is not trusted and is in use: it cannot be replaced"), 1),
@@ -305,7 +306,8 @@ try {
 			@(@('nothing'), 0),
 			@(@('SELFX-SAFEDELETE-FAILED: 1'), 2))) {
 			$r = Invoke-FakeHelper { Protect-SelfXDataFolder -Exe $fakeHelper -Path $data } $case[0] $case[1]
-			Assert-Equal "$($r.Result)|$($r.Lines.Count)|$($r.First.StartsWith("Not protected: $data ("))" 'False|1|True' "F32: not protected ($($case[0][0]), exit code $($case[1])): `$false and the reason"
+			$prefixOk = $r.First.StartsWith('Not protected: ' + $data + ' (')
+			Assert-Equal "$($r.Result)|$($r.Lines.Count)|$prefixOk" 'False|1|True' "F32: not protected ($($case[0][0]), exit code $($case[1])): `$false and the reason"
 		}
 		# Clear-SelfXDataFolder: /cleandata: without /trusted: (no owner is kept; the folder itself stays). What stays is named.
 		$r = Invoke-FakeHelper { Clear-SelfXDataFolder -Exe $fakeHelper -Path $data } @('SELFX-SAFEDELETE-OK') 0
@@ -314,7 +316,8 @@ try {
 			@(@("SELFX-SAFEDELETE-INUSE: $data\Logs\SelfXService.log (in use in a folder that a user can change; kept)", 'SELFX-SAFEDELETE-OK'), 0),
 			@(@("SELFX-SAFEDELETE-ERROR: $data\Logs\SelfXService.log (Windows error 5)", 'SELFX-SAFEDELETE-FAILED: 1'), 1))) {
 			$r = Invoke-FakeHelper { Clear-SelfXDataFolder -Exe $fakeHelper -Path $data } $case[0] $case[1]
-			Assert-Equal "$($r.Lines.Count)|$($r.First.StartsWith("Not deleted completely: $data ("))" '1|True' "F32: an entry that stays in the protected folder is named ($($case[0][0]))"
+			$prefixOk = $r.First.StartsWith('Not deleted completely: ' + $data + ' (')
+			Assert-Equal "$($r.Lines.Count)|$prefixOk" '1|True' "F32: an entry that stays in the protected folder is named ($($case[0][0]))"
 		}
 		Remove-Item -Path Function:\Invoke-SelfXWithoutRuntimeVariables, Function:\Invoke-FakeHelper
 		Remove-Variable -Name SelfXFakeHelperCalls, SelfXFakeHelperOutput, SelfXFakeHelperExit -Scope Global
