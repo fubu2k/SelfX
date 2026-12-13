@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.22
+    Version: 3.1.23
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -132,6 +132,8 @@
     3.1.21 2026-12-07  fubu2k          F3: support agent in the help window instead of the Teams chat: row only when it is available, no ID in a text,
                                        start with a mock (link, log lines without ID and link, failure in the row as a live region).
     3.1.22 2026-12-09  fubu2k          SelfX.exe: console program with SelfX.manifest (consoleAllocationPolicy detached) instead of WinExe
+    3.1.23 2026-12-13  fubu2k          F1, F22, F37, F38, F39: user actions pass -UserAction; an elevated window starts them only through
+                                       StartAsShellUser (static) and starts nothing without SelfXUserStart (stand-in for the elevation check)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -217,6 +219,27 @@ try {
     $hidden = (Get-Command Start-SelfXHiddenPowerShell).ScriptBlock.ToString()
     Assert-Equal ($hidden.Contains('$start.CreateNoWindow = $true')) $true 'Start-SelfXHiddenPowerShell creates no console'
     Assert-Equal ($hidden.Contains('Get-SelfXPowerShellPath')) $true 'Start-SelfXHiddenPowerShell starts PowerShell 7 from the fixed path'
+    # F1, F22, F37, F38, F39: a user action never runs elevated. In an elevated window it starts only through StartAsShellUser (the
+    # unelevated token of the desktop shell of the same user); without SelfXUserStart nothing starts. Test-SelfXProcessElevated fails closed.
+    $elevatedFn = (Get-Command Test-SelfXProcessElevated).ScriptBlock.ToString()
+    Assert-Equal ($elevatedFn.Contains("'S-1-5-32-544'") -and $elevatedFn -match 'catch\s*\{\s*return \$true\s*\}') $true 'F1: Test-SelfXProcessElevated checks Administrators by SID and counts an unreadable token as elevated'
+    Assert-Equal ($hidden -match '(?s)if \(\$UserAction -and \(Test-SelfXProcessElevated\)\) \{.*?StartAsShellUser.*?return\s*\}\s*\$process = \[System\.Diagnostics\.Process\]::Start') $true 'F1: an elevated user action starts only through StartAsShellUser, before Process.Start'
+    $guiText = [IO.File]::ReadAllText("$sources\Self_X.ps1")
+    $userStarts = [regex]::Matches($guiText, 'Start-SelfXHiddenPowerShell -Path \$Script_Path[^\r\n]*')
+    Assert-Equal $userStarts.Count 4 'F1: the window starts user scripts at four places (user action three times, user part of a repair)'
+    Assert-Equal (@($userStarts | Where-Object { $_.Value -notmatch '-UserAction\b' }).Count) 0 'F1: every start of a user script passes -UserAction'
+    $nativeSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\SelfXNative.cs'))
+    Assert-Equal ($nativeSource.Contains('EqualSid(') -and $nativeSource.Contains('TokenElevationClass') -and $nativeSource.Contains('TokenSessionIdClass')) $true 'F1: StartAsShellUser checks user, session and elevation of the shell token'
+    Assert-Equal ($nativeSource -match 'throw new InvalidOperationException\("The desktop shell runs elevated\."\)') $true 'F1: an elevated shell token is refused'
+    $f1Real = ${function:Test-SelfXProcessElevated}
+    try {
+        ${function:Test-SelfXProcessElevated} = { $true }
+        $f1Started = $false
+        if ('SelfX.SelfXUserStart' -as [type]) { $f1Started = 'skipped' } else {
+            try { $null = Start-SelfXHiddenPowerShell -Path (Join-Path $temp 'none.ps1') -WorkingDirectory $temp -PassThru -UserAction; $f1Started = $true } catch { $f1Started = $false }
+        }
+        if ($f1Started -ne 'skipped') { Assert-Equal $f1Started $false 'F1: an elevated window without SelfXUserStart starts no user action (fail closed)' }
+    } finally { ${function:Test-SelfXProcessElevated} = $f1Real }
     Assert-Equal ($launcherSource.Contains('@"PowerShell\7\pwsh.exe"')) $true 'Launcher starts pwsh.exe from Program Files'
     Assert-Equal ($launcherSource -match '(?i)windowspowershell') $false 'Launcher no longer starts Windows PowerShell'
 

@@ -863,6 +863,15 @@ The window `Sources\Self_X.ps1` and the status icon `Sources\SelfX_Tray.ps1` run
 enter only as checked `#RRGGBB` values (`ConvertTo-SelfXColor`) in brushes. Native calls come only from `Native\SelfXNative.dll`
 after its hash check (`SelfXNative.ps1`); without it the window works with the fallbacks below.
 
+User actions (catalogue entries with `Context` = `User`) and the user part of a repair never run elevated. When an administrator
+starts the window with "Run as administrator", the window starts these scripts with the unelevated token of the desktop shell of
+the same user and session (`Start-SelfXHiddenPowerShell -UserAction`, `SelfXUserStart.StartAsShellUser` of `SelfXNative.dll`:
+`GetShellWindow`, `DuplicateTokenEx`, `CreateProcessWithTokenW`). The shell token must belong to the same user, to the same session
+and must not be elevated. When that is not possible (no desktop shell, the window runs as another administrator than the signed-in
+user, UAC is off, the library is not loaded), the action does not start (result *not started*, a warning in the user log). So a user
+script never deletes or starts something with administrator rights on a path that unelevated code of the same account can bend
+(environment variables in `HKCU\Environment`, links in the profile). System actions are not affected: the service starts them.
+
 | Part | How it works | Fallback |
 |---|---|---|
 | DPI | `pwsh.exe` starts system aware and cannot become Per Monitor v2 as a process. The UI thread of the window and of the status icon is set to Per Monitor v2 (`SetThreadDpiAwarenessContext`) before its first window; every window it creates is sharp on every monitor and follows a change of the scaling. Because only the thread and not the process is Per Monitor v2, WPF lays the content of the window out with the old pixel size after such a change while the window is open; the window then changes its size by one pixel and back (`ResyncWindowSize`, size only, own window of the thread), checks the layout against the client size and logs the result. A maximized window is checked first; Windows keeps its size, so when its layout does not fit it gets its own `WM_SIZE` with its client size instead (`ResendMaximizedSize`, B67) and stays maximized. The two native calls run in the DPI awareness of the window, because WPF calls back on the UI thread with system awareness. The log names the level before and after. | Without the library or when Windows refuses: system aware (sharp at the start, stretched after a change of the scaling while the window is open). |

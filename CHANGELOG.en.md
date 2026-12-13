@@ -136,6 +136,21 @@ workflow checks that tag and `Version.txt` match.
   `Test-DeviceLogs.ps1` (all with stand-ins, not run yet). Not tried on a device: an update with a user who holds a handle on the
   service, a real `Win32_Service.Change`.
 
+### User actions never run elevated
+
+- When an administrator starts SelfX with "Run as administrator", user actions (catalogue entries with `Context` = `User`, for example
+  the browser and Teams actions) and the user part of *Free up space* now run with the normal, unelevated rights of the same user. Before, they ran with administrator rights. These scripts work on paths that
+  unelevated programs of the same account can change (environment variables such as `TEMP` and `LOCALAPPDATA` in
+  `HKCU\Environment`, links in the profile), so such a program could make an elevated run delete or start something it could not
+  reach itself.
+- The window uses the token of the desktop shell (Explorer) of the same user and session. **Changed behaviour:** when that is not
+  possible, the user action does not start (result *not started*, a warning in the user log). This happens when SelfX runs elevated as
+  another administrator than the signed-in user, when UAC is off or with the built-in Administrator without Admin Approval Mode, and
+  when no desktop shell runs. Start SelfX without "Run as administrator" in these cases. A window that is not elevated starts user
+  actions as before. System actions are not affected.
+- Tested with `Test-UI.ps1` (static checks and a stand-in for the elevation check). Not tried on a device: an elevated window with a
+  real user action, UAC off, the window of another administrator in the session of a user.
+
 ## 3.1.3 (2026-12-09)
 
 ### Before you update

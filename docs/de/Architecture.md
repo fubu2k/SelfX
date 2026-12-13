@@ -905,6 +905,16 @@ Ressourcen `Sources\SelfX_Styles.xaml` sind eine Code-Datei, werden vom festen P
 gelangen nur als geprüfte `#RRGGBB`-Werte (`ConvertTo-SelfXColor`) in Pinsel. Native Aufrufe kommen nur aus `Native\SelfXNative.dll`
 nach deren Hash-Prüfung (`SelfXNative.ps1`); ohne sie arbeitet das Fenster mit den Rückfällen unten.
 
+Benutzer-Aktionen (Katalogeinträge mit `Context` = `User`) und der Benutzerteil einer Reparatur laufen nie mit erhöhten Rechten.
+Startet ein Administrator das Fenster mit "Als Administrator ausführen", startet das Fenster diese Skripte mit dem nicht erhöhten
+Token der Desktop-Shell desselben Benutzers und derselben Sitzung (`Start-SelfXHiddenPowerShell -UserAction`,
+`SelfXUserStart.StartAsShellUser` aus `SelfXNative.dll`: `GetShellWindow`, `DuplicateTokenEx`, `CreateProcessWithTokenW`). Das
+Token der Shell muss zum selben Benutzer und zur selben Sitzung gehören und darf nicht erhöht sein. Geht das nicht (keine
+Desktop-Shell, das Fenster läuft als anderer Administrator als der angemeldete Benutzer, UAC ist aus, die Bibliothek ist nicht
+geladen), startet die Aktion nicht (Ergebnis *nicht gestartet*, eine Warnung im Benutzerprotokoll). So löscht oder startet ein
+Benutzer-Skript nie etwas mit Administratorrechten auf einem Pfad, den nicht erhöhter Code desselben Kontos verbiegen kann
+(Umgebungsvariablen in `HKCU\Environment`, Links im Profil). System-Aktionen betrifft das nicht: Sie startet der Dienst.
+
 | Teil | So funktioniert es | Rückfall |
 |---|---|---|
 | DPI | `pwsh.exe` startet system-aware und kann als Prozess nicht mehr Per Monitor v2 werden. Der UI-Thread des Fensters und des Status-Symbols wird vor seinem ersten Fenster auf Per Monitor v2 gestellt (`SetThreadDpiAwarenessContext`); jedes Fenster, das er erzeugt, ist auf jedem Bildschirm scharf und folgt einer Änderung der Skalierung. Weil nur der Thread und nicht der Prozess Per Monitor v2 ist, legt WPF den Inhalt nach so einer Änderung bei offenem Fenster mit der alten Pixelgröße aus; das Fenster ändert dann seine Größe um ein Pixel und zurück (`ResyncWindowSize`, nur die Größe, nur ein eigenes Fenster des Threads), prüft das Layout gegen die Größe des Clientbereichs und schreibt das Ergebnis ins Log. Ein maximiertes Fenster wird zuerst geprüft; Windows behält seine Größe bei, deshalb bekommt es, wenn das Layout nicht passt, stattdessen ein eigenes `WM_SIZE` mit seiner Clientgröße (`ResendMaximizedSize`, B67) und bleibt maximiert. Die beiden nativen Aufrufe laufen in der DPI-Einstellung des Fensters, weil WPF auf dem UI-Thread system-aware zurückruft. Das Log nennt die Stufe vorher und nachher. | Ohne Bibliothek oder wenn Windows ablehnt: system-aware (beim Start scharf, nach einer Änderung der Skalierung bei offenem Fenster gestreckt). |

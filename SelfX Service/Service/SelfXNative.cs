@@ -67,7 +67,12 @@
                                          is the expected SelfX.exe (QueryFullProcessImageName with PROCESS_QUERY_LIMITED_INFORMATION) and
                                          when the host accepts the window of this class within 2 seconds.
 
-    The library starts no process, reads no file and no registry value, writes nothing to disk and needs no administrator rights.
+    SelfXUserStart (class)               StartAsShellUser: a user action of an elevated window runs with the unelevated token of the desktop
+                                         shell of the same user and session (GetShellWindow, OpenProcessToken, DuplicateTokenEx,
+                                         CreateProcessWithTokenW, advapi32.dll); SelfXUserProcess is the started process (Id, HasExited,
+                                         ExitCode, StandardOutput, Dispose).
+
+    Apart from StartAsShellUser the library starts no process. It reads no file and no registry value, writes nothing to disk and needs no administrator rights.
     The only path it takes is the expected program file of the host of SelfXTrayIcon, which it only compares. It only acts on the
     calling process, on the calling thread, on a window of that process (the window methods refuse a window of another process), on
     an icon handle of that process, on a pipe handle that the caller already opened and on the icon of the status icon on the checked
@@ -106,6 +111,8 @@
                                               WM_SIZE with the real client size, only for a maximized window of the calling thread.
     3.1.3    2026-12-07  fubu2k               F5: GetDriveRemoteName (state and network path of a drive letter, also of a drive that a group policy connected).
     3.1.4    2026-12-10  fubu2k               F12: ActivateInputLocale (keyboard layout of the display language in the running session).
+    3.1.5    2026-12-13  fubu2k               F1, F22, F37, F38, F39: SelfXUserStart.StartAsShellUser starts a user action of an elevated window with the
+                                              unelevated token of the desktop shell of the same user and session (fail closed).
 */
 using System;
 using System.Runtime.InteropServices;
@@ -1323,6 +1330,303 @@ namespace SelfX
                 }
             }
             return DefWindowProc(hwnd, message, wParam, lParam);
+        }
+    }
+
+    // F1, F22, F37, F38, F39: a user action never runs with an elevated token. When the window runs elevated (an administrator
+    // started SelfX with "Run as administrator"), a user script would otherwise run with administrator rights on paths that
+    // unelevated code of the same account can bend (environment variables in HKCU, junctions in the profile). StartAsShellUser starts
+    // the script with the token of the desktop shell of the same session (explorer.exe, GetShellWindow), which is the unelevated token of
+    // the same user. It is used only when the shell token belongs to the same user (EqualSid with the token of this process), is in the
+    // same session and is not elevated (TokenElevation); otherwise nothing starts (fail closed). CreateProcessWithTokenW needs
+    // SeImpersonatePrivilege, which an elevated administrator holds. The environment of the new process is built from the profile of
+    // the user (lpEnvironment = null), the same as a normal start by the shell. Every failure throws an InvalidOperationException with a
+    // fixed text (no path, no user name).
+    [SupportedOSPlatform("windows")]
+    public sealed class SelfXUserProcess : IDisposable
+    {
+        private IntPtr process;
+        private System.IO.StreamReader output;
+        public int Id { get; private set; }
+
+        internal SelfXUserProcess(IntPtr processHandle, int processId, System.IO.StreamReader standardOutput)
+        {
+            process = processHandle;
+            Id = processId;
+            output = standardOutput;
+        }
+
+        // Same names as System.Diagnostics.Process, so the callers of the window need no second code path.
+        public bool HasExited
+        {
+            get
+            {
+                if (process == IntPtr.Zero) return true;
+                return SelfXUserStart.WaitForSingleObject(process, 0) == 0; // WAIT_OBJECT_0
+            }
+        }
+
+        public int ExitCode
+        {
+            get
+            {
+                if (process == IntPtr.Zero || !HasExited) throw new InvalidOperationException("The process has not ended.");
+                uint code;
+                if (!SelfXUserStart.GetExitCodeProcess(process, out code)) throw new InvalidOperationException("The exit code could not be read.");
+                return unchecked((int)code);
+            }
+        }
+
+        public System.IO.StreamReader StandardOutput
+        {
+            get
+            {
+                if (output == null) throw new InvalidOperationException("The output of the process was not redirected.");
+                return output;
+            }
+        }
+
+        public void Dispose()
+        {
+            if (output != null) { output.Dispose(); output = null; }
+            if (process != IntPtr.Zero) { SelfXUserStart.CloseHandle(process); process = IntPtr.Zero; }
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    public static class SelfXUserStart
+    {
+        private const uint ProcessQueryLimitedInformation = 0x1000; // PROCESS_QUERY_LIMITED_INFORMATION
+        private const uint TokenQuery = 0x0008;                    // TOKEN_QUERY
+        private const uint TokenDuplicate = 0x0002;                // TOKEN_DUPLICATE
+        private const uint TokenAssignPrimary = 0x0001;            // TOKEN_ASSIGN_PRIMARY
+        private const uint TokenAdjustDefault = 0x0080;            // TOKEN_ADJUST_DEFAULT
+        private const uint TokenAdjustSessionId = 0x0100;          // TOKEN_ADJUST_SESSIONID
+        private const int TokenUserClass = 1;                      // TokenUser
+        private const int TokenSessionIdClass = 12;                // TokenSessionId
+        private const int TokenElevationClass = 20;                // TokenElevation
+        private const int SecurityImpersonation = 2;               // SECURITY_IMPERSONATION_LEVEL
+        private const int TokenPrimary = 1;                        // TOKEN_TYPE
+        private const uint CreateNoWindow = 0x08000000;            // CREATE_NO_WINDOW
+        private const uint StartfUseShowWindow = 0x00000001;       // STARTF_USESHOWWINDOW
+        private const uint StartfUseStdHandles = 0x00000100;       // STARTF_USESTDHANDLES
+        private const ushort SwHide = 0;                           // SW_HIDE
+        private const uint HandleFlagInherit = 0x00000001;         // HANDLE_FLAG_INHERIT
+        private const uint OutputPipeSize = 65536;                 // the one captured script writes a single short line
+        private const int MaxCommandLineLength = 1024;             // lpCommandLine of CreateProcessWithTokenW (Microsoft Learn)
+        private const int MaxPathLength = 32767;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct StartupInfo
+        {
+            public int cb;
+            public IntPtr lpReserved, lpDesktop, lpTitle;
+            public uint dwX, dwY, dwXSize, dwYSize, dwXCountChars, dwYCountChars, dwFillAttribute, dwFlags;
+            public ushort wShowWindow, cbReserved2;
+            public IntPtr lpReserved2, hStdInput, hStdOutput, hStdError;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct ProcessInformation
+        {
+            public IntPtr hProcess, hThread;
+            public uint dwProcessId, dwThreadId;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct SecurityAttributes
+        {
+            public int nLength;
+            public IntPtr lpSecurityDescriptor;
+            public int bInheritHandle;
+        }
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern IntPtr GetShellWindow();
+
+        [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+
+        [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern IntPtr OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint processId);
+
+        [DllImport("kernel32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern IntPtr GetCurrentProcess();
+
+        [DllImport("advapi32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+
+        [DllImport("advapi32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetTokenInformation(IntPtr token, int infoClass, IntPtr info, uint length, out uint returned);
+
+        [DllImport("advapi32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool EqualSid(IntPtr sid1, IntPtr sid2);
+
+        [DllImport("advapi32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool DuplicateTokenEx(IntPtr token, uint access, IntPtr attributes, int level, int type, out IntPtr newToken);
+
+        [DllImport("advapi32.dll", EntryPoint = "CreateProcessWithTokenW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CreateProcessWithToken(IntPtr token, uint logonFlags, string applicationName, System.Text.StringBuilder commandLine,
+            uint creationFlags, IntPtr environment, string currentDirectory, ref StartupInfo startupInfo, out ProcessInformation processInformation);
+
+        [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CreatePipe(out IntPtr readPipe, out IntPtr writePipe, ref SecurityAttributes attributes, uint size);
+
+        [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetHandleInformation(IntPtr handle, uint mask, uint flags);
+
+        [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
+
+        [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetExitCodeProcess(IntPtr process, out uint exitCode);
+
+        [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool CloseHandle(IntPtr handle);
+
+        // Starts applicationName (a full path) with the arguments, hidden, as the unelevated shell user of this session. Returns the
+        // process; throws InvalidOperationException when the shell token is missing, belongs to another user or session, is elevated,
+        // or when Windows refuses the start.
+        public static SelfXUserProcess StartAsShellUser(string applicationName, string arguments, string workingDirectory, bool captureOutput)
+        {
+            if (string.IsNullOrEmpty(applicationName) || applicationName.Length > MaxPathLength || !System.IO.Path.IsPathRooted(applicationName))
+                throw new InvalidOperationException("The program path is not a full path.");
+            if (string.IsNullOrEmpty(workingDirectory) || workingDirectory.Length > MaxPathLength || !System.IO.Path.IsPathRooted(workingDirectory))
+                throw new InvalidOperationException("The working folder is not a full path.");
+            string line = "\"" + applicationName + "\"" + (string.IsNullOrEmpty(arguments) ? "" : " " + arguments);
+            if (line.Length >= MaxCommandLineLength || applicationName.IndexOf('"') >= 0) throw new InvalidOperationException("The command line is too long or invalid.");
+
+            IntPtr shellProcess = IntPtr.Zero, shellToken = IntPtr.Zero, ownToken = IntPtr.Zero, primary = IntPtr.Zero;
+            IntPtr readPipe = IntPtr.Zero, writePipe = IntPtr.Zero;
+            try
+            {
+                IntPtr shell = GetShellWindow();
+                if (shell == IntPtr.Zero) throw new InvalidOperationException("No desktop shell runs in this session.");
+                uint shellId;
+                GetWindowThreadProcessId(shell, out shellId);
+                if (shellId == 0) throw new InvalidOperationException("The process of the desktop shell could not be found.");
+                shellProcess = OpenProcess(ProcessQueryLimitedInformation, false, shellId);
+                if (shellProcess == IntPtr.Zero) throw new InvalidOperationException("The process of the desktop shell could not be opened.");
+                if (!OpenProcessToken(shellProcess, TokenQuery | TokenDuplicate, out shellToken)) throw new InvalidOperationException("The token of the desktop shell could not be opened.");
+                if (!OpenProcessToken(GetCurrentProcess(), TokenQuery, out ownToken)) throw new InvalidOperationException("The token of this process could not be opened.");
+
+                if (!SameUser(shellToken, ownToken)) throw new InvalidOperationException("The desktop shell runs as another user.");
+                if (ReadUInt(shellToken, TokenSessionIdClass) != ReadUInt(ownToken, TokenSessionIdClass)) throw new InvalidOperationException("The desktop shell runs in another session.");
+                if (ReadUInt(shellToken, TokenElevationClass) != 0) throw new InvalidOperationException("The desktop shell runs elevated.");
+
+                if (!DuplicateTokenEx(shellToken, TokenQuery | TokenDuplicate | TokenAssignPrimary | TokenAdjustDefault | TokenAdjustSessionId,
+                    IntPtr.Zero, SecurityImpersonation, TokenPrimary, out primary)) throw new InvalidOperationException("The token of the desktop shell could not be copied.");
+
+                StartupInfo startup = new StartupInfo();
+                startup.cb = Marshal.SizeOf(typeof(StartupInfo));
+                startup.dwFlags = StartfUseShowWindow;
+                startup.wShowWindow = SwHide;
+                if (captureOutput)
+                {
+                    SecurityAttributes inherit = new SecurityAttributes();
+                    inherit.nLength = Marshal.SizeOf(typeof(SecurityAttributes));
+                    inherit.bInheritHandle = 1;
+                    if (!CreatePipe(out readPipe, out writePipe, ref inherit, OutputPipeSize)) throw new InvalidOperationException("The output pipe could not be created.");
+                    // Only the write end goes to the new process.
+                    if (!SetHandleInformation(readPipe, HandleFlagInherit, 0)) throw new InvalidOperationException("The output pipe could not be prepared.");
+                    startup.dwFlags |= StartfUseStdHandles;
+                    startup.hStdOutput = writePipe;
+                }
+
+                ProcessInformation info;
+                System.Text.StringBuilder commandLine = new System.Text.StringBuilder(line, MaxCommandLineLength);
+                if (!CreateProcessWithToken(primary, 0, applicationName, commandLine, CreateNoWindow, IntPtr.Zero, workingDirectory, ref startup, out info))
+                    throw new InvalidOperationException("Windows did not start the process (error " + Marshal.GetLastWin32Error().ToString(System.Globalization.CultureInfo.InvariantCulture) + ").");
+                CloseHandle(info.hThread);
+
+                System.IO.StreamReader reader = null;
+                if (captureOutput)
+                {
+                    CloseHandle(writePipe);
+                    writePipe = IntPtr.Zero;
+                    Microsoft.Win32.SafeHandles.SafeFileHandle safeRead = new Microsoft.Win32.SafeHandles.SafeFileHandle(readPipe, true);
+                    readPipe = IntPtr.Zero;
+                    reader = new System.IO.StreamReader(new System.IO.FileStream(safeRead, System.IO.FileAccess.Read, 4096, false), new System.Text.UTF8Encoding(false));
+                }
+                return new SelfXUserProcess(info.hProcess, unchecked((int)info.dwProcessId), reader);
+            }
+            finally
+            {
+                if (readPipe != IntPtr.Zero) CloseHandle(readPipe);
+                if (writePipe != IntPtr.Zero) CloseHandle(writePipe);
+                if (primary != IntPtr.Zero) CloseHandle(primary);
+                if (ownToken != IntPtr.Zero) CloseHandle(ownToken);
+                if (shellToken != IntPtr.Zero) CloseHandle(shellToken);
+                if (shellProcess != IntPtr.Zero) CloseHandle(shellProcess);
+            }
+        }
+
+        // TokenSessionId and TokenElevation are one DWORD each. A failed read throws, so a token that cannot be read never counts as
+        // "not elevated" or "same session".
+        private static uint ReadUInt(IntPtr token, int infoClass)
+        {
+            IntPtr buffer = Marshal.AllocHGlobal(4);
+            try
+            {
+                uint returned;
+                if (!GetTokenInformation(token, infoClass, buffer, 4, out returned) || returned != 4) throw new InvalidOperationException("A token could not be read.");
+                return unchecked((uint)Marshal.ReadInt32(buffer));
+            }
+            finally { Marshal.FreeHGlobal(buffer); }
+        }
+
+        // TOKEN_USER starts with SID_AND_ATTRIBUTES, whose first field is the pointer to the SID.
+        private static bool SameUser(IntPtr first, IntPtr second)
+        {
+            IntPtr a = ReadTokenUser(first), b = IntPtr.Zero;
+            try
+            {
+                b = ReadTokenUser(second);
+                return EqualSid(Marshal.ReadIntPtr(a), Marshal.ReadIntPtr(b));
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(a);
+                if (b != IntPtr.Zero) Marshal.FreeHGlobal(b);
+            }
+        }
+
+        private static IntPtr ReadTokenUser(IntPtr token)
+        {
+            uint needed;
+            GetTokenInformation(token, TokenUserClass, IntPtr.Zero, 0, out needed);
+            if (needed == 0 || needed > 4096) throw new InvalidOperationException("A token could not be read.");
+            IntPtr buffer = Marshal.AllocHGlobal((int)needed);
+            uint returned;
+            if (!GetTokenInformation(token, TokenUserClass, buffer, needed, out returned))
+            {
+                Marshal.FreeHGlobal(buffer);
+                throw new InvalidOperationException("A token could not be read.");
+            }
+            return buffer;
         }
     }
 }

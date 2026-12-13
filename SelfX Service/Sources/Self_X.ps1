@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.46
+    Version : 3.1.47
 
     History:
     Version  Date        Author               Change
@@ -360,6 +360,8 @@
                                               after exit code 0 or 3 the window activates the layout in the running session while it is in front
                                               (Invoke-SelfXKeyboardSessionLayout; 3 becomes a success when that changed the layout); own texts for 10 and 11
                                               and for a change that the session did not take at once (Keyboard_Layout_Saved)
+    3.1.47   2026-12-13  fubu2k               F1, F22, F37, F38, F39: user actions and the user part of a repair start with -UserAction, so an elevated
+                                              window runs them with the unelevated token of the same user or not at all
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -3691,20 +3693,21 @@ Function Start-SelfXFlowRun
 							}
 						Try
 							{
-								# User actions run in their own process and log their result themselves (Logs\Users\<SID>).
+								# User actions run in their own process and log their result themselves (Logs\Users\<SID>). They never run elevated: an elevated
+								# window starts them with the unelevated token of the same user (-UserAction, F1, F22, F37, F38, F39).
 								$Capture = ($Script_Name -ceq $Global:SelfX_DeviceSlowScript)
 								$Post_Action = ([string]$Row.Post_Action).Trim()
 								$Run_Started = [datetime]::Now
-								If($Capture) { $Process = Start-SelfXHiddenPowerShell -Path $Script_Path -WorkingDirectory $Current_Folder -PassThru -CaptureOutput }
+								If($Capture) { $Process = Start-SelfXHiddenPowerShell -Path $Script_Path -WorkingDirectory $Current_Folder -PassThru -CaptureOutput -UserAction }
 								ElseIf($Post_Action -ceq 'MailSessionReport')
 									{
 										# The session report goes into the folder of the user: the name comes from the language file as Base64 of the UTF-8 text
 										# (only A-Z a-z 0-9 + / =), so no character of it reaches the command line; the script checks it again.
 										$Folder_Name = Get-SelfXReportFolderName (Get-SelfXString 'Report_Folder_Name')
 										$Folder_B64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($Folder_Name))
-										$Process = Start-SelfXHiddenPowerShell -Path $Script_Path -Arguments "-ReportFolderB64 $Folder_B64" -WorkingDirectory $Current_Folder -PassThru
+										$Process = Start-SelfXHiddenPowerShell -Path $Script_Path -Arguments "-ReportFolderB64 $Folder_B64" -WorkingDirectory $Current_Folder -PassThru -UserAction
 									}
-								Else { $Process = Start-SelfXHiddenPowerShell -Path $Script_Path -WorkingDirectory $Current_Folder -PassThru }
+								Else { $Process = Start-SelfXHiddenPowerShell -Path $Script_Path -WorkingDirectory $Current_Folder -PassThru -UserAction }
 								Write-SelfXLog "User action started: $Script_Name (process $($Process.Id))"
 								$Global:SelfX_UserRuns.Add([pscustomobject]@{ Row = $Row; Process = $Process; Name = "$($Row.Name)"; Script = $Script_Name; FlowKey = $Flow.Key; Capture = $Capture; PostAction = $Post_Action; Started = $Run_Started })
 								Set-SelfXActionRunning $Row $True
@@ -4615,7 +4618,7 @@ Function Start-SelfXTwoPartRepair
 		$Global:FreeSpace_Pending = $False
 		$Flow = $Global:SelfX_Flows[$FlowKey]
 		If($Flow) { $Flow.FreeBefore = $Global:FreeSpace_Before; $Flow.FreeTotal = Get-SelfXDriveSizeGB "$($Card.HealthName)" }
-		Try { $Global:FreeSpace_Process = Start-SelfXHiddenPowerShell -Path $Script_Path -WorkingDirectory $Current_Folder -PassThru }
+		Try { $Global:FreeSpace_Process = Start-SelfXHiddenPowerShell -Path $Script_Path -WorkingDirectory $Current_Folder -PassThru -UserAction }
 		Catch
 			{
 				Write-SelfXLog "Repair '$($Card.Property)': user part not started ($($_.Exception.GetType().Name))." Warning

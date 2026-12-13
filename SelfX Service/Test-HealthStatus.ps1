@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.24
+    Version: 3.1.25
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -90,6 +90,7 @@
     3.1.23   2026-12-09  fubu2k               Window: Format-SelfXTime -WithDate for the saved system information and the end of the pause of the search rebuild
     3.1.24   2026-12-13  fubu2k               F26: row SearchIndex with the real reader of the memory: only the SearchIndexer.exe of WSearch counts (process ID
                                               of the service, name, session 0), a SearchIndexer.exe of a user never; an unreadable service is unreadable
+    3.1.25   2026-12-13  fubu2k               The stand-in of Start-SelfXHiddenPowerShell accepts -UserAction (user part of a repair, F38)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1541,7 +1542,7 @@ try {
         function Complete-SelfXFlow { param($Key, $Status, $ExitCode, $RunId, $Text, $Report) $script:completed.Add("$Key/$Status/$Text") }
         function Get-SelfXReportMailText { param($Report) }
         function Resolve-SelfXScriptPath { param($Folder, $FileName, $CodeRoot) if ($FileName -eq 'SelfX_Device_FreeSpaceUser.ps1') { "C:\SelfX\App\Scripts_to_run\$FileName" } }
-        function Start-SelfXHiddenPowerShell { param($Path, $WorkingDirectory, [switch]$PassThru) $script:userStarted = $Path; $script:fakeUser }
+        function Start-SelfXHiddenPowerShell { param($Path, $WorkingDirectory, [switch]$PassThru, [switch]$UserAction) $script:userStarted = $Path; $script:fakeUser }
         function Start-SelfXSystemAction { param($Script, $ActionName, [switch]$RefreshHealth, $HealthId, $HealthName) $script:systemStarted = "$Script/$HealthId/$HealthName"; $Global:SvcAction_Running = $true; $Global:SvcAction_Script = $Script }
         $FreeSpace_Timer = New-Object PSObject
         $FreeSpace_Timer | Add-Member ScriptMethod Start { $script:timerStarted = $true }

@@ -141,6 +141,22 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   `Test-DeviceLogs.ps1` (alle mit Ersatzfunktionen, noch nicht ausgeführt). Nicht auf einem Gerät ausprobiert: ein Update, während ein
   Benutzer ein Handle auf den Dienst hält, ein echtes `Win32_Service.Change`.
 
+### Benutzer-Aktionen laufen nie mit erhöhten Rechten
+
+- Startet ein Administrator SelfX mit "Als Administrator ausführen", laufen Benutzer-Aktionen (Katalogeinträge mit `Context` = `User`,
+  zum Beispiel die Aktionen für Browser und Teams) und der Benutzerteil von
+  *Speicher freigeben* jetzt mit den normalen, nicht erhöhten Rechten desselben Benutzers. Bisher liefen sie mit Administratorrechten. Diese
+  Skripte arbeiten auf Pfaden, die nicht erhöhte Programme desselben Kontos ändern können (Umgebungsvariablen wie `TEMP` und
+  `LOCALAPPDATA` in `HKCU\Environment`, Links im Profil); ein solches Programm konnte einen erhöhten Lauf also etwas löschen oder starten
+  lassen, an das es selbst nicht herankam.
+- Das Fenster nutzt dafür das Token der Desktop-Shell (Explorer) desselben Benutzers und derselben Sitzung. **Geändertes Verhalten:**
+  Geht das nicht, startet die Benutzer-Aktion nicht (Ergebnis *nicht gestartet*, eine Warnung im Benutzerprotokoll). Das passiert, wenn
+  SelfX erhöht als anderer Administrator als der angemeldete Benutzer läuft, wenn UAC aus ist oder beim eingebauten Administrator ohne
+  Administratorgenehmigungsmodus, und wenn keine Desktop-Shell läuft. Starte SelfX dann ohne "Als Administrator ausführen". Ein nicht
+  erhöhtes Fenster startet Benutzer-Aktionen wie bisher. System-Aktionen sind nicht betroffen.
+- Getestet mit `Test-UI.ps1` (statische Prüfungen und ein Ersatz für die Prüfung der Erhöhung). Nicht auf einem Gerät ausprobiert: ein
+  erhöhtes Fenster mit einer echten Benutzer-Aktion, UAC aus, das Fenster eines anderen Administrators in der Sitzung eines Benutzers.
+
 ## 3.1.3 (09.12.2026)
 
 ### Vor dem Update
