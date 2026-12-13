@@ -2675,8 +2675,8 @@ function New-SelfXFallbackDataName {
 }
 
 function Publish-SelfXDataFolder {
-	# F34: writes the name of a fallback data folder into the value DataFolder of HKLM\SOFTWARE\SelfX\Service (created or repaired first
-	# with its rights, Set-SelfXServiceKey), or removes the value for the fixed name. Only these two forms are accepted. The value is read
+	# F34: writes the name of a fallback data folder into the value DataFolder of HKLM\SOFTWARE\SelfX\Service after Set-SelfXServiceKey created or repaired
+	# the key with its rights, or removes the value for the fixed name. Only these two forms are accepted. The value is read
 	# back; a difference throws. Returns 'fixed name' or 'fallback, published'. Hive, SubKey, OwnerSid and FullControlSids are parameters for
 	# the tests only.
 	param(
