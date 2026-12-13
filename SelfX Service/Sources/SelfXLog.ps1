@@ -88,7 +88,7 @@
                                               change them), and the owner and rules of the open file at its handle (Test-SelfXLogStream); otherwise the
                                               line is not written. Before, the folders were checked once at the start by path
     3.1.7    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
-    3.1.8    2026-12-13  fubu2k               F34: Initialize-SelfXLog takes the data folder from Get-SelfXDataRoot (SelfXPaths.ps1) unless -DataRoot
+    3.1.8    2026-12-13  fubu2k               F34: Initialize-SelfXLog takes the data folder from Get-SelfXLogDataRoot (SelfXPaths.ps1: the published name below %ProgramData%) unless -DataRoot
                                               is given
 #>
 
@@ -393,10 +393,10 @@ function Initialize-SelfXLog {
 			if (-not (Get-Command -Name Get-SelfXConfigPath -CommandType Function -ErrorAction SilentlyContinue)) { . (Join-Path $PSScriptRoot 'SelfXPaths.ps1') }
 			$ConfigPath = Get-SelfXConfigPath -Name 'Tool_Config.xml' -CodeRoot $PSScriptRoot
 		}
-		# F34: the data folder (ProgramData\SelfXService or the fallback that Install.ps1 published, Get-SelfXDataRoot of SelfXPaths.ps1).
+		# F34: the data folder (ProgramData\SelfXService or the fallback that Install.ps1 published, Get-SelfXLogDataRoot of SelfXPaths.ps1).
 		if (-not $DataRoot) {
-			if (-not (Get-Command -Name Get-SelfXDataRoot -CommandType Function -ErrorAction SilentlyContinue) -and $PSScriptRoot) { . (Join-Path $PSScriptRoot 'SelfXPaths.ps1') }
-			$DataRoot = Get-SelfXDataRoot
+			if (-not (Get-Command -Name Get-SelfXLogDataRoot -CommandType Function -ErrorAction SilentlyContinue) -and $PSScriptRoot) { . (Join-Path $PSScriptRoot 'SelfXPaths.ps1') }
+			$DataRoot = Get-SelfXLogDataRoot
 		}
 		$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 		$sid = $identity.User.Value

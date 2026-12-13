@@ -32,7 +32,7 @@
     Name    : SelfXPaths.ps1
     Package : SelfX Service
     Context : User and System, dot-sourced
-    Version : 3.1.2
+    Version : 3.1.3
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -43,6 +43,8 @@
     3.1.1    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
     3.1.2    2026-12-13  fubu2k               F34: Get-SelfXDataRoot (block SELFX-DATAROOT): the data folder ProgramData\SelfXService or the fallback
                                               that Install.ps1 published in the protected service key
+    3.1.3    2026-12-13  fubu2k               F34: Get-SelfXLogDataRoot: the name of Get-SelfXDataRoot below %ProgramData% for the logs and reports of
+                                              the window and the scripts (as before F34)
 #>
 
 # The settings files of SelfX (same list as Install.ps1, tools\SelfXPackage.Common.ps1 and SelfXService.cs).
@@ -234,5 +236,13 @@ function Get-SelfXDataRoot {
 	return (Join-Path $SelfXDataBase $SelfXDataName)
 }
 # SELFX-DATAROOT-END
+
+function Get-SelfXLogDataRoot {
+	# The data folder for the logs and reports that the window, the status icon and the scripts write and read: the name of
+	# Get-SelfXDataRoot (SelfXService or the published fallback) below the folder that %ProgramData% names, as SelfXLog.ps1 did before
+	# F34 (the tests point ProgramData to a test folder). A process of a user can change its own variables anyway; the service starts its
+	# scripts with its own environment. SYSTEM code that judges the folder uses Get-SelfXDataRoot.
+	return (Join-Path $env:ProgramData (Split-Path -Leaf (Get-SelfXDataRoot)))
+}
 
 $Script:SelfXPathsRoot = $PSScriptRoot

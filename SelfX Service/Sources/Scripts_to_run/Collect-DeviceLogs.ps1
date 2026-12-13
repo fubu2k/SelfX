@@ -120,6 +120,8 @@
                                        Set-Acl by name). F35: the section of the Teams installer logs, which opens files in C:\Windows\Temp,
                                        runs in a runspace of its own and is left out after 120 seconds (Invoke-SafeLimited), so a file that a
                                        user holds with an oplock no longer keeps the collection waiting until the time limit of the action.
+                                       An existing protected report is opened and emptied through its handle (truncate on open needs
+                                       GENERIC_WRITE).
 #>
 
 [CmdletBinding()]
@@ -491,14 +493,18 @@ function Open-SelfXReportWriter {
         # F36: the rights are set on the handle of the report only, never by name: a new report gets them in the call that creates it,
         # and they are set again through the same handle below (an overwritten report keeps its old rights otherwise). Windows
         # PowerShell 5.1 (.NET Framework): FileStream with FileSecurity; PowerShell 7 (.NET): FileSystemAclExtensions (as Install.ps1).
+        # Windows truncates on open (TRUNCATE_EXISTING) only with GENERIC_WRITE, which these rights are not: an existing report is
+        # opened (Open) and emptied through the same handle (SetLength) instead.
         $rights = [System.Security.AccessControl.FileSystemRights]'Write, ReadPermissions, ChangePermissions, Synchronize'
-        if ('System.IO.FileSystemAclExtensions' -as [type]) { $stream = [System.IO.FileSystemAclExtensions]::Create((New-Object System.IO.FileInfo($Path)), $mode, $rights, $share, 4096, [IO.FileOptions]::None, $security) }
-        else { $stream = New-Object System.IO.FileStream($Path, $mode, $rights, $share, 4096, [IO.FileOptions]::None, $security) }
+        $aclMode = if ($overwrite) { [IO.FileMode]::Open } else { $mode }
+        if ('System.IO.FileSystemAclExtensions' -as [type]) { $stream = [System.IO.FileSystemAclExtensions]::Create((New-Object System.IO.FileInfo($Path)), $aclMode, $rights, $share, 4096, [IO.FileOptions]::None, $security) }
+        else { $stream = New-Object System.IO.FileStream($Path, $aclMode, $rights, $share, 4096, [IO.FileOptions]::None, $security) }
     }
     else { $stream = New-Object System.IO.FileStream($Path, $mode, [IO.FileAccess]::Write, $share) }
     try {
         if ($Protect) {
             if ('System.IO.FileSystemAclExtensions' -as [type]) { [System.IO.FileSystemAclExtensions]::SetAccessControl($stream, $security) } else { $stream.SetAccessControl($security) }
+            if ($overwrite) { $stream.SetLength(0) }
         }
         return (New-Object System.IO.StreamWriter($stream, (New-Object System.Text.UTF8Encoding($true))))
     }

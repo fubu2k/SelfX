@@ -35,7 +35,7 @@
                                               Tool_Config.xml
     3.1.3    2026-12-05  fubu2k               Comment only: the name of the system action in the description is the current one
     3.1.4    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
-    3.1.5    2026-12-13  fubu2k               F34: UsersRoot defaults to Logs\Users below Get-SelfXDataRoot when SelfXPaths.ps1 is loaded
+    3.1.5    2026-12-13  fubu2k               F34: UsersRoot defaults to Logs\Users below Get-SelfXLogDataRoot when SelfXPaths.ps1 is loaded
 #>
 [CmdletBinding()]
 param(
@@ -78,7 +78,7 @@ function Invoke-SelfXSessionLogs {
         [Parameter(Mandatory = $true)][string]$CodeRoot,
         [string]$ReportFolderB64 = '',
         [string]$ReportFolder = '',
-        [string]$UsersRoot = (Join-Path $(if (Get-Command -Name Get-SelfXDataRoot -CommandType Function -ErrorAction Ignore) { Get-SelfXDataRoot } else { Join-Path $env:ProgramData 'SelfXService' }) 'Logs\Users'),
+        [string]$UsersRoot = $(if (Get-Command -Name Get-SelfXLogDataRoot -CommandType Function -ErrorAction Ignore) { Join-Path (Get-SelfXLogDataRoot) 'Logs\Users' } else { Join-Path $env:ProgramData 'SelfXService\Logs\Users' }),
         [string]$LocalRoot = (Join-Path $env:LOCALAPPDATA 'SelfX\Logs'),
         [string]$ConfigPath = ''
     )
