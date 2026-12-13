@@ -116,6 +116,10 @@ Das Ergebnis steht im Paket unter *Gerätestatus*, Spalte *Erkennungsausgabe vor
 
 Mit `<Inventory Enabled="true" />` in `Health_Config.xml` (oder der Frage im Assistenten) hängt der Dienst nach
 jeder vollständigen Prüfung eine Zeile an `%ProgramData%\SelfXService\Inventory\SelfX.Inventory.json` an. Standard: aus.
+Auf einem Gerät, auf dem die Installation einen Ausweich-Datenordner nehmen musste (`%ProgramData%\SelfXService.<32 Zeichen>`, weil
+ein anderes Konto `%ProgramData%\SelfXService` hielt; siehe [Installation](Installation.md)), liegt die Datei in diesem Ordner, und die
+Datensammlungsregel `SelfX-Inventory-DCR.json`, die nur den festen Pfad liest, sammelt sie nicht. Der Ordner `%ProgramData%\SelfXService`
+gehört auf so einem Gerät dem anderen Konto: Sein Inhalt stammt nicht von SelfX.
 
 - Format: JSON Lines (ein JSON-Objekt je Zeile), UTF-8 ohne Byte-Order-Mark, festes Schema.
 - Rechte: wie der Cache (SYSTEM und Administratoren). Der Dienst schreibt nicht über einen Link.

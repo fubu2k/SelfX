@@ -172,6 +172,24 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Getestet mit `Test-ExitCodes.ps1` (ein Ersatz für den Helfer) und `Test-SafeDelete.ps1` (ein ohne Freigabe gehaltener Ordner; braucht
   den gebauten Helfer). Nicht auf einem Gerät ausprobiert: ein echter Oplock eines Benutzers während einer Installation durch Intune.
 
+### Datenordner, den ein anderes Konto hält
+
+- Ein Standardbenutzer konnte `%ProgramData%\SelfXService` vor der Installation anlegen und damit jede Installation und den Umzug aus
+  den alten Ordnern scheitern lassen: indem er den Ordner offen hielt, ihm Regeln gab, die SYSTEM aussperren, oder ihn mit einem zu tiefen
+  Baum füllte. Jetzt lässt `Install.ps1` so einen Ordner in Ruhe und legt seinen Datenordner als `%ProgramData%\SelfXService.<32 Zeichen>`
+  an (ein zufälliger Name, den niemand vorher kennen kann). Den Namen vermerkt es in `HKLM\SOFTWARE\SelfX\Service` (Wert `DataFolder`,
+  nur SYSTEM und Administratoren können ihn ändern).
+- Der Dienst, die Skripte, die Erkennung (`Detection.ps1`), die Aktion Geräteprotokolle und das Erkennungsskript für Intune Remediations
+  (`tools\Intune\Detect-SelfXHealth.ps1`) nehmen den Ordner aus diesem Wert, und zwar nur, solange der Schlüssel geschützt ist und der
+  Name genau diese Form hat. Sonst nutzen sie wie bisher `%ProgramData%\SelfXService`. Ein späteres Update bleibt beim gewählten Ordner.
+- **Geändertes Verhalten:** Auf so einem Gerät liegen Protokolle, Cache, Berichte und Inventardatei im anderen Ordner; die
+  Datensammlungsregel `SelfX-Inventory-DCR.json` sammelt die Inventardatei dort nicht. Lade das neue
+  `SelfX-Service-<Version>.Detection.ps1` und das neue `Detect-SelfXHealth.ps1` hoch. `Uninstall.ps1` ohne `-RemoveLogs` lässt den Ordner
+  wie bisher stehen, entfernt aber den Schlüssel; eine neue Installation danach nutzt wieder den festen Ordner oder wählt einen neuen Namen.
+- Getestet mit `Test-Detection.ps1` (derselbe Block in allen Lesern) und `Test-InstallBinaries.ps1` (Veröffentlichen in einem
+  Testschlüssel). Nicht auf einem Gerät ausprobiert: eine Installation, während ein Benutzer `%ProgramData%\SelfXService` hält, der Dienst
+  und die Skripte im Ausweichordner.
+
 ## 3.1.3 (09.12.2026)
 
 ### Vor dem Update

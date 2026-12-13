@@ -118,7 +118,7 @@ Notes:
     Name    : SelfXService.cs
     Package : SelfX Service
     Context : System (LOCAL SYSTEM service; current user in /console mode)
-    Version : 3.1.11
+    Version : 3.1.12
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -450,6 +450,9 @@ Notes:
     3.1.11   2026-12-13  fubu2k               F24: SafeTree.Run (/removetree:, /cleandata:, /securedata:) ends itself after SafeDeleteTimeLimitSeconds
                                               with exit 4 and the line SELFX-SAFEDELETE-TIMEOUT (an entry held with an oplock no longer keeps the
                                               install lock for good)
+    3.1.12   2026-12-13  fubu2k               F34: ResolveDataFolder (SelfXService.Pipe.cs): the data folder is ProgramData\SelfXService or the
+                                              fallback named in the value DataFolder of the protected service key; Program.cs takes the log folder
+                                              from it
 */
 
 using System;

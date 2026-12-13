@@ -71,8 +71,7 @@
     Name    : SelfX_Device_CollectLogs.ps1
     Package : SelfX Service
     Context : System
-    Version : 2.9.7
-
+    Version : 2.9.8
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -92,23 +91,26 @@
     2.9.6    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
     2.9.7    2026-12-13  fubu2k               The cleaning of old reports is best effort: a report or a report folder that its user keeps open is kept
                                               and counted in the output; it no longer stops the report of every other caller
+    2.9.8    2026-12-13  fubu2k               F34: ReportRoot and LogRoot default to the data folder of Get-SelfXDataRoot (SelfXPaths.ps1 is always
+                                              loaded)
 #>
 
 [CmdletBinding()]
 param(
-    [string]$ReportRoot = (Join-Path $env:ProgramData 'SelfXService\Reports'),
+    [string]$ReportRoot = '',
     [string]$CollectorPath,
     [string]$ConfigPath,
-    [string]$LogRoot = (Join-Path $env:ProgramData 'SelfXService\Logs')
+    [string]$LogRoot = ''
 )
 
 # Windows PowerShell 5.1 leaves $PSScriptRoot empty in parameter defaults, so the paths are resolved here.
 if (-not $CollectorPath) { $CollectorPath = Join-Path $PSScriptRoot 'Collect-DeviceLogs.ps1' }
-if (-not $ConfigPath) {
-    $codeRoot = Split-Path -Parent $PSScriptRoot
-    . (Join-Path $codeRoot 'SelfXPaths.ps1')
-    $ConfigPath = Get-SelfXConfigPath -Name 'Tool_Config.xml' -CodeRoot $codeRoot
-}
+$codeRoot = Split-Path -Parent $PSScriptRoot
+. (Join-Path $codeRoot 'SelfXPaths.ps1')
+if (-not $ConfigPath) { $ConfigPath = Get-SelfXConfigPath -Name 'Tool_Config.xml' -CodeRoot $codeRoot }
+# F34: the data folder (ProgramData\SelfXService or the fallback that Install.ps1 published, Get-SelfXDataRoot of SelfXPaths.ps1).
+if (-not $ReportRoot) { $ReportRoot = Join-Path (Get-SelfXDataRoot) 'Reports' }
+if (-not $LogRoot) { $LogRoot = Join-Path (Get-SelfXDataRoot) 'Logs' }
 
 # The privacy filter and the own actions (R2). A normal user's report needs them; when they cannot be loaded the report simply has no
 # own-actions section (fail closed), the rest of the report is unchanged. Administrators never use them.

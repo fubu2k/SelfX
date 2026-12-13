@@ -273,8 +273,8 @@ foreach ($Case in @(
 	Assert-Equal $script:SelfXTransientFailure $Case.Transient "F24: $($Case.Name) is transient: $($Case.Transient)"
 }
 $script:SelfXTransientFailure = $false
-$DataStep = [regex]::Match($InstallText, '(?s)Try \{ Initialize-SelfXDataFolder -Path \$DataFolder[^\n]*\}\s*Catch\s*\{.*?\n\}').Value
-Assert-Equal ($DataStep -match 'If\(-not \$script:SelfXTransientFailure\) \{ throw \}' -and $DataStep.Contains('exit $script:SelfXExitRetry')) $true 'F24: the data folder step exits with the retry code only for a transient failure'
+$DataStep = [regex]::Match($InstallText, '(?s)ForEach\(\$DataFolder in @\(\$DataCandidates\)\).*?\nIf\(-not \$DataReady\)\s*\{.*?\n\}').Value
+Assert-Equal ($DataStep.Contains('If($script:SelfXTransientFailure) { $DataTransient = $true }') -and $DataStep -match '(?s)If\(\$DataTransient\)\s*\{[^}]*exit \$script:SelfXExitRetry' -and $DataStep.Contains('throw "No data folder could be prepared')) $true 'F24, F34: the data folder step ends with the retry code only when a candidate ended at the time limit of the helper, otherwise with 1'
 $SafeTreeText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\SelfXService\SafeTree.cs'))
 Assert-Equal ($SafeTreeText -match 'public const int SafeDeleteTimeoutExitCode = 4;' -and $SafeTreeText.Contains('Environment.Exit(SafeDeleteTimeoutExitCode)') -and $SafeTreeText.Contains('"SELFX-SAFEDELETE-TIMEOUT"')) $true 'F24: the helper ends itself with exit 4 and the time-out line'
 

@@ -245,6 +245,14 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
   handle it writes through); otherwise it publishes nothing, with a log line and event 4020. The client (`SelfXServiceClient.ps1`)
   reads it only while it is protected and uses only an exact match of the form; anything else means the fixed name. No request,
   environment variable, file or user-writable place may influence the name.
+- Data folder (F34): the normal folder is the fixed `%ProgramData%\SelfXService`. When it belongs to another account and cannot be
+  replaced (a standard user created it before the installation and holds it open, shut SYSTEM out or filled it with a tree too deep to
+  remove), `Install.ps1` leaves it alone and uses `SelfXService.` + 32 lower-case hexadecimal characters (`New-SelfXFallbackDataName`,
+  128 bits of `RandomNumberGenerator`) and publishes the name in the value `DataFolder` of the service key (`Publish-SelfXDataFolder`).
+  Every reader resolves the folder with the same rule: the block `SELFX-DATAROOT` (`Get-SelfXDataRoot`, the same text in `Install.ps1`,
+  `Uninstall.ps1`, `Detection.ps1`, `Sources\SelfXPaths.ps1` and `tools\Intune\Detect-SelfXHealth.ps1`; `Test-Detection.ps1` compares them)
+  and `ResolveDataFolder` of the service: the value only while the key is protected and only in that exact form, otherwise the fixed
+  name; the root is the folder CommonApplicationData of Windows, never a variable. Never build the path of the data folder by hand.
 - Read XML without DTD. Read a file once and check what was read (no second look by path).
 
 **3.4 No compiling on the device; integrity**
@@ -509,8 +517,9 @@ Rules for tests:
   understandable without IT knowledge.
 - **Product name:** the display name is **SelfX Service**. In each page (README, doc, window text) the first mention
   says `SelfX Service`; after that `SelfX` is allowed. Technical names never change: service `SelfXService`,
-  pipe, folders, registry keys, event log, files, functions. The one exception is the pipe name while another process holds
-  `SelfX.Service`: then the service uses the fallback name of 3.3 (the fixed name stays the normal name). The folders are
+  pipe, folders, registry keys, event log, files, functions. The exceptions are the pipe name while another process holds
+  `SelfX.Service` and the data folder while another account holds `%ProgramData%\SelfXService`: then the fallback names of 3.3 are used
+  (the fixed names stay the normal names). The folders are
   `%ProgramFiles%\SelfXService` and `%ProgramData%\SelfXService`; until 3.1.2 they were called `SelfX`. Another program may use a folder with
   the former name: code touches there only what `Test-SelfXFormerProgram` and `Test-SelfXPrivateData` prove. `LICENSE.md` stays untouched, `NOTICE*` keeps the
   names of the origin. The old default name (until 3.1.0) appears only in the changelogs and in the cleanup

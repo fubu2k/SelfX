@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.27
+    Version : 3.1.28
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -130,6 +130,8 @@
     3.1.27   2026-12-13  fubu2k               F33: another path, account or type changes the registered service in place (no delete, also while a program holds
                                               it); a change that fails or does not hold stops before the start and keeps the service of before; Restricted ->
                                               Default removes the privilege list (one that stays stops the step); old layout: a failed change keeps its service
+    3.1.28   2026-12-13  fubu2k               F34: Publish-SelfXDataFolder writes only a fallback name of the fixed form and removes it for the fixed
+                                              name; DataFolder belongs to the service key; New-SelfXFallbackDataName
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2643,7 +2645,7 @@ else {
 	# --- Trust mode Signature: -TrustedSigner, signatures of the package, signed catalogs, trust anchor, downgrade ---
 	# Part 1 replaces Get-AuthenticodeSignature and Test-FileCatalog by functions of this test (a function is found before a cmdlet),
 	# so every status can be produced without a certificate. Part 2 (further down) uses real test certificates.
-	foreach ($name in 'ConvertTo-SelfXTrustedSignerList', 'Get-SelfXTrustAnchor', 'Resolve-SelfXTrustMode', 'Test-SelfXFileSignature', 'Test-SelfXPackageCatalog', 'Test-SelfXUnsignedPackageFile', 'Test-SelfXPackageSignatures', 'Test-SelfXInstalledLists', 'Set-SelfXTrustAnchor', 'Test-SelfXTrustAnchorState', 'Test-SelfXDiagnosticsKeyState', 'Set-SelfXDiagnosticsKey', 'Test-SelfXServiceKeyState', 'Set-SelfXServiceKey') {
+	foreach ($name in 'ConvertTo-SelfXTrustedSignerList', 'Get-SelfXTrustAnchor', 'Resolve-SelfXTrustMode', 'Test-SelfXFileSignature', 'Test-SelfXPackageCatalog', 'Test-SelfXUnsignedPackageFile', 'Test-SelfXPackageSignatures', 'Test-SelfXInstalledLists', 'Set-SelfXTrustAnchor', 'Test-SelfXTrustAnchorState', 'Test-SelfXDiagnosticsKeyState', 'Set-SelfXDiagnosticsKey', 'Test-SelfXServiceKeyState', 'Set-SelfXServiceKey', 'New-SelfXFallbackDataName', 'Publish-SelfXDataFolder') {
 		$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 		Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
 		if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
@@ -3181,6 +3183,24 @@ else {
 	Assert-Equal (Test-SelfXServiceKeyState -TrustedSids $trusted @svcPlace) "the key holds the value 'Other'" 'service key: a foreign value is found'
 	Assert-Equal (Set-SelfXServiceKey @svcWrite) 'repaired' 'service key: a key with a foreign value is repaired'
 	Assert-Equal (Get-SvcValueNames) '' 'service key: a repair removes every value (the service publishes its name again at its start)'
+	# F34: the value DataFolder belongs to the key like PipeName; Publish-SelfXDataFolder writes only a fallback name of the fixed form and
+	# removes the value for the fixed name.
+	$f34Name = 'SelfXService.' + ('ab' * 16)
+	Assert-Equal (Publish-SelfXDataFolder -DataFolder (Join-Path $root $f34Name) @svcWrite) 'fallback, published' 'F34: a fallback data folder is published'
+	$f34Key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($svcKey, $false)
+	try { Assert-Equal "$($f34Key.GetValue('DataFolder'))" $f34Name 'F34: the value DataFolder holds the name of the folder only' } finally { $f34Key.Dispose() }
+	Assert-Equal ($null -eq (Test-SelfXServiceKeyState -TrustedSids $trusted @svcPlace)) $true 'F34: a key with DataFolder is as expected'
+	Assert-Equal (Set-SelfXServiceKey @svcWrite) 'unchanged' 'F34: an update leaves a clean key with DataFolder untouched'
+	Assert-Equal (Publish-SelfXDataFolder -DataFolder (Join-Path $root 'SelfXService') @svcWrite) 'fixed name' 'F34: the fixed name removes the value'
+	Assert-Equal ((Get-SvcValueNames) -split ',' -contains 'DataFolder') $false 'F34: no DataFolder after the fixed name'
+	foreach ($f34Bad in @('SelfXService.ABABABABABABABABABABABABABABABAB', 'SelfXService.abab', 'Other', 'SelfXService.' + ('ab' * 16) + 'x')) {
+		$f34Threw = $false
+		try { $null = Publish-SelfXDataFolder -DataFolder (Join-Path $root $f34Bad) @svcWrite } catch { $f34Threw = $true }
+		Assert-Equal $f34Threw $true "F34: '$f34Bad' is not published"
+	}
+	$f34Names = @(1..3 | ForEach-Object { New-SelfXFallbackDataName })
+	Assert-Equal (@($f34Names | Where-Object { $_ -cmatch '\ASelfXService\.[0-9a-f]{32}\z' }).Count) 3 'F34: a new fallback name has the fixed form'
+	Assert-Equal (@($f34Names | Sort-Object -Unique).Count) 3 'F34: every fallback name is new'
 	$rawKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($svcKey, $true)
 	try { $rawKey.CreateSubKey('Sub').Dispose() } finally { $rawKey.Dispose() }
 	Assert-Equal (Test-SelfXServiceKeyState -TrustedSids $trusted @svcPlace) 'the key has a sub key' 'service key: a sub key is found'

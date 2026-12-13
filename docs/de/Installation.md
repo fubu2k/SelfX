@@ -371,6 +371,11 @@ Teste auf einem Gerät, das nicht produktiv ist:
 7. Installation ohne die .NET Runtime (nichts wird geändert, Exitcode 1618) und ein Autopilot-Lauf mit allen drei Apps (die
    Bereitstellung darf nicht hängen).
 
+Gibt es `%ProgramData%\SelfXService` schon und gehört der Ordner einem anderen Konto, das ihn in Benutzung hält (ein Standardbenutzer
+kann ihn vor der Installation anlegen), nutzt SelfX ihn nicht: Es legt seinen Datenordner als `%ProgramData%\SelfXService.<32 Zeichen>`
+an und vermerkt den Namen in `HKLM\SOFTWARE\SelfX\Service` (Wert `DataFolder`). `Install.log` und die Dateien unten liegen dann in
+diesem Ordner. Der fremde Ordner bleibt, wie er ist; lösche ihn von Hand, sobald ihn nichts mehr hält.
+
 Prüfen auf dem Gerät:
 
 ```powershell

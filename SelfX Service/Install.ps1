@@ -97,7 +97,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.27
+    Version : 3.1.28
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -248,6 +248,10 @@
     3.1.27   2026-12-13  fubu2k               F24: the delete helper and its list are taken from the private copy System\App when it is there (a user
                                               cannot hold them with an oplock); a delete helper that ended at its time limit makes the data folder
                                               step end with 1618; the exit code block names this case
+    3.1.28   2026-12-13  fubu2k               F34: a data folder that belongs to another account and cannot be replaced is left alone: the run takes
+                                              the published folder, the fixed one or a new fallback SelfXService.<32 hex> and publishes the name in
+                                              HKLM\SOFTWARE\SelfX\Service (value DataFolder, Publish-SelfXDataFolder); Get-SelfXDataRoot (block SELFX-
+                                              DATAROOT); the service key may hold DataFolder
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -273,7 +277,50 @@ $ConfigSource = Join-Path $PackageFolder 'Config'
 $BinFolder = Join-Path $PackageFolder 'Bin'
 $AppFolder = Join-Path $InstallFolder 'App'
 $ConfigFolder = Join-Path $InstallFolder 'Config'
-$DataFolder = Join-Path $env:ProgramData 'SelfXService'
+# F34: the data folder is the fixed ProgramData\SelfXService or the fallback that an earlier run published (Get-SelfXDataRoot); the
+# preparation below may choose a new fallback when the fixed folder belongs to another account.
+# SELFX-DATAROOT-BEGIN (F34: the same text in Install.ps1, Uninstall.ps1, Detection.ps1, Sources\SelfXPaths.ps1, Collect-DeviceLogs.ps1 and
+# tools\Intune\Detect-SelfXHealth.ps1; a test compares them)
+# The data folder is ProgramData\SelfXService, or the fallback ProgramData\SelfXService.<32 lower-case hexadecimal characters> that
+# Install.ps1 uses and publishes in HKLM\SOFTWARE\SelfX\Service (value DataFolder) when the fixed folder belongs to another account and
+# cannot be replaced (a standard user created it before the installation and holds it open). The value is read only while the key is
+# owned by SYSTEM or Administrators and no other identity may change it, and used only in that exact form; anything else, also a key or
+# value that cannot be read, means the fixed name. The root is the folder CommonApplicationData of Windows, never a variable of the caller.
+function Get-SelfXDataRoot {
+	$SelfXDataBase = [Environment]::GetFolderPath('CommonApplicationData')
+	$SelfXDataName = 'SelfXService'
+	$SelfXDataHive = $null
+	$SelfXDataKey = $null
+	try {
+		$SelfXDataHive = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
+		$SelfXDataKey = $SelfXDataHive.OpenSubKey('SOFTWARE\SelfX\Service', $false)
+		if ($null -ne $SelfXDataKey) {
+			$SelfXDataAcl = $SelfXDataKey.GetAccessControl([System.Security.AccessControl.AccessControlSections]'Access, Owner')
+			$SelfXDataOwner = $SelfXDataAcl.GetOwner([System.Security.Principal.SecurityIdentifier])
+			$SelfXDataWriters = @('S-1-5-18', 'S-1-5-32-544')
+			$SelfXDataWrite = [int][System.Security.AccessControl.RegistryRights]'SetValue, CreateSubKey, CreateLink, Delete, ChangePermissions, TakeOwnership'
+			$SelfXDataWrite = $SelfXDataWrite -bor 0x10000000 -bor 0x40000000
+			$SelfXDataSafe = ($null -ne $SelfXDataOwner) -and ($SelfXDataWriters -contains $SelfXDataOwner.Value)
+			foreach ($SelfXDataRule in $SelfXDataAcl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])) {
+				if ($SelfXDataRule.AccessControlType -ne [System.Security.AccessControl.AccessControlType]::Allow) { continue }
+				if (-not ([int]$SelfXDataRule.RegistryRights -band $SelfXDataWrite)) { continue }
+				if ($SelfXDataWriters -notcontains $SelfXDataRule.IdentityReference.Value) { $SelfXDataSafe = $false }
+			}
+			if ($SelfXDataSafe -and (@($SelfXDataKey.GetValueNames()) -ccontains 'DataFolder') -and ($SelfXDataKey.GetValueKind('DataFolder') -eq [Microsoft.Win32.RegistryValueKind]::String)) {
+				$SelfXDataValue = $SelfXDataKey.GetValue('DataFolder', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+				if (($SelfXDataValue -is [string]) -and ($SelfXDataValue -cmatch '\ASelfXService\.[0-9a-f]{32}\z')) { $SelfXDataName = $SelfXDataValue }
+			}
+		}
+	}
+	catch { $SelfXDataName = 'SelfXService' }
+	finally {
+		if ($null -ne $SelfXDataKey) { $SelfXDataKey.Dispose() }
+		if ($null -ne $SelfXDataHive) { $SelfXDataHive.Dispose() }
+	}
+	return (Join-Path $SelfXDataBase $SelfXDataName)
+}
+# SELFX-DATAROOT-END
+$DataFolder = Get-SelfXDataRoot
 $LogFolder = Join-Path $DataFolder 'Logs'
 # The folders until 3.1.2. An update moves the program out of them (Get-SelfXFormerLayout, Restore-SelfXFormerRegistration,
 # Remove-SelfXFormerInstallation). No move when -InstallFolder names the former folder itself.
@@ -2582,7 +2629,7 @@ function Set-SelfXDiagnosticsKey {
 function Test-SelfXServiceKeyState {
 	# F9: reads the service key back with the rule of the service (IsKeyProtected in SelfXService.cs), as Test-SelfXDiagnosticsKeyState: the
 	# owner is one of TrustedSids, the rights are not inherited, no identity other than TrustedSids has an Allow rule that may change the key,
-	# and the key holds no sub key and no value other than PipeName. Rules and the owner are read as SIDs. Returns $null or the problem.
+	# and the key holds no sub key and no value other than PipeName and DataFolder (F34). Rules and the owner are read as SIDs. Returns $null or the problem.
 	param(
 		[ValidateSet('LocalMachine', 'CurrentUser')][string]$Hive = 'LocalMachine',
 		[string]$SubKey = 'SOFTWARE\SelfX\Service',
@@ -2610,12 +2657,60 @@ function Test-SelfXServiceKeyState {
 				Return "the key can be changed by $($Rule.IdentityReference.Value)"
 			}
 			If(@($Key.GetSubKeyNames()).Count -gt 0) { return 'the key has a sub key' }
-			ForEach($Name in @($Key.GetValueNames())) { If($Name -cne 'PipeName') { return "the key holds the value '$Name'" } }
+			ForEach($Name in @($Key.GetValueNames())) { If(($Name -cne 'PipeName') -and ($Name -cne 'DataFolder')) { return "the key holds the value '$Name'" } }
 		}
 		Finally { $Key.Dispose() }
 	}
 	Finally { $Base.Dispose() }
 	Return $null
+}
+
+function New-SelfXFallbackDataName {
+	# F34: SelfXService.<32 lower-case hexadecimal characters>, 128 bits of the cryptographic random number generator: a user cannot
+	# create the folder in advance, because nobody knows the name before this run chooses it.
+	$Bytes = New-Object byte[] 16
+	$Generator = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+	Try { $Generator.GetBytes($Bytes) } Finally { $Generator.Dispose() }
+	Return ('SelfXService.' + (($Bytes | ForEach-Object { $_.ToString('x2') }) -join ''))
+}
+
+function Publish-SelfXDataFolder {
+	# F34: writes the name of a fallback data folder into the value DataFolder of HKLM\SOFTWARE\SelfX\Service (created or repaired first
+	# with its rights, Set-SelfXServiceKey), or removes the value for the fixed name. Only these two forms are accepted. The value is read
+	# back; a difference throws. Returns 'fixed name' or 'fallback, published'. Hive, SubKey, OwnerSid and FullControlSids are parameters for
+	# the tests only.
+	param(
+		[Parameter(Mandatory = $true)][string]$DataFolder,
+		[ValidateSet('LocalMachine', 'CurrentUser')][string]$Hive = 'LocalMachine',
+		[string]$SubKey = 'SOFTWARE\SelfX\Service',
+		[string]$OwnerSid = 'S-1-5-32-544',
+		[string[]]$FullControlSids = @('S-1-5-18', 'S-1-5-32-544')
+	)
+	$Name = Split-Path -Leaf $DataFolder
+	$Fallback = $Name -cmatch '\ASelfXService\.[0-9a-f]{32}\z'
+	If(-not $Fallback -and ($Name -cne 'SelfXService')) { throw "'$Name' is not a name of the data folder." }
+	$null = Set-SelfXServiceKey -Hive $Hive -SubKey $SubKey -OwnerSid $OwnerSid -FullControlSids $FullControlSids
+	$Base = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]$Hive, [Microsoft.Win32.RegistryView]::Registry64)
+	Try
+	{
+		$Key = $Base.OpenSubKey($SubKey, $true)
+		If($null -eq $Key) { throw 'The service key could not be opened.' }
+		Try
+		{
+			If($Fallback) { $Key.SetValue('DataFolder', $Name, [Microsoft.Win32.RegistryValueKind]::String) }
+			Else { $Key.DeleteValue('DataFolder', $false) }
+			$Key.Flush()
+			$Written = $Key.GetValue('DataFolder', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+		}
+		Finally { $Key.Dispose() }
+	}
+	Finally { $Base.Dispose() }
+	If($Fallback -and ("$Written" -cne $Name)) { throw 'The name of the data folder was not written.' }
+	If(-not $Fallback -and ($null -ne $Written)) { throw 'The name of the data folder was not removed.' }
+	$Problem = Test-SelfXServiceKeyState -Hive $Hive -SubKey $SubKey -TrustedSids $FullControlSids
+	If($Problem) { throw "The service key is not as expected after the data folder was published: $Problem." }
+	If($Fallback) { Return 'fallback, published' }
+	Return 'fixed name'
 }
 
 function Set-SelfXServiceKey {
@@ -3876,15 +3971,46 @@ $CheckLines.Add("Package files checked against SelfX.Code.json and SelfX.Config.
 # Logs may contain script output; only SYSTEM and administrators can read them. F1: owner and rights of the folder are set first
 # (a missing folder is created with them), then links and foreign-owned entries are deleted, all on one handle of the folder. The
 # helper is the checked SelfXService.exe of the package.
-# F24: a helper that ended at its time limit (an entry held with an oplock) ends the run with 1618: Intune tries again later. Every other
-# failure stops the run as before (1). No transcript yet: the folder is not prepared.
-Try { Initialize-SelfXDataFolder -Path $DataFolder -SafeDeleteExe (Join-Path $BinFolder 'SelfXService.exe') }
-Catch
+# F34: the folder that an earlier run published is tried first, then the fixed ProgramData\SelfXService, then a new fallback
+# ProgramData\SelfXService.<32 lower-case hexadecimal characters> (128 bits of the cryptographic random number generator). A folder that
+# belongs to another account and cannot be replaced (a standard user created it before the installation and holds it open, gave it rules
+# that shut out SYSTEM, or filled it with a tree too deep to remove) is left as it is and never used: nothing of SelfX goes there. The
+# chosen name is published in HKLM\SOFTWARE\SelfX\Service (value DataFolder, Publish-SelfXDataFolder), which every reader checks
+# (Get-SelfXDataRoot, SelfXService.ResolveDataFolder). F24: when no folder could be prepared and one of them ended at the time limit of
+# the helper, the run ends with 1618 (try again later); otherwise with 1. No transcript yet: no folder is prepared.
+$DataRoot = [Environment]::GetFolderPath('CommonApplicationData')
+$DataCandidates = New-Object System.Collections.Generic.List[string]
+$DataCandidates.Add($DataFolder)
+$FixedDataFolder = Join-Path $DataRoot 'SelfXService'
+If(-not [string]::Equals($DataFolder, $FixedDataFolder, [StringComparison]::OrdinalIgnoreCase)) { $DataCandidates.Add($FixedDataFolder) }
+$DataCandidates.Add((Join-Path $DataRoot (New-SelfXFallbackDataName)))
+$DataFailures = New-Object System.Collections.Generic.List[string]
+$DataTransient = $false
+$DataReady = $false
+ForEach($DataFolder in @($DataCandidates))
 {
-	If(-not $script:SelfXTransientFailure) { throw }
-	Write-Output "Installation stopped: $($_.Exception.Message) Try again later; nothing was installed."
-	exit $script:SelfXExitRetry
+	$script:SelfXTransientFailure = $false
+	Try { Initialize-SelfXDataFolder -Path $DataFolder -SafeDeleteExe (Join-Path $BinFolder 'SelfXService.exe'); $DataReady = $true }
+	Catch
+	{
+		If($script:SelfXTransientFailure) { $DataTransient = $true }
+		$DataFailures.Add("$DataFolder`: $($_.Exception.Message)")
+	}
+	If($DataReady) { break }
 }
+If(-not $DataReady)
+{
+	If($DataTransient)
+	{
+		Write-Output "Installation stopped: no data folder could be prepared ($($DataFailures -join ' | ')). Try again later; nothing was installed."
+		exit $script:SelfXExitRetry
+	}
+	throw "No data folder could be prepared: $($DataFailures -join ' | ')"
+}
+$script:SelfXTransientFailure = $false
+$LogFolder = Join-Path $DataFolder 'Logs'
+$CheckLines.Add("Data folder $DataFolder prepared ($(Publish-SelfXDataFolder -DataFolder $DataFolder)).")
+If($DataFailures.Count) { $CheckLines.Add("Not used as the data folder (it belongs to another account or could not be prepared): $($DataFailures -join ' | ')") }
 New-Item -ItemType Directory -Path $LogFolder -Force | Out-Null
 # The SelfX window, the status icon and the user actions log as the user into Logs\Users\<SID> (SelfXLog.ps1).
 # Users may only create their own folder (CREATOR OWNER = full control on it); they cannot list the Users

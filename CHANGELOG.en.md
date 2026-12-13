@@ -166,6 +166,23 @@ workflow checks that tag and `Version.txt` match.
 - Tested with `Test-ExitCodes.ps1` (a stand-in for the helper) and `Test-SafeDelete.ps1` (a folder held without sharing; needs the built
   helper). Not tried on a device: a real oplock of a user during an installation by Intune.
 
+### Data folder that another account holds
+
+- A standard user could create `%ProgramData%\SelfXService` before the installation and make every installation and the move from
+  the old folders fail: by keeping the folder open, by giving it rules that shut SYSTEM out, or by filling it with a tree too deep to
+  remove. Now `Install.ps1` leaves such a folder alone and creates its data folder as `%ProgramData%\SelfXService.<32 characters>` (a
+  random name nobody can know in advance). It notes the name in `HKLM\SOFTWARE\SelfX\Service` (value `DataFolder`, only SYSTEM and
+  administrators can change it).
+- The service, the scripts, the detection (`Detection.ps1`), the device log action and the detection script of Intune Remediations
+  (`tools\Intune\Detect-SelfXHealth.ps1`) all take the folder from that value, and only while the key is protected and the name has
+  exactly this form. Otherwise they use `%ProgramData%\SelfXService` as before. A later update keeps using the folder it chose.
+- **Changed behaviour:** on such a device the logs, the cache, the reports and the inventory file are in the other folder; the data
+  collection rule `SelfX-Inventory-DCR.json` does not collect the inventory file there. Upload the new
+  `SelfX-Service-<version>.Detection.ps1` and the new `Detect-SelfXHealth.ps1`. `Uninstall.ps1` without `-RemoveLogs` leaves the
+  folder as before, but removes the key; a new installation after it uses the fixed folder again or chooses a new name.
+- Tested with `Test-Detection.ps1` (the same block in all readers) and `Test-InstallBinaries.ps1` (publishing in a test key). Not tried
+  on a device: an installation while a user holds `%ProgramData%\SelfXService`, the service and the scripts in the fallback folder.
+
 ## 3.1.3 (2026-12-09)
 
 ### Before you update

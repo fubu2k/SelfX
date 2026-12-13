@@ -17,7 +17,7 @@
     Name    : Test-Detection.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.6
+    Version : 3.1.7
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -41,6 +41,9 @@
     3.1.6    2026-12-13  fubu2k               F31: a list of App or Config kept open without read sharing, with a locked range or under an oplock that
                                               is never released is judged by its private copy (same size: detected; another size: not detected); a
                                               private copy in use and another read error of a public list give the result of before
+    3.1.7    2026-12-13  fubu2k               F34: the block SELFX-DATAROOT is the same in Install.ps1, Uninstall.ps1, Detection.ps1, SelfXPaths.ps1
+                                              and Detect-SelfXHealth.ps1, plain ASCII, with the pattern of the service; Get-SelfXDataRoot does not
+                                              follow the variable ProgramData
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -561,6 +564,26 @@ $detectionAst = [Management.Automation.Language.Parser]::ParseFile($detectionScr
 $restartNames = @('Get-SelfXPowerShell7Restart', 'Start-SelfXPowerShell7', 'Test-SelfXPowerShell7Start', 'New-SelfXPowerShell7StartInfo', 'ConvertTo-SelfXRestartArgument', 'Test-SelfXPowerShell7Signature')
 Assert-Equal @($detectionAst.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $restartNames -contains $node.Name }, $true)).Count 0 'P7-R9: Detection.ps1 has no function of the restart in PowerShell 7'
 Assert-Equal ([IO.File]::ReadAllText($detectionScript) -match '(?i)pwsh|ProcessStartInfo|Diagnostics\.Process\]::Start|Start-Process') $false 'P7-R9: Detection.ps1 starts no pwsh.exe and no other process'
+
+# F34: the data folder comes from one text block SELFX-DATAROOT, the same in every reader that runs as SYSTEM or installs (Get-SelfXDataRoot),
+# with the same pattern of the fallback name as the service (FallbackDataFolderPattern) and as Install.ps1 (Publish-SelfXDataFolder).
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$dataRootFiles = @('Install.ps1', 'Uninstall.ps1', 'Detection.ps1', 'Sources\SelfXPaths.ps1') | ForEach-Object { Join-Path $PSScriptRoot $_ }
+$dataRootFiles += Join-Path $repoRoot 'tools\Intune\Detect-SelfXHealth.ps1'
+$dataRootBlocks = @($dataRootFiles | ForEach-Object { $m = [regex]::Match([IO.File]::ReadAllText($_), '(?s)# SELFX-DATAROOT-BEGIN.*?# SELFX-DATAROOT-END'); if ($m.Success) { $m.Value.Replace("`r`n", "`n") } else { '' } })
+Assert-Equal ($dataRootBlocks[0].Length -gt 500) $true 'F34: Install.ps1 has the block SELFX-DATAROOT'
+for ($i = 1; $i -lt $dataRootBlocks.Count; $i++) { Assert-Equal ($dataRootBlocks[$i] -ceq $dataRootBlocks[0]) $true "F34: $(Split-Path -Leaf $dataRootFiles[$i]) has the same block SELFX-DATAROOT as Install.ps1" }
+Assert-Equal ($dataRootBlocks[0] -match '[^\x00-\x7F]') $false 'F34: the block SELFX-DATAROOT is plain ASCII (Detect-SelfXHealth.ps1, Windows PowerShell 5.1)'
+Assert-Equal ($dataRootBlocks[0].Contains("'\ASelfXService\.[0-9a-f]{32}\z'") -and $dataRootBlocks[0].Contains("'S-1-5-18', 'S-1-5-32-544'")) $true 'F34: only the exact fallback form, only a key that SYSTEM or Administrators own and change'
+$pipeSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\SelfXService\SelfXService.Pipe.cs'))
+Assert-Equal ($pipeSource.Contains('new Regex(@"\ASelfXService\.[0-9a-f]{32}\z"') -and $pipeSource.Contains('IsKeyProtected(key, TrustAnchorWriterSids, out problem)')) $true 'F34: the service reads the value with the same pattern, only from a protected key'
+Assert-Equal ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1')).Contains("`$Fallback = `$Name -cmatch '\ASelfXService\.[0-9a-f]{32}\z'")) $true 'F34: Install.ps1 publishes only the same form'
+. ([scriptblock]::Create($dataRootBlocks[0]))
+$dataRootNow = Get-SelfXDataRoot
+$dataRootBase = [Environment]::GetFolderPath('CommonApplicationData')
+Assert-Equal ([string]::Equals((Split-Path -Parent $dataRootNow), $dataRootBase, [StringComparison]::OrdinalIgnoreCase) -and ((Split-Path -Leaf $dataRootNow) -cmatch '\ASelfXService(\.[0-9a-f]{32})?\z')) $true "F34: Get-SelfXDataRoot gives the fixed folder or a fallback below CommonApplicationData ($dataRootNow)"
+$savedProgramData = $env:ProgramData
+try { $env:ProgramData = 'C:\Elsewhere'; Assert-Equal (Get-SelfXDataRoot) $dataRootNow 'F34: the variable ProgramData of the caller does not move the data folder' } finally { $env:ProgramData = $savedProgramData }
 
 if ($script:errors.Count) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }

@@ -38,9 +38,41 @@ namespace SelfX
         // status icon (SelfXServiceClient.ps1 reads it only when the key is protected and accepts only the fixed form of a fallback name;
         // its check of the pipe server stays for every request). No request, file, environment variable or user-writable place reaches
         // the name: the fixed name comes from the command line of the service, the random part from the cryptographic random number
-        // generator, and the key is only written, never read, by the service.
+        // generator. The service writes the pipe name into the key and reads only the value DataFolder from it (ResolveDataFolder).
         const string ServiceKeyPath = @"SOFTWARE\SelfX\Service";
         const string PipeNameValueName = "PipeName";
+        // F34: the data folder. Install.ps1 uses the fixed ProgramData\SelfXService, or, when that folder belongs to another account and
+        // cannot be replaced (a standard user created it before the installation and holds it open), the fallback
+        // SelfXService.<32 lower-case hexadecimal characters> and publishes its name in the value DataFolder of the service key. The service
+        // reads it once at its start, only while the key is protected (IsKeyProtected with the writers of the trust anchor) and only in
+        // that exact form; anything else, also a key or value that cannot be read, means the fixed name. The same rule as
+        // Get-SelfXDataRoot (block SELFX-DATAROOT of the scripts). The folder itself is still checked before every use (VerifyDataFolder).
+        const string DataFolderValueName = "DataFolder";
+        internal const string DefaultDataFolderName = "SelfXService";
+        static readonly Regex FallbackDataFolderPattern = new Regex(@"\ASelfXService\.[0-9a-f]{32}\z", RegexOptions.CultureInvariant);
+
+        internal static string ResolveDataFolder()
+        {
+            string root = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+            string name = DefaultDataFolderName;
+            try
+            {
+                using (RegistryKey hive = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+                using (RegistryKey key = hive.OpenSubKey(ServiceKeyPath, false))
+                {
+                    string problem;
+                    if (key != null && IsKeyProtected(key, TrustAnchorWriterSids, out problem)
+                        && Array.IndexOf(key.GetValueNames(), DataFolderValueName) >= 0
+                        && key.GetValueKind(DataFolderValueName) == RegistryValueKind.String)
+                    {
+                        string value = key.GetValue(DataFolderValueName, null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string;
+                        if (value != null && FallbackDataFolderPattern.IsMatch(value)) name = value;
+                    }
+                }
+            }
+            catch (Exception) { name = DefaultDataFolderName; }
+            return Path.Combine(root, name);
+        }
         // Event of the log SelfX: the service key is not protected or cannot be written, the pipe name is not published (one field; a
         // security event like 4018 and 4019, rate limited by WriteEventRecord; at most one per start of the listener).
         const int EventServiceKeyUnsafe = 4020;

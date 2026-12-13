@@ -359,6 +359,11 @@ Test on a device that is not in production:
 7. Installation without the .NET runtime (nothing is changed, exit code 1618) and an Autopilot run with all three apps (the
    provisioning must not hang).
 
+When `%ProgramData%\SelfXService` already exists and belongs to another account that keeps it in use (a standard user can create it
+before the installation), SelfX does not use it: it creates its data folder as `%ProgramData%\SelfXService.<32 characters>` and notes
+the name in `HKLM\SOFTWARE\SelfX\Service` (value `DataFolder`). `Install.log` and the lines below are then in that folder. The foreign
+folder stays as it is; delete it by hand once nothing holds it any more.
+
 Check on the device:
 
 ```powershell

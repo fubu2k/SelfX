@@ -29,7 +29,7 @@
     Name    : Detect-SelfXHealth.ps1
     Package : tools (uploaded to Intune by the administrator; not part of the SelfX package)
     Context : SYSTEM (Intune Management Extension, Windows PowerShell 5.1), Windows 11 only
-    Version : 3.1.1
+    Version : 3.1.2
     License : MIT License, Copyright (c) 2026 fubu2k (see LICENSE.md and NOTICE.en.md of the release; source and releases:
               https://github.com/fubu2k/SelfX). This file is also handed out on its own (upload to Intune), so it names its licence here.
     Plain ASCII, so Intune reads it as UTF-8 also with an enforced signature check (no byte order mark). Dot-sourcing the file only
@@ -42,6 +42,8 @@
     3.1.0    2026-11-29  fubu2k               Type SearchIndex (row Windows search)
     3.1.0    2026-12-05  fubu2k               Licence notice in the header (MIT, LICENSE.md, source repository): the file is uploaded to Intune on its own
     3.1.1    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.1.2    2026-12-13  fubu2k               F34: the data folder comes from Get-SelfXDataRoot (block SELFX-DATAROOT): ProgramData\SelfXService or
+                                              the fallback that Install.ps1 published in the protected service key
 #>
 
 $script:SelfXDetectMaxLength = 2000
@@ -63,12 +65,55 @@ function Get-SelfXDetectOwnerSid {
     return (Get-Acl -LiteralPath $Path).GetOwner([Security.Principal.SecurityIdentifier]).Value
 }
 
+# SELFX-DATAROOT-BEGIN (F34: the same text in Install.ps1, Uninstall.ps1, Detection.ps1, Sources\SelfXPaths.ps1, Collect-DeviceLogs.ps1 and
+# tools\Intune\Detect-SelfXHealth.ps1; a test compares them)
+# The data folder is ProgramData\SelfXService, or the fallback ProgramData\SelfXService.<32 lower-case hexadecimal characters> that
+# Install.ps1 uses and publishes in HKLM\SOFTWARE\SelfX\Service (value DataFolder) when the fixed folder belongs to another account and
+# cannot be replaced (a standard user created it before the installation and holds it open). The value is read only while the key is
+# owned by SYSTEM or Administrators and no other identity may change it, and used only in that exact form; anything else, also a key or
+# value that cannot be read, means the fixed name. The root is the folder CommonApplicationData of Windows, never a variable of the caller.
+function Get-SelfXDataRoot {
+	$SelfXDataBase = [Environment]::GetFolderPath('CommonApplicationData')
+	$SelfXDataName = 'SelfXService'
+	$SelfXDataHive = $null
+	$SelfXDataKey = $null
+	try {
+		$SelfXDataHive = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
+		$SelfXDataKey = $SelfXDataHive.OpenSubKey('SOFTWARE\SelfX\Service', $false)
+		if ($null -ne $SelfXDataKey) {
+			$SelfXDataAcl = $SelfXDataKey.GetAccessControl([System.Security.AccessControl.AccessControlSections]'Access, Owner')
+			$SelfXDataOwner = $SelfXDataAcl.GetOwner([System.Security.Principal.SecurityIdentifier])
+			$SelfXDataWriters = @('S-1-5-18', 'S-1-5-32-544')
+			$SelfXDataWrite = [int][System.Security.AccessControl.RegistryRights]'SetValue, CreateSubKey, CreateLink, Delete, ChangePermissions, TakeOwnership'
+			$SelfXDataWrite = $SelfXDataWrite -bor 0x10000000 -bor 0x40000000
+			$SelfXDataSafe = ($null -ne $SelfXDataOwner) -and ($SelfXDataWriters -contains $SelfXDataOwner.Value)
+			foreach ($SelfXDataRule in $SelfXDataAcl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])) {
+				if ($SelfXDataRule.AccessControlType -ne [System.Security.AccessControl.AccessControlType]::Allow) { continue }
+				if (-not ([int]$SelfXDataRule.RegistryRights -band $SelfXDataWrite)) { continue }
+				if ($SelfXDataWriters -notcontains $SelfXDataRule.IdentityReference.Value) { $SelfXDataSafe = $false }
+			}
+			if ($SelfXDataSafe -and (@($SelfXDataKey.GetValueNames()) -ccontains 'DataFolder') -and ($SelfXDataKey.GetValueKind('DataFolder') -eq [Microsoft.Win32.RegistryValueKind]::String)) {
+				$SelfXDataValue = $SelfXDataKey.GetValue('DataFolder', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+				if (($SelfXDataValue -is [string]) -and ($SelfXDataValue -cmatch '\ASelfXService\.[0-9a-f]{32}\z')) { $SelfXDataName = $SelfXDataValue }
+			}
+		}
+	}
+	catch { $SelfXDataName = 'SelfXService' }
+	finally {
+		if ($null -ne $SelfXDataKey) { $SelfXDataKey.Dispose() }
+		if ($null -ne $SelfXDataHive) { $SelfXDataHive.Dispose() }
+	}
+	return (Join-Path $SelfXDataBase $SelfXDataName)
+}
+# SELFX-DATAROOT-END
+
 function Get-SelfXDetectRoots {
-    # %ProgramData%\SelfXService and %ProgramFiles%\SelfXService (the 64-bit folder also from a 32-bit PowerShell).
+    # The data folder (Get-SelfXDataRoot: %ProgramData%\SelfXService or the published fallback) and %ProgramFiles%\SelfXService (the
+    # 64-bit folder also from a 32-bit PowerShell).
     $programFiles = $env:ProgramW6432
     if (-not $programFiles) { $programFiles = [Environment]::GetFolderPath('ProgramFiles') }
     return [pscustomobject]@{
-        Data    = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'SelfXService'
+        Data    = Get-SelfXDataRoot
         Install = Join-Path $programFiles 'SelfXService'
     }
 }

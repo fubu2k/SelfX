@@ -53,7 +53,8 @@ namespace SelfX
             if (args.Length == 1 && args[0] == SelfXRuntime.RestartSwitch) return SelfXRuntime.RunRestart();
 
             string pipeName = SelfXService.DefaultPipeName;
-            string logDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"SelfXService\Logs");
+            // F34: ProgramData\SelfXService or the fallback that Install.ps1 published (SelfXService.ResolveDataFolder).
+            string logDirectory = Path.Combine(SelfXService.ResolveDataFolder(), "Logs");
             bool console = false;
 
             // Installer helper (Install.ps1, Uninstall.ps1): delete folders without following links. No service is started.
