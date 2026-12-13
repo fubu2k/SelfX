@@ -62,6 +62,85 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   Gerät ausprobiert: die Umstellung in einer echten Sitzung, ein Ersatzlayout (Dvorak), schon offene Programme, eine Richtlinie der IT,
   eine Terminalserver-Sitzung.
 
+### Deinstallation
+
+- `Uninstall.ps1 -RemoveLogs` löscht `%ProgramData%\SelfXService` nicht mehr selbst, um den Ordner in einem zweiten Schritt neu anzulegen.
+  Dazwischen konnte ein Standardnutzer den Ordner anlegen, offen halten und besitzen, und der Lauf endete trotzdem mit 0. Jetzt bleibt der
+  Ordner bestehen: Er bekommt zuerst seinen endgültigen Besitzer und seine Rechte (nur SYSTEM und die Administratoren), dann wird alles darin
+  gelöscht. Das Ergebnis ist wie bisher ein leerer Ordner, den nur SYSTEM und die Administratoren öffnen können.
+- **Geändertes Verhalten:** Lässt sich der Ordner nicht schützen (zum Beispiel weil er einem anderen Konto gehört und in Benutzung ist), wird
+  er nicht geleert, die Ausgabe nennt ihn und der Lauf endet mit 1 (bisher 0). Ein Eintrag, der im geschützten Ordner in Benutzung bleibt,
+  wird wie bisher genannt; der Exitcode ändert sich dadurch nicht.
+- Getestet mit `Test-Uninstall.ps1` (mit einem Ersatz für den Lösch-Helfer) und `Test-SafeDelete.ps1`. Nicht auf einem Gerät ausprobiert:
+  `-RemoveLogs` unter Intune, von Hand als Administrator und mit einem Nutzer, der den Ordner während der Deinstallation anlegt.
+
+### Erkennung
+
+- Ein angemeldeter Nutzer kann das Ergebnis der Erkennung (`Detection.ps1`) nicht mehr bestimmen. Jeder Nutzer darf `App\SelfX.Code.json`
+  und `Config\SelfX.Config.json` lesen und konnte daher eine der beiden Listen offen halten, sperren oder ein Oplock darauf setzen. Die
+  Erkennung meldete SelfX dann als nicht installiert (Intune oder Configuration Manager installierten es immer wieder neu) oder wartete ohne
+  Ende. Jetzt liest sie diese beiden Listen mit einer Zeitgrenze von 10 Sekunden. Eine Liste, die nach 3 Versuchen noch belegt ist oder
+  nicht rechtzeitig gelesen wird, wird über ihre private Kopie in `System` beurteilt, die Nutzer nicht öffnen können und die dann dieselbe
+  Größe haben muss. Die privaten Kopien und jeder andere Lesefehler werden wie bisher behandelt.
+- Geändertes Verhalten: Eine Liste in `App` oder `Config`, die ein anderes Programm belegt oder deren Lesen länger als 10 Sekunden dauert,
+  bedeutet nicht mehr „nicht installiert“, wenn ihre private Kopie in Ordnung ist und dieselbe Größe hat; die Erkennung schreibt dazu eine
+  Zeile in ihr Protokoll. Ein Lauf der Erkennung dauert etwas länger, weil die beiden Listen in einem eigenen Runspace gelesen werden. Die
+  Korrektur wirkt nur mit dem neuen Erkennungsskript: Lade `SelfX-Service-<Version>.Detection.ps1` aus dem Build zusammen mit dem Update hoch.
+- Neue Prüfungen in `Test-Detection.ps1`: eine Liste ohne Lesefreigabe offen gehalten, mit gesperrtem Bereich und unter einem Oplock, das
+  nie freigegeben wird; eine belegte private Kopie; eine Liste ohne Leserecht. Nicht auf einem Gerät ausprobiert: eine Sperre oder ein
+  Oplock eines Standardnutzers während eines echten Laufs der Erkennung durch Intune oder Configuration Manager.
+
+### Dienst und Sicherheit
+
+- Das tägliche Aufräumen alter Geräteprotokoll-Berichte (`%ProgramData%\SelfXService\Reports`, Berichte älter als 7 Tage) läuft nicht mehr
+  im Thread der Zustandsprüfung im Hintergrund, und der Dienst wartet auf jeden Ordner eines Nutzers höchstens 60 Sekunden. Vorher konnte ein
+  Nutzer, der einen eigenen alten Bericht so offen hielt, dass sein Löschen warten musste (ein Oplock, den das Programm nie freigibt), diesen
+  Thread bis zum Neustart des Dienstes anhalten: keine Zustandsprüfung im Hintergrund, keine Prüfung der Rechte des Datenordners und der
+  .NET-Laufzeit, kein Aufräumen von Protokollen und Lauf-Dateien und kein Neustart für ein .NET-Update. Ein Nutzer, der seinen Berichtsordner
+  ohne Freigabe offen hielt, beendete das Aufräumen aller Ordner danach, jeden Tag, solange er den Ordner hielt.
+- Jetzt bleibt ein solcher Ordner liegen, und die anderen Ordner werden aufgeräumt. Solange das Aufräumen dieses Ordners noch wartet, lassen
+  spätere Läufe nur diesen Ordner aus; gibt das Programm den Bericht frei, wird das wartende Aufräumen fertig. Blieben Ordner liegen, bekommt
+  `SelfXService.log` je Lauf eine Zeile mit ihrer Zahl. Ein Bericht oder Ordner, der ohne ein solches Warten in Gebrauch ist (zum Beispiel in
+  einem Programm offen, das ihn nicht freigibt), bleibt ebenfalls bis zu einem späteren Tag liegen.
+- Geändert: Das Aufräumen öffnet die Ordner und Berichte über Handles, ohne einem Link zu folgen, wie die anderen Aufräumarbeiten des Dienstes.
+  Ein schreibgeschützter Bericht bleibt wie bisher liegen.
+- Getestet mit `Test-ServicePipe.ps1` (ein Bericht mit einem Read-Handle-Oplock, ein Ordner ohne Freigabe offen, ein schreibgeschützter
+  Bericht) und `Test-SafeDelete.ps1`. Nicht auf einem Gerät ausprobiert.
+
+### Teams
+
+- *Teams funktioniert nicht richtig* (`SelfX_Teams_ResetCache.ps1`) und der Neustart von Teams (`SelfX_Teams_Reboot.ps1`) starten das
+  klassische Teams nur noch aus seinem eigenen Programm neu: `Microsoft\Teams\current\Teams.exe` unter Programme (Program Files) oder im
+  Profil (`%LOCALAPPDATA%`). Vorher starteten sie jedes Programm neu, das in der Sitzung unter dem Namen Teams lief, und jedes Konto, das
+  dort ein Programm starten kann, kann seinem Programm diesen Namen geben. Ein solches Programm wird jetzt geschlossen, aber nicht neu
+  gestartet (eine Warnung im Nutzerprotokoll); stattdessen startet das neue Teams über seine App-ID, wenn es installiert ist.
+- **Geändert:** Läuft das Fenster mit erhöhten Rechten (zum Beispiel ein Administrator, der in der Sitzung eines Nutzers hilft), wird das
+  klassische Teams des Profils geschlossen, aber nicht neu gestartet, denn das Konto kann diese Datei ohne erhöhte Rechte ändern. Ein
+  klassisches Teams unter Programme wird weiter neu gestartet. Das neue Teams ist nicht betroffen.
+- Getestet mit `Test-OfficeHelper.ps1` und `Test-Scripts.ps1`. Nicht auf einem Gerät ausprobiert: ein echtes klassisches Teams, ein Fenster
+  mit erhöhten Rechten in der Sitzung eines anderen Nutzers.
+
+### Weitere Korrekturen aus der Sicherheitsprüfung
+
+- **Update der Dienstregistrierung:** `Install.ps1` löscht den Dienst `SelfXService` nicht mehr und legt ihn neu an, wenn Pfad, Konto oder
+  Typ abweichen. Der Dienst wird angehalten und an Ort und Stelle geändert (`Win32_Service.Change`); bei der Einstellung `Default` wird
+  `RequiredPrivileges` entfernt, und vor dem Start wird die Registrierung noch einmal gelesen. Bisher konnte ein Standardbenutzer mit
+  einem offenen Handle auf den Dienst diesen "zum Löschen markiert" halten; Update und Rückweg scheiterten dann ohne startfähigen Dienst.
+  **Geändert:** Schlägt die Änderung fehl, bleibt der alte Dienst registriert und nutzbar; die Logzeile lautet "changed in place" statt
+  "registered".
+- **Neuaufbau des Suchindex:** Die Zeile *Suchindex* des Gerätestatus und `SelfX_Search_ResetIndex.ps1` messen nur noch den
+  `SearchIndexer.exe`, den der Dienst `WSearch` ausführt (Prozess-ID vom Dienststeuerungs-Manager, Sitzung 0). Bisher konnte ein Benutzer
+  ein eigenes Programm namens SearchIndexer starten und SYSTEM den Index neu aufbauen lassen. Ist der Dienstprozess nicht zu finden, ist
+  der Wert *Unbekannt*.
+- **Bericht der Geräteprotokolle als SYSTEM:** Kann die Berichtsdatei nicht angelegt werden, hört der Sammler an dieser Stelle auf. Er setzt
+  keine Rechte mehr über den Namen auf eine Datei oder einen Link in `C:\Windows\Temp`, die ein Benutzer dort abgelegt haben kann; die
+  Rechte eines neuen Berichts werden beim Anlegen und noch einmal über dasselbe Handle gesetzt.
+- **Aufräumen alter Berichte in der Aktion Geräteprotokolle:** Ein alter Bericht oder Berichtsordner, den ein Benutzer offen hält, lässt
+  die Aktion nicht mehr für alle anderen Benutzer scheitern. Der Eintrag wird übersprungen und gezählt; die Sammlung läuft weiter.
+- Getestet mit `Test-InstallBinaries.ps1`, `Test-HealthStatus.ps1`, `Test-Scripts.ps1`, `Test-CollectorOutput.ps1` und
+  `Test-DeviceLogs.ps1` (alle mit Ersatzfunktionen, noch nicht ausgeführt). Nicht auf einem Gerät ausprobiert: ein Update, während ein
+  Benutzer ein Handle auf den Dienst hält, ein echtes `Win32_Service.Change`.
+
 ## 3.1.3 (09.12.2026)
 
 ### Vor dem Update

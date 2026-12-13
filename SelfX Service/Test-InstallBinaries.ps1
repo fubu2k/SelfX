@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.26
+    Version : 3.1.27
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -127,6 +127,9 @@
     3.1.24   2026-12-09  fubu2k               Desktop of a server: Server-Gui-Shell and ServerGuiShell (Get-SelfXServerGuiShell)
     3.1.25   2026-12-09  fubu2k               Loads Invoke-SelfXWithoutRuntimeVariables (the delete helper runs without DOTNET_* and others)
     3.1.26   2026-12-09  fubu2k               P7c: the first Start-Transcript of the script body counts (not one inside a function definition)
+    3.1.27   2026-12-13  fubu2k               F33: another path, account or type changes the registered service in place (no delete, also while a program holds
+                                              it); a change that fails or does not hold stops before the start and keeps the service of before; Restricted ->
+                                              Default removes the privilege list (one that stays stops the step); old layout: a failed change keeps its service
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2281,7 +2284,7 @@ else {
 		if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
 	}
 	$svc = @{}
-	function Reset-Svc([string]$Path = '', [string]$Status = 'Running') { $script:svc = @{ Exists = ($Path -ne ''); Path = $Path; Status = $Status; Stays = $false; PrivList = $false; Account = 'LocalSystem'; Type = 16; NewFails = $false; StartFails = $false; StopReads = 0; Reads = 0; Log = (New-Object System.Collections.Generic.List[string]) } }
+	function Reset-Svc([string]$Path = '', [string]$Status = 'Running') { $script:svc = @{ Exists = ($Path -ne ''); Path = $Path; Status = $Status; Stays = $false; PrivList = $false; Account = 'LocalSystem'; Type = 16; NewFails = $false; StartFails = $false; ChangeFails = $false; ChangeIgnored = $false; PrivStays = $false; StopReads = 0; Reads = 0; Log = (New-Object System.Collections.Generic.List[string]) } }
 	# R6b-R12: StopReads = reads of the state until a stop takes effect (0 at once, -1 never).
 	function Get-Service { [CmdletBinding()] param([string]$Name) if ($script:svc.Exists) { $script:svc.Reads++; if ($script:svc.Status -eq 'StopPending' -and $script:svc.StopReads -ge 0 -and $script:svc.Reads -gt $script:svc.StopReads) { $script:svc.Status = 'Stopped' }; return [pscustomobject]@{ Name = $Name; Status = $script:svc.Status } } }
 	function Stop-Service { [CmdletBinding()] param([string]$Name, [switch]$Force, [switch]$NoWait) $script:svc.Log.Add($(if ($NoWait) { 'Stop' } else { 'Stop without a limit' })); if ($script:svc.StopReads -eq 0) { $script:svc.Status = 'Stopped' } else { $script:svc.Status = 'StopPending'; $script:svc.Reads = 0 } }
@@ -2292,6 +2295,10 @@ else {
 	function Get-SelfXServiceConfig { param([string]$Name) if ($script:svc.Exists) { return [pscustomobject]@{ Path = $script:svc.Path; Account = $script:svc.Account; Type = $script:svc.Type } } return $null }
 	function Test-SelfXServicePrivilegeList { param([string]$Name) return [bool]$script:svc.PrivList }
 	function Set-SelfXServicePrivileges { param([string]$Name, [string]$Mode) $script:svc.Log.Add("Privileges $Mode"); if ($Mode -eq 'Restricted') { $script:svc.PrivList = $true }; return $Mode }
+	# F33: the in-place change of a registered service (ChangeFails: it throws; ChangeIgnored: it returns without a change) and the removal of
+	# the privilege list (PrivStays: the list is still there afterwards).
+	function Set-SelfXServiceConfig { param([string]$Name, [string]$BinaryPathName) $script:svc.Log.Add("Change $BinaryPathName"); if ($script:svc.ChangeFails) { throw 'Win32_Service.Change failed (test)' }; if (-not $script:svc.ChangeIgnored) { $script:svc.Path = $BinaryPathName; $script:svc.Account = 'LocalSystem'; $script:svc.Type = 16 } }
+	function Remove-SelfXServicePrivilegeList { param([string]$Name) $script:svc.Log.Add('Remove privilege list'); if (-not $script:svc.PrivStays) { $script:svc.PrivList = $false } }
 	function Start-Sleep { [CmdletBinding()] param([int]$Seconds) }
 	function Initialize-SelfXEventLog { $script:svc.Log.Add('EventLog'); return 'ok' }
 	function Set-SelfXTrustAnchor { param([string]$Mode, [string[]]$Signers) $script:svc.Log.Add("Anchor $Mode") }
@@ -2331,28 +2338,51 @@ else {
 	Assert-Equal "$(Get-Log) $(Get-SelfXFailureExitCode)" ' 1' 'R6b-R12: no service, nothing to stop'
 	$script:SelfXTransientFailure = $false
 
-	# Set-SelfXServiceRegistration: same path (case ignored) keeps the service; another path deletes, checks and registers; a service that stays
-	# registered after the delete stops the step; Default after Restricted registers anew (the privilege list cannot be removed otherwise).
+	# Set-SelfXServiceRegistration: same path (case ignored) keeps the service; F33: another path changes the registered service in place and never
+	# deletes it (a handle that a user holds on it would keep a deleted service marked for deletion); Default after Restricted removes the privilege
+	# list; a change or a removal that fails or does not hold stops the step before the start, and the service of before stays registered.
+	function Get-SvcCalls([string[]]$Names) { return @($script:svc.Log | Where-Object { $Names -contains $_ -or "$_" -like 'New *' }).Count }
 	Reset-Svc $quoted.ToUpperInvariant()
 	$null = Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Restricted' -WaitSeconds 1 3>$null
 	Assert-Equal (Get-Log) 'Stop;Set SelfX Service Automatic;sc description;sc failure;Privileges Restricted;Start' 'R3-R5: same path: the service stays registered (no delete, no New-Service)'
 	Reset-Svc '"C:\Program Files\SelfXService\SelfXService.exe"'
-	$null = Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Restricted' -WaitSeconds 1 3>$null
-	Assert-Equal (Get-Log) "Stop;sc delete;New $quoted;sc description;sc failure;Privileges Restricted;Start" 'R3-R5: another path: deleted, checked, registered anew'
+	$lines = @(Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Restricted' -WaitSeconds 1 3>$null)
+	Assert-Equal (Get-Log) "Stop;Change $quoted;Set SelfX Service Automatic;sc description;sc failure;Privileges Restricted;Start" 'F33: another path: changed in place (no delete, no New-Service)'
+	Assert-Equal "$($lines -contains 'Service SelfXService changed in place (another path).')|$($script:svc.Path)|$($script:svc.Status)" "True|$quoted|Running" 'F33: another path: the log line says so, the service points to App and runs'
 	Reset-Svc ''
 	$null = Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Restricted' -WaitSeconds 1 3>$null
 	Assert-Equal (Get-Log) "New $quoted;sc description;sc failure;Privileges Restricted;Start" 'R3-R5: no service: registered'
+	# F33: a program holds a handle to the service (Stays: a delete would leave it registered, marked for deletion): it is changed in place and runs.
 	Reset-Svc '"C:\Other\SelfXService.exe"'; $script:svc.Stays = $true
 	$refusal = try { $null = Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Restricted' -WaitSeconds 2 3>$null; 'done' } catch { $_.Exception.Message }
+	Assert-Equal "$refusal|$(Get-SvcCalls @('sc delete'))|$($script:svc.Path)|$($script:svc.Status)" "done|0|$quoted|Running" "F33: a service held open by another program is changed in place and runs ($refusal)"
+	# F33: the change fails: the step stops, nothing is deleted or registered, the service of before stays registered with its path.
+	Reset-Svc '"C:\Other\SelfXService.exe"'; $script:svc.ChangeFails = $true
+	$refusal = try { $null = Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Restricted' -WaitSeconds 1 3>$null; 'done' } catch { $_.Exception.Message }
+	Assert-Equal "$refusal|$(Get-SvcCalls @('sc delete', 'Start'))|$($script:svc.Exists)|$($script:svc.Path)" 'Win32_Service.Change failed (test)|0|True|"C:\Other\SelfXService.exe"' 'F33: a change that fails stops the step; the service of before stays registered, nothing is deleted'
+	# F33: the change returns, but the service still differs (read again): the step stops before the start (fail closed).
+	Reset-Svc '"C:\Other\SelfXService.exe"'; $script:svc.ChangeIgnored = $true
+	$refusal = try { $null = Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Restricted' -WaitSeconds 1 3>$null; 'done' } catch { $_.Exception.Message }
+	Assert-Equal "$($refusal -like 'The service SelfXService was changed, but it does not point to*')|$(Get-SvcCalls @('sc delete', 'Start'))" 'True|0' "F33: a change that does not hold stops the step before the start ($refusal)"
+	# R3-R10: Remove-SelfXService (way back without an installation before): a service that stays registered after the wait stops the step.
+	Reset-Svc '"C:\Other\SelfXService.exe"'; $script:svc.Stays = $true
+	$refusal = try { Remove-SelfXService -Name 'SelfXService' -WaitSeconds 2; 'done' } catch { $_.Exception.Message }
 	Assert-Equal ($refusal -like 'The service SelfXService is still registered 2 seconds after it was deleted*') $true "R3-R10: a service that stays registered after the wait stops the step ($refusal)"
 	Reset-Svc $quoted; $script:svc.PrivList = $true
+	$lines = @(Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Default' -WaitSeconds 1 3>$null)
+	Assert-Equal "$(Get-Log)|$($script:svc.PrivList)" 'Stop;Remove privilege list;Set SelfX Service Automatic;sc description;sc failure;Privileges Default;Start|False' 'F33: Restricted -> Default: the privilege list is removed, the service is not deleted'
+	Assert-Equal ($lines -contains 'Service SelfXService: list of required privileges removed (Service_Privileges = Default).') $true 'F33: Restricted -> Default: the log line says so'
+	Reset-Svc $quoted; $script:svc.PrivList = $true; $script:svc.PrivStays = $true
+	$refusal = try { $null = Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Default' -WaitSeconds 1 3>$null; 'done' } catch { $_.Exception.Message }
+	Assert-Equal "$($refusal -like 'The list of required privileges of the service SelfXService is still set*')|$(Get-SvcCalls @('sc delete', 'Start'))" 'True|0' "F33: a privilege list that stays stops the step before the start ($refusal)"
+	Reset-Svc '"C:\Program Files\SelfXService\SelfXService.exe"'; $script:svc.PrivList = $true
 	$null = Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Default' -WaitSeconds 1 3>$null
-	Assert-Equal (Get-Log) "Stop;sc delete;New $quoted;sc description;sc failure;Privileges Default;Start" 'R3-R5: Restricted -> Default: registered anew (the privilege list is gone)'
+	Assert-Equal "$(Get-Log)|$($script:svc.PrivList)" "Stop;Change $quoted;Remove privilege list;Set SelfX Service Automatic;sc description;sc failure;Privileges Default;Start|False" 'F33: another path and Restricted -> Default: changed in place, then the privilege list is removed'
 	Reset-Svc $quoted; $script:svc.PrivList = $false
 	$null = Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Default' -WaitSeconds 1 3>$null
 	Assert-Equal ((Get-Log) -like 'Stop;Set SelfX Service Automatic;*') $true 'R3-R5: Default without a privilege list: kept'
 	# R3-N2: a kept service must run as LocalSystem in its own process; another account, another type or a value that cannot be read
-	# registers it anew (fail closed), and the log line names the reason without the name of the account.
+	# changes it in place (F33; fail closed), and the log line names the reason without the name of the account.
 	foreach ($case in @(@('LocalSystem', 16, 'kept'), @('localsystem', 16, 'kept'), @('.\svcuser', 16, 'another account'), @('NT AUTHORITY\NetworkService', 16, 'another account'), @('', 16, 'another account'), @('LocalSystem', 32, 'another type'), @('LocalSystem', 272, 'another type'), @('LocalSystem', -1, 'another type'))) {
 		Reset-Svc $quoted; $script:svc.Account = $case[0]; $script:svc.Type = $case[1]
 		$lines = @(Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Restricted' -WaitSeconds 1 3>$null)
@@ -2360,8 +2390,8 @@ else {
 			Assert-Equal (Get-Log) 'Stop;Set SelfX Service Automatic;sc description;sc failure;Privileges Restricted;Start' "R3-N2: account '$($case[0])', type $($case[1]): kept"
 		}
 		else {
-			Assert-Equal (Get-Log) "Stop;sc delete;New $quoted;sc description;sc failure;Privileges Restricted;Start" "R3-N2: account '$($case[0])', type $($case[1]): registered anew"
-			Assert-Equal ($lines -contains "Service SelfXService registered ($($case[2]))." ) $true "R3-N2: account '$($case[0])', type $($case[1]): the log line says $($case[2])"
+			Assert-Equal (Get-Log) "Stop;Change $quoted;Set SelfX Service Automatic;sc description;sc failure;Privileges Restricted;Start" "R3-N2: account '$($case[0])', type $($case[1]): changed in place (F33: no delete)"
+			Assert-Equal ($lines -contains "Service SelfXService changed in place ($($case[2]))." ) $true "R3-N2: account '$($case[0])', type $($case[1]): the log line says $($case[2])"
 			Assert-Equal "$($script:svc.Account)|$($script:svc.Type)" 'LocalSystem|16' "R3-N2: account '$($case[0])', type $($case[1]): LocalSystem, own process afterwards"
 			if ($case[0] -ne '') { Assert-Equal (@($lines | Where-Object { "$_" -like "*$($case[0])*" -and $case[0] -ne 'LocalSystem' }).Count) 0 "R3-N2: account '$($case[0])': the log line does not name the account" }
 		}
@@ -2487,14 +2517,16 @@ else {
 	$result = Invoke-RealUpdate $savedNone
 	$script:svc.StartFails = $false
 	Assert-Equal "$($result -like 'refused: The update failed, there was no installation before; nothing is installed:*')|$($script:svc.Exists)|$(Test-Path -LiteralPath $uninstallTest)|$(@(Get-ChildItem -LiteralPath $device -Force).Count)" 'True|False|False|0' "R3-R4 real steps, new installation fails: nothing installed, no service, no entry ($result)"
-	# R3-R3: update from the layout before 3.1.0 (service registered for InstallFolder\SelfXService.exe), failure after the exchange.
-	foreach ($case in @(@('Rights', 'Running'), @('Service', 'not registered'))) {
+	# R3-R3: update from the layout before 3.1.0 (service registered for InstallFolder\SelfXService.exe), failure after the exchange. F33: a change
+	# of the service that fails leaves the service of before registered, so it runs again; without a service before, a failed registration leaves none.
+	foreach ($case in @(@('Rights', 'Running'), @('Service', 'Running'), @('NoService', 'not registered'))) {
 		New-OldLayout
 		Reset-Keys; Reset-Svc ('"' + (Join-Path $device 'SelfXService.exe') + '"')
 		$script:fail = $case[0]
-		if ($case[0] -eq 'Service') { $script:svc.NewFails = $true }
+		if ($case[0] -eq 'Service') { $script:svc.ChangeFails = $true }
+		if ($case[0] -eq 'NoService') { Reset-Svc ''; $script:svc.NewFails = $true }
 		$result = Invoke-RealUpdate ([pscustomobject]@{ Layout = 'Old'; Mode = ''; Signers = @(); DisplayVersion = '' })
-		$script:fail = ''; $script:svc.NewFails = $false
+		$script:fail = ''; $script:svc.NewFails = $false; $script:svc.ChangeFails = $false
 		Assert-Equal ($result -like "refused: The update failed, the files of the version before 3.1.0 were put back, its service is $($case[1]):*") $true "R3-R3 old layout, failure ($($case[0])): the message says what holds ($result)"
 		Assert-Equal ([IO.File]::ReadAllText((Join-Path $device 'Scripts_to_run\Own_Old.ps1'))) 'old Scripts_to_run\Own_Old.ps1' "R3-R3 old layout, failure ($($case[0])): the files are back"
 		Assert-Equal (Get-WorkLeft) '' "R3-R3 old layout, failure ($($case[0])): no work folder is left"
@@ -2582,7 +2614,7 @@ else {
 	Assert-Equal "$(Invoke-RealUpdate)|$(Test-Path -LiteralPath (Join-Path $outside 'keep.txt') -PathType Leaf)|$(Get-TopEntries)" "installed $packageCount|True|App,Config,System" 'R3-R4 real steps, junction in the install folder: not followed, removed with the old content'
 	if (Test-Path -LiteralPath $testKey) { Remove-Item -LiteralPath $testKey -Recurse -Force }
 	Remove-Item -LiteralPath $shortcutFolder -Recurse -Force -ErrorAction SilentlyContinue
-	Remove-Item -Path Function:\Get-Service, Function:\Stop-Service, Function:\Start-Service, Function:\Set-Service, Function:\New-Service, Function:\Start-Sleep, Function:\Invoke-SelfXServiceTool, Function:\Get-SelfXServiceConfig, Function:\Test-SelfXServicePrivilegeList, Function:\Initialize-SelfXEventLog, Function:\Set-SelfXTrustAnchor, Function:\Set-SelfXDiagnosticsKey, Function:\Set-SelfXServiceKey, Function:\Set-SelfXServicePrivileges
+	Remove-Item -Path Function:\Get-Service, Function:\Stop-Service, Function:\Start-Service, Function:\Set-Service, Function:\New-Service, Function:\Start-Sleep, Function:\Invoke-SelfXServiceTool, Function:\Get-SelfXServiceConfig, Function:\Test-SelfXServicePrivilegeList, Function:\Set-SelfXServiceConfig, Function:\Remove-SelfXServicePrivilegeList, Function:\Initialize-SelfXEventLog, Function:\Set-SelfXTrustAnchor, Function:\Set-SelfXDiagnosticsKey, Function:\Set-SelfXServiceKey, Function:\Set-SelfXServicePrivileges
 
 	if (Test-Path -LiteralPath $work.Old) { Remove-Item -LiteralPath $work.Old -Force -Recurse -ErrorAction SilentlyContinue }
 	Remove-Item -LiteralPath $outside -Recurse -Force

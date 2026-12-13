@@ -14,7 +14,7 @@
     -CacheFile (set by the service) also stores the result for the background status cache:
     a full collection replaces the file, a single check replaces only its own rows.
 .NOTES
-    Version: 3.1.11
+    Version: 3.1.12
     History:
     3.1.0  2026-11-27  fubu2k          Health_Config.xml from the configuration folder; own health scripts of the company only from
                                        Config\HealthChecks with an entry in SelfX.Config.json (SelfXPaths.ps1)
@@ -66,6 +66,9 @@
                                        does; before, a drive letter and the colon of the line gave "Disk C:: ...". Only the log text changed
                                        (Format-SelfXHealthLogLine); detail, cache and JSON response stay the same.
     3.1.11   2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.1.12   2026-12-13  fubu2k               F26: row SearchIndex measures only the SearchIndexer.exe of the service WSearch (process ID from the Service
+                                              Control Manager, name SearchIndexer, session 0; Get-SelfXSearchIndexerProcess), never every process of that
+                                              name: a program a user names SearchIndexer.exe no longer makes the row an error or allows the rebuild
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -533,14 +536,35 @@ function Get-SelfXSearchService {
     try { return Get-Service -Name 'WSearch' -ErrorAction Stop } catch { return $null }
 }
 
-function Get-SelfXSearchIndexerMemory {
-    # Private Bytes (PrivateMemorySize64) of the largest SearchIndexer.exe process; -1 when no process can be read. The Private
-    # Working Set is only written to the log.
+function Get-SelfXSearchIndexerProcess {
+    # The SearchIndexer.exe of the service WSearch: the process whose ID the Service Control Manager names for WSearch
+    # (Win32_Service.ProcessId), and only while that process is SearchIndexer in session 0. $null when it cannot be read.
+    # Never a process found by its name: a standard user can start a program called SearchIndexer.exe in the own session, and its
+    # memory would make the row an error and let SYSTEM rebuild the index for every user. The name and the session also keep a
+    # process ID that was used again after WSearch ended from counting.
     try {
-        $processes = @(Get-Process -Name 'SearchIndexer' -ErrorAction Stop)
-        $bytes = [long](($processes | Measure-Object -Property PrivateMemorySize64 -Maximum).Maximum)
+        $services = @(Get-CimInstance -ClassName Win32_Service -Filter "Name='WSearch'" -ErrorAction Stop)
+        if ($services.Count -ne 1) { return $null }
+        $id = [int]$services[0].ProcessId
+        if ($id -le 0) { return $null }
+        $process = Get-Process -Id $id -ErrorAction Stop
+        if ("$($process.ProcessName)" -ne 'SearchIndexer' -or [int]$process.SessionId -ne 0) {
+            Write-SelfXSearchLog 'The process of WSearch is not SearchIndexer.exe in session 0; its memory is not read.' 'Warning'
+            return $null
+        }
+        return $process
+    } catch { Write-SelfXSearchLog "The process of WSearch could not be read ($($_.Exception.GetType().Name))." 'Warning'; return $null }
+}
+
+function Get-SelfXSearchIndexerMemory {
+    # Private Bytes (PrivateMemorySize64) of the SearchIndexer.exe of the service WSearch (Get-SelfXSearchIndexerProcess); -1 when it
+    # cannot be read. The Private Working Set (of the same process) is only written to the log.
+    try {
+        $process = Get-SelfXSearchIndexerProcess
+        if (-not $process) { return [long]-1 }
+        $bytes = [long]$process.PrivateMemorySize64
         try {
-            $perf = @(Get-CimInstance -ClassName Win32_PerfFormattedData_PerfProc_Process -Filter "Name='SearchIndexer'" -ErrorAction Stop)
+            $perf = @(Get-CimInstance -ClassName Win32_PerfFormattedData_PerfProc_Process -Filter ('IDProcess={0}' -f [int]$process.Id) -ErrorAction Stop)
             if ($perf.Count) { Write-SelfXSearchLog ('SearchIndexer: private bytes {0:N1} MB, private working set {1:N1} MB.' -f ($bytes / 1MB), ([double]$perf[0].WorkingSetPrivate / 1MB)) }
         } catch { Write-SelfXSearchLog ('SearchIndexer: private bytes {0:N1} MB (private working set not readable).' -f ($bytes / 1MB)) }
         return $bytes

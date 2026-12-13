@@ -12,7 +12,7 @@
     Also checks the headers, the logging and the catalog / Health_Config references of all scripts.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-Scripts.ps1
 .NOTES
-    Version: 3.1.11
+    Version: 3.1.13
     History:
     3.1.8  2026-12-08  fubu2k          Free up space: time limit of the delete helper; a helper that is ended does not stop the other folders.
     3.1.3  2026-12-03  fubu2k          B23: stubbed run of Check-Compliance.ps1 (Windows PowerShell 5.1): the line SELFX-CAUSES, its order and its place before the result line.
@@ -59,6 +59,8 @@
     3.1.9    2026-12-09  fubu2k               Device slow: a file held open with delete sharing is not counted as freed
     3.1.10   2026-12-09  fubu2k               Settings actions of the catalogue (pages of the Settings app) have no script, like Link actions
     3.1.11   2026-12-10  fubu2k               F12: the group Device_KeyboardLayout has its NotNeeded text (exit 3 of SelfX_Keyboard_ResetLayout.ps1); its own test is Test-KeyboardLayout.ps1
+    3.1.12   2026-12-13  fubu2k               F26: the search rebuild reads SearchIndexer.exe only through Get-SelfXSearchIndexerProcess of HealthStatus.ps1 (static check)
+    3.1.13   2026-12-13  fubu2k               F23: both Teams actions close a program named Teams outside the program places of the classic Teams, never open or start it
 #>
 param([string]$SelfXInstallFolder = (Join-Path $env:ProgramFiles 'SelfXService'))
 $ErrorActionPreference = 'Stop'
@@ -775,6 +777,24 @@ try {
 	Assert-Equal "$(@(Get-ChildItem -LiteralPath $newTeamsCache -Force).Count)/$(Test-Path (Join-Path $env:APPDATA 'Microsoft\Teams\IndexedDB'))/$(Test-Path (Join-Path $env:APPDATA 'Microsoft\Teams\desktop-config.json'))" '0/False/True' 'Teams cache: caches removed, configuration kept'
 	Assert-Equal ($script:calls[-1] -like '*shell:AppsFolder\MSTeams_8wekyb3d8bbwe!MSTeams') $true 'Teams cache: new Teams started again'
 	$global:FakeProcesses.Clear()
+	# F23: any account can start a program named Teams in the session. Both Teams actions close it, but never open or start a program outside
+	# the program places of the classic Teams (Get-SelfXClassicTeamsPath, Test-OfficeHelper.ps1); the new Teams is started through its app ID.
+	$plantedTeams = Join-Path $sandbox 'Planted\Teams.exe'
+	function global:Get-Item {
+		[CmdletBinding()] param([Parameter(Position = 0)][string[]]$Path, [string[]]$LiteralPath, [switch]$Force)
+		if ("$LiteralPath$Path" -like '*\Planted\*') { $global:SelfXTestCalls.Add("Get-Item $LiteralPath$Path"); return $null }
+		Microsoft.PowerShell.Management\Get-Item @PSBoundParameters
+	}
+	try {
+		foreach ($teamsScript in 'SelfX_Teams_Reboot.ps1', 'SelfX_Teams_ResetCache.ps1') {
+			New-FakeProcess 'Teams' $plantedTeams
+			$run = Invoke-TestScript $teamsScript
+			Assert-Equal "$($run.ExitCode)|$($script:calls[0])|$(@($script:calls | Where-Object { $_ -like '*Planted*' }).Count)" '0|Stop-Process Teams|0' "$teamsScript : a program named Teams outside the program places of the classic Teams is closed, never opened or started ($($run.Error))"
+			Assert-Equal ($script:calls[-1] -like '*explorer.exe shell:AppsFolder\MSTeams_8wekyb3d8bbwe!MSTeams') $true "$teamsScript : the new Teams is started through its app ID instead"
+			Assert-Equal ((Get-SandboxLog ([IO.Path]::GetFileNameWithoutExtension($teamsScript))) -match 'closed but not started again') $true "$teamsScript : the refused program is logged"
+			$global:FakeProcesses.Clear()
+		}
+	} finally { Microsoft.PowerShell.Management\Remove-Item Function:\Get-Item }
 
 	$oneDrive = Join-Path $env:LOCALAPPDATA 'Microsoft\OneDrive\OneDrive.exe'
 	# B42: OneDrive missing (not running, no OneDrive.exe in the profile or below Program Files) = exit 3 for all three scripts, nothing started.
@@ -1144,9 +1164,11 @@ try {
 	$searchOrder = @('Get-SelfXSearchResetBlock', 'Test-SelfXSearchLibraryLoaded', 'Set-SelfXSearchLastResetUtc', 'Invoke-SelfXSearchCatalogReset', 'Stop-SelfXSearchService', 'Start-SelfXSearchService') | ForEach-Object { $searchMain.IndexOf($_) }
 	Assert-Equal (($searchOrder -join ',') -eq ((@($searchOrder | Sort-Object)) -join ',') -and $searchOrder[0] -ge 0) $true "Search rebuild: requirements, library, timestamp, reset, stop, start in this order ($($searchOrder -join ','))"
 	$searchDefined = @($searchAst.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] }, $true) | ForEach-Object { $_.Name })
-	foreach ($rule in 'Get-SelfXSearchIndexHealth', 'Get-SelfXSearchFixBlock', 'Read-SelfXSearchIndexSettings', 'Test-SelfXOnBattery', 'Get-SelfXSearchLastReset', 'Get-SelfXSearchIndexFreeGB', 'Get-SelfXSearchCatalogInfo', 'Get-SelfXSearchIndexerMemory') {
+	foreach ($rule in 'Get-SelfXSearchIndexHealth', 'Get-SelfXSearchFixBlock', 'Read-SelfXSearchIndexSettings', 'Test-SelfXOnBattery', 'Get-SelfXSearchLastReset', 'Get-SelfXSearchIndexFreeGB', 'Get-SelfXSearchCatalogInfo', 'Get-SelfXSearchIndexerMemory', 'Get-SelfXSearchIndexerProcess') {
 		Assert-Equal ($searchDefined -contains $rule) $false "Search rebuild: $rule is not copied into the script (one set of rules in HealthStatus.ps1)"
 	}
+	# F26: the script never finds SearchIndexer.exe by its name (a user can start a program of that name); it reads the process of WSearch of the row.
+	Assert-Equal (($searchCode -notmatch '(?i)Get-Process') -and $searchCode.Contains('Get-SelfXSearchIndexerProcess')) $true 'Search rebuild: the snapshot reads only the SearchIndexer.exe of WSearch (Get-SelfXSearchIndexerProcess), no Get-Process by name'
 	Assert-Equal ($searchText.Contains(". (Join-Path `$SelfXAppRoot 'HealthStatus.ps1')") -and $searchMain.Contains('Get-SelfXSearchResetBlock')) $true 'Search rebuild: the rules of the row are loaded from HealthStatus.ps1'
 	Assert-Equal ($searchCode -cmatch 'Health\.json|\\Cache\\|\bSTATUS\b|\.FixBlocked\b|SelfXServiceClient') $false 'Search rebuild: no status cache and no FixBlocked value of a client'
 	Assert-Equal ($searchText.Contains('$script:SelfXSearchEventId = 4015') -and $searchText.Contains("'The rebuild of the Windows Search index failed.'")) $true 'Search rebuild: event 4015 with a fixed text'

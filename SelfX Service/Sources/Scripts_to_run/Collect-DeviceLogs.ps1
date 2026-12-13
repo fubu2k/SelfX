@@ -455,6 +455,9 @@ function Open-SelfXReportWriter {
         [Parameter(Mandatory = $true)][string[]]$TrustedOwnerSids,
         [switch]$Protect
     )
+    # F36: the collector runs with Continue, where a failed check, removal or open would end only that one line and the next line
+    # would act on whatever the name points to. Here every error ends the function (fail closed).
+    $ErrorActionPreference = 'Stop'
     $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
     if ($item) {
         if ($item.PSIsContainer) { throw "The report path '$Path' is a folder." }
@@ -474,16 +477,24 @@ function Open-SelfXReportWriter {
     # before the access rights below are set (the rights are only checked when a file is opened).
     $mode = if ($overwrite) { [IO.FileMode]::Truncate } else { [IO.FileMode]::CreateNew }
     $share = if ($Protect) { [IO.FileShare]::None } else { [IO.FileShare]::Read }
-    $stream = New-Object System.IO.FileStream($Path, $mode, [IO.FileAccess]::Write, $share)
+    if ($Protect) {
+        $security = New-Object System.Security.AccessControl.FileSecurity
+        $security.SetAccessRuleProtection($true, $false)
+        foreach ($sid in 'S-1-5-18', 'S-1-5-32-544') {
+            $rule = New-Object System.Security.AccessControl.FileSystemAccessRule((New-Object Security.Principal.SecurityIdentifier($sid)), 'FullControl', 'Allow')
+            $security.AddAccessRule($rule)
+        }
+        # F36: the rights are set on the handle of the report only, never by name: a new report gets them in the call that creates it,
+        # and they are set again through the same handle below (an overwritten report keeps its old rights otherwise). Windows
+        # PowerShell 5.1 (.NET Framework): FileStream with FileSecurity; PowerShell 7 (.NET): FileSystemAclExtensions (as Install.ps1).
+        $rights = [System.Security.AccessControl.FileSystemRights]'Write, ReadPermissions, ChangePermissions, Synchronize'
+        if ('System.IO.FileSystemAclExtensions' -as [type]) { $stream = [System.IO.FileSystemAclExtensions]::Create((New-Object System.IO.FileInfo($Path)), $mode, $rights, $share, 4096, [IO.FileOptions]::None, $security) }
+        else { $stream = New-Object System.IO.FileStream($Path, $mode, $rights, $share, 4096, [IO.FileOptions]::None, $security) }
+    }
+    else { $stream = New-Object System.IO.FileStream($Path, $mode, [IO.FileAccess]::Write, $share) }
     try {
         if ($Protect) {
-            $security = New-Object System.Security.AccessControl.FileSecurity
-            $security.SetAccessRuleProtection($true, $false)
-            foreach ($sid in 'S-1-5-18', 'S-1-5-32-544') {
-                $rule = New-Object System.Security.AccessControl.FileSystemAccessRule((New-Object Security.Principal.SecurityIdentifier($sid)), 'FullControl', 'Allow')
-                $security.AddAccessRule($rule)
-            }
-            Set-Acl -LiteralPath $Path -AclObject $security -ErrorAction Stop
+            if ('System.IO.FileSystemAclExtensions' -as [type]) { [System.IO.FileSystemAclExtensions]::SetAccessControl($stream, $security) } else { $stream.SetAccessControl($security) }
         }
         return (New-Object System.IO.StreamWriter($stream, (New-Object System.Text.UTF8Encoding($true))))
     }

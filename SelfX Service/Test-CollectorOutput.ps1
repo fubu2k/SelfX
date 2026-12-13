@@ -140,11 +140,48 @@ try {
 		finally { $open7c.Dispose() }
 	}
 
+	# 7d. F36: the collector calls the writer with Continue and outside any try (a try around the call would already end the writer
+	# at its first error), so this case runs in a runspace of its own. A planted file that cannot be removed (held open without
+	# delete sharing) stops the writer at the failed removal: the rights of the planted file (or of whatever its name points to)
+	# are not changed, and it is not written.
+	$file7d = Join-Path $root 'held.log'
+	Set-Content -LiteralPath $file7d -Value 'planted'
+	$dacl7d = (Get-Acl -LiteralPath $file7d).GetSecurityDescriptorSddlForm('Access')
+	$planted7d = New-Object System.IO.FileStream($file7d, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+	$ps7d = [PowerShell]::Create()
+	try {
+		$call7d = '$ErrorActionPreference = ''Continue''; $w = Open-SelfXReportWriter -Path $args[0] -TrustedOwnerSids @(''S-1-5-18-no-match'') -Protect; if ($w) { $w.Dispose() }'
+		$null = $ps7d.AddScript($definition.Extent.Text + "`n" + $call7d).AddArgument($file7d)
+		$error7d = $null
+		try { $null = $ps7d.Invoke() } catch { $error7d = $_.Exception.GetBaseException() }
+		if (-not $error7d -and $ps7d.Streams.Error.Count) { $error7d = $ps7d.Streams.Error[0].Exception.GetBaseException() }
+		Assert-Equal ($error7d -is [IO.IOException]) $true 'planted file that cannot be removed: the writer stops at the failed removal (fail closed)'
+		Assert-Equal ((Get-Acl -LiteralPath $file7d).GetSecurityDescriptorSddlForm('Access')) $dacl7d 'planted file that cannot be removed: its rights are not changed'
+		$planted7d.Position = 0
+		Assert-Equal ((New-Object System.IO.StreamReader($planted7d)).ReadToEnd().Trim()) 'planted' 'planted file that cannot be removed: it is not written'
+	}
+	finally { $ps7d.Dispose(); $planted7d.Dispose() }
+
+	# 7e. F36: an existing default report of a trusted owner is overwritten and gets the same rights, set through its handle (needs
+	# administrator rights).
+	if ($isAdmin) {
+		$file7e = Join-Path $root 'protected-old.log'
+		Set-Content -LiteralPath $file7e -Value ('old content ' * 50)
+		Write-Report $file7e @($me, 'S-1-5-32-544') -Protect
+		Assert-Equal (Read-Text $file7e) 'new report' 'protected report: an existing file of a trusted owner is overwritten'
+		$rules = @((Get-Acl -LiteralPath $file7e).Access)
+		Assert-Equal (@($rules | Where-Object { $_.IsInherited }).Count) 0 'protected report (overwritten): no inherited rights'
+		Assert-Equal (@($rules | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value } | Sort-Object -Unique) -join ',') 'S-1-5-18,S-1-5-32-544' 'protected report (overwritten): only SYSTEM and administrators'
+	}
+
 	# 8. The collector uses the function and passes -Protect only for the default location.
 	$text = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\Scripts_to_run\Collect-DeviceLogs.ps1'))
 	# Only a checked, kept file is overwritten; after a removal the report is created new (no gap in which a planted file is opened).
 	Assert-Equal ($definition.Extent.Text.Contains('$mode = if ($overwrite) { [IO.FileMode]::Truncate } else { [IO.FileMode]::CreateNew }')) $true 'writer: Truncate only for a checked, kept file'
 	Assert-Equal ($definition.Extent.Text.Contains('Test-Path -LiteralPath $Path) { [IO.FileMode]::Truncate }')) $false 'writer: the mode does not depend on a second look at the path'
+	# F36: every error ends the writer (the collector runs with Continue), and the rights are never set by name.
+	Assert-Equal ($definition.Extent.Text.Contains('$ErrorActionPreference = ''Stop''')) $true 'writer: every error ends it'
+	Assert-Equal ($definition.Extent.Text.Contains('Set-Acl')) $false 'writer: the rights are never set by name (no Set-Acl)'
 	Assert-Equal ($text.Contains('Open-SelfXReportWriter -Path $outFile -TrustedOwnerSids $trustedOwners -Protect:$defaultOutput')) $true 'collector opens the report with Open-SelfXReportWriter'
 	Assert-Equal ($text.Contains('New-Object System.IO.StreamWriter($outFile')) $false 'collector no longer opens the report with a plain StreamWriter'
 }

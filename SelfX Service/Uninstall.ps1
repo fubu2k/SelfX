@@ -30,16 +30,18 @@
     does not count as failure. A service that is only marked for deletion (still opened by
     another program such as the Services console) does not count as failure either.
     Writes ProgramData\SelfXService\Logs\Uninstall.log when the Logs folder exists (with -RemoveLogs it ends before that folder is deleted).
-    With -RemoveLogs an empty ProgramData\SelfXService stays that only SYSTEM and the administrators can open (F19).
+    With -RemoveLogs an empty ProgramData\SelfXService stays that only SYSTEM and the administrators can open (F19). The folder itself is
+    never deleted (F32): it is protected first and emptied afterwards, so its name is never free; when it cannot be protected, it is
+    not emptied and the run ends with 1.
     Service availability is interrupted; Windows is not restarted. Exits 1 for missing
-    administrator rights or remaining files/service, and 0 otherwise. Several deletion
+    administrator rights, remaining files/service or (-RemoveLogs) a data folder that could not be protected, and 0 otherwise. Several deletion
     errors are suppressed, so exit 0 does not verify every shortcut or registry removal.
 
 .NOTES
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.20
+    Version : 3.1.21
 
     History:
     Version  Date        Author               Change
@@ -109,6 +111,11 @@
                                               held = 1618); without the helper a work folder is removed only after a check of every entry and one entry at a
                                               time without recursion (Remove-SelfXProtectedTree; refused: a line, not deletable: 1618); a folder above the
                                               runtime may not be deleted by others
+    3.1.21   2026-12-13  fubu2k               F32: -RemoveLogs no longer deletes ProgramData\SelfXService and creates it again in a second step (a user
+                                              could take the free name in between): /securedata: protects the folder that is there (this account trusted
+                                              below it, so the open transcript is never judged for removal), then /cleandata: without /trusted: empties
+                                              it through one handle (Clear-SelfXDataFolder). A folder that could not be protected is named and not
+                                              emptied, and the run ends with 1; an entry that stays in use in the protected folder is only named
 #>
 
 [CmdletBinding()]
@@ -193,16 +200,44 @@ function Remove-SelfXTreeSafe
 # SelfXService.exe (/securedata:, SafeTree.SecureData: created in one call with its final owner and rules; an existing folder of another
 # owner or with other rules is replaced, a link is removed and never followed). Without it a standard user could create
 # ProgramData\SelfXService\Inventory\SelfX.Inventory.json (default rights of ProgramData) and a data collection rule of the inventory would read it.
-# Returns $true only for exit code 0 with the marker line.
+# F32: it runs on the folder that is still there; the folder is never deleted before, so its name is never free for a user to take. The account
+# of this run (SYSTEM, or the administrator who runs it by hand) is trusted below the folder as for the log (Test-SelfXUninstallLogFolder):
+# Logs\Uninstall.log, which the transcript of this run holds open, can belong to it and is then kept, never judged for removal. The rules of
+# the folder are SYSTEM and Administrators only either way; Clear-SelfXDataFolder deletes every entry afterwards.
+# Returns $true when the folder is protected: exit code 0 with the marker line, or exit code 1 with the count of entries that could not be
+# removed (SafeTree.Run writes SELFX-SAFEDELETE-FAILED only after owner and rules are set; a folder it could not protect ends with
+# SELFX-SAFEDELETE-ERROR instead). $false otherwise.
 function Protect-SelfXDataFolder
 {
 	param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)][string]$Path)
 	If(-not (Test-Path -LiteralPath $Exe -PathType Leaf)) { Write-Output "Not protected (helper missing): $Path"; return $false }
 	If($script:SelfXHelperProblem) { Write-Output "Not protected again (the helper cannot run): $Path"; return $false }
-	$output = @(Invoke-SelfXWithoutRuntimeVariables { & $Exe "/securedata:$Path" '/trusted:S-1-5-18;S-1-5-32-544' 2>&1 | ForEach-Object { "$_" } })
-	If(($LASTEXITCODE -eq 0) -and (@($output | Where-Object { $_ -eq 'SELFX-SAFEDELETE-OK' }).Count -eq 1)) { return $true }
+	$TrustedSids = @('S-1-5-18', 'S-1-5-32-544')
+	$Account = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+	If($TrustedSids -notcontains $Account) { $TrustedSids += $Account }
+	$output = @(Invoke-SelfXWithoutRuntimeVariables { & $Exe "/securedata:$Path" "/trusted:$($TrustedSids -join ';')" 2>&1 | ForEach-Object { "$_" } })
+	$exitCode = $LASTEXITCODE
+	If(($exitCode -eq 0) -and (@($output | Where-Object { $_ -eq 'SELFX-SAFEDELETE-OK' }).Count -eq 1)) { return $true }
+	If(($exitCode -eq 1) -and (@($output | Where-Object { $_ -match '^SELFX-SAFEDELETE-FAILED: [0-9]+$' }).Count -eq 1))
+	{
+		Write-Output "Protected, but not every link or entry of another owner in it could be removed yet: $Path ($($output -join ' | '))"
+		return $true
+	}
 	Write-Output "Not protected: $Path ($($output -join ' | '))"
 	return $false
+}
+
+# F32: empties the data folder after Protect-SelfXDataFolder, while only SYSTEM and the administrators can change it, in one call of the helper
+# (/cleandata: without /trusted:, so no owner is kept): every entry is listed through the handle of the folder, opened without following a
+# link and deleted through its handle; the folder itself stays with its owner and rules. Nothing is deleted by path. An entry in use stays
+# and is named, as before (the folder stays protected; the exit code does not change).
+function Clear-SelfXDataFolder
+{
+	param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)][string]$Path)
+	If(-not (Test-Path -LiteralPath $Exe -PathType Leaf)) { Write-Output "Not deleted (delete helper missing): $Path"; return }
+	$output = @(Invoke-SelfXWithoutRuntimeVariables { & $Exe "/cleandata:$Path" 2>&1 | ForEach-Object { "$_" } })
+	If(($LASTEXITCODE -eq 0) -and (@($output | Where-Object { $_ -eq 'SELFX-SAFEDELETE-OK' }).Count -eq 1) -and (@($output | Where-Object { $_ -like 'SELFX-SAFEDELETE-INUSE:*' }).Count -eq 0)) { return }
+	Write-Output "Not deleted completely: $Path ($($output -join ' | '))"
 }
 
 # Removes the work folders that Install.ps1 can leave next to the install folder (-ConfigOnly: .ConfigStage, .ConfigOld, .ConfigStage.Failed and
@@ -1289,16 +1324,25 @@ $null = @(Remove-SelfXInstallWorkFolder -InstallFolder $InstallFolder -SafeDelet
 ForEach($Line in $script:SelfXWorkFolderLines) { Write-Output $Line }
 # -RemoveLogs: the rest of ProgramData\SelfXService is deleted by the same helper, here, while it still exists in the install folder. It is never
 # deleted by path: users may create ProgramData\SelfXService (default rights of ProgramData), for example again after a run that ended with 1618,
-# and could swap a folder in it for a junction while it is deleted. Without the helper nothing is deleted. The transcript (Logs\Uninstall.log,
-# deleted with the folder) ends first, so it does not keep its file open.
+# and could swap a folder in it for a junction while it is deleted. Without the helper nothing is deleted.
+# F32: the folder itself is never deleted, so no user can take its name and keep it. First Protect-SelfXDataFolder gives it its final owner and
+# rules on one handle (F19: an empty, protected folder stays, so no standard user can create the inventory file of a collector there); only
+# then does Clear-SelfXDataFolder delete everything in it. The transcript records the protection and ends before Logs\Uninstall.log is deleted
+# with the rest, so it does not keep its file open. A folder that could not be protected is a failure (exit code 1 below): it is not emptied,
+# and the transcript goes on.
+$DataFolderUnprotected = $false
 If($RemoveLogs)
 {
 	If($DataFoldersSafe)
 	{
-		If($Transcript) { Stop-Transcript | Out-Null; $Transcript = $false }
-		ForEach($Line in @(Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $DataFolder)) { If($Line -is [string]) { Write-Output $Line } }
-		# F19: an empty, protected ProgramData\SelfXService stays, so no standard user can create the inventory file of a collector there.
-		ForEach($Line in @(Protect-SelfXDataFolder -Exe $SafeDeleteExe -Path $DataFolder)) { If($Line -is [string]) { Write-Output $Line } }
+		$DataFolderProtected = $false
+		ForEach($Line in @(Protect-SelfXDataFolder -Exe $SafeDeleteExe -Path $DataFolder)) { If($Line -is [string]) { Write-Output $Line } Else { $DataFolderProtected = $Line } }
+		If($DataFolderProtected -eq $true)
+		{
+			If($Transcript) { Stop-Transcript | Out-Null; $Transcript = $false }
+			ForEach($Line in @(Clear-SelfXDataFolder -Exe $SafeDeleteExe -Path $DataFolder)) { Write-Output $Line }
+		}
+		Else { $DataFolderUnprotected = $true }
 	}
 	Else { Write-Output "ProgramData\SelfXService was not deleted because the user data could not be removed safely." }
 }
@@ -1348,6 +1392,12 @@ If(($RemainingFiles.Count -gt 0) -or $ServiceLeft -or $FormerLeft -or $script:Se
 	If($ServiceLeft) { $ExitCode = $script:SelfXExitFailed } Else { $ExitCode = $script:SelfXExitRetry }
 }
 Else { Write-Output 'SelfX removed.' }
+# F32: with -RemoveLogs a data folder that could not be protected is a failure, also when everything else was removed: another account may own it.
+If($DataFolderUnprotected)
+{
+	Write-Output "'$DataFolder' could not be made a folder that only SYSTEM and the administrators can open (see above), so it was not emptied. Check its owner and rights."
+	$ExitCode = $script:SelfXExitFailed
+}
 If($script:SelfXHelperProblem -and (Test-Path -LiteralPath $DataFolder)) { Write-Output "'$DataFolder' (logs, reports, cache) was kept with its rights because the delete helper needs the .NET 10 runtime. Delete it as an administrator, or install SelfX again and uninstall it with the runtime in place." }
 If($Transcript) { Stop-Transcript | Out-Null }
 exit $ExitCode

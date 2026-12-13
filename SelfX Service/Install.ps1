@@ -97,7 +97,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.25
+    Version : 3.1.26
 
     History:
     Version  Date        Author               Change
@@ -242,6 +242,10 @@
                                               DOTNET_ROLL_FORWARD* of the machine or the service stops the run with 1 (Get-SelfXRollForwardProblem); the
                                               line of a run without runtime also goes into Install.log under the rule of -ConfigOnly
                                               (Start-SelfXCheckedTranscript); the lock block SELFX-LOCK is shared with Uninstall.ps1    3.1.25   2026-12-09  fubu2k               Comment in the catch of Get-SelfXServerGuiShell: an unreadable value counts as no desktop (fail closed)
+    3.1.26   2026-12-13  fubu2k               F33: a registered service is never deleted to register it again (a handle that a standard user holds on it would
+                                              keep it marked for deletion, so neither the new nor the old version could start it): another path, account or
+                                              type is changed in place (Set-SelfXServiceConfig, Win32_Service.Change) and read again; the change to
+                                              Service_Privileges = Default removes the list of required privileges (Remove-SelfXServicePrivilegeList)
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -3291,7 +3295,7 @@ function Get-SelfXServiceConfig {
 	# control manager stores them (Win32_Service.PathName and StartName = lpBinaryPathName and lpServiceStartName of QUERY_SERVICE_CONFIG; no
 	# name resolution, the same text in every language of Windows). The type is the number in the value Type of the service key
 	# (SERVICE_WIN32_OWN_PROCESS = 0x10; Win32_Service.ServiceType also shows 0x110 as "Own Process"). A value that cannot be read is '' or -1,
-	# so the caller registers the service anew.
+	# so the caller changes the registration in place and checks it again.
 	param([Parameter(Mandatory = $true)][string]$Name)
 	$Service = @(Get-CimInstance -ClassName Win32_Service -Filter "Name = '$Name'" -ErrorAction SilentlyContinue)
 	If($Service.Count -ne 1) { return $null }
@@ -3304,10 +3308,32 @@ function Get-SelfXServiceConfig {
 function Test-SelfXServicePrivilegeList {
 	# R3-R: does the service carry a list of required privileges (value RequiredPrivileges of its key, written by sc.exe privs)? Windows
 	# documents no call that removes the list again (SERVICE_REQUIRED_PRIVILEGES_INFO), so a change to Service_Privileges = Default
-	# registers the service anew.
+	# removes the value from the key of the stopped service (Remove-SelfXServicePrivilegeList).
 	param([Parameter(Mandatory = $true)][string]$Name)
 	$Key = Get-Item -LiteralPath "HKLM:\SYSTEM\CurrentControlSet\Services\$Name" -ErrorAction SilentlyContinue
 	Return ($null -ne $Key) -and (@($Key.GetValueNames()) -contains 'RequiredPrivileges')
+}
+
+function Remove-SelfXServicePrivilegeList {
+	# F33: Service_Privileges = Default after Restricted. The list of required privileges is removed from the key of the stopped service; the
+	# service gets all LocalSystem privileges when it starts again. The service is not deleted for this: Windows only marks a service for
+	# deletion while any program holds a handle to it (a standard user may open it to read its state), and a marked service can be neither
+	# registered again nor started. The caller checks the result (Test-SelfXServicePrivilegeList). One place, so the tests can replace it.
+	param([Parameter(Mandatory = $true)][string]$Name)
+	Remove-ItemProperty -LiteralPath "HKLM:\SYSTEM\CurrentControlSet\Services\$Name" -Name 'RequiredPrivileges' -ErrorAction Stop
+}
+
+function Set-SelfXServiceConfig {
+	# F33: points a registered service to BinaryPathName and lets it run as LocalSystem in its own process, in place (Win32_Service.Change, that
+	# is ChangeServiceConfig; it takes effect at the next start, the caller stops the service first). The values are passed as data, not as a
+	# command line. The service is not deleted and registered anew: Windows only marks a service for deletion while any program holds a handle
+	# to it (a standard user may open it to read its state), and a marked service can be neither registered again nor started, also not on the
+	# way back. The caller reads the registration again and checks it. One place, so the tests can replace it.
+	param([Parameter(Mandatory = $true)][string]$Name, [Parameter(Mandatory = $true)][string]$BinaryPathName)
+	$Service = @(Get-CimInstance -ClassName Win32_Service -Filter "Name = '$Name'" -ErrorAction Stop)
+	If($Service.Count -ne 1) { throw "The service $Name could not be read; it was not changed." }
+	$Result = Invoke-CimMethod -InputObject $Service[0] -MethodName Change -Arguments @{ PathName = $BinaryPathName; ServiceType = [byte]16; DesktopInteract = $false; StartName = 'LocalSystem'; StartPassword = '' } -ErrorAction Stop
+	If($Result.ReturnValue -ne 0) { throw "The service $Name could not be changed (Win32_Service.Change returned $($Result.ReturnValue))." }
 }
 
 function Get-SelfXServiceStatus {
@@ -3356,12 +3382,15 @@ function Remove-SelfXService {
 }
 
 function Set-SelfXServiceRegistration {
-	# R3-R: the service of the install folder, registered and started. A service that exists, points to exactly "<ServiceExe>" (whole
-	# value, case ignored), runs as LocalSystem in its own process stays registered: it is stopped, display name and automatic start are set
-	# again. Otherwise (not registered, another path, another account, another type, a value that cannot be read, or the change to
-	# Service_Privileges = Default while a privilege list is set) it is deleted, checked to be gone, and registered anew (New-Service:
-	# LocalSystem, own process). Then description, restart after a failure and privileges, and the service is started. A failed description or
-	# restart setting is a warning only (the service works without them). Can run twice without harm.
+	# R3-R: the service of the install folder, registered and started. A service that is not registered is registered (New-Service:
+	# LocalSystem, own process). F33: a service that exists is never deleted here (Windows only marks a service for deletion while any program
+	# holds a handle to it; a standard user may open it to read its state, and a marked service can be neither registered again nor started,
+	# also not on the way back). It is stopped; when it does not point to exactly "<ServiceExe>" (whole value, case ignored), does not run as
+	# LocalSystem or not in its own process, or a value cannot be read, it is changed in place (Set-SelfXServiceConfig) and read again: a
+	# registration that still differs stops the step. With Service_Privileges = Default a list of required privileges is removed
+	# (Remove-SelfXServicePrivilegeList) and checked to be gone. Display name and automatic start are set again. Then description, restart
+	# after a failure and privileges, and the service is started. A failed description or restart setting is a warning only (the service
+	# works without them). Can run twice without harm.
 	param(
 		[Parameter(Mandatory = $true)][string]$Name,
 		[Parameter(Mandatory = $true)][string]$DisplayName,
@@ -3371,25 +3400,35 @@ function Set-SelfXServiceRegistration {
 	)
 	$Expected = '"' + $ServiceExe + '"'
 	$Current = Get-SelfXServiceConfig -Name $Name
-	$Reason = $(
-		If($null -eq $Current) { 'not registered' }
-		ElseIf($Current.Path -ine $Expected) { 'another path' }
-		ElseIf($Current.Account -ine 'LocalSystem') { 'another account' }
-		ElseIf($Current.Type -ne 0x10) { 'another type' }
-		ElseIf(($PrivilegeMode -eq 'Default') -and (Test-SelfXServicePrivilegeList -Name $Name)) { 'a privilege list for Default' }
-		Else { '' }
-	)
-	If($Reason)
+	If($null -eq $Current)
 	{
-		If($null -ne $Current) { Remove-SelfXService -Name $Name -WaitSeconds $WaitSeconds }
 		New-Service -Name $Name -DisplayName $DisplayName -BinaryPathName $Expected -StartupType Automatic | Out-Null
-		"Service $Name registered ($Reason)."
+		"Service $Name registered (not registered)."
 	}
 	Else
 	{
+		$Reason = $(
+			If($Current.Path -ine $Expected) { 'another path' }
+			ElseIf($Current.Account -ine 'LocalSystem') { 'another account' }
+			ElseIf($Current.Type -ne 0x10) { 'another type' }
+			Else { '' }
+		)
 		Stop-SelfXService -Name $Name
+		If($Reason)
+		{
+			Set-SelfXServiceConfig -Name $Name -BinaryPathName $Expected
+			$After = Get-SelfXServiceConfig -Name $Name
+			If(($null -eq $After) -or ($After.Path -ine $Expected) -or ($After.Account -ine 'LocalSystem') -or ($After.Type -ne 0x10)) { throw "The service $Name was changed, but it does not point to `"$ServiceExe`" as LocalSystem in its own process." }
+			"Service $Name changed in place ($Reason)."
+		}
+		Else { "Service $Name kept (same path)." }
+		If(($PrivilegeMode -eq 'Default') -and (Test-SelfXServicePrivilegeList -Name $Name))
+		{
+			Remove-SelfXServicePrivilegeList -Name $Name
+			If(Test-SelfXServicePrivilegeList -Name $Name) { throw "The list of required privileges of the service $Name is still set (Service_Privileges = Default)." }
+			"Service ${Name}: list of required privileges removed (Service_Privileges = Default)."
+		}
 		Set-Service -Name $Name -DisplayName $DisplayName -StartupType Automatic
-		"Service $Name kept (same path)."
 	}
 	$Result = Invoke-SelfXServiceTool -Arguments @('description', $Name, 'Runs the SelfX Service actions that need administrator rights. Only scripts listed with Context System in the local SelfX catalog are accepted.')
 	If($Result.ExitCode -ne 0) { Write-Warning "sc.exe description failed (exit code $($Result.ExitCode)): the service has no description." }

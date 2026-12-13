@@ -425,7 +425,9 @@ Lauf mit 1618.
 `App\SelfXService.exe` bleibt, bis jede andere Datei weg ist; so kann der nächste Lauf oder eine Neuinstallation die Arbeit beenden.
 
 - Die Protokolle bleiben erhalten. Mit `-RemoveLogs` wird auch der Inhalt von `%ProgramData%\SelfXService`
-  gelöscht; der leere Ordner bleibt, und nur SYSTEM und die Administratoren können ihn öffnen.
+  gelöscht; der leere Ordner bleibt, und nur SYSTEM und die Administratoren können ihn öffnen. Der Ordner selbst wird nie gelöscht: Er wird
+  zuerst geschützt und danach geleert. Lässt er sich nicht schützen (zum Beispiel weil er einem anderen Konto gehört und in Benutzung ist),
+  wird er nicht geleert und der Exitcode ist 1.
 - Was eine Version bis 3.1.2 in `%ProgramFiles%\SelfX` und `%ProgramData%\SelfX` hinterlassen hat, wird auch entfernt, nur Dateien von
   SelfX; ihre Protokolle nur mit `-RemoveLogs`.
 - Einstellungen einzelner Nutzer (`HKCU\Software\SelfX`, `%LOCALAPPDATA%\SelfX`) und der Ordner des Nutzers in
@@ -922,8 +924,10 @@ einem Fehler zurückkommt und wann ein zweiter Lauf nötig ist, steht unten. Die
    Taskleisten-Einstellungen und die Wahl „immer anzeigen“ bleiben.
 4. **Abschließen.** Rechte, eine zweite Prüfung der installierten Dateien, Ereignisprotokoll, Vertrauensanker, Debug-Schlüssel,
    Dienst, Verknüpfungen, Apps & Features, Autostart des Statussymbols. Der Dienst bleibt angemeldet, wenn er schon auf
-   `App\SelfXService.exe` zeigt und als LocalSystem in einem eigenen Prozess läuft; neu angelegt wird er bei einem anderen Pfad,
-   einem anderen Konto oder Typ oder wenn `Service_Privileges` auf `Default` wechselt. Dann entsteht der leere geschützte Ordner `SelfXService.UpdateDone`: Ab diesem Moment gilt die neue Version. Die Arbeitsordner
+   `App\SelfXService.exe` zeigt und als LocalSystem in einem eigenen Prozess läuft. Bei einem anderen Pfad, einem anderen Konto oder
+   Typ wird er an seiner Stelle geändert und erneut geprüft; wechselt `Service_Privileges` auf `Default`, wird seine Liste der Rechte
+   entfernt. Ein angemeldeter Dienst wird dafür nie gelöscht, so kann ein Programm, das den Dienst offen hält, das Update nicht
+   blockieren. Dann entsteht der leere geschützte Ordner `SelfXService.UpdateDone`: Ab diesem Moment gilt die neue Version. Die Arbeitsordner
    werden gelöscht, und das Statussymbol startet in jeder aktiven Sitzung neu.
 
 **Scheitert ein Schritt aus 3 oder 4** (auch wenn `SelfXService.UpdateDone` nicht angelegt werden kann), kommt die Version von vorher in zwei

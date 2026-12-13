@@ -71,7 +71,7 @@
     Name    : SelfX_Device_CollectLogs.ps1
     Package : SelfX Service
     Context : System
-    Version : 2.9.6
+    Version : 2.9.7
 
     History:
     Version  Date        Author               Change
@@ -90,6 +90,8 @@
     2.9.5    2026-12-06  fubu2k               F8: the administrator report always has the request log of the service (SelfXService.Requests.log, .old,
                                               .2.old, .3.old) next to SelfXService.log and its older files
     2.9.6    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    2.9.7    2026-12-13  fubu2k               The cleaning of old reports is best effort: a report or a report folder that its user keeps open is kept
+                                              and counted in the output; it no longer stops the report of every other caller
 #>
 
 [CmdletBinding()]
@@ -400,14 +402,23 @@ function Invoke-SelfXCollectLogs {
         # Only the latest report of a user is kept; old reports of all users are removed (privacy).
         Get-ChildItem -LiteralPath $userFolder -File -Force | Remove-Item -Force
         $limit = (Get-Date).AddDays(-$KeepDays)
+        # Best effort, as the report housekeeping of the service: every user may read the own folder and so keep an old report or the
+        # folder itself open without delete sharing. Such an entry is kept and counted; it never stops the report of the caller.
+        $notRemoved = 0
         # F1: only folders of SYSTEM and administrators (Test-SafeFolder); a link or a folder that another account owns or may change is left alone.
         foreach ($folder in @(Get-ChildItem -LiteralPath $ReportRoot -Directory -Force |
                 Where-Object { -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -and (Test-SafeFolder -Path $_.FullName) })) {
-            Get-ChildItem -LiteralPath $folder.FullName -File -Force | Where-Object { $_.LastWriteTime -lt $limit } | Remove-Item -Force
-            if ($folder.FullName -ne $userFolder -and -not (Get-ChildItem -LiteralPath $folder.FullName -Force)) {
-                Remove-Item -LiteralPath $folder.FullName -Force
-            }
+            try {
+                foreach ($oldFile in @(Get-ChildItem -LiteralPath $folder.FullName -File -Force | Where-Object { $_.LastWriteTime -lt $limit })) {
+                    try { Remove-Item -LiteralPath $oldFile.PSPath -Force } catch { $notRemoved++ }
+                }
+                if ($folder.FullName -ne $userFolder -and -not (Get-ChildItem -LiteralPath $folder.FullName -Force)) {
+                    Remove-Item -LiteralPath $folder.FullName -Force
+                }
+            } catch { $notRemoved++ }
         }
+        # A count only: the names would show the SIDs of other users in the output (and so in the own actions of a normal user).
+        if ($notRemoved) { Write-Output "Old reports not removed (in use or not accessible): $notRemoved" }
 
         $baseName = 'DeviceLogs-{0}-{1}' -f $env:COMPUTERNAME, (Get-Date -Format 'yyyyMMdd-HHmmss')
         $textFile = Join-Path $userFolder "$baseName.txt"

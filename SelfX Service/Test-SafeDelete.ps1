@@ -21,7 +21,7 @@
     Name    : Test-SafeDelete.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.7
+    Version : 3.1.9
     Exit code: 0 = all checks passed (or skipped), 1 = errors found
 
     History:
@@ -46,6 +46,10 @@
                                               other files stay, a file in use, a junction as the folder or in its path, wrong arguments, oplocks
     3.1.7    2026-12-08  fubu2k               /cleanold: with oplocks: a file held with a batch oplock and a held sub folder do not make the helper wait;
                                               a helper that waits (read-handle oplock) can be ended; time limit of the helper
+    3.1.8    2026-12-13  fubu2k               F32: /cleandata: without /trusted: (Uninstall.ps1 -RemoveLogs) deletes every entry, also of the account of the
+                                              test, removes a link without following it and keeps the folder itself
+    3.1.9    2026-12-13  fubu2k               F27: SafeTree.CleanReportFolder (report housekeeping of the service) opens the folder of a user and its
+                                              reports with OpenChild (static count 10)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -147,6 +151,17 @@ try {
 	Assert-Equal (Test-Path -LiteralPath $data -PathType Container) $true 'cleandata: the folder itself is kept'
 	$r = Invoke-Helper @("/cleandata:$(Join-Path $temp 'Data')", "/trusted:$me")
 	Assert-Equal $r.Ok $true 'cleandata on an empty folder'
+	# F32: /cleandata: without /trusted: (Uninstall.ps1 -RemoveLogs, after /securedata:) keeps no owner: every entry below the folder is
+	# deleted, also one of the account of this test, a link itself and never its target; the folder itself stays.
+	$emptied = Join-Path $temp 'Emptied'
+	[void][IO.Directory]::CreateDirectory((Join-Path $emptied 'Logs\Runs'))
+	[IO.File]::WriteAllText((Join-Path $emptied 'Logs\Runs\run.log'), 'x')
+	[IO.File]::WriteAllText((Join-Path $emptied 'Logs\Uninstall.log'), 'x')
+	New-TestJunction (Join-Path $emptied 'Logs\evil') $outside
+	$r = Invoke-Helper @("/cleandata:$emptied")
+	Assert-Equal $r.Ok $true "F32 cleandata without /trusted: result ok ($($r.Output))"
+	Assert-Equal "$(Test-Path -LiteralPath $emptied -PathType Container)|$(@(Get-ChildItem -LiteralPath $emptied -Force).Count)" 'True|0' 'F32 cleandata without /trusted: every entry is deleted, the folder itself stays'
+	Test-OutsideIntact 'F32 cleandata without /trusted: with a junction'
 
 	# 6a. F17: a user holds an entry open without share-delete (a report of their own, opened in a program). An entry of a trusted owner
 	# is kept without an error; an entry to remove in a folder that a user may change (here: the account of the test is not trusted, and
@@ -675,7 +690,7 @@ public static class SelfXTestReparse
 	# R7: the helper is the file Service\SelfXService\SafeTree.cs (from its class to the end of the file).
 	$serviceSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXService\SafeTree.cs') -Raw
 	$safeTree = $serviceSource.Substring($serviceSource.IndexOf('public static class SafeTree'))
-	Assert-Equal ([regex]::Matches($safeTree, 'OpenChild\(').Count) 7 'in-place race: RemoveEntry, CleanFolder, RemoveJudged (F17), CleanOld, CleanRunFiles (R1) and CleanSpool (F9) open children with OpenChild'
+	Assert-Equal ([regex]::Matches($safeTree, 'OpenChild\(').Count) 10 'in-place race: RemoveEntry, CleanFolder, RemoveJudged (F17), CleanOld, CleanRunFiles (R1), CleanSpool (F9) and CleanReportFolder (F27, the folder and its reports) open children with OpenChild'
 	# F17: the first open of an entry in CleanFolder asks for no DELETE; only RemoveJudged does, and judges the entry again on that handle.
 	$cleanBody = [regex]::Match($safeTree, '(?s)static void CleanFolder\(.*?\n        }\r?\n').Value
 	Assert-Equal ($cleanBody.Contains('OpenChild(folder, folderPath, entry, READ_CONTROL | FILE_READ_ATTRIBUTES,') -and -not $cleanBody.Contains('DELETE')) $true 'F17: CleanFolder opens an entry without DELETE'

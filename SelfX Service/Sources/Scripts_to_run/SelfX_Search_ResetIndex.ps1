@@ -14,6 +14,7 @@
       V2  SearchIndex Enabled="true" and valid settings in Health_Config.xml  else exit 11
       V3  service WSearch exists, is not disabled and runs                   else exit 11 (SelfX never switches it on)
       V4  Private Bytes of SearchIndexer.exe >= MemoryThresholdGB            else exit 14 (nothing to do)
+          (only the process of the service WSearch counts, never another process of that name)
       V10 SelfXSearch.dll present and its SHA256 matches SelfX.Code.json     else exit 21
       V5  catalog idle (CatalogStatus 0)                                     else exit 15
       V6  device on mains power                                              else exit 12
@@ -48,7 +49,7 @@
     Name    : SelfX_Search_ResetIndex.ps1
     Package : SelfX Service
     Context : System
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -57,6 +58,8 @@
                                               time-limited restart of WSearch without a hard end, event 4015)
     3.1.0    2026-11-29  fubu2k               Start only a stopped WSearch; a start by Windows between stop and start is no error
     3.1.1    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.1.2    2026-12-13  fubu2k               F26: V4 and the log of Private Bytes read only the SearchIndexer.exe of the service WSearch
+                                              (Get-SelfXSearchIndexerProcess of HealthStatus.ps1), never every process of that name
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -120,11 +123,13 @@ function Test-SelfXSearchLibraryLoaded {
 }
 
 function Get-SelfXSearchIndexerSnapshot {
-	# Process ID and Private Bytes of the largest SearchIndexer.exe (read only); Id 0 and Bytes -1 when none can be read.
+	# Process ID and Private Bytes of the SearchIndexer.exe of the service WSearch (read only, Get-SelfXSearchIndexerProcess of the row:
+	# never a process found by its name); Id 0 and Bytes -1 when it cannot be read.
 	$snapshot = [pscustomobject]@{ Id = 0; Bytes = [long]-1 }
 	try {
-		$largest = @(Get-Process -Name 'SearchIndexer' -ErrorAction Stop | Sort-Object -Property PrivateMemorySize64 -Descending)
-		if ($largest.Count) { $snapshot.Id = [int]$largest[0].Id; $snapshot.Bytes = [long]$largest[0].PrivateMemorySize64 }
+		$indexer = Get-SelfXSearchIndexerProcess
+		if ($indexer) { $snapshot.Id = [int]$indexer.Id; $snapshot.Bytes = [long]$indexer.PrivateMemorySize64 }
+		else { Write-SelfXLog 'SearchIndexer.exe could not be read.' Warning }
 	} catch { Write-SelfXLog 'SearchIndexer.exe could not be read.' Warning }
 	return $snapshot
 }

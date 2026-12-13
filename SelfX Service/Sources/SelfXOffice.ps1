@@ -42,15 +42,19 @@
       - Get-SelfXOneDrivePath: OneDrive.exe of the running process, of the profile or below Program Files; $null if none.
       - Get-SelfXOfficeStartPath: checked program path of Outlook, Word or Excel for a restart action that starts an app that was not running.
 
+    Get-SelfXClassicTeamsPath checks the path of a running classic Teams before a Teams action starts it again: only
+    Microsoft\Teams\current\Teams.exe below Program Files, or of the own profile (LOCALAPPDATA) while the process is not elevated.
+
 .NOTES
     Name    : SelfXOffice.ps1
     Package : SelfX Service
     Context : Dot-sourced by scripts in Scripts_to_run (user context); also loaded by tests
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    3.1.2    2026-12-13  fubu2k               F23: Get-SelfXClassicTeamsPath, the checked path of the classic Teams for the Teams actions (fixed places only; the profile not when elevated)
     3.1.1    2026-12-02  fubu2k               B42 review: Get-SelfXOfficeStartPath returns the checked path that a restart action starts when it finds the app not running
     3.1.1    2026-12-02  fubu2k               B42: functions that tell whether an app is installed (Office app, Teams, Chrome, Firefox, OneDrive); no network query
     2.8.20   2026-12-01  fubu2k               Empty catch blocks write one fixed line to the log (the type of the exception, never its text) when the log function exists.
@@ -201,6 +205,36 @@ function Test-SelfXTeamsInstalled {
 		(Join-SelfXRoot $env:LOCALAPPDATA 'Packages\MSTeams_8wekyb3d8bbwe'),
 		(Join-SelfXRoot $env:APPDATA 'Microsoft\Teams'),
 		(Join-SelfXRoot $env:LOCALAPPDATA 'Microsoft\Teams\current\Teams.exe')))
+}
+
+function Get-SelfXClassicTeamsPath {
+	# F23: program path of the classic Teams that a Teams action may start again, or $null. The path comes from a process named Teams of
+	# the own session, and any account that can start a program there can give its own program that name. So the path is used only when
+	# it is one of the fixed places of the classic Teams: Microsoft\Teams\current\Teams.exe below a Program Files folder (machine-wide
+	# installation), or LOCALAPPDATA\Microsoft\Teams\current\Teams.exe of this account, but only while this process does not run elevated
+	# (the same account can change that file without elevation). It must be an existing file that is not a link. The helper starts nothing.
+	param([string]$ProcessPath)
+	$text = "$ProcessPath".Trim().Trim('"')
+	if (-not $text -or -not [IO.Path]::IsPathRooted($text) -or $text.StartsWith('\\')) { return $null }
+	try { $full = [IO.Path]::GetFullPath($text) } catch { return $null }
+	$relative = 'Microsoft\Teams\current\Teams.exe'
+	$places = New-Object System.Collections.Generic.List[string]
+	foreach ($folder in (Get-SelfXTrustedProgramFolder)) { if ([IO.Path]::IsPathRooted($folder)) { $places.Add((Join-Path $folder $relative)) } }
+	# Elevated = member of Administrators (S-1-5-32-544) in the token of this process; when that cannot be read, it counts as elevated.
+	$elevated = $true
+	try {
+		$principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+		$elevated = $principal.IsInRole((New-Object Security.Principal.SecurityIdentifier('S-1-5-32-544')))
+	} catch { if (Test-Path -LiteralPath Function:\Write-SelfXLog) { Write-SelfXLog (('Office helper: the elevation of this process could not be read ({0}); the classic Teams of the profile is not started.') -f $_.Exception.GetType().Name) 'Info' } }
+	if (-not $elevated -and $env:LOCALAPPDATA -and [IO.Path]::IsPathRooted($env:LOCALAPPDATA)) { $places.Add((Join-Path $env:LOCALAPPDATA $relative)) }
+	foreach ($place in $places) {
+		if (-not [string]::Equals($full, [IO.Path]::GetFullPath($place), [StringComparison]::OrdinalIgnoreCase)) { continue }
+		$item = Get-Item -LiteralPath $full -Force -ErrorAction SilentlyContinue
+		if (-not $item -or $item.PSIsContainer) { return $null }
+		if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $null }
+		return $full
+	}
+	return $null
 }
 
 function Test-SelfXChromeInstalled {
