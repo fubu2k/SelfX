@@ -1414,7 +1414,7 @@ If($RemoveLogs)
 {
 	# Without a delete helper (no usable .NET runtime) ProgramData\SelfXService stays as it is (CLAUDE.md 3.4): nothing is protected or emptied,
 	# and the line at the end says so. That is no failure of the uninstallation.
-	If($script:SelfXHelperProblem) { Write-Output "Without the delete helper '$DataFolder' is neither protected nor emptied." }
+	If($script:SelfXHelperProblem) { Write-Output "Not protected again (the helper cannot run): $DataFolder" }
 	ElseIf($DataFoldersSafe)
 	{
 		$DataFolderProtected = $false

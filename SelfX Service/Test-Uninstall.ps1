@@ -358,6 +358,7 @@ try {
 		$script:SelfXHelperProblem = ''
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $data 'Logs\SelfXService.log')) $true '-RemoveLogs without a usable .NET runtime: nothing is deleted'
 		Assert-Equal ($lines -join ' | ') "Not protected again (the helper cannot run): $data" '-RemoveLogs without a usable .NET runtime: the helper is not started, the reason is written'
+		Assert-Equal $DataFolderUnprotected $false '-RemoveLogs without a usable .NET runtime: no failure of the uninstallation (the folder stays as it is)'
 		# The helper is replaced. F32: the folder is protected while the transcript still runs (it records the result; its file belongs to a
 		# trusted account), then the transcript ends and the folder is emptied. The folder itself never goes to /removetree:.
 		function Remove-SelfXTreeSafe { param([string]$Exe, [string]$Path) $script:stepCalls.Add("removetree:$Exe|$Path"); return $true }
