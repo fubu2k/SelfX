@@ -2970,14 +2970,15 @@ function Get-SelfXInstalledDeleteHelper {
 	# hold an oplock on it; the read would then wait without end while this run holds the install lock. An installation without the
 	# private copy (before 3.1.3) uses App as before.
 	param([Parameter(Mandatory = $true)][string]$InstallFolder)
-	$App = Join-Path $InstallFolder 'System\App'
-	If(-not (Test-Path -LiteralPath (Join-Path $App 'SelfX.Code.json') -PathType Leaf)) { $App = Join-Path $InstallFolder 'App' }
+	$Rel = 'System\App'
+	If(-not (Test-Path -LiteralPath (Join-Path (Join-Path $InstallFolder $Rel) 'SelfX.Code.json') -PathType Leaf)) { $Rel = 'App' }
+	$App = Join-Path $InstallFolder $Rel
 	$Exe = Join-Path $App 'SelfXService.exe'
 	$ListPath = Join-Path $App 'SelfX.Code.json'
-	If(-not (Test-Path -LiteralPath $Exe -PathType Leaf) -or -not (Test-Path -LiteralPath $ListPath -PathType Leaf)) { throw 'The installation is incomplete (App\SelfXService.exe or App\SelfX.Code.json is missing). Install the full package first. Nothing was changed.' }
+	If(-not (Test-Path -LiteralPath $Exe -PathType Leaf) -or -not (Test-Path -LiteralPath $ListPath -PathType Leaf)) { throw "The installation is incomplete ($Rel\SelfXService.exe or $Rel\SelfX.Code.json is missing). Install the full package first. Nothing was changed." }
 	$Entry = @(Read-SelfXFileList -Path $ListPath -ListName 'SelfX.Code.json' -Where 'the installation folder' | Where-Object { $_.Name -ceq 'SelfXService.exe' })
-	If($Entry.Count -ne 1) { throw 'App\SelfX.Code.json does not list SelfXService.exe. Nothing was changed.' }
-	If((Get-SelfXFileSha256 -LiteralPath $Exe) -ne $Entry[0].Hash) { throw 'App\SelfXService.exe does not match App\SelfX.Code.json: it is not used to delete folders. Install the full package again. Nothing was changed.' }
+	If($Entry.Count -ne 1) { throw "$Rel\SelfX.Code.json does not list SelfXService.exe. Nothing was changed." }
+	If((Get-SelfXFileSha256 -LiteralPath $Exe) -ne $Entry[0].Hash) { throw "$Rel\SelfXService.exe does not match $Rel\SelfX.Code.json: it is not used to delete folders. Install the full package again. Nothing was changed." }
 	Return $Exe
 }
 

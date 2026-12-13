@@ -21,7 +21,7 @@
     Name    : Test-ExitCodes.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.8
+    Version : 3.1.9
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -43,6 +43,8 @@
     3.1.7    2026-12-09  fubu2k               Uninstall.ps1: a lock that cannot be created exits through SelfXExitFailed, a held lock gives the retry code
     3.1.8    2026-12-13  fubu2k               F24: a delete helper that ended at its time limit (exit 4 with SELFX-SAFEDELETE-TIMEOUT) is transient, every
                                               other failure of the helper is not; the data folder step of Install.ps1 exits with the retry code for it
+    3.1.9    2026-12-13  fubu2k               F34: the data folder step clears the transient flag twice (before each candidate, after the
+                                              chosen one); the count of the places is 5
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -98,7 +100,7 @@ ForEach($Line in ($InstallText -split "`n"))
 # R6b-R8: the folder rename registers only when the folder is in use (Test-SelfXFolderInUse).
 Assert-Equal ($InstallText -match 'If\(Test-SelfXFolderInUse -Exception \$_\.Exception\) \{ Register-SelfXTransientFailure \}') $true 'R6b-R8: Move-SelfXFolderWithRetry registers only for a folder in use'
 # The way back that fails and the refusal before the first change clear the flag.
-Assert-Equal ([regex]::Matches($InstallText, '\$script:SelfXTransientFailure = \$false').Count) 3 'Install.ps1 clears the flag at the failed way back and at the refusal before the first change'
+Assert-Equal ([regex]::Matches($InstallText, '\$script:SelfXTransientFailure = \$false').Count) 5 'Install.ps1 clears the flag at the failed way back, at the refusal before the first change and twice at the data folder (before each candidate, after the chosen one; F34)'
 # Final exits use the constants.
 Assert-Equal ($InstallText -match '\$ExitCode = Get-SelfXFailureExitCode') $true 'Install.ps1: the failure exit uses Get-SelfXFailureExitCode'
 Assert-Equal ($InstallText -match '\$ConfigOnlyExit = Get-SelfXFailureExitCode') $true 'Install.ps1: -ConfigOnly uses Get-SelfXFailureExitCode'
