@@ -200,6 +200,16 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   Berichts wird wie bisher gesammelt.
 - Getestet mit `Test-UserView.ps1` (statische Prüfungen). Nicht auf einem Gerät ausprobiert: ein echter Oplock während einer Sammlung.
 
+### Statussymbol nach der Installation
+
+- Die Installation wartet nicht mehr auf das Statussymbol. Install.ps1 startet das Statussymbol in den Sitzungen der angemeldeten
+  Benutzer. Bisher hielten das Statussymbol und seine PowerShell die Ausgabedatei oder Pipe des aufrufenden Skripts offen (zum
+  Beispiel das Protokoll eines Intune- oder SCCM-Wrappers). Ein Wrapper, der auf das Ende dieser Ausgabe wartet, wartete dann, bis das
+  Statussymbol geschlossen wurde, und seine Protokolldatei blieb in Benutzung. Das Statussymbol startet jetzt ohne die
+  Standard-Handles des Installers.
+- Getestet mit `Test-InstallBinaries.ps1` und mit einer Installation als SYSTEM in der Windows Sandbox (Wrapper mit einer Datei und
+  mit einer Pipe für die Ausgabe). Nicht auf einem Gerät ausprobiert: eine echte Installation über Intune oder SCCM.
+
 ### Bekannte Grenzen
 
 - Zwei Grenzen der Verfügbarkeit, die jeder Benutzer auslösen kann, sind beschrieben und noch nicht geschlossen: Ein Benutzer, der

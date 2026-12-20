@@ -24,11 +24,15 @@ Notes:
     Name    : SelfXSessionStarter.cs
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 2.5.8
+    Version : 2.5.9
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    2.5.9    2026-12-20  fubu2k               The status icon gets no standard handles of the installer (STARTF_USESTDHANDLES with
+                                              empty handles): SelfX.exe is a console program, so Windows otherwise copied the output
+                                              file or pipe of the calling script into it and its PowerShell, and the caller waited for
+                                              the end of the status icon.
 */
 
 using System;
@@ -49,6 +53,7 @@ namespace SelfXInstall
         const int CREATE_UNICODE_ENVIRONMENT = 0x00000400;
         const int CREATE_NEW_PROCESS_GROUP = 0x00000200;
         const int STARTF_USESHOWWINDOW = 0x00000001;
+        const int STARTF_USESTDHANDLES = 0x00000100;
         const short SW_HIDE = 0;
 
         [StructLayout(LayoutKind.Sequential)]
@@ -171,7 +176,13 @@ namespace SelfXInstall
                 STARTUPINFO startup = new STARTUPINFO();
                 startup.cb = Marshal.SizeOf(typeof(STARTUPINFO));
                 startup.lpDesktop = @"winsta0\default";
-                startup.dwFlags = STARTF_USESHOWWINDOW;
+                // SelfX.exe is a console program: without STARTF_USESTDHANDLES Windows copies the standard handles of the caller
+                // (for example the log file or pipe of an Intune or SCCM wrapper) into it and on into its PowerShell, which keeps that
+                // file open as long as the status icon runs. Empty handles give it nothing of the installer.
+                startup.dwFlags = STARTF_USESHOWWINDOW | STARTF_USESTDHANDLES;
+                startup.hStdInput = IntPtr.Zero;
+                startup.hStdOutput = IntPtr.Zero;
+                startup.hStdError = IntPtr.Zero;
                 startup.wShowWindow = SW_HIDE;
                 StringBuilder commandLine = new StringBuilder("\"" + applicationPath + "\"" + (string.IsNullOrEmpty(arguments) ? "" : " " + arguments));
                 PROCESS_INFORMATION process;
