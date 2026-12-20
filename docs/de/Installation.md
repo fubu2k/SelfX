@@ -433,7 +433,9 @@ Lauf mit 1618.
 - Die Protokolle bleiben erhalten. Mit `-RemoveLogs` wird auch der Inhalt von `%ProgramData%\SelfXService`
   gelöscht; der leere Ordner bleibt, und nur SYSTEM und die Administratoren können ihn öffnen. Der Ordner selbst wird nie gelöscht: Er wird
   zuerst geschützt und danach geleert. Lässt er sich nicht schützen (zum Beispiel weil er einem anderen Konto gehört und in Benutzung ist),
-  wird er nicht geleert und der Exitcode ist 1.
+  wird er nicht geleert und der Exitcode ist 1. Genauso ist es, wenn SelfX vorher ohne `-RemoveLogs` deinstalliert wurde: Der Löschhelfer
+  ist mit dem Programmordner weg, deshalb bleibt der Ordner unangetastet, und die Ausgabe sagt es. SelfX erneut installieren und mit
+  `-RemoveLogs` deinstallieren, oder den Ordner als Administrator löschen.
 - Was eine Version bis 3.1.2 in `%ProgramFiles%\SelfX` und `%ProgramData%\SelfX` hinterlassen hat, wird auch entfernt, nur Dateien von
   SelfX; ihre Protokolle nur mit `-RemoveLogs`.
 - Einstellungen einzelner Nutzer (`HKCU\Software\SelfX`, `%LOCALAPPDATA%\SelfX`) und der Ordner des Nutzers in

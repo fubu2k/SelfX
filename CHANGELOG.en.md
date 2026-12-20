@@ -70,6 +70,9 @@ workflow checks that tag and `Version.txt` match.
   the exit code does not change for it.
 - Tested with `Test-Uninstall.ps1` (with a stand-in for the delete helper) and `Test-SafeDelete.ps1`. Not tried on a device: `-RemoveLogs`
   under Intune, by hand as an administrator, and with a user who creates the folder during the uninstallation.
+- `-RemoveLogs` after an uninstallation without it: the delete helper is gone with the program folder, so the data folder is not touched.
+  The output now says that the helper is missing and how to empty the folder (install again and uninstall with `-RemoveLogs`, or delete it
+  as an administrator). Before, it spoke of a problem with the owner and the rights of the folder. The exit code stays 1.
 
 ### Detection
 

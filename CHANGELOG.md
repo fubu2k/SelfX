@@ -73,6 +73,9 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   wird wie bisher genannt; der Exitcode ändert sich dadurch nicht.
 - Getestet mit `Test-Uninstall.ps1` (mit einem Ersatz für den Lösch-Helfer) und `Test-SafeDelete.ps1`. Nicht auf einem Gerät ausprobiert:
   `-RemoveLogs` unter Intune, von Hand als Administrator und mit einem Nutzer, der den Ordner während der Deinstallation anlegt.
+- `-RemoveLogs` nach einer Deinstallation ohne diesen Schalter: Der Löschhelfer ist mit dem Programmordner weg, deshalb bleibt der Datenordner
+  unangetastet. Die Ausgabe sagt jetzt, dass der Helfer fehlt und wie sich der Ordner leeren lässt (erneut installieren und mit `-RemoveLogs`
+  deinstallieren oder als Administrator löschen). Bisher sprach sie von einem Problem mit Besitzer und Rechten des Ordners. Der Exitcode bleibt 1.
 
 ### Erkennung
 

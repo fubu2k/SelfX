@@ -17,7 +17,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.18
+    Version : 3.1.19
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -63,6 +63,7 @@
                                               folder is not protected, and such a folder gives exit code 1
     3.1.18   2026-12-13  fubu2k               F34: the service key keeps only DataFolder while a fallback data folder exists (static); Test-
                                               SelfXFallbackDataFolder with an existing, a missing and a fixed folder and another form of the name
+    3.1.19   2026-12-20  fubu2k               -RemoveLogs without the delete helper: new text of the reason, the closing line names the missing helper
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -350,8 +351,10 @@ try {
 		$RemoveLogs = $true; $DataFoldersSafe = $true; $Transcript = $true; $DataFolderUnprotected = $false; $SafeDeleteExe = Join-Path $temp 'NoInstall\App\SelfXService.exe'
 		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $data 'Logs\SelfXService.log')) $true '-RemoveLogs without the delete helper: nothing is deleted'
-		Assert-Equal ($lines -join ' | ') "Not protected (helper missing): $data" '-RemoveLogs without the delete helper: the reason is written'
-		Assert-Equal "$($script:stepCalls.Count)|$Transcript|$DataFolderUnprotected" '0|True|True' 'F32: not protected: the transcript goes on (it records the reason) and the run fails'
+		Assert-Equal ($lines -join ' | ') "Not emptied (the delete helper is missing, for example after an uninstallation without -RemoveLogs): $data" '-RemoveLogs without the delete helper: the reason is written'
+		Assert-Equal "$($script:stepCalls.Count)|$Transcript|$DataFolderUnprotected|$DataFolderHelperMissing" '0|True|True|True' 'F32: not protected: the transcript goes on (it records the reason), the run fails and the closing line names the missing helper'
+		$uninstallText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Uninstall.ps1'))
+		Assert-Equal ($uninstallText.Contains('was not emptied: the delete helper is missing. Install SelfX again and uninstall it with -RemoveLogs, or delete the folder as an administrator.')) $true '-RemoveLogs without the delete helper: the closing line says how to empty the folder'
 		# No usable .NET runtime: a helper that is there is not started, nothing is deleted.
 		$script:SelfXHelperProblem = 'no runtime'; $DataFolderUnprotected = $false; $SafeDeleteExe = Join-Path ([Environment]::SystemDirectory) 'cmd.exe'
 		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))

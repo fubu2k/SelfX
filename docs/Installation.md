@@ -417,6 +417,9 @@ next run, or a new installation, can finish the work.
 - The logs are kept. With `-RemoveLogs`, the contents of `%ProgramData%\SelfXService` are deleted as well; the empty folder stays,
   and only SYSTEM and the administrators can open it. The folder itself is never deleted: it is protected first and emptied afterwards.
   When it cannot be protected (for example it belongs to another account and is in use), it is not emptied and the exit code is 1.
+  The same happens when SelfX was uninstalled before without `-RemoveLogs`: the delete helper is gone with the program folder, so
+  the folder is not touched and the output says so. Install SelfX again and uninstall it with `-RemoveLogs`, or delete the folder as
+  an administrator.
 - What a version up to 3.1.2 left in `%ProgramFiles%\SelfX` and `%ProgramData%\SelfX` is removed too, only files of SelfX; its logs only
   with `-RemoveLogs`.
 - Settings of single users (`HKCU\Software\SelfX`, `%LOCALAPPDATA%\SelfX`) and the folder of the user in *Downloads*
