@@ -21,7 +21,7 @@
     Name    : Test-KeyboardLayout.ps1
     Package : SelfX Service
     Context : Developer / CI (PowerShell 7)
-    Version : 3.1.4
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -29,6 +29,8 @@
     3.1.4    2026-12-10  fubu2k               Initial version; review fixes: target of the entry whatever keyboard it is, already right for a
                                               default of the table, no "set by the IT" when the restore failed, check of the cmdlets,
                                               session layout with a simulated library, length of the explanation
+    3.1.5    2026-12-20  fubu2k               The language list is read by its entries (probe and window); a first language without a layout
+                                              does not take the layout of the next one
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -373,6 +375,7 @@ $scriptCheck = Get-TestFunctionText $ast 'Test-SelfXInternationalCommand'
 Assert-True ([bool]$scriptCheck -and $scriptCheck -ceq (Get-TestFunctionText $nativeAst 'Test-SelfXInternationalCommand')) 'Test-SelfXInternationalCommand: the same text in the script and in SelfXNative.ps1'
 $nativeText = [IO.File]::ReadAllText($nativePath)
 Assert-True ($nativeText.Contains("if (-not (Test-SelfXInternationalCommand -Names @('Get-WinUserLanguageList'))) { return 'Failed' }")) 'SelfXNative.ps1: the window checks the cmdlet before it reads the list'
+Assert-True ($nativeText.Contains('$first = @(Get-WinUserLanguageList | ForEach-Object { $_ })[0]')) 'SelfXNative.ps1: the window reads the entries of the list, not the list as one object'
 
 # Child processes (each reads only the language list): a module Microsoft.InternationalSettings.Commands of its own first in the module
 # path. The script sets the module path of its process before the import and gets the cmdlet of Windows; the window does not change its
@@ -391,7 +394,7 @@ if (-not (Test-Path -LiteralPath $international -PathType Leaf)) {
 		$listText = "`$script:SelfXInternationalCommandNames = @($((@($ast.EndBlock.Statements | Where-Object { $_ -is [Management.Automation.Language.AssignmentStatementAst] -and $_.Left.Extent.Text -eq '$script:SelfXInternationalCommandNames' })[0].Right.Extent.Text)))"
 		$scriptProbe = Join-Path $work 'script-probe.ps1'
 		Set-Content -LiteralPath $scriptProbe -Encoding UTF8 -Value ($listText + "`n" + $functionsText + "`n" + @'
-try { Import-SelfXInternationalModule; $c = Get-Command Get-WinUserLanguageList; "result=ok type=$($c.CommandType) first=$(@(Get-WinUserLanguageList)[0].LanguageTag -ne 'xx-FAKE')" }
+try { Import-SelfXInternationalModule; $c = Get-Command Get-WinUserLanguageList; "result=ok type=$($c.CommandType) first=$(@(Get-WinUserLanguageList | ForEach-Object { $_ })[0].LanguageTag -ne 'xx-FAKE')" }
 catch { "result=refused type=$($_.Exception.GetType().Name)" }
 '@)
 		$windowProbe = Join-Path $work 'window-probe.ps1'
@@ -466,6 +469,11 @@ foreach ($case in @(@(0, 'Activated'), @(1, 'AlreadyActive'), @(2, 'NotForegroun
 	}
 	Reset-World @()
 	Assert-Equal (Invoke-SelfXKeyboardSessionLayout -Handle $handle) 'Other' 'session: an empty list'
+	# The cmdlet writes the list as one object: the first entry is the first language, not the whole list.
+	Reset-World @(@('de-DE', @()), @('en-US', '0409:00000409'))
+	$session.Ids.Clear()
+	Assert-Equal (Invoke-SelfXKeyboardSessionLayout -Handle $handle) 'Other' 'session: a first language without a layout does not take the layout of the next one'
+	Assert-Equal $session.Ids.Count 0 'session: nothing is activated when the first language has no layout'
 }
 [Globalization.CultureInfo]::CurrentUICulture = $originalCulture
 
