@@ -23,7 +23,7 @@ Fixes are made for the latest release only. Install it before you report a weakn
 
 ## Fixed findings
 
-Version 3.1.2 fixes security findings that were found and fixed with Claude Security. The [changelog](CHANGELOG.en.md) describes
+Versions 3.1.2 and 3.1.4 fix security findings that were found and fixed with Claude Security. The [changelog](CHANGELOG.en.md) describes
 the changes.
 
 ## Scope
