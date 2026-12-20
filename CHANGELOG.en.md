@@ -8,7 +8,20 @@ The version is the one line of `SelfX Service\Version.txt`. `Detection.ps1` must
 Intune does not detect the update (the packaging checks this). A release gets the tag `v<version>`; the release
 workflow checks that tag and `Version.txt` match.
 
-## 3.1.4 (unreleased)
+## 3.1.4 (2026-12-20)
+
+### Before you update
+
+1. **Upload the new detection script.** Use `SelfX-Service-3.1.4.Detection.ps1` of the release (or of your build) together with the
+   package. The detection of 3.1.3 does not know the fallback data folder and reads the file lists without a time limit.
+2. **Intune Remediations:** replace the detection script with the new `tools\Intune\Detect-SelfXHealth.ps1`. It also finds a fallback
+   data folder.
+3. **Elevated windows:** user actions no longer run with administrator rights. With UAC off, with the built-in Administrator without
+   Admin Approval Mode or as another administrator than the signed-in user, they do not start. Start SelfX without "Run as administrator".
+4. **`Uninstall.ps1 -RemoveLogs`** now ends with 1 when it cannot protect the data folder, for example when the folder belongs to another
+   account or when SelfX was uninstalled before without `-RemoveLogs`.
+
+The security fixes in this version (the sections *Uninstallation* to *Device logs*) were found and fixed with Claude Security.
 
 ### Out-of-office reply
 
@@ -72,7 +85,8 @@ workflow checks that tag and `Version.txt` match.
   emptied, the output names it and the run ends with 1 (before: 0). An entry that stays in use in the protected folder is named, as before;
   the exit code does not change for it.
 - Tested with `Test-Uninstall.ps1` (with a stand-in for the delete helper) and `Test-SafeDelete.ps1`. Not tried on a device: `-RemoveLogs`
-  under Intune, by hand as an administrator, and with a user who creates the folder during the uninstallation.
+  under Intune, by hand as an administrator, and with a user who creates the folder during the uninstallation. Tried in Windows Sandbox
+  as SYSTEM: `-RemoveLogs` on an installed SelfX and without a usable .NET runtime.
 - `-RemoveLogs` after an uninstallation without it: the delete helper is gone with the program folder, so the data folder is not touched.
   The output now says that the helper is missing and how to empty the folder (install again and uninstall with `-RemoveLogs`, or delete it
   as an administrator). Before, it spoke of a problem with the owner and the rights of the folder. The exit code stays 1.
@@ -139,7 +153,7 @@ workflow checks that tag and `Version.txt` match.
 - **Clean-up of old reports in the device log action:** an old report or report folder that a user keeps open no longer makes the action
   fail for every other user. Such an entry is skipped and counted; the collection goes on.
 - Tested with `Test-InstallBinaries.ps1`, `Test-HealthStatus.ps1`, `Test-Scripts.ps1`, `Test-CollectorOutput.ps1` and
-  `Test-DeviceLogs.ps1` (all with stand-ins, not run yet). Not tried on a device: an update with a user who holds a handle on the
+  `Test-DeviceLogs.ps1` (with stand-ins). Not tried on a device: an update with a user who holds a handle on the
   service, a real `Win32_Service.Change`.
 
 ### User actions never run elevated
@@ -170,7 +184,8 @@ workflow checks that tag and `Version.txt` match.
 - A folder `Reports\<SID>` that its user may only read and keeps open without sharing no longer stops every installation and update. It
   is kept and named, like a folder that a user may change.
 - Tested with `Test-ExitCodes.ps1` (a stand-in for the helper) and `Test-SafeDelete.ps1` (a folder held without sharing; needs the built
-  helper). Not tried on a device: a real oplock of a user during an installation by Intune.
+  helper). Tried in Windows Sandbox as SYSTEM: an update while a standard user held an own report with a read-handle oplock (exit code 0,
+  the report stayed). Not tried on a device: a real oplock of a user during an installation by Intune.
 
 ### Data folder that another account holds
 
@@ -187,8 +202,10 @@ workflow checks that tag and `Version.txt` match.
   `SelfX-Service-<version>.Detection.ps1` and the new `Detect-SelfXHealth.ps1`. `Uninstall.ps1` leaves the folder as before (with
   `-RemoveLogs` empty and protected) and keeps the key with the value `DataFolder` only while the folder exists, so a new installation
   uses that folder again instead of leaving it behind.
-- Tested with `Test-Detection.ps1` (the same block in all readers) and `Test-InstallBinaries.ps1` (publishing in a test key). Not tried
-  on a device: an installation while a user holds `%ProgramData%\SelfXService`, the service and the scripts in the fallback folder.
+- Tested with `Test-Detection.ps1` (the same block in all readers) and `Test-InstallBinaries.ps1` (publishing in a test key). Tried
+  in Windows Sandbox as SYSTEM: an installation while a standard user held `%ProgramData%\SelfXService` (fallback folder, service, pipe
+  and detection), an update and a new installation that use the same folder. Not tried on a device: the action scripts in the fallback
+  folder.
 
 ### Device logs: Teams installer logs with a time limit
 

@@ -9,7 +9,22 @@ Die Version ist die eine Zeile von `SelfX Service\Version.txt`. `Detection.ps1` 
 sonst erkennt Intune das Update nicht (das Paketieren prüft das). Ein Release bekommt das Tag `v<Version>`; der
 Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
-## 3.1.4 (unveröffentlicht)
+## 3.1.4 (20.12.2026)
+
+### Vor dem Update
+
+1. **Das neue Erkennungsskript hochladen.** `SelfX-Service-3.1.4.Detection.ps1` aus dem Release (oder aus dem eigenen Build) zusammen mit
+   dem Paket verwenden. Die Erkennung von 3.1.3 kennt den Ausweich-Datenordner nicht und liest die Dateilisten ohne Zeitlimit.
+2. **Intune Remediations:** das Erkennungsskript durch das neue `tools\Intune\Detect-SelfXHealth.ps1` ersetzen. Es findet auch einen
+   Ausweich-Datenordner.
+3. **Fenster mit erhöhten Rechten:** Benutzer-Aktionen laufen nicht mehr mit Administratorrechten. Mit UAC aus, mit dem eingebauten
+   Administrator ohne Administratorbestätigungsmodus oder als anderer Administrator als der angemeldete Benutzer starten sie nicht. SelfX
+   dann ohne "Als Administrator ausführen" starten.
+4. **`Uninstall.ps1 -RemoveLogs`** endet jetzt mit 1, wenn es den Datenordner nicht schützen kann, zum Beispiel wenn der Ordner einem
+   anderen Konto gehört oder SelfX vorher ohne `-RemoveLogs` deinstalliert wurde.
+
+Die Sicherheitskorrekturen dieser Version (die Abschnitte *Deinstallation* bis *Geräteprotokolle*) wurden mit Claude Security gefunden
+und behoben.
 
 ### Abwesenheitsnotiz
 
@@ -75,7 +90,8 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   er nicht geleert, die Ausgabe nennt ihn und der Lauf endet mit 1 (bisher 0). Ein Eintrag, der im geschützten Ordner in Benutzung bleibt,
   wird wie bisher genannt; der Exitcode ändert sich dadurch nicht.
 - Getestet mit `Test-Uninstall.ps1` (mit einem Ersatz für den Lösch-Helfer) und `Test-SafeDelete.ps1`. Nicht auf einem Gerät ausprobiert:
-  `-RemoveLogs` unter Intune, von Hand als Administrator und mit einem Nutzer, der den Ordner während der Deinstallation anlegt.
+  `-RemoveLogs` unter Intune, von Hand als Administrator und mit einem Nutzer, der den Ordner während der Deinstallation anlegt. In der
+  Windows Sandbox als SYSTEM ausprobiert: `-RemoveLogs` bei installiertem SelfX und ohne nutzbare .NET-Laufzeit.
 - `-RemoveLogs` nach einer Deinstallation ohne diesen Schalter: Der Löschhelfer ist mit dem Programmordner weg, deshalb bleibt der Datenordner
   unangetastet. Die Ausgabe sagt jetzt, dass der Helfer fehlt und wie sich der Ordner leeren lässt (erneut installieren und mit `-RemoveLogs`
   deinstallieren oder als Administrator löschen). Bisher sprach sie von einem Problem mit Besitzer und Rechten des Ordners. Der Exitcode bleibt 1.
@@ -144,7 +160,7 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - **Aufräumen alter Berichte in der Aktion Geräteprotokolle:** Ein alter Bericht oder Berichtsordner, den ein Benutzer offen hält, lässt
   die Aktion nicht mehr für alle anderen Benutzer scheitern. Der Eintrag wird übersprungen und gezählt; die Sammlung läuft weiter.
 - Getestet mit `Test-InstallBinaries.ps1`, `Test-HealthStatus.ps1`, `Test-Scripts.ps1`, `Test-CollectorOutput.ps1` und
-  `Test-DeviceLogs.ps1` (alle mit Ersatzfunktionen, noch nicht ausgeführt). Nicht auf einem Gerät ausprobiert: ein Update, während ein
+  `Test-DeviceLogs.ps1` (mit Ersatzfunktionen). Nicht auf einem Gerät ausprobiert: ein Update, während ein
   Benutzer ein Handle auf den Dienst hält, ein echtes `Win32_Service.Change`.
 
 ### Benutzer-Aktionen laufen nie mit erhöhten Rechten
@@ -176,7 +192,9 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Ein Ordner `Reports\<SID>`, den sein Benutzer nur lesen darf und ohne Freigabe offen hält, stoppt nicht mehr jede Installation und jedes
   Update. Er bleibt und wird genannt, wie ein Ordner, den ein Benutzer ändern darf.
 - Getestet mit `Test-ExitCodes.ps1` (ein Ersatz für den Helfer) und `Test-SafeDelete.ps1` (ein ohne Freigabe gehaltener Ordner; braucht
-  den gebauten Helfer). Nicht auf einem Gerät ausprobiert: ein echter Oplock eines Benutzers während einer Installation durch Intune.
+  den gebauten Helfer). In der Windows Sandbox als SYSTEM ausprobiert: ein Update, während ein Standardbenutzer einen eigenen Bericht mit
+  einem Read-Handle-Oplock hielt (Exitcode 0, der Bericht blieb). Nicht auf einem Gerät ausprobiert: ein echter Oplock eines Benutzers
+  während einer Installation durch Intune.
 
 ### Datenordner, den ein anderes Konto hält
 
@@ -194,8 +212,9 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   `-RemoveLogs` leer und geschützt) und behält den Schlüssel nur mit dem Wert `DataFolder`, solange der Ordner existiert. So nutzt eine
   neue Installation diesen Ordner wieder, statt ihn verwaist liegen zu lassen.
 - Getestet mit `Test-Detection.ps1` (derselbe Block in allen Lesern) und `Test-InstallBinaries.ps1` (Veröffentlichen in einem
-  Testschlüssel). Nicht auf einem Gerät ausprobiert: eine Installation, während ein Benutzer `%ProgramData%\SelfXService` hält, der Dienst
-  und die Skripte im Ausweichordner.
+  Testschlüssel). In der Windows Sandbox als SYSTEM ausprobiert: eine Installation, während ein Standardbenutzer `%ProgramData%\SelfXService`
+  hielt (Ausweichordner, Dienst, Pipe und Erkennung), ein Update und eine Neuinstallation, die denselben Ordner nutzen. Nicht auf einem
+  Gerät ausprobiert: die Aktionsskripte im Ausweichordner.
 
 ### Geräteprotokolle: Teams-Installationsprotokolle mit Zeitlimit
 
