@@ -41,7 +41,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.25
+    Version : 3.1.26
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -124,6 +124,8 @@
     3.1.25   2026-12-13  fubu2k               F34: while a fallback data folder still exists, HKLM\SOFTWARE\SelfX\Service stays with the value
                                               DataFolder only (Test-SelfXFallbackDataFolder), so a new installation uses that folder again instead of
                                               leaving it behind
+    3.1.26   2026-12-20  fubu2k               -RemoveLogs without the delete helper (for example after an uninstallation without -RemoveLogs): the output says
+                                              that the helper is missing and how to empty the folder, instead of a problem with owner and rights; still exit code 1
 #>
 
 [CmdletBinding()]
@@ -268,7 +270,7 @@ function Remove-SelfXTreeSafe
 function Protect-SelfXDataFolder
 {
 	param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)][string]$Path)
-	If(-not (Test-Path -LiteralPath $Exe -PathType Leaf)) { Write-Output "Not protected (helper missing): $Path"; return $false }
+	If(-not (Test-Path -LiteralPath $Exe -PathType Leaf)) { Write-Output "Not emptied (the delete helper is missing, for example after an uninstallation without -RemoveLogs): $Path"; return $false }
 	If($script:SelfXHelperProblem) { Write-Output "Not protected again (the helper cannot run): $Path"; return $false }
 	$TrustedSids = @('S-1-5-18', 'S-1-5-32-544')
 	$Account = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
@@ -1410,6 +1412,7 @@ ForEach($Line in $script:SelfXWorkFolderLines) { Write-Output $Line }
 # with the rest, so it does not keep its file open. A folder that could not be protected is a failure (exit code 1 below): it is not emptied,
 # and the transcript goes on.
 $DataFolderUnprotected = $false
+$DataFolderHelperMissing = $false
 If($RemoveLogs)
 {
 	# Without a delete helper (no usable .NET runtime) ProgramData\SelfXService stays as it is (CLAUDE.md 3.4): nothing is protected or emptied,
@@ -1424,7 +1427,12 @@ If($RemoveLogs)
 			If($Transcript) { Stop-Transcript | Out-Null; $Transcript = $false }
 			ForEach($Line in @(Clear-SelfXDataFolder -Exe $SafeDeleteExe -Path $DataFolder)) { Write-Output $Line }
 		}
-		Else { $DataFolderUnprotected = $true }
+		Else
+		{
+			$DataFolderUnprotected = $true
+			# The helper of the removed installation is gone (an uninstallation without -RemoveLogs before): the folder was not touched.
+			$DataFolderHelperMissing = -not (Test-Path -LiteralPath $SafeDeleteExe -PathType Leaf)
+		}
 	}
 	Else { Write-Output "ProgramData\SelfXService was not deleted because the user data could not be removed safely." }
 }
@@ -1477,7 +1485,8 @@ Else { Write-Output 'SelfX removed.' }
 # F32: with -RemoveLogs a data folder that could not be protected is a failure, also when everything else was removed: another account may own it.
 If($DataFolderUnprotected)
 {
-	Write-Output "'$DataFolder' could not be made a folder that only SYSTEM and the administrators can open (see above), so it was not emptied. Check its owner and rights."
+	If($DataFolderHelperMissing) { Write-Output "'$DataFolder' was not emptied: the delete helper is missing. Install SelfX again and uninstall it with -RemoveLogs, or delete the folder as an administrator." }
+	Else { Write-Output "'$DataFolder' could not be made a folder that only SYSTEM and the administrators can open (see above), so it was not emptied. Check its owner and rights." }
 	$ExitCode = $script:SelfXExitFailed
 }
 If($script:SelfXHelperProblem -and (Test-Path -LiteralPath $DataFolder)) { Write-Output "'$DataFolder' (logs, reports, cache) was kept with its rights because the delete helper needs the .NET 10 runtime. Delete it as an administrator, or install SelfX again and uninstall it with the runtime in place." }
