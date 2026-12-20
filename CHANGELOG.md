@@ -61,6 +61,9 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   mit einer simulierten Sprachliste; der Test des Moduls International liest in eigenen Prozessen nur die Sprachliste. Nicht auf einem
   Gerät ausprobiert: die Umstellung in einer echten Sitzung, ein Ersatzlayout (Dvorak), schon offene Programme, eine Richtlinie der IT,
   eine Terminalserver-Sitzung.
+- Das Fenster liest die Sprachliste Eintrag für Eintrag. Windows gibt die Liste als ein Objekt zurück; bisher nahm das Fenster dieses
+  ganze Objekt als ersten Eintrag, sodass eine erste Sprache ohne Layout das Layout der nächsten Sprache bekommen konnte. Auch der Test
+  des Moduls International liest die Liste nach Einträgen und besteht mit mehr als einer Sprache.
 
 ### Deinstallation
 
@@ -202,6 +205,16 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   (30 Minuten). Jetzt läuft dieser Abschnitt für sich und wird nach 120 Sekunden mit einer Zeile im Bericht ausgelassen; der Rest des
   Berichts wird wie bisher gesammelt.
 - Getestet mit `Test-UserView.ps1` (statische Prüfungen). Nicht auf einem Gerät ausprobiert: ein echter Oplock während einer Sammlung.
+
+### Statussymbol nach der Installation
+
+- Die Installation wartet nicht mehr auf das Statussymbol. Install.ps1 startet das Statussymbol in den Sitzungen der angemeldeten
+  Benutzer. Bisher hielten das Statussymbol und seine PowerShell die Ausgabedatei oder Pipe des aufrufenden Skripts offen (zum
+  Beispiel das Protokoll eines Intune- oder SCCM-Wrappers). Ein Wrapper, der auf das Ende dieser Ausgabe wartet, wartete dann, bis das
+  Statussymbol geschlossen wurde, und seine Protokolldatei blieb in Benutzung. Das Statussymbol startet jetzt ohne die
+  Standard-Handles des Installers.
+- Getestet mit `Test-InstallBinaries.ps1` und mit einer Installation als SYSTEM in der Windows Sandbox (Wrapper mit einer Datei und
+  mit einer Pipe für die Ausgabe). Nicht auf einem Gerät ausprobiert: eine echte Installation über Intune oder SCCM.
 
 ### Bekannte Grenzen
 

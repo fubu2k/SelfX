@@ -58,6 +58,9 @@ workflow checks that tag and `Version.txt` match.
   with a simulated language list; the test of the module International only reads the language list in processes of its own. Not tried
   on a device: the change of the keyboard in a real session, a substitute layout (Dvorak), programs that were already open, a policy of
   the IT, a terminal server session.
+- The window reads the language list entry by entry. Windows returns the list as one object; before, the window took that whole
+  object as the first entry, so a first language without a layout could take the layout of the next language. The test of the module
+  International also reads the list by entries and passes with more than one language.
 
 ### Uninstallation
 
@@ -194,6 +197,15 @@ workflow checks that tag and `Version.txt` match.
   collection, and with it the single action slot of the service, waiting until the time limit of the action (30 minutes). Now this
   section runs on its own and is left out after 120 seconds, with one line in the report; the rest of the report is collected as before.
 - Tested with `Test-UserView.ps1` (static checks). Not tried on a device: a real oplock during a collection.
+
+### Status icon after the installation
+
+- The installation no longer waits for the status icon. Install.ps1 starts the status icon in the sessions of the signed-in users.
+  Until now the status icon and its PowerShell kept the output file or pipe of the calling script open (for example the log of an
+  Intune or SCCM wrapper). A wrapper that waits for the end of that output then waited until the status icon was closed, and its log
+  file stayed in use. The status icon now starts without the standard handles of the installer.
+- Tested with `Test-InstallBinaries.ps1` and with an installation as SYSTEM in Windows Sandbox (wrapper with a file and with a pipe
+  for the output). Not tried on a device: a real installation through Intune or SCCM.
 
 ### Known limits
 

@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.28
+    Version : 3.1.29
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -132,6 +132,8 @@
                                               Default removes the privilege list (one that stays stops the step); old layout: a failed change keeps its service
     3.1.28   2026-12-13  fubu2k               F34: Publish-SelfXDataFolder writes only a fallback name of the fixed form and removes it for the fixed
                                               name; DataFolder belongs to the service key; New-SelfXFallbackDataName
+    3.1.29   2026-12-20  fubu2k               Status icon after the installation: SelfXSessionStarter gives SelfX.exe empty standard handles, so the
+                                              output file or pipe of the installer is not kept open by the status icon
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -3416,6 +3418,19 @@ finally {
 	if ($trustTestRoot) { try { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($trustTestRoot, $false) } catch { Write-Output "The test key HKCU\$trustTestRoot could not be removed: $($_.Exception.Message)" } }
 	Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
 }
+
+# The status icon started by Install.ps1 (SYSTEM) gets empty standard handles. SelfX.exe is a console program: without
+# STARTF_USESTDHANDLES Windows copies the output file or pipe of the installer into it and its PowerShell, and an Intune or
+# SCCM wrapper that waits for the end of that output waits as long as the status icon runs.
+$starterSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\SelfXSessionStarter.cs'))
+$starterStart = $starterSource.Substring($starterSource.IndexOf('static string StartInSession('))
+$starterStart = $starterStart.Substring(0, $starterStart.IndexOf('CreateProcessAsUser('))
+Assert-Equal ($starterSource -match 'const int STARTF_USESTDHANDLES = 0x00000100;') $true 'status icon start: STARTF_USESTDHANDLES has its Windows value'
+Assert-Equal ($starterStart -match 'startup\.dwFlags = STARTF_USESHOWWINDOW \| STARTF_USESTDHANDLES;') $true 'status icon start: the standard handles of the installer are not passed on'
+foreach ($name in 'hStdInput', 'hStdOutput', 'hStdError') {
+	Assert-Equal ($starterStart -match "startup\.$name = IntPtr\.Zero;") $true "status icon start: $name is empty"
+}
+Assert-Equal ($starterSource -match 'CreateProcessAsUser\(token, applicationPath, commandLine, IntPtr\.Zero, IntPtr\.Zero, false,') $true 'status icon start: no handle is inherited'
 
 if ($script:errors.Count -gt 0) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }
