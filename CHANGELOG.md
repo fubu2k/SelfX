@@ -61,6 +61,9 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   mit einer simulierten Sprachliste; der Test des Moduls International liest in eigenen Prozessen nur die Sprachliste. Nicht auf einem
   Gerät ausprobiert: die Umstellung in einer echten Sitzung, ein Ersatzlayout (Dvorak), schon offene Programme, eine Richtlinie der IT,
   eine Terminalserver-Sitzung.
+- Das Fenster liest die Sprachliste Eintrag für Eintrag. Windows gibt die Liste als ein Objekt zurück; bisher nahm das Fenster dieses
+  ganze Objekt als ersten Eintrag, sodass eine erste Sprache ohne Layout das Layout der nächsten Sprache bekommen konnte. Auch der Test
+  des Moduls International liest die Liste nach Einträgen und besteht mit mehr als einer Sprache.
 
 ### Deinstallation
 

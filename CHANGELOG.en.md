@@ -58,6 +58,9 @@ workflow checks that tag and `Version.txt` match.
   with a simulated language list; the test of the module International only reads the language list in processes of its own. Not tried
   on a device: the change of the keyboard in a real session, a substitute layout (Dvorak), programs that were already open, a policy of
   the IT, a terminal server session.
+- The window reads the language list entry by entry. Windows returns the list as one object; before, the window took that whole
+  object as the first entry, so a first language without a layout could take the layout of the next language. The test of the module
+  International also reads the list by entries and passes with more than one language.
 
 ### Uninstallation
 

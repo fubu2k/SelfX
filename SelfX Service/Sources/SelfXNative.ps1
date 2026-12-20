@@ -62,7 +62,7 @@
     Name    : SelfXNative.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1; also by the package wizard and Test-NativeLoad.ps1)
-    Version : 3.1.4
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -84,6 +84,8 @@
     3.1.4    2026-12-10  fubu2k               F12: Get-SelfXKeyboardSessionLayoutId and Invoke-SelfXKeyboardSessionLayout (keyboard layout of the display
                                               language in the running session after SelfX_Keyboard_ResetLayout.ps1); Test-SelfXInternationalCommand
                                               (only the cmdlet of Windows reads the language list).
+    3.1.5    2026-12-20  fubu2k               Invoke-SelfXKeyboardSessionLayout reads the entries of the language list: the cmdlet writes the list as one
+                                              object, so the first entry was the whole list (a first language without a layout took the layout of the next one).
 #>
 
 # Open file handle of the checked DLL; it stays open until the process ends (see above).
@@ -470,7 +472,8 @@ function Invoke-SelfXKeyboardSessionLayout {
 		if (-not $module -or -not ("$($module.Path)".StartsWith((Join-Path $system 'WindowsPowerShell\'), [StringComparison]::OrdinalIgnoreCase))) { return 'Failed' }
 		# The manifest loads its part by name from the module path of this window; only the cmdlet of Windows is used.
 		if (-not (Test-SelfXInternationalCommand -Names @('Get-WinUserLanguageList'))) { return 'Failed' }
-		$first = @(Get-WinUserLanguageList)[0]
+		# The cmdlet writes the whole list as one object; ForEach-Object passes on its entries, so [0] is the first language.
+		$first = @(Get-WinUserLanguageList | ForEach-Object { $_ })[0]
 		$tip = $(if ($first) { "$(@($first.InputMethodTips)[0])" } else { '' })
 		$id = Get-SelfXKeyboardSessionLayoutId $tip
 		if (-not $id) { return 'Other' }
