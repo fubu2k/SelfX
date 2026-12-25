@@ -24,7 +24,7 @@ Fixes gibt es nur für das neueste Release. Installiere es nach Möglichkeit, be
 
 ## Behobene Funde
 
-Die Versionen 3.1.2 und 3.1.4 beheben Sicherheitsfunde, die mit Claude Security gefunden und behoben wurden. Das [Änderungsprotokoll](CHANGELOG.md)
+Die Versionen 3.1.2, 3.1.4 und 3.1.5 beheben Sicherheitsfunde, die mit Claude Security gefunden und behoben wurden. Das [Änderungsprotokoll](CHANGELOG.md)
 beschreibt die Änderungen.
 
 ## Geltungsbereich

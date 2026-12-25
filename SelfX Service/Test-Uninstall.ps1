@@ -17,7 +17,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.19
+    Version : 3.1.20
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -64,6 +64,8 @@
     3.1.18   2026-12-13  fubu2k               F34: the service key keeps only DataFolder while a fallback data folder exists (static); Test-
                                               SelfXFallbackDataFolder with an existing, a missing and a fixed folder and another form of the name
     3.1.19   2026-12-20  fubu2k               -RemoveLogs without the delete helper: new text of the reason, the closing line names the missing helper
+    3.1.20   2026-12-25  fubu2k               Place of the delete helper, -KeepHelper and the time limit of the deletion, -RemoveLogs with a file
+                                              that a user holds, the folder of the inventory file
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -245,13 +247,39 @@ $removeFolderTest = {
 		Assert-Equal (Test-Path -LiteralPath $folder) $false '1618: a folder without App\SelfXService.exe is removed as before'
 		Remove-SelfXInstallFolder -Path $folder -Attempts 1 -DelaySeconds 0
 		Assert-Equal (Test-Path -LiteralPath $folder) $false '1618: a missing folder is no error'
+		# -KeepHelper (the data folder could not be emptied): App\SelfXService.exe stays alone and the next run accepts the folder.
+		New-InstallCase $all
+		Remove-SelfXInstallFolder -Path $folder -Attempts 1 -DelaySeconds 0 -KeepHelper
+		Assert-Equal "$(Get-Rest)|$(Test-Path -LiteralPath (Join-Path $folder 'App\SelfXService.exe') -PathType Leaf)|$(Test-SelfXInstallFolderTarget -InstallFolder $folder)" 'SelfXService.exe|True|' '-KeepHelper: only App\SelfXService.exe stays, the next run accepts the folder'
+		# The whole deletion has a time limit: a file that another program never lets go cannot hold the run.
+		$lock = [IO.File]::Open((Join-Path $folder 'App\SelfXService.exe'), 'Open', 'Read', 'Read')
+		$watch = [Diagnostics.Stopwatch]::StartNew()
+		try { $lines = @(Remove-SelfXInstallFolder -Path $folder -Attempts 20 -DelaySeconds 1 -LimitSeconds 2) } finally { $lock.Dispose() }
+		Assert-Equal ($watch.Elapsed.TotalSeconds -lt 15) $true 'the deletion ends at its time limit'
+		Assert-Equal (($lines -join ' ') -like "*did not end within 2 seconds*") $true 'the deletion that did not end is reported'
 	} finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
 }
 $removeDefinitions = @('Remove-SelfXInstallFolder', 'Test-SelfXInstallFolderTarget' | ForEach-Object { $functionName = $_; $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $functionName }, $true) } | Where-Object { $_ })
 Assert-Equal $removeDefinitions.Count 2 'Uninstall.ps1 defines Remove-SelfXInstallFolder and Test-SelfXInstallFolderTarget'
 if ($removeDefinitions.Count -eq 2) { foreach ($definition in $removeDefinitions) { . ([scriptblock]::Create($definition.Extent.Text)) }; & $removeFolderTest }
+# The delete helper: the private copy first (users cannot open and so cannot hold it), then App, then the older layout, then the former folder.
+$helperDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-SelfXDeleteHelper' }, $true)
+Assert-Equal ($null -ne $helperDefinition) $true 'Uninstall.ps1 defines Get-SelfXDeleteHelper'
+if ($helperDefinition) {
+	. ([scriptblock]::Create($helperDefinition.Extent.Text))
+	$helperTemp = Join-Path ([IO.Path]::GetTempPath()) ('SelfX-Helper-' + [guid]::NewGuid().ToString('N'))
+	try {
+		$new = Join-Path $helperTemp 'SelfXService'; $former = Join-Path $helperTemp 'SelfX'
+		foreach ($file in "$new\System\App", "$new\App", $new, "$former\System\App", "$former\App") { [void][IO.Directory]::CreateDirectory($file); [IO.File]::WriteAllText((Join-Path $file 'SelfXService.exe'), 'x') }
+		foreach ($expected in "$new\System\App", "$new\App", $new, "$former\System\App", "$former\App") {
+			Assert-Equal (Get-SelfXDeleteHelper -InstallFolder $new -Former $former) (Join-Path $expected 'SelfXService.exe') 'the delete helper comes from the first place in the fixed order'
+			[IO.File]::Delete((Join-Path $expected 'SelfXService.exe'))
+		}
+		Assert-Equal (Get-SelfXDeleteHelper -InstallFolder $new) (Join-Path $new 'App\SelfXService.exe') 'without a helper: the place in App'
+	} finally { Remove-Item -LiteralPath $helperTemp -Recurse -Force -ErrorAction SilentlyContinue }
+}
 # R3: the work folders of an interrupted update are removed with the delete helper (no link is followed), before the install folder.
-foreach ($suffix in '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed') { Assert-Equal $uninstallText.Contains("'$suffix'") $true "R3: Uninstall.ps1 removes the work folder $suffix" }
+foreach ($suffix in '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed', '.Inventory') { Assert-Equal $uninstallText.Contains("'$suffix'") $true "R3: Uninstall.ps1 removes the work folder $suffix" }
 Assert-Equal ($uninstallText.IndexOf("'.UpdateOld'") -lt $uninstallText.IndexOf($removeStep)) $true 'R3: the work folders are removed before the install folder'
 Assert-Equal ($uninstallText.Contains('$null = @(Remove-SelfXInstallWorkFolder -InstallFolder $InstallFolder -SafeDeleteExe $SafeDeleteExe)')) $true 'R3-R9: Uninstall.ps1 removes the work folders with Remove-SelfXInstallWorkFolder'
 $workDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Remove-SelfXInstallWorkFolder' }, $true)
@@ -379,12 +407,13 @@ try {
 		$script:protectResult = $false; $Transcript = $true; $script:stepCalls.Clear()
 		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
 		Assert-Equal "$($script:stepCalls -join ';')|$Transcript|$DataFolderUnprotected" "protect:$stepExe|$data|True|True" 'F32: a data folder that could not be protected is not emptied, the transcript records it and the run fails'
-		# The user data could not be removed safely: ProgramData\SelfXService is not handed to the helper.
+		# A folder of the user data could not be removed before (a user holds a file): the folder is protected and emptied all the same.
+		$script:protectResult = $true; $DataFolderLeft = $false
 		$script:stepCalls.Clear(); $DataFoldersSafe = $false; $Transcript = $true; $DataFolderUnprotected = $false
 		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
-		Assert-Equal $script:stepCalls.Count 0 '-RemoveLogs: ProgramData\SelfXService is not deleted when the user data could not be removed'
-		Assert-Equal ($lines -join ' | ') 'ProgramData\SelfXService was not deleted because the user data could not be removed safely.' '-RemoveLogs: the reason is written'
-		Assert-Equal "$Transcript|$DataFolderUnprotected" 'True|False' '-RemoveLogs: the transcript goes on when nothing is deleted, and the exit code stays as before'
+		Assert-Equal ($script:stepCalls -join ';') "protect:$stepExe|$data;stop transcript;clear:$stepExe|$data" '-RemoveLogs: a held file of a user does not keep the rest of the data'
+		Assert-Equal ($lines -join ' | ') 'A part of the user data could not be removed yet; the rest is deleted.' '-RemoveLogs: the reason is written'
+		Assert-Equal "$DataFolderUnprotected|$DataFolderLeft" 'False|True' '-RemoveLogs: what is still in the folder is noticed (the run ends with 1618 and keeps the helper)'
 		# Without -RemoveLogs nothing happens.
 		$script:stepCalls.Clear(); $RemoveLogs = $false; $DataFoldersSafe = $true
 		$lines = @(. ([scriptblock]::Create($removeLogsStep.Extent.Text)))
@@ -455,7 +484,8 @@ try {
 		if (Test-Path -LiteralPath $noHelperLink) { [IO.Directory]::Delete($noHelperLink) }
 	}
 	Assert-Equal ([regex]::IsMatch($uninstallText, '(?m)^[^#\r\n]*Remove-Item[^\r\n]*\$WorkFolder')) $false 'No helper: a work folder is never deleted with Remove-Item'
-	Assert-Equal ($uninstallText.Contains('-or $script:SelfXWorkFolderFailed)')) $true 'No helper: a work folder that could not be deleted counts for the exit code'
+	Assert-Equal ($uninstallText.Contains('-or $script:SelfXWorkFolderFailed ')) $true 'No helper: a work folder that could not be deleted counts for the exit code'
+	Assert-Equal ($uninstallText.Contains('-or $script:SelfXWorkFolderFailed -or $DataFolderLeft -or $script:SelfXHelperBusy)')) $true 'data that stayed and a held helper count for the exit code'
 } finally {
 	Get-ChildItem -LiteralPath $temp -Force -ErrorAction SilentlyContinue | ForEach-Object {
 		if ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) { try { [IO.Directory]::Delete($_.FullName) } catch {} }

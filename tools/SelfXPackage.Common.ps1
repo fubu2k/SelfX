@@ -37,7 +37,7 @@
     Name    : SelfXPackage.Common.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.12
+    Version : 3.1.13
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -98,6 +98,8 @@
     3.1.11   2026-12-10  fubu2k               F12: code file SelfX_Keyboard_ResetLayout.ps1 (keyboard layout)
     3.1.12   2026-12-13  fubu2k               F24: the exit code block names the time limit of the delete helper (the same text as in Install.ps1 and
                                               Uninstall.ps1)
+    3.1.13   2026-12-25  fubu2k               New-SelfXIntuneWinFile runs a private copy of IntuneWinAppUtil.exe whose signature is checked
+                                              directly before the start; files next to the original have no effect
 #>
 
 # R7: the programs of Bin and their sources (relative to the package folder, '/' as separator). A source is a file Service/<name>.cs or
@@ -912,9 +914,15 @@ function New-SelfXIntuneWinFile {
         [Parameter(Mandatory = $true)][string]$OutputDir,
         [Parameter(Mandatory = $true)][string]$Target
     )
+    # F4: only the program itself is copied into a new folder that no other account can change, the signature of that copy is checked directly
+    # before the start, and the copy runs. A .config file or DLL next to the original, or a file swapped after an earlier check, has no effect.
+    $toolFolder = New-SelfXPrivateFolder -Path ([IO.Path]::GetFullPath($OutputDir).TrimEnd('\') + '.tool')
+    $toolCopy = Join-Path $toolFolder ([IO.Path]::GetFileName($ToolPath))
+    [IO.File]::Copy((Resolve-Path -LiteralPath $ToolPath).ProviderPath, $toolCopy, $false)
+    Assert-SelfXIntuneWinTool -ToolPath $toolCopy
     $created = Join-Path $OutputDir ([IO.Path]::GetFileNameWithoutExtension($SetupFile) + '.intunewin')
     # -q: no prompts and overwrite.
-    $toolLog = @(& $ToolPath -c $Stage -s $SetupFile -o $OutputDir -q 2>&1)
+    $toolLog = @(& $toolCopy -c $Stage -s $SetupFile -o $OutputDir -q 2>&1)
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $created -PathType Leaf)) {
         throw "IntuneWinAppUtil.exe failed (exit code $LASTEXITCODE): $(($toolLog | Select-Object -Last 5) -join ' / ')"
     }

@@ -14,7 +14,8 @@
       - the file is owned by SYSTEM (S-1-5-18) or the Administrators group (S-1-5-32-544), checked by SID,
       - the file has 1 to 60000 bytes and is valid JSON with the rows of HealthStatus.ps1,
       - the file is younger than two intervals of the background checks (IntervalMinutes of Background in
-        %ProgramFiles%\SelfXService\Config\Health_Config.xml, 5-1440, default 15; the file is read without DTD).
+        the private copy %ProgramFiles%\SelfXService\System\Config\Health_Config.xml, 5-1440, default 15; read without DTD).
+        The copy in %ProgramFiles%\SelfXService\Config is never opened: a user may read it and could keep it blocked for SYSTEM.
     The cache is opened once (others can read it, but not change, rename or delete it while it is open); owner, age and content are
     taken while it stays open.
 
@@ -29,7 +30,7 @@
     Name    : Detect-SelfXHealth.ps1
     Package : tools (uploaded to Intune by the administrator; not part of the SelfX package)
     Context : SYSTEM (Intune Management Extension, Windows PowerShell 5.1), Windows 11 only
-    Version : 3.1.2
+    Version : 3.1.3
     License : MIT License, Copyright (c) 2026 fubu2k (see LICENSE.md and NOTICE.en.md of the release; source and releases:
               https://github.com/fubu2k/SelfX). This file is also handed out on its own (upload to Intune), so it names its licence here.
     Plain ASCII, so Intune reads it as UTF-8 also with an enforced signature check (no byte order mark). Dot-sourcing the file only
@@ -44,6 +45,8 @@
     3.1.1    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
     3.1.2    2026-12-13  fubu2k               F34: the data folder comes from Get-SelfXDataRoot (block SELFX-DATAROOT): ProgramData\SelfXService or
                                               the fallback that Install.ps1 published in the protected service key
+    3.1.3    2026-12-25  fubu2k               Reads the interval only from the private copy System\Config: a user who holds Config\Health_Config.xml
+                                              could keep the script waiting or make it report a problem
 #>
 
 $script:SelfXDetectMaxLength = 2000
@@ -127,7 +130,7 @@ function Test-SelfXDetectLink {
 
 function Get-SelfXDetectInterval {
     # IntervalMinutes of <Background> in Health_Config.xml (5-1440, default 15), like the service. The file is read without DTD; a file
-    # that cannot be read throws (the caller reports it).
+    # that cannot be read throws (the caller reports it). No file (an installation without the private copy): the default.
     param([Parameter(Mandatory = $true)][string]$ConfigFile)
     $interval = 15
     if (-not (Test-Path -LiteralPath $ConfigFile -PathType Leaf)) { return $interval }
@@ -269,7 +272,7 @@ function Invoke-SelfXHealthDetection {
     if ((Get-SelfXDetectProductType) -ne 'WinNT') { return (Get-SelfXDetectProblem -Reason 'Windows 11 only') }
     $configFolder = Join-Path $InstallRoot 'Config'
     if (-not (Test-Path -LiteralPath $configFolder -PathType Container)) { return (Get-SelfXDetectProblem -Reason 'SelfX is not installed') }
-    try { $interval = Get-SelfXDetectInterval -ConfigFile (Join-Path $configFolder 'Health_Config.xml') }
+    try { $interval = Get-SelfXDetectInterval -ConfigFile (Join-Path $InstallRoot 'System\Config\Health_Config.xml') }
     catch { return (Get-SelfXDetectProblem -Reason 'Health_Config.xml cannot be read') }
     return (Read-SelfXHealthCache -DataRoot $DataRoot -IntervalMinutes $interval -Now $Now)
 }

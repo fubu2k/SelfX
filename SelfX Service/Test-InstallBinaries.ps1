@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.29
+    Version : 3.1.30
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -134,6 +134,9 @@
                                               name; DataFolder belongs to the service key; New-SelfXFallbackDataName
     3.1.29   2026-12-20  fubu2k               Status icon after the installation: SelfXSessionStarter gives SelfX.exe empty standard handles, so the
                                               output file or pipe of the installer is not kept open by the status icon
+    3.1.30   2026-12-25  fubu2k               Held SelfXService.exe (the service never stops, 1618), held shortcut, failed Revert of the way back,
+                                              rights of the event log, folders above the installation, work folders without a right for users; the
+                                              rights follow the check of the installed files.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -197,12 +200,13 @@ if ($eventDefinition) {
 	function Unregister-SelfXEventSource { param([string]$Source) $LogName = ''; $script:eventCalls.Add("Remove $LogName|$Source"); if ($script:eventFail -eq 'Remove') { throw 'access denied' }; if ($Source) { $script:eventSourceLog = '' } }
 	function Register-SelfXEventSource { param([string]$LogName, [string]$Source) $script:eventCalls.Add("New $LogName|$Source"); if ($script:eventFail -eq 'New') { throw 'access denied' }; if ($script:eventFail -ne 'Elsewhere') { $script:eventSourceLog = $LogName } }
 	function Set-SelfXEventLogLimit { param([string]$LogName, [long]$MaximumSize) $script:eventCalls.Add("Limit $LogName|$MaximumSize|OverwriteAsNeeded") }
+	function Set-SelfXEventLogRights { param([string]$LogName) $script:eventCalls.Add("Rights $LogName"); if ($script:eventFail -eq 'Rights') { throw 'access denied' } }
 	function Invoke-EventCase([string]$Before, [string]$Fail = '') {
 		$script:eventSourceLog = $Before; $script:eventFail = $Fail; $script:eventCalls.Clear()
 		$result = "$(Initialize-SelfXEventLog 3>$null)"
 		return [pscustomobject]@{ Result = $result; Calls = ($script:eventCalls -join ';'); After = $script:eventSourceLog }
 	}
-	$limit = "Limit SelfX|$(20MB)|OverwriteAsNeeded"
+	$limit = "Limit SelfX|$(20MB)|OverwriteAsNeeded;Rights SelfX"
 	$case = Invoke-EventCase ''
 	Assert-Equal $case.Calls "New SelfX|SelfXService;$limit" 'Event log: a new installation creates the log SelfX with the source SelfXService, 20 MB, overwrite as needed'
 	Assert-Equal ($case.Result -like 'SelfX (log SelfX with source SelfXService created*') $true "Event log: the result names the new log ($($case.Result))"
@@ -213,6 +217,8 @@ if ($eventDefinition) {
 	$case = Invoke-EventCase 'SelfX'
 	Assert-Equal $case.Calls $limit 'Event log: an existing log SelfX is only limited again (nothing removed, nothing doubled)'
 	Assert-Equal ($case.Result -like '*already in place*') $true 'Event log: an existing log is reported as in place'
+	$case = Invoke-EventCase 'SelfX' 'Rights'
+	Assert-Equal ($case.Result -like '*already in place*') $true "Event log: rights that cannot be limited are a warning, the log stays usable ($($case.Result))"
 	$case = Invoke-EventCase '' 'New'
 	Assert-Equal $case.Result 'not ready.' 'Event log: a failed creation is a warning only, the installation continues (no exception)'
 	$case = Invoke-EventCase 'Application' 'Remove'
@@ -220,9 +226,16 @@ if ($eventDefinition) {
 	Assert-Equal ($case.Calls -like '*New *') $false 'Event log: after a failed move nothing is created (a source cannot be in two logs)'
 	$case = Invoke-EventCase '' 'Elsewhere'
 	Assert-Equal $case.Result 'not ready.' 'Event log: a source that is not in SelfX after the step is reported as not ready'
-	Remove-Item -Path Function:\Unregister-SelfXEventSource, Function:\Register-SelfXEventSource, Function:\Set-SelfXEventLogLimit, Function:\Get-SelfXEventSourceLog
+	Remove-Item -Path Function:\Unregister-SelfXEventSource, Function:\Register-SelfXEventSource, Function:\Set-SelfXEventLogLimit, Function:\Set-SelfXEventLogRights, Function:\Get-SelfXEventSourceLog
 }
 $installText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1'))
+# The rights of the log: only SYSTEM and Administrators may write or clear (static; the real call needs administrator rights).
+$eventRights = [regex]::Match($installText, "\`$Rights = '(O:BAG:SYD:[^']+)'").Groups[1].Value
+Assert-Equal ($eventRights -ne '') $true 'Event log: Install.ps1 names the rights of the log in SDDL'
+if ($eventRights) {
+	$eventWriters = @((New-Object Security.AccessControl.RawSecurityDescriptor($eventRights)).DiscretionaryAcl | Where-Object { ($_.AccessMask -band 0x6) -ne 0 } | ForEach-Object { $_.SecurityIdentifier.Value } | Sort-Object)
+	Assert-Equal ($eventWriters -join ',') 'S-1-5-18,S-1-5-32-544' 'Event log: only SYSTEM and Administrators may write or clear the log'
+}
 $eventAt = $installText.IndexOf('"Windows event log: " + (Initialize-SelfXEventLog)')
 # R3-R5: the service is stopped (it stays registered when its path is the same); an event source is a registry entry of the log and needs
 # no unregistered service. The log is prepared before the service is set up (Install-SelfXRegistration).
@@ -235,7 +248,7 @@ Assert-Equal ([regex]::IsMatch($installText, '(?m)^[^#\r\n]*&\s*(sc|icacls)\.exe
 # content of the install folder is moved; rights, the check of the installed files and the service follow (Invoke-SelfXPayloadExchange).
 $exchangeText = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Invoke-SelfXPayloadExchange' }, $true).Extent.Text
 $position = -1
-foreach ($step in @('Copy-SelfXPayload -PackageFolder $PackageFolder -InstallFolder $Work.Stage', 'Test-SelfXInstalledFiles -InstallFolder $Work.Stage', '& $Steps.StopService', '& $Steps.StopProcesses', 'Move-SelfXFolderContent -From $Work.Root -To $Work.Old', 'Set-SelfXInstallFolderRights -InstallFolder $Work.Root', '$Count = Test-SelfXInstalledFiles -InstallFolder $Work.Root', 'Test-SelfXInstalledLists -InstallFolder $Work.Root', '& $Steps.Apply', 'New-SelfXProtectedFolder -Path $Work.Done')) {
+foreach ($step in @('Copy-SelfXPayload -PackageFolder $PackageFolder -InstallFolder $Work.Stage', 'Test-SelfXInstalledFiles -InstallFolder $Work.Stage', 'Open-SelfXServicePin -InstallFolder $Work.Root -Strict', '& $Steps.StopService', '& $Steps.StopProcesses', 'Move-SelfXFolderContent -From $Work.Root -To $Work.Old', '$Count = Test-SelfXInstalledFiles -InstallFolder $Work.Root', 'Test-SelfXInstalledLists -InstallFolder $Work.Root', 'Set-SelfXInstallFolderRights -InstallFolder $Work.Root', '& $Steps.Apply', 'New-SelfXProtectedFolder -Path $Work.Done')) {
 	$found = $exchangeText.IndexOf($step, [StringComparison]::Ordinal)
 	Assert-Equal ($found -gt $position) $true "R3: Invoke-SelfXPayloadExchange runs '$step' after the step before it"
 	if ($found -gt $position) { $position = $found }
@@ -1408,6 +1421,22 @@ foreach ($name in [IO.File]::ReadAllLines($Names)) {
 	$parentCheck = try { $null = Test-SelfXPowerShell7 -Executable $fakeExe -MinimumVersion '1.0.0' -StopBefore (Split-Path -Parent $root) -TrustedSids @('S-1-5-18', 'S-1-5-32-544', $currentUser); 'accepted' } catch { 'refused: ' + $_.Exception.Message }
 	Assert-Equal ($parentCheck -like 'refused*can be changed by normal users*') $true 'Everyone may delete subfolders of the folder above: refused'
 	& icacls.exe $root /remove:g '*S-1-1-0' | Out-Null
+	# Delete on the folder above itself: it could be renamed away and another folder put in its place.
+	& icacls.exe $root /grant '*S-1-1-0:(DE)' | Out-Null
+	$parentCheck = try { $null = Test-SelfXPowerShell7 -Executable $fakeExe -MinimumVersion '1.0.0' -StopBefore (Split-Path -Parent $root) -TrustedSids @('S-1-5-18', 'S-1-5-32-544', $currentUser); 'accepted' } catch { 'refused: ' + $_.Exception.Message }
+	Assert-Equal ($parentCheck -like 'refused*can be changed by normal users*') $true 'Everyone may delete the folder above itself: refused'
+	# The folders above the install folder (Get-SelfXParentFolderProblem) follow the same rule.
+	$parentTrusted = @('S-1-5-18', 'S-1-5-32-544', $currentUser)
+	$parentDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-SelfXParentFolderProblem' }, $true)
+	Assert-Equal ($null -ne $parentDefinition) $true 'Install.ps1 defines Get-SelfXParentFolderProblem'
+	. ([scriptblock]::Create($parentDefinition.Extent.Text))
+	$parentInstall = Join-Path $root 'missing\SelfXService'
+	Assert-Equal ((Get-SelfXParentFolderProblem -InstallFolder $parentInstall -StopBefore (Split-Path -Parent $root) -TrustedSids $parentTrusted) -like '*can be changed by normal users (S-1-1-0)') $true 'Install folder: Everyone may delete a folder above it: refused'
+	& icacls.exe $root /remove:g '*S-1-1-0' | Out-Null
+	& icacls.exe $root /grant '*S-1-1-0:(RX)' | Out-Null
+	Assert-Equal (Get-SelfXParentFolderProblem -InstallFolder $parentInstall -StopBefore (Split-Path -Parent $root) -TrustedSids $parentTrusted) '' 'Install folder: read rights above it are accepted, a folder that does not exist yet is skipped'
+	& icacls.exe $root /remove:g '*S-1-1-0' | Out-Null
+	Assert-Equal (Get-SelfXParentFolderProblem -InstallFolder (Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'SelfXService')) '' 'Install folder: the default place below Program Files is accepted'
 	Assert-Equal (Test-PowerShell7Result $fakeExe '1.0.0') 'accepted' 'After removing the extra rights the folder is accepted again'
 
 	# Windows 11 25H2 (build 26200) and Windows Server 2022 or 2025 with Desktop Experience (build 20348) are the minimum; everything else
@@ -1700,7 +1729,7 @@ else {
 	# --- Layout App/Config (3.1.0): update from an installation in the old layout, update in the new layout, no mixed state ---
 	# The functions of the copy step are taken out of Install.ps1; the package is built like tools\New-SelfXIntuneWin.ps1 does it.
 	. (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\SelfXPackage.Common.ps1')
-	foreach ($name in 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Test-SelfXFileManifest', 'Get-SelfXPackageToolVersion', 'Test-SelfXInstalledFiles', 'Copy-SelfXPayload',
+	foreach ($name in 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Test-SelfXFileManifest', 'Open-SelfXFileLimited', 'Get-SelfXPackageToolVersion', 'Test-SelfXInstalledFiles', 'Copy-SelfXPayload',
 		'Get-SelfXPrivateSecurity', 'Get-SelfXPrivateProblem', 'New-SelfXPrivateFolder', 'Copy-SelfXPrivateFile', 'Copy-SelfXPrivateTree', 'Test-SelfXPrivateTree', 'Copy-SelfXSystemCopy') {
 		$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 		Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
@@ -1794,7 +1823,7 @@ else {
 	# the delete helper by functions that work inside the temporary folder. Nothing on the device is changed.
 	# R6b-R4: the exit code block of Install.ps1 (constants, Register-SelfXTransientFailure, Get-SelfXFailureExitCode).
 	. ([scriptblock]::Create([regex]::Match([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1')), '(?s)# SELFX-EXITCODES-BEGIN.*?# SELFX-EXITCODES-END').Value))
-	foreach ($name in 'Test-SelfXFolderInUse', 'Get-SelfXUpdateWorkFolder', 'New-SelfXProtectedFolder', 'Test-SelfXWorkFolderSafe', 'Remove-SelfXWorkFolder', 'Move-SelfXFolderWithRetry', 'Move-SelfXFolderContent', 'ConvertTo-SelfXTrustedSignerList', 'Read-SelfXUpdateState', 'Test-SelfXNewRootEntry', 'Undo-SelfXPayloadExchange', 'Restore-SelfXInterruptedUpdate', 'Invoke-SelfXPayloadExchange', 'Write-SelfXUpdateState', 'Get-SelfXInstallLayout', 'Get-SelfXInterruptedTrustMode', 'Get-SelfXUndoFailureText', 'Resolve-SelfXTrustMode') {
+	foreach ($name in 'Test-SelfXFolderInUse', 'Get-SelfXUpdateWorkFolder', 'New-SelfXProtectedFolder', 'Test-SelfXWorkFolderSafe', 'Remove-SelfXWorkFolder', 'Move-SelfXFolderWithRetry', 'Move-SelfXFolderContent', 'ConvertTo-SelfXTrustedSignerList', 'Read-SelfXUpdateState', 'Test-SelfXNewRootEntry', 'Open-SelfXServicePin', 'Reset-SelfXConfigFolderRights', 'Undo-SelfXPayloadExchange', 'Restore-SelfXInterruptedUpdate', 'Invoke-SelfXPayloadExchange', 'Write-SelfXUpdateState', 'Get-SelfXInstallLayout', 'Get-SelfXInterruptedTrustMode', 'Get-SelfXUndoFailureText', 'Resolve-SelfXTrustMode') {
 		$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 		Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
 		if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
@@ -1898,6 +1927,24 @@ else {
 		Assert-Equal $script:service 'Running' "R3 failure ($case): the service runs"
 		Assert-Equal (Get-SelfXFailureExitCode) 1 "R6b-R4 failure ($case) after the exchange with a way back that worked: exit code 1"
 	}
+	# SelfXService.exe of the old version held without read sharing (every user may open it): the run ends before the service stops, 1618.
+	New-Device
+	[IO.File]::WriteAllText((Join-Path $device 'App\SelfXService.exe'), 'old service')
+	$lock = [IO.File]::Open((Join-Path $device 'App\SelfXService.exe'), 'Open', 'Read', 'None')
+	try { $result = Invoke-Update } finally { $lock.Dispose() }
+	Assert-Equal ($result -like 'refused: The update stopped before the installed version was touched:*is held by another program*') $true "Held SelfXService.exe: nothing touched ($result)"
+	Assert-Equal "$($script:x -join ';')|$script:service|$(Get-DeviceVersion)|$(Get-WorkLeft)|$(Get-SelfXFailureExitCode)" 'StartService|Running|3.0.9||1618' 'Held SelfXService.exe: the service never stopped, the old version stays, exit code 1618'
+	# Without a holder the same installation is updated (the pin is released before the folder is renamed).
+	Assert-Equal (Invoke-Update) "installed $packageCount" 'SelfXService.exe of the old version: held by the run only while the service stops, the update installs'
+	# A way back whose Revert fails still starts the service of before and stays unfinished for the next run.
+	New-Device
+	$stepsRevert = $steps.Clone()
+	$stepsRevert.Revert = { param($Saved) $script:x.Add('Revert'); throw 'the registration cannot be written (test)' }
+	$script:fail = 'Service'
+	$result = try { $null = Invoke-SelfXPayloadExchange -PackageFolder $layoutPackage -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $stepsRevert -Saved $savedOld -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 6>$null 3>$null; 'installed' } catch { $_.Exception.Message }
+	$script:fail = ''
+	Assert-Equal "$($result -like '*the way back did not finish*')|$script:service|$(Get-DeviceVersion)" 'True|Running|3.0.9' "Failed Revert: the service of before runs all the same, the way back counts as unfinished ($result)"
+	Assert-Equal (Invoke-Restore) 'RolledBack' 'Failed Revert: the next run finishes the way back'
 
 	# A locked file in the old App (a SelfX.exe that still runs): the old folder cannot be moved, the old version stays and runs.
 	New-Device
@@ -1995,7 +2042,7 @@ else {
 	$rules = @((Get-Acl -LiteralPath $work.Stage).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]))
 	Assert-Equal ((Get-Acl -LiteralPath $work.Stage).AreAccessRulesProtected) $true 'R3: the work folder does not inherit rights'
 	Assert-Equal (@($rules | Where-Object { $_.IdentityReference.Value -eq 'S-1-5-32-545' -and ($_.FileSystemRights -band [Security.AccessControl.FileSystemRights]::WriteData) }).Count) 0 'R3: users cannot write to the work folder'
-	Assert-Equal ((@($rules | ForEach-Object { $_.IdentityReference.Value }) | Sort-Object -Unique) -join ',') ((@('S-1-5-18', 'S-1-5-32-544', 'S-1-5-32-545', $meSid) | Sort-Object -Unique) -join ',') 'R3: the work folder has the rules of SYSTEM, Administrators and Users only (and the test account)'
+	Assert-Equal ((@($rules | ForEach-Object { $_.IdentityReference.Value }) | Sort-Object -Unique) -join ',') ((@('S-1-5-18', 'S-1-5-32-544', $meSid) | Sort-Object -Unique) -join ',') 'R3: the work folder has the rules of SYSTEM and Administrators only (and the test account)'
 	Assert-Equal (Test-SelfXWorkFolderSafe -Path $work.Stage -OwnerSids @('S-1-5-99-1')) "its owner is $((Get-Acl -LiteralPath $work.Stage).GetOwner([Security.Principal.SecurityIdentifier]).Value)" 'R3: a work folder of another owner is not safe'
 	$refusal = try { New-SelfXProtectedFolder -Path $work.Stage; 'created' } catch { $_.Exception.Message }
 	Assert-Equal ($refusal -like '*already exists.') $true 'R3: an existing work folder is never taken over'
@@ -2028,7 +2075,7 @@ else {
 		Assert-Equal (Get-TopEntries) 'App,Config' "R3 interrupted ($($case[0])): App and Config are both there"
 		Assert-Equal (Get-WorkLeft) '' "R3 interrupted ($($case[0])): no work folder is left"
 		if ($case[1] -eq 'RolledBack') {
-			Assert-Equal (($script:x -join ';') -replace 'stage=\w+', 'stage') 'StopService stage;StopProcesses;Revert Hash 3.0.9;RestoreService Current 3.0.9' "R3 interrupted ($($case[0])): service stopped, anchor and service of before back"
+			Assert-Equal (($script:x -join ';') -replace 'stage=\w+', 'stage') 'StopService stage;StopProcesses;Rights;Revert Hash 3.0.9;RestoreService Current 3.0.9' "R3 interrupted ($($case[0])): service stopped, anchor and service of before back"
 			Assert-Equal ([IO.File]::ReadAllText((Join-Path $device 'Config\Tool_Config.xml'))) '<GUI_Config />' "R3 interrupted ($($case[0])): the old Config is back"
 		}
 		Assert-Equal (Invoke-Update) "installed $packageCount" "R3 interrupted ($($case[0])): the next update installs"
@@ -2159,7 +2206,7 @@ else {
 	Assert-Equal (Get-DeviceVersion) '3.0.9' 'R3-R1: the files of before are in the install folder'
 	$script:x.Clear()
 	Assert-Equal (Invoke-Restore) 'RolledBack' 'R3-R1: the next run finishes the way back'
-	Assert-Equal (($script:x -join ';') -replace 'stage=\w+', 'stage') 'StopService stage;StopProcesses;Revert Hash 3.0.9;RestoreService Current 3.0.9' 'R3-R1: the next run repeats only Revert and RestoreService'
+	Assert-Equal (($script:x -join ';') -replace 'stage=\w+', 'stage') 'StopService stage;StopProcesses;Rights;Revert Hash 3.0.9;RestoreService Current 3.0.9' 'R3-R1: the next run repeats only Revert and RestoreService'
 	Assert-Equal (Get-WorkLeft) '' 'R3-R1: after the second run no work folder is left'
 	# A way back that fails already in phase 1 (an entry cannot be moved): Old keeps SelfX.Update.json and Stage stays for the next run.
 	New-Device
@@ -2191,7 +2238,7 @@ else {
 		$state = Restore-SelfXInterruptedUpdate -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $stepsSpy -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 3>$null 6>$null
 		Assert-Equal $state 'RolledBack' "R3-R2 state file ${kind}: put back"
 		Assert-Equal (Get-DeviceVersion) '3.0.9' "R3-R2 state file ${kind}: the files of before are back"
-		Assert-Equal (($script:x -join ';') -replace 'stage=\w+', 'stage') 'StopService stage;StopProcesses;Revert readable=False;RestoreService readable=False 3.0.9' "R3-R2 state file ${kind}: Revert and RestoreService get an unreadable state (they decide from the files)"
+		Assert-Equal (($script:x -join ';') -replace 'stage=\w+', 'stage') 'StopService stage;StopProcesses;Rights;Revert readable=False;RestoreService readable=False 3.0.9' "R3-R2 state file ${kind}: Revert and RestoreService get an unreadable state (they decide from the files)"
 		Assert-Equal (Get-WorkLeft) '' "R3-R2 state file ${kind}: no work folder is left"
 	}
 
@@ -2247,7 +2294,7 @@ else {
 	$script:x.Clear()
 	$state = Restore-SelfXInterruptedUpdate -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $stepsSpy -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 3>$null 6>$null
 	Assert-Equal "$state|$(Get-DeviceVersion)|$(Get-WorkLeft)" 'RolledBack|3.0.9|' 'Z10: Old with an empty SelfX.Undo.json: the rest comes back, no work folder is left'
-	Assert-Equal (($script:x -join ';') -replace 'stage=\w+', 'stage') 'StopService stage;StopProcesses;Revert readable=False;RestoreService readable=False 3.0.9' 'Z10: Revert and RestoreService get an unreadable state'
+	Assert-Equal (($script:x -join ';') -replace 'stage=\w+', 'stage') 'StopService stage;StopProcesses;Rights;Revert readable=False;RestoreService readable=False 3.0.9' 'Z10: Revert and RestoreService get an unreadable state'
 	# R3-R16: a junction below a work folder is reported without reading anything behind it (the target cannot be listed by the test account).
 	$denied = Join-Path $layoutRoot 'denied'
 	New-Item -ItemType Directory -Path $denied -Force | Out-Null
@@ -2282,7 +2329,7 @@ else {
 	# --- R3-R4: the real steps (Install-SelfXRegistration, Restore-SelfXRegistration, Restore-SelfXService, Set-SelfXServiceRegistration,
 	# Remove-SelfXService, Start-SelfXServiceOfPath, Test-SelfXTrayRestart). The commands of Windows are replaced by functions of this test:
 	# the service is a table in memory, the registry is a test key below HKCU, the shortcuts go into the temporary folder. Nothing on the device.
-	foreach ($name in 'Invoke-SelfXServiceTool', 'Get-SelfXServiceStatus', 'Stop-SelfXService', 'Remove-SelfXService', 'Set-SelfXServiceRegistration', 'Start-SelfXServiceOfPath', 'Set-SelfXTrayRunEntry', 'Test-SelfXTrayWanted', 'Install-SelfXRegistration', 'Restore-SelfXRegistration', 'Restore-SelfXService', 'Test-SelfXTrayRestart', 'Get-SelfXInstallTimeSettings', 'Read-SelfXXmlFile', 'Resolve-SelfXInstalledImage', 'Remove-SelfXOwnShortcut', 'Remove-SelfXLegacyShortcut') {
+	foreach ($name in 'Invoke-SelfXServiceTool', 'Get-SelfXServiceStatus', 'Stop-SelfXService', 'Remove-SelfXService', 'Set-SelfXServiceRegistration', 'Start-SelfXServiceOfPath', 'Set-SelfXTrayRunEntry', 'Test-SelfXTrayWanted', 'Install-SelfXRegistration', 'Restore-SelfXRegistration', 'Restore-SelfXService', 'Write-SelfXShortcut', 'Get-SelfXPrivateRoot', 'Test-SelfXTrayRestart', 'Get-SelfXInstallTimeSettings', 'Read-SelfXXmlFile', 'Resolve-SelfXInstalledImage', 'Remove-SelfXOwnShortcut', 'Remove-SelfXLegacyShortcut') {
 		$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 		Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
 		if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
@@ -2314,6 +2361,7 @@ else {
 	$runTest = "$testKey\Run"
 	function Reset-Keys { if (Test-Path -LiteralPath $testKey) { Remove-Item -LiteralPath $testKey -Recurse -Force }; New-Item -Path $runTest -Force | Out-Null }
 	$shortcutFolder = Join-Path $layoutRoot 'shortcuts'
+	$PSDefaultParameterValues['New-SelfXPrivateFolder:FullControlSids'] = $privateSids
 	New-Item -ItemType Directory -Path $shortcutFolder -Force | Out-Null
 	$exe = Join-Path $device 'App\SelfXService.exe'
 	$quoted = '"' + $exe + '"'
@@ -2572,6 +2620,16 @@ else {
 	Assert-Equal (Get-SelfXFormerLayout -FormerFolder $former -ServiceName 'SelfXService') 'None' 'Move: a service with an argument: not the former layout'
 	Remove-Item -LiteralPath (Join-Path $former 'App\SelfX.Code.json') -Force; $script:svc.Path = $formerQuoted
 	Assert-Equal (Get-SelfXFormerLayout -FormerFolder $former -ServiceName 'SelfXService') 'None' 'Move: a folder without the list of SelfX is not ours'
+	# An existing shortcut that a user holds open: the installation goes on, the shortcut keeps its content, no temporary folder is left.
+	$heldLink = Join-Path $shortcutFolder 'Held.lnk'
+	$linkArguments = @{ Path = $heldLink; LauncherExe = (Join-Path $former 'App\SelfX.exe'); AppFolder = (Join-Path $former 'App'); Icon = (Join-Path $former 'App\SelfX.exe') }
+	Assert-Equal "$(Write-SelfXShortcut @linkArguments)|$((Get-LinkTarget 'Held') -ieq (Join-Path $former 'App\SelfX.exe'))" '|True' 'Shortcut: written'
+	$linkBytes = [Convert]::ToBase64String([IO.File]::ReadAllBytes($heldLink))
+	$linkLock = [IO.File]::Open($heldLink, 'Open', 'Read', 'Read')
+	try { $linkProblem = Write-SelfXShortcut @linkArguments } finally { $linkLock.Dispose() }
+	Assert-Equal "$($linkProblem -ne '')|$([Convert]::ToBase64String([IO.File]::ReadAllBytes($heldLink)) -ceq $linkBytes)" 'True|True' "Shortcut held by another program: a reason is returned, the file is unchanged ($linkProblem)"
+	Assert-Equal @(Get-ChildItem -LiteralPath (Join-Path ([Environment]::GetFolderPath('Windows')) 'Temp') -Directory -Filter 'SelfXShortcut_*' -ErrorAction SilentlyContinue).Count 0 'Shortcut: no temporary folder is left'
+	Remove-Item -LiteralPath $heldLink -Force
 	# Success: new folder, then the clean-up; a file of another program stays.
 	New-FormerDevice
 	Assert-Equal (Invoke-RealUpdate $savedFormer) "installed $packageCount" 'Move: installed into the new folder'
@@ -2623,6 +2681,7 @@ else {
 	if (Test-Path -LiteralPath $work.Old) { Remove-Item -LiteralPath $work.Old -Force -Recurse -ErrorAction SilentlyContinue }
 	Remove-Item -LiteralPath $outside -Recurse -Force
 	$PSDefaultParameterValues.Remove('New-SelfXProtectedFolder:FullControlSids')
+	$PSDefaultParameterValues.Remove('New-SelfXPrivateFolder:FullControlSids')
 	$PSDefaultParameterValues.Remove('Test-SelfXWorkFolderSafe:OwnerSids')
 	$PSDefaultParameterValues.Remove('Test-SelfXWorkFolderSafe:WriterSids')
 	Remove-Item -Path Function:\Set-SelfXInstallFolderRights, Function:\Invoke-SelfXSafeDelete

@@ -26,7 +26,7 @@
     Name    : Test-SelfXRelease.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.21
+    Version : 3.1.22
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -60,6 +60,7 @@
     3.1.19   2026-12-09  fubu2k               Sixteen Windows PowerShell 5.1 tests (Test-DotNetRuntime.ps1); the notes start with the .NET runtime that is needed
     3.1.20   2026-12-09  fubu2k               The release file with the administrative templates is SelfX-Service-<version>-admx.zip
     3.1.21   2026-12-09  fubu2k               Shorter notes: downloads near the top, "Before you update", the topics and links to the changelogs
+    3.1.22   2026-12-25  fubu2k               The packaging script packs through New-SelfXIntuneWinFile
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -555,7 +556,7 @@ $packAst = [Management.Automation.Language.Parser]::ParseFile((Join-Path $Script
 $packParams = @($packAst.ParamBlock.Parameters | ForEach-Object { $_.Name.VariablePath.UserPath })
 Assert ($packParams -contains 'PayloadFile') 'the packaging script has the parameter -PayloadFile'
 Assert ($packText -match "if \(\`$name -eq 'Service' -and \`$PayloadFile\)\s*\{[^}]*New-SelfXPayloadArchive -Stage \`$stage") 'the archive is written from the staged package folder and only when -PayloadFile is given'
-Assert ($packText.IndexOf('$payloadEntries = New-SelfXPayloadArchive') -gt 0 -and $packText.IndexOf('$payloadEntries = New-SelfXPayloadArchive') -lt $packText.IndexOf('$created = New-PackageFile -Stage')) 'the archive is written before the package is packed'
+Assert ($packText.IndexOf('$payloadEntries = New-SelfXPayloadArchive') -gt 0 -and $packText.IndexOf('$payloadEntries = New-SelfXPayloadArchive') -lt $packText.IndexOf('New-SelfXIntuneWinFile -ToolPath $ToolPath -Stage $stage')) 'the archive is written before the package is packed'
 
 # ---------------------------------------------------------------- workflows
 Write-Host '.github\workflows\release.yml'

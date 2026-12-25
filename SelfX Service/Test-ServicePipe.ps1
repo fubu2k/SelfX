@@ -35,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.47
+    Version : 3.1.48
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -297,6 +297,10 @@
                                               a read-handle oplock and a folder held without sharing do not stop the run; the folders after them are
                                               cleaned, a later run while the holds are in place leaves the waiting folder at once and cleans the others,
                                               the waiting thread ends with the oplock; a read-only report stays; the background loop only starts it
+    3.1.48   2026-12-25  fubu2k               HEALTH: an answer from the cache only after a full check in the last minute; names with control
+                                              characters or line breaks and invalid UTF-8 are refused
+    3.1.48   2026-12-25  fubu2k               R42: a file held with an oplock does not make the open wait; S1: Delete on a folder above the
+                                              installation is refused; place of the inventory file
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1588,10 +1592,28 @@ Assert-True ($whenSource -match '!callerIsAdmin && !IsRemediationNeeded\(scriptN
 $cacheJson = '[{"Id":"Disk","Name":"C:","Status":"OK","Detail":"x"}]'
 Set-WhenCache $cacheJson
 $expected = 'HEALTH ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($cacheJson))
+# The write time of the cache is not enough: a check of a single row writes the file too, and its other rows can be old. Only a full check of
+# this service in the last minute counts.
+$whenFullTicks = [SelfX.SelfXService].GetField('lastFullHealthTicks', $instanceFlags)
+foreach ($seconds in 0, 120, -600) {
+	$whenFullTicks.SetValue($whenService, $(if ($seconds -eq 0) { [long]0 } else { [long][datetime]::UtcNow.AddSeconds(-$seconds).Ticks }))
+	Set-WhenCache $cacheJson
+	Assert-True ((Invoke-WhenRequest 'HEALTH') -cne $expected) "HEALTH: a new cache without a full check in the last minute is not the answer (last full check: $seconds s ago, 0 = none)"
+}
+Set-WhenCache $cacheJson
+$whenFullTicks.SetValue($whenService, [long][datetime]::UtcNow.Ticks)
 Assert-True ((Invoke-WhenRequest 'HEALTH') -ceq $expected) 'HEALTH: a full request is answered from a status cache of the last 60 seconds'
 Assert-True ((Invoke-WhenRequest 'HEALTH Disk') -cne $expected) 'HEALTH: a request with a filter runs the check (not the cache)'
 Set-WhenCache $cacheJson 2
 Assert-True ((Invoke-WhenRequest 'HEALTH') -cne $expected) 'HEALTH: an older status cache is not used for the answer'
+$whenFullTicks.SetValue($whenService, [long]0)
+# The name of a check (base64) is a plain text: control characters, line breaks, invalid UTF-8 and an empty name are refused before the slots.
+foreach ($name in "Contoso`nCheck", "Contoso`r", "a`tb", "a$([char]0x2028)b", "a$([char]0x85)b", ' ') {
+	$encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($name))
+	Assert-True ((Invoke-WhenRequest "HEALTH Custom $encoded") -ceq 'ERROR Invalid health check name') "HEALTH: a check name with a control character, a line break or without a text is refused ($encoded)"
+}
+Assert-True ((Invoke-WhenRequest ('HEALTH Custom ' + [Convert]::ToBase64String([byte[]](0xC3, 0x28)))) -ceq 'ERROR Invalid health check name') 'HEALTH: a check name that is no valid UTF-8 is refused'
+Assert-True ((Invoke-WhenRequest ('HEALTH Custom ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("Pr$([char]0xFC)fung (Contoso) 1")))) -cne 'ERROR Invalid health check name') 'HEALTH: a normal check name passes'
 # B54 review: the pause per user after a check (HealthCooldownSeconds). A second HEALTH of the same user within the pause is BUSY
 # with the code R05 and a security event 4002, also a full request when the cache is older than 60 s; after the pause it runs again.
 # The window therefore starts the full check after a single check only after this pause ($Global:SelfX_HealthRetryDelayMs).
@@ -5120,6 +5142,59 @@ try { $versionHeld = [Diagnostics.FileVersionInfo]::GetVersionInfo($versionCopy)
 Assert-True ($versionHeld -eq 0) "R42: a file held without sharing has no version ($versionHeld)"
 $holder = [IO.File]::Open($pinFile, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
 try { $pinResults = @(foreach ($i in 1..12) { $null -eq $openPinned.Invoke($pinTest.Service, [object[]]@([string]$pinFile, 'Pin.ps1')) }) } finally { $holder.Dispose() }
+# A user who may read the file can hold it with an oplock and never let go: the open must not wait (it would keep the slot of all users).
+if (-not ('SelfXTestOplock' -as [type])) {
+	Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+public static class SelfXTestOplock
+{
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool DeviceIoControl(SafeFileHandle handle, uint code, IntPtr input, uint inputSize, IntPtr output, uint outputSize, IntPtr returned, IntPtr overlapped);
+    static IntPtr overlapped;
+    // Existing file or folder: the given access and share mode, OPEN_EXISTING, FILE_FLAG_OVERLAPPED and FILE_FLAG_BACKUP_SEMANTICS;
+    // FSCTL_REQUEST_OPLOCK with OPLOCK_LEVEL_CACHE_READ and _HANDLE. 997 = the oplock is held.
+    public static SafeFileHandle HoldReadHandle(string path, uint access, uint share, out int error)
+    {
+        SafeFileHandle handle = CreateFileW(path, access, share, IntPtr.Zero, 3, 0x42000000, IntPtr.Zero);
+        if (handle.IsInvalid) { error = Marshal.GetLastWin32Error(); return handle; }
+        // The buffers stay allocated: Windows writes into them when the oplock breaks.
+        IntPtr pending = Marshal.AllocHGlobal(64), input = Marshal.AllocHGlobal(12), output = Marshal.AllocHGlobal(64);
+        for (int i = 0; i < 64; i++) { Marshal.WriteByte(pending, i, 0); Marshal.WriteByte(output, i, 0); }
+        Marshal.WriteInt16(input, 0, 1); Marshal.WriteInt16(input, 2, 12); Marshal.WriteInt32(input, 4, 3); Marshal.WriteInt32(input, 8, 1);
+        error = DeviceIoControl(handle, 0x00090240, input, 12, output, 24, IntPtr.Zero, pending) ? 0 : Marshal.GetLastWin32Error();
+        return handle;
+    }
+    // GENERIC_READ, share read/write/delete, CREATE_ALWAYS, FILE_FLAG_OVERLAPPED; FSCTL_REQUEST_BATCH_OPLOCK. 997 = the oplock is held.
+    public static SafeFileHandle Hold(string path, out int error)
+    {
+        SafeFileHandle handle = CreateFileW(path, 0x80000000, 7, IntPtr.Zero, 2, 0x40000000, IntPtr.Zero);
+        overlapped = Marshal.AllocHGlobal(64);
+        for (int i = 0; i < 64; i++) Marshal.WriteByte(overlapped, i, 0);
+        error = DeviceIoControl(handle, 0x00090008, IntPtr.Zero, 0, IntPtr.Zero, 0, IntPtr.Zero, overlapped) ? 0 : Marshal.GetLastWin32Error();
+        return handle;
+    }
+}
+"@
+}
+$oplockError = 0
+$oplockFile = Join-Path $dataRoot 'OplockPwsh.exe'
+$oplockTest = New-C16Service
+$oplockHeld = [SelfXTestOplock]::Hold($oplockFile, [ref]$oplockError)
+try {
+	Assert-True ($oplockError -eq 997) "R42: setup, the batch oplock is held ($oplockError)"
+	$watch = [Diagnostics.Stopwatch]::StartNew()
+	$oplockShell = [PowerShell]::Create()
+	[void]$oplockShell.AddScript('param($Method, $Service, $File) $null -eq $Method.Invoke($Service, [object[]]@([string]$File, "Pin.ps1"))').AddArgument($openPinned).AddArgument($oplockTest.Service).AddArgument($oplockFile)
+	$oplockAsync = $oplockShell.BeginInvoke()
+	$oplockEnded = $oplockAsync.AsyncWaitHandle.WaitOne(15000)
+	Assert-True $oplockEnded "R42: the open of a file held with an oplock does not wait ($($watch.ElapsedMilliseconds) ms)"
+} finally { $oplockHeld.Dispose() }
+$oplockResult = @($oplockShell.EndInvoke($oplockAsync)); $oplockShell.Dispose()
+Assert-True ($oplockResult.Count -eq 1 -and $oplockResult[0] -eq $true -and (Get-C16EventCount $oplockTest 4003) -eq 1) 'R42: a file held with an oplock counts as in use: nothing is started, event 4003'
 Assert-True ($pinResults.Count -eq 12 -and $pinResults -notcontains $false) 'R42: a file that another program holds without sharing is not opened'
 $pinEvents = @(@($pinTest.Events.ToArray()) | Where-Object { [int]$_[0] -eq 4003 })
 Assert-True ($pinEvents.Count -eq 10) "R42: 12 refused starts write 10 events 4003 (limit per event ID; got $($pinEvents.Count))"
@@ -5196,9 +5271,16 @@ foreach ($case in @(@($s1ConfigList, '(W)', 'Users can write SelfX.Config.json o
 & icacls.exe $s1Parent /grant '*S-1-5-32-545:(DC)' | Out-Null
 Assert-InstallRefused 'Users may delete items in the folder above the install folder: refused'
 & icacls.exe $s1Parent /remove:g '*S-1-5-32-545' | Out-Null
+& icacls.exe $s1Parent /grant '*S-1-5-32-545:(DE)' | Out-Null
+Assert-InstallRefused 'Users may delete (rename) the folder above the install folder itself: refused'
+& icacls.exe $s1Parent /remove:g '*S-1-5-32-545' | Out-Null
 & icacls.exe $s1Parent /grant '*S-1-5-32-545:(RX)' '*S-1-5-11:(AD)' | Out-Null
 $r = Test-InstallRights
 Assert-True ($r.Ok) "S1: Users may only read and create folders in the folder above the install folder: protected (got '$($r.Reason)')"
+# Nobody can rename or delete the root of a drive: Delete there does not count, on every other folder it does.
+$trustSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\SelfXService\SelfXService.Trust.cs'))
+Assert-True ($trustSource.Contains('FileSystemRights counted = parent.Parent == null ? dangerous & ~FileSystemRights.Delete : dangerous;')) 'S1: Delete does not count on the root of the drive only'
+Assert-True (-not [regex]::IsMatch($trustSource, '(?m)^[^/\r\n]*(?<!\bkey)\.GetAccessControl\(')) 'S1: the rights of files and folders that users may read are read without waiting for an oplock (ReadSecurityNoWait)'
 # Rules that only apply to child items (inherit only) say nothing about the item itself.
 & icacls.exe $s1Install /grant '*S-1-3-0:(OI)(CI)(IO)F' | Out-Null
 $r = Test-InstallRights
@@ -5863,6 +5945,9 @@ $loopText = [regex]::Match($sourceText, '(?s)void BackgroundLoop\(\).*?\r?\n    
 Assert-True ($loopText.Contains('DateTime last = GetLastFullCheck(lastBackgroundAttempt, new DateTime(Interlocked.Read(ref lastFullHealthTicks), DateTimeKind.Utc), cacheAtStart, DateTime.UtcNow);')) 'Background check: the loop takes the last full check, not the last write of the status cache'
 Assert-True (([regex]::Matches($loopText, 'GetLastWriteTimeUtc\(cacheFile\)')).Count -eq 1 -and $loopText.IndexOf('GetLastWriteTimeUtc(cacheFile)') -lt $loopText.IndexOf('while (!stopping)')) 'Background check: the time of the status cache is read once, before the loop'
 Assert-True ($sourceText -match 'if \(string\.IsNullOrEmpty\(healthFilter\)\)\s*\{\s*WriteInventory\(text\);\s*Interlocked\.Exchange\(ref lastFullHealthTicks, DateTime\.UtcNow\.Ticks\);\s*\}' -and ([regex]::Matches($sourceText, 'Interlocked\.Exchange\(ref lastFullHealthTicks')).Count -eq 1) 'Background check: only a successful full run sets the time of the last full check'
+# The inventory file of the installed service is next to the install folder, never in ProgramData, where a standard user can create a folder.
+Assert-True ($sourceText.Contains('string inventoryFolder = systemCopy ? Path.GetDirectoryName(Path.GetDirectoryName(installRoot)) + InventoryFolderSuffix') -and $sourceText.Contains('const string InventoryFolderSuffix = ".Inventory";')) 'Inventory: the installed service writes to <install folder>.Inventory'
+Assert-True ($sourceText.Contains('SafeTree.EnsureProtectedFolder(folder);')) 'Inventory: the folder is created with its final rights in one step'
 
 # R6b-R9: a health run and a repair run at the same time in StartScript, with real processes. A health run takes healthLock and runs a test
 # check that needs five seconds; meanwhile a repair takes runLock directly and ends with DONE 0. Both runs have their own job object, both

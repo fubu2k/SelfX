@@ -20,7 +20,7 @@
     Name    : Test-SelfXHealthDetection.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.4
+    Version : 3.1.5
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -32,6 +32,8 @@
     3.1.3    2026-12-06  fubu2k               F19: the sample data collection rule drops rows of another schema, sets a time in the future to the time of
                                               ingestion and never sets Computer from the file (static)
     3.1.4    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.1.5    2026-12-25  fubu2k               The interval comes from the private copy System\Config; the public file is never opened, also while another
+                                              program holds it. The data collection rule reads a folder below Program Files (static)
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -71,6 +73,8 @@ $install = Join-Path $temp 'Program Files\SelfXService'
 $cacheFolder = Join-Path $data 'Cache'
 $cache = Join-Path $cacheFolder 'Health.json'
 $config = Join-Path $install 'Config'
+$privateConfig = Join-Path $install 'System\Config'
+$healthConfig = Join-Path $privateConfig 'Health_Config.xml'
 $now = [datetime]::UtcNow
 $script:ProductType = 'WinNT'
 $script:Owner = 'S-1-5-18'
@@ -86,7 +90,7 @@ $appA = '0a1b2c3d-0000-4000-8000-00000000000a'
 $appB = '0a1b2c3d-0000-4000-8000-00000000000b'
 
 try {
-    New-Item -ItemType Directory -Path $cacheFolder, $config -Force | Out-Null
+    New-Item -ItemType Directory -Path $cacheFolder, $config, $privateConfig -Force | Out-Null
 
     Write-Host 'Windows and installation'
     $script:ProductType = 'ServerNT'
@@ -104,19 +108,29 @@ try {
     Write-TestCache '[{"Id":"IME","Name":"","Status":"OK","Detail":"x"}]' -AgeMinutes 31
     $r = Invoke-Test
     Assert ($r.Line -eq 'SelfX Unavailable | status cache is older than 30 minutes (two intervals of the background checks)' -and $r.ExitCode -eq 1) 'cache older than 2 x 15 minutes, exit 1'
-    [IO.File]::WriteAllText((Join-Path $config 'Health_Config.xml'), '<HealthConfig><Background IntervalMinutes="60"/></HealthConfig>')
+    [IO.File]::WriteAllText($healthConfig, '<HealthConfig><Background IntervalMinutes="60"/></HealthConfig>')
     $r = Invoke-Test
     Assert ($r.Line -eq 'SelfX OK | IME=OK' -and $r.ExitCode -eq 0) 'interval 60 from Health_Config.xml: 31 minutes is fresh, OK, exit 0'
     Write-TestCache '[{"Id":"IME","Name":"","Status":"OK","Detail":"x"}]' -AgeMinutes 121
     $r = Invoke-Test
     Assert ($r.Line -like '*older than 120 minutes*' -and $r.ExitCode -eq 1) 'interval 60: 121 minutes is too old'
-    [IO.File]::WriteAllText((Join-Path $config 'Health_Config.xml'), '<HealthConfig><Background IntervalMinutes="2"/></HealthConfig>')
+    # The public copy says something else and is held without any sharing by another program: the result does not change.
+    $publicConfig = Join-Path $config 'Health_Config.xml'
+    [IO.File]::WriteAllText($publicConfig, '<HealthConfig><Background IntervalMinutes="1440"/></HealthConfig>')
+    $held = [IO.File]::Open($publicConfig, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+    try {
+        $r = Invoke-Test
+        Assert ($r.Line -like '*older than 120 minutes*' -and $r.ExitCode -eq 1) 'Config\Health_Config.xml is not opened: held by another program, the interval stays 60'
+    }
+    finally { $held.Dispose() }
+    Remove-Item -LiteralPath $publicConfig -Force
+    [IO.File]::WriteAllText($healthConfig, '<HealthConfig><Background IntervalMinutes="2"/></HealthConfig>')
     Write-TestCache '[{"Id":"IME","Name":"","Status":"OK","Detail":"x"}]' -AgeMinutes 29
     Assert ((Invoke-Test).ExitCode -eq 0) 'interval out of range (2): default 15 is used'
-    [IO.File]::WriteAllText((Join-Path $config 'Health_Config.xml'), '<?xml version="1.0"?><!DOCTYPE HealthConfig [<!ENTITY e "x">]><HealthConfig><Background IntervalMinutes="&e;"/></HealthConfig>')
+    [IO.File]::WriteAllText($healthConfig, '<?xml version="1.0"?><!DOCTYPE HealthConfig [<!ENTITY e "x">]><HealthConfig><Background IntervalMinutes="&e;"/></HealthConfig>')
     $r = Invoke-Test
     Assert ($r.Line -eq 'SelfX Unavailable | Health_Config.xml cannot be read' -and $r.ExitCode -eq 1) 'Health_Config.xml with DTD is refused, exit 1'
-    Remove-Item -LiteralPath (Join-Path $config 'Health_Config.xml') -Force
+    Remove-Item -LiteralPath $healthConfig -Force
     Write-TestCache '[{"Id":"IME","Name":"","Status":"OK","Detail":"x"}]' -AgeMinutes -30
     $r = Invoke-Test
     Assert ($r.Line -eq 'SelfX Unavailable | status cache has a time in the future' -and $r.ExitCode -eq 1) 'time in the future, exit 1'
@@ -196,7 +210,7 @@ try {
 
     # B54: IME, Defender and BitLocker switched off in Health_Config.xml. HealthStatus.ps1 writes no row for them, so the line has no
     # such type (= not checked) and the exit code comes from the other rows only. The switches do not disturb reading the interval.
-    [IO.File]::WriteAllText((Join-Path $config 'Health_Config.xml'), '<HealthConfig><Background IntervalMinutes="15"/><IME Enabled="false"/><Defender Enabled="false"/><BitLocker Enabled="false"/></HealthConfig>')
+    [IO.File]::WriteAllText($healthConfig, '<HealthConfig><Background IntervalMinutes="15"/><IME Enabled="false"/><Defender Enabled="false"/><BitLocker Enabled="false"/></HealthConfig>')
     $offBase = '{"Id":"Compliance","Status":"OK"},{"Id":"Applications","Status":"OK"},{"Id":"Disk","Name":"C:","Status":"OK"},{"Id":"PendingReboot","Status":"OK"}'
     Write-TestCache ('[' + $offBase + ',{"Id":"Updates","Status":"OK"}]')
     $r = Invoke-Test
@@ -204,7 +218,7 @@ try {
     Write-TestCache ('[' + $offBase + ',{"Id":"Updates","Status":"Pending"}]')
     $r = Invoke-Test
     Assert ($r.Line -eq 'SelfX Pending | Compliance=OK; Applications=OK; Disk=OK; PendingReboot=OK; Updates=Pending' -and $r.ExitCode -eq 0) "B54: checks switched off and one warning: Pending, exit 0 ($($r.Line))"
-    Remove-Item -LiteralPath (Join-Path $config 'Health_Config.xml') -Force
+    Remove-Item -LiteralPath $healthConfig -Force
 
     # Many apps and many check types: the line stays within 2000 characters.
     $manyApps = @(1..150 | ForEach-Object { [ordered]@{ Id = ('0a1b2c3d-0000-4000-8000-{0:x12}' -f $_); Name = 'n'; Problem = 'Failed'; Code = '0x80070643' } })
@@ -222,6 +236,8 @@ try {
 
     Write-Host 'Sample data collection rule of the inventory (F19, static)'
     $dcr = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Intune\SelfX-Inventory-DCR.json') -Raw | ConvertFrom-Json
+    $patterns = @($dcr.properties.dataSources.logFiles | ForEach-Object { $_.filePatterns })
+    Assert ($patterns.Count -eq 1 -and $patterns[0] -ceq 'C:\Program Files\SelfXService.Inventory\SelfX.Inventory.json') 'the rule reads only the folder below Program Files (a standard user cannot create it)'
     $flow = @($dcr.properties.dataFlows)
     Assert ($flow.Count -eq 1) 'the rule has one data flow'
     $kql = "$($flow[0].transformKql)"

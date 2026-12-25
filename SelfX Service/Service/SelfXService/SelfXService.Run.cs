@@ -81,6 +81,8 @@ namespace SelfX
                 return "ERROR PowerShell 7 is not installed";
             }
             string unprotectedReason;
+            // Never waits for a user who holds pwsh.exe or a folder above it with an oplock (SafeTree.ReadSecurityNoWait): the caller holds the
+            // only slot for actions or checks here, so a wait would keep every other user out.
             if (!IsPowerShellProtected(powershell, out unprotectedReason))
             {
                 LogCheckProblem(ReasonPowerShellUnprotected, ReasonTag(ReasonPowerShellUnprotected) + "PowerShell 7 is not protected: " + unprotectedReason + "; '" + scriptName + "' was not started.");
@@ -120,11 +122,12 @@ namespace SelfX
         /// <summary>
         /// Open pwsh.exe for the signature check without write and delete sharing (RunScript keeps the handle until the script has ended).
         /// Returns null when it cannot be opened, for example because another program holds it without sharing: log line R42 and event
-        /// 4003 (rate limited per event ID, so a user who holds the file in a loop cannot flood the event log).
+        /// 4003 (rate limited per event ID, so a user who holds the file in a loop cannot flood the event log). A file held with an oplock
+        /// counts as in use at once (SafeTree.OpenReadNoWait): a normal open would wait for its holder without end, in the slot of all users.
         /// </summary>
         FileStream OpenPinnedPowerShell(string powershell, string scriptName)
         {
-            try { return new FileStream(powershell, FileMode.Open, FileAccess.Read, FileShare.Read); }
+            try { return SafeTree.OpenReadNoWait(powershell); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 LogCheckProblem(ReasonPowerShellUntrusted, ReasonTag(ReasonPowerShellUntrusted) + "PowerShell 7 is not trusted: it could not be opened for the signature check (" + ex.GetType().Name + "); '" + scriptName + "' was not started.");

@@ -15,7 +15,7 @@
     Name    : Test-ReportMail.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -31,6 +31,8 @@
                                               SYSTEM and the administrators; Downloads outside the profile, a junction between the profile and
                                               Downloads, a rule of another account (also one that only new files inherit), a deny rule, a shared
                                               fallback and a fallback outside the profile
+    3.1.3    2026-12-25  fubu2k               Stand-ins for the elevation check of links (Open-SelfXUriUnelevated, Test-SelfXElevatedOverDesktop),
+                                              owner of the test reports
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -211,6 +213,10 @@ $script:started = @()
 function Start-Process { param($FilePath, $ArgumentList) $script:started += [pscustomobject]@{ FilePath = "$FilePath"; Args = "$ArgumentList" } }
 function New-SelfXOutlookMail { param($To, $Subject, $Body, $Attachment, $Cc) throw 'no COM' }
 function Get-SelfXOutlookPath { $null }
+# The tests can run elevated: links are opened with the mock of Start-Process, as in a window without administrator rights.
+function Open-SelfXUriUnelevated { return $false }
+function Test-SelfXElevatedOverDesktop { return $false }
+$PSDefaultParameterValues['Send-SelfXSupportReport:TrustedOwnerSids'] = @('S-1-5-32-544', [Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
 try {
 	$downloads = Join-Path $root 'Downloads'
 	$fallback = Join-Path $root 'LocalAppData\SelfX\Reports'

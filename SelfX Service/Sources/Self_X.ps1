@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.47
+    Version : 3.1.48
 
     History:
     Version  Date        Author               Change
@@ -362,11 +362,28 @@
                                               and for a change that the session did not take at once (Keyboard_Layout_Saved)
     3.1.47   2026-12-13  fubu2k               F1, F22, F37, F38, F39: user actions and the user part of a repair start with -UserAction, so an elevated
                                               window runs them with the unelevated token of the same user or not at all
+    3.1.48   2026-12-25  fubu2k               Elevated window: links and pages of the Settings app open only with the unelevated token of the desktop of the same
+                                              user (Open-SelfXUriUnelevated), the status icon is never started elevated, modules load only from folders of
+                                              administrators, the MDM report goes into a folder that only this user and administrators can open and is made
+                                              without cmd.exe. The report step gets the report folder from the window (a data folder with a fallback name)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
 	[string]$Page = ''
 )
+
+# Elevated window: only module folders that administrators can change. PowerShell puts the folder Documents\PowerShell\Modules of the user first,
+# and a command that is not loaded yet would be taken from there with administrator rights. No cmdlet before this line. Every new runspace
+# adds the folder of the user again, so the background scripts start with the same lines.
+$Global:SelfX_ModulePath = {
+	If([Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')))
+		{
+			[Environment]::SetEnvironmentVariable('PSModulePath', [string]::Join(';', [string[]]@([IO.Path]::Combine($PSHOME, 'Modules'),
+				[IO.Path]::Combine([Environment]::GetFolderPath('ProgramFiles'), 'PowerShell\Modules'), [IO.Path]::Combine([Environment]::GetFolderPath('ProgramFiles'), 'WindowsPowerShell\Modules'),
+				[IO.Path]::Combine([Environment]::SystemDirectory, 'WindowsPowerShell\v1.0\Modules'))), [EnvironmentVariableTarget]::Process)
+		}
+}
+. $Global:SelfX_ModulePath
 
 # Work in the code folder (App). The configuration (Config) is resolved by SelfXPaths.ps1, never relative to the working folder.
 $Global:Current_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -463,6 +480,7 @@ $Global:SelfX_Dpi = Initialize-SelfXDpi
 # Client and helper scripts are also passed as text to background runspaces (no execution policy check there).
 # The runspaces of the requests get the logger too: their lines of the level Debug go into the log of this window (R1 user switch).
 $Global:SelfXClient_Script = (Get-Content -LiteralPath "$Current_Folder\SelfXPolicy.ps1" -Raw) + "`r`n" + (Get-Content -LiteralPath "$Current_Folder\SelfXLog.ps1" -Raw) + "`r`n" + (Get-Content -LiteralPath "$Current_Folder\SelfXServiceClient.ps1" -Raw)
+$Global:SelfXClient_Script = $Global:SelfX_ModulePath.ToString() + "`r`n" + $Global:SelfXClient_Script
 $Global:SelfXSupportReport_Script = Get-Content -LiteralPath "$Current_Folder\SupportReport.ps1" -Raw
 # Paths of the configuration (folder Config next to App), the images and the own scripts of the company
 . "$Current_Folder\SelfXPaths.ps1"
@@ -2734,7 +2752,7 @@ Function Invoke-SelfXHelpAgent
 		Write-SelfXLog 'Help window: the user opens the support agent.'
 		Try
 			{
-				Start-Process $Safe_Uri
+				If(-not (Open-SelfXUriUnelevated $Safe_Uri)) { Start-Process $Safe_Uri }
 				If($Note) { $Note.Visibility = 'Collapsed' }
 			}
 		Catch
@@ -2765,7 +2783,8 @@ Function Start-SelfXRemoteHelp
 		# Fail closed: only the two tools of the offer; any other value starts nothing (the value is not logged).
 		If($Offer.Tool -cne 'QuickAssist') { Write-SelfXLog 'Remote help was not started: the tool of the offer is not known.' 'Warning'; return }
 		$QuickAssist_Exe = Join-Path ([Environment]::GetFolderPath('System')) 'quickassist.exe'
-		If(Test-Path -LiteralPath $QuickAssist_Exe -PathType Leaf) { Start-Process -FilePath $QuickAssist_Exe } Else { Start-Process -FilePath 'ms-quick-assist:' }
+		If(Test-Path -LiteralPath $QuickAssist_Exe -PathType Leaf) { Start-Process -FilePath $QuickAssist_Exe }
+		ElseIf(-not (Open-SelfXUriUnelevated 'ms-quick-assist:')) { Start-Process -FilePath 'ms-quick-assist:' }
 		Write-SelfXLog 'Quick Assist started.'
 	}
 
@@ -4265,7 +4284,7 @@ Function Open-SelfXCatalogLink
 		If($Link.State -ne 'Ok') { Write-SelfXLog "Link action '$($Row.Id)' was not opened: setting is $($Link.State)." 'Warning'; return $False }
 		Try
 			{
-				Start-Process $Link.Uri -ErrorAction Stop
+				If(-not (Open-SelfXUriUnelevated $Link.Uri)) { Start-Process $Link.Uri -ErrorAction Stop }
 				Write-SelfXLog "Link action '$($Row.Id)': opened (host $(([uri]$Link.Uri).Host))."
 				return $True
 			}
@@ -4286,7 +4305,7 @@ Function Open-SelfXCatalogSettings
 		If(-not $Uri) { Write-SelfXLog "Settings action '$($Row.Id)' was not opened: the page is not on the fixed list of SelfX." 'Warning'; return $False }
 		Try
 			{
-				Start-Process -FilePath $Uri -ErrorAction Stop
+				If(-not (Open-SelfXUriUnelevated $Uri)) { Start-Process -FilePath $Uri -ErrorAction Stop }
 				Write-SelfXLog "Settings action '$($Row.Id)': page $([string]$Row.Settings) of the Settings app opened."
 				return $True
 			}
@@ -4513,7 +4532,7 @@ Function Open-SelfXSettingsPage
 			}
 		Try
 			{
-				Start-Process -FilePath $Uri -ErrorAction Stop
+				If(-not (Open-SelfXUriUnelevated $Uri)) { Start-Process -FilePath $Uri -ErrorAction Stop }
 				Write-SelfXLog "Repair '$ActionName': page '$Page' of the Settings app opened."
 				$msgbar.SetInformationAlert((Get-SelfXString 'Health_Updates_Opened'))
 			}
@@ -4851,6 +4870,9 @@ Function Start-SelfXSystemAction
 						# Texts are prepared here in the language of the user; the background runspace only opens the e-mail.
 						# Body says that the report is attached (Outlook attaches it); ManualBody is for mailto, where the user attaches it.
 						$Global:SvcAction_Runspace.SessionStateProxy.SetVariable('SelfXMail', @{
+							# The folders come from the window (Get-SelfXLogDataRoot): the runspace has no SelfXPaths.ps1 and does not know a fallback name.
+							ReportFolder = (Get-SelfXReportFolder)
+							UsersRoot   = (Join-Path (Get-SelfXLogDataRoot) 'Logs\Users')
 							To          = $(If(Test-SelfXTicketAddress ("$Report_Mail".Trim())) { "$Report_Mail".Trim() } Else { '' })
 							# The subject starts with the fixed marker [SelfX] (not part of the language text, so no translation can drop it).
 							Subject     = '[SelfX] ' + [string](Get-SelfXString 'Report_Mail_Subject' $env:COMPUTERNAME)
@@ -6040,26 +6062,49 @@ Function Invoke-SysInfoAction
 		param([scriptblock]$Action)
 		Try { & $Action } Catch { $SysInfo_Status.Text = $_.Exception.Message }
 	}
-$SysInfo_SyncApps.Add_Click({ Invoke-SysInfoAction { Start-Process "intunemanagementextension://syncapp" } })
-$SysInfo_SyncCompliance.Add_Click({ Invoke-SysInfoAction { Start-Process "intunemanagementextension://synccompliance" } })
+$SysInfo_SyncApps.Add_Click({ Invoke-SysInfoAction { If(-not (Open-SelfXUriUnelevated "intunemanagementextension://syncapp")) { Start-Process "intunemanagementextension://syncapp" } } })
+$SysInfo_SyncCompliance.Add_Click({ Invoke-SysInfoAction { If(-not (Open-SelfXUriUnelevated "intunemanagementextension://synccompliance")) { Start-Process "intunemanagementextension://synccompliance" } } })
 $SysInfo_CompanyPortal.Add_Click({ Invoke-SysInfoAction { Start-Process (Join-Path $env:SystemRoot "explorer.exe") -ArgumentList "shell:AppsFolder\Microsoft.CompanyPortal_8wekyb3d8bbwe!App" } })
 # The tile keeps its internal name SysInfo_QuickAssist; with Remote Help installed it starts Remote Help only (Start-SelfXRemoteHelp).
 $SysInfo_QuickAssist.Add_Click({ Invoke-SysInfoAction { Start-SelfXRemoteHelp } })
+# Folder of the MDM report. An elevated window never uses %TEMP%, which every program of the account can change or replace by a link: a new
+# folder with a random name in Windows\Temp gets its rights when it is created (SYSTEM, administrators and this user).
+Function New-SelfXMdmFolder
+	{
+		If(-not (Test-SelfXProcessElevated)) { return (Join-Path $env:TEMP "SelfX_MDMDiagnostics") }
+		$Folder = Join-Path (Join-Path ([Environment]::GetFolderPath('Windows')) 'Temp') ('SelfX_MDMDiagnostics_' + [guid]::NewGuid().ToString('N'))
+		$Security = New-Object System.Security.AccessControl.DirectorySecurity
+		$Security.SetSecurityDescriptorSddlForm(('O:BAG:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;{0})' -f [Security.Principal.WindowsIdentity]::GetCurrent().User.Value))
+		$null = [System.IO.FileSystemAclExtensions]::CreateDirectory($Security, $Folder)
+		return $Folder
+	}
+$Global:Mdm_Process = $null
+$Mdm_Timer = New-Object System.Windows.Threading.DispatcherTimer
+$Mdm_Timer.Interval = [TimeSpan]::FromSeconds(1)
+$Mdm_Timer.Add_Tick({
+	If($Global:Mdm_Process -and -not $Global:Mdm_Process.HasExited) { return }
+	$Mdm_Timer.Stop()
+	If($Global:Mdm_Process) { $Global:Mdm_Process.Dispose(); $Global:Mdm_Process = $null }
+	Invoke-SysInfoAction { If(Test-Path -LiteralPath $Global:Mdm_Folder -PathType Container) { Start-Process -FilePath (Join-Path $env:SystemRoot "explorer.exe") -ArgumentList "`"$Global:Mdm_Folder`"" } }
+})
 $SysInfo_MdmDiagnostics.Add_Click({
 	Invoke-SysInfoAction {
-		$Mdm_Folder = Join-Path $env:TEMP "SelfX_MDMDiagnostics"
+		If($Global:Mdm_Process) { return }
 		# Full paths (no search through the program path or the working directory).
-		$Mdm_Tool = Join-Path $env:SystemRoot "System32\MdmDiagnosticsTool.exe"
+		$Mdm_Tool = Join-Path ([Environment]::SystemDirectory) "MdmDiagnosticsTool.exe"
 		If(-not (Test-Path -LiteralPath $Mdm_Tool -PathType Leaf)) { throw "MdmDiagnosticsTool.exe was not found." }
-		# cmd.exe without console window (CreateNoWindow): no black window opens while the logs are collected.
+		$Mdm_Folder = New-SelfXMdmFolder
+		# No cmd.exe: the tool gets its arguments as a list, without a console window. The timer opens the folder when it has ended.
 		$Mdm_Start = New-Object System.Diagnostics.ProcessStartInfo
-		$Mdm_Start.FileName = "$env:SystemRoot\System32\cmd.exe"
-		$Mdm_Start.Arguments = "/c `"`"$Mdm_Tool`" -out `"$Mdm_Folder`" & `"$env:SystemRoot\explorer.exe`" `"$Mdm_Folder`"`""
+		$Mdm_Start.FileName = $Mdm_Tool
+		$Mdm_Start.ArgumentList.Add('-out')
+		$Mdm_Start.ArgumentList.Add($Mdm_Folder)
 		$Mdm_Start.UseShellExecute = $False
 		$Mdm_Start.CreateNoWindow = $True
 		$Mdm_Start.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
-		$Mdm_Process = [System.Diagnostics.Process]::Start($Mdm_Start)
-		If($Mdm_Process) { $Mdm_Process.Dispose() }
+		$Global:Mdm_Folder = $Mdm_Folder
+		$Global:Mdm_Process = [System.Diagnostics.Process]::Start($Mdm_Start)
+		$Mdm_Timer.Start()
 		$SysInfo_Status.Text = $Mdm_Folder
 	}
 })
@@ -6074,7 +6119,7 @@ Function Open-SelfXUri
 		# Only https and a plain mailto address are opened (SupportLinks.ps1).
 		$Safe_Uri = Get-SelfXSafeUri $Uri
 		If(-not $Safe_Uri) { Write-SelfXLog "A link was not opened: only https and mailto with one address are allowed." 'Warning'; return }
-		Try { Start-Process $Safe_Uri } Catch { $msgbar.SetDangerAlert($_.Exception.Message) }
+		Try { If(-not (Open-SelfXUriUnelevated $Safe_Uri)) { Start-Process $Safe_Uri } } Catch { $msgbar.SetDangerAlert($_.Exception.Message) }
 	}
 
 # Ticket by e-mail: the user describes the issue, the device information is always added (text and file).
@@ -6288,7 +6333,7 @@ Function Open-SelfXCopilot
 		Try
 			{
 				If(-not (Test-SelfXCopilotUrl $Copilot_Url)) { Throw 'Copilot_Url' }
-				Start-Process $Copilot_Url
+				If(-not (Open-SelfXUriUnelevated $Copilot_Url)) { Start-Process $Copilot_Url }
 				Write-SelfXLog "Copilot Chat opened (host $(Get-SelfXCopilotUrlHost $Copilot_Url))"
 				return $True
 			}
@@ -6722,7 +6767,14 @@ Function Set-SelfXTrayEnabled
 						$Tray_Launcher = Join-Path $Current_Folder 'SelfX.exe'
 						Try
 							{
-								If(Test-Path -LiteralPath $Tray_Launcher -PathType Leaf) { Start-Process -FilePath $Tray_Launcher -ArgumentList '/tray' -WorkingDirectory $env:SystemRoot }
+								# The icon stays when this window is closed: it never gets the administrator rights of an elevated window (it opens windows
+								# with its own rights). It starts with the token of the desktop of the same user, or not at all.
+								If(Test-SelfXElevatedOverDesktop)
+									{
+										If(-not (Test-Path -LiteralPath $Tray_Launcher -PathType Leaf)) { throw 'SelfX.exe was not found.' }
+										([SelfX.SelfXUserStart]::StartAsShellUser($Tray_Launcher, '/tray', $env:SystemRoot, $False)).Dispose()
+									}
+								ElseIf(Test-Path -LiteralPath $Tray_Launcher -PathType Leaf) { Start-Process -FilePath $Tray_Launcher -ArgumentList '/tray' -WorkingDirectory $env:SystemRoot }
 								Else { Start-SelfXHiddenPowerShell -Path $Tray_Script }
 							}
 						Catch { Write-SelfXLog "Status icon not started ($($_.Exception.GetType().Name))." Warning }

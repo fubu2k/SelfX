@@ -632,7 +632,7 @@ namespace SelfX
         }
 
         /// <summary>
-        /// Appends one line (BuildInventoryLine) to ProgramData\SelfXService\Inventory\SelfX.Inventory.json after a full health run, when
+        /// Appends one line (BuildInventoryLine) to ProgramFiles\SelfXService.Inventory\SelfX.Inventory.json after a full health run, when
         /// Health_Config.xml switches the inventory on. Nothing is written while the data folder is not safe or the device status is
         /// off (mode TerminalServer with TerminalServer_Health Off). The folder inherits the rights of ProgramData\SelfXService (SYSTEM and
         /// administrators), like the cache. A folder or file that is a link is not used. When the file would grow above MaxSizeKB,
@@ -657,7 +657,8 @@ namespace SelfX
                 lock (inventoryLock)
                 {
                     string folder = Path.GetDirectoryName(inventoryFile);
-                    Directory.CreateDirectory(folder);
+                    // F12: created with its final rights in one step (SYSTEM and administrators only).
+                    SafeTree.EnsureProtectedFolder(folder);
                     if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0)
                     {
                         Log("Inventory folder is a link; the inventory file is not written.");

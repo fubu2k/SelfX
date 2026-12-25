@@ -88,11 +88,26 @@ namespace SelfX
         const uint FILE_OPEN_REPARSE_POINT_OPTION = 0x00200000;
         // /cleanspool, /cleanold: and the report housekeeping: the open of an entry that breaks an oplock of another handle returns at once instead of waiting for its holder.
         // The status is a success code with a valid handle; that handle is not used. This does not cover every oplock: with a
-        // read-handle oplock the open succeeds and the deletion waits, and with an oplock on the folder its open can wait. The limit for
-        // these cases is the caller: SelfX_Printer_ClearQueue.ps1 ends the helper after 75 seconds, SelfX_Device_FreeSpace.ps1 after 300, and
+        // read-handle oplock the open succeeds and the deletion waits. /cleanold: opens a file that it deletes without sharing (a holder
+        // that may read it is then a sharing violation) and cancels a deletion that still waits (DeleteByHandleLimited). Everywhere else the
+        // caller is the limit: SelfX_Printer_ClearQueue.ps1 ends the helper after 75 seconds, SelfX_Device_FreeSpace.ps1 after 300, and
         // the report housekeeping of the service (CleanReportFolder, F27) leaves a folder after ReportFolderTimeLimitSeconds.
         const uint FILE_COMPLETE_IF_OPLOCKED = 0x00000100;
         const int STATUS_OPLOCK_BREAK_IN_PROGRESS = 0x00000108;
+        // /cleanold: a deletion that waits longer than this (an oplock that its holder never lets go) is cancelled; the entry is kept.
+        const int DeleteWaitLimitMs = 2000;
+        const uint THREAD_TERMINATE = 0x0001;
+        // /cleanold: the folder itself is held by another program without share-read (any user can do that in Windows\Temp): tried again.
+        const int CleanOldRootAttempts = 10;
+        const int CleanOldRootRetryMs = 1000;
+        const uint SHARE_NONE = 0;
+        const uint SHARE_READ = 0x00000001;
+        const uint SHARE_ALL = 0x00000007;
+        const uint FILE_NON_DIRECTORY_FILE = 0x00000040;
+        const uint FILE_GENERIC_READ = 0x00120089;
+        const uint OBJ_CASE_INSENSITIVE = 0x00000040;
+        // Longest path of Windows (UTF-16 units), the upper limit of the buffer in PathMatches.
+        const int MaxPathLength = 32768;
         const int FileFullDirectoryInfo = 14;
         const int FileFullDirectoryRestartInfo = 15;
         const int ERROR_INVALID_DATA = 13;
@@ -190,6 +205,21 @@ namespace SelfX
         [DllImport("kernel32.dll")]
         static extern IntPtr LocalFree(IntPtr memory);
 
+        [DllImport("advapi32.dll")]
+        static extern uint GetSecurityDescriptorLength(IntPtr descriptor);
+
+        [DllImport("kernel32.dll")]
+        static extern uint GetCurrentThreadId();
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        static extern IntPtr OpenThread(uint access, bool inherit, uint threadId);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        static extern bool CancelSynchronousIo(IntPtr thread);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        static extern bool CloseHandle(IntPtr handle);
+
         [StructLayout(LayoutKind.Sequential)]
         struct SECURITY_ATTRIBUTES { public int Length; public IntPtr SecurityDescriptor; public int InheritHandle; }
 
@@ -247,8 +277,15 @@ namespace SelfX
         // The handle must name exactly the expected path: a link in a parent folder would show a different final path.
         static bool PathMatches(SafeFileHandle handle, string fullPath)
         {
+            // A buffer that is too small: Windows returns the length it needs. A tree deeper than the first buffer is then still judged
+            // (and deleted) instead of being refused as redirected.
             StringBuilder builder = new StringBuilder(1024);
             uint length = GetFinalPathNameByHandleW(handle, builder, (uint)builder.Capacity, 0);
+            if (length >= builder.Capacity && length <= MaxPathLength)
+            {
+                builder = new StringBuilder((int)length + 1);
+                length = GetFinalPathNameByHandleW(handle, builder, (uint)builder.Capacity, 0);
+            }
             if (length == 0 || length >= builder.Capacity) return false;
             return string.Equals(builder.ToString().TrimEnd('\\'), Extended(fullPath).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
         }
@@ -312,7 +349,7 @@ namespace SelfX
         // Opens one entry relative to the open handle of its folder (NtCreateFile with RootDirectory), without following a link in the
         // entry itself (FILE_OPEN_REPARSE_POINT) and for backup intent like CreateFile with FILE_FLAG_BACKUP_SEMANTICS. Synchronous
         // handle, so a folder can be listed through it. error is a Windows error code.
-        static SafeFileHandle OpenRelative(SafeFileHandle folder, string name, uint access, uint options, out int error)
+        static SafeFileHandle OpenRelative(SafeFileHandle folder, string name, uint access, uint options, out int error, uint share = SHARE_READ_WRITE)
         {
             error = 0;
             IntPtr nameBuffer = Marshal.StringToHGlobalUni(name);
@@ -329,7 +366,7 @@ namespace SelfX
                     OBJECT_ATTRIBUTES attributes = new OBJECT_ATTRIBUTES { Length = Marshal.SizeOf(typeof(OBJECT_ATTRIBUTES)), RootDirectory = folder.DangerousGetHandle(), ObjectName = namePointer };
                     IntPtr raw;
                     IO_STATUS_BLOCK status;
-                    int result = NtCreateFile(out raw, access | SYNCHRONIZE, ref attributes, out status, IntPtr.Zero, 0, SHARE_READ_WRITE, FILE_OPEN,
+                    int result = NtCreateFile(out raw, access | SYNCHRONIZE, ref attributes, out status, IntPtr.Zero, 0, share, FILE_OPEN,
                         options | FILE_SYNCHRONOUS_IO_NONALERT | FILE_OPEN_FOR_BACKUP_INTENT | FILE_OPEN_REPARSE_POINT_OPTION, IntPtr.Zero, 0);
                     if (result < 0) { error = RtlNtStatusToDosError(result); return new SafeFileHandle(IntPtr.Zero, false); }
                     SafeFileHandle opened = new SafeFileHandle(raw, true);
@@ -351,12 +388,12 @@ namespace SelfX
         // Opens a listed entry relative to its folder. A real folder of the listing is opened as a folder and with FILE_LIST_DIRECTORY
         // (listable); anything else without, so a file in use keeps the sharing rules of before. The handle is kept only when it names
         // exactly parent path + name (defense in depth: the relative open already ignores what the parent path names now).
-        static SafeFileHandle OpenChild(SafeFileHandle folder, string folderPath, Entry entry, uint access, out string path, out bool listable, out bool redirected, out int error, uint extraOptions = 0)
+        static SafeFileHandle OpenChild(SafeFileHandle folder, string folderPath, Entry entry, uint access, out string path, out bool listable, out bool redirected, out int error, uint extraOptions = 0, uint share = SHARE_READ_WRITE)
         {
             path = folderPath + "\\" + entry.Name;
             redirected = false;
             listable = (entry.Attributes & FILE_ATTRIBUTE_DIRECTORY) != 0 && (entry.Attributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0;
-            SafeFileHandle handle = OpenRelative(folder, entry.Name, access | (listable ? FILE_LIST_DIRECTORY : 0), (listable ? FILE_DIRECTORY_FILE : 0) | extraOptions, out error);
+            SafeFileHandle handle = OpenRelative(folder, entry.Name, access | (listable ? FILE_LIST_DIRECTORY : 0), (listable ? FILE_DIRECTORY_FILE : 0) | extraOptions, out error, share);
             if (handle.IsInvalid || PathMatches(handle, path)) return handle;
             redirected = true;
             handle.Dispose();
@@ -371,6 +408,95 @@ namespace SelfX
             if (SetFileInformationByHandle(handle, FileDispositionInfoEx, ref info, (uint)Marshal.SizeOf(typeof(FILE_DISPOSITION_INFO_EX)))) return true;
             error = Marshal.GetLastWin32Error();
             return false;
+        }
+
+        // DeleteByHandle with a time limit: a read-handle oplock of another handle makes the call wait until its holder lets go. After
+        // DeleteWaitLimitMs the waiting call of this thread is cancelled (CancelSynchronousIo) and fails; the entry then counts as in use.
+        // The timer repeats, because a cancel that comes just before the wait has no effect.
+        static bool DeleteByHandleLimited(SafeFileHandle handle, out int error)
+        {
+            IntPtr thread = OpenThread(THREAD_TERMINATE, false, GetCurrentThreadId());
+            if (thread == IntPtr.Zero) { error = Marshal.GetLastWin32Error(); return false; }
+            object gate = new object();
+            bool done = false;
+            try
+            {
+                using (Timer limit = new Timer(_ => { lock (gate) { if (!done) CancelSynchronousIo(thread); } }, null, DeleteWaitLimitMs, DeleteWaitLimitMs))
+                {
+                    try { return DeleteByHandle(handle, out error); }
+                    finally { lock (gate) { done = true; } }
+                }
+            }
+            finally { CloseHandle(thread); }
+        }
+
+        // Opens one absolute local path without ever waiting for the holder of an oplock (FILE_COMPLETE_IF_OPLOCKED). broken: the open
+        // broke an oplock that its holder has not let go; a read or a delete through the handle could then wait, reading its owner and
+        // rules does not. Follows a link like a normal open (the callers look for links themselves). Throws like FileStream.
+        static SafeFileHandle OpenPathNoWait(string path, uint access, uint share, uint options, out bool broken)
+        {
+            string full = Path.GetFullPath(path);
+            string name = full.StartsWith(@"\\?\", StringComparison.Ordinal) ? @"\??\" + full.Substring(4) : full.StartsWith(@"\\", StringComparison.Ordinal) ? @"\??\UNC\" + full.Substring(2) : @"\??\" + full;
+            if (name.Length >= MaxPathLength - 1) throw new PathTooLongException();
+            broken = false;
+            IntPtr nameBuffer = Marshal.StringToHGlobalUni(name);
+            IntPtr namePointer = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(UNICODE_STRING)));
+            try
+            {
+                Marshal.StructureToPtr(new UNICODE_STRING { Length = (ushort)(name.Length * 2), MaximumLength = (ushort)(name.Length * 2 + 2), Buffer = nameBuffer }, namePointer, false);
+                OBJECT_ATTRIBUTES attributes = new OBJECT_ATTRIBUTES { Length = Marshal.SizeOf(typeof(OBJECT_ATTRIBUTES)), ObjectName = namePointer, Attributes = OBJ_CASE_INSENSITIVE };
+                IntPtr raw;
+                IO_STATUS_BLOCK status;
+                int result = NtCreateFile(out raw, access | SYNCHRONIZE, ref attributes, out status, IntPtr.Zero, 0, share, FILE_OPEN,
+                    options | FILE_SYNCHRONOUS_IO_NONALERT | FILE_COMPLETE_IF_OPLOCKED, IntPtr.Zero, 0);
+                if (result >= 0) { broken = result == STATUS_OPLOCK_BREAK_IN_PROGRESS; return new SafeFileHandle(raw, true); }
+                int error = RtlNtStatusToDosError(result);
+                string text = "The file or folder cannot be opened (Windows error " + error + ").";
+                if (error == ERROR_FILE_NOT_FOUND) throw new FileNotFoundException(text);
+                if (error == ERROR_PATH_NOT_FOUND) throw new DirectoryNotFoundException(text);
+                if (error == ERROR_ACCESS_DENIED) throw new UnauthorizedAccessException(text);
+                throw new IOException(text, unchecked((int)0x80070000) | error);
+            }
+            finally { Marshal.FreeHGlobal(namePointer); Marshal.FreeHGlobal(nameBuffer); }
+        }
+
+        /// <summary>
+        /// Opens a file that users may read (pwsh.exe) for reading, others may read it too but not change or delete it. Never waits for a
+        /// user who holds the file with an oplock: the file then counts as in use (IOException), like one that is held without sharing.
+        /// </summary>
+        internal static FileStream OpenReadNoWait(string path)
+        {
+            bool broken;
+            SafeFileHandle handle = OpenPathNoWait(path, FILE_GENERIC_READ, SHARE_READ, FILE_NON_DIRECTORY_FILE, out broken);
+            if (!broken) return new FileStream(handle, FileAccess.Read);
+            handle.Dispose();
+            throw new IOException("The file is in use by another program.", unchecked((int)0x80070000) | ERROR_SHARING_VIOLATION);
+        }
+
+        /// <summary>
+        /// Owner and rules of a file or folder that users may open, like GetAccessControl, but without waiting for a user who holds it with
+        /// an oplock. Throws when they cannot be read and when there are no rules at all (everyone may change it): the callers fail closed.
+        /// </summary>
+        internal static FileSystemSecurity ReadSecurityNoWait(FileSystemInfo entry)
+        {
+            bool isFolder = entry is DirectoryInfo;
+            bool broken;
+            using (SafeFileHandle handle = OpenPathNoWait(entry.FullName, READ_CONTROL | FILE_READ_ATTRIBUTES, SHARE_ALL, isFolder ? FILE_DIRECTORY_FILE : FILE_NON_DIRECTORY_FILE, out broken))
+            {
+                IntPtr owner, group, dacl, sacl, descriptor;
+                uint error = GetSecurityInfo(handle, SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION, out owner, out group, out dacl, out sacl, out descriptor);
+                if (error != 0) throw new IOException("Owner and rules cannot be read (Windows error " + error + ").");
+                try
+                {
+                    if (owner == IntPtr.Zero || dacl == IntPtr.Zero) throw new InvalidOperationException("The entry has no owner or no rules.");
+                    byte[] bytes = new byte[GetSecurityDescriptorLength(descriptor)];
+                    Marshal.Copy(descriptor, bytes, 0, bytes.Length);
+                    FileSystemSecurity security = isFolder ? (FileSystemSecurity)new DirectorySecurity() : new FileSecurity();
+                    security.SetSecurityDescriptorBinaryForm(bytes, AccessControlSections.Owner | AccessControlSections.Access);
+                    return security;
+                }
+                finally { LocalFree(descriptor); }
+            }
         }
 
         // Deletes the object behind the open handle: a link or file directly, a folder after its content. list is a handle of the same
@@ -597,6 +723,7 @@ namespace SelfX
                     bool isLink = (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
                     bool isFolder = !isLink && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
                     bool old = newest < cutoff;
+                    if (!isFolder && !old) continue;
                     if (isFolder)
                     {
                         if (!listable) { result.Kept++; continue; }
@@ -604,16 +731,39 @@ namespace SelfX
                         if (!old) continue;
                         // Fails with ERROR_DIR_NOT_EMPTY when a newer entry is left: the folder then stays.
                         int folderError;
-                        if (DeleteByHandle(handle, out folderError)) result.Removed++;
+                        if (DeleteByHandleLimited(handle, out folderError)) result.Removed++;
                         else result.Kept++;
                         continue;
                     }
-                    if (!old) continue;
-                    long size = isLink ? 0 : FreedBytes(handle);
-                    int fileError;
-                    if (DeleteByHandle(handle, out fileError)) { result.Removed++; result.Bytes += size; }
-                    else result.Kept++;
                 }
+                // The first handle is closed (its access would conflict with an open without sharing).
+                RemoveOldFile(folder, folderPath, entry, cutoff, result);
+            }
+        }
+
+        // An old file or link of CleanOld: opened again without any sharing, so a file that another program holds in any way counts as in
+        // use and no oplock of a holder can make the deletion wait. Judged again on this handle, which then deletes it.
+        static void RemoveOldFile(SafeFileHandle folder, string folderPath, Entry entry, DateTime cutoff, OldResult result)
+        {
+            string child;
+            bool listable, redirected;
+            int error;
+            using (SafeFileHandle handle = OpenChild(folder, folderPath, entry, DELETE | FILE_READ_ATTRIBUTES, out child, out listable, out redirected, out error, FILE_COMPLETE_IF_OPLOCKED, SHARE_NONE))
+            {
+                if (redirected) { result.Kept++; return; }
+                if (handle.IsInvalid)
+                {
+                    if (error != ERROR_FILE_NOT_FOUND && error != ERROR_PATH_NOT_FOUND) result.Kept++;
+                    return;
+                }
+                DateTime newest;
+                uint attributes;
+                if (!GetNewestTime(handle, out newest, out attributes)) { result.Kept++; return; }
+                bool isLink = (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+                if (newest >= cutoff || (!isLink && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0)) { result.Kept++; return; }
+                long size = isLink ? 0 : FreedBytes(handle);
+                if (DeleteByHandleLimited(handle, out error)) { result.Removed++; result.Bytes += size; }
+                else result.Kept++;
             }
         }
 
@@ -843,12 +993,22 @@ namespace SelfX
             OldResult result = new OldResult();
             try
             {
-                using (SafeFileHandle handle = Open(root, FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY))
+                // Any user can hold Windows\Temp for a moment without share-read: tried again for some seconds, then named in the output.
+                SafeFileHandle opened = Open(root, FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY);
+                int error = opened.IsInvalid ? Marshal.GetLastWin32Error() : 0;
+                for (int attempt = 1; error == ERROR_SHARING_VIOLATION && attempt < CleanOldRootAttempts; attempt++)
+                {
+                    opened.Dispose();
+                    Thread.Sleep(CleanOldRootRetryMs);
+                    opened = Open(root, FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY);
+                    error = opened.IsInvalid ? Marshal.GetLastWin32Error() : 0;
+                }
+                using (SafeFileHandle handle = opened)
                 {
                     uint attributes;
                     if (handle.IsInvalid)
                     {
-                        int error = Marshal.GetLastWin32Error();
+                        if (error == ERROR_SHARING_VIOLATION) { Console.WriteLine("SELFX-CLEANOLD-ERROR: another program holds the folder open and does not share it; nothing was deleted."); return 1; }
                         if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) { Console.WriteLine("SELFX-CLEANOLD-OK removed=0 kept=0 bytes=0"); return 0; }
                         Console.WriteLine("SELFX-CLEANOLD-ERROR: the folder cannot be opened (Windows error " + error + ").");
                         return 1;
@@ -1036,6 +1196,18 @@ namespace SelfX
                 return CreateDirectoryW(Extended(full), ref security) ? 0 : Marshal.GetLastWin32Error();
             }
             finally { pinned.Free(); }
+        }
+
+        // F12: creates the folder with the owner and rules of the data folder when it is missing; an existing folder stays as it is (the
+        // caller checks it). The folder above it must exist.
+        internal static void EnsureProtectedFolder(string path)
+        {
+            string full = Path.GetFullPath(path).TrimEnd('\\');
+            if (Directory.Exists(full)) return;
+            byte[] owner, dacl, descriptor;
+            DataFolderSecurity(out owner, out dacl, out descriptor);
+            int error = CreateProtectedFolder(full, descriptor);
+            if (error != 0 && !Directory.Exists(full)) throw new IOException("The folder could not be created (Windows error " + error + ").");
         }
 
         // F1: null when the folder behind the handle belongs to a trusted owner and its rules give no other SID a right to change it

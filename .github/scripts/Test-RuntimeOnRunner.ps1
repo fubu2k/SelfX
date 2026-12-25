@@ -8,7 +8,7 @@
     1. Without .NET (the folder is renamed): both programs do not start, also not with DOTNET_ROOT; Install.ps1 ends with 1618 and changes nothing.
     2. The released version 3.1.2 (brings its own runtime) is installed; Install.ps1 of this build ends with 1618 and 3.1.2 keeps running.
     3. With .NET: a runtime that users can change gives 1; an error after the exchange puts 3.1.2 back; then the update works, the service names its
-       runtime, Detection.ps1 detects.
+       runtime, Detection.ps1 detects; the rights of App, Config, System and of the event log are the expected ones.
     4. A newer patch (a copy of the version folder) appears: the service restarts by itself and uses it, without a failure in the event log. Then users
        get a right on the runtime it runs with: within the check interval the service writes event 4021, refuses to start anything as SYSTEM, and uses
        the runtime again when the right is gone.
@@ -183,6 +183,23 @@ Assert-That (-not (Test-Path -LiteralPath $former)) 'the program folder of 3.1.2
 Assert-That (Wait-ForText $serviceLog ".NET runtime $newest (" 30) "the service names the runtime $newest"
 $result = Invoke-Script $detection
 Assert-That ($result.Code -eq 0 -and $result.Output.Length -gt 0) 'Detection.ps1 detects'
+# The rights after the exchange: the work folders give users no right, the installed folders do.
+$usersSid = 'S-1-5-32-545'
+$readable = {
+    param($Path)
+    $rules = (Get-Acl -LiteralPath $Path).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])
+    $mask = 0; foreach ($rule in $rules) { if ($rule.IdentityReference.Value -eq $usersSid -and $rule.AccessControlType -eq 'Allow') { $mask = $mask -bor [int]$rule.FileSystemRights } }
+    return $mask
+}
+$entries = @(foreach ($part in 'App', 'Config') { Get-Item -LiteralPath (Join-Path $program $part); Get-ChildItem -LiteralPath (Join-Path $program $part) -Recurse -Force })
+$wrong = @($entries | Where-Object { $mask = & $readable $_.FullName; ($mask -band 0x1200A9) -ne 0x1200A9 -or ($mask -band 0xD0156) -ne 0 } | ForEach-Object { $_.FullName })
+Assert-That ($entries.Count -gt 50 -and $wrong.Count -eq 0) "users can read and not change App and Config ($($entries.Count) entries; wrong: $($wrong -join ', '))"
+$private = @(Get-Item -LiteralPath (Join-Path $program 'System'); Get-ChildItem -LiteralPath (Join-Path $program 'System') -Recurse -Force)
+$open = @($private | Where-Object { @((Get-Acl -LiteralPath $_.FullName).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | Where-Object { $_.IdentityReference.Value -notin 'S-1-5-18', 'S-1-5-32-544' }).Count -gt 0 } | ForEach-Object { $_.FullName })
+Assert-That ($private.Count -gt 50 -and $open.Count -eq 0) "only SYSTEM and administrators can open System ($($private.Count) entries; wrong: $($open -join ', '))"
+$logRights = [Security.AccessControl.RawSecurityDescriptor]::new([Diagnostics.Eventing.Reader.EventLogConfiguration]::new('SelfX').SecurityDescriptor)
+$logWriters = @($logRights.DiscretionaryAcl | Where-Object { ($_.AccessMask -band 0x6) -ne 0 } | ForEach-Object { $_.SecurityIdentifier.Value } | Sort-Object -Unique) -join ','
+Assert-That ($logWriters -eq 'S-1-5-18,S-1-5-32-544') "only SYSTEM and administrators write to the event log SelfX ($logWriters)"
 
 Write-Output '=== 4. A newer patch while the service runs'
 $parts = $newest.Split('.')

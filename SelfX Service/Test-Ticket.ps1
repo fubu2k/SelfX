@@ -9,7 +9,7 @@
     Name    : Test-Ticket.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.5
+    Version : 3.1.6
 
     History:
     Version  Date        Author               Change
@@ -42,6 +42,7 @@
     3.1.4    2026-12-03  fubu2k               B-2-R: the tests never clean the real %LOCALAPPDATA%\SelfX\Reports (LegacyFolder in a temporary folder)
     3.1.5    2026-12-06  fubu2k               F2: subject names the assignment of the routing (group tag, first OU= component, rule with category);
                                               nothing without a match, for the registry or the policy; CR/LF, & %, long and Unicode values
+    3.1.6    2026-12-25  fubu2k               Stand-ins for the elevation check of links (Open-SelfXUriUnelevated, Test-SelfXElevatedOverDesktop)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -409,6 +410,9 @@ Assert-Equal $bigLink.EndsWith([uri]::EscapeDataString('Shortened, see the file.
 Assert-Equal ($bigLink -match '[^\x21-\x7E]') $false 'mailto: the cut link has only ASCII characters'
 
 # --- opening the mail (TicketSend.ps1, mail program and Explorer replaced by stubs) ------------
+# The tests can run elevated: links are opened with the mock of Start-Process, as in a window without administrator rights.
+function Open-SelfXUriUnelevated { return $false }
+function Test-SelfXElevatedOverDesktop { return $false }
 $temp = Join-Path ([IO.Path]::GetTempPath()) ('SelfXTicketTest-' + [guid]::NewGuid().ToString('N'))
 $script:outlookCalls = @(); $script:started = @(); $script:outlookFails = $false
 function New-SelfXOutlookMail { param($To, $Subject, $Body, $Attachment, $Cc) if ($script:outlookFails) { throw 'no COM' }; $script:outlookCalls += [pscustomobject]@{ To = $To; Cc = $Cc; Subject = $Subject; Body = $Body; Attachment = $Attachment } }

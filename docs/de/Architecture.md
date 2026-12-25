@@ -479,7 +479,8 @@ angemeldeten Benutzer etwas für alle Benutzer stoppen, solange er ein Handle of
   keine mit. Den Prozess findest du als Administrator mit einem Handle-Werkzeug; beende ihn.
 - **Dateien in `App` oder `Config` festgehalten.** Jeder Benutzer darf den Installationsordner lesen. Ein Handle auf eine Datei oder einen
   Ordner unter `App` oder `Config` (auch ein Konsolenfenster, dessen Arbeitsordner dort liegt) stoppt das Umbenennen beim Update und bei
-  `-ConfigOnly`: Der Lauf endet mit 1618, und Intune versucht es erneut. Wird das Handle geöffnet, während der Austausch läuft, kann auch
+  `-ConfigOnly`: Der Lauf endet mit 1618, und Intune versucht es erneut. Eine festgehaltene Programmdatei des Dienstes fällt auf, bevor der
+  Dienst stoppt; die installierte Version läuft dann weiter. Wird ein anderes Handle geöffnet, während der Austausch läuft, kann auch
   der Rückweg stehen bleiben; der nächste Lauf setzt ihn fort, und der Dienst läuft bis dahin unter Umständen nicht. Um das zu schließen,
   braucht es einen Austausch, der keine Ordner umbenennt, die Benutzer öffnen dürfen. Die private Kopie `System` (die Dateien, die der
   Dienst prüft und startet) können Benutzer nicht festhalten.
@@ -932,6 +933,12 @@ geladen), startet die Aktion nicht (Ergebnis *nicht gestartet*, eine Warnung im 
 Benutzer-Skript nie etwas mit Administratorrechten auf einem Pfad, den nicht erhöhter Code desselben Kontos verbiegen kann
 (Umgebungsvariablen in `HKCU\Environment`, Links im Profil). System-Aktionen betrifft das nicht: Sie startet der Dienst.
 
+Dasselbe gilt für Links, Seiten der Einstellungen-App und die E-Mail an den Support: Ein Fenster mit erhöhten Rechten übergibt die Adresse
+mit dem Token des Desktops an `explorer.exe` (`Open-SelfXUriUnelevated`, `SelfXUserStart.OpenUriAsShellUser`), denn welches Programm sie
+öffnet, legt der Benutzer in `HKCU` fest. Es gehen nur die Schemata durch, die SelfX verwendet. Ohne dieses Token wird die Adresse nicht
+geöffnet. Das Statussymbol beendet sich beim Start, wenn es erhöht läuft und der Desktop nicht, und ein Fenster oder Symbol mit erhöhten
+Rechten lädt PowerShell-Module nur aus Ordnern, die nur Administratoren ändern können.
+
 | Teil | So funktioniert es | Rückfall |
 |---|---|---|
 | DPI | `pwsh.exe` startet system-aware und kann als Prozess nicht mehr Per Monitor v2 werden. Der UI-Thread des Fensters und des Status-Symbols wird vor seinem ersten Fenster auf Per Monitor v2 gestellt (`SetThreadDpiAwarenessContext`); jedes Fenster, das er erzeugt, ist auf jedem Bildschirm scharf und folgt einer Änderung der Skalierung. Weil nur der Thread und nicht der Prozess Per Monitor v2 ist, legt WPF den Inhalt nach so einer Änderung bei offenem Fenster mit der alten Pixelgröße aus; das Fenster ändert dann seine Größe um ein Pixel und zurück (`ResyncWindowSize`, nur die Größe, nur ein eigenes Fenster des Threads), prüft das Layout gegen die Größe des Clientbereichs und schreibt das Ergebnis ins Log. Ein maximiertes Fenster wird zuerst geprüft; Windows behält seine Größe bei, deshalb bekommt es, wenn das Layout nicht passt, stattdessen ein eigenes `WM_SIZE` mit seiner Clientgröße (`ResendMaximizedSize`, B67) und bleibt maximiert. Die beiden nativen Aufrufe laufen in der DPI-Einstellung des Fensters, weil WPF auf dem UI-Thread system-aware zurückruft. Das Log nennt die Stufe vorher und nachher. | Ohne Bibliothek oder wenn Windows ablehnt: system-aware (beim Start scharf, nach einer Änderung der Skalierung bei offenem Fenster gestreckt). |
@@ -1099,6 +1106,7 @@ Paket                                     Gerät (%ProgramFiles%\SelfXService)
   (aus `SelfX.Update.json` wird `SelfX.Undo.json`, sobald jeder neue Eintrag draußen ist; ein späterer Lauf hält die alten
   Dateien so nie für neue). Das Update ist vollständig, sobald der leere geschützte Ordner `SelfXService.UpdateDone` existiert. Die
   Arbeitsordner liegen neben dem Installationsordner (der Dienst lehnt darin alles außer `App`, `Config` und `System` ab), haben feste
-  Namen und geschützte Rechte ab dem Anlegen; ein Arbeitsordner, der ein Link ist, nicht SYSTEM oder Administratoren gehört oder
+  Namen und geben Benutzern ab dem Anlegen kein Recht (ihre Leserechte auf `App` und `Config` bekommen sie nach dem Austausch und nach der
+  Prüfung der Dateien); ein Arbeitsordner, der ein Link ist, nicht SYSTEM oder Administratoren gehört oder
   für andere beschreibbar ist, wird nie benutzt. Darin läuft nichts: Der Dienst startet nur aus `%ProgramFiles%\SelfXService\System\App` und
   `System\Config`. Einzelheiten: [Installation](Installation.md#update-mit-rückweg).

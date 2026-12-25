@@ -10,7 +10,7 @@
     Module autoloading is disabled and SystemRoot points to a non-existent folder.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DeviceLogs.ps1
 .NOTES
-    Version: 3.1.15
+    Version: 3.1.16
     History:
     3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
                                        Support_Mail); an address that is not one plain address is not used.
@@ -50,6 +50,7 @@
     3.1.13 2026-12-06  fubu2k          The subject of the device logs e-mail starts with the fixed marker [SelfX] (static and in the run)
     3.1.14   2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
     3.1.15   2026-12-13  fubu2k               An old report of another user that is held open is kept and counted; the report of the caller is still made
+    3.1.16   2026-12-25  fubu2k               Read right of the caller only at the end, own report that is still open, report of another owner or behind a link
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -138,6 +139,9 @@ function Invoke-DeviceLogCollector {
     'Done. Mock report'
 }
 function Test-SelfXClassicOutlook { $script:classicOutlook }
+# The tests can run elevated: links are opened with the mock of Start-Process, as in a window without administrator rights.
+function Open-SelfXUriUnelevated { return $false }
+function Test-SelfXElevatedOverDesktop { return $false }
 function Get-SelfXOutlookPath { $script:outlookPath }
 function New-Object {
     param([Parameter(Position = 0)][string]$TypeName, [Parameter(Position = 1)][object[]]$ArgumentList, [string]$ComObject)
@@ -271,11 +275,13 @@ try {
     $script:collectorContent = "Collect-DeviceLogs mock report`r`nline 2"
     Assert-Equal (Invoke-Wrapper) 0 'Report created'
     Assert-Equal $script:collectorDays 14 'DeviceLogs_Days passed to the collector'
-    Assert-Equal $script:aclCalls.Count 2 'ACL set for root and user folder'
+    Assert-Equal $script:aclCalls.Count 3 'ACL set for root and user folder, the reader at the end'
     Assert-Equal $script:aclCalls[0][0] $root 'Root ACL path'
     Assert-Equal $script:aclCalls[0][1] '' 'Root ACL without reader'
     Assert-Equal $script:aclCalls[1][0] $userFolder 'User folder ACL path'
-    Assert-Equal $script:aclCalls[1][1] $sid 'User folder reader is the caller'
+    Assert-Equal $script:aclCalls[1][1] '' 'User folder without reader while the report is made'
+    Assert-Equal $script:aclCalls[2][0] $userFolder 'User folder ACL path at the end'
+    Assert-Equal $script:aclCalls[2][1] $sid 'User folder reader is the caller, set when the report is complete'
     $files = @(Get-ChildItem -LiteralPath $userFolder -File)
     Assert-Equal $files.Count 1 'Only the new report is kept'
     Assert-Equal $files[0].Extension '.zip' 'Report is compressed'
@@ -602,6 +608,15 @@ try {
     Assert-Equal (Invoke-Wrapper) 0 'Report made after the old report was closed'
     Assert-Equal (Test-Path -LiteralPath $otherHeld) $false 'The closed old report is removed with its folder'
     Assert-Equal (@($script:wrapperOutput | Where-Object { "$_" -like 'Old reports not removed*' }).Count) 0 'No count line when every old report was removed'
+    # An own old report that is still open: the action ends with a reason instead of waiting, and nobody gets a right.
+    $ownHeld = Join-Path (Join-Path $root $sid) 'DeviceLogs-HELD-1.zip'
+    Set-Content -LiteralPath $ownHeld -Value 'old'
+    $heldStream = [IO.File]::Open($ownHeld, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+    try {
+        Assert-Equal ((Invoke-Wrapper) -ne 0) $true 'An own report that is still open ends the action'
+    } finally { $heldStream.Dispose() }
+    Assert-Equal (@($script:aclCalls | Where-Object { $_[1] }).Count) 0 'An own report that is still open: no read right is given'
+    Assert-Equal (Invoke-Wrapper) 0 'Report made after the own report was closed'
     # A file in the place of a folder is not a folder.
     $plainFile = Join-Path $temp 'PlainFile'
     Set-Content -LiteralPath $plainFile -Value 'x'
@@ -615,6 +630,8 @@ try {
     $PSDefaultParameterValues['Add-SelfXUserLogsToReport:LocalRoot'] = (Join-Path $temp 'NoLocalLogs')
     $PSDefaultParameterValues['Add-SelfXUserLogsToReport:Mode'] = 'Client'
 
+    # The reports of the tests belong to this account (or to the administrators in an elevated run), not to SYSTEM.
+    $PSDefaultParameterValues['Send-SelfXSupportReport:TrustedOwnerSids'] = @('S-1-5-32-544', [Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
     # --- Report lookup and copy (SupportReport.ps1)----------------------------------------------
     Assert-Equal (Get-SelfXReportFolder -Root 'C:\R') ('C:\R\' + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value) 'Report folder of the current user'
     $reports = Join-Path $temp 'UserReports'
@@ -639,6 +656,14 @@ try {
     # Only copies of the own SID are deleted; in an elevated run the test files belong to the Administrators group otherwise.
     foreach ($ownCopy in 'DeviceLogs-PC-9-20261001-101010.zip', 'DeviceLogs-PC-8-20261201-101010.zip') { Set-TestOwner (Join-Path $dest $ownCopy) }
     Set-Content -LiteralPath (Join-Path $dest 'notes.txt') -Value 'user file'
+
+    # A report that neither SYSTEM nor the administrators wrote (another user made the folder) is not attached.
+    $foreign = Send-SelfXSupportReport -To 'help@contoso.com' -Subject 'S' -Body 'B' -ReportFolder $reports -Destination $dest -TrustedOwnerSids @('S-1-5-21-1-2-3-4')
+    Assert-Equal "$($foreign.Status)|$($foreign.Path)" 'Error|' 'A report of another owner is not attached'
+    $reportLink = Join-Path $temp 'ReportLink'
+    New-Item -ItemType Junction -Path $reportLink -Value $reports | Out-Null
+    try { Assert-Equal (Send-SelfXSupportReport -To 'help@contoso.com' -Subject 'S' -Body 'B' -ReportFolder $reportLink -Destination $dest).Status 'Error' 'A report folder that is a link is not used' }
+    finally { [IO.Directory]::Delete($reportLink) }
 
     # --- Classic Outlook through COM -------------------------------------------------------------
     $script:classicOutlook = $true
@@ -889,6 +914,7 @@ try {
         . ([scriptblock]::Create($def.Extent.Text))
     }
     function Update-SelfXFixAllButton {}
+    function Get-SelfXLogDataRoot { return 'C:\ProgramData\SelfXService' }
     # Update-SelfXHelpContact determines Report_Mail again in Self_X.ps1 (tested in Test-UI.ps1); here it only counts, the test sets Report_Mail.
     $script:helpContactUpdates = 0
     function Update-SelfXHelpContact { $script:helpContactUpdates++ }

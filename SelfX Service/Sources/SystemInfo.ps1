@@ -25,7 +25,7 @@
     Name    : SystemInfo.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1, run in a background runspace)
-    Version : 3.1.13
+    Version : 3.1.14
 
     History:
     Version  Date        Author               Change
@@ -74,6 +74,8 @@
                                               a drive that is not connected is marked in the row "Network drives" (not when SelfX runs elevated)
     3.1.13   2026-12-08  fubu2k               F5: SSHFS-Win drives (\\sshfs\user@server): never contacted, only the letter in the ticket, server known to the Copilot
                                               filter; the cached row of the paths is known by its network path
+    3.1.14   2026-12-25  fubu2k               Proxy address: everything before the last @ is hidden, whatever the password contains; CSV export: also a formula
+                                              character after a separator inside a value is made plain text
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -213,14 +215,14 @@ function Get-SelfXInfoText {
 }
 
 # Proxy setting of the signed-in user as text: the kind of setting with its value (server and port, address of
-# the configuration script). Credentials in an address (user:password@host) are masked and long values are cut,
-# so a password never reaches the screen or an export. Settings: object with ProxyEnable, ProxyServer and
+# the configuration script). Credentials in an address (user:password@host) are hidden and long values are cut: a password can
+# contain @ / ; = or a space, so everything before the last @ goes, except the scheme at the start. So a password never reaches the screen or an export. Settings: object with ProxyEnable, ProxyServer and
 # AutoConfigURL (values of HKCU\...\Internet Settings); $null = not readable.
 function Hide-SelfXAddressCredentials {
 	param([string]$Text)
 	$clean = "$Text".Trim()
-	$clean = [regex]::Replace($clean, '(?<=://)[^/@\s;]+@', '***@')
-	$clean = [regex]::Replace($clean, '(?<=^|[;=\s])[^/@\s;=]+:[^/@\s;=]*@', '***@')
+	$at = $clean.LastIndexOf('@')
+	if ($at -ge 0) { $clean = [regex]::Match($clean, '^([A-Za-z][A-Za-z0-9+.\-]*://)?').Value + '***' + $clean.Substring($at) }
 	if ($clean.Length -gt 200) { $clean = $clean.Substring(0, 200) + '...' }
 	return $clean
 }
@@ -1738,11 +1740,13 @@ function ConvertTo-SelfXSystemInfoText {
 
 # Neutralizes CSV/formula injection (OWASP "CSV Injection"): a text cell that starts with = + - @ or a tab, CR or LF can be
 # run as a formula when the file is opened in Excel (values such as the Wi-Fi SSID come from outside). Such a value gets a
-# leading apostrophe; spreadsheet programs then show it as plain text. Only the CSV export uses this (HTML is encoded by
+# leading apostrophe. A program with another list separator can split a value at ; , or a tab, so a formula character after a separator
+# (spaces and quotation marks between them count too) gets one as well; spreadsheet programs then show it as plain text. Only the CSV export uses this (HTML is encoded by
 # ConvertTo-Html, JSON and TXT are not evaluated). Non-text values and all other text stay unchanged.
 function ConvertTo-SelfXCsvSafeValue {
 	param($Value)
 	if ($Value -isnot [string]) { return $Value }
+	$Value = [regex]::Replace($Value, '([;,\t\r\n][\s"]*)([=+\-@])', "`$1'`$2")
 	if ($Value.Length -gt 0 -and "=+-@`t`r`n".IndexOf($Value[0]) -ge 0) { return ("'" + $Value) }
 	return $Value
 }

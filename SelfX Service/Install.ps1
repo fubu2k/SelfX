@@ -97,7 +97,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.28
+    Version : 3.1.29
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -252,6 +252,14 @@
                                               the published folder, the fixed one or a new fallback SelfXService.<32 hex> and publishes the name in
                                               HKLM\SOFTWARE\SelfX\Service (value DataFolder, Publish-SelfXDataFolder); Get-SelfXDataRoot (block SELFX-
                                               DATAROOT); the service key may hold DataFolder
+    3.1.29   2026-12-25  fubu2k               A program that a user holds open cannot keep the run waiting or stop the service: files that users
+                                              may read are opened with a time limit (Open-SelfXFileLimited), SelfXService.exe is pinned before the
+                                              service stops, -ConfigOnly and the way back read the private copy System.
+    3.1.29   2026-12-25  fubu2k               The way back gives the rights again before it exchanges the folders; the file lists are checked
+                                              before users get rights; the work folders of an update give users no right.
+    3.1.29   2026-12-25  fubu2k               The shortcut is written in a private folder and moved into place; the event log SelfX can be written
+                                              only by SYSTEM and administrators (Set-SelfXEventLogRights); the folders above the installation and
+                                              above PowerShell 7 may not be deleted or replaced by another account.
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -427,15 +435,18 @@ function Test-SelfXPowerShell7 {
 	# Every other identity counts as a normal user (Everyone, Users, Authenticated Users, a domain group, a single account).
 	# The rules are read as SIDs, so an unknown or orphaned SID cannot slip through; when the rights cannot be read: refused.
 	$Direct = [Security.AccessControl.FileSystemRights]'WriteData, AppendData, Delete, DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
-	$Above = [Security.AccessControl.FileSystemRights]'DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
+	# Above: also Delete on the folder itself (rename it away and put another one there) and GENERIC_ALL, the same mask as the service (0x100D0040).
+	$Above = [Security.AccessControl.FileSystemRights]0x100D0040
 	$Checks = @(@((Split-Path -Parent $Executable), $Direct), @($Executable, $Direct))
 	$Limit = $(If($StopBefore) { [IO.Path]::GetFullPath($StopBefore).TrimEnd('\') } Else { $null })
 	$Parent = Split-Path -Parent (Split-Path -Parent $Executable)
 	While($Parent)
 	{
 		If($Limit -and ($Parent.TrimEnd('\') -ieq $Limit)) { break }
-		$Checks += ,@($Parent, $Above)
-		$Parent = Split-Path -Parent $Parent
+		# Nobody can rename or delete the root of a drive: Delete there says nothing.
+		$Next = Split-Path -Parent $Parent
+		$Checks += ,@($Parent, $(If($Next) { $Above } Else { [Security.AccessControl.FileSystemRights]0x100C0040 }))
+		$Parent = $Next
 	}
 	ForEach($Check in $Checks)
 	{
@@ -1310,6 +1321,38 @@ function Test-SelfXFileManifest {
 	Return $Listed.Count
 }
 
+function Open-SelfXFileLimited {
+	# Opens a file for reading with a time limit and returns the stream. A user who may read a file can hold it with an oplock and never let
+	# it go: a plain open of SYSTEM would then wait without end while this run holds the install lock. The open runs in a runspace of its own;
+	# one that does not end in time is left alone (stopping it would wait for the same open) and ends with this process. Throws a
+	# TimeoutException then, otherwise the error of the open. While the stream is open, nobody else can open the file for writing or without
+	# read sharing (Share Read).
+	param([Parameter(Mandatory = $true)][string]$Path, [ValidateRange(1, 600)][int]$Seconds = 15)
+	$Shell = [PowerShell]::Create()
+	[void]$Shell.AddScript('param($File) $ErrorActionPreference = "Stop"; [IO.File]::Open($File, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)').AddArgument([IO.Path]::GetFullPath($Path))
+	$Async = $Shell.BeginInvoke()
+	If(-not $Async.AsyncWaitHandle.WaitOne($Seconds * 1000)) { throw (New-Object System.TimeoutException("'$Path' was not opened within $Seconds seconds: another program holds it.")) }
+	Try { $Opened = @($Shell.EndInvoke($Async)) }
+	Catch
+	{
+		$Failure = $_.Exception
+		While($Failure.InnerException) { $Failure = $Failure.InnerException }
+		throw $Failure
+	}
+	Finally { $Shell.Dispose() }
+	If($Opened.Count -ne 1) { throw "'$Path' could not be opened." }
+	Return $Opened[0]
+}
+
+function Get-SelfXPrivateRoot {
+	# The folder from which SYSTEM reads the lists and settings of an installation: its private copy System (users cannot open it, so they
+	# cannot hold a file there) when it has one, otherwise the install folder itself (versions before 3.1.2).
+	param([Parameter(Mandatory = $true)][string]$InstallFolder)
+	$System = Join-Path $InstallFolder 'System'
+	If((Test-Path -LiteralPath (Join-Path $System 'Config\Tool_Config.xml') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $System 'App\SelfX.Code.json') -PathType Leaf)) { return $System }
+	return $InstallFolder
+}
+
 function Get-SelfXPackageToolVersion {
 	# The version of the package: ToolVersion of App\SelfX.Code.json (the only source; Tool_Config.xml is not read for it). It is written
 	# into the registry and the log, so it must be 1 to 30 letters, digits, '.' or '-'. A missing list, a missing or invalid version
@@ -1317,8 +1360,10 @@ function Get-SelfXPackageToolVersion {
 	param([Parameter(Mandatory = $true)][string]$PackageFolder)
 	$ListPath = Join-Path (Join-Path $PackageFolder 'App') 'SelfX.Code.json'
 	If(-not (Test-Path -LiteralPath $ListPath -PathType Leaf)) { throw 'App\SelfX.Code.json is missing in the package: the package has no version.' }
-	Try { $List = Get-Content -LiteralPath $ListPath -Raw | ConvertFrom-Json }
+	$Reader = New-Object System.IO.StreamReader((Open-SelfXFileLimited -Path $ListPath), [Text.Encoding]::UTF8)
+	Try { $List = $Reader.ReadToEnd() | ConvertFrom-Json }
 	Catch { throw 'SelfX.Code.json is not valid JSON.' }
+	Finally { $Reader.Dispose() }
 	$Version = If($List) { "$($List.ToolVersion)".Trim() } Else { '' }
 	If($Version -notmatch '^[0-9A-Za-z.\-]{1,30}\z') { throw 'SelfX.Code.json has no valid ToolVersion.' }
 	Return $Version
@@ -1444,21 +1489,33 @@ function Remove-SelfXOwnShortcut {
 	$Item = Get-Item -LiteralPath (Join-Path $FolderItem.FullName "$Clean.lnk") -Force -ErrorAction SilentlyContinue
 	If($null -eq $Item) { return 'Absent' }
 	If($Item.PSIsContainer -or ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return 'Kept: it is a folder or a link' }
-	$Shell = $null
-	Try
-	{
-		$Shell = New-Object -ComObject WScript.Shell
-		$Target = "$($Shell.CreateShortcut($Item.FullName).TargetPath)"
-		If($Target -eq '') { return 'Kept: it has no target' }
-		$TargetFull = [IO.Path]::GetFullPath($Target)
-		$Own = $false
-		ForEach($Launcher in $LauncherPath) { If($TargetFull -eq [IO.Path]::GetFullPath($Launcher)) { $Own = $true } }
-		If(-not $Own) { return 'Kept: it does not point to SelfX.exe of the install folder' }
-		[IO.File]::Delete($Item.FullName)
-		return 'Removed'
-	}
+	# Every user may read these folders and so hold the file with an oplock: reading and deleting it run in a runspace with a time limit. One that
+	# does not end in time is left alone and ends with this process.
+	$Runner = [PowerShell]::Create()
+	[void]$Runner.AddScript({
+		param([string]$File, [string[]]$Launchers)
+		$ErrorActionPreference = 'Stop'
+		$Shell = $null
+		Try
+		{
+			$Shell = New-Object -ComObject WScript.Shell
+			$Target = "$($Shell.CreateShortcut($File).TargetPath)"
+			If($Target -eq '') { return 'Kept: it has no target' }
+			$TargetFull = [IO.Path]::GetFullPath($Target)
+			$Own = $false
+			ForEach($Launcher in $Launchers) { If($TargetFull -eq [IO.Path]::GetFullPath($Launcher)) { $Own = $true } }
+			If(-not $Own) { return 'Kept: it does not point to SelfX.exe of the install folder' }
+			[IO.File]::Delete($File)
+			return 'Removed'
+		}
+		Catch { return "Kept: it could not be checked or removed ($($_.Exception.GetType().Name))" }
+		Finally { If($null -ne $Shell) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($Shell) } }
+	}.ToString()).AddArgument($Item.FullName).AddArgument($LauncherPath)
+	Try { $Async = $Runner.BeginInvoke() } Catch { return "Kept: it could not be checked ($($_.Exception.GetType().Name))" }
+	If(-not $Async.AsyncWaitHandle.WaitOne(15000)) { return 'Kept: another program holds it' }
+	Try { return "$(@($Runner.EndInvoke($Async)) | Select-Object -Last 1)" }
 	Catch { return "Kept: it could not be checked or removed ($($_.Exception.GetType().Name))" }
-	Finally { If($null -ne $Shell) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($Shell) } }
+	Finally { $Runner.Dispose() }
 }
 function Remove-SelfXLegacyShortcut {
 	# The shortcut of the old default name in the given folders (the places where Install.ps1 creates shortcuts). Nothing happens when the
@@ -1505,6 +1562,33 @@ function Get-SelfXRestartParentId {
 	return -1
 }
 
+function Get-SelfXParentFolderProblem {
+	# '' when only SYSTEM, administrators and TrustedInstaller can remove, replace or take over the folders above the install folder, otherwise
+	# the reason. The same rule as the service before every start (AreParentsProtected): it would refuse every action in such a place. Folders
+	# that do not exist yet are skipped (they get the rights of their parent). Reads only. TrustedSids and StopBefore are for the tests only.
+	param(
+		[Parameter(Mandatory = $true)][string]$InstallFolder,
+		[string]$StopBefore = '',
+		[string[]]$TrustedSids = @('S-1-5-18', 'S-1-5-32-544', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
+	)
+	$Limit = $(If($StopBefore) { [IO.Path]::GetFullPath($StopBefore).TrimEnd('\') } Else { '' })
+	For($Above = (New-Object System.IO.DirectoryInfo($InstallFolder.TrimEnd('\'))).Parent; $null -ne $Above; $Above = $Above.Parent)
+	{
+		If($Limit -and ($Above.FullName.TrimEnd('\') -ieq $Limit)) { break }
+		If(-not $Above.Exists) { continue }
+		# DeleteSubdirectoriesAndFiles, Delete, ChangePermissions, TakeOwnership and GENERIC_ALL. Nobody can rename the root of a drive: no Delete there.
+		$Dangerous = $(If($null -eq $Above.Parent) { 0x100C0040 } Else { 0x100D0040 })
+		Try { $Rules = (Get-Acl -LiteralPath $Above.FullName -ErrorAction Stop).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) }
+		Catch { return "the rights of '$($Above.FullName)' could not be read ($($_.Exception.GetType().Name))" }
+		ForEach($Rule in $Rules)
+		{
+			If(($Rule.AccessControlType -ne 'Allow') -or ($Rule.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly)) { continue }
+			If((([int]$Rule.FileSystemRights -band $Dangerous) -ne 0) -and ($TrustedSids -notcontains $Rule.IdentityReference.Value)) { return "'$($Above.FullName)' can be changed by normal users ($($Rule.IdentityReference.Value))" }
+		}
+	}
+	return ''
+}
+
 function Get-SelfXUpdateWorkFolder {
 	# R3: the work folders of an update. They lie next to the install folder (same volume, so a move is a rename; not in it: the service
 	# refuses to start a script while its private copy System holds more than App and Config, and Install.ps1 refuses an install folder with
@@ -1520,24 +1604,14 @@ function Get-SelfXUpdateWorkFolder {
 }
 
 function New-SelfXProtectedFolder {
-	# R3: creates a work folder with its rights from the first moment: SYSTEM (S-1-5-18) and Administrators (S-1-5-32-544) full control,
-	# users (S-1-5-32-545) read and execute, not inherited, by SID. A name that is already taken (folder, file, junction or link) is never
+	# R3: creates a work folder with its rights from the first moment: SYSTEM (S-1-5-18) and Administrators (S-1-5-32-544) full control, not
+	# inherited, no other identity (Get-SelfXPrivateSecurity). Users have no right there: a user who could read the staged or the former files
+	# could hold one of them and so stop the exchange or the way back. A name that is already taken (folder, file, junction or link) is never
 	# used: the call throws, the caller removes it first with the delete helper. Afterwards the folder is checked (Test-SelfXWorkFolderSafe).
 	# FullControlSids is a parameter for the tests only (a test without administrator rights adds its own account).
 	param([Parameter(Mandatory = $true)][string]$Path, [string[]]$FullControlSids = @('S-1-5-18', 'S-1-5-32-544'))
 	If(Test-Path -LiteralPath $Path) { throw "The work folder '$Path' already exists." }
-	$Security = New-Object System.Security.AccessControl.DirectorySecurity
-	$Security.SetAccessRuleProtection($true, $false)
-	$Inherit = [System.Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit'
-	$None = [System.Security.AccessControl.PropagationFlags]::None
-	$Rules = @()
-	ForEach($Sid in $FullControlSids) { $Rules += ,@($Sid, 'FullControl') }
-	$Rules += ,@('S-1-5-32-545', 'ReadAndExecute')
-	ForEach($Rule in $Rules)
-	{
-		$Identity = New-Object System.Security.Principal.SecurityIdentifier($Rule[0])
-		$Security.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($Identity, [System.Security.AccessControl.FileSystemRights]$Rule[1], $Inherit, $None, 'Allow')))
-	}
+	$Security = Get-SelfXPrivateSecurity -Folder -FullControlSids $FullControlSids
 	# Windows PowerShell 5.1 (.NET Framework): Directory.CreateDirectory(path, security); PowerShell 7 (.NET): FileSystemAclExtensions.Create.
 	# Both create the folder with this security descriptor in one call (no moment with inherited rights).
 	If('System.IO.FileSystemAclExtensions' -as [type]) { [System.IO.FileSystemAclExtensions]::Create((New-Object System.IO.DirectoryInfo($Path)), $Security) }
@@ -1906,6 +1980,23 @@ function Test-SelfXNewRootEntry {
 	return $false
 }
 
+function Open-SelfXServicePin {
+	# Holds App\SelfXService.exe of the install folder open for reading (the caller disposes it). Every user may read this file, so a user could
+	# open it without read sharing in the moment in which the service starts, and Windows could not start it. While this handle is open, such an
+	# open fails; the start of the service reads the file and is not affected. Returns $null without the file, or with a warning when it cannot
+	# be opened (Strict: that throws and counts as a transient failure).
+	param([Parameter(Mandatory = $true)][string]$InstallFolder, [switch]$Strict)
+	$File = Join-Path $InstallFolder 'App\SelfXService.exe'
+	If(-not (Test-Path -LiteralPath $File -PathType Leaf)) { return $null }
+	Try { return (Open-SelfXFileLimited -Path $File) }
+	Catch
+	{
+		If($Strict) { Register-SelfXTransientFailure; throw "'$File' is held by another program: $($_.Exception.Message)" }
+		Write-Warning "'$File' could not be held open for the start of the service: $($_.Exception.Message)"
+		return $null
+	}
+}
+
 function Undo-SelfXPayloadExchange {
 	# R3: puts the former installation back, in two phases that a later run can continue:
 	#  Phase 1 (only while SelfX.Undo.json does not exist): the service and every SelfX process are stopped, the new entries of the install
@@ -1913,7 +2004,9 @@ function Undo-SelfXPayloadExchange {
 	#          flushed SelfX.Undo.json when the file is missing).
 	#  Phase 2: Failed is deleted, what is still in Old comes back (the two state files stay), Stage is deleted, then the anchor and Apps &
 	#          Features of before (Steps.Revert) and the service of before (Steps.RestoreService); both steps can run again without harm.
-	#          Old is removed at the end. When a step fails, Old with SelfX.Undo.json stays and the next run repeats only phase 2.
+	#          A work folder that cannot be deleted is only a warning (the next run removes it), and a failed Revert does not keep the service from
+	#          starting. App and Config get their rights again (their users' rights were taken in Old), while SelfXService.exe is held open so no
+	#          user can lock it before the service starts. Old is removed at the end. When a step fails, Old with SelfX.Undo.json stays and the next run repeats only phase 2.
 	# Returns the state of before (Read-SelfXUpdateState).
 	param(
 		[Parameter(Mandatory = $true)]$Work,
@@ -1946,13 +2039,24 @@ function Undo-SelfXPayloadExchange {
 		}
 	}
 	# Phase 2: bring back what is still in Old, then the registration of before.
-	Remove-SelfXWorkFolder -Path $Work.Failed -SafeDeleteExe $SafeDeleteExe
+	Try { Remove-SelfXWorkFolder -Path $Work.Failed -SafeDeleteExe $SafeDeleteExe } Catch { Write-Warning $_.Exception.Message }
 	$null = @(Move-SelfXFolderContent -From $Work.Old -To $Work.Root -Exclude $StateFiles -Attempts $Attempts -DelaySeconds $DelaySeconds)
-	Remove-SelfXWorkFolder -Path $Work.Stage -SafeDeleteExe $SafeDeleteExe
+	Try { Remove-SelfXWorkFolder -Path $Work.Stage -SafeDeleteExe $SafeDeleteExe } Catch { Write-Warning $_.Exception.Message }
 	$Saved = Read-SelfXUpdateState -Folder $Work.Old -MaxBytes $MaxBytes
 	If(-not $Saved.Readable) { Write-Warning 'The state of before could not be read: the trust anchor is not written back, Apps & Features and the autostart of the status icon are kept, and SelfXService.exe of the install folder decides about the service.' }
-	& $Steps.Revert $Saved | ForEach-Object { Write-Host "$_" }
-	& $Steps.RestoreService $Saved | ForEach-Object { Write-Host "$_" }
+	$Pin = Open-SelfXServicePin -InstallFolder $Work.Root
+	Try
+	{
+		If((Test-Path -LiteralPath (Join-Path $Work.Root 'App') -PathType Container) -and (Test-Path -LiteralPath (Join-Path $Work.Root 'Config') -PathType Container))
+		{
+			Try { Set-SelfXInstallFolderRights -InstallFolder $Work.Root } Catch { Write-Warning "The rights of the version of before could not be set again; run the package again: $($_.Exception.Message)" }
+		}
+		$RevertFailure = $null
+		Try { & $Steps.Revert $Saved | ForEach-Object { Write-Host "$_" } } Catch { $RevertFailure = $_ }
+		& $Steps.RestoreService $Saved | ForEach-Object { Write-Host "$_" }
+		If($null -ne $RevertFailure) { throw $RevertFailure }
+	}
+	Finally { If($null -ne $Pin) { $Pin.Dispose() } }
 	Try { Remove-SelfXWorkFolder -Path $Work.Old -SafeDeleteExe $SafeDeleteExe } Catch { Write-Warning $_.Exception.Message }
 	Return $Saved
 }
@@ -2032,12 +2136,15 @@ function Invoke-SelfXPayloadExchange {
 	# signatures, Windows, Tool_Config.xml). Steps (each before the next):
 	#  1. Stage: a new protected folder next to the install folder; App and Config of the package and the private copy System of both are copied into it and checked
 	#     (Test-SelfXInstalledFiles, in the mode Signature also the lists and catalogs). The old installation and its service keep running.
-	#  2. The service is stopped (Steps.StopService) and every SelfX process is ended (Steps.StopProcesses): they keep files of App open.
+	#  2. SelfXService.exe of the old version is held open (Open-SelfXServicePin): when a user holds it, the run ends here and the old service
+	#     was never stopped. Then the service is stopped (Steps.StopService) and every SelfX process is ended (Steps.StopProcesses): they keep files of App open.
 	#  3. Old: a new protected folder with SelfX.Update.json (Saved: layout, anchor and Apps & Features of before, flushed to the disk), then
 	#     the whole content of the install folder is moved into it (renames) and App, Config and System of Stage are moved in. The install folder
 	#     itself stays (it may be the working folder of another process), so the paths of SelfXService.exe and SelfX.exe do not change.
-	#  4. Rights of the install folder, App and Config (Set-SelfXInstallFolderRights; System keeps its own rights), the installed files are checked again, then
-	#     Steps.Apply (event log, trust anchor, debug key, service, shortcuts, Apps & Features, Run entry).
+	#     App and Config in Old lose the rights of the users (the work folders are private), so nobody can hold a file that the way back needs.
+	#  4. The installed files are checked again while App and Config still have the private rights of the stage, so no user can hold a file
+	#     that is read. Then the rights of the install folder, App and Config are set (Set-SelfXInstallFolderRights; System keeps its own
+	#     rights) with SelfXService.exe held open until the service runs, then Steps.Apply (event log, trust anchor, debug key, service, shortcuts, Apps & Features, Run entry).
 	#  5. Done: the empty protected folder Done is created; from this moment the new version counts. Then Old, Stage, Failed and Done are
 	#     deleted (a failure there is a warning; the next run finishes it).
 	# A failure in 2 to 5 (also when Done cannot be created) puts the former installation back (Undo-SelfXPayloadExchange) and throws; a
@@ -2078,20 +2185,31 @@ function Invoke-SelfXPayloadExchange {
 	}
 	# 2. to 5. exchange; from the first move on a failure goes back
 	$Exchanged = $false
+	$Pin = $null
 	Try
 	{
+		$Pin = Open-SelfXServicePin -InstallFolder $Work.Root -Strict
 		& $Steps.StopService | ForEach-Object { Write-Host "$_" }
 		& $Steps.StopProcesses | ForEach-Object { Write-Host "$_" }
 		New-SelfXProtectedFolder -Path $Work.Old
 		Write-SelfXUpdateState -Path (Join-Path $Work.Old 'SelfX.Update.json') -State $Saved
 		If(-not (Test-Path -LiteralPath $Work.Root)) { New-Item -ItemType Directory -Path $Work.Root | Out-Null }
 		$Exchanged = $true
+		# A folder with an open file cannot be renamed.
+		If($null -ne $Pin) { $Pin.Dispose(); $Pin = $null }
 		$null = @(Move-SelfXFolderContent -From $Work.Root -To $Work.Old -Exclude @() -Attempts $Attempts -DelaySeconds $DelaySeconds)
+		ForEach($Name in @('App', 'Config'))
+		{
+			$Former = Join-Path $Work.Old $Name
+			If(Test-Path -LiteralPath $Former -PathType Container) { Try { Reset-SelfXConfigFolderRights -Path $Former } Catch { Write-Warning "The rights of the users on '$Former' were not removed: $($_.Exception.Message)" } }
+		}
 		ForEach($Name in @('App', 'Config', 'System')) { Move-SelfXFolderWithRetry -From (Join-Path $Work.Stage $Name) -To (Join-Path $Work.Root $Name) -Attempts $Attempts -DelaySeconds $DelaySeconds }
-		Set-SelfXInstallFolderRights -InstallFolder $Work.Root
 		$Count = Test-SelfXInstalledFiles -InstallFolder $Work.Root -SignedPackage:$SignedPackage
 		If($SignedPackage) { Test-SelfXInstalledLists -InstallFolder $Work.Root -Verified $Verified }
+		$Pin = Open-SelfXServicePin -InstallFolder $Work.Root
+		Set-SelfXInstallFolderRights -InstallFolder $Work.Root
 		& $Steps.Apply | ForEach-Object { Write-Host "$_" }
+		If($null -ne $Pin) { $Pin.Dispose(); $Pin = $null }
 		New-SelfXProtectedFolder -Path $Work.Done
 	}
 	Catch
@@ -2102,9 +2220,11 @@ function Invoke-SelfXPayloadExchange {
 			# Nothing of the installation was moved: the service of before is started again.
 			Try { If(Test-Path -LiteralPath $Work.Old) { Remove-SelfXWorkFolder -Path $Work.Old -SafeDeleteExe $SafeDeleteExe } } Catch { Write-Warning $_.Exception.Message }
 			Try { & $Steps.StartService | ForEach-Object { Write-Host "$_" } } Catch { Write-Warning "The service of before could not be started again: $($_.Exception.Message)" }
+			If($null -ne $Pin) { $Pin.Dispose(); $Pin = $null }
 			Try { Remove-SelfXWorkFolder -Path $Work.Stage -SafeDeleteExe $SafeDeleteExe } Catch { Write-Warning $_.Exception.Message }
 			throw "The update stopped before the installed version was touched: $($Failure.Exception.Message)"
 		}
+		If($null -ne $Pin) { $Pin.Dispose(); $Pin = $null }
 		Try { $Back = Undo-SelfXPayloadExchange -Work $Work -SafeDeleteExe $SafeDeleteExe -Steps $Steps -Attempts $Attempts -DelaySeconds $DelaySeconds -MaxBytes $MaxBytes }
 		Catch
 		{
@@ -2921,15 +3041,21 @@ function Test-SelfXConfigListsMatch {
 }
 
 function Read-SelfXXmlFile {
-	# Reads an XML file without DTD and without external resources (a DTD or an external entity is an error: fail closed).
+	# Reads an XML file without DTD and without external resources (a DTD or an external entity is an error: fail closed). The file is opened
+	# with a time limit (Open-SelfXFileLimited): Tool_Config.xml of an installation without a private copy can be held by a user.
 	param([Parameter(Mandatory = $true)][string]$Path)
 	$Document = New-Object System.Xml.XmlDocument
 	$Document.XmlResolver = $null
 	$Settings = New-Object System.Xml.XmlReaderSettings
 	$Settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
 	$Settings.XmlResolver = $null
-	$Reader = [System.Xml.XmlReader]::Create($Path, $Settings)
-	Try { $Document.Load($Reader) } Finally { $Reader.Dispose() }
+	$Stream = Open-SelfXFileLimited -Path $Path
+	Try
+	{
+		$Reader = [System.Xml.XmlReader]::Create($Stream, $Settings)
+		Try { $Document.Load($Reader) } Finally { $Reader.Dispose() }
+	}
+	Finally { $Stream.Dispose() }
 	Return $Document
 }
 
@@ -2982,14 +3108,6 @@ function Get-SelfXInstalledDeleteHelper {
 	Return $Exe
 }
 
-function Set-SelfXConfigFolderRights {
-	# Rights of a folder that becomes Config: the same as Install.ps1 gives the install folder (SYSTEM and administrators full control,
-	# users read and execute, not inherited), by SID.
-	param([Parameter(Mandatory = $true)][string]$Path)
-	& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $Path /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
-	If($LASTEXITCODE -ne 0) { throw "icacls failed for '$Path' (exit code $LASTEXITCODE)." }
-}
-
 function Set-SelfXInstallFolderRights {
 	# Rights of the install folder, which App and Config inherit: SYSTEM and administrators full control, users read and execute, not
 	# inherited from Program Files, by SID. /grant:r replaces only the rules of these three identities: a rule of another identity
@@ -3019,8 +3137,8 @@ function Initialize-SelfXUserLogFolder {
 }
 
 function Reset-SelfXConfigFolderRights {
-	# After the folder has been moved into the install folder: its rights are the inherited ones again, exactly as after a full
-	# installation (Config inherits from the install folder). Only the folder itself (no /T, no /C): /T would follow a junction below it
+	# After a folder has been moved: its rights are the inherited ones of the new place again (Config in the install folder, exactly as after a
+	# full installation; App and Config of before in the private work folder of an update). Only the folder itself (no /T, no /C): /T would follow a junction below it
 	# and reset rights outside the install folder as SYSTEM; the files and folders below inherit from it (Set-SelfXInstallFolderRights does
 	# the same for App and Config).
 	param([Parameter(Mandatory = $true)][string]$Path)
@@ -3087,10 +3205,10 @@ function Install-SelfXConfigFolder {
 	# Exchanges the folder Config of the installation for the one of the package, with these steps (each before the next):
 	#  1. The work folders next to the install folder are cleaned: InstallFolder.ConfigStage, InstallFolder.ConfigOld (left over from an
 	#     interrupted run; when Config is missing and ConfigOld exists, ConfigOld is put back first).
-	#  2. The package folder is copied into InstallFolder.ConfigStage (rights as Install.ps1 gives them) and checked there against its
+	#  2. The package folder is copied into InstallFolder.ConfigStage (only SYSTEM and administrators can open it) and checked there against its
 	#     list (and in the mode Signature against the checked list and catalog). A difference stops here; Config is untouched.
-	#  3. Config is renamed to ConfigOld, ConfigStage to Config (two renames, the only moment without a complete Config), rights are reset
-	#     to the inherited ones, and Config is checked again. Any error puts ConfigOld back as Config.
+	#  3. Config is renamed to ConfigOld, ConfigStage to Config (two renames, the only moment without a complete Config), Config is checked
+	#     again while users still have no right on it, and its rights are reset to the inherited ones. Any error puts ConfigOld back as Config.
 	#  4. ConfigOld is deleted (link-safe, by the helper of the installation).
 	# The work folders are next to the install folder, not in it: Install.ps1 refuses an install folder with more than App, Config and
 	# System. Returns the number of files of the new Config.
@@ -3143,8 +3261,7 @@ function Install-SelfXConfigFolder {
 		}
 		Else
 		{
-			New-Item -ItemType Directory -Path $Stage | Out-Null
-			Set-SelfXConfigFolderRights -Path $Stage
+			New-SelfXPrivateFolder -Path $Stage -FullControlSids $FullControlSids
 			Copy-Item -Path (Join-Path (Join-Path $PackageFolder 'Config') '*') -Destination $Stage -Recurse -Force
 		}
 		$Count = Test-SelfXConfigFolder -Folder $Stage -Where 'the copy of the package' -SignedPackage:$SignedPackage
@@ -3159,9 +3276,9 @@ function Install-SelfXConfigFolder {
 				$Problem = Test-SelfXPrivateTree -Path (Join-Path $Root 'System') -TrustedSids $FullControlSids
 				If($Problem) { throw "The private copy System is not private after the exchange: $Problem." }
 			}
-			Else { Reset-SelfXConfigFolderRights -Path $Config }
 			$null = Test-SelfXConfigFolder -Folder $Config -Where 'the installation folder' -SignedPackage:$SignedPackage
 			If($SignedPackage) { Test-SelfXConfigListsMatch -Folder $Config -Verified $Verified -Where 'the installation folder' }
+			If(-not $Private) { Reset-SelfXConfigFolderRights -Path $Config }
 		}
 		Catch
 		{
@@ -3193,9 +3310,9 @@ function Invoke-SelfXConfigOnly {
 	# Signers), already checked for safe rights by the caller. All checks come before the first change:
 	#  - the package is Install.ps1 + Config (+ Detection.ps1 and the licence texts in Licenses); mode Signature: the signatures (signers of the anchor); mode Hash: no catalog;
 	#  - Config\SelfX.Config.json lists exactly the files of Config;
-	#  - MinCodeVersion is not newer than the installed code (App\SelfX.Code.json);
-	#  - the install-time settings of Tool_Config.xml are the installed ones;
-	#  - F15/F16/F24: the private copy System of the installation is there and private (an installation of an older version has none).
+	#  - F15/F16/F24: the private copy System of the installation is there and private (an installation of an older version has none);
+	#  - MinCodeVersion is not newer than the installed code (System\App\SelfX.Code.json);
+	#  - the install-time settings of Tool_Config.xml are the installed ones (System\Config\Tool_Config.xml).
 	# Then Install-SelfXConfigFolder for Config (the users' copy) and then with -Private for System\Config (the copy that the service
 	# reads). Config goes first: a file of it that a user holds open stops the run before anything was changed, while nobody but SYSTEM
 	# and the administrators can open System\Config. Throws with a plain text; returns an object with Version, MinCodeVersion, Files and
@@ -3229,19 +3346,21 @@ function Invoke-SelfXConfigOnly {
 	$Checked = Test-SelfXConfigFolder -Folder $PackageConfig -Where 'the package' -SignedPackage:$SignedPackage
 	Write-Host "Package files checked against Config\SelfX.Config.json ($Checked files)."
 	$Minimum = Get-SelfXConfigMinCodeVersion -Path (Join-Path $PackageConfig 'SelfX.Config.json')
-	$Installed = Get-SelfXPackageToolVersion -PackageFolder $InstallFolder
+	# The version and the settings of the installation are read from its private copy, which users cannot open and so cannot hold.
+	$PrivateProblem = Test-SelfXPrivateTree -Path (Join-Path $InstallFolder 'System') -TrustedSids $PrivateSids
+	If($PrivateProblem) { throw "The private copy System of the installation cannot be used ($PrivateProblem). Install the full package first. Nothing was changed." }
+	$InstalledSystem = Join-Path $InstallFolder 'System'
+	$Installed = Get-SelfXPackageToolVersion -PackageFolder $InstalledSystem
 	$InstalledVersion = ConvertTo-SelfXCodeVersion -Text $Installed
 	If($null -eq $InstalledVersion) { throw "The installed code version '$Installed' cannot be compared. Install the full package. Nothing was changed." }
 	If($InstalledVersion -lt (ConvertTo-SelfXCodeVersion -Text $Minimum)) { throw "This configuration needs code version $Minimum or newer; installed is $Installed. Install the full package first. Nothing was changed." }
-	$InstalledToolConfig = Join-Path $InstallFolder 'Config\Tool_Config.xml'
-	If(-not (Test-Path -LiteralPath $InstalledToolConfig -PathType Leaf)) { throw 'The installation has no Config\Tool_Config.xml. Install the full package. Nothing was changed.' }
+	$InstalledToolConfig = Join-Path $InstalledSystem 'Config\Tool_Config.xml'
+	If(-not (Test-Path -LiteralPath $InstalledToolConfig -PathType Leaf)) { throw 'The installation has no System\Config\Tool_Config.xml. Install the full package. Nothing was changed.' }
 	$Different = @(Compare-SelfXInstallTimeSettings -InstalledFile $InstalledToolConfig -PackageFile (Join-Path $PackageConfig 'Tool_Config.xml'))
 	If($Different.Count -gt 0) { throw "These settings are applied only by the full package, and the package changes them: $($Different -join ', '). Build and install the full package, or keep them as they are. Nothing was changed." }
-	$PrivateProblem = Test-SelfXPrivateTree -Path (Join-Path $InstallFolder 'System') -TrustedSids $PrivateSids
-	If($PrivateProblem) { throw "The private copy System of the installation cannot be used ($PrivateProblem). Install the full package first. Nothing was changed." }
 	$Helper = Get-SelfXInstalledDeleteHelper -InstallFolder $InstallFolder
 	Write-Host "Installed code version $Installed, the configuration needs $Minimum or newer."
-	$Files = Install-SelfXConfigFolder -PackageFolder $PackageFolder -InstallFolder $InstallFolder -SafeDeleteExe $Helper -SignedPackage:$SignedPackage -Verified $Verified -Attempts $Attempts -DelaySeconds $DelaySeconds
+	$Files = Install-SelfXConfigFolder -PackageFolder $PackageFolder -InstallFolder $InstallFolder -SafeDeleteExe $Helper -SignedPackage:$SignedPackage -Verified $Verified -Attempts $Attempts -DelaySeconds $DelaySeconds -FullControlSids $PrivateSids
 	Try { $null = Install-SelfXConfigFolder -PackageFolder $PackageFolder -InstallFolder $InstallFolder -SafeDeleteExe $Helper -SignedPackage:$SignedPackage -Verified $Verified -Attempts $Attempts -DelaySeconds $DelaySeconds -Private -FullControlSids $PrivateSids }
 	Catch { throw "The configuration of the window was replaced, but its private copy for the service (System\Config) was not: $($_.Exception.Message) The service keeps the configuration of before until the package runs again." }
 	Return [pscustomobject]@{ Version = $Installed; MinCodeVersion = $Minimum; Files = $Files; Mode = $(If($SignedPackage) { 'Signature' } Else { 'Hash' }) }
@@ -3316,6 +3435,19 @@ function Set-SelfXEventLogLimit {
 	Finally { $Log.Dispose() }
 }
 
+function Set-SelfXEventLogRights {
+	# Who may open the log (as SIDs in SDDL): SYSTEM and Administrators read, write and clear; signed-in users, services and the readers of event
+	# logs (S-1-5-32-573) only read. Without it the log has the rights of the Application log, where every signed-in user can write events
+	# under the source of the service. wevtutil sets the rights of a running log; the result is read back.
+	param([Parameter(Mandatory = $true)][string]$LogName)
+	$Rights = 'O:BAG:SYD:(A;;0xf0007;;;SY)(A;;0x7;;;BA)(A;;0x1;;;IU)(A;;0x1;;;SU)(A;;0x1;;;S-1-5-32-573)'
+	$Tool = Join-Path ([Environment]::SystemDirectory) 'wevtutil.exe'
+	$Output = @(& $Tool 'sl' $LogName "/ca:$Rights" 2>&1 | ForEach-Object { "$_" })
+	If($LASTEXITCODE -ne 0) { throw "wevtutil sl returned $($LASTEXITCODE): $($Output -join ' ')" }
+	$Access = "$(@(& $Tool 'gl' $LogName 2>&1 | ForEach-Object { "$_" }) -match '^\s*channelAccess:')"
+	If(($Access -notmatch 'D:\(') -or ($Access -match '\(A;;(0x[2367]|0xf0007);;;(?!SY\)|BA\))')) { throw "the log still gives other accounts write access ($Access)" }
+}
+
 function Initialize-SelfXEventLog {
 	# Creates the log and the source when they are missing, moves the source out of another log (the old entries stay there) and
 	# sets size and overflow (overwrite the oldest entries as needed). A failure is a warning only: the event log is monitoring,
@@ -3334,6 +3466,9 @@ function Initialize-SelfXEventLog {
 			if (-not $steps.Count) { $steps.Add("log $LogName with source $Source created") }
 		}
 		Set-SelfXEventLogLimit -LogName $LogName -MaximumSize $MaximumSize
+		# A failure here leaves the log usable: a warning, and the service still writes its events.
+		try { Set-SelfXEventLogRights -LogName $LogName }
+		catch { Write-Warning "The rights of the event log $LogName could not be limited: $($_.Exception.Message)" }
 		$after = Get-SelfXEventSourceLog -Source $Source
 		if ($after -ne $LogName) { Write-Warning "The event source $Source is registered in '$after', not in '$LogName': the service writes no Windows events."; return 'not ready.' }
 		if (-not $steps.Count) { $steps.Add('already in place') }
@@ -3598,6 +3733,55 @@ function Set-SelfXTrayRunEntry {
 	Else { Remove-ItemProperty -Path $RunKey -Name 'SelfXTray' -ErrorAction SilentlyContinue }
 }
 
+function Write-SelfXShortcut {
+	# Writes one shortcut for all users. Every user may read the public desktop and the Start Menu and so hold an existing shortcut open or with
+	# an oplock. So the existing file is never loaded: the shortcut is made in a new folder that only SYSTEM and administrators can open
+	# (random name below Windows\Temp), and its content is copied to the place in a runspace with a time limit. One
+	# that does not end in time is left alone and ends with this process. Returns '' or the reason; never throws.
+	param(
+		[Parameter(Mandatory = $true)][string]$Path,
+		[Parameter(Mandatory = $true)][string]$LauncherExe,
+		[Parameter(Mandatory = $true)][string]$AppFolder,
+		[Parameter(Mandatory = $true)][string]$Icon,
+		[int]$Seconds = 15
+	)
+	$WorkFolder = Join-Path (Join-Path ([Environment]::GetFolderPath('Windows')) 'Temp') ('SelfXShortcut_' + [guid]::NewGuid().ToString('N'))
+	$New = Join-Path $WorkFolder 'new.lnk'
+	Try
+	{
+		New-SelfXPrivateFolder -Path $WorkFolder
+		$Shell = New-Object -ComObject WScript.Shell
+		Try
+		{
+			$Shortcut = $Shell.CreateShortcut($New)
+			$Shortcut.TargetPath = $LauncherExe
+			$Shortcut.Arguments = ''
+			$Shortcut.WorkingDirectory = $AppFolder
+			$Shortcut.IconLocation = $Icon
+			$Shortcut.Save()
+		}
+		Finally { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($Shell) }
+		$Runner = [PowerShell]::Create()
+		# A link in the place of the shortcut is not followed (only administrators can put one there).
+		[void]$Runner.AddScript('param($From, $To) $ErrorActionPreference = "Stop"; If([IO.File]::Exists($To) -and ([IO.File]::GetAttributes($To) -band [IO.FileAttributes]::ReparsePoint)) { throw "it is a link" }; [IO.File]::WriteAllBytes($To, [IO.File]::ReadAllBytes($From))').AddArgument($New).AddArgument($Path)
+		$Async = $Runner.BeginInvoke()
+		If(-not $Async.AsyncWaitHandle.WaitOne($Seconds * 1000)) { return 'another program holds it' }
+		Try { $null = $Runner.EndInvoke($Async) } Finally { $Runner.Dispose() }
+		return ''
+	}
+	Catch
+	{
+		$Failure = $_.Exception
+		While($Failure.InnerException) { $Failure = $Failure.InnerException }
+		return $Failure.Message
+	}
+	Finally
+	{
+		# Only the one file and the folder that this call created (a copy that still waits has read its source before).
+		Try { If([IO.Directory]::Exists($WorkFolder)) { [IO.File]::Delete($New); [IO.Directory]::Delete($WorkFolder) } } Catch { Write-Warning "The temporary folder '$WorkFolder' could not be removed: $($_.Exception.Message)" }
+	}
+}
+
 function Install-SelfXRegistration {
 	# R3-R (step Apply of the exchange): everything outside the install folder that belongs to the new version: event log, trust anchor, debug
 	# key, service, shortcuts, Apps & Features and the Run entry of the status icon. Runs after the files were exchanged and checked.
@@ -3644,22 +3828,11 @@ function Install-SelfXRegistration {
 	$ShortcutIcon = Join-Path $AppFolder 'Repair.ico'
 	$BrandIcon = Resolve-SelfXInstalledImage -Value $Settings.Brand_Icon -AppFolder $AppFolder -ConfigFolder $ConfigFolder
 	If($BrandIcon -and ($BrandIcon -like '*.ico') -and (Test-Path -LiteralPath $BrandIcon -PathType Leaf)) { $ShortcutIcon = $BrandIcon }
-	If($ShortcutTargets.Count -gt 0)
+	ForEach($Folder in $ShortcutTargets)
 	{
-		$Shell = New-Object -ComObject WScript.Shell
-		Try
-		{
-			ForEach($Folder in $ShortcutTargets)
-			{
-				$Shortcut = $Shell.CreateShortcut((Join-Path $Folder "$($Settings.Shortcut_Name).lnk"))
-				$Shortcut.TargetPath = $LauncherExe
-				$Shortcut.Arguments = ''
-				$Shortcut.WorkingDirectory = $AppFolder
-				$Shortcut.IconLocation = $ShortcutIcon
-				$Shortcut.Save()
-			}
-		}
-		Finally { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($Shell) }
+		# A shortcut that a user holds open keeps its old content: a warning, no failure of the installation.
+		$ShortcutProblem = Write-SelfXShortcut -Path (Join-Path $Folder "$($Settings.Shortcut_Name).lnk") -LauncherExe $LauncherExe -AppFolder $AppFolder -Icon $ShortcutIcon
+		If($ShortcutProblem) { Write-Warning "The shortcut '$($Settings.Shortcut_Name)' in '$Folder' could not be written: $ShortcutProblem" }
 	}
 	# An update from a version that created the shortcut under the old default name: remove that shortcut at both places where this script
 	# creates shortcuts (whatever the settings say now). Only a shortcut of SelfX is removed, and never one under a name the company set.
@@ -3703,7 +3876,7 @@ function Restore-SelfXRegistration {
 function Restore-SelfXService {
 	# R3-R (step RestoreService of the way back): the service of the version that came back.
 	#   Layout Current, or state unreadable and App\SelfXService.exe there: registered (kept when its path is the same) with its own
-	#     Service_Privileges and Show_Tray_Icon from Config\Tool_Config.xml (unreadable file: Restricted, Run entry unchanged) and started.
+	#     Service_Privileges and Show_Tray_Icon from Tool_Config.xml (private copy System first; unreadable file: Restricted, Run entry unchanged) and started.
 	#   Layout Old (before 3.1.0), or state unreadable without App\SelfXService.exe: the registration is not touched; the service is started
 	#     only when its path points to a file that exists.
 	#   Layout None: no service and no Run entry.
@@ -3729,7 +3902,7 @@ function Restore-SelfXService {
 	If(($Saved.Readable -and ($Saved.Layout -ceq 'Current') -and $HasCurrent) -or (-not $Saved.Readable -and $HasCurrent))
 	{
 		$Settings = $null
-		Try { $Settings = Get-SelfXInstallTimeSettings -ToolConfig (Read-SelfXXmlFile -Path (Join-Path $InstallFolder 'Config\Tool_Config.xml')) }
+		Try { $Settings = Get-SelfXInstallTimeSettings -ToolConfig (Read-SelfXXmlFile -Path (Join-Path (Get-SelfXPrivateRoot -InstallFolder $InstallFolder) 'Config\Tool_Config.xml')) }
 		Catch { Write-Warning "Tool_Config.xml of the version of before could not be read ($($_.Exception.Message)): the service gets the privileges Restricted, the autostart of the status icon is not changed." }
 		$Mode = $(If($Settings) { $Settings.Service_Privileges } Else { 'Restricted' })
 		Set-SelfXServiceRegistration -Name $ServiceName -DisplayName $ServiceDisplayName -ServiceExe $ServiceExe -PrivilegeMode $Mode -WaitSeconds $WaitSeconds
@@ -3776,8 +3949,9 @@ function Restore-SelfXFormerRegistration {
 	$FormerVersion = ''
 	Try
 	{
-		$FormerConfig = Read-SelfXXmlFile -Path (Join-Path $FormerFolder 'Config\Tool_Config.xml')
-		$FormerVersion = Get-SelfXPackageToolVersion -PackageFolder $FormerFolder
+		$FormerRoot = Get-SelfXPrivateRoot -InstallFolder $FormerFolder
+		$FormerConfig = Read-SelfXXmlFile -Path (Join-Path $FormerRoot 'Config\Tool_Config.xml')
+		$FormerVersion = Get-SelfXPackageToolVersion -PackageFolder $FormerRoot
 	}
 	Catch { $FormerConfig = $null; Write-Warning "The settings of the version of before could not be read ($($_.Exception.Message)): only its service is registered again." }
 	If(($null -eq $FormerConfig) -or (@('Hash', 'Signature') -cnotcontains $Saved.Mode))
@@ -3797,7 +3971,7 @@ function Remove-SelfXFormerShortcut {
 	# The shortcuts of the new version were written before and point to the new folder, so they stay (Remove-SelfXOwnShortcut checks the target).
 	param([Parameter(Mandatory = $true)][string]$FormerFolder, [Parameter(Mandatory = $true)][string[]]$Folder)
 	$Names = @('SelfX Service')
-	Try { $Names += (Get-SelfXInstallTimeSettings -ToolConfig (Read-SelfXXmlFile -Path (Join-Path $FormerFolder 'Config\Tool_Config.xml'))).Shortcut_Name }
+	Try { $Names += (Get-SelfXInstallTimeSettings -ToolConfig (Read-SelfXXmlFile -Path (Join-Path (Get-SelfXPrivateRoot -InstallFolder $FormerFolder) 'Config\Tool_Config.xml'))).Shortcut_Name }
 	Catch { Write-Warning "The shortcut name of the version of before could not be read ($($_.Exception.GetType().Name))." }
 	ForEach($Name in @($Names | Select-Object -Unique))
 	{
@@ -3865,6 +4039,9 @@ $PowerShellRunLine = $(If($PSVersionTable.PSEdition -eq 'Desktop') { "Windows Po
 If($PSVersionTable.PSEdition -eq 'Desktop') { Write-Warning $PowerShellRunLine }
 $IsAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 If(-not $IsAdmin) { throw 'Install.ps1 must run with administrator rights.' }
+# The folders above the install folder, before the lock is created next to it.
+$ParentProblem = Get-SelfXParentFolderProblem -InstallFolder $InstallFolder
+If($ParentProblem) { throw "-InstallFolder '$InstallFolder' cannot be used: $ParentProblem. Nothing was changed." }
 # One run at a time (also -ConfigOnly): the lock stays open until this process ends. Nothing has been changed on the device at this point.
 $script:SelfXInstallLock = Enter-SelfXInstallLock -InstallFolder $InstallFolder
 If($null -eq $script:SelfXInstallLock)

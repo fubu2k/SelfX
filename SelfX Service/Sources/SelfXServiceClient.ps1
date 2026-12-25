@@ -34,7 +34,7 @@
     Name    : SelfXServiceClient.ps1
     Package : SelfX Service
     Context : GUI helper
-    Version : 3.1.9
+    Version : 3.1.10
 
     History:
     Version  Date        Author               Change
@@ -85,6 +85,8 @@
     3.1.9    2026-12-13  fubu2k               F1, F22, F37, F38, F39: Start-SelfXHiddenPowerShell -UserAction starts a user action of an elevated window with
                                               the unelevated token of the desktop shell of the same user (SelfXUserStart, SelfXNative.dll); without it
                                               nothing starts (fail closed). Test-SelfXProcessElevated (Administrators by SID; unreadable = elevated)
+    3.1.10   2026-12-25  fubu2k               Test-SelfXElevatedOverDesktop and Open-SelfXUriUnelevated: an elevated window opens links only with the token of the
+                                              desktop of the same user
 #>
 
 $Script:SelfXDefaultPipeName = 'SelfX.Service'
@@ -141,6 +143,27 @@ function Test-SelfXProcessElevated {
 		$principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 		return [bool]$principal.IsInRole((New-Object Security.Principal.SecurityIdentifier('S-1-5-32-544')))
 	} catch { return $true }
+}
+
+function Test-SelfXElevatedOverDesktop {
+	# True when this process is elevated and the desktop shell of the session is not, or runs as another user: then links, the status icon and
+	# other programs must not get the rights of this process. False without elevation and when the desktop itself has the same rights (UAC
+	# off). When this cannot be checked (no shell, SelfXNative.dll not loaded): true (fail closed).
+	if (-not (Test-SelfXProcessElevated)) { return $false }
+	try { if ('SelfX.SelfXUserStart' -as [type]) { return -not [SelfX.SelfXUserStart]::IsShellToken() } } catch { return $true }
+	return $true
+}
+
+function Open-SelfXUriUnelevated {
+	# Opens an address (https, mailto, page of the Settings app, ...) for a window with more rights than the desktop. The program behind an
+	# address is chosen in the registry of the user, which every program of the user can change, so it must never start with the rights
+	# of this window. Returns $false when the window has no such rights (the caller opens the address itself), $true when the address
+	# was opened with the token of the desktop. Throws when that is not possible: the caller must not open it itself then.
+	param([Parameter(Mandatory = $true)][string]$Uri)
+	if (-not (Test-SelfXElevatedOverDesktop)) { return $false }
+	if (-not ('SelfX.SelfXUserStart' -as [type])) { throw 'A link is not opened with administrator rights.' }
+	[SelfX.SelfXUserStart]::OpenUriAsShellUser($Uri)
+	return $true
 }
 
 function Start-SelfXHiddenPowerShell {

@@ -417,6 +417,8 @@ next run, or a new installation, can finish the work.
 - The logs are kept. With `-RemoveLogs`, the contents of `%ProgramData%\SelfXService` are deleted as well; the empty folder stays,
   and only SYSTEM and the administrators can open it. The folder itself is never deleted: it is protected first and emptied afterwards.
   When it cannot be protected (for example it belongs to another account and is in use), it is not emptied and the exit code is 1.
+  When an entry in it stays in use (for example a report that a user holds open), the exit code is 1618 and `App\SelfXService.exe` stays
+  for the next run, which finishes the work.
   The same happens when SelfX was uninstalled before without `-RemoveLogs`: the delete helper is gone with the program folder, so
   the folder is not touched and the output says so. Install SelfX again and uninstall it with `-RemoveLogs`, or delete the folder as
   an administrator.
@@ -882,15 +884,15 @@ failure, and when a second run is needed, is listed below. The order:
    package, the version, `Tool_Config.xml` and PowerShell 7. A failure ends with exit code 1 before `%ProgramData%\SelfXService` or the
    install folder is touched; the reason is shown on the console, not in `Install.log` (the log starts after these checks).
 2. **Stage.** The new `App`, `Config` and the private copy `System` are copied into `%ProgramFiles%\SelfXService.UpdateStage` (next to the install folder, same drive)
-   and checked there. The folder gets its rights when it is created: SYSTEM and administrators full control, users read and
-   execute. The installed version and its service keep running. A failure here changes nothing on the installed version.
+   and checked there. The folder gets its rights when it is created: only SYSTEM and administrators, so no user can hold
+   a file of the new version open. The installed version and its service keep running. A failure here changes nothing on the installed version.
 3. **Exchange.** Only now the service stops and every SelfX process ends (windows and status icons of all users, checks and actions
    of the service; a running action is ended too). The state of before (layout, trust anchor, version in Apps & features) is written
    to `%ProgramFiles%\SelfXService.UpdateOld\SelfX.Update.json` and flushed to the disk. Then the content of `%ProgramFiles%\SelfXService` is moved
    into `SelfXService.UpdateOld` and the new `App`, `Config` and `System` are moved in. These are renames on the same drive, so they take moments.
    Locked entries are retried for 20 seconds. The folder `%ProgramFiles%\SelfXService` itself stays, so `App\SelfX.exe` keeps its path:
    the entry of the status icon in the taskbar settings and the choice "always show" stay.
-4. **Finish.** Rights, a second check of the installed files, event log, trust anchor, debug key, service, shortcuts, Apps &
+4. **Finish.** A second check of the installed files, then the read rights of the users, event log, trust anchor, debug key, service, shortcuts, Apps &
    features, autostart of the status icon. The service stays registered when it already points to `App\SelfXService.exe` and runs as
    LocalSystem in its own process. For another path, another account or type it is changed in place and checked again; when
    `Service_Privileges` changes to `Default`, its list of privileges is removed. A registered service is never deleted for this, so a
@@ -1008,7 +1010,8 @@ Files older than `Log_Retention_Days` (default 90) are deleted automatically (se
 The service writes its events to its own log **SelfX** (Event Viewer: *Applications and Services
 Logs* > *SelfX*, source `SelfXService`), so that Defender for Endpoint, Intune or a SIEM can
 evaluate them. `Install.ps1` creates the log (at most 20 MB, the oldest entries are overwritten
-when it is full); `Uninstall.ps1` removes it. When the log cannot be created, the installation continues with a warning in
+when it is full); `Uninstall.ps1` removes it. Only SYSTEM and administrators can write to it, so another program of a user cannot add
+events under the name of SelfX. When the log cannot be created, the installation continues with a warning in
 `Install.log`; the service then writes only its two logs `SelfXService.log` and `SelfXService.Requests.log`.
 
 Like the Application log, the log can be read by every signed-in user. Therefore the entries

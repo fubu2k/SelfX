@@ -113,24 +113,24 @@ The result is in the package under *Device status*, column *Pre-remediation dete
 ## Inventory file
 
 With `<Inventory Enabled="true" />` in `Health_Config.xml` (or the question in the wizard) the service appends one
-line to `%ProgramData%\SelfXService\Inventory\SelfX.Inventory.json` after every full check. Default: off.
-On a device where the installation had to use a fallback data folder (`%ProgramData%\SelfXService.<32 characters>`, because another
-account held `%ProgramData%\SelfXService`; see [Installation](Installation.md)), the file is in that folder, and the data collection
-rule `SelfX-Inventory-DCR.json`, which reads only the fixed path, does not collect it. The folder `%ProgramData%\SelfXService` on such
-a device belongs to that other account: its content is not from SelfX.
+line to `%ProgramFiles%\SelfXService.Inventory\SelfX.Inventory.json` after every full check. Default: off.
+The place is the same on every device, also where the installation had to use a fallback data folder (see [Installation](Installation.md)).
+
+**After an update from 3.1.4 or older:** the file was in `%ProgramData%\SelfXService\Inventory`. Change the file pattern of an existing
+data collection rule to the new path, otherwise it collects no new lines. The file at the former place is not written any more; it goes
+with the uninstallation.
 
 - Format: JSON Lines (one JSON object per line), UTF-8 without byte order mark, fixed schema.
-- Rights: like the cache (SYSTEM and administrators). The service does not write through a link.
+- Rights: only SYSTEM and administrators can open the folder and the file; the folder gets these rights when it is created. The
+  service does not write through a link.
 - Size: `MaxSizeKB` (64 to 10240, default 1024). A larger file is renamed to `SelfX.Inventory.json.old`; an older
   `.old` is deleted. The name `.old` does not match the file pattern of the collector, so no line is read twice.
 - Windows Server: nothing is written while `TerminalServer_Health` is `Off` (the default). With `AdminOnly` the
   file is written.
-- Uninstall removes the folder. With `-RemoveLogs` an empty `%ProgramData%\SelfXService` stays that only SYSTEM and the
-  administrators can open, so no standard user can create the inventory file there afterwards.
-- Trust: the agent reads the file by its path and does not check who wrote it. On a device where SelfX was never
-  installed, `%ProgramData%\SelfXService` does not exist, and a standard user can create it (default rights of `ProgramData`) and
-  write lines of their choice. Rows of such a device cannot be trusted. Associate the rule only with devices that have
-  SelfX installed where you can, and compare a row with the installation state in Intune before you act on it.
+- Uninstall removes the folder.
+- Trust: the agent reads the file by its path and does not check who wrote it. The folder is below `%ProgramFiles%`, where a standard
+  user cannot create anything, also on a device where SelfX was never installed. An administrator of the device can still write lines of
+  their choice.
 
 **Schema version 1** (every field in every line, in this order):
 
@@ -182,7 +182,7 @@ The steps follow Microsoft Learn (checked on 2026-11-28). They were **not tried*
    and replace the values in angle brackets: region, subscription, resource group, workspace and the data collection
    endpoint (the samples of Microsoft Learn for JSON files contain `dataCollectionEndpointId`). The data source is
    `logFiles` with `format` `json` and the exact file pattern
-   `C:\ProgramData\SelfXService\Inventory\SelfX.Inventory.json`. In the portal: data source *Custom JSON Logs*,
+   `C:\Program Files\SelfXService.Inventory\SelfX.Inventory.json`. In the portal: data source *Custom JSON Logs*,
    table `SelfXInventory_CL`, transformation: copy `transformKql` of the file. It drops rows of another schema (schema
    version, mode, status values, length of `FailedApps`) and sets a time in the future to the time of ingestion; it keeps
    `Computer` as the agent writes it. The transformation `source` of earlier versions takes every row as it is.
@@ -249,5 +249,6 @@ the wizard (questions, files, guide).
   signed script),
 - the Azure Monitor Agent on Windows 11 (client installer, monitored object) and on Windows Server (Azure Arc),
 - the data collection rule `SelfX-Inventory-DCR.json`, the custom table, the transformation and the queries,
+- whether the agent reads the file at its place below `Program Files`,
 - whether the agent reads the file again correctly after the rotation to `.old`,
 - whether a data collection endpoint is still needed for JSON files in your setup.

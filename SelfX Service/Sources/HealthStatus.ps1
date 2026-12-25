@@ -14,7 +14,7 @@
     -CacheFile (set by the service) also stores the result for the background status cache:
     a full collection replaces the file, a single check replaces only its own rows.
 .NOTES
-    Version: 3.1.12
+    Version: 3.1.13
     History:
     3.1.0  2026-11-27  fubu2k          Health_Config.xml from the configuration folder; own health scripts of the company only from
                                        Config\HealthChecks with an entry in SelfX.Config.json (SelfXPaths.ps1)
@@ -69,6 +69,8 @@
     3.1.12   2026-12-13  fubu2k               F26: row SearchIndex measures only the SearchIndexer.exe of the service WSearch (process ID from the Service
                                               Control Manager, name SearchIndexer, session 0; Get-SelfXSearchIndexerProcess), never every process of that
                                               name: a program a user names SearchIndexer.exe no longer makes the row an error or allows the rebuild
+    3.1.13   2026-12-25  fubu2k               The logs of the Intune agent are read with a time limit (Read-SelfXTextLimited); a name from a
+                                              request is cleaned and shortened before it is logged (Get-SelfXHealthLogName).
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -349,10 +351,35 @@ function Get-SelfXAppDownloads {
     return $downloads
 }
 
+function Read-SelfXTextLimited {
+    # Text of a file that users can read, with a time limit. A user can hold such a file with an oplock and never let it go; the open of it
+    # then waits without end. So the file is opened and read in a runspace of its own; after the limit a TimeoutException is thrown and the
+    # waiting thread is left alone (stopping it would wait for the same open); it ends with this process.
+    param([Parameter(Mandatory = $true)][string]$Path, [int]$Seconds = 15)
+    $shell = [PowerShell]::Create()
+    $done = $false
+    try {
+        $shell.Runspace = [runspacefactory]::CreateRunspace([Management.Automation.Runspaces.InitialSessionState]::CreateDefault2())
+        $shell.Runspace.Open()
+        [void]$shell.AddScript({
+            param($Path)
+            # The IME keeps its log open: read with shared access.
+            $stream = [IO.FileStream]::new($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+            try { ([IO.StreamReader]::new($stream)).ReadToEnd() } finally { $stream.Dispose() }
+        }.ToString()).AddArgument($Path)
+        $async = $shell.BeginInvoke()
+        if (-not $async.AsyncWaitHandle.WaitOne($Seconds * 1000)) { throw [TimeoutException]::new("The file was not read within $Seconds seconds.") }
+        $done = $true
+        return "$($shell.EndInvoke($async))"
+    } finally {
+        if ($done) { $shell.Runspace.Dispose(); $shell.Dispose() }
+    }
+}
+
 function Get-SelfXImeAppNames {
     # The IME registry cache contains no app names; the app policies in the IME logs do ("Id":"..","Name":"..").
     # Only the newest logs are read, only for the requested IDs. Returns a hashtable id (lower case) -> name.
-    param([string[]]$Ids, [string]$LogFolder = (Join-Path $env:ProgramData 'Microsoft\IntuneManagementExtension\Logs'))
+    param([string[]]$Ids, [string]$LogFolder = (Join-Path $env:ProgramData 'Microsoft\IntuneManagementExtension\Logs'), [int]$ReadSeconds = 15)
     $names = @{}
     $wanted = @($Ids | Where-Object { $_ } | ForEach-Object { "$_".ToLowerInvariant() } | Sort-Object -Unique)
     if (-not $wanted.Count -or -not (Test-Path -LiteralPath $LogFolder)) { return $names }
@@ -360,11 +387,8 @@ function Get-SelfXImeAppNames {
         Where-Object { $_.Name -like 'AppWorkload*.log' -or $_.Name -like 'IntuneManagementExtension*.log' } |
         Where-Object { $_.Length -lt 50MB } | Sort-Object LastWriteTime -Descending | Select-Object -First 4)
     foreach ($file in $files) {
-        try {
-            # The IME keeps its log open: read with shared access.
-            $stream = [IO.FileStream]::new($file.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
-            try { $text = (New-Object IO.StreamReader($stream)).ReadToEnd() } finally { $stream.Dispose() }
-        } catch { continue }
+        # A file that is not read in time ends the search: the apps are then shown with their ID.
+        try { $text = Read-SelfXTextLimited -Path $file.FullName -Seconds $ReadSeconds } catch [TimeoutException] { break } catch { continue }
         foreach ($match in [regex]::Matches($text, '"Id":"([0-9a-fA-F-]{36})","Name":"((?:[^"\\]|\\.)*)"')) {
             $id = $match.Groups[1].Value.ToLowerInvariant()
             if ($wanted -contains $id -and -not $names.ContainsKey($id)) {
@@ -1026,11 +1050,20 @@ function Update-SelfXHealthCache {
     Move-Item -LiteralPath $temp -Destination $Path -Force
 }
 
+function Get-SelfXHealthLogName {
+    # A name for the log: the request of a user can carry the name of a check, so control characters and line breaks become '?' and the
+    # text is cut to 64 characters. One request then never writes more than a few short lines.
+    param([string]$Name)
+    $text = "$Name" -replace '[\p{C}\p{Zl}\p{Zp}]', '?'
+    if ($text.Length -gt 64) { $text = $text.Substring(0, 64) + '...' }
+    return $text
+}
+
 function Format-SelfXHealthLogLine {
     # Text of the log line of one row. The name (drive, service, app) is in brackets, so a drive letter such as "C:" is not followed
     # by the colon of the line ("Disk C:: ..."). Only the log text; Detail, cache and JSON keep their form.
     param([object]$Result)
-    $label = $(if ("$($Result.Name)") { "$($Result.Id) ($($Result.Name))" } else { "$($Result.Id)" })
+    $label = $(if ("$($Result.Name)") { "$($Result.Id) ($(Get-SelfXHealthLogName $Result.Name))" } else { "$($Result.Id)" })
     '{0}: {1} - {2}' -f $label, $Result.Status, $Result.Detail
 }
 
@@ -1053,6 +1086,6 @@ if ($Collect) {
         # The cache is an optimization; a failure must not change the response.
         try { Update-SelfXHealthCache -Path $CacheFile -Results $results -OnlyId $OnlyId -OnlyName $name } catch { Write-SelfXLog "Status cache not updated: $($_.Exception.Message)" Warning }
     }
-    Write-SelfXLog ("Health check {0} finished: {1} result(s) in {2:N1} s." -f $(if ($OnlyId) { "$OnlyId $name".Trim() } else { '(all)' }), $results.Count, $watch.Elapsed.TotalSeconds)
+    Write-SelfXLog ("Health check {0} finished: {1} result(s) in {2:N1} s." -f $(if ($OnlyId) { "$OnlyId $(Get-SelfXHealthLogName $name)".Trim() } else { '(all)' }), $results.Count, $watch.Elapsed.TotalSeconds)
     ConvertTo-Json -InputObject $results -Depth 4 -Compress
 }

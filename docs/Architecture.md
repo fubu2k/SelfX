@@ -455,7 +455,8 @@ all users for as long as that user keeps a handle open.
   administrator and end it.
 - **Files of `App` or `Config` held open.** Every user may read the install folder. A handle on a file or folder below `App` or `Config`
   (also a console window whose working folder is there) stops the rename of the update and of `-ConfigOnly`: the run ends with 1618 and
-  Intune tries again. When the handle is opened while the exchange runs, the way back can stop too; the next run continues it, and the
+  Intune tries again. A program file of the service that is held is found before the service stops, so the installed version keeps
+  running. When another handle is opened while the exchange runs, the way back can stop too; the next run continues it, and the
   service may not run until then. Closing this needs an exchange that does not rename folders that users may open. The private copy
   `System` (the files the service checks and starts) cannot be held by users.
 
@@ -888,6 +889,12 @@ user, UAC is off, the library is not loaded), the action does not start (result 
 script never deletes or starts something with administrator rights on a path that unelevated code of the same account can bend
 (environment variables in `HKCU\Environment`, links in the profile). System actions are not affected: the service starts them.
 
+The same holds for links, pages of the Settings app and the e-mail to the support: an elevated window hands the address to `explorer.exe`
+with the token of the desktop (`Open-SelfXUriUnelevated`, `SelfXUserStart.OpenUriAsShellUser`), because the program that opens it is chosen
+by the user in `HKCU`. Only the schemes that SelfX uses are accepted. Without that token the address is not opened. The status icon ends at
+its start when it runs elevated while the desktop does not, and an elevated window or icon loads PowerShell modules only from folders that
+only administrators can change.
+
 | Part | How it works | Fallback |
 |---|---|---|
 | DPI | `pwsh.exe` starts system aware and cannot become Per Monitor v2 as a process. The UI thread of the window and of the status icon is set to Per Monitor v2 (`SetThreadDpiAwarenessContext`) before its first window; every window it creates is sharp on every monitor and follows a change of the scaling. Because only the thread and not the process is Per Monitor v2, WPF lays the content of the window out with the old pixel size after such a change while the window is open; the window then changes its size by one pixel and back (`ResyncWindowSize`, size only, own window of the thread), checks the layout against the client size and logs the result. A maximized window is checked first; Windows keeps its size, so when its layout does not fit it gets its own `WM_SIZE` with its client size instead (`ResendMaximizedSize`, B67) and stays maximized. The two native calls run in the DPI awareness of the window, because WPF calls back on the UI thread with system awareness. The log names the level before and after. | Without the library or when Windows refuses: system aware (sharp at the start, stretched after a change of the scaling while the window is open). |
@@ -1047,6 +1054,7 @@ Package                                   Device (%ProgramFiles%\SelfXService)
   A failure puts the old content, the anchor and the service back in two phases (`SelfX.Update.json` becomes `SelfX.Undo.json`
   once every new entry is out, so a later run never takes the old files for new ones). The update is complete when the empty
   protected folder `SelfXService.UpdateDone` exists. The work folders are next to the install folder (the service refuses anything
-  besides `App`, `Config` and `System` inside it), have fixed names and protected rights from the moment they are created; a work folder
+  besides `App`, `Config` and `System` inside it), have fixed names and give users no right from the moment they are created (users get
+  their read rights on `App` and `Config` after the exchange and after the check of the files); a work folder
   that is a link, not owned by SYSTEM or administrators, or writable by others is never used. Nothing in them runs: the service
   starts only from `%ProgramFiles%\SelfXService\System\App` and `System\Config`. Details: [Installation](Installation.md#update-with-a-way-back).

@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.25
+    Version: 3.1.26
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -91,6 +91,8 @@
     3.1.24   2026-12-13  fubu2k               F26: row SearchIndex with the real reader of the memory: only the SearchIndexer.exe of WSearch counts (process ID
                                               of the service, name, session 0), a SearchIndexer.exe of a user never; an unreadable service is unreadable
     3.1.25   2026-12-13  fubu2k               The stand-in of Start-SelfXHiddenPowerShell accepts -UserAction (user part of a repair, F38)
+    3.1.26   2026-12-25  fubu2k               Proxy passwords with special characters, formulas after a separator in a value of the CSV export, names with
+                                              line breaks in the log line, Read-SelfXTextLimited
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1236,6 +1238,10 @@ try {
     Assert-Equal "$leaksSecret/$keepsHost" 'False/True' 'Proxy: credentials in addresses are masked, host stays visible'
     $perProtocol = ConvertTo-SelfXProxyText ([pscustomobject]@{ ProxyEnable = 1; ProxyServer = 'http=p1:80;https=p1:443'; AutoConfigURL = '' })
     Assert-Equal $perProtocol.Contains('http=p1:80;https=p1:443') $true 'Proxy: per-protocol list is not mistaken for credentials'
+    foreach ($password in 'Se@cret9', 'Se/cret9', 'Se;cret9', 'Se=cret9', 'Se cret9', 'Se:cret9') {
+        $masked = ConvertTo-SelfXProxyText ([pscustomobject]@{ ProxyEnable = 1; ProxyServer = "user1:$password@proxy.internal.example:8080"; AutoConfigURL = "http://svc:$password@wpad.internal.example/p.pac" })
+        Assert-Equal "$($masked -cmatch 'user1|svc|cret9')/$($masked.Contains('proxy.internal.example:8080'))/$($masked.Contains('http://***@wpad.internal.example/p.pac'))" 'False/True/True' "Proxy: a password with a special character is hidden completely ($($password[2]))"
+    }
     $longText = ConvertTo-SelfXProxyText ([pscustomobject]@{ ProxyEnable = 1; ProxyServer = ('a' * 500); AutoConfigURL = '' })
     Assert-Equal ($longText.Length -lt 260) $true 'Proxy: very long value is cut'
     Assert-Equal (ConvertTo-SelfXProxyText ([pscustomobject]@{ ProxyEnable = 0; ProxyServer = 'x:1'; AutoConfigURL = '' })) $script:SelfXInfoText.Proxy_None 'Proxy: switched off server means no proxy'
@@ -1255,6 +1261,8 @@ try {
         Assert-Equal (ConvertTo-SelfXCsvSafeValue ($start + 'HYPERLINK("http://x.example","a")')) ("'" + $start + 'HYPERLINK("http://x.example","a")') "CSV safe: value starting with '$([int][char]$start)' gets an apostrophe"
     }
     Assert-Equal (ConvertTo-SelfXCsvSafeValue 'Office-WLAN') 'Office-WLAN' 'CSV safe: normal text unchanged (dash inside is fine)'
+    Assert-Equal (ConvertTo-SelfXCsvSafeValue 'x;=1+1;') "x;'=1+1;" 'CSV safe: a formula after a separator inside the value is plain text too'
+    Assert-Equal (ConvertTo-SelfXCsvSafeValue 'x, "@SUM(1)') "x, `"'@SUM(1)" 'CSV safe: spaces and quotation marks after the separator count'
     Assert-Equal (ConvertTo-SelfXCsvSafeValue "'=1+1") "'=1+1" 'CSV safe: value that already starts with an apostrophe is not doubled'
     Assert-Equal (ConvertTo-SelfXCsvSafeValue '') '' 'CSV safe: empty text unchanged'
     Assert-Equal ($null -eq (ConvertTo-SelfXCsvSafeValue $null)) $true 'CSV safe: null stays null'
@@ -2417,7 +2425,15 @@ try {
     Assert-Equal (Format-SelfXHealthLogLine (New-SelfXHealthResult PendingReboot OK 'No restart pending.')) 'PendingReboot: OK - No restart pending.' 'B63: a row without a name has no brackets'
     Assert-Equal (Format-SelfXHealthLogLine (New-SelfXHealthResult Service OK 'Spooler : Running (expected Running)' 'Spooler')) 'Service (Spooler): OK - Spooler : Running (expected Running)' 'B63: a service row names the service in brackets'
     Assert-Equal (Format-SelfXHealthLogLine (New-SelfXHealthResult Service Error 'x' 'a)b')) 'Service (a)b): Error - x' 'B63: a name with a closing bracket is written as it is (no parsing of the line)'
-    Assert-Equal (Format-SelfXHealthLogLine (New-SelfXHealthResult Service Error 'x' "a`r`nb")) "Service (a`r`nb): Error - x" 'B63: the line is passed unchanged to Write-SelfXLog, which cleans line breaks'
+    Assert-Equal (Format-SelfXHealthLogLine (New-SelfXHealthResult Service Error 'x' "a`r`nb$([char]0x2028)c")) 'Service (a??b?c): Error - x' 'a line break in a name (it can come from a request) does not reach the log'
+    Assert-Equal (Get-SelfXHealthLogName ('n' * 500)).Length 67 'a long name is cut before it is logged'
+    # A log of the Intune agent that another program holds: the read ends at its time limit or with an error, never the whole check.
+    $heldText = Join-Path $temp 'held.log'
+    [IO.File]::WriteAllText($heldText, 'text of the log')
+    Assert-Equal (Read-SelfXTextLimited -Path $heldText) 'text of the log' 'Read-SelfXTextLimited: text of a file'
+    $heldLock = [IO.File]::Open($heldText, 'Open', 'Read', 'None')
+    try { $heldResult = 'read'; try { $null = Read-SelfXTextLimited -Path $heldText -Seconds 10 } catch { $heldResult = 'error' } } finally { $heldLock.Dispose() }
+    Assert-Equal $heldResult 'error' 'Read-SelfXTextLimited: a file held without sharing is an error'
     Assert-Equal $diskResult.Detail 'C: 80.0% used; 100.0 GB free' 'B63: the detail of the row is unchanged by the log line'
 
     # The cache schema does not change: the service delivers no sentence of the window and no new field.
