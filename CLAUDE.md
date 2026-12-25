@@ -202,11 +202,13 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
   `%LOCALAPPDATA%`, the profile). User logs are added to a report by the window with the rights of the user.
 - Delete code never follows junctions or symbolic links (`Uninstall.ps1`, `/removetree:`, `/cleandata:`, `/cleanold:` and
   `/cleanspool` of `SelfXService.exe`). `Test-Uninstall.ps1` and `Test-SafeDelete.ps1` must keep passing.
-- `%ProgramFiles%\SelfXService`: SYSTEM and administrators write, users read and execute. `%ProgramData%\SelfXService\Cache` and
-  `Inventory`: SYSTEM and administrators only. `Reports\<SID>`: SYSTEM, administrators and that user.
+- `%ProgramFiles%\SelfXService`: SYSTEM and administrators write, users read and execute. `%ProgramData%\SelfXService\Cache` and the
+  folder of the inventory file next to the install folder (`<InstallFolder>.Inventory`, not in `%ProgramData%`): SYSTEM and administrators only. `Reports\<SID>`: SYSTEM, administrators and that user.
   The service checks the install folder, `App`, `Config`, every entry below them and the folders above them before
   every start (`IsInstallationProtected`, same rules as for PowerShell 7; event 4005, also with
-  `Service_FileCheck` = `Audit`).
+  `Service_FileCheck` = `Audit`). On the folders above, `Delete` and `GENERIC_ALL` count too; `Install.ps1` and
+  `Collect-DeviceLogs.ps1` use the same mask.
+- The event log *SelfX* can be written and cleared only by SYSTEM and administrators (`Set-SelfXEventLogRights`).
 - Private copy `%ProgramFiles%\SelfXService\System` (`System\App`, `System\Config`): owner SYSTEM or Administrators, protected DACL with
   only `S-1-5-18` and `S-1-5-32-544`, every folder and file created with these rights in the same call (`New-SelfXPrivateFolder`,
   `Copy-SelfXPrivateFile`: create new, read the rights back from the same handle, then write). Before every start the service checks
@@ -216,11 +218,12 @@ pull request. They are constants in `Service\SelfXService\SelfXService.cs`:
   lists (`Test-SelfXInstalledFiles`, `Detection.ps1`). The install folder holds nothing but `App`, `Config` and `System`. `Install.ps1` resets the rights of the install folder, `App` and `Config` one folder
   at a time: never `icacls /reset /T` or `/T` on a folder a user could have written to as SYSTEM (`/T` follows junctions).
 - Work folders of an update (`Install.ps1`): fixed names next to the install folder (`<InstallFolder>.UpdateStage`, `.UpdateOld`,
-  `.UpdateDone`, `.UpdateFailed`), never below `%TEMP%` or `%ProgramData%`. They are created with SYSTEM and administrators full
-  control and users read and execute from the first moment, and checked before every use: a work folder that is a link, a file,
+  `.UpdateDone`, `.UpdateFailed`), never below `%TEMP%` or `%ProgramData%`. They are created with the rights of the private copy
+  (SYSTEM and administrators only) from the first moment; users get their read rights on `App` and `Config` only after the exchange and
+  after the check of the installed files. They are checked before every use: a work folder that is a link, a file,
   owned by someone else, inheriting rights or writable for others is never used or followed; it is removed with the delete helper.
-  `-ConfigOnly` uses `<InstallFolder>.ConfigStage` and `.ConfigOld` without these checks: the stage folder is created and then given
-  its rights; a left-over `.ConfigOld` is renamed back to `Config` only when `Config` is missing (a `Config` that is then a link stops
+  `-ConfigOnly` uses `<InstallFolder>.ConfigStage` and `.ConfigOld` without these checks: the stage folder gives users no right until it is
+  checked and in place; a left-over `.ConfigOld` is renamed back to `Config` only when `Config` is missing (a `Config` that is then a link stops
   the run), and every other rest is removed with the delete helper (no link is followed). Then it exchanges `System\Config` the same
   way through `<InstallFolder>.SystemConfigStage` and `.SystemConfigOld`, written with the rights of the private copy from the first
   moment and checked with `Test-SelfXPrivateTree`; an installation without a private `System` is refused before any change.
@@ -526,7 +529,7 @@ Rules for tests:
   the former name: code touches there only what `Test-SelfXFormerProgram` and `Test-SelfXPrivateData` prove. `LICENSE.md` stays untouched, `NOTICE*` keeps the
   names of the origin. The old default name (until 3.1.0) appears only in the changelogs and in the cleanup
   constant of `Install.ps1` and `Uninstall.ps1` (`Test-ProductName.ps1` checks that).
-- **Changelog:** new entries go into the section of the next version in both changelog files (3.1.4 is
+- **Changelog:** new entries go into the section of the next version in both changelog files (3.1.5 is
   released; the first change after it opens `<next version> (unreleased)` at the top of both files, German `(unveröffentlicht)`), sorted into its topics: what
   changed, changed behaviour, and what was not tried on a device, in plain language. Facts only; no file versions
   (they are in the file headers).

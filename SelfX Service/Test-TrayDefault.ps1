@@ -12,7 +12,7 @@
 .NOTES
     Name    : Test-TrayDefault.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.2.2
+    Version : 1.2.3
 
     History:
     Version  Date        Author  Change
@@ -23,6 +23,7 @@
                                  terminal server, the page that a double click and a notification open, no status query, no notification)
     1.2.1    2026-12-05  fubu2k  R7: the service is read from all files of Service\SelfXService; a missing file is an error, not skipped
     1.2.2    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    1.2.3    2026-12-25  fubu2k               Files are read through Open-SelfXFileLimited
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -43,7 +44,7 @@ $tokens = $null
 $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Install.ps1'), [ref]$tokens, [ref]$parseErrors)
 Assert-Equal @($parseErrors).Count 0 'Install.ps1 parses'
-foreach ($name in 'Test-SelfXTrayWanted', 'Set-SelfXTrayRunEntry', 'Get-SelfXInstallTimeSettings', 'Compare-SelfXInstallTimeSettings', 'Read-SelfXXmlFile') {
+foreach ($name in 'Test-SelfXTrayWanted', 'Set-SelfXTrayRunEntry', 'Get-SelfXInstallTimeSettings', 'Compare-SelfXInstallTimeSettings', 'Open-SelfXFileLimited', 'Read-SelfXXmlFile') {
 	$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 	Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
 	if (-not $definition) { $script:errors | ForEach-Object { Write-Output "FAIL: $_" }; exit 1 }

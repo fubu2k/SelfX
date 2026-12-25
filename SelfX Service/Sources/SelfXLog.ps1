@@ -52,7 +52,7 @@
     Name    : SelfXLog.ps1
     Package : SelfX Service
     Context : User and System (dot-sourced)
-    Version : 3.1.8
+    Version : 3.1.9
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -90,6 +90,8 @@
     3.1.7    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
     3.1.8    2026-12-13  fubu2k               F34: Initialize-SelfXLog takes the data folder from Get-SelfXLogDataRoot (SelfXPaths.ps1: the published name below %ProgramData%) unless -DataRoot
                                               is given
+    3.1.9    2026-12-25  fubu2k               A machine log takes at most 10 MB per day, because a request of any user can cause its lines; the
+                                              last line says so.
 #>
 
 $Script:SelfXLogState = $null
@@ -501,6 +503,14 @@ function Write-SelfXLog {
 				$stream = [IO.FileStream]::new($path, [IO.FileMode]::Append, [IO.FileAccess]::Write, [IO.FileShare]::Read)
 				try {
 					if ($machine -and -not ((Test-SelfXLogMachineFolder -Path $state.DataRoot) -and (Test-SelfXLogMachineFolder -Path $state.Folder) -and (Test-SelfXLogStream -Stream $stream))) { return }
+					# A machine log has a size limit per day (10 MB), because a request of any user can cause its lines; the last line says so.
+					if ($machine) {
+						if ($stream.Length -ge 10MB) { return }
+						if (($stream.Length + $bytes.Length) -ge 10MB) {
+							$note = '{0} | {1,-7} | {2,6} | {3}' -f $now.ToString('yyyy-MM-dd HH:mm:ss.fff'), 'Warning', $PID, 'This log reached its size limit for one day; further lines of this day are left out.'
+							$bytes = [byte[]]($bytes + [Text.Encoding]::UTF8.GetBytes($note + "`r`n"))
+						}
+					}
 					# A new file starts with the UTF-8 byte order mark, so every viewer shows umlauts correctly.
 					if ($stream.Length -eq 0) { $stream.Write([byte[]](0xEF, 0xBB, 0xBF), 0, 3) }
 					$stream.Write($bytes, 0, $bytes.Length)

@@ -17,7 +17,7 @@
     Name    : Test-InstallConfigOnly.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.9
+    Version : 3.1.10
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -44,6 +44,8 @@
     3.1.9    2026-12-13  fubu2k               F24, F34: the delete helper of -ConfigOnly is taken from the private copy System\App (changed and
                                               missing helper there; the public App\SelfXService.exe is not used); the data folder step clears the
                                               transient flag twice
+    3.1.10   2026-12-25  fubu2k               The version and the settings of the installation come from the private copy System; the stage folder
+                                              gives users no right.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -60,7 +62,7 @@ $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRo
 Assert-Equal @($parseErrors).Count 0 'Install.ps1 parses'
 # R6b-R4: the exit code block of Install.ps1 (constants and functions); the flag is cleared before every case (Invoke-Config).
 . ([scriptblock]::Create([regex]::Match([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Install.ps1')), '(?s)# SELFX-EXITCODES-BEGIN.*?# SELFX-EXITCODES-END').Value))
-$names = 'Test-SelfXFolderInUse', 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Get-SelfXPackageToolVersion', 'ConvertTo-SelfXTrustedSignerList', 'Test-SelfXFileSignature', 'Test-SelfXPackageCatalog',
+$names = 'Test-SelfXFolderInUse', 'Get-SelfXFileSha256', 'Import-SelfXSecurityModule', 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Open-SelfXFileLimited', 'Get-SelfXPackageToolVersion', 'ConvertTo-SelfXTrustedSignerList', 'Test-SelfXFileSignature', 'Test-SelfXPackageCatalog',
 	'ConvertTo-SelfXCodeVersion', 'Get-SelfXConfigMinCodeVersion', 'Test-SelfXConfigPackageLayout', 'Test-SelfXConfigFolder', 'Test-SelfXUnsignedPackageFile', 'Test-SelfXConfigPackageSignatures',
 	'Test-SelfXConfigListsMatch', 'Read-SelfXXmlFile', 'Get-SelfXInstallTimeSettings', 'Compare-SelfXInstallTimeSettings', 'Get-SelfXInstalledDeleteHelper',
 	'Move-SelfXFolderWithRetry', 'Restore-SelfXInterruptedConfig', 'Install-SelfXConfigFolder', 'Invoke-SelfXConfigOnly', 'Get-SelfXUpdateWorkFolder',
@@ -75,7 +77,6 @@ foreach ($name in $names) {
 # it loads Microsoft.PowerShell.Security from $PSHOME first; checksums of this test use Get-SelfXFileSha256.
 Import-SelfXSecurityModule
 # Nothing of the system is changed: the rights and the delete helper are replaced by functions that work inside the temporary folder.
-function Set-SelfXConfigFolderRights { param([string]$Path) }
 function Reset-SelfXConfigFolderRights { param([string]$Path) If($script:FailReset) { throw 'reset of the rights failed (test)' } }
 function Invoke-SelfXSafeDelete {
 	param([string]$Exe, [string[]]$Arguments)
@@ -415,7 +416,17 @@ try {
 	Assert-Equal ((Invoke-Config) -like 'refused: App\SelfXService.exe*') $false 'F24: the public App\SelfXService.exe is not used as the delete helper'
 	Reset-Fixture
 	Remove-Item -LiteralPath (Join-Path $install 'Config') -Recurse -Force
-	Assert-Equal ((Invoke-Config) -like 'refused: The installation has no Config\Tool_Config.xml*') $true 'No installed configuration: refused'
+	Assert-Equal ((Invoke-Config) -like 'refused: The folder Config of the installation is missing or a link*') $true 'No installed configuration: refused'
+	Reset-Fixture
+	Remove-Item -LiteralPath (Join-Path $install 'System\Config\Tool_Config.xml')
+	Assert-Equal ((Invoke-Config) -like 'refused: The installation has no System\Config\Tool_Config.xml*') $true 'No installed settings in the private copy: refused'
+	Test-NothingChanged 'No installed settings in the private copy'
+	# The version and the settings of the installation come from the private copy: a changed or held public file has no effect on the checks.
+	Reset-Fixture
+	Write-Json (Join-Path $install 'App\SelfX.Code.json') ([ordered]@{ ManifestVersion = 1; ToolVersion = '1.0.0'; Files = [ordered]@{} })
+	$lock = [IO.File]::Open((Join-Path $install 'App\SelfX.Code.json'), 'Open', 'Read', 'None')
+	try { $result = Invoke-Config } finally { $lock.Dispose() }
+	Assert-Equal $result 'accepted' 'App\SelfX.Code.json held by another program: the version is read from the private copy, accepted'
 
 	# ---- work folders of an interrupted run
 	Reset-Fixture
@@ -447,6 +458,20 @@ try {
 	Assert-Equal ($result -like 'refused: reset of the rights failed*') $true 'Failure after the exchange: reported'
 	Assert-Equal (Get-SelfXFailureExitCode) 1 'R6b-R4: the new configuration refused after the exchange (old one back): not transient (exit code 1)'
 	Test-NothingChanged 'Failure after the exchange'
+	# The stage folder gives users no right: nobody can hold a file of the new configuration before it is checked and in place.
+	Reset-Fixture
+	$script:StageSids = ''
+	$checkFolder = ${function:Test-SelfXConfigFolder}
+	function Test-SelfXConfigFolder {
+		param([string]$Folder, [string]$Where, [switch]$SignedPackage)
+		If($Folder -like '*.ConfigStage') { $script:StageSids = (@((Get-Acl -LiteralPath $Folder).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | ForEach-Object { $_.IdentityReference.Value }) | Sort-Object -Unique) -join ',' }
+		& $checkFolder -Folder $Folder -Where $Where -SignedPackage:$SignedPackage
+	}
+	try { $result = Invoke-Config } finally { ${function:Test-SelfXConfigFolder} = $checkFolder }
+	Assert-Equal "$result|$($script:StageSids)" "accepted|$((@($privateSids) | Sort-Object -Unique) -join ',')" 'ConfigStage: only SYSTEM, Administrators (and the test account) have rights'
+	Reset-Fixture
+	$script:FailReset = $true
+	try { $null = Invoke-Config } finally { $script:FailReset = $false }
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $install 'Config\Branding\old.png')) $true 'Failure after the exchange: the old configuration is back'
 
 	# ---- R3: an update that did not finish (InstallFolder.UpdateOld) is finished or undone only by the full package

@@ -17,7 +17,8 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.47.1
+    Version : 1.48.0
+    History : 1.48.0 (2026-12-25, fubu2k) F3: a folder of someone else at the output place stops the run; F4: IntuneWinAppUtil runs from a private copy that holds only the program
     History : 1.47.1 (2026-12-08, fubu2k) Folder Program Files\SelfXService in the guide
     History : 1.47.0 (2026-12-07, fubu2k) F5: questions NetworkDrives and NetworkDrivePaths (off by default, on, missing in an answer file, NetworkDrives without the measurement)
     History : 1.46.0 (2026-12-07, fubu2k) F3: question SupportAgent (agent ID, the rule of Test-SelfXAgentId, only for Windows11); an empty SupportTeams in an answer file is skipped, a value is refused with its reason, without the value
@@ -1327,6 +1328,28 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     Assert ((Get-FileHash (Join-Path $finalOut 'package\App\SelfX.Code.json')).Hash -eq $codeHashFirst) 'second run with the same input: SelfX.Code.json is unchanged'
     Assert ($second.Version -eq $version -and (Test-Path -LiteralPath (Join-Path $finalOut $second.PackageFile))) 'second run replaced the output folder with a complete result'
     Assert (@(Get-ChildItem -LiteralPath (Split-Path -Parent $finalOut) -Force | Where-Object { $_.Name -like '.selfx-*' }).Count -eq 0) 'no old or work folder is left after the second run'
+
+    # F3: another folder that appears at the output place during the run: the result is not moved into it, the run fails.
+    $takenOut = Join-Path $work 'result\taken'
+    Assert-Throws { Invoke-SelfXPackageBuild -Answers $buildAnswers -PayloadFolder $payload -OutputFolder $takenOut -ToolPath $dummyTool -Language 'en' -OnProgress {
+            param($id) if ($id -eq 'finish') { New-Item -ItemType Directory -Path $takenOut | Out-Null; [IO.File]::WriteAllText((Join-Path $takenOut 'other.txt'), 'x') }
+        } } 'a folder of someone else at the output place stops the run'
+    Assert ((@(Get-ChildItem -LiteralPath $takenOut -Force | ForEach-Object { $_.Name }) -join ',') -eq 'other.txt') 'the result was not moved into the other folder and that folder was not replaced'
+    $wizardText = [IO.File]::ReadAllText((Join-Path $WizardFolder 'SelfXWizard.ps1'))
+    Assert ($wizardText.Contains('[IO.Directory]::Move($out, $final)') -and -not ($wizardText -match 'Move-Item -LiteralPath \$(out|final|backup)\b')) 'the result is moved with a call that fails when the name exists'
+    Assert (@(Get-ChildItem -LiteralPath (Join-Path $work 'result') -Force | Where-Object { $_.Name -like '.selfx-*' }).Count -eq 0) 'no work folder is left after that'
+
+    # F4: the tool runs from a private copy that holds only the program; a file next to the original has no effect.
+    $f4 = Join-Path $work 'f4'
+    New-Item -ItemType Directory -Path (Join-Path $f4 'tool'), (Join-Path $f4 'out') -Force | Out-Null
+    $f4Tool = Join-Path $f4 'tool\IntuneWinAppUtil.cmd'
+    [IO.File]::WriteAllText($f4Tool, "@echo off`r`necho %~dp0> `"%~6\Install.intunewin`"`r`ndir /b `"%~dp0`">> `"%~6\Install.intunewin`"`r`nexit /b 0`r`n", [Text.Encoding]::ASCII)
+    [IO.File]::WriteAllText((Join-Path $f4 'tool\IntuneWinAppUtil.exe.config'), '<configuration />')
+    New-SelfXIntuneWinFile -ToolPath $f4Tool -Stage $payload -SetupFile 'Install.ps1' -OutputDir (Join-Path $f4 'out') -Target (Join-Path $f4 'result.txt')
+    $f4Lines = @(Get-Content -LiteralPath (Join-Path $f4 'result.txt') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    Assert ($f4Lines[0] -like '*\out.tool\') "the tool runs from the private copy ($($f4Lines[0]))"
+    Assert (($f4Lines[1..($f4Lines.Count - 1)] -join ',') -eq 'IntuneWinAppUtil.cmd') 'the private folder holds only the program'
+    Assert (Test-SelfXPrivateTree -Path (Join-Path $f4 'out.tool')) 'only this account, administrators and SYSTEM can change the copy'
 
     # W1: an output folder of a run before W1 (only selfx-answers.json, no folder package) is an earlier result: it is replaced without an error.
     $oldOut = Join-Path $work 'result\old-answers'

@@ -21,7 +21,7 @@
     Name    : Test-SafeDelete.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.10
+    Version : 3.1.11
     Exit code: 0 = all checks passed (or skipped), 1 = errors found
 
     History:
@@ -52,6 +52,8 @@
                                               reports with OpenChild (static count 10)
     3.1.10   2026-12-13  fubu2k               F25: a folder of a user held without sharing that the user may only read is kept and named; without a
                                               rule of another account it stays an error; F24: static check of the time limit of the helper
+    3.1.11   2026-12-25  fubu2k               /cleanold: does not wait for a read-handle oplock on a file either, also one of a handle that only reads
+                                              attributes
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -534,7 +536,8 @@ public static class SelfXTestOplock
 	foreach ($case in @(
 		@{ Name = 'file, batch oplock'; Held = 'Sub\held.txt'; Mode = 'Batch'; MustEnd = $true },
 		@{ Name = 'sub folder, oplock on an exclusive handle'; Held = 'Sub'; Mode = 'Read'; Share = [uint32]0; MustEnd = $true },
-		@{ Name = 'file, read-handle oplock'; Held = 'Sub\held.txt'; Mode = 'Read'; Share = [uint32]7; MustEnd = $false })) {
+		@{ Name = 'file, read-handle oplock'; Held = 'Sub\held.txt'; Mode = 'Read'; Share = [uint32]7; MustEnd = $true },
+		@{ Name = 'file, read-handle oplock on a handle that only reads attributes'; Held = 'Sub\held.txt'; Mode = 'Read'; Access = [uint32]128; Share = [uint32]7; MustEnd = $true })) {
 		$number++
 		$oldFolder = Join-Path $temp "OldOplock$number"
 		[void][IO.Directory]::CreateDirectory((Join-Path $oldFolder 'Sub'))
@@ -543,7 +546,7 @@ public static class SelfXTestOplock
 		$oldError = 0
 		Set-TestOld @((Join-Path $oldFolder 'a.txt'), (Join-Path $oldFolder 'z.txt'), (Join-Path $oldFolder 'Sub\held.txt'), (Join-Path $oldFolder 'Sub'))
 		if ($case.Mode -eq 'Batch') { $held = [SelfXTestOplock]::Hold($heldPath, [ref]$oldError) }
-		else { $held = [SelfXTestOplock]::HoldReadHandle($heldPath, [uint32]2147483648, $case.Share, [ref]$oldError) }
+		else { $held = [SelfXTestOplock]::HoldReadHandle($heldPath, $(if ($case.Access) { $case.Access } else { [uint32]2147483648 }), $case.Share, [ref]$oldError) }
 		$outFile = Join-Path $temp "oldoplock$number.txt"
 		try {
 			Assert-Equal $oldError 997 "cleanold oplock ($($case.Name)): setup, the oplock is held"
@@ -732,7 +735,7 @@ public static class SelfXTestReparse
 	# R7: the helper is the file Service\SelfXService\SafeTree.cs (from its class to the end of the file).
 	$serviceSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXService\SafeTree.cs') -Raw
 	$safeTree = $serviceSource.Substring($serviceSource.IndexOf('public static class SafeTree'))
-	Assert-Equal ([regex]::Matches($safeTree, 'OpenChild\(').Count) 10 'in-place race: RemoveEntry, CleanFolder, RemoveJudged (F17), CleanOld, CleanRunFiles (R1), CleanSpool (F9) and CleanReportFolder (F27, the folder and its reports) open children with OpenChild'
+	Assert-Equal ([regex]::Matches($safeTree, 'OpenChild\(').Count) 11 'in-place race: RemoveEntry, CleanFolder, RemoveJudged (F17), CleanOld (the listed file and its exclusive open before the delete), CleanRunFiles (R1), CleanSpool (F9) and CleanReportFolder (F27, the folder and its reports) open children with OpenChild'
 	# F17: the first open of an entry in CleanFolder asks for no DELETE; only RemoveJudged does, and judges the entry again on that handle.
 	$cleanBody = [regex]::Match($safeTree, '(?s)static void CleanFolder\(.*?\n        }\r?\n').Value
 	Assert-Equal ($cleanBody.Contains('OpenChild(folder, folderPath, entry, READ_CONTROL | FILE_READ_ATTRIBUTES,') -and -not $cleanBody.Contains('DELETE')) $true 'F17: CleanFolder opens an entry without DELETE'

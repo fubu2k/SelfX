@@ -433,7 +433,8 @@ Lauf mit 1618.
 - Die Protokolle bleiben erhalten. Mit `-RemoveLogs` wird auch der Inhalt von `%ProgramData%\SelfXService`
   gelöscht; der leere Ordner bleibt, und nur SYSTEM und die Administratoren können ihn öffnen. Der Ordner selbst wird nie gelöscht: Er wird
   zuerst geschützt und danach geleert. Lässt er sich nicht schützen (zum Beispiel weil er einem anderen Konto gehört und in Benutzung ist),
-  wird er nicht geleert und der Exitcode ist 1. Genauso ist es, wenn SelfX vorher ohne `-RemoveLogs` deinstalliert wurde: Der Löschhelfer
+  wird er nicht geleert und der Exitcode ist 1. Bleibt ein Eintrag darin in Benutzung (zum Beispiel ein Bericht, den ein Benutzer offen
+  hält), ist der Exitcode 1618, und `App\SelfXService.exe` bleibt für den nächsten Lauf, der die Arbeit beendet. Den Exitcode 1 gibt es auch, wenn SelfX vorher ohne `-RemoveLogs` deinstalliert wurde: Der Löschhelfer
   ist mit dem Programmordner weg, deshalb bleibt der Ordner unangetastet, und die Ausgabe sagt es. SelfX erneut installieren und mit
   `-RemoveLogs` deinstallieren, oder den Ordner als Administrator löschen.
 - Was eine Version bis 3.1.2 in `%ProgramFiles%\SelfX` und `%ProgramData%\SelfX` hinterlassen hat, wird auch entfernt, nur Dateien von
@@ -920,8 +921,8 @@ einem Fehler zurückkommt und wann ein zweiter Lauf nötig ist, steht unten. Die
    die Version, `Tool_Config.xml` und PowerShell 7. Ein Fehler endet mit Exitcode 1, bevor `%ProgramData%\SelfXService` oder der
    Installationsordner berührt wird; den Grund zeigt die Konsole, nicht `Install.log` (das Log beginnt nach diesen Prüfungen).
 2. **Bereitstellen.** Das neue `App`, `Config` und die private Kopie `System` werden nach `%ProgramFiles%\SelfXService.UpdateStage` kopiert (neben dem
-   Installationsordner, dasselbe Laufwerk) und dort geprüft. Der Ordner bekommt seine Rechte schon beim Anlegen: SYSTEM und
-   Administratoren Vollzugriff, Benutzer lesen und ausführen. Die installierte Version und ihr Dienst laufen weiter. Ein Fehler hier
+   Installationsordner, dasselbe Laufwerk) und dort geprüft. Der Ordner bekommt seine Rechte schon beim Anlegen: nur SYSTEM und
+   Administratoren, damit kein Benutzer eine Datei der neuen Version offen halten kann. Die installierte Version und ihr Dienst laufen weiter. Ein Fehler hier
    ändert an der installierten Version nichts.
 3. **Tauschen.** Erst jetzt stoppt der Dienst, und jeder SelfX-Prozess endet (Fenster und Statussymbole aller Nutzer, Prüfungen und
    Aktionen des Dienstes; auch eine laufende Aktion wird beendet). Der Stand von vorher (Aufbau, Vertrauensanker, Version in Apps &
@@ -930,7 +931,7 @@ einem Fehler zurückkommt und wann ein zweiter Lauf nötig ist, steht unten. Die
    demselben Laufwerk und dauern Augenblicke. Gesperrte Einträge werden 20 Sekunden lang wiederholt. Der Ordner
    `%ProgramFiles%\SelfXService` selbst bleibt, damit behält `App\SelfX.exe` seinen Pfad: Der Eintrag des Statussymbols in den
    Taskleisten-Einstellungen und die Wahl „immer anzeigen“ bleiben.
-4. **Abschließen.** Rechte, eine zweite Prüfung der installierten Dateien, Ereignisprotokoll, Vertrauensanker, Debug-Schlüssel,
+4. **Abschließen.** Eine zweite Prüfung der installierten Dateien, dann die Leserechte der Benutzer, Ereignisprotokoll, Vertrauensanker, Debug-Schlüssel,
    Dienst, Verknüpfungen, Apps & Features, Autostart des Statussymbols. Der Dienst bleibt angemeldet, wenn er schon auf
    `App\SelfXService.exe` zeigt und als LocalSystem in einem eigenen Prozess läuft. Bei einem anderen Pfad, einem anderen Konto oder
    Typ wird er an seiner Stelle geändert und erneut geprüft; wechselt `Service_Privileges` auf `Default`, wird seine Liste der Rechte
@@ -1055,7 +1056,8 @@ Dateien, die älter sind als `Log_Retention_Days` (Standard 90), werden automati
 Der Dienst schreibt seine Ereignisse in ein eigenes Protokoll **SelfX** (Ereignisanzeige:
 *Anwendungs- und Dienstprotokolle* > *SelfX*, Quelle `SelfXService`), damit Defender for
 Endpoint, Intune oder ein SIEM sie auswerten können. `Install.ps1` legt das Protokoll an (höchstens
-20 MB, wenn es voll ist, werden die ältesten Einträge überschrieben); `Uninstall.ps1` entfernt es. Lässt sich
+20 MB, wenn es voll ist, werden die ältesten Einträge überschrieben); `Uninstall.ps1` entfernt es. Nur SYSTEM und
+Administratoren können hineinschreiben; ein anderes Programm eines Benutzers kann also keine Ereignisse unter dem Namen von SelfX ablegen. Lässt sich
 das Protokoll nicht anlegen, läuft die Installation mit einer Warnung in `Install.log` weiter; der
 Dienst schreibt dann nur seine zwei Protokolle `SelfXService.log` und `SelfXService.Requests.log`.
 

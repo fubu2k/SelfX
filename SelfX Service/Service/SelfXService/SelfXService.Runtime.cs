@@ -39,8 +39,8 @@ namespace SelfX
         const int RuntimeHoldPollMs = 500;
         // GENERIC_ALL and GENERIC_WRITE: rules can carry them instead of the single rights.
         const FileSystemRights GenericChangeRights = (FileSystemRights)0x50000000;
-        // The folders above the .NET folder: rights that remove, replace or take over the folder below them. Unlike ParentChangeRights of
-        // PowerShell 7 also Delete (rename the folder away and create a new one) and GENERIC_ALL. The same mask as -Parent in the block
+        // The folders above the .NET folder: rights that remove, replace or take over the folder below them, also Delete
+        // (rename the folder away and create a new one) and GENERIC_ALL. ParentChangeRights is the same mask. The same as -Parent in the block
         // SELFX-RUNTIME of Install.ps1 and Uninstall.ps1 (0x100D0040).
         const FileSystemRights RuntimeParentChangeRights = FileSystemRights.DeleteSubdirectoriesAndFiles | FileSystemRights.Delete |
             FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership | (FileSystemRights)0x10000000;
@@ -461,8 +461,8 @@ namespace SelfX
         {
             reason = "";
             if ((entry.Attributes & FileAttributes.ReparsePoint) != 0) { reason = "'" + entry.FullName + "' is a link"; return false; }
-            DirectoryInfo folder = entry as DirectoryInfo;
-            FileSystemSecurity security = folder != null ? (FileSystemSecurity)folder.GetAccessControl() : ((FileInfo)entry).GetAccessControl();
+            // Without waiting: users may read the runtime, and one of them could hold a file of it with an oplock.
+            FileSystemSecurity security = SafeTree.ReadSecurityNoWait(entry);
             IdentityReference owner = security.GetOwner(typeof(SecurityIdentifier));
             if (owner == null || Array.IndexOf(trustedSids, owner.Value) < 0)
             {

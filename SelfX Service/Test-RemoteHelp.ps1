@@ -10,7 +10,7 @@
 .NOTES
     Name    : Test-RemoteHelp.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.2.0
+    Version : 1.2.1
 
     History:
     Version  Date        Author               Change
@@ -21,6 +21,7 @@
                                               path with spaces, static checks, Tool_Config.xml and the documentation
     1.2.0    2026-11-30  fubu2k               An unknown or empty tool starts nothing (one warning, value not logged); the mock of Get-AppxPackage
                                               checks name, -AllUsers and -ErrorAction; static: one Get-AppxPackage call with the fixed name
+    1.2.1    2026-12-25  fubu2k               Stand-ins for the elevation check of links (Open-SelfXUriUnelevated, Test-SelfXElevatedOverDesktop)
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -159,6 +160,9 @@ foreach ($o in @((& $offer 'TerminalServer' $true 'Off' $rh $never $never), (& $
 # --- Start-SelfXRemoteHelp (Start-Process and Test-Path mocked) -------------------------------------------------------------------
 $script:started = New-Object System.Collections.Generic.List[object]
 function Start-Process { param([string]$FilePath, [object[]]$ArgumentList) $script:started.Add([pscustomobject]@{ FilePath = $FilePath; Arguments = $(if ($null -eq $ArgumentList) { 0 } else { @($ArgumentList).Count }) }) }
+# The tests can run elevated: links are opened with the mock of Start-Process, as in a window without administrator rights.
+function Open-SelfXUriUnelevated { return $false }
+function Test-SelfXElevatedOverDesktop { return $false }
 $script:exeThere = $false
 function Test-Path { param([string]$LiteralPath, [string]$PathType) return $script:exeThere }
 $system = [Environment]::GetFolderPath('System')

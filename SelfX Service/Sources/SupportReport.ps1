@@ -31,7 +31,7 @@
     Name    : SupportReport.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user)
-    Version : 3.1.11
+    Version : 3.1.12
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -69,6 +69,8 @@
     3.1.10   2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
     3.1.11   2026-12-13  fubu2k               F34: the report folder and the user log folders are below Get-SelfXLogDataRoot when SelfXPaths.ps1 is
                                               loaded
+    3.1.12   2026-12-25  fubu2k               The report is taken only from a folder and a file that SYSTEM or administrators own (no link); no fixed path when the
+                                              data folder is not known; an elevated window opens the e-mail with the token of the desktop
 #>
 
 function ConvertTo-SelfXMailtoLink {
@@ -374,8 +376,19 @@ function Show-SelfXFileInFolder {
 
 function Get-SelfXReportFolder {
     # Report folder of the current user, written by the System action and readable only by this user.
-    param([string]$Root = $(if (Get-Command -Name Get-SelfXLogDataRoot -CommandType Function -ErrorAction Ignore) { Join-Path (Get-SelfXLogDataRoot) 'Reports' } else { Join-Path $env:ProgramData 'SelfXService\Reports' }))
+    # The place comes from SelfXPaths.ps1 only: ProgramData\SelfXService can belong to another user while the service uses a fallback name.
+    param([string]$Root = (Join-Path (Get-SelfXLogDataRoot) 'Reports'))
     return (Join-Path $Root ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value))
+}
+
+function Test-SelfXReportSource {
+    # True when Path is no link and SYSTEM or the administrators own it (the service writes the reports as SYSTEM). TrustedOwnerSids: tests.
+    param([Parameter(Mandatory = $true)][string]$Path, [string[]]$TrustedOwnerSids = @('S-1-5-18', 'S-1-5-32-544'))
+    try {
+        $item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }
+        return ($TrustedOwnerSids -contains (Get-SelfXItemOwnerSid -Path $item.FullName))
+    } catch { return $false }
 }
 
 function Get-SelfXLatestReport {
@@ -687,7 +700,9 @@ function Start-SelfXManualMail {
         # The address keeps its @ readable; some mail apps do not decode %40 in the recipient.
         $note = "$CutNote".Replace('{0}', (Split-Path -Leaf "$Attachment"))
         $mailto = ConvertTo-SelfXMailtoLink -To "$To" -Cc "$Cc" -Subject "$Subject" -Body "$Body" -CutNote $note
-        Start-Process -FilePath $mailto
+        # An elevated window hands the mail to the desktop of the user; Windows limits that command line, so a long text is left out.
+        if ($mailto.Length -gt 900 -and (Test-SelfXElevatedOverDesktop)) { $mailto = ConvertTo-SelfXMailtoLink -To "$To" -Cc "$Cc" -Subject "$Subject" -Body '' -CutNote '' }
+        if (-not (Open-SelfXUriUnelevated $mailto)) { Start-Process -FilePath $mailto }
     } catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Support report: the mail program could not be started with the prepared mail ({0}).') -f $_.Exception.GetType().Name) 'Warning' } }
     Show-SelfXFileInFolder -Path $Attachment
 }
@@ -714,9 +729,16 @@ function Send-SelfXSupportReport {
         [string]$Destination = (Join-Path $env:LOCALAPPDATA 'SelfX\Reports'),
         $Days = 7,
         [string]$UsersRoot = $(if (Get-Command -Name Get-SelfXLogDataRoot -CommandType Function -ErrorAction Ignore) { Join-Path (Get-SelfXLogDataRoot) 'Logs\Users' } else { Join-Path $env:ProgramData 'SelfXService\Logs\Users' }),
-        [string]$Mode = ''
+        [string]$Mode = '',
+        [string[]]$TrustedOwnerSids = @('S-1-5-18', 'S-1-5-32-544')
     )
     $report = Get-SelfXLatestReport -Folder $ReportFolder
+    # Another user could have made the folder or the file: only a report of the service is attached.
+    if ($report) {
+        foreach ($place in @((Split-Path -Parent $ReportFolder), $ReportFolder, $report.FullName)) {
+            if (-not (Test-SelfXReportSource -Path $place -TrustedOwnerSids $TrustedOwnerSids)) { return [pscustomobject]@{ Status = 'Error'; Path = $null; Message = 'The report was not written by the SelfX service.'; UserLogs = 0 } }
+        }
+    }
     if (-not $report) { return [pscustomobject]@{ Status = 'NotFound'; Path = $null; Message = $ReportFolder; UserLogs = 0 } }
     try {
         $copy = Copy-SelfXReport -Path $report.FullName -Destination $Destination

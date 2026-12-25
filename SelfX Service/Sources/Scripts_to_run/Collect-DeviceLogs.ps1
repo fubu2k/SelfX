@@ -122,6 +122,11 @@
                                        user holds with an oplock no longer keeps the collection waiting until the time limit of the action.
                                        An existing protected report is opened and emptied through its handle (truncate on open needs
                                        GENERIC_WRITE).
+    1.3.13   2026-12-25  fubu2k        A default report (C:\Windows\Temp) never goes into a folder or through a link that a user made with its name,
+                                       and a held file there does not stop the run: a new random name is used then (Open-SelfXDefaultReport).
+                                       Log files are read with a time limit (Invoke-FileLimited), also the crash reports, which are read only
+                                       up to 64 KB and never through a link. The user view lists a session only when it belongs to the SID
+                                       of the caller. PowerShell 7: the folders above it count with Delete and GENERIC_ALL too.
 #>
 
 [CmdletBinding()]
@@ -174,16 +179,20 @@ function Test-SelfXPowerShell7 {
     # TrustedInstaller may change pwsh.exe, its folder or (as far as removing or taking over the folder) the folders above it.
     # Every other identity counts as a normal user (Everyone, Users, Authenticated Users, a domain group, a single account).
     # The rules are read as SIDs, so an unknown or orphaned SID cannot slip through; when the rights cannot be read: refused.
-    $Direct = [Security.AccessControl.FileSystemRights]'WriteData, AppendData, Delete, DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
-    $Above = [Security.AccessControl.FileSystemRights]'DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
+    $Direct = [int][Security.AccessControl.FileSystemRights]'WriteData, AppendData, Delete, DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
+    # Above: also Delete on the folder itself (rename it away and put another one there) and GENERIC_ALL, the same mask as the service (0x100D0040);
+    # numbers, because Windows PowerShell 5.1 refuses GENERIC_ALL as a value of FileSystemRights.
+    $Above = 0x100D0040
     $Checks = @(@((Split-Path -Parent $Executable), $Direct), @($Executable, $Direct))
     $Limit = $(If($StopBefore) { [IO.Path]::GetFullPath($StopBefore).TrimEnd('\') } Else { $null })
     $Parent = Split-Path -Parent (Split-Path -Parent $Executable)
     While($Parent)
     {
         If($Limit -and ($Parent.TrimEnd('\') -ieq $Limit)) { break }
-        $Checks += ,@($Parent, $Above)
-        $Parent = Split-Path -Parent $Parent
+        # Nobody can rename or delete the root of a drive: Delete there says nothing.
+        $Next = Split-Path -Parent $Parent
+        $Checks += ,@($Parent, $(If($Next) { $Above } Else { 0x100C0040 }))
+        $Parent = $Next
     }
     ForEach($Check in $Checks)
     {
@@ -195,7 +204,7 @@ function Test-SelfXPowerShell7 {
             If($Rule.AccessControlType -ne 'Allow') { continue }
             # A rule that only applies to child items (for example CREATOR OWNER in Program Files) says nothing about this item.
             If($Rule.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) { continue }
-            If(-not ($Rule.FileSystemRights -band $Dangerous)) { continue }
+            If(([int]$Rule.FileSystemRights -band $Dangerous) -eq 0) { continue }
             If($TrustedSids -contains $Rule.IdentityReference.Value) { continue }
             throw "'$Item' can be changed by normal users ($($Rule.IdentityReference.Value)). PowerShell 7 must be installed machine-wide in a folder that only administrators can change."
         }
@@ -437,7 +446,7 @@ if ($PowerShellRun.Restart) {
 }
 if ($PSVersionTable.PSEdition -eq 'Desktop') { Write-Warning $PowerShellRun.Line }
 
-$ScriptVersion = '1.3.12'
+$ScriptVersion = '1.3.13'
 if ($UserView) {
     try { $null = [Security.Principal.SecurityIdentifier]::new("$CallerSid") } catch { Write-Error 'The user view needs a valid -CallerSid.'; exit 2 }
     # Only the SID of a user account (local/domain S-1-5-21-..., Entra ID S-1-12-1-...), never a group or a well-known SID.
@@ -511,20 +520,52 @@ function Open-SelfXReportWriter {
     catch { $stream.Dispose(); throw }
 }
 
+# The default places are in C:\Windows\Temp, where every user can create entries. A folder or a junction with the name of the report is never
+# used, and a file there that a user holds (an oplock lets an open or a delete of SYSTEM wait without end) stops nothing: the normal name is
+# opened in a runspace with a time limit; when that fails, a new random name is created. "<PC>-DeviceLogs-<random>.log" still
+# matches the pattern that Intune collects. Returns Writer and Path.
+function Open-SelfXDefaultReport {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string[]]$TrustedOwnerSids,
+        [int]$Seconds = 30
+    )
+    $shell = [PowerShell]::Create()
+    [void]$shell.AddScript("param([string]`$Path, [string[]]`$Sids)`nfunction Open-SelfXReportWriter {`n" + (Get-Item -LiteralPath 'Function:\Open-SelfXReportWriter' -ErrorAction Stop).ScriptBlock.ToString() + "`n}`nOpen-SelfXReportWriter -Path `$Path -TrustedOwnerSids `$Sids -Protect").AddArgument($Path).AddArgument($TrustedOwnerSids)
+    $async = $shell.BeginInvoke()
+    # A runspace that still waits is left alone (stopping it would wait for the same open); it ends with this process.
+    if ($async.AsyncWaitHandle.WaitOne($Seconds * 1000)) {
+        $opened = @()
+        try { $opened = @($shell.EndInvoke($async)) } catch { Write-Warning "The report '$Path' cannot be used: $($_.Exception.GetBaseException().Message)" } finally { $shell.Dispose() }
+        if ($opened.Count -eq 1 -and $opened[0].BaseStream) { return [pscustomobject]@{ Writer = $opened[0]; Path = $Path } }
+    }
+    else { Write-Warning "The report '$Path' was not opened within $Seconds seconds: another program holds it." }
+    $other = Join-Path (Split-Path -Parent $Path) ('{0}-{1}{2}' -f [IO.Path]::GetFileNameWithoutExtension($Path), [guid]::NewGuid().ToString('N'), [IO.Path]::GetExtension($Path))
+    return [pscustomobject]@{ Writer = (Open-SelfXReportWriter -Path $other -TrustedOwnerSids $TrustedOwnerSids -Protect); Path = $other }
+}
+
 $defaultOutput = -not $OutputPath
 if (-not $OutputPath -and $isSystem) {
     # Run by Intune (Win32 app or remediation): fixed name that "Collect diagnostics" uploads (%windir%\temp\%computername%*.log).
-    $OutputPath = Join-Path $env:SystemRoot ('Temp\{0}-DeviceLogs.log' -f $env:COMPUTERNAME)
+    $outFile = Join-Path $env:SystemRoot ('Temp\{0}-DeviceLogs.log' -f $env:COMPUTERNAME)
 }
-if (-not $OutputPath) { $OutputPath = if ($isAdmin) { Join-Path $env:SystemRoot 'Temp' } else { $env:TEMP } }
-if (Test-Path -LiteralPath $OutputPath -PathType Container) {
+elseif (-not $OutputPath) { $OutputPath = if ($isAdmin) { Join-Path $env:SystemRoot 'Temp' } else { $env:TEMP } }
+# Only a path that was passed, or the folder of the default, is looked at as a folder; the fixed name of SYSTEM never is.
+if (-not $OutputPath) { }
+elseif (Test-Path -LiteralPath $OutputPath -PathType Container) {
     $outFile = Join-Path $OutputPath ('DeviceLogs-{0}-{1}.txt' -f $env:COMPUTERNAME, (Get-Date -Format 'yyyyMMdd-HHmmss'))
 }
 else {
     $outFile = $OutputPath
 }
 $trustedOwners = @('S-1-5-18', 'S-1-5-32-544', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464', $identity.User.Value)
-$writer = Open-SelfXReportWriter -Path $outFile -TrustedOwnerSids $trustedOwners -Protect:$defaultOutput
+if ($defaultOutput) {
+    $defaultReport = Open-SelfXDefaultReport -Path $outFile -TrustedOwnerSids $trustedOwners
+    $writer = $defaultReport.Writer
+    $outFile = $defaultReport.Path
+}
+else { $writer = Open-SelfXReportWriter -Path $outFile -TrustedOwnerSids $trustedOwners }
+if (-not $writer) { Write-Error "The report '$outFile' could not be created."; exit 1 }
 $script:Problems = New-Object System.Collections.Generic.List[string]
 
 # User view: names, SIDs and profile folders of the other local users never reach the report.
@@ -611,6 +652,14 @@ function Test-OwnWin32AppsKey {
     if ("$script:CallerObjectId" -and $segment -ieq "$script:CallerObjectId") { return $true }
     return $false
 }
+# User view: true for a line of quser.exe with the short name of the caller and a session ID that belongs to the caller. The columns are the user
+# name, the session name (missing for a disconnected session), the ID; any other form is not own (fail closed).
+function Test-OwnSessionLine {
+    param([string]$Line, [string]$ShortName, [string[]]$SessionIds = @())
+    $match = [regex]::Match($Line, '^[>\s]*(\S+)\s+(?:(?!\d+\s)\S+\s+)?(\d+)\s')
+    if (-not $match.Success -or -not $ShortName) { return $false }
+    return ($match.Groups[1].Value -ieq $ShortName -and $SessionIds -contains $match.Groups[2].Value)
+}
 function Add-Line { param([string]$Text) $writer.WriteLine((Hide-OtherUsers $Text)) }
 if ($UserView) { Initialize-UserView -Sid $CallerSid }
 function Add-Section {
@@ -672,6 +721,52 @@ function Invoke-SafeLimited {
         if ($done -and $shell) { $shell.Runspace.Dispose(); $shell.Dispose() }
     }
 }
+# One log file is read in a runspace of its own with a time limit, for the same reason: users can read many of these logs (Intune Management
+# Extension, servicing) and could hold one. A file that was not read in time is not tried again; after two such files the limit
+# is short. Returns the output of the script, throws after the limit and for an error of the script.
+$script:HeldFiles = New-Object System.Collections.Generic.HashSet[string] ([StringComparer]::OrdinalIgnoreCase)
+function Invoke-FileLimited {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [string[]]$Functions = @(),
+        [hashtable]$Variables = @{},
+        [Parameter(Mandatory = $true)][scriptblock]$Script,
+        [int]$Seconds = $(if ($script:HeldFiles.Count -ge 2) { 10 } else { 60 })
+    )
+    if ($script:HeldFiles.Contains($Path)) { throw "'$Path' is held by another program." }
+    $definitions = foreach ($name in $Functions) { "function $name {`n" + (Get-Item -LiteralPath "Function:\$name" -ErrorAction Stop).ScriptBlock.ToString() + "`n}" }
+    $shell = [PowerShell]::Create()
+    $shell.Runspace = [runspacefactory]::CreateRunspace()
+    $shell.Runspace.Open()
+    $shell.Runspace.SessionStateProxy.SetVariable('FilePath', $Path)
+    foreach ($name in $Variables.Keys) { $shell.Runspace.SessionStateProxy.SetVariable($name, $Variables[$name]) }
+    [void]$shell.AddScript((@($definitions) -join "`n") + "`n" + $Script.ToString())
+    $async = $shell.BeginInvoke()
+    if (-not $async.AsyncWaitHandle.WaitOne($Seconds * 1000)) {
+        [void]$script:HeldFiles.Add($Path)
+        $script:Problems.Add("$Path : not read within $Seconds seconds")
+        throw "'$Path' was not read within $Seconds seconds (another program holds it)."
+    }
+    # Only a finished runspace is closed: closing one that still waits would wait as well.
+    try { return $shell.EndInvoke($async) }
+    catch { throw $_.Exception.GetBaseException() }
+    finally { $shell.Runspace.Dispose(); $shell.Dispose() }
+}
+# Matching lines (Select-String) of one log file with the time limit of Invoke-FileLimited; First or Last limits their number. A file that
+# cannot be read gives nothing, with -Strict an error.
+function Select-FileLines {
+    param([string]$Path, [string]$Pattern, [int]$First = 0, [int]$Last = 0, [int]$Before = 0, [int]$After = 0, [switch]$Strict)
+    try {
+        Invoke-FileLimited -Path $Path -Variables @{ LinePattern = $Pattern; FirstCount = $First; LastCount = $Last; ContextLines = [int[]]@($Before, $After) } -Script {
+            $search = @{ LiteralPath = $FilePath; Pattern = $LinePattern; ErrorAction = 'Stop' }
+            if ($ContextLines[0] -or $ContextLines[1]) { $search['Context'] = $ContextLines }
+            if ($FirstCount) { Select-String @search | Select-Object -First $FirstCount }
+            elseif ($LastCount) { Select-String @search | Select-Object -Last $LastCount }
+            else { Select-String @search }
+        }
+    }
+    catch { if ($Strict) { throw } }
+}
 function Get-RegistryValues {
     param([string]$Path, [int]$MaxValueLength = 600)
     $item = Get-ItemProperty -LiteralPath $Path -ErrorAction SilentlyContinue
@@ -726,14 +821,14 @@ function Add-FileTail {
     Add-Line ''
     # User view: log file contents (IME, CBS, DISM, setup, Windows Update) are for administrators; fail closed for every caller.
     if ($UserView) { Add-Line "--- $Path : (user view: file contents are not part of this report)"; return }
-    try { foreach ($line in @(Get-FileText -Path $Path -Tail $Tail)) { Add-Line $line } }
+    try { foreach ($line in @(Invoke-FileLimited -Path $Path -Functions 'Get-FileText' -Variables @{ TailLines = $Tail } -Script { Get-FileText -Path $FilePath -Tail $TailLines })) { Add-Line $line } }
     catch { Add-Line "--- $Path : not readable: $($_.Exception.Message)" }
 }
 function Add-FilteredLines {
     param([string]$Path, [string]$Pattern, [int]$Last = 150, [string]$Title)
     if ($UserView) { Add-Line ''; Add-Line "--- $Title (user view: file contents are not part of this report; file $Path)"; return }
     try {
-        $matches = @(Select-String -LiteralPath $Path -Pattern $Pattern -ErrorAction Stop | Select-Object -Last $Last)
+        $matches = @(Select-FileLines -Path $Path -Pattern $Pattern -Last $Last -Strict)
         Add-Line ''
         Add-Line "--- $Title (last $Last lines matching; file $Path)"
         if (-not $matches.Count) { Add-Line '    (none)' }
@@ -852,7 +947,7 @@ function Get-ImeAppNames {
     $script:AppNames = @{}
     $files = @(Get-ChildItem -LiteralPath $imeFolder -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(AppWorkload|IntuneManagementExtension).*\.log$' })
     foreach ($file in $files) {
-        foreach ($match in @(Select-String -LiteralPath $file.FullName -Pattern '"ApplicationName":"[^"]+"|with name: ' -ErrorAction SilentlyContinue)) {
+        foreach ($match in @(Select-FileLines -Path $file.FullName -Pattern '"ApplicationName":"[^"]+"|with name: ')) {
             foreach ($m in [regex]::Matches($match.Line, '"ApplicationId":"([0-9a-fA-F-]{36})","ApplicationVersion":"[^"]*","ApplicationName":"([^"]+)"')) {
                 $script:AppNames[$m.Groups[1].Value.ToLowerInvariant()] = $m.Groups[2].Value
             }
@@ -917,9 +1012,14 @@ Invoke-Safe 'Sessions' {
     'Sessions (query user / quser):'
     $sessionLines = @(& "$env:SystemRoot\System32\quser.exe" 2>&1)
     if ($UserView) {
-        # Only the header and the sessions of the requesting user (first column = user name).
+        # Only the header and the sessions of the requesting user. quser shows the short name only, and a local and a domain account can have the
+        # same one: the session ID must also be one in which the SID of the caller runs explorer.exe. Not readable = not listed.
         $ownShort = ($script:CallerName -split '\\')[-1]
-        $sessionLines = @($sessionLines | Select-Object -First 1) + @($sessionLines | Select-Object -Skip 1 | Where-Object { $ownShort -and (($_ -replace '^[>\s]+', '') -split '\s+')[0] -ieq $ownShort })
+        $ownSessions = @(foreach ($explorer in @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'explorer.exe'" -ErrorAction SilentlyContinue)) {
+                $owner = Invoke-CimMethod -InputObject $explorer -MethodName GetOwnerSid -ErrorAction SilentlyContinue
+                if ($owner -and "$($owner.Sid)" -and "$($owner.Sid)" -ieq "$script:CallerSid") { [string]$explorer.SessionId }
+            })
+        $sessionLines = @($sessionLines | Select-Object -First 1) + @($sessionLines | Select-Object -Skip 1 | Where-Object { Test-OwnSessionLine -Line "$_" -ShortName $ownShort -SessionIds $ownSessions })
         '    (user view: sessions of other users are not listed)'
     }
     $sessionLines | ForEach-Object { "    $_" }
@@ -1226,7 +1326,7 @@ Invoke-Safe 'IME app ids' {
     # Apps that the ESP marked as failed (InstallationState 4) or that are still running (2) were added in section 2
     # (device and user phases).
     foreach ($file in @(Get-ChildItem -LiteralPath $imeFolder -Filter 'IntuneManagementExtension*.log' -File -ErrorAction SilentlyContinue)) {
-        foreach ($match in @(Select-String -LiteralPath $file.FullName -Pattern 'DeviceLanguage|UserLanguage|Install-Language' -ErrorAction SilentlyContinue | Select-Object -First 300)) {
+        foreach ($match in @(Select-FileLines -Path $file.FullName -Pattern 'DeviceLanguage|UserLanguage|Install-Language' -First 300)) {
             foreach ($guid in [regex]::Matches($match.Line, $guidPattern)) { $null = $languageAppIds.Add($guid.Value.ToLowerInvariant()) }
         }
     }
@@ -1245,7 +1345,7 @@ Invoke-Safe 'Failed app context' {
         # Prefer the ESP failure lines (closest to the installer run); later reporting lines also contain the app ID.
         foreach ($pattern in @("(Setting ErrorHresult .* for application $($app.Id))|(to Error for application $($app.Id))", "(EnforcementErrorCode.*$($app.Id))|($($app.Id).*EnforcementErrorCode)")) {
             foreach ($file in $files) {
-                $last = @(Select-String -LiteralPath $file.FullName -Pattern $pattern -Context 120, 3 -ErrorAction SilentlyContinue) | Select-Object -Last 1
+                $last = @(Select-FileLines -Path $file.FullName -Pattern $pattern -Before 120 -After 3 -Last 1) | Select-Object -Last 1
                 if ($last) { $hit = $last; $hitFile = $file.Name }
             }
             if ($hit) { break }
@@ -1253,7 +1353,7 @@ Invoke-Safe 'Failed app context' {
         if (-not $hit) {
             '    (no failure line for this app in AppWorkload*.log; lines with the app ID:)'
             foreach ($file in $files) {
-                @(Select-String -LiteralPath $file.FullName -Pattern $app.Id -ErrorAction SilentlyContinue) | Select-Object -Last 40 | ForEach-Object {
+                @(Select-FileLines -Path $file.FullName -Pattern $app.Id -Last 40) | ForEach-Object {
                     $text = $_.Line; if ($text.Length -gt 400) { $text = $text.Substring(0, 400) + '...' }; "    [$($file.Name):$($_.LineNumber)] $text"
                 }
             }
@@ -1380,21 +1480,32 @@ Invoke-Safe 'Event log: servicing providers' {
 
 # ------------------------------------------------------------------------------------------------
 Add-Section '9. Crash reports (WER) of servicing / PowerShell processes'
-Invoke-Safe 'WER' {
+# Users can create folders and files here: the section has a time limit, follows no link and reads at most 64 KB of a file.
+Invoke-SafeLimited -Label 'WER' -Seconds 60 -Variables @{ Days = $Days; UserView = [bool]$UserView } -Script {
     $limit = (Get-Date).AddDays(-$Days)
     $reports = @()
     foreach ($folder in "$env:ProgramData\Microsoft\Windows\WER\ReportArchive", "$env:ProgramData\Microsoft\Windows\WER\ReportQueue") {
-        if (Test-Path -LiteralPath $folder) { $reports += @(Get-ChildItem -LiteralPath $folder -Directory -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $limit }) }
+        if (Test-Path -LiteralPath $folder) { $reports += @(Get-ChildItem -LiteralPath $folder -Directory -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $limit -and -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) }) }
     }
     "WER reports in the last $Days days: $($reports.Count)"
     foreach ($report in @($reports | Sort-Object LastWriteTime -Descending | Select-Object -First 25)) { '    {0}  {1}' -f $report.LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss'), $report.Name }
     foreach ($report in @($reports | Where-Object { $_.Name -match 'dism|TiWorker|powershell|TrustedInstaller|LanguagePack|CloudExperienceHost|AppCrash' } | Sort-Object LastWriteTime -Descending | Select-Object -First 4)) {
         $wer = Join-Path $report.FullName 'Report.wer'
         if ($UserView) { '    (user view: the contents of the crash reports are not part of this report)'; break }
-        if (Test-Path -LiteralPath $wer) {
+        $werFile = Get-Item -LiteralPath $wer -Force -ErrorAction SilentlyContinue
+        if ($werFile -and -not $werFile.PSIsContainer -and -not ($werFile.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
             ''
             "--- $wer"
-            Get-Content -LiteralPath $wer -TotalCount 60 -ErrorAction SilentlyContinue | ForEach-Object { "    $_" }
+            try {
+                $reader = New-Object System.IO.StreamReader([IO.File]::Open($wer, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]'ReadWrite, Delete'))
+                try {
+                    $buffer = New-Object char[] 32768
+                    $count = $reader.ReadBlock($buffer, 0, $buffer.Length)
+                }
+                finally { $reader.Dispose() }
+                (New-Object string($buffer, 0, $count)) -split '\r?\n' | Select-Object -First 60 | ForEach-Object { "    $_" }
+            }
+            catch { "    not readable: $($_.Exception.Message)" }
         }
     }
 }

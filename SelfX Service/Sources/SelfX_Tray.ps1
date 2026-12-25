@@ -37,7 +37,7 @@
     Name    : SelfX_Tray.ps1
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
-    Version : 3.1.18
+    Version : 3.1.19
 
     History:
     Version  Date        Author               Change
@@ -112,7 +112,22 @@
                                               window open", the status icon has no window); the cached status takes no turn
     3.1.17   2026-12-07  fubu2k               F5: the system information cache follows SystemInfo_Drive_Paths (network path of the network drives)
     3.1.18   2026-12-08  fubu2k               New GUID of the icon: Windows binds a GUID to the path of SelfX.exe, and the path changed (SelfXService)
+    3.1.19   2026-12-25  fubu2k               The icon ends at its start when it runs with administrator rights that the desktop of the user does not have; modules
+                                              load only from folders of administrators in an elevated process
 #>
+
+# Elevated process: only module folders that administrators can change. PowerShell puts the folder Documents\PowerShell\Modules of the user first,
+# and a command that is not loaded yet would be taken from there with administrator rights. No cmdlet before this line. Every new runspace
+# adds the folder of the user again, so the background scripts start with the same lines.
+$Global:Tray_ModulePath = {
+	If([Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')))
+		{
+			[Environment]::SetEnvironmentVariable('PSModulePath', [string]::Join(';', [string[]]@([IO.Path]::Combine($PSHOME, 'Modules'),
+				[IO.Path]::Combine([Environment]::GetFolderPath('ProgramFiles'), 'PowerShell\Modules'), [IO.Path]::Combine([Environment]::GetFolderPath('ProgramFiles'), 'WindowsPowerShell\Modules'),
+				[IO.Path]::Combine([Environment]::SystemDirectory, 'WindowsPowerShell\v1.0\Modules'))), [EnvironmentVariableTarget]::Process)
+		}
+}
+. $Global:Tray_ModulePath
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
 $Global:Tray_Script = $MyInvocation.MyCommand.Path
@@ -189,6 +204,9 @@ $Global:Tray_Native = Initialize-SelfXNative -InstallFolder $Global:Tray_Folder
 $Global:Tray_Dpi = Initialize-SelfXDpi
 
 . (Join-Path $Global:Tray_Folder 'SelfXServiceClient.ps1')
+# The icon opens windows with its own rights and stays for the whole session, so it never runs with rights that the desktop does not have
+# (started from an elevated window, also of another account). Not checkable = the icon ends.
+If(Test-SelfXElevatedOverDesktop) { exit }
 . (Join-Path $Global:Tray_Folder 'Localization.ps1')
 . (Join-Path $Global:Tray_Folder 'SelfXNetwork.ps1')
 . (Join-Path $Global:Tray_Folder 'SystemInfo.ps1')
@@ -226,6 +244,7 @@ $Language = Initialize-SelfXLanguage -LanguageFolder (Get-SelfXLanguageFolders -
 $Global:Tray_Texts = Get-SelfXSystemInfoTexts
 # The logger comes first: the lines of the level Debug of the requests go into the log of the status icon (R1 user switch).
 $Global:Tray_Job_Script = (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXPolicy.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXLog.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXServiceClient.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXNetwork.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SystemInfo.ps1') -Raw)
+$Global:Tray_Job_Script = $Global:Tray_ModulePath.ToString() + "`r`n" + $Global:Tray_Job_Script
 $Global:Tray_Tool_Name = Get-TrayConfig 'Tool_Name' 'SelfX Service'
 $Global:Tray_Notify = (Get-TrayConfig 'Tray_Notifications' 'True') -eq 'True'
 # Mode TerminalServer (from Windows): device status only as TerminalServer_Health allows (the service checks it again); normal users see

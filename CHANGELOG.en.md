@@ -8,6 +8,82 @@ The version is the one line of `SelfX Service\Version.txt`. `Detection.ps1` must
 Intune does not detect the update (the packaging checks this). A release gets the tag `v<version>`; the release
 workflow checks that tag and `Version.txt` match.
 
+## 3.1.5 (2026-12-25)
+
+### Before you update
+
+1. **Upload the new detection script.** Use `SelfX-Service-3.1.5.Detection.ps1` of the release (or of your build) together with the
+   package.
+2. **Intune Remediations:** replace the detection script with the new `tools\Intune\Detect-SelfXHealth.ps1`.
+3. **Inventory file for Log Analytics** (off by default): the file moved to
+   `C:\Program Files\SelfXService.Inventory\SelfX.Inventory.json`. Change the file pattern of your data collection rule to this path, or
+   use the new `tools\Intune\SelfX-Inventory-DCR.json`. Until then the rule collects no new lines.
+4. **`Uninstall.ps1 -RemoveLogs`** ends with 1618 instead of 0 when a file in the data folder stays in use. The next run finishes it.
+
+The security fixes in this version were found and fixed with Claude Security.
+
+### Service
+
+- A signed-in user can no longer keep the service waiting by holding a file or folder that every user may read (`pwsh.exe`, the folders
+  above it, `App`, `Config`) with an oplock. The service opens them and reads their rights without waiting.
+- The rights check of the folders above the installation and above PowerShell 7 also refuses an account that may delete such a folder or
+  has full generic access.
+- The daily clean-up of old files deletes a file only when nobody else has it open, and cancels a deletion that waits longer than
+  2 seconds.
+- A check name with control characters or line breaks is refused. *Check again* uses the last full status only when a full check
+  ran in the last minute; before, the check of a single row counted too.
+- **Changed:** the inventory file is in a folder below `Program Files`. Before, a standard user could create the folder in `ProgramData`
+  on a device without SelfX and write lines that the collector took.
+
+### Installation and uninstallation
+
+- `Install.ps1` checks before it stops the service that no other program holds the program file of the installed version. If one does,
+  it ends with 1618 and the installed version keeps running.
+- The work folders of an update give users no right. They get their read rights only after the exchange and after the check of the files.
+- The way back also starts the former service when its registration cannot be written; the next run finishes the way back.
+- The shortcut is written in a private folder and then moved to its place.
+- **Changed:** only SYSTEM and administrators can write to the event log *SelfX* or clear it. Before, every signed-in user could write
+  events under the name of SelfX.
+- `Uninstall.ps1` uses the delete tool of the private copy and has a time limit for the removal of the program folder. With `-RemoveLogs`
+  it protects and empties the data folder also when a user holds a file in it.
+
+### Window and status icon
+
+- **Changed:** a window with administrator rights opens links, pages of the Settings app and the e-mail to the support only with the
+  normal rights of the signed-in user. When that is not possible, they do not open.
+- **Changed:** the status icon ends at once when it is started with administrator rights that the desktop does not have. An elevated
+  window no longer starts it.
+- A window or status icon with administrator rights loads PowerShell modules only from folders that only administrators can change.
+- The report of the device management goes into a folder that only this user and administrators can open, and is made without `cmd.exe`.
+- The support report is taken only from a folder and a file that belong to SYSTEM or administrators, and never through a link.
+- System information: the user name and password in a proxy address are hidden whatever characters the password contains. The CSV export
+  also makes a formula after a separator inside a value plain text.
+
+### Device logs and logs
+
+- The collector reads log files and crash reports with a time limit, crash reports only up to 64 KB and never through a link. A held or
+  prepared file in `C:\Windows\Temp` no longer stops the report or receives it.
+- The report of a user lists only the sessions of that user, compared by SID.
+- The user gets the right to read the own report folder only when the report is complete.
+- A log of the machine takes at most 10 MB per day; its last line says so.
+
+### Package and Intune tools
+
+- `IntuneWinAppUtil.exe` runs as a private copy whose signature is checked directly before the start. Files next to the original, such as
+  a `.config` file, have no effect.
+- The package wizard no longer moves its result into a folder that someone else created at the output place. It stops instead.
+- `Detect-SelfXHealth.ps1` reads its interval only from the private copy of the configuration.
+
+### Tests and known limits
+
+- The changes have tests in the scripts of the repository. The CI installs, updates and removes SelfX on a Windows Server runner and now
+  also checks the rights of the installed folders and of the event log there.
+- **Not tried on a device:** a real standard user who holds files during an update or a health check, links and the e-mail from an elevated
+  window, the Azure Monitor Agent with the new path of the inventory file.
+- Still open: a user who holds `pwsh.exe` open without read sharing stops every System action, and a user who holds a file of `App` or
+  `Config` open stops the update (1618). See
+  [Architecture](docs/Architecture.md#known-limits-files-that-every-user-may-read).
+
 ## 3.1.4 (2026-12-20)
 
 ### Before you update

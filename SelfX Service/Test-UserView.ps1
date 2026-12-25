@@ -18,7 +18,7 @@
     Name    : Test-UserView.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 2.8.27
+    Version : 2.8.28
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -33,6 +33,7 @@
                                               unknown forms and the old layout are left out, the key count names only own and device keys.
     2.8.27   2026-12-13  fubu2k               Collect-DeviceLogs.ps1 1.3.12 (F35, F36): the section of the Teams installer logs runs through Invoke-
                                               SafeLimited with 120 seconds; version check 1.3.12
+    2.8.28   2026-12-25  fubu2k               Collect-DeviceLogs.ps1 1.3.13: Test-OwnSessionLine, time limit of the crash reports
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -50,7 +51,7 @@ $ast = [Management.Automation.Language.Parser]::ParseFile($collector, [ref]$toke
 Assert-Equal @($parseErrors).Count 0 'Collect-DeviceLogs.ps1 parses'
 
 # Load only the needed functions and the two patterns, never the rest of the collector.
-foreach ($name in 'Protect-UserViewText', 'Hide-OtherUsers', 'Test-ForeignUserSid', 'ConvertTo-EntraObjectId', 'Test-OwnWin32AppsKey', 'Get-EventSummary', 'Test-TrustedLogFile') {
+foreach ($name in 'Protect-UserViewText', 'Hide-OtherUsers', 'Test-ForeignUserSid', 'ConvertTo-EntraObjectId', 'Test-OwnWin32AppsKey', 'Get-EventSummary', 'Test-TrustedLogFile', 'Test-OwnSessionLine') {
 	$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }, $true)
 	Assert-Equal ($null -ne $definition) $true "Collect-DeviceLogs.ps1 defines $name"
 	if (-not $definition) { $script:errors | ForEach-Object { Write-Output "FAIL: $_" }; exit 1 }
@@ -191,6 +192,20 @@ Assert-Equal $out[-1] '(no Win32Apps key for a language app found; apps in the r
 $script:CallerSid = $ownSid
 $script:CallerObjectId = ''
 
+# 3c. Sessions (quser): only a line with the short name of the caller AND a session ID in which the SID of the caller is signed in.
+foreach ($case in @(
+	@('>alice                 console             1  Active      none   25.12.2026 08:00', $true, 'own active session'),
+	@(' alice                                     3  Disc        1:05   25.12.2026 08:00', $true, 'own disconnected session (no session name)'),
+	@(' alice                 rdp-tcp#4           7  Active          .  25.12.2026 08:00', $false, 'session of another account with the same short name'),
+	@(' bob                   rdp-tcp#5           1  Active          .  25.12.2026 08:00', $false, 'another user'),
+	@(' alice2                                    3  Disc        1:05   25.12.2026 08:00', $false, 'longer name'),
+	@(' alice', $false, 'a line without an ID'),
+	@('', $false, 'empty line'))) {
+	Assert-Equal (Test-OwnSessionLine -Line $case[0] -ShortName 'alice' -SessionIds @('1', '3')) $case[1] "sessions: $($case[2])"
+}
+Assert-Equal (Test-OwnSessionLine -Line '>alice  console  1  Active  none  25.12.2026 08:00' -ShortName 'alice' -SessionIds @()) $false 'sessions: unreadable session IDs list nothing (fail closed)'
+Assert-Equal (Test-OwnSessionLine -Line '>alice  console  1  Active  none  25.12.2026 08:00' -ShortName '' -SessionIds @('1')) $false 'sessions: without a name nothing is listed'
+
 # 4. Get-EventSummary: no message text in the user view
 function Get-WinEvent {
 	param($FilterHashtable, $MaxEvents, $ErrorAction)
@@ -259,7 +274,9 @@ Test-Pattern 'Write-Host "  \$\(Hide-OtherUsers \$finding\)"' 'console output of
 Test-Pattern 'function Add-Line \{ param\(\[string\]\$Text\) \$writer\.WriteLine\(\(Hide-OtherUsers \$Text\)\) \}' 'every report line passes through Hide-OtherUsers'
 Test-Pattern 'function Add-FileTail \{\s*param[^\r\n]*\s*Add-Line ''''\s*#[^\r\n]*\s*if \(\$UserView\) \{[^}]*return \}' 'file tails (IME, CBS, DISM, setup, Windows Update) are omitted'
 Test-Pattern 'function Add-FilteredLines \{\s*param[^\r\n]*\s*if \(\$UserView\) \{[^}]*return \}' 'filtered log lines are omitted'
-Test-Pattern "\`$ScriptVersion = '1\.3\.12'" 'script version 1.3.12'
+Test-Pattern "\`$ScriptVersion = '1\.3\.13'" 'script version 1.3.13'
+Test-Pattern "Invoke-SafeLimited -Label 'WER' -Seconds 60" 'crash reports: the section has a time limit'
+Test-Pattern 'Where-Object \{ Test-OwnSessionLine -Line "\$_" -ShortName \$ownShort -SessionIds \$ownSessions \}' 'sessions: the user view lists only the own sessions'
 Test-Pattern "(?s)Invoke-SafeLimited -Label 'Teams bootstrapper logs' -Seconds 120.*?Test-TrustedLogFile -File \`$candidate -Root \`$folder -TrustedOwnerSids \`$trustedOwners" 'Teams installer logs: only trusted files (owner, links) are listed and read'
 Test-Pattern "(?s)function Invoke-SafeLimited \{.*?WaitOne\(\`$Seconds \* 1000\).*?left out: not finished within" 'F35: a limited section waits at most its time limit and is then left out with one line'
 

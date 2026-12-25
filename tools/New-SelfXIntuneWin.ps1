@@ -57,7 +57,7 @@
     Name    : New-SelfXIntuneWin.ps1
     Package : SelfX (repository tool, not installed)
     Context : Packaging, run by the administrator; no administrator rights needed
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -84,6 +84,8 @@
     3.1.2    2026-12-05  fubu2k               R7: the sources of the programs are checked with Assert-SelfXProgramSources (every .cs file of the folder
                                               Service\SelfXService, and no listed source of it may be missing)
     3.1.3    2026-12-08  fubu2k               Comments only: folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.1.4    2026-12-25  fubu2k               The work folder is private from the first moment; IntuneWinAppUtil.exe runs as a private, checked
+                                              copy (New-SelfXIntuneWinFile)
 #>
 
 [CmdletBinding()]
@@ -161,28 +163,15 @@ function Test-StagedPackage {
     }
 }
 
-# Creates <OutputDir>\<setup file name>.intunewin, like IntuneWinAppUtil.exe.
-function New-PackageFile {
-    param([string]$Stage, [string]$SetupFile, [string]$OutputDir)
-    $created = Join-Path $OutputDir ([IO.Path]::GetFileNameWithoutExtension($SetupFile) + '.intunewin')
-    # -q: no prompts and overwrite.
-    $toolLog = @(& $ToolPath -c $Stage -s $SetupFile -o $OutputDir -q 2>&1)
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $created -PathType Leaf)) {
-        throw "IntuneWinAppUtil.exe failed (exit code $LASTEXITCODE): $(($toolLog | Select-Object -Last 5) -join ' / ')"
-    }
-    return $created
-}
-
-if (-not (Test-Path -LiteralPath $ToolPath -PathType Leaf)) { throw "IntuneWinAppUtil.exe not found: $ToolPath" }
-$signature = Get-AuthenticodeSignature -LiteralPath $ToolPath
-if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notlike 'CN=Microsoft Corporation,*') {
-    throw "IntuneWinAppUtil.exe is not validly signed by Microsoft ($($signature.Status))."
-}
+# An early check, so a wrong path stops the run at once. New-SelfXIntuneWinFile copies the program into a private folder and checks that copy
+# again directly before it runs.
+Assert-SelfXIntuneWinTool -ToolPath $ToolPath
 Write-Host "Packaging with $ToolPath"
 New-Item -ItemType Directory -Path $OutputFolder -Force | Out-Null
 $OutputFolder = (Resolve-Path -LiteralPath $OutputFolder).Path
 
-$workRoot = Join-Path ([IO.Path]::GetTempPath()) ('SelfX-IntuneWin-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+# Only this account, SYSTEM and the administrators can open the work folder from the first moment.
+$workRoot = New-SelfXPrivateFolder -Path (Join-Path ([IO.Path]::GetTempPath()) ('SelfX-IntuneWin-' + [guid]::NewGuid().ToString('N')))
 $results = New-Object System.Collections.Generic.List[object]
 try {
     foreach ($name in $Product) {
@@ -223,10 +212,8 @@ try {
                 Write-Host "Service: payload archive with $payloadEntries files: $PayloadFile"
             }
 
-            $created = New-PackageFile -Stage $stage -SetupFile $definition.Setup -OutputDir $toolOutput
-
             $target = Join-Path $OutputFolder ('SelfX-{0}-{1}.intunewin' -f $name, $version)
-            Move-Item -LiteralPath $created -Destination $target -Force
+            New-SelfXIntuneWinFile -ToolPath $ToolPath -Stage $stage -SetupFile $definition.Setup -OutputDir $toolOutput -Target $target
             if ($name -eq 'Service') {
                 $detectionTarget = Join-Path $OutputFolder ('SelfX-{0}-{1}.Detection.ps1' -f $name, $version)
                 $digests = New-SelfXDetectionScript -Stage $stage -Target $detectionTarget
@@ -249,7 +236,7 @@ try {
         }
     }
 } finally {
-    Remove-Item -LiteralPath $workRoot -Recurse -Force -ErrorAction SilentlyContinue
+    try { Remove-SelfXTreeNoLink -Path $workRoot } catch { Write-Warning "The work folder was not deleted: $workRoot ($($_.Exception.Message))" }
 }
 
 $results | Format-Table Product, Version, SetupFile, Files, SizeKB, Status -AutoSize | Out-String -Width 200 | Write-Host

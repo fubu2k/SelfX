@@ -115,26 +115,25 @@ Das Ergebnis steht im Paket unter *Gerätestatus*, Spalte *Erkennungsausgabe vor
 ## Inventardatei
 
 Mit `<Inventory Enabled="true" />` in `Health_Config.xml` (oder der Frage im Assistenten) hängt der Dienst nach
-jeder vollständigen Prüfung eine Zeile an `%ProgramData%\SelfXService\Inventory\SelfX.Inventory.json` an. Standard: aus.
-Auf einem Gerät, auf dem die Installation einen Ausweich-Datenordner nehmen musste (`%ProgramData%\SelfXService.<32 Zeichen>`, weil
-ein anderes Konto `%ProgramData%\SelfXService` hielt; siehe [Installation](Installation.md)), liegt die Datei in diesem Ordner, und die
-Datensammlungsregel `SelfX-Inventory-DCR.json`, die nur den festen Pfad liest, sammelt sie nicht. Der Ordner `%ProgramData%\SelfXService`
-gehört auf so einem Gerät dem anderen Konto: Sein Inhalt stammt nicht von SelfX.
+jeder vollständigen Prüfung eine Zeile an `%ProgramFiles%\SelfXService.Inventory\SelfX.Inventory.json` an. Standard: aus.
+Der Ort ist auf jedem Gerät derselbe, auch wenn die Installation einen Ausweich-Datenordner nehmen musste (siehe [Installation](Installation.md)).
+
+**Nach einem Update von 3.1.4 oder älter:** Die Datei lag in `%ProgramData%\SelfXService\Inventory`. Ändere das Dateimuster einer
+vorhandenen Datensammlungsregel auf den neuen Pfad, sonst sammelt sie keine neuen Zeilen. Die Datei am früheren Ort wird nicht mehr
+geschrieben; sie verschwindet mit der Deinstallation.
 
 - Format: JSON Lines (ein JSON-Objekt je Zeile), UTF-8 ohne Byte-Order-Mark, festes Schema.
-- Rechte: wie der Cache (SYSTEM und Administratoren). Der Dienst schreibt nicht über einen Link.
+- Rechte: Nur SYSTEM und Administratoren können den Ordner und die Datei öffnen; der Ordner bekommt diese Rechte schon beim Anlegen.
+  Der Dienst schreibt nicht über einen Link.
 - Größe: `MaxSizeKB` (64 bis 10240, Standard 1024). Eine größere Datei wird in `SelfX.Inventory.json.old`
   umbenannt; eine ältere `.old` wird gelöscht. Der Name `.old` passt nicht zum Dateimuster des Sammlers, so wird
   keine Zeile doppelt gelesen.
 - Windows Server: Es wird nichts geschrieben, solange `TerminalServer_Health` auf `Off` steht (Standard). Mit
   `AdminOnly` wird die Datei geschrieben.
-- Die Deinstallation entfernt den Ordner. Mit `-RemoveLogs` bleibt ein leerer `%ProgramData%\SelfXService`, den nur SYSTEM und
-  die Administratoren öffnen können; danach kann kein Standardnutzer dort die Inventardatei anlegen.
-- Vertrauen: Der Agent liest die Datei über ihren Pfad und prüft nicht, wer sie geschrieben hat. Auf einem Gerät, auf dem
-  SelfX nie installiert war, gibt es `%ProgramData%\SelfXService` nicht, und ein Standardnutzer kann den Ordner anlegen
-  (Standardrechte von `ProgramData`) und Zeilen seiner Wahl schreiben. Zeilen eines solchen Geräts sind nicht vertrauenswürdig.
-  Ordne die Regel, wo möglich, nur Geräten mit installiertem SelfX zu, und vergleiche eine Zeile mit dem Installationsstand in
-  Intune, bevor du danach handelst.
+- Die Deinstallation entfernt den Ordner.
+- Vertrauen: Der Agent liest die Datei über ihren Pfad und prüft nicht, wer sie geschrieben hat. Der Ordner liegt unter
+  `%ProgramFiles%`, wo ein Standardnutzer nichts anlegen kann, auch auf einem Gerät, auf dem SelfX nie installiert war. Ein
+  Administrator des Geräts kann weiterhin Zeilen seiner Wahl schreiben.
 
 **Schemaversion 1** (jedes Feld in jeder Zeile, in dieser Reihenfolge):
 
@@ -187,7 +186,7 @@ Die Schritte folgen Microsoft Learn (geprüft am 28.11.2026). Sie wurden mit Sel
    `tools\Intune`) und die Werte in spitzen Klammern ersetzen: Region, Abonnement, Ressourcengruppe, Arbeitsbereich
    und den Datensammlungsendpunkt (die Beispiele von Microsoft Learn für JSON-Dateien enthalten
    `dataCollectionEndpointId`). Die Datenquelle ist `logFiles` mit `format` `json` und dem genauen Dateimuster
-   `C:\ProgramData\SelfXService\Inventory\SelfX.Inventory.json`. Im Portal: Datenquelle *Benutzerdefinierte JSON-Protokolle*,
+   `C:\Program Files\SelfXService.Inventory\SelfX.Inventory.json`. Im Portal: Datenquelle *Benutzerdefinierte JSON-Protokolle*,
    Tabelle `SelfXInventory_CL`, Transformation: `transformKql` aus der Datei übernehmen. Sie verwirft Zeilen mit einem anderen
    Schema (Schemaversion, Modus, Statuswerte, Länge von `FailedApps`) und setzt eine Zeit in der Zukunft auf die Zeit der
    Aufnahme; `Computer` bleibt, wie der Agent es schreibt. Die Transformation `source` früherer Versionen übernimmt jede Zeile
@@ -256,5 +255,6 @@ und kein Detailtext erscheint; die Inventarzeile, die Rotation, Links, `Terminal
 - der Azure Monitor Agent auf Windows 11 (Client-Installer, überwachtes Objekt) und auf Windows Server (Azure Arc),
 - die Datensammlungsregel `SelfX-Inventory-DCR.json`, die benutzerdefinierte Tabelle, die Transformation und die
   Abfragen,
+- ob der Agent die Datei an ihrem Ort unter `Program Files` liest,
 - ob der Agent die Datei nach der Rotation nach `.old` wieder richtig liest,
 - ob für JSON-Dateien in deiner Umgebung noch ein Datensammlungsendpunkt nötig ist.

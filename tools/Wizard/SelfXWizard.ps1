@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.2.7
+    Version : 3.2.8
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -137,6 +137,8 @@
     3.2.6    2026-12-07  fubu2k               F5: questions NetworkDrives (Drives in Network_Test_Config.xml) and NetworkDrivePaths (SystemInfo_Drive_Paths), both off by
                                               default; an answer file without them keeps them off
     3.2.7    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
+    3.2.8    2026-12-25  fubu2k               The result replaces the output folder with a move that fails when the name exists, and the folder
+                                              must then be the private one that was built
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -2141,15 +2143,27 @@ function Invoke-SelfXPackageBuild {
         [IO.File]::WriteAllText((Join-Path $out $guideFile), $guideText, (New-Object System.Text.UTF8Encoding($true)))
 
         # ---- the result replaces the output folder in one move
+        # F3: Directory.Move fails when the name exists (Move-Item would move the result INTO a folder that another account created there in
+        # the meantime). After the move the folder at that path must be the private one that was built; otherwise the run fails.
         & $progress 'finish'
         if (Test-Path -LiteralPath $final) {
+            # Checked again: a folder that appeared during the run and is no earlier result is not replaced.
+            $null = Test-WizardOutputFolder -OutputFolder $OutputFolder -PayloadFolder $PayloadFolder
             $backup = Join-Path $parent ('.selfx-old-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
-            Move-Item -LiteralPath $final -Destination $backup
+            [IO.Directory]::Move($final, $backup)
         }
-        try { Move-Item -LiteralPath $out -Destination $final }
+        try { [IO.Directory]::Move($out, $final) }
         catch {
-            if ($null -ne $backup -and (Test-Path -LiteralPath $backup)) { Move-Item -LiteralPath $backup -Destination $final; $backup = $null }
+            # The way back also takes only a free name; when it is taken, the earlier result stays under the name of the backup.
+            if ($null -ne $backup) {
+                $kept = $backup
+                $backup = $null
+                try { [IO.Directory]::Move($kept, $final) } catch { Write-Warning "The earlier output folder is kept as $kept" }
+            }
             throw
+        }
+        if (-not (Test-SelfXPrivateTree -Path $final)) {
+            throw "Another account can change the output folder or put another folder in its place. Do not use its content: $final"
         }
         return [pscustomobject]@{
             OutputFolder  = $final

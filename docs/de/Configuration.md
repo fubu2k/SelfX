@@ -982,7 +982,7 @@ können diese Datei lesen. Einstellungen im Element `Background` von `Health_Con
 | `StartDelaySeconds` | `120` | Wartezeit nach dem Start des Dienstes, damit die Anmeldung nicht langsamer wird (0 bis 3600). Das ist der früheste Zeitpunkt der ersten Prüfung; fällig ist sie erst ein Intervall nach der letzten vollen Prüfung (eine Hintergrundprüfung oder eine volle Prüfung eines Nutzers; nach dem Start des Dienstes die Zeit des letzten Status), nach einem Neustart kann die erste Prüfung also später kommen. Eine Einzelprüfung einer Zeile zählt nicht und verschiebt die Hintergrundprüfung nicht. Das Dienstlog nennt dann einmal *Background health check not due yet* mit der Zeit der nächsten Prüfung. |
 
 **Inventardatei (optional):** Mit `<Inventory Enabled="true" />` hängt der Dienst nach jeder vollständigen
-Prüfung eine JSON-Zeile an `%ProgramData%\SelfXService\Inventory\SelfX.Inventory.json` an: Status je Prüfungsart und
+Prüfung eine JSON-Zeile an `%ProgramFiles%\SelfXService.Inventory\SelfX.Inventory.json` an: Status je Prüfungsart und
 fehlgeschlagene Apps mit Fehlercode, ohne Namen und Detailtexte. Ein Protokoll-Sammler wie der Azure Monitor
 Agent kann sie an Log Analytics senden. Die Datei hat dieselben Rechte wie der Cache. Auf Windows Server wird
 nichts geschrieben, solange `TerminalServer_Health` auf `Off` steht. Einzelheiten: [Überwachung](Monitoring.md).

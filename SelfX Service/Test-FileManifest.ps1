@@ -22,7 +22,7 @@
     Name    : Test-FileManifest.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.6
+    Version : 3.1.7
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -58,6 +58,7 @@
     3.1.4    2026-12-05  fubu2k               R7: the checks of the service source read all files of Service\SelfXService (partial files)
     3.1.5    2026-12-09  fubu2k               The two programs embed no .NET runtime
     3.1.6    2026-12-09  fubu2k               Comment: the licence text is the one of the native starter
+    3.1.7    2026-12-25  fubu2k               Files are read through Open-SelfXFileLimited
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -97,7 +98,7 @@ Import-Module -Name (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Utility\Mic
 . (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\SelfXPackage.Common.ps1')
 # The placement rule of the generator keeps its own name; Install.ps1 has a copy of the same rule under the same name.
 ${function:Common_Test-SelfXListPlacement} = ${function:Test-SelfXListPlacement}
-foreach ($name in 'Get-SelfXFileSha256', 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Test-SelfXFileManifest', 'Get-SelfXPackageToolVersion', 'Test-SelfXInstalledFiles', 'Resolve-SelfXInstalledImage',
+foreach ($name in 'Get-SelfXFileSha256', 'Test-SelfXListPlacement', 'Read-SelfXFileList', 'Test-SelfXFileManifest', 'Open-SelfXFileLimited', 'Get-SelfXPackageToolVersion', 'Test-SelfXInstalledFiles', 'Resolve-SelfXInstalledImage',
 	'Get-SelfXPrivateSecurity', 'Get-SelfXPrivateProblem', 'New-SelfXPrivateFolder', 'Copy-SelfXPrivateFile', 'Copy-SelfXPrivateTree', 'Test-SelfXPrivateTree', 'Copy-SelfXSystemCopy') {
 	. ([scriptblock]::Create((Get-FunctionText (Join-Path $PSScriptRoot 'Install.ps1') $name)))
 }

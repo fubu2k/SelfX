@@ -14,7 +14,7 @@
     Name    : Test-CollectorOutput.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 2.8.1
+    Version : 2.8.2
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -22,6 +22,7 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     2.8.1    2026-12-13  fubu2k               F36: the report writer stops at its first failure (7d, a planted file held open keeps its rules) and
                                               sets rights only through its handle (7e, static checks)
+    2.8.2    2026-12-25  fubu2k               Open-SelfXDefaultReport: a folder with the name of the report or a held file gives a new random name
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -184,7 +185,37 @@ try {
 	# F36: every error ends the writer (the collector runs with Continue), and the rights are never set by name.
 	Assert-Equal ($definition.Extent.Text.Contains('$ErrorActionPreference = ''Stop''')) $true 'writer: every error ends it'
 	Assert-Equal ($definition.Extent.Text.Contains('Set-Acl')) $false 'writer: the rights are never set by name (no Set-Acl)'
-	Assert-Equal ($text.Contains('Open-SelfXReportWriter -Path $outFile -TrustedOwnerSids $trustedOwners -Protect:$defaultOutput')) $true 'collector opens the report with Open-SelfXReportWriter'
+	Assert-Equal ($text.Contains('else { $writer = Open-SelfXReportWriter -Path $outFile -TrustedOwnerSids $trustedOwners }')) $true 'collector opens a report at a given path with Open-SelfXReportWriter'
+	Assert-Equal ($text.Contains('$defaultReport = Open-SelfXDefaultReport -Path $outFile -TrustedOwnerSids $trustedOwners')) $true 'collector opens the default report with Open-SelfXDefaultReport'
+
+	# 9. A default report (needs administrator rights): the normal name; a folder with that name (made by a user) or a file that is held is
+	# not used and stops nothing, the report gets a new random name next to it.
+	$defaultAst = [Management.Automation.Language.Parser]::ParseInput($text, [ref]$null, [ref]$null).Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Open-SelfXDefaultReport' }, $true)
+	Assert-Equal ($null -ne $defaultAst) $true 'collector defines Open-SelfXDefaultReport'
+	if ($defaultAst -and $isAdmin) {
+		. ([scriptblock]::Create($defaultAst.Extent.Text))
+		$file9 = Join-Path $root 'PC-DeviceLogs.log'
+		$report9 = Open-SelfXDefaultReport -Path $file9 -TrustedOwnerSids @($me, 'S-1-5-32-544')
+		try { $report9.Writer.Write('new report') } finally { $report9.Writer.Dispose() }
+		Assert-Equal "$($report9.Path)|$(Read-Text $file9)" "$file9|new report" 'default report: the normal name'
+		$file9b = Join-Path $root 'PC2-DeviceLogs.log'
+		New-Item -ItemType Directory -Path $file9b | Out-Null
+		$file9c = Join-Path $root 'PC3-DeviceLogs.log'
+		Set-Content -LiteralPath $file9c -Value 'planted'
+		$held9 = [IO.File]::Open($file9c, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+		try {
+			foreach ($case in @(@($file9b, 'a folder with the name'), @($file9c, 'a held file'))) {
+				$report9 = Open-SelfXDefaultReport -Path $case[0] -TrustedOwnerSids @($me, 'S-1-5-32-544') -WarningAction SilentlyContinue
+				try { $report9.Writer.Write('new report') } finally { $report9.Writer.Dispose() }
+				$name9 = [regex]::Escape([IO.Path]::GetFileNameWithoutExtension($case[0]))
+				Assert-Equal ((Split-Path -Leaf $report9.Path) -match "^$name9-[0-9a-f]{32}\.log`$") $true "default report: $($case[1]) gives a new random name"
+				Assert-Equal (Split-Path -Parent $report9.Path) $root "default report: $($case[1]): never inside a folder of a user"
+				Assert-Equal (Read-Text $report9.Path) 'new report' "default report: $($case[1]) does not stop the report"
+			}
+		}
+		finally { $held9.Dispose() }
+		Assert-Equal @(Get-ChildItem -LiteralPath $file9b -Force).Count 0 'default report: nothing is written into the folder of a user'
+	}
 	Assert-Equal ($text.Contains('New-Object System.IO.StreamWriter($outFile')) $false 'collector no longer opens the report with a plain StreamWriter'
 }
 finally {

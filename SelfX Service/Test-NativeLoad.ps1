@@ -27,7 +27,7 @@
     Name    : Test-NativeLoad.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI; not installed)
-    Version : 3.1.7
+    Version : 3.1.8
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -67,6 +67,7 @@
     3.1.7    2026-12-10  fubu2k               F12: nineteen methods (ActivateInputLocale): refuses zero, invalid and foreign windows and every layout ID
                                               that is not of the form 0000xxxx; with the layout that is active now it changes nothing (1 or 2);
                                               table of Get-SelfXKeyboardSessionLayoutId
+    3.1.8    2026-12-25  fubu2k               SelfXUserStart: OpenUriAsShellUser refuses everything but the addresses of SelfX; IsShellToken
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -810,6 +811,15 @@ catch { [IO.File]::WriteAllText($out, "error=$($_.Exception.GetType().Name)") }
 			if ([Environment]::OSVersion.Version.Build -lt 22000) { Assert-Equal $mica.CaptionApplied $false 'Set-SelfXWindowMaterial: no caption color below build 22000' }
 		}
 		finally { $probe.Dispose() }
+		# SelfXUserStart.OpenUriAsShellUser: another scheme, a second argument or a control character is refused before anything starts.
+		foreach ($bad in '', 'C:\Windows\System32\cmd.exe', 'file:///C:/x.exe', 'http://example.com', 'javascript:x', 'shell:AppsFolder', ':x', 'https', 'https://example.com/" /select,C:\', 'https://example.com/a b', "https://example.com/`n", "https://example.com/$([char]0xE4)") {
+			$refused = $false
+			try { [SelfX.SelfXUserStart]::OpenUriAsShellUser($bad) } catch { $refused = $_.Exception.GetBaseException() -is [InvalidOperationException] -and $_.Exception.GetBaseException().Message -like 'The *address*' }
+			Assert-Equal $refused $true "OpenUriAsShellUser: '$($bad -replace '[^ -~]', '?')' is refused"
+		}
+		$shellToken = $null
+		try { $shellToken = [SelfX.SelfXUserStart]::IsShellToken() } catch { $script:errors.Add("IsShellToken threw: $($_.Exception.Message)") }
+		Assert-Equal ($shellToken -is [bool]) $true "IsShellToken gives an answer (here $shellToken)"
 		Close-Handle
 	}
 	elseif ($env:SELFX_REQUIRE_BIN -eq '1') { $script:errors.Add("The built library '$built' is missing.") }

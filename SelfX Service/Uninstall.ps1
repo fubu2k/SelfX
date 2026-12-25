@@ -12,7 +12,7 @@
     folder is removed). Folders in ProgramData\SelfXService are deleted without following junctions or symbolic links (a link is removed,
     never the folder it points to), because users can create links in their own Logs\Users folder.
     Device logs reports (ProgramData\SelfXService\Reports), the status cache (ProgramData\SelfXService\Cache) and the inventory file
-    (ProgramData\SelfXService\Inventory) are always deleted (with Logs\Users on -RemoveLogs) by the helper of SelfXService.exe, which opens every entry
+    (ProgramFiles\SelfXService.Inventory, until 3.1.4 ProgramData\SelfXService\Inventory) are always deleted (with Logs\Users on -RemoveLogs) by the helper of SelfXService.exe, which opens every entry
     without following links and deletes through that handle; without the helper nothing is deleted by path. The HKLM Run entry of the status icon is removed. Open SelfX windows
     and status icons of all signed-in users (powershell.exe or pwsh.exe running Self_X.ps1 or
     SelfX_Tray.ps1 from InstallFolder or InstallFolder\App) are closed first, because they keep the install
@@ -41,7 +41,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.26
+    Version : 3.1.27
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -126,6 +126,11 @@
                                               leaving it behind
     3.1.26   2026-12-20  fubu2k               -RemoveLogs without the delete helper (for example after an uninstallation without -RemoveLogs): the output says
                                               that the helper is missing and how to empty the folder, instead of a problem with owner and rights; still exit code 1
+    3.1.27   2026-12-25  fubu2k               The delete helper is taken from the private copy System\App first; files that users may read are
+                                              opened with a time limit; the removal of the install folder has a time limit.
+    3.1.27   2026-12-25  fubu2k               -RemoveLogs protects and empties the data folder also when a user holds a file in it; what stays
+                                              ends the run with 1618 and the helper is kept for the next try.
+    3.1.27   2026-12-25  fubu2k               Removes the folder of the inventory file next to the install folder (SelfXService.Inventory).
 #>
 
 [CmdletBinding()]
@@ -206,21 +211,33 @@ function Remove-SelfXOwnShortcut {
 	$Item = Get-Item -LiteralPath (Join-Path $FolderItem.FullName "$Clean.lnk") -Force -ErrorAction SilentlyContinue
 	If($null -eq $Item) { return 'Absent' }
 	If($Item.PSIsContainer -or ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return 'Kept: it is a folder or a link' }
-	$Shell = $null
-	Try
-	{
-		$Shell = New-Object -ComObject WScript.Shell
-		$Target = "$($Shell.CreateShortcut($Item.FullName).TargetPath)"
-		If($Target -eq '') { return 'Kept: it has no target' }
-		$TargetFull = [IO.Path]::GetFullPath($Target)
-		$Own = $false
-		ForEach($Launcher in $LauncherPath) { If($TargetFull -eq [IO.Path]::GetFullPath($Launcher)) { $Own = $true } }
-		If(-not $Own) { return 'Kept: it does not point to SelfX.exe of the install folder' }
-		[IO.File]::Delete($Item.FullName)
-		return 'Removed'
-	}
+	# Every user may read these folders and so hold the file with an oplock: reading and deleting it run in a runspace with a time limit. One that
+	# does not end in time is left alone and ends with this process.
+	$Runner = [PowerShell]::Create()
+	[void]$Runner.AddScript({
+		param([string]$File, [string[]]$Launchers)
+		$ErrorActionPreference = 'Stop'
+		$Shell = $null
+		Try
+		{
+			$Shell = New-Object -ComObject WScript.Shell
+			$Target = "$($Shell.CreateShortcut($File).TargetPath)"
+			If($Target -eq '') { return 'Kept: it has no target' }
+			$TargetFull = [IO.Path]::GetFullPath($Target)
+			$Own = $false
+			ForEach($Launcher in $Launchers) { If($TargetFull -eq [IO.Path]::GetFullPath($Launcher)) { $Own = $true } }
+			If(-not $Own) { return 'Kept: it does not point to SelfX.exe of the install folder' }
+			[IO.File]::Delete($File)
+			return 'Removed'
+		}
+		Catch { return "Kept: it could not be checked or removed ($($_.Exception.GetType().Name))" }
+		Finally { If($null -ne $Shell) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($Shell) } }
+	}.ToString()).AddArgument($Item.FullName).AddArgument($LauncherPath)
+	Try { $Async = $Runner.BeginInvoke() } Catch { return "Kept: it could not be checked ($($_.Exception.GetType().Name))" }
+	If(-not $Async.AsyncWaitHandle.WaitOne(15000)) { return 'Kept: another program holds it' }
+	Try { return "$(@($Runner.EndInvoke($Async)) | Select-Object -Last 1)" }
 	Catch { return "Kept: it could not be checked or removed ($($_.Exception.GetType().Name))" }
-	Finally { If($null -ne $Shell) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($Shell) } }
+	Finally { $Runner.Dispose() }
 }
 function Remove-SelfXAllShortcut {
 	# Removes the shortcuts of SelfX with the given names (the configured name, the default name, the old default name) in the given folders.
@@ -259,7 +276,7 @@ function Remove-SelfXTreeSafe
 # F19: after -RemoveLogs an empty ProgramData\SelfXService stays that only SYSTEM and the administrators can open, made by the helper of
 # SelfXService.exe (/securedata:, SafeTree.SecureData: created in one call with its final owner and rules; an existing folder of another
 # owner or with other rules is replaced, a link is removed and never followed). Without it a standard user could create
-# ProgramData\SelfXService\Inventory\SelfX.Inventory.json (default rights of ProgramData) and a data collection rule of the inventory would read it.
+# ProgramData\SelfXService\Inventory\SelfX.Inventory.json (default rights of ProgramData) and a data collection rule of before 3.1.5 would read it.
 # F32: it runs on the folder that is still there; the folder is never deleted before, so its name is never free for a user to take. The account
 # of this run (SYSTEM, or the administrator who runs it by hand) is trusted below the folder as for the log (Test-SelfXUninstallLogFolder):
 # Logs\Uninstall.log, which the transcript of this run holds open, can belong to it and is then kept, never judged for removal. The rules of
@@ -302,7 +319,8 @@ function Clear-SelfXDataFolder
 
 # Removes the work folders that Install.ps1 can leave next to the install folder (-ConfigOnly: .ConfigStage, .ConfigOld, .ConfigStage.Failed and
 # for the private copy System\Config .SystemConfigStage, .SystemConfigOld, .SystemConfigStage.Failed;
-# update with a way back: .UpdateStage, .UpdateOld, .UpdateDone, .UpdateFailed) with the delete helper: a folder, a file, a junction or a
+# update with a way back: .UpdateStage, .UpdateOld, .UpdateDone, .UpdateFailed) and the folder of the inventory file (.Inventory, written by the
+# service) with the delete helper: a folder, a file, a junction or a
 # link at their place is removed, a link is never followed. Returns the paths that were found. When the helper cannot run, a work folder is removed
 # by Remove-SelfXProtectedTree only when it and everything in it is as Install.ps1 creates it (a left-over .UpdateOld would otherwise look like an
 # interrupted update to the next installation). The lines about what stays are in $script:SelfXWorkFolderLines; $script:SelfXWorkFolderFailed is
@@ -312,7 +330,7 @@ function Remove-SelfXInstallWorkFolder
 	param([Parameter(Mandatory = $true)][string]$InstallFolder, [Parameter(Mandatory = $true)][string]$SafeDeleteExe)
 	$script:SelfXWorkFolderLines = New-Object System.Collections.Generic.List[string]
 	$script:SelfXWorkFolderFailed = $false
-	ForEach($Suffix in @('.ConfigStage', '.ConfigOld', '.ConfigStage.Failed', '.SystemConfigStage', '.SystemConfigOld', '.SystemConfigStage.Failed', '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed'))
+	ForEach($Suffix in @('.ConfigStage', '.ConfigOld', '.ConfigStage.Failed', '.SystemConfigStage', '.SystemConfigOld', '.SystemConfigStage.Failed', '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed', '.Inventory'))
 	{
 		$WorkFolder = $InstallFolder.TrimEnd('\') + $Suffix
 		If(-not (Test-Path -LiteralPath $WorkFolder)) { continue }
@@ -410,23 +428,37 @@ function Remove-SelfXInstallFolder
 	# when no other file is left: it is the mark by which Test-SelfXInstallFolderTarget accepts the folder (the entry in Apps & Features is gone
 	# by then) and the delete helper that the next run needs. Without it a run that ended with 1618 could never be repeated.
 	# The folder is below Program Files, where only administrators can create links. Never throws; the caller looks at what is left.
-	param([Parameter(Mandatory = $true)][string]$Path, [int]$Attempts = 45, [int]$DelaySeconds = 2)
-	$App = Join-Path $Path 'App'
-	For($Attempt = 1; ($Attempt -le $Attempts) -and (Test-Path -LiteralPath $Path); $Attempt++)
-	{
-		$AppItem = Get-Item -LiteralPath $App -Force -ErrorAction SilentlyContinue
-		$OthersLeft = $false
-		If($AppItem -and -not ($AppItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -and (Test-Path -LiteralPath (Join-Path $App 'SelfXService.exe') -PathType Leaf))
+	param([Parameter(Mandatory = $true)][string]$Path, [int]$Attempts = 45, [int]$DelaySeconds = 2, [int]$LimitSeconds = 0, [switch]$KeepHelper)
+	# Every user may read App and Config and can hold a file there with an oplock: its deletion would wait without end while this run holds the
+	# install lock. So the work runs in a runspace with a time limit (LimitSeconds; 0 = the time of all attempts and a minute). One that does not
+	# end in time is left alone and ends with this process; what is left then ends the run with 1618.
+	# KeepHelper: App\SelfXService.exe stays alone (the next run needs it to empty the data folder).
+	$Runner = [PowerShell]::Create()
+	[void]$Runner.AddScript({
+		param([string]$Path, [int]$Attempts, [int]$DelaySeconds, [bool]$KeepHelper)
+		$App = Join-Path $Path 'App'
+		For($Attempt = 1; ($Attempt -le $Attempts) -and (Test-Path -LiteralPath $Path); $Attempt++)
 		{
-			$Others = @(Get-ChildItem -LiteralPath $Path -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'App' })
-			$Others += @(Get-ChildItem -LiteralPath $App -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'SelfXService.exe' })
-			ForEach($Item in $Others) { Remove-Item -LiteralPath $Item.FullName -Recurse -Force -ErrorAction SilentlyContinue }
-			# One file is the program itself.
-			$OthersLeft = @(Get-ChildItem -LiteralPath $Path -Recurse -Force -File -ErrorAction SilentlyContinue).Count -gt 1
+			$AppItem = Get-Item -LiteralPath $App -Force -ErrorAction SilentlyContinue
+			$OthersLeft = $false
+			$HasHelper = $AppItem -and -not ($AppItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -and (Test-Path -LiteralPath (Join-Path $App 'SelfXService.exe') -PathType Leaf)
+			If($HasHelper)
+			{
+				$Others = @(Get-ChildItem -LiteralPath $Path -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'App' })
+				$Others += @(Get-ChildItem -LiteralPath $App -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'SelfXService.exe' })
+				ForEach($Item in $Others) { Remove-Item -LiteralPath $Item.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+				# One file is the program itself.
+				$OthersLeft = @(Get-ChildItem -LiteralPath $Path -Recurse -Force -File -ErrorAction SilentlyContinue).Count -gt 1
+				If($KeepHelper -and -not $OthersLeft) { return }
+			}
+			If(-not $OthersLeft) { Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction SilentlyContinue }
+			If((Test-Path -LiteralPath $Path) -and ($Attempt -lt $Attempts)) { Start-Sleep -Seconds $DelaySeconds }
 		}
-		If(-not $OthersLeft) { Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction SilentlyContinue }
-		If((Test-Path -LiteralPath $Path) -and ($Attempt -lt $Attempts)) { Start-Sleep -Seconds $DelaySeconds }
-	}
+	}.ToString()).AddArgument($Path).AddArgument($Attempts).AddArgument($DelaySeconds).AddArgument([bool]$KeepHelper)
+	If($LimitSeconds -le 0) { $LimitSeconds = $Attempts * $DelaySeconds + 60 }
+	Try { $Async = $Runner.BeginInvoke() } Catch { Write-Output "The install folder could not be deleted: $($_.Exception.Message)"; return }
+	If(-not $Async.AsyncWaitHandle.WaitOne($LimitSeconds * 1000)) { Write-Output "The deletion of '$Path' did not end within $LimitSeconds seconds: another program holds a file there."; return }
+	Try { $null = $Runner.EndInvoke($Async) } Catch { Write-Output "The install folder could not be deleted completely: $($_.Exception.Message)" } Finally { $Runner.Dispose() }
 }
 
 function Test-SelfXUninstallLogFolder
@@ -741,11 +773,49 @@ function Enter-SelfXInstallLock {
 }
 # SELFX-LOCK-END
 
+function Open-SelfXFileLimited {
+	# Opens a file for reading with a time limit and returns the stream. A user who may read a file can hold it with an oplock and never let
+	# it go: a plain open of SYSTEM would then wait without end while this run holds the install lock. The open runs in a runspace of its own;
+	# one that does not end in time is left alone (stopping it would wait for the same open) and ends with this process. Throws a
+	# TimeoutException then, otherwise the error of the open. While the stream is open, nobody else can open the file for writing or without
+	# read sharing (Share Read).
+	param([Parameter(Mandatory = $true)][string]$Path, [ValidateRange(1, 600)][int]$Seconds = 15)
+	$Shell = [PowerShell]::Create()
+	[void]$Shell.AddScript('param($File) $ErrorActionPreference = "Stop"; [IO.File]::Open($File, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)').AddArgument([IO.Path]::GetFullPath($Path))
+	$Async = $Shell.BeginInvoke()
+	If(-not $Async.AsyncWaitHandle.WaitOne($Seconds * 1000)) { throw (New-Object System.TimeoutException("'$Path' was not opened within $Seconds seconds: another program holds it.")) }
+	Try { $Opened = @($Shell.EndInvoke($Async)) }
+	Catch
+	{
+		$Failure = $_.Exception
+		While($Failure.InnerException) { $Failure = $Failure.InnerException }
+		throw $Failure
+	}
+	Finally { $Shell.Dispose() }
+	If($Opened.Count -ne 1) { throw "'$Path' could not be opened." }
+	Return $Opened[0]
+}
+
+function Get-SelfXDeleteHelper {
+	# The path of SelfXService.exe that deletes and is probed as SYSTEM: the private copy System\App first (users cannot open it and so cannot hold
+	# it), then App, then the layout before 3.1.0; the same for the former folder (Former, until 3.1.2; '' = not asked) after the install folder.
+	# Returns the first one that exists, otherwise the place in App of the install folder.
+	param([Parameter(Mandatory = $true)][string]$InstallFolder, [string]$Former = '')
+	$Places = @((Join-Path $InstallFolder 'System\App\SelfXService.exe'), (Join-Path $InstallFolder 'App\SelfXService.exe'), (Join-Path $InstallFolder 'SelfXService.exe'))
+	If($Former) { $Places += @((Join-Path $Former 'System\App\SelfXService.exe'), (Join-Path $Former 'App\SelfXService.exe')) }
+	ForEach($Place in $Places) { If(Test-Path -LiteralPath $Place -PathType Leaf) { return $Place } }
+	return $Places[1]
+}
+
 function Get-SelfXHelperProblem {
 	# '' when SelfXService.exe of the install folder can be used as the delete helper, otherwise the reason. A version in the former folder (until
-	# 3.1.2) brings its own runtime and needs no check. Never throws.
+	# 3.1.2) brings its own runtime and needs no check of it. Never throws. Every user may read App\SelfXService.exe (used only without a private
+	# copy) and could hold it, so that its start waits without end: it is opened with a time limit first. A file that is held sets
+	# SelfXHelperBusy (the run ends with 1618).
 	param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)][string]$FormerFolder)
 	If(-not (Test-Path -LiteralPath $Exe -PathType Leaf)) { return '' }
+	Try { (Open-SelfXFileLimited -Path $Exe).Dispose() }
+	Catch { $script:SelfXHelperBusy = $true; return "SelfXService.exe is held by another program ($($_.Exception.Message))." }
 	If($Exe.StartsWith($FormerFolder.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { return '' }
 	Try { $Runtime = Test-SelfXDotNetRuntime }
 	Catch { return $_.Exception.Message }
@@ -779,16 +849,20 @@ function Test-SelfXPowerShell7 {
 	# TrustedInstaller may change pwsh.exe, its folder or (as far as removing or taking over the folder) the folders above it.
 	# Every other identity counts as a normal user (Everyone, Users, Authenticated Users, a domain group, a single account).
 	# The rules are read as SIDs, so an unknown or orphaned SID cannot slip through; when the rights cannot be read: refused.
-	$Direct = [Security.AccessControl.FileSystemRights]'WriteData, AppendData, Delete, DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
-	$Above = [Security.AccessControl.FileSystemRights]'DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
+	$Direct = [int][Security.AccessControl.FileSystemRights]'WriteData, AppendData, Delete, DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
+	# Above: also Delete on the folder itself (rename it away and put another one there) and GENERIC_ALL, the same mask as the service (0x100D0040);
+	# numbers, because Windows PowerShell 5.1 refuses GENERIC_ALL as a value of FileSystemRights.
+	$Above = 0x100D0040
 	$Checks = @(@((Split-Path -Parent $Executable), $Direct), @($Executable, $Direct))
 	$Limit = $(If($StopBefore) { [IO.Path]::GetFullPath($StopBefore).TrimEnd('\') } Else { $null })
 	$Parent = Split-Path -Parent (Split-Path -Parent $Executable)
 	While($Parent)
 	{
 		If($Limit -and ($Parent.TrimEnd('\') -ieq $Limit)) { break }
-		$Checks += ,@($Parent, $Above)
-		$Parent = Split-Path -Parent $Parent
+		# Nobody can rename or delete the root of a drive: Delete there says nothing.
+		$Next = Split-Path -Parent $Parent
+		$Checks += ,@($Parent, $(If($Next) { $Above } Else { 0x100C0040 }))
+		$Parent = $Next
 	}
 	ForEach($Check in $Checks)
 	{
@@ -800,7 +874,7 @@ function Test-SelfXPowerShell7 {
 			If($Rule.AccessControlType -ne 'Allow') { continue }
 			# A rule that only applies to child items (for example CREATOR OWNER in Program Files) says nothing about this item.
 			If($Rule.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) { continue }
-			If(-not ($Rule.FileSystemRights -band $Dangerous)) { continue }
+			If(([int]$Rule.FileSystemRights -band $Dangerous) -eq 0) { continue }
 			If($TrustedSids -contains $Rule.IdentityReference.Value) { continue }
 			throw "'$Item' can be changed by normal users ($($Rule.IdentityReference.Value)). PowerShell 7 must be installed machine-wide in a folder that only administrators can change."
 		}
@@ -1254,7 +1328,10 @@ $RemoveFormer = -not [string]::Equals($InstallFolder.TrimEnd('\'), $FormerInstal
 $FormerProgram = $RemoveFormer -and (Test-SelfXFormerProgram -Folder $FormerInstallFolder)
 # F24: the private copy (System\Config, only SYSTEM and administrators can open it) first: a user can open and hold Config\Tool_Config.xml
 # with an oplock, and the read below would then wait without end while this run holds the install lock.
-$ToolConfigFiles = @((Join-Path $InstallFolder 'System\Config\Tool_Config.xml'), (Join-Path $InstallFolder 'Config\Tool_Config.xml'), (Join-Path $InstallFolder 'Tool_Config.xml'))
+# The former folder has a private copy since 3.1.2. A copy that users can read is opened with a time limit; without it the default name is used.
+$ToolConfigFiles = @(Join-Path $InstallFolder 'System\Config\Tool_Config.xml')
+If($FormerProgram) { $ToolConfigFiles += (Join-Path $FormerInstallFolder 'System\Config\Tool_Config.xml') }
+$ToolConfigFiles += @((Join-Path $InstallFolder 'Config\Tool_Config.xml'), (Join-Path $InstallFolder 'Tool_Config.xml'))
 If($FormerProgram) { $ToolConfigFiles += (Join-Path $FormerInstallFolder 'Config\Tool_Config.xml') }
 $ToolConfigFile = $ToolConfigFiles | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
 If($ToolConfigFile)
@@ -1266,8 +1343,13 @@ If($ToolConfigFile)
 		$XmlSettings = New-Object System.Xml.XmlReaderSettings
 		$XmlSettings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
 		$XmlSettings.XmlResolver = $null
-		$XmlReader = [System.Xml.XmlReader]::Create($ToolConfigFile, $XmlSettings)
-		Try { $ToolConfig.Load($XmlReader) } Finally { $XmlReader.Dispose() }
+		$XmlStream = Open-SelfXFileLimited -Path $ToolConfigFile
+		Try
+		{
+			$XmlReader = [System.Xml.XmlReader]::Create($XmlStream, $XmlSettings)
+			Try { $ToolConfig.Load($XmlReader) } Finally { $XmlReader.Dispose() }
+		}
+		Finally { $XmlStream.Dispose() }
 		$Name = $ToolConfig.GUI_Config.Shortcut_Name
 		If(-not [string]::IsNullOrWhiteSpace($Name)) { $ShortcutName = $Name.Trim() }
 	}
@@ -1381,16 +1463,16 @@ If($SelfXProcesses.Count -gt 0) { Start-Sleep -Seconds 2 }
 
 # Data of the users: Reports, Cache, Inventory and (with -RemoveLogs) Logs\Users are deleted by the handle-based helper while it still exists in
 # the install folder. Users can create links in their own folders there; the helper never follows them (M1).
-$SafeDeleteExe = Join-Path $InstallFolder 'App\SelfXService.exe'
-If(-not (Test-Path -LiteralPath $SafeDeleteExe -PathType Leaf)) { $SafeDeleteExe = Join-Path $InstallFolder 'SelfXService.exe' }
-If($FormerProgram -and -not (Test-Path -LiteralPath $SafeDeleteExe -PathType Leaf)) { $SafeDeleteExe = Join-Path $FormerInstallFolder 'App\SelfXService.exe' }
+$SafeDeleteExe = Get-SelfXDeleteHelper -InstallFolder $InstallFolder -Former $(If($FormerProgram) { $FormerInstallFolder } Else { '' })
+$script:SelfXHelperBusy = $false
 $script:SelfXHelperProblem = Get-SelfXHelperProblem -Exe $SafeDeleteExe -FormerFolder $FormerInstallFolder
 If($script:SelfXHelperProblem -and $FormerProgram)
 {
 	# The program in the former folder brings its own runtime: it can do the work.
 	Write-Output "The delete helper of '$InstallFolder' cannot run: $($script:SelfXHelperProblem)"
-	$SafeDeleteExe = Join-Path $FormerInstallFolder 'App\SelfXService.exe'
-	$script:SelfXHelperProblem = ''
+	$SafeDeleteExe = Get-SelfXDeleteHelper -InstallFolder $FormerInstallFolder
+	$script:SelfXHelperBusy = $false
+	$script:SelfXHelperProblem = Get-SelfXHelperProblem -Exe $SafeDeleteExe -FormerFolder $FormerInstallFolder
 }
 If($script:SelfXHelperProblem) { Write-Output "The delete helper cannot run: $($script:SelfXHelperProblem) The program is removed; '$DataFolder' is kept." }
 $DataFoldersSafe = $true
@@ -1413,19 +1495,24 @@ ForEach($Line in $script:SelfXWorkFolderLines) { Write-Output $Line }
 # and the transcript goes on.
 $DataFolderUnprotected = $false
 $DataFolderHelperMissing = $false
+# -RemoveLogs could not empty the folder (a user holds a file, for example an own report): the helper stays and the run ends with 1618.
+$DataFolderLeft = $false
 If($RemoveLogs)
 {
 	# Without a delete helper (no usable .NET runtime) ProgramData\SelfXService stays as it is (CLAUDE.md 3.4): nothing is protected or emptied,
 	# and the line at the end says so. That is no failure of the uninstallation.
 	If($script:SelfXHelperProblem) { Write-Output "Not protected again (the helper cannot run): $DataFolder" }
-	ElseIf($DataFoldersSafe)
+	Else
 	{
+		# Also when a folder of the users could not be removed before: the folder is protected again and everything that can go is deleted.
+		If(-not $DataFoldersSafe) { Write-Output 'A part of the user data could not be removed yet; the rest is deleted.' }
 		$DataFolderProtected = $false
 		ForEach($Line in @(Protect-SelfXDataFolder -Exe $SafeDeleteExe -Path $DataFolder)) { If($Line -is [string]) { Write-Output $Line } Else { $DataFolderProtected = $Line } }
 		If($DataFolderProtected -eq $true)
 		{
 			If($Transcript) { Stop-Transcript | Out-Null; $Transcript = $false }
 			ForEach($Line in @(Clear-SelfXDataFolder -Exe $SafeDeleteExe -Path $DataFolder)) { Write-Output $Line }
+			$DataFolderLeft = @(Get-ChildItem -LiteralPath $DataFolder -Force -ErrorAction SilentlyContinue).Count -gt 0
 		}
 		Else
 		{
@@ -1434,7 +1521,6 @@ If($RemoveLogs)
 			$DataFolderHelperMissing = -not (Test-Path -LiteralPath $SafeDeleteExe -PathType Leaf)
 		}
 	}
-	Else { Write-Output "ProgramData\SelfXService was not deleted because the user data could not be removed safely." }
 }
 
 # The folders until 3.1.2, while a delete helper still exists. Only what is proven to be of SelfX; other files there stay. When the helper is
@@ -1453,7 +1539,7 @@ $FormerLeft = $RemoveFormer -and (Test-SelfXFormerLeft -Folder $FormerInstallFol
 
 # Other programs (e.g. an Explorer window) can still lock the folder or single files, so removal is retried
 # for up to 90 seconds.
-Remove-SelfXInstallFolder -Path $InstallFolder
+Remove-SelfXInstallFolder -Path $InstallFolder -KeepHelper:$DataFolderLeft
 $RemainingFiles = @(Get-ChildItem -LiteralPath $InstallFolder -Recurse -Force -File -ErrorAction SilentlyContinue)
 If((Test-Path -LiteralPath $InstallFolder) -and ($RemainingFiles.Count -eq 0))
 {
@@ -1472,10 +1558,11 @@ If(Get-Service -Name $ServiceName -ErrorAction SilentlyContinue)
 }
 
 $ExitCode = $script:SelfXExitSuccess
-If(($RemainingFiles.Count -gt 0) -or $ServiceLeft -or $FormerLeft -or $script:SelfXWorkFolderFailed)
+If(($RemainingFiles.Count -gt 0) -or $ServiceLeft -or $FormerLeft -or $script:SelfXWorkFolderFailed -or $DataFolderLeft -or $script:SelfXHelperBusy)
 {
 	If($FormerLeft) { Write-Output "A part of the former program is still in use: $FormerInstallFolder" }
-	If($RemainingFiles.Count -gt 0) { Write-Output "Files in use: $(($RemainingFiles | Select-Object -ExpandProperty FullName) -join ', ')" }
+	If($DataFolderLeft) { Write-Output "'$DataFolder' could not be emptied completely (files in use). App\SelfXService.exe is kept for the next try." }
+	If(($RemainingFiles.Count -gt 0) -and -not ($DataFolderLeft -and ($RemainingFiles.Count -eq 1))) { Write-Output "Files in use: $(($RemainingFiles | Select-Object -ExpandProperty FullName) -join ', ')" }
 	Write-Output 'SelfX could not be removed completely.'
 	# Files that other programs still hold: a new try later can succeed (E2, 1618). R6b-R8: a service that sc.exe could not delete with any
 	# other code than 1072 (marked for deletion, no failure) is permanent (1).
@@ -1489,6 +1576,6 @@ If($DataFolderUnprotected)
 	Else { Write-Output "'$DataFolder' could not be made a folder that only SYSTEM and the administrators can open (see above), so it was not emptied. Check its owner and rights." }
 	$ExitCode = $script:SelfXExitFailed
 }
-If($script:SelfXHelperProblem -and (Test-Path -LiteralPath $DataFolder)) { Write-Output "'$DataFolder' (logs, reports, cache) was kept with its rights because the delete helper needs the .NET 10 runtime. Delete it as an administrator, or install SelfX again and uninstall it with the runtime in place." }
+If($script:SelfXHelperProblem -and -not $script:SelfXHelperBusy -and (Test-Path -LiteralPath $DataFolder)) { Write-Output "'$DataFolder' (logs, reports, cache) was kept with its rights because the delete helper needs the .NET 10 runtime. Delete it as an administrator, or install SelfX again and uninstall it with the runtime in place." }
 If($Transcript) { Stop-Transcript | Out-Null }
 exit $ExitCode

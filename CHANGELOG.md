@@ -9,6 +9,86 @@ Die Version ist die eine Zeile von `SelfX Service\Version.txt`. `Detection.ps1` 
 sonst erkennt Intune das Update nicht (das Paketieren prüft das). Ein Release bekommt das Tag `v<Version>`; der
 Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
+## 3.1.5 (25.12.2026)
+
+### Vor dem Update
+
+1. **Das neue Erkennungsskript hochladen.** `SelfX-Service-3.1.5.Detection.ps1` aus dem Release (oder aus dem eigenen Build) zusammen mit
+   dem Paket verwenden.
+2. **Intune Remediations:** das Erkennungsskript durch das neue `tools\Intune\Detect-SelfXHealth.ps1` ersetzen.
+3. **Inventardatei für Log Analytics** (standardmäßig aus): Die Datei liegt jetzt unter
+   `C:\Program Files\SelfXService.Inventory\SelfX.Inventory.json`. Das Dateimuster der Datensammlungsregel auf diesen Pfad ändern oder die
+   neue `tools\Intune\SelfX-Inventory-DCR.json` verwenden. Bis dahin sammelt die Regel keine neuen Zeilen.
+4. **`Uninstall.ps1 -RemoveLogs`** endet mit 1618 statt mit 0, wenn eine Datei im Datenordner in Benutzung bleibt. Der nächste Lauf
+   beendet die Arbeit.
+
+Die Sicherheitskorrekturen dieser Version wurden mit Claude Security gefunden und behoben.
+
+### Dienst
+
+- Ein angemeldeter Benutzer kann den Dienst nicht mehr warten lassen, indem er eine Datei oder einen Ordner, den jeder lesen darf
+  (`pwsh.exe`, die Ordner darüber, `App`, `Config`), mit einem Oplock festhält. Der Dienst öffnet sie und liest ihre Rechte, ohne zu warten.
+- Die Rechteprüfung der Ordner über der Installation und über PowerShell 7 lehnt auch ein Konto ab, das so einen Ordner löschen darf oder
+  generischen Vollzugriff hat.
+- Das tägliche Aufräumen alter Dateien löscht eine Datei nur, wenn niemand sonst sie offen hat, und bricht ein Löschen ab, das länger als
+  2 Sekunden wartet.
+- Ein Prüfungsname mit Steuerzeichen oder Zeilenumbrüchen wird abgelehnt. *Erneut prüfen* nimmt den letzten vollständigen Status nur, wenn
+  in der letzten Minute eine vollständige Prüfung lief; vorher zählte auch die Prüfung einer einzelnen Zeile.
+- **Geändert:** Die Inventardatei liegt in einem Ordner unter `Program Files`. Vorher konnte ein Standardnutzer auf einem Gerät ohne SelfX
+  den Ordner in `ProgramData` anlegen und Zeilen schreiben, die der Sammler übernahm.
+
+### Installation und Deinstallation
+
+- `Install.ps1` prüft vor dem Stoppen des Dienstes, dass kein anderes Programm die Programmdatei der installierten Version festhält. Sonst
+  endet es mit 1618, und die installierte Version läuft weiter.
+- Die Arbeitsordner eines Updates geben Benutzern kein Recht. Ihre Leserechte bekommen sie erst nach dem Austausch und nach der Prüfung der
+  Dateien.
+- Der Rückweg startet den früheren Dienst auch dann, wenn sich seine Anmeldung nicht schreiben lässt; der nächste Lauf beendet den Rückweg.
+- Die Verknüpfung wird in einem privaten Ordner geschrieben und dann an ihren Platz verschoben.
+- **Geändert:** Nur SYSTEM und Administratoren können in das Ereignisprotokoll *SelfX* schreiben oder es leeren. Vorher konnte jeder
+  angemeldete Benutzer Ereignisse unter dem Namen von SelfX schreiben.
+- `Uninstall.ps1` nimmt das Löschwerkzeug aus der privaten Kopie und hat ein Zeitlimit für das Entfernen des Programmordners. Mit
+  `-RemoveLogs` schützt und leert es den Datenordner auch dann, wenn ein Benutzer eine Datei darin festhält.
+
+### Fenster und Statussymbol
+
+- **Geändert:** Ein Fenster mit Administratorrechten öffnet Links, Seiten der Einstellungen-App und die E-Mail an den Support nur mit den
+  normalen Rechten des angemeldeten Benutzers. Geht das nicht, öffnen sie sich nicht.
+- **Geändert:** Das Statussymbol beendet sich sofort, wenn es mit Administratorrechten gestartet wird, die der Desktop nicht hat. Ein Fenster
+  mit erhöhten Rechten startet es nicht mehr.
+- Ein Fenster oder Statussymbol mit Administratorrechten lädt PowerShell-Module nur aus Ordnern, die nur Administratoren ändern können.
+- Der Bericht der Geräteverwaltung kommt in einen Ordner, den nur dieser Benutzer und Administratoren öffnen können, und entsteht ohne
+  `cmd.exe`.
+- Der Bericht für den Support wird nur aus einem Ordner und einer Datei genommen, die SYSTEM oder Administratoren gehören, und nie über einen
+  Link.
+- Systeminformationen: Benutzername und Passwort in einer Proxy-Adresse werden ausgeblendet, egal welche Zeichen das Passwort enthält. Der
+  CSV-Export macht auch eine Formel nach einem Trennzeichen innerhalb eines Werts zu reinem Text.
+
+### Geräteprotokolle und Logs
+
+- Der Sammler liest Protokolldateien und Absturzberichte mit einem Zeitlimit, Absturzberichte nur bis 64 KB und nie über einen Link. Eine
+  festgehaltene oder vorbereitete Datei in `C:\Windows\Temp` stoppt den Bericht nicht mehr und bekommt ihn auch nicht.
+- Der Bericht eines Benutzers führt nur die Sitzungen dieses Benutzers auf, verglichen über die SID.
+- Der Benutzer darf den eigenen Berichtsordner erst lesen, wenn der Bericht fertig ist.
+- Ein Protokoll des Geräts nimmt höchstens 10 MB am Tag auf; die letzte Zeile sagt es.
+
+### Paket- und Intune-Werkzeuge
+
+- `IntuneWinAppUtil.exe` läuft als private Kopie, deren Signatur direkt vor dem Start geprüft wird. Dateien neben dem Original, etwa eine
+  `.config`-Datei, haben keine Wirkung.
+- Der Paketassistent verschiebt sein Ergebnis nicht mehr in einen Ordner, den jemand anderes am Ausgabeort angelegt hat. Er bricht ab.
+- `Detect-SelfXHealth.ps1` liest sein Intervall nur aus der privaten Kopie der Konfiguration.
+
+### Tests und bekannte Grenzen
+
+- Die Änderungen haben Tests in den Skripten des Repositorys. Die CI installiert, aktualisiert und entfernt SelfX auf einem Windows-Server-Runner
+  und prüft dort jetzt auch die Rechte der installierten Ordner und des Ereignisprotokolls.
+- **Nicht auf einem Gerät ausprobiert:** ein echter Standardnutzer, der bei einem Update oder einer Statusprüfung Dateien festhält, Links und
+  E-Mail aus einem Fenster mit erhöhten Rechten, der Azure Monitor Agent mit dem neuen Pfad der Inventardatei.
+- Weiter offen: Ein Benutzer, der `pwsh.exe` ohne Lesefreigabe offen hält, stoppt jede System-Aktion, und ein Benutzer, der eine Datei in
+  `App` oder `Config` offen hält, stoppt das Update (1618). Siehe
+  [Architektur](docs/de/Architecture.md#bekannte-grenzen-dateien-die-jeder-benutzer-lesen-darf).
+
 ## 3.1.4 (20.12.2026)
 
 ### Vor dem Update

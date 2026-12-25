@@ -56,7 +56,7 @@ Description:
     at its next start, when it is at most 24 hours old
     (readable by SYSTEM and administrators only). With <Inventory Enabled="true"> in Health_Config.xml (default off) every full
     health run also appends one JSON line with a fixed schema (SchemaVersion, time, mode, status per check type, failed apps with
-    their error code; no names, no detail texts) to ProgramData\SelfXService\Inventory\SelfX.Inventory.json (same rights as the cache;
+    their error code; no names, no detail texts) to ProgramFiles\SelfXService.Inventory\SelfX.Inventory.json (same rights as the cache;
     rotated to SelfX.Inventory.json.old at MaxSizeKB), for a log collector such as the Azure Monitor Agent. Not written while
     the device status is off (mode TerminalServer with TerminalServer_Health Off). A background thread runs the full health
     collection at the interval of <Background> in Health_Config.xml (default every 15 minutes,
@@ -118,7 +118,7 @@ Notes:
     Name    : SelfXService.cs
     Package : SelfX Service
     Context : System (LOCAL SYSTEM service; current user in /console mode)
-    Version : 3.1.12
+    Version : 3.1.13
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -453,6 +453,19 @@ Notes:
     3.1.12   2026-12-13  fubu2k               F34: ResolveDataFolder (SelfXService.Pipe.cs): the data folder is ProgramData\SelfXService or the
                                               fallback named in the value DataFolder of the protected service key; Program.cs takes the log folder
                                               from it
+    3.1.13   2026-12-25  fubu2k               Files that users may read are opened, and their rights read, without waiting for a user who holds them with an
+                                              oplock (SafeTree.OpenReadNoWait, ReadSecurityNoWait): pwsh.exe, the folders above it, App and Config, the
+                                              .NET runtime. Before, one user could keep the slot of all users or the start of the service waiting
+    3.1.13   2026-12-25  fubu2k               SafeTree /cleanold: deletes an old file only through a handle that shares it with nobody and cancels a deletion
+                                              that waits longer than 2 s (DeleteByHandleLimited); a root held without share-read is tried again for 10 s
+                                              and then named in the output. PathMatches also judges paths longer than 1023 characters
+    3.1.13   2026-12-25  fubu2k               HEALTH: a name with control characters or line breaks is refused (R04); a full check is answered from the
+                                              cache only when a full check ran in the last minute (a check of one row no longer counts)
+    3.1.13   2026-12-25  fubu2k               The folders above the installation and PowerShell 7: Delete and GENERIC_ALL count too (the mask of the .NET
+                                              runtime); Delete does not count on the root of the drive; the install folder that holds the private copy is
+                                              checked itself
+    3.1.13   2026-12-25  fubu2k               The inventory file is written to ProgramFiles\SelfXService.Inventory (InventoryFolderSuffix), created with its
+                                              final rights in one step; a standard user can create a folder in ProgramData, but not there
 */
 
 using System;
@@ -840,6 +853,7 @@ namespace SelfX
         // The last state per Intune app as used for event 4014 (Cache\Apps.reported.json, written by the service only).
         readonly string appsReportedFile;
         // Inventory file for a log collector (Health_Config.xml, element Inventory; default off): one JSON line per full health run.
+        const string InventoryFolderSuffix = ".Inventory";
         readonly string inventoryFile;
         readonly object inventoryLock = new object();
         const int InventorySchemaVersion = 1;
@@ -1014,7 +1028,12 @@ namespace SelfX
             healthReportedFile = Path.Combine(Path.GetDirectoryName(cacheFile), HealthReportedFileName);
             appsReportedFile = Path.Combine(Path.GetDirectoryName(cacheFile), AppsReportedFileName);
             auditLimitsFile = Path.Combine(Path.GetDirectoryName(cacheFile), AuditLimitsFileName);
-            inventoryFile = Path.Combine(Path.Combine(string.IsNullOrEmpty(dataRoot) ? logDirectory : dataRoot, "Inventory"), "SelfX.Inventory.json");
+            // F12: a log collector reads the inventory by its fixed path and does not check who wrote it. The installed service therefore keeps
+            // it next to the install folder (ProgramFiles\SelfXService.Inventory), where only administrators can create a folder, never in
+            // ProgramData, where a standard user can create the folder before the installation. In a build folder: next to the cache.
+            string inventoryFolder = systemCopy ? Path.GetDirectoryName(Path.GetDirectoryName(installRoot)) + InventoryFolderSuffix
+                : Path.Combine(string.IsNullOrEmpty(dataRoot) ? logDirectory : dataRoot, "Inventory");
+            inventoryFile = Path.Combine(inventoryFolder, "SelfX.Inventory.json");
         }
 
         /// <summary>

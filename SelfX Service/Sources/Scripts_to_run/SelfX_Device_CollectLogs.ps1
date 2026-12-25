@@ -71,7 +71,7 @@
     Name    : SelfX_Device_CollectLogs.ps1
     Package : SelfX Service
     Context : System
-    Version : 2.9.8
+    Version : 2.9.9
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -93,6 +93,9 @@
                                               and counted in the output; it no longer stops the report of every other caller
     2.9.8    2026-12-13  fubu2k               F34: ReportRoot and LogRoot default to the data folder of Get-SelfXDataRoot (SelfXPaths.ps1 is always
                                               loaded)
+    2.9.9    2026-12-25  fubu2k               Old reports are deleted with a time limit (Remove-SelfXReportFiles), so a report that a user holds no longer
+                                              keeps the action waiting; the user gets the read right on the own folder only when the
+                                              report is complete, so nobody can hold it while SYSTEM still works on it
 #>
 
 [CmdletBinding()]
@@ -200,6 +203,32 @@ function Set-ReportAcl {
     $icacls = Join-Path $env:SystemRoot 'System32\icacls.exe'
     $null = & $icacls $Path /inheritance:r /grant:r @grants
     if ($LASTEXITCODE -ne 0) { throw "icacls failed for '$Path' (exit code $LASTEXITCODE)." }
+}
+
+# Deletes the reports in Folders that are older than Before, and an empty folder unless it is Keep. A user may read the own reports and can hold
+# one so that a delete by SYSTEM waits without end (an oplock that is never answered): the work runs in a runspace with a time limit. One that
+# does not end in time is left alone (stopping it would wait for the same delete) and ends with this process.
+# Returns the number of entries that could not be removed, -1 after the time limit.
+function Remove-SelfXReportFiles {
+    param([string[]]$Folders, [datetime]$Before, [string]$Keep, [int]$Seconds = 30)
+    $shell = [PowerShell]::Create()
+    [void]$shell.AddScript({
+            param([string[]]$Folders, [datetime]$Before, [string]$Keep)
+            $ErrorActionPreference = 'Stop'
+            $notRemoved = 0
+            foreach ($folder in $Folders) {
+                try {
+                    foreach ($oldFile in @(Get-ChildItem -LiteralPath $folder -File -Force | Where-Object { $_.LastWriteTime -lt $Before })) {
+                        try { Remove-Item -LiteralPath $oldFile.PSPath -Force } catch { $notRemoved++ }
+                    }
+                    if ($folder -ne $Keep -and -not (Get-ChildItem -LiteralPath $folder -Force)) { Remove-Item -LiteralPath $folder -Force }
+                } catch { $notRemoved++ }
+            }
+            $notRemoved
+        }.ToString()).AddArgument($Folders).AddArgument($Before).AddArgument($Keep)
+    $async = $shell.BeginInvoke()
+    if (-not $async.AsyncWaitHandle.WaitOne($Seconds * 1000)) { return -1 }
+    try { return [int](@($shell.EndInvoke($async)) | Select-Object -Last 1) } finally { $shell.Dispose() }
 }
 
 # Runs the collector in a separate 64-bit process, which keeps its settings and exit away from this script.
@@ -399,28 +428,25 @@ function Invoke-SelfXCollectLogs {
         Set-ReportAcl -Path $ReportRoot
         $userFolder = Join-Path $ReportRoot $callerSid
         New-SafeFolder -Path $userFolder
-        Set-ReportAcl -Path $userFolder -ReaderSid $callerSid
 
-        # Only the latest report of a user is kept; old reports of all users are removed (privacy).
-        Get-ChildItem -LiteralPath $userFolder -File -Force | Remove-Item -Force
+        # Only the latest report of a user is kept; old reports of all users are removed (privacy). An own report that is still open stops the
+        # run here, before the rights are set (that would open the same file).
+        if ((Remove-SelfXReportFiles -Folders @($userFolder) -Before ([datetime]::MaxValue) -Keep $userFolder) -ne 0) {
+            throw 'An old report in your report folder is still open in another program. Close it and try again.'
+        }
+        # Nobody but SYSTEM and administrators can open the folder while the report is made; the requesting user gets the read right at the end.
+        Set-ReportAcl -Path $userFolder
         $limit = (Get-Date).AddDays(-$KeepDays)
         # Best effort, as the report housekeeping of the service: every user may read the own folder and so keep an old report or the
-        # folder itself open without delete sharing. Such an entry is kept and counted; it never stops the report of the caller.
-        $notRemoved = 0
+        # folder itself open. Such an entry is kept and counted; it never stops the report of the caller. What is left is deleted by the service.
         # F1: only folders of SYSTEM and administrators (Test-SafeFolder); a link or a folder that another account owns or may change is left alone.
-        foreach ($folder in @(Get-ChildItem -LiteralPath $ReportRoot -Directory -Force |
-                Where-Object { -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -and (Test-SafeFolder -Path $_.FullName) })) {
-            try {
-                foreach ($oldFile in @(Get-ChildItem -LiteralPath $folder.FullName -File -Force | Where-Object { $_.LastWriteTime -lt $limit })) {
-                    try { Remove-Item -LiteralPath $oldFile.PSPath -Force } catch { $notRemoved++ }
-                }
-                if ($folder.FullName -ne $userFolder -and -not (Get-ChildItem -LiteralPath $folder.FullName -Force)) {
-                    Remove-Item -LiteralPath $folder.FullName -Force
-                }
-            } catch { $notRemoved++ }
-        }
+        $oldFolders = @(Get-ChildItem -LiteralPath $ReportRoot -Directory -Force |
+                Where-Object { $_.FullName -ne $userFolder -and -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -and (Test-SafeFolder -Path $_.FullName) } | ForEach-Object { $_.FullName })
+        $notRemoved = 0
+        if ($oldFolders.Count) { $notRemoved = Remove-SelfXReportFiles -Folders $oldFolders -Before $limit -Keep $userFolder }
         # A count only: the names would show the SIDs of other users in the output (and so in the own actions of a normal user).
-        if ($notRemoved) { Write-Output "Old reports not removed (in use or not accessible): $notRemoved" }
+        if ($notRemoved -lt 0) { Write-Output 'Old reports not removed completely (a file there is held by another program).' }
+        elseif ($notRemoved) { Write-Output "Old reports not removed (in use or not accessible): $notRemoved" }
 
         $baseName = 'DeviceLogs-{0}-{1}' -f $env:COMPUTERNAME, (Get-Date -Format 'yyyyMMdd-HHmmss')
         $textFile = Join-Path $userFolder "$baseName.txt"
@@ -518,6 +544,7 @@ function Invoke-SelfXCollectLogs {
         Write-Output ('SelfX logs added: {0} file(s)' -f $ownLogs.Count)
         if ($runLogs.Count) { Write-Output ('Run files of the debug mode added: {0} file(s)' -f $runLogs.Count) }
 
+        Set-ReportAcl -Path $userFolder -ReaderSid $callerSid
         Write-Output ('Report: {0} ({1} KB)' -f $report, [math]::Round((Get-Item -LiteralPath $report).Length / 1KB))
         return 0
     } catch {

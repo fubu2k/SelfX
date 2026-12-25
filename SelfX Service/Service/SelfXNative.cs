@@ -113,6 +113,8 @@
     3.1.4    2026-12-10  fubu2k               F12: ActivateInputLocale (keyboard layout of the display language in the running session).
     3.1.5    2026-12-13  fubu2k               F1, F22, F37, F38, F39: SelfXUserStart.StartAsShellUser starts a user action of an elevated window with the
                                               unelevated token of the desktop shell of the same user and session (fail closed).
+    3.1.6    2026-12-25  fubu2k               SelfXUserStart.OpenUriAsShellUser (links of an elevated window open with the token of the desktop) and
+                                              IsShellToken.
 */
 using System;
 using System.Runtime.InteropServices;
@@ -1411,6 +1413,8 @@ namespace SelfX
         private const uint StartfUseShowWindow = 0x00000001;       // STARTF_USESHOWWINDOW
         private const uint StartfUseStdHandles = 0x00000100;       // STARTF_USESTDHANDLES
         private const ushort SwHide = 0;                           // SW_HIDE
+        private const ushort SwShowNormal = 1;                     // SW_SHOWNORMAL
+        private static readonly string[] UriSchemes = { "https", "mailto", "ms-settings", "ms-quick-assist", "intunemanagementextension" };
         private const uint HandleFlagInherit = 0x00000001;         // HANDLE_FLAG_INHERIT
         private const uint OutputPipeSize = 65536;                 // the one captured script writes a single short line
         private const int MaxCommandLineLength = 1024;             // lpCommandLine of CreateProcessWithTokenW (Microsoft Learn)
@@ -1512,6 +1516,52 @@ namespace SelfX
         // or when Windows refuses the start.
         public static SelfXUserProcess StartAsShellUser(string applicationName, string arguments, string workingDirectory, bool captureOutput)
         {
+            return StartAsShellUser(applicationName, arguments, workingDirectory, captureOutput, SwHide);
+        }
+
+        // The address is opened by Explorer with the token of the desktop shell, so the program that the user registered for it never gets the
+        // rights of an elevated window. Only the schemes that SelfX uses and only plain characters (no quotation mark, space or control
+        // character, so the address stays one argument). Throws InvalidOperationException like StartAsShellUser.
+        public static void OpenUriAsShellUser(string uri)
+        {
+            if (string.IsNullOrEmpty(uri)) throw new InvalidOperationException("The address is empty.");
+            foreach (char c in uri)
+                if (c <= ' ' || c == '"' || c > '~') throw new InvalidOperationException("The address has characters that are not allowed.");
+            int colon = uri.IndexOf(':');
+            if (colon <= 0 || Array.IndexOf(UriSchemes, uri.Substring(0, colon).ToLowerInvariant()) < 0) throw new InvalidOperationException("The kind of address is not allowed.");
+            string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            using (StartAsShellUser(System.IO.Path.Combine(windows, "explorer.exe"), "\"" + uri + "\"", windows, false, SwShowNormal)) { }
+        }
+
+        // True when the desktop shell of this session has the same user, session and elevation as this process (a process that got its rights
+        // from the sign-in, also with UAC off). False without a shell; a token that cannot be read throws.
+        public static bool IsShellToken()
+        {
+            IntPtr shellProcess = IntPtr.Zero, shellToken = IntPtr.Zero, ownToken = IntPtr.Zero;
+            try
+            {
+                IntPtr shell = GetShellWindow();
+                if (shell == IntPtr.Zero) return false;
+                uint shellId;
+                GetWindowThreadProcessId(shell, out shellId);
+                if (shellId == 0) return false;
+                shellProcess = OpenProcess(ProcessQueryLimitedInformation, false, shellId);
+                if (shellProcess == IntPtr.Zero) return false;
+                if (!OpenProcessToken(shellProcess, TokenQuery, out shellToken)) return false;
+                if (!OpenProcessToken(GetCurrentProcess(), TokenQuery, out ownToken)) return false;
+                return SameUser(shellToken, ownToken) && ReadUInt(shellToken, TokenSessionIdClass) == ReadUInt(ownToken, TokenSessionIdClass)
+                    && ReadUInt(shellToken, TokenElevationClass) == ReadUInt(ownToken, TokenElevationClass);
+            }
+            finally
+            {
+                if (ownToken != IntPtr.Zero) CloseHandle(ownToken);
+                if (shellToken != IntPtr.Zero) CloseHandle(shellToken);
+                if (shellProcess != IntPtr.Zero) CloseHandle(shellProcess);
+            }
+        }
+
+        private static SelfXUserProcess StartAsShellUser(string applicationName, string arguments, string workingDirectory, bool captureOutput, ushort showWindow)
+        {
             if (string.IsNullOrEmpty(applicationName) || applicationName.Length > MaxPathLength || !System.IO.Path.IsPathRooted(applicationName))
                 throw new InvalidOperationException("The program path is not a full path.");
             if (string.IsNullOrEmpty(workingDirectory) || workingDirectory.Length > MaxPathLength || !System.IO.Path.IsPathRooted(workingDirectory))
@@ -1543,7 +1593,7 @@ namespace SelfX
                 StartupInfo startup = new StartupInfo();
                 startup.cb = Marshal.SizeOf(typeof(StartupInfo));
                 startup.dwFlags = StartfUseShowWindow;
-                startup.wShowWindow = SwHide;
+                startup.wShowWindow = showWindow;
                 if (captureOutput)
                 {
                     SecurityAttributes inherit = new SecurityAttributes();

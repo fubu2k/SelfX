@@ -509,7 +509,9 @@ namespace SelfX
             FileSystemRights.DeleteSubdirectoriesAndFiles | FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
         // Folders above it: rights that remove or take over the folder below them. Creating new entries (drive root: normal
         // users may create folders) does not replace an existing folder; rules that only apply to children are skipped.
-        const FileSystemRights ParentChangeRights = FileSystemRights.DeleteSubdirectoriesAndFiles | FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
+        // Delete on the folder itself lets an account rename it away and put another one there; GENERIC_ALL holds all of them (the same
+        // mask as for the .NET runtime, 0x100D0040, also in Install.ps1).
+        const FileSystemRights ParentChangeRights = RuntimeParentChangeRights;
 
         static bool IsPathChainProtected(string executable, string stopBefore, string[] trustedSids, out string reason)
         {
@@ -518,10 +520,10 @@ namespace SelfX
             try
             {
                 FileInfo file = new FileInfo(executable);
-                if (!IsProtectedAgainstChange(file.GetAccessControl(), executable, DirectChangeRights, trustedSids, out reason)) return false;
+                if (!IsProtectedAgainstChange(SafeTree.ReadSecurityNoWait(file), executable, DirectChangeRights, trustedSids, out reason)) return false;
                 DirectoryInfo folder = file.Directory;
                 if (folder == null) { reason = "'" + executable + "' has no folder"; return false; }
-                if (!IsProtectedAgainstChange(folder.GetAccessControl(), folder.FullName, DirectChangeRights, trustedSids, out reason)) return false;
+                if (!IsProtectedAgainstChange(SafeTree.ReadSecurityNoWait(folder), folder.FullName, DirectChangeRights, trustedSids, out reason)) return false;
                 return AreParentsProtected(folder, stopBefore, trustedSids, out reason);
             }
             catch (Exception ex)
@@ -549,7 +551,9 @@ namespace SelfX
             for (DirectoryInfo parent = start.Parent; parent != null; parent = parent.Parent)
             {
                 if (limit != null && string.Equals(parent.FullName.TrimEnd('\\'), limit, StringComparison.OrdinalIgnoreCase)) break;
-                if (!IsProtectedAgainstChange(parent.GetAccessControl(), parent.FullName, dangerous, trustedSids, out reason)) return false;
+                // Nobody can rename or delete the root of a drive: Delete there says nothing (Windows gives it to Authenticated Users on a data drive).
+                FileSystemRights counted = parent.Parent == null ? dangerous & ~FileSystemRights.Delete : dangerous;
+                if (!IsProtectedAgainstChange(SafeTree.ReadSecurityNoWait(parent), parent.FullName, counted, trustedSids, out reason)) return false;
             }
             return true;
         }
@@ -588,7 +592,7 @@ namespace SelfX
                         reason = "the code and configuration folders are not in one install folder";
                         return false;
                     }
-                    if (!IsProtectedAgainstChange(top.GetAccessControl(), top.FullName, DirectChangeRights, trustedSids, out reason)) return false;
+                    if (!IsProtectedAgainstChange(SafeTree.ReadSecurityNoWait(top), top.FullName, DirectChangeRights, trustedSids, out reason)) return false;
                 }
                 // The folders above first: a user who may take over one of them could replace everything below it.
                 if (!AreParentsProtected(top, stopBefore, trustedSids, out reason)) return false;
@@ -666,7 +670,7 @@ namespace SelfX
                 reason = "'" + root.FullName + "' is a link";
                 return false;
             }
-            if (!IsProtectedAgainstChange(root.GetAccessControl(), root.FullName, DirectChangeRights, trustedSids, out reason)) return false;
+            if (!IsProtectedAgainstChange(SafeTree.ReadSecurityNoWait(root), root.FullName, DirectChangeRights, trustedSids, out reason)) return false;
             Stack<DirectoryInfo> folders = new Stack<DirectoryInfo>();
             folders.Push(root);
             while (folders.Count > 0)
@@ -676,7 +680,7 @@ namespace SelfX
                 {
                     if ((entry.Attributes & FileAttributes.ReparsePoint) != 0) continue;
                     DirectoryInfo subfolder = entry as DirectoryInfo;
-                    FileSystemSecurity security = subfolder != null ? (FileSystemSecurity)subfolder.GetAccessControl() : ((FileInfo)entry).GetAccessControl();
+                    FileSystemSecurity security = SafeTree.ReadSecurityNoWait(entry);
                     if (!IsProtectedAgainstChange(security, entry.FullName, DirectChangeRights, trustedSids, out reason)) return false;
                     if (subfolder != null) folders.Push(subfolder);
                 }
@@ -708,6 +712,8 @@ namespace SelfX
                     reason = "the code folder is not in the folder " + SystemCopyFolderName;
                     return false;
                 }
+                // The install folder that holds System: whoever may change it could put another System there.
+                if (!IsProtectedAgainstChange(SafeTree.ReadSecurityNoWait(system.Parent), system.Parent.FullName, DirectChangeRights, trustedSids, out reason)) return false;
                 foreach (string name in new[] { "App", "Config" })
                 {
                     DirectoryInfo userCopy = new DirectoryInfo(Path.Combine(system.Parent.FullName, name));
@@ -717,7 +723,7 @@ namespace SelfX
                         reason = "'" + userCopy.FullName + "' is missing";
                         return false;
                     }
-                    if (!IsProtectedAgainstChange(userCopy.GetAccessControl(), userCopy.FullName, DirectChangeRights, trustedSids, out reason)) return false;
+                    if (!IsProtectedAgainstChange(SafeTree.ReadSecurityNoWait(userCopy), userCopy.FullName, DirectChangeRights, trustedSids, out reason)) return false;
                 }
                 if (!system.Exists)
                 {
@@ -769,8 +775,7 @@ namespace SelfX
                 reason = "'" + entry.FullName + "' is a link";
                 return false;
             }
-            DirectoryInfo folder = entry as DirectoryInfo;
-            FileSystemSecurity security = folder != null ? (FileSystemSecurity)folder.GetAccessControl() : ((FileInfo)entry).GetAccessControl();
+            FileSystemSecurity security = SafeTree.ReadSecurityNoWait(entry);
             IdentityReference owner = security.GetOwner(typeof(SecurityIdentifier));
             if (owner == null || Array.IndexOf(trustedSids, owner.Value) < 0)
             {

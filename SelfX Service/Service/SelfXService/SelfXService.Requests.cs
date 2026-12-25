@@ -114,16 +114,17 @@ namespace SelfX
                     filter = " -OnlyId " + healthMatch.Groups[1].Value;
                     if (healthMatch.Groups[2].Success)
                     {
-                        try { Convert.FromBase64String(healthMatch.Groups[2].Value); }
-                        catch (FormatException)
+                        if (!IsHealthCheckName(healthMatch.Groups[2].Value))
                         {
-                            return Refuse(ReasonHealthInvalidName, "ERROR Invalid health check name", "HEALTH request from " + user + " refused: the check name is not valid base64.", RefusalLog.Quiet);
+                            return Refuse(ReasonHealthInvalidName, "ERROR Invalid health check name", "HEALTH request from " + user + " refused: the check name is not valid base64 of a plain text.", RefusalLog.Quiet);
                         }
                         filter += " -OnlyName " + healthMatch.Groups[2].Value;
                     }
                 }
-                // A full check that the cache already holds from the last minute is not run again.
-                if (filter.Length == 0)
+                // A full check that ran in the last minute is not run again. The write time of the cache alone does not say that: a check of a
+                // single row writes the file too, and the other rows in it can be old.
+                TimeSpan sinceFullCheck = DateTime.UtcNow - new DateTime(Interlocked.Read(ref lastFullHealthTicks), DateTimeKind.Utc);
+                if (filter.Length == 0 && sinceFullCheck >= TimeSpan.Zero && sinceFullCheck <= TimeSpan.FromSeconds(HealthCacheReuseSeconds))
                 {
                     string cached = ReadFreshHealthCache(TimeSpan.FromSeconds(HealthCacheReuseSeconds));
                     if (cached != null) return "HEALTH " + Convert.ToBase64String(Encoding.UTF8.GetBytes(cached));
@@ -532,6 +533,26 @@ namespace SelfX
                     if (depth + 1 < MaxAppKeyDepth) ReadAppStates(child, depth + 1, id, apps, ref budget);
                 }
             }
+        }
+
+        /// <summary>
+        /// The name of a check in a HEALTH request (base64): valid UTF-8 without control characters and line breaks. The name reaches the
+        /// log of the collector; a line break in it would be written with the indent of a whole line.
+        /// </summary>
+        static bool IsHealthCheckName(string encoded)
+        {
+            try
+            {
+                string name = new UTF8Encoding(false, true).GetString(Convert.FromBase64String(encoded));
+                foreach (char c in name)
+                {
+                    UnicodeCategory category = CharUnicodeInfo.GetUnicodeCategory(c);
+                    if (category == UnicodeCategory.Control || category == UnicodeCategory.LineSeparator || category == UnicodeCategory.ParagraphSeparator) return false;
+                }
+                return name.Trim().Length > 0;
+            }
+            catch (FormatException) { return false; }
+            catch (ArgumentException) { return false; }
         }
 
         /// <summary>EnforcementState and ErrorCode of the value EnforcementStateMessage (JSON of the IME), or null without a usable value.</summary>

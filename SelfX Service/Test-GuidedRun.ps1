@@ -26,7 +26,7 @@
     Name    : Test-GuidedRun.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.6
+    Version : 3.1.7
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -64,6 +64,8 @@
                                               own texts in all 24 files); Get-SelfXKeyboardLanguageName; the window activates the layout only after
                                               0 or 3 and turns 3 into a success only when the session layout changed; Get-SelfXKeyboardSessionTextKey (own text when
                                               the session did not take the layout)
+    3.1.7    2026-12-25  fubu2k               Stand-ins for the elevation check of links (Open-SelfXUriUnelevated, Test-SelfXElevatedOverDesktop);
+                                              an elevated window opens a page of the Settings app only through the desktop
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
@@ -1173,6 +1175,9 @@ try {
         & {
             . ([scriptblock]::Create((& $fn 'Open-SelfXCatalogSettings')))
             . (Join-Path $sources 'SelfXEnvironment.ps1')
+            # The tests can run elevated: links are opened with the mock of Start-Process, as in a window without administrator rights.
+            function Open-SelfXUriUnelevated { return $false }
+            function Test-SelfXElevatedOverDesktop { return $false }
             $script:started = New-Object System.Collections.Generic.List[string]
             $script:startFails = $false
             function Start-Process {
@@ -1189,6 +1194,16 @@ try {
                 $label = "$bad".Substring(0, [Math]::Min(30, "$bad".Length))
                 Assert-Equal (Open-SelfXCatalogSettings ([pscustomobject]@{ Id = 'X'; Settings = $bad })) $false "Settings: '$label' is not opened"
                 Assert-Equal $script:started.Count 0 "Settings: '$label' starts nothing"
+            }
+            # Elevated window: the address goes to the desktop of the user, never to Start-Process, also when that fails.
+            & {
+                $script:unelevated = @(); $script:shellFails = $false
+                function Open-SelfXUriUnelevated { param([string]$Uri) if ($script:shellFails) { throw [InvalidOperationException]::new('no shell') }; $script:unelevated += $Uri; return $true }
+                $script:started.Clear()
+                Assert-True (Open-SelfXCatalogSettings ([pscustomobject]@{ Id = 'D_Device_Bluetooth'; Settings = 'bluetooth' })) 'Settings (elevated): the page opens'
+                Assert-Equal "$($script:unelevated -join ',')|$($script:started.Count)" 'ms-settings:bluetooth|0' 'Settings (elevated): only the desktop of the user opens the page'
+                $script:shellFails = $true
+                Assert-Equal "$(Open-SelfXCatalogSettings ([pscustomobject]@{ Id = 'D_Device_Bluetooth'; Settings = 'bluetooth' }))|$($script:started.Count)" 'False|0' 'Settings (elevated): without the desktop nothing starts'
             }
             $script:log.Clear()
             $script:startFails = $true

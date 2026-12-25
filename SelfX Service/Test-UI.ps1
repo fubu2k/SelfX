@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.23
+    Version: 3.1.24
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -134,6 +134,7 @@
     3.1.22 2026-12-09  fubu2k          SelfX.exe: console program with SelfX.manifest (consoleAllocationPolicy detached) instead of WinExe
     3.1.23 2026-12-13  fubu2k          F1, F22, F37, F38, F39: user actions pass -UserAction; an elevated window starts them only through
                                        StartAsShellUser (static) and starts nothing without SelfXUserStart (stand-in for the elevation check)
+    3.1.24 2026-12-25  fubu2k          Links of an elevated window (Open-SelfXUriUnelevated at every place), module path of an elevated process
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -231,6 +232,16 @@ try {
     $nativeSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\SelfXNative.cs'))
     Assert-Equal ($nativeSource.Contains('EqualSid(') -and $nativeSource.Contains('TokenElevationClass') -and $nativeSource.Contains('TokenSessionIdClass')) $true 'F1: StartAsShellUser checks user, session and elevation of the shell token'
     Assert-Equal ($nativeSource -match 'throw new InvalidOperationException\("The desktop shell runs elevated\."\)') $true 'F1: an elevated shell token is refused'
+    # Links: an elevated window hands them to the desktop shell; when that cannot be checked or done, nothing opens (fail closed).
+    $uriFn = (Get-Command Open-SelfXUriUnelevated).ScriptBlock.ToString()
+    Assert-Equal ($uriFn.Contains('[SelfX.SelfXUserStart]::OpenUriAsShellUser($Uri)') -and $uriFn -notmatch 'Start-Process') $true 'Links: an elevated window opens them only with the token of the desktop'
+    $linkStarts = @([regex]::Matches($guiText, '(?m)^.*Start-Process (-FilePath )?(\$Safe_Uri|\$Link\.Uri|\$Uri|\$Copilot_Url|''ms-quick-assist:''|"intunemanagementextension:).*$') | ForEach-Object { $_.Value })
+    Assert-Equal ($linkStarts.Count -ge 9) $true "Links: the places are found ($($linkStarts.Count))"
+    Assert-Equal @($linkStarts | Where-Object { $_ -notmatch 'If\(-not \(Open-SelfXUriUnelevated ' }).Count 0 'Links: every place that opens an address asks Open-SelfXUriUnelevated first'
+    foreach ($modulePath in @(@("$sources\Self_X.ps1", '$Global:SelfX_ModulePath'), @("$sources\SelfX_Tray.ps1", '$Global:Tray_ModulePath'))) {
+        $moduleText = [IO.File]::ReadAllText($modulePath[0])
+        Assert-Equal ($moduleText.Contains(". $($modulePath[1])") -and $moduleText.Contains("$($modulePath[1]).ToString() + ")) $true "Module path of an elevated process: $(Split-Path -Leaf $modulePath[0]) and its background scripts"
+    }
     $f1Real = ${function:Test-SelfXProcessElevated}
     try {
         ${function:Test-SelfXProcessElevated} = { $true }
@@ -1949,6 +1960,9 @@ try {
         $script:agentStarts = New-Object System.Collections.Generic.List[string]
         function Write-SelfXLog { param([string]$Message, [string]$Level = 'Info') $script:agentLog.Add("$Level|$Message") }
         function Start-Process { param([string]$FilePath) $script:agentStarts.Add($FilePath); if ($script:agentThrows) { throw [System.InvalidOperationException]::new("An error occurred trying to start process '$FilePath'.") } }
+        # The tests can run elevated: links are opened with the mock of Start-Process, as in a window without administrator rights.
+        function Open-SelfXUriUnelevated { return $false }
+        function Test-SelfXElevatedOverDesktop { return $false }
         $agentNote = [Windows.Markup.XamlReader]::Parse($helpRowXaml).FindName('Note')
         $agentLink = (Get-SelfXSupportAgent -Mode 'Client' -Value 'P_11111111-2222-3333-4444-555555555555.66666666-7777-8888-9999-00000000abCD').Uri
         $script:agentThrows = $true
