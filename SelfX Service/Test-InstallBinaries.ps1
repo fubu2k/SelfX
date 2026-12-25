@@ -141,6 +141,8 @@
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
 $script:errors = New-Object System.Collections.Generic.List[string]
+# An exception that ends the test early must not hide the checks that failed before it.
+trap { $script:errors | ForEach-Object { Write-Output "FAIL: $_" }; break }
 $script:traceWatch = [Diagnostics.Stopwatch]::StartNew()
 function Assert-Equal($Actual, $Expected, $Message) {
 	$script:checks++

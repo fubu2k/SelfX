@@ -2200,8 +2200,8 @@ function Invoke-SelfXPayloadExchange {
 		$null = @(Move-SelfXFolderContent -From $Work.Root -To $Work.Old -Exclude @() -Attempts $Attempts -DelaySeconds $DelaySeconds)
 		ForEach($Name in @('App', 'Config'))
 		{
-			$Former = Join-Path $Work.Old $Name
-			If(Test-Path -LiteralPath $Former -PathType Container) { Try { Reset-SelfXConfigFolderRights -Path $Former } Catch { Write-Warning "The rights of the users on '$Former' were not removed: $($_.Exception.Message)" } }
+			$OldFolder = Join-Path $Work.Old $Name
+			If(Test-Path -LiteralPath $OldFolder -PathType Container) { Try { Reset-SelfXConfigFolderRights -Path $OldFolder } Catch { Write-Warning "The rights of the users on '$OldFolder' were not removed: $($_.Exception.Message)" } }
 		}
 		ForEach($Name in @('App', 'Config', 'System')) { Move-SelfXFolderWithRetry -From (Join-Path $Work.Stage $Name) -To (Join-Path $Work.Root $Name) -Attempts $Attempts -DelaySeconds $DelaySeconds }
 		$Count = Test-SelfXInstalledFiles -InstallFolder $Work.Root -SignedPackage:$SignedPackage
