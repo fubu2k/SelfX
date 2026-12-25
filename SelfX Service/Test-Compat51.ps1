@@ -14,7 +14,7 @@
     Name    : Test-Compat51.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -24,6 +24,7 @@
     3.1.1    2026-12-03  fubu2k               Also Sources\SelfXPrivacy.ps1 and Sources\SelfXOwnRuns.ps1 (R2)
     3.1.1    2026-12-03  fubu2k               R2-R: the last line names SelfXPrivacy.ps1 and SelfXOwnRuns.ps1
     3.1.1    2026-12-04  fubu2k               R4: also Sources\SelfXPolicy.ps1 (loaded by SelfXLog.ps1, also by scripts that run in Windows PowerShell 5.1)
+    3.1.2    2026-12-25  fubu2k               No number is cast to FileSystemRights (GENERIC_ALL has no name there)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -50,6 +51,8 @@ foreach ($file in $files) {
 	Assert-Equal $ps7Syntax.Count 0 "$file has no ternary operator and no pipeline chain operators (&& ||)"
 	$text = [IO.File]::ReadAllText($path)
 	Assert-Equal ($text -match '(?m)\?\?=?|ForEach-Object\s+-Parallel') $false "$file has no ?? / ??= and no ForEach-Object -Parallel"
+	# Windows PowerShell 5.1 converts a number to FileSystemRights only when every bit has a name; GENERIC_ALL has none.
+	Assert-Equal ($text -match 'Rights\]\s*(0x|\d)|(?<!\[int\])\$Rule\.FileSystemRights -band (\$Dangerous|0x)') $false "$file compares rights with bits without a name as numbers"
 }
 
 if ($script:errors.Count) {

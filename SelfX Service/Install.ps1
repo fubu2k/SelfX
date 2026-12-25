@@ -434,9 +434,10 @@ function Test-SelfXPowerShell7 {
 	# TrustedInstaller may change pwsh.exe, its folder or (as far as removing or taking over the folder) the folders above it.
 	# Every other identity counts as a normal user (Everyone, Users, Authenticated Users, a domain group, a single account).
 	# The rules are read as SIDs, so an unknown or orphaned SID cannot slip through; when the rights cannot be read: refused.
-	$Direct = [Security.AccessControl.FileSystemRights]'WriteData, AppendData, Delete, DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
-	# Above: also Delete on the folder itself (rename it away and put another one there) and GENERIC_ALL, the same mask as the service (0x100D0040).
-	$Above = [Security.AccessControl.FileSystemRights]0x100D0040
+	$Direct = [int][Security.AccessControl.FileSystemRights]'WriteData, AppendData, Delete, DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
+	# Above: also Delete on the folder itself (rename it away and put another one there) and GENERIC_ALL, the same mask as the service (0x100D0040);
+	# numbers, because Windows PowerShell 5.1 refuses GENERIC_ALL as a value of FileSystemRights.
+	$Above = 0x100D0040
 	$Checks = @(@((Split-Path -Parent $Executable), $Direct), @($Executable, $Direct))
 	$Limit = $(If($StopBefore) { [IO.Path]::GetFullPath($StopBefore).TrimEnd('\') } Else { $null })
 	$Parent = Split-Path -Parent (Split-Path -Parent $Executable)
@@ -445,7 +446,7 @@ function Test-SelfXPowerShell7 {
 		If($Limit -and ($Parent.TrimEnd('\') -ieq $Limit)) { break }
 		# Nobody can rename or delete the root of a drive: Delete there says nothing.
 		$Next = Split-Path -Parent $Parent
-		$Checks += ,@($Parent, $(If($Next) { $Above } Else { [Security.AccessControl.FileSystemRights]0x100C0040 }))
+		$Checks += ,@($Parent, $(If($Next) { $Above } Else { 0x100C0040 }))
 		$Parent = $Next
 	}
 	ForEach($Check in $Checks)
@@ -458,7 +459,7 @@ function Test-SelfXPowerShell7 {
 			If($Rule.AccessControlType -ne 'Allow') { continue }
 			# A rule that only applies to child items (for example CREATOR OWNER in Program Files) says nothing about this item.
 			If($Rule.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) { continue }
-			If(-not ($Rule.FileSystemRights -band $Dangerous)) { continue }
+			If(([int]$Rule.FileSystemRights -band $Dangerous) -eq 0) { continue }
 			If($TrustedSids -contains $Rule.IdentityReference.Value) { continue }
 			throw "'$Item' can be changed by normal users ($($Rule.IdentityReference.Value)). PowerShell 7 must be installed machine-wide in a folder that only administrators can change."
 		}
