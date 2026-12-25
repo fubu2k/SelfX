@@ -735,7 +735,7 @@ public static class SelfXTestReparse
 	# R7: the helper is the file Service\SelfXService\SafeTree.cs (from its class to the end of the file).
 	$serviceSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXService\SafeTree.cs') -Raw
 	$safeTree = $serviceSource.Substring($serviceSource.IndexOf('public static class SafeTree'))
-	Assert-Equal ([regex]::Matches($safeTree, 'OpenChild\(').Count) 10 'in-place race: RemoveEntry, CleanFolder, RemoveJudged (F17), CleanOld, CleanRunFiles (R1), CleanSpool (F9) and CleanReportFolder (F27, the folder and its reports) open children with OpenChild'
+	Assert-Equal ([regex]::Matches($safeTree, 'OpenChild\(').Count) 11 'in-place race: RemoveEntry, CleanFolder, RemoveJudged (F17), CleanOld (the listed file and its exclusive open before the delete), CleanRunFiles (R1), CleanSpool (F9) and CleanReportFolder (F27, the folder and its reports) open children with OpenChild'
 	# F17: the first open of an entry in CleanFolder asks for no DELETE; only RemoveJudged does, and judges the entry again on that handle.
 	$cleanBody = [regex]::Match($safeTree, '(?s)static void CleanFolder\(.*?\n        }\r?\n').Value
 	Assert-Equal ($cleanBody.Contains('OpenChild(folder, folderPath, entry, READ_CONTROL | FILE_READ_ATTRIBUTES,') -and -not $cleanBody.Contains('DELETE')) $true 'F17: CleanFolder opens an entry without DELETE'
