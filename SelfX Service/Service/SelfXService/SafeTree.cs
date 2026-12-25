@@ -432,7 +432,8 @@ namespace SelfX
 
         // Opens one absolute local path without ever waiting for the holder of an oplock (FILE_COMPLETE_IF_OPLOCKED). broken: the open
         // broke an oplock that its holder has not let go; a read or a delete through the handle could then wait, reading its owner and
-        // rules does not. Follows a link like a normal open (the callers look for links themselves). Throws like FileStream.
+        // rules does not. Follows a link like a normal open (the callers look for links themselves). Throws like FileStream. Without
+        // SYNCHRONIZE in access the handle is good for owner and rules only: the owner may read them also where a rule denies the rest.
         static SafeFileHandle OpenPathNoWait(string path, uint access, uint share, uint options, out bool broken)
         {
             string full = Path.GetFullPath(path);
@@ -447,8 +448,8 @@ namespace SelfX
                 OBJECT_ATTRIBUTES attributes = new OBJECT_ATTRIBUTES { Length = Marshal.SizeOf(typeof(OBJECT_ATTRIBUTES)), ObjectName = namePointer, Attributes = OBJ_CASE_INSENSITIVE };
                 IntPtr raw;
                 IO_STATUS_BLOCK status;
-                int result = NtCreateFile(out raw, access | SYNCHRONIZE, ref attributes, out status, IntPtr.Zero, 0, share, FILE_OPEN,
-                    options | FILE_SYNCHRONOUS_IO_NONALERT | FILE_COMPLETE_IF_OPLOCKED, IntPtr.Zero, 0);
+                int result = NtCreateFile(out raw, access, ref attributes, out status, IntPtr.Zero, 0, share, FILE_OPEN,
+                    options | ((access & SYNCHRONIZE) != 0 ? FILE_SYNCHRONOUS_IO_NONALERT : 0) | FILE_COMPLETE_IF_OPLOCKED, IntPtr.Zero, 0);
                 if (result >= 0) { broken = result == STATUS_OPLOCK_BREAK_IN_PROGRESS; return new SafeFileHandle(raw, true); }
                 int error = RtlNtStatusToDosError(result);
                 string text = "The file or folder cannot be opened (Windows error " + error + ").";
@@ -481,7 +482,7 @@ namespace SelfX
         {
             bool isFolder = entry is DirectoryInfo;
             bool broken;
-            using (SafeFileHandle handle = OpenPathNoWait(entry.FullName, READ_CONTROL | FILE_READ_ATTRIBUTES, SHARE_ALL, isFolder ? FILE_DIRECTORY_FILE : FILE_NON_DIRECTORY_FILE, out broken))
+            using (SafeFileHandle handle = OpenPathNoWait(entry.FullName, READ_CONTROL, SHARE_ALL, isFolder ? FILE_DIRECTORY_FILE : FILE_NON_DIRECTORY_FILE, out broken))
             {
                 IntPtr owner, group, dacl, sacl, descriptor;
                 uint error = GetSecurityInfo(handle, SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION, out owner, out group, out dacl, out sacl, out descriptor);

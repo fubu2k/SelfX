@@ -363,6 +363,7 @@ function Read-SelfXTextLimited {
         $shell.Runspace.Open()
         [void]$shell.AddScript({
             param($Path)
+            $ErrorActionPreference = 'Stop'
             # The IME keeps its log open: read with shared access.
             $stream = [IO.FileStream]::new($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
             try { ([IO.StreamReader]::new($stream)).ReadToEnd() } finally { $stream.Dispose() }
