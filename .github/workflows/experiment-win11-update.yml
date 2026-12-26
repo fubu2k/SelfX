@@ -1,0 +1,89 @@
+# Temporary, not for main: update of PowerShell 7 as SYSTEM while SelfX Service 3.1.6 runs.
+name: Branch test (temporary)
+on:
+  push:
+    branches: ['claude/project-thread-i108b1']
+permissions:
+  contents: read
+jobs:
+  update:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-11-arm, windows-11-vs2026-arm, windows-latest]
+    steps:
+      - name: Computer
+        shell: powershell
+        run: |
+          $c = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+          "$((Get-CimInstance Win32_OperatingSystem).Caption) $($c.DisplayVersion) $($c.CurrentBuild).$($c.UBR) $($c.EditionID) $($c.InstallationType) machine $([Environment]::GetEnvironmentVariable('PROCESSOR_ARCHITECTURE','Machine')) session $((Get-Process -Id $PID).SessionId)"
+          "PowerShell 7 of the image:"; Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -like 'PowerShell 7*' } | ForEach-Object { "$($_.DisplayName) $($_.DisplayVersion)" }
+      - name: Update
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
+          function Get-Web($Uri, $File) { & curl.exe -sSfL --retry 5 --retry-all-errors -o $File $Uri; if ($LASTEXITCODE -ne 0) { throw "Download $Uri" } }
+          $dir = "$env:ProgramFiles\PowerShell\7"; $pwsh = "$dir\pwsh.exe"
+          Get-Web 'https://builds.dotnet.microsoft.com/dotnet/Runtime/10.0.16/dotnet-runtime-10.0.16-win-x64.exe' C:\dotnet.exe
+          if ((Get-FileHash C:\dotnet.exe -Algorithm SHA512).Hash -ne 'dd733763df4cbcf638d7ab5abc36f401823b0e7d00d29eebaab2317955b3e1c80eec85cf8cad40924212c104908dfaaa2b7c714615985180aaca6d6c791d7890') { throw 'Hash of .NET' }
+          "install .NET x64: $((Start-Process C:\dotnet.exe -ArgumentList '/install','/quiet','/norestart' -PassThru -Wait).ExitCode)"
+          foreach ($v in '7.6.10', '7.6.11') {
+            Get-Web "https://github.com/PowerShell/PowerShell/releases/download/v$v/PowerShell-$v-win-x64.msi" "C:\ps-$v.msi"
+            if ((Get-AuthenticodeSignature "C:\ps-$v.msi").Status -ne 'Valid') { throw "MSI $v" }
+          }
+          Get-Web 'https://github.com/fubu2k/SelfX/releases/download/v3.1.6/SelfX-Service-3.1.6-payload.zip' C:\payload.zip
+          if ((Get-FileHash C:\payload.zip).Hash -ne '29aa35d5c5daf8758417d83be27a8445e077bfaab3a9bcc9fe3a2fb9727fed17') { throw 'Hash of the payload' }
+          Expand-Archive C:\payload.zip C:\package
+          foreach ($p in @(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -like 'PowerShell 7*' })) {
+            "remove $($p.DisplayName): $((Start-Process msiexec.exe -ArgumentList '/x', $p.PSChildName, '/qn', '/norestart' -Wait -PassThru).ExitCode)"
+          }
+          # Runs a command line as SYSTEM, as the Intune agent does, and returns its exit code.
+          function Invoke-AsSystem($Name, $Exe, $Arguments) {
+            $null = Register-ScheduledTask -TaskName $Name -Force -Action (New-ScheduledTaskAction -Execute $Exe -Argument $Arguments) -Principal (New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest)
+            Start-ScheduledTask -TaskName $Name
+            $until = (Get-Date).AddMinutes(12); Start-Sleep 2
+            while ((Get-ScheduledTask -TaskName $Name).State -eq 'Running' -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 500 }
+            $code = (Get-ScheduledTaskInfo -TaskName $Name).LastTaskResult; Unregister-ScheduledTask -TaskName $Name -Confirm:$false
+            $code
+          }
+          "install 7.6.10 as SYSTEM: $(Invoke-AsSystem 'T1' 'msiexec.exe' '/i C:\ps-7.6.10.msi /qn /norestart')"
+          $ps51 = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+          $code = Invoke-AsSystem 'T2' $ps51 '-NoProfile -ExecutionPolicy Bypass -File C:\package\Install.ps1'
+          "SelfX install as SYSTEM, released package: $code"
+          if ($code -ne 0) {
+            Get-ChildItem "$env:ProgramData\Microsoft\IntuneManagementExtension\Logs", "$env:ProgramData\SelfXService*" -Recurse -File -ErrorAction SilentlyContinue | Where-Object Name -like '*.log' | ForEach-Object { "== $($_.FullName)"; Get-Content $_.FullName -Tail 15 }
+            & $ps51 -NoProfile -ExecutionPolicy Bypass -File C:\package\Install.ps1 2>&1 | Select-Object -Last 15 | Out-String
+            $build = [Environment]::OSVersion.Version.Build
+            if ($build -ge 26200) { throw 'SelfX was not installed.' }
+            "ONLY ON THIS RUNNER: the minimum build of a copy of Install.ps1 is set to $build"
+            $t = [IO.File]::ReadAllText('C:\package\Install.ps1'); $n = $t.Replace('$MinimumClientBuild = 26200', "`$MinimumClientBuild = $build"); if ($n -eq $t) { throw 'Not replaced' }
+            [IO.File]::WriteAllText('C:\package\Install.ps1', $n, (New-Object Text.UTF8Encoding $true))
+            $code = Invoke-AsSystem 'T3' $ps51 '-NoProfile -ExecutionPolicy Bypass -File C:\package\Install.ps1'; "SelfX install, changed copy: $code"
+            if ($code -ne 0) { & $ps51 -NoProfile -ExecutionPolicy Bypass -File C:\package\Install.ps1 2>&1 | Select-Object -Last 25 | Out-String; throw 'SelfX was not installed.' }
+          }
+          $app = "$env:ProgramFiles\SelfXService\App"
+          Start-Process "$app\SelfX.exe" -ArgumentList '/tray'; Start-Process "$app\SelfX.exe"
+          Start-Sleep 40
+          function Show([string]$When) {
+            "--- $When : service $((Get-Service SelfXService).Status), pwsh.exe $((Get-Item $pwsh).VersionInfo.FileVersion)"
+            foreach ($n in 'pwsh.exe', 'pwsh.dll') { try { [IO.File]::Open("$dir\$n", 'Open', 'Read', 'None').Dispose(); "$n lock POSSIBLE" } catch { "$n lock refused" } }
+            "SelfX processes:"; Get-CimInstance Win32_Process -Filter "Name='pwsh.exe' OR Name='SelfX.exe' OR Name='SelfXService.exe'" | ForEach-Object { "  $($_.ProcessId) $($_.Name) session $($_.SessionId) since $($_.CreationDate.ToString('HH:mm:ss')) $(if ("$($_.CommandLine)" -match '(Self_X|SelfX_Tray)\.ps1') { $Matches[0] }) title '$((Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue).MainWindowTitle)'" }
+            "action as SYSTEM (new pwsh $(& $pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()')):"
+            & $pwsh -NoProfile -ExecutionPolicy Bypass -Command ". '$app\SelfXServiceClient.ps1'; Invoke-SelfXServiceRequest -Request 'PING'; Invoke-SelfXServiceRequest -Request 'RUN SelfX_Printer_ClearQueue.ps1'" 2>&1 | Out-String
+          }
+          Show 'before'
+          $w = [Diagnostics.Stopwatch]::StartNew(); "update starts $(Get-Date -Format HH:mm:ss)"
+          $code = Invoke-AsSystem 'T4' 'msiexec.exe' '/i C:\ps-7.6.11.msi /qn /norestart /l*v C:\msi.log'
+          "UPDATE as SYSTEM: exit $code, $([int]$w.Elapsed.TotalSeconds) s, ends $(Get-Date -Format HH:mm:ss)"
+          Start-Sleep 25
+          Show 'after'
+          "files of the old version: $(@(Get-ChildItem $dir -Recurse -Filter 'Microsoft.PowerShell.*.dll' | Where-Object { $_.VersionInfo.FileVersion -like '7.6.10*' }).Count)"
+          "pending rename: $(@((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager').PendingFileRenameOperations | Where-Object { $_ -like '*PowerShell\7*' }).Count)"
+          Select-String -Path C:\msi.log -Pattern 'RESTART MANAGER|in use|reboot' | Select-Object -First 25 | ForEach-Object { $_.Line.Substring(0, [Math]::Min(220, $_.Line.Length)) }
+          Get-Content "$env:ProgramData\SelfXService\Logs\SelfXService.log" -Tail 40
+          # the window can be opened again
+          Start-Process "$app\SelfX.exe"; Start-Sleep 25
+          "window opened again:"; Get-CimInstance Win32_Process -Filter "Name='pwsh.exe'" | ForEach-Object { "  $($_.ProcessId) since $($_.CreationDate.ToString('HH:mm:ss')) $(if ("$($_.CommandLine)" -match '(Self_X|SelfX_Tray)\.ps1') { $Matches[0] }) title '$((Get-Process -Id $_.ProcessId).MainWindowTitle)'" }
+          exit 0
