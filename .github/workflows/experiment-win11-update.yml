@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-11-arm, windows-11-vs2026-arm, windows-latest]
+        os: [windows-11-arm, windows-latest]
     steps:
       - name: Computer
         shell: powershell
@@ -71,7 +71,8 @@ jobs:
             foreach ($n in 'pwsh.exe', 'pwsh.dll') { try { [IO.File]::Open("$dir\$n", 'Open', 'Read', 'None').Dispose(); "$n lock POSSIBLE" } catch { "$n lock refused" } }
             "SelfX processes:"; Get-CimInstance Win32_Process -Filter "Name='pwsh.exe' OR Name='SelfX.exe' OR Name='SelfXService.exe'" | ForEach-Object { "  $($_.ProcessId) $($_.Name) session $($_.SessionId) since $($_.CreationDate.ToString('HH:mm:ss')) $(if ("$($_.CommandLine)" -match '(Self_X|SelfX_Tray)\.ps1') { $Matches[0] }) title '$((Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue).MainWindowTitle)'" }
             "action as SYSTEM (new pwsh $(& $pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()')):"
-            & $pwsh -NoProfile -ExecutionPolicy Bypass -Command ". '$app\SelfXServiceClient.ps1'; Invoke-SelfXServiceRequest -Request 'PING'; Invoke-SelfXServiceRequest -Request 'RUN SelfX_Printer_ClearQueue.ps1'" 2>&1 | Out-String
+            $ErrorActionPreference = 'Continue'
+            & $pwsh -NoProfile -ExecutionPolicy Bypass -Command "Add-Type -LiteralPath '$app\Native\SelfXNative.dll'; . '$app\SelfXServiceClient.ps1'; Invoke-SelfXServiceRequest -Request 'PING'; Invoke-SelfXServiceRequest -Request 'RUN SelfX_Printer_ClearQueue.ps1'" 2>&1 | Out-String
           }
           Show 'before'
           $w = [Diagnostics.Stopwatch]::StartNew(); "update starts $(Get-Date -Format HH:mm:ss)"
