@@ -468,7 +468,9 @@ Notes:
                                               final rights in one step; a standard user can create a folder in ProgramData, but not there
     3.1.14   2026-12-26  fubu2k               R42: the service holds every file and folder of PowerShell 7 open for reading while it runs
                                               (SelfXService.PowerShell.cs, SafeTree.HoldTree), so a user can no longer lock pwsh.exe or one of its
-                                              libraries and stop the actions of all users. No change of the pipe or of a request
+                                              libraries and stop the actions of all users, neither by an open without sharing nor by a lock on
+                                              bytes (shared lock). The first pass waits while Windows Installer works (at most 5 minutes). No
+                                              change of the pipe or of a request
 */
 
 using System;

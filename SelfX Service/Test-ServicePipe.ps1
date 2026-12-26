@@ -302,7 +302,8 @@
     3.1.48   2026-12-25  fubu2k               R42: a file held with an oplock does not make the open wait; S1: Delete on a folder above the
                                               installation is refused; place of the inventory file
     3.1.49   2026-12-26  fubu2k               R42: the service holds the files of PowerShell 7 open (HoldPowerShell on a folder of the test): no lock by a
-                                              later open, links, files that are held already, new files, release at the stop
+                                              later open or a lock on bytes, links, files that are held already, new files, a running Windows
+                                              Installer (IsInstallerRunning), release at the stop
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -5229,6 +5230,11 @@ function Test-HoldLock([string]$Path, [uint32]$Access = 2147483648, [uint32]$Sha
 	$handle.Dispose()
 	return $code
 }
+function Test-HoldByteLock([string]$Path) {
+	# FileStream.Lock locks bytes exclusively; an open for reading with full sharing is enough for it.
+	$stream = [IO.File]::Open($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+	try { $stream.Lock(0, 100); $stream.Unlock(0, 100); return 'possible' } catch { return 'refused' } finally { $stream.Dispose() }
+}
 $holdDll = Join-Path $holdRoot 'pwsh.dll'
 try {
 	Assert-True ((Test-HoldLock $holdDll) -eq 0 -and (Test-HoldLock (Join-Path $holdRoot 'Modules')) -eq 0) 'Hold: setup, a file and a folder can be locked before the first pass'
@@ -5241,17 +5247,24 @@ try {
 	[void]$holdPass.Invoke($holdTest.Service, [object[]]@($holdRoot))
 	Assert-True ($holdHandles.Count -eq 6 -and -not (@($holdHandles.Keys) -like '*Link*')) "Hold: the file is held once it is free, a link and its target never (got $($holdHandles.Count))"
 	foreach ($name in 'pwsh.exe', 'pwsh.dll', 'Modules', 'Modules\One', 'Modules\One\One.psd1') { Assert-True ((Test-HoldLock (Join-Path $holdRoot $name)) -eq 32) "Hold: '$name' cannot be locked any more" }
+	Assert-True ((Test-HoldByteLock (Join-Path $holdOutside 'far.txt')) -eq 'possible' -and (Test-HoldByteLock $holdDll) -eq 'refused' -and (Test-HoldByteLock (Join-Path $holdRoot 'Modules\One\One.psd1')) -eq 'refused') 'Hold: nobody can lock bytes of a held file'
 	Assert-True ((Test-HoldLock (Join-Path $holdOutside 'far.txt')) -eq 0) 'Hold: a file behind a link is not held'
 	Assert-True ([IO.File]::ReadAllText($holdDll) -ceq 'test' -and (Test-HoldLock $holdDll 2147483648 1) -eq 0) 'Hold: everybody can still read'
 	Assert-True ((Test-HoldLock $holdDll 0x40000000 7) -eq 32 -and (Test-HoldLock $holdDll 0x10000 7) -eq 32) 'Hold: nobody can write or delete a held file'
 	$holdAgain = $openPinned.Invoke($holdTest.Service, [object[]]@([string](Join-Path $holdRoot 'pwsh.exe'), 'Pin.ps1'))
 	Assert-True ($null -ne $holdAgain) 'Hold: the check before a start still opens pwsh.exe'
 	if ($null -ne $holdAgain) { $holdAgain.Dispose() }
-	# A new file (an installation that is running) waits one pass.
+	# A new file (an installation that is running) waits one pass; bytes that somebody locked first are tried again.
 	$holdNew = Join-Path $holdRoot 'new.dll'
 	[IO.File]::WriteAllText($holdNew, 'test')
 	[void]$holdPass.Invoke($holdTest.Service, [object[]]@($holdRoot))
 	Assert-True ((Test-HoldLock $holdNew) -eq 0) 'Hold: a new file is left alone in the first pass that sees it'
+	$holdBytes = [IO.File]::Open($holdNew, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+	try {
+		$holdBytes.Lock(0, 1)
+		[void]$holdPass.Invoke($holdTest.Service, [object[]]@($holdRoot))
+		Assert-True (-not $holdHandles.ContainsKey($holdNew)) 'Hold: a file with locked bytes counts as in use'
+	} finally { $holdBytes.Dispose() }
 	[void]$holdPass.Invoke($holdTest.Service, [object[]]@($holdRoot))
 	Assert-True ((Test-HoldLock $holdNew) -eq 32) 'Hold: ... and is held in the next pass'
 	# A user who holds a file with an oplock must not make the pass wait.
@@ -5277,6 +5290,27 @@ finally {
 	[void]$holdRelease.Invoke($holdTest.Service, @())
 	[IO.Directory]::Delete((Join-Path $holdRoot 'Link'))
 }
+# Windows Installer: the mutex counts only while it is held and when its owner is trusted (a user can create that name).
+$installerCheck = [SelfX.SelfXService].GetMethod('IsInstallerRunning', [Reflection.BindingFlags]'NonPublic,Static')
+$mutexName = 'Local\SelfXTest_' + [guid]::NewGuid().ToString('N')
+Assert-True (-not $installerCheck.Invoke($null, [object[]]@($mutexName, [string[]]@('S-1-5-18')))) 'Hold: no mutex, no installation'
+$mutex = [Threading.Mutex]::new($false, $mutexName)
+$mutexOwner = [string[]]@([Threading.ThreadingAclExtensions]::GetAccessControl($mutex).GetOwner([Security.Principal.SecurityIdentifier]).Value)
+# Another thread holds it: a mutex is free for the thread that owns it.
+$mutexShell = [PowerShell]::Create()
+$mutexTaken = [Threading.ManualResetEventSlim]::new($false); $mutexEnd = [Threading.ManualResetEventSlim]::new($false)
+[void]$mutexShell.AddScript('param($Mutex, $Taken, $End) [void]$Mutex.WaitOne(); $Taken.Set(); [void]$End.Wait(60000); $Mutex.ReleaseMutex()').AddArgument($mutex).AddArgument($mutexTaken).AddArgument($mutexEnd)
+try {
+	Assert-True (-not $installerCheck.Invoke($null, [object[]]@($mutexName, $mutexOwner))) 'Hold: a mutex that nobody holds is no installation'
+	$mutexAsync = $mutexShell.BeginInvoke()
+	Assert-True ($mutexTaken.Wait(15000)) 'Hold: setup, the mutex is held'
+	Assert-True ($installerCheck.Invoke($null, [object[]]@($mutexName, $mutexOwner))) 'Hold: a held mutex of a trusted owner is a running installation'
+	Assert-True (-not $installerCheck.Invoke($null, [object[]]@($mutexName, [string[]]@('S-1-5-19')))) 'Hold: the mutex of another owner does not count'
+} finally {
+	$mutexEnd.Set()
+	[void]$mutexShell.EndInvoke($mutexAsync); $mutexShell.Dispose(); $mutex.Dispose()
+}
+Assert-True ($sourceText.Contains('const string InstallerMutexName = @"Global\_MSIExecute";') -and $sourceText.Contains('IsInstallerRunning(InstallerMutexName, TrustedWriterSids)') -and $sourceText.Contains('DateTime.UtcNow - started < InstallerWaitLimit')) 'Hold: the first pass waits for Windows Installer, with a limit'
 Assert-True ([SelfX.SelfXService].GetField('powerShellHolder', $instanceFlags).GetValue($holdTest.Service) -eq $null -and [regex]::Matches($sourceText, 'service\.EnablePowerShellHold\(\);').Count -eq 1) 'Hold: only the installed service holds PowerShell 7, never a test instance or the console mode'
 Assert-True ($sourceText -match 'StartPowerShellHold\(\);' -and $sourceText.IndexOf('            StartPowerShellHold();') -lt $sourceText.IndexOf('listener = new Thread(ListenLoop)') -and $sourceText -match 'while \(!stopEvent\.WaitOne\(PowerShellHoldInterval\)\);\s*\}\s*finally \{ ReleasePowerShell\(\); \}') 'Hold: starts before the listener and releases the files at the stop'
 # The job handle is a SafeHandle: no raw IntPtr of the job, closed by the runtime only; the stop marks the job before it ends it.

@@ -10,6 +10,8 @@ Notes:
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Threading;
 using Microsoft.Win32.SafeHandles;
 
@@ -23,8 +25,16 @@ namespace SelfX
         // handles are taken at the start and kept until the service stops; new files and files that somebody else held are taken later.
         // Limits: a file that a user locked before the service came first (start of Windows, restart of the service) stays locked until
         // that user lets go. An update of PowerShell 7 with its MSI finds the service as a user of the files: Windows Installer stops it,
-        // exchanges the files and starts it again. Copying files over the folder by hand needs a stop of the service.
+        // exchanges the files and starts it again. Copying files over the folder by hand and a change of powershell.config.json (for example
+        // Set-ExecutionPolicy for the whole device) need a stop of the service.
         static readonly TimeSpan PowerShellHoldInterval = TimeSpan.FromSeconds(60);
+
+        // A service that starts while Windows Installer works (it was stopped when the installer looked for users of the files) must not take
+        // the old files in the middle of an update of PowerShell 7. The first pass waits for the end of the installation, but not longer
+        // than the limit: a user can keep Windows Installer busy.
+        const string InstallerMutexName = @"Global\_MSIExecute";
+        static readonly TimeSpan InstallerRetry = TimeSpan.FromSeconds(5);
+        static readonly TimeSpan InstallerWaitLimit = TimeSpan.FromMinutes(5);
 
         // Only the thread PowerShellHoldLoop (and a test) uses these; no lock is needed.
         readonly Dictionary<string, SafeFileHandle> heldPowerShell = new Dictionary<string, SafeFileHandle>(StringComparer.OrdinalIgnoreCase);
@@ -54,6 +64,11 @@ namespace SelfX
         {
             try
             {
+                DateTime started = DateTime.UtcNow;
+                while (IsInstallerRunning(InstallerMutexName, TrustedWriterSids) && DateTime.UtcNow >= started && DateTime.UtcNow - started < InstallerWaitLimit)
+                {
+                    if (stopEvent.WaitOne(InstallerRetry)) return;
+                }
                 do
                 {
                     try
@@ -73,6 +88,32 @@ namespace SelfX
                 while (!stopEvent.WaitOne(PowerShellHoldInterval));
             }
             finally { ReleasePowerShell(); }
+        }
+
+        /// <summary>
+        /// True while Windows Installer changes files: it holds this mutex during its execute sequence. Every user can create a mutex with
+        /// that name, so it counts only when its owner is trusted. Never throws and never waits; a mutex that cannot be read counts as free.
+        /// </summary>
+        static bool IsInstallerRunning(string name, string[] trustedOwners)
+        {
+            try
+            {
+                Mutex mutex;
+                if (!MutexAcl.TryOpenExisting(name, MutexRights.Synchronize | MutexRights.ReadPermissions, out mutex)) return false;
+                using (mutex)
+                {
+                    IdentityReference owner = mutex.GetAccessControl().GetOwner(typeof(SecurityIdentifier));
+                    if (owner == null || Array.IndexOf(trustedOwners, owner.Value) < 0) return false;
+                    bool free;
+                    try { free = mutex.WaitOne(0); } catch (AbandonedMutexException) { free = true; }
+                    if (free) mutex.ReleaseMutex();
+                    return !free;
+                }
+            }
+            catch (Exception ex) when (ex is SystemException || ex is ApplicationException)
+            {
+                return false;
+            }
         }
 
         /// <summary>

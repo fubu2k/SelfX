@@ -255,6 +255,9 @@ warning, the service refuses every start and says why).
    installed with `USE_MU=0` gets no updates this way until PowerShell 7 is installed again with `USE_MU=1`.
    The SelfX service keeps the files of PowerShell 7 open, so the MSI stops the service during the update and starts it again. This needs
    no restart of Windows; SelfX actions are not available for about half a minute.
+   Settings in `powershell.config.json` for the whole device (`Set-ExecutionPolicy -Scope LocalMachine`, `Enable-ExperimentalFeature
+   -Scope AllUsers`) cannot be written while the service runs: use group policy, or run `Stop-Service SelfXService`, make the change and run
+   `Start-Service SelfXService`.
 5. In the SelfX app under *Dependencies*, add the app "PowerShell 7" with *Automatically
    install* = Yes. Intune then installs PowerShell 7 first.
 

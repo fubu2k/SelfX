@@ -475,14 +475,15 @@ etwas für alle Benutzer stoppen, solange er ein Handle offen hält. Die erste i
 - **PowerShell 7 festgehalten.** Jeder Benutzer darf `%ProgramFiles%\PowerShell\7\pwsh.exe` lesen. Öffnet ein Benutzer die Datei ohne
   Lesefreigabe, würde das jede System-Aktion, jede App-Wiederholung und jede Statusprüfung des Dienstes stoppen, bis das Handle geschlossen
   ist (`R42`, Ereignis 4003 einmal pro Stunde; es nennt das Konto nicht). Dasselbe gilt für eine Bibliothek daneben. Der Dienst öffnet
-  deshalb beim Start jede Datei und jeden Ordner unter `PowerShell\7` zum Lesen und behält die Handles, bis er stoppt; Windows lehnt dann
-  ein Öffnen ohne Lesefreigabe ab. Neue Dateien kommen innerhalb von zwei Minuten dazu. Was bleibt: Sperrt ein Benutzer eine Datei, während
-  der Dienst nicht läuft (bevor er mit Windows startet oder während eines Neustarts des Dienstes), bleibt sie gesperrt, bis dieses Handle
-  geschlossen ist. Der Dienst schreibt eine Zeile in `SelfXService.log`, versucht es jede Minute wieder und hält die Datei ab dann selbst
+  deshalb beim Start jede Datei und jeden Ordner unter `PowerShell\7` zum Lesen, mit einer geteilten Sperre auf den Bytes jeder Datei, und
+  behält die Handles, bis er stoppt; Windows lehnt dann ein Öffnen ohne Lesefreigabe und eine exklusive Sperre auf Bytes ab. Neue
+  Dateien kommen innerhalb von zwei Minuten dazu. Was bleibt: Sperrt ein Benutzer eine Datei, während der Dienst nicht läuft (bevor er mit
+  Windows startet oder während eines Neustarts des Dienstes), bleibt sie gesperrt, bis dieses Handle geschlossen ist. Der Dienst schreibt eine Zeile in `SelfXService.log`, versucht es jede Minute wieder und hält die Datei ab dann selbst
   offen. Den Prozess findest du als Administrator mit einem Handle-Werkzeug; beende ihn.
   Ein Update von PowerShell 7 mit seinem MSI (auch über Microsoft Update) findet den Dienst als Benutzer der Dateien: Windows Installer
   stoppt den Dienst, tauscht die Dateien aus und startet ihn wieder, ohne Neustart von Windows. Eine laufende System-Aktion endet mit
-  diesem Stopp. Wer Dateien von Hand über den Ordner kopiert, stoppt vorher den Dienst.
+  diesem Stopp. Wer Dateien von Hand über den Ordner kopiert oder `powershell.config.json` ändert, stoppt vorher den Dienst. Startet der
+  Dienst, während Windows Installer arbeitet, wartet er bis zu 5 Minuten auf dessen Ende, bevor er die Dateien nimmt.
 - **Dateien in `App` oder `Config` festgehalten.** Jeder Benutzer darf den Installationsordner lesen. Ein Handle auf eine Datei oder einen
   Ordner unter `App` oder `Config` (auch ein Konsolenfenster, dessen Arbeitsordner dort liegt) stoppt das Umbenennen beim Update und bei
   `-ConfigOnly`: Der Lauf endet mit 1618, und Intune versucht es erneut. Eine festgehaltene Programmdatei des Dienstes fällt auf, bevor der

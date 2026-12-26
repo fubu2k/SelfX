@@ -110,6 +110,7 @@ namespace SelfX
         const int MaxPathLength = 32768;
         // HoldTree: PowerShell 7 has about 1,200 files and folders; the limit only bounds the number of handles.
         const int MaxHeldEntries = 20000;
+        const uint LOCKFILE_FAIL_IMMEDIATELY = 0x00000001;
         const int FileFullDirectoryInfo = 14;
         const int FileFullDirectoryRestartInfo = 15;
         const int ERROR_INVALID_DATA = 13;
@@ -212,6 +213,10 @@ namespace SelfX
 
         [DllImport("kernel32.dll")]
         static extern uint GetCurrentThreadId();
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool LockFileEx(SafeFileHandle file, uint flags, uint reserved, uint lengthLow, uint lengthHigh, ref NativeOverlapped overlapped);
 
         [DllImport("kernel32.dll", SetLastError = true)]
         static extern IntPtr OpenThread(uint access, bool inherit, uint threadId);
@@ -488,7 +493,9 @@ namespace SelfX
         /// <summary>
         /// Opens every file and folder below root (and root itself) for reading and keeps the handles in held (key: the path). Windows
         /// refuses an open without read sharing while such a handle exists, so afterwards no user who may read the files can lock them.
-        /// A file is held like by OpenReadNoWait (others may read, not change or delete), a folder is shared for reading and writing.
+        /// A file is held like by OpenReadNoWait (others may read, not change or delete) and with a shared lock on all its bytes: a read
+        /// handle is enough to lock bytes exclusively (LockFileEx), and nobody else could read them then. A shared lock refuses that and
+        /// lets everybody read. A folder is shared for reading and writing.
         /// Links are neither followed nor held. Never waits: an entry that somebody holds without sharing or with an oplock counts as
         /// failed and is tried again in the next pass. known (null = hold everything at once): only entries of the last pass are held,
         /// the others wait, so the files of an installation that is just running are left alone. seen takes the entries of this pass.
@@ -557,11 +564,19 @@ namespace SelfX
             uint attributes;
             string problem = broken ? "The file or folder is in use by another program."
                 : !GetAttributes(handle, out attributes) ? "The attributes cannot be read."
-                : (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0 ? "It is a link." : null;
+                : (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0 ? "It is a link."
+                : !isFolder && !LockShared(handle) ? "Another program has locked a part of the file." : null;
             if (problem == null) return handle;
             handle.Dispose();
             result.Fail(path, problem);
             return null;
+        }
+
+        // A shared lock on every possible byte of the file, without waiting; it ends with the handle.
+        static bool LockShared(SafeFileHandle handle)
+        {
+            NativeOverlapped start = new NativeOverlapped();
+            return LockFileEx(handle, LOCKFILE_FAIL_IMMEDIATELY, 0, uint.MaxValue, uint.MaxValue, ref start);
         }
 
         /// <summary>

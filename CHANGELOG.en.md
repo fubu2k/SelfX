@@ -8,7 +8,14 @@ The version is the one line of `SelfX Service\Version.txt`. `Detection.ps1` must
 Intune does not detect the update (the packaging checks this). A release gets the tag `v<version>`; the release
 workflow checks that tag and `Version.txt` match.
 
-## 3.1.6 (unreleased)
+## 3.1.6 (2026-12-26)
+
+### Before you update
+
+1. **Upload the new detection script.** Use `SelfX-Service-3.1.6.Detection.ps1` of the release (or of your build) together with the
+   package.
+
+The finding behind this version was found and fixed with Claude Security.
 
 ### Service
 
@@ -17,6 +24,14 @@ workflow checks that tag and `Version.txt` match.
   started is free again only when that program closes it ([Architecture](docs/Architecture.md#known-limits-files-that-every-user-may-read)).
 - **Changed:** an update of PowerShell 7 with its MSI stops the SelfX service for a moment and starts it again. Windows does not have to
   restart. A SelfX action that runs as SYSTEM at that moment ends.
+- **Changed:** settings of PowerShell 7 for the whole device in `powershell.config.json` (for example `Set-ExecutionPolicy -Scope
+  LocalMachine`) can be written only while the SelfX service is stopped. Group policies work as before
+  ([Installation](docs/Installation.md#32-powershell-7-as-its-own-win32-app)).
+
+### Not tried on a device
+
+- The update of PowerShell 7 with a running SelfX service was tested on Windows Server 2025 with the MSI, not on Windows 11 and not
+  through Intune or Microsoft Update.
 
 ## 3.1.5 (2026-12-25)
 

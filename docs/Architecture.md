@@ -451,13 +451,15 @@ as that user keeps a handle open. The first is closed except for short moments.
 - **PowerShell 7 held open.** Every user may read `%ProgramFiles%\PowerShell\7\pwsh.exe`. A user who opens it without read sharing
   would stop every System action, app retry and health check of the service until the handle is closed (`R42`, event 4003 once an hour; it
   does not name the account). The same goes for a library next to it. The service therefore opens every file and folder below
-  `PowerShell\7` for reading at its start and keeps the handles until it stops; Windows then refuses an open without read sharing. New
-  files are taken within two minutes. What stays: a user who locks a file while the service does not run (before it starts with Windows,
-  or during a restart of the service) keeps it until that handle is closed. The service writes one line to `SelfXService.log`, tries again
+  `PowerShell\7` for reading at its start, with a shared lock on the bytes of each file, and keeps the handles until it stops; Windows then
+  refuses an open without read sharing and an exclusive lock on bytes. New files are taken within two minutes. What stays: a user who locks
+  a file while the service does not run (before it starts with Windows, or during a restart of the service) keeps it until that handle is
+  closed. The service writes one line to `SelfXService.log`, tries again
   every minute, and holds the file from then on. Find the process with a handle tool as an administrator and end it.
   An update of PowerShell 7 with its MSI (also through Microsoft Update) finds the service as a user of the files: Windows Installer stops
   the service, exchanges the files and starts it again, without a restart of Windows. A running System action ends with that stop. Who
-  copies files over the folder by hand stops the service first.
+  copies files over the folder by hand or changes `powershell.config.json` stops the service first. A service that starts while Windows
+  Installer works waits up to 5 minutes for its end before it takes the files.
 - **Files of `App` or `Config` held open.** Every user may read the install folder. A handle on a file or folder below `App` or `Config`
   (also a console window whose working folder is there) stops the rename of the update and of `-ConfigOnly`: the run ends with 1618 and
   Intune tries again. A program file of the service that is held is found before the service stops, so the installed version keeps
