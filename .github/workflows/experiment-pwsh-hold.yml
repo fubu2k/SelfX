@@ -1,0 +1,78 @@
+# Temporary measurement, removed before any pull request: what does an update of PowerShell 7 do while a service holds its files open?
+name: Experiment PowerShell 7 held open
+on:
+  push:
+    branches: ['claude/project-thread-i108b1']
+permissions:
+  contents: read
+jobs:
+  hold:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [None, Read, ReadDelete]
+    steps:
+      - name: Update PowerShell 7 while the files are held
+        shell: powershell
+        env:
+          MODE: ${{ matrix.mode }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:ProgramFiles 'PowerShell\7'; $pwsh = Join-Path $dir 'pwsh.exe'
+          $work = 'C:\hold'; New-Item -ItemType Directory -Path $work | Out-Null
+          "before: $((Get-Item $pwsh).VersionInfo.ProductVersion)"
+          $all = Invoke-RestMethod -Uri 'https://api.github.com/repos/PowerShell/PowerShell/releases?per_page=60' -Headers @{ Authorization = "Bearer $env:GH_TOKEN" }
+          $stable = @($all | Where-Object { -not $_.prerelease -and $_.tag_name -match '^v7\.\d+\.\d+$' } | Sort-Object { [version]$_.tag_name.Substring(1) } -Descending)
+          $line = @($stable | Where-Object { ([version]$_.tag_name.Substring(1)).Minor -eq ([version]$stable[0].tag_name.Substring(1)).Minor })
+          "releases: $($stable.tag_name -join ' ')"
+          $new = $line[0]; $old = $line[1]
+          foreach ($r in $old, $new) {
+            $v = $r.tag_name.Substring(1); $f = "PowerShell-$v-win-x64.msi"
+            Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/PowerShell/PowerShell/releases/download/v$v/$f" -OutFile "$work\$f"
+            "$f $((Get-AuthenticodeSignature "$work\$f").Status)"
+          }
+          $keys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
+          foreach ($p in @(Get-ItemProperty $keys -ErrorAction SilentlyContinue | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -like 'PowerShell 7*' })) {
+            $x = Start-Process msiexec.exe -ArgumentList '/x', $p.PSChildName, '/qn', '/norestart' -Wait -PassThru; "uninstall $($p.DisplayName): $($x.ExitCode)"
+          }
+          $ov = $old.tag_name.Substring(1); $nv = $new.tag_name.Substring(1)
+          $x = Start-Process msiexec.exe -ArgumentList '/i', "$work\PowerShell-$ov-win-x64.msi", '/qn', '/norestart' -Wait -PassThru
+          "install $ov : $($x.ExitCode) -> $((Get-Item $pwsh).VersionInfo.ProductVersion)"
+          "files: $(@(Get-ChildItem $dir -Recurse -File).Count), exe/dll: $(@(Get-ChildItem $dir -Recurse -File | Where-Object { $_.Extension -in '.exe', '.dll' }).Count), MB: $([int]((Get-ChildItem $dir -Recurse -File | Measure-Object Length -Sum).Sum / 1MB))"
+          $src = @'
+          using System; using System.Collections.Generic; using System.Diagnostics; using System.IO; using System.ServiceProcess;
+          public class Holder : ServiceBase {
+            List<FileStream> held = new List<FileStream>(); static string share;
+            static void Log(string t) { File.AppendAllText(@"C:\hold\service.log", DateTime.Now.ToString("HH:mm:ss.fff ") + t + "\r\n"); }
+            protected override void OnStart(string[] a) {
+              Stopwatch w = Stopwatch.StartNew(); int bad = 0;
+              if (share != "None") foreach (string f in Directory.GetFiles(@"C:\Program Files\PowerShell\7", "*", SearchOption.AllDirectories)) {
+                try { held.Add(new FileStream(f, FileMode.Open, FileAccess.Read, share == "Read" ? FileShare.Read : FileShare.Read | FileShare.Delete, 1)); } catch (Exception e) { bad++; Log(f + " " + e.GetType().Name); } }
+              Log("start held=" + held.Count + " failed=" + bad + " ms=" + w.ElapsedMilliseconds); }
+            protected override void OnStop() { foreach (FileStream f in held) f.Dispose(); Log("stop"); }
+            public static void Main(string[] a) { share = a[0]; ServiceBase.Run(new Holder { ServiceName = "HoldTest" }); } }
+          '@
+          Add-Type -TypeDefinition $src -OutputAssembly "$work\holder.exe" -OutputType ConsoleApplication -ReferencedAssemblies System.ServiceProcess
+          New-Service -Name HoldTest -BinaryPathName "C:\hold\holder.exe $env:MODE" -StartupType Automatic | Out-Null
+          Start-Service HoldTest; Start-Sleep 3
+          function Test-Exclusive([string]$When) {
+            foreach ($n in 'pwsh.exe', 'pwsh.dll', 'System.Management.Automation.dll') {
+              try { $s = [IO.File]::Open((Join-Path $dir $n), 'Open', 'Read', 'None'); $s.Dispose(); $r = 'POSSIBLE' } catch { $r = 'refused' }
+              "$When exclusive open of ${n}: $r"
+            }
+          }
+          Test-Exclusive 'held:'
+          "pwsh starts while held: $(& $pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()')"
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          $x = Start-Process msiexec.exe -ArgumentList '/i', "$work\PowerShell-$nv-win-x64.msi", '/qn', '/norestart', '/l*v', "$work\msi.log" -Wait -PassThru
+          "UPDATE $ov -> $nv with MODE=$env:MODE : exit $($x.ExitCode), $([int]$watch.Elapsed.TotalSeconds) s, version now $((Get-Item $pwsh -ErrorAction SilentlyContinue).VersionInfo.ProductVersion)"
+          Start-Sleep 5
+          "service: $((Get-Service HoldTest).Status)"; Get-Content "$work\service.log"
+          Test-Exclusive 'after update:'
+          "pwsh after update: $(& $pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()')"
+          'pending renames:'; $pr = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -Name PendingFileRenameOperations -ErrorAction SilentlyContinue).PendingFileRenameOperations; "$(@($pr).Count)"; @($pr) | Where-Object { $_ } | Select-Object -First 6
+          'msi log:'; Select-String -Path "$work\msi.log" -Pattern 'RESTART MANAGER|Restart Manager|in use|held in use|reboot|HoldTest|error status' | Select-Object -First 40 | ForEach-Object { $_.Line.Substring(0, [Math]::Min(260, $_.Line.Length)) }
+          exit 0
