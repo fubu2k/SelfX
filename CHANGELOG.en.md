@@ -23,15 +23,17 @@ The finding behind this version was found and fixed with Claude Security.
   keeps these files open for reading while it runs, and Windows refuses such a lock. What stays: a file that was locked before the service
   started is free again only when that program closes it ([Architecture](docs/Architecture.md#known-limits-files-that-every-user-may-read)).
 - **Changed:** an update of PowerShell 7 with its MSI stops the SelfX service for a moment and starts it again. Windows does not have to
-  restart. A SelfX action that runs as SYSTEM at that moment ends.
+  restart. A SelfX action that runs as SYSTEM at that moment ends. In the test on Windows 11 25H2 the service was back after about
+  25 seconds. The window and the status icon stay open and use the old PowerShell 7 until they are opened again or the user signs in again.
 - **Changed:** settings of PowerShell 7 for the whole device in `powershell.config.json` (for example `Set-ExecutionPolicy -Scope
   LocalMachine`) can be written only while the SelfX service is stopped. Group policies work as before
   ([Installation](docs/Installation.md#32-powershell-7-as-its-own-win32-app)).
 
 ### Not tried on a device
 
-- The update of PowerShell 7 with a running SelfX service was tested on Windows Server 2025 with the MSI, not on Windows 11 and not
-  through Intune or Microsoft Update.
+- The update of PowerShell 7 with a running SelfX service (7.6.10 to 7.6.11, MSI installed silently as SYSTEM) was tested on virtual
+  machines with Windows 11 25H2 for ARM and Windows Server 2025 (x64), without an error and without a restart of Windows. Not tried: Windows 11
+  on x64, the update through Intune or Microsoft Update, and the use of a window that stayed open during the update.
 
 ## 3.1.5 (2026-12-25)
 
