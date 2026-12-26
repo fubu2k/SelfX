@@ -9,6 +9,32 @@ Die Version ist die eine Zeile von `SelfX Service\Version.txt`. `Detection.ps1` 
 sonst erkennt Intune das Update nicht (das Paketieren prüft das). Ein Release bekommt das Tag `v<Version>`; der
 Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
+## 3.1.6 (26.12.2026)
+
+### Vor dem Update
+
+1. **Das neue Erkennungsskript hochladen.** `SelfX-Service-3.1.6.Detection.ps1` aus dem Release (oder aus dem eigenen Build) zusammen mit
+   dem Paket verwenden.
+
+Der Fund hinter dieser Version wurde mit Claude Security gefunden und behoben.
+
+### Dienst
+
+- Ein angemeldeter Benutzer kann die SelfX-Aktionen eines Geräts nicht mehr stoppen, indem er `pwsh.exe` oder eine andere Datei von
+  PowerShell 7 sperrt. Der Dienst hält diese Dateien jetzt zum Lesen offen, solange er läuft, und Windows lehnt eine solche Sperre ab.
+  Was bleibt: Eine Datei, die schon vor dem Start des Dienstes gesperrt war, ist erst wieder frei, wenn das andere Programm sie schließt
+  ([Architektur](docs/de/Architecture.md#bekannte-grenzen-dateien-die-jeder-benutzer-lesen-darf)).
+- **Geändert:** Ein Update von PowerShell 7 mit seinem MSI stoppt den SelfX-Dienst kurz und startet ihn wieder. Windows muss dafür nicht
+  neu starten. Eine SelfX-Aktion, die in diesem Moment als SYSTEM läuft, endet.
+- **Geändert:** Einstellungen von PowerShell 7 für das ganze Gerät in `powershell.config.json` (zum Beispiel `Set-ExecutionPolicy -Scope
+  LocalMachine`) lassen sich nur schreiben, solange der SelfX-Dienst gestoppt ist. Gruppenrichtlinien wirken wie bisher
+  ([Installation](docs/de/Installation.md#32-powershell-7-als-eigene-win32-app)).
+
+### Nicht auf einem Gerät geprüft
+
+- Das Update von PowerShell 7 bei laufendem SelfX-Dienst wurde unter Windows Server 2025 mit dem MSI geprüft, nicht unter Windows 11 und
+  nicht über Intune oder Microsoft Update.
+
 ## 3.1.5 (25.12.2026)
 
 ### Vor dem Update

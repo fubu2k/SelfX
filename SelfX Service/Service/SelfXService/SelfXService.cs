@@ -118,7 +118,7 @@ Notes:
     Name    : SelfXService.cs
     Package : SelfX Service
     Context : System (LOCAL SYSTEM service; current user in /console mode)
-    Version : 3.1.13
+    Version : 3.1.14
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -466,6 +466,11 @@ Notes:
                                               checked itself
     3.1.13   2026-12-25  fubu2k               The inventory file is written to ProgramFiles\SelfXService.Inventory (InventoryFolderSuffix), created with its
                                               final rights in one step; a standard user can create a folder in ProgramData, but not there
+    3.1.14   2026-12-26  fubu2k               R42: the service holds every file and folder of PowerShell 7 open for reading while it runs
+                                              (SelfXService.PowerShell.cs, SafeTree.HoldTree), so a user can no longer lock pwsh.exe or one of its
+                                              libraries and stop the actions of all users, neither by an open without sharing nor by a lock on
+                                              bytes (shared lock). The first pass waits while Windows Installer works (at most 5 minutes). No
+                                              change of the pipe or of a request
 */
 
 using System;
@@ -1072,6 +1077,7 @@ namespace SelfX
             pipeInUseFailures = 0;
             VerifyDataFolder();
             VerifyRuntime(true);
+            StartPowerShellHold();
             if (dataFolderSafe)
             {
                 try { Directory.CreateDirectory(Path.GetDirectoryName(cacheFile)); } catch { }
@@ -1150,6 +1156,12 @@ namespace SelfX
             if (background != null)
             {
                 background.Join(5000);
+            }
+            // Ends with the stop event and releases the files of PowerShell 7.
+            if (powerShellHolder != null)
+            {
+                powerShellHolder.Join(5000);
+                powerShellHolder = null;
             }
             // B50: second report, only for entries that were rate limited while the service stopped (a request that was already
             // being handled). Two 4099 of one ID at a stop are possible; their sum is the number left out. Limit: connection

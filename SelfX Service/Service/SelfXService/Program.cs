@@ -112,6 +112,7 @@ namespace SelfX
                 service.EnableSecurityEvents();
                 service.EnableRuntimeCheck();
                 service.EnableRuntimeRestart();
+                service.EnablePowerShellHold();
                 ServiceBase.Run(service);
                 return 0;
             }

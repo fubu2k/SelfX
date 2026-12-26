@@ -158,6 +158,9 @@ file a user can write and every environment variable as hostile.
   the two Microsoft roots that `Install.ps1` pins, no revocation check) in every trust mode, and keeps the file open without write and
   delete sharing until the script has ended. When a check fails, nothing starts: rights `R24`, signature or a
   file that cannot be opened for the check `R42` (all with event 4003).
+- While it runs, the installed service holds every file and folder of `PowerShell\7` open for reading (`SelfXService.PowerShell.cs`,
+  `SafeTree.HoldTree`), so no user can lock them. Never open them there with write or delete access, never wait there, and keep the handles
+  until the stop. An MSI update of PowerShell 7 stops and starts the service (Restart Manager): the service must stop at any time.
 - Every run (`RUN`, `APPRETRY`, `HEALTH`, background check) has its own job object without breakaway (`KILL_ON_JOB_CLOSE` only);
   without a job nothing starts (`R32`). Never allow breakaway and never start a script outside `StartScript`.
 - Configuration never contains executable code; it only selects which listed script runs. A file without a class
@@ -529,7 +532,7 @@ Rules for tests:
   the former name: code touches there only what `Test-SelfXFormerProgram` and `Test-SelfXPrivateData` prove. `LICENSE.md` stays untouched, `NOTICE*` keeps the
   names of the origin. The old default name (until 3.1.0) appears only in the changelogs and in the cleanup
   constant of `Install.ps1` and `Uninstall.ps1` (`Test-ProductName.ps1` checks that).
-- **Changelog:** new entries go into the section of the next version in both changelog files (3.1.5 is
+- **Changelog:** new entries go into the section of the next version in both changelog files (3.1.6 is
   released; the first change after it opens `<next version> (unreleased)` at the top of both files, German `(unveröffentlicht)`), sorted into its topics: what
   changed, changed behaviour, and what was not tried on a device, in plain language. Facts only; no file versions
   (they are in the file headers).

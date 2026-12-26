@@ -8,7 +8,7 @@
     1. Without .NET (the folder is renamed): both programs do not start, also not with DOTNET_ROOT; Install.ps1 ends with 1618 and changes nothing.
     2. The released version 3.1.2 (brings its own runtime) is installed; Install.ps1 of this build ends with 1618 and 3.1.2 keeps running.
     3. With .NET: a runtime that users can change gives 1; an error after the exchange puts 3.1.2 back; then the update works, the service names its
-       runtime, Detection.ps1 detects; the rights of App, Config, System and of the event log are the expected ones.
+       runtime and holds the files of PowerShell 7 (nobody can lock them), Detection.ps1 detects; the rights of App, Config, System and of the event log are the expected ones.
     4. A newer patch (a copy of the version folder) appears: the service restarts by itself and uses it, without a failure in the event log. Then users
        get a right on the runtime it runs with: within the check interval the service writes event 4021, refuses to start anything as SYSTEM, and uses
        the runtime again when the right is gone.
@@ -114,6 +114,11 @@ function Repair-DesktopCheck([string]$Path) {
     [IO.File]::WriteAllText($Path, $content.Replace('-Name ServerGuiShell -ErrorAction Stop).ServerGuiShell', "-Name 'Server-Gui-Shell' -ErrorAction Stop).'Server-Gui-Shell'"), [Text.UTF8Encoding]::new($true))
 }
 
+function Get-LockAnswer([string]$Name) {
+    # Can somebody lock this file of PowerShell 7 (open it without sharing)? Nobody uses this text file otherwise.
+    try { [IO.File]::Open((Join-Path $env:ProgramFiles "PowerShell\7\$Name"), 'Open', 'Read', 'None').Dispose(); return 'possible' } catch [IO.IOException] { return 'refused' }
+}
+
 # --- The packages ---
 $package = Join-Path $work 'package'
 $detection = Join-Path $work 'Detection.ps1'
@@ -163,6 +168,7 @@ Assert-That ($result.Code -eq 1618) 'the update ends with 1618'
 Assert-That ((Get-DeviceState) -ceq $old) '3.1.2 is unchanged and the same service process runs'
 
 Write-Output '=== 3. With .NET'
+Assert-That ((Get-LockAnswer 'LICENSE.txt') -eq 'possible') 'a file of PowerShell 7 can be locked before this version runs'
 Move-DotNet $hidden $dotnet
 $null = & icacls.exe $frameworks /grant '*S-1-5-32-545:(M)'
 $result = Invoke-Script $install
@@ -181,6 +187,8 @@ foreach ($name in 'DOTNET_ROOT', 'DOTNET_STARTUP_HOOKS') { [Environment]::SetEnv
 Assert-That ($result.Code -eq 0 -and (Get-Service SelfXService).Status -eq 'Running') 'the update works, also with DOTNET_ROOT and DOTNET_STARTUP_HOOKS set'
 Assert-That (-not (Test-Path -LiteralPath $former)) 'the program folder of 3.1.2 is gone'
 Assert-That (Wait-ForText $serviceLog ".NET runtime $newest (" 30) "the service names the runtime $newest"
+Assert-That (Wait-ForText $serviceLog 'PowerShell 7 is held open for reading (' 120) 'the service holds the files of PowerShell 7'
+Assert-That ((Get-LockAnswer 'LICENSE.txt') -eq 'refused') 'nobody can lock a file of PowerShell 7 while the service runs'
 $result = Invoke-Script $detection
 Assert-That ($result.Code -eq 0 -and $result.Output.Length -gt 0) 'Detection.ps1 detects'
 # The rights after the exchange: the work folders give users no right, the installed folders do.
@@ -233,6 +241,7 @@ Assert-That (Wait-ForText $serviceLog 'The .NET runtime of the service is protec
 
 Write-Output '=== 5. Without .NET with this version'
 Stop-Service SelfXService
+Assert-That ((Get-LockAnswer 'LICENSE.txt') -eq 'possible') 'the stopped service holds nothing'
 Move-DotNet $dotnet $hidden
 $started = $true
 try { Start-Service SelfXService } catch { $started = $false }
