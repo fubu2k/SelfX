@@ -1,73 +1,60 @@
-# Temporary measurement, removed before any pull request: what does an update of PowerShell 7 do while a service holds its files open?
-name: Experiment PowerShell 7 held open
+# Temporary, removed before any pull request: the tests of the CI on this branch, and an update of PowerShell 7 with the real service.
+name: Branch test (temporary)
 on:
   push:
     branches: ['claude/project-thread-i108b1']
 permissions:
   contents: read
 jobs:
-  hold:
+  ci:
+    uses: ./.github/workflows/service-ci.yml
+  update:
+    needs: ci
+    if: always()
     runs-on: windows-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        mode: [None, Read, ReadDelete]
+    timeout-minutes: 30
     steps:
-      - name: Update PowerShell 7 while the files are held
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bin
+          path: SelfX Service/Bin
+      - shell: pwsh
+        run: '& (Join-Path $env:GITHUB_WORKSPACE ''.github\scripts\Install-DotNetRuntime.ps1'')'
+      - shell: pwsh
+        run: |
+          . .\tools\SelfXPackage.Common.ps1
+          $null = New-SelfXPayloadFromRepository -SourceFolder (Resolve-Path '.\SelfX Service').Path -Target C:\package
+      - name: Update PowerShell 7 while SelfX runs
         shell: powershell
-        env:
-          MODE: ${{ matrix.mode }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $dir = Join-Path $env:ProgramFiles 'PowerShell\7'; $pwsh = Join-Path $dir 'pwsh.exe'
-          $work = 'C:\hold'; New-Item -ItemType Directory -Path $work | Out-Null
-          "before: $((Get-Item $pwsh).VersionInfo.ProductVersion)"
-          $ov = '7.6.10'; $nv = '7.6.11'
-          foreach ($v in $ov, $nv) {
-            $f = "PowerShell-$v-win-x64.msi"
-            & curl.exe -sSfL --retry 5 --retry-all-errors -o "$work\$f" "https://github.com/PowerShell/PowerShell/releases/download/v$v/$f"
-            if ($LASTEXITCODE -ne 0) { throw "download $f failed" }
-            "$f $((Get-AuthenticodeSignature "$work\$f").Status)"
+          $dir = Join-Path $env:ProgramFiles 'PowerShell\7'; $pwsh = "$dir\pwsh.exe"
+          foreach ($v in '7.6.10', '7.6.11') {
+            & curl.exe -sSfL --retry 5 --retry-all-errors -o "C:\ps-$v.msi" "https://github.com/PowerShell/PowerShell/releases/download/v$v/PowerShell-$v-win-x64.msi"
+            if ($LASTEXITCODE -ne 0 -or (Get-AuthenticodeSignature "C:\ps-$v.msi").Status -ne 'Valid') { throw "MSI $v" }
           }
-          $keys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
-          foreach ($p in @(Get-ItemProperty $keys -ErrorAction SilentlyContinue | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -like 'PowerShell 7*' })) {
-            $x = Start-Process msiexec.exe -ArgumentList '/x', $p.PSChildName, '/qn', '/norestart' -Wait -PassThru; "uninstall $($p.DisplayName): $($x.ExitCode)"
+          foreach ($p in @(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -like 'PowerShell 7*' })) {
+            $null = Start-Process msiexec.exe -ArgumentList '/x', $p.PSChildName, '/qn', '/norestart' -Wait -PassThru
           }
-          $x = Start-Process msiexec.exe -ArgumentList '/i', "$work\PowerShell-$ov-win-x64.msi", '/qn', '/norestart' -Wait -PassThru
-          "install $ov : $($x.ExitCode) -> $((Get-Item $pwsh).VersionInfo.ProductVersion)"
-          "files: $(@(Get-ChildItem $dir -Recurse -File).Count), exe/dll: $(@(Get-ChildItem $dir -Recurse -File | Where-Object { $_.Extension -in '.exe', '.dll' }).Count), MB: $([int]((Get-ChildItem $dir -Recurse -File | Measure-Object Length -Sum).Sum / 1MB))"
-          $src = @'
-          using System; using System.Collections.Generic; using System.Diagnostics; using System.IO; using System.ServiceProcess;
-          public class Holder : ServiceBase {
-            List<FileStream> held = new List<FileStream>(); static string share;
-            static void Log(string t) { File.AppendAllText(@"C:\hold\service.log", DateTime.Now.ToString("HH:mm:ss.fff ") + t + "\r\n"); }
-            protected override void OnStart(string[] a) {
-              Stopwatch w = Stopwatch.StartNew(); int bad = 0;
-              if (share != "None") foreach (string f in Directory.GetFiles(@"C:\Program Files\PowerShell\7", "*", SearchOption.AllDirectories)) {
-                try { held.Add(new FileStream(f, FileMode.Open, FileAccess.Read, share == "Read" ? FileShare.Read : FileShare.Read | FileShare.Delete, 1)); } catch (Exception e) { bad++; Log(f + " " + e.GetType().Name); } }
-              Log("start held=" + held.Count + " failed=" + bad + " ms=" + w.ElapsedMilliseconds); }
-            protected override void OnStop() { foreach (FileStream f in held) f.Dispose(); Log("stop"); }
-            public static void Main(string[] a) { share = a[0]; ServiceBase.Run(new Holder { ServiceName = "HoldTest" }); } }
-          '@
-          Add-Type -TypeDefinition $src -OutputAssembly "$work\holder.exe" -OutputType ConsoleApplication -ReferencedAssemblies System.ServiceProcess
-          New-Service -Name HoldTest -BinaryPathName "C:\hold\holder.exe $env:MODE" -StartupType Automatic | Out-Null
-          Start-Service HoldTest; Start-Sleep 3
-          function Test-Exclusive([string]$When) {
-            foreach ($n in 'pwsh.exe', 'pwsh.dll', 'System.Management.Automation.dll') {
-              try { $s = [IO.File]::Open((Join-Path $dir $n), 'Open', 'Read', 'None'); $s.Dispose(); $r = 'POSSIBLE' } catch { $r = 'refused' }
-              "$When exclusive open of ${n}: $r"
+          $x = Start-Process msiexec.exe -ArgumentList '/i', 'C:\ps-7.6.10.msi', '/qn', '/norestart' -Wait -PassThru; "install 7.6.10: $($x.ExitCode)"
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\package\Install.ps1; "SelfX install: $LASTEXITCODE"
+          Start-Sleep 5
+          function Show([string]$When) {
+            "--- $When : service $((Get-Service SelfXService).Status), pid $((Get-CimInstance Win32_Service -Filter "Name='SelfXService'").ProcessId), pwsh $((Get-Item $pwsh).VersionInfo.FileVersion)"
+            foreach ($n in 'pwsh.exe', 'pwsh.dll', 'System.Management.Automation.dll', 'LICENSE.txt') {
+              try { [IO.File]::Open("$dir\$n", 'Open', 'Read', 'None').Dispose(); "$n lock POSSIBLE" } catch { "$n lock refused" }
             }
           }
-          Test-Exclusive 'held:'
-          "pwsh starts while held: $(& $pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()')"
-          $watch = [Diagnostics.Stopwatch]::StartNew()
-          $x = Start-Process msiexec.exe -ArgumentList '/i', "$work\PowerShell-$nv-win-x64.msi", '/qn', '/norestart', '/l*v', "$work\msi.log" -Wait -PassThru
-          "UPDATE $ov -> $nv with MODE=$env:MODE : exit $($x.ExitCode), $([int]$watch.Elapsed.TotalSeconds) s, version now $((Get-Item $pwsh -ErrorAction SilentlyContinue).VersionInfo.ProductVersion)"
-          Start-Sleep 5
-          "service: $((Get-Service HoldTest).Status)"; Get-Content "$work\service.log"
-          Test-Exclusive 'after update:'
-          "pwsh after update: $(& $pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()')"
-          'pending renames:'; $pr = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -Name PendingFileRenameOperations -ErrorAction SilentlyContinue).PendingFileRenameOperations; "$(@($pr).Count)"; @($pr) | Where-Object { $_ } | Select-Object -First 6
-          'msi log:'; Select-String -Path "$work\msi.log" -Pattern 'RESTART MANAGER|Restart Manager|in use|held in use|reboot|HoldTest|error status' | Select-Object -First 40 | ForEach-Object { $_.Line.Substring(0, [Math]::Min(260, $_.Line.Length)) }
+          Show 'before'
+          $w = [Diagnostics.Stopwatch]::StartNew()
+          $x = Start-Process msiexec.exe -ArgumentList '/i', 'C:\ps-7.6.11.msi', '/qn', '/norestart', '/l*v', 'C:\msi.log' -Wait -PassThru
+          "UPDATE exit $($x.ExitCode), $([int]$w.Elapsed.TotalSeconds) s"
+          Start-Sleep 10
+          Show 'after'
+          Select-String -Path C:\msi.log -Pattern 'RESTART MANAGER' | ForEach-Object { $_.Line.Substring(0, [Math]::Min(220, $_.Line.Length)) }
+          Get-Content "$env:ProgramData\SelfXService\Logs\SelfXService.log" -Tail 25
+          Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Service Control Manager'; Id = 7031, 7034 } -ErrorAction SilentlyContinue | Where-Object { $_.Message -like '*SelfX*' } | Format-List Message
           exit 0
