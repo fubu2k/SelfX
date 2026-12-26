@@ -1,0 +1,84 @@
+# Temporary, removed before the pull request: an update of PowerShell 7 with the real service.
+name: Branch test (temporary)
+on:
+  push:
+    branches: ['claude/project-thread-i108b1']
+permissions:
+  contents: read
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [running, race, pipetest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}\dotnet-sdk
+        with:
+          dotnet-version: 10.0.405
+      - shell: pwsh
+        run: '& (Join-Path $env:GITHUB_WORKSPACE ''.github\scripts\Install-DotNetRuntime.ps1'')'
+      - name: Test-ServicePipe.ps1
+        if: matrix.mode == 'pipetest'
+        shell: pwsh
+        run: pwsh -NoProfile -File '.\SelfX Service\Test-ServicePipe.ps1'; exit $LASTEXITCODE
+      - name: Build
+        if: matrix.mode != 'pipetest'
+        shell: powershell
+        run: .\tools\Build-SelfXBinaries.ps1 -OutputFolder "$env:GITHUB_WORKSPACE\SelfX Service\Bin"
+      - name: Package
+        if: matrix.mode != 'pipetest'
+        shell: pwsh
+        run: |
+          . .\tools\SelfXPackage.Common.ps1
+          $null = New-SelfXPayloadFromRepository -SourceFolder (Resolve-Path '.\SelfX Service').Path -Target C:\package
+      - name: Update PowerShell 7 while SelfX runs
+        if: matrix.mode != 'pipetest'
+        shell: powershell
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:ProgramFiles 'PowerShell\7'; $pwsh = "$dir\pwsh.exe"
+          foreach ($v in '7.6.10', '7.6.11') {
+            & curl.exe -sSfL --retry 5 --retry-all-errors -o "C:\ps-$v.msi" "https://github.com/PowerShell/PowerShell/releases/download/v$v/PowerShell-$v-win-x64.msi"
+            if ($LASTEXITCODE -ne 0 -or (Get-AuthenticodeSignature "C:\ps-$v.msi").Status -ne 'Valid') { throw "MSI $v" }
+          }
+          foreach ($p in @(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -like 'PowerShell 7*' })) {
+            $null = Start-Process msiexec.exe -ArgumentList '/x', $p.PSChildName, '/qn', '/norestart' -Wait -PassThru
+          }
+          $x = Start-Process msiexec.exe -ArgumentList '/i', 'C:\ps-7.6.10.msi', '/qn', '/norestart' -Wait -PassThru; "install 7.6.10: $($x.ExitCode)"
+          $null = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\package\Install.ps1; "SelfX install: $LASTEXITCODE"
+          Start-Sleep 8
+          function Show([string]$When) {
+            "--- $When : service $((Get-Service SelfXService).Status), pwsh $((Get-Item $pwsh).VersionInfo.FileVersion)"
+            foreach ($n in 'pwsh.dll', 'pwsh.runtimeconfig.json') {
+              try { [IO.File]::Open("$dir\$n", 'Open', 'Read', 'None').Dispose(); "$n lock POSSIBLE" } catch { "$n lock refused" }
+              $s = [IO.File]::Open("$dir\$n", 'Open', 'Read', 'ReadWrite')
+              try { $s.Lock(0, 100); $s.Unlock(0, 100); "$n byte lock POSSIBLE" } catch { "$n byte lock refused" } finally { $s.Dispose() }
+            }
+            "runs: $(& $pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()')"
+          }
+          Show 'before'
+          $w = [Diagnostics.Stopwatch]::StartNew()
+          if ($env:MODE -eq 'race') { Stop-Service SelfXService }
+          $x = Start-Process msiexec.exe -ArgumentList '/i', 'C:\ps-7.6.11.msi', '/qn', '/norestart', '/l*v', 'C:\msi.log' -PassThru; $null = $x.Handle
+          if ($env:MODE -eq 'race') {
+            while (-not $x.HasExited -and $w.Elapsed.TotalSeconds -lt 60 -and -not (Select-String -Path C:\msi.log -Pattern 'Action ended .*InstallValidate' -Quiet -ErrorAction SilentlyContinue)) { Start-Sleep -Milliseconds 100 }
+            "service started $([int]$w.Elapsed.TotalSeconds) s after the MSI, MSI still running: $(-not $x.HasExited)"
+            Start-Service SelfXService
+          }
+          $x.WaitForExit()
+          "UPDATE exit $($x.ExitCode), $([int]$w.Elapsed.TotalSeconds) s"
+          Start-Sleep 20
+          Show 'after'
+          "files of the old version: $(@(Get-ChildItem $dir -Recurse -Filter 'Microsoft.PowerShell.*.dll' | Where-Object { $_.VersionInfo.FileVersion -like '7.6.10*' }).Count)"
+          Select-String -Path C:\msi.log -Pattern 'RESTART MANAGER|in use' | ForEach-Object { $_.Line.Substring(0, [Math]::Min(200, $_.Line.Length)) }
+          Get-Content "$env:ProgramData\SelfXService\Logs\SelfXService.log" -Tail 25 | Select-String 'PowerShell 7|Service st'
+          exit 0
