@@ -469,14 +469,20 @@ Siehe [Installation](Installation.md#app-control-for-business-wdac).
 
 ## Bekannte Grenzen: Dateien, die jeder Benutzer lesen darf
 
-Zwei Grenzen der Verfügbarkeit sind bekannt und noch nicht geschlossen. Keine von beiden verschafft einem Benutzer Rechte; jede lässt einen
-angemeldeten Benutzer etwas für alle Benutzer stoppen, solange er ein Handle offen hält.
+Zwei Grenzen der Verfügbarkeit sind bekannt. Keine von beiden verschafft einem Benutzer Rechte; jede lässt einen angemeldeten Benutzer
+etwas für alle Benutzer stoppen, solange er ein Handle offen hält. Die erste ist bis auf kurze Momente geschlossen.
 
 - **PowerShell 7 festgehalten.** Jeder Benutzer darf `%ProgramFiles%\PowerShell\7\pwsh.exe` lesen. Öffnet ein Benutzer die Datei ohne
-  Lesefreigabe, stoppt das jede System-Aktion, jede App-Wiederholung und jede Statusprüfung des Dienstes, bis das Handle geschlossen ist:
-  Der Dienst kann die Datei für seine Prüfung nicht öffnen und startet nichts (`R42`, Ereignis 4003 einmal pro Stunde; es nennt das Konto
-  nicht). Um das zu schließen, braucht es eine Kopie von PowerShell 7, die nur SYSTEM und Administratoren öffnen können; das Paket bringt
-  keine mit. Den Prozess findest du als Administrator mit einem Handle-Werkzeug; beende ihn.
+  Lesefreigabe, würde das jede System-Aktion, jede App-Wiederholung und jede Statusprüfung des Dienstes stoppen, bis das Handle geschlossen
+  ist (`R42`, Ereignis 4003 einmal pro Stunde; es nennt das Konto nicht). Dasselbe gilt für eine Bibliothek daneben. Der Dienst öffnet
+  deshalb beim Start jede Datei und jeden Ordner unter `PowerShell\7` zum Lesen und behält die Handles, bis er stoppt; Windows lehnt dann
+  ein Öffnen ohne Lesefreigabe ab. Neue Dateien kommen innerhalb von zwei Minuten dazu. Was bleibt: Sperrt ein Benutzer eine Datei, während
+  der Dienst nicht läuft (bevor er mit Windows startet oder während eines Neustarts des Dienstes), bleibt sie gesperrt, bis dieses Handle
+  geschlossen ist. Der Dienst schreibt eine Zeile in `SelfXService.log`, versucht es jede Minute wieder und hält die Datei ab dann selbst
+  offen. Den Prozess findest du als Administrator mit einem Handle-Werkzeug; beende ihn.
+  Ein Update von PowerShell 7 mit seinem MSI (auch über Microsoft Update) findet den Dienst als Benutzer der Dateien: Windows Installer
+  stoppt den Dienst, tauscht die Dateien aus und startet ihn wieder, ohne Neustart von Windows. Eine laufende System-Aktion endet mit
+  diesem Stopp. Wer Dateien von Hand über den Ordner kopiert, stoppt vorher den Dienst.
 - **Dateien in `App` oder `Config` festgehalten.** Jeder Benutzer darf den Installationsordner lesen. Ein Handle auf eine Datei oder einen
   Ordner unter `App` oder `Config` (auch ein Konsolenfenster, dessen Arbeitsordner dort liegt) stoppt das Umbenennen beim Update und bei
   `-ConfigOnly`: Der Lauf endet mit 1618, und Intune versucht es erneut. Eine festgehaltene Programmdatei des Dienstes fällt auf, bevor der

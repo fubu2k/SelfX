@@ -253,6 +253,8 @@ warning, the service refuses every start and says why).
 4. With `USE_MU=1` Microsoft Update or WSUS keeps PowerShell 7 current (conditions in
    [3.3](#33-net-10-runtime-as-its-own-win32-app), *Updates*). Deploy a new version of this app when a fix is urgent. A device that was
    installed with `USE_MU=0` gets no updates this way until PowerShell 7 is installed again with `USE_MU=1`.
+   The SelfX service keeps the files of PowerShell 7 open, so the MSI stops the service during the update and starts it again. This needs
+   no restart of Windows; SelfX actions are not available for about half a minute.
 5. In the SelfX app under *Dependencies*, add the app "PowerShell 7" with *Automatically
    install* = Yes. Intune then installs PowerShell 7 first.
 

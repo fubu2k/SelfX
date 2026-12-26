@@ -108,6 +108,8 @@ namespace SelfX
         const uint OBJ_CASE_INSENSITIVE = 0x00000040;
         // Longest path of Windows (UTF-16 units), the upper limit of the buffer in PathMatches.
         const int MaxPathLength = 32768;
+        // HoldTree: PowerShell 7 has about 1,200 files and folders; the limit only bounds the number of handles.
+        const int MaxHeldEntries = 20000;
         const int FileFullDirectoryInfo = 14;
         const int FileFullDirectoryRestartInfo = 15;
         const int ERROR_INVALID_DATA = 13;
@@ -472,6 +474,94 @@ namespace SelfX
             if (!broken) return new FileStream(handle, FileAccess.Read);
             handle.Dispose();
             throw new IOException("The file is in use by another program.", unchecked((int)0x80070000) | ERROR_SHARING_VIOLATION);
+        }
+
+        /// <summary>What HoldTree did in one pass.</summary>
+        internal sealed class HoldResult
+        {
+            public int Waiting;
+            public int Failed;
+            public string FirstProblem = "";
+            public void Fail(string path, string reason) { if (Failed++ == 0) FirstProblem = "'" + path + "': " + reason; }
+        }
+
+        /// <summary>
+        /// Opens every file and folder below root (and root itself) for reading and keeps the handles in held (key: the path). Windows
+        /// refuses an open without read sharing while such a handle exists, so afterwards no user who may read the files can lock them.
+        /// A file is held like by OpenReadNoWait (others may read, not change or delete), a folder is shared for reading and writing.
+        /// Links are neither followed nor held. Never waits: an entry that somebody holds without sharing or with an oplock counts as
+        /// failed and is tried again in the next pass. known (null = hold everything at once): only entries of the last pass are held,
+        /// the others wait, so the files of an installation that is just running are left alone. seen takes the entries of this pass.
+        /// </summary>
+        internal static HoldResult HoldTree(string root, Dictionary<string, SafeFileHandle> held, HashSet<string> known, HashSet<string> seen)
+        {
+            HoldResult result = new HoldResult();
+            Stack<string> folders = new Stack<string>();
+            folders.Push(Path.GetFullPath(root).TrimEnd('\\'));
+            while (folders.Count > 0)
+            {
+                string path = folders.Pop();
+                bool temporary = false;
+                SafeFileHandle folder;
+                if (!held.TryGetValue(path, out folder))
+                {
+                    folder = OpenHold(path, true, result);
+                    if (folder == null) { seen.Add(path); continue; }
+                    temporary = !KeepHold(path, folder, held, known, seen, result);
+                }
+                try
+                {
+                    List<Entry> entries = new List<Entry>();
+                    int error;
+                    if (!ListChildren(folder, entries, out error)) { result.Fail(path, "Windows error " + error); continue; }
+                    foreach (Entry entry in entries)
+                    {
+                        if ((entry.Attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0) continue;
+                        string child = path + "\\" + entry.Name;
+                        if ((entry.Attributes & FILE_ATTRIBUTE_DIRECTORY) != 0) { folders.Push(child); continue; }
+                        if (held.ContainsKey(child)) continue;
+                        if (known != null && !known.Contains(child)) { seen.Add(child); result.Waiting++; continue; }
+                        if (held.Count >= MaxHeldEntries) { result.Fail(child, "more than " + MaxHeldEntries + " entries"); return result; }
+                        seen.Add(child);
+                        SafeFileHandle file = OpenHold(child, false, result);
+                        if (file != null) held.Add(child, file);
+                    }
+                }
+                finally { if (temporary) folder.Dispose(); }
+            }
+            return result;
+        }
+
+        // Keeps the handle of a folder when the folder was there in the last pass (or everything is held at once).
+        static bool KeepHold(string path, SafeFileHandle handle, Dictionary<string, SafeFileHandle> held, HashSet<string> known, HashSet<string> seen, HoldResult result)
+        {
+            seen.Add(path);
+            if (known != null && !known.Contains(path)) { result.Waiting++; return false; }
+            if (held.Count >= MaxHeldEntries) { result.Fail(path, "more than " + MaxHeldEntries + " entries"); return false; }
+            held.Add(path, handle);
+            return true;
+        }
+
+        // One entry for HoldTree, or null with the reason in result. The entry itself is opened, never the target of a link.
+        static SafeFileHandle OpenHold(string path, bool isFolder, HoldResult result)
+        {
+            SafeFileHandle handle;
+            bool broken;
+            try
+            {
+                handle = isFolder
+                    ? OpenPathNoWait(path, FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES | SYNCHRONIZE, SHARE_READ_WRITE, FILE_DIRECTORY_FILE | FILE_OPEN_REPARSE_POINT_OPTION, out broken)
+                    : OpenPathNoWait(path, FILE_GENERIC_READ, SHARE_READ, FILE_NON_DIRECTORY_FILE | FILE_OPEN_REPARSE_POINT_OPTION, out broken);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { result.Fail(path, ex.Message); return null; }
+            uint attributes;
+            string problem = broken ? "The file or folder is in use by another program."
+                : !GetAttributes(handle, out attributes) ? "The attributes cannot be read."
+                : (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0 ? "It is a link." : null;
+            if (problem == null) return handle;
+            handle.Dispose();
+            result.Fail(path, problem);
+            return null;
         }
 
         /// <summary>

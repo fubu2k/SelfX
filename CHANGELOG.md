@@ -9,6 +9,17 @@ Die Version ist die eine Zeile von `SelfX Service\Version.txt`. `Detection.ps1` 
 sonst erkennt Intune das Update nicht (das Paketieren prüft das). Ein Release bekommt das Tag `v<Version>`; der
 Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
+## 3.1.6 (unveröffentlicht)
+
+### Dienst
+
+- Ein angemeldeter Benutzer kann die SelfX-Aktionen eines Geräts nicht mehr stoppen, indem er `pwsh.exe` oder eine andere Datei von
+  PowerShell 7 sperrt. Der Dienst hält diese Dateien jetzt zum Lesen offen, solange er läuft, und Windows lehnt eine solche Sperre ab.
+  Was bleibt: Eine Datei, die schon vor dem Start des Dienstes gesperrt war, ist erst wieder frei, wenn das andere Programm sie schließt
+  ([Architektur](docs/de/Architecture.md#bekannte-grenzen-dateien-die-jeder-benutzer-lesen-darf)).
+- **Geändert:** Ein Update von PowerShell 7 mit seinem MSI stoppt den SelfX-Dienst kurz und startet ihn wieder. Windows muss dafür nicht
+  neu starten. Eine SelfX-Aktion, die in diesem Moment als SYSTEM läuft, endet.
+
 ## 3.1.5 (25.12.2026)
 
 ### Vor dem Update

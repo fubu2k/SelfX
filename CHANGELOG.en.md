@@ -8,6 +8,16 @@ The version is the one line of `SelfX Service\Version.txt`. `Detection.ps1` must
 Intune does not detect the update (the packaging checks this). A release gets the tag `v<version>`; the release
 workflow checks that tag and `Version.txt` match.
 
+## 3.1.6 (unreleased)
+
+### Service
+
+- A signed-in user can no longer stop the SelfX actions of a device by locking `pwsh.exe` or another file of PowerShell 7. The service now
+  keeps these files open for reading while it runs, and Windows refuses such a lock. What stays: a file that was locked before the service
+  started is free again only when that program closes it ([Architecture](docs/Architecture.md#known-limits-files-that-every-user-may-read)).
+- **Changed:** an update of PowerShell 7 with its MSI stops the SelfX service for a moment and starts it again. Windows does not have to
+  restart. A SelfX action that runs as SYSTEM at that moment ends.
+
 ## 3.1.5 (2026-12-25)
 
 ### Before you update

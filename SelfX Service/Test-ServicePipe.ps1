@@ -35,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.48
+    Version : 3.1.49
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -301,6 +301,8 @@
                                               characters or line breaks and invalid UTF-8 are refused
     3.1.48   2026-12-25  fubu2k               R42: a file held with an oplock does not make the open wait; S1: Delete on a folder above the
                                               installation is refused; place of the inventory file
+    3.1.49   2026-12-26  fubu2k               R42: the service holds the files of PowerShell 7 open (HoldPowerShell on a folder of the test): no lock by a
+                                              later open, links, files that are held already, new files, release at the stop
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -5168,6 +5170,13 @@ public static class SelfXTestOplock
         error = DeviceIoControl(handle, 0x00090240, input, 12, output, 24, IntPtr.Zero, pending) ? 0 : Marshal.GetLastWin32Error();
         return handle;
     }
+    // Opens an existing file or folder (FILE_FLAG_BACKUP_SEMANTICS); error = 0 when it is possible.
+    public static SafeFileHandle TryOpen(string path, uint access, uint share, out int error)
+    {
+        SafeFileHandle handle = CreateFileW(path, access, share, IntPtr.Zero, 3, 0x02000000, IntPtr.Zero);
+        error = handle.IsInvalid ? Marshal.GetLastWin32Error() : 0;
+        return handle;
+    }
     // GENERIC_READ, share read/write/delete, CREATE_ALWAYS, FILE_FLAG_OVERLAPPED; FSCTL_REQUEST_BATCH_OPLOCK. 997 = the oplock is held.
     public static SafeFileHandle Hold(string path, out int error)
     {
@@ -5203,6 +5212,73 @@ $pinAudit = @([IO.File]::ReadAllLines($pinTest.AuditLog) | Where-Object { $_.Con
 Assert-True ($pinAudit.Count -eq 1 -and $pinAudit[0].Contains("could not be opened for the signature check (IOException); 'Pin.ps1' was not started.")) "R42: the audit log names the reason once ($($pinAudit.Count) lines)"
 $pinMissing = New-C16Service
 Assert-True ($null -eq $openPinned.Invoke($pinMissing.Service, [object[]]@([string](Join-Path $dataRoot 'MissingPwsh.exe'), 'Pin.ps1')) -and (Get-C16EventCount $pinMissing 4003) -eq 1) 'R42: a file that is gone at the open writes event 4003 and starts nothing'
+# R42: the service holds the files of PowerShell 7 open while it runs, so nobody can lock them afterwards (a folder of the test stands for it).
+$holdRoot = [string](Join-Path $dataRoot 'HoldPwsh')
+$holdOutside = [string](Join-Path $dataRoot 'HoldOutside')
+foreach ($folder in (Join-Path $holdRoot 'Modules\One'), $holdOutside) { [void][IO.Directory]::CreateDirectory($folder) }
+foreach ($file in (Join-Path $holdRoot 'pwsh.exe'), (Join-Path $holdRoot 'pwsh.dll'), (Join-Path $holdRoot 'Modules\One\One.psd1'), (Join-Path $holdOutside 'far.txt')) { [IO.File]::WriteAllText($file, 'test') }
+$null = New-Item -ItemType Junction -Path (Join-Path $holdRoot 'Link') -Target $holdOutside
+$holdTest = New-C16Service
+$holdPass = [SelfX.SelfXService].GetMethod('HoldPowerShell', $instanceFlags)
+$holdRelease = [SelfX.SelfXService].GetMethod('ReleasePowerShell', $instanceFlags)
+$holdHandles = [SelfX.SelfXService].GetField('heldPowerShell', $instanceFlags).GetValue($holdTest.Service)
+function Test-HoldLock([string]$Path, [uint32]$Access = 2147483648, [uint32]$Share = 0) {
+	# 32 = refused with a sharing violation, 0 = the open is possible (GENERIC_READ without sharing, also for a folder).
+	$code = 0
+	$handle = [SelfXTestOplock]::TryOpen($Path, $Access, $Share, [ref]$code)
+	$handle.Dispose()
+	return $code
+}
+$holdDll = Join-Path $holdRoot 'pwsh.dll'
+try {
+	Assert-True ((Test-HoldLock $holdDll) -eq 0 -and (Test-HoldLock (Join-Path $holdRoot 'Modules')) -eq 0) 'Hold: setup, a file and a folder can be locked before the first pass'
+	# Somebody was first with one library: everything else is held, this one in a later pass.
+	$holdFirst = [IO.File]::Open($holdDll, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+	try {
+		foreach ($i in 1..3) { [void]$holdPass.Invoke($holdTest.Service, [object[]]@($holdRoot)) }
+		Assert-True ($holdHandles.Count -eq 5) "Hold: a locked file does not stop the others (root, Modules, One and two files; got $($holdHandles.Count))"
+	} finally { $holdFirst.Dispose() }
+	[void]$holdPass.Invoke($holdTest.Service, [object[]]@($holdRoot))
+	Assert-True ($holdHandles.Count -eq 6 -and -not (@($holdHandles.Keys) -like '*Link*')) "Hold: the file is held once it is free, a link and its target never (got $($holdHandles.Count))"
+	foreach ($name in 'pwsh.exe', 'pwsh.dll', 'Modules', 'Modules\One', 'Modules\One\One.psd1') { Assert-True ((Test-HoldLock (Join-Path $holdRoot $name)) -eq 32) "Hold: '$name' cannot be locked any more" }
+	Assert-True ((Test-HoldLock (Join-Path $holdOutside 'far.txt')) -eq 0) 'Hold: a file behind a link is not held'
+	Assert-True ([IO.File]::ReadAllText($holdDll) -ceq 'test' -and (Test-HoldLock $holdDll 2147483648 1) -eq 0) 'Hold: everybody can still read'
+	Assert-True ((Test-HoldLock $holdDll 0x40000000 7) -eq 32 -and (Test-HoldLock $holdDll 0x10000 7) -eq 32) 'Hold: nobody can write or delete a held file'
+	$holdAgain = $openPinned.Invoke($holdTest.Service, [object[]]@([string](Join-Path $holdRoot 'pwsh.exe'), 'Pin.ps1'))
+	Assert-True ($null -ne $holdAgain) 'Hold: the check before a start still opens pwsh.exe'
+	if ($null -ne $holdAgain) { $holdAgain.Dispose() }
+	# A new file (an installation that is running) waits one pass.
+	$holdNew = Join-Path $holdRoot 'new.dll'
+	[IO.File]::WriteAllText($holdNew, 'test')
+	[void]$holdPass.Invoke($holdTest.Service, [object[]]@($holdRoot))
+	Assert-True ((Test-HoldLock $holdNew) -eq 0) 'Hold: a new file is left alone in the first pass that sees it'
+	[void]$holdPass.Invoke($holdTest.Service, [object[]]@($holdRoot))
+	Assert-True ((Test-HoldLock $holdNew) -eq 32) 'Hold: ... and is held in the next pass'
+	# A user who holds a file with an oplock must not make the pass wait.
+	$holdOplockFile = Join-Path $holdRoot 'oplock.dll'
+	$holdOplock = [SelfXTestOplock]::Hold($holdOplockFile, [ref]$oplockError)
+	try {
+		Assert-True ($oplockError -eq 997) "Hold: setup, the batch oplock is held ($oplockError)"
+		$holdShell = [PowerShell]::Create()
+		[void]$holdShell.AddScript('param($Method, $Service, $Folder) foreach ($i in 1..2) { [void]$Method.Invoke($Service, [object[]]@([string]$Folder)) }').AddArgument($holdPass).AddArgument($holdTest.Service).AddArgument($holdRoot)
+		$holdAsync = $holdShell.BeginInvoke()
+		Assert-True ($holdAsync.AsyncWaitHandle.WaitOne(15000)) 'Hold: a file held with an oplock does not make the pass wait'
+	} finally { $holdOplock.Dispose() }
+	[void]$holdShell.EndInvoke($holdAsync); $holdShell.Dispose()
+	[void]$holdPass.Invoke($holdTest.Service, [object[]]@($holdRoot))
+	Assert-True ((Test-HoldLock $holdOplockFile) -eq 32) 'Hold: ... and it is held after its holder let go'
+	$holdLines = @([IO.File]::ReadAllLines($holdTest.AuditLog) | Where-Object { $_.Contains('PowerShell 7') })
+	Assert-True (@($holdLines | Where-Object { $_.Contains('could not be held open (first: ') -and $_.Contains('pwsh.dll') }).Count -eq 1) "Hold: one log line for a problem that lasts several passes ($($holdLines -join ' / '))"
+	Assert-True (@($holdLines | Where-Object { $_.Contains('is held open for reading (6 files and folders)') }).Count -eq 1) 'Hold: one log line when everything is held'
+	[void]$holdRelease.Invoke($holdTest.Service, @())
+	Assert-True ($holdHandles.Count -eq 0 -and (Test-HoldLock $holdDll) -eq 0 -and (Test-HoldLock (Join-Path $holdRoot 'Modules')) -eq 0) 'Hold: the release frees every file and folder'
+}
+finally {
+	[void]$holdRelease.Invoke($holdTest.Service, @())
+	[IO.Directory]::Delete((Join-Path $holdRoot 'Link'))
+}
+Assert-True ([SelfX.SelfXService].GetField('powerShellHolder', $instanceFlags).GetValue($holdTest.Service) -eq $null -and [regex]::Matches($sourceText, 'service\.EnablePowerShellHold\(\);').Count -eq 1) 'Hold: only the installed service holds PowerShell 7, never a test instance or the console mode'
+Assert-True ($sourceText -match 'StartPowerShellHold\(\);' -and $sourceText.IndexOf('            StartPowerShellHold();') -lt $sourceText.IndexOf('listener = new Thread(ListenLoop)') -and $sourceText -match 'while \(!stopEvent\.WaitOne\(PowerShellHoldInterval\)\);\s*\}\s*finally \{ ReleasePowerShell\(\); \}') 'Hold: starts before the listener and releases the files at the stop'
 # The job handle is a SafeHandle: no raw IntPtr of the job, closed by the runtime only; the stop marks the job before it ends it.
 Assert-True ($sourceText.Contains('internal sealed class SafeJobHandle : SafeHandleZeroOrMinusOneIsInvalid') -and $sourceText -notmatch 'IntPtr handle;\s*\r?\n\s*ChildJob\(' -and $sourceText -notmatch 'CloseHandle\(job\)' -and $sourceText -notmatch 'IntPtr job = CreateJobObjectW' -and $sourceText.Contains('static extern SafeJobHandle CreateJobObjectW(')) 'Job: the handle of the job object is a SafeHandle'
 Assert-True ($sourceText.Contains('AssignProcessToJobObject(handle, process.SafeHandle)')) 'Job: the process joins with its SafeHandle'

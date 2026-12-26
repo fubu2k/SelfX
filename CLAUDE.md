@@ -158,6 +158,9 @@ file a user can write and every environment variable as hostile.
   the two Microsoft roots that `Install.ps1` pins, no revocation check) in every trust mode, and keeps the file open without write and
   delete sharing until the script has ended. When a check fails, nothing starts: rights `R24`, signature or a
   file that cannot be opened for the check `R42` (all with event 4003).
+- While it runs, the installed service holds every file and folder of `PowerShell\7` open for reading (`SelfXService.PowerShell.cs`,
+  `SafeTree.HoldTree`), so no user can lock them. Never open them there with write or delete access, never wait there, and keep the handles
+  until the stop. An MSI update of PowerShell 7 stops and starts the service (Restart Manager): the service must stop at any time.
 - Every run (`RUN`, `APPRETRY`, `HEALTH`, background check) has its own job object without breakaway (`KILL_ON_JOB_CLOSE` only);
   without a job nothing starts (`R32`). Never allow breakaway and never start a script outside `StartScript`.
 - Configuration never contains executable code; it only selects which listed script runs. A file without a class
