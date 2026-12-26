@@ -18,27 +18,22 @@ jobs:
         shell: powershell
         env:
           MODE: ${{ matrix.mode }}
-          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
           $dir = Join-Path $env:ProgramFiles 'PowerShell\7'; $pwsh = Join-Path $dir 'pwsh.exe'
           $work = 'C:\hold'; New-Item -ItemType Directory -Path $work | Out-Null
           "before: $((Get-Item $pwsh).VersionInfo.ProductVersion)"
-          $all = Invoke-RestMethod -Uri 'https://api.github.com/repos/PowerShell/PowerShell/releases?per_page=60' -Headers @{ Authorization = "Bearer $env:GH_TOKEN" }
-          $stable = @($all | Where-Object { -not $_.prerelease -and $_.tag_name -match '^v7\.\d+\.\d+$' } | Sort-Object { [version]$_.tag_name.Substring(1) } -Descending)
-          $line = @($stable | Where-Object { ([version]$_.tag_name.Substring(1)).Minor -eq ([version]$stable[0].tag_name.Substring(1)).Minor })
-          "releases: $($stable.tag_name -join ' ')"
-          $new = $line[0]; $old = $line[1]
-          foreach ($r in $old, $new) {
-            $v = $r.tag_name.Substring(1); $f = "PowerShell-$v-win-x64.msi"
-            Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/PowerShell/PowerShell/releases/download/v$v/$f" -OutFile "$work\$f"
+          $ov = '7.6.10'; $nv = '7.6.11'
+          foreach ($v in $ov, $nv) {
+            $f = "PowerShell-$v-win-x64.msi"
+            & curl.exe -sSfL --retry 5 --retry-all-errors -o "$work\$f" "https://github.com/PowerShell/PowerShell/releases/download/v$v/$f"
+            if ($LASTEXITCODE -ne 0) { throw "download $f failed" }
             "$f $((Get-AuthenticodeSignature "$work\$f").Status)"
           }
           $keys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
           foreach ($p in @(Get-ItemProperty $keys -ErrorAction SilentlyContinue | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -like 'PowerShell 7*' })) {
             $x = Start-Process msiexec.exe -ArgumentList '/x', $p.PSChildName, '/qn', '/norestart' -Wait -PassThru; "uninstall $($p.DisplayName): $($x.ExitCode)"
           }
-          $ov = $old.tag_name.Substring(1); $nv = $new.tag_name.Substring(1)
           $x = Start-Process msiexec.exe -ArgumentList '/i', "$work\PowerShell-$ov-win-x64.msi", '/qn', '/norestart' -Wait -PassThru
           "install $ov : $($x.ExitCode) -> $((Get-Item $pwsh).VersionInfo.ProductVersion)"
           "files: $(@(Get-ChildItem $dir -Recurse -File).Count), exe/dll: $(@(Get-ChildItem $dir -Recurse -File | Where-Object { $_.Extension -in '.exe', '.dll' }).Count), MB: $([int]((Get-ChildItem $dir -Recurse -File | Measure-Object Length -Sum).Sum / 1MB))"
