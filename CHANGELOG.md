@@ -25,15 +25,18 @@ Der Fund hinter dieser Version wurde mit Claude Security gefunden und behoben.
   Was bleibt: Eine Datei, die schon vor dem Start des Dienstes gesperrt war, ist erst wieder frei, wenn das andere Programm sie schließt
   ([Architektur](docs/de/Architecture.md#bekannte-grenzen-dateien-die-jeder-benutzer-lesen-darf)).
 - **Geändert:** Ein Update von PowerShell 7 mit seinem MSI stoppt den SelfX-Dienst kurz und startet ihn wieder. Windows muss dafür nicht
-  neu starten. Eine SelfX-Aktion, die in diesem Moment als SYSTEM läuft, endet.
+  neu starten. Eine SelfX-Aktion, die in diesem Moment als SYSTEM läuft, endet. Im Test unter Windows 11 25H2 lief der Dienst nach rund
+  25 Sekunden wieder. Das Fenster und das Statussymbol bleiben offen und nutzen die alte PowerShell 7, bis sie neu geöffnet werden oder der
+  Benutzer sich neu anmeldet.
 - **Geändert:** Einstellungen von PowerShell 7 für das ganze Gerät in `powershell.config.json` (zum Beispiel `Set-ExecutionPolicy -Scope
   LocalMachine`) lassen sich nur schreiben, solange der SelfX-Dienst gestoppt ist. Gruppenrichtlinien wirken wie bisher
   ([Installation](docs/de/Installation.md#32-powershell-7-als-eigene-win32-app)).
 
 ### Nicht auf einem Gerät geprüft
 
-- Das Update von PowerShell 7 bei laufendem SelfX-Dienst wurde unter Windows Server 2025 mit dem MSI geprüft, nicht unter Windows 11 und
-  nicht über Intune oder Microsoft Update.
+- Das Update von PowerShell 7 bei laufendem SelfX-Dienst (7.6.10 auf 7.6.11, MSI still als SYSTEM installiert) wurde auf virtuellen
+  Maschinen mit Windows 11 25H2 für ARM und Windows Server 2025 (x64) geprüft, ohne Fehler und ohne Neustart von Windows. Nicht geprüft:
+  Windows 11 auf x64, das Update über Intune oder Microsoft Update und die Bedienung eines Fensters, das während des Updates offen blieb.
 
 ## 3.1.5 (25.12.2026)
 
