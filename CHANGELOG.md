@@ -11,14 +11,24 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
 ## 3.2.0 (28.12.2026)
 
+### Vor dem Update
+
+1. **Das neue Erkennungsskript hochladen.** `SelfX-Service-3.2.0.Detection.ps1` aus dem Release (oder aus dem eigenen Build) zusammen mit
+   dem Paket verwenden.
+2. **Intune-Remediations:** Das Erkennungsskript durch das neue `tools\Intune\Detect-SelfXHealth.ps1` ersetzen. Es kennt die neue Zeile
+   *Secure-Boot-Zertifikate*.
+3. **Log Analytics:** Die Spalte `SecureBoot` in der Tabelle ergänzen, bevor du die neue `tools\Intune\SelfX-Inventory-DCR.json`
+   verwendest ([Überwachung](docs/de/Monitoring.md)).
+4. **Eigene Texte prüfen:** 35 Einträge des Katalogs haben keine eigene Zeile mehr, das Fenster zeigt nur noch ihren Namen. Hat deine Firma
+   bei einem davon die Erklärung oder die Bestätigung in `Config\Texts` geändert, übertrage den Text auf die einfache Lösung, zum Beispiel
+   von `D_Teams_Camera` auf `Q_Teams`.
+
 ### Fenster
 
 - **Geändert:** Die Liste der Lösungen ist kürzer: eine Zeile je Lösung. Bisher starteten 20 Einträge dieselbe Teams-Reparatur, und auch
   bei OneDrive und Intune gab es mehrere Einträge für eine Reparatur. 35 Einträge gehören jetzt zur einfachen Lösung mit demselben Skript.
 - Die Suche findet dieselben Probleme wie bisher. Bei der Lösung steht dann **Auch für:** mit dem passenden Problem, zum Beispiel dem
   eingefrorenen Kamerabild in Teams. *Was macht diese Lösung?* zeigt alle.
-- **Eigene Texte prüfen:** Von den 35 Einträgen zeigt das Fenster nur noch den Namen. Hat deine Firma bei einem davon die Erklärung oder
-  die Bestätigung in `Config\Texts` geändert, übertrage den Text auf die einfache Lösung, zum Beispiel von `D_Teams_Camera` auf `Q_Teams`.
 - Jede Aktions-Id bleibt gültig, auch in der Richtlinie `BlockedActions`. Ein eigener Katalog deiner Firma sieht aus
   wie bisher. Das neue optionale Element heißt `Part_Of` ([Konfiguration](docs/de/Configuration.md#aktionen-fehlerbehebung)).
 
@@ -46,8 +56,7 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   *Bald erledigen*, und der Nutzer meldet es dem Support. Geräte, deren Zertifikate noch nicht erneuert sind, zeigen nach dem Update also
   eine Warnung. Die Prüfung liest nur und bietet keine Reparatur an. Abschalten geht mit `<SecureBoot Enabled="false" />` in
   `Health_Config.xml` ([Konfiguration](docs/de/Configuration.md#secure-boot-zertifikate-secureboot)).
-- Intune-Remediations und die Inventardatei haben die neue Art `SecureBoot`. Log Analytics: Ergänze die Spalte `SecureBoot` in der Tabelle,
-  bevor du die neue `tools\Intune\SelfX-Inventory-DCR.json` verwendest ([Überwachung](docs/de/Monitoring.md)).
+- Intune-Remediations und die Inventardatei haben die neue Art `SecureBoot`.
 
 ### Ticket
 
