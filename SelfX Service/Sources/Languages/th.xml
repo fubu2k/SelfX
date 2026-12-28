@@ -69,6 +69,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
+	  3.1.14   2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -117,6 +118,7 @@
 		<Printer_Queue_Off>บริการพิมพ์บนอุปกรณ์นี้ปิดอยู่หรือไม่มี โดยปกติฝ่ายไอทีของคุณเป็นผู้กำหนดไว้ หากคุณต้องการพิมพ์ โปรดติดต่อฝ่ายสนับสนุน</Printer_Queue_Off>
 		<Printer_Queue_Restarted>ฉันรีสตาร์ตบริการพิมพ์แล้ว แต่ลบงานพิมพ์ที่รออยู่ไม่ได้ หากยังพิมพ์ไม่ได้ โปรดติดต่อฝ่ายสนับสนุน</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>ฉันเริ่มบริการพิมพ์อีกครั้งไม่ได้ โปรดรีสตาร์ตอุปกรณ์ หากยังไม่ได้ผล โปรดติดต่อฝ่ายสนับสนุน</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows ไม่ได้ต่ออายุการลงชื่อเข้าใช้ของคุณมาระยะหนึ่ง โปรดตรวจสอบว่าอินเทอร์เน็ตใช้งานได้ กด Windows+L แล้วปลดล็อกพีซีอีกครั้ง หากโปรแกรมยังถามอยู่ โปรดเริ่มวิธีแก้ปัญหานี้อีกครั้ง จากนั้นฉันจะซ่อมแพ็กเกจลงชื่อเข้าใช้ของ Windows ฉันยังไม่ได้เปลี่ยนแปลงอะไร</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>ฉันตั้งแป้นพิมพ์ของคุณกลับเป็น: {0}</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>แป้นพิมพ์ของคุณตั้งเป็น {0} อยู่แล้ว หากยังพิมพ์อักขระผิด ให้กด Windows+Space แล้วเลือกแป้นพิมพ์ของคุณ</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>ฝ่ายไอทีของคุณกำหนดไว้แบบนี้ ฉันไม่ได้เปลี่ยนแปลงอะไร หากแป้นพิมพ์ยังพิมพ์อักขระผิด โปรดใช้ความช่วยเหลือและการสนับสนุน</Keyboard_Layout_Managed>
@@ -1108,6 +1110,13 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 
 คุณต้องการดำเนินการต่อหรือไม่</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams, Outlook หรือ OneDrive ขอให้ลงชื่อเข้าใช้ซ้ำ ๆ</Name>
+				<Explanation>โปรแกรมของ Microsoft ถามหาบัญชีที่ทำงานของคุณซ้ำ ๆ หรือการลงชื่อเข้าใช้จบด้วยข้อผิดพลาด เช่น 1001</Explanation>
+				<Alerte_MSG>SelfX ตรวจสอบการลงชื่อเข้าใช้ของบัญชีที่ทำงานใน Windows หากไม่ได้ต่ออายุมาระยะหนึ่ง SelfX จะขอให้คุณล็อกและปลดล็อกพีซีเท่านั้น มิฉะนั้น SelfX จะซ่อมแพ็กเกจลงชื่อเข้าใช้ของ Windows หน้าต่างลงชื่อเข้าใช้ที่เปิดอยู่จะปิด
+
+คุณต้องการดำเนินการต่อหรือไม่</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>ไมโครโฟนใช้งานไม่ได้</Name>
 				<Explanation>คนอื่นไม่ได้ยินเสียงคุณ หรือแอปไม่ได้รับเสียงจากไมโครโฟน</Explanation>
@@ -1527,6 +1536,18 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Success>หน้าจอเปิดอยู่แล้ว ลงชื่อเข้าใช้และเปลี่ยนวิธีลงชื่อเข้าใช้ของคุณ</Success>
 				<Failure>ฉันเปิดหน้าไม่ได้ โปรดเปิดเบราว์เซอร์ด้วยตัวเองหรือติดต่อฝ่ายสนับสนุน</Failure>
 				<Yes>ใช่ เปิดข้อมูลความปลอดภัย</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>ฉันตรวจสอบการลงชื่อเข้าใช้ของบัญชีที่ทำงาน หากเก่าแล้ว ฉันจะขอให้คุณล็อกพีซีก่อน มิฉะนั้นฉันจะซ่อมแพ็กเกจลงชื่อเข้าใช้ของ Windows</What>
+				<Why>โปรแกรมจะถามอีกเมื่อ Windows ต่ออายุการลงชื่อเข้าใช้ไม่ได้</Why>
+				<Keeps>โปรแกรมของคุณยังเปิดอยู่ ไฟล์ รหัสผ่าน และ PIN ไม่เปลี่ยนแปลง</Keeps>
+				<Loses>หน้าต่างลงชื่อเข้าใช้ที่เปิดอยู่จะปิด</Loses>
+				<Duration>โดยปกติใช้เวลาไม่ถึงหนึ่งนาที</Duration>
+				<Running>ฉันกำลังตรวจสอบการลงชื่อเข้าใช้ของคุณ</Running>
+				<Success>ฉันซ่อมแพ็กเกจลงชื่อเข้าใช้ของ Windows แล้ว โปรดปิด Teams, Outlook และ OneDrive แล้วเปิดใหม่ หากยังถามอยู่ โปรดรีสตาร์ตพีซี</Success>
+				<Failure>ฉันซ่อมแพ็กเกจลงชื่อเข้าใช้ไม่ได้ โปรดรีสตาร์ตพีซีแล้วลองอีกครั้ง หากยังไม่ได้ผล โปรดติดต่อฝ่ายสนับสนุน</Failure>
+				<NotNeeded>อุปกรณ์นี้ไม่ได้เชื่อมต่อกับบัญชีที่ทำงาน (Microsoft Entra ID) ฉันไม่ได้เปลี่ยนแปลงอะไร</NotNeeded>
+				<Yes>ใช่ ตรวจสอบการลงชื่อเข้าใช้</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>ฉันดาวน์โหลดลายเซ็นไวรัสล่าสุดสำหรับ Microsoft Defender</What>
@@ -2383,6 +2404,16 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Keyword>แอปยืนยันตัวตนใหม่</Keyword>
 				<Keyword>เปลี่ยนการยืนยันสองขั้นตอน</Keyword>
 				<Keyword>รหัสไม่ส่งมา</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>ขอให้ลงชื่อเข้าใช้ซ้ำ</Keyword>
+				<Keyword>ลงชื่อเข้าใช้ซ้ำ ๆ</Keyword>
+				<Keyword>Teams ขอให้ลงชื่อเข้าใช้</Keyword>
+				<Keyword>Outlook ถามรหัสผ่าน</Keyword>
+				<Keyword>OneDrive ขอให้ลงชื่อเข้าใช้</Keyword>
+				<Keyword>ข้อผิดพลาด 1001</Keyword>
+				<Keyword>ต้องลงชื่อเข้าใช้</Keyword>
+				<Keyword>ลงชื่อเข้าใช้บัญชีที่ทำงาน</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>ไวรัสสแกนเนอร์ล้าสมัย</Keyword>

@@ -70,6 +70,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
+	  3.1.14   2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -118,6 +119,7 @@
 		<Printer_Queue_Off>خدمة الطباعة متوقفة على هذا الجهاز أو غير موجودة. عادةً ما يحدد قسم تقنية المعلومات ذلك. اتصل بالدعم إذا كنت بحاجة إلى الطباعة.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>أعدت تشغيل خدمة الطباعة. لم أتمكن من حذف مهام الطباعة المنتظرة. إذا استمرت المشكلة، فاتصل بالدعم.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>لم أتمكن من تشغيل خدمة الطباعة من جديد. أعد تشغيل جهازك. إذا لم يساعد ذلك، فاتصل بالدعم.</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>لم يجدّد Windows تسجيل دخولك منذ مدة. تأكد من أن الإنترنت يعمل. اضغط Windows+L ثم افتح قفل الكمبيوتر. إذا استمرت البرامج في السؤال، فابدأ هذا الحل مرة أخرى. عندها أصلح حزمة تسجيل الدخول في Windows. لم أغيّر شيئاً حتى الآن.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>أعيد لوحة المفاتيح إلى: {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>لوحة المفاتيح مضبوطة بالفعل على: {0}. إذا كانت لا تزال تكتب أحرفًا خاطئة، فاضغط Windows+Space واختر لوحة المفاتيح.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>حدد قسم تقنية المعلومات لديك هذا الإعداد. لم أغيّر شيئًا. إذا كانت لوحة المفاتيح لا تزال تكتب أحرفًا خاطئة، فاستخدم المساعدة والدعم.</Keyboard_Layout_Managed>
@@ -1109,6 +1111,13 @@
 
 هل تريد المتابعة؟</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams أو Outlook أو OneDrive يطلب تسجيل الدخول باستمرار</Name>
+				<Explanation>تطلب برامج Microsoft حساب العمل الخاص بك مراراً، أو ينتهي تسجيل الدخول بخطأ مثل 1001.</Explanation>
+				<Alerte_MSG>يفحص SelfX تسجيل دخول حساب العمل الخاص بك في Windows. إذا لم يُجدَّد منذ مدة، يطلب منك SelfX فقط قفل الكمبيوتر ثم فتح قفله. وإلا يصلح SelfX حزمة تسجيل الدخول في Windows. تُغلق نافذة تسجيل الدخول المفتوحة.
+
+هل تريد المتابعة؟</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>الميكروفون لا يعمل</Name>
 				<Explanation>لا يسمعك الآخرون، أو لا يتلقى أحد التطبيقات صوتًا من الميكروفون.</Explanation>
@@ -1528,6 +1537,18 @@
 				<Success>الصفحة مفتوحة. سجّل الدخول وغيّر طرق تسجيل الدخول الخاصة بك.</Success>
 				<Failure>لم أتمكن من فتح الصفحة. افتح متصفحك بنفسك أو اتصل بالدعم.</Failure>
 				<Yes>نعم، افتح معلومات الأمان</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>أفحص تسجيل دخول حساب العمل الخاص بك. إذا كان قديماً، أطلب منك أولاً قفل الكمبيوتر. وإلا أصلح حزمة تسجيل الدخول في Windows.</What>
+				<Why>تسأل البرامج من جديد عندما لا يستطيع Windows تجديد تسجيل دخولك.</Why>
+				<Keeps>تبقى برامجك مفتوحة. لا تتغير الملفات وكلمة المرور ورمز PIN.</Keeps>
+				<Loses>تُغلق نافذة تسجيل الدخول المفتوحة.</Loses>
+				<Duration>يستغرق هذا عادةً أقل من دقيقة.</Duration>
+				<Running>أفحص تسجيل دخولك.</Running>
+				<Success>أصلحت حزمة تسجيل الدخول في Windows. أغلق Teams وOutlook وOneDrive ثم افتحها من جديد. إذا استمرت في السؤال، فأعد تشغيل الكمبيوتر.</Success>
+				<Failure>لم أتمكن من إصلاح حزمة تسجيل الدخول. أعد تشغيل الكمبيوتر وحاول مرة أخرى. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
+				<NotNeeded>هذا الجهاز غير متصل بحساب عمل (Microsoft Entra ID). لم أغيّر شيئاً.</NotNeeded>
+				<Yes>نعم، افحص تسجيل دخولي</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>أنزّل أحدث تواقيع الفيروسات لـ Microsoft Defender.</What>
@@ -2391,6 +2412,16 @@
 				<Keyword>تطبيق مصادقة جديد</Keyword>
 				<Keyword>غيّر التحقق بخطوتين</Keyword>
 				<Keyword>الرمز لا يصل</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>يطلب تسجيل الدخول باستمرار</Keyword>
+				<Keyword>تسجيل الدخول مراراً</Keyword>
+				<Keyword>Teams يطلب تسجيل الدخول</Keyword>
+				<Keyword>Outlook يطلب كلمة المرور</Keyword>
+				<Keyword>OneDrive يطلب تسجيل الدخول</Keyword>
+				<Keyword>خطأ 1001</Keyword>
+				<Keyword>تسجيل الدخول مطلوب</Keyword>
+				<Keyword>تسجيل دخول حساب العمل</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>مكافحة الفيروسات قديمة</Keyword>

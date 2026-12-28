@@ -123,6 +123,7 @@ SelfX writes in short sentences. In German it addresses you as "du".
 
 - **Forgot or expired password:** opens the page where you can reset your password yourself.
 - **Manage sign-in methods:** opens the security info of your account, for example to add a new phone number or authenticator app.
+- **Teams, Outlook or OneDrive keep asking you to sign in** (only on a device that is connected to your work account): checks your sign-in in Windows. If it is old, SelfX asks you to lock the PC with Windows+L and unlock it again. If the programs still ask, start the solution again; then SelfX repairs the sign-in package of Windows. Your files, your password and your PIN stay unchanged.
 - **Set up your out-of-office reply:** opens the page for the automatic replies of your mailbox, for example before your vacation. You
   sign in with your work account and switch the reply on yourself. SelfX sees neither your sign-in nor your text. In classic Outlook
   this also works with *File* > *Automatic Replies*. You see this solution only when your company set it up.

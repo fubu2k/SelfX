@@ -437,6 +437,7 @@ Einstufung der mitgelieferten Aktionen:
 | Protokolle deiner Sitzung sammeln und per E-Mail an den Support senden (`SelfX_Device_CollectSessionLogs.ps1`) | eigenes Konto und eigene Sitzung, nur auf einem Terminalserver | `Show` |
 | Tastatur schreibt falsche Zeichen (`SelfX_Keyboard_ResetLayout.ps1`) | Sprachliste und Standard-Eingabemethode des eigenen Profils, siehe [Tastaturlayout](#tastaturlayout) | `Show` |
 | Kein Ton (`SelfX_Audio_Restore.ps1`) | umgeleiteter Ton einer Remotesitzung, nicht getestet | `Hide` |
+| Ständige Nachfrage nach der Anmeldung (`SelfX_Account_RepairSignIn.ps1`) | Anmeldepaket im eigenen Profil; auf einem Sitzungshost nicht getestet, siehe [Anmeldung](#anmeldung-reparieren) | `Hide` |
 | DNS-Cache leeren (`SelfX_Device_ClearCache.ps1`) | DNS-Cache des ganzen Geräts | `Hide` |
 | Microsoft Store zurücksetzen (`SelfX_Poste_WSReset.ps1`) | Store gibt es auf Servern nicht | `Hide` |
 | Druckerwarteschlange (`SelfX_Printer_ClearQueue.ps1`) | wartende Druckaufträge aller Nutzer | `Hide` |
@@ -578,6 +579,41 @@ stoppen, die wartenden Aufträge löschen, den Dienst wieder starten.
 
 Der Gerätestatus prüft den Druckdienst nicht. Legst du eine Prüfung an (`<Service Name="Spooler" Expected="Running" />`), kannst du das Skript
 als Reparatur dafür nutzen; das Beispiel steht in `Health_Config.xml`. Es ist nie Teil von *Alle Probleme beheben*.
+
+<a id="anmeldung-reparieren"></a>
+### Ständige Nachfrage nach der Anmeldung
+
+Die Aktion *Teams, Outlook oder OneDrive fragen ständig nach der Anmeldung* (`D_Account_SignInPrompts`, `SelfX_Account_RepairSignIn.ps1`,
+`Context` = `User`) hilft, wenn Microsoft-Programme immer wieder nach dem Firmenkonto fragen. Sie läuft mit den Rechten des Nutzers, ohne
+den Dienst, und geht in der Reihenfolge vor, die Microsoft empfiehlt:
+
+1. **Prüfen:** SelfX liest aus `dsregcmd /status`, ob Windows ein Anmeldetoken für den Nutzer hat (Primary Refresh Token) und wann es
+   erneuert wurde.
+2. **Sperren und entsperren:** Fehlt das Token oder ist es älter als vier Stunden, ändert SelfX nichts und bittet den Nutzer, den PC mit
+   Internetverbindung zu sperren und wieder zu entsperren. Dabei erneuert Windows das Token
+   ([Microsoft Learn](https://learn.microsoft.com/entra/identity/devices/troubleshoot-primary-refresh-token)).
+3. **Reparieren:** Ist das Token frisch oder startet der Nutzer die Lösung innerhalb von 12 Stunden noch einmal, registriert SelfX das
+   Anmeldepaket `Microsoft.AAD.BrokerPlugin` von Windows für diesen Nutzer neu
+   ([Microsoft Support, Fehler 1001](https://support.microsoft.com/topic/6f63238d-d83c-437c-a929-de72fe819793)). Fehlt das Paket oder ist es
+   beschädigt, geschieht das schon beim ersten Start.
+
+- **Nur auf verbundenen Geräten:** Der Katalogeintrag hat `<Requires>EntraJoined</Requires>`. Das Fenster zeigt ihn nur auf einem Gerät, das
+  mit Microsoft Entra ID verbunden ist, auch hybrid. Ein nur hinzugefügtes Firmenkonto zählt nicht. Verrät Windows den Zustand nicht,
+  bleibt die Aktion sichtbar und das Skript prüft noch einmal. Der andere Wert von `Requires` ist `DomainJoined`.
+- **Was bleibt:** Dateien, Kennwörter, Windows Hello (PIN, Passkeys) und die Registrierung des Geräts. Ein offenes Anmeldefenster
+  schließt sich.
+- **Was gespeichert wird:** nur der Zeitpunkt der Bitte, den PC zu sperren (`HKCU\Software\SelfX`, `SignInLockHintUtc`). Eine Reparatur
+  entfernt ihn.
+- **Protokoll:** Im Nutzerlog stehen Zustand und Alter des Tokens und der Zustand des Pakets. Kein Konto, kein Mandant, keine Ausgabe von
+  `dsregcmd`.
+- **Aktion sperren:** `D_Account_SignInPrompts` in der Richtlinie *Gesperrte Aktionen* eintragen ([Richtlinien](Policies.md)).
+
+| Exit-Code | Bedeutung |
+|---|---|
+| 0 | Anmeldepaket neu registriert |
+| 1 | fehlgeschlagen, im Protokoll steht die Art des Fehlers |
+| 3 | das Gerät ist nicht mit Microsoft Entra ID verbunden, nichts geändert |
+| 10 | der Nutzer soll den PC zuerst sperren und entsperren, nichts geändert |
 
 <a id="tastaturlayout"></a>
 ### Tastaturlayout

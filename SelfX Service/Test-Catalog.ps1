@@ -37,7 +37,7 @@
     Name    : Test-Catalog.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.7
+    Version : 3.1.8
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -72,6 +72,7 @@
                                               true or false (the shipped file has all three, switched on)
     3.1.2    2026-12-03  fubu2k               B54 review: the switch rule as Get-HealthSwitchProblems with negative examples (invalid value, two elements,
                                               element without Enabled = valid)
+    3.1.8    2026-12-28  fubu2k               Requires can be EntraJoined; SelfX_Account_RepairSignIn.ps1 runs as the user and is not offered on a terminal server
 #>
 param(
 	[string]$SourcesFolder = (Join-Path $PSScriptRoot 'Sources')
@@ -142,7 +143,7 @@ foreach ($action in @($catalog.SelectNodes('//Action'))) {
 	$scriptName = "$($action.Script)".Trim()
 	$context = "$($action.Context)".Trim()
 	Assert-True ($id -ne '') 'Every action has an Id'
-	Assert-True ("$($action.Requires)".Trim() -in '', 'DomainJoined') "Action $id has no Requires or Requires=DomainJoined (found '$($action.Requires)')"
+	Assert-True ("$($action.Requires)".Trim() -cin '', 'DomainJoined', 'EntraJoined') "Action $id has no Requires, DomainJoined or EntraJoined (found '$($action.Requires)')"
 	Assert-True (-not $seenIds.ContainsKey($id)) "Action Id is unique: $id"
 	$seenIds[$id] = $true
 	Assert-True ($context -cin @('User', 'System', 'Link', 'Settings')) "Action $id has Context User, System, Link or Settings (found '$context')"
@@ -263,6 +264,7 @@ $expectedClassification = [ordered]@{
 	'SelfX_Device_GpUpdate.ps1'     = 'Show'
 	'SelfX_Audio_Restore.ps1'       = 'Hide'
 	'SelfX_Keyboard_ResetLayout.ps1' = 'Show'
+	'SelfX_Account_RepairSignIn.ps1' = 'Hide'
 }
 foreach ($scriptName in $expectedClassification.Keys) {
 	$entries = @($catalog.SelectNodes('//Action') | Where-Object { "$($_.Script)".Trim() -ceq $scriptName })

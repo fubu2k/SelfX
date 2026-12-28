@@ -71,6 +71,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
+	  3.1.14   2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -119,6 +120,7 @@
 		<Printer_Queue_Off>اس ڈیوائس پر پرنٹ سروس بند ہے یا موجود نہیں۔ عموماً آپ کے آئی ٹی شعبے نے اسے ایسے سیٹ کیا ہوتا ہے۔ اگر آپ کو پرنٹ کرنا ہو تو سپورٹ سے رابطہ کریں۔</Printer_Queue_Off>
 		<Printer_Queue_Restarted>میں نے پرنٹ سروس دوبارہ شروع کر دی۔ میں منتظر پرنٹ جابز حذف نہیں کر سکا۔ اگر پھر بھی پرنٹ نہ ہو تو سپورٹ سے رابطہ کریں۔</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>میں پرنٹ سروس دوبارہ شروع نہیں کر سکا۔ اپنا ڈیوائس دوبارہ شروع کریں۔ اگر اس سے مدد نہ ملے، تب سپورٹ سے رابطہ کریں۔</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows نے کافی دیر سے آپ کے سائن اِن کی تجدید نہیں کی۔ یقینی بنائیں کہ انٹرنیٹ چل رہا ہے۔ Windows+L دبائیں اور پی سی کو دوبارہ اَن لاک کریں۔ اگر پروگرام پھر بھی پوچھیں تو یہ حل دوبارہ شروع کریں۔ تب میں Windows کا سائن اِن پیکیج ٹھیک کروں گا۔ ابھی تک میں نے کچھ تبدیل نہیں کیا۔</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>میں آپ کا کی بورڈ دوبارہ اس زبان پر لگاتا ہوں: {0}۔</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>آپ کا کی بورڈ پہلے ہی اس زبان پر ہے: {0}۔ اگر یہ اب بھی غلط حروف لکھتا ہے تو Windows+Space دبائیں اور اپنا کی بورڈ منتخب کریں۔</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>یہ آپ کی IT ٹیم نے طے کیا ہے۔ میں نے کچھ نہیں بدلا۔ اگر کی بورڈ اب بھی غلط حروف لکھتا ہے تو مدد اور سپورٹ استعمال کریں۔</Keyboard_Layout_Managed>
@@ -1096,6 +1098,13 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 
 کیا آپ جاری رکھنا چاہتے ہیں؟</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams، Outlook یا OneDrive بار بار سائن اِن مانگتا ہے</Name>
+				<Explanation>Microsoft پروگرام بار بار آپ کا دفتری اکاؤنٹ مانگتے ہیں، یا سائن اِن 1001 جیسی خرابی پر ختم ہوتا ہے۔</Explanation>
+				<Alerte_MSG>SelfX Windows میں آپ کے دفتری اکاؤنٹ کا سائن اِن جانچتا ہے۔ اگر کافی دیر سے تجدید نہیں ہوئی تو SelfX صرف پی سی کو لاک اور اَن لاک کرنے کو کہتا ہے۔ ورنہ SelfX Windows کا سائن اِن پیکیج ٹھیک کرتا ہے۔ کھلی ہوئی سائن اِن ونڈو بند ہو جاتی ہے۔
+
+کیا آپ جاری رکھنا چاہتے ہیں؟</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>مائیکروفون کام نہیں کرتا</Name>
 				<Explanation>دوسرے آپ کی آواز نہیں سنتے، یا کسی ایپ کو مائیکروفون سے آواز نہیں ملتی۔</Explanation>
@@ -1515,6 +1524,18 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Success>صفحہ کھل گیا ہے۔ سائن ان کریں اور اپنے سائن ان کے طریقے تبدیل کریں۔</Success>
 				<Failure>میں صفحہ نہیں کھول سکا۔ اپنا براؤزر خود کھولیں یا سپورٹ سے رابطہ کریں۔</Failure>
 				<Yes>ہاں، سیکیورٹی معلومات کھولیں</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>میں آپ کے دفتری اکاؤنٹ کا سائن اِن جانچتا ہوں۔ اگر یہ پرانا ہو تو پہلے پی سی لاک کرنے کو کہتا ہوں۔ ورنہ Windows کا سائن اِن پیکیج ٹھیک کرتا ہوں۔</What>
+				<Why>جب Windows سائن اِن کی تجدید نہ کر سکے تو پروگرام دوبارہ پوچھتے ہیں۔</Why>
+				<Keeps>آپ کے پروگرام کھلے رہتے ہیں۔ فائلیں، پاس ورڈ اور PIN تبدیل نہیں ہوتے۔</Keeps>
+				<Loses>کھلی ہوئی سائن اِن ونڈو بند ہو جاتی ہے۔</Loses>
+				<Duration>اس میں عموماً ایک منٹ سے کم لگتا ہے۔</Duration>
+				<Running>میں آپ کا سائن اِن جانچ رہا ہوں۔</Running>
+				<Success>میں نے Windows کا سائن اِن پیکیج ٹھیک کر دیا۔ Teams، Outlook اور OneDrive بند کر کے دوبارہ کھولیں۔ اگر وہ پھر بھی پوچھیں تو پی سی دوبارہ شروع کریں۔</Success>
+				<Failure>میں سائن اِن پیکیج ٹھیک نہیں کر سکا۔ پی سی دوبارہ شروع کریں اور پھر کوشش کریں۔ اگر اس سے مدد نہ ملے، تب سپورٹ سے رابطہ کریں۔</Failure>
+				<NotNeeded>یہ ڈیوائس کسی دفتری اکاؤنٹ (Microsoft Entra ID) سے منسلک نہیں ہے۔ میں نے کچھ تبدیل نہیں کیا۔</NotNeeded>
+				<Yes>ہاں، میرا سائن اِن جانچیں</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>میں Microsoft Defender کی تازہ ترین وائرس سگنیچرز ڈاؤن لوڈ کرتا ہوں۔</What>
@@ -2379,6 +2400,16 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Keyword>نئی authenticator ایپ</Keyword>
 				<Keyword>دو مرحلہ تصدیق تبدیل کریں</Keyword>
 				<Keyword>کوڈ نہیں آ رہا</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>بار بار سائن اِن مانگتا ہے</Keyword>
+				<Keyword>دوبارہ دوبارہ سائن اِن</Keyword>
+				<Keyword>Teams سائن اِن مانگتا ہے</Keyword>
+				<Keyword>Outlook پاس ورڈ مانگتا ہے</Keyword>
+				<Keyword>OneDrive سائن اِن مانگتا ہے</Keyword>
+				<Keyword>خرابی 1001</Keyword>
+				<Keyword>سائن اِن ضروری ہے</Keyword>
+				<Keyword>دفتری اکاؤنٹ سائن اِن</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>اینٹی وائرس پرانا ہے</Keyword>

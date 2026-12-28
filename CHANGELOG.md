@@ -9,6 +9,23 @@ Die Version ist die eine Zeile von `SelfX Service\Version.txt`. `Detection.ps1` 
 sonst erkennt Intune das Update nicht (das Paketieren prüft das). Ein Release bekommt das Tag `v<Version>`; der
 Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
+## 3.1.7 (unveröffentlicht)
+
+### Lösungen
+
+- Neue Lösung *Teams, Outlook oder OneDrive fragen ständig nach der Anmeldung*. SelfX prüft die Anmeldung des Firmenkontos in Windows. Wurde
+  sie seit mehr als vier Stunden nicht erneuert, bittet SelfX den Nutzer, den PC zu sperren und zu entsperren. Hilft das nicht, repariert ein
+  zweiter Start das Anmeldepaket von Windows. Dateien, Kennwort, PIN und Passkeys bleiben unverändert
+  ([Configuration](docs/de/Configuration.md#anmeldung-reparieren)).
+- Die Lösung läuft mit den Rechten des Nutzers. Es gibt sie nur auf Geräten, die mit Microsoft Entra ID verbunden sind, auch hybrid, und
+  nicht auf einem Terminalserver.
+- Zum Sperren `D_Account_SignInPrompts` in der Richtlinie *Gesperrte Aktionen* eintragen.
+
+### Nicht auf einem Gerät ausprobiert
+
+- Die neue Lösung auf einem Gerät, das mit Microsoft Entra ID verbunden ist: das echte Token, die Erneuerung durch Sperren und Entsperren und
+  die Reparatur des Anmeldepakets.
+
 ## 3.1.6 (26.12.2026)
 
 ### Vor dem Update

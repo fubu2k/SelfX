@@ -8,6 +8,23 @@ The version is the one line of `SelfX Service\Version.txt`. `Detection.ps1` must
 Intune does not detect the update (the packaging checks this). A release gets the tag `v<version>`; the release
 workflow checks that tag and `Version.txt` match.
 
+## 3.1.7 (unreleased)
+
+### Solutions
+
+- New solution *Teams, Outlook or OneDrive keep asking you to sign in*. SelfX checks the sign-in of the work account in Windows. If it was not
+  renewed for more than four hours, SelfX asks the user to lock and unlock the PC. If that does not help, a second start repairs the sign-in
+  package of Windows. Files, password, PIN and passkeys stay unchanged
+  ([Configuration](docs/Configuration.md#sign-in-prompts)).
+- The solution runs with the rights of the user. It is shown only on devices that are joined to Microsoft Entra ID, also hybrid joined,
+  and not on a terminal server.
+- To block it, enter `D_Account_SignInPrompts` in the policy *Blocked actions*.
+
+### Not tried on a device
+
+- The new solution on a device that is joined to Microsoft Entra ID: the real token, the renewal by lock and unlock, and the
+  repair of the sign-in package.
+
 ## 3.1.6 (2026-12-26)
 
 ### Before you update

@@ -71,6 +71,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
+	  3.1.14   2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 -->
 <SelfX_Language Culture="ru" Name="Russian" NativeName="Русский" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -119,6 +120,7 @@
 		<Printer_Queue_Off>Служба печати на этом устройстве отключена или отсутствует. Обычно так настроил ваш ИТ-отдел. Если вам нужно печатать, обратитесь в службу поддержки.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Я перезапустил службу печати. Я не смог удалить ожидающие задания. Если печать всё ещё не работает, обратитесь в службу поддержки.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Я не смог снова запустить службу печати. Перезагрузите устройство. Если это не помогает, обратитесь в службу поддержки.</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows давно не обновляла ваш вход. Убедитесь, что интернет работает. Нажмите Windows+L и снова разблокируйте компьютер. Если программы всё ещё спрашивают, запустите это решение ещё раз. Тогда я восстановлю пакет входа Windows. Пока ничего не изменено.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>Я верну клавиатуру на язык: {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>Клавиатура уже настроена на язык: {0}. Если она всё ещё печатает не те символы, нажмите Windows+Пробел и выберите раскладку.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Это настроил ваш ИТ-отдел. Ничего не изменено. Если клавиатура всё ещё печатает не те символы, используйте «Справка и поддержка».</Keyboard_Layout_Managed>
@@ -1110,6 +1112,13 @@ SelfX не удаляет и не изменяет файлы. Если Defender
 
 Продолжить?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams, Outlook или OneDrive постоянно просят войти</Name>
+				<Explanation>Программы Microsoft снова и снова запрашивают вашу рабочую учётную запись, или вход завершается ошибкой, например 1001.</Explanation>
+				<Alerte_MSG>SelfX проверяет вход вашей рабочей учётной записи в Windows. Если он давно не обновлялся, SelfX только попросит заблокировать и разблокировать компьютер. Иначе SelfX восстановит пакет входа Windows. Открытое окно входа закроется.
+
+Продолжить?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>Микрофон не работает</Name>
 				<Explanation>Вас не слышат, или приложение не получает звук с микрофона.</Explanation>
@@ -1529,6 +1538,18 @@ SelfX не удаляет и не изменяет файлы. Если Defender
 				<Success>Страница открыта. Войдите в систему и измените способы входа.</Success>
 				<Failure>Я не смог открыть страницу. Откройте браузер сами или обратитесь в службу поддержки.</Failure>
 				<Yes>Да, открыть сведения безопасности</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>Я проверяю вход вашей рабочей учётной записи. Если он устарел, сначала прошу заблокировать компьютер. Иначе восстанавливаю пакет входа Windows.</What>
+				<Why>Программы спрашивают снова, когда Windows не может обновить вход.</Why>
+				<Keeps>Ваши программы остаются открытыми. Файлы, пароль и ПИН-код не меняются.</Keeps>
+				<Loses>Открытое окно входа закроется.</Loses>
+				<Duration>Обычно это занимает меньше минуты.</Duration>
+				<Running>Я проверяю ваш вход.</Running>
+				<Success>Пакет входа Windows восстановлен. Закройте Teams, Outlook и OneDrive и откройте их снова. Если они всё ещё спрашивают, перезагрузите компьютер.</Success>
+				<Failure>Не удалось восстановить пакет входа. Перезагрузите компьютер и попробуйте ещё раз. Если это не помогает, обратитесь в службу поддержки.</Failure>
+				<NotNeeded>Это устройство не подключено к рабочей учётной записи (Microsoft Entra ID). Ничего не изменено.</NotNeeded>
+				<Yes>Да, проверить вход</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>Я загружаю последние антивирусные сигнатуры для Microsoft Defender.</What>
@@ -2388,6 +2409,16 @@ SelfX не удаляет и не изменяет файлы. Если Defender
 				<Keyword>новое приложение аутентификации</Keyword>
 				<Keyword>сменить двухфакторную защиту</Keyword>
 				<Keyword>код не приходит</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>постоянно просит войти</Keyword>
+				<Keyword>вход снова и снова</Keyword>
+				<Keyword>Teams просит войти</Keyword>
+				<Keyword>Outlook запрашивает пароль</Keyword>
+				<Keyword>OneDrive просит войти</Keyword>
+				<Keyword>ошибка 1001</Keyword>
+				<Keyword>требуется вход</Keyword>
+				<Keyword>рабочая учётная запись вход</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>антивирус устарел</Keyword>

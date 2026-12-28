@@ -26,7 +26,7 @@
     Name    : Test-GuidedRun.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.7
+    Version : 3.1.8
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -66,6 +66,7 @@
                                               the session did not take the layout)
     3.1.7    2026-12-25  fubu2k               Stand-ins for the elevation check of links (Open-SelfXUriUnelevated, Test-SelfXElevatedOverDesktop);
                                               an elevated window opens a page of the Settings app only through the desktop
+    3.1.8    2026-12-28  fubu2k               Special action SignInRepair (exit code 10 = lock and unlock the PC first)
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
@@ -196,7 +197,12 @@ try {
         @('Failed', 10, 'KeyboardLayout', 'NotPossible', $true, $true, $false, $false, $false, 'Keyboard_Layout_Managed'),
         @('Failed', 11, 'KeyboardLayout', 'NotPossible', $true, $true, $false, $false, $false, 'Keyboard_Layout_Unknown'),
         @('Failed', 1, 'KeyboardLayout', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
-        @('Failed', 12, 'KeyboardLayout', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure')
+        @('Failed', 12, 'KeyboardLayout', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
+        @('Success', 0, 'SignInRepair', 'Success', $false, $false, $false, $false, $false, 'Plain:Success'),
+        @('NotNeeded', 3, 'SignInRepair', 'NotNeeded', $true, $false, $false, $false, $false, 'Service_NotNeeded_Text'),
+        @('Failed', 10, 'SignInRepair', 'Attention', $true, $false, $false, $true, $false, 'SignIn_Lock_Text'),
+        @('Failed', 1, 'SignInRepair', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
+        @('Failed', 11, 'SignInRepair', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure')
     )
     foreach ($r in $results) {
         $res = Get-SelfXFlowResult -Status $r[0] -ExitCode $r[1] -Special $r[2]

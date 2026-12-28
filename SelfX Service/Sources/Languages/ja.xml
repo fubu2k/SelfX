@@ -70,6 +70,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
+	  3.1.14   2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -118,6 +119,7 @@
 		<Printer_Queue_Off>このデバイスでは印刷サービスがオフになっているか、存在しません。通常は IT 部門がそのように設定しています。印刷が必要な場合は、サポートに連絡してください。</Printer_Queue_Off>
 		<Printer_Queue_Restarted>印刷サービスを再起動しました。待機中の印刷ジョブは削除できませんでした。それでも印刷できない場合は、サポートに連絡してください。</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>印刷サービスを再び開始できませんでした。デバイスを再起動してください。それでも解決しない場合は、サポートに連絡してください。</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows のサインインがしばらく更新されていません。インターネットに接続されていることを確認してください。Windows+L を押し、PC のロックを解除してください。まだ求められる場合は、この解決策をもう一度開始してください。そのときに Windows のサインイン パッケージを修復します。まだ何も変更していません。</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>キーボードを次の言語に戻します: {0}。</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>キーボードはすでに次の言語に設定されています: {0}。それでも違う文字が入力される場合は、Windows+Space を押してキーボードを選んでください。</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>この設定は IT 部門が決めています。何も変更していません。それでも違う文字が入力される場合は、ヘルプとサポートを使ってください。</Keyboard_Layout_Managed>
@@ -1109,6 +1111,13 @@ SelfX がファイルを削除したり変更したりすることはありま�
 
 続行しますか?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams、Outlook、OneDrive で何度もサインインを求められる</Name>
+				<Explanation>Microsoft のプログラムで何度も職場アカウントを求められる、または 1001 などのエラーでサインインが終わります。</Explanation>
+				<Alerte_MSG>SelfX は Windows の職場アカウントのサインイン状態を確認します。しばらく更新されていない場合は、PC のロックとロック解除だけをお願いします。それ以外の場合は、Windows のサインイン パッケージを修復します。開いているサインイン ウィンドウは閉じます。
+
+続行しますか?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>マイクが使えない</Name>
 				<Explanation>相手に声が届かない、またはアプリにマイクの音が入りません。</Explanation>
@@ -1528,6 +1537,18 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Success>ページが開きました。サインインして、サインイン方法を変更してください。</Success>
 				<Failure>ページを開けませんでした。ご自身でブラウザーを開くか、サポートに連絡してください。</Failure>
 				<Yes>はい、セキュリティ情報を開く</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>職場アカウントのサインイン状態を確認します。古い場合は、まず PC のロックをお願いします。それ以外の場合は、Windows のサインイン パッケージを修復します。</What>
+				<Why>Windows がサインインを更新できないと、プログラムが何度も確認を求めます。</Why>
+				<Keeps>プログラムは開いたままです。ファイル、パスワード、PIN は変わりません。</Keeps>
+				<Loses>開いているサインイン ウィンドウは閉じます。</Loses>
+				<Duration>通常は 1 分かかりません。</Duration>
+				<Running>サインイン状態を確認しています。</Running>
+				<Success>Windows のサインイン パッケージを修復しました。Teams、Outlook、OneDrive を閉じてから、もう一度開いてください。まだ求められる場合は、PC を再起動してください。</Success>
+				<Failure>サインイン パッケージを修復できませんでした。PC を再起動して、もう一度お試しください。それでも解決しない場合は、サポートに連絡してください。</Failure>
+				<NotNeeded>このデバイスは職場アカウント (Microsoft Entra ID) に接続されていません。何も変更していません。</NotNeeded>
+				<Yes>はい、サインインを確認</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>Microsoft Defender 用の最新のウイルス定義をダウンロードします。</What>
@@ -2394,6 +2415,16 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Keyword>二段階認証を変更</Keyword>
 				<Keyword>セキュリティ情報</Keyword>
 				<Keyword>コードが届かない</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>何度もサインインを求められる</Keyword>
+				<Keyword>サインインの繰り返し</Keyword>
+				<Keyword>Teams サインイン</Keyword>
+				<Keyword>Outlook パスワードを求められる</Keyword>
+				<Keyword>OneDrive サインイン</Keyword>
+				<Keyword>エラー 1001</Keyword>
+				<Keyword>サインインが必要</Keyword>
+				<Keyword>職場アカウント サインイン</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>ウイルス対策が古い</Keyword>
