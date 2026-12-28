@@ -171,7 +171,7 @@ The steps follow Microsoft Learn (checked on 2026-11-28). They were **not tried*
    Invoke-AzRestMethod -Method PUT -Payload $body -Path '/subscriptions/<subscription-id>/resourcegroups/<resource-group>/providers/microsoft.operationalinsights/workspaces/<workspace-name>/tables/SelfXInventory_CL?api-version=2021-12-01-preview'
    ```
 
-   A table created before 3.1.7 has no column `SecureBoot`: add it to the table (a string) before you use the new rule file. An older rule
+   A table created before 3.2.0 has no column `SecureBoot`: add it to the table (a string) before you use the new rule file. An older rule
    ignores the new field.
 
 3. **Agent.**

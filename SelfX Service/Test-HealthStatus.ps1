@@ -3022,9 +3022,9 @@ try {
             param($Reference, $Other)
             return ((@($Reference) -join ',') -ceq (@($Other) -join ','))
         }
-        $checkIds = & $getIdList "$sources\HealthChecks\Check-Compliance.ps1" 'SecureBoot'
-        $serviceIds = & $getIdList "$sources\HealthStatus.ps1" 'SecureBoot'
-        $clientIds = & $getIdList "$sources\SelfXServiceClient.ps1" 'SecureBoot'
+        $checkIds = & $getIdList "$sources\HealthChecks\Check-Compliance.ps1" 'Tpm'
+        $serviceIds = & $getIdList "$sources\HealthStatus.ps1" 'Tpm'
+        $clientIds = & $getIdList "$sources\SelfXServiceClient.ps1" 'Tpm'
         Assert-Equal $checkIds.Count 9 'B23 ids: the check script lists nine cause ids'
         Assert-Equal (& $compareIdLists $checkIds $serviceIds) $true 'B23 ids: Check-Compliance.ps1 and HealthStatus.ps1 list the same ids in the same order'
         Assert-Equal (& $compareIdLists $checkIds $clientIds) $true 'B23 ids: Check-Compliance.ps1 and SelfXServiceClient.ps1 list the same ids in the same order'

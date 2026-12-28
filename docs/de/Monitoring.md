@@ -174,7 +174,7 @@ Die Schritte folgen Microsoft Learn (geprüft am 28.11.2026). Sie wurden mit Sel
    Invoke-AzRestMethod -Method PUT -Payload $body -Path '/subscriptions/<subscription-id>/resourcegroups/<resource-group>/providers/microsoft.operationalinsights/workspaces/<workspace-name>/tables/SelfXInventory_CL?api-version=2021-12-01-preview'
    ```
 
-   Eine Tabelle aus der Zeit vor 3.1.7 hat keine Spalte `SecureBoot`: Ergänze sie in der Tabelle (string), bevor du die neue Regeldatei
+   Eine Tabelle aus der Zeit vor 3.2.0 hat keine Spalte `SecureBoot`: Ergänze sie in der Tabelle (string), bevor du die neue Regeldatei
    verwendest. Eine ältere Regel übergeht das neue Feld.
 
 3. **Agent.**
