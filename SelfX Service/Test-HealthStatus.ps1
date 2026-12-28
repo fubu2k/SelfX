@@ -338,35 +338,41 @@ try {
     $script:wuaTitlesFail = $false
     $script:wuaRebootTitles = @()
 
-    # Open updates whose installation failed repeatedly (update history).
-    $entryOf = { param($Title, $HoursAgo, $ResultCode, $HResult = 0) [pscustomobject]@{ Title = $Title; Date = [datetime]::UtcNow.AddHours(-$HoursAgo); ResultCode = $ResultCode; HResult = $HResult } }
-    $kbOpen = '2026-12 Security Update (KB5143579) (26200.10251)'
+    # Open updates whose installation failed repeatedly (update history, compared by UpdateID).
+    $entryOf = { param($UpdateId, $HoursAgo, $ResultCode, $HResult = 0) [pscustomobject]@{ UpdateId = $UpdateId; Date = [datetime]::UtcNow.AddHours(-$HoursAgo); ResultCode = $ResultCode; HResult = $HResult } }
+    $searchOf = { param($Updates) [pscustomobject]@{ Titles = @($Updates | ForEach-Object { $_.Title }); Updates = @($Updates); LastSearch = [datetime]::Now.AddDays(-1) } }
     $missing = -2146498529 # 0x800F081F
-    $script:updateSearch = [pscustomobject]@{ Titles = @($kbOpen, 'Audio driver'); LastSearch = [datetime]::Now.AddDays(-1) }
-    $script:updateHistory = @((& $entryOf $kbOpen 50 4 -2146498270), (& $entryOf $kbOpen 2 4 $missing), (& $entryOf 'Other title (KB5143579)' 26 4 $missing))
+    $openUpdates = @([pscustomobject]@{ UpdateId = 'id-kb'; Title = '2026-12 Security Update (KB5143579) (26200.10251)' }, [pscustomobject]@{ UpdateId = 'id-driver'; Title = 'Audio driver' })
+    $script:updateSearch = & $searchOf $openUpdates
+    $script:updateHistory = @((& $entryOf 'id-kb' 50 4 -2146498270), (& $entryOf 'id-kb' 2 4 $missing), (& $entryOf 'id-kb' 26 4 $missing))
     $failedRow = Get-SelfXUpdateHealth
     $lastFailure = Format-SelfXHealthTime ([datetime]::SpecifyKind($script:updateHistory[1].Date, [DateTimeKind]::Utc))
     Assert-Equal $failedRow.Status Pending 'Failed updates: the status stays Pending'
     Assert-Equal $failedRow.Detail.StartsWith("1 update(s) failed repeatedly: KB5143579 0x800F081F (3 times, last $lastFailure). 2 update(s) to install (last scan ") $true "Failed updates: KB number, code of the newest attempt, number and time ($($failedRow.Detail))"
     $historyCases = @(
-        @(@((& $entryOf $kbOpen 2 4 $missing)), 0, 'a single failure is not named'),
-        @(@((& $entryOf $kbOpen 1 2), (& $entryOf $kbOpen 2 4 $missing), (& $entryOf $kbOpen 3 4 $missing)), 0, 'failures before the last success do not count'),
-        @(@((& $entryOf $kbOpen 1 3), (& $entryOf $kbOpen 2 4 $missing), (& $entryOf $kbOpen 3 4 $missing)), 0, 'success with errors ends the count'),
-        @(@((& $entryOf $kbOpen 1 4 $missing), (& $entryOf $kbOpen 2 2), (& $entryOf $kbOpen 3 4 $missing)), 0, 'one failure after a success is not named'),
-        @(@((& $entryOf $kbOpen 1 5), (& $entryOf $kbOpen 2 4 $missing), (& $entryOf $kbOpen 3 4 $missing)), 1, 'an aborted attempt neither counts nor ends the count'),
-        @(@((& $entryOf $kbOpen 1 5), (& $entryOf $kbOpen 2 4 $missing)), 0, 'an aborted attempt is not a failure'),
-        @(@((& $entryOf $kbOpen 2 4 $missing), (& $entryOf $kbOpen 745 4 $missing)), 0, 'an attempt older than 30 days does not count'),
-        @(@((& $entryOf 'Old update (KB5000001)' 1 4 $missing), (& $entryOf 'Old update (KB5000001)' 2 4 $missing)), 0, 'an update that is no longer open is not named'),
-        @(@((& $entryOf 'Audio driver' 1 4 $missing), (& $entryOf 'Audio driver' 2 4 $missing)), 1, 'an update without KB number is compared by its title'),
+        @(@((& $entryOf 'id-kb' 2 4 $missing)), 0, 'a single failure is not named'),
+        @(@((& $entryOf 'id-kb' 1 2), (& $entryOf 'id-kb' 2 4 $missing), (& $entryOf 'id-kb' 3 4 $missing)), 0, 'failures before the last success do not count'),
+        @(@((& $entryOf 'id-kb' 1 3), (& $entryOf 'id-kb' 2 4 $missing), (& $entryOf 'id-kb' 3 4 $missing)), 0, 'success with errors ends the count'),
+        @(@((& $entryOf 'id-kb' 1 4 $missing), (& $entryOf 'id-kb' 2 2), (& $entryOf 'id-kb' 3 4 $missing)), 0, 'one failure after a success is not named'),
+        @(@((& $entryOf 'id-kb' 1 5), (& $entryOf 'id-kb' 2 4 $missing), (& $entryOf 'id-kb' 3 4 $missing)), 1, 'an aborted attempt neither counts nor ends the count'),
+        @(@((& $entryOf 'id-kb' 1 5), (& $entryOf 'id-kb' 2 4 $missing)), 0, 'an aborted attempt is not a failure'),
+        @(@((& $entryOf 'id-kb' 2 4 $missing), (& $entryOf 'id-kb' 745 4 $missing)), 0, 'an attempt older than 30 days does not count'),
+        @(@((& $entryOf 'id-old' 1 4 $missing), (& $entryOf 'id-old' 2 4 $missing)), 0, 'an update that is no longer open is not named'),
+        @(@((& $entryOf 'id-driver' 1 4 $missing), (& $entryOf 'id-driver' 2 4 $missing)), 1, 'an update without KB number'),
         @(@(), 0, 'an empty history'))
-    foreach ($case in $historyCases) { Assert-Equal @(Get-SelfXFailedUpdates -OpenTitles $script:updateSearch.Titles -History $case[0]).Count $case[1] "Failed updates: $($case[2])" }
+    foreach ($case in $historyCases) { Assert-Equal @(Get-SelfXFailedUpdates -OpenUpdates $openUpdates -History $case[0]).Count $case[1] "Failed updates: $($case[2])" }
+    # One KB number, several updates: a new version of the Defender signatures does not inherit the failures of the version before it, and
+    # the success of one package does not hide the failures of the other one.
+    $sameKb = @([pscustomobject]@{ UpdateId = 'id-v2'; Title = 'Security Intelligence Update - KB2267602 (Version 1.469.4.0)' })
+    Assert-Equal @(Get-SelfXFailedUpdates -OpenUpdates $sameKb -History @((& $entryOf 'id-v1' 1 4 $missing), (& $entryOf 'id-v1' 2 4 $missing))).Count 0 'Failed updates: a new version with the same KB number starts without failures'
+    Assert-Equal @(Get-SelfXFailedUpdates -OpenUpdates $sameKb -History @((& $entryOf 'id-v1' 1 2), (& $entryOf 'id-v2' 2 4 $missing), (& $entryOf 'id-v2' 3 4 $missing))).Count 1 'Failed updates: the success of another package with the same KB number does not end the count'
     $script:updateHistoryFails = $true
     Assert-Equal ((Get-SelfXUpdateHealth).Detail -like '2 update(s) to install*') $true 'Failed updates: an unreadable history leaves the row as it was'
     $script:updateHistoryFails = $false
     # Long titles and many failed updates: at most three are named, the count and the restart text stay inside the 600 characters.
-    $longTitles = @(1..8 | ForEach-Object { "Driver $_;`t" + ('x' * 120) })
-    $script:updateSearch = [pscustomobject]@{ Titles = $longTitles; LastSearch = [datetime]::Now.AddDays(-1) }
-    $script:updateHistory = @(foreach ($title in $longTitles) { & $entryOf $title 1 4 $missing; & $entryOf $title 2 4 $missing })
+    $longUpdates = @(1..8 | ForEach-Object { [pscustomobject]@{ UpdateId = "id-$_"; Title = "Driver $_;`t" + ('x' * 120) } })
+    $script:updateSearch = & $searchOf $longUpdates
+    $script:updateHistory = @(foreach ($update in $longUpdates) { & $entryOf $update.UpdateId 1 4 $missing; & $entryOf $update.UpdateId 2 4 $missing })
     $script:wuaRebootTitles = @('Installed update')
     $longDetail = (Get-SelfXUpdateHealth).Detail
     Assert-Equal "$($longDetail.Length -le 600)|$([regex]::Matches($longDetail, '0x800F081F').Count)|$($longDetail -match '8 update\(s\) to install')|$($longDetail.EndsWith(' 1 installed update(s) wait for the restart.'))" 'True|3|True|True' 'Failed updates: long titles cut neither the number of open updates nor the restart text'
@@ -403,11 +409,12 @@ try {
         function Get-SelfXWuaRebootTitles { & $wuaRebootTitlesReader }
         $script:wuaResultCode = 2
         $script:wuaUpdates = @(
-            [pscustomobject]@{ Title = 'Cumulative Update'; BrowseOnly = $false; RebootRequired = $false },
+            [pscustomobject]@{ Identity = [pscustomobject]@{ UpdateID = 'id-cu' }; Title = 'Cumulative Update'; BrowseOnly = $false; RebootRequired = $false },
             [pscustomobject]@{ Title = 'Optional driver'; BrowseOnly = $true; RebootRequired = $false },
             [pscustomobject]@{ Title = 'Waits for restart'; BrowseOnly = $false; RebootRequired = $true })
         $search = Get-SelfXUpdateSearchResult
         Assert-Equal ($search.Titles -join '|') 'Cumulative Update' 'WUA reader: optional updates and updates that wait for the restart are not "to install"'
+        Assert-Equal "$($search.Updates[0].UpdateId)|$($search.Updates[0].Title)" 'id-cu|Cumulative Update' 'WUA reader: the open update carries its UpdateID'
         Assert-Equal $script:wuaCriteria[-1] 'IsInstalled=0 and IsHidden=0' 'WUA reader: criteria of the updates to install'
         Assert-Equal $script:wuaOnline[-1] $false 'WUA reader: the search is offline (local cache only)'
         $script:wuaUpdates = @([pscustomobject]@{ Title = 'Waits for restart' }, [pscustomobject]@{ Title = 'Installed, waits' })
@@ -424,10 +431,10 @@ try {
         $script:wuaHistory = @()
         Assert-Equal @(& $updateHistoryReader).Count 0 'WUA history reader: an empty history is not queried'
         $script:wuaHistory = @(
-            [pscustomobject]@{ Operation = 1; Title = 'A'; Date = [datetime]'2026-12-08T19:50:32'; ResultCode = 4; HResult = -2147023728 },
-            [pscustomobject]@{ Operation = 2; Title = 'B'; Date = [datetime]'2026-12-07T19:50:32'; ResultCode = 4; HResult = 0 },
-            [pscustomobject]@{ Operation = 1; Title = 'C'; Date = [datetime]'2026-12-06T19:50:32'; ResultCode = 2; HResult = 0 })
-        Assert-Equal (@(& $updateHistoryReader | ForEach-Object { "$($_.Title)$($_.ResultCode)" }) -join ',') 'A4,C2' 'WUA history reader: only installations'
+            [pscustomobject]@{ Operation = 1; UpdateIdentity = [pscustomobject]@{ UpdateID = 'A' }; Date = [datetime]'2026-12-08T19:50:32'; ResultCode = 4; HResult = -2147023728 },
+            [pscustomobject]@{ Operation = 2; UpdateIdentity = [pscustomobject]@{ UpdateID = 'B' }; Date = [datetime]'2026-12-07T19:50:32'; ResultCode = 4; HResult = 0 },
+            [pscustomobject]@{ Operation = 1; UpdateIdentity = [pscustomobject]@{ UpdateID = 'C' }; Date = [datetime]'2026-12-06T19:50:32'; ResultCode = 2; HResult = 0 })
+        Assert-Equal (@(& $updateHistoryReader | ForEach-Object { "$($_.UpdateId)$($_.ResultCode)" }) -join ',') 'A4,C2' 'WUA history reader: only installations'
         Assert-Equal @(& $updateHistoryReader -MaxEntries 1).Count 1 'WUA history reader: the number of entries is limited'
         $script:wuaUpdates = @(); $script:wuaResultCode = 2
         Assert-Equal @(Get-SelfXWuaRebootTitles).Count 0 'WUA reboot reader: an empty result is an empty list'
@@ -2566,8 +2573,8 @@ try {
         $script:wuaRebootTitles = @('Driver X')
         $text = Get-PlainText (Get-SelfXUpdateHealth)
         Assert-Equal $text ((T 'HealthText_Updates_Pending' '2') + ' ' + (T 'HealthText_Updates_WaitRestart' '1')) "$tag updates: two to install, one waits for the restart"
-        $script:updateSearch.Titles = @('Security Update (KB5143579)', 'Update B')
-        $script:updateHistory = @(1, 2 | ForEach-Object { [pscustomobject]@{ Title = 'Security Update (KB5143579)'; Date = $last.AddHours(1 - $_); ResultCode = 4; HResult = -2146498529 } })
+        $script:updateSearch = [pscustomobject]@{ Titles = @('Security Update (KB5143579)', 'Update B'); Updates = @([pscustomobject]@{ UpdateId = 'id-kb'; Title = 'Security Update (KB5143579)' }, [pscustomobject]@{ UpdateId = 'id-b'; Title = 'Update B' }); LastSearch = $last }
+        $script:updateHistory = @(1, 2 | ForEach-Object { [pscustomobject]@{ UpdateId = 'id-kb'; Date = $last.AddHours(1 - $_); ResultCode = 4; HResult = -2146498529 } })
         $text = Get-PlainText (Get-SelfXUpdateHealth)
         Assert-Equal $text ((T 'HealthText_Updates_Failed' 'KB5143579' '2' $lastText '0x800F081F') + ' ' + (T 'HealthText_Updates_FailedHint') + ' ' + (T 'HealthText_Updates_Pending' '2') + ' ' + (T 'HealthText_Updates_WaitRestart' '1')) "$tag updates: an update that failed twice is named first"
         if (-not $isGerman) { Assert-Equal $text.StartsWith('KB5143579 could not be installed 2 times (last attempt: ') $true "$tag updates: failed, wording" }

@@ -268,10 +268,12 @@ function Get-SelfXUpdateSearchResult {
     # OperationResultCode: 2 = Succeeded, 3 = SucceededWithErrors.
     if ($result.ResultCode -notin @(2, 3)) { throw "Windows Update search result code $($result.ResultCode)." }
     # An update that only waits for the restart (RebootRequired) is not "to install": it is named on the row PendingReboot.
-    $titles = @(foreach ($update in $result.Updates) { if (-not $update.BrowseOnly -and -not $update.RebootRequired) { "$($update.Title)" } })
+    $open = @(foreach ($update in $result.Updates) {
+        if (-not $update.BrowseOnly -and -not $update.RebootRequired) { [pscustomobject]@{ UpdateId = "$($update.Identity.UpdateID)"; Title = "$($update.Title)" } }
+    })
     $lastSearch = $null
     try { $lastSearch = (New-Object -ComObject Microsoft.Update.AutoUpdate).Results.LastSearchSuccessDate } catch { $lastSearch = $null }
-    [pscustomobject]@{ Titles = $titles; LastSearch = $lastSearch }
+    [pscustomobject]@{ Titles = @($open | ForEach-Object { $_.Title }); Updates = $open; LastSearch = $lastSearch }
 }
 
 function Get-SelfXUpdateHistory {
@@ -285,29 +287,33 @@ function Get-SelfXUpdateHistory {
     foreach ($entry in $searcher.QueryHistory(0, [Math]::Min($count, $MaxEntries))) {
         # UpdateOperation: 1 = installation, 2 = uninstallation.
         if ($entry.Operation -ne 1) { continue }
-        [pscustomobject]@{ Title = "$($entry.Title)"; Date = [datetime]$entry.Date; ResultCode = [int]$entry.ResultCode; HResult = [int]$entry.HResult }
+        [pscustomobject]@{ UpdateId = "$($entry.UpdateIdentity.UpdateID)"; Date = [datetime]$entry.Date; ResultCode = [int]$entry.ResultCode; HResult = [int]$entry.HResult }
     }
 }
 
-function Get-SelfXUpdateKey {
-    # Name of an update that is the same in the list of open updates and in the history: the KB number, without one the title.
+function Get-SelfXUpdateName {
+    # Short name of an update for the detail text: the KB number, without one the title (for example a driver).
     param([string]$Title)
     if ($Title -match '\bKB\d{6,8}\b') { return $Matches[0].ToUpperInvariant() }
-    return $Title.Trim()
+    # Only a title can hold the separator of the detail text or a control character.
+    $name = ($Title -replace '[;\x00-\x1F\x7F-\x9F]+', ' ').Trim()
+    if ($name.Length -gt 60) { $name = $name.Substring(0, 60).Trim() }
+    return $name
 }
 
 function Get-SelfXFailedUpdates {
     # Open updates whose installation failed at least MinimumFailures times since the last success, not older than MaxAgeDays.
     # An update that is no longer open (installed, replaced by a newer one, hidden) is never named. A single failure is not
-    # named either: Windows Update tries again by itself.
-    param([string[]]$OpenTitles, [object[]]$History, [int]$MinimumFailures = 2, [int]$MaxAgeDays = 30)
+    # named either: Windows Update tries again by itself. Updates are compared by their UpdateID: a KB number can belong to several
+    # updates and stays the same for every version of the Defender signatures.
+    param([object[]]$OpenUpdates, [object[]]$History, [int]$MinimumFailures = 2, [int]$MaxAgeDays = 30)
     $oldest = [datetime]::UtcNow.AddDays(-$MaxAgeDays)
     $entries = @($History | Where-Object { $_ -and $_.Date -ge $oldest } | Sort-Object -Property Date -Descending)
-    foreach ($key in @($OpenTitles | Where-Object { $_ } | ForEach-Object { Get-SelfXUpdateKey $_ } | Select-Object -Unique)) {
+    foreach ($update in @($OpenUpdates | Where-Object { $_ -and $_.UpdateId })) {
         $failures = 0
         $last = $null
         foreach ($entry in $entries) {
-            if ((Get-SelfXUpdateKey $entry.Title) -ne $key) { continue }
+            if ($entry.UpdateId -ne $update.UpdateId) { continue }
             # OperationResultCode: 2 = Succeeded, 3 = SucceededWithErrors, 4 = Failed; 5 (Aborted) counts as neither.
             if ($entry.ResultCode -in @(2, 3)) { break }
             if ($entry.ResultCode -ne 4) { continue }
@@ -315,7 +321,7 @@ function Get-SelfXFailedUpdates {
             if (-not $last) { $last = $entry }
         }
         if ($failures -ge $MinimumFailures) {
-            [pscustomobject]@{ Name = $key; Failures = $failures; Code = ('0x{0:X8}' -f $last.HResult); LastAttempt = [datetime]::SpecifyKind($last.Date, [DateTimeKind]::Utc) }
+            [pscustomobject]@{ Name = (Get-SelfXUpdateName $update.Title); Failures = $failures; Code = ('0x{0:X8}' -f $last.HResult); LastAttempt = [datetime]::SpecifyKind($last.Date, [DateTimeKind]::Utc) }
         }
     }
 }
@@ -323,18 +329,15 @@ function Get-SelfXFailedUpdates {
 function Get-SelfXFailedUpdateText {
     # "1 update(s) failed repeatedly: KB5143579 0x800F081F (3 times, last {utc}). " or ''. At most three updates are named, so the
     # rest of the detail keeps its place. SystemInfo.ps1 reads this format (ConvertTo-SelfXHealthPlainText).
-    param([string[]]$OpenTitles)
-    try { $failed = @(Get-SelfXFailedUpdates -OpenTitles $OpenTitles -History @(Get-SelfXUpdateHistory)) }
+    param([object[]]$OpenUpdates)
+    try { $failed = @(Get-SelfXFailedUpdates -OpenUpdates $OpenUpdates -History @(Get-SelfXUpdateHistory)) }
     catch {
         if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Update check: the update history could not be read ({0}).') -f $_.Exception.GetType().Name) 'Info' }
         return ''
     }
     if (-not $failed.Count) { return '' }
     $items = foreach ($update in ($failed | Sort-Object -Property LastAttempt -Descending | Select-Object -First 3)) {
-        # Only a title (update without KB number, for example a driver) can hold the separator or a control character.
-        $name = ($update.Name -replace '[;\x00-\x1F\x7F-\x9F]+', ' ').Trim()
-        if ($name.Length -gt 60) { $name = $name.Substring(0, 60).Trim() }
-        '{0} {1} ({2} times, last {3})' -f $name, $update.Code, $update.Failures, (Format-SelfXHealthTime $update.LastAttempt)
+        '{0} {1} ({2} times, last {3})' -f $update.Name, $update.Code, $update.Failures, (Format-SelfXHealthTime $update.LastAttempt)
     }
     "$($failed.Count) update(s) failed repeatedly: " + ($items -join '; ') + '. '
 }
@@ -361,7 +364,7 @@ function Get-SelfXUpdateHealth {
         }
         if ($titles.Count) {
             # The failed updates come first and the titles are shortened, so the limit of the detail (600 characters) cuts neither of them nor the restart text.
-            $lead = (Get-SelfXFailedUpdateText -OpenTitles $titles) + ("{0} update(s) to install (last scan {1}): " -f $titles.Count, $lastText)
+            $lead = (Get-SelfXFailedUpdateText -OpenUpdates @($search.Updates | Where-Object { $_ -and $titles -contains $_.Title })) + ("{0} update(s) to install (last scan {1}): " -f $titles.Count, $lastText)
             $list = $titles -join '; '
             $room = [Math]::Max(0, 600 - $lead.Length - $restartText.Length)
             if ($list.Length -gt $room) { $list = $list.Substring(0, [Math]::Max(0, $room - 3)) + '...' }
