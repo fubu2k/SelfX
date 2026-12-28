@@ -71,6 +71,7 @@
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -335,6 +336,8 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Ticket_Label_Action>কাজ</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>কাজের ফলাফল</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>রান আইডি</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>আগে চেষ্টা করা হয়েছে</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>এ পর্যন্ত যা চেষ্টা করেছি তা যুক্ত করুন</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>ডিভাইসের অবস্থা</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>ব্যবহারকারীর বিবরণ</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>ডিভাইসের তথ্য</Ticket_Label_DeviceInformation>
@@ -476,6 +479,11 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Flow_Running_Hint>আপনি কাজ চালিয়ে যেতে পারেন এবং পেজও বদলাতে পারেন। অনুগ্রহ করে SelfX খোলা রাখুন।</Flow_Running_Hint>
 		<Flow_NoChange>আমি কিছুই বদলাইনি।</Flow_NoChange>
 		<Flow_Retry>আবার চেষ্টা করুন</Flow_Retry>
+		<Flow_Helped_No>না</Flow_Helped_No>
+		<Flow_Helped_Solved>দারুণ, সমস্যার সমাধান হয়েছে।</Flow_Helped_Solved>
+		<Flow_Next_Text>আমি দুঃখিত। এবার আমি এটি করতে পারি: {0}</Flow_Next_Text>
+		<Flow_Next_Button>পরবর্তী সমাধান দেখান</Flow_Next_Button>
+		<Flow_Next_None>এর জন্য আমার কাছে আর কোনো সমাধান নেই। সাপোর্ট আপনাকে সাহায্য করতে পারে।</Flow_Next_None>
 		<Flow_Result_Partial>আংশিক সম্পন্ন</Flow_Result_Partial>
 		<Flow_Result_Timeout>এতে অনেক সময় লেগেছে</Flow_Result_Timeout>
 		<Flow_Result_Busy>এখন অন্য কিছু চলছে</Flow_Result_Busy>

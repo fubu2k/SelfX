@@ -21,9 +21,22 @@ workflow checks that tag and `Version.txt` match.
 - Every action Id stays valid, also in the policy `BlockedActions`. A catalogue of your company looks as before. The new
   optional element is `Part_Of` ([Configuration](docs/Configuration.md#actions-troubleshooting)).
 
+### Solutions
+
+- **New: "Did that help?"** After a solution that worked, SelfX asks whether the problem is gone. After *No* it names the next solution that
+  fits, for example clearing the name cache (DNS) after a Teams repair. The user confirms it as always. Without a further solution the ticket is the next step.
+  The answers stay in the window and are gone when it closes; only the log of the user on the device has a line
+  ([User manual](docs/User-Manual.md)).
+
+### Ticket
+
+- **New: the ticket lists what was tried** since the window was opened: time, solution, result, the answer *No* and the run ID. The user
+  sees the list in the ticket dialog and can switch it off ([Configuration](docs/Configuration.md)).
+
 ### Not tried on a device
 
 - The shorter list in an installed SelfX, and the 22 machine-translated texts for *Also for*.
+- The question, the next solution and the ticket with the list in the installed window, and the e-mail in classic and new Outlook.
 
 ## 3.1.6 (2026-12-26)
 

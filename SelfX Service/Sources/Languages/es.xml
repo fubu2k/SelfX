@@ -73,6 +73,7 @@
 	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.14   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
 	  3.1.15   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -337,6 +338,8 @@ Descripción del problema:</SessionReport_Mail_Body_Manual>
 		<Ticket_Label_Action>Acción</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>Resultado de la acción</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>Número de operación</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>Ya probado</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>Incluir lo que ya he probado</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>Estado del dispositivo</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>Descripción del usuario</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>Información del dispositivo</Ticket_Label_DeviceInformation>
@@ -478,6 +481,11 @@ Descripción del problema:</SessionReport_Mail_Body_Manual>
 		<Flow_Running_Hint>Puede seguir trabajando y también cambiar de página. Por favor, deje SelfX abierto.</Flow_Running_Hint>
 		<Flow_NoChange>No he cambiado nada.</Flow_NoChange>
 		<Flow_Retry>Intentar de nuevo</Flow_Retry>
+		<Flow_Helped_No>No</Flow_Helped_No>
+		<Flow_Helped_Solved>Muy bien, el problema está resuelto.</Flow_Helped_Solved>
+		<Flow_Next_Text>Lo siento. Esto es lo que puedo probar ahora: {0}</Flow_Next_Text>
+		<Flow_Next_Button>Mostrar la siguiente solución</Flow_Next_Button>
+		<Flow_Next_None>No tengo más soluciones para esto. El soporte puede ayudarle.</Flow_Next_None>
 		<Flow_Result_Partial>Parcialmente completado</Flow_Result_Partial>
 		<Flow_Result_Timeout>Ha tardado demasiado</Flow_Result_Timeout>
 		<Flow_Result_Busy>Ahora mismo se está ejecutando otra cosa</Flow_Result_Busy>

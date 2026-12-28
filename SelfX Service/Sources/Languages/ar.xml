@@ -71,6 +71,7 @@
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
 	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -335,6 +336,8 @@
 		<Ticket_Label_Action>الإجراء</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>نتيجة الإجراء</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>رقم العملية</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>ما تمت تجربته</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>تضمين ما جرّبته حتى الآن</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>حالة الجهاز</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>وصف المستخدم</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>معلومات الجهاز</Ticket_Label_DeviceInformation>
@@ -476,6 +479,11 @@
 		<Flow_Running_Hint>يمكنك متابعة العمل والتنقل بين الصفحات أيضًا. يرجى إبقاء SelfX مفتوحًا.</Flow_Running_Hint>
 		<Flow_NoChange>لم أُجرِ أي تغيير.</Flow_NoChange>
 		<Flow_Retry>حاول مرة أخرى</Flow_Retry>
+		<Flow_Helped_No>لا</Flow_Helped_No>
+		<Flow_Helped_Solved>رائع، تم حل المشكلة.</Flow_Helped_Solved>
+		<Flow_Next_Text>يؤسفني ذلك. هذا ما يمكنني تجربته الآن: {0}</Flow_Next_Text>
+		<Flow_Next_Button>عرض الحل التالي</Flow_Next_Button>
+		<Flow_Next_None>ليس لدي حل آخر لذلك. يمكن للدعم مساعدتك.</Flow_Next_None>
 		<Flow_Result_Partial>أُنجز جزئيًا</Flow_Result_Partial>
 		<Flow_Result_Timeout>استغرق ذلك وقتًا طويلًا</Flow_Result_Timeout>
 		<Flow_Result_Busy>هناك شيء آخر يعمل الآن</Flow_Result_Busy>

@@ -71,6 +71,7 @@
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
 	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -335,6 +336,8 @@ Maelezo ya tatizo:</SessionReport_Mail_Body_Manual>
 		<Ticket_Label_Action>Kitendo</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>Matokeo ya kitendo</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>Nambari ya kazi</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>Tayari imejaribiwa</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>Jumuisha nilichojaribu hadi sasa</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>Hali ya kifaa</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>Maelezo ya mtumiaji</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>Taarifa za kifaa</Ticket_Label_DeviceInformation>
@@ -476,6 +479,11 @@ Maelezo ya tatizo:</SessionReport_Mail_Body_Manual>
 		<Flow_Running_Hint>Unaweza kuendelea kufanya kazi na pia kubadilisha ukurasa. Tafadhali acha SelfX wazi.</Flow_Running_Hint>
 		<Flow_NoChange>Sijabadilisha chochote.</Flow_NoChange>
 		<Flow_Retry>Jaribu tena</Flow_Retry>
+		<Flow_Helped_No>Hapana</Flow_Helped_No>
+		<Flow_Helped_Solved>Vizuri, tatizo limetatuliwa.</Flow_Helped_Solved>
+		<Flow_Next_Text>Samahani. Sasa ninaweza kujaribu hili: {0}</Flow_Next_Text>
+		<Flow_Next_Button>Onyesha suluhisho linalofuata</Flow_Next_Button>
+		<Flow_Next_None>Sina suluhisho lingine kwa hili. Usaidizi unaweza kukusaidia.</Flow_Next_None>
 		<Flow_Result_Partial>Imekamilika kwa sehemu</Flow_Result_Partial>
 		<Flow_Result_Timeout>Hili lilichukua muda mrefu sana</Flow_Result_Timeout>
 		<Flow_Result_Busy>Kuna kitu kingine kinaendelea sasa</Flow_Result_Busy>

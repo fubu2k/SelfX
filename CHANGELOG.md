@@ -22,9 +22,22 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Jede Aktions-Id bleibt gültig, auch in der Richtlinie `BlockedActions`. Ein eigener Katalog deiner Firma sieht aus
   wie bisher. Das neue optionale Element heißt `Part_Of` ([Konfiguration](docs/de/Configuration.md#aktionen-fehlerbehebung)).
 
+### Lösungen
+
+- **Neu: „Hat das geholfen?“** Hat eine Lösung geklappt, fragt SelfX, ob das Problem weg ist. Nach *Nein* nennt es die nächste passende
+  Lösung, zum Beispiel den Namenszwischenspeicher (DNS) leeren nach einer Teams-Reparatur. Der Nutzer bestätigt sie wie immer. Gibt es keine weitere Lösung, ist das
+  Ticket der nächste Schritt. Die Antworten bleiben im Fenster und sind nach dem Schließen weg; nur das Log des Nutzers auf dem Gerät hat eine
+  Zeile dazu ([Benutzerhandbuch](docs/de/User-Manual.md)).
+
+### Ticket
+
+- **Neu: Das Ticket listet auf, was schon versucht wurde**, seit das Fenster geöffnet ist: Uhrzeit, Lösung, Ergebnis, die Antwort *Nein* und
+  die Vorgangsnummer. Der Nutzer sieht die Liste im Ticket-Dialog und kann sie abschalten ([Konfiguration](docs/de/Configuration.md)).
+
 ### Nicht auf einem Gerät ausprobiert
 
 - Die kürzere Liste in einem installierten SelfX und die 22 maschinell übersetzten Texte für *Auch für*.
+- Die Frage, die nächste Lösung und das Ticket mit der Liste im installierten Fenster sowie die E-Mail im klassischen und neuen Outlook.
 
 ## 3.1.6 (26.12.2026)
 

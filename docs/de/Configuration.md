@@ -1445,6 +1445,22 @@ Nutzerbeschreibung:
 ────────── 4F7A2C9E ──────────
 ```
 
+Vor der Beschreibung listet der Block *Bereits versucht* die Lösungen auf, die der Nutzer seit dem Öffnen des Fensters gestartet hat:
+höchstens die 8 neuesten, je eine Zeile mit Uhrzeit, Name, Ergebnis, einem *Nein* auf *Hat das geholfen?* und der Vorgangsnummer eines Laufs
+als SYSTEM. Der Nutzer sieht die Liste im Ticket-Dialog und kann sie weglassen. Lösungen zu einem Problem, das der Nutzer als gelöst
+markiert hat, stehen nicht darin. Eine Einstellung dafür gibt es nicht. Ein Mailprogramm, das nur einen kurzen Text annimmt, bekommt die
+Liste nur, solange Platz für die Beschreibung bleibt; die Datei enthält sie immer.
+
+```text
+Bereits versucht:
+- 14:05 Teams startet nicht: Das hat geklappt. Hat das geholfen? Nein.
+- 14:07 Netzwerkverbindung neu starten: Das hat nicht geklappt. Vorgangsnummer K7M2QX4P.
+```
+
+Welche Lösung SelfX nach einem *Nein* nennt, steht fest im Code (`$Script:SelfXNextSolutions` in `SelfXFlow.ps1`) und richtet sich nach der
+Textgruppe (`Plain`) des Katalogeintrags. SelfX nennt nur Einträge, die dein Katalog auf diesem Gerät anbietet. Eigene Einträge ohne eine
+dieser Textgruppen führen zum Ticket.
+
 Der Code wird gewählt, nachdem der Text feststeht, und kommt in ihm nie vor. Ein getippter Text kann die Schlusszeile
 deshalb nicht nachbauen und keine eigenen Felder anfügen. Eine Zeile, die wie eine Schlusszeile aussieht, oder ein
 falsches Feld wie `Computer: EVIL` steht im Text ebenfalls eingerückt und ist im Block gut zu erkennen. Ein
@@ -1879,7 +1895,8 @@ Technische Einzelheiten: [Architektur](Architecture.md#pipe-protokoll).
 das der Nutzer aus diesem Ergebnis öffnet (auch über *Copilot fragen* und dann *Nein, Ticket erstellen*), trägt sie im
 Feld *Vorgangsnummer* (im englischen Ticket `Run ID`), mit dem Namen der Lösung bzw. der Zeile des Gerätestatus, zum Beispiel
 `Vorgangsnummer: K7M2QX4P (Netzwerkverbindung neu starten)`. Ein Ticket aus dem Hilfe-Fenster oder der Navigation oder nach
-einer Nutzeraktion trägt keine.
+einer Nutzeraktion hat dieses Feld nicht. Jedes Ticket kann außerdem auflisten, was der Nutzer seit dem Öffnen des Fensters versucht hat
+(*Bereits versucht*); dort steht die Vorgangsnummer hinter jedem Lauf als SYSTEM.
 
 **Vom Ticket zum Lauf.** Nimm die Nummer aus dem Ticket, dann:
 

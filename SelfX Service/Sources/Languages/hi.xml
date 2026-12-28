@@ -71,6 +71,7 @@
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -335,6 +336,8 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Ticket_Label_Action>कार्रवाई</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>कार्रवाई का परिणाम</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>रन आईडी</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>पहले आज़माया गया</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>अब तक के प्रयास शामिल करें</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>डिवाइस की स्थिति</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>उपयोगकर्ता का विवरण</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>डिवाइस की जानकारी</Ticket_Label_DeviceInformation>
@@ -476,6 +479,11 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Flow_Running_Hint>आप काम जारी रख सकते हैं और पेज भी बदल सकते हैं। कृपया SelfX खुला रहने दें।</Flow_Running_Hint>
 		<Flow_NoChange>मैंने कुछ नहीं बदला।</Flow_NoChange>
 		<Flow_Retry>फिर से कोशिश करें</Flow_Retry>
+		<Flow_Helped_No>नहीं</Flow_Helped_No>
+		<Flow_Helped_Solved>बढ़िया, समस्या हल हो गई।</Flow_Helped_Solved>
+		<Flow_Next_Text>मुझे खेद है। अब यह किया जा सकता है: {0}</Flow_Next_Text>
+		<Flow_Next_Button>अगला समाधान दिखाएँ</Flow_Next_Button>
+		<Flow_Next_None>इसके लिए मेरे पास कोई और समाधान नहीं है। सपोर्ट आपकी मदद कर सकता है।</Flow_Next_None>
 		<Flow_Result_Partial>आंशिक रूप से हो गया</Flow_Result_Partial>
 		<Flow_Result_Timeout>इसमें बहुत समय लग गया</Flow_Result_Timeout>
 		<Flow_Result_Busy>अभी कुछ और चल रहा है</Flow_Result_Busy>

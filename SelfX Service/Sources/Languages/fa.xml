@@ -71,6 +71,7 @@
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
 	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -335,6 +336,8 @@
 		<Ticket_Label_Action>اقدام</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>نتیجه اقدام</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>شماره‌ی عملیات</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>موارد امتحان‌شده</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>افزودن مواردی که تاکنون امتحان کرده‌ام</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>وضعیت دستگاه</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>توضیح کاربر</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>اطلاعات دستگاه</Ticket_Label_DeviceInformation>
@@ -476,6 +479,11 @@
 		<Flow_Running_Hint>می‌توانید به کارتان ادامه دهید و صفحه‌ها را هم عوض کنید. لطفاً SelfX را باز بگذارید.</Flow_Running_Hint>
 		<Flow_NoChange>هیچ چیزی را تغییر ندادم.</Flow_NoChange>
 		<Flow_Retry>دوباره امتحان کنید</Flow_Retry>
+		<Flow_Helped_No>خیر</Flow_Helped_No>
+		<Flow_Helped_Solved>عالی، مشکل حل شد.</Flow_Helped_Solved>
+		<Flow_Next_Text>متأسفم. اکنون می‌توانم این کار را انجام دهم: {0}</Flow_Next_Text>
+		<Flow_Next_Button>نمایش راه‌حل بعدی</Flow_Next_Button>
+		<Flow_Next_None>برای این مورد راه‌حل دیگری ندارم. پشتیبانی می‌تواند به شما کمک کند.</Flow_Next_None>
 		<Flow_Result_Partial>تا حدی انجام شد</Flow_Result_Partial>
 		<Flow_Result_Timeout>این کار خیلی طول کشید</Flow_Result_Timeout>
 		<Flow_Result_Busy>همین حالا کار دیگری در حال اجراست</Flow_Result_Busy>
