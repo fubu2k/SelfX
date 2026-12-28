@@ -415,7 +415,7 @@ countermeasures, remaining risks and the tests.
 
 | File | What |
 |---|---|
-| `Sources\Issues_List.xml` | `<Action Id="...">` with a new, stable `Id` (never change a released `Id`); `Context`; for `System` also `TimeoutSeconds` and, when disturbing, `OtherSessions`. Raise `XML_Version` and add a history line. |
+| `Sources\Issues_List.xml` | `<Action Id="...">` with a new, stable `Id` (never change a released `Id`); `Context`; for `System` also `TimeoutSeconds` and, when disturbing, `OtherSessions`. A further entry for a script that already has one gets `Part_Of` (one row per script). Raise `XML_Version` and add a history line. |
 | `Sources\Scripts_to_run\<name>.ps1` | Header with `.SYNOPSIS`, `.DESCRIPTION`, `.NOTES` (`Name`, `Package`, `Context : User` or `Context : System`, `Version`, history table). Logging through `SelfXLog.ps1`. Exit code 0 = success. A System script leaves no process running when it ends; something that must keep running is started as a service or a scheduled task, otherwise the service ends it with the job of the run (`R33`). |
 | `tools\SelfXPackage.Common.ps1` | Add the new project file to `$script:SelfXCodeFileNames`; otherwise the build stops and `Test-FileManifest.ps1` fails. |
 | `Sources\Languages\<culture>.xml` | `<Action Id>` / `<Message Id>` texts. English base text is in `Issues_List.xml`. `de.xml` and `en.xml` are the minimum; this project delivers new texts in **all 24** language files. Keep placeholders (`{0}`) and element names. |

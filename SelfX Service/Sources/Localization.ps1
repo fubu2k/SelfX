@@ -35,7 +35,7 @@
     Name    : Localization.ps1
     Package : SelfX Service
     Context : GUI helper (dot-sourced by Self_X.ps1 as the signed-in user)
-    Version : 3.1.5
+    Version : 3.1.6
 
     History:
     Version  Date        Author               Change
@@ -57,6 +57,7 @@
     3.1.4    2026-12-08  fubu2k               Text overrides: at most 512 KB (a full copy of a bundled language file must fit)
     3.1.5    2026-12-09  fubu2k               Settings pages: the catalogue object carries the field Settings (page of the Settings app, Context Settings), not trimmed;
                                               Get-SelfXCatalogSettingsValue reads only the plain text of exactly one child element Settings
+    3.1.6    2026-12-28  fubu2k               The catalogue object carries the field Part_Of (Id of the simple solution with the same script)
 #>
 
 $Script:SelfX_Language = $null
@@ -843,7 +844,7 @@ Function Get-SelfXLocalizedActions
 	.DESCRIPTION
 		Category contains the localized display name (used in the list and the filter), CategoryId the
 		original Id. Script, Link, Context, Requires, TerminalServer, Disruptive, Post_Action, Buttons and Plain (Id of the text group of the
-		plain-language texts) are taken unchanged from the catalogue. Settings (the page of the Settings app of an action with Context
+		plain-language texts) and Part_Of are taken unchanged from the catalogue. Settings (the page of the Settings app of an action with Context
 		Settings) is taken as it is, not even trimmed: the window compares it exactly with its fixed list (Get-SelfXCatalogSettingsUri).
 	.PARAMETER Section
 		Quick_Solution (simplified view) or Detailed_Solution (detailed view).
@@ -873,6 +874,7 @@ Function Get-SelfXLocalizedActions
 				Disruptive  = ([string]$Action.Disruptive).Trim()
 				Post_Action = ([string]$Action.Post_Action).Trim()
 				Plain       = ([string]$Action.Plain).Trim()
+				Part_Of     = ([string]$Action.Part_Of).Trim()
 				CategoryId  = $Category_Id
 				Id          = $Action.GetAttribute('Id')
 			})

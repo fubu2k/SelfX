@@ -69,6 +69,7 @@
 	  3.1.10   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened; search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.11   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.12   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
+	  3.1.13   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers)
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -482,6 +483,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<More_Solutions_Hide>Show fewer solutions</More_Solutions_Hide>
 		<More_Solutions_Hint>More specific solutions for single problems. The search always finds them.</More_Solutions_Hint>
 		<Solution_Info_Hide>Hide the explanation</Solution_Info_Hide>
+		<Also_For_Label>Also for:</Also_For_Label>
 		<Action_Run_Named>{0}: start</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: what does this solution do?</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: hide the explanation</Action_Info_Hide_Named>

@@ -8,6 +8,23 @@ The version is the one line of `SelfX Service\Version.txt`. `Detection.ps1` must
 Intune does not detect the update (the packaging checks this). A release gets the tag `v<version>`; the release
 workflow checks that tag and `Version.txt` match.
 
+## 3.2.0 (unreleased)
+
+### Window
+
+- **Changed:** the list of solutions is shorter: one row per solution. Until now 20 entries started the same Teams repair, and OneDrive
+  and Intune had several entries for one repair as well. 35 entries now belong to the simple solution with the same script.
+- The search finds the same problems as before. The solution then says **Also for:** and names the problem that fits, for example *The
+  Teams camera is frozen or not visible*. *What does this solution do?* lists all of them.
+- **Check your own texts:** of the 35 entries the window shows only the name. If your company changed the explanation or the confirmation
+  of one of them in `Config\Texts`, move the text to the simple solution, for example from `D_Teams_Camera` to `Q_Teams`.
+- Every action Id stays valid, also in the policy `BlockedActions`. A catalogue of your company looks as before. The new
+  optional element is `Part_Of` ([Configuration](docs/Configuration.md#actions-troubleshooting)).
+
+### Not tried on a device
+
+- The shorter list in an installed SelfX, and the 22 machine-translated texts for *Also for*.
+
 ## 3.1.6 (2026-12-26)
 
 ### Before you update

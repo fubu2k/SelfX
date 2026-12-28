@@ -22,6 +22,7 @@
         blocked action stays hidden; the search text is never logged, nothing is started;
       - "Show more solutions": closed only the simple solutions, open both, the search always finds both, a solution with the same
         name and script is shown once, without more specific solutions no button;
+      - Part_Of: one row per script, the search finds every entry and names it in the row of its solution;
       - the explanation in the row (What and Why of the text group, on a terminal server What_TerminalServer, without a valid group
         the explanation of the catalogue);
       - blocked repair: lock symbol and "Not possible right now: <reason>"; repair that opens the Settings app: symbol E8A7 and
@@ -33,7 +34,7 @@
     Name    : Test-GuidedStart.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.8
+    Version : 3.1.9
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -67,6 +68,9 @@
                                               log; its search words find it in all 24 languages and the four named terms list it first; without the
                                               address no other solution and no repair button of the device status fits any of its search words with
                                               all words, and no search word of it is a search word of another action (review)
+    3.1.9    2026-12-28  fubu2k               One solution per script (Part_Of): the row of the simple solution stands for the entries that belong to it, in
+                                              all 24 languages; the hits and their order are those of the single entries; an entry with a wrong
+                                              Part_Of keeps its own row; names under "Also for"
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -108,7 +112,7 @@ function Get-AssignedText([string]$Variable) {
     if (-not $node) { throw "Assignment $Variable not found" }
     return $node.Right.Expression.Value
 }
-foreach ($name in 'Get-SelfXActionInfo', 'Get-SelfXActionAutomationNames', 'Initialize-SelfXActionDetails', 'Get-SelfXSearchWords', 'Test-SelfXActionMatch', 'Get-SelfXAnyWords', 'Get-SelfXActionWordHits', 'Get-SelfXActionView', 'Get-SelfXProblemChips',
+foreach ($name in 'Get-SelfXActionInfo', 'Get-SelfXActionAutomationNames', 'Initialize-SelfXActionDetails', 'Get-SelfXSearchWords', 'Test-SelfXActionMatch', 'Get-SelfXAnyWords', 'Get-SelfXActionWordHits', 'Get-SelfXActionOwners', 'Get-SelfXOwnerRows', 'Get-SelfXActionView', 'Get-SelfXProblemChips',
     'Set-SelfXSearchText', 'New-SelfXProblemChip', 'Update-SelfXChipState', 'Get-SelfXStatusHead', 'Get-SelfXFixSearchRows', 'Get-SelfXSearchHint',
     'Get-SelfXStatusHeadLayout', 'Get-SelfXFocusViewRect', 'Get-SelfXStatusFreshness', 'Get-SelfXStatusBadge', 'Get-SelfXStatusBannerTitle') {
     . ([scriptblock]::Create((Get-FunctionText $name)))
@@ -240,9 +244,10 @@ try {
         foreach ($ownerId in 'D_Teams_Camera', 'D_Device_NoSound') {
             $owner = @($lang.All | Where-Object Id -eq $ownerId)[0]
             Assert-True ($null -ne $owner) "${culture}: $ownerId is in the catalogue"
+            $rowId = $(if ($owner.Part_Of) { $owner.Part_Of } else { $ownerId })   # the row that shows the entry
             foreach ($word in @(@($owner.Keywords) + @($owner.Name))) {
                 $shown = @((Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search $word -Expanded $false).Shown | ForEach-Object Id)
-                $ownerAt = [array]::IndexOf($shown, $ownerId)
+                $ownerAt = [array]::IndexOf($shown, $rowId)
                 $firstSettings = @($shown | Where-Object { $_ -cin $settingsIds } | ForEach-Object { [array]::IndexOf($shown, $_) } | Sort-Object | Select-Object -First 1)
                 Assert-True ($ownerAt -ge 0 -and (-not $firstSettings.Count -or $ownerAt -lt $firstSettings[0])) "${culture}: '$word' lists $ownerId before any Settings action ($($shown -join ', '))"
             }
@@ -255,10 +260,10 @@ try {
     }
     # The order of the hits in German and English (the plan names these searches).
     foreach ($case in @(
-            @('de', 'Kamera Teams', 'D_Teams_Camera'), @('de', 'Teams Kamera schwarz', 'D_Teams_Camera'), @('de', 'Headset kein Ton', 'D_Device_NoSound'),
+            @('de', 'Kamera Teams', 'Q_Teams'), @('de', 'Teams Kamera schwarz', 'Q_Teams'), @('de', 'Headset kein Ton', 'D_Device_NoSound'),
             @('de', 'Mikrofon gesperrt', 'D_Device_Microphone'), @('de', 'Webcam geht nicht', 'D_Device_Webcam'), @('de', 'Bluetooth', 'D_Device_Bluetooth'), @('de', 'Scanner fehlt', 'D_Device_Scanner'),
             @('de', 'zweiter Monitor', 'D_Device_Monitor'), @('de', 'PIN vergessen', 'D_Account_WindowsHello'), @('de', 'Fingerabdruck', 'D_Account_WindowsHello'),
-            @('en', 'teams camera', 'D_Teams_Camera'), @('en', 'headset no sound', 'D_Device_NoSound'), @('en', 'microphone blocked', 'D_Device_Microphone'), @('en', 'webcam black', 'D_Device_Webcam'),
+            @('en', 'teams camera', 'Q_Teams'), @('en', 'headset no sound', 'D_Device_NoSound'), @('en', 'microphone blocked', 'D_Device_Microphone'), @('en', 'webcam black', 'D_Device_Webcam'),
             @('en', 'bluetooth mouse', 'D_Device_Bluetooth'), @('en', 'scanner not found', 'D_Device_Scanner'), @('en', 'monitor not detected', 'D_Device_Monitor'), @('en', 'forgot PIN', 'D_Account_WindowsHello'))) {
         [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language $case[0])
         $lang = Get-TestActions 'Client'
@@ -451,7 +456,7 @@ try {
     Assert-True ($closed.ShowMore -and $closed.MoreCount -gt 0 -and -not $closed.Expanded) 'Closed: the button shows the number of further solutions'
     $twin = @($client.Detailed | Where-Object Id -eq 'D_Outlook_TeamsAddIn')
     Assert-True ($twin.Count -eq 1) 'Catalogue: D_Outlook_TeamsAddIn has the same name and script as Q_Outlook_TeamsAddIn'
-    $keys = @($client.Detailed | ForEach-Object { "$($_.Name)|$($_.Script)".ToLowerInvariant() })
+    $keys = @($client.Detailed | Where-Object { -not $_.Part_Of } | ForEach-Object { "$($_.Name)|$($_.Script)".ToLowerInvariant() })
     $quickKeys = @($client.Quick | ForEach-Object { "$($_.Name)|$($_.Script)".ToLowerInvariant() })
     $uniqueMore = @($keys | Where-Object { $quickKeys -notcontains $_ } | Select-Object -Unique).Count
     Assert-True ($closed.MoreCount -eq $uniqueMore -and $uniqueMore -lt ($client.Detailed.Count - 1)) "Duplicates are counted once, also within the more specific solutions ($($closed.MoreCount))"
@@ -474,7 +479,75 @@ try {
     [void](Get-SelfXActionView -Quick $fresh.Quick -Detailed $fresh.Detailed -Search '' -Expanded $true)
     Assert-True ($qAddIn.Keywords.Count -eq $before -and $qAddIn.Keywords.Count -eq @($qAddIn.Keywords | Select-Object -Unique).Count) 'The search words are merged once, without duplicates (also when the view is built again)'
     $search = Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search 'Teams will not start' -Expanded $false
-    Assert-True (@($search.Shown | Where-Object Id -eq 'D_Teams_DoesNotOpen').Count -eq 1 -and @($search.Shown | Where-Object Id -eq 'Q_Teams').Count -eq 1) 'Search while closed finds the simple and the more specific solution'
+    Assert-True (@($search.Shown | Where-Object Id -eq 'Q_Teams').Count -eq 1 -and @($search.Shown | Where-Object Id -eq 'D_Teams_DoesNotOpen').Count -eq 0) 'Search while closed: a hit of a more specific entry shows its solution once'
+    $searchIcon = Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search 'virus' -Expanded $false
+    Assert-True (@($searchIcon.Shown | Where-Object Id -eq 'D_Defender_QuickScan').Count -eq 1) 'Search while closed finds a more specific solution with its own row'
+
+    # --- One solution per script (Part_Of) ------------------------------------------------------------------------------------------
+    foreach ($culture in $languageNames) {
+        [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language $culture)
+        $lang = Get-TestActions 'Client'
+        $all = Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search '' -Expanded $true
+        $scriptsShown = @($all.Shown | Where-Object Script | ForEach-Object { $_.Script.ToLowerInvariant() })
+        Assert-True ($scriptsShown.Count -eq @($scriptsShown | Select-Object -Unique).Count) "${culture}: every script has one row"
+        Assert-True (@($lang.All | Where-Object Script | Where-Object { $scriptsShown -notcontains $_.Script }).Count -eq 0) "${culture}: every script of the catalogue has a row"
+        $members = @($lang.All | Where-Object Part_Of)
+        Assert-True ($members.Count -eq 35) "${culture}: 35 entries belong to a simple solution ($($members.Count))"
+        foreach ($member in $members) {
+            $row = @($all.Shown | Where-Object Id -eq $member.Part_Of)[0]
+            Assert-True ($null -ne $row -and $row.Script -ceq $member.Script -and @($row.AlsoFor -split "`n") -ccontains $member.Title) "${culture}: $($member.Part_Of) starts the script of $($member.Id) and names it under Also for"
+            # Every search word fits its entry; the whole view is built for each word in German and English, in the other languages for the name
+            # (the view is the same code in every language, and this loop has more than 7000 words).
+            Assert-True (@($member.Keywords | Where-Object { -not (Test-SelfXActionMatch -Action $member -Search $_) }).Count -eq 0) "${culture}: every search word of $($member.Id) fits it"
+            foreach ($word in @(@($member.Name) + $(if ($culture -in 'de', 'en') { @($member.Keywords) }))) {
+                $hit = Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search $word -Expanded $false
+                Assert-True (-not $hit.Partial -and @($hit.Shown | Where-Object Id -eq $member.Part_Of).Count -eq 1) "${culture}: '$word' of $($member.Id) finds $($member.Part_Of)"
+            }
+        }
+        Assert-True (-not [string]::IsNullOrWhiteSpace((Get-SelfXString 'Also_For_Label'))) "${culture}: text Also_For_Label"
+    }
+    [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language 'en')
+    $client = Get-TestActions 'Client'
+    $camera = Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search 'teams camera' -Expanded $false
+    $cameraRow = @($camera.Shown | Where-Object Id -eq 'Q_Teams')[0]
+    Assert-True ($cameraRow.SearchMatch -ceq 'The Teams camera is frozen or not visible') "Search: the row names the entry that fits ($($cameraRow.SearchMatch))"
+    [void](Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search 'teams' -Expanded $false)
+    Assert-True ($cameraRow.SearchMatch -ceq '') 'Search: a general word that fits the solution and many of its entries names none'
+    [void](Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search 'teams camera' -Expanded $false)
+    [void](Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search '' -Expanded $false)
+    Assert-True ($cameraRow.SearchMatch -ceq '') 'Without a search no entry is named'
+    $exact = Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search 'Error 0x80071129' -Expanded $false
+    $exactRow = @($exact.Shown | Where-Object Id -eq 'Q_OneDrive_Chkdsk')[0]
+    Assert-True (@($exactRow.SearchMatch -split '; ') -ccontains 'Error 0x80071129') "Search: the entry is named also when the solution itself fits ($($exactRow.SearchMatch))"
+    Assert-True ($guiText.Contains('Value="{Binding RowHelp}"') -and (Get-FunctionText 'Update-SelfXActionList').Contains("Get-SelfXString 'Also_For_Label'")) 'Screen readers: the help text of a row names the entries that fit'
+    [void](Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search 'teams meeting' -Expanded $false)
+    Assert-True ($cameraRow.SearchMatch -cmatch '^[^;]+; [^;]+; [^;]+ \(\+[1-9]\d*\)$') "Search: three entries and the number of the further ones ($($cameraRow.SearchMatch))"
+    [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language 'de')
+    $deClient = Get-TestActions 'Client'
+    foreach ($specific in 'Teams Besprechung', 'Teams hängt') {
+        $deView = Get-SelfXActionView -Quick $deClient.Quick -Detailed $deClient.Detailed -Search $specific -Expanded $false
+        Assert-True ([bool]@($deView.Shown | Where-Object Id -eq 'Q_Teams')[0].SearchMatch) "Search '$specific': entries are named although the solution itself fits"
+    }
+    [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language 'en')
+    function New-PartRow([string]$Id, [string]$Script, [string]$PartOf, [string]$Name, [string[]]$Words = @(), [string]$Context = 'User') {
+        [pscustomobject]@{ Id = $Id; Script = $Script; Part_Of = $PartOf; Name = $Name; Title = $Name; ShortExplanation = ''; Keywords = $Words; Context = $Context; AlsoFor = ''; SearchMatch = '' }
+    }
+    $main = New-PartRow 'Q_A' 'A.ps1' '' 'Alpha'
+    $good = New-PartRow 'D_Good' 'a.PS1' 'Q_A' 'Good red' @('one')
+    $good2 = New-PartRow 'D_Good2' 'A.ps1' 'Q_A' 'Good blue' @('two')
+    $wrong = @(
+        (New-PartRow 'D_OtherScript' 'B.ps1' 'Q_A' 'Other script'), (New-PartRow 'D_Missing' 'A.ps1' 'Q_None' 'Missing owner'), (New-PartRow 'D_Self' 'A.ps1' 'D_Self' 'Itself'),
+        (New-PartRow 'D_Chain' 'A.ps1' 'D_Good' 'Chain'), (New-PartRow 'D_Case' 'A.ps1' 'q_a' 'Other case'), (New-PartRow 'D_System' 'A.ps1' 'Q_A' 'System' @() 'System'),
+        (New-PartRow 'D_NoScript' '' 'Q_A' 'No script'), (New-PartRow 'D_Plain' 'A.ps1' '' 'Company entry'))
+    $parts = Get-SelfXActionView -Quick @($main) -Detailed @(@($good, $good2) + $wrong) -Search '' -Expanded $true
+    Assert-True ((@($parts.Shown | ForEach-Object Id) -join ',') -ceq (@('Q_A') + @($wrong | ForEach-Object Id) -join ',')) "Part_Of: only an entry with the same script and Context gives up its row ($(@($parts.Shown | ForEach-Object Id) -join ','))"
+    Assert-True ($parts.MoreCount -eq $wrong.Count -and $main.AlsoFor -ceq "Good red`nGood blue") 'Part_Of: the button does not count such entries, the solution names them'
+    $words = Get-SelfXActionView -Quick @($main) -Detailed @($good, $good2) -Search 'red one' -Expanded $false
+    Assert-True (@($words.Shown).Count -eq 1 -and -not $words.Partial -and $main.SearchMatch -ceq 'Good red') 'Part_Of: all words of one entry'
+    $mixed = Get-SelfXActionView -Quick @($main) -Detailed @($good, $good2) -Search 'one two' -Expanded $false
+    Assert-True (@($mixed.Shown).Count -eq 1 -and $mixed.Partial -and $main.SearchMatch -ceq 'Good red; Good blue') 'Part_Of: words of two different entries are only a hit for some words'
+    $alone = Get-SelfXActionView -Quick @() -Detailed @($good, $good2) -Search '' -Expanded $true
+    Assert-True (@($alone.Shown).Count -eq 2) 'Part_Of: without the simple solution both entries have their own row'
     Assert-True (-not $search.ShowMore -and $search.Searching) 'Search: no button "Show more solutions"'
     $none = Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search 'zzz-no-such-text' -Expanded $true
     Assert-True (@($none.Shown).Count -eq 0 -and -not $none.ShowMore) 'Search without a hit: empty list'
@@ -523,7 +596,7 @@ try {
     Assert-True (@($serverAny.Shown | Where-Object { $server.All -notcontains $_ }).Count -eq 0 -and ($serverAny.Partial -eq [bool]@($serverAny.Shown).Count)) 'Terminal server: the list for any word holds only solutions shown there'
     $serverCommon = Get-TestView $server 'teams zzz-no-such-text'
     $serverTeams = @(@($server.Quick + $server.Detailed) | Where-Object { Test-SelfXActionMatch -Action $_ -Search 'teams' } | ForEach-Object { "$($_.Name)|$($_.Script)" } | Select-Object -Unique).Count
-    $serverTotal = @((Get-TestView $server '' $true).Shown).Count
+    $serverTotal = @(@($server.Quick + $server.Detailed) | ForEach-Object { "$($_.Name)|$($_.Script)" } | Select-Object -Unique).Count
     $expectServer = -not (($serverTotal -ge 10) -and ($serverTeams -gt $serverTotal / 2))
     Assert-True ([bool]$serverCommon.Partial -eq $expectServer) "Terminal server: the rule counts the solutions offered there ($serverTeams of $serverTotal fit 'teams')"
 
@@ -870,7 +943,7 @@ try {
     }
     $newKeys = @('Search_Label', 'Problem_Chips_Label') + @($Global:SelfX_ProblemChipIds | ForEach-Object { "Problem_Chip_$_" }) + @('StatusHead_OK', 'StatusHead_Fix_One', 'StatusHead_Fix_Many',
         'StatusHead_Look_One', 'StatusHead_Look_Many', 'StatusHead_Soon_One', 'StatusHead_Soon_Many', 'StatusHead_Checking', 'StatusHead_Unavailable', 'StatusHead_Neutral',
-        'StatusHead_Action', 'More_Solutions_Show', 'More_Solutions_Hide', 'More_Solutions_Hint', 'Solution_Info_Hide', 'Health_FixBlocked_Line', 'Health_Settings_Hint',
+        'StatusHead_Action', 'More_Solutions_Show', 'More_Solutions_Hide', 'More_Solutions_Hint', 'Solution_Info_Hide', 'Also_For_Label', 'Health_FixBlocked_Line', 'Health_Settings_Hint',
         'StatusHead_Partial_One', 'StatusHead_Partial_Many', 'Problem_Chip_Selected', 'Search_NoResults_Text', 'Search_Partial_Text', 'Search_Clear_Button', 'Search_Status_Text', 'Search_Status_Button')
     $withCount = 'StatusHead_Fix_One', 'StatusHead_Fix_Many', 'StatusHead_Look_One', 'StatusHead_Look_Many', 'StatusHead_Soon_One', 'StatusHead_Soon_Many', 'More_Solutions_Show', 'Health_FixBlocked_Line',
         'StatusHead_Partial_One', 'StatusHead_Partial_Many'
