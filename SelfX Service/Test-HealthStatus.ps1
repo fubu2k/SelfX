@@ -3096,7 +3096,7 @@ try {
 
     # Every key of the plain texts is in the English defaults and in en.xml with the same text and the same placeholders.
     $plainKeys = @($Script:SelfXInfoDefaultText.Keys | Where-Object { $_ -like 'HealthText_*' })
-    Assert-Equal $plainKeys.Count 44 'B22: 44 texts for the plain sentences'
+    Assert-Equal $plainKeys.Count 46 'B22: 46 texts for the plain sentences'
     $englishFile = [xml][IO.File]::ReadAllText("$sources\Languages\en.xml")
     foreach ($key in $plainKeys) {
         Assert-Equal ($englishFile.SelfX_Language.SystemInfo.$key -ceq $Script:SelfXInfoDefaultText[$key]) $true "B22: en.xml has $key like the default"
