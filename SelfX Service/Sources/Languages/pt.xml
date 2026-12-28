@@ -120,7 +120,7 @@
 		<Printer_Queue_Off>O serviço de impressão está desligado ou não existe neste dispositivo. Normalmente foi o departamento de TI que o definiu assim. Contacte o suporte se precisar de imprimir.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Reiniciei o serviço de impressão. Não consegui eliminar os trabalhos em espera. Se continuar sem imprimir, contacte o suporte.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Não consegui voltar a iniciar o serviço de impressão. Reinicie o dispositivo. Se isso não ajudar, contacte o suporte.</Printer_Queue_NotRunning>
-		<SignIn_Lock_Text>O Windows não renova o seu início de sessão há algum tempo. Confirme que a Internet funciona. Prima Windows+L e desbloqueie o PC. Se os programas continuarem a pedir, inicie esta solução novamente. Nessa altura reparo o pacote de início de sessão do Windows. Ainda não alterei nada.</SignIn_Lock_Text>
+		<SignIn_Lock_Text>O Windows não renova o seu início de sessão há algum tempo. Confirme que a Internet funciona. Prima Windows+L, aguarde um minuto e desbloqueie o PC. Se os programas continuarem a pedir, inicie esta solução novamente. Nessa altura reparo o pacote de início de sessão do Windows. Ainda não alterei nada.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>Volto a pôr o teclado em: {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>O teclado já está em: {0}. Se continuar a escrever carateres errados, prima Windows+Espaço e escolha o teclado.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>A sua equipa de TI definiu isto. Não alterei nada. Se o teclado continuar a escrever carateres errados, use Ajuda e suporte.</Keyboard_Layout_Managed>
@@ -1546,7 +1546,7 @@ Pretende continuar?</Alerte_MSG>
 				<Loses>Uma janela de início de sessão aberta fecha-se.</Loses>
 				<Duration>Normalmente demora menos de um minuto.</Duration>
 				<Running>Estou a verificar o seu início de sessão.</Running>
-				<Success>Reparei o pacote de início de sessão do Windows. Feche o Teams, o Outlook e o OneDrive e abra-os novamente. Se continuarem a pedir, reinicie o PC.</Success>
+				<Success>Reparei o pacote de início de sessão do Windows. Feche o Teams, o Outlook e o OneDrive e abra-os novamente. Se continuarem a pedir, reinicie o PC. Se isso não ajudar, contacte o suporte.</Success>
 				<Failure>Não consegui reparar o pacote de início de sessão. Reinicie o PC e tente novamente. Se isso não ajudar, contacte o suporte.</Failure>
 				<NotNeeded>Este dispositivo não está ligado a uma conta profissional (Microsoft Entra ID). Não alterei nada.</NotNeeded>
 				<Yes>Sim, verificar o início de sessão</Yes>

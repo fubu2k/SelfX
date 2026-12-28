@@ -119,7 +119,7 @@
 		<Printer_Queue_Off>このデバイスでは印刷サービスがオフになっているか、存在しません。通常は IT 部門がそのように設定しています。印刷が必要な場合は、サポートに連絡してください。</Printer_Queue_Off>
 		<Printer_Queue_Restarted>印刷サービスを再起動しました。待機中の印刷ジョブは削除できませんでした。それでも印刷できない場合は、サポートに連絡してください。</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>印刷サービスを再び開始できませんでした。デバイスを再起動してください。それでも解決しない場合は、サポートに連絡してください。</Printer_Queue_NotRunning>
-		<SignIn_Lock_Text>Windows のサインインがしばらく更新されていません。インターネットに接続されていることを確認してください。Windows+L を押し、PC のロックを解除してください。まだ求められる場合は、この解決策をもう一度開始してください。そのときに Windows のサインイン パッケージを修復します。まだ何も変更していません。</SignIn_Lock_Text>
+		<SignIn_Lock_Text>Windows のサインインがしばらく更新されていません。インターネットに接続されていることを確認してください。Windows+L を押し、1 分待ってから PC のロックを解除してください。まだ求められる場合は、この解決策をもう一度開始してください。そのときに Windows のサインイン パッケージを修復します。まだ何も変更していません。</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>キーボードを次の言語に戻します: {0}。</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>キーボードはすでに次の言語に設定されています: {0}。それでも違う文字が入力される場合は、Windows+Space を押してキーボードを選んでください。</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>この設定は IT 部門が決めています。何も変更していません。それでも違う文字が入力される場合は、ヘルプとサポートを使ってください。</Keyboard_Layout_Managed>
@@ -1545,7 +1545,7 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Loses>開いているサインイン ウィンドウは閉じます。</Loses>
 				<Duration>通常は 1 分かかりません。</Duration>
 				<Running>サインイン状態を確認しています。</Running>
-				<Success>Windows のサインイン パッケージを修復しました。Teams、Outlook、OneDrive を閉じてから、もう一度開いてください。まだ求められる場合は、PC を再起動してください。</Success>
+				<Success>Windows のサインイン パッケージを修復しました。Teams、Outlook、OneDrive を閉じてから、もう一度開いてください。まだ求められる場合は、PC を再起動してください。それでも解決しない場合は、サポートに連絡してください。</Success>
 				<Failure>サインイン パッケージを修復できませんでした。PC を再起動して、もう一度お試しください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<NotNeeded>このデバイスは職場アカウント (Microsoft Entra ID) に接続されていません。何も変更していません。</NotNeeded>
 				<Yes>はい、サインインを確認</Yes>

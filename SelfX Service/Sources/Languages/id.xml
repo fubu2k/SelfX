@@ -119,7 +119,7 @@
 		<Printer_Queue_Off>Layanan cetak dimatikan atau tidak ada di perangkat ini. Biasanya tim TI yang mengaturnya begitu. Hubungi dukungan teknis jika Anda perlu mencetak.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Saya sudah memulai ulang layanan cetak. Saya tidak bisa menghapus tugas cetak yang menunggu. Jika masih tidak mencetak, hubungi dukungan teknis.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Saya tidak bisa memulai layanan cetak lagi. Mulai ulang perangkat Anda. Jika itu tidak membantu, hubungi dukungan teknis.</Printer_Queue_NotRunning>
-		<SignIn_Lock_Text>Windows sudah lama tidak memperbarui status masuk Anda. Pastikan internet berfungsi. Tekan Windows+L, lalu buka kunci PC lagi. Jika program masih bertanya, jalankan solusi ini lagi. Saat itu saya memperbaiki paket masuk Windows. Saya belum mengubah apa pun.</SignIn_Lock_Text>
+		<SignIn_Lock_Text>Windows sudah lama tidak memperbarui status masuk Anda. Pastikan internet berfungsi. Tekan Windows+L, tunggu satu menit, lalu buka kunci PC lagi. Jika program masih bertanya, jalankan solusi ini lagi. Saat itu saya memperbaiki paket masuk Windows. Saya belum mengubah apa pun.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>Saya mengembalikan keyboard Anda ke: {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>Keyboard Anda sudah diatur ke: {0}. Jika masih mengetik karakter yang salah, tekan Windows+Spasi dan pilih keyboard Anda.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Tim TI Anda telah menetapkan ini. Saya tidak mengubah apa pun. Jika keyboard Anda masih mengetik karakter yang salah, gunakan Bantuan dan dukungan.</Keyboard_Layout_Managed>
@@ -1545,7 +1545,7 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 				<Loses>Jendela masuk yang terbuka akan ditutup.</Loses>
 				<Duration>Biasanya kurang dari satu menit.</Duration>
 				<Running>Saya sedang memeriksa status masuk Anda.</Running>
-				<Success>Saya sudah memperbaiki paket masuk Windows. Tutup Teams, Outlook, dan OneDrive, lalu buka lagi. Jika masih bertanya, mulai ulang PC.</Success>
+				<Success>Saya sudah memperbaiki paket masuk Windows. Tutup Teams, Outlook, dan OneDrive, lalu buka lagi. Jika masih bertanya, mulai ulang PC. Jika itu tidak membantu, hubungi dukungan teknis.</Success>
 				<Failure>Saya tidak dapat memperbaiki paket masuk. Mulai ulang PC dan coba lagi. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<NotNeeded>Perangkat ini tidak terhubung dengan akun kerja (Microsoft Entra ID). Saya tidak mengubah apa pun.</NotNeeded>
 				<Yes>Ya, periksa status masuk saya</Yes>

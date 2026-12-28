@@ -121,7 +121,7 @@
 		<Printer_Queue_Off>Il servizio di stampa è disattivato o non esiste su questo dispositivo. Di solito lo ha deciso il reparto IT. Si rivolga al supporto se deve stampare.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Ho riavviato il servizio di stampa. Non sono riuscito a eliminare le stampe in attesa. Se ancora non stampa, si rivolga al supporto.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Non sono riuscito a riavviare il servizio di stampa. Riavvii il dispositivo. Se non basta, si rivolga al supporto.</Printer_Queue_NotRunning>
-		<SignIn_Lock_Text>Windows non rinnova il suo accesso da tempo. Verifichi che Internet funzioni. Prema Windows+L e sblocchi il PC. Se i programmi chiedono ancora l'accesso, avvii di nuovo questa soluzione. Allora riparerò il pacchetto di accesso di Windows. Finora non ho modificato nulla.</SignIn_Lock_Text>
+		<SignIn_Lock_Text>Windows non rinnova il suo accesso da tempo. Verifichi che Internet funzioni. Prema Windows+L, attenda un minuto e sblocchi il PC. Se i programmi chiedono ancora l'accesso, avvii di nuovo questa soluzione. Allora riparerò il pacchetto di accesso di Windows. Finora non ho modificato nulla.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>Reimposto la tastiera su: {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>La tastiera è già impostata su: {0}. Se scrive ancora caratteri sbagliati, prema Windows+Barra spaziatrice e scelga la tastiera.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Lo ha stabilito il reparto IT. Non ho modificato nulla. Se la tastiera scrive ancora caratteri sbagliati, usi Guida e supporto.</Keyboard_Layout_Managed>
@@ -1547,7 +1547,7 @@ Continuare?</Alerte_MSG>
 				<Loses>Una finestra di accesso aperta si chiude.</Loses>
 				<Duration>Di solito richiede meno di un minuto.</Duration>
 				<Running>Sto controllando il suo accesso.</Running>
-				<Success>Ho riparato il pacchetto di accesso di Windows. Chiuda Teams, Outlook e OneDrive e li apra di nuovo. Se chiedono ancora l'accesso, riavvii il PC.</Success>
+				<Success>Ho riparato il pacchetto di accesso di Windows. Chiuda Teams, Outlook e OneDrive e li apra di nuovo. Se chiedono ancora l'accesso, riavvii il PC. Se non basta, si rivolga al supporto.</Success>
 				<Failure>Non ho potuto riparare il pacchetto di accesso. Riavvii il PC e riprovi. Se non basta, si rivolga al supporto.</Failure>
 				<NotNeeded>Questo dispositivo non è collegato a un account aziendale (Microsoft Entra ID). Non ho modificato nulla.</NotNeeded>
 				<Yes>Sì, controlli il mio accesso</Yes>

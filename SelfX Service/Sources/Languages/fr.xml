@@ -121,7 +121,7 @@
 		<Printer_Queue_Off>Le service d’impression est désactivé ou absent sur cet appareil. En général, c’est votre service informatique qui l’a décidé. Contactez le support si vous devez imprimer.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>J’ai redémarré le service d’impression. Je n’ai pas pu supprimer les impressions en attente. Si l’impression ne fonctionne toujours pas, contactez le support.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Je n’ai pas pu relancer le service d’impression. Redémarrez votre appareil. Si cela ne suffit pas, contactez le support.</Printer_Queue_NotRunning>
-		<SignIn_Lock_Text>Windows n’a pas renouvelé votre connexion depuis un moment. Vérifiez qu’Internet fonctionne. Appuyez sur Windows+L, puis déverrouillez le PC. Si les programmes demandent encore la connexion, relancez cette solution. Je réparerai alors le module de connexion de Windows. Je n’ai encore rien modifié.</SignIn_Lock_Text>
+		<SignIn_Lock_Text>Windows n’a pas renouvelé votre connexion depuis un moment. Vérifiez qu’Internet fonctionne. Appuyez sur Windows+L, attendez une minute, puis déverrouillez le PC. Si les programmes demandent encore la connexion, relancez cette solution. Je réparerai alors le module de connexion de Windows. Je n’ai encore rien modifié.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>Je remets votre clavier sur : {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>Votre clavier est déjà réglé sur : {0}. S’il tape toujours de mauvais caractères, appuyez sur Windows+Espace et choisissez votre clavier.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Votre service informatique a défini ce réglage. Je n’ai rien modifié. Si votre clavier tape toujours de mauvais caractères, utilisez Aide et support.</Keyboard_Layout_Managed>
@@ -1547,7 +1547,7 @@ Voulez-vous continuer ?</Alerte_MSG>
 				<Loses>Une fenêtre de connexion ouverte se ferme.</Loses>
 				<Duration>Cela prend généralement moins d’une minute.</Duration>
 				<Running>Je vérifie votre connexion.</Running>
-				<Success>J’ai réparé le module de connexion de Windows. Fermez Teams, Outlook et OneDrive, puis rouvrez-les. S’ils demandent encore la connexion, redémarrez le PC.</Success>
+				<Success>J’ai réparé le module de connexion de Windows. Fermez Teams, Outlook et OneDrive, puis rouvrez-les. S’ils demandent encore la connexion, redémarrez le PC. Si cela ne suffit pas, contactez le support.</Success>
 				<Failure>Je n’ai pas pu réparer le module de connexion. Redémarrez le PC et réessayez. Si cela ne suffit pas, contactez le support.</Failure>
 				<NotNeeded>Cet appareil n’est pas relié à un compte professionnel (Microsoft Entra ID). Je n’ai rien modifié.</NotNeeded>
 				<Yes>Oui, vérifier la connexion</Yes>

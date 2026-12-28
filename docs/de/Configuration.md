@@ -590,9 +590,9 @@ den Dienst, und geht in der Reihenfolge vor, die Microsoft empfiehlt:
 1. **Prüfen:** SelfX liest aus `dsregcmd /status`, ob Windows ein Anmeldetoken für den Nutzer hat (Primary Refresh Token) und wann es
    erneuert wurde.
 2. **Sperren und entsperren:** Fehlt das Token oder ist es älter als vier Stunden, ändert SelfX nichts und bittet den Nutzer, den PC mit
-   Internetverbindung zu sperren und wieder zu entsperren. Dabei erneuert Windows das Token
+   Internetverbindung zu sperren, eine Minute zu warten und ihn wieder zu entsperren. Dabei erneuert Windows das Token
    ([Microsoft Learn](https://learn.microsoft.com/entra/identity/devices/troubleshoot-primary-refresh-token)).
-3. **Reparieren:** Ist das Token frisch oder startet der Nutzer die Lösung innerhalb von 12 Stunden noch einmal, registriert SelfX das
+3. **Reparieren:** Ist das Token frisch oder startet der Nutzer die Lösung nach einer Minute bis 12 Stunden noch einmal, registriert SelfX das
    Anmeldepaket `Microsoft.AAD.BrokerPlugin` von Windows für diesen Nutzer neu
    ([Microsoft Support, Fehler 1001](https://support.microsoft.com/topic/6f63238d-d83c-437c-a929-de72fe819793)). Fehlt das Paket oder ist es
    beschädigt, geschieht das schon beim ersten Start.
@@ -610,10 +610,11 @@ den Dienst, und geht in der Reihenfolge vor, die Microsoft empfiehlt:
 
 | Exit-Code | Bedeutung |
 |---|---|
-| 0 | Anmeldepaket neu registriert |
+| 0 | Anmeldepaket neu registriert, das Token ist frisch |
 | 1 | fehlgeschlagen, im Protokoll steht die Art des Fehlers |
 | 3 | das Gerät ist nicht mit Microsoft Entra ID verbunden, nichts geändert |
 | 10 | der Nutzer soll den PC zuerst sperren und entsperren, nichts geändert |
+| 11 | Anmeldepaket neu registriert, aber das Token fehlte weiter, war alt oder von unbekanntem Alter. Fragen die Programme weiter, Konto und Gerät in Microsoft Entra ID prüfen (zum Beispiel ein deaktiviertes oder gelöschtes Gerät) |
 
 <a id="tastaturlayout"></a>
 ### Tastaturlayout

@@ -119,7 +119,7 @@
 		<Printer_Queue_Off>Huduma ya kuchapisha imezimwa au haipo kwenye kifaa hiki. Kwa kawaida idara yako ya TEHAMA ndiyo imeamua hivyo. Wasiliana na msaada ikiwa unahitaji kuchapisha.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Nimeanzisha upya huduma ya kuchapisha. Sikuweza kufuta kazi zinazosubiri. Ikiwa bado haichapishi, wasiliana na msaada.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Sikuweza kuanzisha tena huduma ya kuchapisha. Anzisha upya kifaa chako. Ikiwa hilo halisaidii, wasiliana na msaada.</Printer_Queue_NotRunning>
-		<SignIn_Lock_Text>Windows haijasasisha kuingia kwako kwa muda. Hakikisha intaneti inafanya kazi. Bonyeza Windows+L kisha ufungue kompyuta tena. Programu zikiendelea kuuliza, anza suluhisho hili tena. Hapo nitarekebisha kifurushi cha kuingia cha Windows. Bado sijabadilisha chochote.</SignIn_Lock_Text>
+		<SignIn_Lock_Text>Windows haijasasisha kuingia kwako kwa muda. Hakikisha intaneti inafanya kazi. Bonyeza Windows+L, subiri dakika moja kisha ufungue kompyuta tena. Programu zikiendelea kuuliza, anza suluhisho hili tena. Hapo nitarekebisha kifurushi cha kuingia cha Windows. Bado sijabadilisha chochote.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>Ninarudisha kibodi yako kwenye: {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>Kibodi yako tayari iko kwenye: {0}. Ikiendelea kuandika herufi zisizo sahihi, bonyeza Windows+Space na uchague kibodi yako.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Idara yako ya TEHAMA imeweka hivi. Sikubadilisha chochote. Kibodi ikiendelea kuandika herufi zisizo sahihi, tumia Msaada na usaidizi.</Keyboard_Layout_Managed>
@@ -1545,7 +1545,7 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Loses>Dirisha la kuingia lililo wazi linafungwa.</Loses>
 				<Duration>Kwa kawaida hii inachukua chini ya dakika moja.</Duration>
 				<Running>Ninakagua kuingia kwako.</Running>
-				<Success>Nimerekebisha kifurushi cha kuingia cha Windows. Funga Teams, Outlook na OneDrive kisha uzifungue tena. Zikiendelea kuuliza, anzisha upya kompyuta.</Success>
+				<Success>Nimerekebisha kifurushi cha kuingia cha Windows. Funga Teams, Outlook na OneDrive kisha uzifungue tena. Zikiendelea kuuliza, anzisha upya kompyuta. Ikiwa hilo halisaidii, wasiliana na msaada.</Success>
 				<Failure>Sikuweza kurekebisha kifurushi cha kuingia. Anzisha upya kompyuta na ujaribu tena. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<NotNeeded>Kifaa hiki hakijaunganishwa na akaunti ya kazi (Microsoft Entra ID). Sijabadilisha chochote.</NotNeeded>
 				<Yes>Ndiyo, kagua kuingia kwangu</Yes>

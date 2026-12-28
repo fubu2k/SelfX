@@ -119,7 +119,7 @@
 		<Printer_Queue_Off>De afdrukservice is op dit apparaat uitgeschakeld of bestaat niet. Meestal heeft uw IT-afdeling dat zo ingesteld. Neem contact op met de support als u wilt afdrukken.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Ik heb de afdrukservice opnieuw gestart. De wachtende afdruktaken kon ik niet verwijderen. Wordt er nog steeds niets afgedrukt, neem dan contact op met de support.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Ik kon de afdrukservice niet weer starten. Start uw apparaat opnieuw. Helpt dat niet, neem dan contact op met de support.</Printer_Queue_NotRunning>
-		<SignIn_Lock_Text>Windows heeft uw aanmelding al een tijd niet vernieuwd. Zorg dat internet werkt. Druk op Windows+L en ontgrendel de pc weer. Vragen de programma's nog steeds, start deze oplossing dan opnieuw. Dan herstel ik het aanmeldpakket van Windows. Ik heb nog niets gewijzigd.</SignIn_Lock_Text>
+		<SignIn_Lock_Text>Windows heeft uw aanmelding al een tijd niet vernieuwd. Zorg dat internet werkt. Druk op Windows+L, wacht een minuut en ontgrendel de pc weer. Vragen de programma's nog steeds, start deze oplossing dan opnieuw. Dan herstel ik het aanmeldpakket van Windows. Ik heb nog niets gewijzigd.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>Ik zet uw toetsenbord terug op {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>Uw toetsenbord staat al op {0}. Typt het nog steeds verkeerde tekens, druk dan op Windows+Spatie en kies uw toetsenbord.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Uw IT-afdeling heeft dit zo ingesteld. Ik heb niets gewijzigd. Typt uw toetsenbord nog steeds verkeerde tekens, gebruik dan Hulp en ondersteuning.</Keyboard_Layout_Managed>
@@ -1545,7 +1545,7 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Loses>Een open aanmeldvenster wordt gesloten.</Loses>
 				<Duration>Dit duurt meestal minder dan een minuut.</Duration>
 				<Running>Ik controleer uw aanmelding.</Running>
-				<Success>Ik heb het aanmeldpakket van Windows hersteld. Sluit Teams, Outlook en OneDrive en open ze opnieuw. Vragen ze nog steeds, start de pc dan opnieuw.</Success>
+				<Success>Ik heb het aanmeldpakket van Windows hersteld. Sluit Teams, Outlook en OneDrive en open ze opnieuw. Vragen ze nog steeds, start de pc dan opnieuw. Helpt dat niet, neem dan contact op met de support.</Success>
 				<Failure>Ik kon het aanmeldpakket niet herstellen. Start de pc opnieuw en probeer het nog eens. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<NotNeeded>Dit apparaat is niet verbonden met een werkaccount (Microsoft Entra ID). Ik heb niets gewijzigd.</NotNeeded>
 				<Yes>Ja, mijn aanmelding controleren</Yes>

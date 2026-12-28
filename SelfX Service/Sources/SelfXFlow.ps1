@@ -73,7 +73,7 @@
                                               11 = no layout that can be set, both not possible and nothing changed (own texts);
                                               Get-SelfXKeyboardLanguageName (name of the display language in the language of the window); Get-SelfXKeyboardSessionTextKey (success that the session did not take at once)
     3.1.7    2026-12-28  fubu2k               Special action SignInRepair (user action "keep asking you to sign in"): exit code 10 = lock and unlock the PC
-                                              first, nothing changed (own text)
+                                              first, nothing changed (own text), 11 = package repaired without a fresh token (Partial, with ticket)
 #>
 
 # Phases and kinds are fixed lists of the code; a value from outside is never used as a text key.
@@ -270,9 +270,14 @@ function Get-SelfXFlowResult {
 			}
 			elseif ($Special -ceq 'SignInRepair' -and $code -eq 10) {
 				# The sign-in token of Windows is old or missing (SelfX_Account_RepairSignIn.ps1): the user locks and unlocks the PC first. Nothing
-				# was changed; when that does not help, another try repairs the sign-in package.
+				# was changed. No "try again" here: the user locks the PC first and starts the solution again only when that does not help.
 				$result.Kind = 'Attention'; $result.NoChange = $true; $result.TextKey = 'SignIn_Lock_Text'; $result.Ticket = $false
-				$result.Copilot = $false; $result.ShowRunId = $false; $result.ShowExitCode = $false
+				$result.Copilot = $false; $result.Retry = $false; $result.ShowRunId = $false; $result.ShowExitCode = $false
+			}
+			elseif ($Special -ceq 'SignInRepair' -and $code -eq 11) {
+				# The sign-in package is registered again, but Windows had no fresh token: never "solved"; the ticket stays one click away.
+				$result.Kind = 'Partial'; $result.TextKey = 'Plain:Success'; $result.Copilot = $false; $result.Retry = $false
+				$result.ShowRunId = $false; $result.ShowExitCode = $false
 			}
 			elseif (-not $Special -and $PlainNotNeeded -and $code -eq $Script:SelfXUserNotNeededExitCode) {
 				# A System action whose script says "nothing to do" (exit code 3, for example the IME restart without the service) and whose

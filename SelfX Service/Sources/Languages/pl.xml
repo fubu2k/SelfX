@@ -119,7 +119,7 @@
 		<Printer_Queue_Off>Usługa drukowania jest na tym urządzeniu wyłączona lub nie istnieje. Zwykle tak ustawił to dział IT. Jeśli chcesz drukować, skontaktuj się ze wsparciem technicznym.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Usługa drukowania została uruchomiona ponownie. Nie udało się usunąć oczekujących zadań. Jeśli nadal nie drukuje, skontaktuj się ze wsparciem technicznym.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Nie udało się ponownie uruchomić usługi drukowania. Uruchom ponownie urządzenie. Jeśli to nie pomoże, skontaktuj się ze wsparciem technicznym.</Printer_Queue_NotRunning>
-		<SignIn_Lock_Text>Windows od dłuższego czasu nie odnowił Twojego logowania. Sprawdź, czy działa internet. Naciśnij Windows+L i odblokuj komputer. Jeśli programy nadal pytają, uruchom to rozwiązanie jeszcze raz. Wtedy naprawię pakiet logowania Windows. Na razie nic nie zostało zmienione.</SignIn_Lock_Text>
+		<SignIn_Lock_Text>Windows od dłuższego czasu nie odnowił Twojego logowania. Sprawdź, czy działa internet. Naciśnij Windows+L, odczekaj minutę i odblokuj komputer. Jeśli programy nadal pytają, uruchom to rozwiązanie jeszcze raz. Wtedy naprawię pakiet logowania Windows. Na razie nic nie zostało zmienione.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>Przywracam klawiaturę na: {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>Klawiatura jest już ustawiona na: {0}. Jeśli nadal wpisuje złe znaki, naciśnij Windows+Spacja i wybierz klawiaturę.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Tak ustawił to Twój dział IT. Nic nie zostało zmienione. Jeśli klawiatura nadal wpisuje złe znaki, użyj opcji Pomoc i wsparcie.</Keyboard_Layout_Managed>
@@ -1545,7 +1545,7 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Loses>Otwarte okno logowania zostanie zamknięte.</Loses>
 				<Duration>To trwa zwykle mniej niż minutę.</Duration>
 				<Running>Sprawdzam Twoje logowanie.</Running>
-				<Success>Pakiet logowania Windows został naprawiony. Zamknij Teams, Outlook i OneDrive i otwórz je ponownie. Jeśli nadal pytają, uruchom ponownie komputer.</Success>
+				<Success>Pakiet logowania Windows został naprawiony. Zamknij Teams, Outlook i OneDrive i otwórz je ponownie. Jeśli nadal pytają, uruchom ponownie komputer. Jeśli to nie pomoże, skontaktuj się ze wsparciem technicznym.</Success>
 				<Failure>Nie udało się naprawić pakietu logowania. Uruchom ponownie komputer i spróbuj jeszcze raz. Jeśli to nie pomoże, skontaktuj się ze wsparciem technicznym.</Failure>
 				<NotNeeded>To urządzenie nie jest połączone z kontem służbowym (Microsoft Entra ID). Nic nie zostało zmienione.</NotNeeded>
 				<Yes>Tak, sprawdź logowanie</Yes>

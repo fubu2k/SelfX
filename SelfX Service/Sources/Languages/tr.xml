@@ -121,7 +121,7 @@
 		<Printer_Queue_Off>Yazdırma hizmeti bu cihazda kapalı veya yok. Genellikle bunu BT ekibiniz böyle ayarlamıştır. Yazdırmanız gerekiyorsa destek ekibiyle iletişime geçin.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Yazdırma hizmetini yeniden başlattım. Bekleyen yazdırma işlerini silemedim. Hâlâ yazdırmıyorsa destek ekibiyle iletişime geçin.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Yazdırma hizmetini yeniden başlatamadım. Cihazınızı yeniden başlatın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Printer_Queue_NotRunning>
-		<SignIn_Lock_Text>Windows oturumunuzu uzun süredir yenilemedi. İnternetin çalıştığından emin olun. Windows+L tuşlarına basın ve bilgisayarın kilidini yeniden açın. Programlar hâlâ soruyorsa bu çözümü yeniden başlatın. O zaman Windows'un oturum açma paketini onarırım. Henüz hiçbir şeyi değiştirmedim.</SignIn_Lock_Text>
+		<SignIn_Lock_Text>Windows oturumunuzu uzun süredir yenilemedi. İnternetin çalıştığından emin olun. Windows+L tuşlarına basın, bir dakika bekleyin ve bilgisayarın kilidini yeniden açın. Programlar hâlâ soruyorsa bu çözümü yeniden başlatın. O zaman Windows'un oturum açma paketini onarırım. Henüz hiçbir şeyi değiştirmedim.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>Klavyenizi yeniden şu dile ayarlıyorum: {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>Klavyeniz zaten şu dile ayarlı: {0}. Hâlâ yanlış karakterler yazıyorsa Windows+Ara Çubuğu tuşlarına basın ve klavyenizi seçin.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Bunu BT ekibiniz belirledi. Hiçbir şeyi değiştirmedim. Klavyeniz hâlâ yanlış karakterler yazıyorsa Yardım ve destek bölümünü kullanın.</Keyboard_Layout_Managed>
@@ -1547,7 +1547,7 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 				<Loses>Açık bir oturum açma penceresi kapanır.</Loses>
 				<Duration>Bu genellikle bir dakikadan az sürer.</Duration>
 				<Running>Oturumunuzu denetliyorum.</Running>
-				<Success>Windows'un oturum açma paketini onardım. Teams, Outlook ve OneDrive'ı kapatıp yeniden açın. Hâlâ soruyorlarsa bilgisayarı yeniden başlatın.</Success>
+				<Success>Windows'un oturum açma paketini onardım. Teams, Outlook ve OneDrive'ı kapatıp yeniden açın. Hâlâ soruyorlarsa bilgisayarı yeniden başlatın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Success>
 				<Failure>Oturum açma paketini onaramadım. Bilgisayarı yeniden başlatıp tekrar deneyin. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<NotNeeded>Bu cihaz bir iş hesabına (Microsoft Entra ID) bağlı değil. Hiçbir şeyi değiştirmedim.</NotNeeded>
 				<Yes>Evet, oturumumu denetleyin</Yes>

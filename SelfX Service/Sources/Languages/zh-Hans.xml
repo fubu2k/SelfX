@@ -120,7 +120,7 @@
 		<Printer_Queue_Off>此设备上的打印服务已关闭或不存在。通常这是您的 IT 部门设置的。如果您需要打印，请联系支持人员。</Printer_Queue_Off>
 		<Printer_Queue_Restarted>我已重新启动打印服务。我无法删除等待中的打印作业。如果仍然无法打印，请联系支持人员。</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>我无法重新启动打印服务。请重新启动设备。如果仍无效，请联系支持人员。</Printer_Queue_NotRunning>
-		<SignIn_Lock_Text>Windows 很久没有更新您的登录状态。请确认互联网可用。请按 Windows+L，然后重新解锁电脑。如果程序仍然询问，请再次启动此解决方案。届时我会修复 Windows 的登录组件包。目前我没有更改任何内容。</SignIn_Lock_Text>
+		<SignIn_Lock_Text>Windows 很久没有更新您的登录状态。请确认互联网可用。请按 Windows+L，等待一分钟，然后重新解锁电脑。如果程序仍然询问，请再次启动此解决方案。届时我会修复 Windows 的登录组件包。目前我没有更改任何内容。</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>我会把键盘恢复为：{0}。</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>键盘已设置为：{0}。如果仍输入错误的字符，请按 Windows+空格键并选择键盘。</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>这是您的 IT 部门设定的。我没有做任何更改。如果键盘仍输入错误的字符，请使用帮助和支持。</Keyboard_Layout_Managed>
@@ -1546,7 +1546,7 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Loses>打开的登录窗口会关闭。</Loses>
 				<Duration>通常不到一分钟。</Duration>
 				<Running>我正在检查您的登录状态。</Running>
-				<Success>我已修复 Windows 的登录组件包。请关闭 Teams、Outlook 和 OneDrive，然后重新打开。如果仍然询问，请重新启动电脑。</Success>
+				<Success>我已修复 Windows 的登录组件包。请关闭 Teams、Outlook 和 OneDrive，然后重新打开。如果仍然询问，请重新启动电脑。如果仍无效，请联系支持人员。</Success>
 				<Failure>我无法修复登录组件包。请重新启动电脑后再试一次。如果仍无效，请联系支持人员。</Failure>
 				<NotNeeded>此设备未连接到工作帐户 (Microsoft Entra ID)。我没有更改任何内容。</NotNeeded>
 				<Yes>是，检查我的登录</Yes>

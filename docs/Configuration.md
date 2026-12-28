@@ -568,10 +568,10 @@ the service. It follows the order that Microsoft recommends:
 
 1. **Check:** SelfX reads from `dsregcmd /status` whether Windows has a sign-in token for the user (primary refresh token) and when it was
    renewed.
-2. **Lock and unlock:** when the token is missing or older than four hours, SelfX changes nothing and asks the user to lock and unlock the
-   PC with an internet connection. Windows renews the token then
+2. **Lock and unlock:** when the token is missing or older than four hours, SelfX changes nothing and asks the user to lock the PC with an
+   internet connection, wait one minute and unlock it. Windows renews the token then
    ([Microsoft Learn](https://learn.microsoft.com/entra/identity/devices/troubleshoot-primary-refresh-token)).
-3. **Repair:** when the token is fresh, or when the user starts the solution again within 12 hours, SelfX registers the sign-in package
+3. **Repair:** when the token is fresh, or when the user starts the solution again after one minute to 12 hours, SelfX registers the sign-in package
    `Microsoft.AAD.BrokerPlugin` of Windows again for this user
    ([Microsoft Support, error 1001](https://support.microsoft.com/topic/6f63238d-d83c-437c-a929-de72fe819793)). When the package is
    missing or damaged, SelfX does this at the first start.
@@ -586,10 +586,11 @@ the service. It follows the order that Microsoft recommends:
 
 | Exit code | Meaning |
 |---|---|
-| 0 | sign-in package registered again |
+| 0 | sign-in package registered again, the token is fresh |
 | 1 | failed, the log names the type of the error |
 | 3 | the device is not joined to Microsoft Entra ID, nothing changed |
 | 10 | the user is asked to lock and unlock the PC first, nothing changed |
+| 11 | sign-in package registered again, but the token was still missing, old or of unknown age. If the prompts go on, check the account and the device in Microsoft Entra ID (for example a disabled or deleted device) |
 
 <a id="keyboard-layout"></a>
 ### Keyboard layout

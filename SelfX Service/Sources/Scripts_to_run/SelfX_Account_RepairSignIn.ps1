@@ -11,16 +11,19 @@
          AzureAdPrtUpdateTime are read. A device that is not joined to Microsoft Entra ID: nothing is changed (exit 3).
       2. The primary refresh token is missing, older than four hours or of unknown age, and the sign-in package is in order: the user
          is asked to lock and unlock the PC, because Windows renews the token then (exit 10). Nothing is changed except the time of this
-         hint (HKCU\Software\SelfX, SignInLockHintUtc).
-      3. The token is fresh, or the hint was given in the last 12 hours, or the package is missing or damaged: the package
+         hint (HKCU\Software\SelfX, SignInLockHintUtc). A second start within one minute asks the same again: nobody can have locked
+         the PC and waited in that time.
+      3. The token is fresh, or the hint is one minute to 12 hours old, or the package is missing or damaged: the package
          Microsoft.AAD.BrokerPlugin of Windows is registered again for this user (Add-AppxPackage -Register with the manifest in
-         SystemApps) and read back (exit 0 or 1). An open sign-in window closes.
+         SystemApps) and read back (exit 1 when that fails). An open sign-in window closes. Exit 0 only with a fresh token; otherwise
+         exit 11, because the cause may be the account or the device in Microsoft Entra ID, which only the support can check.
     Accounts, passwords, Windows Hello (PIN, passkeys) and the device registration are never touched.
     The module Appx is loaded from the system folder only (never by name), with the module path of this process set to the folders of
     PowerShell 7 and Windows first; both commands must be the cmdlets of Windows, else nothing is changed (exit 1).
     Logs to the user log of SelfX (SelfXLog.ps1): the states and the age in hours; never the account, the tenant or the device ID, never
     the output of dsregcmd, of an error only its type and HRESULT.
-    Exit 0 = package registered again; 3 = not joined to Microsoft Entra ID; 10 = lock and unlock first, nothing changed; 1 = failure.
+    Exit 0 = package registered again; 3 = not joined to Microsoft Entra ID; 10 = lock and unlock first, nothing changed;
+    11 = package registered again, but the token is still missing, old or of unknown age; 1 = failure.
 
 .NOTES
     Name    : SelfX_Account_RepairSignIn.ps1
@@ -48,6 +51,8 @@ $script:SelfXDsregTimeoutMs = 60000
 $script:SelfXTokenMaxAgeHours = 4
 # So long a second start counts as "lock and unlock did not help".
 $script:SelfXLockHintHours = 12
+# Before this time the user cannot have locked the PC, waited and unlocked it (Microsoft Learn: wait 60 seconds on a hybrid joined device).
+$script:SelfXLockHintMinMinutes = 1
 $script:SelfXSignInKey = 'Software\SelfX'
 $script:SelfXSignInValue = 'SignInLockHintUtc'
 $script:SelfXTimeFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'"
@@ -105,18 +110,21 @@ function Get-SelfXTokenState {
 	return 'Fresh'
 }
 
-function Test-SelfXLockHint {
-	# True when the user was asked to lock and unlock in the last hours. Any other text or a time in the future counts as never.
+function Get-SelfXLockHint {
+	# When the user was asked to lock and unlock: None, New (less than a minute ago) or Done (up to 12 hours ago). Any other text or a time
+	# in the future counts as None.
 	param([Parameter(Mandatory = $true)][datetime]$NowUtc, [string]$KeyPath = $script:SelfXSignInKey)
 	$text = ''
 	$key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($KeyPath, $false)
-	if ($null -eq $key) { return $false }
+	if ($null -eq $key) { return 'None' }
 	try { $text = "$($key.GetValue($script:SelfXSignInValue, ''))" } finally { $key.Dispose() }
 	$time = [datetime]::MinValue
 	$styles = [Globalization.DateTimeStyles]::AssumeUniversal -bor [Globalization.DateTimeStyles]::AdjustToUniversal
-	if (-not [datetime]::TryParseExact($text, $script:SelfXTimeFormat, [Globalization.CultureInfo]::InvariantCulture, $styles, [ref]$time)) { return $false }
-	$age = ($NowUtc - $time).TotalHours
-	return ($age -ge 0 -and $age -le $script:SelfXLockHintHours)
+	if (-not [datetime]::TryParseExact($text, $script:SelfXTimeFormat, [Globalization.CultureInfo]::InvariantCulture, $styles, [ref]$time)) { return 'None' }
+	$age = $NowUtc - $time
+	if ($age.TotalHours -gt $script:SelfXLockHintHours -or $age.Ticks -lt 0) { return 'None' }
+	if ($age.TotalMinutes -lt $script:SelfXLockHintMinMinutes) { return 'New' }
+	return 'Done'
 }
 
 function Set-SelfXLockHint {
@@ -181,9 +189,11 @@ function Invoke-SelfXSignInRepair {
 	Import-SelfXAppxModule
 	$packageOk = Test-SelfXBrokerPackage
 	Write-SelfXLog "Sign-in package: $(if ($packageOk) { 'in order' } else { 'missing or damaged' })."
-	if ($token -cne 'Fresh' -and $packageOk -and -not (Test-SelfXLockHint -NowUtc $NowUtc)) {
+	if ($token -cne 'Fresh' -and $packageOk) {
+		$hint = Get-SelfXLockHint -NowUtc $NowUtc
+		if ($hint -ceq 'New') { Write-SelfXLog 'The user was asked to lock and unlock the PC less than a minute ago; nothing is changed.'; return 10 }
 		# Without the saved time the next start would ask the same again: then the repair runs now.
-		if (Set-SelfXLockHint -NowUtc $NowUtc) { Write-SelfXLog 'The user is asked to lock and unlock the PC first; nothing is changed.'; return 10 }
+		if ($hint -ceq 'None' -and (Set-SelfXLockHint -NowUtc $NowUtc)) { Write-SelfXLog 'The user is asked to lock and unlock the PC first; nothing is changed.'; return 10 }
 	}
 
 	$manifest = Get-SelfXBrokerManifest
@@ -198,6 +208,7 @@ function Invoke-SelfXSignInRepair {
 	}
 	[void](Set-SelfXLockHint -Clear)
 	Write-SelfXLog 'The sign-in package is registered again.'
+	if ($token -cne 'Fresh') { Write-SelfXLog 'Windows had no fresh sign-in token before the repair: if the prompts go on, the support has to check the account and the device in Microsoft Entra ID.' Warning; return 11 }
 	return 0
 }
 

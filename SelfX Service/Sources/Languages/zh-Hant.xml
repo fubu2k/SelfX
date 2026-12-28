@@ -120,7 +120,7 @@
 		<Printer_Queue_Off>此裝置上的列印服務已關閉或不存在。通常這是您的 IT 部門設定的。如果您需要列印，請聯絡支援人員。</Printer_Queue_Off>
 		<Printer_Queue_Restarted>我已重新啟動列印服務。我無法刪除等待中的列印工作。如果仍然無法列印，請聯絡支援人員。</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>我無法重新啟動列印服務。請重新啟動裝置。如果仍無效，請聯絡支援人員。</Printer_Queue_NotRunning>
-		<SignIn_Lock_Text>Windows 很久沒有更新您的登入狀態。請確認網際網路可用。請按 Windows+L，然後重新解除鎖定電腦。如果程式仍然詢問，請再次啟動此解決方案。屆時我會修復 Windows 的登入套件。目前我沒有變更任何內容。</SignIn_Lock_Text>
+		<SignIn_Lock_Text>Windows 很久沒有更新您的登入狀態。請確認網際網路可用。請按 Windows+L，等待一分鐘，然後重新解除鎖定電腦。如果程式仍然詢問，請再次啟動此解決方案。屆時我會修復 Windows 的登入套件。目前我沒有變更任何內容。</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>我會將鍵盤還原為：{0}。</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>鍵盤已設定為：{0}。如果仍輸入錯誤的字元，請按 Windows+空白鍵並選擇鍵盤。</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>這是您的 IT 部門設定的。我沒有做任何變更。如果鍵盤仍輸入錯誤的字元，請使用說明與支援。</Keyboard_Layout_Managed>
@@ -1546,7 +1546,7 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 				<Loses>開啟的登入視窗會關閉。</Loses>
 				<Duration>通常不到一分鐘。</Duration>
 				<Running>我正在檢查您的登入狀態。</Running>
-				<Success>我已修復 Windows 的登入套件。請關閉 Teams、Outlook 和 OneDrive，然後重新開啟。如果仍然詢問，請重新啟動電腦。</Success>
+				<Success>我已修復 Windows 的登入套件。請關閉 Teams、Outlook 和 OneDrive，然後重新開啟。如果仍然詢問，請重新啟動電腦。如果仍無效，請聯絡支援人員。</Success>
 				<Failure>我無法修復登入套件。請重新啟動電腦後再試一次。如果仍無效，請聯絡支援人員。</Failure>
 				<NotNeeded>此裝置未連線到工作帳戶 (Microsoft Entra ID)。我沒有變更任何內容。</NotNeeded>
 				<Yes>是，檢查我的登入</Yes>

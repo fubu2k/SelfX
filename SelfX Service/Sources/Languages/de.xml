@@ -121,7 +121,7 @@
 		<Printer_Queue_Off>Der Druckdienst ist auf diesem Gerät ausgeschaltet oder nicht vorhanden. Meist hat deine IT das so festgelegt. Wende dich an den Support, wenn du drucken möchtest.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Ich habe den Druckdienst neu gestartet. Die wartenden Druckaufträge konnte ich nicht löschen. Druckt es immer noch nicht, wende dich an den Support.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Ich konnte den Druckdienst nicht wieder starten. Starte dein Gerät neu. Hilft das nicht, wende dich an den Support.</Printer_Queue_NotRunning>
-		<SignIn_Lock_Text>Windows hat deine Anmeldung länger nicht erneuert. Achte darauf, dass das Internet funktioniert. Drücke Windows+L und entsperre den PC wieder. Fragen die Programme weiter, starte diese Lösung noch einmal. Dann repariere ich das Anmeldepaket von Windows. Bisher habe ich nichts geändert.</SignIn_Lock_Text>
+		<SignIn_Lock_Text>Windows hat deine Anmeldung länger nicht erneuert. Achte darauf, dass das Internet funktioniert. Drücke Windows+L, warte eine Minute und entsperre den PC wieder. Fragen die Programme weiter, starte diese Lösung noch einmal. Dann repariere ich das Anmeldepaket von Windows. Bisher habe ich nichts geändert.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>Ich stelle deine Tastatur wieder auf {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>Deine Tastatur ist schon auf {0} eingestellt. Schreibt sie trotzdem falsche Zeichen, drücke Windows+Leertaste und wähle deine Tastatur.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Das hat deine IT festgelegt. Ich habe nichts geändert. Schreibt deine Tastatur weiter falsche Zeichen, nutze Hilfe und Support.</Keyboard_Layout_Managed>
@@ -1607,7 +1607,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Loses>Ein offenes Anmeldefenster schließt sich.</Loses>
 				<Duration>Das dauert meist weniger als eine Minute.</Duration>
 				<Running>Ich prüfe deine Anmeldung.</Running>
-				<Success>Ich habe das Anmeldepaket von Windows repariert. Schließe Teams, Outlook und OneDrive und öffne sie wieder. Fragen sie weiter, starte den PC neu.</Success>
+				<Success>Ich habe das Anmeldepaket von Windows repariert. Schließe Teams, Outlook und OneDrive und öffne sie wieder. Fragen sie weiter, starte den PC neu. Hilft das nicht, wende dich an den Support.</Success>
 				<Failure>Ich konnte das Anmeldepaket nicht reparieren. Starte den PC neu und versuche es noch einmal. Hilft das nicht, wende dich an den Support.</Failure>
 				<NotNeeded>Dieses Gerät ist nicht mit einem Firmenkonto (Microsoft Entra ID) verbunden. Ich habe nichts geändert.</NotNeeded>
 				<Yes>Ja, Anmeldung prüfen</Yes>

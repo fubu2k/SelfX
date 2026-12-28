@@ -118,7 +118,7 @@
 		<Printer_Queue_Off>The print service is switched off on this device or does not exist. Usually your IT has set it this way. Contact the support if you need to print.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>I restarted the print service. I could not delete the waiting print jobs. If it still does not print, contact the support.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>I could not start the print service again. Restart your device. If that does not help, contact the support.</Printer_Queue_NotRunning>
-		<SignIn_Lock_Text>Windows has not renewed your sign-in for some time. Make sure that the internet works. Press Windows+L and unlock the PC again. If the programs still ask, start this solution again. Then I repair the sign-in package of Windows. I have not changed anything yet.</SignIn_Lock_Text>
+		<SignIn_Lock_Text>Windows has not renewed your sign-in for some time. Make sure that the internet works. Press Windows+L, wait one minute and unlock the PC again. If the programs still ask, start this solution again. Then I repair the sign-in package of Windows. I have not changed anything yet.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>I set your keyboard back to {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>Your keyboard is already set to {0}. If it still types wrong characters, press Windows+Space and choose your keyboard.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Your IT has set this. I changed nothing. If your keyboard still types wrong characters, use Help and support.</Keyboard_Layout_Managed>
@@ -1110,7 +1110,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Loses>An open sign-in window closes.</Loses>
 				<Duration>This usually takes less than a minute.</Duration>
 				<Running>I am checking your sign-in.</Running>
-				<Success>I repaired the sign-in package of Windows. Close Teams, Outlook and OneDrive and open them again. If they still ask, restart the PC.</Success>
+				<Success>I repaired the sign-in package of Windows. Close Teams, Outlook and OneDrive and open them again. If they still ask, restart the PC. If that does not help, contact the support.</Success>
 				<Failure>I could not repair the sign-in package. Restart the PC and try again. If that does not help, contact the support.</Failure>
 				<NotNeeded>This device is not connected to a work account (Microsoft Entra ID). I changed nothing.</NotNeeded>
 				<Yes>Yes, check my sign-in</Yes>

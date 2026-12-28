@@ -122,14 +122,14 @@ function Get-SelfXBrokerManifest { return $world.Manifest }
 
 try {
 	# Time of the hint
-	foreach ($case in @(@('', $false), @('2026-12-28T11:59:00Z', $true), @('2026-12-28T00:00:00Z', $true), @('2026-12-27T23:59:00Z', $false), @('2026-12-28T12:01:00Z', $false), @('28.12.2026', $false), @('2026-12-28T11:59:00', $false))) {
+	foreach ($case in @(@('', 'None'), @('2026-12-28T11:59:01Z', 'New'), @('2026-12-28T12:00:00Z', 'New'), @('2026-12-28T11:59:00Z', 'Done'), @('2026-12-28T00:00:00Z', 'Done'), @('2026-12-27T23:59:00Z', 'None'), @('2026-12-28T12:01:00Z', 'None'), @('28.12.2026', 'None'), @('2026-12-28T11:59:00', 'None'))) {
 		Reset-World -Hint $case[0]
-		Assert-Equal (Test-SelfXLockHint -NowUtc $now -KeyPath $testKey) $case[1] "Hint: '$($case[0])'"
+		Assert-Equal (Get-SelfXLockHint -NowUtc $now -KeyPath $testKey) $case[1] "Hint: '$($case[0])'"
 	}
 	Reset-World
 	Assert-Equal (Set-SelfXLockHint -NowUtc $now -KeyPath $testKey) $true 'Hint: saved'
 	Assert-Equal (Get-Hint) '2026-12-28T12:00:00Z' 'Hint: time in UTC in the fixed form'
-	Assert-Equal (Test-SelfXLockHint -NowUtc $now.AddHours(1) -KeyPath $testKey) $true 'Hint: read back'
+	Assert-Equal (Get-SelfXLockHint -NowUtc $now.AddHours(1) -KeyPath $testKey) 'Done' 'Hint: read back'
 	Assert-Equal (Set-SelfXLockHint -Clear -KeyPath $testKey) $true 'Hint: removed'
 	Assert-Equal (Get-Hint) '' 'Hint: gone'
 
@@ -143,10 +143,10 @@ try {
 	foreach ($case in @(
 			@('not joined', $notJoined, $true, '', 3, 0, ''), @('not joined, package damaged', $notJoined, $false, '', 3, 0, ''),
 			@('no output', '', $true, '', 1, 0, ''), @('fresh token', $fresh, $true, '', 0, 1, ''), @('fresh token after the hint', $fresh, $true, $recent, 0, 1, ''),
-			@('old token', $old, $true, '', 10, 0, '2026-12-28T12:00:00Z'), @('old token after the hint', $old, $true, $recent, 0, 1, ''),
+			@('old token', $old, $true, '', 10, 0, '2026-12-28T12:00:00Z'), @('old token after the hint', $old, $true, $recent, 11, 1, ''), @('old token, second start at once', $old, $true, '2026-12-28T11:59:30Z', 10, 0, '2026-12-28T11:59:30Z'),
 			@('old token, hint of the day before', $old, $true, '2026-12-27T11:00:00Z', 10, 0, '2026-12-28T12:00:00Z'),
-			@('missing token', $missing, $true, '', 10, 0, '2026-12-28T12:00:00Z'), @('missing token after the hint', $missing, $true, $recent, 0, 1, ''),
-			@('unknown age', $noTime, $true, '', 10, 0, '2026-12-28T12:00:00Z'), @('old token, package damaged', $old, $false, '', 0, 1, ''))) {
+			@('missing token', $missing, $true, '', 10, 0, '2026-12-28T12:00:00Z'), @('missing token after the hint', $missing, $true, $recent, 11, 1, ''),
+			@('unknown age', $noTime, $true, '', 10, 0, '2026-12-28T12:00:00Z'), @('old token, package damaged', $old, $false, '', 11, 1, ''), @('fresh token, package damaged', $fresh, $false, '', 0, 1, ''))) {
 		Reset-World -Dsreg $case[1] -PackageOk $case[2] -Hint $case[3]
 		Assert-Equal (Invoke-SelfXSignInRepair -NowUtc $now) $case[4] "Run: $($case[0]): exit code"
 		Assert-Equal $world.Added.Count $case[5] "Run: $($case[0]): registrations"
@@ -172,7 +172,7 @@ try {
 	& {
 		function Set-SelfXLockHint { param([datetime]$NowUtc, [switch]$Clear, [string]$KeyPath) return $false }
 		Reset-World -Dsreg $old
-		Assert-Equal "$(Invoke-SelfXSignInRepair -NowUtc $now)/$($world.Added.Count)" '0/1' 'The hint cannot be saved: the repair runs at once (no endless request to lock the PC)'
+		Assert-Equal "$(Invoke-SelfXSignInRepair -NowUtc $now)/$($world.Added.Count)" '11/1' 'The hint cannot be saved: the repair runs at once (no endless request to lock the PC)'
 	}
 }
 finally { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($testKey, $false) }
