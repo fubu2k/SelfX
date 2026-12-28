@@ -88,6 +88,11 @@ The result is in the package under *Device status*, column *Pre-remediation dete
   (`SelfX_Apps_RetryInstall.ps1` without the Intune Management Extension) shows *Not needed any more*; the event stays
   4012 with exit code 3 and the run ID.
   Field list: [Fields for a SIEM](Installation.md#fields-for-a-siem).
+- Windows updates and Secure Boot: 4024 names an update that failed at least twice (KB number, error code, attempts), 4025 a device
+  whose Secure Boot certificates of 2023 are not in place. Both come from the background check, so on battery and with
+  `Background Enabled="false"` only when a user opens SelfX, and not on a terminal server while the device status is off there. Windows writes
+  events of its own to the log *System*: [20 (WindowsUpdateClient)](https://learn.microsoft.com/troubleshoot/windows-server/installing-updates-features-roles/troubleshoot-windows-update-error-0x80070002#symptom-4-cumulative-update-rollback)
+  for every failed installation and [1801, 1795, 1796 and 1808 (TPM-WMI)](https://support.microsoft.com/kb/5016061) for the certificates.
 - Debug mode of the service (see [Debug mode](Configuration.md#debug-mode)): 4016 when it is switched on (field 2 the end
   time in UTC), 4017 when it ends (field 2 `Expired`, `Removed`, `Invalid` or `Unsafe`), 4018 when the key
   `HKLM\SOFTWARE\SelfX\Diagnostics` can be changed by a normal account. A SIEM rule on 4018 finds a manipulated key;

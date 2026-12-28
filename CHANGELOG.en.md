@@ -8,6 +8,29 @@ The version is the one line of `SelfX Service\Version.txt`. `Detection.ps1` must
 Intune does not detect the update (the packaging checks this). A release gets the tag `v<version>`; the release
 workflow checks that tag and `Version.txt` match.
 
+## 3.2.1 (2026-12-28)
+
+### Before you update
+
+1. **Upload the new detection script.** Use `SelfX-Service-3.2.1.Detection.ps1` of the release (or of your build) together with the
+   package.
+2. **SIEM:** devices whose Secure Boot certificates are not renewed yet write event 4025 once after the update.
+
+### Event log
+
+- **New event 4024:** Windows could not install an update at least twice. The event names the KB number, the error code, the number of
+  attempts and the update ID.
+- **New event 4025:** the Secure Boot certificates of 2023 are not in place on the device. The event names the status and the error code.
+- Both are warnings in the event log *SelfX* and come from the background check, so also without an open window. The service writes them only
+  when something changes, and again after a start when its last check is more than 24 hours old
+  ([Installation](docs/Installation.md#windows-event-log)).
+- The device status and the window look as before.
+
+### Not tried on a device
+
+- The events with an update that really failed several times, and with Secure Boot certificates that are not renewed. Both were tested with
+  simulated values.
+
 ## 3.2.0 (2026-12-28)
 
 ### Before you update

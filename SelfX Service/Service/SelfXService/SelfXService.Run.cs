@@ -520,6 +520,8 @@ namespace SelfX
                     ReportHealthChanges(text);
                     // Event 4014 from the own reading of the IME cache (not from the JSON of the script).
                     ReportAppFailures();
+                    // Events 4024 and 4025 from the rows Updates and SecureBoot.
+                    ReportWindowsProblems(text);
                     // Only a full collection describes the whole device (a single check has only its own rows).
                     if (string.IsNullOrEmpty(healthFilter))
                     {

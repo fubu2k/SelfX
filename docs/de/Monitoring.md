@@ -89,6 +89,11 @@ Das Ergebnis steht im Paket unter *Gerätestatus*, Spalte *Erkennungsausgabe vor
   Lösung aus der Liste, beim Knopf *Beheben* an der Zeile Intune-Dienst und bei *Erneut versuchen* an der Karte Firmen-Apps
   (`SelfX_Apps_RetryInstall.ps1` ohne Intune Management Extension) *Nicht mehr nötig*, das Ereignis bleibt 4012 mit Exit-Code 3
   und der Vorgangsnummer.
+- Windows-Updates und Secure Boot: 4024 nennt ein Update, das mindestens zweimal gescheitert ist (KB-Nummer, Fehlercode, Versuche),
+  4025 ein Gerät, dessen Secure-Boot-Zertifikate von 2023 noch fehlen. Beide kommen aus der Hintergrundprüfung, im Akkubetrieb und mit
+  `Background Enabled="false"` also nur, wenn jemand SelfX öffnet, und auf einem Terminalserver nicht, solange der Gerätestatus dort aus ist.
+  Windows schreibt eigene Ereignisse ins Protokoll *System*: [20 (WindowsUpdateClient)](https://learn.microsoft.com/troubleshoot/windows-server/installing-updates-features-roles/troubleshoot-windows-update-error-0x80070002#symptom-4-cumulative-update-rollback)
+  bei jeder gescheiterten Installation und [1801, 1795, 1796 und 1808 (TPM-WMI)](https://support.microsoft.com/kb/5016061) zu den Zertifikaten.
 - Debug-Modus des Dienstes (siehe [Debug-Modus](Configuration.md#debug-mode)): 4016, wenn er eingeschaltet wird (Feld 2 die
   Endzeit in UTC), 4017, wenn er endet (Feld 2 `Expired`, `Removed`, `Invalid` oder `Unsafe`), 4018, wenn ein normales Konto
   den Schlüssel `HKLM\SOFTWARE\SelfX\Diagnostics` ändern darf. Eine SIEM-Regel auf 4018 findet einen manipulierten Schlüssel;

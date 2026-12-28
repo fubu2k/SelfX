@@ -97,6 +97,7 @@
     3.2.1    2026-12-28  fubu2k               Row Updates: updates that failed repeatedly (rule, reader of the history with a mocked Windows Update Agent,
                                               format and length of the detail, sentence for the user)
     3.2.2    2026-12-28  fubu2k               Row SecureBoot (Secure Boot certificates): states, no row without Secure Boot, texts, switch, client, inventory
+    3.2.3    2026-12-28  fubu2k               Fields for the events 4024 and 4025: FailedUpdates (also empty, missing when nothing is known) and Certificates
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -252,6 +253,9 @@ try {
         $script:secureBootState = [pscustomobject]@{ Status = $case[0]; Error = $case[1]; ErrorEvent = $case[2] }
         $row = @(Get-SelfXSecureBootHealth)
         Assert-Equal "$($row.Count)/$($row[0].Id)/$($row[0].Status)/$($row[0].Detail)" "1/SecureBoot/$($case[3])/$($case[4])" "Secure Boot certificates: '$($case[0])' with error $($case[1])"
+        $certificates = $(if ($row[0].PSObject.Properties['Certificates']) { ConvertTo-Json -InputObject $row[0].Certificates -Compress } else { 'missing' })
+        $expected = $(if ($case[0]) { '{"Status":"' + $case[0] + '","Code":"0x' + ('{0:X8}' -f $case[1]) + '","ErrorEvent":' + $case[2] + '}' } else { 'missing' })
+        Assert-Equal $certificates $expected "Secure Boot certificates: field for event 4025, '$($case[0])' with error $($case[1])"
     }
     $script:secureBootState = [pscustomobject]@{ Status = 'NotStarted'; Error = 0; ErrorEvent = 0 }
     foreach ($mode in 'Off', 'Legacy') { $script:secureBoot = $mode; Assert-Equal @(Get-SelfXSecureBootHealth).Count 0 "Secure Boot certificates: no row with Secure Boot '$mode' (the row Compliance names it)" }
@@ -372,6 +376,19 @@ try {
     $lastFailure = Format-SelfXHealthTime ([datetime]::SpecifyKind($script:updateHistory[1].Date, [DateTimeKind]::Utc))
     Assert-Equal $failedRow.Status Pending 'Failed updates: the status stays Pending'
     Assert-Equal $failedRow.Detail.StartsWith("1 update(s) failed repeatedly: KB5143579 0x800F081F (3 times, last $lastFailure). 2 update(s) to install (last scan ") $true "Failed updates: KB number, code of the newest attempt, number and time ($($failedRow.Detail))"
+    # Field for event 4024: as JSON, because the service reads it there. Empty = no update failed repeatedly, missing = nothing is known.
+    $fieldOf = { param($Row) $(if ($Row.PSObject.Properties['FailedUpdates']) { ConvertTo-Json -InputObject $Row.FailedUpdates -Compress } else { 'missing' }) }
+    Assert-Equal (& $fieldOf $failedRow) '[{"Id":"id-kb","Kb":"KB5143579","Code":"0x800F081F","Failures":3}]' 'Failed updates: field for event 4024'
+    Assert-Equal (ConvertFrom-SelfXHealthJson -Json (ConvertTo-Json -InputObject @($failedRow) -Depth 4 -Compress))[0].Id 'Updates' 'Failed updates: the client accepts the row with the field'
+    $keepHistory = $script:updateHistory
+    $script:updateHistory = @((& $entryOf 'id-driver' 1 4 $missing), (& $entryOf 'id-driver' 2 4 $missing))
+    Assert-Equal (& $fieldOf (Get-SelfXUpdateHealth)) '[{"Id":"id-driver","Kb":"","Code":"0x800F081F","Failures":2}]' 'Failed updates: no title in the field'
+    $script:updateHistory = @()
+    Assert-Equal (& $fieldOf (Get-SelfXUpdateHealth)) '[]' 'Failed updates: an empty field when no update failed'
+    $script:updateHistoryFails = $true
+    Assert-Equal (& $fieldOf (Get-SelfXUpdateHealth)) 'missing' 'Failed updates: no field when the history cannot be read'
+    $script:updateHistoryFails = $false
+    $script:updateHistory = $keepHistory
     $historyCases = @(
         @(@((& $entryOf 'id-kb' 2 4 $missing)), 0, 'a single failure is not named'),
         @(@((& $entryOf 'id-kb' 1 2), (& $entryOf 'id-kb' 2 4 $missing), (& $entryOf 'id-kb' 3 4 $missing)), 0, 'failures before the last success do not count'),

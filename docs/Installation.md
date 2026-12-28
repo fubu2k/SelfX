@@ -1028,7 +1028,7 @@ removed, `%` becomes `_`) and shortened (field 1 to 800, the other fields to 256
 empty field is `-`.
 
 Rate limit per event ID: security events (4001-4008) at most 10 entries in 10 minutes,
-operational events (4010-4014, 4016, 4017) at most 20 entries per minute (event 4015 is written by the repair script itself, at most once per cooldown of the repair). After that, 4099 reports the
+operational events (4010-4014, 4016, 4017, 4024, 4025) at most 20 entries per minute (event 4015 is written by the repair script itself, at most once per cooldown of the repair). After that, 4099 reports the
 number of entries that were left out, about 15 seconds after the window has ended, also when no further event of
 that ID follows. When the service stops (also on a restart or when Windows shuts down), it writes 4099 at once for
 every window that still holds a count; an entry that is limited while the service stops gets a second 4099 of that
@@ -1063,6 +1063,8 @@ request(s) ...`) about 15 seconds after that minute at the latest and when the s
 | 4021 | Error | The .NET runtime that the service runs with (`%ProgramFiles%\dotnet`) can be changed by an account other than SYSTEM, Administrators and TrustedInstaller, contains a link, or its rights cannot be read; the service starts no action and no check as SYSTEM (reason code R43) until it is protected again. Checked at the start of the service and every 5 minutes; written when the state changes. |
 | 4022 | Error | The service was stopped to use a newer patch of the .NET runtime and could not be started again. Written by `SelfXService.exe /restartservice`. Start the service `SelfXService` or restart the device. |
 | 4023 | Error | The service was started on a runtime that it does not accept (not a stable 10.0.x from 10.0.16 on, for example because of a machine variable `DOTNET_ROLL_FORWARD`); it ends with exit code 3. |
+| 4024 | Warning | Windows could not install an open update at least twice in the last 30 days since its last success (row *Updates to install*). Written after a health check, also without an open window: once per update and error code, and again when the update failed again after it was no longer open. A single failure writes nothing, because Windows tries again by itself. The service keeps what it reported in `ProgramData\SelfXService\Cache\Windows.reported.json` (update ID and error code, status of the certificates; SYSTEM and administrators), with the rules of 4014 for a restart and for an event that could not be written: after a start with a file older than 24 hours, for example after a weekend, the first check reports the problem again. |
+| 4025 | Warning | Secure Boot is on, but Windows has not replaced the certificates of 2011 with those of 2023 (row *Secure Boot certificates*). Written after a health check when the status or the error code changed; the certificates being in place writes nothing. The same file and rules as 4024. Not written while the row is switched off (`<SecureBoot Enabled="false" />`), while Secure Boot is off and when Windows reports no known status. |
 | 4099 | Warning | Further events of one ID were not written (rate limit). Written about 15 seconds after the window has ended, and when the service stops for every count that is still open (at a shutdown of Windows not guaranteed). |
 
 #### Fields for a SIEM
@@ -1087,6 +1089,8 @@ a fixed English text; the order of the fields does not change: a new field is on
 | 4019 | fixed text | - | - | - | - | - | - |
 | 4020 | fixed text | - | - | - | - | - | - |
 | 4021-4023 | fixed text | - | - | - | - | - | - |
+| 4024 | fixed text | KB number (for example `KB5143579`, or `-` for an update without one, such as a driver) | error code of the last attempt as `0x` and eight hex digits (for example `0x800F081F`) | number of failed attempts | update ID (GUID of the update in Windows Update, lower case) | - | - |
+| 4025 | fixed text | status as Windows reports it: `NotStarted` or `InProgress` | error code as `0x` and eight hex digits, or `-` without an error | ID of the event that Windows wrote for the error in the log *System* (for example `1795`), or `-` | previous status (`NotStarted`, `InProgress`, `Updated`, or `-` when the service knew none) | - | - |
 | 4099 | fixed text | event ID that was limited (for example `4002`) | number of entries left out in that window | - | - | - | - |
 
 The run ID (8 characters such as `K7M2QX4P`) is the same value as in the start and end line of `SelfXService.log`, in
@@ -1101,6 +1105,9 @@ Event 4014 takes its values only from the service's own reading of the local cac
 Management Extension (`HKLM\SOFTWARE\Microsoft\IntuneManagementExtension\Win32Apps`, read only): no
 app name, no user, no detail text, nothing that a client sent. An entry without a valid error code
 or with an ID that is not a GUID is not written. The row `Applications` itself still gets 4013.
+
+The events 4024 and 4025 come from what Windows stores on the device (update history, registry), read by the health check as
+SYSTEM: no title of an update, no user, no detail text. Their rows are *Pending*, never *Error*, so 4013 does not name them.
 
 ### The file lists `SelfX.Code.json` and `SelfX.Config.json`
 

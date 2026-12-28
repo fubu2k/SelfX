@@ -1075,7 +1075,7 @@ siehe [Konfiguration](Configuration.md#protokolle-und-aufbewahrung)). Jedes Feld
 Zeichen); ein leeres Feld ist `-`.
 
 Begrenzung je Ereignis-ID: Sicherheitsereignisse (4001-4008) höchstens 10 Einträge in 10 Minuten,
-Betriebsereignisse (4010-4014, 4016, 4017) höchstens 20 Einträge je Minute (Ereignis 4015 schreibt das Reparaturskript selbst, höchstens einmal je Wartezeit der Reparatur). Danach meldet 4099 die Zahl der
+Betriebsereignisse (4010-4014, 4016, 4017, 4024, 4025) höchstens 20 Einträge je Minute (Ereignis 4015 schreibt das Reparaturskript selbst, höchstens einmal je Wartezeit der Reparatur). Danach meldet 4099 die Zahl der
 ausgelassenen Einträge, etwa 15 Sekunden nach dem Ende des Zeitfensters, auch wenn kein weiteres Ereignis dieser
 ID folgt. Beim Stoppen des Dienstes (auch bei einem Neustart oder wenn Windows herunterfährt) schreibt er 4099 sofort
 für jedes Zeitfenster, das noch eine Zahl hat; ein Eintrag, der während des Stoppens begrenzt wird, bekommt ein zweites
@@ -1111,6 +1111,8 @@ spätestens etwa 15 Sekunden nach dieser Minute und beim Stoppen des Dienstes.
 | 4021 | Fehler | Die .NET-Laufzeit, mit der der Dienst läuft (`%ProgramFiles%\dotnet`), darf ein anderes Konto als SYSTEM, Administratoren und TrustedInstaller ändern, enthält eine Verknüpfung, oder ihre Rechte lassen sich nicht lesen; der Dienst startet keine Aktion und keine Prüfung als SYSTEM (Grundcode R43), bis sie wieder geschützt ist. Geprüft beim Start des Dienstes und alle 5 Minuten; geschrieben, wenn sich der Zustand ändert. |
 | 4022 | Fehler | Der Dienst wurde für einen neueren Patch der .NET-Laufzeit beendet und ließ sich nicht wieder starten. Geschrieben von `SelfXService.exe /restartservice`. Den Dienst `SelfXService` starten oder das Gerät neu starten. |
 | 4023 | Fehler | Der Dienst wurde mit einer Laufzeit gestartet, die er nicht annimmt (kein stabiles 10.0.x ab 10.0.16, zum Beispiel wegen einer Maschinenvariable `DOTNET_ROLL_FORWARD`); er endet mit Exitcode 3. |
+| 4024 | Warnung | Windows konnte ein offenes Update in den letzten 30 Tagen seit seinem letzten Erfolg mindestens zweimal nicht installieren (Zeile *Zu installierende Updates*). Geschrieben nach einer Prüfung des Gerätestatus, auch ohne geöffnetes Fenster: einmal je Update und Fehlercode, und erneut, wenn das Update wieder scheitert, nachdem es nicht mehr offen war. Ein einzelner Fehlschlag schreibt nichts, denn Windows versucht es selbst noch einmal. Der Dienst hält in `ProgramData\SelfXService\Cache\Windows.reported.json` fest, was er gemeldet hat (Update-ID und Fehlercode, Status der Zertifikate; nur SYSTEM und Administratoren). Für einen Neustart und für ein Ereignis, das nicht geschrieben werden konnte, gelten die Regeln von 4014: Ist die Datei beim Start älter als 24 Stunden, zum Beispiel nach einem Wochenende, meldet die erste Prüfung das Problem erneut. |
+| 4025 | Warnung | Secure Boot ist an, aber Windows hat die Zertifikate von 2011 noch nicht durch die von 2023 ersetzt (Zeile *Secure-Boot-Zertifikate*). Geschrieben nach einer Prüfung des Gerätestatus, wenn sich Status oder Fehlercode geändert haben; sind die Zertifikate erneuert, wird nichts geschrieben. Dieselbe Datei und dieselben Regeln wie bei 4024. Nicht geschrieben, solange die Zeile abgeschaltet ist (`<SecureBoot Enabled="false" />`), solange Secure Boot aus ist und wenn Windows keinen bekannten Status meldet. |
 | 4099 | Warnung | Weitere Ereignisse einer ID wurden nicht geschrieben (Begrenzung). Geschrieben etwa 15 Sekunden nach dem Ende des Zeitfensters und beim Stoppen des Dienstes für jede noch offene Zahl (beim Herunterfahren von Windows nicht garantiert). |
 
 #### Felder für ein SIEM
@@ -1135,6 +1137,8 @@ ans Ende (seit Protokoll 1.3.0 die Vorgangsnummer in 4010-4012). Die Ereignisanz
 | 4019 | fester Text | - | - | - | - | - | - |
 | 4020 | fester Text | - | - | - | - | - | - |
 | 4021-4023 | fester Text | - | - | - | - | - | - |
+| 4024 | fester Text | KB-Nummer (zum Beispiel `KB5143579`, oder `-` bei einem Update ohne Nummer, etwa einem Treiber) | Fehlercode des letzten Versuchs als `0x` und acht Hexadezimalziffern (zum Beispiel `0x800F081F`) | Zahl der gescheiterten Versuche | Update-ID (GUID des Updates in Windows Update, Kleinbuchstaben) | - | - |
+| 4025 | fester Text | Status, wie Windows ihn meldet: `NotStarted` oder `InProgress` | Fehlercode als `0x` und acht Hexadezimalziffern oder `-` ohne Fehler | ID des Ereignisses, das Windows zu dem Fehler ins Protokoll *System* geschrieben hat (zum Beispiel `1795`), oder `-` | vorheriger Status (`NotStarted`, `InProgress`, `Updated` oder `-`, wenn der Dienst keinen kannte) | - | - |
 | 4099 | fester Text | begrenzte Ereignis-ID (zum Beispiel `4002`) | Zahl der ausgelassenen Einträge in diesem Zeitfenster | - | - | - | - |
 
 Die Vorgangsnummer (8 Zeichen wie `K7M2QX4P`) ist derselbe Wert wie in der Start- und Endzeile von `SelfXService.log`,
@@ -1151,6 +1155,10 @@ Intune Management Extension (`HKLM\SOFTWARE\Microsoft\IntuneManagementExtension\
 lesend): kein App-Name, kein Nutzer, kein Detailtext, nichts, was ein Client geschickt hat. Ein
 Eintrag ohne gültigen Fehlercode oder mit einer ID, die keine GUID ist, wird nicht geschrieben. Die
 Zeile `Applications` selbst bekommt weiterhin 4013.
+
+Die Ereignisse 4024 und 4025 kommen aus dem, was Windows auf dem Gerät speichert (Updateverlauf, Registry), gelesen von der
+Prüfung des Gerätestatus als SYSTEM: kein Titel eines Updates, kein Nutzer, kein Detailtext. Ihre Zeilen stehen auf *Bald erledigen*,
+nie auf *Fehler*, deshalb nennt 4013 sie nicht.
 
 ### Die Dateilisten `SelfX.Code.json` und `SelfX.Config.json`
 

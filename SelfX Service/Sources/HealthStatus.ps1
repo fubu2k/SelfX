@@ -14,7 +14,7 @@
     -CacheFile (set by the service) also stores the result for the background status cache:
     a full collection replaces the file, a single check replaces only its own rows.
 .NOTES
-    Version: 3.1.15
+    Version: 3.1.16
     History:
     3.1.0  2026-11-27  fubu2k          Health_Config.xml from the configuration folder; own health scripts of the company only from
                                        Config\HealthChecks with an entry in SelfX.Config.json (SelfXPaths.ps1)
@@ -76,6 +76,9 @@
                                               attempts and time of the last one. The status of the row does not change.
     3.1.15   2026-12-28  fubu2k               Row SecureBoot: state of the Secure Boot certificates of 2023 (UEFICA2023Status, read only, no repair); can be
                                               switched off with <SecureBoot Enabled="false" />
+    3.1.16   2026-12-28  fubu2k               For the events 4024 and 4025 of the service: the row Updates carries FailedUpdates (update ID, KB number, error
+                                              code, attempts), the row SecureBoot carries Certificates (status, error code, event of Windows). Status and
+                                              detail of the rows do not change
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -190,7 +193,10 @@ function Get-SelfXSecureBootHealth {
         if (-not $state.Status) { return (New-SelfXHealthResult SecureBoot Unknown 'Secure Boot certificates 2023: Windows reports no known state (UEFICA2023Status).') }
         $detail = "Secure Boot certificates 2023: Status=$($state.Status)"
         if ($state.Error -ne 0) { $detail += '; Error=0x{0:X8}; ErrorEvent={1}' -f $state.Error, $state.ErrorEvent }
-        New-SelfXHealthResult SecureBoot $(if ($state.Status -ceq 'Updated') { 'OK' } else { 'Pending' }) $detail
+        $result = New-SelfXHealthResult SecureBoot $(if ($state.Status -ceq 'Updated') { 'OK' } else { 'Pending' }) $detail
+        # For event 4025 of the service. Without a known state the field is missing (nothing is known, no event).
+        $result | Add-Member -NotePropertyName Certificates -NotePropertyValue ([pscustomobject]@{ Status = $state.Status; Code = ('0x{0:X8}' -f $state.Error); ErrorEvent = $state.ErrorEvent })
+        $result
     } catch { New-SelfXHealthResult SecureBoot Unknown $_.Exception.Message }
 }
 
@@ -337,7 +343,7 @@ function Get-SelfXFailedUpdates {
             if (-not $last) { $last = $entry }
         }
         if ($failures -ge $MinimumFailures) {
-            [pscustomobject]@{ Name = (Get-SelfXUpdateName $update.Title); Failures = $failures; Code = ('0x{0:X8}' -f $last.HResult); LastAttempt = [datetime]::SpecifyKind($last.Date, [DateTimeKind]::Utc) }
+            [pscustomobject]@{ UpdateId = $update.UpdateId; Name = (Get-SelfXUpdateName $update.Title); Failures = $failures; Code = ('0x{0:X8}' -f $last.HResult); LastAttempt = [datetime]::SpecifyKind($last.Date, [DateTimeKind]::Utc) }
         }
     }
 }
@@ -345,17 +351,22 @@ function Get-SelfXFailedUpdates {
 function Get-SelfXFailedUpdateText {
     # "1 update(s) failed repeatedly: KB5143579 0x800F081F (3 times, last {utc}). " or ''. At most three updates are named, so the
     # rest of the detail keeps its place. SystemInfo.ps1 reads this format (ConvertTo-SelfXHealthPlainText).
-    param([object[]]$OpenUpdates)
-    try { $failed = @(Get-SelfXFailedUpdates -OpenUpdates $OpenUpdates -History @(Get-SelfXUpdateHistory)) }
-    catch {
-        if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Update check: the update history could not be read ({0}).') -f $_.Exception.GetType().Name) 'Info' }
-        return ''
-    }
-    if (-not $failed.Count) { return '' }
-    $items = foreach ($update in ($failed | Sort-Object -Property LastAttempt -Descending | Select-Object -First 3)) {
+    param([object[]]$Failed)
+    if (-not $Failed.Count) { return '' }
+    $items = foreach ($update in ($Failed | Sort-Object -Property LastAttempt -Descending | Select-Object -First 3)) {
         '{0} {1} ({2} times, last {3})' -f $update.Name, $update.Code, $update.Failures, (Format-SelfXHealthTime $update.LastAttempt)
     }
-    "$($failed.Count) update(s) failed repeatedly: " + ($items -join '; ') + '. '
+    "$($Failed.Count) update(s) failed repeatedly: " + ($items -join '; ') + '. '
+}
+
+function Add-SelfXFailedUpdateList {
+    # For event 4024 of the service: the updates that failed repeatedly in the row Updates, without a title. An empty list means that there is none; a
+    # row without the field means that nothing is known. At most 50 (MaxFailedUpdatesTracked of the service), always in the same order.
+    param([object]$Result, [object[]]$Failed)
+    $list = @($Failed | Where-Object { $_ } | Sort-Object -Property UpdateId | Select-Object -First 50 | ForEach-Object {
+        [pscustomobject]@{ Id = "$($_.UpdateId)".ToLowerInvariant(); Kb = $(if ("$($_.Name)" -cmatch '^KB\d{6,8}\z') { $_.Name } else { '' }); Code = $_.Code; Failures = $_.Failures }
+    })
+    $Result | Add-Member -NotePropertyName FailedUpdates -NotePropertyValue $list
 }
 
 function Get-SelfXUpdateHealth {
@@ -380,16 +391,27 @@ function Get-SelfXUpdateHealth {
         }
         if ($titles.Count) {
             # The failed updates come first and the titles are shortened, so the limit of the detail (600 characters) cuts neither of them nor the restart text.
-            $lead = (Get-SelfXFailedUpdateText -OpenUpdates @($search.Updates | Where-Object { $_ -and $titles -contains $_.Title })) + ("{0} update(s) to install (last scan {1}): " -f $titles.Count, $lastText)
+            $failed = @()
+            $historyRead = $true
+            try { $failed = @(Get-SelfXFailedUpdates -OpenUpdates @($search.Updates | Where-Object { $_ -and $titles -contains $_.Title }) -History @(Get-SelfXUpdateHistory)) }
+            catch {
+                $historyRead = $false
+                if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Update check: the update history could not be read ({0}).') -f $_.Exception.GetType().Name) 'Info' }
+            }
+            $lead = (Get-SelfXFailedUpdateText -Failed $failed) + ("{0} update(s) to install (last scan {1}): " -f $titles.Count, $lastText)
             $list = $titles -join '; '
             $room = [Math]::Max(0, 600 - $lead.Length - $restartText.Length)
             if ($list.Length -gt $room) { $list = $list.Substring(0, [Math]::Max(0, $room - 3)) + '...' }
-            New-SelfXHealthResult Updates Pending ($lead + $list + $restartText)
+            $result = New-SelfXHealthResult Updates Pending ($lead + $list + $restartText)
+            if ($historyRead) { Add-SelfXFailedUpdateList -Result $result -Failed $failed }
+            $result
         } elseif ($stale -and -not $restart.Count) {
             # An empty cache that is old or was never filled does not prove the device is current.
             New-SelfXHealthResult Updates Unknown "No pending updates in the local cache, but the last successful scan ($lastText) is older than $MaxSearchAgeDays day(s) or unknown."
         } else {
-            New-SelfXHealthResult Updates OK ("No updates to install (last scan $lastText)." + $restartText)
+            $result = New-SelfXHealthResult Updates OK ("No updates to install (last scan $lastText)." + $restartText)
+            Add-SelfXFailedUpdateList -Result $result -Failed @()
+            $result
         }
     } catch { New-SelfXHealthResult Updates Unknown $_.Exception.Message }
 }
