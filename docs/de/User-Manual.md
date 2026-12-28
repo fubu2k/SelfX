@@ -92,6 +92,8 @@ Auf einem Terminalserver ist dieser Satz neutral, weil es dort keinen Gerätesta
 
 Die Liste zeigt zuerst die einfachen Lösungen. **Mehr Lösungen anzeigen** unter der Liste zeigt genauere
 Lösungen für einzelne Probleme; **Weniger Lösungen anzeigen** blendet sie wieder aus. Die Suche findet immer alle.
+Eine Lösung hilft oft bei mehreren Problemen. Sie steht nur einmal in der Liste. Suchst du nach einem dieser Probleme, zum
+Beispiel *Teams Kamera*, steht es bei der Lösung unter **Auch für:**. **Was macht diese Lösung?** zeigt alle.
 
 Während eine Lösung läuft, zeigt die Zeile ihre Schritte: **Bestätigt**, **Läuft** (mit der bisherigen Zeit und
 wie lange es üblicherweise dauert), **Ich prüfe das Ergebnis** (nur wenn SelfX danach den Gerätestatus prüft) und
@@ -107,12 +109,20 @@ Hat es nicht geklappt, ist **Ticket erstellen** der erste nächste Schritt (auf 
 Copilot fragen**), und **Noch einmal versuchen** öffnet die Bestätigung erneut. Nach einem Fehlschlag oder einem
 Zeitlimit zeigt die Zeile eine **Vorgangsnummer**. Sie ist ein kurzer Code für genau diesen Versuch; nenne sie dem Support, dann
 findet er ihn sofort. Ein Ticket, das du aus diesem Ergebnis öffnest (auch über **Nicht gelöst? Copilot fragen**), enthält sie
-schon, mit dem Namen der Lösung; ein Ticket aus dem Hilfe-Dialog hat keine. Konnte SelfX die
+schon, mit dem Namen der Lösung. Konnte SelfX die
 Lösung gar nicht starten (zum Beispiel weil schon eine andere läuft oder eine andere Person angemeldet ist), steht
 dort **Ich habe nichts verändert.** **Noch einmal versuchen** erscheint im Gerätestatus nur, wenn die Reparatur gerade
 starten kann; sonst zeigt die Karte, warum nicht.
 
 ![Ergebnis einer Lösung: Das hat geklappt, mit den Schritten Bestätigt, Läuft und Ergebnis](../images/selfx-result-success-de.png)
+
+**Hat das geholfen?** Hat eine Lösung aus der Liste geklappt, fragt SelfX meistens, ob dein Problem weg ist:
+
+- **Ja:** fertig.
+- **Nein:** SelfX sagt, was es als Nächstes tun kann, wenn es noch etwas gibt. **Nächste Lösung anzeigen** öffnet ihre Frage; es startet nichts,
+  bevor du bestätigst. Gibt es keine weitere Lösung, ist **Ticket erstellen** der nächste Schritt.
+
+Du musst nicht antworten. SelfX merkt sich deine Versuche nur, bis du das Fenster schließt. Niemand sieht sie, solange du kein Ticket sendest.
 
 ![Ergebnis einer Lösung: Das hat nicht geklappt, mit Fehlercode und den Schaltflächen Ticket erstellen und Noch einmal versuchen](../images/selfx-result-failed-de.png)
 
@@ -273,8 +283,10 @@ Zeile **Problem melden**. So geht es:
 
 1. Klicke auf **Ticket erstellen** und beschreibe das Problem.
 2. SelfX fügt die Angaben zu deinem Gerät automatisch hinzu. Das kannst du nicht abwählen.
-3. Du siehst die E-Mail vor dem Senden. Der Empfänger steht im Dialog.
-4. Du sendest die E-Mail selbst. **SelfX sendet nie von selbst.**
+3. Hast du seit dem Öffnen von SelfX schon Lösungen versucht, listet der Dialog sie auf, mit ihren Vorgangsnummern. Der Support muss dann
+   nicht danach fragen. Schalte **Bisherige Versuche ins Ticket übernehmen** aus, wenn du sie nicht senden willst.
+4. Du siehst die E-Mail vor dem Senden. Der Empfänger steht im Dialog.
+5. Du sendest die E-Mail selbst. **SelfX sendet nie von selbst.**
 
 Mit dem klassischen Outlook hängt die Datei mit allen Angaben schon an. Mit einem anderen Mailprogramm (zum Beispiel
 dem neuen Outlook) hat die E-Mail noch keinen Anhang: SelfX öffnet den Ordner *Downloads › SelfX-Berichte* und markiert

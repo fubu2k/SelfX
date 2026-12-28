@@ -71,7 +71,9 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
-	  3.1.14   2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -337,6 +339,8 @@
 		<Ticket_Label_Action>動作</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>動作結果</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>執行編號</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>已嘗試</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>包含我已嘗試的方法</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>裝置狀態</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>使用者說明</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>裝置資訊</Ticket_Label_DeviceInformation>
@@ -443,6 +447,7 @@
 		<More_Solutions_Hide>顯示較少解決方法</More_Solutions_Hide>
 		<More_Solutions_Hint>針對個別問題的更具體解決方法。搜尋一定找得到它們。</More_Solutions_Hint>
 		<Solution_Info_Hide>隱藏說明</Solution_Info_Hide>
+		<Also_For_Label>也適用於：</Also_For_Label>
 		<Action_Run_Named>{0}：開始</Action_Run_Named>
 		<Action_Info_Show_Named>{0}：此解決方案會做什麼？</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}：隱藏說明</Action_Info_Hide_Named>
@@ -477,6 +482,11 @@
 		<Flow_Running_Hint>您可以繼續工作，也可以切換頁面。請保持 SelfX 開啟。</Flow_Running_Hint>
 		<Flow_NoChange>我沒有做任何變更。</Flow_NoChange>
 		<Flow_Retry>重試</Flow_Retry>
+		<Flow_Helped_No>否</Flow_Helped_No>
+		<Flow_Helped_Solved>太好了，問題已解決。</Flow_Helped_Solved>
+		<Flow_Next_Text>很抱歉。接下來我可以嘗試：{0}</Flow_Next_Text>
+		<Flow_Next_Button>顯示下一個解決方法</Flow_Next_Button>
+		<Flow_Next_None>我沒有其他解決方法了。支援人員可以協助您。</Flow_Next_None>
 		<Flow_Result_Partial>部分完成</Flow_Result_Partial>
 		<Flow_Result_Timeout>耗時太長</Flow_Result_Timeout>
 		<Flow_Result_Busy>目前有其他工作正在執行</Flow_Result_Busy>

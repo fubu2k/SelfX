@@ -11,18 +11,40 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
 ## 3.2.0 (unveröffentlicht)
 
+### Fenster
+
+- **Geändert:** Die Liste der Lösungen ist kürzer: eine Zeile je Lösung. Bisher starteten 20 Einträge dieselbe Teams-Reparatur, und auch
+  bei OneDrive und Intune gab es mehrere Einträge für eine Reparatur. 35 Einträge gehören jetzt zur einfachen Lösung mit demselben Skript.
+- Die Suche findet dieselben Probleme wie bisher. Bei der Lösung steht dann **Auch für:** mit dem passenden Problem, zum Beispiel dem
+  eingefrorenen Kamerabild in Teams. *Was macht diese Lösung?* zeigt alle.
+- **Eigene Texte prüfen:** Von den 35 Einträgen zeigt das Fenster nur noch den Namen. Hat deine Firma bei einem davon die Erklärung oder
+  die Bestätigung in `Config\Texts` geändert, übertrage den Text auf die einfache Lösung, zum Beispiel von `D_Teams_Camera` auf `Q_Teams`.
+- Jede Aktions-Id bleibt gültig, auch in der Richtlinie `BlockedActions`. Ein eigener Katalog deiner Firma sieht aus
+  wie bisher. Das neue optionale Element heißt `Part_Of` ([Konfiguration](docs/de/Configuration.md#aktionen-fehlerbehebung)).
+
 ### Lösungen
 
+- **Neu: „Hat das geholfen?“** Hat eine Lösung geklappt, fragt SelfX, ob das Problem weg ist. Nach *Nein* nennt es die nächste passende
+  Lösung, zum Beispiel den Namenszwischenspeicher (DNS) leeren nach einer Teams-Reparatur. Der Nutzer bestätigt sie wie immer. Gibt es keine weitere Lösung, ist das
+  Ticket der nächste Schritt. Die Antworten bleiben im Fenster und sind nach dem Schließen weg; nur das Log des Nutzers auf dem Gerät hat eine
+  Zeile dazu ([Benutzerhandbuch](docs/de/User-Manual.md)).
 - Neue Lösung *Teams, Outlook oder OneDrive fragen ständig nach der Anmeldung*. SelfX prüft die Anmeldung des Firmenkontos in Windows. Wurde
   sie seit mehr als vier Stunden nicht erneuert, bittet SelfX den Nutzer, den PC zu sperren und zu entsperren. Hilft das nicht, repariert ein
   zweiter Start das Anmeldepaket von Windows. Dateien, Kennwort, PIN und Passkeys bleiben unverändert
-  ([Configuration](docs/de/Configuration.md#anmeldung-reparieren)).
+  ([Konfiguration](docs/de/Configuration.md#anmeldung-reparieren)).
 - Die Lösung läuft mit den Rechten des Nutzers. Es gibt sie nur auf Geräten, die mit Microsoft Entra ID verbunden sind, auch hybrid, und
   nicht auf einem Terminalserver.
 - Zum Sperren `D_Account_SignInPrompts` in der Richtlinie *Gesperrte Aktionen* eintragen.
 
+### Ticket
+
+- **Neu: Das Ticket listet auf, was schon versucht wurde**, seit das Fenster geöffnet ist: Uhrzeit, Lösung, Ergebnis, die Antwort *Nein* und
+  die Vorgangsnummer. Der Nutzer sieht die Liste im Ticket-Dialog und kann sie abschalten ([Konfiguration](docs/de/Configuration.md)).
+
 ### Nicht auf einem Gerät ausprobiert
 
+- Die kürzere Liste in einem installierten SelfX und die 22 maschinell übersetzten Texte für *Auch für*.
+- Die Frage, die nächste Lösung und das Ticket mit der Liste im installierten Fenster sowie die E-Mail im klassischen und neuen Outlook.
 - Die neue Lösung auf einem Gerät, das mit Microsoft Entra ID verbunden ist: das echte Token, die Erneuerung durch Sperren und Entsperren und
   die Reparatur des Anmeldepakets.
 

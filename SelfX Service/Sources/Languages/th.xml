@@ -69,7 +69,9 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
-	  3.1.14   2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -335,6 +337,8 @@
 		<Ticket_Label_Action>การดำเนินการ</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>ผลของการดำเนินการ</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>หมายเลขการทำงาน</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>ลองแล้ว</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>รวมสิ่งที่ฉันลองไปแล้ว</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>สถานะอุปกรณ์</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>คำอธิบายของผู้ใช้</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>ข้อมูลอุปกรณ์</Ticket_Label_DeviceInformation>
@@ -441,6 +445,7 @@
 		<More_Solutions_Hide>แสดงวิธีแก้น้อยลง</More_Solutions_Hide>
 		<More_Solutions_Hint>วิธีแก้ที่เจาะจงกว่าสำหรับปัญหาแต่ละอย่าง การค้นหาจะพบเสมอ</More_Solutions_Hint>
 		<Solution_Info_Hide>ซ่อนคำอธิบาย</Solution_Info_Hide>
+		<Also_For_Label>ใช้ได้กับกรณีเหล่านี้ด้วย:</Also_For_Label>
 		<Action_Run_Named>{0}: เริ่ม</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: วิธีแก้ไขนี้ทำอะไร</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: ซ่อนคำอธิบาย</Action_Info_Hide_Named>
@@ -475,6 +480,11 @@
 		<Flow_Running_Hint>คุณทำงานต่อได้และเปลี่ยนหน้าได้ โปรดเปิด SelfX ทิ้งไว้</Flow_Running_Hint>
 		<Flow_NoChange>ฉันไม่ได้เปลี่ยนแปลงอะไรเลย</Flow_NoChange>
 		<Flow_Retry>ลองอีกครั้ง</Flow_Retry>
+		<Flow_Helped_No>ไม่</Flow_Helped_No>
+		<Flow_Helped_Solved>เยี่ยมเลย แก้ปัญหาได้แล้ว</Flow_Helped_Solved>
+		<Flow_Next_Text>ขออภัย ต่อไปฉันสามารถลองสิ่งนี้ได้: {0}</Flow_Next_Text>
+		<Flow_Next_Button>แสดงวิธีแก้ถัดไป</Flow_Next_Button>
+		<Flow_Next_None>ฉันไม่มีวิธีแก้อื่นสำหรับเรื่องนี้ ฝ่ายสนับสนุนช่วยคุณได้</Flow_Next_None>
 		<Flow_Result_Partial>สำเร็จบางส่วน</Flow_Result_Partial>
 		<Flow_Result_Timeout>ใช้เวลานานเกินไป</Flow_Result_Timeout>
 		<Flow_Result_Busy>มีงานอื่นกำลังทำอยู่ตอนนี้</Flow_Result_Busy>

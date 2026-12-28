@@ -70,7 +70,9 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
-	  3.1.14   2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -336,6 +338,8 @@
 		<Ticket_Label_Action>الإجراء</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>نتيجة الإجراء</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>رقم العملية</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>ما تمت تجربته</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>تضمين ما جرّبته حتى الآن</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>حالة الجهاز</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>وصف المستخدم</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>معلومات الجهاز</Ticket_Label_DeviceInformation>
@@ -442,6 +446,7 @@
 		<More_Solutions_Hide>أظهر حلولًا أقل</More_Solutions_Hide>
 		<More_Solutions_Hint>حلول أدق لمشكلات محددة. البحث يجدها دائمًا.</More_Solutions_Hint>
 		<Solution_Info_Hide>أخفِ الشرح</Solution_Info_Hide>
+		<Also_For_Label>مناسب أيضًا لـ:</Also_For_Label>
 		<Action_Run_Named>{0}: ابدأ</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: ماذا يفعل هذا الحل؟</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: أخفِ الشرح</Action_Info_Hide_Named>
@@ -476,6 +481,11 @@
 		<Flow_Running_Hint>يمكنك متابعة العمل والتنقل بين الصفحات أيضًا. يرجى إبقاء SelfX مفتوحًا.</Flow_Running_Hint>
 		<Flow_NoChange>لم أُجرِ أي تغيير.</Flow_NoChange>
 		<Flow_Retry>حاول مرة أخرى</Flow_Retry>
+		<Flow_Helped_No>لا</Flow_Helped_No>
+		<Flow_Helped_Solved>رائع، تم حل المشكلة.</Flow_Helped_Solved>
+		<Flow_Next_Text>يؤسفني ذلك. هذا ما يمكنني تجربته الآن: {0}</Flow_Next_Text>
+		<Flow_Next_Button>عرض الحل التالي</Flow_Next_Button>
+		<Flow_Next_None>ليس لدي حل آخر لذلك. يمكن للدعم مساعدتك.</Flow_Next_None>
 		<Flow_Result_Partial>أُنجز جزئيًا</Flow_Result_Partial>
 		<Flow_Result_Timeout>استغرق ذلك وقتًا طويلًا</Flow_Result_Timeout>
 		<Flow_Result_Busy>هناك شيء آخر يعمل الآن</Flow_Result_Busy>

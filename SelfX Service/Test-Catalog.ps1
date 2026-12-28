@@ -26,6 +26,7 @@
       - the optional element Environment is exactly TerminalServer, only on a user action with a script, the same on every entry of a script;
         Post_Action MailSessionReport only with it; Client never offers such an entry; the session report entries are User, Show and
         Environment TerminalServer, the system actions Send device logs stay System and Hide; negative examples prove the rule.
+      - the optional element Part_Of names an entry of Quick_Solution with the same script and the same rules; a note names a script with more than one row.
 
     Nothing is executed and nothing is changed: the files are only read and parsed.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-Catalog.ps1
@@ -57,6 +58,8 @@
     3.1.7    2026-12-10  fubu2k               F11: the setting of a link action is an element of Tool_Config.xml with a valid https address or empty / Off
                                               (only Link_OutOfOffice, the action is then not shown); the out-of-office action is a link
                                               action of the category Outlook and is offered on a terminal server (Show)
+    3.1.8    2026-12-28  fubu2k               Optional element Part_Of: an entry of Quick_Solution with the same script and the same rules (negative examples);
+                                              a note for a script with more than one row; every Id of version 3.1.6 that belongs to another entry is still there
     3.1.0    2026-11-28  fubu2k               Classification of Office licence reset, OneDrive reset and group policy update (Show) and of No sound (Hide) checked by name;
                                               what a terminal server offers is decided by Test-SelfXShownInEnvironment (the rule of the window)
     3.1.0    2026-11-28  fubu2k               OtherSessions the same on every remediation and System action of a script (the service applies the
@@ -439,6 +442,60 @@ foreach ($pair in @(,@('Q_Device_SendLogs', 'D_Device_SendLogs')) + @(,@('Q_Devi
 		Assert-True ($null -ne $quickNode -and $null -ne $detailedNode -and "$($quickNode.InnerText)".Trim() -ceq "$($detailedNode.InnerText)".Trim()) "$($pair[0]) and $($pair[1]) have the same name in $($languageFile.Name)"
 	}
 }
+
+# Part_Of (the entry has no row of its own, the named one stands for it) is optional: one element on an entry of Detailed_Solution, the Id
+# of an entry of Quick_Solution without Part_Of, with the same script and the same value of every field that decides where, how and when
+# the script runs.
+function Get-PartOfProblems {
+	param([xml]$Catalog)
+	$problems = New-Object System.Collections.Generic.List[string]
+	foreach ($action in @($Catalog.SelectNodes('//Action[Part_Of]'))) {
+		$id = $action.GetAttribute('Id')
+		$nodes = @($action.SelectNodes('Part_Of'))
+		$value = "$($nodes[0].InnerText)"
+		if ($nodes.Count -ne 1 -or $value -cnotmatch '^[A-Za-z0-9_]{1,80}\z') { $problems.Add("Action $id has one Part_Of with a plain Id"); continue }
+		if ($action.ParentNode.LocalName -cne 'Detailed_Solution') { $problems.Add("Action $id uses Part_Of only in Detailed_Solution"); continue }
+		$owner = $Catalog.SelectSingleNode("/Actions/Quick_Solution/Action[@Id='$value']")
+		if ($null -eq $owner -or $null -ne $owner.SelectSingleNode('Part_Of')) { $problems.Add("Action ${id}: $value is an entry of Quick_Solution without Part_Of"); continue }
+		if (-not "$($action.Script)".Trim()) { $problems.Add("Action $id uses Part_Of only with a script"); continue }
+		foreach ($field in 'Script', 'Context', 'TerminalServer', 'Environment', 'Requires', 'Disruptive', 'OtherSessions', 'TimeoutSeconds', 'Post_Action', 'Plain') {
+			if ("$($action.$field)".Trim() -cne "$($owner.$field)".Trim()) { $problems.Add("Action $id and $value have the same $field") }
+		}
+	}
+	return $problems
+}
+foreach ($problem in @(Get-PartOfProblems $catalog)) { Assert-True $false $problem }
+$partOwner = '<Action Id="Q"><Script>A.ps1</Script><Context>User</Context></Action>'
+$partExamples = [ordered]@{
+	'same script'                 = @('<Action Id="D"><Script>A.ps1</Script><Context>User</Context><Part_Of>Q</Part_Of></Action>', 0)
+	'no element'                  = @('<Action Id="D"><Script>B.ps1</Script><Context>User</Context></Action>', 0)
+	'another script'              = @('<Action Id="D"><Script>B.ps1</Script><Context>User</Context><Part_Of>Q</Part_Of></Action>', 1)
+	'another Context'             = @('<Action Id="D"><Script>A.ps1</Script><Context>System</Context><Part_Of>Q</Part_Of></Action>', 1)
+	'another TerminalServer'      = @('<Action Id="D"><Script>A.ps1</Script><Context>User</Context><TerminalServer>Hide</TerminalServer><Part_Of>Q</Part_Of></Action>', 1)
+	'unknown Id'                  = @('<Action Id="D"><Script>A.ps1</Script><Context>User</Context><Part_Of>X</Part_Of></Action>', 1)
+	'an entry of the same list'   = @('<Action Id="D"><Script>A.ps1</Script><Context>User</Context><Part_Of>D</Part_Of></Action>', 1)
+	'no script'                   = @('<Action Id="D"><Link>Link_X</Link><Context>Link</Context><Part_Of>Q</Part_Of></Action>', 1)
+	'empty'                       = @('<Action Id="D"><Script>A.ps1</Script><Context>User</Context><Part_Of></Part_Of></Action>', 1)
+	'two elements'                = @('<Action Id="D"><Script>A.ps1</Script><Context>User</Context><Part_Of>Q</Part_Of><Part_Of>Q</Part_Of></Action>', 1)
+}
+foreach ($name in $partExamples.Keys) {
+	$found = @(Get-PartOfProblems ([xml]"<Actions><Quick_Solution>$partOwner</Quick_Solution><Detailed_Solution>$($partExamples[$name][0])</Detailed_Solution></Actions>"))
+	Assert-True ($found.Count -eq $partExamples[$name][1]) "Part_Of rule: $name gives $($partExamples[$name][1]) problem(s) (found $($found.Count): $($found -join '; '))"
+}
+Assert-True (@(Get-PartOfProblems ([xml]"<Actions><Quick_Solution>$partOwner<Action Id=""Q2""><Script>A.ps1</Script><Context>User</Context><Part_Of>Q</Part_Of></Action></Quick_Solution></Actions>")).Count -eq 1) 'Part_Of rule: not in Quick_Solution'
+# One row per script: every script has one entry without Part_Of, or two with the same name (Quick_Solution and Detailed_Solution).
+# Only a note, because a company may give an entry its own row; Test-GuidedStart.ps1 checks the delivered catalogue.
+$rowNames = @{}
+foreach ($action in @($catalog.SelectNodes('//Action[Script][not(Part_Of)]'))) {
+	$scriptKey = "$($action.Script)".Trim().ToLowerInvariant()
+	if (-not $rowNames.ContainsKey($scriptKey)) { $rowNames[$scriptKey] = "$($action.SelectSingleNode('Name').InnerText)" }
+	if ($rowNames[$scriptKey] -cne "$($action.SelectSingleNode('Name').InnerText)") { Write-Output "NOTE: $scriptKey has more than one row in the list (a further entry without Part_Of: $($action.GetAttribute('Id')))" }
+}
+# The Ids stay: the policy BlockedActions and the text files of companies use them.
+$partIds = @(@('Connection', 'ProfilePicture', 'Loading', 'Sync', 'DoesNotOpen', 'AudioFreeze', 'Camera', 'SendFailed', 'MeetingDisplay', 'NoConnect', 'StatusOffline', 'CallWindow', 'MessageContent',
+	'PasswordChange', 'Tabs', 'StatusWrong', 'MeetingOpen', 'SoundCuts', 'OutlookMeeting', 'OneDriveSync' | ForEach-Object { "D_Teams_$_" }) +
+	@('Restart', 'Sync_Step1', 'RedCross', 'ClosesItself', 'WhiteCross', 'PasswordChange', 'CannotOpen', 'Error_8004def4', 'Memory', 'TeamsSync', 'Reset', 'Chkdsk', 'ReparsePoint', 'Error_80071129' | ForEach-Object { "D_OneDrive_$_" }) + 'D_Intune_Sync')
+foreach ($partId in $partIds) { Assert-True ($seenIds.ContainsKey($partId)) "The Id $partId is still in the catalogue" }
 $sessionInfo = Get-ScriptInfo 'SelfX_Device_CollectSessionLogs.ps1'
 Assert-True ($null -ne $sessionInfo) 'SelfX_Device_CollectSessionLogs.ps1 exists'
 if ($sessionInfo) {
@@ -720,7 +777,7 @@ foreach ($culture in $languageDocuments.Keys) {
 	foreach ($entry in @($languageDocument.SelectNodes('/SelfX_Language/Catalog/Search/Entry'))) {
 		Assert-True ($expectedSearchIds -ccontains $entry.GetAttribute('Id')) "$culture.xml search entry $($entry.GetAttribute('Id')) belongs to an action or repair button"
 	}
-	foreach ($key in 'Plain_What_Label', 'Plain_Why_Label', 'Plain_Keeps_Label', 'Plain_Loses_Label', 'Plain_Loses_Nothing', 'Plain_Duration_Label', 'Plain_Phase_Preparing', 'Plain_Phase_Running', 'Plain_Phase_Waiting', 'Plain_Phase_Checking', 'Plain_NoCancel', 'Plain_Result_Success_Title', 'Plain_Result_Failure_Title', 'Plain_Explain_Button') {
+	foreach ($key in 'Plain_What_Label', 'Plain_Why_Label', 'Plain_Keeps_Label', 'Plain_Loses_Label', 'Plain_Loses_Nothing', 'Plain_Duration_Label', 'Plain_Phase_Preparing', 'Plain_Phase_Running', 'Plain_Phase_Waiting', 'Plain_Phase_Checking', 'Plain_NoCancel', 'Plain_Result_Success_Title', 'Plain_Result_Failure_Title', 'Plain_Explain_Button', 'Also_For_Label') {
 		Assert-True (-not [string]::IsNullOrWhiteSpace("$($languageDocument.SelectSingleNode("/SelfX_Language/UI/$key").InnerText)")) "$culture.xml has the text $key"
 	}
 }

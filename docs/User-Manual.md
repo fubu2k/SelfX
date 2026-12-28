@@ -89,6 +89,8 @@ On a terminal server this sentence is neutral, because there is no device status
 
 The list shows the simple solutions first. **Show more solutions** below the list shows more specific
 solutions for single problems; **Show fewer solutions** hides them again. The search always finds all of them.
+One solution often helps with several problems. It is in the list only once. When you search for one of these problems, for
+example *teams camera*, the solution says **Also for:** and names it. **What does this solution do?** shows all of them.
 
 While a solution runs, the row shows its steps: **Confirmed**, **Running** (with the time so far and how long it
 usually takes), **I am checking the result** (only when SelfX checks the device status afterwards) and **Result**.
@@ -103,11 +105,19 @@ The result stays in the row: **That worked**, **Partly done**, **That did not wo
 work, **Create a ticket** is the first next step (on a client also **Not solved? Ask Copilot**) and
 **Try again** opens the confirmation again. After a failure or a time-out the row shows a **run ID**. It is a short code for exactly
 this attempt; give it to the support team and they find it at once. A ticket that you open from this result (also through
-**Not solved? Ask Copilot**) already carries it, with the name of the solution; a ticket from the help window does not. If SelfX could not start the solution at all (for example because
+**Not solved? Ask Copilot**) already carries it, with the name of the solution. If SelfX could not start the solution at all (for example because
 another solution runs or another person is signed in), it says **I changed nothing.** **Try again** on the device
 status appears only when the repair can start right now; otherwise the card shows why it cannot.
 
 ![Result of a solution: That worked, with the steps confirmed, running and result](images/selfx-result-success-en.png)
+
+**Did that help?** After most solutions from the list that worked, SelfX asks whether your problem is gone:
+
+- **Yes:** done.
+- **No:** SelfX says what it can try next, if there is one. **Show next solution** opens its question; nothing starts before you
+  confirm it. When there is no further solution, **Create a ticket** is the next step.
+
+You do not have to answer. SelfX remembers what you tried only until you close the window. Nobody sees it unless you send a ticket.
 
 ![Result of a solution: That did not work, with the error code and the buttons Create ticket and Try again](images/selfx-result-failed-en.png)
 
@@ -255,8 +265,10 @@ an automatic assistant, not a person. It passes your request on to the support. 
 
 1. Click **Create ticket** and describe the problem.
 2. SelfX adds the details about your device automatically. You cannot deselect them.
-3. You see the e-mail before it is sent. The recipient is shown in the dialog.
-4. You send the e-mail yourself. **SelfX never sends anything by itself.**
+3. If you tried solutions since you opened SelfX, the dialog lists them, with their run IDs. The support then does not have to ask for them.
+   Switch off **Include what I have tried so far** if you do not want to send them.
+4. You see the e-mail before it is sent. The recipient is shown in the dialog.
+5. You send the e-mail yourself. **SelfX never sends anything by itself.**
 
 With classic Outlook the file with all details is already attached. With another mail program (for example the new
 Outlook) the e-mail has no attachment yet: SelfX opens the folder *Downloads › SelfX Reports* with the file selected.

@@ -219,6 +219,7 @@ Aktion hat eine eindeutige `Id`. Die Übersetzungen werden über diese `Id` zuge
 | `TerminalServer` | Pflicht. `Show`: Die Aktion betrifft nur die eigene Sitzung oder das eigene Profil und wird auf einem Terminalserver (Windows Server) angeboten. `Hide`: Sie betrifft das ganze Gerät oder alle Nutzer und wird dort ausgeblendet. Verwende bei allen Einträgen desselben Skripts denselben Wert. |
 | `Disruptive` | Optional. `True` kennzeichnet eine Aktion, die ein Programm schließt, die Netzwerkadapter neu startet oder das Gerät neu startet und damit eine Besprechung beenden kann. Gültig ist nur der Wert `True`. Bei allen Einträgen eines Skripts derselbe Wert (`Test-Catalog.ps1` prüft das). Siehe [Hinweis vor störenden Aktionen](#hinweis-vor-störenden-aktionen). |
 | `Environment` | Optional. `TerminalServer`: Der Eintrag wird nur auf einem Terminalserver (Windows Server) angeboten, nie auf einem PC. Nur bei `User`-Aktionen mit `TerminalServer` = `Show`. Ohne das Element wird der Eintrag in beiden Modi angeboten. Jeder andere Wert wird nie angeboten. |
+| `Part_Of` | Optional, nur in `Detailed_Solution`. `Id` des Eintrags in `Quick_Solution`, der dasselbe Skript startet, zum Beispiel `Q_Teams` bei `D_Teams_Camera`. Die Liste zeigt nur diesen Haupteintrag; die Suche findet den anderen weiter über Name und Suchwörter und nennt ihn dort unter *Auch für*. Beide Einträge brauchen dasselbe Skript und dieselben Regeln (`Context`, `TerminalServer`, `Disruptive` und so weiter; `Test-Catalog.ps1` prüft das). Die `Id` bleibt gültig, auch in der Richtlinie `BlockedActions`. Soll ein Eintrag wieder eine eigene Zeile bekommen, entferne das Element (`Test-Catalog.ps1` gibt dann einen Hinweis aus). Von diesem Eintrag zeigt das Fenster nur den `Name`; eine eigene `Explanation` oder `Alerte_MSG` gehört an den Eintrag in `Quick_Solution`. |
 | `Post_Action` | `MailReport` (nur bei `System`) öffnet nach einem erfolgreichen Lauf eine E-Mail an den Support mit dem Bericht; ihr Betreff beginnt mit `[SelfX]` (zum Beispiel `[SelfX] Geräteprotokolle von <Gerät>`). `MailSessionReport` (nur bei `User` mit `Environment` = `TerminalServer`) tut das mit dem Sitzungsbericht des eigenen Kontos, siehe [Terminalserver](#terminalserver-windows-server). |
 
 Beispiel:
@@ -1481,6 +1482,22 @@ Nutzerbeschreibung:
 ────────── 4F7A2C9E ──────────
 ```
 
+Vor der Beschreibung listet der Block *Bereits versucht* die Lösungen auf, die der Nutzer seit dem Öffnen des Fensters gestartet hat:
+höchstens die 8 neuesten, je eine Zeile mit Uhrzeit, Name, Ergebnis, einem *Nein* auf *Hat das geholfen?* und der Vorgangsnummer eines Laufs
+als SYSTEM. Der Nutzer sieht die Liste im Ticket-Dialog und kann sie weglassen. Lösungen zu einem Problem, das der Nutzer als gelöst
+markiert hat, stehen nicht darin. Eine Einstellung dafür gibt es nicht. Ein Mailprogramm, das nur einen kurzen Text annimmt, bekommt die
+Liste nur, solange Platz für die Beschreibung bleibt; die Datei enthält sie immer.
+
+```text
+Bereits versucht:
+- 14:05 Teams startet nicht: Das hat geklappt. Hat das geholfen? Nein.
+- 14:07 Netzwerkverbindung neu starten: Das hat nicht geklappt. Vorgangsnummer K7M2QX4P.
+```
+
+Welche Lösung SelfX nach einem *Nein* nennt, steht fest im Code (`$Script:SelfXNextSolutions` in `SelfXFlow.ps1`) und richtet sich nach der
+Textgruppe (`Plain`) des Katalogeintrags. SelfX nennt nur Einträge, die dein Katalog auf diesem Gerät anbietet. Eigene Einträge ohne eine
+dieser Textgruppen führen zum Ticket.
+
 Der Code wird gewählt, nachdem der Text feststeht, und kommt in ihm nie vor. Ein getippter Text kann die Schlusszeile
 deshalb nicht nachbauen und keine eigenen Felder anfügen. Eine Zeile, die wie eine Schlusszeile aussieht, oder ein
 falsches Feld wie `Computer: EVIL` steht im Text ebenfalls eingerückt und ist im Block gut zu erkennen. Ein
@@ -1915,7 +1932,8 @@ Technische Einzelheiten: [Architektur](Architecture.md#pipe-protokoll).
 das der Nutzer aus diesem Ergebnis öffnet (auch über *Copilot fragen* und dann *Nein, Ticket erstellen*), trägt sie im
 Feld *Vorgangsnummer* (im englischen Ticket `Run ID`), mit dem Namen der Lösung bzw. der Zeile des Gerätestatus, zum Beispiel
 `Vorgangsnummer: K7M2QX4P (Netzwerkverbindung neu starten)`. Ein Ticket aus dem Hilfe-Fenster oder der Navigation oder nach
-einer Nutzeraktion trägt keine.
+einer Nutzeraktion hat dieses Feld nicht. Jedes Ticket kann außerdem auflisten, was der Nutzer seit dem Öffnen des Fensters versucht hat
+(*Bereits versucht*); dort steht die Vorgangsnummer hinter jedem Lauf als SYSTEM.
 
 **Vom Ticket zum Lauf.** Nimm die Nummer aus dem Ticket, dann:
 

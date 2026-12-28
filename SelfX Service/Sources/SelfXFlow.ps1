@@ -34,6 +34,10 @@
     Get-SelfXRevealOffset      offset of a scroll area that shows an open confirmation whole (with the head of its row when it fits).
     Get-SelfXFlowFocusStep     focus of a row that is not drawn yet: set, try again after the next render, give up (log line), or
                                skip an element that need not be there.
+    Get-SelfXFollowUp          "Did that help?" after a solution of the list: which part of the question a result shows.
+    Get-SelfXNextSolution      the next solution after a "No", from a fixed list of the code (text groups), else nothing.
+    Add-SelfXAttempt, Set-SelfXAttemptAnswer, Get-SelfXAttemptLines
+                               what the user tried in this window (memory only), the answer and the lines for the ticket.
     Get-SelfXPageRequestAction request of a second start (shortcut, status icon) as a decision; an open confirmation stays open.
 
     There is no way to stop a running system action: the service has no request for it, and the window never shows one.
@@ -43,7 +47,7 @@
     Name    : SelfXFlow.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1; also loaded by Test-GuidedRun.ps1)
-    Version : 3.1.7
+    Version : 3.2.1
 
     History:
     Version  Date        Author               Change
@@ -72,7 +76,9 @@
     3.1.6    2026-12-10  fubu2k               F12: special action KeyboardLayout (user action "The keyboard types wrong characters"): exit code 10 = set by the IT,
                                               11 = no layout that can be set, both not possible and nothing changed (own texts);
                                               Get-SelfXKeyboardLanguageName (name of the display language in the language of the window); Get-SelfXKeyboardSessionTextKey (success that the session did not take at once)
-    3.1.7    2026-12-28  fubu2k               Special action SignInRepair (user action "keep asking you to sign in"): exit code 10 = lock and unlock the PC
+    3.2.0    2026-12-28  fubu2k               "Did that help?" after a solution: Get-SelfXFollowUp, Get-SelfXNextSolution, Add-SelfXAttempt, Set-SelfXAttemptAnswer,
+                                              Get-SelfXAttemptLines
+    3.2.1    2026-12-28  fubu2k               Special action SignInRepair (user action "keep asking you to sign in"): exit code 10 = lock and unlock the PC
                                               first, nothing changed (own text), 11 = package repaired without a fresh token (Partial, with ticket)
 #>
 
@@ -643,4 +649,116 @@ function Format-SelfXFreedSize {
 	if ($value -ge (0.95 * 1GB)) { return ('{0:N1} GB' -f ($value / 1GB)) }
 	if ($value -ge 1MB) { return ('{0:N0} MB' -f ($value / 1MB)) }
 	return ''
+}
+
+# --- "Did that help?" ---------------------------------------------------------------------------------------------------------------
+# A script that ended without an error does not mean that the problem is gone: only the user knows. The answer stays in the memory of the
+# window; it leaves the device only as lines of a ticket that the user sends.
+
+# Next solutions after a "No", by the text group (<Plain>) of the first solution, in this order. A group stands for one script, so the same
+# repair is never offered twice. Only solutions that fit the same kind of problem; a group without an entry leads to the support.
+$Script:SelfXNextSolutions = @{
+	Teams_ResetCache   = @('Device_ClearCache', 'Network_Restart')
+	Outlook_Reboot     = @('Device_ClearCache', 'Network_Restart')
+	Outlook_TeamsAddIn = @('Teams_ResetCache')
+	Word_Reboot        = @('Device_Slow')
+	Excel_Reboot       = @('Device_Slow')
+	Office_ResetLicence = @('Device_SyncTime')
+	Account_SignInRepair = @('Device_SyncTime')
+	OneDrive_Start     = @('OneDrive_Restart', 'OneDrive_Reset')
+	OneDrive_Restart   = @('OneDrive_Reset')
+	Store_Reset        = @('Device_ClearCache', 'Network_Restart')
+	Device_ClearCache  = @('Network_Restart', 'Edge_Cache')
+	Network_Restart    = @('Device_ClearCache')
+	Edge_Cache         = @('Device_ClearCache', 'Network_Restart')
+	Chrome_Cache       = @('Device_ClearCache', 'Network_Restart')
+	Firefox_Cache      = @('Device_ClearCache', 'Network_Restart')
+	Citrix_Restart     = @('Device_ClearCache', 'Network_Restart')
+	Device_NoSound     = @('Device_Bluetooth')
+	Device_Microphone  = @('Device_Bluetooth')
+}
+# Solutions without the question, because the user cannot know the answer yet: the disk check runs at the next restart, some company
+# settings apply only after a new sign-in, and new apps of Intune arrive minutes later.
+$Script:SelfXNoFollowUpGroups = @('OneDrive_Chkdsk', 'Device_GpUpdate', 'Intune_Restart')
+# The newest attempts that a ticket names.
+$Script:SelfXMaxAttempts = 8
+
+# Which part of the question a result shows: None, Ask, Solved (after "Yes"), Next (after "No", with a next solution) or Support (after
+# "No", without one). Asked only for a solution of the list (Page Troubleshooting) that did something: Success, Partial, Opened. A repair
+# of the device status is checked by its own status check. Reports, the quick scan and the restart solve no problem that the user could rate.
+function Get-SelfXFollowUp {
+	param([string]$Page, [string]$Kind, [string]$Special = '', [string]$Group = '', [string]$Answer = '', [bool]$HasNext = $false)
+	if ($Page -cne 'Troubleshooting' -or $Kind -cnotin @('Success', 'Partial', 'Opened')) { return 'None' }
+	if ($Special -cin @('MailReport', 'Scan', 'Restart') -or $Group -cin $Script:SelfXNoFollowUpGroups) { return 'None' }
+	switch -CaseSensitive ($Answer) {
+		'Yes' { return 'Solved' }
+		'No' { return $(if ($HasNext) { 'Next' } else { 'Support' }) }
+	}
+	return 'Ask'
+}
+
+# The next solution (a row of the catalogue that is offered on this device) or $null. Origin: text group of the solution the user started
+# with; Current: text group of the solution that did not help. Tried: the attempts of this window; their groups are left out, except a run that
+# was refused or never started (Ran = false): that solution may work now. Rows are
+# searched in the order of the list, the simple solution of a script before the entries that belong to it (Part_Of). A group that runs and a row that needs the service while it does
+# not answer is left out. It only names a row: the user still has to confirm it, and the service still checks every request.
+function Get-SelfXNextSolution {
+	param([object[]]$Actions = @(), [string]$Origin, [string]$Current = '', [object[]]$Tried = @(), [bool]$ServiceUp = $true)
+	if (-not $Origin -or -not $Script:SelfXNextSolutions.ContainsKey($Origin)) { return $null }
+	$done = @($Origin, $Current) + @($Tried | Where-Object { $null -ne $_ -and $_.Ran -ne $false } | ForEach-Object { "$($_.Group)" })
+	foreach ($group in $Script:SelfXNextSolutions[$Origin]) {
+		if ($group -cin $done) { continue }
+		$rows = @($Actions | Where-Object { $null -ne $_ -and "$($_.Plain)".Trim() -ceq $group })
+		# The rows of a group start the same script: while one runs, none of them is offered.
+		if (@($rows | Where-Object { [bool]$_.Running }).Count) { continue }
+		# An entry with Part_Of has no row of its own in the list: the simple solution of the group comes first.
+		foreach ($row in @($rows | Where-Object { -not "$($_.Part_Of)" }) + @($rows | Where-Object { "$($_.Part_Of)" })) {
+			if (-not $ServiceUp -and "$($row.Context)".Trim() -eq 'System') { continue }
+			return $row
+		}
+	}
+	return $null
+}
+
+# Adds a finished run to the attempts and returns the new list (newest last, at most $Script:SelfXMaxAttempts). A new run of the same
+# solution replaces the older entry. Left out: a report (no solution) and a run that never started because something else was running.
+# Origin: key of the row the user started with (not its text group: several rows, for example of Teams, share one). NoChange: the result
+# changed nothing: such a run does not count as tried (except "not needed" and an opened page) and does not replace the entry of a real run.
+function Add-SelfXAttempt {
+	param([object[]]$Attempts = @(), [string]$Key, [string]$Name, [string]$Group = '', [string]$Origin = '', [string]$Kind, [string]$Special = '', [string]$RunId = '', [bool]$NoChange = $false, [datetime]$Time = [datetime]::Now)
+	$list = @($Attempts | Where-Object { $null -ne $_ })
+	if (-not $Key -or $Kind -cnotin $Script:SelfXFlowKinds -or $Kind -ceq 'Busy' -or $Special -ceq 'MailReport') { return $list }
+	$ran = (-not $NoChange -or $Kind -cin @('NotNeeded', 'Opened'))
+	if (-not $ran -and @($list | Where-Object { $_.Key -ceq $Key -and $_.Ran }).Count) { return $list }
+	$list = @($list | Where-Object { $_.Key -cne $Key })
+	$list += [pscustomobject]@{ Key = $Key; Name = $Name; Group = $Group; Origin = $Origin; Kind = $Kind; RunId = (Get-SelfXFlowRunIdText $RunId); Time = $Time; Answer = ''; Ran = $ran }
+	return @($list | Select-Object -Last $Script:SelfXMaxAttempts)
+}
+
+# The answer of the user. "No" is kept with the attempt. "Yes" removes the attempt and those that led to it (same Origin): that problem is
+# solved and does not belong into a later ticket.
+function Set-SelfXAttemptAnswer {
+	param([object[]]$Attempts = @(), [string]$Key, [ValidateSet('Yes', 'No')][string]$Answer)
+	$list = @($Attempts | Where-Object { $null -ne $_ })
+	$entry = @($list | Where-Object { $_.Key -ceq $Key })
+	if (-not $entry.Count) { return $list }
+	if ($Answer -ceq 'No') { $entry[0].Answer = 'No'; return $list }
+	$origin = "$($entry[0].Origin)"
+	return @($list | Where-Object { $_.Key -cne $Key -and (-not $origin -or "$($_.Origin)" -cne $origin) })
+}
+
+# The attempts as lines for the ticket: "14:05 <name>: <result>. <question> <No>. <run ID text>". Titles: text of each kind;
+# RunIdText: text with {0}. All texts come from the language file, the names from the catalogue; New-SelfXTicket cleans every line.
+function Get-SelfXAttemptLines {
+	param([object[]]$Attempts = @(), [hashtable]$Titles = @{}, [string]$Question = '', [string]$No = '', [string]$RunIdText = '{0}', [Globalization.CultureInfo]$Culture = [Globalization.CultureInfo]::CurrentCulture)
+	foreach ($attempt in $Attempts) {
+		if ($null -eq $attempt) { continue }
+		# A long name of a company solution must not push the result out of the line.
+		$name = "$($attempt.Name)"
+		if ($name.Length -gt 90) { $name = $name.Substring(0, 90).TrimEnd() }
+		$line = '{0} {1}: {2}.' -f $attempt.Time.ToString('t', $Culture), $name, "$($Titles["$($attempt.Kind)"])"
+		if ($attempt.Answer -ceq 'No') { $line += " $Question $No." }
+		if ($attempt.RunId) { $line += ' ' + $RunIdText.Replace('{0}', $attempt.RunId) }
+		$line
+	}
 }

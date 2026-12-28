@@ -70,7 +70,9 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
-	  3.1.14   2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -336,6 +338,8 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<Ticket_Label_Action>작업</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>작업 결과</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>실행 번호</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>이미 시도한 방법</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>지금까지 시도한 내용 포함</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>장치 상태</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>사용자 설명</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>장치 정보</Ticket_Label_DeviceInformation>
@@ -442,6 +446,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<More_Solutions_Hide>해결 방법 적게 보기</More_Solutions_Hide>
 		<More_Solutions_Hint>개별 문제를 위한 더 구체적인 해결 방법입니다. 검색하면 항상 찾을 수 있습니다.</More_Solutions_Hint>
 		<Solution_Info_Hide>설명 숨기기</Solution_Info_Hide>
+		<Also_For_Label>다음 경우에도:</Also_For_Label>
 		<Action_Run_Named>{0}: 시작</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: 이 해결 방법은 무엇을 합니까?</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: 설명 숨기기</Action_Info_Hide_Named>
@@ -476,6 +481,11 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<Flow_Running_Hint>다른 작업을 하거나 다른 페이지로 이동해도 됩니다. SelfX는 열어 두세요.</Flow_Running_Hint>
 		<Flow_NoChange>아무것도 바꾸지 않았습니다.</Flow_NoChange>
 		<Flow_Retry>다시 시도</Flow_Retry>
+		<Flow_Helped_No>아니요</Flow_Helped_No>
+		<Flow_Helped_Solved>잘됐습니다. 문제가 해결되었습니다.</Flow_Helped_Solved>
+		<Flow_Next_Text>죄송합니다. 다음으로 시도할 수 있는 방법: {0}</Flow_Next_Text>
+		<Flow_Next_Button>다음 해결 방법 표시</Flow_Next_Button>
+		<Flow_Next_None>이 문제에 대한 다른 해결 방법이 없습니다. 지원팀에서 도와드릴 수 있습니다.</Flow_Next_None>
 		<Flow_Result_Partial>일부만 완료됨</Flow_Result_Partial>
 		<Flow_Result_Timeout>시간이 너무 오래 걸렸습니다</Flow_Result_Timeout>
 		<Flow_Result_Busy>지금 다른 작업이 실행 중입니다</Flow_Result_Busy>

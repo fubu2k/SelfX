@@ -10,8 +10,23 @@ workflow checks that tag and `Version.txt` match.
 
 ## 3.2.0 (unreleased)
 
+### Window
+
+- **Changed:** the list of solutions is shorter: one row per solution. Until now 20 entries started the same Teams repair, and OneDrive
+  and Intune had several entries for one repair as well. 35 entries now belong to the simple solution with the same script.
+- The search finds the same problems as before. The solution then says **Also for:** and names the problem that fits, for example *The
+  Teams camera is frozen or not visible*. *What does this solution do?* lists all of them.
+- **Check your own texts:** of the 35 entries the window shows only the name. If your company changed the explanation or the confirmation
+  of one of them in `Config\Texts`, move the text to the simple solution, for example from `D_Teams_Camera` to `Q_Teams`.
+- Every action Id stays valid, also in the policy `BlockedActions`. A catalogue of your company looks as before. The new
+  optional element is `Part_Of` ([Configuration](docs/Configuration.md#actions-troubleshooting)).
+
 ### Solutions
 
+- **New: "Did that help?"** After a solution that worked, SelfX asks whether the problem is gone. After *No* it names the next solution that
+  fits, for example clearing the name cache (DNS) after a Teams repair. The user confirms it as always. Without a further solution the ticket is the next step.
+  The answers stay in the window and are gone when it closes; only the log of the user on the device has a line
+  ([User manual](docs/User-Manual.md)).
 - New solution *Teams, Outlook or OneDrive keep asking you to sign in*. SelfX checks the sign-in of the work account in Windows. If it was not
   renewed for more than four hours, SelfX asks the user to lock and unlock the PC. If that does not help, a second start repairs the sign-in
   package of Windows. Files, password, PIN and passkeys stay unchanged
@@ -20,8 +35,15 @@ workflow checks that tag and `Version.txt` match.
   and not on a terminal server.
 - To block it, enter `D_Account_SignInPrompts` in the policy *Blocked actions*.
 
+### Ticket
+
+- **New: the ticket lists what was tried** since the window was opened: time, solution, result, the answer *No* and the run ID. The user
+  sees the list in the ticket dialog and can switch it off ([Configuration](docs/Configuration.md)).
+
 ### Not tried on a device
 
+- The shorter list in an installed SelfX, and the 22 machine-translated texts for *Also for*.
+- The question, the next solution and the ticket with the list in the installed window, and the e-mail in classic and new Outlook.
 - The new solution on a device that is joined to Microsoft Entra ID: the real token, the renewal by lock and unlock, and the
   repair of the sign-in package.
 

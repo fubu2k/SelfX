@@ -72,7 +72,9 @@
 	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.14   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
-	  3.1.15   2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.1.15   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -338,6 +340,8 @@ Sorunun açıklaması:</SessionReport_Mail_Body_Manual>
 		<Ticket_Label_Action>Eylem</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>Eylem sonucu</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>İşlem numarası</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>Daha önce denenenler</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>Şimdiye kadar denediklerimi ekle</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>Cihaz durumu</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>Kullanıcı açıklaması</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>Cihaz bilgileri</Ticket_Label_DeviceInformation>
@@ -444,6 +448,7 @@ Sorunun açıklaması:</SessionReport_Mail_Body_Manual>
 		<More_Solutions_Hide>Daha az çözüm gösterin</More_Solutions_Hide>
 		<More_Solutions_Hint>Tek tek sorunlar için daha özel çözümler. Arama bunları her zaman bulur.</More_Solutions_Hint>
 		<Solution_Info_Hide>Açıklamayı gizleyin</Solution_Info_Hide>
+		<Also_For_Label>Şunlar için de:</Also_For_Label>
 		<Action_Run_Named>{0}: başlatın</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: bu çözüm ne yapar?</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: açıklamayı gizleyin</Action_Info_Hide_Named>
@@ -478,6 +483,11 @@ Sorunun açıklaması:</SessionReport_Mail_Body_Manual>
 		<Flow_Running_Hint>Çalışmaya devam edebilir ve sayfa değiştirebilirsiniz. Lütfen SelfX’i açık bırakın.</Flow_Running_Hint>
 		<Flow_NoChange>Hiçbir şeyi değiştirmedim.</Flow_NoChange>
 		<Flow_Retry>Yeniden deneyin</Flow_Retry>
+		<Flow_Helped_No>Hayır</Flow_Helped_No>
+		<Flow_Helped_Solved>Harika, sorun çözüldü.</Flow_Helped_Solved>
+		<Flow_Next_Text>Üzgünüm. Sırada şunu deneyebilirim: {0}</Flow_Next_Text>
+		<Flow_Next_Button>Sonraki çözümü göster</Flow_Next_Button>
+		<Flow_Next_None>Bunun için başka bir çözümüm yok. Destek ekibi size yardımcı olabilir.</Flow_Next_None>
 		<Flow_Result_Partial>Kısmen tamamlandı</Flow_Result_Partial>
 		<Flow_Result_Timeout>Bu işlem çok uzun sürdü</Flow_Result_Timeout>
 		<Flow_Result_Busy>Şu anda başka bir şey çalışıyor</Flow_Result_Busy>

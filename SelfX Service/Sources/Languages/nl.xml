@@ -70,7 +70,9 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
-	  3.1.14   2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -336,6 +338,8 @@ Beschrijving van het probleem:</SessionReport_Mail_Body_Manual>
 		<Ticket_Label_Action>Actie</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>Resultaat van de actie</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>Meldingsnummer</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>Al geprobeerd</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>Opnemen wat ik al heb geprobeerd</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>Apparaatstatus</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>Beschrijving van de gebruiker</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>Apparaatgegevens</Ticket_Label_DeviceInformation>
@@ -442,6 +446,7 @@ Beschrijving van het probleem:</SessionReport_Mail_Body_Manual>
 		<More_Solutions_Hide>Minder oplossingen tonen</More_Solutions_Hide>
 		<More_Solutions_Hint>Specifiekere oplossingen voor losse problemen. Zoeken vindt ze altijd.</More_Solutions_Hint>
 		<Solution_Info_Hide>Verberg de uitleg</Solution_Info_Hide>
+		<Also_For_Label>Ook voor:</Also_For_Label>
 		<Action_Run_Named>{0}: starten</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: wat doet deze oplossing?</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: uitleg verbergen</Action_Info_Hide_Named>
@@ -476,6 +481,11 @@ Beschrijving van het probleem:</SessionReport_Mail_Body_Manual>
 		<Flow_Running_Hint>U kunt doorwerken en ook van pagina wisselen. Laat SelfX alstublieft open.</Flow_Running_Hint>
 		<Flow_NoChange>Ik heb niets veranderd.</Flow_NoChange>
 		<Flow_Retry>Probeer het opnieuw</Flow_Retry>
+		<Flow_Helped_No>Nee</Flow_Helped_No>
+		<Flow_Helped_Solved>Mooi, het probleem is opgelost.</Flow_Helped_Solved>
+		<Flow_Next_Text>Dat spijt me. Dit kan ik nu proberen: {0}</Flow_Next_Text>
+		<Flow_Next_Button>Volgende oplossing tonen</Flow_Next_Button>
+		<Flow_Next_None>Ik heb hiervoor geen andere oplossing. De ondersteuning kan u helpen.</Flow_Next_None>
 		<Flow_Result_Partial>Deels gelukt</Flow_Result_Partial>
 		<Flow_Result_Timeout>Dat duurde te lang</Flow_Result_Timeout>
 		<Flow_Result_Busy>Er draait al iets anders</Flow_Result_Busy>

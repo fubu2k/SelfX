@@ -70,7 +70,9 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
-	  3.1.14   2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -336,6 +338,8 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Ticket_Label_Action>操作</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>操作の結果</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>実行番号</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>実施済みの対処</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>これまでに試した内容を含める</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>デバイスの状態</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>ユーザーの説明</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>デバイス情報</Ticket_Label_DeviceInformation>
@@ -442,6 +446,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<More_Solutions_Hide>解決策を減らして表示</More_Solutions_Hide>
 		<More_Solutions_Hint>個別の問題に合わせた、より具体的な解決策です。検索では常に見つかります。</More_Solutions_Hint>
 		<Solution_Info_Hide>説明を隠す</Solution_Info_Hide>
+		<Also_For_Label>次の場合にも:</Also_For_Label>
 		<Action_Run_Named>{0}: 開始</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: この解決策は何をしますか?</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: 説明を隠す</Action_Info_Hide_Named>
@@ -476,6 +481,11 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Flow_Running_Hint>作業を続けたり、ページを切り替えたりできます。SelfX は開いたままにしてください。</Flow_Running_Hint>
 		<Flow_NoChange>何も変更していません。</Flow_NoChange>
 		<Flow_Retry>もう一度試す</Flow_Retry>
+		<Flow_Helped_No>いいえ</Flow_Helped_No>
+		<Flow_Helped_Solved>よかったです。問題は解決しました。</Flow_Helped_Solved>
+		<Flow_Next_Text>申し訳ありません。次に試せる対処: {0}</Flow_Next_Text>
+		<Flow_Next_Button>次の解決策を表示</Flow_Next_Button>
+		<Flow_Next_None>これ以上の解決策はありません。サポートにご相談ください。</Flow_Next_None>
 		<Flow_Result_Partial>一部完了</Flow_Result_Partial>
 		<Flow_Result_Timeout>時間がかかりすぎました</Flow_Result_Timeout>
 		<Flow_Result_Busy>ほかの処理が実行中です</Flow_Result_Busy>

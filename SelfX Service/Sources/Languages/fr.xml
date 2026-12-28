@@ -72,7 +72,9 @@
 	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.14   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
-	  3.1.15   2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.1.15   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -338,6 +340,8 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<Ticket_Label_Action>Action</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>Résultat de l’action</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>Numéro d’opération</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>Déjà essayé</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>Inclure ce que j’ai déjà essayé</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>État de l’appareil</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>Description de l’utilisateur</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>Informations sur l’appareil</Ticket_Label_DeviceInformation>
@@ -444,6 +448,7 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<More_Solutions_Hide>Afficher moins de solutions</More_Solutions_Hide>
 		<More_Solutions_Hint>Solutions plus précises pour des problèmes particuliers. La recherche les trouve toujours.</More_Solutions_Hint>
 		<Solution_Info_Hide>Masquer l’explication</Solution_Info_Hide>
+		<Also_For_Label>Également pour :</Also_For_Label>
 		<Action_Run_Named>{0} : démarrer</Action_Run_Named>
 		<Action_Info_Show_Named>{0} : que fait cette solution ?</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0} : masquer l'explication</Action_Info_Hide_Named>
@@ -478,6 +483,11 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<Flow_Running_Hint>Vous pouvez continuer à travailler et changer de page. Veuillez laisser SelfX ouvert.</Flow_Running_Hint>
 		<Flow_NoChange>Je n’ai rien modifié.</Flow_NoChange>
 		<Flow_Retry>Réessayer</Flow_Retry>
+		<Flow_Helped_No>Non</Flow_Helped_No>
+		<Flow_Helped_Solved>Très bien, le problème est résolu.</Flow_Helped_Solved>
+		<Flow_Next_Text>Je suis désolé. Voici ce que je peux essayer ensuite : {0}</Flow_Next_Text>
+		<Flow_Next_Button>Afficher la solution suivante</Flow_Next_Button>
+		<Flow_Next_None>Je n’ai pas d’autre solution pour cela. Le support peut vous aider.</Flow_Next_None>
 		<Flow_Result_Partial>Partiellement réussi</Flow_Result_Partial>
 		<Flow_Result_Timeout>Cela a pris trop de temps</Flow_Result_Timeout>
 		<Flow_Result_Busy>Autre chose est déjà en cours</Flow_Result_Busy>

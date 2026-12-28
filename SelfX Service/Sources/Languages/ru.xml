@@ -71,7 +71,9 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
-	  3.1.14   2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 -->
 <SelfX_Language Culture="ru" Name="Russian" NativeName="Русский" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -337,6 +339,8 @@
 		<Ticket_Label_Action>Действие</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>Результат действия</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>Номер операции</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>Уже испробовано</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>Добавить в заявку то, что я уже пробовал</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>Состояние устройства</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>Описание пользователя</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>Сведения об устройстве</Ticket_Label_DeviceInformation>
@@ -443,6 +447,7 @@
 		<More_Solutions_Hide>Показать меньше решений</More_Solutions_Hide>
 		<More_Solutions_Hint>Более точные решения для отдельных проблем. Поиск всегда их находит.</More_Solutions_Hint>
 		<Solution_Info_Hide>Скрыть пояснение</Solution_Info_Hide>
+		<Also_For_Label>Также для случаев:</Also_For_Label>
 		<Action_Run_Named>{0}: запустить</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: что делает это решение?</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: скрыть объяснение</Action_Info_Hide_Named>
@@ -477,6 +482,11 @@
 		<Flow_Running_Hint>Можете продолжать работать и переключать страницы. Пожалуйста, не закрывайте SelfX.</Flow_Running_Hint>
 		<Flow_NoChange>Я ничего не изменил.</Flow_NoChange>
 		<Flow_Retry>Попробовать ещё раз</Flow_Retry>
+		<Flow_Helped_No>Нет</Flow_Helped_No>
+		<Flow_Helped_Solved>Отлично, проблема решена.</Flow_Helped_Solved>
+		<Flow_Next_Text>Мне жаль. Вот что я могу сделать дальше: {0}</Flow_Next_Text>
+		<Flow_Next_Button>Показать следующее решение</Flow_Next_Button>
+		<Flow_Next_None>Других решений для этого у меня нет. Вам поможет поддержка.</Flow_Next_None>
 		<Flow_Result_Partial>Частично выполнено</Flow_Result_Partial>
 		<Flow_Result_Timeout>Это заняло слишком много времени</Flow_Result_Timeout>
 		<Flow_Result_Busy>Сейчас уже выполняется что-то другое</Flow_Result_Busy>

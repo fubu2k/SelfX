@@ -71,7 +71,9 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
-	  3.1.14   2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -337,6 +339,8 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Ticket_Label_Action>کارروائی</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>کارروائی کا نتیجہ</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>رن آئی ڈی</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>پہلے آزمایا گیا</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>اب تک کی کوششیں شامل کریں</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>ڈیوائس کی حالت</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>صارف کی وضاحت</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>ڈیوائس کی معلومات</Ticket_Label_DeviceInformation>
@@ -443,6 +447,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<More_Solutions_Hide>کم حل دکھائیں</More_Solutions_Hide>
 		<More_Solutions_Hint>انفرادی مسائل کے لیے زیادہ مخصوص حل۔ تلاش ہمیشہ انہیں ڈھونڈ لیتی ہے۔</More_Solutions_Hint>
 		<Solution_Info_Hide>وضاحت چھپائیں</Solution_Info_Hide>
+		<Also_For_Label>ان کے لیے بھی:</Also_For_Label>
 		<Action_Run_Named>{0}: شروع کریں</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: یہ حل کیا کرتا ہے؟</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: وضاحت چھپائیں</Action_Info_Hide_Named>
@@ -477,6 +482,11 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Flow_Running_Hint>آپ کام جاری رکھ سکتے ہیں اور صفحات بھی بدل سکتے ہیں۔ براہِ کرم SelfX کھلا رہنے دیں۔</Flow_Running_Hint>
 		<Flow_NoChange>میں نے کچھ نہیں بدلا۔</Flow_NoChange>
 		<Flow_Retry>دوبارہ کوشش کریں</Flow_Retry>
+		<Flow_Helped_No>نہیں</Flow_Helped_No>
+		<Flow_Helped_Solved>بہت خوب، مسئلہ حل ہو گیا۔</Flow_Helped_Solved>
+		<Flow_Next_Text>مجھے افسوس ہے۔ اب یہ کیا جا سکتا ہے: {0}</Flow_Next_Text>
+		<Flow_Next_Button>اگلا حل دکھائیں</Flow_Next_Button>
+		<Flow_Next_None>اس کے لیے میرے پاس کوئی اور حل نہیں ہے۔ سپورٹ آپ کی مدد کر سکتی ہے۔</Flow_Next_None>
 		<Flow_Result_Partial>جزوی طور پر ہو گیا</Flow_Result_Partial>
 		<Flow_Result_Timeout>اس میں بہت وقت لگ گیا</Flow_Result_Timeout>
 		<Flow_Result_Busy>ابھی کوئی اور کام چل رہا ہے</Flow_Result_Busy>
