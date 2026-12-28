@@ -47,7 +47,7 @@
     Name    : SelfXFlow.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1; also loaded by Test-GuidedRun.ps1)
-    Version : 3.2.0
+    Version : 3.2.1
 
     History:
     Version  Date        Author               Change
@@ -78,6 +78,8 @@
                                               Get-SelfXKeyboardLanguageName (name of the display language in the language of the window); Get-SelfXKeyboardSessionTextKey (success that the session did not take at once)
     3.2.0    2026-12-28  fubu2k               "Did that help?" after a solution: Get-SelfXFollowUp, Get-SelfXNextSolution, Add-SelfXAttempt, Set-SelfXAttemptAnswer,
                                               Get-SelfXAttemptLines
+    3.2.1    2026-12-28  fubu2k               Special action SignInRepair (user action "keep asking you to sign in"): exit code 10 = lock and unlock the PC
+                                              first, nothing changed (own text), 11 = package repaired without a fresh token (Partial, with ticket)
 #>
 
 # Phases and kinds are fixed lists of the code; a value from outside is never used as a text key.
@@ -181,7 +183,7 @@ function Get-SelfXFlowResult {
 	param(
 		[string]$Status,
 		$ExitCode = $null,
-		[ValidateSet('', 'FreeSpace', 'SearchIndex', 'Scan', 'AppRetry', 'Apps', 'Restart', 'MailReport', 'PrinterQueue', 'KeyboardLayout')][string]$Special = '',
+		[ValidateSet('', 'FreeSpace', 'SearchIndex', 'Scan', 'AppRetry', 'Apps', 'Restart', 'MailReport', 'PrinterQueue', 'KeyboardLayout', 'SignInRepair')][string]$Special = '',
 		[bool]$PlainNotNeeded = $false,
 		[bool]$UserPartRan = $false,
 		[string]$Report = ''
@@ -271,6 +273,17 @@ function Get-SelfXFlowResult {
 				$result.Kind = 'NotPossible'; $result.NoChange = $true
 				$result.TextKey = $(if ($code -eq 10) { 'Keyboard_Layout_Managed' } else { 'Keyboard_Layout_Unknown' })
 				$result.Copilot = $false; $result.Retry = $false; $result.ShowRunId = $false; $result.ShowExitCode = $false
+			}
+			elseif ($Special -ceq 'SignInRepair' -and $code -eq 10) {
+				# The sign-in token of Windows is old or missing (SelfX_Account_RepairSignIn.ps1): the user locks and unlocks the PC first. Nothing
+				# was changed. No "try again" here: the user locks the PC first and starts the solution again only when that does not help.
+				$result.Kind = 'Attention'; $result.NoChange = $true; $result.TextKey = 'SignIn_Lock_Text'; $result.Ticket = $false
+				$result.Copilot = $false; $result.Retry = $false; $result.ShowRunId = $false; $result.ShowExitCode = $false
+			}
+			elseif ($Special -ceq 'SignInRepair' -and $code -eq 11) {
+				# The sign-in package is registered again, but Windows had no fresh token: never "solved"; the ticket stays one click away.
+				$result.Kind = 'Partial'; $result.TextKey = 'Plain:Success'; $result.Copilot = $false; $result.Retry = $false
+				$result.ShowRunId = $false; $result.ShowExitCode = $false
 			}
 			elseif (-not $Special -and $PlainNotNeeded -and $code -eq $Script:SelfXUserNotNeededExitCode) {
 				# A System action whose script says "nothing to do" (exit code 3, for example the IME restart without the service) and whose
@@ -651,6 +664,7 @@ $Script:SelfXNextSolutions = @{
 	Word_Reboot        = @('Device_Slow')
 	Excel_Reboot       = @('Device_Slow')
 	Office_ResetLicence = @('Device_SyncTime')
+	Account_SignInRepair = @('Device_SyncTime')
 	OneDrive_Start     = @('OneDrive_Restart', 'OneDrive_Reset')
 	OneDrive_Restart   = @('OneDrive_Reset')
 	Store_Reset        = @('Device_ClearCache', 'Network_Restart')

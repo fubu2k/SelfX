@@ -27,7 +27,7 @@
     Name    : Test-NativeLoad.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI; not installed)
-    Version : 3.1.8
+    Version : 3.1.9
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -68,6 +68,7 @@
                                               that is not of the form 0000xxxx; with the layout that is active now it changes nothing (1 or 2);
                                               table of Get-SelfXKeyboardSessionLayoutId
     3.1.8    2026-12-25  fubu2k               SelfXUserStart: OpenUriAsShellUser refuses everything but the addresses of SelfX; IsShellToken
+    3.1.9    2026-12-28  fubu2k               Twenty methods (GetEntraJoinState): -1, 0 or 1, the same as dsregcmd.exe of the device
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -501,7 +502,7 @@ try {
 		Assert-Equal (Initialize-SelfXNative -InstallFolder (Join-Path $root 'does-not-exist')) $true 'built library: a second call uses the loaded library'
 		$methods = @([SelfX.SelfXNative].GetMethods([Reflection.BindingFlags]'Public,Static,DeclaredOnly') | ForEach-Object Name | Sort-Object -Unique)
 		# Same list as the step "SelfXNative.dll loads in PowerShell 7" of .github\workflows\service-ci.yml.
-		Assert-Equal ($methods -join ',') 'ActivateInputLocale,AllowForeground,DestroyIcon,EnsurePerMonitorV2Thread,GetCaptionButtonBounds,GetCaptionFrameMetrics,GetClientSize,GetDriveRemoteName,GetPipeServerState,GetThreadDpiLevel,GetWindowDpiLevel,ResendMaximizedSize,ResyncWindowSize,SetBackdrop,SetCaptionColor,SetDarkFrame,SetProcessAppId,SetRoundCorners,SetWindowIdentity' 'built library: exactly the nineteen public methods'
+		Assert-Equal ($methods -join ',') 'ActivateInputLocale,AllowForeground,DestroyIcon,EnsurePerMonitorV2Thread,GetCaptionButtonBounds,GetCaptionFrameMetrics,GetClientSize,GetDriveRemoteName,GetEntraJoinState,GetPipeServerState,GetThreadDpiLevel,GetWindowDpiLevel,ResendMaximizedSize,ResyncWindowSize,SetBackdrop,SetCaptionColor,SetDarkFrame,SetProcessAppId,SetRoundCorners,SetWindowIdentity' 'built library: exactly the twenty public methods'
 		# B32: SelfXTrayIcon (status icon on the window of SelfX.exe /tray). Only refusals here; nothing is shown in the notification area.
 		$trayType = [SelfX.SelfXTrayIcon]
 		Assert-Equal ($trayType.GetMethods([Reflection.BindingFlags]'Public,Static,DeclaredOnly') | ForEach-Object Name | Sort-Object -Unique) 'Create' 'built library: SelfXTrayIcon has one public static method (Create)'
@@ -611,6 +612,11 @@ catch { [IO.File]::WriteAllText($out, "error=$($_.Exception.GetType().Name)") }
 		# GetDriveRemoteName (F5): only a letter and a colon; a local drive and a free letter have no network path. Nothing is mapped here.
 		$freeLetter = @([char[]](90..65) | Where-Object { -not [IO.Directory]::Exists("${_}:\") -and -not (Test-Path -LiteralPath "HKCU:\Network\$_") -and ("${_}:\" -notin [IO.DriveInfo]::GetDrives().Name) })[0]
 		foreach ($noPath in $null, '', 'C', ':', 'C:\', '1:', '::', ([string][char]0xC4 + ':'), "C`0", '\\server\share', 'LPT1', $env:SystemDrive, "${freeLetter}:") { $remoteName = 'x'; $driveState = [SelfX.SelfXNative]::GetDriveRemoteName($noPath, [ref]$remoteName); Assert-Equal "$driveState/$remoteName" '0/' "built library: GetDriveRemoteName gives nothing for '$($noPath -replace "`0", '<NUL>')'" }
+		# GetEntraJoinState: the kind of the join only; compared with dsregcmd.exe of this device.
+		$joinState = [SelfX.SelfXNative]::GetEntraJoinState()
+		Assert-Equal ($joinState -in -1, 0, 1) $true "built library: GetEntraJoinState gives -1, 0 or 1 (found $joinState)"
+		$dsregLine = @(& (Join-Path ([Environment]::SystemDirectory) 'dsregcmd.exe') /status | Where-Object { $_ -match '\A\s*AzureAdJoined\s+:\s+(YES|NO)\s*\z' })[0]
+		if ($dsregLine) { Assert-Equal $joinState $(if ($dsregLine -match ':\s+YES') { 1 } else { 0 }) 'built library: GetEntraJoinState agrees with dsregcmd.exe' }
 		# AllowForeground (B33): only one other process of the same session; never ASFW_ANY, never the own process.
 		foreach ($bad in 0, -1, -2, $PID) { Assert-Equal ([SelfX.SelfXNative]::AllowForeground($bad)) $false "built library: AllowForeground refuses the process ID $bad" }
 		$noProcess = 4

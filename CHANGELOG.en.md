@@ -27,6 +27,13 @@ workflow checks that tag and `Version.txt` match.
   fits, for example clearing the name cache (DNS) after a Teams repair. The user confirms it as always. Without a further solution the ticket is the next step.
   The answers stay in the window and are gone when it closes; only the log of the user on the device has a line
   ([User manual](docs/User-Manual.md)).
+- New solution *Teams, Outlook or OneDrive keep asking you to sign in*. SelfX checks the sign-in of the work account in Windows. If it was not
+  renewed for more than four hours, SelfX asks the user to lock and unlock the PC. If that does not help, a second start repairs the sign-in
+  package of Windows. Files, password, PIN and passkeys stay unchanged
+  ([Configuration](docs/Configuration.md#sign-in-prompts)).
+- The solution runs with the rights of the user. It is shown only on devices that are joined to Microsoft Entra ID, also hybrid joined,
+  and not on a terminal server.
+- To block it, enter `D_Account_SignInPrompts` in the policy *Blocked actions*.
 
 ### Ticket
 
@@ -37,6 +44,8 @@ workflow checks that tag and `Version.txt` match.
 
 - The shorter list in an installed SelfX, and the 22 machine-translated texts for *Also for*.
 - The question, the next solution and the ticket with the list in the installed window, and the e-mail in classic and new Outlook.
+- The new solution on a device that is joined to Microsoft Entra ID: the real token, the renewal by lock and unlock, and the
+  repair of the sign-in package.
 
 ## 3.1.6 (2026-12-26)
 

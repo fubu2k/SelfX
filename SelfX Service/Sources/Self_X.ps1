@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.2.0
+    Version : 3.2.1
 
     History:
     Version  Date        Author               Change
@@ -372,6 +372,8 @@
                                               the solution lists all of them
     3.2.0    2026-12-28  fubu2k               "Did that help?" below the result of a solution (Get-SelfXFollowUp): "No" names the next solution
                                               (Get-SelfXNextSolution) or the support; the ticket names what was tried in this window (switch in the dialog)
+    3.2.1    2026-12-28  fubu2k               Requires=EntraJoined: the action is shown only on a device joined to Microsoft Entra ID; the action "keep asking
+                                              you to sign in" has its own text when the user locks and unlocks the PC first
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -606,15 +608,17 @@ Function Select-SelfXSettingsActions
 	}
 $Global:SelfX_Quick_Actions = @(Select-SelfXSettingsActions $Global:SelfX_Quick_Actions)
 $Global:SelfX_Detailed_Actions = @(Select-SelfXSettingsActions $Global:SelfX_Detailed_Actions)
-# An action with <Requires>DomainJoined</Requires> is shown only on a domain or hybrid joined device (Win32_ComputerSystem.PartOfDomain).
+# An action with <Requires>DomainJoined</Requires> is shown only on a domain or hybrid joined device (Win32_ComputerSystem.PartOfDomain),
+# one with <Requires>EntraJoined</Requires> only on a device joined to Microsoft Entra ID (NetGetAadJoinInformation in SelfXNative.dll).
 # Only a clear "not joined" hides it: if the state cannot be read, the action stays visible (its script checks again and ends with exit 3).
 Function Select-SelfXRequirementActions
 	{
-		param($Actions, $DomainJoined)
+		param($Actions, $DomainJoined, $EntraJoined)
 		foreach($Action in $Actions)
 			{
-				If($Action.Requires -ne 'DomainJoined' -or $DomainJoined -ne $false) { $Action; continue }
-				Write-SelfXLog "Action '$($Action.Id)' is not shown: it needs a domain or hybrid joined device."
+				If(($Action.Requires -eq 'DomainJoined') -and ($DomainJoined -eq $false)) { Write-SelfXLog "Action '$($Action.Id)' is not shown: it needs a domain or hybrid joined device."; continue }
+				If(($Action.Requires -eq 'EntraJoined') -and ($EntraJoined -eq $false)) { Write-SelfXLog "Action '$($Action.Id)' is not shown: it needs a device joined to Microsoft Entra ID."; continue }
+				$Action
 			}
 	}
 $SelfX_Needs_Domain = @(@($Global:SelfX_Quick_Actions) + @($Global:SelfX_Detailed_Actions) | Where-Object { $_.Requires -eq 'DomainJoined' }).Count -gt 0
@@ -624,8 +628,16 @@ If($SelfX_Needs_Domain)
 		Try { $SelfX_Domain_Joined = [bool](Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction Stop).PartOfDomain }
 		Catch { Write-SelfXLog "Domain membership could not be read: $($_.Exception.Message)" 'Warning' }
 	}
-$Global:SelfX_Quick_Actions = @(Select-SelfXRequirementActions $Global:SelfX_Quick_Actions $SelfX_Domain_Joined)
-$Global:SelfX_Detailed_Actions = @(Select-SelfXRequirementActions $Global:SelfX_Detailed_Actions $SelfX_Domain_Joined)
+$SelfX_Needs_Entra = @(@($Global:SelfX_Quick_Actions) + @($Global:SelfX_Detailed_Actions) | Where-Object { $_.Requires -eq 'EntraJoined' }).Count -gt 0
+$SelfX_Entra_Joined = $null
+If($SelfX_Needs_Entra -and $Global:SelfX_Native)
+	{
+		$SelfX_Entra_State = [SelfX.SelfXNative]::GetEntraJoinState()
+		If($SelfX_Entra_State -ge 0) { $SelfX_Entra_Joined = ($SelfX_Entra_State -eq 1) }
+		Else { Write-SelfXLog 'The state of the device in Microsoft Entra ID could not be read.' 'Warning' }
+	}
+$Global:SelfX_Quick_Actions = @(Select-SelfXRequirementActions $Global:SelfX_Quick_Actions $SelfX_Domain_Joined $SelfX_Entra_Joined)
+$Global:SelfX_Detailed_Actions = @(Select-SelfXRequirementActions $Global:SelfX_Detailed_Actions $SelfX_Domain_Joined $SelfX_Entra_Joined)
 # Mode from Windows (SelfXEnvironment.ps1): on Windows Server and other session hosts (TerminalServer) only actions classified
 # <TerminalServer>Show</TerminalServer> are shown; they affect only the own session or profile. The service refuses the other
 # System actions for every caller, so hiding them here keeps the list clear; it is not the security boundary.
@@ -4483,7 +4495,7 @@ Function Run_Remediation($rowObj)
 		$Start = $(Switch($Context) { 'Link' { 'Link' } 'Settings' { 'Settings' } 'System' { 'System' } Default { 'User' } })
 		$Flow = New-SelfXFlowRecord -Key $Key -Page 'Troubleshooting' -Name "$($rowObj.Name)" -Group "$($rowObj.Plain)".Trim() -Start $Start -Row $rowObj
 		$Script_Name = ([string]$rowObj.Script).Trim()
-		$Flow.Special = $(If(([string]$rowObj.Post_Action).Trim() -in 'MailReport', 'MailSessionReport') { 'MailReport' } ElseIf($Script_Name -eq $Global:SelfX_ScanScript) { 'Scan' } ElseIf($Script_Name -eq $Global:SelfX_PrinterQueueScript) { 'PrinterQueue' } ElseIf($Script_Name -ceq $Global:SelfX_KeyboardLayoutScript) { 'KeyboardLayout' } Else { '' })
+		$Flow.Special = $(If(([string]$rowObj.Post_Action).Trim() -in 'MailReport', 'MailSessionReport') { 'MailReport' } ElseIf($Script_Name -eq $Global:SelfX_ScanScript) { 'Scan' } ElseIf($Script_Name -eq $Global:SelfX_PrinterQueueScript) { 'PrinterQueue' } ElseIf($Script_Name -ceq $Global:SelfX_KeyboardLayoutScript) { 'KeyboardLayout' } ElseIf($Script_Name -ceq $Global:SelfX_SignInRepairScript) { 'SignInRepair' } Else { '' })
 		# Disruptive action (<Disruptive>True</Disruptive>): a warning line when the own session looks busy. Only the state of the own session is read.
 		$Disturb_Text = Get-SelfXDisturbWarning -Enabled $Global:SelfX_DisturbWarning -Disruptive (([string]$rowObj.Disruptive).Trim() -eq 'True') -Text (Get-SelfXString 'Disturb_Warning_Text')
 		If($Disturb_Text) { Write-SelfXLog "Action '$($rowObj.Id)': disturbance hint added to the confirmation." }
@@ -4660,6 +4672,8 @@ $Global:SelfX_PrinterQueueScript = 'SelfX_Printer_ClearQueue.ps1'
 # Keyboard layout of the display language (action D_Device_KeyboardLayout, user context): own texts for 10 and 11; after 0 or 3 the window
 # activates the layout in the running session (Invoke-SelfXKeyboardSessionLayout).
 $Global:SelfX_KeyboardLayoutScript = 'SelfX_Keyboard_ResetLayout.ps1'
+# Repeated sign-in prompts (action D_Account_SignInPrompts, user context): own text for 10 (lock and unlock the PC first).
+$Global:SelfX_SignInRepairScript = 'SelfX_Account_RepairSignIn.ps1'
 # Text groups of the repairs (Catalog/Plain Fix_<Id>) with the script they describe (Health_Config.xml of the project). Fix_Updates opens
 # a page of the Settings app and has no guided run. Fix_IME belongs to the example repair of the Intune service row (commented out in
 # the delivered Health_Config.xml): a company that turns it on gets these texts and "Not needed any more" when the service is missing.

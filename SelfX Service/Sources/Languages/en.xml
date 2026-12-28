@@ -71,6 +71,7 @@
 	  3.1.12   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
 	  3.1.13   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers)
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -119,6 +120,7 @@
 		<Printer_Queue_Off>The print service is switched off on this device or does not exist. Usually your IT has set it this way. Contact the support if you need to print.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>I restarted the print service. I could not delete the waiting print jobs. If it still does not print, contact the support.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>I could not start the print service again. Restart your device. If that does not help, contact the support.</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows has not renewed your sign-in for some time. Make sure that the internet works. Press Windows+L, wait one minute and unlock the PC again. If the programs still ask, start this solution again. Then I repair the sign-in package of Windows. I have not changed anything yet.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>I set your keyboard back to {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>Your keyboard is already set to {0}. If it still types wrong characters, press Windows+Space and choose your keyboard.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Your IT has set this. I changed nothing. If your keyboard still types wrong characters, use Help and support.</Keyboard_Layout_Managed>
@@ -1111,6 +1113,18 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Failure>I could not open the page. Open your browser yourself or contact the support.</Failure>
 				<Yes>Yes, open security info</Yes>
 			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>I check the sign-in of your work account. If it is old, I first ask you to lock and unlock the PC. Otherwise I repair the sign-in package of Windows.</What>
+				<Why>Programs keep asking when Windows cannot renew your sign-in.</Why>
+				<Keeps>Your programs stay open. Files, password and PIN stay unchanged.</Keeps>
+				<Loses>An open sign-in window closes.</Loses>
+				<Duration>This usually takes less than a minute.</Duration>
+				<Running>I am checking your sign-in.</Running>
+				<Success>I repaired the sign-in package of Windows. Close Teams, Outlook and OneDrive and open them again. If they still ask, restart the PC. If that does not help, contact the support.</Success>
+				<Failure>I could not repair the sign-in package. Restart the PC and try again. If that does not help, contact the support.</Failure>
+				<NotNeeded>This device is not connected to a work account (Microsoft Entra ID). I changed nothing.</NotNeeded>
+				<Yes>Yes, check my sign-in</Yes>
+			</Group>
 			<Group Id="Fix_Defender">
 				<What>I download the latest virus signatures for Microsoft Defender.</What>
 				<Why>Outdated signatures are a common reason why a device counts as not compliant.</Why>
@@ -2030,6 +2044,17 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>security info</Keyword>
 				<Keyword>code does not arrive</Keyword>
 				<Keyword>lost phone</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>keeps asking to sign in</Keyword>
+				<Keyword>sign in again and again</Keyword>
+				<Keyword>Teams asks for sign-in</Keyword>
+				<Keyword>Outlook asks for password</Keyword>
+				<Keyword>OneDrive asks to sign in</Keyword>
+				<Keyword>error 1001</Keyword>
+				<Keyword>sign-in required</Keyword>
+				<Keyword>work account sign-in</Keyword>
+				<Keyword>something went wrong</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>antivirus outdated</Keyword>

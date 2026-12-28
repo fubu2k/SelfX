@@ -74,6 +74,7 @@
 	  3.1.12   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
 	  3.1.13   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers)
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -122,6 +123,7 @@
 		<Printer_Queue_Off>Der Druckdienst ist auf diesem Gerät ausgeschaltet oder nicht vorhanden. Meist hat deine IT das so festgelegt. Wende dich an den Support, wenn du drucken möchtest.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Ich habe den Druckdienst neu gestartet. Die wartenden Druckaufträge konnte ich nicht löschen. Druckt es immer noch nicht, wende dich an den Support.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Ich konnte den Druckdienst nicht wieder starten. Starte dein Gerät neu. Hilft das nicht, wende dich an den Support.</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows hat deine Anmeldung länger nicht erneuert. Achte darauf, dass das Internet funktioniert. Drücke Windows+L, warte eine Minute und entsperre den PC wieder. Fragen die Programme weiter, starte diese Lösung noch einmal. Dann repariere ich das Anmeldepaket von Windows. Bisher habe ich nichts geändert.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>Ich stelle deine Tastatur wieder auf {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>Deine Tastatur ist schon auf {0} eingestellt. Schreibt sie trotzdem falsche Zeichen, drücke Windows+Leertaste und wähle deine Tastatur.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Das hat deine IT festgelegt. Ich habe nichts geändert. Schreibt deine Tastatur weiter falsche Zeichen, nutze Hilfe und Support.</Keyboard_Layout_Managed>
@@ -1180,6 +1182,13 @@ Möchtest du fortfahren?</Alerte_MSG>
 
 Möchtest du fortfahren?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams, Outlook oder OneDrive fragen ständig nach der Anmeldung</Name>
+				<Explanation>Microsoft-Programme fragen immer wieder nach deinem Firmenkonto, oder die Anmeldung endet mit einem Fehler wie 1001.</Explanation>
+				<Alerte_MSG>SelfX prüft die Anmeldung deines Firmenkontos in Windows. Wurde sie länger nicht erneuert, bittet dich SelfX nur, den PC zu sperren und wieder zu entsperren. Sonst repariert SelfX das Anmeldepaket von Windows. Ein offenes Anmeldefenster schließt sich dabei.
+
+Möchtest du fortfahren?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>Das Mikrofon geht nicht</Name>
 				<Explanation>Andere hören dich nicht, oder eine App bekommt nichts von deinem Mikrofon.</Explanation>
@@ -1600,6 +1609,18 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Success>Die Seite ist offen. Melde dich an und ändere deine Anmeldemethoden.</Success>
 				<Failure>Ich konnte die Seite nicht öffnen. Öffne deinen Browser selbst oder wende dich an den Support.</Failure>
 				<Yes>Ja, Sicherheitsinfos öffnen</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>Ich prüfe die Anmeldung deines Firmenkontos. Ist sie veraltet, bitte ich dich zuerst, den PC zu sperren. Sonst repariere ich das Anmeldepaket von Windows.</What>
+				<Why>Programme fragen ständig nach, wenn Windows deine Anmeldung nicht erneuern kann.</Why>
+				<Keeps>Deine Programme bleiben offen. Dateien, Kennwort und PIN bleiben unverändert.</Keeps>
+				<Loses>Ein offenes Anmeldefenster schließt sich.</Loses>
+				<Duration>Das dauert meist weniger als eine Minute.</Duration>
+				<Running>Ich prüfe deine Anmeldung.</Running>
+				<Success>Ich habe das Anmeldepaket von Windows repariert. Schließe Teams, Outlook und OneDrive und öffne sie wieder. Fragen sie weiter, starte den PC neu. Hilft das nicht, wende dich an den Support.</Success>
+				<Failure>Ich konnte das Anmeldepaket nicht reparieren. Starte den PC neu und versuche es noch einmal. Hilft das nicht, wende dich an den Support.</Failure>
+				<NotNeeded>Dieses Gerät ist nicht mit einem Firmenkonto (Microsoft Entra ID) verbunden. Ich habe nichts geändert.</NotNeeded>
+				<Yes>Ja, Anmeldung prüfen</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>Ich lade die neuesten Virensignaturen für Microsoft Defender.</What>
@@ -2528,6 +2549,17 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>Sicherheitsinfos</Keyword>
 				<Keyword>Code kommt nicht an</Keyword>
 				<Keyword>Telefon verloren</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>fragt ständig nach Anmeldung</Keyword>
+				<Keyword>immer wieder anmelden</Keyword>
+				<Keyword>Teams will Anmeldung</Keyword>
+				<Keyword>Outlook fragt nach Kennwort</Keyword>
+				<Keyword>OneDrive verlangt Anmeldung</Keyword>
+				<Keyword>Fehler 1001</Keyword>
+				<Keyword>Anmeldung erforderlich</Keyword>
+				<Keyword>Firmenkonto anmelden</Keyword>
+				<Keyword>Passwortabfrage kommt immer wieder</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>Virenschutz veraltet</Keyword>

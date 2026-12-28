@@ -40,9 +40,10 @@
 	                 on a terminal server (Windows Server: mode TerminalServer, taken from Windows); Hide = it affects the device, the
 	                 network or all users and is not shown there (System actions are also refused by the service, for every caller).
 	                 On Windows 11 (mode Client) every action is shown. Use the same value on every entry of the same script (Test-Catalog.ps1 checks both).
-	  Requires       Optional. DomainJoined = the action is shown only on a domain or hybrid joined device (hidden when the device is
-	                 clearly not joined; if the state cannot be read it stays visible). Only a User action should use it; the script
-	                 must check the requirement itself (Test-Catalog.ps1 allows only this value).
+	  Requires       Optional. DomainJoined = the action is shown only on a domain or hybrid joined device; EntraJoined = only on a device that is
+	                 joined to Microsoft Entra ID (also hybrid joined). Hidden when the device is clearly not joined; if the state cannot be read it
+	                 stays visible. Only a User action should use it; the script must check the requirement itself (Test-Catalog.ps1 allows only
+	                 these values).
 	  Post_Action    Optional. MailReport = after a successful System action the GUI attaches the newest report of the user
 	                 (ProgramData\SelfXService\Reports\<user SID>) to a new e-mail to Support_Mail (Outlook, otherwise mail app + Explorer).
 	                 The first System action with MailReport is also offered as "Send logs to support" in System information.
@@ -91,9 +92,11 @@
 	  2.4.28   2026-12-10  fubu2k               New action D_Outlook_OutOfOffice (out-of-office reply, Context Link, setting Link_OutOfOffice, empty by default = not shown)
 	  2.4.29   2026-12-28  fubu2k               New optional field Part_Of: 35 entries that start the same script as a simple solution belong to it (Teams, OneDrive, Intune);
 	                                            the list shows one solution per script. No Id, script or text of an action changed
+	  2.4.30   2026-12-28  fubu2k               New action D_Account_SignInPrompts (check and repair of the sign-in with the work account, SelfX_Account_RepairSignIn.ps1,
+	                                            Context User); new value EntraJoined of the field Requires
 -->
 <Actions>
-	<XML_Version>2.4.29</XML_Version>
+	<XML_Version>2.4.30</XML_Version>
 
 	<!-- Shared texts. Actions reference them with Ref="<Id>" so that a text is written and translated only once. -->
 	<Messages>
@@ -1157,6 +1160,21 @@ Do you want to continue?</Alerte_MSG>
 
 Do you want to continue?</Alerte_MSG>
 			<Plain>Account_SecurityInfo</Plain>
+		</Action>
+
+		<Action Id="D_Account_SignInPrompts">
+			<Name>Teams, Outlook or OneDrive keep asking you to sign in</Name>
+			<Buttons>Ok_Cancel</Buttons>
+			<Explanation>Microsoft programs ask for your work account again and again, or the sign-in ends with an error such as 1001.</Explanation>
+			<Script>SelfX_Account_RepairSignIn.ps1</Script>
+			<Context>User</Context>
+			<TerminalServer>Hide</TerminalServer>
+			<Requires>EntraJoined</Requires>
+			<Category>Account</Category>
+			<Alerte_MSG>SelfX checks the sign-in of your work account in Windows. If it was not renewed for some time, SelfX only asks you to lock and unlock the PC. Otherwise SelfX repairs the sign-in package of Windows. An open sign-in window closes.
+
+Do you want to continue?</Alerte_MSG>
+			<Plain>Account_SignInRepair</Plain>
 		</Action>
 		<Action Id="D_Device_Microphone">
 			<Name>The microphone does not work</Name>

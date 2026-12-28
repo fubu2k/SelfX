@@ -73,6 +73,7 @@
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -121,6 +122,7 @@
 		<Printer_Queue_Off>此设备上的打印服务已关闭或不存在。通常这是您的 IT 部门设置的。如果您需要打印，请联系支持人员。</Printer_Queue_Off>
 		<Printer_Queue_Restarted>我已重新启动打印服务。我无法删除等待中的打印作业。如果仍然无法打印，请联系支持人员。</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>我无法重新启动打印服务。请重新启动设备。如果仍无效，请联系支持人员。</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows 很久没有更新您的登录状态。请确认互联网可用。请按 Windows+L，等待一分钟，然后重新解锁电脑。如果程序仍然询问，请再次启动此解决方案。届时我会修复 Windows 的登录组件包。目前我没有更改任何内容。</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>我会把键盘恢复为：{0}。</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>键盘已设置为：{0}。如果仍输入错误的字符，请按 Windows+空格键并选择键盘。</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>这是您的 IT 部门设定的。我没有做任何更改。如果键盘仍输入错误的字符，请使用帮助和支持。</Keyboard_Layout_Managed>
@@ -1120,6 +1122,13 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 
 是否要继续？</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams、Outlook 或 OneDrive 不断要求登录</Name>
+				<Explanation>Microsoft 程序反复要求您的工作帐户，或者登录时出现 1001 之类的错误。</Explanation>
+				<Alerte_MSG>SelfX 会检查您的工作帐户在 Windows 中的登录状态。如果很久没有更新，SelfX 只会请您锁定并解锁电脑。否则，SelfX 会修复 Windows 的登录组件包。打开的登录窗口会关闭。
+
+是否要继续？</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>麦克风无法使用</Name>
 				<Explanation>别人听不到您的声音，或应用收不到麦克风的声音。</Explanation>
@@ -1539,6 +1548,18 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Success>页面已打开。请登录并更改您的登录方式。</Success>
 				<Failure>我无法打开该页面。请自行打开浏览器，或联系支持人员。</Failure>
 				<Yes>是，打开安全信息</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>我会检查您工作帐户的登录状态。如果已过时，我会先请您锁定电脑。否则，我会修复 Windows 的登录组件包。</What>
+				<Why>当 Windows 无法更新登录状态时，程序会反复询问。</Why>
+				<Keeps>您的程序保持打开。文件、密码和 PIN 不会改变。</Keeps>
+				<Loses>打开的登录窗口会关闭。</Loses>
+				<Duration>通常不到一分钟。</Duration>
+				<Running>我正在检查您的登录状态。</Running>
+				<Success>我已修复 Windows 的登录组件包。请关闭 Teams、Outlook 和 OneDrive，然后重新打开。如果仍然询问，请重新启动电脑。如果仍无效，请联系支持人员。</Success>
+				<Failure>我无法修复登录组件包。请重新启动电脑后再试一次。如果仍无效，请联系支持人员。</Failure>
+				<NotNeeded>此设备未连接到工作帐户 (Microsoft Entra ID)。我没有更改任何内容。</NotNeeded>
+				<Yes>是，检查我的登录</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>我会为 Microsoft Defender 下载最新的病毒特征库。</What>
@@ -2402,6 +2423,16 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Keyword>新的身份验证器应用</Keyword>
 				<Keyword>更改两步验证</Keyword>
 				<Keyword>收不到验证码</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>不断要求登录</Keyword>
+				<Keyword>反复登录</Keyword>
+				<Keyword>Teams 要求登录</Keyword>
+				<Keyword>Outlook 要求输入密码</Keyword>
+				<Keyword>OneDrive 要求登录</Keyword>
+				<Keyword>错误 1001</Keyword>
+				<Keyword>需要登录</Keyword>
+				<Keyword>工作帐户登录</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>防病毒已过期</Keyword>

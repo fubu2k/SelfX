@@ -138,6 +138,7 @@ SelfX schreibt in kurzen Sätzen und spricht dich mit "du" an.
 
 - **Passwort vergessen oder abgelaufen:** öffnet die Seite, auf der du dein Kennwort selbst zurücksetzt.
 - **Anmeldemethoden verwalten:** öffnet die Sicherheitsinformationen deines Kontos, zum Beispiel für eine neue Telefonnummer oder eine neue Authenticator-App.
+- **Teams, Outlook oder OneDrive fragen ständig nach der Anmeldung** (nur auf einem Gerät, das mit deinem Firmenkonto verbunden ist): prüft deine Anmeldung in Windows. Ist sie veraltet, bittet dich SelfX, den PC mit Windows+L zu sperren, eine Minute zu warten und ihn wieder zu entsperren. Fragen die Programme weiter, starte die Lösung noch einmal; dann repariert SelfX das Anmeldepaket von Windows. Deine Dateien, dein Kennwort und deine PIN bleiben unverändert.
 - **Abwesenheitsnotiz einrichten:** öffnet die Seite für die automatischen Antworten deines Postfachs, zum Beispiel vor deinem Urlaub.
   Du meldest dich mit deinem Firmenkonto an und schaltest die Antwort selbst ein. SelfX sieht weder deine Anmeldung noch deinen Text.
   Im klassischen Outlook geht es auch über *Datei* > *Automatische Antworten*. Du siehst diese Lösung nur, wenn deine Firma sie

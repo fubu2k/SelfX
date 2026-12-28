@@ -72,6 +72,7 @@
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
 	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -120,6 +121,7 @@
 		<Printer_Queue_Off>سرویس چاپ در این دستگاه خاموش است یا وجود ندارد. معمولاً بخش فناوری اطلاعات آن را این‌طور تنظیم کرده است. اگر نیاز به چاپ دارید، با پشتیبانی تماس بگیرید.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>سرویس چاپ را دوباره راه‌اندازی کردم. نتوانستم کارهای چاپ در انتظار را حذف کنم. اگر هنوز چاپ نمی‌کند، با پشتیبانی تماس بگیرید.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>نتوانستم سرویس چاپ را دوباره شروع کنم. دستگاه خود را دوباره راه‌اندازی کنید. اگر این کمک نکرد، با پشتیبانی تماس بگیرید.</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows مدتی است ورود شما را تمدید نکرده است. مطمئن شوید اینترنت کار می‌کند. Windows+L را فشار دهید، یک دقیقه صبر کنید و قفل رایانه را دوباره باز کنید. اگر برنامه‌ها باز هم می‌پرسند، این راه‌حل را دوباره اجرا کنید. آن‌گاه بسته‌ی ورود Windows را تعمیر می‌کنم. هنوز چیزی را تغییر نداده‌ام.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>صفحه‌کلید شما را دوباره روی این زبان تنظیم می‌کنم: {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>صفحه‌کلید شما از قبل روی این زبان است: {0}. اگر هنوز نویسه‌های اشتباه تایپ می‌کند، Windows+Space را فشار دهید و صفحه‌کلید خود را انتخاب کنید.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>واحد IT شما این را تعیین کرده است. چیزی را تغییر ندادم. اگر صفحه‌کلید هنوز نویسه‌های اشتباه تایپ می‌کند، از راهنما و پشتیبانی استفاده کنید.</Keyboard_Layout_Managed>
@@ -1119,6 +1121,13 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 
 آیا می خواهید ادامه دهید؟</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams، Outlook یا OneDrive مدام درخواست ورود می‌کند</Name>
+				<Explanation>برنامه‌های Microsoft بارها حساب کاری شما را می‌خواهند، یا ورود با خطایی مانند 1001 پایان می‌یابد.</Explanation>
+				<Alerte_MSG>SelfX ورود حساب کاری شما را در Windows بررسی می‌کند. اگر مدتی تمدید نشده باشد، SelfX فقط از شما می‌خواهد رایانه را قفل و دوباره باز کنید. در غیر این صورت SelfX بسته‌ی ورود Windows را تعمیر می‌کند. پنجره‌ی ورود باز بسته می‌شود.
+
+آیا می خواهید ادامه دهید؟</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>میکروفون کار نمی‌کند</Name>
 				<Explanation>دیگران صدای شما را نمی‌شنوند، یا یک برنامه صدایی از میکروفون دریافت نمی‌کند.</Explanation>
@@ -1538,6 +1547,18 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Success>صفحه باز است. وارد شوید و روش‌های ورود خود را تغییر دهید.</Success>
 				<Failure>نتوانستم صفحه را باز کنم. مرورگر را خودتان باز کنید یا با پشتیبانی تماس بگیرید.</Failure>
 				<Yes>بله، باز کردن اطلاعات امنیتی</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>ورود حساب کاری شما را بررسی می‌کنم. اگر قدیمی باشد، ابتدا از شما می‌خواهم رایانه را قفل کنید. در غیر این صورت بسته‌ی ورود Windows را تعمیر می‌کنم.</What>
+				<Why>وقتی Windows نتواند ورود شما را تمدید کند، برنامه‌ها دوباره می‌پرسند.</Why>
+				<Keeps>برنامه‌های شما باز می‌مانند. فایل‌ها، گذرواژه و پین تغییر نمی‌کنند.</Keeps>
+				<Loses>پنجره‌ی ورود باز بسته می‌شود.</Loses>
+				<Duration>این کار معمولاً کمتر از یک دقیقه طول می‌کشد.</Duration>
+				<Running>ورود شما را بررسی می‌کنم.</Running>
+				<Success>بسته‌ی ورود Windows را تعمیر کردم. Teams، Outlook و OneDrive را ببندید و دوباره باز کنید. اگر باز هم می‌پرسند، رایانه را دوباره راه‌اندازی کنید. اگر این کمک نکرد، با پشتیبانی تماس بگیرید.</Success>
+				<Failure>نتوانستم بسته‌ی ورود را تعمیر کنم. رایانه را دوباره راه‌اندازی کنید و دوباره امتحان کنید. اگر این کمک نکرد، با پشتیبانی تماس بگیرید.</Failure>
+				<NotNeeded>این دستگاه به حساب کاری (Microsoft Entra ID) متصل نیست. چیزی را تغییر ندادم.</NotNeeded>
+				<Yes>بله، ورود مرا بررسی کن</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>آخرین امضاهای ویروس Microsoft Defender را دانلود می‌کنم.</What>
@@ -2401,6 +2422,16 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Keyword>برنامه‌ی احراز هویت جدید</Keyword>
 				<Keyword>تغییر تأیید دو مرحله‌ای</Keyword>
 				<Keyword>کد نمی‌رسد</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>مدام درخواست ورود می‌کند</Keyword>
+				<Keyword>ورود دوباره و دوباره</Keyword>
+				<Keyword>Teams ورود می‌خواهد</Keyword>
+				<Keyword>Outlook گذرواژه می‌خواهد</Keyword>
+				<Keyword>OneDrive ورود می‌خواهد</Keyword>
+				<Keyword>خطای 1001</Keyword>
+				<Keyword>ورود لازم است</Keyword>
+				<Keyword>ورود حساب کاری</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>آنتی‌ویروس قدیمی است</Keyword>

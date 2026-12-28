@@ -74,6 +74,7 @@
 	  3.1.14   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
 	  3.1.15   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -122,6 +123,7 @@
 		<Printer_Queue_Off>Il servizio di stampa è disattivato o non esiste su questo dispositivo. Di solito lo ha deciso il reparto IT. Si rivolga al supporto se deve stampare.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Ho riavviato il servizio di stampa. Non sono riuscito a eliminare le stampe in attesa. Se ancora non stampa, si rivolga al supporto.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Non sono riuscito a riavviare il servizio di stampa. Riavvii il dispositivo. Se non basta, si rivolga al supporto.</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows non rinnova il suo accesso da tempo. Verifichi che Internet funzioni. Prema Windows+L, attenda un minuto e sblocchi il PC. Se i programmi chiedono ancora l'accesso, avvii di nuovo questa soluzione. Allora riparerò il pacchetto di accesso di Windows. Finora non ho modificato nulla.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>Reimposto la tastiera su: {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>La tastiera è già impostata su: {0}. Se scrive ancora caratteri sbagliati, prema Windows+Barra spaziatrice e scelga la tastiera.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Lo ha stabilito il reparto IT. Non ho modificato nulla. Se la tastiera scrive ancora caratteri sbagliati, usi Guida e supporto.</Keyboard_Layout_Managed>
@@ -1121,6 +1123,13 @@ Continuare?</Alerte_MSG>
 
 Continuare?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams, Outlook o OneDrive chiedono di continuo l'accesso</Name>
+				<Explanation>I programmi Microsoft chiedono di continuo il suo account aziendale, oppure l'accesso termina con un errore come 1001.</Explanation>
+				<Alerte_MSG>SelfX controlla l'accesso del suo account aziendale in Windows. Se non è stato rinnovato da tempo, SelfX le chiede solo di bloccare e sbloccare il PC. Altrimenti SelfX ripara il pacchetto di accesso di Windows. Una finestra di accesso aperta si chiude.
+
+Continuare?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>Il microfono non funziona</Name>
 				<Explanation>Gli altri non la sentono, o un’app non riceve nulla dal suo microfono.</Explanation>
@@ -1540,6 +1549,18 @@ Continuare?</Alerte_MSG>
 				<Success>La pagina è aperta. Acceda e modifichi i suoi metodi di accesso.</Success>
 				<Failure>Non sono riuscito ad aprire la pagina. Apra da sé il browser o si rivolga al supporto.</Failure>
 				<Yes>Sì, apra le info di sicurezza</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>Controllo l'accesso del suo account aziendale. Se è vecchio, le chiedo prima di bloccare il PC. Altrimenti riparo il pacchetto di accesso di Windows.</What>
+				<Why>I programmi chiedono di nuovo quando Windows non riesce a rinnovare l'accesso.</Why>
+				<Keeps>I suoi programmi restano aperti. File, password e PIN non cambiano.</Keeps>
+				<Loses>Una finestra di accesso aperta si chiude.</Loses>
+				<Duration>Di solito richiede meno di un minuto.</Duration>
+				<Running>Sto controllando il suo accesso.</Running>
+				<Success>Ho riparato il pacchetto di accesso di Windows. Chiuda Teams, Outlook e OneDrive e li apra di nuovo. Se chiedono ancora l'accesso, riavvii il PC. Se non basta, si rivolga al supporto.</Success>
+				<Failure>Non ho potuto riparare il pacchetto di accesso. Riavvii il PC e riprovi. Se non basta, si rivolga al supporto.</Failure>
+				<NotNeeded>Questo dispositivo non è collegato a un account aziendale (Microsoft Entra ID). Non ho modificato nulla.</NotNeeded>
+				<Yes>Sì, controlli il mio accesso</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>Scarico le ultime firme antivirus per Microsoft Defender.</What>
@@ -2406,6 +2427,16 @@ Continuare?</Alerte_MSG>
 				<Keyword>cambiare la verifica in due passaggi</Keyword>
 				<Keyword>info di sicurezza</Keyword>
 				<Keyword>il codice non arriva</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>chiede sempre l'accesso</Keyword>
+				<Keyword>accedere di continuo</Keyword>
+				<Keyword>Teams chiede l'accesso</Keyword>
+				<Keyword>Outlook chiede la password</Keyword>
+				<Keyword>OneDrive chiede l'accesso</Keyword>
+				<Keyword>errore 1001</Keyword>
+				<Keyword>accesso richiesto</Keyword>
+				<Keyword>accesso account aziendale</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>antivirus non aggiornato</Keyword>

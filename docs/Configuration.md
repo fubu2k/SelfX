@@ -419,6 +419,7 @@ Classification of the bundled actions:
 | Collect the logs of your session and send them to the support by e-mail (`SelfX_Device_CollectSessionLogs.ps1`) | own account and session, only on a terminal server | `Show` |
 | Keyboard types wrong characters (`SelfX_Keyboard_ResetLayout.ps1`) | language list and default input method of the own profile, see [Keyboard layout](#keyboard-layout) | `Show` |
 | No sound (`SelfX_Audio_Restore.ps1`) | redirected audio of a remote session, not tested | `Hide` |
+| Repeated sign-in prompts (`SelfX_Account_RepairSignIn.ps1`) | sign-in package of the own profile; not tested on a session host, see [Sign-in prompts](#sign-in-prompts) | `Hide` |
 | Clear DNS cache (`SelfX_Device_ClearCache.ps1`) | DNS cache of the whole device | `Hide` |
 | Microsoft Store reset (`SelfX_Poste_WSReset.ps1`) | Store is not available on servers | `Hide` |
 | Print queue (`SelfX_Printer_ClearQueue.ps1`) | waiting print jobs of all users | `Hide` |
@@ -558,6 +559,39 @@ The action *The printer does not print or a print job is stuck* (`D_Device_Print
 
 The device status has no check of the print service. If you add one (`<Service Name="Spooler" Expected="Running" />`), you can use the
 script as its repair; the example is in `Health_Config.xml`. It is never part of *Fix all problems*.
+
+<a id="sign-in-prompts"></a>
+### Sign-in prompts
+
+The action *Teams, Outlook or OneDrive keep asking you to sign in* (`D_Account_SignInPrompts`, `SelfX_Account_RepairSignIn.ps1`,
+`Context` = `User`) helps when Microsoft programs ask for the work account again and again. It runs with the rights of the user, without
+the service. It follows the order that Microsoft recommends:
+
+1. **Check:** SelfX reads from `dsregcmd /status` whether Windows has a sign-in token for the user (primary refresh token) and when it was
+   renewed.
+2. **Lock and unlock:** when the token is missing or older than four hours, SelfX changes nothing and asks the user to lock the PC with an
+   internet connection, wait one minute and unlock it. Windows renews the token then
+   ([Microsoft Learn](https://learn.microsoft.com/entra/identity/devices/troubleshoot-primary-refresh-token)).
+3. **Repair:** when the token is fresh, or when the user starts the solution again after one minute to 12 hours, SelfX registers the sign-in package
+   `Microsoft.AAD.BrokerPlugin` of Windows again for this user
+   ([Microsoft Support, error 1001](https://support.microsoft.com/topic/6f63238d-d83c-437c-a929-de72fe819793)). When the package is
+   missing or damaged, SelfX does this at the first start.
+
+- **Shown only on joined devices:** the catalogue entry has `<Requires>EntraJoined</Requires>`. The window shows it only on a device that is
+  joined to Microsoft Entra ID, also hybrid joined. A device with only an added work account does not count. When Windows does not tell the
+  state, the action stays visible and the script checks again. The other value of `Requires` is `DomainJoined`.
+- **What stays:** files, passwords, Windows Hello (PIN, passkeys) and the registration of the device. An open sign-in window closes.
+- **What is saved:** only the time of the request to lock the PC (`HKCU\Software\SelfX`, `SignInLockHintUtc`). A repair removes it.
+- **Log:** the user log has the state and the age of the token and the state of the package. No account, no tenant, no output of `dsregcmd`.
+- **Block the action:** enter `D_Account_SignInPrompts` in the policy *Blocked actions* ([Policies](Policies.md)).
+
+| Exit code | Meaning |
+|---|---|
+| 0 | sign-in package registered again, the token is fresh |
+| 1 | failed, the log names the type of the error |
+| 3 | the device is not joined to Microsoft Entra ID, nothing changed |
+| 10 | the user is asked to lock and unlock the PC first, nothing changed |
+| 11 | sign-in package registered again, but the token was still missing, old or of unknown age. If the prompts go on, check the account and the device in Microsoft Entra ID (for example a disabled or deleted device) |
 
 <a id="keyboard-layout"></a>
 ### Keyboard layout

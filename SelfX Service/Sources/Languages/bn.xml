@@ -72,6 +72,7 @@
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
 	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -120,6 +121,7 @@
 		<Printer_Queue_Off>এই ডিভাইসে প্রিন্ট সার্ভিস বন্ধ আছে বা নেই। সাধারণত আপনার আইটি বিভাগ এভাবে ঠিক করে দেয়। আপনার প্রিন্ট করার দরকার হলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Printer_Queue_Off>
 		<Printer_Queue_Restarted>আমি প্রিন্ট সার্ভিস পুনরায় চালু করেছি। অপেক্ষমাণ প্রিন্ট জব মুছতে পারিনি। তবুও প্রিন্ট না হলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>আমি প্রিন্ট সার্ভিস আবার চালু করতে পারিনি। আপনার ডিভাইস পুনরায় চালু করুন। এতেও কাজ না হলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows অনেক সময় ধরে আপনার সাইন-ইন নবায়ন করেনি। ইন্টারনেট চলছে কি না দেখুন। Windows+L চাপুন, এক মিনিট অপেক্ষা করুন এবং পিসি আবার আনলক করুন। প্রোগ্রামগুলো তবুও জিজ্ঞাসা করলে এই সমাধান আবার চালু করুন। তখন আমি Windows-এর সাইন-ইন প্যাকেজ মেরামত করব। এখনও আমি কিছু বদলাইনি।</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>আমি আপনার কিবোর্ড আবার এই ভাষায় সেট করছি: {0}।</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>আপনার কিবোর্ড আগে থেকেই এই ভাষায় সেট আছে: {0}। এখনও ভুল অক্ষর লিখলে Windows+Space চাপুন এবং আপনার কিবোর্ড বেছে নিন।</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>এটি আপনার IT ঠিক করে দিয়েছে। আমি কিছুই বদলাইনি। কিবোর্ড এখনও ভুল অক্ষর লিখলে সহায়তা ও সমর্থন ব্যবহার করুন।</Keyboard_Layout_Managed>
@@ -1119,6 +1121,13 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 
 আপনি কি চালিয়ে যেতে চান?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams, Outlook বা OneDrive বারবার সাইন-ইন চায়</Name>
+				<Explanation>Microsoft প্রোগ্রামগুলো বারবার আপনার কাজের অ্যাকাউন্ট চায়, অথবা সাইন-ইন 1001-এর মতো ত্রুটিতে শেষ হয়।</Explanation>
+				<Alerte_MSG>SelfX Windows-এ আপনার কাজের অ্যাকাউন্টের সাইন-ইন পরীক্ষা করে। অনেক সময় ধরে নবায়ন না হলে SelfX শুধু পিসি লক করে আবার আনলক করতে বলে। নইলে SelfX Windows-এর সাইন-ইন প্যাকেজ মেরামত করে। খোলা সাইন-ইন উইন্ডো বন্ধ হয়ে যায়।
+
+আপনি কি চালিয়ে যেতে চান?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>মাইক্রোফোন কাজ করছে না</Name>
 				<Explanation>অন্যরা আপনার কথা শুনতে পায় না, বা কোনো অ্যাপ মাইক্রোফোন থেকে শব্দ পায় না।</Explanation>
@@ -1538,6 +1547,18 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Success>পেজটি খোলা আছে। সাইন ইন করে আপনার সাইন-ইন পদ্ধতি বদলান।</Success>
 				<Failure>আমি পেজটি খুলতে পারিনি। নিজে ব্রাউজার খুলুন বা সাপোর্টের সঙ্গে যোগাযোগ করুন।</Failure>
 				<Yes>হ্যাঁ, নিরাপত্তা তথ্য খুলুন</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>আমি আপনার কাজের অ্যাকাউন্টের সাইন-ইন পরীক্ষা করি। পুরোনো হলে আগে পিসি লক করতে বলি। নইলে Windows-এর সাইন-ইন প্যাকেজ মেরামত করি।</What>
+				<Why>Windows সাইন-ইন নবায়ন করতে না পারলে প্রোগ্রামগুলো আবার জিজ্ঞাসা করে।</Why>
+				<Keeps>আপনার প্রোগ্রামগুলো খোলা থাকে। ফাইল, পাসওয়ার্ড ও পিন বদলায় না।</Keeps>
+				<Loses>খোলা সাইন-ইন উইন্ডো বন্ধ হয়ে যায়।</Loses>
+				<Duration>এতে সাধারণত এক মিনিটের কম লাগে।</Duration>
+				<Running>আমি আপনার সাইন-ইন পরীক্ষা করছি।</Running>
+				<Success>আমি Windows-এর সাইন-ইন প্যাকেজ মেরামত করেছি। Teams, Outlook ও OneDrive বন্ধ করে আবার খুলুন। তবুও জিজ্ঞাসা করলে পিসি পুনরায় চালু করুন। এতেও কাজ না হলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Success>
+				<Failure>আমি সাইন-ইন প্যাকেজ মেরামত করতে পারিনি। পিসি পুনরায় চালু করে আবার চেষ্টা করুন। এতেও কাজ না হলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Failure>
+				<NotNeeded>এই ডিভাইস কোনো কাজের অ্যাকাউন্টের (Microsoft Entra ID) সঙ্গে যুক্ত নয়। আমি কিছু বদলাইনি।</NotNeeded>
+				<Yes>হ্যাঁ, আমার সাইন-ইন পরীক্ষা করুন</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>আমি Microsoft Defender-এর সর্বশেষ ভাইরাস সিগনেচার ডাউনলোড করি।</What>
@@ -2401,6 +2422,16 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Keyword>নতুন Authenticator অ্যাপ</Keyword>
 				<Keyword>দুই-ধাপ যাচাই বদলান</Keyword>
 				<Keyword>কোড আসছে না</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>বারবার সাইন-ইন চায়</Keyword>
+				<Keyword>আবার আবার সাইন-ইন</Keyword>
+				<Keyword>Teams সাইন-ইন চায়</Keyword>
+				<Keyword>Outlook পাসওয়ার্ড চায়</Keyword>
+				<Keyword>OneDrive সাইন-ইন চায়</Keyword>
+				<Keyword>ত্রুটি 1001</Keyword>
+				<Keyword>সাইন-ইন প্রয়োজন</Keyword>
+				<Keyword>কাজের অ্যাকাউন্ট সাইন-ইন</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>অ্যান্টিভাইরাস পুরোনো</Keyword>

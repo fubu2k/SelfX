@@ -10,7 +10,7 @@
     Module autoloading is disabled and SystemRoot points to a non-existent folder.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DeviceLogs.ps1
 .NOTES
-    Version: 3.1.16
+    Version: 3.1.17
     History:
     3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
                                        Support_Mail); an address that is not one plain address is not used.
@@ -51,6 +51,7 @@
     3.1.14   2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
     3.1.15   2026-12-13  fubu2k               An old report of another user that is held open is kept and counted; the report of the caller is still made
     3.1.16   2026-12-25  fubu2k               Read right of the caller only at the end, own report that is still open, report of another owner or behind a link
+    3.1.17   2026-12-28  fubu2k               Requires=EntraJoined (hidden only when the device is clearly not joined to Microsoft Entra ID)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -893,6 +894,10 @@ try {
     Assert-Equal ((@(Select-SelfXRequirementActions $reqRows $false) | ForEach-Object Id) -join ',') 'H' 'Requires: a device that is not joined hides the action'
     Assert-Equal ((@(Select-SelfXRequirementActions $reqRows $true) | ForEach-Object Id) -join ',') 'G,H' 'Requires: a joined device shows the action'
     Assert-Equal ((@(Select-SelfXRequirementActions $reqRows $null) | ForEach-Object Id) -join ',') 'G,H' 'Requires: an unknown state keeps the action visible (the script checks again)'
+    $entraRows = @([pscustomobject]@{ Id = 'E'; Requires = 'EntraJoined' }) + $reqRows
+    foreach ($case in @(@($true, $false, 'G,H'), @($false, $true, 'E,H'), @($false, $false, 'H'), @($null, $null, 'E,G,H'), @($true, $true, 'E,G,H'))) {
+        Assert-Equal ((@(Select-SelfXRequirementActions $entraRows $case[0] $case[1]) | ForEach-Object Id) -join ',') $case[2] "Requires: domain '$($case[0])', Entra ID '$($case[1])'"
+    }
     $gp = ([xml][IO.File]::ReadAllText("$sources\Issues_List.xml")).SelectSingleNode("//Action[@Id='D_Device_GpUpdate']")
     Assert-Equal "$($gp.Requires)" 'DomainJoined' 'GPUpdate action requires a domain joined device'
     Remove-Item -LiteralPath Function:\Select-SelfXRequirementActions
