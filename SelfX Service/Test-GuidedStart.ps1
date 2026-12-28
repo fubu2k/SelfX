@@ -520,6 +520,15 @@ try {
     $exactRow = @($exact.Shown | Where-Object Id -eq 'Q_OneDrive_Chkdsk')[0]
     Assert-True (@($exactRow.SearchMatch -split '; ') -ccontains 'Error 0x80071129') "Search: the entry is named also when the solution itself fits ($($exactRow.SearchMatch))"
     Assert-True ($guiText.Contains('Value="{Binding RowHelp}"') -and (Get-FunctionText 'Update-SelfXActionList').Contains("Get-SelfXString 'Also_For_Label'")) 'Screen readers: the help text of a row names the entries that fit'
+    [void](Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search 'teams meeting' -Expanded $false)
+    Assert-True ($cameraRow.SearchMatch -cmatch '^[^;]+; [^;]+; [^;]+ \(\+[1-9]\d*\)$') "Search: three entries and the number of the further ones ($($cameraRow.SearchMatch))"
+    [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language 'de')
+    $deClient = Get-TestActions 'Client'
+    foreach ($specific in 'Teams Besprechung', 'Teams hängt') {
+        $deView = Get-SelfXActionView -Quick $deClient.Quick -Detailed $deClient.Detailed -Search $specific -Expanded $false
+        Assert-True ([bool]@($deView.Shown | Where-Object Id -eq 'Q_Teams')[0].SearchMatch) "Search '$specific': entries are named although the solution itself fits"
+    }
+    [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language 'en')
     function New-PartRow([string]$Id, [string]$Script, [string]$PartOf, [string]$Name, [string[]]$Words = @(), [string]$Context = 'User') {
         [pscustomobject]@{ Id = $Id; Script = $Script; Part_Of = $PartOf; Name = $Name; Title = $Name; ShortExplanation = ''; Keywords = $Words; Context = $Context; AlsoFor = ''; SearchMatch = '' }
     }

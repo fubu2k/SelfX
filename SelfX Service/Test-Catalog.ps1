@@ -26,7 +26,7 @@
       - the optional element Environment is exactly TerminalServer, only on a user action with a script, the same on every entry of a script;
         Post_Action MailSessionReport only with it; Client never offers such an entry; the session report entries are User, Show and
         Environment TerminalServer, the system actions Send device logs stay System and Hide; negative examples prove the rule.
-      - the optional element Part_Of names an entry of Quick_Solution with the same script and the same rules; one row per script.
+      - the optional element Part_Of names an entry of Quick_Solution with the same script and the same rules; a note names a script with more than one row.
 
     Nothing is executed and nothing is changed: the files are only read and parsed.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-Catalog.ps1
@@ -59,7 +59,7 @@
                                               (only Link_OutOfOffice, the action is then not shown); the out-of-office action is a link
                                               action of the category Outlook and is offered on a terminal server (Show)
     3.1.8    2026-12-28  fubu2k               Optional element Part_Of: an entry of Quick_Solution with the same script and the same rules (negative examples);
-                                              one row per script; every Id of version 3.1.6 that belongs to another entry is still there
+                                              a note for a script with more than one row; every Id of version 3.1.6 that belongs to another entry is still there
     3.1.0    2026-11-28  fubu2k               Classification of Office licence reset, OneDrive reset and group policy update (Show) and of No sound (Hide) checked by name;
                                               what a terminal server offers is decided by Test-SelfXShownInEnvironment (the rule of the window)
     3.1.0    2026-11-28  fubu2k               OtherSessions the same on every remediation and System action of a script (the service applies the
@@ -482,11 +482,12 @@ foreach ($name in $partExamples.Keys) {
 }
 Assert-True (@(Get-PartOfProblems ([xml]"<Actions><Quick_Solution>$partOwner<Action Id=""Q2""><Script>A.ps1</Script><Context>User</Context><Part_Of>Q</Part_Of></Action></Quick_Solution></Actions>")).Count -eq 1) 'Part_Of rule: not in Quick_Solution'
 # One row per script: every script has one entry without Part_Of, or two with the same name (Quick_Solution and Detailed_Solution).
+# Only a note, because a company may give an entry its own row; Test-GuidedStart.ps1 checks the delivered catalogue.
 $rowNames = @{}
 foreach ($action in @($catalog.SelectNodes('//Action[Script][not(Part_Of)]'))) {
 	$scriptKey = "$($action.Script)".Trim().ToLowerInvariant()
 	if (-not $rowNames.ContainsKey($scriptKey)) { $rowNames[$scriptKey] = "$($action.SelectSingleNode('Name').InnerText)" }
-	Assert-True ($rowNames[$scriptKey] -ceq "$($action.SelectSingleNode('Name').InnerText)") "$scriptKey has one row in the list (a further entry needs Part_Of, found $($action.GetAttribute('Id')))"
+	if ($rowNames[$scriptKey] -cne "$($action.SelectSingleNode('Name').InnerText)") { Write-Output "NOTE: $scriptKey has more than one row in the list (a further entry without Part_Of: $($action.GetAttribute('Id')))" }
 }
 # The Ids stay: the policy BlockedActions and the text files of companies use them.
 $partIds = @(@('Connection', 'ProfilePicture', 'Loading', 'Sync', 'DoesNotOpen', 'AudioFreeze', 'Camera', 'SendFailed', 'MeetingDisplay', 'NoConnect', 'StatusOffline', 'CallWindow', 'MessageContent',

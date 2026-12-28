@@ -3189,8 +3189,8 @@ Function Get-SelfXActionOwners
 
 # The rows for the hits of a search: $Positions are the solutions that fit, in the order of the hits, $Hits the number of matching words per
 # solution (index = position in $Actions). Every row stands once, at the place of its first hit. SearchMatch of a row gets the names of at
-# most 3 entries that belong to it and fit best. When the solution itself fits as well as they do and more than 3 of them fit, the search is
-# general (for example "teams") and names none. Display only.
+# most 3 entries that belong to it and fit best, and the number of the further ones, "(+2)". When the solution itself fits as well as they do
+# and more than 3 of them and more than half of all its entries fit, the search is general (for example "teams") and names none. Display only.
 Function Get-SelfXOwnerRows
 	{
 		param([object[]]$Actions, [int[]]$Owners, [int[]]$Positions, [int[]]$Hits)
@@ -3209,7 +3209,10 @@ Function Get-SelfXOwnerRows
 				If($Row.PSObject.Properties['SearchMatch'])
 					{
 						$Names = @($Positions | Where-Object { ($_ -ne $OwnerAt) -and ($Owners[$_] -eq $OwnerAt) -and ($Hits[$_] -eq $Best[$OwnerAt]) } | ForEach-Object { "$($Actions[$_].Title)" } | Where-Object { $_ })
-						If(($Hits[$OwnerAt] -lt $Best[$OwnerAt]) -or ($Names.Count -le 3)) { $Row.SearchMatch = (@($Names | Select-Object -First 3) -join '; ') }
+						$MaxNames = 3
+						$Covered = @($Owners | Where-Object { $_ -eq $OwnerAt }).Count - 1
+						$General = ($Hits[$OwnerAt] -ge $Best[$OwnerAt]) -and ($Names.Count -gt $MaxNames) -and ($Names.Count -gt ($Covered / 2))
+						If(-not $General) { $Row.SearchMatch = (@($Names | Select-Object -First $MaxNames) -join '; ') + $(If($Names.Count -gt $MaxNames) { " (+$($Names.Count - $MaxNames))" } Else { '' }) }
 					}
 				$Row
 			}

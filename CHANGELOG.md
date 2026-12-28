@@ -17,7 +17,9 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   bei OneDrive und Intune gab es mehrere Einträge für eine Reparatur. 35 Einträge gehören jetzt zur einfachen Lösung mit demselben Skript.
 - Die Suche findet dieselben Probleme wie bisher. Bei der Lösung steht dann **Auch für:** mit dem passenden Problem, zum Beispiel dem
   eingefrorenen Kamerabild in Teams. *Was macht diese Lösung?* zeigt alle.
-- Jede Aktions-Id bleibt gültig, auch in der Richtlinie `BlockedActions` und in eigenen Texten. Ein eigener Katalog deiner Firma sieht aus
+- **Eigene Texte prüfen:** Von den 35 Einträgen zeigt das Fenster nur noch den Namen. Hat deine Firma bei einem davon die Erklärung oder
+  die Bestätigung in `Config\Texts` geändert, übertrage den Text auf die einfache Lösung, zum Beispiel von `D_Teams_Camera` auf `Q_Teams`.
+- Jede Aktions-Id bleibt gültig, auch in der Richtlinie `BlockedActions`. Ein eigener Katalog deiner Firma sieht aus
   wie bisher. Das neue optionale Element heißt `Part_Of` ([Konfiguration](docs/de/Configuration.md#aktionen-fehlerbehebung)).
 
 ### Nicht auf einem Gerät ausprobiert

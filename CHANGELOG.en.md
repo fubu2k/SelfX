@@ -16,7 +16,9 @@ workflow checks that tag and `Version.txt` match.
   and Intune had several entries for one repair as well. 35 entries now belong to the simple solution with the same script.
 - The search finds the same problems as before. The solution then says **Also for:** and names the problem that fits, for example *The
   Teams camera is frozen or not visible*. *What does this solution do?* lists all of them.
-- Every action Id stays valid, also in the policy `BlockedActions` and in own texts. A catalogue of your company looks as before. The new
+- **Check your own texts:** of the 35 entries the window shows only the name. If your company changed the explanation or the confirmation
+  of one of them in `Config\Texts`, move the text to the simple solution, for example from `D_Teams_Camera` to `Q_Teams`.
+- Every action Id stays valid, also in the policy `BlockedActions`. A catalogue of your company looks as before. The new
   optional element is `Part_Of` ([Configuration](docs/Configuration.md#actions-troubleshooting)).
 
 ### Not tried on a device
