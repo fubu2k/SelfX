@@ -73,6 +73,7 @@
 	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -663,6 +664,8 @@
 		<HealthText_Reboot_Servicing>یک تغییر در Windows به راه‌اندازی مجدد نیاز دارد.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>آخرین راه‌اندازی مجدد: {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>به‌روزرسانی‌های منتظر نصب: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>نصب {0}، {1} بار ناموفق بود (آخرین تلاش: {2}، کد خطا: {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>دستگاه را دوباره راه‌اندازی کنید و Windows Update را باز کنید. اگر به‌روزرسانی باز هم ناموفق بود، با پشتیبانی تماس بگیرید.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>به‌روزرسانی‌های نصب‌شده که منتظر راه‌اندازی مجدد هستند: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>هیچ به‌روزرسانی‌ای در انتظار نیست (آخرین بررسی: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>معلوم نیست به‌روزرسانی‌ای در انتظار است یا نه، زیرا آخرین بررسی خیلی قدیمی است.</HealthText_Updates_Unknown>

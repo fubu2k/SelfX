@@ -36,6 +36,12 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   nicht auf einem Terminalserver.
 - Zum Sperren `D_Account_SignInPrompts` in der Richtlinie *Gesperrte Aktionen* eintragen.
 
+### Gerätestatus
+
+- **Zu installierende Updates** zeigt jetzt auch, wenn Windows ein offenes Update mehrmals nicht installieren konnte: KB-Nummer, Zahl der
+  Versuche, Zeitpunkt des letzten Versuchs und Fehlercode. Dieselben Angaben stehen in den Systeminformationen und im Ticket. SelfX liest
+  sie aus dem lokalen Updateverlauf von Windows und ändert nichts. Der Status bleibt *Bald erledigen*.
+
 ### Ticket
 
 - **Neu: Das Ticket listet auf, was schon versucht wurde**, seit das Fenster geöffnet ist: Uhrzeit, Lösung, Ergebnis, die Antwort *Nein* und
@@ -47,6 +53,7 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Die Frage, die nächste Lösung und das Ticket mit der Liste im installierten Fenster sowie die E-Mail im klassischen und neuen Outlook.
 - Die neue Lösung auf einem Gerät, das mit Microsoft Entra ID verbunden ist: das echte Token, die Erneuerung durch Sperren und Entsperren und
   die Reparatur des Anmeldepakets.
+- Die Meldung über ein mehrmals gescheitertes Update auf einem Gerät, auf dem das wirklich passiert ist.
 
 ## 3.1.6 (26.12.2026)
 

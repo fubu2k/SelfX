@@ -73,6 +73,7 @@
 	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -663,6 +664,8 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<HealthText_Reboot_Servicing>Windows-এর একটি পরিবর্তনের জন্য পুনরায় চালু করা দরকার।</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>শেষবার পুনরায় চালু: {0}।</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>ইনস্টলের অপেক্ষায় আপডেট: {0}।</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} {1} বার ইনস্টল করা যায়নি (শেষ চেষ্টা: {2}, ত্রুটি কোড: {3})।</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>ডিভাইসটি রিস্টার্ট করুন এবং Windows Update খুলুন। আপডেট আবার ব্যর্থ হলে সাপোর্টে যোগাযোগ করুন।</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>ইনস্টল হয়েছে কিন্তু পুনরায় চালুর অপেক্ষায় আছে এমন আপডেট: {0}।</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>কোনো আপডেট অপেক্ষায় নেই (শেষ পরীক্ষা: {0})।</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>আপডেট অপেক্ষায় আছে কি না জানা যাচ্ছে না, শেষ পরীক্ষা অনেক আগের।</HealthText_Updates_Unknown>

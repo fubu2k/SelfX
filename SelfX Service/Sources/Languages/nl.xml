@@ -73,6 +73,7 @@
 	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -663,6 +664,8 @@ Beschrijving van het probleem:</SessionReport_Mail_Body_Manual>
 		<HealthText_Reboot_Servicing>Een wijziging in Windows vereist een herstart.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>Laatste herstart: {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>Updates die nog moeten worden geïnstalleerd: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} kon {1} keer niet worden geïnstalleerd (laatste poging: {2}, foutcode: {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>Start het apparaat opnieuw en open Windows Update. Mislukt de update weer, neem dan contact op met de support.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>Updates die zijn geïnstalleerd en op een herstart wachten: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Er staan geen updates open (laatste controle: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Het is niet bekend of er updates openstaan: de laatste controle ligt te lang geleden.</HealthText_Updates_Unknown>

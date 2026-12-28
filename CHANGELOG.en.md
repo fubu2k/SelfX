@@ -35,6 +35,12 @@ workflow checks that tag and `Version.txt` match.
   and not on a terminal server.
 - To block it, enter `D_Account_SignInPrompts` in the policy *Blocked actions*.
 
+### Device status
+
+- **Updates to install** now also shows when Windows could not install an open update several times: KB number, number of attempts, time of
+  the last attempt and error code. The same details are in the system information and in the ticket. SelfX reads them from the local update
+  history of Windows and changes nothing. The status stays *Pending*.
+
 ### Ticket
 
 - **New: the ticket lists what was tried** since the window was opened: time, solution, result, the answer *No* and the run ID. The user
@@ -46,6 +52,7 @@ workflow checks that tag and `Version.txt` match.
 - The question, the next solution and the ticket with the list in the installed window, and the e-mail in classic and new Outlook.
 - The new solution on a device that is joined to Microsoft Entra ID: the real token, the renewal by lock and unlock, and the
   repair of the sign-in package.
+- The message about an update that failed several times, on a device where an update really did.
 
 ## 3.1.6 (2026-12-26)
 

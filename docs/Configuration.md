@@ -828,7 +828,7 @@ Set `Sources\Health_Config.xml` before packaging. Users cannot change it.
 | Disks | Each fixed drive is an error if it is 90 % used **or** has less than 20 GB free. Both values are adjustable. |
 | BitLocker | Every system drive and every fixed data drive must be encrypted and protected. Keys are not collected. |
 | Pending restart | Error when Windows requires a restart. The detail names the cause. |
-| Updates to install | Checks only the local Windows Update cache, without a scan and without download. Open updates lead to *Pending*. |
+| Updates to install | Checks only the local Windows Update cache, without a scan and without download. Open updates lead to *Pending*. If the installation of an open update failed at least twice in the last 30 days since its last success, the row also names its KB number (without one, the title), the error code, the number of attempts and the time of the last one. This comes from the local update history. The status stays *Pending*, because Windows Update tries again by itself. |
 | Additional services | A service with the expected state (`Running` or `Stopped`). |
 | Script checks | Exit code `0` = OK, `1` = error. Anything else is also an error. |
 

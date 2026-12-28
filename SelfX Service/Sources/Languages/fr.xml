@@ -75,6 +75,7 @@
 	  3.1.15   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -665,6 +666,8 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<HealthText_Reboot_Servicing>Une modification de Windows nécessite un redémarrage.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>Dernier redémarrage : {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>Mises à jour à installer : {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} n'a pas pu être installée {1} fois (dernière tentative : {2}, code d'erreur : {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>Redémarrez l'appareil et ouvrez Windows Update. Si la mise à jour échoue encore, contactez le support.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>Mises à jour installées qui attendent un redémarrage : {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Aucune mise à jour en attente (dernière vérification : {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>On ne sait pas si des mises à jour sont en attente, car la dernière vérification remonte à trop longtemps.</HealthText_Updates_Unknown>

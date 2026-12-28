@@ -73,6 +73,7 @@
 	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -663,6 +664,8 @@
 		<HealthText_Reboot_Servicing>تغيير في Windows يحتاج إلى إعادة تشغيل.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>آخر إعادة تشغيل: {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>تحديثات بانتظار التثبيت: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>تعذّر تثبيت {0} ‏{1} مرات (آخر محاولة: {2}، رمز الخطأ: {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>أعد تشغيل الجهاز وافتح Windows Update. إذا فشل التحديث مرة أخرى، فتواصل مع الدعم.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>تحديثات مثبتة بانتظار إعادة التشغيل: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>لا توجد تحديثات بانتظار التثبيت (آخر فحص: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>غير معروف ما إذا كانت هناك تحديثات بانتظار التثبيت، لأن آخر فحص قديم جدا.</HealthText_Updates_Unknown>

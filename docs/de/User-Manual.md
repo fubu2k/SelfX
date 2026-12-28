@@ -239,7 +239,9 @@ Prüfung. Die Zeile unter dem Titel zeigt, wann zuletzt geprüft wurde.
 - **Neustart ausstehend (rot):** Klicke auf **Jetzt neu starten** oder starte den
   Computer selbst neu.
 - **Zu installierende Updates (gelb):** Klicke auf **Windows Update öffnen** und installiere die Updates dort.
-  Oder öffne selbst **Einstellungen > Windows Update**.
+  Oder öffne selbst **Einstellungen > Windows Update**. Steht auf der Karte, dass ein Update mehrmals nicht
+  installiert werden konnte, starte den Computer neu und versuche es noch einmal. Klappt es wieder nicht, wende
+  dich an deinen Support. Ein Ticket aus SelfX enthält das Update und den Fehlercode schon.
 
 ## Systeminformationen
 

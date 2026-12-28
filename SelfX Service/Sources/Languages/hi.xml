@@ -73,6 +73,7 @@
 	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -663,6 +664,8 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<HealthText_Reboot_Servicing>Windows में एक बदलाव के लिए रीस्टार्ट की ज़रूरत है।</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>आखिरी रीस्टार्ट: {0}।</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>इंस्टॉल होने के लिए बाकी अपडेट: {0}।</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} को {1} बार इंस्टॉल नहीं किया जा सका (आखिरी कोशिश: {2}, त्रुटि कोड: {3})।</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>डिवाइस को रीस्टार्ट करें और Windows Update खोलें। अगर अपडेट फिर विफल हो, तो सपोर्ट से संपर्क करें।</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>इंस्टॉल हो चुके अपडेट जो रीस्टार्ट का इंतज़ार कर रहे हैं: {0}।</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>कोई अपडेट बाकी नहीं है (आखिरी जाँच: {0})।</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>अपडेट बाकी हैं या नहीं, यह पता नहीं है: आखिरी जाँच बहुत पुरानी है।</HealthText_Updates_Unknown>

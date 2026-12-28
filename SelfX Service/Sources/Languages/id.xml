@@ -73,6 +73,7 @@
 	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -663,6 +664,8 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<HealthText_Reboot_Servicing>Perubahan Windows memerlukan restart.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>Restart terakhir: {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>Pembaruan yang menunggu untuk dipasang: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} gagal dipasang {1} kali (percobaan terakhir: {2}, kode kesalahan: {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>Mulai ulang perangkat dan buka Windows Update. Jika pembaruan gagal lagi, hubungi dukungan.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>Pembaruan yang sudah terpasang dan menunggu restart: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Tidak ada pembaruan yang menunggu (pemeriksaan terakhir: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Belum diketahui apakah ada pembaruan yang menunggu: pemeriksaan terakhir sudah terlalu lama.</HealthText_Updates_Unknown>

@@ -72,6 +72,7 @@
 	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -662,6 +663,8 @@
 		<HealthText_Reboot_Servicing>การเปลี่ยนแปลงของ Windows ต้องรีสตาร์ท</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>รีสตาร์ทครั้งล่าสุด: {0}</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>การอัปเดตที่รอการติดตั้ง: {0}</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>ติดตั้ง {0} ไม่สำเร็จ {1} ครั้ง (ครั้งล่าสุด: {2}, รหัสข้อผิดพลาด: {3})</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>รีสตาร์ตอุปกรณ์แล้วเปิด Windows Update หากการอัปเดตล้มเหลวอีก ให้ติดต่อฝ่ายสนับสนุน</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>การอัปเดตที่ติดตั้งแล้วและรอการรีสตาร์ท: {0}</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>ไม่มีการอัปเดตที่รออยู่ (ตรวจสอบครั้งล่าสุด: {0})</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>ยังไม่ทราบว่ามีการอัปเดตรออยู่หรือไม่ เพราะการตรวจสอบครั้งล่าสุดผ่านมานานแล้ว</HealthText_Updates_Unknown>

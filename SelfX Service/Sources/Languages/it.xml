@@ -75,6 +75,7 @@
 	  3.1.15   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -665,6 +666,8 @@ Descrizione del problema:</SessionReport_Mail_Body_Manual>
 		<HealthText_Reboot_Servicing>Una modifica di Windows richiede un riavvio.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>Ultimo riavvio: {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>Aggiornamenti in attesa di essere installati: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>Non è stato possibile installare {0} per {1} volte (ultimo tentativo: {2}, codice di errore: {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>Riavvii il dispositivo e apra Windows Update. Se l'aggiornamento non riesce di nuovo, contatti il supporto.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>Aggiornamenti installati in attesa di riavvio: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Nessun aggiornamento in attesa (ultimo controllo: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Non si sa se ci sono aggiornamenti in attesa: l&apos;ultimo controllo risale a troppo tempo fa.</HealthText_Updates_Unknown>

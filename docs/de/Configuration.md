@@ -859,7 +859,7 @@ Stelle `Sources\Health_Config.xml` vor dem Paketieren ein. Nutzer können sie ni
 | Datenträger | Je festes Laufwerk ein Fehler, wenn es zu 90 % belegt ist **oder** weniger als 20 GB frei sind. Beides ist einstellbar. |
 | BitLocker | Jedes Systemlaufwerk und jedes feste Datenlaufwerk muss verschlüsselt und geschützt sein. Schlüssel werden nicht erfasst. |
 | Neustart ausstehend | Fehler, wenn Windows einen Neustart verlangt. Die Ursache steht im Detail. |
-| Zu installierende Updates | Prüft nur den lokalen Cache von Windows Update, ohne Suche und ohne Download. Offene Updates ergeben *Bald erledigen*. |
+| Zu installierende Updates | Prüft nur den lokalen Cache von Windows Update, ohne Suche und ohne Download. Offene Updates ergeben *Bald erledigen*. Ist die Installation eines offenen Updates in den letzten 30 Tagen seit dem letzten Erfolg mindestens zweimal fehlgeschlagen, nennt die Zeile auch die KB-Nummer (ohne KB-Nummer den Titel), den Fehlercode, die Zahl der Versuche und den Zeitpunkt des letzten. Das stammt aus dem lokalen Updateverlauf. Der Status bleibt *Bald erledigen*, weil Windows Update es selbst erneut versucht. |
 | Zusätzliche Dienste | Ein Dienst mit dem erwarteten Zustand (`Running` oder `Stopped`). |
 | Skriptprüfungen | Exitcode `0` = In Ordnung, `1` = Fehler. Alles andere ist ebenfalls ein Fehler. |
 

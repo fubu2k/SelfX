@@ -75,6 +75,7 @@
 	  3.1.15   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -665,6 +666,8 @@ Sorunun açıklaması:</SessionReport_Mail_Body_Manual>
 		<HealthText_Reboot_Servicing>Bir Windows değişikliği için yeniden başlatma gerekiyor.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>Son yeniden başlatma: {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>Yüklenmeyi bekleyen güncellemeler: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0}, {1} kez yüklenemedi (son deneme: {2}, hata kodu: {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>Cihazı yeniden başlatın ve Windows Update'i açın. Güncelleştirme yine başarısız olursa desteğe başvurun.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>Yüklenmiş ve yeniden başlatma bekleyen güncellemeler: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Bekleyen güncelleme yok (son kontrol: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Bekleyen güncelleme olup olmadığı bilinmiyor: son kontrol çok eski.</HealthText_Updates_Unknown>

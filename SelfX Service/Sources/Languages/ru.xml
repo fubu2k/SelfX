@@ -74,6 +74,7 @@
 	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="ru" Name="Russian" NativeName="Русский" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -664,6 +665,8 @@
 		<HealthText_Reboot_Servicing>Для одного из изменений Windows нужна перезагрузка.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>Последняя перезагрузка: {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>Обновления, ожидающие установки: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>Не удалось установить {0}. Попыток: {1} (последняя: {2}, код ошибки: {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>Перезагрузите устройство и откройте Центр обновления Windows. Если обновление снова не установится, обратитесь в службу поддержки.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>Установленные обновления, ожидающие перезагрузки: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Обновления не ожидают установки (последняя проверка: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Неизвестно, есть ли ожидающие обновления: последняя проверка была слишком давно.</HealthText_Updates_Unknown>

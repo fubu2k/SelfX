@@ -72,6 +72,7 @@
 	  3.1.13   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers)
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -705,6 +706,8 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<HealthText_Reboot_Servicing>A Windows change needs a restart.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>Last restart: {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>Updates waiting to be installed: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} could not be installed {1} times (last attempt: {2}, error code: {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>Restart the device and open Windows Update. If the update fails again, contact the support.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>Updates that are installed and wait for a restart: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>No updates are waiting (last check: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>It is not known whether updates are waiting: the last check is too long ago.</HealthText_Updates_Unknown>
