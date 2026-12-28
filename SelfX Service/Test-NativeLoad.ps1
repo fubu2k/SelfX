@@ -616,7 +616,7 @@ catch { [IO.File]::WriteAllText($out, "error=$($_.Exception.GetType().Name)") }
 		$joinState = [SelfX.SelfXNative]::GetEntraJoinState()
 		Assert-Equal ($joinState -in -1, 0, 1) $true "built library: GetEntraJoinState gives -1, 0 or 1 (found $joinState)"
 		$dsregLine = @(& (Join-Path ([Environment]::SystemDirectory) 'dsregcmd.exe') /status | Where-Object { $_ -match '\A\s*AzureAdJoined\s+:\s+(YES|NO)\s*\z' })[0]
-		if ($dsregLine -and $joinState -ge 0) { Assert-Equal ($joinState -eq 1) ($dsregLine -match ':\s+YES') 'built library: GetEntraJoinState agrees with dsregcmd.exe' }
+		if ($dsregLine) { Assert-Equal $joinState $(if ($dsregLine -match ':\s+YES') { 1 } else { 0 }) 'built library: GetEntraJoinState agrees with dsregcmd.exe' }
 		# AllowForeground (B33): only one other process of the same session; never ASFW_ANY, never the own process.
 		foreach ($bad in 0, -1, -2, $PID) { Assert-Equal ([SelfX.SelfXNative]::AllowForeground($bad)) $false "built library: AllowForeground refuses the process ID $bad" }
 		$noProcess = 4

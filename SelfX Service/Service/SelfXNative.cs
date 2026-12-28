@@ -207,6 +207,8 @@ namespace SelfX
         private const int DriveStateConnected = 1;
         private const int DriveStateRemembered = 2;
         // GetEntraJoinState: DSREG_JOIN_TYPE (lmjoin.h) and the results of the method.
+        private const int HResultOk = 0;       // S_OK
+        private const int HResultFalse = 1;    // S_FALSE
         private const int DsregDeviceJoin = 1;
         private const int DsregWorkplaceJoin = 2;
         private const int EntraNotReadable = -1;
@@ -527,7 +529,9 @@ namespace SelfX
             IntPtr info = IntPtr.Zero;
             try
             {
-                if (NetGetAadJoinInformation(null, out info) != 0) return EntraNotReadable;
+                int result = NetGetAadJoinInformation(null, out info);
+                if (result != HResultOk && result != HResultFalse) return EntraNotReadable;
+                // A device that is not joined gives S_FALSE and no data (measured on Windows 11 build 26300).
                 if (info == IntPtr.Zero) return EntraNotJoined;
                 // joinType is the first member of DSREG_JOIN_INFO; the rest (names, IDs) is not read.
                 int joinType = Marshal.ReadInt32(info);
