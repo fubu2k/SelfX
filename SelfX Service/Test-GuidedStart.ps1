@@ -496,7 +496,10 @@ try {
         foreach ($member in $members) {
             $row = @($all.Shown | Where-Object Id -eq $member.Part_Of)[0]
             Assert-True ($null -ne $row -and $row.Script -ceq $member.Script -and @($row.AlsoFor -split "`n") -ccontains $member.Title) "${culture}: $($member.Part_Of) starts the script of $($member.Id) and names it under Also for"
-            foreach ($word in @(@($member.Name) + @($member.Keywords))) {
+            # Every search word fits its entry; the whole view is built for each word in German and English, in the other languages for the name
+            # (the view is the same code in every language, and this loop has more than 7000 words).
+            Assert-True (@($member.Keywords | Where-Object { -not (Test-SelfXActionMatch -Action $member -Search $_) }).Count -eq 0) "${culture}: every search word of $($member.Id) fits it"
+            foreach ($word in @(@($member.Name) + $(if ($culture -in 'de', 'en') { @($member.Keywords) }))) {
                 $hit = Get-SelfXActionView -Quick $lang.Quick -Detailed $lang.Detailed -Search $word -Expanded $false
                 Assert-True (-not $hit.Partial -and @($hit.Shown | Where-Object Id -eq $member.Part_Of).Count -eq 1) "${culture}: '$word' of $($member.Id) finds $($member.Part_Of)"
             }
