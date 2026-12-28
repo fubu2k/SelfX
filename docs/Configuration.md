@@ -923,7 +923,8 @@ repair, because the renewal writes to the firmware of the device: plan it with I
 manufacturer. Microsoft describes the values and the ways in
 [Registry key updates for Secure Boot](https://support.microsoft.com/en-us/servicing/os/secure-boot/2025/09/registry-key-updates-for-secure-boot-windows-devices-with-it-managed-updates)
 and [Update Secure Boot certificates](https://learn.microsoft.com/troubleshoot/windows-client/windows-security/update-secure-boot-certificates).
-When the host manages the certificates of virtual machines, switch the row off there with `<SecureBoot Enabled="false" />`.
+When the host manages the certificates of virtual machines, switch the row off there with `<SecureBoot Enabled="false" />`
+or with the policy `Health_SecureBoot` ([Policies](Policies.md)).
 
 **Windows search (`SearchIndex`):** The row appears only on Windows 11 clients (build 26200 or later). On
 servers, without the service `WSearch` or with it disabled there is no row. A stopped service gives

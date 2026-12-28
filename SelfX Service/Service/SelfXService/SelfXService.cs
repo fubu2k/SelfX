@@ -107,7 +107,8 @@ Description:
     Windows event log: own classic log SelfX (Applications and Services Logs), source SelfXService, created by Install.ps1.
     Every entry carries its fields as separate insertion strings in a fixed order (field 1 = fixed English text): security
     events 4001-4008 (at most 10 per ID in 10 minutes), System action started/succeeded/failed 4010-4012 and a health row that
-    changed to Error 4013 and an Intune app that changed to failed 4014 (at most 20 per ID and minute), 4099 = entries left out
+    changed to Error 4013, an Intune app that changed to failed 4014, a Windows update that failed repeatedly 4024 and Secure Boot
+    certificates that are not renewed 4025 (at most 20 per ID and minute), 4099 = entries left out
     (written about 15 s after the window is over, also without a further event of the ID, and for open windows at once when the
     service stops; at a shutdown of Windows only when Windows leaves the time and the event log still runs). No user names, no paths, no detail texts; the
     SID of the caller only with EventLog_CallerSid = True in Tool_Config.xml. Fields are cleaned (control characters) and shortened.
@@ -118,7 +119,7 @@ Notes:
     Name    : SelfXService.cs
     Package : SelfX Service
     Context : System (LOCAL SYSTEM service; current user in /console mode)
-    Version : 3.1.14
+    Version : 3.1.16
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -473,6 +474,11 @@ Notes:
                                               change of the pipe or of a request
     3.1.15   2026-12-28  fubu2k               Inventory type SecureBoot (row Secure Boot certificates of the device status); a
                                               remediation of the switched-off check SecureBoot is no System action (HealthFileSwitchIds)
+    3.1.16   2026-12-28  fubu2k               Events 4024 (a Windows update failed at least twice: KB number, error code, attempts, update ID) and 4025
+                                              (Secure Boot certificates of 2023 not in place: status, error code, event of Windows, status before)
+                                              after a health run, only on a change; what was reported is kept over a restart in
+                                              Cache\Windows.reported.json (rules of Health.reported.json). No change of the pipe or of a request
+                                              Policy value Health_SecureBoot, with the rules of Health_BitLocker; without the row there is no event 4025
 */
 
 using System;
@@ -859,6 +865,8 @@ namespace SelfX
         readonly string healthReportedFile;
         // The last state per Intune app as used for event 4014 (Cache\Apps.reported.json, written by the service only).
         readonly string appsReportedFile;
+        // What was reported with the events 4024 and 4025 (Cache\Windows.reported.json, written by the service only).
+        readonly string windowsReportedFile;
         // Inventory file for a log collector (Health_Config.xml, element Inventory; default off): one JSON line per full health run.
         const string InventoryFolderSuffix = ".Inventory";
         readonly string inventoryFile;
@@ -925,7 +933,7 @@ namespace SelfX
         readonly object eventLock = new object();
         readonly Dictionary<int, EventWindow> eventWindows = new Dictionary<int, EventWindow>();
         // Security events (4001-4008): at most 10 per event ID in 10 minutes. Operational events (4010-4014): at most 20 per
-        // event ID and minute, so a busy device (several users, terminal server) does not lose them after a few actions.
+        // event ID and minute, so a busy device (several users, terminal server) does not lose them after a few actions. The same for 4024 and 4025.
         const int MaxSecurityEventsPerWindow = 10;
         static readonly TimeSpan SecurityEventWindow = TimeSpan.FromMinutes(10);
         const int MaxOperationalEventsPerWindow = 20;
@@ -962,6 +970,10 @@ namespace SelfX
         const int EventHealthError = 4013;
         // An Intune app changed to failed (EnforcementState 5000-5999) in the own reading of the IME cache after a health run.
         const int EventAppInstallFailed = 4014;
+        // After a health run, from the fields FailedUpdates and Certificates of the rows Updates and SecureBoot: a Windows update that failed
+        // repeatedly, and Secure Boot certificates of 2023 that are not in place. These rows are Pending, never Error, so 4013 does not name them.
+        const int EventUpdateFailed = 4024;
+        const int EventSecureBootCertificates = 4025;
         // Tool_Config.xml: EventLog_CallerSid = True adds the SID of the requesting user to 4010-4012; anything else = no SID.
         const string EventCallerSidSetting = "EventLog_CallerSid";
         const string EventNoValue = "-";
@@ -975,16 +987,29 @@ namespace SelfX
         // B60: the same timer writes the summary line of rejected requests that SelfXService.Requests.log left out (ReportRejectedLogs).
         static readonly TimeSpan SuppressedEventTimerInterval = TimeSpan.FromSeconds(15);
         Timer suppressedEventTimer;
+        // For the events 4024 and 4025: update ID -> error codes that were reported (separated by a space), and WindowsSecureBootKey -> "<status> <error code>".
+        readonly Dictionary<string, string> windowsStates = new Dictionary<string, string>(StringComparer.Ordinal);
+        readonly object windowsStateLock = new object();
+        const string WindowsSecureBootKey = "SecureBoot";
+        const string WindowsNoErrorCode = "0x00000000";
+        // The most updates HealthStatus.ps1 lists in FailedUpdates (few, because the whole health answer has to fit into MaxOutputLength); further
+        // ones are ignored. Per update at most MaxCodesPerUpdate different error codes are reported.
+        const int MaxFailedUpdatesTracked = 10;
+        const int MaxCodesPerUpdate = 5;
+        static readonly Regex UpdateCodesPattern = new Regex(@"^0x[0-9A-F]{8}( 0x[0-9A-F]{8}){0,4}\z", RegexOptions.CultureInvariant);
+        static readonly Regex UpdateKbPattern = new Regex(@"^KB[0-9]{6,8}\z", RegexOptions.CultureInvariant);
+        static readonly Regex SecureBootStatePattern = new Regex(@"^(NotStarted|InProgress|Updated) 0x[0-9A-F]{8}\z", RegexOptions.CultureInvariant);
         // Last status per health row (Id + name) seen by this service process, for event 4013 (change to Error).
         readonly Dictionary<string, string> healthRowStatus = new Dictionary<string, string>(StringComparer.Ordinal);
         readonly object healthRowLock = new object();
         const int MaxHealthRowsTracked = 200;
         // R6b-R2: the file of the reported row status is taken over at the start only when it was written at most this long ago; an older
         // file (the service did not run a check for a day) is ignored and the first run reports its errors again. The same limit holds
-        // for Apps.reported.json (event 4014).
+        // for Apps.reported.json (event 4014) and Windows.reported.json (events 4024 and 4025).
         const int HealthReportedMaxAgeHours = 24;
         const string HealthReportedFileName = "Health.reported.json";
         const string AppsReportedFileName = "Apps.reported.json";
+        const string WindowsReportedFileName = "Windows.reported.json";
         volatile string backgroundState = "Active";
         volatile int backgroundInterval = 15;
         DateTime lastBackgroundAttempt = DateTime.MinValue;
@@ -1034,6 +1059,7 @@ namespace SelfX
             cacheFile = Path.Combine(Path.Combine(string.IsNullOrEmpty(dataRoot) ? logDirectory : dataRoot, "Cache"), "Health.json");
             healthReportedFile = Path.Combine(Path.GetDirectoryName(cacheFile), HealthReportedFileName);
             appsReportedFile = Path.Combine(Path.GetDirectoryName(cacheFile), AppsReportedFileName);
+            windowsReportedFile = Path.Combine(Path.GetDirectoryName(cacheFile), WindowsReportedFileName);
             auditLimitsFile = Path.Combine(Path.GetDirectoryName(cacheFile), AuditLimitsFileName);
             // F12: a log collector reads the inventory by its fixed path and does not check who wrote it. The installed service therefore keeps
             // it next to the install folder (ProgramFiles\SelfXService.Inventory), where only administrators can create a folder, never in
@@ -1088,6 +1114,8 @@ namespace SelfX
             SeedReportedHealthRows();
             // The same for the apps of event 4014.
             SeedReportedAppStates();
+            // And for the updates and the Secure Boot certificates of the events 4024 and 4025.
+            SeedReportedWindowsStates();
             SeedAuditLimits(); // F8: the hourly limits of the audit log
             listener = new Thread(ListenLoop);
             listener.IsBackground = true;

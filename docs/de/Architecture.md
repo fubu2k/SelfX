@@ -688,7 +688,7 @@ einer Reparatur kann deshalb kurz einen Stand von vor der Reparatur zeigen; das 
 Ausnahme: Solange ein anderer Aufrufer vor ihr in der Warteschlange auf eine Aktion wartet, wartet die Reparatur, bis sie an der Reihe ist
 (R38, [Ein Platz mit Warteschlange](#pipe-protokoll)). Die
 Prüfungen selbst laufen weiter nacheinander (`healthLock`, auch die Hintergrundprüfung), der Status-Cache `Health.json`,
-`Health.reported.json`, `Apps.reported.json` und die Inventardatei haben also immer nur einen Schreiber.
+`Health.reported.json`, `Apps.reported.json`, `Windows.reported.json` und die Inventardatei haben also immer nur einen Schreiber.
 
 **Ein Platz mit Warteschlange.** Es läuft immer nur eine System-Aktion (`RUN`, `APPRETRY`) oder eine Prüfung (`HEALTH`,
 Hintergrundprüfung): `RUN` und `APPRETRY` bekommen `BUSY`, während eine Aktion läuft (R19), `HEALTH`, während eine Aktion läuft (R06);

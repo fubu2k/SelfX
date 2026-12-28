@@ -48,11 +48,12 @@ namespace SelfX
             return WriteEventRecord(id, type, new string[] { message });
         }
 
-        /// <summary>True for the operational events 4010-4014 and (R1) 4016-4017 (own rate limit), false for the security events
+        /// <summary>True for the operational events 4010-4014, (R1) 4016-4017 and 4024-4025 (own rate limit), false for the security events
         /// (4001-4008, 4018, 4019, 4020, 4021).</summary>
         static bool IsOperationalEvent(int id)
         {
-            return (id >= EventActionStarted && id <= EventAppInstallFailed) || id == EventDebugOn || id == EventDebugOff;
+            return (id >= EventActionStarted && id <= EventAppInstallFailed) || id == EventDebugOn || id == EventDebugOff
+                || id == EventUpdateFailed || id == EventSecureBootCertificates;
         }
 
         /// <summary>
@@ -381,7 +382,7 @@ namespace SelfX
             return ReadReportedFile(healthReportedFile);
         }
 
-        /// <summary>The text of a file of reported states (Health.reported.json, Apps.reported.json) when it may be used, null otherwise:
+        /// <summary>The text of a file of reported states (Health.reported.json, Apps.reported.json, Windows.reported.json) when it may be used, null otherwise:
         /// only while the data folder is safe, never through a link or a folder, at most HealthReportedMaxAgeHours old and not from the
         /// future, not empty, at most MaxCacheLength bytes, valid UTF-8. Read once through one handle.</summary>
         string ReadReportedFile(string path)
@@ -500,6 +501,214 @@ namespace SelfX
                 }
             }
             WriteReportedHealthRows();
+        }
+
+        /// <summary>One Windows update of the field FailedUpdates: update ID, KB number ("-" without one), error code, failed attempts.</summary>
+        sealed class FailedUpdate { public string Id; public string Kb; public string Code; public int Failures; }
+
+        /// <summary>State of the Secure Boot certificates (field Certificates): status, error code and the ID of the event Windows wrote (0 = none).</summary>
+        sealed class SecureBootCertificates { public string Status; public string Code; public int ErrorEvent; }
+
+        /// <summary>
+        /// Reads FailedUpdates of the row Updates and Certificates of the row SecureBoot from the JSON answer of HealthStatus.ps1. A field
+        /// that is missing gives null: nothing is known (the check did not run, is switched off or could not read), which is not the same as an
+        /// empty list. An entry in another form is left out. Title, detail and name of a row are never read.
+        /// </summary>
+        static void ReadWindowsProblems(string json, out List<FailedUpdate> updates, out SecureBootCertificates certificates)
+        {
+            updates = null;
+            certificates = null;
+            if (string.IsNullOrEmpty(json)) return;
+            try
+            {
+                using (JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 8 }))
+                {
+                    JsonElement top = document.RootElement;
+                    List<JsonElement> rows = new List<JsonElement>();
+                    // ConvertTo-Json writes a single row as an object, several rows as an array.
+                    if (top.ValueKind == JsonValueKind.Object) rows.Add(top);
+                    else if (top.ValueKind == JsonValueKind.Array) { foreach (JsonElement item in top.EnumerateArray()) rows.Add(item); }
+                    foreach (JsonElement row in rows)
+                    {
+                        if (row.ValueKind != JsonValueKind.Object) continue;
+                        string id = JsonText(row, "Id");
+                        JsonElement field;
+                        if (id == "Updates" && row.TryGetProperty("FailedUpdates", out field) && field.ValueKind == JsonValueKind.Array)
+                        {
+                            updates = ReadFailedUpdates(field);
+                        }
+                        else if (id == "SecureBoot" && row.TryGetProperty("Certificates", out field) && field.ValueKind == JsonValueKind.Object)
+                        {
+                            string status = JsonText(field, "Status");
+                            string code = JsonText(field, "Code");
+                            int errorEvent = JsonNumber(field, "ErrorEvent");
+                            if (!SecureBootStatePattern.IsMatch(status + " " + code)) continue;
+                            certificates = new SecureBootCertificates { Status = status, Code = code, ErrorEvent = errorEvent > 0 && errorEvent <= ushort.MaxValue ? errorEvent : 0 };
+                        }
+                    }
+                }
+            }
+            catch (JsonException) { }
+        }
+
+        /// <summary>The valid entries of the array FailedUpdates, each update ID once, at most MaxFailedUpdatesTracked.</summary>
+        static List<FailedUpdate> ReadFailedUpdates(JsonElement list)
+        {
+            List<FailedUpdate> updates = new List<FailedUpdate>();
+            HashSet<string> known = new HashSet<string>(StringComparer.Ordinal);
+            foreach (JsonElement entry in list.EnumerateArray())
+            {
+                if (updates.Count >= MaxFailedUpdatesTracked) break;
+                if (entry.ValueKind != JsonValueKind.Object) continue;
+                string id = JsonText(entry, "Id");
+                string code = JsonText(entry, "Code");
+                string kb = JsonText(entry, "Kb");
+                int failures = JsonNumber(entry, "Failures");
+                // The update ID has the form of an app ID: a GUID in lower case.
+                if (!AppIdPattern.IsMatch(id) || !InventoryAppCodePattern.IsMatch(code) || failures < 1 || !known.Add(id)) continue;
+                updates.Add(new FailedUpdate { Id = id, Kb = UpdateKbPattern.IsMatch(kb) ? kb : EventNoValue, Code = code, Failures = failures });
+            }
+            return updates;
+        }
+
+        /// <summary>A whole number of a JSON object, or 0 when it is missing or something else.</summary>
+        static int JsonNumber(JsonElement element, string name)
+        {
+            JsonElement value;
+            int number;
+            return element.TryGetProperty(name, out value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out number) ? number : 0;
+        }
+
+        /// <summary>
+        /// Writes event 4024 (fields: message, KB number, error code, failed attempts, update ID) for every update that failed repeatedly and was
+        /// not reported with this error code, and event 4025 (fields: message, status, error code, event ID of Windows, previous status) when the
+        /// Secure Boot certificates are not in place and status or error code changed. An update that is no longer in the list is forgotten, so it
+        /// is reported again when it fails again. As with 4013, an event that was not written does not count as reported.
+        /// </summary>
+        void ReportWindowsProblems(string json)
+        {
+            List<FailedUpdate> updates;
+            SecureBootCertificates certificates;
+            ReadWindowsProblems(json, out updates, out certificates);
+            lock (windowsStateLock)
+            {
+                if (updates != null)
+                {
+                    HashSet<string> listed = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (FailedUpdate update in updates) listed.Add(update.Id);
+                    foreach (string key in new List<string>(windowsStates.Keys))
+                    {
+                        if (key != WindowsSecureBootKey && !listed.Contains(key)) windowsStates.Remove(key);
+                    }
+                    foreach (FailedUpdate update in updates)
+                    {
+                        // All reported codes count, so an update that fails with two codes in turn is not written again each time.
+                        string reported;
+                        if (!windowsStates.TryGetValue(update.Id, out reported)) reported = null;
+                        string[] codes = reported == null ? new string[0] : reported.Split(' ');
+                        if (codes.Length >= MaxCodesPerUpdate || Array.IndexOf(codes, update.Code) >= 0) continue;
+                        if (WriteEventRecord(EventUpdateFailed, EventLogEntryType.Warning, new string[] {
+                            "Windows could not install an update several times.", update.Kb, update.Code,
+                            update.Failures.ToString(CultureInfo.InvariantCulture), update.Id })) windowsStates[update.Id] = reported == null ? update.Code : reported + " " + update.Code;
+                    }
+                }
+                if (certificates != null)
+                {
+                    string state = certificates.Status + " " + certificates.Code;
+                    string reported;
+                    if (!windowsStates.TryGetValue(WindowsSecureBootKey, out reported)) reported = null;
+                    if (reported != state && (certificates.Status == "Updated" || WriteEventRecord(EventSecureBootCertificates, EventLogEntryType.Warning, new string[] {
+                        "The Secure Boot certificates of 2023 are not in place on this device.", certificates.Status,
+                        certificates.Code == WindowsNoErrorCode ? EventNoValue : certificates.Code,
+                        certificates.ErrorEvent == 0 ? EventNoValue : certificates.ErrorEvent.ToString(CultureInfo.InvariantCulture),
+                        reported == null ? EventNoValue : reported.Substring(0, reported.IndexOf(' ')) }))) windowsStates[WindowsSecureBootKey] = state;
+                }
+            }
+            WriteReportedWindowsStates();
+        }
+
+        /// <summary>
+        /// Takes over what was reported with 4024 and 4025 from Windows.reported.json, with the rules of SeedReportedAppStates: a missing, old,
+        /// future, oversized, empty, invalid or linked file seeds nothing (the first run then reports the state again). Returns the number of entries.
+        /// </summary>
+        int SeedReportedWindowsStates()
+        {
+            try
+            {
+                lock (windowsStateLock) { if (windowsStates.Count > 0) return 0; }
+                string text = ReadReportedFile(windowsReportedFile);
+                if (text == null) return 0;
+                Dictionary<string, string> states = ParseReportedWindowsStates(text);
+                if (states == null)
+                {
+                    Log("Windows.reported.json is not valid; failed updates and the Secure Boot certificates are reported again by the first run.");
+                    return 0;
+                }
+                lock (windowsStateLock)
+                {
+                    if (windowsStates.Count > 0) return 0;
+                    foreach (KeyValuePair<string, string> state in states) windowsStates[state.Key] = state.Value;
+                    return windowsStates.Count;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log("What was reported with the events 4024 and 4025 could not be read (" + ex.GetType().Name + "); it is reported again by the first run.");
+                return 0;
+            }
+        }
+
+        /// <summary>The content of Windows.reported.json as key and state, or null when anything in it is not as the service writes it.</summary>
+        static Dictionary<string, string> ParseReportedWindowsStates(string text)
+        {
+            try
+            {
+                using (JsonDocument document = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 4 }))
+                {
+                    if (document.RootElement.ValueKind != JsonValueKind.Array) return null;
+                    Dictionary<string, string> states = new Dictionary<string, string>(StringComparer.Ordinal);
+                    foreach (JsonElement item in document.RootElement.EnumerateArray())
+                    {
+                        if (item.ValueKind != JsonValueKind.Object) return null;
+                        string id = JsonText(item, "Id");
+                        string state = JsonText(item, "State");
+                        bool valid = id == WindowsSecureBootKey ? SecureBootStatePattern.IsMatch(state) : AppIdPattern.IsMatch(id) && UpdateCodesPattern.IsMatch(state);
+                        // The updates and one entry for the certificates.
+                        if (!valid || states.ContainsKey(id) || states.Count > MaxFailedUpdatesTracked) return null;
+                        states[id] = state;
+                    }
+                    return states;
+                }
+            }
+            catch (JsonException) { return null; }
+        }
+
+        /// <summary>Writes what was reported with 4024 and 4025 to Windows.reported.json ({Id, State}, sorted) with the rules of WriteReportedFile.</summary>
+        void WriteReportedWindowsStates()
+        {
+            byte[] bytes;
+            lock (windowsStateLock)
+            {
+                List<string> keys = new List<string>(windowsStates.Keys);
+                keys.Sort(StringComparer.Ordinal);
+                using (MemoryStream buffer = new MemoryStream())
+                {
+                    using (Utf8JsonWriter writer = new Utf8JsonWriter(buffer))
+                    {
+                        writer.WriteStartArray();
+                        foreach (string key in keys)
+                        {
+                            writer.WriteStartObject();
+                            writer.WriteString("Id", key);
+                            writer.WriteString("State", windowsStates[key]);
+                            writer.WriteEndObject();
+                        }
+                        writer.WriteEndArray();
+                    }
+                    bytes = buffer.ToArray();
+                }
+            }
+            WriteReportedFile(windowsReportedFile, bytes, "Windows.reported.json", "what was reported with the events 4024 and 4025");
         }
 
         /// <summary>

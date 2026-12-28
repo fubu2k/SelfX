@@ -155,7 +155,7 @@ Zahlen sind `REG_DWORD`, alle anderen Werte `REG_SZ`. Was eine Einstellung bewir
 | Statussymbol | `Show_Tray_Icon`, `Tray_Notifications`, `Tray_Pin_Icon`, `Tray_Poll_Seconds` (15-3600) | wie in der Datei |
 | Copilot Chat | `Copilot_Enabled`, `Copilot_Url`, `Copilot_Audience`, `Copilot_Include_AppNames`, `Copilot_Clear_Clipboard`, `Copilot_Clear_Clipboard_Seconds` (30-600) | wie in der Datei; nie auf einem Terminalserver |
 | Firmen-Wiki | `Wiki_Enabled`, `Wiki_Url`, `Wiki_Name` | wie in der Datei |
-| Gerätestatus | `Health_IME`, `Health_BitLocker`, `Health_Defender`, `Health_Inventory` | Ja/Nein; aus = keine Zeile, keine Reparatur, nicht gezählt |
+| Gerätestatus | `Health_IME`, `Health_BitLocker`, `Health_Defender`, `Health_SecureBoot` (ab 3.2.1), `Health_Inventory` | Ja/Nein; aus = keine Zeile, keine Reparatur, nicht gezählt |
 | Netzwerk | `Network_Enabled`, `Network_Microsoft`, `Network_Drives` | Ja/Nein; `Network_Drives`: nur `Off` (keine Prüfung der Dateiserver der Netzlaufwerke); eigene Ziele bleiben in der Datei |
 | Protokolle | `Log_Retention_Days` (1-3650), `DeviceLogs_Days` (1-60), `DeviceLogs_Compress`, `EventLog_CallerSid`, `User_Verbose_Log_Allowed`, `DebugUntilUtc` | siehe unten |
 | Aktionen | `BlockedActions` (Unterschlüssel, Liste) | Aktions-IDs, höchstens 200 |
@@ -173,10 +173,12 @@ Hinweise:
   Eine Firma, die die Reparatur `IME` (`SelfX_Intune_RestartService.ps1`) in `Health_Config.xml` einträgt, sperrt sie mit
   `Q_Intune_Restart` oder `D_Intune_Sync`. Eine ganze Prüfung samt Reparatur schaltest du mit `Health_IME`, `Health_BitLocker` oder
   `Health_Defender` ab. Der Dienst hält sich an denselben Schalter: Solange eine Prüfung aus ist (durch die Richtlinie oder durch
-  `Enabled="false"` in `Health_Config.xml`), startet er für keinen Benutzer eine Reparatur dieser Prüfung. Ein gesetzter, aber
-  ungültiger Wert dieser drei oder ein Richtlinienschlüssel, der nicht gelesen werden kann, gilt für den Dienst ebenfalls als aus.
-- **Gesundheitsprüfungen.** Das Abschalten von BitLocker oder Defender blendet einen Sicherheitszustand nur in SelfX aus. Die
-  Intune-Konformität ändert sich nicht.
+  `Enabled="false"` in `Health_Config.xml`), startet er für keinen Benutzer eine Reparatur dieser Prüfung. Dasselbe gilt für
+  `Health_SecureBoot`; diese Prüfung hat im gelieferten Paket keine Reparatur. Ein gesetzter, aber ungültiger Wert dieser vier oder ein
+  Richtlinienschlüssel, der nicht gelesen werden kann, gilt für den Dienst ebenfalls als aus.
+- **Gesundheitsprüfungen.** Das Abschalten von BitLocker, Defender oder den Secure-Boot-Zertifikaten blendet einen Sicherheitszustand nur
+  in SelfX aus. An der Intune-Konformität und an den Zertifikaten des Geräts ändert sich nichts. Solange `Health_SecureBoot` aus ist,
+  schreibt der Dienst kein Ereignis 4025. SelfX bis 3.2.0 ignoriert `Health_SecureBoot`.
 - **Ausführliche Protokolle.** `User_Verbose_Log_Allowed` deaktiviert graut den Schalter *Ausführliche Protokolle (24 Stunden)* für
   alle Nutzer aus; eine frühere Wahl wird ignoriert.
 - **Debug-Modus.** `DebugUntilUtc` wirkt wie der Wert in `HKLM\SOFTWARE\SelfX\Diagnostics` ([Debug-Modus](Configuration.md#debug-mode)).

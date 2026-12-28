@@ -8,6 +8,7 @@
   Version 3.1.5, 2026-12-05: help text of the status icon: the policy does not change the autostart entry.
   Version 3.1.6, 2026-12-07: Support_Teams removed; Support_Agent (only Off).
   Version 3.1.7, 2026-12-07: SystemInfo_Drive_Paths and Network_Drives (only Off).
+  Version 3.1.8, 2026-12-28: Health_SecureBoot.
 -->
 <policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <displayName>SelfX Service</displayName>
@@ -16,6 +17,7 @@
     <stringTable>
       <string id="SUPPORTED_SelfX_3_1_1">SelfX Service 3.1.1 oder neuer</string>
       <string id="SUPPORTED_SelfX_3_1_3">SelfX Service 3.1.3 oder neuer</string>
+      <string id="SUPPORTED_SelfX_3_2_1">SelfX Service 3.2.1 oder neuer</string>
       <string id="Cat_SelfX">SelfX Service</string>
       <string id="Cat_Support">Support</string>
       <string id="Cat_Ticket">Ticket</string>
@@ -158,6 +160,8 @@
       <string id="Health_BitLocker_Help">Aktiviert: Der Gerätestatus prüft BitLocker. Deaktiviert: keine Zeile, keine Reparatur, nicht gezählt. Das blendet einen Sicherheitszustand nur in SelfX aus; die Intune-Konformität bleibt unberührt.</string>
       <string id="Health_Defender">Prüfung von Microsoft Defender</string>
       <string id="Health_Defender_Help">Aktiviert: Der Gerätestatus prüft Microsoft Defender. Deaktiviert: keine Zeile, keine Reparatur, nicht gezählt. Das blendet einen Sicherheitszustand nur in SelfX aus; die Intune-Konformität bleibt unberührt.</string>
+      <string id="Health_SecureBoot">Prüfung der Secure-Boot-Zertifikate</string>
+      <string id="Health_SecureBoot_Help">Aktiviert: Der Gerätestatus prüft, ob Windows die Secure-Boot-Zertifikate von 2011 durch die von 2023 ersetzt hat. Deaktiviert: keine Zeile, nicht gezählt, und der Dienst schreibt kein Ereignis 4025. Gedacht für Geräte, deren Zertifikate später oder gar nicht erneuert werden, zum Beispiel virtuelle Maschinen, bei denen der Host die Zertifikate verwaltet. Das blendet einen Sicherheitszustand nur in SelfX aus; an den Zertifikaten des Geräts ändert sich nichts.</string>
       <string id="Health_Inventory">Inventardatei</string>
       <string id="Health_Inventory_Help">Aktiviert: Nach jeder vollständigen Prüfung schreibt der Dienst eine Zeile in die Inventardatei für einen Log-Sammler.</string>
       <string id="Network_Enabled">Netzwerkmessungen</string>

@@ -9,6 +9,42 @@ Die Version ist die eine Zeile von `SelfX Service\Version.txt`. `Detection.ps1` 
 sonst erkennt Intune das Update nicht (das Paketieren prüft das). Ein Release bekommt das Tag `v<Version>`; der
 Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
+## 3.2.1 (28.12.2026)
+
+### Vor dem Update
+
+1. **Das neue Erkennungsskript hochladen.** `SelfX-Service-3.2.1.Detection.ps1` aus dem Release (oder aus dem eigenen Build) zusammen mit
+   dem Paket verwenden.
+2. **SIEM:** Geräte, deren Secure-Boot-Zertifikate noch nicht erneuert sind, schreiben nach dem Update einmal das Ereignis 4025.
+3. **Nur für die neue Richtlinie `Health_SecureBoot`:** Die administrativen Vorlagen aus diesem Release verwenden
+   (`SelfX-Service-3.2.1-admx.zip`). Ohne die Richtlinie behältst du deine Vorlagen.
+   - Gruppenrichtlinie: Ersetze die Dateien im zentralen Speicher. Vorhandene Richtlinien gelten weiter.
+   - Intune: Eine importierte Vorlage lässt sich dort nicht ersetzen. Notiere die Einstellungen deiner SelfX-Profile, lösche die Profile und
+     die alte Vorlage, importiere die neue und lege die Profile neu an. Bis dahin gilt keine SelfX-Richtlinie aus Intune, auch keine
+     gesperrte Aktion ([Richtlinien](docs/de/Policies.md#intune-vorlage-importieren)).
+
+### Ereignisprotokoll
+
+- **Neues Ereignis 4024:** Windows konnte ein Update mindestens zweimal nicht installieren. Das Ereignis nennt KB-Nummer, Fehlercode, Zahl
+  der Versuche und Update-ID.
+- **Neues Ereignis 4025:** Die Secure-Boot-Zertifikate von 2023 fehlen auf dem Gerät. Das Ereignis nennt Status und Fehlercode.
+- Beide sind Warnungen im Ereignisprotokoll *SelfX* und kommen aus der Hintergrundprüfung, also auch ohne geöffnetes Fenster. Der Dienst
+  schreibt sie nur, wenn sich etwas ändert, und erneut nach einem Start, wenn seine letzte Prüfung mehr als 24 Stunden zurückliegt
+  ([Installation](docs/de/Installation.md#windows-ereignisprotokoll)).
+- Gerätestatus und Fenster sehen aus wie bisher.
+
+### Richtlinien
+
+- **Neu:** `Health_SecureBoot` schaltet die Prüfung der Secure-Boot-Zertifikate per Gruppenrichtlinie oder Intune ab. Die Zeile
+  verschwindet dann aus dem Gerätestatus, und der Dienst schreibt kein Ereignis 4025. Bisher ging das nur in `Health_Config.xml` des
+  Pakets. Die Richtlinie hat Vorrang vor der Datei ([Richtlinien](docs/de/Policies.md)).
+
+### Nicht auf einem Gerät ausprobiert
+
+- Die Ereignisse mit einem wirklich mehrmals gescheiterten Update und mit noch nicht erneuerten Secure-Boot-Zertifikaten. Beides ist mit
+  simulierten Werten getestet.
+- Die neue Richtlinie, gesetzt per Gruppenrichtlinie oder Intune.
+
 ## 3.2.0 (28.12.2026)
 
 ### Vor dem Update

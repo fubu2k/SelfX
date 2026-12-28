@@ -35,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.50
+    Version : 3.1.52
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -305,6 +305,9 @@
                                               later open or a lock on bytes, links, files that are held already, new files, a running Windows
                                               Installer (IsInstallerRunning), release at the stop
     3.1.50   2026-12-28  fubu2k               F22: SecureBoot is switched off by the file only (no policy value)
+    3.1.51   2026-12-28  fubu2k               Events 4024 and 4025: fields, only on a change, invalid and missing fields, rate limit, restart with
+                                              Cache\Windows.reported.json (negative cases as for 4014)
+    3.1.52   2026-12-28  fubu2k               F22: SecureBoot has the policy value Health_SecureBoot (0, 1, not valid, unreadable, unprotected key)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -3344,19 +3347,42 @@ try {
 	} finally {
 		if ($null -ne $f22Saved) { [IO.File]::WriteAllText($f22Health, $f22Saved) } else { Remove-Item -LiteralPath $f22Health -ErrorAction SilentlyContinue }
 	}
-	# A policy key that cannot be read switches the three checks off (fail closed); other Ids never.
+	# A policy key that cannot be read switches the four checks off (fail closed); other Ids never.
 	$f22Off = [SelfX.SelfXService].GetMethod('IsHealthCheckSwitchedOff', $staticFlags)
 	$f22SnapshotType = [SelfX.SelfXService].GetNestedType('PolicySnapshot', [Reflection.BindingFlags]'NonPublic')
 	$f22Failed = [Activator]::CreateInstance($f22SnapshotType)
 	$f22SnapshotType.GetField('ReadFailed').SetValue($f22Failed, $true)
 	Assert-True ([bool]$f22Off.Invoke($null, [object[]]@('IME', $null, $f22Failed)) -and [bool]$f22Off.Invoke($null, [object[]]@('BitLocker', $null, $f22Failed))) 'F22: a policy key that cannot be read switches the check off'
 	Assert-True (-not [bool]$f22Off.Invoke($null, [object[]]@('Disk', $null, $f22Failed))) 'F22: only IME, Defender, BitLocker and SecureBoot can be switched off'
-	# SecureBoot has no policy value: only the file decides, also while the policy cannot be read.
+	# SecureBoot: the policy decides before the file; without a value (or with an unprotected key) the file decides; unreadable or not valid = off.
+	$f22NewPolicy = {
+		param($Value, [bool]$Unsafe = $false)
+		$policy = [Activator]::CreateInstance($f22SnapshotType)
+		$f22SnapshotType.GetField('Unsafe').SetValue($policy, $Unsafe)
+		if ($null -ne $Value) { $f22SnapshotType.GetField('HealthSwitches').GetValue($policy)['SecureBoot'] = [int]$Value }
+		return $policy
+	}
+	$f22Policies = @(
+		@{ Name = 'no policy'; Policy = $null; Expected = $null }
+		@{ Name = 'no value'; Policy = (& $f22NewPolicy $null); Expected = $null }
+		@{ Name = 'an unprotected key with 0'; Policy = (& $f22NewPolicy 0 $true); Expected = $null }
+		@{ Name = 'Health_SecureBoot = 0'; Policy = (& $f22NewPolicy 0); Expected = $true }
+		@{ Name = 'Health_SecureBoot = 1'; Policy = (& $f22NewPolicy 1); Expected = $false }
+		@{ Name = 'a value that is not valid'; Policy = (& $f22NewPolicy (-2)); Expected = $true }
+		@{ Name = 'a key that cannot be read'; Policy = $f22Failed; Expected = $true }
+	)
 	foreach ($case in @(@('<SecureBoot Enabled="false" />', $true), @('<SecureBoot Enabled="true" />', $false), @('', $false), @('<SecureBoot Enabled="false" /><SecureBoot Enabled="false" />', $false))) {
 		$f22Xml = [Xml.XmlDocument]::new(); $f22Xml.LoadXml("<HealthConfig>$($case[0])</HealthConfig>")
-		foreach ($f22Policy in $null, $f22Failed) {
-			Assert-True ([bool]$f22Off.Invoke($null, [object[]]@('SecureBoot', $f22Xml, $f22Policy)) -eq $case[1]) "F22: SecureBoot with '$($case[0])' is switched off: $($case[1]) (policy unreadable: $($null -ne $f22Policy))"
+		foreach ($f22Policy in $f22Policies) {
+			$expected = if ($null -eq $f22Policy.Expected) { $case[1] } else { $f22Policy.Expected }
+			Assert-True ([bool]$f22Off.Invoke($null, [object[]]@('SecureBoot', $f22Xml, $f22Policy.Policy)) -eq $expected) "F22: SecureBoot with '$($case[0])' and $($f22Policy.Name) is switched off: $expected"
 		}
+	}
+	# The registry value reaches the snapshot like the other switches.
+	foreach ($case in @(@(@(0, 'DWord'), 0), @(@(1, 'DWord'), 1), @(@('1', 'String'), -2))) {
+		Reset-R4 -Values @{ Health_SecureBoot = $case[0] }
+		$f22Read = $r4Read.Invoke($null, [object[]]@([Microsoft.Win32.RegistryHive]::CurrentUser, [string]$r4Key, $r4Writers))
+		Assert-True ($f22SnapshotType.GetField('HealthSwitches').GetValue($f22Read)['SecureBoot'] -eq $case[1]) "F22: Health_SecureBoot ($($case[0] -join ' ')) is read as $($case[1])"
 	}
 	[SelfX.SelfXService].GetField('policyKeyForTest', $instanceFlags).SetValue($rcService, $null)
 
@@ -4012,7 +4038,7 @@ $f8PersistAudit = Join-Path $f8PersistLogs 'SelfXService.log'
 $f8PersistRequests = Join-Path $f8PersistLogs 'SelfXService.Requests.log'
 $seedAuditLimits = [SelfX.SelfXService].GetMethod('SeedAuditLimits', $instanceFlags)
 Assert-True ([string][SelfX.SelfXService].GetField('AuditLimitsFileName', $staticFlags).GetValue($null) -ceq 'AuditLimits.json') 'F8: the record of the limits is Cache\AuditLimits.json'
-Assert-True ($sourceText -match 'VerifyDataFolder\(\);[\s\S]{0,600}SeedAuditLimits\(\);[\s\S]{0,100}listener = new Thread\(ListenLoop\)') 'F8: StartListening takes the limits from the record after the check of the data folder and before the listener'
+Assert-True ($sourceText -match 'VerifyDataFolder\(\);[\s\S]{0,800}SeedAuditLimits\(\);[\s\S]{0,100}listener = new Thread\(ListenLoop\)') 'F8: StartListening takes the limits from the record after the check of the data folder and before the listener'
 Assert-True ($sourceText.Contains('WriteReportedFile(auditLimitsFile, BuildAuditLimits(') -and ([regex]::Matches($sourceText, 'auditLimitsFile')).Count -eq 6) 'F8: the record is written only through WriteReportedFile (temporary file and rename, no link) and read only in SeedAuditLimits'
 function New-F8Instance([datetime]$Clock) {
 	$svc = New-Object SelfX.SelfXService(('SelfX.F8Persist.' + [guid]::NewGuid().ToString('N')), $f8PersistLogs)
@@ -5937,7 +5963,7 @@ try {
 			Assert-True (@(Get-ChildItem -LiteralPath $appsLinkTarget -Force).Count -eq 0 -and ((Get-Item -LiteralPath $appsReported -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) '4014 restart: nothing is written through a link in place of the file'
 		}
 		finally { [IO.Directory]::Delete($appsReported); Remove-Item -LiteralPath $appsLinkTarget -Recurse -Force -ErrorAction SilentlyContinue }
-		Assert-True ($sourceText -match 'SeedReportedHealthRows\(\);[\s\S]{0,200}SeedReportedAppStates\(\);[\s\S]{0,100}listener = new Thread\(ListenLoop\)') '4014 restart: the apps are seeded at the start, before the listener and the first run'
+		Assert-True ($sourceText -match 'SeedReportedHealthRows\(\);[\s\S]{0,200}SeedReportedAppStates\(\);[\s\S]{0,300}listener = new Thread\(ListenLoop\)') '4014 restart: the apps are seeded at the start, before the listener and the first run'
 	}
 	finally {
 		$appStatesTable.Clear()
@@ -6955,8 +6981,124 @@ try {
 }
 finally { [IO.Directory]::Delete($seedReported); Remove-Item -LiteralPath $linkTarget -Recurse -Force -ErrorAction SilentlyContinue }
 $seedRows.Clear(); Remove-SeedFile $seedReported; Remove-SeedFile $seedCache; Clear-TestEvents
-Assert-True ($sourceText -match 'VerifyDataFolder\(\);[\s\S]{0,400}SeedReportedHealthRows\(\);[\s\S]{0,200}listener = new Thread\(ListenLoop\)') 'R6b-R2: the table is seeded at the start, before the listener and the first run'
+Assert-True ($sourceText -match 'VerifyDataFolder\(\);[\s\S]{0,400}SeedReportedHealthRows\(\);[\s\S]{0,400}listener = new Thread\(ListenLoop\)') 'R6b-R2: the table is seeded at the start, before the listener and the first run'
 Assert-True ($sourceText -notmatch 'TimeSpan\.FromDays\(3650\)') 'R6b-R2: no status file is read without an age limit'
+
+# --- Events 4024 (a Windows update failed repeatedly) and 4025 (Secure Boot certificates of 2023 not in place): from the fields FailedUpdates
+# and Certificates of the health answer, only on a change, kept over a restart in Cache\Windows.reported.json. ---
+function Assert-Equal($Actual, $Expected, $Message) { Assert-True ([string]$Actual -ceq [string]$Expected) "$Message (got '$Actual')" }
+$winReport = [SelfX.SelfXService].GetMethod('ReportWindowsProblems', $instanceFlags)
+$winSeed = [SelfX.SelfXService].GetMethod('SeedReportedWindowsStates', $instanceFlags)
+$winStates = [SelfX.SelfXService].GetField('windowsStates', $instanceFlags).GetValue($evService)
+$winFile = [string][SelfX.SelfXService].GetField('windowsReportedFile', $instanceFlags).GetValue($evService)
+$winId = 'aaaaaaaa-1111-4222-8333-444444444444'
+$winId2 = 'bbbbbbbb-1111-4222-8333-444444444444'
+function Get-WinUpdate([string]$Id, [string]$Kb, [string]$Code, [string]$Failures) { return '{"Id":"' + $Id + '","Kb":"' + $Kb + '","Code":"' + $Code + '","Failures":' + $Failures + '}' }
+function Get-WinJson([string]$Updates, [string]$Certificates) {
+	# Each row in parentheses: the comma binds stronger than +.
+	$rows = @(('{"Id":"Updates","Name":"","Status":"Pending","Detail":"SECRET-TITLE"' + $(if ($Updates) { ',"FailedUpdates":' + $Updates }) + '}'),
+		('{"Id":"SecureBoot","Name":"","Status":"Pending","Detail":"SECRET-DETAIL"' + $(if ($Certificates) { ',"Certificates":' + $Certificates }) + '}'))
+	return '[' + ($rows -join ',') + ']'
+}
+# One health run in its own window of the event limit. Returns the fields of the events of one ID, joined with '|'.
+function Invoke-WinReport([string]$Json) { Use-NewEventWindow; $null = $winReport.Invoke($evService, [object[]]@($Json)) }
+function Get-WinFields([int]$Id) { return @(Get-TestEvents $Id | ForEach-Object { @($_[2] | Select-Object -Skip 1) -join '|' }) }
+function Invoke-WinRestart { $winStates.Clear(); return [int]$winSeed.Invoke($evService, @()) }
+$winNotStarted = '{"Status":"NotStarted","Code":"0x00000000","ErrorEvent":0}'
+$winFailed = '{"Status":"InProgress","Code":"0x80070002","ErrorEvent":1795}'
+$winUpdated = '{"Status":"Updated","Code":"0x00000000","ErrorEvent":0}'
+$winKb = Get-WinUpdate $winId 'KB5143579' '0x800F081F' '3'
+Assert-True ($sourceText -match 'ReportAppFailures\(\);\s*// Events 4024[^\n]*\n\s*ReportWindowsProblems\(text\);') '4024/4025: written after a successful health run'
+Assert-True ($winFile -like '*\Cache\Windows.reported.json') "4024/4025: the file is Cache\Windows.reported.json ($winFile)"
+Remove-SeedFile $winFile
+$seedSafe.SetValue($evService, $true)
+try {
+	Assert-True ((Invoke-WinRestart) -eq 0) '4024/4025: without the file nothing is seeded'
+	Invoke-WinReport (Get-WinJson "[$winKb]" $winNotStarted)
+	Assert-Equal ((Get-WinFields 4024) -join ';') "KB5143579|0x800F081F|3|$winId" '4024: KB number, error code, attempts, update ID'
+	Assert-Equal ((Get-WinFields 4025) -join ';') 'NotStarted|-|-|-' '4025: status, no error, no event of Windows, no previous status'
+	Assert-True (@(@(Get-TestEvents 4024) + @(Get-TestEvents 4025) | Where-Object { "$($_[1])" -ne 'Warning' }).Count -eq 0) '4024/4025: both are warnings'
+	Assert-True (-not ((@(@(Get-TestEvents 4024) + @(Get-TestEvents 4025) | ForEach-Object { @($_[2]) }) -join '|') -match 'SECRET')) '4024/4025: no title and no detail text in an event'
+	# The same state again, more attempts with the same error, and a run without the fields (check failed or switched off): no event, nothing forgotten.
+	Invoke-WinReport (Get-WinJson "[$(Get-WinUpdate $winId 'KB5143579' '0x800F081F' '4')]" $winNotStarted)
+	Assert-Equal (@(Get-TestEvents 4024).Count + @(Get-TestEvents 4025).Count) 0 '4024/4025: the same state is not written again'
+	Invoke-WinReport (Get-WinJson '' '')
+	Invoke-WinReport '[{"Id":"Disk","Name":"C:","Status":"OK"}]'
+	Invoke-WinReport '{not json'
+	Invoke-WinReport (Get-WinJson "[$winKb]" $winNotStarted)
+	Assert-Equal (@(Get-TestEvents 4024).Count + @(Get-TestEvents 4025).Count) 0 '4024/4025: a run without the fields forgets nothing'
+	# Changes: another error code, a second update without a KB number, the certificates with an error.
+	Invoke-WinReport (Get-WinJson "[$(Get-WinUpdate $winId 'KB5143579' '0x80070002' '5'),$(Get-WinUpdate $winId2 '' '0x80240017' '2')]" $winFailed)
+	Assert-Equal ((Get-WinFields 4024) -join ';') "KB5143579|0x80070002|5|$winId;-|0x80240017|2|$winId2" '4024: another error code and a new update are written'
+	Assert-Equal ((Get-WinFields 4025) -join ';') 'InProgress|0x80070002|1795|NotStarted' '4025: a change is written with error code, event of Windows and previous status'
+	# The file: Id and State only. After a restart nothing is written again.
+	$winText = [IO.File]::ReadAllText($winFile)
+	Assert-Equal $winText ('[{"Id":"SecureBoot","State":"InProgress 0x80070002"},{"Id":"' + $winId + '","State":"0x800F081F 0x80070002"},{"Id":"' + $winId2 + '","State":"0x80240017"}]') '4024/4025: content of Windows.reported.json'
+	Assert-True ((Invoke-WinRestart) -eq 3) '4024/4025: the reported states are taken over at the start'
+	Assert-True ([int]$winSeed.Invoke($evService, @()) -eq 0) '4024/4025: known states are not seeded a second time'
+	Invoke-WinReport (Get-WinJson "[$(Get-WinUpdate $winId 'KB5143579' '0x80070002' '5'),$(Get-WinUpdate $winId2 '' '0x80240017' '2')]" $winFailed)
+	Assert-Equal (@(Get-TestEvents 4024).Count + @(Get-TestEvents 4025).Count) 0 '4024/4025: after a restart the same state is not written again'
+	# Two error codes in turn: a code that was reported is not written again. At most five codes per update.
+	Invoke-WinReport (Get-WinJson "[$winKb]" $winFailed)
+	Assert-Equal (@(Get-TestEvents 4024).Count) 0 '4024: an error code that was reported before is not written again'
+	$winCodes = @(1..4 | ForEach-Object { Invoke-WinReport (Get-WinJson "[$(Get-WinUpdate $winId 'KB5143579' "0x8007000$($_ + 2)" '6')]" ''); @(Get-TestEvents 4024).Count })
+	Assert-Equal ($winCodes -join ',') '1,1,1,0' '4024: at most five error codes per update'
+	Assert-True ((Invoke-WinRestart) -eq 2) '4024/4025: an update with five error codes is taken over'
+	# Solved: no event. An update that fails again and certificates that are missing again are written again.
+	Invoke-WinReport (Get-WinJson '[]' $winUpdated)
+	Assert-Equal (@(Get-TestEvents 4024).Count + @(Get-TestEvents 4025).Count) 0 '4024/4025: an installed update and renewed certificates write nothing'
+	Invoke-WinReport (Get-WinJson "[$winKb]" $winNotStarted)
+	Assert-Equal "$((Get-WinFields 4024) -join ';')/$((Get-WinFields 4025) -join ';')" "KB5143579|0x800F081F|3|$winId/NotStarted|-|-|Updated" '4024/4025: a problem that comes back is written again'
+	# Invalid values never reach an event.
+	Invoke-WinReport (Get-WinJson '[]' $winUpdated)
+	$winBad = @((Get-WinUpdate '..\\x' 'KB5143579' '0x800F081F' '3'), (Get-WinUpdate $winId.ToUpperInvariant() 'KB5143579' '0x800F081F' '3'), (Get-WinUpdate $winId 'KB5143579' '800F081F' '3'),
+		(Get-WinUpdate $winId 'KB5143579' '0x800F081F' '0'), (Get-WinUpdate $winId 'KB5143579' '0x800F081F' '"3"'), '"text"', 'null')
+	foreach ($bad in $winBad) { Invoke-WinReport (Get-WinJson "[$bad]" ''); Assert-Equal (@(Get-TestEvents 4024).Count) 0 "4024: an invalid entry is left out ($bad)" }
+	Invoke-WinReport (Get-WinJson "[$(Get-WinUpdate $winId 'KB1; other text' '0x800F081F' '3')]" '')
+	Assert-Equal ((Get-WinFields 4024) -join ';') "-|0x800F081F|3|$winId" '4024: a text that is not a KB number is not written'
+	foreach ($bad in @('{"Status":"Other","Code":"0x00000000","ErrorEvent":0}', '{"Status":"NotStarted","Code":"0","ErrorEvent":0}', '{"Status":"NotStarted"}', '"NotStarted"', '[]')) {
+		Invoke-WinReport (Get-WinJson '' $bad); Assert-Equal (@(Get-TestEvents 4025).Count) 0 "4025: an invalid state is not written ($bad)"
+	}
+	# More than 10 updates are ignored. An event that the rate limit left out comes with the next run.
+	Invoke-WinReport (Get-WinJson '[]' '')
+	$winMany = '[' + ((1..60 | ForEach-Object { Get-WinUpdate ('{0:x8}-dddd-4ddd-8ddd-dddddddddddd' -f $_) '' '0x800F081F' '2' }) -join ',') + ']'
+	Use-NewEventWindow
+	foreach ($code in '0x80070011', '0x80070012') { $null = $winReport.Invoke($evService, [object[]]@((Get-WinJson $winMany.Replace('0x800F081F', $code) ''))) }
+	Assert-Equal (@(Get-TestEvents 4024).Count) 20 '4024: at most 10 updates in one run'
+	$null = $winReport.Invoke($evService, [object[]]@((Get-WinJson $winMany '')))
+	Assert-Equal (@(Get-TestEvents 4024).Count) 20 '4024: 20 events in one minute'
+	$winCounts = @(1..2 | ForEach-Object { Invoke-WinReport (Get-WinJson $winMany ''); @(Get-TestEvents 4024).Count })
+	Assert-Equal ($winCounts -join ',') '10,0' '4024: what the rate limit left out is written by the next run'
+	Assert-True ((Invoke-WinRestart) -eq 11) '4024/4025: the largest file the service writes is taken over'
+	# Negative: a file that is not as the service writes it, too old, from the future, in an unsafe folder or a link seeds nothing.
+	$winGood = '[{"Id":"SecureBoot","State":"NotStarted 0x00000000"}]'
+	$winTooMany = '[' + ((1..12 | ForEach-Object { '{"Id":"' + ('{0:x8}-dddd-4ddd-8ddd-dddddddddddd' -f $_) + '","State":"0x800F081F"}' }) -join ',') + ']'
+	foreach ($bad in @('{not json', '', '{}', '["x"]', '[{"Id":"SecureBoot","State":"0x800F081F"}]', ('[{"Id":"' + $winId + '","State":"NotStarted 0x00000000"}]'), '[{"Id":"x","State":"0x800F081F"}]',
+			'[{"Id":"SecureBoot","State":"Updated 0x00000000"},{"Id":"SecureBoot","State":"Updated 0x00000000"}]', $winTooMany)) {
+		[IO.File]::WriteAllText($winFile, $bad, $utf8)
+		Assert-True ((Invoke-WinRestart) -eq 0) "4024/4025: an invalid file seeds nothing ($($bad.Substring(0, [Math]::Min(60, $bad.Length))))"
+	}
+	[IO.File]::WriteAllText($winFile, $winGood, $utf8)
+	Assert-True ((Invoke-WinRestart) -eq 1) '4024/4025: a valid file is taken over'
+	foreach ($hours in -25, 2) { [IO.File]::SetLastWriteTimeUtc($winFile, [datetime]::UtcNow.AddHours($hours)); Assert-True ((Invoke-WinRestart) -eq 0) "4024/4025: a file with an age of $(-$hours) hours is not taken over" }
+	[IO.File]::WriteAllText($winFile, $winGood, $utf8)
+	$seedSafe.SetValue($evService, $false)
+	Assert-True ((Invoke-WinRestart) -eq 0) '4024/4025: an unsafe data folder seeds nothing'
+	Remove-SeedFile $winFile
+	Invoke-WinReport (Get-WinJson '' $winNotStarted)
+	Assert-True (@(Get-TestEvents 4025).Count -eq 1 -and -not (Test-Path -LiteralPath $winFile)) '4024/4025: with an unsafe data folder the event is written, the file is not'
+	$seedSafe.SetValue($evService, $true)
+	$winTarget = Join-Path $dataRoot ('WindowsTarget-' + [guid]::NewGuid().ToString('N'))
+	New-Item -ItemType Directory -Path $winTarget -Force | Out-Null
+	$null = New-Item -ItemType Junction -Path $winFile -Target $winTarget
+	try {
+		Assert-True ((Invoke-WinRestart) -eq 0) '4024/4025: a link in place of the file seeds nothing'
+		Invoke-WinReport (Get-WinJson '' $winNotStarted)
+		Assert-True (@(Get-ChildItem -LiteralPath $winTarget -Force).Count -eq 0) '4024/4025: nothing is written through a link'
+	}
+	finally { [IO.Directory]::Delete($winFile); Remove-Item -LiteralPath $winTarget -Recurse -Force -ErrorAction SilentlyContinue }
+}
+finally { $seedSafe.SetValue($evService, $true); $winStates.Clear(); Remove-SeedFile $winFile; Clear-TestEvents }
 
 # --- R7 (Q2): Issues_List.xml, Health_Config.xml and Tool_Config.xml are read at most once per request; nothing is kept for the next one ---
 $q2Root = Join-Path $dataRoot ('Q2-' + [guid]::NewGuid().ToString('N'))

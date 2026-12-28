@@ -8,6 +8,7 @@
   Version 3.1.5, 2026-12-05: help text of the status icon: the policy does not change the autostart entry.
   Version 3.1.6, 2026-12-07: Support_Teams removed; Support_Agent (only Off).
   Version 3.1.7, 2026-12-07: SystemInfo_Drive_Paths and Network_Drives (only Off).
+  Version 3.1.8, 2026-12-28: Health_SecureBoot.
 -->
 <policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <displayName>SelfX Service</displayName>
@@ -16,6 +17,7 @@
     <stringTable>
       <string id="SUPPORTED_SelfX_3_1_1">SelfX Service 3.1.1 or later</string>
       <string id="SUPPORTED_SelfX_3_1_3">SelfX Service 3.1.3 or later</string>
+      <string id="SUPPORTED_SelfX_3_2_1">SelfX Service 3.2.1 or later</string>
       <string id="Cat_SelfX">SelfX Service</string>
       <string id="Cat_Support">Support</string>
       <string id="Cat_Ticket">Ticket</string>
@@ -158,6 +160,8 @@
       <string id="Health_BitLocker_Help">Enabled: the device status checks BitLocker. Disabled: no row, no repair, not counted. This hides a security state in SelfX only; Intune compliance is not affected.</string>
       <string id="Health_Defender">Check of Microsoft Defender</string>
       <string id="Health_Defender_Help">Enabled: the device status checks Microsoft Defender. Disabled: no row, no repair, not counted. This hides a security state in SelfX only; Intune compliance is not affected.</string>
+      <string id="Health_SecureBoot">Check of the Secure Boot certificates</string>
+      <string id="Health_SecureBoot_Help">Enabled: the device status checks whether Windows has replaced the Secure Boot certificates of 2011 with those of 2023. Disabled: no row, not counted, and the service does not write event 4025. Use it for devices whose certificates are renewed later or not at all, for example virtual machines whose host manages them. This hides a security state in SelfX only; the certificates of the device do not change.</string>
       <string id="Health_Inventory">Inventory file</string>
       <string id="Health_Inventory_Help">Enabled: after every full check the service writes one line to the inventory file for a log collector.</string>
       <string id="Network_Enabled">Network measurements</string>

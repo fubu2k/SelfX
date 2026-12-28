@@ -652,8 +652,8 @@ has at most one `HEALTH` request running or waiting (R05). While a repair runs, 
 for the health slot and finds a repair running when its turn comes. A repair that starts while a check runs is not held back and runs next to it, each in its own job object. A check in the middle of a repair can therefore show for a
 moment a status from before the repair; the window asks the row again after the repair. The one exception: while another caller waits in
 the queue for an action before it, the repair waits for its turn (R38, [One slot with a queue](#pipe-protocol)). The health runs themselves stay one at a time
-(`healthLock`, also the background check), so the status cache `Health.json`, `Health.reported.json`, `Apps.reported.json` and the inventory file have one
-writer at a time.
+(`healthLock`, also the background check), so the status cache `Health.json`, `Health.reported.json`, `Apps.reported.json`,
+`Windows.reported.json` and the inventory file have one writer at a time.
 
 **One slot with a queue.** One System action (`RUN`, `APPRETRY`) and one check (`HEALTH`, background check) run at a time: `RUN` and
 `APPRETRY` are `BUSY` while an action runs (R19), `HEALTH` while an action runs (R06); behind a running check one `HEALTH` request may wait

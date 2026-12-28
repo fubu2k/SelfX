@@ -148,7 +148,7 @@ All values are below `HKLM\SOFTWARE\Policies\SelfX`. Yes/no values are `REG_DWOR
 | Status icon | `Show_Tray_Icon`, `Tray_Notifications`, `Tray_Pin_Icon`, `Tray_Poll_Seconds` (15-3600) | as in the file |
 | Copilot Chat | `Copilot_Enabled`, `Copilot_Url`, `Copilot_Audience`, `Copilot_Include_AppNames`, `Copilot_Clear_Clipboard`, `Copilot_Clear_Clipboard_Seconds` (30-600) | as in the file; never on a terminal server |
 | Company wiki | `Wiki_Enabled`, `Wiki_Url`, `Wiki_Name` | as in the file |
-| Device status | `Health_IME`, `Health_BitLocker`, `Health_Defender`, `Health_Inventory` | yes/no; off = no row, no repair, not counted |
+| Device status | `Health_IME`, `Health_BitLocker`, `Health_Defender`, `Health_SecureBoot` (from 3.2.1), `Health_Inventory` | yes/no; off = no row, no repair, not counted |
 | Network | `Network_Enabled`, `Network_Microsoft`, `Network_Drives` | yes/no; `Network_Drives`: only `Off` (no check of the file servers of the network drives); own targets stay in the file |
 | Logs | `Log_Retention_Days` (1-3650), `DeviceLogs_Days` (1-60), `DeviceLogs_Compress`, `EventLog_CallerSid`, `User_Verbose_Log_Allowed`, `DebugUntilUtc` | see below |
 | Actions | `BlockedActions` (sub key, list) | action Ids, at most 200 |
@@ -166,9 +166,12 @@ Notes:
   that adds the repair `IME` (`SelfX_Intune_RestartService.ps1`) to `Health_Config.xml` blocks it with `Q_Intune_Restart` or
   `D_Intune_Sync`. A whole check, with its repair, is switched off with `Health_IME`, `Health_BitLocker` or `Health_Defender`.
   The service follows the same switch: while a check is off (by the policy or by `Enabled="false"` in `Health_Config.xml`), it
-  starts no repair of that check for any user. A value of these three that is set but not valid, or a policy key that cannot be
-  read, also counts as off for the service.
-- **Health checks.** Switching off BitLocker or Defender hides a security state in SelfX only. Intune compliance does not change.
+  starts no repair of that check for any user. The same holds for `Health_SecureBoot`; its check has no repair in the
+  delivered package. A value of these four that is set but not valid, or a policy key that cannot be read, also counts as off for the
+  service.
+- **Health checks.** Switching off BitLocker, Defender or the Secure Boot certificates hides a security state in SelfX only. Intune
+  compliance and the certificates of the device do not change. While `Health_SecureBoot` is off, the service does not write event 4025.
+  SelfX up to 3.2.0 ignores `Health_SecureBoot`.
 - **Detailed logging.** `User_Verbose_Log_Allowed` disabled greys out the switch *Detailed logging (24 hours)* of every user; an
   earlier choice is ignored.
 - **Debug mode.** `DebugUntilUtc` works like the value in `HKLM\SOFTWARE\SelfX\Diagnostics` ([Debug mode](Configuration.md#debug-mode)).
