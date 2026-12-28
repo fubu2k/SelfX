@@ -880,7 +880,7 @@ start of Windows. The row shows what Windows itself reports in
 | `Updated` | any | *OK* |
 | `InProgress` | missing or `0` | *Pending*: Windows is renewing the certificates, a restart may be needed |
 | `NotStarted` | missing or `0` | *Pending*: the certificates are out of date, the user tells the support |
-| `NotStarted` or `InProgress` | not `0` | *Pending*: the renewal failed. *System information* shows the error code and the event ID (`ErrorEvent`) for the *System* event log |
+| `NotStarted` or `InProgress` | not `0` | *Pending*: the renewal reported an error. Windows tries again; the user restarts the device and tells the support when the message stays. *System information* shows the error code and the event ID (`ErrorEvent`) for the *System* event log |
 | missing or another value | any | *Unknown* |
 
 There is no row while Secure Boot is off or not supported; the row *Compliance* names that. The check only reads. SelfX offers no

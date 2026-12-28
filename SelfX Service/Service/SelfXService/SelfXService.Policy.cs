@@ -56,6 +56,8 @@ namespace SelfX
         // F22: the checks that an administrator can switch off (policy Health_<Id> = 0 or <Id Enabled="false" /> in Health_Config.xml). A
         // remediation with such an Id is not offered by the window while its check is off, so the service does not start it either.
         internal static readonly string[] HealthSwitchIds = { "IME", "Defender", "BitLocker" };
+        // The checks that only the file can switch off (<Id Enabled="false" /> in Health_Config.xml; there is no policy value for them).
+        internal static readonly string[] HealthFileSwitchIds = { "SecureBoot" };
         // F22: value of HealthSwitches for a policy value that is set but not a REG_DWORD 0 or 1 (the check counts as off, fail closed).
         const int PolicySwitchInvalid = -2;
         // The first time the service saw DebugUntilUtc of the policy (Cache, SYSTEM and administrators only, text "<value>\n<time>"). A group
@@ -484,7 +486,8 @@ namespace SelfX
 
         /// <summary>
         /// F22: true when the check of a remediation Id is switched off, the same rule as the window (Add-SelfXPolicyToConfig, then
-        /// Test-SelfXHealthSwitchOn): only IME, Defender and BitLocker can be switched off. A protected policy decides first: Health_<Id> = 0
+        /// Test-SelfXHealthSwitchOn): only IME, Defender, BitLocker and SecureBoot (file only, no policy) can be
+        /// switched off. A protected policy decides first: Health_<Id> = 0
         /// is off and 1 is on; a value that is set but not valid, or a key that cannot be read (also while group policy writes it), is off
         /// (fail closed). Without a policy value the file decides: exactly one element &lt;Id Enabled="false" /&gt; is off; a missing element,
         /// a missing or other value and more than one element are on (the window shows the check and offers its repair then). An unprotected
@@ -492,8 +495,9 @@ namespace SelfX
         /// </summary>
         static bool IsHealthCheckSwitchedOff(string id, XmlDocument health, PolicySnapshot policy)
         {
-            if (Array.IndexOf(HealthSwitchIds, id) < 0) return false;
-            if (policy != null && !policy.Unsafe)
+            bool hasPolicyValue = Array.IndexOf(HealthSwitchIds, id) >= 0;
+            if (!hasPolicyValue && Array.IndexOf(HealthFileSwitchIds, id) < 0) return false;
+            if (hasPolicyValue && policy != null && !policy.Unsafe)
             {
                 if (policy.ReadFailed) return true;
                 int value;

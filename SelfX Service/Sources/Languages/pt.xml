@@ -651,7 +651,7 @@ Descrição do problema:</SessionReport_Mail_Body_Manual>
 		<HealthText_SecureBoot_Updated>Os certificados do Secure Boot estão atualizados.</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>Os certificados do Secure Boot estão desatualizados. O seu dispositivo continua funcionando normalmente. Avise o suporte.</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>O Windows está renovando os certificados do Secure Boot. Pode ser necessário reiniciar o dispositivo para concluir.</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>O Windows não conseguiu renovar os certificados do Secure Boot. O seu dispositivo continua funcionando normalmente. Avise o suporte.</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>O Windows não conseguiu renovar os certificados do Secure Boot. Reinicie o seu dispositivo. Se esta mensagem continuar, avise o suporte.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Não é necessário reiniciar.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>As atualizações precisam de uma reinicialização.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>O novo nome do computador precisa de uma reinicialização.</HealthText_Reboot_Rename>

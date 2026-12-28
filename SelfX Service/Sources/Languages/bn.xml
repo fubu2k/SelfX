@@ -650,7 +650,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<HealthText_SecureBoot_Updated>Secure Boot সার্টিফিকেটগুলো হালনাগাদ আছে।</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>Secure Boot সার্টিফিকেটগুলো পুরোনো হয়ে গেছে। আপনার ডিভাইস এখনও স্বাভাবিকভাবে কাজ করছে। অনুগ্রহ করে সহায়তাকে জানান।</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>Windows, Secure Boot সার্টিফিকেটগুলো নবায়ন করছে। শেষ করতে ডিভাইসটি পুনরায় চালু করতে হতে পারে।</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>Windows, Secure Boot সার্টিফিকেটগুলো নবায়ন করতে পারেনি। আপনার ডিভাইস এখনও স্বাভাবিকভাবে কাজ করছে। অনুগ্রহ করে সহায়তাকে জানান।</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>Windows, Secure Boot সার্টিফিকেটগুলো নবায়ন করতে পারেনি। অনুগ্রহ করে আপনার ডিভাইসটি পুনরায় চালু করুন। এই বার্তাটি থেকে গেলে সহায়তাকে জানান।</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>পুনরায় চালু করার প্রয়োজন নেই।</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>আপডেটের জন্য পুনরায় চালু করা দরকার।</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>নতুন কম্পিউটারের নামের জন্য পুনরায় চালু করা দরকার।</HealthText_Reboot_Rename>

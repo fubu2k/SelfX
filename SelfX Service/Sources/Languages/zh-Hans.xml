@@ -651,7 +651,7 @@
 		<HealthText_SecureBoot_Updated>Secure Boot 证书是最新的。</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>Secure Boot 证书已过时。您的设备仍可正常使用。请告知支持人员。</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>Windows 正在更新 Secure Boot 证书。可能需要重新启动设备才能完成。</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>Windows 无法更新 Secure Boot 证书。您的设备仍可正常使用。请告知支持人员。</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>Windows 无法更新 Secure Boot 证书。请重新启动设备。如果此消息仍然存在，请告知支持人员。</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>无需重新启动。</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>更新需要重新启动。</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>新的计算机名称需要重新启动。</HealthText_Reboot_Rename>

@@ -650,7 +650,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<HealthText_SecureBoot_Updated>Secure Boot प्रमाणपत्र अद्यतित हैं।</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>Secure Boot प्रमाणपत्र पुराने हो गए हैं। आपका डिवाइस अब भी सामान्य रूप से काम कर रहा है। कृपया सहायता को बताएँ।</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>Windows, Secure Boot प्रमाणपत्रों का नवीनीकरण कर रहा है। इसे पूरा करने के लिए डिवाइस को रीस्टार्ट करना पड़ सकता है।</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>Windows, Secure Boot प्रमाणपत्रों का नवीनीकरण नहीं कर सका। आपका डिवाइस अब भी सामान्य रूप से काम कर रहा है। कृपया सहायता को बताएँ।</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>Windows, Secure Boot प्रमाणपत्रों का नवीनीकरण नहीं कर सका। कृपया अपना डिवाइस रीस्टार्ट करें। यदि यह संदेश बना रहता है, तो सहायता को बताएँ।</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>रीस्टार्ट की ज़रूरत नहीं है।</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>अपडेट के लिए रीस्टार्ट की ज़रूरत है।</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>नए कंप्यूटर नाम के लिए रीस्टार्ट की ज़रूरत है।</HealthText_Reboot_Rename>

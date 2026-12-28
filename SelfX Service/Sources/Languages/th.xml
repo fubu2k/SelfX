@@ -649,7 +649,7 @@
 		<HealthText_SecureBoot_Updated>ใบรับรอง Secure Boot เป็นปัจจุบันแล้ว</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>ใบรับรอง Secure Boot ล้าสมัยแล้ว อุปกรณ์ของคุณยังทำงานได้ตามปกติ โปรดแจ้งฝ่ายสนับสนุน</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>Windows กำลังต่ออายุใบรับรอง Secure Boot อาจต้องรีสตาร์ทอุปกรณ์เพื่อให้เสร็จสมบูรณ์</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>Windows ไม่สามารถต่ออายุใบรับรอง Secure Boot ได้ อุปกรณ์ของคุณยังทำงานได้ตามปกติ โปรดแจ้งฝ่ายสนับสนุน</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>Windows ไม่สามารถต่ออายุใบรับรอง Secure Boot ได้ โปรดรีสตาร์ทอุปกรณ์ของคุณ หากข้อความนี้ยังคงอยู่ โปรดแจ้งฝ่ายสนับสนุน</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>ไม่ต้องรีสตาร์ท</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>การอัปเดตต้องรีสตาร์ท</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>ชื่อคอมพิวเตอร์ใหม่ต้องรีสตาร์ท</HealthText_Reboot_Rename>

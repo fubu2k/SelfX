@@ -910,7 +910,7 @@ von Windows. Die Zeile zeigt, was Windows selbst in `HKLM\SYSTEM\CurrentControlS
 | `Updated` | beliebig | *In Ordnung* |
 | `InProgress` | fehlt oder `0` | *Bald erledigen*: Windows erneuert die Zertifikate, ein Neustart kann nötig sein |
 | `NotStarted` | fehlt oder `0` | *Bald erledigen*: Die Zertifikate sind veraltet, der Nutzer meldet es dem Support |
-| `NotStarted` oder `InProgress` | nicht `0` | *Bald erledigen*: Die Erneuerung ist fehlgeschlagen. Die *Systeminformationen* zeigen den Fehlercode und die Ereignis-ID (`ErrorEvent`) für das Ereignisprotokoll *System* |
+| `NotStarted` oder `InProgress` | nicht `0` | *Bald erledigen*: Die Erneuerung hat einen Fehler gemeldet. Windows versucht es erneut; der Nutzer startet das Gerät neu und meldet es dem Support, wenn die Meldung bleibt. Die *Systeminformationen* zeigen den Fehlercode und die Ereignis-ID (`ErrorEvent`) für das Ereignisprotokoll *System* |
 | fehlt oder ein anderer Wert | beliebig | *Unbekannt* |
 
 Ist Secure Boot aus oder nicht vorhanden, gibt es keine Zeile; das nennt die Zeile *Compliance*. Die Prüfung liest nur. SelfX bietet

@@ -652,7 +652,7 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<HealthText_SecureBoot_Updated>Les certificats Secure Boot sont à jour.</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>Les certificats Secure Boot sont obsolètes. Votre appareil fonctionne toujours normalement. Veuillez en informer l'assistance.</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>Windows renouvelle les certificats Secure Boot. Un redémarrage de votre appareil peut être nécessaire pour terminer.</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>Windows n'a pas pu renouveler les certificats Secure Boot. Votre appareil fonctionne toujours normalement. Veuillez en informer l'assistance.</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>Windows n'a pas pu renouveler les certificats Secure Boot. Veuillez redémarrer votre appareil. Si ce message persiste, informez-en l'assistance.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Aucun redémarrage nécessaire.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Les mises à jour nécessitent un redémarrage.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>Le nouveau nom du poste nécessite un redémarrage.</HealthText_Reboot_Rename>

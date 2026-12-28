@@ -651,7 +651,7 @@
 		<HealthText_SecureBoot_Updated>Secure Boot 憑證是最新的。</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>Secure Boot 憑證已過時。您的裝置仍可正常使用。請告知支援人員。</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>Windows 正在更新 Secure Boot 憑證。可能需要重新啟動裝置才能完成。</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>Windows 無法更新 Secure Boot 憑證。您的裝置仍可正常使用。請告知支援人員。</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>Windows 無法更新 Secure Boot 憑證。請重新啟動裝置。如果此訊息仍然存在，請告知支援人員。</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>不需要重新啟動。</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>更新需要重新啟動。</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>新的電腦名稱需要重新啟動。</HealthText_Reboot_Rename>

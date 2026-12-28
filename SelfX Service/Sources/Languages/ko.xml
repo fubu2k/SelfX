@@ -650,7 +650,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<HealthText_SecureBoot_Updated>Secure Boot 인증서가 최신 상태입니다.</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>Secure Boot 인증서가 오래되었습니다. 장치는 평소처럼 계속 작동합니다. 지원팀에 알려 주세요.</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>Windows가 Secure Boot 인증서를 갱신하고 있습니다. 완료하려면 장치를 다시 시작해야 할 수 있습니다.</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>Windows가 Secure Boot 인증서를 갱신하지 못했습니다. 장치는 평소처럼 계속 작동합니다. 지원팀에 알려 주세요.</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>Windows가 Secure Boot 인증서를 갱신하지 못했습니다. 장치를 다시 시작해 주세요. 이 메시지가 계속 표시되면 지원팀에 알려 주세요.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>다시 시작할 필요가 없습니다.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>업데이트에는 다시 시작이 필요합니다.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>새 컴퓨터 이름을 적용하려면 다시 시작이 필요합니다.</HealthText_Reboot_Rename>

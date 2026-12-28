@@ -650,7 +650,7 @@
 		<HealthText_SecureBoot_Updated>شهادات Secure Boot محدّثة.</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>شهادات Secure Boot قديمة. لا يزال جهازك يعمل كالمعتاد. يرجى إبلاغ الدعم.</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>يجدد Windows شهادات Secure Boot. قد يلزم إعادة تشغيل جهازك لإكمال ذلك.</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>تعذر على Windows تجديد شهادات Secure Boot. لا يزال جهازك يعمل كالمعتاد. يرجى إبلاغ الدعم.</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>تعذر على Windows تجديد شهادات Secure Boot. أعد تشغيل جهازك. إذا بقيت هذه الرسالة، يرجى إبلاغ الدعم.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>لا حاجة لإعادة التشغيل.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>التحديثات تحتاج إلى إعادة تشغيل.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>اسم الجهاز الجديد يحتاج إلى إعادة تشغيل.</HealthText_Reboot_Rename>

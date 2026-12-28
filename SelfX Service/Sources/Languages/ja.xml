@@ -650,7 +650,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<HealthText_SecureBoot_Updated>Secure Boot 証明書は最新です。</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>Secure Boot 証明書が古くなっています。デバイスは引き続き通常どおり動作します。サポートに連絡してください。</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>Windows が Secure Boot 証明書を更新しています。完了するにはデバイスの再起動が必要な場合があります。</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>Windows は Secure Boot 証明書を更新できませんでした。デバイスは引き続き通常どおり動作します。サポートに連絡してください。</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>Windows は Secure Boot 証明書を更新できませんでした。デバイスを再起動してください。このメッセージが消えない場合は、サポートに連絡してください。</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>再起動は不要です。</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>更新プログラムには再起動が必要です。</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>新しいコンピューター名の適用には再起動が必要です。</HealthText_Reboot_Rename>

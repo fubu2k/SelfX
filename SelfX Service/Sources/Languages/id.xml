@@ -650,7 +650,7 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<HealthText_SecureBoot_Updated>Sertifikat Secure Boot sudah terbaru.</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>Sertifikat Secure Boot sudah usang. Perangkat Anda tetap berfungsi seperti biasa. Harap beri tahu dukungan.</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>Windows sedang memperbarui sertifikat Secure Boot. Perangkat Anda mungkin perlu direstart untuk menyelesaikannya.</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>Windows tidak dapat memperbarui sertifikat Secure Boot. Perangkat Anda tetap berfungsi seperti biasa. Harap beri tahu dukungan.</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>Windows tidak dapat memperbarui sertifikat Secure Boot. Harap restart perangkat Anda. Jika pesan ini tetap muncul, beri tahu dukungan.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Tidak perlu restart.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Pembaruan memerlukan restart.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>Nama komputer baru memerlukan restart.</HealthText_Reboot_Rename>

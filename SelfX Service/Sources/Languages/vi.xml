@@ -651,7 +651,7 @@ Mô tả sự cố:</SessionReport_Mail_Body_Manual>
 		<HealthText_SecureBoot_Updated>Các chứng chỉ Secure Boot đã được cập nhật.</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>Các chứng chỉ Secure Boot đã cũ. Thiết bị của bạn vẫn hoạt động bình thường. Hãy báo cho bộ phận hỗ trợ.</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>Windows đang gia hạn các chứng chỉ Secure Boot. Có thể cần khởi động lại thiết bị để hoàn tất.</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>Windows không thể gia hạn các chứng chỉ Secure Boot. Thiết bị của bạn vẫn hoạt động bình thường. Hãy báo cho bộ phận hỗ trợ.</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>Windows không thể gia hạn các chứng chỉ Secure Boot. Hãy khởi động lại thiết bị của bạn. Nếu thông báo này vẫn còn, hãy báo cho bộ phận hỗ trợ.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Không cần khởi động lại.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Bản cập nhật cần khởi động lại.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>Tên máy tính mới cần khởi động lại.</HealthText_Reboot_Rename>

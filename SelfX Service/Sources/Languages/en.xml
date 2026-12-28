@@ -692,7 +692,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<HealthText_SecureBoot_Updated>The Secure Boot certificates are up to date.</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>The Secure Boot certificates are out of date. Your device still works as usual. Please tell the support.</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>Windows is renewing the Secure Boot certificates. A restart of your device may be needed to finish.</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>Windows could not renew the Secure Boot certificates. Your device still works as usual. Please tell the support.</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>Windows could not renew the Secure Boot certificates. Please restart your device. If this message stays, please tell the support.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>No restart needed.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Updates need a restart.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>The new computer name needs a restart.</HealthText_Reboot_Rename>

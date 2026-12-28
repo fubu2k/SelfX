@@ -650,7 +650,7 @@ Opis problemu:</SessionReport_Mail_Body_Manual>
 		<HealthText_SecureBoot_Updated>Certyfikaty Secure Boot są aktualne.</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>Certyfikaty Secure Boot są nieaktualne. Urządzenie nadal działa normalnie. Powiadom pomoc techniczną.</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>System Windows odnawia certyfikaty Secure Boot. Do zakończenia może być potrzebne ponowne uruchomienie urządzenia.</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>System Windows nie mógł odnowić certyfikatów Secure Boot. Urządzenie nadal działa normalnie. Powiadom pomoc techniczną.</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>System Windows nie mógł odnowić certyfikatów Secure Boot. Uruchom urządzenie ponownie. Jeśli ten komunikat nie zniknie, powiadom pomoc techniczną.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Ponowne uruchomienie nie jest potrzebne.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Aktualizacje wymagają ponownego uruchomienia.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>Nowa nazwa komputera wymaga ponownego uruchomienia.</HealthText_Reboot_Rename>

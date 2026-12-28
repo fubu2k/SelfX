@@ -693,7 +693,7 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<HealthText_SecureBoot_Updated>Die Secure-Boot-Zertifikate sind aktuell.</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>Die Secure-Boot-Zertifikate sind veraltet. Dein Gerät funktioniert weiter wie gewohnt. Sag bitte dem Support Bescheid.</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>Windows erneuert gerade die Secure-Boot-Zertifikate. Zum Abschluss kann ein Neustart deines Geräts nötig sein.</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>Windows konnte die Secure-Boot-Zertifikate nicht erneuern. Dein Gerät funktioniert weiter wie gewohnt. Sag bitte dem Support Bescheid.</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>Windows konnte die Secure-Boot-Zertifikate nicht erneuern. Starte dein Gerät bitte neu. Bleibt diese Meldung, sag bitte dem Support Bescheid.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Kein Neustart nötig.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Updates brauchen einen Neustart.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>Der neue Computername braucht einen Neustart.</HealthText_Reboot_Rename>

@@ -651,7 +651,7 @@
 		<HealthText_SecureBoot_Updated>Сертификаты Secure Boot актуальны.</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>Сертификаты Secure Boot устарели. Устройство по-прежнему работает как обычно. Сообщите в службу поддержки.</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>Windows обновляет сертификаты Secure Boot. Для завершения может потребоваться перезагрузка устройства.</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>Windows не удалось обновить сертификаты Secure Boot. Устройство по-прежнему работает как обычно. Сообщите в службу поддержки.</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>Windows не удалось обновить сертификаты Secure Boot. Перезагрузите устройство. Если это сообщение останется, сообщите в службу поддержки.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Перезагрузка не требуется.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Для обновлений нужна перезагрузка.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>Для нового имени компьютера нужна перезагрузка.</HealthText_Reboot_Rename>

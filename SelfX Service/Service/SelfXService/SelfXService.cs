@@ -471,7 +471,8 @@ Notes:
                                               libraries and stop the actions of all users, neither by an open without sharing nor by a lock on
                                               bytes (shared lock). The first pass waits while Windows Installer works (at most 5 minutes). No
                                               change of the pipe or of a request
-    3.1.15   2026-12-28  fubu2k               Inventory type SecureBoot (row Secure Boot certificates of the device status)
+    3.1.15   2026-12-28  fubu2k               Inventory type SecureBoot (row Secure Boot certificates of the device status); a
+                                              remediation of the switched-off check SecureBoot is no System action (HealthFileSwitchIds)
 */
 
 using System;

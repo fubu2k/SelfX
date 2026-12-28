@@ -651,7 +651,7 @@
 		<HealthText_SecureBoot_Updated>Сертифікати Secure Boot актуальні.</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>Сертифікати Secure Boot застаріли. Пристрій і далі працює як зазвичай. Повідомте службу підтримки.</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>Windows оновлює сертифікати Secure Boot. Для завершення може знадобитися перезавантаження пристрою.</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>Windows не вдалося оновити сертифікати Secure Boot. Пристрій і далі працює як зазвичай. Повідомте службу підтримки.</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>Windows не вдалося оновити сертифікати Secure Boot. Перезавантажте пристрій. Якщо це повідомлення залишиться, повідомте службу підтримки.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Перезавантаження не потрібне.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Для оновлень потрібне перезавантаження.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>Нова назва пристрою потребує перезавантаження.</HealthText_Reboot_Rename>

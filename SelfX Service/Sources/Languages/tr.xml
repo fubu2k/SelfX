@@ -652,7 +652,7 @@ Sorunun açıklaması:</SessionReport_Mail_Body_Manual>
 		<HealthText_SecureBoot_Updated>Secure Boot sertifikaları güncel.</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>Secure Boot sertifikaları güncel değil. Cihazınız her zamanki gibi çalışmaya devam ediyor. Lütfen desteğe bildirin.</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>Windows, Secure Boot sertifikalarını yeniliyor. Tamamlamak için cihazınızı yeniden başlatmanız gerekebilir.</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>Windows, Secure Boot sertifikalarını yenileyemedi. Cihazınız her zamanki gibi çalışmaya devam ediyor. Lütfen desteğe bildirin.</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>Windows, Secure Boot sertifikalarını yenileyemedi. Lütfen cihazınızı yeniden başlatın. Bu mesaj kalırsa desteğe bildirin.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Yeniden başlatma gerekmiyor.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Güncellemeler için yeniden başlatma gerekiyor.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>Yeni bilgisayar adı için yeniden başlatma gerekiyor.</HealthText_Reboot_Rename>

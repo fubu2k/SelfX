@@ -650,7 +650,7 @@ Beschrijving van het probleem:</SessionReport_Mail_Body_Manual>
 		<HealthText_SecureBoot_Updated>De Secure Boot-certificaten zijn actueel.</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>De Secure Boot-certificaten zijn verouderd. Uw apparaat werkt nog gewoon. Meld dit bij de ondersteuning.</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>Windows vernieuwt de Secure Boot-certificaten. Mogelijk moet u uw apparaat opnieuw opstarten om dit af te ronden.</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>Windows kon de Secure Boot-certificaten niet vernieuwen. Uw apparaat werkt nog gewoon. Meld dit bij de ondersteuning.</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>Windows kon de Secure Boot-certificaten niet vernieuwen. Start uw apparaat opnieuw op. Blijft deze melding staan, meld dit dan bij de ondersteuning.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Een herstart is niet nodig.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Updates vereisen een herstart.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>De nieuwe computernaam vereist een herstart.</HealthText_Reboot_Rename>

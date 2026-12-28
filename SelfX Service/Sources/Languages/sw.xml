@@ -650,7 +650,7 @@ Maelezo ya tatizo:</SessionReport_Mail_Body_Manual>
 		<HealthText_SecureBoot_Updated>Vyeti vya Secure Boot ni vya kisasa.</HealthText_SecureBoot_Updated>
 		<HealthText_SecureBoot_NotStarted>Vyeti vya Secure Boot vimepitwa na wakati. Kifaa chako bado kinafanya kazi kama kawaida. Tafadhali iarifu huduma ya usaidizi.</HealthText_SecureBoot_NotStarted>
 		<HealthText_SecureBoot_InProgress>Windows inasasisha vyeti vya Secure Boot. Huenda ukahitaji kuwasha upya kifaa chako ili kukamilisha.</HealthText_SecureBoot_InProgress>
-		<HealthText_SecureBoot_Failed>Windows haikuweza kusasisha vyeti vya Secure Boot. Kifaa chako bado kinafanya kazi kama kawaida. Tafadhali iarifu huduma ya usaidizi.</HealthText_SecureBoot_Failed>
+		<HealthText_SecureBoot_Failed>Windows haikuweza kusasisha vyeti vya Secure Boot. Tafadhali washa upya kifaa chako. Ujumbe huu ukibaki, iarifu huduma ya usaidizi.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Hakuna haja ya kuwasha upya.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Masasisho yanahitaji kuwasha upya.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>Jina jipya la kompyuta linahitaji kuwasha upya.</HealthText_Reboot_Rename>
