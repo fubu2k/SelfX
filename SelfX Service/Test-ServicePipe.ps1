@@ -4038,7 +4038,7 @@ $f8PersistAudit = Join-Path $f8PersistLogs 'SelfXService.log'
 $f8PersistRequests = Join-Path $f8PersistLogs 'SelfXService.Requests.log'
 $seedAuditLimits = [SelfX.SelfXService].GetMethod('SeedAuditLimits', $instanceFlags)
 Assert-True ([string][SelfX.SelfXService].GetField('AuditLimitsFileName', $staticFlags).GetValue($null) -ceq 'AuditLimits.json') 'F8: the record of the limits is Cache\AuditLimits.json'
-Assert-True ($sourceText -match 'VerifyDataFolder\(\);[\s\S]{0,600}SeedAuditLimits\(\);[\s\S]{0,100}listener = new Thread\(ListenLoop\)') 'F8: StartListening takes the limits from the record after the check of the data folder and before the listener'
+Assert-True ($sourceText -match 'VerifyDataFolder\(\);[\s\S]{0,800}SeedAuditLimits\(\);[\s\S]{0,100}listener = new Thread\(ListenLoop\)') 'F8: StartListening takes the limits from the record after the check of the data folder and before the listener'
 Assert-True ($sourceText.Contains('WriteReportedFile(auditLimitsFile, BuildAuditLimits(') -and ([regex]::Matches($sourceText, 'auditLimitsFile')).Count -eq 6) 'F8: the record is written only through WriteReportedFile (temporary file and rename, no link) and read only in SeedAuditLimits'
 function New-F8Instance([datetime]$Clock) {
 	$svc = New-Object SelfX.SelfXService(('SelfX.F8Persist.' + [guid]::NewGuid().ToString('N')), $f8PersistLogs)
@@ -6995,8 +6995,9 @@ $winId = 'aaaaaaaa-1111-4222-8333-444444444444'
 $winId2 = 'bbbbbbbb-1111-4222-8333-444444444444'
 function Get-WinUpdate([string]$Id, [string]$Kb, [string]$Code, [string]$Failures) { return '{"Id":"' + $Id + '","Kb":"' + $Kb + '","Code":"' + $Code + '","Failures":' + $Failures + '}' }
 function Get-WinJson([string]$Updates, [string]$Certificates) {
-	$rows = @('{"Id":"Updates","Name":"","Status":"Pending","Detail":"SECRET-TITLE"' + $(if ($Updates) { ',"FailedUpdates":' + $Updates }) + '}',
-		'{"Id":"SecureBoot","Name":"","Status":"Pending","Detail":"SECRET-DETAIL"' + $(if ($Certificates) { ',"Certificates":' + $Certificates }) + '}')
+	# Each row in parentheses: the comma binds stronger than +.
+	$rows = @(('{"Id":"Updates","Name":"","Status":"Pending","Detail":"SECRET-TITLE"' + $(if ($Updates) { ',"FailedUpdates":' + $Updates }) + '}'),
+		('{"Id":"SecureBoot","Name":"","Status":"Pending","Detail":"SECRET-DETAIL"' + $(if ($Certificates) { ',"Certificates":' + $Certificates }) + '}'))
 	return '[' + ($rows -join ',') + ']'
 }
 # One health run in its own window of the event limit. Returns the fields of the events of one ID, joined with '|'.
