@@ -3627,9 +3627,9 @@ Function New-SelfXFlowRecord
 			Started = $null; CheckStarted = $null; RunText = ''; Expected = ''; Result = $null; ResultText = ''; RunIdText = ''; ExitCodeText = ''
 			# Run ID of the System run of this result (B46): only the ticket opened from this result takes it, with the name of the action.
 			RunId = ''
-			# "Did that help?": the answer (Yes, No or ''), the text group of the solution the user started with ('' = this one) and the row
-			# and name of the next solution.
-			Answer = ''; Origin = $(If($Old -and ("$($Old.State.Phase)" -ceq 'Result')) { "$($Old.Origin)" } Else { '' }); NextRow = $null
+			# "Did that help?": the answer (Yes, No or ''), the text group and the key of the solution the user started with ('' = this
+			# one; only "Show next solution" and "Try again" hand them on) and the row and the text of the next solution.
+			Answer = ''; Origin = ''; Chain = ''; NextRow = $null; NextText = ''
 			FreeBefore = $null; FreeAfter = $null; FreeTotal = $null; AppId = ''; AppName = ''; FreedBytes = $null
 			# "Free up space": its part of the user has run (it deleted files); "I changed nothing" is not true any more then.
 			UserPartRan = $False
@@ -3853,7 +3853,7 @@ Function Complete-SelfXFlow
 		$Flow.RunId = Get-SelfXFlowRunIdText $RunId
 		$Flow.ExitCodeText = $(If($Result.ShowExitCode -and ("$ExitCode" -match '^-?\d{1,10}$')) { [string](Get-SelfXString 'Flow_ExitCode_Text' "$ExitCode") } Else { '' })
 		$Flow.State = $Next
-		$Global:SelfX_Attempts = @(Add-SelfXAttempt -Attempts $Global:SelfX_Attempts -Key $Key -Name $Flow.Name -Group $Flow.Group -Origin $(If($Flow.Origin) { $Flow.Origin } Else { $Flow.Group }) -Kind $Result.Kind -Special $Flow.Special -RunId $RunId)
+		$Global:SelfX_Attempts = @(Add-SelfXAttempt -Attempts $Global:SelfX_Attempts -Key $Key -Name $Flow.Name -Group $Flow.Group -Origin $(If($Flow.Chain) { $Flow.Chain } Else { $Key }) -Kind $Result.Kind -Special $Flow.Special -RunId $RunId -NoChange ([bool]$Result.NoChange))
 		If("$($Next.Phase)" -ceq 'Checking') { $Flow.CheckStarted = [datetime]::UtcNow }
 		Write-SelfXLog "Action '$($Flow.Name)': result $($Result.Kind)$(If($Result.NoChange) { ', nothing changed' })$(If($Run_Id) { ", run $Run_Id" })."
 		Update-SelfXFlowView -Key $Key -Focus $Next.Focus -Announce
@@ -3966,7 +3966,7 @@ Function Set-SelfXRowFlowView
 							{
 								'Ask'    { Get-SelfXString 'Copilot_Guide_Helped_Label' }
 								'Solved' { Get-SelfXString 'Flow_Helped_Solved' }
-								'Next'   { Get-SelfXString 'Flow_Next_Text' "$($Flow.NextRow.Name)" }
+								'Next'   { Get-SelfXString 'Flow_Next_Text' $Flow.NextText }
 								Default  { Get-SelfXString 'Flow_Next_None' }
 							})
 						# "No": the ticket stands beside the next solution; without a next solution it is the first step, as after a failure.
@@ -4480,7 +4480,13 @@ Function Invoke-SelfXFlowButton
 									}
 								Else { Write-SelfXLog "Try again of '$($Flow.Name)': the repair cannot start right now; nothing was opened." Warning }
 							}
-						Else { Run_Remediation $Flow.Row }
+						Else
+							{
+								Run_Remediation $Flow.Row
+								# The same problem as before: a new "Yes" or "No" belongs to the solution the user started with.
+								$Again = $Global:SelfX_Flows[$Key]
+								If($Again -and ("$($Again.State.Phase)" -ceq 'Confirm')) { $Again.Origin = $Flow.Origin; $Again.Chain = $Flow.Chain }
+							}
 					}
 				# "Did that help?": the answer is kept in memory and in the log of the user on this device.
 				{ $_ -in 'FlowHelpedYes', 'FlowHelpedNo' }
@@ -4491,6 +4497,12 @@ Function Invoke-SelfXFlowButton
 						If($Flow.Answer -ceq 'No')
 							{
 								$Flow.NextRow = Get-SelfXNextSolution -Actions $Global:SelfX_AllActions -Origin $(If($Flow.Origin) { $Flow.Origin } Else { $Flow.Group }) -Current $Flow.Group -Tried $Global:SelfX_Attempts -ServiceUp $Global:SelfX_ServiceUp
+								# Names of the list are mostly problems ("Your device is running slow"): the row says what the solution does.
+								If($Flow.NextRow)
+									{
+										$Flow.NextText = "$((Get-SelfXFlowPlain "$($Flow.NextRow.Plain)".Trim())['What'])"
+										If(-not $Flow.NextText) { $Flow.NextText = "$($Flow.NextRow.Name)" }
+									}
 							}
 						Write-SelfXLog "Action '$($Flow.Name)': helped: $($Flow.Answer)$(If($Flow.NextRow) { ", next solution '$($Flow.NextRow.Name)'" })."
 						Update-SelfXFlowView -Key $Key -Focus 'Helped'
@@ -4505,6 +4517,7 @@ Function Invoke-SelfXFlowButton
 						$Next_Flow = $Global:SelfX_Flows[(Get-SelfXActionKey $Next_Row)]
 						If(-not $Next_Flow -or ("$($Next_Flow.State.Phase)" -cne 'Confirm')) { Write-SelfXLog "Next solution '$($Next_Row.Name)': its confirmation was not opened." Warning; return $True }
 						$Next_Flow.Origin = $Next_Origin
+						$Next_Flow.Chain = $(If($Flow.Chain) { $Flow.Chain } Else { $Key })
 						$Flow.State = Step-SelfXFlow -State $Flow.State -Trigger Dismiss
 						$Flow.RunId = ''
 						Update-SelfXFlowView -Key $Next_Flow.Key -Focus 'ConfirmText'

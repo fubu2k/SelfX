@@ -479,7 +479,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Flow_Retry>もう一度試す</Flow_Retry>
 		<Flow_Helped_No>いいえ</Flow_Helped_No>
 		<Flow_Helped_Solved>よかったです。問題は解決しました。</Flow_Helped_Solved>
-		<Flow_Next_Text>申し訳ありません。次は「{0}」をお試しください。</Flow_Next_Text>
+		<Flow_Next_Text>申し訳ありません。次に試せる対処: {0}</Flow_Next_Text>
 		<Flow_Next_Button>次の解決策を表示</Flow_Next_Button>
 		<Flow_Next_None>これ以上の解決策はありません。サポートにご相談ください。</Flow_Next_None>
 		<Flow_Result_Partial>一部完了</Flow_Result_Partial>

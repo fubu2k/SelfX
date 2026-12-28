@@ -488,7 +488,8 @@ try {
             @('Success', '', '', 'yes', $true, 'Ask'), @('Failed', '', '', '', $true, 'None'), @('Timeout', '', '', 'No', $true, 'None'), @('Busy', '', '', '', $true, 'None'),
             @('NotPossible', '', '', '', $true, 'None'), @('NotNeeded', '', '', '', $true, 'None'), @('Attention', '', '', '', $true, 'None'), @('', '', '', '', $true, 'None'),
             @('Success', 'MailReport', '', '', $true, 'None'), @('Success', 'Scan', '', '', $true, 'None'), @('Success', 'Restart', '', '', $true, 'None'),
-            @('Success', 'PrinterQueue', '', '', $true, 'Ask'), @('Success', '', 'OneDrive_Chkdsk', '', $true, 'None'))) {
+            @('Success', 'PrinterQueue', '', '', $true, 'Ask'), @('Success', '', 'OneDrive_Chkdsk', '', $true, 'None'),
+            @('Success', '', 'Device_GpUpdate', '', $true, 'None'), @('Success', '', 'Intune_Restart', '', $true, 'None'))) {
         Assert-Equal (Get-SelfXFollowUp -Page 'Troubleshooting' -Kind $case[0] -Special $case[1] -Group $case[2] -Answer $case[3] -HasNext $case[4]) $case[5] "Follow-up: $($case[0..4] -join '/')"
     }
     Assert-Equal (Get-SelfXFollowUp -Page 'Status' -Kind 'Success') 'None' 'Follow-up: no question for a repair of the device status (its status check answers it)'
@@ -525,6 +526,10 @@ try {
     Assert-Equal (& $nextName 'Teams_ResetCache' 'Device_ClearCache') 'Network' 'Next solution: the second group after the first'
     Assert-Equal (& $nextName 'Teams_ResetCache' 'Network_Restart' @([pscustomobject]@{ Group = 'Device_ClearCache' })) '' 'Next solution: none after the last one (support)'
     Assert-Equal (& $nextName 'Teams_ResetCache' 'Teams_ResetCache' @([pscustomobject]@{ Group = 'Device_ClearCache' })) 'Network' 'Next solution: a group that was tried is left out'
+    $refused = @(Add-SelfXAttempt -Key 'A:N' -Name 'Network' -Group 'Network_Restart' -Kind 'NotPossible' -NoChange $true)
+    Assert-Equal (& $nextName 'Teams_ResetCache' 'Device_ClearCache' $refused) 'Network' 'Next solution: a run that was refused does not count as tried'
+    $notNeeded = @(Add-SelfXAttempt -Key 'A:N' -Name 'Network' -Group 'Network_Restart' -Kind 'NotNeeded' -NoChange $true)
+    Assert-Equal (& $nextName 'Teams_ResetCache' 'Device_ClearCache' $notNeeded) '' 'Next solution: "not needed" counts as tried'
     Assert-Equal (& $nextName 'Teams_ResetCache' 'Device_ClearCache' @() $false) '' 'Next solution: no System action while the service does not answer'
     Assert-Equal (& $nextName 'Teams_ResetCache' 'Teams_ResetCache' @() $true @()) '' 'Next solution: only rows that this device offers'
     foreach ($origin in '', 'Company_Group', 'teams_resetcache', 'Device_SendLogs') { Assert-Equal (& $nextName $origin $origin) '' "Next solution: none for the group '$origin'" }
@@ -544,24 +549,24 @@ try {
 
     # --- The attempts of the window: list, answer, lines for the ticket ----------------------------------------------------------------
     $at = [datetime]::new(2026, 12, 28, 14, 5, 0)
-    $tries = @(Add-SelfXAttempt -Attempts @() -Key 'A:1' -Name 'Teams' -Group 'Teams_ResetCache' -Origin 'Teams_ResetCache' -Kind 'Success' -RunId '' -Time $at)
+    $tries = @(Add-SelfXAttempt -Attempts @() -Key 'A:1' -Name 'Teams' -Group 'Teams_ResetCache' -Origin 'A:1' -Kind 'Success' -RunId '' -Time $at)
     Assert-Equal "$($tries.Count)/$($tries[0].Name)/$($tries[0].Kind)/$($tries[0].Answer)" '1/Teams/Success/' 'Attempt: added without an answer'
     foreach ($case in @(@('A:2', 'Busy', ''), @('A:2', 'Success', 'MailReport'), @('A:2', 'Bogus', ''), @('', 'Success', ''))) {
         Assert-Equal @(Add-SelfXAttempt -Attempts $tries -Key $case[0] -Name 'x' -Kind $case[1] -Special $case[2]).Count 1 "Attempt: not added ($($case -join '/'))"
     }
     $tries = @(Set-SelfXAttemptAnswer -Attempts $tries -Key 'A:1' -Answer No)
     Assert-Equal $tries[0].Answer 'No' 'Attempt: "No" is kept'
-    $tries = @(Add-SelfXAttempt -Attempts $tries -Key 'A:3' -Name 'Network' -Group 'Network_Restart' -Origin 'Teams_ResetCache' -Kind 'Failed' -RunId 'K7M2QX4P' -Time $at.AddMinutes(1))
-    $tries = @(Add-SelfXAttempt -Attempts $tries -Key 'A:4' -Name 'Sound' -Group 'Device_NoSound' -Origin 'Device_NoSound' -Kind 'Success' -RunId "K7M2QX4P`r`nx" -Time $at.AddMinutes(2))
+    $tries = @(Add-SelfXAttempt -Attempts $tries -Key 'A:3' -Name 'Network' -Group 'Network_Restart' -Origin 'A:1' -Kind 'Failed' -RunId 'K7M2QX4P' -Time $at.AddMinutes(1))
+    $tries = @(Add-SelfXAttempt -Attempts $tries -Key 'A:4' -Name 'Teams camera' -Group 'Teams_ResetCache' -Origin 'A:4' -Kind 'Success' -RunId "K7M2QX4P`r`nx" -Time $at.AddMinutes(2))
     Assert-Equal $tries[2].RunId '' 'Attempt: a run ID without the fixed form is not kept'
     $lines = @(Get-SelfXAttemptLines -Attempts $tries -Titles @{ Success = 'That worked'; Failed = 'That did not work' } -Question 'Did that help?' -No 'No' -RunIdText 'Run ID {0}.' -Culture ([Globalization.CultureInfo]::GetCultureInfo('de-DE')))
-    Assert-Equal ($lines -join '|') '14:05 Teams: That worked. Did that help? No.|14:06 Network: That did not work. Run ID K7M2QX4P.|14:07 Sound: That worked.' 'Attempts: lines for the ticket'
+    Assert-Equal ($lines -join '|') '14:05 Teams: That worked. Did that help? No.|14:06 Network: That did not work. Run ID K7M2QX4P.|14:07 Teams camera: That worked.' 'Attempts: lines for the ticket'
     Assert-Equal @(Get-SelfXAttemptLines -Attempts @()).Count 0 'Attempts: no line without an attempt'
     $longLine = @(Get-SelfXAttemptLines -Attempts @(Add-SelfXAttempt -Key 'A:9' -Name ('n' * 300) -Kind 'Success' -Time $at) -Titles @{ Success = 'That worked' })[0]
     Assert-True ($longLine.Length -lt 130 -and $longLine.EndsWith(': That worked.')) 'Attempts: a long name does not push the result out of the line'
-    Assert-Equal ((@(Set-SelfXAttemptAnswer -Attempts $tries -Key 'A:3' -Answer Yes) | ForEach-Object { $_.Key }) -join ',') 'A:4' 'Attempts: "Yes" removes the attempts of the same problem only'
+    Assert-Equal ((@(Set-SelfXAttemptAnswer -Attempts $tries -Key 'A:3' -Answer Yes) | ForEach-Object { $_.Key }) -join ',') 'A:4' 'Attempts: "Yes" removes the attempts of the same problem only, not those of another row with the same text group'
     Assert-Equal @(Set-SelfXAttemptAnswer -Attempts $tries -Key 'A:none' -Answer Yes).Count 3 'Attempts: an answer without its attempt changes nothing'
-    $tries = @(Add-SelfXAttempt -Attempts $tries -Key 'A:1' -Name 'Teams' -Group 'Teams_ResetCache' -Origin 'Teams_ResetCache' -Kind 'Failed' -Time $at.AddMinutes(3))
+    $tries = @(Add-SelfXAttempt -Attempts $tries -Key 'A:1' -Name 'Teams' -Group 'Teams_ResetCache' -Origin 'A:1' -Kind 'Failed' -Time $at.AddMinutes(3))
     Assert-Equal "$($tries.Count)/$($tries[-1].Key)/$($tries[-1].Answer)" '3/A:1/' 'Attempts: a new run of the same solution replaces the older one'
     foreach ($i in 10..25) { $tries = @(Add-SelfXAttempt -Attempts $tries -Key "A:$i" -Name "S$i" -Kind 'Success' -Time $at) }
     Assert-Equal "$($tries.Count)/$($tries[-1].Key)" "$Script:SelfXMaxAttempts/A:25" 'Attempts: only the newest are kept'
@@ -973,6 +978,7 @@ try {
             $teamsRow = [pscustomobject]@{ Id = 'T_Teams'; Name = 'Teams'; Plain = 'Teams_ResetCache'; Context = 'User'; Script = 'T.ps1'; Running = $false }
             $cacheRow = [pscustomobject]@{ Id = 'T_Cache'; Name = 'Cache'; Plain = 'Device_ClearCache'; Context = 'User'; Script = 'C.ps1'; Running = $false }
             $Global:SelfX_AllActions = @($teamsRow, $cacheRow)
+            function Get-SelfXPlainText { param($Group, $Field) if ($Group -ceq 'Device_ClearCache' -and $Field -ceq 'What') { 'I clear the cache.' } }
             $script:confirmOpens = $true
             function Run_Remediation($rowObj) {
                 $next = New-SelfXFlowRecord -Key (Get-SelfXActionKey $rowObj) -Page 'Troubleshooting' -Name $rowObj.Name -Group $rowObj.Plain -Start 'User' -Row $rowObj
@@ -992,7 +998,7 @@ try {
             Assert-Equal $Global:SelfX_Attempts.Count 1 'Helped: the run is an attempt'
             Assert-True (Invoke-SelfXFlowButton -Tag 'FlowHelpedNo' -Key 'A:T_Teams') 'Helped: "No" is a button of the row'
             Set-SelfXRowFlowView -Row $teamsRow -Flow $teams
-            Assert-Equal "$($teamsRow.HelpedStage)/$($teamsRow.HelpedText)/$($teamsRow.HelpedTicket)" 'Next/Flow_Next_Text|Cache/True' 'Helped: "No" names the next solution, the ticket stands beside it'
+            Assert-Equal "$($teamsRow.HelpedStage)/$($teamsRow.HelpedText)/$($teamsRow.HelpedTicket)" 'Next/Flow_Next_Text|I clear the cache./True' 'Helped: "No" says what the next solution does, the ticket stands beside it'
             [void](Invoke-SelfXFlowButton -Tag 'FlowHelpedYes' -Key 'A:T_Teams')
             Assert-Equal "$($teams.Answer)/$($Global:SelfX_Attempts[0].Answer)" 'No/No' 'Helped: only the first answer counts'
             $script:confirmOpens = $false
@@ -1001,7 +1007,7 @@ try {
             $script:confirmOpens = $true
             [void](Invoke-SelfXFlowButton -Tag 'FlowNext' -Key 'A:T_Teams')
             $cache = $Global:SelfX_Flows['A:T_Cache']
-            Assert-Equal "$($teams.State.Phase)/$($cache.State.Phase)/$($cache.Origin)" 'Idle/Confirm/Teams_ResetCache' 'Next solution: only its confirmation opens (nothing starts), the old result is closed'
+            Assert-Equal "$($teams.State.Phase)/$($cache.State.Phase)/$($cache.Origin)/$($cache.Chain)" 'Idle/Confirm/Teams_ResetCache/A:T_Teams' 'Next solution: only its confirmation opens (nothing starts), the old result is closed'
             $cache = & $finish $cacheRow 'Success'
             [void](Invoke-SelfXFlowButton -Tag 'FlowHelpedNo' -Key 'A:T_Cache')
             Set-SelfXRowFlowView -Row $cacheRow -Flow $cache
@@ -1013,13 +1019,22 @@ try {
             [void](Invoke-SelfXFlowButton -Tag 'FlowHelpedYes' -Key 'A:T_Cache')
             Set-SelfXRowFlowView -Row $cacheRow -Flow $cache
             Assert-Equal "$($cacheRow.HelpedStage)/$($cacheRow.NextTicket)/$($Global:SelfX_Attempts.Count)" 'Solved/False/0' 'Helped: "Yes" ends the question and removes the attempts of this problem'
+            # A later start of the same row is a new problem; "Try again" stays with the old one.
+            Run_Remediation $cacheRow
+            Assert-Equal "$($Global:SelfX_Flows['A:T_Cache'].Origin)|$($Global:SelfX_Flows['A:T_Cache'].Chain)" '|' 'Helped: a new start of the row begins a new problem'
+            $cache = $Global:SelfX_Flows['A:T_Cache']
+            $cache.Origin = 'Teams_ResetCache'; $cache.Chain = 'A:T_Teams'
+            [void](& $finish $cacheRow 'Failed')
+            [void](Invoke-SelfXFlowButton -Tag 'FlowRetry' -Key 'A:T_Cache')
+            Assert-Equal "$($Global:SelfX_Flows['A:T_Cache'].Origin)|$($Global:SelfX_Flows['A:T_Cache'].Chain)" 'Teams_ResetCache|A:T_Teams' 'Helped: "Try again" keeps the problem'
+            $Global:SelfX_Attempts = @()
             # A failure keeps its own next steps and gets no question; it is an attempt with its run ID.
             Run_Remediation $teamsRow
             [void](& $finish $teamsRow 'Failed' 'K7M2QX4P')
             Assert-Equal "$($teamsRow.HelpedShow)/$($teamsRow.NextTicket)/$($Global:SelfX_Attempts[0].RunId)" 'False/True/K7M2QX4P' 'Helped: no question after a failure, the run is an attempt'
         } finally {
             $Global:SelfX_AllActions, $Global:SelfX_Attempts, $Global:SelfX_ServiceUp = $savedHelped
-            Remove-Item Function:\Run_Remediation -ErrorAction SilentlyContinue
+            Remove-Item Function:\Run_Remediation, Function:\Get-SelfXPlainText -ErrorAction SilentlyContinue
         }
         # F10: the note below a running flow says when its System action or its check waits for its turn at the service (another user's
         # action or a check runs first); otherwise a System action says that it cannot be stopped and a user action has no note.

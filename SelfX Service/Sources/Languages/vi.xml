@@ -480,7 +480,7 @@ Mô tả sự cố:</SessionReport_Mail_Body_Manual>
 		<Flow_Retry>Thử lại</Flow_Retry>
 		<Flow_Helped_No>Không</Flow_Helped_No>
 		<Flow_Helped_Solved>Tuyệt vời, vấn đề đã được giải quyết.</Flow_Helped_Solved>
-		<Flow_Next_Text>Tôi rất tiếc. Hãy thử tiếp: “{0}”</Flow_Next_Text>
+		<Flow_Next_Text>Tôi rất tiếc. Tiếp theo tôi có thể thử: {0}</Flow_Next_Text>
 		<Flow_Next_Button>Hiện giải pháp tiếp theo</Flow_Next_Button>
 		<Flow_Next_None>Tôi không còn giải pháp nào khác cho việc này. Bộ phận hỗ trợ có thể giúp bạn.</Flow_Next_None>
 		<Flow_Result_Partial>Hoàn thành một phần</Flow_Result_Partial>

@@ -479,7 +479,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Flow_Retry>फिर से कोशिश करें</Flow_Retry>
 		<Flow_Helped_No>नहीं</Flow_Helped_No>
 		<Flow_Helped_Solved>बढ़िया, समस्या हल हो गई।</Flow_Helped_Solved>
-		<Flow_Next_Text>मुझे खेद है। अब यह आज़माएँ: "{0}"</Flow_Next_Text>
+		<Flow_Next_Text>मुझे खेद है। अब यह किया जा सकता है: {0}</Flow_Next_Text>
 		<Flow_Next_Button>अगला समाधान दिखाएँ</Flow_Next_Button>
 		<Flow_Next_None>इसके लिए मेरे पास कोई और समाधान नहीं है। सपोर्ट आपकी मदद कर सकता है।</Flow_Next_None>
 		<Flow_Result_Partial>आंशिक रूप से हो गया</Flow_Result_Partial>

@@ -480,7 +480,7 @@
 		<Flow_Retry>Попробовать ещё раз</Flow_Retry>
 		<Flow_Helped_No>Нет</Flow_Helped_No>
 		<Flow_Helped_Solved>Отлично, проблема решена.</Flow_Helped_Solved>
-		<Flow_Next_Text>Мне жаль. Теперь попробуйте: «{0}»</Flow_Next_Text>
+		<Flow_Next_Text>Мне жаль. Вот что я могу сделать дальше: {0}</Flow_Next_Text>
 		<Flow_Next_Button>Показать следующее решение</Flow_Next_Button>
 		<Flow_Next_None>Других решений для этого у меня нет. Вам поможет поддержка.</Flow_Next_None>
 		<Flow_Result_Partial>Частично выполнено</Flow_Result_Partial>

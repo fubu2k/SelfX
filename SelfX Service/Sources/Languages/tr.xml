@@ -481,7 +481,7 @@ Sorunun açıklaması:</SessionReport_Mail_Body_Manual>
 		<Flow_Retry>Yeniden deneyin</Flow_Retry>
 		<Flow_Helped_No>Hayır</Flow_Helped_No>
 		<Flow_Helped_Solved>Harika, sorun çözüldü.</Flow_Helped_Solved>
-		<Flow_Next_Text>Üzgünüm. Şimdi şunu deneyin: "{0}"</Flow_Next_Text>
+		<Flow_Next_Text>Üzgünüm. Sırada şunu deneyebilirim: {0}</Flow_Next_Text>
 		<Flow_Next_Button>Sonraki çözümü göster</Flow_Next_Button>
 		<Flow_Next_None>Bunun için başka bir çözümüm yok. Destek ekibi size yardımcı olabilir.</Flow_Next_None>
 		<Flow_Result_Partial>Kısmen tamamlandı</Flow_Result_Partial>

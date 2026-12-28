@@ -480,7 +480,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Flow_Retry>دوبارہ کوشش کریں</Flow_Retry>
 		<Flow_Helped_No>نہیں</Flow_Helped_No>
 		<Flow_Helped_Solved>بہت خوب، مسئلہ حل ہو گیا۔</Flow_Helped_Solved>
-		<Flow_Next_Text>مجھے افسوس ہے۔ اب یہ آزمائیں: “{0}”</Flow_Next_Text>
+		<Flow_Next_Text>مجھے افسوس ہے۔ اب یہ کیا جا سکتا ہے: {0}</Flow_Next_Text>
 		<Flow_Next_Button>اگلا حل دکھائیں</Flow_Next_Button>
 		<Flow_Next_None>اس کے لیے میرے پاس کوئی اور حل نہیں ہے۔ سپورٹ آپ کی مدد کر سکتی ہے۔</Flow_Next_None>
 		<Flow_Result_Partial>جزوی طور پر ہو گیا</Flow_Result_Partial>

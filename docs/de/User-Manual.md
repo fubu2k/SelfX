@@ -114,10 +114,10 @@ starten kann; sonst zeigt die Karte, warum nicht.
 
 ![Ergebnis einer Lösung: Das hat geklappt, mit den Schritten Bestätigt, Läuft und Ergebnis](../images/selfx-result-success-de.png)
 
-**Hat das geholfen?** Hat eine Lösung aus der Liste geklappt, fragt SelfX, ob dein Problem weg ist:
+**Hat das geholfen?** Hat eine Lösung aus der Liste geklappt, fragt SelfX meistens, ob dein Problem weg ist:
 
 - **Ja:** fertig.
-- **Nein:** SelfX nennt die nächste passende Lösung, wenn es eine gibt. **Nächste Lösung anzeigen** öffnet ihre Frage; es startet nichts,
+- **Nein:** SelfX sagt, was es als Nächstes tun kann, wenn es noch etwas gibt. **Nächste Lösung anzeigen** öffnet ihre Frage; es startet nichts,
   bevor du bestätigst. Gibt es keine weitere Lösung, ist **Ticket erstellen** der nächste Schritt.
 
 Du musst nicht antworten. SelfX merkt sich deine Versuche nur, bis du das Fenster schließt. Niemand sieht sie, solange du kein Ticket sendest.

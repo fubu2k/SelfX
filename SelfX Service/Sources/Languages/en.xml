@@ -521,7 +521,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Flow_Retry>Try again</Flow_Retry>
 		<Flow_Helped_No>No</Flow_Helped_No>
 		<Flow_Helped_Solved>Great, the problem is solved.</Flow_Helped_Solved>
-		<Flow_Next_Text>I am sorry. Try this next: “{0}”</Flow_Next_Text>
+		<Flow_Next_Text>I am sorry. This is what I can try next: {0}</Flow_Next_Text>
 		<Flow_Next_Button>Show next solution</Flow_Next_Button>
 		<Flow_Next_None>I have no further solution for this. The support can help you.</Flow_Next_None>
 		<Flow_Result_Partial>Partly done</Flow_Result_Partial>

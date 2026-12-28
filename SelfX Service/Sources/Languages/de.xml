@@ -522,7 +522,7 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<Flow_Retry>Noch einmal versuchen</Flow_Retry>
 		<Flow_Helped_No>Nein</Flow_Helped_No>
 		<Flow_Helped_Solved>Schön, dann ist das Problem gelöst.</Flow_Helped_Solved>
-		<Flow_Next_Text>Das tut mir leid. Versuch als Nächstes: „{0}“</Flow_Next_Text>
+		<Flow_Next_Text>Das tut mir leid. Das kann ich als Nächstes tun: {0}</Flow_Next_Text>
 		<Flow_Next_Button>Nächste Lösung anzeigen</Flow_Next_Button>
 		<Flow_Next_None>Dafür habe ich keine weitere Lösung. Der Support kann dir helfen.</Flow_Next_None>
 		<Flow_Result_Partial>Teilweise geklappt</Flow_Result_Partial>

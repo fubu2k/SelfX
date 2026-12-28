@@ -479,7 +479,7 @@ Opis problemu:</SessionReport_Mail_Body_Manual>
 		<Flow_Retry>Spróbuj ponownie</Flow_Retry>
 		<Flow_Helped_No>Nie</Flow_Helped_No>
 		<Flow_Helped_Solved>Świetnie, problem jest rozwiązany.</Flow_Helped_Solved>
-		<Flow_Next_Text>Przykro mi. Spróbuj teraz: „{0}”</Flow_Next_Text>
+		<Flow_Next_Text>Przykro mi. Oto, co mogę teraz zrobić: {0}</Flow_Next_Text>
 		<Flow_Next_Button>Pokaż następne rozwiązanie</Flow_Next_Button>
 		<Flow_Next_None>Nie mam na to innego rozwiązania. Wsparcie może ci pomóc.</Flow_Next_None>
 		<Flow_Result_Partial>Częściowo wykonane</Flow_Result_Partial>

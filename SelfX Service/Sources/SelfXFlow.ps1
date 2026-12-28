@@ -663,8 +663,9 @@ $Script:SelfXNextSolutions = @{
 	Device_NoSound     = @('Device_Bluetooth')
 	Device_Microphone  = @('Device_Bluetooth')
 }
-# Solutions without the question: the disk check only runs at the next restart, so the user cannot know the answer yet.
-$Script:SelfXNoFollowUpGroups = @('OneDrive_Chkdsk')
+# Solutions without the question, because the user cannot know the answer yet: the disk check runs at the next restart, some company
+# settings apply only after a new sign-in, and new apps of Intune arrive minutes later.
+$Script:SelfXNoFollowUpGroups = @('OneDrive_Chkdsk', 'Device_GpUpdate', 'Intune_Restart')
 # The newest attempts that a ticket names.
 $Script:SelfXMaxAttempts = 8
 
@@ -683,13 +684,14 @@ function Get-SelfXFollowUp {
 }
 
 # The next solution (a row of the catalogue that is offered on this device) or $null. Origin: text group of the solution the user started
-# with; Current: text group of the solution that did not help. Tried: the attempts of this window; their groups are left out. Rows are
+# with; Current: text group of the solution that did not help. Tried: the attempts of this window; their groups are left out, except a run that
+# was refused or never started (Ran = false): that solution may work now. Rows are
 # searched in the order of the list, so the main entry of a script comes first. A row that runs or that needs the service while it does
 # not answer is left out. It only names a row: the user still has to confirm it, and the service still checks every request.
 function Get-SelfXNextSolution {
 	param([object[]]$Actions = @(), [string]$Origin, [string]$Current = '', [object[]]$Tried = @(), [bool]$ServiceUp = $true)
 	if (-not $Origin -or -not $Script:SelfXNextSolutions.ContainsKey($Origin)) { return $null }
-	$done = @($Origin, $Current) + @($Tried | Where-Object { $null -ne $_ } | ForEach-Object { "$($_.Group)" })
+	$done = @($Origin, $Current) + @($Tried | Where-Object { $null -ne $_ -and $_.Ran -ne $false } | ForEach-Object { "$($_.Group)" })
 	foreach ($group in $Script:SelfXNextSolutions[$Origin]) {
 		if ($group -cin $done) { continue }
 		foreach ($row in $Actions) {
@@ -703,12 +705,14 @@ function Get-SelfXNextSolution {
 
 # Adds a finished run to the attempts and returns the new list (newest last, at most $Script:SelfXMaxAttempts). A new run of the same
 # solution replaces the older entry. Left out: a report (no solution) and a run that never started because something else was running.
+# Origin: key of the row the user started with (not its text group: several rows, for example of Teams, share one). NoChange: the result
+# changed nothing; only "not needed" still counts as tried.
 function Add-SelfXAttempt {
-	param([object[]]$Attempts = @(), [string]$Key, [string]$Name, [string]$Group = '', [string]$Origin = '', [string]$Kind, [string]$Special = '', [string]$RunId = '', [datetime]$Time = [datetime]::Now)
+	param([object[]]$Attempts = @(), [string]$Key, [string]$Name, [string]$Group = '', [string]$Origin = '', [string]$Kind, [string]$Special = '', [string]$RunId = '', [bool]$NoChange = $false, [datetime]$Time = [datetime]::Now)
 	$list = @($Attempts | Where-Object { $null -ne $_ })
 	if (-not $Key -or $Kind -cnotin $Script:SelfXFlowKinds -or $Kind -ceq 'Busy' -or $Special -ceq 'MailReport') { return $list }
 	$list = @($list | Where-Object { $_.Key -cne $Key })
-	$list += [pscustomobject]@{ Key = $Key; Name = $Name; Group = $Group; Origin = $Origin; Kind = $Kind; RunId = (Get-SelfXFlowRunIdText $RunId); Time = $Time; Answer = '' }
+	$list += [pscustomobject]@{ Key = $Key; Name = $Name; Group = $Group; Origin = $Origin; Kind = $Kind; RunId = (Get-SelfXFlowRunIdText $RunId); Time = $Time; Answer = ''; Ran = (-not $NoChange -or $Kind -ceq 'NotNeeded') }
 	return @($list | Select-Object -Last $Script:SelfXMaxAttempts)
 }
 

@@ -384,7 +384,8 @@ function Get-SelfXTicketMailtoBody {
             if (-not $block) { return '' }
             & $withNote ($head + "`r`n`r`n" + "$($Ticket.UserLabel)" + "`r`n" + [regex]::Replace($block, '(?<!\r)\n', "`r`n"))
         }
-        for ($count = $userLines.Count - 1; $count -ge 1; $count--) {
+        # Starts with the whole description: without the attempts it can fit.
+        for ($count = $userLines.Count; $count -ge 1; $count--) {
             $text = & $withBlock $userLines[0..($count - 1)]
             if ($text -and (& $fits $text)) { return $text }
         }

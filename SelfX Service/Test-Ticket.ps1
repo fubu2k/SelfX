@@ -183,6 +183,10 @@ $keepTried = Get-SelfXTicketMailtoBody -Ticket (New-SelfXTicket -DeviceName 'PC-
 Assert-Equal "$($keepTried.Contains('- Teams: That worked.'))/$($keepTried.Contains('Line 1 of'))/$($keepTried.Contains('Line 80 of'))/$($keepTried.Contains('[cut]'))" 'True/True/False/True' 'attempts: a shortened mail keeps them and the start of the description'
 $dropTried = Get-SelfXTicketMailtoBody -Ticket (New-SelfXTicket -DeviceName 'PC-1' -UserText $longText -Timestamp $time -Attempts @(1..8 | ForEach-Object { "$_ " + ('word ' * 45) })) -Prefix 'mailto:a@example.com?subject=S&body=' -MaxLength 1800 -CutNote '[cut]'
 Assert-Equal "$($dropTried.Contains('Already tried'))/$($dropTried.Contains('Computer: PC-1'))/$($dropTried.Contains('Line 1 of'))/$($dropTried.Contains('[cut]'))" 'False/True/True/True' 'attempts: too long for the mail program, left out with the note (the file has them)'
+foreach ($short in 'Teams hangs', 'Teams', "Teams hangs`r`nSince Monday") {
+	$shortMail = Get-SelfXTicketMailtoBody -Ticket (New-SelfXTicket -DeviceName 'PC-1' -UserText $short -Timestamp $time -Attempts @(1..8 | ForEach-Object { "$_ " + ('word ' * 45) })) -Prefix 'mailto:a@example.com?subject=S&body=' -MaxLength 1800 -CutNote '[cut]'
+	foreach ($part in ($short -split "`r`n")) { Assert-Equal ($shortMail -match ('(?m)^ {4}' + [regex]::Escape($part) + '\r?$')) $true "attempts: without them the short description stays whole ($part)" }
+}
 
 # --- mailto -------------------------------------------------------------------------------------
 $link = ConvertTo-SelfXTicketMailto -To 'service-desk@example.com' -Subject '[SelfX] A b' -Body "Line 1`r`nLine 2"

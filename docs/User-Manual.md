@@ -109,10 +109,10 @@ status appears only when the repair can start right now; otherwise the card show
 
 ![Result of a solution: That worked, with the steps confirmed, running and result](images/selfx-result-success-en.png)
 
-**Did that help?** After a solution from the list that worked, SelfX asks whether your problem is gone:
+**Did that help?** After most solutions from the list that worked, SelfX asks whether your problem is gone:
 
 - **Yes:** done.
-- **No:** SelfX names the next solution that fits, if there is one. **Show next solution** opens its question; nothing starts before you
+- **No:** SelfX says what it can try next, if there is one. **Show next solution** opens its question; nothing starts before you
   confirm it. When there is no further solution, **Create a ticket** is the next step.
 
 You do not have to answer. SelfX remembers what you tried only until you close the window. Nobody sees it unless you send a ticket.

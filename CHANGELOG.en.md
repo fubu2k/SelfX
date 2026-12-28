@@ -13,7 +13,7 @@ workflow checks that tag and `Version.txt` match.
 ### Solutions
 
 - **New: "Did that help?"** After a solution that worked, SelfX asks whether the problem is gone. After *No* it names the next solution that
-  fits, for example *clear the cache* after a Teams repair. The user confirms it as always. Without a further solution the ticket is the next step.
+  fits, for example clearing the name cache (DNS) after a Teams repair. The user confirms it as always. Without a further solution the ticket is the next step.
   The answers stay in the window and are gone when it closes; only the log of the user on the device has a line
   ([User manual](docs/User-Manual.md)).
 

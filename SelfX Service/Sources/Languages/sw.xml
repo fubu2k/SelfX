@@ -479,7 +479,7 @@ Maelezo ya tatizo:</SessionReport_Mail_Body_Manual>
 		<Flow_Retry>Jaribu tena</Flow_Retry>
 		<Flow_Helped_No>Hapana</Flow_Helped_No>
 		<Flow_Helped_Solved>Vizuri, tatizo limetatuliwa.</Flow_Helped_Solved>
-		<Flow_Next_Text>Samahani. Sasa jaribu hii: "{0}"</Flow_Next_Text>
+		<Flow_Next_Text>Samahani. Sasa ninaweza kujaribu hili: {0}</Flow_Next_Text>
 		<Flow_Next_Button>Onyesha suluhisho linalofuata</Flow_Next_Button>
 		<Flow_Next_None>Sina suluhisho lingine kwa hili. Usaidizi unaweza kukusaidia.</Flow_Next_None>
 		<Flow_Result_Partial>Imekamilika kwa sehemu</Flow_Result_Partial>

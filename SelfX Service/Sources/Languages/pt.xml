@@ -480,7 +480,7 @@ Descrição do problema:</SessionReport_Mail_Body_Manual>
 		<Flow_Retry>Tentar novamente</Flow_Retry>
 		<Flow_Helped_No>Não</Flow_Helped_No>
 		<Flow_Helped_Solved>Ótimo, o problema está resolvido.</Flow_Helped_Solved>
-		<Flow_Next_Text>Lamento. Experimente agora: "{0}"</Flow_Next_Text>
+		<Flow_Next_Text>Lamento. Posso tentar isto a seguir: {0}</Flow_Next_Text>
 		<Flow_Next_Button>Mostrar a próxima solução</Flow_Next_Button>
 		<Flow_Next_None>Não tenho mais nenhuma solução para isso. O suporte pode ajudar.</Flow_Next_None>
 		<Flow_Result_Partial>Parcialmente concluído</Flow_Result_Partial>

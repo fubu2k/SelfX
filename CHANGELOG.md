@@ -14,7 +14,7 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 ### Lösungen
 
 - **Neu: „Hat das geholfen?“** Hat eine Lösung geklappt, fragt SelfX, ob das Problem weg ist. Nach *Nein* nennt es die nächste passende
-  Lösung, zum Beispiel *Cache leeren* nach einer Teams-Reparatur. Der Nutzer bestätigt sie wie immer. Gibt es keine weitere Lösung, ist das
+  Lösung, zum Beispiel den Namenszwischenspeicher (DNS) leeren nach einer Teams-Reparatur. Der Nutzer bestätigt sie wie immer. Gibt es keine weitere Lösung, ist das
   Ticket der nächste Schritt. Die Antworten bleiben im Fenster und sind nach dem Schließen weg; nur das Log des Nutzers auf dem Gerät hat eine
   Zeile dazu ([Benutzerhandbuch](docs/de/User-Manual.md)).
 

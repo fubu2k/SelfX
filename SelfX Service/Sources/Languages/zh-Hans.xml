@@ -480,7 +480,7 @@
 		<Flow_Retry>重试</Flow_Retry>
 		<Flow_Helped_No>否</Flow_Helped_No>
 		<Flow_Helped_Solved>太好了，问题已解决。</Flow_Helped_Solved>
-		<Flow_Next_Text>很抱歉。接下来请尝试：“{0}”</Flow_Next_Text>
+		<Flow_Next_Text>很抱歉。接下来我可以尝试：{0}</Flow_Next_Text>
 		<Flow_Next_Button>显示下一个解决方法</Flow_Next_Button>
 		<Flow_Next_None>我没有其他解决方法了。支持人员可以帮助您。</Flow_Next_None>
 		<Flow_Result_Partial>部分完成</Flow_Result_Partial>

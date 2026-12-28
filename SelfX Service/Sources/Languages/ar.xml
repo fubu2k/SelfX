@@ -479,7 +479,7 @@
 		<Flow_Retry>حاول مرة أخرى</Flow_Retry>
 		<Flow_Helped_No>لا</Flow_Helped_No>
 		<Flow_Helped_Solved>رائع، تم حل المشكلة.</Flow_Helped_Solved>
-		<Flow_Next_Text>يؤسفني ذلك. جرّب الآن: "{0}"</Flow_Next_Text>
+		<Flow_Next_Text>يؤسفني ذلك. هذا ما يمكنني تجربته الآن: {0}</Flow_Next_Text>
 		<Flow_Next_Button>عرض الحل التالي</Flow_Next_Button>
 		<Flow_Next_None>ليس لدي حل آخر لذلك. يمكن للدعم مساعدتك.</Flow_Next_None>
 		<Flow_Result_Partial>أُنجز جزئيًا</Flow_Result_Partial>

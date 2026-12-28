@@ -478,7 +478,7 @@
 		<Flow_Retry>ลองอีกครั้ง</Flow_Retry>
 		<Flow_Helped_No>ไม่</Flow_Helped_No>
 		<Flow_Helped_Solved>เยี่ยมเลย แก้ปัญหาได้แล้ว</Flow_Helped_Solved>
-		<Flow_Next_Text>ขออภัย ลองวิธีนี้ต่อไป: "{0}"</Flow_Next_Text>
+		<Flow_Next_Text>ขออภัย ต่อไปฉันสามารถลองสิ่งนี้ได้: {0}</Flow_Next_Text>
 		<Flow_Next_Button>แสดงวิธีแก้ถัดไป</Flow_Next_Button>
 		<Flow_Next_None>ฉันไม่มีวิธีแก้อื่นสำหรับเรื่องนี้ ฝ่ายสนับสนุนช่วยคุณได้</Flow_Next_None>
 		<Flow_Result_Partial>สำเร็จบางส่วน</Flow_Result_Partial>

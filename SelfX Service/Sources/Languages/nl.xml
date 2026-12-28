@@ -479,7 +479,7 @@ Beschrijving van het probleem:</SessionReport_Mail_Body_Manual>
 		<Flow_Retry>Probeer het opnieuw</Flow_Retry>
 		<Flow_Helped_No>Nee</Flow_Helped_No>
 		<Flow_Helped_Solved>Mooi, het probleem is opgelost.</Flow_Helped_Solved>
-		<Flow_Next_Text>Dat spijt me. Probeer nu: "{0}"</Flow_Next_Text>
+		<Flow_Next_Text>Dat spijt me. Dit kan ik nu proberen: {0}</Flow_Next_Text>
 		<Flow_Next_Button>Volgende oplossing tonen</Flow_Next_Button>
 		<Flow_Next_None>Ik heb hiervoor geen andere oplossing. De ondersteuning kan u helpen.</Flow_Next_None>
 		<Flow_Result_Partial>Deels gelukt</Flow_Result_Partial>

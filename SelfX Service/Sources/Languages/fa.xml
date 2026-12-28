@@ -479,7 +479,7 @@
 		<Flow_Retry>دوباره امتحان کنید</Flow_Retry>
 		<Flow_Helped_No>خیر</Flow_Helped_No>
 		<Flow_Helped_Solved>عالی، مشکل حل شد.</Flow_Helped_Solved>
-		<Flow_Next_Text>متأسفم. حالا این را امتحان کنید: «{0}»</Flow_Next_Text>
+		<Flow_Next_Text>متأسفم. اکنون می‌توانم این کار را انجام دهم: {0}</Flow_Next_Text>
 		<Flow_Next_Button>نمایش راه‌حل بعدی</Flow_Next_Button>
 		<Flow_Next_None>برای این مورد راه‌حل دیگری ندارم. پشتیبانی می‌تواند به شما کمک کند.</Flow_Next_None>
 		<Flow_Result_Partial>تا حدی انجام شد</Flow_Result_Partial>

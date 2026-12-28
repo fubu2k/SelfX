@@ -479,7 +479,7 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<Flow_Retry>Coba lagi</Flow_Retry>
 		<Flow_Helped_No>Tidak</Flow_Helped_No>
 		<Flow_Helped_Solved>Bagus, masalahnya sudah teratasi.</Flow_Helped_Solved>
-		<Flow_Next_Text>Maaf. Sekarang coba ini: "{0}"</Flow_Next_Text>
+		<Flow_Next_Text>Maaf. Berikutnya saya dapat mencoba ini: {0}</Flow_Next_Text>
 		<Flow_Next_Button>Tampilkan solusi berikutnya</Flow_Next_Button>
 		<Flow_Next_None>Saya tidak punya solusi lain untuk ini. Dukungan dapat membantu Anda.</Flow_Next_None>
 		<Flow_Result_Partial>Sebagian berhasil</Flow_Result_Partial>

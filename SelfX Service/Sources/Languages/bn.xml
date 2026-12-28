@@ -479,7 +479,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Flow_Retry>আবার চেষ্টা করুন</Flow_Retry>
 		<Flow_Helped_No>না</Flow_Helped_No>
 		<Flow_Helped_Solved>দারুণ, সমস্যার সমাধান হয়েছে।</Flow_Helped_Solved>
-		<Flow_Next_Text>আমি দুঃখিত। এবার এটি চেষ্টা করুন: "{0}"</Flow_Next_Text>
+		<Flow_Next_Text>আমি দুঃখিত। এবার আমি এটি করতে পারি: {0}</Flow_Next_Text>
 		<Flow_Next_Button>পরবর্তী সমাধান দেখান</Flow_Next_Button>
 		<Flow_Next_None>এর জন্য আমার কাছে আর কোনো সমাধান নেই। সাপোর্ট আপনাকে সাহায্য করতে পারে।</Flow_Next_None>
 		<Flow_Result_Partial>আংশিক সম্পন্ন</Flow_Result_Partial>

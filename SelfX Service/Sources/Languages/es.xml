@@ -481,7 +481,7 @@ Descripción del problema:</SessionReport_Mail_Body_Manual>
 		<Flow_Retry>Intentar de nuevo</Flow_Retry>
 		<Flow_Helped_No>No</Flow_Helped_No>
 		<Flow_Helped_Solved>Muy bien, el problema está resuelto.</Flow_Helped_Solved>
-		<Flow_Next_Text>Lo siento. Pruebe ahora: «{0}»</Flow_Next_Text>
+		<Flow_Next_Text>Lo siento. Esto es lo que puedo probar ahora: {0}</Flow_Next_Text>
 		<Flow_Next_Button>Mostrar la siguiente solución</Flow_Next_Button>
 		<Flow_Next_None>No tengo más soluciones para esto. El soporte puede ayudarle.</Flow_Next_None>
 		<Flow_Result_Partial>Parcialmente completado</Flow_Result_Partial>
