@@ -58,6 +58,10 @@
 	                 they are in the language file (en.xml and de.xml are complete, other languages fall back to English).
 	                 Search words (Catalog/Search/Entry[@Id=<action Id>]/Keyword, 6-40 per language) only fill the search, they never start
 	                 anything. A keyword is plain text, 2-60 characters, no control or format characters, no markup, no duplicates.
+	  Part_Of        Optional, only in Detailed_Solution. Id of the entry of Quick_Solution that starts the same script. The list then shows only
+	                 that entry; the name and the search words of this one still find it, and its name stands there under "Also for". The Id
+	                 stays valid (policy BlockedActions, language files, text overrides). Without the element, or when the named entry is
+	                 missing, starts another script or has another Context, the entry has its own row. Display only, the service does not read it.
 	  Category       Category Id (Teams, Office, OneDrive, Outlook, Device, Intune, Browser, Account). The display name comes from the language file.
 	  Alerte_MSG     Confirmation text shown before the script runs. Ref="<Message Id>" uses a shared text from <Messages>.
 
@@ -85,9 +89,11 @@
 	  2.4.26   2026-12-09  fubu2k               D_Device_Monitor: the confirmation says to open "Multiple displays" on the page before "Detect"
 	  2.4.27   2026-12-10  fubu2k               New action D_Device_KeyboardLayout (keyboard layout of the display language, SelfX_Keyboard_ResetLayout.ps1, Context User)
 	  2.4.28   2026-12-10  fubu2k               New action D_Outlook_OutOfOffice (out-of-office reply, Context Link, setting Link_OutOfOffice, empty by default = not shown)
+	  2.4.29   2026-12-28  fubu2k               New optional field Part_Of: 35 entries that start the same script as a simple solution belong to it (Teams, OneDrive, Intune);
+	                                            the list shows one solution per script. No Id, script or text of an action changed
 -->
 <Actions>
-	<XML_Version>2.4.28</XML_Version>
+	<XML_Version>2.4.29</XML_Version>
 
 	<!-- Shared texts. Actions reference them with Ref="<Id>" so that a text is written and translated only once. -->
 	<Messages>
@@ -553,6 +559,7 @@ Do you want to continue?</Alerte_MSG>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Restart"/>
 			<Plain>OneDrive_Restart</Plain>
+			<Part_Of>Q_OneDrive_Restart</Part_Of>
 		</Action>
 
 		<Action Id="D_OneDrive_Sync_Step1">
@@ -569,6 +576,7 @@ If the issue persists, run the action "Reset the OneDrive client".</Explanation>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Restart_Step1"/>
 			<Plain>OneDrive_Restart</Plain>
+			<Part_Of>Q_OneDrive_Restart</Part_Of>
 		</Action>
 
 		<Action Id="D_OneDrive_Error_8004def4">
@@ -581,6 +589,7 @@ If the issue persists, run the action "Reset the OneDrive client".</Explanation>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Reset"/>
 			<Plain>OneDrive_Reset</Plain>
+			<Part_Of>Q_OneDrive_Reset</Part_Of>
 		</Action>
 
 		<Action Id="D_OneDrive_Memory">
@@ -593,6 +602,7 @@ If the issue persists, run the action "Reset the OneDrive client".</Explanation>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Reset"/>
 			<Plain>OneDrive_Reset</Plain>
+			<Part_Of>Q_OneDrive_Reset</Part_Of>
 		</Action>
 
 		<Action Id="D_OneDrive_RedCross">
@@ -605,6 +615,7 @@ If the issue persists, run the action "Reset the OneDrive client".</Explanation>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Restart_Step1"/>
 			<Plain>OneDrive_Restart</Plain>
+			<Part_Of>Q_OneDrive_Restart</Part_Of>
 		</Action>
 
 		<Action Id="D_OneDrive_ClosesItself">
@@ -617,6 +628,7 @@ If the issue persists, run the action "Reset the OneDrive client".</Explanation>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Restart_Step1"/>
 			<Plain>OneDrive_Restart</Plain>
+			<Part_Of>Q_OneDrive_Restart</Part_Of>
 		</Action>
 
 		<Action Id="D_OneDrive_WhiteCross">
@@ -629,6 +641,7 @@ If the issue persists, run the action "Reset the OneDrive client".</Explanation>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Restart_Step1"/>
 			<Plain>OneDrive_Restart</Plain>
+			<Part_Of>Q_OneDrive_Restart</Part_Of>
 		</Action>
 
 		<Action Id="D_OneDrive_PasswordChange">
@@ -643,6 +656,7 @@ This step restarts the OneDrive client.</Explanation>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Restart_Step1"/>
 			<Plain>OneDrive_Restart</Plain>
+			<Part_Of>Q_OneDrive_Restart</Part_Of>
 		</Action>
 
 		<Action Id="D_OneDrive_CannotOpen">
@@ -655,6 +669,7 @@ This step restarts the OneDrive client.</Explanation>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Restart_Step1"/>
 			<Plain>OneDrive_Restart</Plain>
+			<Part_Of>Q_OneDrive_Restart</Part_Of>
 		</Action>
 
 		<Action Id="D_OneDrive_TeamsSync">
@@ -667,6 +682,7 @@ This step restarts the OneDrive client.</Explanation>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Reset"/>
 			<Plain>OneDrive_Reset</Plain>
+			<Part_Of>Q_OneDrive_Reset</Part_Of>
 		</Action>
 
 		<Action Id="D_OneDrive_Reset">
@@ -681,6 +697,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Reset"/>
 			<Plain>OneDrive_Reset</Plain>
+			<Part_Of>Q_OneDrive_Reset</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_Connection">
@@ -694,6 +711,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
 			<Plain>Teams_ResetCache</Plain>
+			<Part_Of>Q_Teams</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_ProfilePicture">
@@ -707,6 +725,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
 			<Plain>Teams_ResetCache</Plain>
+			<Part_Of>Q_Teams</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_OneDriveSync">
@@ -719,6 +738,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Reset"/>
 			<Plain>OneDrive_Reset</Plain>
+			<Part_Of>Q_OneDrive_Reset</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_Loading">
@@ -732,6 +752,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
 			<Plain>Teams_ResetCache</Plain>
+			<Part_Of>Q_Teams</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_Sync">
@@ -745,6 +766,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
 			<Plain>Teams_ResetCache</Plain>
+			<Part_Of>Q_Teams</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_DoesNotOpen">
@@ -758,6 +780,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
 			<Plain>Teams_ResetCache</Plain>
+			<Part_Of>Q_Teams</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_AudioFreeze">
@@ -771,6 +794,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
 			<Plain>Teams_ResetCache</Plain>
+			<Part_Of>Q_Teams</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_Camera">
@@ -784,6 +808,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart_Short"/>
 			<Plain>Teams_ResetCache</Plain>
+			<Part_Of>Q_Teams</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_SendFailed">
@@ -797,6 +822,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
 			<Plain>Teams_ResetCache</Plain>
+			<Part_Of>Q_Teams</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_MeetingDisplay">
@@ -810,6 +836,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
 			<Plain>Teams_ResetCache</Plain>
+			<Part_Of>Q_Teams</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_NoConnect">
@@ -823,6 +850,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
 			<Plain>Teams_ResetCache</Plain>
+			<Part_Of>Q_Teams</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_StatusOffline">
@@ -836,6 +864,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
 			<Plain>Teams_ResetCache</Plain>
+			<Part_Of>Q_Teams</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_CallWindow">
@@ -849,6 +878,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
 			<Plain>Teams_ResetCache</Plain>
+			<Part_Of>Q_Teams</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_MessageContent">
@@ -862,6 +892,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
 			<Plain>Teams_ResetCache</Plain>
+			<Part_Of>Q_Teams</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_PasswordChange">
@@ -875,6 +906,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
 			<Plain>Teams_ResetCache</Plain>
+			<Part_Of>Q_Teams</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_Tabs">
@@ -888,6 +920,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
 			<Plain>Teams_ResetCache</Plain>
+			<Part_Of>Q_Teams</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_StatusWrong">
@@ -901,6 +934,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
 			<Plain>Teams_ResetCache</Plain>
+			<Part_Of>Q_Teams</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_MeetingOpen">
@@ -914,6 +948,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
 			<Plain>Teams_ResetCache</Plain>
+			<Part_Of>Q_Teams</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_SoundCuts">
@@ -927,6 +962,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
 			<Plain>Teams_ResetCache</Plain>
+			<Part_Of>Q_Teams</Part_Of>
 		</Action>
 
 		<Action Id="D_Teams_OutlookMeeting">
@@ -940,6 +976,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
 			<Plain>Teams_ResetCache</Plain>
+			<Part_Of>Q_Teams</Part_Of>
 		</Action>
 
 		<Action Id="D_Intune_Sync">
@@ -954,6 +991,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>Intune</Category>
 			<Alerte_MSG Ref="Msg_Intune_Restart"/>
 			<Plain>Intune_Restart</Plain>
+			<Part_Of>Q_Intune_Restart</Part_Of>
 		</Action>
 
 		<Action Id="D_OneDrive_Chkdsk">
@@ -968,6 +1006,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_Chkdsk"/>
 			<Plain>OneDrive_Chkdsk</Plain>
+			<Part_Of>Q_OneDrive_Chkdsk</Part_Of>
 		</Action>
 
 		<Action Id="D_OneDrive_ReparsePoint">
@@ -982,6 +1021,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_Chkdsk"/>
 			<Plain>OneDrive_Chkdsk</Plain>
+			<Part_Of>Q_OneDrive_Chkdsk</Part_Of>
 		</Action>
 
 		<Action Id="D_OneDrive_Error_80071129">
@@ -996,6 +1036,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_Chkdsk"/>
 			<Plain>OneDrive_Chkdsk</Plain>
+			<Part_Of>Q_OneDrive_Chkdsk</Part_Of>
 		</Action>
 
 		<Action Id="D_Defender_QuickScan">

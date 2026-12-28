@@ -2220,7 +2220,7 @@ $Global:SelfX_TemplatesXaml
         $automation = Get-SelfXActionAutomationNames -Name $Name
         [pscustomobject]@{ Id = $Name; Name = $Name; RunName = $automation.Run; InfoShowName = $automation.InfoShow; InfoHideName = $automation.InfoHide
             Glyph = 'x'; ShortExplanation = "Short $Name"; Category = 'Test'; Context = 'User'; StartLocked = $false; ServiceDown = $false
-            ServiceDownText = ''; InfoOpen = $false; InfoWhat = ''; InfoWhy = ''; InfoMore = ''; Running = $false; FlowPhase = ''; ConfirmYes = "Yes, $Name"
+            ServiceDownText = ''; InfoOpen = $false; InfoWhat = ''; InfoWhy = ''; InfoMore = ''; AlsoFor = ''; SearchMatch = ''; Running = $false; FlowPhase = ''; ConfirmYes = "Yes, $Name"
             ConfirmText = 'Shall I do this now?'; ConfirmKeeps = ''; ConfirmLoses = ''; ConfirmDuration = ''; ConfirmWarning = ''; ConfirmSystem = $false
             RunText = "Running $Name"; ResultTitle = "Done $Name"; ResultSpeech = "Done $Name"; ResultKind = 'Success'; ResultExitCode = ''; ResultRunId = ''
             P1Mark = 'Done'; P2Mark = 'Active'; P3Mark = 'Hidden'; P4Mark = 'Hidden'; ExpectedText = ''; RunNote = '' }

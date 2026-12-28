@@ -71,6 +71,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -441,6 +442,7 @@
 		<More_Solutions_Hide>显示较少解决方法</More_Solutions_Hide>
 		<More_Solutions_Hint>针对单个问题的更具体的解决方法。搜索总能找到它们。</More_Solutions_Hint>
 		<Solution_Info_Hide>隐藏说明</Solution_Info_Hide>
+		<Also_For_Label>也适用于：</Also_For_Label>
 		<Action_Run_Named>{0}：开始</Action_Run_Named>
 		<Action_Info_Show_Named>{0}：此解决方案会做什么？</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}：隐藏说明</Action_Info_Hide_Named>
