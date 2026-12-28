@@ -219,6 +219,7 @@ Aktion hat eine eindeutige `Id`. Die Übersetzungen werden über diese `Id` zuge
 | `TerminalServer` | Pflicht. `Show`: Die Aktion betrifft nur die eigene Sitzung oder das eigene Profil und wird auf einem Terminalserver (Windows Server) angeboten. `Hide`: Sie betrifft das ganze Gerät oder alle Nutzer und wird dort ausgeblendet. Verwende bei allen Einträgen desselben Skripts denselben Wert. |
 | `Disruptive` | Optional. `True` kennzeichnet eine Aktion, die ein Programm schließt, die Netzwerkadapter neu startet oder das Gerät neu startet und damit eine Besprechung beenden kann. Gültig ist nur der Wert `True`. Bei allen Einträgen eines Skripts derselbe Wert (`Test-Catalog.ps1` prüft das). Siehe [Hinweis vor störenden Aktionen](#hinweis-vor-störenden-aktionen). |
 | `Environment` | Optional. `TerminalServer`: Der Eintrag wird nur auf einem Terminalserver (Windows Server) angeboten, nie auf einem PC. Nur bei `User`-Aktionen mit `TerminalServer` = `Show`. Ohne das Element wird der Eintrag in beiden Modi angeboten. Jeder andere Wert wird nie angeboten. |
+| `Part_Of` | Optional, nur in `Detailed_Solution`. `Id` des Eintrags in `Quick_Solution`, der dasselbe Skript startet, zum Beispiel `Q_Teams` bei `D_Teams_Camera`. Die Liste zeigt nur diesen Haupteintrag; die Suche findet den anderen weiter über Name und Suchwörter und nennt ihn dort unter *Auch für*. Beide Einträge brauchen dasselbe Skript und dieselben Regeln (`Context`, `TerminalServer`, `Disruptive` und so weiter; `Test-Catalog.ps1` prüft das). Die `Id` bleibt gültig, auch in der Richtlinie `BlockedActions`. Soll ein Eintrag wieder eine eigene Zeile bekommen, entferne das Element (`Test-Catalog.ps1` gibt dann einen Hinweis aus). Von diesem Eintrag zeigt das Fenster nur den `Name`; eine eigene `Explanation` oder `Alerte_MSG` gehört an den Eintrag in `Quick_Solution`. |
 | `Post_Action` | `MailReport` (nur bei `System`) öffnet nach einem erfolgreichen Lauf eine E-Mail an den Support mit dem Bericht; ihr Betreff beginnt mit `[SelfX]` (zum Beispiel `[SelfX] Geräteprotokolle von <Gerät>`). `MailSessionReport` (nur bei `User` mit `Environment` = `TerminalServer`) tut das mit dem Sitzungsbericht des eigenen Kontos, siehe [Terminalserver](#terminalserver-windows-server). |
 
 Beispiel:
@@ -437,6 +438,7 @@ Einstufung der mitgelieferten Aktionen:
 | Protokolle deiner Sitzung sammeln und per E-Mail an den Support senden (`SelfX_Device_CollectSessionLogs.ps1`) | eigenes Konto und eigene Sitzung, nur auf einem Terminalserver | `Show` |
 | Tastatur schreibt falsche Zeichen (`SelfX_Keyboard_ResetLayout.ps1`) | Sprachliste und Standard-Eingabemethode des eigenen Profils, siehe [Tastaturlayout](#tastaturlayout) | `Show` |
 | Kein Ton (`SelfX_Audio_Restore.ps1`) | umgeleiteter Ton einer Remotesitzung, nicht getestet | `Hide` |
+| Ständige Nachfrage nach der Anmeldung (`SelfX_Account_RepairSignIn.ps1`) | Anmeldepaket im eigenen Profil; auf einem Sitzungshost nicht getestet, siehe [Anmeldung](#anmeldung-reparieren) | `Hide` |
 | DNS-Cache leeren (`SelfX_Device_ClearCache.ps1`) | DNS-Cache des ganzen Geräts | `Hide` |
 | Microsoft Store zurücksetzen (`SelfX_Poste_WSReset.ps1`) | Store gibt es auf Servern nicht | `Hide` |
 | Druckerwarteschlange (`SelfX_Printer_ClearQueue.ps1`) | wartende Druckaufträge aller Nutzer | `Hide` |
@@ -578,6 +580,42 @@ stoppen, die wartenden Aufträge löschen, den Dienst wieder starten.
 
 Der Gerätestatus prüft den Druckdienst nicht. Legst du eine Prüfung an (`<Service Name="Spooler" Expected="Running" />`), kannst du das Skript
 als Reparatur dafür nutzen; das Beispiel steht in `Health_Config.xml`. Es ist nie Teil von *Alle Probleme beheben*.
+
+<a id="anmeldung-reparieren"></a>
+### Ständige Nachfrage nach der Anmeldung
+
+Die Aktion *Teams, Outlook oder OneDrive fragen ständig nach der Anmeldung* (`D_Account_SignInPrompts`, `SelfX_Account_RepairSignIn.ps1`,
+`Context` = `User`) hilft, wenn Microsoft-Programme immer wieder nach dem Firmenkonto fragen. Sie läuft mit den Rechten des Nutzers, ohne
+den Dienst, und geht in der Reihenfolge vor, die Microsoft empfiehlt:
+
+1. **Prüfen:** SelfX liest aus `dsregcmd /status`, ob Windows ein Anmeldetoken für den Nutzer hat (Primary Refresh Token) und wann es
+   erneuert wurde.
+2. **Sperren und entsperren:** Fehlt das Token oder ist es älter als vier Stunden, ändert SelfX nichts und bittet den Nutzer, den PC mit
+   Internetverbindung zu sperren, eine Minute zu warten und ihn wieder zu entsperren. Dabei erneuert Windows das Token
+   ([Microsoft Learn](https://learn.microsoft.com/entra/identity/devices/troubleshoot-primary-refresh-token)).
+3. **Reparieren:** Ist das Token frisch oder startet der Nutzer die Lösung nach einer Minute bis 12 Stunden noch einmal, registriert SelfX das
+   Anmeldepaket `Microsoft.AAD.BrokerPlugin` von Windows für diesen Nutzer neu
+   ([Microsoft Support, Fehler 1001](https://support.microsoft.com/topic/6f63238d-d83c-437c-a929-de72fe819793)). Fehlt das Paket oder ist es
+   beschädigt, geschieht das schon beim ersten Start.
+
+- **Nur auf verbundenen Geräten:** Der Katalogeintrag hat `<Requires>EntraJoined</Requires>`. Das Fenster zeigt ihn nur auf einem Gerät, das
+  mit Microsoft Entra ID verbunden ist, auch hybrid. Ein nur hinzugefügtes Firmenkonto zählt nicht. Verrät Windows den Zustand nicht,
+  bleibt die Aktion sichtbar und das Skript prüft noch einmal. Der andere Wert von `Requires` ist `DomainJoined`.
+- **Was bleibt:** Dateien, Kennwörter, Windows Hello (PIN, Passkeys) und die Registrierung des Geräts. Ein offenes Anmeldefenster
+  schließt sich.
+- **Was gespeichert wird:** nur der Zeitpunkt der Bitte, den PC zu sperren (`HKCU\Software\SelfX`, `SignInLockHintUtc`). Eine Reparatur
+  entfernt ihn.
+- **Protokoll:** Im Nutzerlog stehen Zustand und Alter des Tokens und der Zustand des Pakets. Kein Konto, kein Mandant, keine Ausgabe von
+  `dsregcmd`.
+- **Aktion sperren:** `D_Account_SignInPrompts` in der Richtlinie *Gesperrte Aktionen* eintragen ([Richtlinien](Policies.md)).
+
+| Exit-Code | Bedeutung |
+|---|---|
+| 0 | Anmeldepaket neu registriert, das Token ist frisch |
+| 1 | fehlgeschlagen, im Protokoll steht die Art des Fehlers |
+| 3 | das Gerät ist nicht mit Microsoft Entra ID verbunden, nichts geändert |
+| 10 | der Nutzer soll den PC zuerst sperren und entsperren, nichts geändert |
+| 11 | Anmeldepaket neu registriert, aber das Token fehlte weiter, war alt oder von unbekanntem Alter. Fragen die Programme weiter, Konto und Gerät in Microsoft Entra ID prüfen (zum Beispiel ein deaktiviertes oder gelöschtes Gerät) |
 
 <a id="tastaturlayout"></a>
 ### Tastaturlayout
@@ -1444,6 +1482,22 @@ Nutzerbeschreibung:
 ────────── 4F7A2C9E ──────────
 ```
 
+Vor der Beschreibung listet der Block *Bereits versucht* die Lösungen auf, die der Nutzer seit dem Öffnen des Fensters gestartet hat:
+höchstens die 8 neuesten, je eine Zeile mit Uhrzeit, Name, Ergebnis, einem *Nein* auf *Hat das geholfen?* und der Vorgangsnummer eines Laufs
+als SYSTEM. Der Nutzer sieht die Liste im Ticket-Dialog und kann sie weglassen. Lösungen zu einem Problem, das der Nutzer als gelöst
+markiert hat, stehen nicht darin. Eine Einstellung dafür gibt es nicht. Ein Mailprogramm, das nur einen kurzen Text annimmt, bekommt die
+Liste nur, solange Platz für die Beschreibung bleibt; die Datei enthält sie immer.
+
+```text
+Bereits versucht:
+- 14:05 Teams startet nicht: Das hat geklappt. Hat das geholfen? Nein.
+- 14:07 Netzwerkverbindung neu starten: Das hat nicht geklappt. Vorgangsnummer K7M2QX4P.
+```
+
+Welche Lösung SelfX nach einem *Nein* nennt, steht fest im Code (`$Script:SelfXNextSolutions` in `SelfXFlow.ps1`) und richtet sich nach der
+Textgruppe (`Plain`) des Katalogeintrags. SelfX nennt nur Einträge, die dein Katalog auf diesem Gerät anbietet. Eigene Einträge ohne eine
+dieser Textgruppen führen zum Ticket.
+
 Der Code wird gewählt, nachdem der Text feststeht, und kommt in ihm nie vor. Ein getippter Text kann die Schlusszeile
 deshalb nicht nachbauen und keine eigenen Felder anfügen. Eine Zeile, die wie eine Schlusszeile aussieht, oder ein
 falsches Feld wie `Computer: EVIL` steht im Text ebenfalls eingerückt und ist im Block gut zu erkennen. Ein
@@ -1878,7 +1932,8 @@ Technische Einzelheiten: [Architektur](Architecture.md#pipe-protokoll).
 das der Nutzer aus diesem Ergebnis öffnet (auch über *Copilot fragen* und dann *Nein, Ticket erstellen*), trägt sie im
 Feld *Vorgangsnummer* (im englischen Ticket `Run ID`), mit dem Namen der Lösung bzw. der Zeile des Gerätestatus, zum Beispiel
 `Vorgangsnummer: K7M2QX4P (Netzwerkverbindung neu starten)`. Ein Ticket aus dem Hilfe-Fenster oder der Navigation oder nach
-einer Nutzeraktion trägt keine.
+einer Nutzeraktion hat dieses Feld nicht. Jedes Ticket kann außerdem auflisten, was der Nutzer seit dem Öffnen des Fensters versucht hat
+(*Bereits versucht*); dort steht die Vorgangsnummer hinter jedem Lauf als SYSTEM.
 
 **Vom Ticket zum Lauf.** Nimm die Nummer aus dem Ticket, dann:
 

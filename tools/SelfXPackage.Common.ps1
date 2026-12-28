@@ -37,7 +37,7 @@
     Name    : SelfXPackage.Common.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.13
+    Version : 3.1.14
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -100,6 +100,7 @@
                                               Uninstall.ps1)
     3.1.13   2026-12-25  fubu2k               New-SelfXIntuneWinFile runs a private copy of IntuneWinAppUtil.exe whose signature is checked
                                               directly before the start; files next to the original have no effect
+    3.1.14   2026-12-28  fubu2k               Code file SelfX_Account_RepairSignIn.ps1 (repeated sign-in prompts)
 #>
 
 # R7: the programs of Bin and their sources (relative to the package folder, '/' as separator). A source is a file Service/<name>.cs or
@@ -138,7 +139,7 @@ $script:SelfXCodeFileNames = @(
     'Languages/nl.xml', 'Languages/pl.xml', 'Languages/pt.xml', 'Languages/ru.xml', 'Languages/sw.xml',
     'Languages/th.xml', 'Languages/tr.xml', 'Languages/uk.xml', 'Languages/ur.xml', 'Languages/vi.xml',
     'Languages/zh-Hans.xml', 'Languages/zh-Hant.xml', 'Localization.ps1', 'Native/SelfXNative.dll', 'Repair.ico',
-    'Scripts_to_run/Collect-DeviceLogs.ps1', 'Scripts_to_run/SelfX_Apps_RetryInstall.ps1',
+    'Scripts_to_run/Collect-DeviceLogs.ps1', 'Scripts_to_run/SelfX_Account_RepairSignIn.ps1', 'Scripts_to_run/SelfX_Apps_RetryInstall.ps1',
     'Scripts_to_run/SelfX_Audio_Restore.ps1', 'Scripts_to_run/SelfX_Browser_ClearChromeCache.ps1',
     'Scripts_to_run/SelfX_Browser_ClearEdgeCache.ps1', 'Scripts_to_run/SelfX_Browser_ClearFirefoxCache.ps1',
     'Scripts_to_run/SelfX_Citrix_RestartWorkspace.ps1', 'Scripts_to_run/SelfX_Defender_QuickScan.ps1',

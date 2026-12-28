@@ -70,7 +70,10 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
-	  3.1.14   2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -119,6 +122,7 @@
 		<Printer_Queue_Off>خدمة الطباعة متوقفة على هذا الجهاز أو غير موجودة. عادةً ما يحدد قسم تقنية المعلومات ذلك. اتصل بالدعم إذا كنت بحاجة إلى الطباعة.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>أعدت تشغيل خدمة الطباعة. لم أتمكن من حذف مهام الطباعة المنتظرة. إذا استمرت المشكلة، فاتصل بالدعم.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>لم أتمكن من تشغيل خدمة الطباعة من جديد. أعد تشغيل جهازك. إذا لم يساعد ذلك، فاتصل بالدعم.</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>لم يجدّد Windows تسجيل دخولك منذ مدة. تأكد من أن الإنترنت يعمل. اضغط Windows+L وانتظر دقيقة ثم افتح قفل الكمبيوتر. إذا استمرت البرامج في السؤال، فابدأ هذا الحل مرة أخرى. عندها أصلح حزمة تسجيل الدخول في Windows. لم أغيّر شيئاً حتى الآن.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>أعيد لوحة المفاتيح إلى: {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>لوحة المفاتيح مضبوطة بالفعل على: {0}. إذا كانت لا تزال تكتب أحرفًا خاطئة، فاضغط Windows+Space واختر لوحة المفاتيح.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>حدد قسم تقنية المعلومات لديك هذا الإعداد. لم أغيّر شيئًا. إذا كانت لوحة المفاتيح لا تزال تكتب أحرفًا خاطئة، فاستخدم المساعدة والدعم.</Keyboard_Layout_Managed>
@@ -335,6 +339,8 @@
 		<Ticket_Label_Action>الإجراء</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>نتيجة الإجراء</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>رقم العملية</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>ما تمت تجربته</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>تضمين ما جرّبته حتى الآن</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>حالة الجهاز</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>وصف المستخدم</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>معلومات الجهاز</Ticket_Label_DeviceInformation>
@@ -441,6 +447,7 @@
 		<More_Solutions_Hide>أظهر حلولًا أقل</More_Solutions_Hide>
 		<More_Solutions_Hint>حلول أدق لمشكلات محددة. البحث يجدها دائمًا.</More_Solutions_Hint>
 		<Solution_Info_Hide>أخفِ الشرح</Solution_Info_Hide>
+		<Also_For_Label>مناسب أيضًا لـ:</Also_For_Label>
 		<Action_Run_Named>{0}: ابدأ</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: ماذا يفعل هذا الحل؟</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: أخفِ الشرح</Action_Info_Hide_Named>
@@ -475,6 +482,11 @@
 		<Flow_Running_Hint>يمكنك متابعة العمل والتنقل بين الصفحات أيضًا. يرجى إبقاء SelfX مفتوحًا.</Flow_Running_Hint>
 		<Flow_NoChange>لم أُجرِ أي تغيير.</Flow_NoChange>
 		<Flow_Retry>حاول مرة أخرى</Flow_Retry>
+		<Flow_Helped_No>لا</Flow_Helped_No>
+		<Flow_Helped_Solved>رائع، تم حل المشكلة.</Flow_Helped_Solved>
+		<Flow_Next_Text>يؤسفني ذلك. هذا ما يمكنني تجربته الآن: {0}</Flow_Next_Text>
+		<Flow_Next_Button>عرض الحل التالي</Flow_Next_Button>
+		<Flow_Next_None>ليس لدي حل آخر لذلك. يمكن للدعم مساعدتك.</Flow_Next_None>
 		<Flow_Result_Partial>أُنجز جزئيًا</Flow_Result_Partial>
 		<Flow_Result_Timeout>استغرق ذلك وقتًا طويلًا</Flow_Result_Timeout>
 		<Flow_Result_Busy>هناك شيء آخر يعمل الآن</Flow_Result_Busy>
@@ -1112,6 +1124,13 @@
 
 هل تريد المتابعة؟</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams أو Outlook أو OneDrive يطلب تسجيل الدخول باستمرار</Name>
+				<Explanation>تطلب برامج Microsoft حساب العمل الخاص بك مراراً، أو ينتهي تسجيل الدخول بخطأ مثل 1001.</Explanation>
+				<Alerte_MSG>يفحص SelfX تسجيل دخول حساب العمل الخاص بك في Windows. إذا لم يُجدَّد منذ مدة، يطلب منك SelfX فقط قفل الكمبيوتر ثم فتح قفله. وإلا يصلح SelfX حزمة تسجيل الدخول في Windows. تُغلق نافذة تسجيل الدخول المفتوحة.
+
+هل تريد المتابعة؟</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>الميكروفون لا يعمل</Name>
 				<Explanation>لا يسمعك الآخرون، أو لا يتلقى أحد التطبيقات صوتًا من الميكروفون.</Explanation>
@@ -1531,6 +1550,18 @@
 				<Success>الصفحة مفتوحة. سجّل الدخول وغيّر طرق تسجيل الدخول الخاصة بك.</Success>
 				<Failure>لم أتمكن من فتح الصفحة. افتح متصفحك بنفسك أو اتصل بالدعم.</Failure>
 				<Yes>نعم، افتح معلومات الأمان</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>أفحص تسجيل دخول حساب العمل الخاص بك. إذا كان قديماً، أطلب منك أولاً قفل الكمبيوتر. وإلا أصلح حزمة تسجيل الدخول في Windows.</What>
+				<Why>تسأل البرامج من جديد عندما لا يستطيع Windows تجديد تسجيل دخولك.</Why>
+				<Keeps>تبقى برامجك مفتوحة. لا تتغير الملفات وكلمة المرور ورمز PIN.</Keeps>
+				<Loses>تُغلق نافذة تسجيل الدخول المفتوحة.</Loses>
+				<Duration>يستغرق هذا عادةً أقل من دقيقة.</Duration>
+				<Running>أفحص تسجيل دخولك.</Running>
+				<Success>أصلحت حزمة تسجيل الدخول في Windows. أغلق Teams وOutlook وOneDrive ثم افتحها من جديد. إذا استمرت في السؤال، فأعد تشغيل الكمبيوتر. إذا لم يساعد ذلك، فاتصل بالدعم.</Success>
+				<Failure>لم أتمكن من إصلاح حزمة تسجيل الدخول. أعد تشغيل الكمبيوتر وحاول مرة أخرى. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
+				<NotNeeded>هذا الجهاز غير متصل بحساب عمل (Microsoft Entra ID). لم أغيّر شيئاً.</NotNeeded>
+				<Yes>نعم، افحص تسجيل دخولي</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>أنزّل أحدث تواقيع الفيروسات لـ Microsoft Defender.</What>
@@ -2394,6 +2425,16 @@
 				<Keyword>تطبيق مصادقة جديد</Keyword>
 				<Keyword>غيّر التحقق بخطوتين</Keyword>
 				<Keyword>الرمز لا يصل</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>يطلب تسجيل الدخول باستمرار</Keyword>
+				<Keyword>تسجيل الدخول مراراً</Keyword>
+				<Keyword>Teams يطلب تسجيل الدخول</Keyword>
+				<Keyword>Outlook يطلب كلمة المرور</Keyword>
+				<Keyword>OneDrive يطلب تسجيل الدخول</Keyword>
+				<Keyword>خطأ 1001</Keyword>
+				<Keyword>تسجيل الدخول مطلوب</Keyword>
+				<Keyword>تسجيل دخول حساب العمل</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>مكافحة الفيروسات قديمة</Keyword>

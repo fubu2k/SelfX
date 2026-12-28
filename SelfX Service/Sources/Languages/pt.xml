@@ -71,7 +71,10 @@
 	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.14   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
-	  3.1.15   2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.1.15   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -120,6 +123,7 @@
 		<Printer_Queue_Off>O serviço de impressão está desligado ou não existe neste dispositivo. Normalmente foi o departamento de TI que o definiu assim. Contacte o suporte se precisar de imprimir.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Reiniciei o serviço de impressão. Não consegui eliminar os trabalhos em espera. Se continuar sem imprimir, contacte o suporte.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Não consegui voltar a iniciar o serviço de impressão. Reinicie o dispositivo. Se isso não ajudar, contacte o suporte.</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>O Windows não renova o seu início de sessão há algum tempo. Confirme que a Internet funciona. Prima Windows+L, aguarde um minuto e desbloqueie o PC. Se os programas continuarem a pedir, inicie esta solução novamente. Nessa altura reparo o pacote de início de sessão do Windows. Ainda não alterei nada.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>Volto a pôr o teclado em: {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>O teclado já está em: {0}. Se continuar a escrever carateres errados, prima Windows+Espaço e escolha o teclado.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>A sua equipa de TI definiu isto. Não alterei nada. Se o teclado continuar a escrever carateres errados, use Ajuda e suporte.</Keyboard_Layout_Managed>
@@ -336,6 +340,8 @@ Descrição do problema:</SessionReport_Mail_Body_Manual>
 		<Ticket_Label_Action>Ação</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>Resultado da ação</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>Número da operação</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>Já tentado</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>Incluir o que já tentei</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>Estado do dispositivo</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>Descrição do utilizador</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>Informações do dispositivo</Ticket_Label_DeviceInformation>
@@ -442,6 +448,7 @@ Descrição do problema:</SessionReport_Mail_Body_Manual>
 		<More_Solutions_Hide>Mostrar menos soluções</More_Solutions_Hide>
 		<More_Solutions_Hint>Soluções mais específicas para problemas concretos. A pesquisa encontra-as sempre.</More_Solutions_Hint>
 		<Solution_Info_Hide>Ocultar a explicação</Solution_Info_Hide>
+		<Also_For_Label>Também para:</Also_For_Label>
 		<Action_Run_Named>{0}: iniciar</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: o que faz esta solução?</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: ocultar a explicação</Action_Info_Hide_Named>
@@ -476,6 +483,11 @@ Descrição do problema:</SessionReport_Mail_Body_Manual>
 		<Flow_Running_Hint>Pode continuar a trabalhar e também mudar de página. Por favor, deixe o SelfX aberto.</Flow_Running_Hint>
 		<Flow_NoChange>Não alterei nada.</Flow_NoChange>
 		<Flow_Retry>Tentar novamente</Flow_Retry>
+		<Flow_Helped_No>Não</Flow_Helped_No>
+		<Flow_Helped_Solved>Ótimo, o problema está resolvido.</Flow_Helped_Solved>
+		<Flow_Next_Text>Lamento. Posso tentar isto a seguir: {0}</Flow_Next_Text>
+		<Flow_Next_Button>Mostrar a próxima solução</Flow_Next_Button>
+		<Flow_Next_None>Não tenho mais nenhuma solução para isso. O suporte pode ajudar.</Flow_Next_None>
 		<Flow_Result_Partial>Parcialmente concluído</Flow_Result_Partial>
 		<Flow_Result_Timeout>Demorou demasiado tempo</Flow_Result_Timeout>
 		<Flow_Result_Busy>Está a decorrer outra operação</Flow_Result_Busy>
@@ -1113,6 +1125,13 @@ Pretende continuar?</Alerte_MSG>
 
 Pretende continuar?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>O Teams, o Outlook ou o OneDrive pedem sempre para iniciar sessão</Name>
+				<Explanation>Os programas da Microsoft pedem repetidamente a sua conta profissional, ou o início de sessão termina com um erro como 1001.</Explanation>
+				<Alerte_MSG>O SelfX verifica o início de sessão da sua conta profissional no Windows. Se não foi renovado há algum tempo, o SelfX pede apenas para bloquear e desbloquear o PC. Caso contrário, o SelfX repara o pacote de início de sessão do Windows. Uma janela de início de sessão aberta fecha-se.
+
+Pretende continuar?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>O microfone não funciona</Name>
 				<Explanation>Os outros não o ouvem, ou uma aplicação não recebe nada do microfone.</Explanation>
@@ -1532,6 +1551,18 @@ Pretende continuar?</Alerte_MSG>
 				<Success>A página está aberta. Inicie sessão e altere os métodos de início de sessão.</Success>
 				<Failure>Não consegui abrir a página. Abra o navegador por si ou contacte o suporte.</Failure>
 				<Yes>Sim, abrir informações de segurança</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>Verifico o início de sessão da sua conta profissional. Se for antigo, peço primeiro para bloquear o PC. Caso contrário, reparo o pacote de início de sessão do Windows.</What>
+				<Why>Os programas voltam a perguntar quando o Windows não consegue renovar o início de sessão.</Why>
+				<Keeps>Os seus programas ficam abertos. Os ficheiros, a palavra-passe e o PIN não mudam.</Keeps>
+				<Loses>Uma janela de início de sessão aberta fecha-se.</Loses>
+				<Duration>Normalmente demora menos de um minuto.</Duration>
+				<Running>Estou a verificar o seu início de sessão.</Running>
+				<Success>Reparei o pacote de início de sessão do Windows. Feche o Teams, o Outlook e o OneDrive e abra-os novamente. Se continuarem a pedir, reinicie o PC. Se isso não ajudar, contacte o suporte.</Success>
+				<Failure>Não consegui reparar o pacote de início de sessão. Reinicie o PC e tente novamente. Se isso não ajudar, contacte o suporte.</Failure>
+				<NotNeeded>Este dispositivo não está ligado a uma conta profissional (Microsoft Entra ID). Não alterei nada.</NotNeeded>
+				<Yes>Sim, verificar o início de sessão</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>Transfiro as últimas assinaturas de vírus para o Microsoft Defender.</What>
@@ -2388,6 +2419,16 @@ Pretende continuar?</Alerte_MSG>
 				<Keyword>nova app de autenticação</Keyword>
 				<Keyword>informações de segurança</Keyword>
 				<Keyword>código não chega</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>pede sempre início de sessão</Keyword>
+				<Keyword>iniciar sessão repetidamente</Keyword>
+				<Keyword>Teams pede início de sessão</Keyword>
+				<Keyword>Outlook pede palavra-passe</Keyword>
+				<Keyword>OneDrive pede início de sessão</Keyword>
+				<Keyword>erro 1001</Keyword>
+				<Keyword>início de sessão necessário</Keyword>
+				<Keyword>conta profissional sessão</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>antivírus desatualizado</Keyword>

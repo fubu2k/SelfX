@@ -71,7 +71,10 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
-	  3.1.14   2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -120,6 +123,7 @@
 		<Printer_Queue_Off>Служба друку на цьому пристрої вимкнена або відсутня. Зазвичай так налаштував ваш ІТ-відділ. Якщо вам потрібно друкувати, зверніться до служби підтримки.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Я перезапустив службу друку. Я не зміг видалити завдання, що очікують. Якщо друк усе ще не працює, зверніться до служби підтримки.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Я не зміг знову запустити службу друку. Перезапустіть пристрій. Якщо це не допомагає, зверніться до служби підтримки.</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows давно не поновлювала ваш вхід. Переконайтеся, що інтернет працює. Натисніть Windows+L, зачекайте хвилину і знову розблокуйте комп’ютер. Якщо програми й далі запитують, запустіть це рішення ще раз. Тоді я відновлю пакет входу Windows. Поки нічого не змінено.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>Я поверну клавіатуру на мову: {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>Клавіатуру вже налаштовано на мову: {0}. Якщо вона й далі друкує не ті символи, натисніть Windows+Пробіл і виберіть розкладку.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Це налаштував ваш ІТ-відділ. Нічого не змінено. Якщо клавіатура й далі друкує не ті символи, скористайтеся розділом «Довідка й підтримка».</Keyboard_Layout_Managed>
@@ -336,6 +340,8 @@
 		<Ticket_Label_Action>Дія</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>Результат дії</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>Номер операції</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>Уже випробувано</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>Додати до заявки попередні спроби</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>Стан пристрою</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>Опис користувача</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>Відомості про пристрій</Ticket_Label_DeviceInformation>
@@ -442,6 +448,7 @@
 		<More_Solutions_Hide>Показати менше рішень</More_Solutions_Hide>
 		<More_Solutions_Hint>Точніші рішення для окремих проблем. Пошук їх завжди знаходить.</More_Solutions_Hint>
 		<Solution_Info_Hide>Сховати пояснення</Solution_Info_Hide>
+		<Also_For_Label>Також для випадків:</Also_For_Label>
 		<Action_Run_Named>{0}: запустити</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: що робить це рішення?</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: приховати пояснення</Action_Info_Hide_Named>
@@ -476,6 +483,11 @@
 		<Flow_Running_Hint>Можете далі працювати та перемикати сторінки. Будь ласка, не закривайте SelfX.</Flow_Running_Hint>
 		<Flow_NoChange>Я нічого не змінював.</Flow_NoChange>
 		<Flow_Retry>Спробувати ще раз</Flow_Retry>
+		<Flow_Helped_No>Ні</Flow_Helped_No>
+		<Flow_Helped_Solved>Чудово, проблему вирішено.</Flow_Helped_Solved>
+		<Flow_Next_Text>Мені шкода. Ось що я можу зробити далі: {0}</Flow_Next_Text>
+		<Flow_Next_Button>Показати наступне рішення</Flow_Next_Button>
+		<Flow_Next_None>Інших рішень для цього я не маю. Вам допоможе підтримка.</Flow_Next_None>
 		<Flow_Result_Partial>Частково виконано</Flow_Result_Partial>
 		<Flow_Result_Timeout>Це зайняло забагато часу</Flow_Result_Timeout>
 		<Flow_Result_Busy>Зараз уже виконується щось інше</Flow_Result_Busy>
@@ -1113,6 +1125,13 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 
 Продовжити?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams, Outlook або OneDrive постійно просять увійти</Name>
+				<Explanation>Програми Microsoft знову і знову запитують ваш робочий обліковий запис, або вхід завершується помилкою, наприклад 1001.</Explanation>
+				<Alerte_MSG>SelfX перевіряє вхід вашого робочого облікового запису у Windows. Якщо його давно не поновлювали, SelfX лише попросить заблокувати й розблокувати комп’ютер. Інакше SelfX відновить пакет входу Windows. Відкрите вікно входу закриється.
+
+Продовжити?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>Мікрофон не працює</Name>
 				<Explanation>Вас не чують, або застосунок не отримує звук з мікрофона.</Explanation>
@@ -1532,6 +1551,18 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Success>Сторінку відкрито. Увійдіть і змініть способи входу.</Success>
 				<Failure>Я не зміг відкрити сторінку. Відкрийте браузер самостійно або зверніться до служби підтримки.</Failure>
 				<Yes>Так, відкрити дані безпеки</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>Я перевіряю вхід вашого робочого облікового запису. Якщо він застарів, спершу прошу заблокувати комп’ютер. Інакше відновлюю пакет входу Windows.</What>
+				<Why>Програми запитують знову, коли Windows не може поновити вхід.</Why>
+				<Keeps>Ваші програми залишаються відкритими. Файли, пароль і PIN-код не змінюються.</Keeps>
+				<Loses>Відкрите вікно входу закриється.</Loses>
+				<Duration>Зазвичай це займає менше хвилини.</Duration>
+				<Running>Я перевіряю ваш вхід.</Running>
+				<Success>Пакет входу Windows відновлено. Закрийте Teams, Outlook і OneDrive та відкрийте їх знову. Якщо вони й далі запитують, перезапустіть комп’ютер. Якщо це не допомагає, зверніться до служби підтримки.</Success>
+				<Failure>Не вдалося відновити пакет входу. Перезапустіть комп’ютер і спробуйте ще раз. Якщо це не допомагає, зверніться до служби підтримки.</Failure>
+				<NotNeeded>Цей пристрій не підключено до робочого облікового запису (Microsoft Entra ID). Нічого не змінено.</NotNeeded>
+				<Yes>Так, перевірити вхід</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>Я завантажую останні сигнатури вірусів для Microsoft Defender.</What>
@@ -2396,6 +2427,16 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Keyword>новий застосунок автентифікатора</Keyword>
 				<Keyword>змінити двофакторну автентифікацію</Keyword>
 				<Keyword>код не приходить</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>постійно просить увійти</Keyword>
+				<Keyword>вхід знову і знову</Keyword>
+				<Keyword>Teams просить увійти</Keyword>
+				<Keyword>Outlook запитує пароль</Keyword>
+				<Keyword>OneDrive просить увійти</Keyword>
+				<Keyword>помилка 1001</Keyword>
+				<Keyword>потрібен вхід</Keyword>
+				<Keyword>робочий обліковий запис вхід</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>антивірус застарів</Keyword>

@@ -53,6 +53,9 @@
     GetDriveRemoteName                   F5: state (connected, remembered) and network path of a drive letter of the calling logon session
                                          (WNetGetConnectionW, mpr.dll, documented). The method opens no file and makes no connection
                                          itself; whether Windows uses the network was not measured. Also for a remembered drive that is not connected.
+    GetEntraJoinState                    1 when the device is joined to Microsoft Entra ID (also hybrid joined), 0 when it is not (nothing
+                                         or only a work account added), -1 when Windows does not tell (NetGetAadJoinInformation,
+                                         netapi32.dll, documented). Only the kind of the join is read, no account and no tenant.
     ActivateInputLocale                  F12: makes the keyboard layout of the display language the active input locale of the session after
                                          the action "The keyboard types wrong characters" (LoadKeyboardLayoutW with KLF_ACTIVATE and
                                          KLF_REORDER, user32.dll, documented: since Windows 8 for the whole system when the calling process
@@ -115,6 +118,7 @@
                                               unelevated token of the desktop shell of the same user and session (fail closed).
     3.1.6    2026-12-25  fubu2k               SelfXUserStart.OpenUriAsShellUser (links of an elevated window open with the token of the desktop) and
                                               IsShellToken.
+    3.1.7    2026-12-28  fubu2k               GetEntraJoinState (actions that need a device joined to Microsoft Entra ID).
 */
 using System;
 using System.Runtime.InteropServices;
@@ -202,6 +206,14 @@ namespace SelfX
         private const int DriveStateNone = 0;
         private const int DriveStateConnected = 1;
         private const int DriveStateRemembered = 2;
+        // GetEntraJoinState: DSREG_JOIN_TYPE (lmjoin.h) and the results of the method.
+        private const int HResultOk = 0;       // S_OK
+        private const int HResultFalse = 1;    // S_FALSE
+        private const int DsregDeviceJoin = 1;
+        private const int DsregWorkplaceJoin = 2;
+        private const int EntraNotReadable = -1;
+        private const int EntraNotJoined = 0;
+        private const int EntraJoined = 1;
         // Step of ResyncWindowSize: one physical pixel, then back to the old size.
         private const int ResyncStepPx = 1;
         // ActivateInputLocale (F12). LoadKeyboardLayoutW flags (winuser.h): KLF_ACTIVATE, KLF_SUBSTITUTE_OK, KLF_REORDER. Since Windows 8
@@ -394,6 +406,14 @@ namespace SelfX
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int WNetGetConnectionW(string localName, [Out] char[] remoteName, ref int length);
 
+        [DllImport("netapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern int NetGetAadJoinInformation(string tenantId, out IntPtr joinInfo);
+
+        [DllImport("netapi32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern void NetFreeAadJoinInformation(IntPtr joinInfo);
+
         [DllImport("user32.dll", ExactSpelling = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern IntPtr GetForegroundWindow();
@@ -500,6 +520,30 @@ namespace SelfX
             }
             catch (DllNotFoundException) { return DriveStateNone; }
             catch (EntryPointNotFoundException) { return DriveStateNone; }
+        }
+
+        /// <summary>State of the device in Microsoft Entra ID: 1 = joined (also hybrid joined), 0 = not joined (also when only a work
+        /// account was added), -1 = Windows does not tell. Reads the local registration only, no network.</summary>
+        public static int GetEntraJoinState()
+        {
+            IntPtr info = IntPtr.Zero;
+            try
+            {
+                int result = NetGetAadJoinInformation(null, out info);
+                if (result != HResultOk && result != HResultFalse) return EntraNotReadable;
+                // A device that is not joined gives S_FALSE and no data (measured on Windows 11 build 26300).
+                if (info == IntPtr.Zero) return EntraNotJoined;
+                // joinType is the first member of DSREG_JOIN_INFO; the rest (names, IDs) is not read.
+                int joinType = Marshal.ReadInt32(info);
+                if (joinType == DsregDeviceJoin) return EntraJoined;
+                return joinType == DsregWorkplaceJoin ? EntraNotJoined : EntraNotReadable;
+            }
+            catch (DllNotFoundException) { return EntraNotReadable; }
+            catch (EntryPointNotFoundException) { return EntraNotReadable; }
+            finally
+            {
+                if (info != IntPtr.Zero) NetFreeAadJoinInformation(info);
+            }
         }
 
         /// <summary>F12: makes the keyboard layout of the default device of a language ("00000407") the active input locale of the session, as

@@ -71,7 +71,10 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
-	  3.1.14   2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -120,6 +123,7 @@
 		<Printer_Queue_Off>此裝置上的列印服務已關閉或不存在。通常這是您的 IT 部門設定的。如果您需要列印，請聯絡支援人員。</Printer_Queue_Off>
 		<Printer_Queue_Restarted>我已重新啟動列印服務。我無法刪除等待中的列印工作。如果仍然無法列印，請聯絡支援人員。</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>我無法重新啟動列印服務。請重新啟動裝置。如果仍無效，請聯絡支援人員。</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows 很久沒有更新您的登入狀態。請確認網際網路可用。請按 Windows+L，等待一分鐘，然後重新解除鎖定電腦。如果程式仍然詢問，請再次啟動此解決方案。屆時我會修復 Windows 的登入套件。目前我沒有變更任何內容。</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>我會將鍵盤還原為：{0}。</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>鍵盤已設定為：{0}。如果仍輸入錯誤的字元，請按 Windows+空白鍵並選擇鍵盤。</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>這是您的 IT 部門設定的。我沒有做任何變更。如果鍵盤仍輸入錯誤的字元，請使用說明與支援。</Keyboard_Layout_Managed>
@@ -336,6 +340,8 @@
 		<Ticket_Label_Action>動作</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>動作結果</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>執行編號</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>已嘗試</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>包含我已嘗試的方法</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>裝置狀態</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>使用者說明</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>裝置資訊</Ticket_Label_DeviceInformation>
@@ -442,6 +448,7 @@
 		<More_Solutions_Hide>顯示較少解決方法</More_Solutions_Hide>
 		<More_Solutions_Hint>針對個別問題的更具體解決方法。搜尋一定找得到它們。</More_Solutions_Hint>
 		<Solution_Info_Hide>隱藏說明</Solution_Info_Hide>
+		<Also_For_Label>也適用於：</Also_For_Label>
 		<Action_Run_Named>{0}：開始</Action_Run_Named>
 		<Action_Info_Show_Named>{0}：此解決方案會做什麼？</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}：隱藏說明</Action_Info_Hide_Named>
@@ -476,6 +483,11 @@
 		<Flow_Running_Hint>您可以繼續工作，也可以切換頁面。請保持 SelfX 開啟。</Flow_Running_Hint>
 		<Flow_NoChange>我沒有做任何變更。</Flow_NoChange>
 		<Flow_Retry>重試</Flow_Retry>
+		<Flow_Helped_No>否</Flow_Helped_No>
+		<Flow_Helped_Solved>太好了，問題已解決。</Flow_Helped_Solved>
+		<Flow_Next_Text>很抱歉。接下來我可以嘗試：{0}</Flow_Next_Text>
+		<Flow_Next_Button>顯示下一個解決方法</Flow_Next_Button>
+		<Flow_Next_None>我沒有其他解決方法了。支援人員可以協助您。</Flow_Next_None>
 		<Flow_Result_Partial>部分完成</Flow_Result_Partial>
 		<Flow_Result_Timeout>耗時太長</Flow_Result_Timeout>
 		<Flow_Result_Busy>目前有其他工作正在執行</Flow_Result_Busy>
@@ -1113,6 +1125,13 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 
 是否要繼續？</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams、Outlook 或 OneDrive 不斷要求登入</Name>
+				<Explanation>Microsoft 程式反覆要求您的工作帳戶，或者登入時出現 1001 之類的錯誤。</Explanation>
+				<Alerte_MSG>SelfX 會檢查您的工作帳戶在 Windows 中的登入狀態。如果很久沒有更新，SelfX 只會請您鎖定並解除鎖定電腦。否則，SelfX 會修復 Windows 的登入套件。開啟的登入視窗會關閉。
+
+是否要繼續？</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>麥克風無法使用</Name>
 				<Explanation>別人聽不到您的聲音，或應用程式收不到麥克風的聲音。</Explanation>
@@ -1532,6 +1551,18 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 				<Success>頁面已開啟。請登入並更改您的登入方式。</Success>
 				<Failure>我無法開啟該頁面。請自行開啟瀏覽器，或聯絡支援人員。</Failure>
 				<Yes>是，開啟安全性資訊</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>我會檢查您工作帳戶的登入狀態。如果已過時，我會先請您鎖定電腦。否則，我會修復 Windows 的登入套件。</What>
+				<Why>當 Windows 無法更新登入狀態時，程式會反覆詢問。</Why>
+				<Keeps>您的程式保持開啟。檔案、密碼和 PIN 不會改變。</Keeps>
+				<Loses>開啟的登入視窗會關閉。</Loses>
+				<Duration>通常不到一分鐘。</Duration>
+				<Running>我正在檢查您的登入狀態。</Running>
+				<Success>我已修復 Windows 的登入套件。請關閉 Teams、Outlook 和 OneDrive，然後重新開啟。如果仍然詢問，請重新啟動電腦。如果仍無效，請聯絡支援人員。</Success>
+				<Failure>我無法修復登入套件。請重新啟動電腦後再試一次。如果仍無效，請聯絡支援人員。</Failure>
+				<NotNeeded>此裝置未連線到工作帳戶 (Microsoft Entra ID)。我沒有變更任何內容。</NotNeeded>
+				<Yes>是，檢查我的登入</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>我會為 Microsoft Defender 下載最新的病毒定義檔。</What>
@@ -2395,6 +2426,16 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 				<Keyword>新的驗證器應用程式</Keyword>
 				<Keyword>變更兩步驟驗證</Keyword>
 				<Keyword>收不到驗證碼</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>不斷要求登入</Keyword>
+				<Keyword>反覆登入</Keyword>
+				<Keyword>Teams 要求登入</Keyword>
+				<Keyword>Outlook 要求輸入密碼</Keyword>
+				<Keyword>OneDrive 要求登入</Keyword>
+				<Keyword>錯誤 1001</Keyword>
+				<Keyword>需要登入</Keyword>
+				<Keyword>工作帳戶登入</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>防毒已過期</Keyword>

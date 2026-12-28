@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.27
+    Version: 3.2.1
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -93,7 +93,8 @@
     3.1.25   2026-12-13  fubu2k               The stand-in of Start-SelfXHiddenPowerShell accepts -UserAction (user part of a repair, F38)
     3.1.26   2026-12-25  fubu2k               Proxy passwords with special characters, formulas after a separator in a value of the CSV export, names with
                                               line breaks in the log line, Read-SelfXTextLimited
-    3.1.27   2026-12-28  fubu2k               Row Updates: updates that failed repeatedly (rule, reader of the history with a mocked Windows Update Agent,
+    3.2.0    2026-12-28  fubu2k               "Fix all problems": the results are attempts for the ticket
+    3.2.1    2026-12-28  fubu2k               Row Updates: updates that failed repeatedly (rule, reader of the history with a mocked Windows Update Agent,
                                               format and length of the detail, sentence for the user)
 #>
 $ErrorActionPreference = 'Stop'
@@ -1513,6 +1514,9 @@ try {
         Assert-Equal "$($runningRow.Running)/$($null -eq $Global:SvcAction_Row)" 'False/True' 'Action refused by the service: running state cleared'
 
         # "Fix all problems": repairs run one after another, results are counted, then a full recheck.
+        . (Join-Path $sources 'SelfXFlow.ps1')
+        $savedAttempts = $Global:SelfX_Attempts
+        $Global:SelfX_Attempts = @()
         foreach ($fn in 'Start-SelfXNextFixAll', 'Update-SelfXFixAllButton', 'Test-SelfXCheckRunning') {
             $def = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $fn }, $true)
             if (-not $def) { throw "$fn not found." }
@@ -1542,8 +1546,10 @@ try {
         Assert-Equal ($script:started -join ',') 'A.ps1/Disk C: (1/2),B.ps1/Defender (2/2)' 'Second repair started after the first'
         Assert-Equal $script:refreshCalls 0 'No recheck between the repairs'
         Assert-Equal $Btn_FixAll.IsEnabled $false 'Fix all disabled while running'
-        $script:repairResult = [pscustomobject]@{Status='Failed';ExitCode=1;Message=''}
+        $script:repairResult = [pscustomobject]@{Status='Failed';ExitCode=1;Message='';RunId='K7M2QX4P'}
         & $callback
+        Assert-Equal (($Global:SelfX_Attempts | ForEach-Object { "$($_.Name)=$($_.Kind)=$($_.RunId)" }) -join ',') 'Disk C:=Success=,Defender=Failed=K7M2QX4P' 'Fix all: the results are attempts for the ticket, with the run ID'
+        $Global:SelfX_Attempts = $savedAttempts
         Assert-Equal "$Global:FixAll_Active/$Global:FixAll_Success/$($Global:FixAll_Failed -join ',')" 'False/1/Defender' 'Fix all result counted'
         Assert-Equal $script:refreshTarget '/' 'Full recheck after fix all'
         Assert-Equal $script:fixAlerts[-1] 'SetWarningAlert' 'Failed repairs reported as warning at the end'
@@ -1558,6 +1564,7 @@ try {
         Update-SelfXFixAllButton
         Assert-Equal $Btn_FixAll.Visibility 'Collapsed' 'Fix all hidden without fixable problems'
         $Global:SvcAction_Running = $false
+        $Global:SelfX_Attempts = $savedAttempts
         # Row merge: only the rechecked row is replaced, order and all other rows are kept.
         $merge = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Merge-SysInfoHealthItems' }, $true)
         if (-not $merge) { throw 'Merge-SysInfoHealthItems not found.' }

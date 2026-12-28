@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.48
+    Version : 3.2.1
 
     History:
     Version  Date        Author               Change
@@ -366,6 +366,14 @@
                                               user (Open-SelfXUriUnelevated), the status icon is never started elevated, modules load only from folders of
                                               administrators, the MDM report goes into a folder that only this user and administrators can open and is made
                                               without cmd.exe. The report step gets the report folder from the window (a data folder with a fallback name)
+    3.1.49   2026-12-28  fubu2k               One solution per script: entries of the catalogue with Part_Of have no row of their own
+                                              (Get-SelfXActionOwners, Get-SelfXOwnerRows, Get-SelfXActionView). The search finds the same entries in the same
+                                              order as before and shows their solution, with the names that fit under "Also for"; the explanation of
+                                              the solution lists all of them
+    3.2.0    2026-12-28  fubu2k               "Did that help?" below the result of a solution (Get-SelfXFollowUp): "No" names the next solution
+                                              (Get-SelfXNextSolution) or the support; the ticket names what was tried in this window (switch in the dialog)
+    3.2.1    2026-12-28  fubu2k               Requires=EntraJoined: the action is shown only on a device joined to Microsoft Entra ID; the action "keep asking
+                                              you to sign in" has its own text when the user locks and unlocks the PC first
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -600,15 +608,17 @@ Function Select-SelfXSettingsActions
 	}
 $Global:SelfX_Quick_Actions = @(Select-SelfXSettingsActions $Global:SelfX_Quick_Actions)
 $Global:SelfX_Detailed_Actions = @(Select-SelfXSettingsActions $Global:SelfX_Detailed_Actions)
-# An action with <Requires>DomainJoined</Requires> is shown only on a domain or hybrid joined device (Win32_ComputerSystem.PartOfDomain).
+# An action with <Requires>DomainJoined</Requires> is shown only on a domain or hybrid joined device (Win32_ComputerSystem.PartOfDomain),
+# one with <Requires>EntraJoined</Requires> only on a device joined to Microsoft Entra ID (NetGetAadJoinInformation in SelfXNative.dll).
 # Only a clear "not joined" hides it: if the state cannot be read, the action stays visible (its script checks again and ends with exit 3).
 Function Select-SelfXRequirementActions
 	{
-		param($Actions, $DomainJoined)
+		param($Actions, $DomainJoined, $EntraJoined)
 		foreach($Action in $Actions)
 			{
-				If($Action.Requires -ne 'DomainJoined' -or $DomainJoined -ne $false) { $Action; continue }
-				Write-SelfXLog "Action '$($Action.Id)' is not shown: it needs a domain or hybrid joined device."
+				If(($Action.Requires -eq 'DomainJoined') -and ($DomainJoined -eq $false)) { Write-SelfXLog "Action '$($Action.Id)' is not shown: it needs a domain or hybrid joined device."; continue }
+				If(($Action.Requires -eq 'EntraJoined') -and ($EntraJoined -eq $false)) { Write-SelfXLog "Action '$($Action.Id)' is not shown: it needs a device joined to Microsoft Entra ID."; continue }
+				$Action
 			}
 	}
 $SelfX_Needs_Domain = @(@($Global:SelfX_Quick_Actions) + @($Global:SelfX_Detailed_Actions) | Where-Object { $_.Requires -eq 'DomainJoined' }).Count -gt 0
@@ -618,8 +628,16 @@ If($SelfX_Needs_Domain)
 		Try { $SelfX_Domain_Joined = [bool](Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction Stop).PartOfDomain }
 		Catch { Write-SelfXLog "Domain membership could not be read: $($_.Exception.Message)" 'Warning' }
 	}
-$Global:SelfX_Quick_Actions = @(Select-SelfXRequirementActions $Global:SelfX_Quick_Actions $SelfX_Domain_Joined)
-$Global:SelfX_Detailed_Actions = @(Select-SelfXRequirementActions $Global:SelfX_Detailed_Actions $SelfX_Domain_Joined)
+$SelfX_Needs_Entra = @(@($Global:SelfX_Quick_Actions) + @($Global:SelfX_Detailed_Actions) | Where-Object { $_.Requires -eq 'EntraJoined' }).Count -gt 0
+$SelfX_Entra_Joined = $null
+If($SelfX_Needs_Entra -and $Global:SelfX_Native)
+	{
+		$SelfX_Entra_State = [SelfX.SelfXNative]::GetEntraJoinState()
+		If($SelfX_Entra_State -ge 0) { $SelfX_Entra_Joined = ($SelfX_Entra_State -eq 1) }
+		Else { Write-SelfXLog 'The state of the device in Microsoft Entra ID could not be read.' 'Warning' }
+	}
+$Global:SelfX_Quick_Actions = @(Select-SelfXRequirementActions $Global:SelfX_Quick_Actions $SelfX_Domain_Joined $SelfX_Entra_Joined)
+$Global:SelfX_Detailed_Actions = @(Select-SelfXRequirementActions $Global:SelfX_Detailed_Actions $SelfX_Domain_Joined $SelfX_Entra_Joined)
 # Mode from Windows (SelfXEnvironment.ps1): on Windows Server and other session hosts (TerminalServer) only actions classified
 # <TerminalServer>Show</TerminalServer> are shown; they affect only the own session or profile. The service refuses the other
 # System actions for every caller, so hiding them here keeps the list clear; it is not the security boundary.
@@ -1179,7 +1197,7 @@ $Global:SelfX_TemplatesXaml = @'
          ContentPresenter is the container that an ItemsControl makes for every item; the name and the help text come from the item. -->
     <Style x:Key="ActionItemContainer" TargetType="ContentPresenter">
       <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
-      <Setter Property="AutomationProperties.HelpText" Value="{Binding ShortExplanation}"/>
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding RowHelp}"/>
     </Style>
     <Style x:Key="CardItemContainer" TargetType="ContentPresenter">
       <Setter Property="AutomationProperties.Name" Value="{Binding ItemName}"/>
@@ -1221,6 +1239,8 @@ $Global:SelfX_TemplatesXaml = @'
             <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}"/>
             <!-- Two lines at a text size of 100 %, the whole text with a larger text size (ShortTextMaxHeight, Set-SelfXTypeResources). -->
             <TextBlock Text="{Binding ShortExplanation}" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="{DynamicResource ShortTextMaxHeight}"/>
+            <!-- Search only: the problems of the catalogue that fit the search and belong to this solution (SearchMatch, Get-SelfXOwnerRows). -->
+            <TextBlock Name="SearchMatchText" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap"><Run Text="{DynamicResource Str_Also_For}" FontWeight="SemiBold"/><Run Text=" "/><Run Text="{Binding SearchMatch, Mode=OneWay}"/></TextBlock>
             <!-- Action with the shield while the service does not answer: a lock and "Not possible right now: ..." (start button locked). -->
             <DockPanel Name="ServiceDownNote" Visibility="Collapsed" Margin="0,6,0,0">
               <TextBlock Style="{StaticResource Glyph}" Text="&#xE72E;" FontSize="13" VerticalAlignment="Top" Margin="0,3,8,0" Foreground="{DynamicResource TextSecondary}"/>
@@ -1239,6 +1259,8 @@ $Global:SelfX_TemplatesXaml = @'
               <TextBlock Name="InfoWhyLabel" Text="{DynamicResource Str_Plain_Why_Label}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"/>
               <TextBlock Name="InfoWhyText" Text="{Binding InfoWhy}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
               <TextBlock Name="InfoMoreText" Text="{Binding InfoMore}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+              <TextBlock Name="AlsoForLabel" Text="{DynamicResource Str_Also_For}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"/>
+              <TextBlock Name="AlsoForText" Text="{Binding AlsoFor}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
             </StackPanel>
           </StackPanel>
           <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -1279,6 +1301,8 @@ $Global:SelfX_TemplatesXaml = @'
         </DataTrigger>
         <DataTrigger Binding="{Binding InfoWhy}" Value=""><Setter TargetName="InfoWhyLabel" Property="Visibility" Value="Collapsed"/><Setter TargetName="InfoWhyText" Property="Visibility" Value="Collapsed"/></DataTrigger>
         <DataTrigger Binding="{Binding InfoMore}" Value=""><Setter TargetName="InfoMoreText" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding AlsoFor}" Value=""><Setter TargetName="AlsoForLabel" Property="Visibility" Value="Collapsed"/><Setter TargetName="AlsoForText" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding SearchMatch}" Value=""><Setter TargetName="SearchMatchText" Property="Visibility" Value="Collapsed"/></DataTrigger>
         <Trigger SourceName="Row" Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource PrimaryBorder}"/></Trigger>
         <DataTrigger Binding="{Binding Running}" Value="True">
           <Setter TargetName="RunGlyph" Property="Visibility" Value="Collapsed"/>
@@ -1573,7 +1597,27 @@ $Global:SelfX_FlowXaml = @'
                   <!-- Run ID of the service for the support: selectable, so it can be copied. -->
                   <TextBox Name="ResultRunId" Text="{Binding ResultRunId, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0" Margin="0,2,0,0"
                            Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
-                  <WrapPanel Margin="0,12,0,0">
+                  <!-- "Did that help?": only after a solution of the list; the answer stays in the window (Get-SelfXFollowUp). -->
+                  <StackPanel Name="HelpedPanel" Margin="0,12,0,0" Visibility="Collapsed">
+                    <TextBlock Name="HelpedText" Text="{Binding HelpedText}" FontWeight="SemiBold" TextWrapping="Wrap" Focusable="True" FocusVisualStyle="{StaticResource SelfXFocus}"/>
+                    <WrapPanel Name="HelpedAsk" Margin="0,8,0,0" Visibility="Collapsed">
+                      <Button Name="HelpedYes" Tag="FlowHelpedYes" Style="{StaticResource BaseButton}" Margin="0,0,8,8" AutomationProperties.Name="{DynamicResource Str_Flow_Helped_Yes}">
+                        <TextBlock Text="{DynamicResource Str_Flow_Helped_Yes}" TextWrapping="Wrap"/>
+                      </Button>
+                      <Button Name="HelpedNo" Tag="FlowHelpedNo" Style="{StaticResource BaseButton}" Margin="0,0,8,8" AutomationProperties.Name="{DynamicResource Str_Flow_Helped_No}">
+                        <TextBlock Text="{DynamicResource Str_Flow_Helped_No}" TextWrapping="Wrap"/>
+                      </Button>
+                    </WrapPanel>
+                    <WrapPanel Name="HelpedNext" Margin="0,8,0,0" Visibility="Collapsed">
+                      <Button Name="FlowNext" Tag="FlowNext" Style="{StaticResource AccentButton}" Margin="0,0,8,8" AutomationProperties.Name="{DynamicResource Str_Flow_Next}">
+                        <TextBlock Text="{DynamicResource Str_Flow_Next}" Foreground="{DynamicResource AccentFg}" TextWrapping="Wrap"/>
+                      </Button>
+                      <Button Name="HelpedTicket" Tag="FlowTicket" Style="{StaticResource BaseButton}" Margin="0,0,8,8" Visibility="Collapsed" AutomationProperties.Name="{DynamicResource Str_Flow_Ticket}">
+                        <TextBlock Text="{DynamicResource Str_Flow_Ticket}" TextWrapping="Wrap"/>
+                      </Button>
+                    </WrapPanel>
+                  </StackPanel>
+                  <WrapPanel Margin="0,8,0,0">
                     <Button Name="FlowTicket" Tag="FlowTicket" Style="{StaticResource AccentButton}" Margin="0,0,8,8" Visibility="Collapsed" AutomationProperties.Name="{DynamicResource Str_Flow_Ticket}">
                       <TextBlock Text="{DynamicResource Str_Flow_Ticket}" Foreground="{DynamicResource AccentFg}" TextWrapping="Wrap"/>
                     </Button>
@@ -1628,6 +1672,10 @@ $Global:SelfX_FlowTriggersXaml = @'
         <DataTrigger Binding="{Binding ResultRunId}" Value=""><Setter TargetName="ResultRunId" Property="Visibility" Value="Collapsed"/></DataTrigger>
         <DataTrigger Binding="{Binding ExpectedText}" Value=""><Setter TargetName="ExpectedText" Property="Visibility" Value="Collapsed"/></DataTrigger>
         <DataTrigger Binding="{Binding RunNote}" Value=""><Setter TargetName="RunNote" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding HelpedShow}" Value="True"><Setter TargetName="HelpedPanel" Property="Visibility" Value="Visible"/></DataTrigger>
+        <DataTrigger Binding="{Binding HelpedStage}" Value="Ask"><Setter TargetName="HelpedAsk" Property="Visibility" Value="Visible"/></DataTrigger>
+        <DataTrigger Binding="{Binding HelpedStage}" Value="Next"><Setter TargetName="HelpedNext" Property="Visibility" Value="Visible"/></DataTrigger>
+        <DataTrigger Binding="{Binding HelpedTicket}" Value="True"><Setter TargetName="HelpedTicket" Property="Visibility" Value="Visible"/></DataTrigger>
         <DataTrigger Binding="{Binding NextTicket}" Value="True"><Setter TargetName="FlowTicket" Property="Visibility" Value="Visible"/></DataTrigger>
         <DataTrigger Binding="{Binding NextCopilot}" Value="True"><Setter TargetName="FlowCopilot" Property="Visibility" Value="Visible"/></DataTrigger>
         <DataTrigger Binding="{Binding NextRetry}" Value="True"><Setter TargetName="FlowRetry" Property="Visibility" Value="Visible"/></DataTrigger>
@@ -2565,7 +2613,7 @@ Catch { Write-SelfXLog "Language tag of the window not set ($($_.Exception.GetTy
 
 foreach($Pair in @(
 	@('Str_Tooltip_Run', 'Tooltip_Run'), @('Str_Action_Running', 'Action_Running_Label'), @('Str_Shield', 'Shield_ToolTip'),
-	@('Str_Info_Show', 'Plain_Explain_Button'), @('Str_Info_Hide', 'Solution_Info_Hide'), @('Str_Plain_What_Label', 'Plain_What_Label'), @('Str_Plain_Why_Label', 'Plain_Why_Label'),
+	@('Str_Info_Show', 'Plain_Explain_Button'), @('Str_Info_Hide', 'Solution_Info_Hide'), @('Str_Also_For', 'Also_For_Label'), @('Str_Plain_What_Label', 'Plain_What_Label'), @('Str_Plain_Why_Label', 'Plain_Why_Label'),
 	@('Str_Fix', 'Health_Fix'), @('Str_Tooltip_Fix', 'Tooltip_Fix'), @('Str_Flow_Locked_Hint', 'Flow_Locked_Hint'), @('Str_Check_Tooltip', 'Health_Check_Tooltip'), @('Str_Settings_Hint', 'Health_Settings_Hint'),
 	@('Str_Copy_Hint', 'SystemInfo_Hint_Text'),
 	@('Str_Flow_Confirm_Question', 'Flow_Confirm_Question'), @('Str_Flow_System_Note', 'Flow_System_Note'),
@@ -2573,7 +2621,8 @@ foreach($Pair in @(
 	@('Str_Flow_Cancel', 'Button_Cancel'), @('Str_Plain_Keeps_Label', 'Plain_Keeps_Label'), @('Str_Plain_Loses_Label', 'Plain_Loses_Label'),
 	@('Str_Plain_Duration_Label', 'Plain_Duration_Label'), @('Str_Flow_Phase_Confirmed', 'Flow_Phase_Confirmed'), @('Str_Flow_Phase_Running', 'Flow_Phase_Running'),
 	@('Str_Flow_Phase_Checking', 'Flow_Phase_Checking'), @('Str_Flow_Phase_Result', 'Flow_Phase_Result'), @('Str_Flow_Running_Hint', 'Flow_Running_Hint'),
-	@('Str_Flow_NoChange', 'Flow_NoChange'), @('Str_Flow_Copilot', 'Copilot_Guide_Entry_Failed'), @('Str_Flow_Retry', 'Flow_Retry'), @('Str_Flow_Close', 'Close_Button_Text')))
+	@('Str_Flow_NoChange', 'Flow_NoChange'), @('Str_Flow_Copilot', 'Copilot_Guide_Entry_Failed'), @('Str_Flow_Retry', 'Flow_Retry'),
+	@('Str_Flow_Helped_Yes', 'Copilot_Guide_Yes_Button'), @('Str_Flow_Helped_No', 'Flow_Helped_No'), @('Str_Flow_Next', 'Flow_Next_Button'), @('Str_Flow_Close', 'Close_Button_Text')))
 	{
 		$Global:SelfX_Theme[$Pair[0]] = [string](Get-SelfXString $Pair[1])
 	}
@@ -3070,6 +3119,11 @@ Function Initialize-SelfXActionDetails
 				$Action | Add-Member -NotePropertyName InfoWhat -NotePropertyValue $Info.What -Force
 				$Action | Add-Member -NotePropertyName InfoWhy -NotePropertyValue $Info.Why -Force
 				$Action | Add-Member -NotePropertyName InfoMore -NotePropertyValue $Info.More -Force
+				# Names of the entries that belong to this solution (Part_Of), and those of them that fit the search (Get-SelfXActionView).
+				$Action | Add-Member -NotePropertyName AlsoFor -NotePropertyValue '' -Force
+				$Action | Add-Member -NotePropertyName SearchMatch -NotePropertyValue '' -Force
+				# Help text of the row for screen readers: the short text, with a search also the entries that fit (Update-SelfXActionList).
+				$Action | Add-Member -NotePropertyName RowHelp -NotePropertyValue "$($Action.ShortExplanation)" -Force
 				# Names of the start and info button for screen readers (B17).
 				$Automation = Get-SelfXActionAutomationNames -Name "$($Action.Name)"
 				$Action | Add-Member -NotePropertyName RunName -NotePropertyValue $Automation.Run -Force
@@ -3149,6 +3203,60 @@ Function Get-SelfXActionWordHits
 		return ,$Result.ToArray()
 	}
 
+# For every solution the position of the one whose row shows it: its own position, or that of the entry that its Part_Of names. Only an
+# entry with the same script and the same Context that has no Part_Of itself can take it over, so a row never starts anything else than the
+# entry it stands for. In every other case (no such entry, no script, an entry of a company without Part_Of) the solution keeps its own row.
+Function Get-SelfXActionOwners
+	{
+		param([object[]]$Actions)
+		$Actions = @($Actions)
+		$ById = New-Object 'System.Collections.Generic.Dictionary[string,int]' ([StringComparer]::Ordinal)
+		for($Index = 0; $Index -lt $Actions.Count; $Index++) { If("$($Actions[$Index].Id)") { [void]$ById.TryAdd("$($Actions[$Index].Id)", $Index) } }
+		$Owners = New-Object 'int[]' $Actions.Count
+		for($Index = 0; $Index -lt $Actions.Count; $Index++)
+			{
+				$Owners[$Index] = $Index
+				$Action = $Actions[$Index]
+				$OwnerAt = 0
+				If(-not "$($Action.Part_Of)" -or -not "$($Action.Script)" -or -not $ById.TryGetValue("$($Action.Part_Of)", [ref]$OwnerAt)) { continue }
+				$Owner = $Actions[$OwnerAt]
+				If("$($Owner.Part_Of)" -or ("$($Owner.Script)" -ne "$($Action.Script)") -or ("$($Owner.Context)" -cne "$($Action.Context)")) { continue }
+				$Owners[$Index] = $OwnerAt
+			}
+		return ,$Owners
+	}
+
+# The rows for the hits of a search: $Positions are the solutions that fit, in the order of the hits, $Hits the number of matching words per
+# solution (index = position in $Actions). Every row stands once, at the place of its first hit. SearchMatch of a row gets the names of at
+# most 3 entries that belong to it and fit best, and the number of the further ones, "(+2)". When the solution itself fits as well as they do
+# and more than 3 of them and more than half of all its entries fit, the search is general (for example "teams") and names none. Display only.
+Function Get-SelfXOwnerRows
+	{
+		param([object[]]$Actions, [int[]]$Owners, [int[]]$Positions, [int[]]$Hits)
+		$Best = @{}
+		foreach($Position in $Positions)
+			{
+				$OwnerAt = $Owners[$Position]
+				If(-not $Best.ContainsKey($OwnerAt) -or ($Hits[$Position] -gt $Best[$OwnerAt])) { $Best[$OwnerAt] = $Hits[$Position] }
+			}
+		$Seen = New-Object 'System.Collections.Generic.HashSet[int]'
+		foreach($Position in $Positions)
+			{
+				$OwnerAt = $Owners[$Position]
+				If(-not $Seen.Add($OwnerAt)) { continue }
+				$Row = $Actions[$OwnerAt]
+				If($Row.PSObject.Properties['SearchMatch'])
+					{
+						$Names = @($Positions | Where-Object { ($_ -ne $OwnerAt) -and ($Owners[$_] -eq $OwnerAt) -and ($Hits[$_] -eq $Best[$OwnerAt]) } | ForEach-Object { "$($Actions[$_].Title)" } | Where-Object { $_ })
+						$MaxNames = 3
+						$Covered = @($Owners | Where-Object { $_ -eq $OwnerAt }).Count - 1
+						$General = ($Hits[$OwnerAt] -ge $Best[$OwnerAt]) -and ($Names.Count -gt $MaxNames) -and ($Names.Count -gt ($Covered / 2))
+						If(-not $General) { $Row.SearchMatch = (@($Names | Select-Object -First $MaxNames) -join '; ') + $(If($Names.Count -gt $MaxNames) { " (+$($Names.Count - $MaxNames))" } Else { '' }) }
+					}
+				$Row
+			}
+	}
+
 # What the list shows. Without a search: the simple solutions (Quick_Solution of the catalogue) and, when "Show more solutions" is open,
 # the more specific ones (Detailed_Solution). With a search: every solution of both lists that matches; the button is hidden.
 # Search for any word (Partial): when no solution fits all words of a search with more than one word, the list shows the solutions that fit
@@ -3158,6 +3266,8 @@ Function Get-SelfXActionWordHits
 # left or no solution fits, the list is empty and Partial is false. The search with one word and a hit for all words do not change.
 # Solutions with the same name and script are shown once (the first one, a simple one before a more specific one); the one that is left
 # out gives its search words to the one that is shown, so the search still finds it.
+# Solutions with Part_Of have no row of their own (Get-SelfXActionOwners): the row of the simple solution with the same script stands for
+# them and names them (AlsoFor). The search compares every entry on its own, so words of two different problems never count together.
 Function Get-SelfXActionView
 	{
 		param([object[]]$Quick, [object[]]$Detailed, [string]$Search, [bool]$Expanded)
@@ -3181,11 +3291,26 @@ Function Get-SelfXActionView
 				$Kept[$Key] = $Action
 				If($Entry[0] -eq 'Quick') { $Simple.Add($Action) } Else { $More.Add($Action) }
 			}
+		$Candidates = @(@($Simple.ToArray()) + @($More.ToArray()))
+		$Owners = Get-SelfXActionOwners -Actions $Candidates
+		$Covered = @{}
+		for($Index = 0; $Index -lt $Candidates.Count; $Index++)
+			{
+				If($Candidates[$Index].PSObject.Properties['SearchMatch']) { $Candidates[$Index].SearchMatch = '' }
+				If($Owners[$Index] -eq $Index) { continue }
+				If(-not $Covered.ContainsKey($Owners[$Index])) { $Covered[$Owners[$Index]] = New-Object System.Collections.Generic.List[string] }
+				If("$($Candidates[$Index].Title)") { $Covered[$Owners[$Index]].Add("$($Candidates[$Index].Title)") }
+			}
+		foreach($OwnerAt in $Covered.Keys) { If($Candidates[$OwnerAt].PSObject.Properties['AlsoFor']) { $Candidates[$OwnerAt].AlsoFor = ($Covered[$OwnerAt] -join "`n") } }
+		# The rows of the more specific solutions: without the entries that belong to another row.
+		$MoreRows = @(for($Index = $Simple.Count; $Index -lt $Candidates.Count; $Index++) { If($Owners[$Index] -eq $Index) { $Candidates[$Index] } })
+		$SimpleRows = @(for($Index = 0; $Index -lt $Simple.Count; $Index++) { If($Owners[$Index] -eq $Index) { $Candidates[$Index] } })
 		$WordCount = @(Get-SelfXSearchWords -Search $Search).Count
 		If($WordCount)
 			{
-				$Candidates = @(@($Simple.ToArray()) + @($More.ToArray()))
-				$Shown = @($Candidates | Where-Object { Test-SelfXActionMatch -Action $_ -Search $Search })
+				$Full = New-Object 'int[]' $Candidates.Count
+				$Positions = [int[]]@(for($Index = 0; $Index -lt $Candidates.Count; $Index++) { If(Test-SelfXActionMatch -Action $Candidates[$Index] -Search $Search) { $Full[$Index] = 1; $Index } })
+				$Shown = @(Get-SelfXOwnerRows -Actions $Candidates -Owners $Owners -Positions $Positions -Hits $Full)
 				$Partial = $False
 				# No solution fits all words: any of the words. Only with more than one word (with one word both searches are the same).
 				If((-not $Shown.Count) -and ($WordCount -gt 1))
@@ -3210,15 +3335,16 @@ Function Get-SelfXActionView
 						$Ranked = New-Object System.Collections.Generic.List[object]
 						for($Index = 0; $Index -lt $Total; $Index++)
 							{
-								If($Count[$Index] -gt 0) { $Ranked.Add([pscustomobject]@{ Action = $Candidates[$Index]; Hits = $Count[$Index]; Rarity = [Math]::Round($Rarity[$Index], 3); Position = $Index }) }
+								If($Count[$Index] -gt 0) { $Ranked.Add([pscustomobject]@{ Hits = $Count[$Index]; Rarity = [Math]::Round($Rarity[$Index], 3); Position = $Index }) }
 							}
-						$Shown = @($Ranked | Sort-Object -Property @{ Expression = 'Hits'; Descending = $True }, @{ Expression = 'Rarity'; Descending = $True }, @{ Expression = 'Position'; Descending = $False } | ForEach-Object { $_.Action })
+						$Positions = [int[]]@($Ranked | Sort-Object -Property @{ Expression = 'Hits'; Descending = $True }, @{ Expression = 'Rarity'; Descending = $True }, @{ Expression = 'Position'; Descending = $False } | ForEach-Object { $_.Position })
+						$Shown = @(Get-SelfXOwnerRows -Actions $Candidates -Owners $Owners -Positions $Positions -Hits $Count)
 						$Partial = [bool]$Shown.Count
 					}
-				return [pscustomobject]@{ Shown = $Shown; MoreCount = $More.Count; ShowMore = $False; Expanded = $Expanded; Searching = $True; Partial = $Partial }
+				return [pscustomobject]@{ Shown = $Shown; MoreCount = $MoreRows.Count; ShowMore = $False; Expanded = $Expanded; Searching = $True; Partial = $Partial }
 			}
-		If($Expanded) { $Shown = @(@($Simple.ToArray()) + @($More.ToArray())) } Else { $Shown = @($Simple.ToArray()) }
-		return [pscustomobject]@{ Shown = $Shown; MoreCount = $More.Count; ShowMore = ($More.Count -gt 0); Expanded = $Expanded; Searching = $False; Partial = $False }
+		If($Expanded) { $Shown = @($SimpleRows + $MoreRows) } Else { $Shown = $SimpleRows }
+		return [pscustomobject]@{ Shown = $Shown; MoreCount = $MoreRows.Count; ShowMore = ($MoreRows.Count -gt 0); Expanded = $Expanded; Searching = $False; Partial = $False }
 	}
 
 # Search words of the repairs of the device status page (Catalog/Search, Entry Fix_<Id>), as rows without a name: a search that finds
@@ -3360,6 +3486,7 @@ Function Get-SelfXActionCountText
 Function Update-SelfXActionList
 	{
 		$View = Get-SelfXActionView -Quick $Global:SelfX_Quick_Actions -Detailed $Global:SelfX_Detailed_Actions -Search "$($FilterTextBox.Text)" -Expanded $Global:SelfX_MoreOpen
+		foreach($Row in @($View.Shown)) { $Row.RowHelp = $(If($Row.SearchMatch) { "$($Row.ShortExplanation) $(Get-SelfXString 'Also_For_Label') $($Row.SearchMatch)" } Else { "$($Row.ShortExplanation)" }) }
 		Update-SelfXActionRows -Items @($View.Shown)
 		$ShownCount = @($View.Shown).Count
 		$Actions_Count.Text = Get-SelfXActionCountText -Count $ShownCount
@@ -3549,6 +3676,9 @@ Function Switch-SelfXActionInfo
 # OtherSessions) and is the only boundary. Nothing typed by the user reaches the service.
 $Global:SelfX_Flows = @{}
 $Global:SelfX_ConfirmKey = ''
+# What the user tried since the window was opened, with the answers (Add-SelfXAttempt). Only in memory: nothing is written to a file, and it
+# leaves the device only as lines of a ticket that the user sends.
+$Global:SelfX_Attempts = @()
 # State of the service at the last PING (Update-SelfXServiceStatus): actions with the shield are locked while it does not answer.
 $Global:SelfX_ServiceUp = $True
 # A status check after a repair that never ends (for example a stopped service) gives the result after this time.
@@ -3597,6 +3727,9 @@ Function New-SelfXFlowRecord
 			Started = $null; CheckStarted = $null; RunText = ''; Expected = ''; Result = $null; ResultText = ''; RunIdText = ''; ExitCodeText = ''
 			# Run ID of the System run of this result (B46): only the ticket opened from this result takes it, with the name of the action.
 			RunId = ''
+			# "Did that help?": the answer (Yes, No or ''), the text group and the key of the solution the user started with ('' = this
+			# one; only "Show next solution" and "Try again" hand them on) and the row and the text of the next solution.
+			Answer = ''; Origin = ''; Chain = ''; NextRow = $null; NextText = ''
 			FreeBefore = $null; FreeAfter = $null; FreeTotal = $null; AppId = ''; AppName = ''; FreedBytes = $null
 			# "Free up space": its part of the user has run (it deleted files); "I changed nothing" is not true any more then.
 			UserPartRan = $False
@@ -3820,6 +3953,7 @@ Function Complete-SelfXFlow
 		$Flow.RunId = Get-SelfXFlowRunIdText $RunId
 		$Flow.ExitCodeText = $(If($Result.ShowExitCode -and ("$ExitCode" -match '^-?\d{1,10}$')) { [string](Get-SelfXString 'Flow_ExitCode_Text' "$ExitCode") } Else { '' })
 		$Flow.State = $Next
+		$Global:SelfX_Attempts = @(Add-SelfXAttempt -Attempts $Global:SelfX_Attempts -Key $Key -Name $Flow.Name -Group $Flow.Group -Origin $(If($Flow.Chain) { $Flow.Chain } Else { $Key }) -Kind $Result.Kind -Special $Flow.Special -RunId $RunId -NoChange ([bool]$Result.NoChange))
 		If("$($Next.Phase)" -ceq 'Checking') { $Flow.CheckStarted = [datetime]::UtcNow }
 		Write-SelfXLog "Action '$($Flow.Name)': result $($Result.Kind)$(If($Result.NoChange) { ', nothing changed' })$(If($Run_Id) { ", run $Run_Id" })."
 		Update-SelfXFlowView -Key $Key -Focus $Next.Focus -Announce
@@ -3876,6 +4010,7 @@ Function Set-SelfXRowFlowView
 			RunText = ''; ElapsedText = ''; ExpectedText = ''; RunNote = ''
 			ResultKind = ''; ResultTitle = ''; ResultText = ''; ResultSpeech = ''; ResultGlyph = ''; ResultNoChange = $False; ResultRunId = ''; ResultExitCode = ''
 			NextTicket = $False; NextCopilot = $False; NextRetry = $False
+			HelpedShow = $False; HelpedStage = ''; HelpedText = ''; HelpedTicket = $False
 			FreeShow = $False; FreeBeforeRatio = [double]0; FreeAfterRatio = [double]0; FreeBeforeText = ''; FreeAfterText = ''; FreeGainedText = ''; FreeGainedShow = $False
 			# Every start button is locked while a confirmation is open.
 			StartLocked = [bool]($Global:SelfX_ConfirmKey -or $Global:SelfX_FixAllConfirm)
@@ -3922,6 +4057,27 @@ Function Set-SelfXRowFlowView
 				$Values.NextCopilot = [bool]$Result.Copilot -and (Test-SelfXCopilotOffer -Available $Copilot_Available -Entry 'ActionFailed')
 				# "Try again" on the device status only when the card can start now; a locked card shows its reason (FixBlockedText).
 				$Values.NextRetry = [bool]$Result.Retry -and (($Flow.Page -ne 'Status') -or (Test-SelfXCardCanStart $Row))
+				$Stage = Get-SelfXFollowUp -Page $Flow.Page -Kind "$($Result.Kind)" -Special $Flow.Special -Group $Flow.Group -Answer $Flow.Answer -HasNext ([bool]$Flow.NextRow)
+				If($Stage -cne 'None')
+					{
+						$Values.HelpedShow = $True
+						$Values.HelpedStage = $Stage
+						$Values.HelpedText = [string]$(Switch -CaseSensitive ($Stage)
+							{
+								'Ask'    { Get-SelfXString 'Copilot_Guide_Helped_Label' }
+								'Solved' { Get-SelfXString 'Flow_Helped_Solved' }
+								'Next'   { Get-SelfXString 'Flow_Next_Text' $Flow.NextText }
+								Default  { Get-SelfXString 'Flow_Next_None' }
+							})
+						# "No": the ticket stands beside the next solution; without a next solution it is the first step, as after a failure.
+						$Help_Offered = $Ticket_Available -or ($Btn_Help.Visibility -eq 'Visible')
+						$Values.HelpedTicket = ($Stage -ceq 'Next') -and $Help_Offered
+						If($Stage -ceq 'Support')
+							{
+								$Values.NextTicket = [bool]$Help_Offered
+								$Values.NextCopilot = Test-SelfXCopilotOffer -Available $Copilot_Available -Entry 'ActionFailed'
+							}
+					}
 				If($Flow.Special -ceq 'FreeSpace')
 					{
 						$Free = Get-SelfXFreeSpaceView -Before $Flow.FreeBefore -After $Flow.FreeAfter -Total $Flow.FreeTotal
@@ -4044,7 +4200,7 @@ Function Set-SelfXFlowFocus
 					If(-not $Flow) { return }
 					$Container = Get-SelfXFlowContainer $Request.Key
 					$Template = $(If($Container) { $Container.ContentTemplate } Else { $null })
-					$Names = @{ ConfirmText = 'ConfirmText'; Start = $(If($Flow.Page -eq 'Status') { 'Fix' } Else { 'RunButton' }); Phases = 'RunText'; Result = 'ResultTitle' }
+					$Names = @{ ConfirmText = 'ConfirmText'; Start = $(If($Flow.Page -eq 'Status') { 'Fix' } Else { 'RunButton' }); Phases = 'RunText'; Result = 'ResultTitle'; Helped = 'HelpedText' }
 					$Element = $(If($Template -and $Names[$Request.Target]) { $Template.FindName($Names[$Request.Target], $Container) } Else { $null })
 					$Panel = $(If($Template -and ($Request.Target -eq 'ConfirmText')) { $Template.FindName('ConfirmPanel', $Container) } Else { $null })
 					# The user acted in the row (confirmation, cancel): the row must be drawn. Other targets keep the rule above (no focus
@@ -4070,7 +4226,7 @@ Function Set-SelfXFlowFocus
 					$Focused = [System.Windows.Input.Keyboard]::FocusedElement
 					$Inside = ($null -eq $Focused) -or ($Focused -is [System.Windows.Window]) -or (($Focused -is [System.Windows.DependencyObject]) -and $Container.IsAncestorOf($Focused))
 					$Focused_Now = $False
-					If($Element -and $Element.IsVisible -and ($Inside -or $Request.Target -in @('ConfirmText', 'Start')))
+					If($Element -and $Element.IsVisible -and ($Inside -or $Request.Target -in @('ConfirmText', 'Start', 'Helped')))
 						{
 							$Focused_Now = [bool]$Element.Focus()
 							# A window in the background cannot take the keyboard (Windows did not let it come to the front): no failure of the row.
@@ -4339,7 +4495,7 @@ Function Run_Remediation($rowObj)
 		$Start = $(Switch($Context) { 'Link' { 'Link' } 'Settings' { 'Settings' } 'System' { 'System' } Default { 'User' } })
 		$Flow = New-SelfXFlowRecord -Key $Key -Page 'Troubleshooting' -Name "$($rowObj.Name)" -Group "$($rowObj.Plain)".Trim() -Start $Start -Row $rowObj
 		$Script_Name = ([string]$rowObj.Script).Trim()
-		$Flow.Special = $(If(([string]$rowObj.Post_Action).Trim() -in 'MailReport', 'MailSessionReport') { 'MailReport' } ElseIf($Script_Name -eq $Global:SelfX_ScanScript) { 'Scan' } ElseIf($Script_Name -eq $Global:SelfX_PrinterQueueScript) { 'PrinterQueue' } ElseIf($Script_Name -ceq $Global:SelfX_KeyboardLayoutScript) { 'KeyboardLayout' } Else { '' })
+		$Flow.Special = $(If(([string]$rowObj.Post_Action).Trim() -in 'MailReport', 'MailSessionReport') { 'MailReport' } ElseIf($Script_Name -eq $Global:SelfX_ScanScript) { 'Scan' } ElseIf($Script_Name -eq $Global:SelfX_PrinterQueueScript) { 'PrinterQueue' } ElseIf($Script_Name -ceq $Global:SelfX_KeyboardLayoutScript) { 'KeyboardLayout' } ElseIf($Script_Name -ceq $Global:SelfX_SignInRepairScript) { 'SignInRepair' } Else { '' })
 		# Disruptive action (<Disruptive>True</Disruptive>): a warning line when the own session looks busy. Only the state of the own session is read.
 		$Disturb_Text = Get-SelfXDisturbWarning -Enabled $Global:SelfX_DisturbWarning -Disruptive (([string]$rowObj.Disruptive).Trim() -eq 'True') -Text (Get-SelfXString 'Disturb_Warning_Text')
 		If($Disturb_Text) { Write-SelfXLog "Action '$($rowObj.Id)': disturbance hint added to the confirmation." }
@@ -4424,7 +4580,47 @@ Function Invoke-SelfXFlowButton
 									}
 								Else { Write-SelfXLog "Try again of '$($Flow.Name)': the repair cannot start right now; nothing was opened." Warning }
 							}
-						Else { Run_Remediation $Flow.Row }
+						Else
+							{
+								Run_Remediation $Flow.Row
+								# The same problem as before: a new "Yes" or "No" belongs to the solution the user started with.
+								$Again = $Global:SelfX_Flows[$Key]
+								If($Again -and ("$($Again.State.Phase)" -ceq 'Confirm')) { $Again.Origin = $Flow.Origin; $Again.Chain = $Flow.Chain }
+							}
+					}
+				# "Did that help?": the answer is kept in memory and in the log of the user on this device.
+				{ $_ -in 'FlowHelpedYes', 'FlowHelpedNo' }
+					{
+						If(("$($Flow.State.Phase)" -cne 'Result') -or $Flow.Answer) { return $True }
+						$Flow.Answer = $(If($Tag -eq 'FlowHelpedYes') { 'Yes' } Else { 'No' })
+						$Global:SelfX_Attempts = @(Set-SelfXAttemptAnswer -Attempts $Global:SelfX_Attempts -Key $Key -Answer $Flow.Answer)
+						If($Flow.Answer -ceq 'No')
+							{
+								$Flow.NextRow = Get-SelfXNextSolution -Actions $Global:SelfX_AllActions -Origin $(If($Flow.Origin) { $Flow.Origin } Else { $Flow.Group }) -Current $Flow.Group -Tried $Global:SelfX_Attempts -ServiceUp $Global:SelfX_ServiceUp
+								# Names of the list are mostly problems ("Your device is running slow"): the row says what the solution does.
+								If($Flow.NextRow)
+									{
+										$Flow.NextText = "$((Get-SelfXFlowPlain "$($Flow.NextRow.Plain)".Trim())['What'])"
+										If(-not $Flow.NextText) { $Flow.NextText = "$($Flow.NextRow.Name)" }
+									}
+							}
+						Write-SelfXLog "Action '$($Flow.Name)': helped: $($Flow.Answer)$(If($Flow.NextRow) { ", next solution '$($Flow.NextRow.Name)'" })."
+						Update-SelfXFlowView -Key $Key -Focus 'Helped'
+					}
+				# The next solution opens its own confirmation: nothing starts without a new "Yes". This result is closed; what was tried stays known.
+				'FlowNext'
+					{
+						$Next_Row = $Flow.NextRow
+						If(-not $Next_Row) { return $True }
+						$Next_Origin = $(If($Flow.Origin) { $Flow.Origin } Else { $Flow.Group })
+						Run_Remediation $Next_Row
+						$Next_Flow = $Global:SelfX_Flows[(Get-SelfXActionKey $Next_Row)]
+						If(-not $Next_Flow -or ("$($Next_Flow.State.Phase)" -cne 'Confirm')) { Write-SelfXLog "Next solution '$($Next_Row.Name)': its confirmation was not opened." Warning; return $True }
+						$Next_Flow.Origin = $Next_Origin
+						$Next_Flow.Chain = $(If($Flow.Chain) { $Flow.Chain } Else { $Key })
+						$Flow.State = Step-SelfXFlow -State $Flow.State -Trigger Dismiss
+						$Flow.RunId = ''
+						Update-SelfXFlowView -Key $Next_Flow.Key -Focus 'ConfirmText'
 					}
 				# B46: the ticket opened from the result of a System run, directly or through "Ask Copilot" of that result, carries its run ID with the name
 				# of the line; the number stays with the result (also after a ticket was prepared) and is dropped when the result is closed.
@@ -4476,6 +4672,8 @@ $Global:SelfX_PrinterQueueScript = 'SelfX_Printer_ClearQueue.ps1'
 # Keyboard layout of the display language (action D_Device_KeyboardLayout, user context): own texts for 10 and 11; after 0 or 3 the window
 # activates the layout in the running session (Invoke-SelfXKeyboardSessionLayout).
 $Global:SelfX_KeyboardLayoutScript = 'SelfX_Keyboard_ResetLayout.ps1'
+# Repeated sign-in prompts (action D_Account_SignInPrompts, user context): own text for 10 (lock and unlock the PC first).
+$Global:SelfX_SignInRepairScript = 'SelfX_Account_RepairSignIn.ps1'
 # Text groups of the repairs (Catalog/Plain Fix_<Id>) with the script they describe (Health_Config.xml of the project). Fix_Updates opens
 # a page of the Settings app and has no guided run. Fix_IME belongs to the example repair of the Intune service row (commented out in
 # the delivered Health_Config.xml): a company that turns it on gets these texts and "Not needed any more" when the service is missing.
@@ -4754,6 +4952,9 @@ $SvcAction_Timer.Add_Tick({
 		# "Fix all problems": count the result, stop when the service is gone or busy, then run the next repair. F10: every repair waits for its
 		# turn at the service (another user's action or a check runs first); BUSY comes only after the longest wait.
 		If($Result.Status -eq 'Success') { $Global:FixAll_Success++ } Else { $Global:FixAll_Failed.Add($Global:FixAll_Current) }
+		# These repairs have no guided run: their result goes to the attempts here, so a ticket names them with their run ID.
+		$Fix_Result = Get-SelfXFlowResult -Status "$($Result.Status)" -ExitCode $Result.ExitCode
+		$Global:SelfX_Attempts = @(Add-SelfXAttempt -Attempts $Global:SelfX_Attempts -Key "F:$Global:FixAll_Current" -Name $Global:FixAll_Current -Origin "F:$Global:FixAll_Current" -Kind $Fix_Result.Kind -RunId $Run_Id -NoChange ([bool]$Fix_Result.NoChange))
 		If($Result.Status -in @('Unavailable', 'Busy'))
 			{
 				while($Global:FixAll_Queue.Count) { $Global:FixAll_Failed.Add("$($Global:FixAll_Queue.Dequeue().Property)") }
@@ -6139,6 +6340,8 @@ Function Show-SelfXTicketDialog
       <TextBox Name="TicketText" AutomationProperties.LabeledBy="{Binding ElementName=TicketLabel}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="140" MaxLength="3000" Padding="6"/>
       <CheckBox Name="TicketUseDescription" Style="{StaticResource Switch}" Margin="0,10,0,0" Visibility="Collapsed" AutomationProperties.Name="{Binding Text, ElementName=TicketUseDescriptionLabel}"><TextBlock Name="TicketUseDescriptionLabel" TextWrapping="Wrap"/></CheckBox>
       <CheckBox Name="TicketCopilotTried" Style="{StaticResource Switch}" Margin="0,8,0,0" Visibility="Collapsed" AutomationProperties.Name="{Binding Text, ElementName=TicketCopilotTriedLabel}"><TextBlock Name="TicketCopilotTriedLabel" TextWrapping="Wrap"/></CheckBox>
+      <CheckBox Name="TicketAttempts" Style="{StaticResource Switch}" Margin="0,10,0,0" Visibility="Collapsed" AutomationProperties.Name="{Binding Text, ElementName=TicketAttemptsLabel}" AutomationProperties.HelpText="{Binding Text, ElementName=TicketAttemptsList}"><TextBlock Name="TicketAttemptsLabel" TextWrapping="Wrap"/></CheckBox>
+      <ScrollViewer Name="TicketAttemptsPanel" MaxHeight="120" VerticalScrollBarVisibility="Auto" Margin="0,4,0,0" Visibility="Collapsed"><TextBlock Name="TicketAttemptsList" Style="{StaticResource SubText}" TextWrapping="Wrap" Focusable="True" FocusVisualStyle="{StaticResource SelfXFocus}"/></ScrollViewer>
       <TextBlock Name="TicketInfo" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,10,0,0"/>
       <TextBlock Name="TicketTarget" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
       <TextBlock Name="TicketResult" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
@@ -6151,6 +6354,18 @@ Function Show-SelfXTicketDialog
 		$Dialog.FindName('TicketLabel').Text = Get-SelfXString 'Ticket_Description_Label'
 		Set-SelfXFieldHelp $Dialog.FindName('TicketText') 'Ticket_Intro_Text'
 		$Dialog.FindName('TicketInfo').Text = Get-SelfXString 'Ticket_Info_Text'
+		# What was tried in this window: the user sees every line and can leave them out.
+		$Attempt_Titles = @{}
+		foreach($Kind in $Global:SelfX_ResultTitleKeys.Keys) { $Attempt_Titles[$Kind] = [string](Get-SelfXString $Global:SelfX_ResultTitleKeys[$Kind]) }
+		$Global:SelfX_TicketAttempts = [string[]]@(Get-SelfXAttemptLines -Attempts $Global:SelfX_Attempts -Titles $Attempt_Titles -Question (Get-SelfXString 'Copilot_Guide_Helped_Label') -No (Get-SelfXString 'Flow_Helped_No') -RunIdText "$(Get-SelfXString 'Ticket_Label_RunId') {0}.")
+		If($Global:SelfX_TicketAttempts.Count)
+			{
+				$Dialog.FindName('TicketAttemptsLabel').Text = Get-SelfXString 'Ticket_Attempts_Switch'
+				$Dialog.FindName('TicketAttemptsList').Text = $Global:SelfX_TicketAttempts -join "`n"
+				$Dialog.FindName('TicketAttemptsPanel').Visibility = 'Visible'
+				$Dialog.FindName('TicketAttempts').IsChecked = $True
+				$Dialog.FindName('TicketAttempts').Visibility = 'Visible'
+			}
 		# Keyboard focus in the description when the dialog opens: screen readers read the dialog and the label of the box (B41).
 		$Dialog.Add_ContentRendered({ [void]$this.FindName('TicketText').Focus() })
 		If($FromCopilot)
@@ -6195,7 +6410,7 @@ Function Show-SelfXTicketDialog
 				{
 					$Items = @(Get-SelfXReportItems)
 					$Info_Text = If($Items.Count) { ConvertTo-SelfXSystemInfoText -Items $Items -ForTicket } Else { Get-SelfXString 'Ticket_No_Info_Text' }
-					$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'Ticket_Kind_Text') -DeviceName $env:COMPUTERNAME -Unit $Global:SelfX_TicketTarget.Unit -RoutingSource $Global:SelfX_TicketTarget.Source -GroupTag $Global:SelfX_TicketTarget.GroupTag -Category $Global:SelfX_TicketTarget.Category -SubjectAssignment "$($Global:SelfX_TicketTarget.Assignment)" -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -RunId $Global:SelfX_TicketRun.RunId -RunActionName $Global:SelfX_TicketRun.Name -Texts (Get-SelfXTicketTexts) -Culture "$($SelfX_UI_Language.Culture)" -UserText $Dlg.FindName('TicketText').Text -DeviceInfoText $Info_Text -CopilotTried:([bool]($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible' -and $Dlg.FindName('TicketCopilotTried').IsChecked))
+					$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'Ticket_Kind_Text') -DeviceName $env:COMPUTERNAME -Unit $Global:SelfX_TicketTarget.Unit -RoutingSource $Global:SelfX_TicketTarget.Source -GroupTag $Global:SelfX_TicketTarget.GroupTag -Category $Global:SelfX_TicketTarget.Category -SubjectAssignment "$($Global:SelfX_TicketTarget.Assignment)" -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -RunId $Global:SelfX_TicketRun.RunId -RunActionName $Global:SelfX_TicketRun.Name -Attempts $(If($Dlg.FindName('TicketAttempts').IsChecked) { $Global:SelfX_TicketAttempts } Else { @() }) -Texts (Get-SelfXTicketTexts) -Culture "$($SelfX_UI_Language.Culture)" -UserText $Dlg.FindName('TicketText').Text -DeviceInfoText $Info_Text -CopilotTried:([bool]($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible' -and $Dlg.FindName('TicketCopilotTried').IsChecked))
 					$Result.Text = (Invoke-SelfXTicketSend -Ticket $Ticket -Rows $Items.Count).Text
 					If($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible') { Write-SelfXLog "Ticket from Copilot Chat: note set: $([bool]$Dlg.FindName('TicketCopilotTried').IsChecked)" }
 				}
@@ -6209,6 +6424,7 @@ Function Show-SelfXTicketDialog
 		})
 		[void]$Dialog.ShowDialog()
 		$Global:SelfX_TicketRun = $null
+		$Global:SelfX_TicketAttempts = @()
 	}
 
 # Copilot Chat hand-over in three steps (1 describe, 2 check, 3 paste into Copilot). The user sees the prompt (descriptions and device facts, names and

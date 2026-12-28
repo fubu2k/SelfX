@@ -72,7 +72,10 @@
 	  3.1.10   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened; search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.11   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.12   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
-	  3.1.13   2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.1.13   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -121,6 +124,7 @@
 		<Printer_Queue_Off>Der Druckdienst ist auf diesem Gerät ausgeschaltet oder nicht vorhanden. Meist hat deine IT das so festgelegt. Wende dich an den Support, wenn du drucken möchtest.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Ich habe den Druckdienst neu gestartet. Die wartenden Druckaufträge konnte ich nicht löschen. Druckt es immer noch nicht, wende dich an den Support.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Ich konnte den Druckdienst nicht wieder starten. Starte dein Gerät neu. Hilft das nicht, wende dich an den Support.</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows hat deine Anmeldung länger nicht erneuert. Achte darauf, dass das Internet funktioniert. Drücke Windows+L, warte eine Minute und entsperre den PC wieder. Fragen die Programme weiter, starte diese Lösung noch einmal. Dann repariere ich das Anmeldepaket von Windows. Bisher habe ich nichts geändert.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>Ich stelle deine Tastatur wieder auf {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>Deine Tastatur ist schon auf {0} eingestellt. Schreibt sie trotzdem falsche Zeichen, drücke Windows+Leertaste und wähle deine Tastatur.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Das hat deine IT festgelegt. Ich habe nichts geändert. Schreibt deine Tastatur weiter falsche Zeichen, nutze Hilfe und Support.</Keyboard_Layout_Managed>
@@ -335,6 +339,8 @@ Beschreibung des Problems:</SessionReport_Mail_Body_Manual>
 		<Ticket_Label_Action>Aktion</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>Ergebnis der Aktion</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>Vorgangsnummer</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>Bereits versucht</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>Bisherige Versuche ins Ticket übernehmen</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>Gerätestatus</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>Nutzerbeschreibung</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>Geräteinformation</Ticket_Label_DeviceInformation>
@@ -484,6 +490,7 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<More_Solutions_Hide>Weniger Lösungen anzeigen</More_Solutions_Hide>
 		<More_Solutions_Hint>Genauere Lösungen für einzelne Probleme. Die Suche findet sie immer.</More_Solutions_Hint>
 		<Solution_Info_Hide>Erklärung ausblenden</Solution_Info_Hide>
+		<Also_For_Label>Auch für:</Also_For_Label>
 		<Action_Run_Named>{0}: starten</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: Was macht diese Lösung?</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: Erklärung ausblenden</Action_Info_Hide_Named>
@@ -518,6 +525,11 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<Flow_Running_Hint>Du kannst weiterarbeiten und auch die Seite wechseln. Lass SelfX bitte geöffnet.</Flow_Running_Hint>
 		<Flow_NoChange>Ich habe nichts verändert.</Flow_NoChange>
 		<Flow_Retry>Noch einmal versuchen</Flow_Retry>
+		<Flow_Helped_No>Nein</Flow_Helped_No>
+		<Flow_Helped_Solved>Schön, dann ist das Problem gelöst.</Flow_Helped_Solved>
+		<Flow_Next_Text>Das tut mir leid. Das kann ich als Nächstes tun: {0}</Flow_Next_Text>
+		<Flow_Next_Button>Nächste Lösung anzeigen</Flow_Next_Button>
+		<Flow_Next_None>Dafür habe ich keine weitere Lösung. Der Support kann dir helfen.</Flow_Next_None>
 		<Flow_Result_Partial>Teilweise geklappt</Flow_Result_Partial>
 		<Flow_Result_Timeout>Das hat zu lange gedauert</Flow_Result_Timeout>
 		<Flow_Result_Busy>Gerade läuft schon etwas anderes</Flow_Result_Busy>
@@ -1173,6 +1185,13 @@ Möchtest du fortfahren?</Alerte_MSG>
 
 Möchtest du fortfahren?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams, Outlook oder OneDrive fragen ständig nach der Anmeldung</Name>
+				<Explanation>Microsoft-Programme fragen immer wieder nach deinem Firmenkonto, oder die Anmeldung endet mit einem Fehler wie 1001.</Explanation>
+				<Alerte_MSG>SelfX prüft die Anmeldung deines Firmenkontos in Windows. Wurde sie länger nicht erneuert, bittet dich SelfX nur, den PC zu sperren und wieder zu entsperren. Sonst repariert SelfX das Anmeldepaket von Windows. Ein offenes Anmeldefenster schließt sich dabei.
+
+Möchtest du fortfahren?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>Das Mikrofon geht nicht</Name>
 				<Explanation>Andere hören dich nicht, oder eine App bekommt nichts von deinem Mikrofon.</Explanation>
@@ -1593,6 +1612,18 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Success>Die Seite ist offen. Melde dich an und ändere deine Anmeldemethoden.</Success>
 				<Failure>Ich konnte die Seite nicht öffnen. Öffne deinen Browser selbst oder wende dich an den Support.</Failure>
 				<Yes>Ja, Sicherheitsinfos öffnen</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>Ich prüfe die Anmeldung deines Firmenkontos. Ist sie veraltet, bitte ich dich zuerst, den PC zu sperren. Sonst repariere ich das Anmeldepaket von Windows.</What>
+				<Why>Programme fragen ständig nach, wenn Windows deine Anmeldung nicht erneuern kann.</Why>
+				<Keeps>Deine Programme bleiben offen. Dateien, Kennwort und PIN bleiben unverändert.</Keeps>
+				<Loses>Ein offenes Anmeldefenster schließt sich.</Loses>
+				<Duration>Das dauert meist weniger als eine Minute.</Duration>
+				<Running>Ich prüfe deine Anmeldung.</Running>
+				<Success>Ich habe das Anmeldepaket von Windows repariert. Schließe Teams, Outlook und OneDrive und öffne sie wieder. Fragen sie weiter, starte den PC neu. Hilft das nicht, wende dich an den Support.</Success>
+				<Failure>Ich konnte das Anmeldepaket nicht reparieren. Starte den PC neu und versuche es noch einmal. Hilft das nicht, wende dich an den Support.</Failure>
+				<NotNeeded>Dieses Gerät ist nicht mit einem Firmenkonto (Microsoft Entra ID) verbunden. Ich habe nichts geändert.</NotNeeded>
+				<Yes>Ja, Anmeldung prüfen</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>Ich lade die neuesten Virensignaturen für Microsoft Defender.</What>
@@ -2521,6 +2552,17 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Keyword>Sicherheitsinfos</Keyword>
 				<Keyword>Code kommt nicht an</Keyword>
 				<Keyword>Telefon verloren</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>fragt ständig nach Anmeldung</Keyword>
+				<Keyword>immer wieder anmelden</Keyword>
+				<Keyword>Teams will Anmeldung</Keyword>
+				<Keyword>Outlook fragt nach Kennwort</Keyword>
+				<Keyword>OneDrive verlangt Anmeldung</Keyword>
+				<Keyword>Fehler 1001</Keyword>
+				<Keyword>Anmeldung erforderlich</Keyword>
+				<Keyword>Firmenkonto anmelden</Keyword>
+				<Keyword>Passwortabfrage kommt immer wieder</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>Virenschutz veraltet</Keyword>
