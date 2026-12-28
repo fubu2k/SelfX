@@ -1579,23 +1579,23 @@ $Global:SelfX_FlowXaml = @'
                   <StackPanel Name="HelpedPanel" Margin="0,12,0,0" Visibility="Collapsed">
                     <TextBlock Name="HelpedText" Text="{Binding HelpedText}" FontWeight="SemiBold" TextWrapping="Wrap" Focusable="True" FocusVisualStyle="{StaticResource SelfXFocus}"/>
                     <WrapPanel Name="HelpedAsk" Margin="0,8,0,0" Visibility="Collapsed">
-                      <Button Name="HelpedYes" Tag="FlowHelpedYes" Style="{StaticResource BaseButton}" Margin="0,0,8,0" AutomationProperties.Name="{DynamicResource Str_Flow_Helped_Yes}">
+                      <Button Name="HelpedYes" Tag="FlowHelpedYes" Style="{StaticResource BaseButton}" Margin="0,0,8,8" AutomationProperties.Name="{DynamicResource Str_Flow_Helped_Yes}">
                         <TextBlock Text="{DynamicResource Str_Flow_Helped_Yes}" TextWrapping="Wrap"/>
                       </Button>
-                      <Button Name="HelpedNo" Tag="FlowHelpedNo" Style="{StaticResource BaseButton}" Margin="0,0,8,0" AutomationProperties.Name="{DynamicResource Str_Flow_Helped_No}">
+                      <Button Name="HelpedNo" Tag="FlowHelpedNo" Style="{StaticResource BaseButton}" Margin="0,0,8,8" AutomationProperties.Name="{DynamicResource Str_Flow_Helped_No}">
                         <TextBlock Text="{DynamicResource Str_Flow_Helped_No}" TextWrapping="Wrap"/>
                       </Button>
                     </WrapPanel>
                     <WrapPanel Name="HelpedNext" Margin="0,8,0,0" Visibility="Collapsed">
-                      <Button Name="FlowNext" Tag="FlowNext" Style="{StaticResource AccentButton}" Margin="0,0,8,0" AutomationProperties.Name="{DynamicResource Str_Flow_Next}">
+                      <Button Name="FlowNext" Tag="FlowNext" Style="{StaticResource AccentButton}" Margin="0,0,8,8" AutomationProperties.Name="{DynamicResource Str_Flow_Next}">
                         <TextBlock Text="{DynamicResource Str_Flow_Next}" Foreground="{DynamicResource AccentFg}" TextWrapping="Wrap"/>
                       </Button>
-                      <Button Name="HelpedTicket" Tag="FlowTicket" Style="{StaticResource BaseButton}" Margin="0,0,8,0" Visibility="Collapsed" AutomationProperties.Name="{DynamicResource Str_Flow_Ticket}">
+                      <Button Name="HelpedTicket" Tag="FlowTicket" Style="{StaticResource BaseButton}" Margin="0,0,8,8" Visibility="Collapsed" AutomationProperties.Name="{DynamicResource Str_Flow_Ticket}">
                         <TextBlock Text="{DynamicResource Str_Flow_Ticket}" TextWrapping="Wrap"/>
                       </Button>
                     </WrapPanel>
                   </StackPanel>
-                  <WrapPanel Margin="0,12,0,0">
+                  <WrapPanel Margin="0,8,0,0">
                     <Button Name="FlowTicket" Tag="FlowTicket" Style="{StaticResource AccentButton}" Margin="0,0,8,8" Visibility="Collapsed" AutomationProperties.Name="{DynamicResource Str_Flow_Ticket}">
                       <TextBlock Text="{DynamicResource Str_Flow_Ticket}" Foreground="{DynamicResource AccentFg}" TextWrapping="Wrap"/>
                     </Button>
