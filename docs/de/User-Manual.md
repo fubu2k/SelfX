@@ -92,6 +92,8 @@ Auf einem Terminalserver ist dieser Satz neutral, weil es dort keinen Gerätesta
 
 Die Liste zeigt zuerst die einfachen Lösungen. **Mehr Lösungen anzeigen** unter der Liste zeigt genauere
 Lösungen für einzelne Probleme; **Weniger Lösungen anzeigen** blendet sie wieder aus. Die Suche findet immer alle.
+Eine Lösung hilft oft bei mehreren Problemen. Sie steht nur einmal in der Liste. Suchst du nach einem dieser Probleme, zum
+Beispiel *Teams Kamera*, steht es bei der Lösung unter **Auch für:**. **Was macht diese Lösung?** zeigt alle.
 
 Während eine Lösung läuft, zeigt die Zeile ihre Schritte: **Bestätigt**, **Läuft** (mit der bisherigen Zeit und
 wie lange es üblicherweise dauert), **Ich prüfe das Ergebnis** (nur wenn SelfX danach den Gerätestatus prüft) und

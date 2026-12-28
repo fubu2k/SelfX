@@ -11,6 +11,17 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
 ## 3.2.0 (unveröffentlicht)
 
+### Fenster
+
+- **Geändert:** Die Liste der Lösungen ist kürzer: eine Zeile je Lösung. Bisher starteten 20 Einträge dieselbe Teams-Reparatur, und auch
+  bei OneDrive und Intune gab es mehrere Einträge für eine Reparatur. 35 Einträge gehören jetzt zur einfachen Lösung mit demselben Skript.
+- Die Suche findet dieselben Probleme wie bisher. Bei der Lösung steht dann **Auch für:** mit dem passenden Problem, zum Beispiel dem
+  eingefrorenen Kamerabild in Teams. *Was macht diese Lösung?* zeigt alle.
+- **Eigene Texte prüfen:** Von den 35 Einträgen zeigt das Fenster nur noch den Namen. Hat deine Firma bei einem davon die Erklärung oder
+  die Bestätigung in `Config\Texts` geändert, übertrage den Text auf die einfache Lösung, zum Beispiel von `D_Teams_Camera` auf `Q_Teams`.
+- Jede Aktions-Id bleibt gültig, auch in der Richtlinie `BlockedActions`. Ein eigener Katalog deiner Firma sieht aus
+  wie bisher. Das neue optionale Element heißt `Part_Of` ([Konfiguration](docs/de/Configuration.md#aktionen-fehlerbehebung)).
+
 ### Lösungen
 
 - **Neu: „Hat das geholfen?“** Hat eine Lösung geklappt, fragt SelfX, ob das Problem weg ist. Nach *Nein* nennt es die nächste passende
@@ -25,6 +36,7 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
 ### Nicht auf einem Gerät ausprobiert
 
+- Die kürzere Liste in einem installierten SelfX und die 22 maschinell übersetzten Texte für *Auch für*.
 - Die Frage, die nächste Lösung und das Ticket mit der Liste im installierten Fenster sowie die E-Mail im klassischen und neuen Outlook.
 
 ## 3.1.6 (26.12.2026)

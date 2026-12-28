@@ -499,7 +499,7 @@ try {
     $catalog.XmlResolver = $null
     $catalog.Load((Join-Path $sources 'Issues_List.xml'))
     $catalogRows = @($catalog.SelectNodes('//Action[Plain]') | ForEach-Object {
-        [pscustomobject]@{ Id = $_.GetAttribute('Id'); Name = "$($_.SelectSingleNode('Name').InnerText)"; Plain = $_.SelectSingleNode('Plain').InnerText.Trim(); Script = "$($_.SelectSingleNode('Script').InnerText)".Trim(); Context = "$($_.SelectSingleNode('Context').InnerText)".Trim(); Running = $false }
+        [pscustomobject]@{ Id = $_.GetAttribute('Id'); Name = "$($_.SelectSingleNode('Name').InnerText)"; Plain = $_.SelectSingleNode('Plain').InnerText.Trim(); Script = "$($_.SelectSingleNode('Script').InnerText)".Trim(); Part_Of = "$($_.Part_Of)".Trim(); Context = "$($_.SelectSingleNode('Context').InnerText)".Trim(); Running = $false }
     })
     Assert-True ($catalogRows.Count -ge 60) "Rows of the catalogue with a text group ($($catalogRows.Count))"
     $catalogGroups = @($catalogRows | ForEach-Object { $_.Plain } | Sort-Object -Unique)
@@ -539,6 +539,8 @@ try {
     Assert-Equal (& $nextName 'Teams_ResetCache' 'Device_ClearCache' @() $false) '' 'Next solution: no System action while the service does not answer'
     Assert-Equal (& $nextName 'Teams_ResetCache' 'Teams_ResetCache' @() $true @()) '' 'Next solution: only rows that this device offers'
     foreach ($origin in '', 'Company_Group', 'Device_SendLogs') { Assert-Equal (& $nextName $origin $origin) '' "Next solution: none for the group '$origin'" }
+    $partRow = [pscustomobject]@{ Name = 'Part'; Plain = 'Network_Restart'; Part_Of = 'Q_Network'; Context = 'System'; Running = $false }
+    Assert-Equal (& $nextName 'Teams_ResetCache' 'Device_ClearCache' @() $true (@($partRow) + $rows)) 'Network' 'Next solution: the simple solution before an entry that belongs to it (Part_Of)'
     $rows[1].Running = $true
     Assert-Equal (& $nextName 'Teams_ResetCache' 'Teams_ResetCache') 'Network' 'Next solution: a group with a running row is left out (its other rows start the same script)'
     # From every solution the chain ends (each group at most once), whatever the user answers.
@@ -547,6 +549,7 @@ try {
         for ($i = 0; $i -lt 10; $i++) {
             $step = Get-SelfXNextSolution -Actions $catalogRows -Origin $origin -Current $current -Tried $chain
             if (-not $step) { break }
+            Assert-Equal $step.Part_Of '' "Chain of $origin`: $($step.Id) has a row of its own"
             Assert-True ($step.Plain -cnotin @($chain | ForEach-Object { $_.Group })) "Chain of $origin`: $($step.Plain) only once"
             $current = $step.Plain; $chain += [pscustomobject]@{ Group = $current }
         }

@@ -366,6 +366,10 @@
                                               user (Open-SelfXUriUnelevated), the status icon is never started elevated, modules load only from folders of
                                               administrators, the MDM report goes into a folder that only this user and administrators can open and is made
                                               without cmd.exe. The report step gets the report folder from the window (a data folder with a fallback name)
+    3.1.49   2026-12-28  fubu2k               One solution per script: entries of the catalogue with Part_Of have no row of their own
+                                              (Get-SelfXActionOwners, Get-SelfXOwnerRows, Get-SelfXActionView). The search finds the same entries in the same
+                                              order as before and shows their solution, with the names that fit under "Also for"; the explanation of
+                                              the solution lists all of them
     3.2.0    2026-12-28  fubu2k               "Did that help?" below the result of a solution (Get-SelfXFollowUp): "No" names the next solution
                                               (Get-SelfXNextSolution) or the support; the ticket names what was tried in this window (switch in the dialog)
 #>
@@ -1181,7 +1185,7 @@ $Global:SelfX_TemplatesXaml = @'
          ContentPresenter is the container that an ItemsControl makes for every item; the name and the help text come from the item. -->
     <Style x:Key="ActionItemContainer" TargetType="ContentPresenter">
       <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
-      <Setter Property="AutomationProperties.HelpText" Value="{Binding ShortExplanation}"/>
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding RowHelp}"/>
     </Style>
     <Style x:Key="CardItemContainer" TargetType="ContentPresenter">
       <Setter Property="AutomationProperties.Name" Value="{Binding ItemName}"/>
@@ -1223,6 +1227,8 @@ $Global:SelfX_TemplatesXaml = @'
             <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}"/>
             <!-- Two lines at a text size of 100 %, the whole text with a larger text size (ShortTextMaxHeight, Set-SelfXTypeResources). -->
             <TextBlock Text="{Binding ShortExplanation}" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="{DynamicResource ShortTextMaxHeight}"/>
+            <!-- Search only: the problems of the catalogue that fit the search and belong to this solution (SearchMatch, Get-SelfXOwnerRows). -->
+            <TextBlock Name="SearchMatchText" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap"><Run Text="{DynamicResource Str_Also_For}" FontWeight="SemiBold"/><Run Text=" "/><Run Text="{Binding SearchMatch, Mode=OneWay}"/></TextBlock>
             <!-- Action with the shield while the service does not answer: a lock and "Not possible right now: ..." (start button locked). -->
             <DockPanel Name="ServiceDownNote" Visibility="Collapsed" Margin="0,6,0,0">
               <TextBlock Style="{StaticResource Glyph}" Text="&#xE72E;" FontSize="13" VerticalAlignment="Top" Margin="0,3,8,0" Foreground="{DynamicResource TextSecondary}"/>
@@ -1241,6 +1247,8 @@ $Global:SelfX_TemplatesXaml = @'
               <TextBlock Name="InfoWhyLabel" Text="{DynamicResource Str_Plain_Why_Label}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"/>
               <TextBlock Name="InfoWhyText" Text="{Binding InfoWhy}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
               <TextBlock Name="InfoMoreText" Text="{Binding InfoMore}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+              <TextBlock Name="AlsoForLabel" Text="{DynamicResource Str_Also_For}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"/>
+              <TextBlock Name="AlsoForText" Text="{Binding AlsoFor}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
             </StackPanel>
           </StackPanel>
           <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -1281,6 +1289,8 @@ $Global:SelfX_TemplatesXaml = @'
         </DataTrigger>
         <DataTrigger Binding="{Binding InfoWhy}" Value=""><Setter TargetName="InfoWhyLabel" Property="Visibility" Value="Collapsed"/><Setter TargetName="InfoWhyText" Property="Visibility" Value="Collapsed"/></DataTrigger>
         <DataTrigger Binding="{Binding InfoMore}" Value=""><Setter TargetName="InfoMoreText" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding AlsoFor}" Value=""><Setter TargetName="AlsoForLabel" Property="Visibility" Value="Collapsed"/><Setter TargetName="AlsoForText" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding SearchMatch}" Value=""><Setter TargetName="SearchMatchText" Property="Visibility" Value="Collapsed"/></DataTrigger>
         <Trigger SourceName="Row" Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource PrimaryBorder}"/></Trigger>
         <DataTrigger Binding="{Binding Running}" Value="True">
           <Setter TargetName="RunGlyph" Property="Visibility" Value="Collapsed"/>
@@ -2591,7 +2601,7 @@ Catch { Write-SelfXLog "Language tag of the window not set ($($_.Exception.GetTy
 
 foreach($Pair in @(
 	@('Str_Tooltip_Run', 'Tooltip_Run'), @('Str_Action_Running', 'Action_Running_Label'), @('Str_Shield', 'Shield_ToolTip'),
-	@('Str_Info_Show', 'Plain_Explain_Button'), @('Str_Info_Hide', 'Solution_Info_Hide'), @('Str_Plain_What_Label', 'Plain_What_Label'), @('Str_Plain_Why_Label', 'Plain_Why_Label'),
+	@('Str_Info_Show', 'Plain_Explain_Button'), @('Str_Info_Hide', 'Solution_Info_Hide'), @('Str_Also_For', 'Also_For_Label'), @('Str_Plain_What_Label', 'Plain_What_Label'), @('Str_Plain_Why_Label', 'Plain_Why_Label'),
 	@('Str_Fix', 'Health_Fix'), @('Str_Tooltip_Fix', 'Tooltip_Fix'), @('Str_Flow_Locked_Hint', 'Flow_Locked_Hint'), @('Str_Check_Tooltip', 'Health_Check_Tooltip'), @('Str_Settings_Hint', 'Health_Settings_Hint'),
 	@('Str_Copy_Hint', 'SystemInfo_Hint_Text'),
 	@('Str_Flow_Confirm_Question', 'Flow_Confirm_Question'), @('Str_Flow_System_Note', 'Flow_System_Note'),
@@ -3097,6 +3107,11 @@ Function Initialize-SelfXActionDetails
 				$Action | Add-Member -NotePropertyName InfoWhat -NotePropertyValue $Info.What -Force
 				$Action | Add-Member -NotePropertyName InfoWhy -NotePropertyValue $Info.Why -Force
 				$Action | Add-Member -NotePropertyName InfoMore -NotePropertyValue $Info.More -Force
+				# Names of the entries that belong to this solution (Part_Of), and those of them that fit the search (Get-SelfXActionView).
+				$Action | Add-Member -NotePropertyName AlsoFor -NotePropertyValue '' -Force
+				$Action | Add-Member -NotePropertyName SearchMatch -NotePropertyValue '' -Force
+				# Help text of the row for screen readers: the short text, with a search also the entries that fit (Update-SelfXActionList).
+				$Action | Add-Member -NotePropertyName RowHelp -NotePropertyValue "$($Action.ShortExplanation)" -Force
 				# Names of the start and info button for screen readers (B17).
 				$Automation = Get-SelfXActionAutomationNames -Name "$($Action.Name)"
 				$Action | Add-Member -NotePropertyName RunName -NotePropertyValue $Automation.Run -Force
@@ -3176,6 +3191,60 @@ Function Get-SelfXActionWordHits
 		return ,$Result.ToArray()
 	}
 
+# For every solution the position of the one whose row shows it: its own position, or that of the entry that its Part_Of names. Only an
+# entry with the same script and the same Context that has no Part_Of itself can take it over, so a row never starts anything else than the
+# entry it stands for. In every other case (no such entry, no script, an entry of a company without Part_Of) the solution keeps its own row.
+Function Get-SelfXActionOwners
+	{
+		param([object[]]$Actions)
+		$Actions = @($Actions)
+		$ById = New-Object 'System.Collections.Generic.Dictionary[string,int]' ([StringComparer]::Ordinal)
+		for($Index = 0; $Index -lt $Actions.Count; $Index++) { If("$($Actions[$Index].Id)") { [void]$ById.TryAdd("$($Actions[$Index].Id)", $Index) } }
+		$Owners = New-Object 'int[]' $Actions.Count
+		for($Index = 0; $Index -lt $Actions.Count; $Index++)
+			{
+				$Owners[$Index] = $Index
+				$Action = $Actions[$Index]
+				$OwnerAt = 0
+				If(-not "$($Action.Part_Of)" -or -not "$($Action.Script)" -or -not $ById.TryGetValue("$($Action.Part_Of)", [ref]$OwnerAt)) { continue }
+				$Owner = $Actions[$OwnerAt]
+				If("$($Owner.Part_Of)" -or ("$($Owner.Script)" -ne "$($Action.Script)") -or ("$($Owner.Context)" -cne "$($Action.Context)")) { continue }
+				$Owners[$Index] = $OwnerAt
+			}
+		return ,$Owners
+	}
+
+# The rows for the hits of a search: $Positions are the solutions that fit, in the order of the hits, $Hits the number of matching words per
+# solution (index = position in $Actions). Every row stands once, at the place of its first hit. SearchMatch of a row gets the names of at
+# most 3 entries that belong to it and fit best, and the number of the further ones, "(+2)". When the solution itself fits as well as they do
+# and more than 3 of them and more than half of all its entries fit, the search is general (for example "teams") and names none. Display only.
+Function Get-SelfXOwnerRows
+	{
+		param([object[]]$Actions, [int[]]$Owners, [int[]]$Positions, [int[]]$Hits)
+		$Best = @{}
+		foreach($Position in $Positions)
+			{
+				$OwnerAt = $Owners[$Position]
+				If(-not $Best.ContainsKey($OwnerAt) -or ($Hits[$Position] -gt $Best[$OwnerAt])) { $Best[$OwnerAt] = $Hits[$Position] }
+			}
+		$Seen = New-Object 'System.Collections.Generic.HashSet[int]'
+		foreach($Position in $Positions)
+			{
+				$OwnerAt = $Owners[$Position]
+				If(-not $Seen.Add($OwnerAt)) { continue }
+				$Row = $Actions[$OwnerAt]
+				If($Row.PSObject.Properties['SearchMatch'])
+					{
+						$Names = @($Positions | Where-Object { ($_ -ne $OwnerAt) -and ($Owners[$_] -eq $OwnerAt) -and ($Hits[$_] -eq $Best[$OwnerAt]) } | ForEach-Object { "$($Actions[$_].Title)" } | Where-Object { $_ })
+						$MaxNames = 3
+						$Covered = @($Owners | Where-Object { $_ -eq $OwnerAt }).Count - 1
+						$General = ($Hits[$OwnerAt] -ge $Best[$OwnerAt]) -and ($Names.Count -gt $MaxNames) -and ($Names.Count -gt ($Covered / 2))
+						If(-not $General) { $Row.SearchMatch = (@($Names | Select-Object -First $MaxNames) -join '; ') + $(If($Names.Count -gt $MaxNames) { " (+$($Names.Count - $MaxNames))" } Else { '' }) }
+					}
+				$Row
+			}
+	}
+
 # What the list shows. Without a search: the simple solutions (Quick_Solution of the catalogue) and, when "Show more solutions" is open,
 # the more specific ones (Detailed_Solution). With a search: every solution of both lists that matches; the button is hidden.
 # Search for any word (Partial): when no solution fits all words of a search with more than one word, the list shows the solutions that fit
@@ -3185,6 +3254,8 @@ Function Get-SelfXActionWordHits
 # left or no solution fits, the list is empty and Partial is false. The search with one word and a hit for all words do not change.
 # Solutions with the same name and script are shown once (the first one, a simple one before a more specific one); the one that is left
 # out gives its search words to the one that is shown, so the search still finds it.
+# Solutions with Part_Of have no row of their own (Get-SelfXActionOwners): the row of the simple solution with the same script stands for
+# them and names them (AlsoFor). The search compares every entry on its own, so words of two different problems never count together.
 Function Get-SelfXActionView
 	{
 		param([object[]]$Quick, [object[]]$Detailed, [string]$Search, [bool]$Expanded)
@@ -3208,11 +3279,26 @@ Function Get-SelfXActionView
 				$Kept[$Key] = $Action
 				If($Entry[0] -eq 'Quick') { $Simple.Add($Action) } Else { $More.Add($Action) }
 			}
+		$Candidates = @(@($Simple.ToArray()) + @($More.ToArray()))
+		$Owners = Get-SelfXActionOwners -Actions $Candidates
+		$Covered = @{}
+		for($Index = 0; $Index -lt $Candidates.Count; $Index++)
+			{
+				If($Candidates[$Index].PSObject.Properties['SearchMatch']) { $Candidates[$Index].SearchMatch = '' }
+				If($Owners[$Index] -eq $Index) { continue }
+				If(-not $Covered.ContainsKey($Owners[$Index])) { $Covered[$Owners[$Index]] = New-Object System.Collections.Generic.List[string] }
+				If("$($Candidates[$Index].Title)") { $Covered[$Owners[$Index]].Add("$($Candidates[$Index].Title)") }
+			}
+		foreach($OwnerAt in $Covered.Keys) { If($Candidates[$OwnerAt].PSObject.Properties['AlsoFor']) { $Candidates[$OwnerAt].AlsoFor = ($Covered[$OwnerAt] -join "`n") } }
+		# The rows of the more specific solutions: without the entries that belong to another row.
+		$MoreRows = @(for($Index = $Simple.Count; $Index -lt $Candidates.Count; $Index++) { If($Owners[$Index] -eq $Index) { $Candidates[$Index] } })
+		$SimpleRows = @(for($Index = 0; $Index -lt $Simple.Count; $Index++) { If($Owners[$Index] -eq $Index) { $Candidates[$Index] } })
 		$WordCount = @(Get-SelfXSearchWords -Search $Search).Count
 		If($WordCount)
 			{
-				$Candidates = @(@($Simple.ToArray()) + @($More.ToArray()))
-				$Shown = @($Candidates | Where-Object { Test-SelfXActionMatch -Action $_ -Search $Search })
+				$Full = New-Object 'int[]' $Candidates.Count
+				$Positions = [int[]]@(for($Index = 0; $Index -lt $Candidates.Count; $Index++) { If(Test-SelfXActionMatch -Action $Candidates[$Index] -Search $Search) { $Full[$Index] = 1; $Index } })
+				$Shown = @(Get-SelfXOwnerRows -Actions $Candidates -Owners $Owners -Positions $Positions -Hits $Full)
 				$Partial = $False
 				# No solution fits all words: any of the words. Only with more than one word (with one word both searches are the same).
 				If((-not $Shown.Count) -and ($WordCount -gt 1))
@@ -3237,15 +3323,16 @@ Function Get-SelfXActionView
 						$Ranked = New-Object System.Collections.Generic.List[object]
 						for($Index = 0; $Index -lt $Total; $Index++)
 							{
-								If($Count[$Index] -gt 0) { $Ranked.Add([pscustomobject]@{ Action = $Candidates[$Index]; Hits = $Count[$Index]; Rarity = [Math]::Round($Rarity[$Index], 3); Position = $Index }) }
+								If($Count[$Index] -gt 0) { $Ranked.Add([pscustomobject]@{ Hits = $Count[$Index]; Rarity = [Math]::Round($Rarity[$Index], 3); Position = $Index }) }
 							}
-						$Shown = @($Ranked | Sort-Object -Property @{ Expression = 'Hits'; Descending = $True }, @{ Expression = 'Rarity'; Descending = $True }, @{ Expression = 'Position'; Descending = $False } | ForEach-Object { $_.Action })
+						$Positions = [int[]]@($Ranked | Sort-Object -Property @{ Expression = 'Hits'; Descending = $True }, @{ Expression = 'Rarity'; Descending = $True }, @{ Expression = 'Position'; Descending = $False } | ForEach-Object { $_.Position })
+						$Shown = @(Get-SelfXOwnerRows -Actions $Candidates -Owners $Owners -Positions $Positions -Hits $Count)
 						$Partial = [bool]$Shown.Count
 					}
-				return [pscustomobject]@{ Shown = $Shown; MoreCount = $More.Count; ShowMore = $False; Expanded = $Expanded; Searching = $True; Partial = $Partial }
+				return [pscustomobject]@{ Shown = $Shown; MoreCount = $MoreRows.Count; ShowMore = $False; Expanded = $Expanded; Searching = $True; Partial = $Partial }
 			}
-		If($Expanded) { $Shown = @(@($Simple.ToArray()) + @($More.ToArray())) } Else { $Shown = @($Simple.ToArray()) }
-		return [pscustomobject]@{ Shown = $Shown; MoreCount = $More.Count; ShowMore = ($More.Count -gt 0); Expanded = $Expanded; Searching = $False; Partial = $False }
+		If($Expanded) { $Shown = @($SimpleRows + $MoreRows) } Else { $Shown = $SimpleRows }
+		return [pscustomobject]@{ Shown = $Shown; MoreCount = $MoreRows.Count; ShowMore = ($MoreRows.Count -gt 0); Expanded = $Expanded; Searching = $False; Partial = $False }
 	}
 
 # Search words of the repairs of the device status page (Catalog/Search, Entry Fix_<Id>), as rows without a name: a search that finds
@@ -3387,6 +3474,7 @@ Function Get-SelfXActionCountText
 Function Update-SelfXActionList
 	{
 		$View = Get-SelfXActionView -Quick $Global:SelfX_Quick_Actions -Detailed $Global:SelfX_Detailed_Actions -Search "$($FilterTextBox.Text)" -Expanded $Global:SelfX_MoreOpen
+		foreach($Row in @($View.Shown)) { $Row.RowHelp = $(If($Row.SearchMatch) { "$($Row.ShortExplanation) $(Get-SelfXString 'Also_For_Label') $($Row.SearchMatch)" } Else { "$($Row.ShortExplanation)" }) }
 		Update-SelfXActionRows -Items @($View.Shown)
 		$ShownCount = @($View.Shown).Count
 		$Actions_Count.Text = Get-SelfXActionCountText -Count $ShownCount

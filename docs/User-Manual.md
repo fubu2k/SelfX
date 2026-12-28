@@ -89,6 +89,8 @@ On a terminal server this sentence is neutral, because there is no device status
 
 The list shows the simple solutions first. **Show more solutions** below the list shows more specific
 solutions for single problems; **Show fewer solutions** hides them again. The search always finds all of them.
+One solution often helps with several problems. It is in the list only once. When you search for one of these problems, for
+example *teams camera*, the solution says **Also for:** and names it. **What does this solution do?** shows all of them.
 
 While a solution runs, the row shows its steps: **Confirmed**, **Running** (with the time so far and how long it
 usually takes), **I am checking the result** (only when SelfX checks the device status afterwards) and **Result**.

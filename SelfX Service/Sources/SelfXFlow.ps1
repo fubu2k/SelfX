@@ -686,7 +686,7 @@ function Get-SelfXFollowUp {
 # The next solution (a row of the catalogue that is offered on this device) or $null. Origin: text group of the solution the user started
 # with; Current: text group of the solution that did not help. Tried: the attempts of this window; their groups are left out, except a run that
 # was refused or never started (Ran = false): that solution may work now. Rows are
-# searched in the order of the list, so the main entry of a script comes first. A group that runs and a row that needs the service while it does
+# searched in the order of the list, the simple solution of a script before the entries that belong to it (Part_Of). A group that runs and a row that needs the service while it does
 # not answer is left out. It only names a row: the user still has to confirm it, and the service still checks every request.
 function Get-SelfXNextSolution {
 	param([object[]]$Actions = @(), [string]$Origin, [string]$Current = '', [object[]]$Tried = @(), [bool]$ServiceUp = $true)
@@ -697,7 +697,8 @@ function Get-SelfXNextSolution {
 		$rows = @($Actions | Where-Object { $null -ne $_ -and "$($_.Plain)".Trim() -ceq $group })
 		# The rows of a group start the same script: while one runs, none of them is offered.
 		if (@($rows | Where-Object { [bool]$_.Running }).Count) { continue }
-		foreach ($row in $rows) {
+		# An entry with Part_Of has no row of its own in the list: the simple solution of the group comes first.
+		foreach ($row in @($rows | Where-Object { -not "$($_.Part_Of)" }) + @($rows | Where-Object { "$($_.Part_Of)" })) {
 			if (-not $ServiceUp -and "$($row.Context)".Trim() -eq 'System') { continue }
 			return $row
 		}
