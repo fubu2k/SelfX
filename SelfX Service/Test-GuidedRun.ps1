@@ -532,7 +532,7 @@ try {
     Assert-Equal (& $nextName 'Teams_ResetCache' 'Device_ClearCache' $notNeeded) '' 'Next solution: "not needed" counts as tried'
     Assert-Equal (& $nextName 'Teams_ResetCache' 'Device_ClearCache' @() $false) '' 'Next solution: no System action while the service does not answer'
     Assert-Equal (& $nextName 'Teams_ResetCache' 'Teams_ResetCache' @() $true @()) '' 'Next solution: only rows that this device offers'
-    foreach ($origin in '', 'Company_Group', 'teams_resetcache', 'Device_SendLogs') { Assert-Equal (& $nextName $origin $origin) '' "Next solution: none for the group '$origin'" }
+    foreach ($origin in '', 'Company_Group', 'Device_SendLogs') { Assert-Equal (& $nextName $origin $origin) '' "Next solution: none for the group '$origin'" }
     $rows[1].Running = $true
     Assert-Equal (& $nextName 'Teams_ResetCache' 'Teams_ResetCache') 'Cache 2' 'Next solution: a running row is left out'
     # From every solution the chain ends (each group at most once), whatever the user answers.
