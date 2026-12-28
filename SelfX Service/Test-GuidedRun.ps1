@@ -971,7 +971,7 @@ try {
         # S7: title and sentence together for screen readers.
         Assert-Equal $action.ResultSpeech "$($action.ResultTitle) $($action.ResultText)" 'Result: title and sentence in one name'
         # "Did that help?": the question, the answers, the next solution with its own confirmation, the support at the end.
-        $savedHelped = @($Global:SelfX_AllActions, $Global:SelfX_Attempts, $Global:SelfX_ServiceUp)
+        $savedHelped = @{ Actions = $Global:SelfX_AllActions; Attempts = $Global:SelfX_Attempts; ServiceUp = $Global:SelfX_ServiceUp; Flows = $Global:SelfX_Flows }
         try {
             $Global:SelfX_ServiceUp = $true
             $Global:SelfX_Attempts = @()
@@ -1033,7 +1033,10 @@ try {
             [void](& $finish $teamsRow 'Failed' 'K7M2QX4P')
             Assert-Equal "$($teamsRow.HelpedShow)/$($teamsRow.NextTicket)/$($Global:SelfX_Attempts[0].RunId)" 'False/True/K7M2QX4P' 'Helped: no question after a failure, the run is an attempt'
         } finally {
-            $Global:SelfX_AllActions, $Global:SelfX_Attempts, $Global:SelfX_ServiceUp = $savedHelped
+            $Global:SelfX_AllActions = $savedHelped.Actions
+            $Global:SelfX_Attempts = $savedHelped.Attempts
+            $Global:SelfX_ServiceUp = $savedHelped.ServiceUp
+            $Global:SelfX_Flows = $savedHelped.Flows
             Remove-Item Function:\Run_Remediation, Function:\Get-SelfXPlainText -ErrorAction SilentlyContinue
         }
         # F10: the note below a running flow says when its System action or its check waits for its turn at the service (another user's
