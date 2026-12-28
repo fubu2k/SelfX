@@ -8,6 +8,22 @@ The version is the one line of `SelfX Service\Version.txt`. `Detection.ps1` must
 Intune does not detect the update (the packaging checks this). A release gets the tag `v<version>`; the release
 workflow checks that tag and `Version.txt` match.
 
+## 3.1.7 (unreleased)
+
+### Device status
+
+- **New:** the row *Secure Boot certificates* shows whether Windows has replaced the Secure Boot certificates of 2011, which expired between
+  June and October 2026, with those of 2023. If not, or if the renewal failed, the row is *Pending* and the user tells the support.
+  Devices whose certificates are not renewed yet therefore show a warning after the update. The check only reads and offers no repair.
+  Switch it off with `<SecureBoot Enabled="false" />` in `Health_Config.xml`
+  ([Configuration](docs/Configuration.md#secure-boot-certificates-secureboot)).
+- Intune Remediations and the inventory file have the new type `SecureBoot`. Log Analytics: add the column `SecureBoot` to the table before
+  you use the new `tools\Intune\SelfX-Inventory-DCR.json` ([Monitoring](docs/Monitoring.md)).
+
+### Not tried on a device
+
+- The states *not started*, *in progress* and *failed* of the row *Secure Boot certificates* were tested with simulated values only.
+
 ## 3.1.6 (2026-12-26)
 
 ### Before you update

@@ -164,7 +164,7 @@ status is not available. Restart your computer or contact the support team.
 ## Device status
 
 The **Device status** area shows one card for each check. These include company management, Microsoft
-Defender, compliance, apps, disk space, BitLocker, a pending restart, updates and Windows search. Problems are at the top.
+Defender, compliance, apps, disk space, BitLocker, the Secure Boot certificates, a pending restart, updates and Windows search. Problems are at the top.
 
 | Color | Meaning |
 |---|---|

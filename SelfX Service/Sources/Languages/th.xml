@@ -69,6 +69,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
+	  3.1.14   2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -602,6 +603,7 @@
 		<Health_Applications>แอปของบริษัท (Intune)</Health_Applications>
 		<Health_Disk>พื้นที่ดิสก์</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>ใบรับรอง Secure Boot</Health_SecureBoot>
 		<Health_PendingReboot>รอการรีสตาร์ท</Health_PendingReboot>
 		<Health_Updates>อัปเดตที่ต้องติดตั้ง</Health_Updates>
 		<Health_SearchIndex>การค้นหาของ Windows</Health_SearchIndex>
@@ -644,6 +646,10 @@
 		<HealthText_BitLocker_Off>ดิสก์ {0} ยังไม่ได้เข้ารหัส</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>การเข้ารหัสของดิสก์ {0} ถูกหยุดชั่วคราว</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>ขณะนี้ดิสก์ {0} กำลังเข้ารหัสหรือถอดรหัสอยู่</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>ใบรับรอง Secure Boot เป็นปัจจุบันแล้ว</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>ใบรับรอง Secure Boot ล้าสมัยแล้ว อุปกรณ์ของคุณยังทำงานได้ตามปกติ โปรดแจ้งฝ่ายสนับสนุน</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>Windows กำลังต่ออายุใบรับรอง Secure Boot อาจต้องรีสตาร์ทอุปกรณ์เพื่อให้เสร็จสมบูรณ์</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>Windows ไม่สามารถต่ออายุใบรับรอง Secure Boot ได้ อุปกรณ์ของคุณยังทำงานได้ตามปกติ โปรดแจ้งฝ่ายสนับสนุน</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>ไม่ต้องรีสตาร์ท</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>การอัปเดตต้องรีสตาร์ท</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>ชื่อคอมพิวเตอร์ใหม่ต้องรีสตาร์ท</HealthText_Reboot_Rename>

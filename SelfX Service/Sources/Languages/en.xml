@@ -69,6 +69,7 @@
 	  3.1.10   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened; search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.11   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.12   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
+	  3.1.13   2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status)
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -645,6 +646,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Health_Applications>Company apps (Intune)</Health_Applications>
 		<Health_Disk>Disk capacity</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>Secure Boot certificates</Health_SecureBoot>
 		<Health_PendingReboot>Pending reboot</Health_PendingReboot>
 		<Health_Updates>Updates to install</Health_Updates>
 		<Health_SearchIndex>Windows search</Health_SearchIndex>
@@ -687,6 +689,10 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<HealthText_BitLocker_Off>Drive {0} is not encrypted.</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>The encryption of drive {0} is paused.</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>Drive {0} is being encrypted or decrypted right now.</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>The Secure Boot certificates are up to date.</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>The Secure Boot certificates are out of date. Your device still works as usual. Please tell the support.</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>Windows is renewing the Secure Boot certificates. A restart of your device may be needed to finish.</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>Windows could not renew the Secure Boot certificates. Your device still works as usual. Please tell the support.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>No restart needed.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Updates need a restart.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>The new computer name needs a restart.</HealthText_Reboot_Rename>

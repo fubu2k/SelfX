@@ -70,6 +70,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
+	  3.1.14   2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -603,6 +604,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Health_Applications>কোম্পানির অ্যাপ (Intune)</Health_Applications>
 		<Health_Disk>ডিস্কের স্থান</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>Secure Boot সার্টিফিকেট</Health_SecureBoot>
 		<Health_PendingReboot>রিবুট বাকি</Health_PendingReboot>
 		<Health_Updates>ইনস্টল করার আপডেট</Health_Updates>
 		<Health_SearchIndex>Windows সার্চ</Health_SearchIndex>
@@ -645,6 +647,10 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<HealthText_BitLocker_Off>ড্রাইভ {0} এনক্রিপ্টেড নয়।</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>ড্রাইভ {0}-এর এনক্রিপশন থামানো আছে।</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>ড্রাইভ {0} এখন এনক্রিপ্ট বা ডিক্রিপ্ট হচ্ছে।</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>Secure Boot সার্টিফিকেটগুলো হালনাগাদ আছে।</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>Secure Boot সার্টিফিকেটগুলো পুরোনো হয়ে গেছে। আপনার ডিভাইস এখনও স্বাভাবিকভাবে কাজ করছে। অনুগ্রহ করে সহায়তাকে জানান।</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>Windows, Secure Boot সার্টিফিকেটগুলো নবায়ন করছে। শেষ করতে ডিভাইসটি পুনরায় চালু করতে হতে পারে।</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>Windows, Secure Boot সার্টিফিকেটগুলো নবায়ন করতে পারেনি। আপনার ডিভাইস এখনও স্বাভাবিকভাবে কাজ করছে। অনুগ্রহ করে সহায়তাকে জানান।</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>পুনরায় চালু করার প্রয়োজন নেই।</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>আপডেটের জন্য পুনরায় চালু করা দরকার।</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>নতুন কম্পিউটারের নামের জন্য পুনরায় চালু করা দরকার।</HealthText_Reboot_Rename>

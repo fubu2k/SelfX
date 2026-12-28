@@ -72,6 +72,7 @@
 	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.14   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
+	  3.1.15   2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -605,6 +606,7 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<Health_Applications>Applications de l’entreprise (Intune)</Health_Applications>
 		<Health_Disk>Espace disque</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>Certificats Secure Boot</Health_SecureBoot>
 		<Health_PendingReboot>Redémarrage en attente</Health_PendingReboot>
 		<Health_Updates>Mises à jour à installer</Health_Updates>
 		<Health_SearchIndex>Recherche Windows</Health_SearchIndex>
@@ -647,6 +649,10 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<HealthText_BitLocker_Off>Le lecteur {0} ne dispose pas de chiffrement.</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>Le chiffrement du lecteur {0} est suspendu.</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>Le lecteur {0} est en cours de chiffrement ou de déchiffrement.</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>Les certificats Secure Boot sont à jour.</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>Les certificats Secure Boot sont obsolètes. Votre appareil fonctionne toujours normalement. Veuillez en informer l'assistance.</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>Windows renouvelle les certificats Secure Boot. Un redémarrage de votre appareil peut être nécessaire pour terminer.</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>Windows n'a pas pu renouveler les certificats Secure Boot. Votre appareil fonctionne toujours normalement. Veuillez en informer l'assistance.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Aucun redémarrage nécessaire.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Les mises à jour nécessitent un redémarrage.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>Le nouveau nom du poste nécessite un redémarrage.</HealthText_Reboot_Rename>

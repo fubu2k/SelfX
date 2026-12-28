@@ -34,7 +34,7 @@
     Name    : SelfXServiceClient.ps1
     Package : SelfX Service
     Context : GUI helper
-    Version : 3.1.10
+    Version : 3.1.11
 
     History:
     Version  Date        Author               Change
@@ -87,6 +87,7 @@
                                               nothing starts (fail closed). Test-SelfXProcessElevated (Administrators by SID; unreadable = elevated)
     3.1.10   2026-12-25  fubu2k               Test-SelfXElevatedOverDesktop and Open-SelfXUriUnelevated: an elevated window opens links only with the token of the
                                               desktop of the same user
+    3.1.11   2026-12-28  fubu2k               Health rows: the Id SecureBoot is accepted
 #>
 
 $Script:SelfXDefaultPipeName = 'SelfX.Service'
@@ -546,7 +547,7 @@ function ConvertFrom-SelfXHealthJson {
     if (-not $items.Count -or $items.Count -gt 128) { throw 'Invalid health result count.' }
     foreach ($item in $items) {
         if ($item.Status -notin @('OK','Pending','Error','Unknown') -or
-            $item.Id -notin @('IME','Defender','Compliance','Applications','Disk','BitLocker','PendingReboot','Updates','SearchIndex','Service','Custom','Collection') -or
+            $item.Id -notin @('IME','Defender','Compliance','Applications','Disk','BitLocker','SecureBoot','PendingReboot','Updates','SearchIndex','Service','Custom','Collection') -or
             $null -eq $item.Detail) { throw 'Invalid health result.' }
         # Row SearchIndex: reason of the text, memory and the reason why the repair is blocked (fixed lists; nothing else is shown).
         if ($null -ne $item.PSObject.Properties['Reason']) {

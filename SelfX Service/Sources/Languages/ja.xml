@@ -70,6 +70,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
+	  3.1.14   2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -603,6 +604,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Health_Applications>会社のアプリ (Intune)</Health_Applications>
 		<Health_Disk>ディスク容量</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>Secure Boot 証明書</Health_SecureBoot>
 		<Health_PendingReboot>保留中の再起動</Health_PendingReboot>
 		<Health_Updates>インストール待ちの更新プログラム</Health_Updates>
 		<Health_SearchIndex>Windows 検索</Health_SearchIndex>
@@ -645,6 +647,10 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<HealthText_BitLocker_Off>ドライブ {0} は暗号化されていません。</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>ドライブ {0} の暗号化は一時停止中です。</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>ドライブ {0} は現在、暗号化または復号の処理中です。</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>Secure Boot 証明書は最新です。</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>Secure Boot 証明書が古くなっています。デバイスは引き続き通常どおり動作します。サポートに連絡してください。</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>Windows が Secure Boot 証明書を更新しています。完了するにはデバイスの再起動が必要な場合があります。</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>Windows は Secure Boot 証明書を更新できませんでした。デバイスは引き続き通常どおり動作します。サポートに連絡してください。</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>再起動は不要です。</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>更新プログラムには再起動が必要です。</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>新しいコンピューター名の適用には再起動が必要です。</HealthText_Reboot_Rename>

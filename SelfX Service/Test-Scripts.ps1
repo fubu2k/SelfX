@@ -12,7 +12,7 @@
     Also checks the headers, the logging and the catalog / Health_Config references of all scripts.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-Scripts.ps1
 .NOTES
-    Version: 3.1.13
+    Version: 3.1.14
     History:
     3.1.8  2026-12-08  fubu2k          Free up space: time limit of the delete helper; a helper that is ended does not stop the other folders.
     3.1.3  2026-12-03  fubu2k          B23: stubbed run of Check-Compliance.ps1 (Windows PowerShell 5.1): the line SELFX-CAUSES, its order and its place before the result line.
@@ -61,6 +61,7 @@
     3.1.11   2026-12-10  fubu2k               F12: the group Device_KeyboardLayout has its NotNeeded text (exit 3 of SelfX_Keyboard_ResetLayout.ps1); its own test is Test-KeyboardLayout.ps1
     3.1.12   2026-12-13  fubu2k               F26: the search rebuild reads SearchIndexer.exe only through Get-SelfXSearchIndexerProcess of HealthStatus.ps1 (static check)
     3.1.13   2026-12-13  fubu2k               F23: both Teams actions close a program named Teams outside the program places of the classic Teams, never open or start it
+    3.1.14   2026-12-28  fubu2k               Get-SelfXSecureBootCertificateState (state of the Secure Boot certificates of 2023)
 #>
 param([string]$SelfXInstallFolder = (Join-Path $env:ProgramFiles 'SelfXService'))
 $ErrorActionPreference = 'Stop'
@@ -1566,6 +1567,20 @@ try {
 		try { $null = Get-SelfXSecureBootEnabled -Path 'HKLM:\x' } catch { $thrown = $_.Exception.GetType().Name }
 		Assert-Equal $thrown 'PlatformNotSupportedException' 'Secure Boot: missing key or value means legacy BIOS (PlatformNotSupportedException)'
 	}
+	# Secure Boot certificates of 2023: the values that Windows writes below SecureBoot\Servicing (a REG_DWORD arrives as UInt32).
+	$script:sbKey = $true
+	foreach ($case in @(
+		@([pscustomobject]@{ UEFICA2023Status = 'Updated' }, 'Updated/0/0', 'renewed, no error value'),
+		@([pscustomobject]@{ UEFICA2023Status = 'NotStarted'; UEFICA2023Error = [uint32]0 }, 'NotStarted/0/0', 'not started'),
+		@([pscustomobject]@{ UEFICA2023Status = 'inprogress'; UEFICA2023Error = [uint32]2147942402; UEFICA2023ErrorEvent = [uint32]1795 }, 'InProgress/2147942402/1795', 'an error as UInt32, fixed spelling of the state'),
+		@([pscustomobject]@{ UEFICA2023Status = 'C:\Users\x'; UEFICA2023Error = 'text' }, '/0/0', 'an unknown state and a text as error are not passed on'),
+		@([pscustomobject]@{ WindowsUEFICA2023Capable = 2 }, '/0/0', 'without UEFICA2023Status there is no state (WindowsUEFICA2023Capable does not count)'))) {
+		$script:sbValues = $case[0]
+		$sbState = Get-SelfXSecureBootCertificateState -Path 'HKLM:\x'
+		Assert-Equal "$($sbState.Status)/$($sbState.Error)/$($sbState.ErrorEvent)" $case[1] "Secure Boot certificates: $($case[2])"
+	}
+	$script:sbKey = $false; $script:sbValues = $null
+	Assert-Equal "[$((Get-SelfXSecureBootCertificateState -Path 'HKLM:\x').Status)]" '[]' 'Secure Boot certificates: missing key gives no state'
 	Microsoft.PowerShell.Management\Remove-Item Function:\Test-Path, Function:\Get-ItemProperty
 
 	#------------------------------------------------------------------------------------------------

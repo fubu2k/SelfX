@@ -792,12 +792,13 @@ Set `Sources\Health_Config.xml` before packaging. Users cannot change it.
 | Applications | The Win32 apps from the Intune report. A failed installation shows the error code. An app that is not installed yet and whose download has not continued for `StalledMinutes` (default 120) is an error *download stalled since ...*. Excluded apps are not checked. The row reaches every user and the Intune cache also holds the apps of other users, so it names only apps of the device and apps that you name with `<Application Id="..." Name="..."/>`; every other app of a user account is counted as *App of a user account* (with its error code) and is not offered for the retry of one app. |
 | Disks | Each fixed drive is an error if it is 90 % used **or** has less than 20 GB free. Both values are adjustable. |
 | BitLocker | Every system drive and every fixed data drive must be encrypted and protected. Keys are not collected. |
+| Secure Boot certificates | Has Windows replaced the Secure Boot certificates of 2011 (expired between June and October 2026) with those of 2023? Not yet, or with an error = *Pending*. Read only, no repair. See [Secure Boot certificates](#secure-boot-certificates-secureboot). |
 | Pending restart | Error when Windows requires a restart. The detail names the cause. |
 | Updates to install | Checks only the local Windows Update cache, without a scan and without download. Open updates lead to *Pending*. |
 | Additional services | A service with the expected state (`Running` or `Stopped`). |
 | Script checks | Exit code `0` = OK, `1` = error. Anything else is also an error. |
 
-**Switching a check off (`IME`, `Defender`, `BitLocker`):** Not every check fits every organization. Devices before the
+**Switching a check off (`IME`, `Defender`, `BitLocker`, `SecureBoot`):** Not every check fits every organization. Devices before the
 Intune Management Extension is installed, devices with the antivirus of another vendor (Defender then runs passive or off) or
 without a BitLocker requirement would always show an error. Switch such a check off:
 
@@ -805,6 +806,7 @@ without a BitLocker requirement would always show an error. Switch such a check 
 <IME Enabled="false" />
 <Defender Enabled="true" />
 <BitLocker Enabled="false" />
+<SecureBoot Enabled="true" />
 ```
 
 | Attribute | Default | Meaning |
@@ -849,6 +851,7 @@ shows the neutral sentence.
   <IME Enabled="true" />
   <Defender Enabled="true" />
   <BitLocker Enabled="true" />
+  <SecureBoot Enabled="true" />
   <Disk UsedPercentError="90" MinimumFreeGB="20" />
   <Updates MaxSearchAgeDays="14" />
   <SearchIndex Enabled="true" MemoryThresholdGB="4" CooldownHours="72" MinimumFreeGB="2" />
@@ -865,6 +868,27 @@ shows the neutral sentence.
   </CustomChecks>
 </HealthConfig>
 ```
+
+<a id="secure-boot-certificates-secureboot"></a>
+**Secure Boot certificates (`SecureBoot`):** The Secure Boot certificates of 2011 expired between June and October 2026.
+A device without the certificates of 2023 still starts and still gets Windows updates, but it gets no new protection for the
+start of Windows. The row shows what Windows itself reports in
+`HKLM\SYSTEM\CurrentControlSet\Control\SecureBoot\Servicing`:
+
+| `UEFICA2023Status` | `UEFICA2023Error` | Row |
+|---|---|---|
+| `Updated` | any | *OK* |
+| `InProgress` | missing or `0` | *Pending*: Windows is renewing the certificates, a restart may be needed |
+| `NotStarted` | missing or `0` | *Pending*: the certificates are out of date, the user tells the support |
+| `NotStarted` or `InProgress` | not `0` | *Pending*: the renewal failed. *System information* shows the error code and the event ID (`ErrorEvent`) for the *System* event log |
+| missing or another value | any | *Unknown* |
+
+There is no row while Secure Boot is off or not supported; the row *Compliance* names that. The check only reads. SelfX offers no
+repair, because the renewal writes to the firmware of the device: plan it with Intune, group policy or a firmware update of the
+manufacturer. Microsoft describes the values and the ways in
+[Registry key updates for Secure Boot](https://support.microsoft.com/en-us/servicing/os/secure-boot/2025/09/registry-key-updates-for-secure-boot-windows-devices-with-it-managed-updates)
+and [Update Secure Boot certificates](https://learn.microsoft.com/troubleshoot/windows-client/windows-security/update-secure-boot-certificates).
+When the host manages the certificates of virtual machines, switch the row off there with `<SecureBoot Enabled="false" />`.
 
 **Windows search (`SearchIndex`):** The row appears only on Windows 11 clients (build 26200 or later). On
 servers, without the service `WSearch` or with it disabled there is no row. A stopped service gives

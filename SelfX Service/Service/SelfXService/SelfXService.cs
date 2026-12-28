@@ -471,6 +471,7 @@ Notes:
                                               libraries and stop the actions of all users, neither by an open without sharing nor by a lock on
                                               bytes (shared lock). The first pass waits while Windows Installer works (at most 5 minutes). No
                                               change of the pipe or of a request
+    3.1.15   2026-12-28  fubu2k               Inventory type SecureBoot (row Secure Boot certificates of the device status)
 */
 
 using System;
@@ -867,7 +868,7 @@ namespace SelfX
         const int MaxInventoryMaxKB = 10240;
         const int MaxInventoryApps = 20;
         // The check types of HealthStatus.ps1 in the fixed order of the schema (Service and Custom can have several rows).
-        static readonly string[] InventoryTypes = { "IME", "Defender", "Compliance", "Applications", "Disk", "BitLocker", "PendingReboot", "Updates", "SearchIndex", "Service", "Custom" };
+        static readonly string[] InventoryTypes = { "IME", "Defender", "Compliance", "Applications", "Disk", "BitLocker", "SecureBoot", "PendingReboot", "Updates", "SearchIndex", "Service", "Custom" };
         static readonly Regex InventoryAppCodePattern = new Regex(@"^0x[0-9A-F]{8}\z", RegexOptions.CultureInvariant);
         readonly string pipeName;
         readonly object logLock = new object();

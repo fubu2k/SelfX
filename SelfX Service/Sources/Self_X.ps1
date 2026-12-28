@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.48
+    Version : 3.1.49
 
     History:
     Version  Date        Author               Change
@@ -366,6 +366,7 @@
                                               user (Open-SelfXUriUnelevated), the status icon is never started elevated, modules load only from folders of
                                               administrators, the MDM report goes into a folder that only this user and administrators can open and is made
                                               without cmd.exe. The report step gets the report folder from the window (a data folder with a fallback name)
+    3.1.49   2026-12-28  fubu2k               Icon of the row SecureBoot (Secure Boot certificates)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -781,7 +782,7 @@ $SysInfo_Drive_Paths = ((Get-SelfXText "SystemInfo_Drive_Paths" "False") -eq "Tr
 
 # Icons (Segoe Fluent Icons / Segoe MDL2 Assets) of the categories, status checks and information sections
 $Global:SelfX_CategoryGlyphs = @{ Teams = 0xE8BD; Office = 0xE8A5; OneDrive = 0xE753; Outlook = 0xE715; Device = 0xE7F4; Intune = 0xE821; Browser = 0xE774; Store = 0xE719 }
-$Global:SelfX_HealthGlyphs = @{ IME = 0xE821; Defender = 0xEA18; Compliance = 0xE9D5; Applications = 0xE71D; Disk = 0xEDA2; BitLocker = 0xE72E
+$Global:SelfX_HealthGlyphs = @{ IME = 0xE821; Defender = 0xEA18; Compliance = 0xE9D5; Applications = 0xE71D; Disk = 0xEDA2; BitLocker = 0xE72E; SecureBoot = 0xEB95
 	PendingReboot = 0xE777; Updates = 0xE895; SearchIndex = 0xE721; Service = 0xE713; Custom = 0xE9D9; Collection = 0xE7BA }
 $Global:SelfX_InfoGlyphs = @{}
 # Category names are the localized labels of SystemInfo.ps1 (defaults overlaid with the language file).

@@ -71,6 +71,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
+	  3.1.14   2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -604,6 +605,7 @@ Mô tả sự cố:</SessionReport_Mail_Body_Manual>
 		<Health_Applications>Ứng dụng của công ty (Intune)</Health_Applications>
 		<Health_Disk>Dung lượng đĩa</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>Chứng chỉ Secure Boot</Health_SecureBoot>
 		<Health_PendingReboot>Đang chờ khởi động lại</Health_PendingReboot>
 		<Health_Updates>Bản cập nhật cần cài đặt</Health_Updates>
 		<Health_SearchIndex>Tìm kiếm của Windows</Health_SearchIndex>
@@ -646,6 +648,10 @@ Mô tả sự cố:</SessionReport_Mail_Body_Manual>
 		<HealthText_BitLocker_Off>Ổ {0} chưa được mã hóa.</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>Việc mã hóa ổ {0} đang tạm dừng.</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>Ổ {0} đang được mã hóa hoặc giải mã.</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>Các chứng chỉ Secure Boot đã được cập nhật.</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>Các chứng chỉ Secure Boot đã cũ. Thiết bị của bạn vẫn hoạt động bình thường. Hãy báo cho bộ phận hỗ trợ.</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>Windows đang gia hạn các chứng chỉ Secure Boot. Có thể cần khởi động lại thiết bị để hoàn tất.</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>Windows không thể gia hạn các chứng chỉ Secure Boot. Thiết bị của bạn vẫn hoạt động bình thường. Hãy báo cho bộ phận hỗ trợ.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Không cần khởi động lại.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Bản cập nhật cần khởi động lại.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>Tên máy tính mới cần khởi động lại.</HealthText_Reboot_Rename>

@@ -71,6 +71,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
+	  3.1.14   2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -604,6 +605,7 @@
 		<Health_Applications>公司应用 (Intune)</Health_Applications>
 		<Health_Disk>磁盘空间</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>Secure Boot 证书</Health_SecureBoot>
 		<Health_PendingReboot>等待重新启动</Health_PendingReboot>
 		<Health_Updates>待安装的更新</Health_Updates>
 		<Health_SearchIndex>Windows 搜索</Health_SearchIndex>
@@ -646,6 +648,10 @@
 		<HealthText_BitLocker_Off>驱动器 {0} 未加密。</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>驱动器 {0} 的加密已暂停。</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>驱动器 {0} 正在加密或解密。</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>Secure Boot 证书是最新的。</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>Secure Boot 证书已过时。您的设备仍可正常使用。请告知支持人员。</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>Windows 正在更新 Secure Boot 证书。可能需要重新启动设备才能完成。</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>Windows 无法更新 Secure Boot 证书。您的设备仍可正常使用。请告知支持人员。</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>无需重新启动。</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>更新需要重新启动。</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>新的计算机名称需要重新启动。</HealthText_Reboot_Rename>

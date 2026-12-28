@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.26
+    Version: 3.1.27
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -93,6 +93,7 @@
     3.1.25   2026-12-13  fubu2k               The stand-in of Start-SelfXHiddenPowerShell accepts -UserAction (user part of a repair, F38)
     3.1.26   2026-12-25  fubu2k               Proxy passwords with special characters, formulas after a separator in a value of the CSV export, names with
                                               line breaks in the log line, Read-SelfXTextLimited
+    3.1.27   2026-12-28  fubu2k               Row SecureBoot (Secure Boot certificates): states, no row without Secure Boot, texts, switch, client, inventory
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -149,6 +150,10 @@ function Get-Service { param($Name, $ErrorAction) if ($script:serviceMissing) { 
 function Get-CimInstance { param($ClassName, $Filter, $ErrorAction) $script:disks }
 function Get-SelfXDefenderStatus { if ($script:defenderMissing) { throw 'Mock access denied' }; $script:defender }
 function Get-SelfXBitLockerVolumes { $script:volumes }
+$script:secureBoot = 'On'
+$script:secureBootState = [pscustomobject]@{ Status = 'Updated'; Error = 0; ErrorEvent = 0 }
+function Get-SelfXSecureBootEnabled { switch ($script:secureBoot) { 'Legacy' { throw [System.PlatformNotSupportedException]::new('Mock legacy BIOS') } 'Denied' { throw 'Mock registry denied' } default { return ($script:secureBoot -eq 'On') } } }
+function Get-SelfXSecureBootCertificateState { $script:secureBootState }
 # Like the real reader, every report has a Scope: Device (key of the device, user ID all zeros) or User (key of a user account). Older mocks without it are device apps.
 function Get-SelfXAppReports { foreach ($report in @($script:reports)) { if ($report -and -not $report.PSObject.Properties['Scope']) { $report | Add-Member -NotePropertyName Scope -NotePropertyValue 'Device' }; $report } }
 $script:downloads = @{}
@@ -167,7 +172,7 @@ function New-ScheduledTaskAction { throw 'Forbidden in tests' }
 function New-ScheduledTaskTrigger { throw 'Forbidden in tests' }
 function New-ScheduledTaskPrincipal { throw 'Forbidden in tests' }
 function New-ScheduledTaskSettingsSet { throw 'Forbidden in tests' }
-foreach ($name in @('Get-Service','Get-CimInstance','Get-SelfXDefenderStatus','Get-SelfXBitLockerVolumes',
+foreach ($name in @('Get-Service','Get-CimInstance','Get-SelfXDefenderStatus','Get-SelfXBitLockerVolumes','Get-SelfXSecureBootEnabled','Get-SelfXSecureBootCertificateState',
     'Get-SelfXAppReports','Get-SelfXAppDownloads','Get-SelfXPendingRebootMarkers','Get-SelfXUpdateSearchResult','Get-SelfXWuaRebootRequired','Get-SelfXWuaRebootTitles','Get-SelfXRestartTimes',
     'Invoke-SelfXHealthScript','Start-Process','Invoke-CimMethod',
     'Register-ScheduledTask','New-ScheduledTask','New-ScheduledTaskAction','New-ScheduledTaskTrigger',
@@ -231,6 +236,23 @@ try {
     Assert-Equal (Get-SelfXBitLockerHealth).Status Error 'BitLocker not fully encrypted'
     $script:volumes = @()
     Assert-Equal (Get-SelfXBitLockerHealth).Status Unknown 'BitLocker unavailable'
+
+    # Row SecureBoot: state of the Secure Boot certificates of 2023, read only.
+    foreach ($case in @(
+        @('Updated', 0, 0, 'OK', 'Secure Boot certificates 2023: Status=Updated'),
+        @('NotStarted', 0, 0, 'Pending', 'Secure Boot certificates 2023: Status=NotStarted'),
+        @('InProgress', 0, 0, 'Pending', 'Secure Boot certificates 2023: Status=InProgress'),
+        @('InProgress', [uint32]2147942402, 1795, 'Pending', 'Secure Boot certificates 2023: Status=InProgress; Error=0x80070002; ErrorEvent=1795'),
+        @('', 0, 0, 'Unknown', 'Secure Boot certificates 2023: Windows reports no known state (UEFICA2023Status).'))) {
+        $script:secureBootState = [pscustomobject]@{ Status = $case[0]; Error = $case[1]; ErrorEvent = $case[2] }
+        $row = @(Get-SelfXSecureBootHealth)
+        Assert-Equal "$($row.Count)/$($row[0].Id)/$($row[0].Status)/$($row[0].Detail)" "1/SecureBoot/$($case[3])/$($case[4])" "Secure Boot certificates: '$($case[0])' with error $($case[1])"
+    }
+    $script:secureBootState = [pscustomobject]@{ Status = 'NotStarted'; Error = 0; ErrorEvent = 0 }
+    foreach ($mode in 'Off', 'Legacy') { $script:secureBoot = $mode; Assert-Equal @(Get-SelfXSecureBootHealth).Count 0 "Secure Boot certificates: no row with Secure Boot '$mode' (the row Compliance names it)" }
+    $script:secureBoot = 'Denied'
+    Assert-Equal (Get-SelfXSecureBootHealth).Status Unknown 'Secure Boot certificates: unreadable Secure Boot state is Unknown, not OK'
+    $script:secureBoot = 'On'
 
     $script:rebootMarkers = @()
     Assert-Equal (Get-SelfXPendingRebootHealth).Status OK 'No pending reboot'
@@ -542,6 +564,9 @@ try {
     Assert-Equal (@($all | Where-Object Id -eq Collection).Count) 0 'Default configuration accepted'
     Assert-Equal (@($all | Where-Object Id -eq PendingReboot).Count) 1 'Built-in pending reboot wired'
     Assert-Equal (@($all | Where-Object Id -eq Updates).Count) 1 'Built-in updates wired'
+    $secureBootRow = @($all | Where-Object Id -eq SecureBoot)
+    Assert-Equal "$($secureBootRow.Count)/$($secureBootRow[0].Status)/[$($secureBootRow[0].Remediation)$($secureBootRow[0].UserRemediation)$($secureBootRow[0].SettingsPage)]" '1/Pending/[]' 'Secure Boot certificates wired, without a repair'
+    Assert-Equal (@(ConvertFrom-SelfXHealthJson -Json (ConvertTo-Json -InputObject $secureBootRow -Depth 4 -Compress))[0].Id) 'SecureBoot' 'Client accepts the row SecureBoot'
     $only = @(Get-SelfXHealth -Root $temp -OnlyId Updates)
     Assert-Equal "$($only.Count)/$($only[0].Id)" '1/Updates' 'Single updates recheck'
     $only = @(Get-SelfXHealth -Root $temp -OnlyId PendingReboot)
@@ -570,7 +595,7 @@ try {
     function Write-SelfXLog { param($Message, $Level = 'Info') $switchLog.Add("$Level|$Message") }
     function Save-SwitchConfig([string]$Elements) {
         [xml]$cfg = [IO.File]::ReadAllText("$sources\Health_Config.xml")
-        foreach ($id in 'IME', 'Defender', 'BitLocker') { $node = $cfg.HealthConfig.SelectSingleNode($id); if ($node) { [void]$cfg.HealthConfig.RemoveChild($node) } }
+        foreach ($id in 'IME', 'Defender', 'BitLocker', 'SecureBoot') { $node = $cfg.HealthConfig.SelectSingleNode($id); if ($node) { [void]$cfg.HealthConfig.RemoveChild($node) } }
         if ($Elements) {
             [xml]$add = "<x>$Elements</x>"
             foreach ($node in @($add.x.ChildNodes)) { [void]$cfg.HealthConfig.AppendChild($cfg.ImportNode($node, $true)) }
@@ -585,11 +610,11 @@ try {
             Assert-Equal "$(@($rows | Where-Object Id -eq $id)[0].Status)" 'Error' "B54: missing element = check runs ($id)"
         }
         # Off: no row, no repair, also not for a single recheck of the window.
-        Save-SwitchConfig '<IME Enabled="false" /><Defender Enabled="false" /><BitLocker Enabled="false" />'
+        Save-SwitchConfig '<IME Enabled="false" /><Defender Enabled="false" /><BitLocker Enabled="false" /><SecureBoot Enabled="false" />'
         $switchLog.Clear()
         $rows = @(Get-SelfXHealth -Root $temp)
         Assert-Equal (@($rows | Where-Object Id -eq Collection).Count) 0 'B54: Enabled="false" is a valid configuration'
-        foreach ($id in 'IME', 'Defender', 'BitLocker') {
+        foreach ($id in 'IME', 'Defender', 'BitLocker', 'SecureBoot') {
             Assert-Equal (@($rows | Where-Object Id -eq $id).Count) 0 "B54: Enabled=false = no row ($id)"
             Assert-Equal @(Get-SelfXHealth -Root $temp -OnlyId $id).Count 0 "B54: Enabled=false = no row in a single recheck ($id)"
         }
@@ -597,26 +622,26 @@ try {
         Assert-Equal (@($rows | Where-Object Id -eq Disk).Count) 1 'B54: the other checks stay'
         Assert-Equal (@($switchLog | Where-Object { $_ -like 'Warning|*' }).Count) 0 'B54: a valid switch writes no warning'
         # Explicitly on: the check runs.
-        Save-SwitchConfig '<IME Enabled="true" /><Defender Enabled="true" /><BitLocker Enabled="true" />'
+        Save-SwitchConfig '<IME Enabled="true" /><Defender Enabled="true" /><BitLocker Enabled="true" /><SecureBoot Enabled="true" />'
         $rows = @(Get-SelfXHealth -Root $temp)
-        foreach ($id in 'IME', 'Defender', 'BitLocker') { Assert-Equal (@($rows | Where-Object Id -eq $id).Count) 1 "B54: Enabled=true = row ($id)" }
+        foreach ($id in 'IME', 'Defender', 'BitLocker', 'SecureBoot') { Assert-Equal (@($rows | Where-Object Id -eq $id).Count) 1 "B54: Enabled=true = row ($id)" }
         # Element without the attribute: on.
-        Save-SwitchConfig '<IME /><Defender /><BitLocker />'
+        Save-SwitchConfig '<IME /><Defender /><BitLocker /><SecureBoot />'
         $rows = @(Get-SelfXHealth -Root $temp)
-        foreach ($id in 'IME', 'Defender', 'BitLocker') { Assert-Equal (@($rows | Where-Object Id -eq $id).Count) 1 "B54: element without Enabled = row ($id)" }
+        foreach ($id in 'IME', 'Defender', 'BitLocker', 'SecureBoot') { Assert-Equal (@($rows | Where-Object Id -eq $id).Count) 1 "B54: element without Enabled = row ($id)" }
         # Invalid values: on, one warning per check, the value itself is not written to the log.
         foreach ($bad in 'False', 'FALSE', '0', 'no', '', ' true', 'off<x>') {
             $escaped = [Security.SecurityElement]::Escape($bad)
-            Save-SwitchConfig "<IME Enabled=`"$escaped`" /><Defender Enabled=`"$escaped`" /><BitLocker Enabled=`"$escaped`" />"
+            Save-SwitchConfig "<IME Enabled=`"$escaped`" /><Defender Enabled=`"$escaped`" /><BitLocker Enabled=`"$escaped`" /><SecureBoot Enabled=`"$escaped`" />"
             $switchLog.Clear()
             $rows = @(Get-SelfXHealth -Root $temp)
             Assert-Equal (@($rows | Where-Object Id -eq Collection).Count) 0 "B54: invalid Enabled '$bad' does not stop the collection"
-            foreach ($id in 'IME', 'Defender', 'BitLocker') {
+            foreach ($id in 'IME', 'Defender', 'BitLocker', 'SecureBoot') {
                 Assert-Equal (@($rows | Where-Object Id -eq $id).Count) 1 "B54: invalid Enabled '$bad' = check runs ($id)"
                 Assert-Equal (@($switchLog | Where-Object { $_ -like "Warning|*$id*" }).Count) 1 "B54: invalid Enabled '$bad' = one warning ($id)"
             }
             # The warning is a fixed text: the value of the file is never part of it.
-            $fixed = @('IME', 'Defender', 'BitLocker' | ForEach-Object { "Warning|Health_Config.xml: Enabled of the element $_ is not valid (only true or false); the check runs." })
+            $fixed = @('IME', 'Defender', 'BitLocker', 'SecureBoot' | ForEach-Object { "Warning|Health_Config.xml: Enabled of the element $_ is not valid (only true or false); the check runs." })
             Assert-Equal (@($switchLog | Where-Object { $_ -like 'Warning|*' -and $fixed -cnotcontains $_ }).Count) 0 "B54: the warning for '$bad' is the fixed text, without the value"
         }
         # A single recheck of a check that is switched on is not affected by the others being off.
@@ -625,7 +650,7 @@ try {
         Assert-Equal "$($only.Count)/$($only[0].Id)" '1/Defender' 'B54: single recheck of a check that is on'
         # B54 review: more than one element of a switch keeps the check on, in both orders, with one fixed warning (no values).
         foreach ($order in @('<{0} Enabled="false" /><{0} Enabled="true" />', '<{0} Enabled="true" /><{0} Enabled="false" />', '<{0} Enabled="false" /><{0} Enabled="false" />')) {
-            foreach ($id in 'IME', 'Defender', 'BitLocker') {
+            foreach ($id in 'IME', 'Defender', 'BitLocker', 'SecureBoot') {
                 Save-SwitchConfig ($order -f $id)
                 $switchLog.Clear()
                 $rows = @(Get-SelfXHealth -Root $temp -OnlyId $id)
@@ -2085,7 +2110,7 @@ try {
                         [ordered]@{ Id = '..\..\x'; Name = 'D'; Problem = 'Failed'; Code = '0x80070643' },
                         [ordered]@{ Id = '0a1b2c3d-0000-4000-8000-00000000000e'; Name = 'E'; Problem = 'Other'; Code = '0x80070643' }) })
             $line = $build.Invoke($null, @([string]$answer, $false, $when))
-            $expected = '{"SchemaVersion":1,"TimeGenerated":"2026-11-28T08:00:00Z","Mode":"Client","Overall":"Error","IME":"OK","Defender":"","Compliance":"","Applications":"Error","Disk":"Pending","BitLocker":"","PendingReboot":"","Updates":"","SearchIndex":"","Service":"","Custom":"Unknown","FailedApps":"' + $appA + ':0x87D1041C;0a1b2c3d-0000-4000-8000-00000000000b:Stalled;0a1b2c3d-0000-4000-8000-00000000000c:-"}'
+            $expected = '{"SchemaVersion":1,"TimeGenerated":"2026-11-28T08:00:00Z","Mode":"Client","Overall":"Error","IME":"OK","Defender":"","Compliance":"","Applications":"Error","Disk":"Pending","BitLocker":"","SecureBoot":"","PendingReboot":"","Updates":"","SearchIndex":"","Service":"","Custom":"Unknown","FailedApps":"' + $appA + ':0x87D1041C;0a1b2c3d-0000-4000-8000-00000000000b:Stalled;0a1b2c3d-0000-4000-8000-00000000000c:-"}'
             Assert-Equal $line $expected 'Inventory: fixed schema, worst status per type, failed apps with code'
             Assert-Equal ($line -cmatch 'jdoe|contoso|Users|Tool|running') $false 'Inventory: no name, no detail text, no user name, no path'
             Assert-Equal ($line.Contains("`n")) $false 'Inventory: one line'
@@ -2096,7 +2121,7 @@ try {
                 [ordered]@{ Id = 'Disk'; Name = 'C:'; Status = 'OK'; Detail = 'x' },
                 [ordered]@{ Id = 'Updates'; Name = ''; Status = 'Pending'; Detail = 'x' })
             $offLine = $build.Invoke($null, @([string]$offRows, $false, $when))
-            Assert-Equal $offLine '{"SchemaVersion":1,"TimeGenerated":"2026-11-28T08:00:00Z","Mode":"Client","Overall":"Pending","IME":"","Defender":"","Compliance":"OK","Applications":"","Disk":"OK","BitLocker":"","PendingReboot":"","Updates":"Pending","SearchIndex":"","Service":"","Custom":"","FailedApps":""}' 'B54: inventory with IME, Defender and BitLocker off: empty fields, schema unchanged'
+            Assert-Equal $offLine '{"SchemaVersion":1,"TimeGenerated":"2026-11-28T08:00:00Z","Mode":"Client","Overall":"Pending","IME":"","Defender":"","Compliance":"OK","Applications":"","Disk":"OK","BitLocker":"","SecureBoot":"","PendingReboot":"","Updates":"Pending","SearchIndex":"","Service":"","Custom":"","FailedApps":""}' 'B54: inventory with IME, Defender and BitLocker off: empty fields, schema unchanged'
             Assert-Equal ((@(($offLine | ConvertFrom-Json).PSObject.Properties.Name)) -join ',') ((@(($line | ConvertFrom-Json).PSObject.Properties.Name)) -join ',') 'B54: same fields in the same order with and without the switched-off checks'
             Assert-Equal (($build.Invoke($null, @('[{"Id":"IME","Status":"OK"}]', $true, $when)) | ConvertFrom-Json).Mode) 'TerminalServer' 'Inventory: mode TerminalServer'
             Assert-Equal (($build.Invoke($null, @('{"Id":"Collection","Status":"Unknown","Detail":"x"}', $false, $when)) | ConvertFrom-Json).Overall) 'Error' 'Inventory: a failed collection is Error (single row as object)'
@@ -2480,6 +2505,16 @@ try {
         $script:volumes = @()
         Assert-Equal (Get-PlainText (Get-SelfXBitLockerHealth)) (T 'HealthText_Unknown') "$tag BitLocker unavailable: neutral text"
 
+        # Secure Boot certificates
+        foreach ($case in @(@('Updated', 0, 'Updated'), @('NotStarted', 0, 'NotStarted'), @('InProgress', 0, 'InProgress'), @('InProgress', [uint32]2147942402, 'Failed'), @('NotStarted', 5, 'Failed'))) {
+            $script:secureBootState = [pscustomobject]@{ Status = $case[0]; Error = $case[1]; ErrorEvent = 1795 }
+            $text = Get-PlainText (Get-SelfXSecureBootHealth)
+            Assert-Equal $text (T "HealthText_SecureBoot_$($case[2])") "$tag Secure Boot certificates $($case[0]) with error $($case[1])"
+            Assert-PlainText $text "$tag Secure Boot certificates $($case[0]) with error $($case[1])"
+        }
+        $script:secureBootState = [pscustomobject]@{ Status = ''; Error = 0; ErrorEvent = 0 }
+        Assert-Equal (Get-PlainText (Get-SelfXSecureBootHealth)) (T 'HealthText_Unknown') "$tag Secure Boot certificates without a state: neutral text"
+
         # Pending restart
         $script:restartBoot = [datetime]::SpecifyKind([datetime]'2026-11-20T08:00:00', [DateTimeKind]::Utc)
         $script:restartInstall = [datetime]'2026-11-19T07:38:45'
@@ -2597,7 +2632,7 @@ try {
         Assert-Equal (Get-PlainText $search) (T 'Health_SearchIndex_Busy') "$tag Windows search: the sentence of the Reason"
 
         # Unknown values: a neutral sentence for the status, never the raw text
-        foreach ($id in @('IME', 'Defender', 'Applications', 'Disk', 'BitLocker', 'PendingReboot', 'Updates', 'SearchIndex', 'Service', 'Collection')) {
+        foreach ($id in @('IME', 'Defender', 'Applications', 'Disk', 'BitLocker', 'SecureBoot', 'PendingReboot', 'Updates', 'SearchIndex', 'Service', 'Collection')) {
             foreach ($status in @('OK', 'Pending', 'Error', 'Unknown')) {
                 $unknown = [pscustomobject]@{ Id=$id; Name=''; Status=$status; Detail='Something unexpected happened 0x80041234 (code 7)'; Remediation='' }
                 $text = Get-PlainText $unknown

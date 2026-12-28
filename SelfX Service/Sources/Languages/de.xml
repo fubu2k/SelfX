@@ -72,6 +72,7 @@
 	  3.1.10   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened; search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.11   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.12   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
+	  3.1.13   2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status)
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -646,6 +647,7 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<Health_Applications>Firmen-Apps (Intune)</Health_Applications>
 		<Health_Disk>Speicherplatz</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>Secure-Boot-Zertifikate</Health_SecureBoot>
 		<Health_PendingReboot>Neustart ausstehend</Health_PendingReboot>
 		<Health_Updates>Zu installierende Updates</Health_Updates>
 		<Health_SearchIndex>Windows-Suche</Health_SearchIndex>
@@ -688,6 +690,10 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<HealthText_BitLocker_Off>Laufwerk {0} ist nicht verschlüsselt.</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>Die Verschlüsselung von Laufwerk {0} ist angehalten.</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>Laufwerk {0} wird gerade ver- oder entschlüsselt.</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>Die Secure-Boot-Zertifikate sind aktuell.</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>Die Secure-Boot-Zertifikate sind veraltet. Dein Gerät funktioniert weiter wie gewohnt. Sag bitte dem Support Bescheid.</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>Windows erneuert gerade die Secure-Boot-Zertifikate. Zum Abschluss kann ein Neustart deines Geräts nötig sein.</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>Windows konnte die Secure-Boot-Zertifikate nicht erneuern. Dein Gerät funktioniert weiter wie gewohnt. Sag bitte dem Support Bescheid.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Kein Neustart nötig.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Updates brauchen einen Neustart.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>Der neue Computername braucht einen Neustart.</HealthText_Reboot_Rename>

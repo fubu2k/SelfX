@@ -34,6 +34,7 @@
   Version 3.1.5 | 2026-12-04 | fubu2k         | The interval counts from the last full check; a single check of a user no longer delays it (comment).
   Version 3.1.6 | 2026-12-08 | fubu2k         | Inventory file in ProgramData\SelfXService (comment only).
   Version 3.1.7 | 2026-12-08 | fubu2k         | Example of a repair for the service Spooler: SelfX_Printer_ClearQueue.ps1 (comment only).
+  Version 3.1.8 | 2026-12-28 | fubu2k         | Element SecureBoot: row with the state of the Secure Boot certificates of 2023 (read only).
   -->
 <HealthConfig>
   <!-- Background checks: the service runs all checks regularly and keeps the result for SelfX and the tray icon.
@@ -59,6 +60,8 @@
        IME       : Intune Management Extension service; devices before the IME is installed, or not managed by Intune.
        Defender  : Microsoft Defender Antivirus; devices with the antivirus of another vendor (Defender then runs passive or off).
        BitLocker : BitLocker on the fixed drives; devices without a BitLocker requirement.
+       SecureBoot: Secure Boot certificates of 2023 (read only, no repair); devices whose certificates are renewed later or not at all, for
+                   example virtual machines whose host manages them. No row while Secure Boot is off (the row Compliance names that).
        A missing element or attribute = true. Any other value than exactly true or false, or the element more than once, keeps the
        check on and writes a warning to the log. Check-Compliance.ps1 (row Compliance) checks the enrollment, BitLocker and Defender
        itself: adjust $Require there as well. The repair "update virus signatures" of the compliance row stays as long as its
@@ -66,6 +69,7 @@
   <IME Enabled="true" />
   <Defender Enabled="true" />
   <BitLocker Enabled="true" />
+  <SecureBoot Enabled="true" />
   <Disk UsedPercentError="90" MinimumFreeGB="20" />
   <!-- Free up space (Fix button of the disk row, SelfX_Device_FreeSpace.ps1 as SYSTEM):
        MinimumAgeDays  : 1-365, default 7. Only entries older than this are deleted in Windows\Temp and in the content

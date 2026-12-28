@@ -25,7 +25,7 @@
     Name    : SystemInfo.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1, run in a background runspace)
-    Version : 3.1.14
+    Version : 3.1.15
 
     History:
     Version  Date        Author               Change
@@ -76,6 +76,7 @@
                                               filter; the cached row of the paths is known by its network path
     3.1.14   2026-12-25  fubu2k               Proxy address: everything before the last @ is hidden, whatever the password contains; CSV export: also a formula
                                               character after a separator inside a value is made plain text
+    3.1.15   2026-12-28  fubu2k               Row SecureBoot (Secure Boot certificates): texts HealthText_SecureBoot_* and switch in Health_Config.xml
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -114,7 +115,7 @@ $Script:SelfXInfoDefaultText = @{
 	Not_Enrolled = 'Not enrolled / unknown'; No_WiFi = 'No Wi-Fi connection'
 	Category_Health = 'Health status'; Health_IME = 'IME service'; Health_Defender = 'Microsoft Defender'
 	Health_Compliance = 'Compliance'; Health_Applications = 'Company apps (Intune)'
-	Health_Disk = 'Disk capacity'; Health_BitLocker = 'BitLocker'; Health_PendingReboot = 'Pending reboot'
+	Health_Disk = 'Disk capacity'; Health_BitLocker = 'BitLocker'; Health_SecureBoot = 'Secure Boot certificates'; Health_PendingReboot = 'Pending reboot'
 	Health_Updates = 'Updates to install'; Health_SearchIndex = 'Windows search'; Health_Service = 'Service'
 	Health_Custom = 'Custom check'; Health_Collection = 'Health collection'
 	Health_OK = 'OK'; Health_Pending = 'Pending'; Health_Error = 'Error'; Health_Unknown = 'Unknown'
@@ -157,6 +158,10 @@ $Script:SelfXInfoDefaultText = @{
 	HealthText_BitLocker_Off = 'Drive {0} is not encrypted.'
 	HealthText_BitLocker_Suspended = 'The encryption of drive {0} is paused.'
 	HealthText_BitLocker_Busy = 'Drive {0} is being encrypted or decrypted right now.'
+	HealthText_SecureBoot_Updated = 'The Secure Boot certificates are up to date.'
+	HealthText_SecureBoot_NotStarted = 'The Secure Boot certificates are out of date. Your device still works as usual. Please tell the support.'
+	HealthText_SecureBoot_InProgress = 'Windows is renewing the Secure Boot certificates. A restart of your device may be needed to finish.'
+	HealthText_SecureBoot_Failed = 'Windows could not renew the Secure Boot certificates. Your device still works as usual. Please tell the support.'
 	HealthText_Reboot_None = 'No restart needed.'
 	HealthText_Reboot_Updates = 'Updates need a restart.'
 	HealthText_Reboot_Rename = 'The new computer name needs a restart.'
@@ -613,6 +618,17 @@ function ConvertTo-SelfXHealthPlainText {
             }
             return $neutral
         }
+        'SecureBoot' {
+            if ($detail -cmatch '^Secure Boot certificates 2023: Status=(NotStarted|InProgress|Updated)(; Error=0x[0-9A-F]{8}; ErrorEvent=-?\d+)?$') {
+                $renewal = $Matches[1]
+                $failed = [bool]$Matches[2]
+                if ($status -eq 'OK' -and $renewal -ceq 'Updated') { return (Get-SelfXInfoText 'HealthText_SecureBoot_Updated') }
+                if ($status -eq 'Pending' -and $renewal -cne 'Updated') {
+                    return (Get-SelfXInfoText $(if ($failed) { 'HealthText_SecureBoot_Failed' } else { "HealthText_SecureBoot_$renewal" }))
+                }
+            }
+            return $neutral
+        }
         'PendingReboot' {
             if ($status -eq 'OK' -and $detail -ceq 'No restart pending.') { return (Get-SelfXInfoText 'HealthText_Reboot_None') }
             if ($status -eq 'Error' -and $detail -cmatch '^Restart required: ') {
@@ -916,7 +932,7 @@ function Get-SelfXHealthSwitchedOff {
         $null = Add-SelfXPolicyToConfig -Document $doc -File 'Health_Config.xml' -Policy $Policy
     }
     $off = New-Object System.Collections.Generic.List[string]
-    foreach ($id in 'IME', 'Defender', 'BitLocker') {
+    foreach ($id in 'IME', 'Defender', 'BitLocker', 'SecureBoot') {
         $nodes = @($doc.SelectNodes("/HealthConfig/$id"))
         if ($nodes.Count -eq 1 -and $nodes[0].GetAttribute('Enabled') -ceq 'false') { $off.Add($id) }
     }
@@ -924,9 +940,9 @@ function Get-SelfXHealthSwitchedOff {
 }
 
 function Remove-SelfXSwitchedOffHealthRows {
-    # Drops the rows of the switched-off checks (Id IME, Defender or BitLocker) from status rows; every other row stays.
+    # Drops the rows of the switched-off checks (Id IME, Defender, BitLocker or SecureBoot) from status rows; every other row stays.
     param([object[]]$Results, [string[]]$SwitchedOff = @())
-    $off = @($SwitchedOff | Where-Object { $_ -cin @('IME', 'Defender', 'BitLocker') })
+    $off = @($SwitchedOff | Where-Object { $_ -cin @('IME', 'Defender', 'BitLocker', 'SecureBoot') })
     return @(@($Results) | Where-Object { $_ -and -not ("$($_.Id)" -cin $off) })
 }
 

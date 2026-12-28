@@ -70,6 +70,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
+	  3.1.14   2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -603,6 +604,7 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<Health_Applications>Aplikasi perusahaan (Intune)</Health_Applications>
 		<Health_Disk>Ruang disk</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>Sertifikat Secure Boot</Health_SecureBoot>
 		<Health_PendingReboot>Mulai ulang tertunda</Health_PendingReboot>
 		<Health_Updates>Pembaruan untuk dipasang</Health_Updates>
 		<Health_SearchIndex>Pencarian Windows</Health_SearchIndex>
@@ -645,6 +647,10 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<HealthText_BitLocker_Off>Drive {0} belum terenkripsi.</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>Enkripsi drive {0} dijeda.</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>Drive {0} sedang dienkripsi atau didekripsi.</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>Sertifikat Secure Boot sudah terbaru.</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>Sertifikat Secure Boot sudah usang. Perangkat Anda tetap berfungsi seperti biasa. Harap beri tahu dukungan.</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>Windows sedang memperbarui sertifikat Secure Boot. Perangkat Anda mungkin perlu direstart untuk menyelesaikannya.</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>Windows tidak dapat memperbarui sertifikat Secure Boot. Perangkat Anda tetap berfungsi seperti biasa. Harap beri tahu dukungan.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Tidak perlu restart.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Pembaruan memerlukan restart.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>Nama komputer baru memerlukan restart.</HealthText_Reboot_Rename>
