@@ -509,10 +509,14 @@ try {
     $cameraRow = @($camera.Shown | Where-Object Id -eq 'Q_Teams')[0]
     Assert-True ($cameraRow.SearchMatch -ceq 'The Teams camera is frozen or not visible') "Search: the row names the entry that fits ($($cameraRow.SearchMatch))"
     [void](Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search 'teams' -Expanded $false)
-    Assert-True ($cameraRow.SearchMatch -ceq '') 'Search: a solution that fits itself names no entry'
+    Assert-True ($cameraRow.SearchMatch -ceq '') 'Search: a general word that fits the solution and many of its entries names none'
     [void](Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search 'teams camera' -Expanded $false)
     [void](Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search '' -Expanded $false)
     Assert-True ($cameraRow.SearchMatch -ceq '') 'Without a search no entry is named'
+    $exact = Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search 'Error 0x80071129' -Expanded $false
+    $exactRow = @($exact.Shown | Where-Object Id -eq 'Q_OneDrive_Chkdsk')[0]
+    Assert-True (@($exactRow.SearchMatch -split '; ') -ccontains 'Error 0x80071129') "Search: the entry is named also when the solution itself fits ($($exactRow.SearchMatch))"
+    Assert-True ($guiText.Contains('Value="{Binding RowHelp}"') -and (Get-FunctionText 'Update-SelfXActionList').Contains("Get-SelfXString 'Also_For_Label'")) 'Screen readers: the help text of a row names the entries that fit'
     function New-PartRow([string]$Id, [string]$Script, [string]$PartOf, [string]$Name, [string[]]$Words = @(), [string]$Context = 'User') {
         [pscustomobject]@{ Id = $Id; Script = $Script; Part_Of = $PartOf; Name = $Name; Title = $Name; ShortExplanation = ''; Keywords = $Words; Context = $Context; AlsoFor = ''; SearchMatch = '' }
     }
