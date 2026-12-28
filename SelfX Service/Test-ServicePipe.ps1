@@ -35,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.51
+    Version : 3.1.52
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -307,6 +307,7 @@
     3.1.50   2026-12-28  fubu2k               F22: SecureBoot is switched off by the file only (no policy value)
     3.1.51   2026-12-28  fubu2k               Events 4024 and 4025: fields, only on a change, invalid and missing fields, rate limit, restart with
                                               Cache\Windows.reported.json (negative cases as for 4014)
+    3.1.52   2026-12-28  fubu2k               F22: SecureBoot has the policy value Health_SecureBoot (0, 1, not valid, unreadable, unprotected key)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -3346,19 +3347,42 @@ try {
 	} finally {
 		if ($null -ne $f22Saved) { [IO.File]::WriteAllText($f22Health, $f22Saved) } else { Remove-Item -LiteralPath $f22Health -ErrorAction SilentlyContinue }
 	}
-	# A policy key that cannot be read switches the three checks off (fail closed); other Ids never.
+	# A policy key that cannot be read switches the four checks off (fail closed); other Ids never.
 	$f22Off = [SelfX.SelfXService].GetMethod('IsHealthCheckSwitchedOff', $staticFlags)
 	$f22SnapshotType = [SelfX.SelfXService].GetNestedType('PolicySnapshot', [Reflection.BindingFlags]'NonPublic')
 	$f22Failed = [Activator]::CreateInstance($f22SnapshotType)
 	$f22SnapshotType.GetField('ReadFailed').SetValue($f22Failed, $true)
 	Assert-True ([bool]$f22Off.Invoke($null, [object[]]@('IME', $null, $f22Failed)) -and [bool]$f22Off.Invoke($null, [object[]]@('BitLocker', $null, $f22Failed))) 'F22: a policy key that cannot be read switches the check off'
 	Assert-True (-not [bool]$f22Off.Invoke($null, [object[]]@('Disk', $null, $f22Failed))) 'F22: only IME, Defender, BitLocker and SecureBoot can be switched off'
-	# SecureBoot has no policy value: only the file decides, also while the policy cannot be read.
+	# SecureBoot: the policy decides before the file; without a value (or with an unprotected key) the file decides; unreadable or not valid = off.
+	$f22NewPolicy = {
+		param($Value, [bool]$Unsafe = $false)
+		$policy = [Activator]::CreateInstance($f22SnapshotType)
+		$f22SnapshotType.GetField('Unsafe').SetValue($policy, $Unsafe)
+		if ($null -ne $Value) { $f22SnapshotType.GetField('HealthSwitches').GetValue($policy)['SecureBoot'] = [int]$Value }
+		return $policy
+	}
+	$f22Policies = @(
+		@{ Name = 'no policy'; Policy = $null; Expected = $null }
+		@{ Name = 'no value'; Policy = (& $f22NewPolicy $null); Expected = $null }
+		@{ Name = 'an unprotected key with 0'; Policy = (& $f22NewPolicy 0 $true); Expected = $null }
+		@{ Name = 'Health_SecureBoot = 0'; Policy = (& $f22NewPolicy 0); Expected = $true }
+		@{ Name = 'Health_SecureBoot = 1'; Policy = (& $f22NewPolicy 1); Expected = $false }
+		@{ Name = 'a value that is not valid'; Policy = (& $f22NewPolicy (-2)); Expected = $true }
+		@{ Name = 'a key that cannot be read'; Policy = $f22Failed; Expected = $true }
+	)
 	foreach ($case in @(@('<SecureBoot Enabled="false" />', $true), @('<SecureBoot Enabled="true" />', $false), @('', $false), @('<SecureBoot Enabled="false" /><SecureBoot Enabled="false" />', $false))) {
 		$f22Xml = [Xml.XmlDocument]::new(); $f22Xml.LoadXml("<HealthConfig>$($case[0])</HealthConfig>")
-		foreach ($f22Policy in $null, $f22Failed) {
-			Assert-True ([bool]$f22Off.Invoke($null, [object[]]@('SecureBoot', $f22Xml, $f22Policy)) -eq $case[1]) "F22: SecureBoot with '$($case[0])' is switched off: $($case[1]) (policy unreadable: $($null -ne $f22Policy))"
+		foreach ($f22Policy in $f22Policies) {
+			$expected = if ($null -eq $f22Policy.Expected) { $case[1] } else { $f22Policy.Expected }
+			Assert-True ([bool]$f22Off.Invoke($null, [object[]]@('SecureBoot', $f22Xml, $f22Policy.Policy)) -eq $expected) "F22: SecureBoot with '$($case[0])' and $($f22Policy.Name) is switched off: $expected"
 		}
+	}
+	# The registry value reaches the snapshot like the other switches.
+	foreach ($case in @(@(@(0, 'DWord'), 0), @(@(1, 'DWord'), 1), @(@('1', 'String'), -2))) {
+		Reset-R4 -Values @{ Health_SecureBoot = $case[0] }
+		$f22Read = $r4Read.Invoke($null, [object[]]@([Microsoft.Win32.RegistryHive]::CurrentUser, [string]$r4Key, $r4Writers))
+		Assert-True ($f22SnapshotType.GetField('HealthSwitches').GetValue($f22Read)['SecureBoot'] -eq $case[1]) "F22: Health_SecureBoot ($($case[0] -join ' ')) is read as $($case[1])"
 	}
 	[SelfX.SelfXService].GetField('policyKeyForTest', $instanceFlags).SetValue($rcService, $null)
 

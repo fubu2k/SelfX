@@ -28,7 +28,7 @@
     Name    : SelfXPolicy.ps1
     Package : SelfX Service
     Context : User and System, dot-sourced
-    Version : 3.1.7
+    Version : 3.1.8
 
     History:
     Version  Date        Author               Change
@@ -46,6 +46,7 @@
     3.1.5    2026-12-07  fubu2k               F3: Support_Teams and the kind Teams removed; Support_Agent accepts only Off (the agent ID comes only from the package)
     3.1.6    2026-12-07  fubu2k               F5: Network_Drives and SystemInfo_Drive_Paths accept only Off; a choice for Network_Test_Config.xml is written as its text
     3.1.7    2026-12-10  fubu2k               F11: Link_OutOfOffice added to the forbidden names (like the other catalogue links it stays in the package)
+    3.1.8    2026-12-28  fubu2k               Health_SecureBoot: switches the row Secure Boot certificates off or on (read by the service too)
 #>
 
 # The key of the policies (64-bit view of HKLM) and its sub key with the blocked actions.
@@ -127,6 +128,7 @@ $Script:SelfXPolicyDefinitions = @(
 	@{ Name = 'Health_IME'; Kind = 'Bool'; Target = 'Health'; Element = 'IME'; Category = 'Health'; Service = $true }
 	@{ Name = 'Health_BitLocker'; Kind = 'Bool'; Target = 'Health'; Element = 'BitLocker'; Category = 'Health'; Service = $true }
 	@{ Name = 'Health_Defender'; Kind = 'Bool'; Target = 'Health'; Element = 'Defender'; Category = 'Health'; Service = $true }
+	@{ Name = 'Health_SecureBoot'; Kind = 'Bool'; Target = 'Health'; Element = 'SecureBoot'; Category = 'Health'; Service = $true }
 	@{ Name = 'Health_Inventory'; Kind = 'Bool'; Target = 'Health'; Element = 'Inventory'; Category = 'Health'; Service = $true }
 	@{ Name = 'Network_Enabled'; Kind = 'Bool'; Target = 'Network'; Element = 'Enabled'; Category = 'Network' }
 	@{ Name = 'Network_Microsoft'; Kind = 'Bool'; Target = 'Network'; Element = 'Microsoft'; Category = 'Network' }
@@ -331,7 +333,7 @@ function Get-SelfXPolicyManagedNames {
 function Add-SelfXPolicyToConfig {
 	# Writes the values of the policy into a loaded configuration file (only in memory, never to the disk), so that every reader of the
 	# document sees the policy before the file. File: Tool_Config.xml (element below GUI_Config; Bool as True/False), Health_Config.xml
-	# (attribute Enabled of IME, BitLocker, Defender, Inventory; true/false) or Network_Test_Config.xml (attribute of Settings;
+	# (attribute Enabled of IME, BitLocker, Defender, SecureBoot, Inventory; true/false) or Network_Test_Config.xml (attribute of Settings;
 	# True/False, a choice as its text: Off is not True). Returns the names that were applied.
 	param([Parameter(Mandatory = $true)][System.Xml.XmlDocument]$Document, [Parameter(Mandatory = $true)][ValidateSet('Tool_Config.xml', 'Health_Config.xml', 'Network_Test_Config.xml')][string]$File, $Policy)
 	$applied = New-Object System.Collections.Generic.List[string]

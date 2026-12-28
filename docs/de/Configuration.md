@@ -956,7 +956,8 @@ keine Reparatur an, weil die Erneuerung in die Firmware des Geräts schreibt: Pl
 Firmware-Update des Herstellers. Microsoft beschreibt die Werte und die Wege in
 [Registry key updates for Secure Boot](https://support.microsoft.com/en-us/servicing/os/secure-boot/2025/09/registry-key-updates-for-secure-boot-windows-devices-with-it-managed-updates)
 und [Update Secure Boot certificates](https://learn.microsoft.com/troubleshoot/windows-client/windows-security/update-secure-boot-certificates).
-Verwaltet bei virtuellen Maschinen der Host die Zertifikate, schalte die Zeile dort mit `<SecureBoot Enabled="false" />` ab.
+Verwaltet bei virtuellen Maschinen der Host die Zertifikate, schalte die Zeile dort mit `<SecureBoot Enabled="false" />` oder mit
+der Richtlinie `Health_SecureBoot` ab ([Richtlinien](Policies.md)).
 
 **Windows-Suche (`SearchIndex`):** Die Zeile erscheint nur auf Windows-11-Clients (Build 26200 oder neuer).
 Auf Servern, ohne den Dienst `WSearch` oder wenn er deaktiviert ist, gibt es keine Zeile. Ein angehaltener

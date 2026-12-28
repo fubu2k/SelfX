@@ -960,7 +960,7 @@ function Read-SelfXHealthConfig {
     Try { $config.Load($XmlReader) } Finally { $XmlReader.Dispose() }
     if ($config.DocumentElement.LocalName -ne 'HealthConfig') { throw 'Invalid Health_Config.xml root.' }
     if (-not $config.SelectSingleNode('/HealthConfig/Applications')) { throw 'Applications configuration is missing.' }
-    # R4: the switches of the policy come before the file (IME, BitLocker, Defender, Inventory; in memory only).
+    # R4: the switches of the policy come before the file (IME, BitLocker, Defender, SecureBoot, Inventory; in memory only).
     $null = Add-SelfXPolicyToConfig -Document $config -File 'Health_Config.xml' -Policy (Get-SelfXPolicy)
     # The comma keeps the document as one object (PowerShell would enumerate its child nodes).
     return , $config

@@ -16,6 +16,8 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 1. **Das neue Erkennungsskript hochladen.** `SelfX-Service-3.2.1.Detection.ps1` aus dem Release (oder aus dem eigenen Build) zusammen mit
    dem Paket verwenden.
 2. **SIEM:** Geräte, deren Secure-Boot-Zertifikate noch nicht erneuert sind, schreiben nach dem Update einmal das Ereignis 4025.
+3. **Gruppenrichtlinie und Intune:** Für die neue Richtlinie die administrativen Vorlagen aus diesem Release importieren
+   (`SelfX-Service-3.2.1-admx.zip`). Vorhandene Richtlinien gelten weiter.
 
 ### Ereignisprotokoll
 
@@ -27,10 +29,17 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
   ([Installation](docs/de/Installation.md#windows-ereignisprotokoll)).
 - Gerätestatus und Fenster sehen aus wie bisher.
 
+### Richtlinien
+
+- **Neu:** `Health_SecureBoot` schaltet die Prüfung der Secure-Boot-Zertifikate per Gruppenrichtlinie oder Intune ab. Die Zeile
+  verschwindet dann aus dem Gerätestatus, und der Dienst schreibt kein Ereignis 4025. Bisher ging das nur in `Health_Config.xml` des
+  Pakets. Die Richtlinie hat Vorrang vor der Datei ([Richtlinien](docs/de/Policies.md)).
+
 ### Nicht auf einem Gerät ausprobiert
 
 - Die Ereignisse mit einem wirklich mehrmals gescheiterten Update und mit noch nicht erneuerten Secure-Boot-Zertifikaten. Beides ist mit
   simulierten Werten getestet.
+- Die neue Richtlinie, gesetzt per Gruppenrichtlinie oder Intune.
 
 ## 3.2.0 (28.12.2026)
 

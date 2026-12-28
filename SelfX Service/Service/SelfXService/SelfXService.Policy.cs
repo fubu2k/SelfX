@@ -52,12 +52,10 @@ namespace SelfX
         const int EventPolicyUnsafe = 4019;
         static readonly Regex PolicyActionIdPattern = new Regex(@"^[A-Za-z0-9_-]{1,64}\z", RegexOptions.CultureInvariant);
         // The values that the service reads (Service = $true in Sources\SelfXPolicy.ps1; Test-Policy.ps1 compares both lists).
-        internal static readonly string[] PolicyServiceValueNames = { "Log_Retention_Days", "EventLog_CallerSid", "TerminalServer_Health", "Health_Inventory", "DebugUntilUtc", "Health_IME", "Health_BitLocker", "Health_Defender" };
+        internal static readonly string[] PolicyServiceValueNames = { "Log_Retention_Days", "EventLog_CallerSid", "TerminalServer_Health", "Health_Inventory", "DebugUntilUtc", "Health_IME", "Health_BitLocker", "Health_Defender", "Health_SecureBoot" };
         // F22: the checks that an administrator can switch off (policy Health_<Id> = 0 or <Id Enabled="false" /> in Health_Config.xml). A
         // remediation with such an Id is not offered by the window while its check is off, so the service does not start it either.
-        internal static readonly string[] HealthSwitchIds = { "IME", "Defender", "BitLocker" };
-        // The checks that only the file can switch off (<Id Enabled="false" /> in Health_Config.xml; there is no policy value for them).
-        internal static readonly string[] HealthFileSwitchIds = { "SecureBoot" };
+        internal static readonly string[] HealthSwitchIds = { "IME", "Defender", "BitLocker", "SecureBoot" };
         // F22: value of HealthSwitches for a policy value that is set but not a REG_DWORD 0 or 1 (the check counts as off, fail closed).
         const int PolicySwitchInvalid = -2;
         // The first time the service saw DebugUntilUtc of the policy (Cache, SYSTEM and administrators only, text "<value>\n<time>"). A group
@@ -141,8 +139,8 @@ namespace SelfX
             // null = not set; otherwise a time in the form yyyy-MM-ddTHH:mm:ssZ.
             public string DebugUntil;
             public List<string> Blocked = new List<string>();
-            // F22: Health_IME, Health_Defender, Health_BitLocker by the Id of the check: 0 = off, 1 = on, PolicySwitchInvalid = set but not
-            // valid; a missing value is not in the list (the file applies).
+            // F22: Health_IME, Health_Defender, Health_BitLocker, Health_SecureBoot by the Id of the check: 0 = off, 1 = on,
+            // PolicySwitchInvalid = set but not valid; a missing value is not in the list (the file applies).
             public Dictionary<string, int> HealthSwitches = new Dictionary<string, int>(StringComparer.Ordinal);
             // F22: the key exists but could not be read; a switch of a check then counts as off (fail closed).
             public bool ReadFailed;
@@ -486,7 +484,7 @@ namespace SelfX
 
         /// <summary>
         /// F22: true when the check of a remediation Id is switched off, the same rule as the window (Add-SelfXPolicyToConfig, then
-        /// Test-SelfXHealthSwitchOn): only IME, Defender, BitLocker and SecureBoot (file only, no policy) can be
+        /// Test-SelfXHealthSwitchOn): only IME, Defender, BitLocker and SecureBoot can be
         /// switched off. A protected policy decides first: Health_<Id> = 0
         /// is off and 1 is on; a value that is set but not valid, or a key that cannot be read (also while group policy writes it), is off
         /// (fail closed). Without a policy value the file decides: exactly one element &lt;Id Enabled="false" /&gt; is off; a missing element,
@@ -495,9 +493,8 @@ namespace SelfX
         /// </summary>
         static bool IsHealthCheckSwitchedOff(string id, XmlDocument health, PolicySnapshot policy)
         {
-            bool hasPolicyValue = Array.IndexOf(HealthSwitchIds, id) >= 0;
-            if (!hasPolicyValue && Array.IndexOf(HealthFileSwitchIds, id) < 0) return false;
-            if (hasPolicyValue && policy != null && !policy.Unsafe)
+            if (Array.IndexOf(HealthSwitchIds, id) < 0) return false;
+            if (policy != null && !policy.Unsafe)
             {
                 if (policy.ReadFailed) return true;
                 int value;

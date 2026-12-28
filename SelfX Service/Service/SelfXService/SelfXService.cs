@@ -478,6 +478,7 @@ Notes:
                                               (Secure Boot certificates of 2023 not in place: status, error code, event of Windows, status before)
                                               after a health run, only on a change; what was reported is kept over a restart in
                                               Cache\Windows.reported.json (rules of Health.reported.json). No change of the pipe or of a request
+                                              Policy value Health_SecureBoot, with the rules of Health_BitLocker; without the row there is no event 4025
 */
 
 using System;

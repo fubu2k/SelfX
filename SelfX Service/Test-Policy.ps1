@@ -16,7 +16,7 @@
     Name    : Test-Policy.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.9
+    Version : 3.1.10
 
     History:
     Version  Date        Author               Change
@@ -40,6 +40,7 @@
     3.1.8    2026-12-10  fubu2k               F11: every Link_ setting of the delivered Tool_Config.xml (also Link_OutOfOffice) is a forbidden name and no
                                               policy value; BlockedActions removes D_Outlook_OutOfOffice by its Id (also in another case) and nothing else
     3.1.9    2026-12-28  fubu2k               Switch SecureBoot (row Secure Boot certificates)
+    3.1.10   2026-12-28  fubu2k               Policy Health_SecureBoot: 61 values, overlay, switched-off rows, policy before file
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -75,7 +76,7 @@ function New-TestPolicy([hashtable]$Values = @{}, [string[]]$Blocked = @()) {
 $definitions = @($Script:SelfXPolicyDefinitions)
 $names = @($definitions | ForEach-Object { $_.Name })
 Assert-True (@($names | Sort-Object -Unique).Count -eq $names.Count) 'list: every name once'
-Assert-True ($names.Count -eq 60) "list: 60 values (got $($names.Count)); a new value needs the ADMX, both language files and the documentation"
+Assert-True ($names.Count -eq 61) "list: 61 values (got $($names.Count)); a new value needs the ADMX, both language files and the documentation"
 Assert-True (@($definitions | Where-Object { $_.Kind -notin 'Bool', 'Number', 'Text', 'Choice', 'Mail', 'Url', 'Phone', 'Color', 'Time' }).Count -eq 0) 'list: only known kinds'
 Assert-True (@($definitions | Where-Object { $_.Target -notin 'Tool', 'Health', 'Network', 'Own' }).Count -eq 0) 'list: only known targets'
 foreach ($forbidden in $Script:SelfXPolicyForbiddenNames) { Assert-True ($names -cnotcontains $forbidden) "list: $forbidden is never a policy" }
@@ -255,6 +256,9 @@ $healthDoc = New-Object System.Xml.XmlDocument; $healthDoc.LoadXml('<HealthConfi
 $null = Add-SelfXPolicyToConfig -Document $healthDoc -File 'Health_Config.xml' -Policy (New-TestPolicy @{ Health_IME = $false; Health_Defender = $true; Health_BitLocker = $false })
 Assert-True ($healthDoc.SelectNodes('/HealthConfig/IME').Count -eq 1 -and $healthDoc.SelectSingleNode('/HealthConfig/IME').GetAttribute('Enabled') -ceq 'false') 'overlay: Health_IME = 0 leaves one element IME with false (a second element would run the check)'
 Assert-True ($healthDoc.SelectSingleNode('/HealthConfig/Defender').GetAttribute('Enabled') -ceq 'true' -and $healthDoc.SelectSingleNode('/HealthConfig/BitLocker').GetAttribute('Enabled') -ceq 'false') 'overlay: the policy switches a check on and off (both directions), a missing element is created'
+$secureBootDoc = New-Object System.Xml.XmlDocument; $secureBootDoc.LoadXml('<HealthConfig><SecureBoot Enabled="true" /></HealthConfig>')
+$null = Add-SelfXPolicyToConfig -Document $secureBootDoc -File 'Health_Config.xml' -Policy (New-TestPolicy @{ Health_SecureBoot = $false })
+Assert-True ($secureBootDoc.SelectNodes('/HealthConfig/SecureBoot').Count -eq 1 -and $secureBootDoc.SelectSingleNode('/HealthConfig/SecureBoot').GetAttribute('Enabled') -ceq 'false') 'overlay: Health_SecureBoot = 0 switches the element SecureBoot off'
 $networkDoc = Read-TestXml (Join-Path $sources 'Network_Test_Config.xml')
 $null = Add-SelfXPolicyToConfig -Document $networkDoc -File 'Network_Test_Config.xml' -Policy (New-TestPolicy @{ Network_Enabled = $true; Network_Microsoft = $false })
 Assert-True ($networkDoc.SelectSingleNode('/Network_Test_Config/Settings').GetAttribute('Enabled') -ceq 'True' -and $networkDoc.SelectSingleNode('/Network_Test_Config/Settings').GetAttribute('Microsoft') -ceq 'False') 'overlay: Network_Test_Config.xml gets Enabled and Microsoft'
@@ -546,6 +550,9 @@ if ($hasSwitch) {
 		Assert-True ((@(Remove-SelfXSwitchedOffHealthRows -Results $rows -SwitchedOff @('BitLocker')) | ForEach-Object { $_.Id }) -join ',' -ceq 'IME,Disk,Custom') 'R4-R2: only the rows of the switched-off check are dropped'
 		& $writeHealth '<SecureBoot Enabled="false" />'
 		Assert-True ((@(Get-SelfXHealthSwitchedOff -Path $switchFile) -join ',') -ceq 'SecureBoot') 'The file switches SecureBoot off'
+		Assert-True (@(Get-SelfXHealthSwitchedOff -Path $switchFile -Policy (New-TestPolicy @{ Health_SecureBoot = $true })).Count -eq 0) 'The policy Health_SecureBoot = 1 switches the check on before the file'
+		& $writeHealth '<SecureBoot Enabled="true" />'
+		Assert-True ((@(Get-SelfXHealthSwitchedOff -Path $switchFile -Policy (New-TestPolicy @{ Health_SecureBoot = $false })) -join ',') -ceq 'SecureBoot') 'The policy Health_SecureBoot = 0 switches the check off before the file'
 		Assert-True (@(Remove-SelfXSwitchedOffHealthRows -Results @([pscustomobject]@{ Id = 'SecureBoot'; Name = '' }) -SwitchedOff @('SecureBoot')).Count -eq 0) 'The row SecureBoot of an older status cache is dropped'
 		Assert-True (@(Remove-SelfXSwitchedOffHealthRows -Results $rows -SwitchedOff @('Disk', 'Custom', 'bitlocker')).Count -eq 5) 'R4-R2: no other check and no other spelling can be dropped'
 	} finally {
