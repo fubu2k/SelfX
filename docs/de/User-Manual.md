@@ -184,7 +184,7 @@ wende dich an das Support-Team.
 
 Der Bereich **Gerätestatus** zeigt eine Karte für jede Prüfung. Dazu gehören zum Beispiel die
 Verwaltung durch das Unternehmen, Microsoft Defender, die Compliance, Apps, der Speicherplatz,
-BitLocker, ein ausstehender Neustart, Updates und die Windows-Suche. Probleme stehen oben.
+BitLocker, die Secure-Boot-Zertifikate, ein ausstehender Neustart, Updates und die Windows-Suche. Probleme stehen oben.
 
 | Farbe | Bedeutung |
 |---|---|

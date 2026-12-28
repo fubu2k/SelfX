@@ -3,7 +3,7 @@
     Reads device security state (Secure Boot, BitLocker, TPM) without the SecureBoot, BitLocker and TrustedPlatformModule modules.
 
 .DESCRIPTION
-    Dot-sourced by HealthStatus.ps1 and HealthChecks\Check-Compliance.ps1. Confirm-SecureBootUEFI runs in PowerShell 7 only through the Windows
+    Dot-sourced by HealthStatus.ps1 and HealthChecks\Check-Compliance.ps1. Everything here only reads. Confirm-SecureBootUEFI runs in PowerShell 7 only through the Windows
     PowerShell 5.1 compatibility layer and needs administrator rights. The value UEFISecureBootEnabled in
     HKLM\SYSTEM\CurrentControlSet\Control\SecureBoot\State is what Windows itself publishes (checked on Windows 11 build 26300: 1 = on,
     readable without administrator rights, same result as Confirm-SecureBootUEFI run as administrator).
@@ -15,11 +15,12 @@
     Name    : SelfXDeviceSecurity.ps1
     Package : SelfX Service
     Context : User and System, dot-sourced
-    Version : 2.6.10
+    Version : 3.1.7
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    3.1.7    2026-12-28  fubu2k               Get-SelfXSecureBootCertificateState: state of the Secure Boot certificates of 2023 (read only)
 #>
 
 # $true / $false. Throws [System.PlatformNotSupportedException] when the value does not exist (legacy BIOS, as Confirm-SecureBootUEFI).
@@ -31,6 +32,30 @@ function Get-SelfXSecureBootEnabled {
 		throw [System.PlatformNotSupportedException]::new('Secure Boot state is not available (legacy BIOS).')
 	}
 	return ([int]$item.UEFISecureBootEnabled -eq 1)
+}
+
+# State of the change from the Secure Boot certificates of 2011 to those of 2023, as Windows publishes it in
+# HKLM\SYSTEM\CurrentControlSet\Control\SecureBoot\Servicing (Microsoft Support, "Registry key updates for Secure Boot"):
+# UEFICA2023Status (REG_SZ: NotStarted, InProgress, Updated), UEFICA2023Error (REG_DWORD, 0 or missing = no error) and
+# UEFICA2023ErrorEvent (REG_DWORD, ID of the event in the System log). Only administrators can write there.
+# Status is '' when the value is missing or not one of the three; Error and ErrorEvent are 0 when missing.
+function Get-SelfXSecureBootCertificateState {
+	param([string]$Path = 'HKLM:\SYSTEM\CurrentControlSet\Control\SecureBoot\Servicing')
+	$item = $null
+	if (Test-Path -LiteralPath $Path) { $item = Get-ItemProperty -LiteralPath $Path -ErrorAction Stop }
+	$status = ''
+	$numbers = @{ UEFICA2023Error = 0; UEFICA2023ErrorEvent = 0 }
+	if ($null -ne $item) {
+		if ($null -ne $item.PSObject.Properties['UEFICA2023Status']) {
+			# The fixed spelling of the list is returned, never the text of the registry.
+			$status = "$(@('NotStarted', 'InProgress', 'Updated') | Where-Object { $_ -eq "$($item.UEFICA2023Status)" } | Select-Object -First 1)"
+		}
+		foreach ($name in @($numbers.Keys)) {
+			# PowerShell 7 returns a REG_DWORD as UInt32 (an HRESULT has the highest bit set).
+			if ($null -ne $item.PSObject.Properties[$name] -and ($item.$name -is [uint32] -or $item.$name -is [int])) { $numbers[$name] = $item.$name }
+		}
+	}
+	return [pscustomobject]@{ Status = $status; Error = $numbers.UEFICA2023Error; ErrorEvent = $numbers.UEFICA2023ErrorEvent }
 }
 
 # BitLocker volumes (one object per Win32_EncryptableVolume): MountPoint, VolumeType (OperatingSystem, FixedData, Removable),

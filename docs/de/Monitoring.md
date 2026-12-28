@@ -38,7 +38,7 @@ Windows PowerShell 5.1, liest den Status-Cache des Dienstes und ändert nichts. 
 **Ausgabe.** Genau eine Zeile mit höchstens 2000 Zeichen (Intune behält höchstens 2048):
 
 ```text
-SelfX Error | IME=OK; Defender=OK; Compliance=Pending; Applications=Error; Disk=OK; BitLocker=OK; PendingReboot=OK; Updates=Pending; SearchIndex=OK | FailedApps=0a1b2c3d-0000-4000-8000-00000000000a:0x87D1041C
+SelfX Error | IME=OK; Defender=OK; Compliance=Pending; Applications=Error; Disk=OK; BitLocker=OK; SecureBoot=OK; PendingReboot=OK; Updates=Pending; SearchIndex=OK | FailedApps=0a1b2c3d-0000-4000-8000-00000000000a:0x87D1041C
 ```
 
 Je Prüfungsart der schlechteste Status ihrer Zeilen (`Error`, `Pending`, `Unknown`, `OK`), danach höchstens 20
@@ -50,9 +50,9 @@ Die Sätze, die das Fenster auf den Statuskarten zeigt, gehören nicht zu dieser
 Protokoll: Das Fenster baut sie aus dem technischen Detail in der Sprache des Nutzers.
 
 Die Prüfungsarten stehen in der Reihenfolge des Prüfskripts: `IME`, `Defender`, `Compliance`, `Applications`, `Disk`,
-`BitLocker`, `PendingReboot`, `Updates`, `SearchIndex`. `Service` (eigene Dienste) und `Custom` (eigene Prüfungen) folgen,
+`BitLocker`, `SecureBoot`, `PendingReboot`, `Updates`, `SearchIndex`. `Service` (eigene Dienste) und `Custom` (eigene Prüfungen) folgen,
 aber nur, wenn `Health_Config.xml` welche aufführt; das Beispiel oben hat keine. Eine Art ohne Zeile steht nicht in der Zeile,
-zum Beispiel `SearchIndex`, `IME`, `Defender` oder `BitLocker`, wenn die Prüfung mit `Enabled="false"` abgeschaltet ist. `FailedApps` erscheint nur, wenn
+zum Beispiel `SearchIndex`, `IME`, `Defender`, `BitLocker` oder `SecureBoot`, wenn die Prüfung mit `Enabled="false"` abgeschaltet ist. `FailedApps` erscheint nur, wenn
 mindestens eine App fehlgeschlagen ist oder stockt; ohne eine solche App endet die Zeile nach der letzten Prüfungsart.
 
 | Exitcode | Bedeutung | Intune zeigt |
@@ -143,13 +143,13 @@ geschrieben; sie verschwindet mit der Deinstallation.
 | `TimeGenerated` | datetime | Zeit der Prüfung in UTC, ISO 8601 |
 | `Mode` | string | `Client` (Windows 11) oder `TerminalServer` (Windows Server) |
 | `Overall` | string | Schlechtester Status aller Zeilen: `OK`, `Unknown`, `Pending`, `Error` |
-| `IME`, `Defender`, `Compliance`, `Applications`, `Disk`, `BitLocker`, `PendingReboot`, `Updates`, `SearchIndex`, `Service`, `Custom` | string | Schlechtester Status der Zeilen dieser Art; leer = nicht geprüft |
+| `IME`, `Defender`, `Compliance`, `Applications`, `Disk`, `BitLocker`, `SecureBoot`, `PendingReboot`, `Updates`, `SearchIndex`, `Service`, `Custom` | string | Schlechtester Status der Zeilen dieser Art; leer = nicht geprüft |
 | `FailedApps` | string | `<App-ID>:<Fehlercode>` (oder `:Stalled`, `:-` ohne gültigen Code), getrennt durch `;`, höchstens 20 |
 
 Beispiel:
 
 ```json
-{"SchemaVersion":1,"TimeGenerated":"2026-11-28T08:00:00Z","Mode":"Client","Overall":"Error","IME":"OK","Defender":"OK","Compliance":"Pending","Applications":"Error","Disk":"OK","BitLocker":"OK","PendingReboot":"OK","Updates":"Pending","SearchIndex":"OK","Service":"","Custom":"","FailedApps":"0a1b2c3d-0000-4000-8000-00000000000a:0x87D1041C"}
+{"SchemaVersion":1,"TimeGenerated":"2026-11-28T08:00:00Z","Mode":"Client","Overall":"Error","IME":"OK","Defender":"OK","Compliance":"Pending","Applications":"Error","Disk":"OK","BitLocker":"OK","SecureBoot":"OK","PendingReboot":"OK","Updates":"Pending","SearchIndex":"OK","Service":"","Custom":"","FailedApps":"0a1b2c3d-0000-4000-8000-00000000000a:0x87D1041C"}
 ```
 
 Die Datei enthält keine Namen, keine Detailtexte und keine Benutzernamen. Den Gerätenamen ergänzt der Sammler
@@ -168,11 +168,14 @@ Die Schritte folgen Microsoft Learn (geprüft am 28.11.2026). Sie wurden mit Sel
    $columns = @(
        @{ name = 'TimeGenerated'; type = 'dateTime' }, @{ name = 'Computer'; type = 'string' }, @{ name = 'FilePath'; type = 'string' },
        @{ name = 'SchemaVersion'; type = 'int' }, @{ name = 'Mode'; type = 'string' }, @{ name = 'Overall'; type = 'string' }
-   ) + @('IME', 'Defender', 'Compliance', 'Applications', 'Disk', 'BitLocker', 'PendingReboot', 'Updates', 'SearchIndex', 'Service', 'Custom', 'FailedApps' |
+   ) + @('IME', 'Defender', 'Compliance', 'Applications', 'Disk', 'BitLocker', 'SecureBoot', 'PendingReboot', 'Updates', 'SearchIndex', 'Service', 'Custom', 'FailedApps' |
        ForEach-Object { @{ name = $_; type = 'string' } })
    $body = @{ properties = @{ schema = @{ name = 'SelfXInventory_CL'; columns = $columns } } } | ConvertTo-Json -Depth 5
    Invoke-AzRestMethod -Method PUT -Payload $body -Path '/subscriptions/<subscription-id>/resourcegroups/<resource-group>/providers/microsoft.operationalinsights/workspaces/<workspace-name>/tables/SelfXInventory_CL?api-version=2021-12-01-preview'
    ```
+
+   Eine Tabelle aus der Zeit vor 3.2.0 hat keine Spalte `SecureBoot`: Ergänze sie in der Tabelle (string), bevor du die neue Regeldatei
+   verwendest. Eine ältere Regel übergeht das neue Feld.
 
 3. **Agent.**
    - **Windows 11:** der Client-Installer des Azure Monitor Agent (MSI). Das Gerät muss in Microsoft Entra
@@ -208,7 +211,7 @@ Letzter Status je Gerät:
 ```kusto
 SelfXInventory_CL
 | summarize arg_max(TimeGenerated, *) by Computer
-| project Computer, TimeGenerated, Mode, Overall, IME, Defender, Compliance, Applications, Disk, BitLocker, PendingReboot, Updates, SearchIndex, FailedApps
+| project Computer, TimeGenerated, Mode, Overall, IME, Defender, Compliance, Applications, Disk, BitLocker, SecureBoot, PendingReboot, Updates, SearchIndex, FailedApps
 ```
 
 Geräte, deren letzter Status ein Fehler ist:

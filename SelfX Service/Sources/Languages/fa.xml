@@ -74,6 +74,7 @@
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -616,6 +617,7 @@
 		<Health_Applications>برنامه‌های شرکت (Intune)</Health_Applications>
 		<Health_Disk>فضای دیسک</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>گواهی‌های Secure Boot</Health_SecureBoot>
 		<Health_PendingReboot>راه‌اندازی مجدد در انتظار</Health_PendingReboot>
 		<Health_Updates>به‌روزرسانی‌های در انتظار نصب</Health_Updates>
 		<Health_SearchIndex>جستجوی Windows</Health_SearchIndex>
@@ -658,6 +660,10 @@
 		<HealthText_BitLocker_Off>درایو {0} رمزگذاری نشده است.</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>رمزگذاری درایو {0} متوقف شده است.</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>درایو {0} در حال حاضر در حال رمزگذاری یا رمزگشایی است.</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>گواهی‌های Secure Boot به‌روز هستند.</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>گواهی‌های Secure Boot قدیمی هستند. دستگاه شما همچنان مثل همیشه کار می‌کند. لطفاً به پشتیبانی اطلاع دهید.</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>Windows در حال تمدید گواهی‌های Secure Boot است. ممکن است برای تکمیل، راه‌اندازی مجدد دستگاه لازم باشد.</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>Windows نتوانست گواهی‌های Secure Boot را تمدید کند. لطفاً دستگاه خود را دوباره راه‌اندازی کنید. اگر این پیام باقی ماند، به پشتیبانی اطلاع دهید.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>نیازی به راه‌اندازی مجدد نیست.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>به‌روزرسانی‌ها به راه‌اندازی مجدد نیاز دارند.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>نام جدید رایانه به راه‌اندازی مجدد نیاز دارد.</HealthText_Reboot_Rename>

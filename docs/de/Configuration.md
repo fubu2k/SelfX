@@ -858,12 +858,13 @@ Stelle `Sources\Health_Config.xml` vor dem Paketieren ein. Nutzer können sie ni
 | Anwendungen | Die Win32-Apps aus dem Intune-Bericht. Eine Installation mit Fehler zeigt den Fehlercode. Eine App, die noch nicht installiert ist und deren Download seit `StalledMinutes` (Standard 120) nicht weitergeht, ist ein Fehler *download stalled since ...* (hängt seit ...). Bei eigenen Prüfungen für Apps gilt: Ausgeschlossene Apps werden nicht geprüft. Die Zeile erreicht jeden Nutzer, und der Intune-Cache enthält auch die Apps anderer Nutzer. Sie nennt deshalb nur Apps des Geräts und Apps, die du mit `<Application Id="..." Name="..."/>` benennst; jede andere App eines Nutzerkontos wird als *App of a user account* (mit ihrem Fehlercode) gezählt und nicht für den Neuversuch einer einzelnen App angeboten. |
 | Datenträger | Je festes Laufwerk ein Fehler, wenn es zu 90 % belegt ist **oder** weniger als 20 GB frei sind. Beides ist einstellbar. |
 | BitLocker | Jedes Systemlaufwerk und jedes feste Datenlaufwerk muss verschlüsselt und geschützt sein. Schlüssel werden nicht erfasst. |
+| Secure-Boot-Zertifikate | Hat Windows die Secure-Boot-Zertifikate von 2011 (abgelaufen zwischen Juni und Oktober 2026) durch die von 2023 ersetzt? Noch nicht oder mit Fehler = *Bald erledigen*. Nur lesend, keine Reparatur. Siehe [Secure-Boot-Zertifikate](#secure-boot-zertifikate-secureboot). |
 | Neustart ausstehend | Fehler, wenn Windows einen Neustart verlangt. Die Ursache steht im Detail. |
 | Zu installierende Updates | Prüft nur den lokalen Cache von Windows Update, ohne Suche und ohne Download. Offene Updates ergeben *Bald erledigen*. Ist die Installation eines offenen Updates in den letzten 30 Tagen seit dem letzten Erfolg mindestens zweimal fehlgeschlagen, nennt die Zeile auch die KB-Nummer (ohne KB-Nummer den Titel), den Fehlercode, die Zahl der Versuche und den Zeitpunkt des letzten. Das stammt aus dem lokalen Updateverlauf. Der Status bleibt *Bald erledigen*, weil Windows Update es selbst erneut versucht. |
 | Zusätzliche Dienste | Ein Dienst mit dem erwarteten Zustand (`Running` oder `Stopped`). |
 | Skriptprüfungen | Exitcode `0` = In Ordnung, `1` = Fehler. Alles andere ist ebenfalls ein Fehler. |
 
-**Eine Prüfung abschalten (`IME`, `Defender`, `BitLocker`):** Nicht jede Prüfung passt zu jeder Organisation. Geräte vor der
+**Eine Prüfung abschalten (`IME`, `Defender`, `BitLocker`, `SecureBoot`):** Nicht jede Prüfung passt zu jeder Organisation. Geräte vor der
 Installation der Intune Management Extension, Geräte mit dem Virenschutz eines anderen Herstellers (Defender läuft dann passiv
 oder aus) oder ohne BitLocker-Pflicht würden dauerhaft einen Fehler zeigen. Schalte eine solche Prüfung ab:
 
@@ -871,6 +872,7 @@ oder aus) oder ohne BitLocker-Pflicht würden dauerhaft einen Fehler zeigen. Sch
 <IME Enabled="false" />
 <Defender Enabled="true" />
 <BitLocker Enabled="false" />
+<SecureBoot Enabled="true" />
 ```
 
 | Attribut | Standard | Bedeutung |
@@ -918,6 +920,7 @@ Kennzeichnung; bis zur nächsten Prüfung steht auf der Karte der neutrale Satz.
   <IME Enabled="true" />
   <Defender Enabled="true" />
   <BitLocker Enabled="true" />
+  <SecureBoot Enabled="true" />
   <Disk UsedPercentError="90" MinimumFreeGB="20" />
   <Updates MaxSearchAgeDays="14" />
   <SearchIndex Enabled="true" MemoryThresholdGB="4" CooldownHours="72" MinimumFreeGB="2" />
@@ -934,6 +937,26 @@ Kennzeichnung; bis zur nächsten Prüfung steht auf der Karte der neutrale Satz.
   </CustomChecks>
 </HealthConfig>
 ```
+
+<a id="secure-boot-zertifikate-secureboot"></a>
+**Secure-Boot-Zertifikate (`SecureBoot`):** Die Secure-Boot-Zertifikate von 2011 sind zwischen Juni und Oktober 2026 abgelaufen.
+Ein Gerät ohne die Zertifikate von 2023 startet weiter und bekommt weiter Windows-Updates, aber keinen neuen Schutz für den Start
+von Windows. Die Zeile zeigt, was Windows selbst in `HKLM\SYSTEM\CurrentControlSet\Control\SecureBoot\Servicing` meldet:
+
+| `UEFICA2023Status` | `UEFICA2023Error` | Zeile |
+|---|---|---|
+| `Updated` | beliebig | *In Ordnung* |
+| `InProgress` | fehlt oder `0` | *Bald erledigen*: Windows erneuert die Zertifikate, ein Neustart kann nötig sein |
+| `NotStarted` | fehlt oder `0` | *Bald erledigen*: Die Zertifikate sind veraltet, der Nutzer meldet es dem Support |
+| `NotStarted` oder `InProgress` | nicht `0` | *Bald erledigen*: Die Erneuerung hat einen Fehler gemeldet. Windows versucht es erneut; der Nutzer startet das Gerät neu und meldet es dem Support, wenn die Meldung bleibt. Die *Systeminformationen* zeigen den Fehlercode und die Ereignis-ID (`ErrorEvent`) für das Ereignisprotokoll *System* |
+| fehlt oder ein anderer Wert | beliebig | *Unbekannt* |
+
+Ist Secure Boot aus oder nicht vorhanden, gibt es keine Zeile; das nennt die Zeile *Compliance*. Die Prüfung liest nur. SelfX bietet
+keine Reparatur an, weil die Erneuerung in die Firmware des Geräts schreibt: Plane sie mit Intune, einer Gruppenrichtlinie oder einem
+Firmware-Update des Herstellers. Microsoft beschreibt die Werte und die Wege in
+[Registry key updates for Secure Boot](https://support.microsoft.com/en-us/servicing/os/secure-boot/2025/09/registry-key-updates-for-secure-boot-windows-devices-with-it-managed-updates)
+und [Update Secure Boot certificates](https://learn.microsoft.com/troubleshoot/windows-client/windows-security/update-secure-boot-certificates).
+Verwaltet bei virtuellen Maschinen der Host die Zertifikate, schalte die Zeile dort mit `<SecureBoot Enabled="false" />` ab.
 
 **Windows-Suche (`SearchIndex`):** Die Zeile erscheint nur auf Windows-11-Clients (Build 26200 oder neuer).
 Auf Servern, ohne den Dienst `WSearch` oder wenn er deaktiviert ist, gibt es keine Zeile. Ein angehaltener

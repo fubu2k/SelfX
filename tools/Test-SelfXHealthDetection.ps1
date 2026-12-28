@@ -20,7 +20,7 @@
     Name    : Test-SelfXHealthDetection.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.5
+    Version : 3.1.6
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -34,6 +34,7 @@
     3.1.4    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
     3.1.5    2026-12-25  fubu2k               The interval comes from the private copy System\Config; the public file is never opened, also while another
                                               program holds it. The data collection rule reads a folder below Program Files (static)
+    3.1.6    2026-12-28  fubu2k               Type SecureBoot (row Secure Boot certificates)
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -220,6 +221,11 @@ try {
     Assert ($r.Line -eq 'SelfX Pending | Compliance=OK; Applications=OK; Disk=OK; PendingReboot=OK; Updates=Pending' -and $r.ExitCode -eq 0) "B54: checks switched off and one warning: Pending, exit 0 ($($r.Line))"
     Remove-Item -LiteralPath $healthConfig -Force
 
+    # Row Secure Boot certificates: in its fixed place, a warning is no issue.
+    Write-TestCache '[{"Id":"Updates","Status":"OK"},{"Id":"SecureBoot","Status":"Pending"},{"Id":"BitLocker","Name":"C:","Status":"OK"}]'
+    $r = Invoke-Test
+    Assert ($r.Line -eq 'SelfX Pending | BitLocker=OK; SecureBoot=Pending; Updates=OK' -and $r.ExitCode -eq 0) "Secure Boot certificates: after BitLocker, exit 0 ($($r.Line))"
+
     # Many apps and many check types: the line stays within 2000 characters.
     $manyApps = @(1..150 | ForEach-Object { [ordered]@{ Id = ('0a1b2c3d-0000-4000-8000-{0:x12}' -f $_); Name = 'n'; Problem = 'Failed'; Code = '0x80070643' } })
     $manyRows = @([ordered]@{ Id = 'Applications'; Status = 'Error'; Apps = $manyApps }) + @(1..60 | ForEach-Object { [ordered]@{ Id = ('Check' + [char](65 + ($_ % 26)) + [char](65 + [int][Math]::Floor($_ / 26)) + ('x' * 20)); Status = 'OK' } })
@@ -243,7 +249,7 @@ try {
     $kql = "$($flow[0].transformKql)"
     Assert ($kql -ne 'source' -and $kql.StartsWith('source | where SchemaVersion == 1 and ')) 'the transformation filters the schema version first'
     Assert ($kql -match "Mode in \('Client', 'TerminalServer'\)" -and $kql -match "Overall in \('OK', 'Unknown', 'Pending', 'Error'\)") 'the transformation keeps only the modes and status values of SelfX'
-    foreach ($column in 'IME', 'Defender', 'Compliance', 'Applications', 'Disk', 'BitLocker', 'PendingReboot', 'Updates', 'Service', 'Custom') {
+    foreach ($column in 'IME', 'Defender', 'Compliance', 'Applications', 'Disk', 'BitLocker', 'SecureBoot', 'PendingReboot', 'Updates', 'Service', 'Custom') {
         Assert ($kql.Contains("$column in ('OK', 'Unknown', 'Pending', 'Error', '')")) "the transformation checks the status values of $column"
     }
     Assert ($kql.Contains('strlen(FailedApps) <= 2048')) 'the transformation limits the length of FailedApps'

@@ -9,7 +9,7 @@ Die Version ist die eine Zeile von `SelfX Service\Version.txt`. `Detection.ps1` 
 sonst erkennt Intune das Update nicht (das Paketieren prüft das). Ein Release bekommt das Tag `v<Version>`; der
 Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
-## 3.2.0 (unveröffentlicht)
+## 3.2.0 (28.12.2026)
 
 ### Fenster
 
@@ -41,6 +41,13 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - **Zu installierende Updates** zeigt jetzt auch, wenn Windows ein offenes Update mehrmals nicht installieren konnte: KB-Nummer, Zahl der
   Versuche, Zeitpunkt des letzten Versuchs und Fehlercode. Dieselben Angaben stehen in den Systeminformationen und im Ticket. SelfX liest
   sie aus dem lokalen Updateverlauf von Windows und ändert nichts. Der Status bleibt *Bald erledigen*.
+- **Neu:** Die Zeile *Secure-Boot-Zertifikate* zeigt, ob Windows die Secure-Boot-Zertifikate von 2011, die zwischen Juni und Oktober 2026
+  abgelaufen sind, durch die von 2023 ersetzt hat. Wenn nicht oder wenn die Erneuerung fehlgeschlagen ist, steht die Zeile auf
+  *Bald erledigen*, und der Nutzer meldet es dem Support. Geräte, deren Zertifikate noch nicht erneuert sind, zeigen nach dem Update also
+  eine Warnung. Die Prüfung liest nur und bietet keine Reparatur an. Abschalten geht mit `<SecureBoot Enabled="false" />` in
+  `Health_Config.xml` ([Konfiguration](docs/de/Configuration.md#secure-boot-zertifikate-secureboot)).
+- Intune-Remediations und die Inventardatei haben die neue Art `SecureBoot`. Log Analytics: Ergänze die Spalte `SecureBoot` in der Tabelle,
+  bevor du die neue `tools\Intune\SelfX-Inventory-DCR.json` verwendest ([Überwachung](docs/de/Monitoring.md)).
 
 ### Ticket
 
@@ -54,6 +61,7 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 - Die neue Lösung auf einem Gerät, das mit Microsoft Entra ID verbunden ist: das echte Token, die Erneuerung durch Sperren und Entsperren und
   die Reparatur des Anmeldepakets.
 - Die Meldung über ein mehrmals gescheitertes Update auf einem Gerät, auf dem das wirklich passiert ist.
+- Die Zustände *nicht begonnen*, *läuft* und *fehlgeschlagen* der Zeile *Secure-Boot-Zertifikate* sind nur mit simulierten Werten getestet.
 
 ## 3.1.6 (26.12.2026)
 

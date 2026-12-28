@@ -74,6 +74,7 @@
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -616,6 +617,7 @@ Beschrijving van het probleem:</SessionReport_Mail_Body_Manual>
 		<Health_Applications>Bedrijfsapps (Intune)</Health_Applications>
 		<Health_Disk>Schijfruimte</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>Secure Boot-certificaten</Health_SecureBoot>
 		<Health_PendingReboot>Herstart in behandeling</Health_PendingReboot>
 		<Health_Updates>Te installeren updates</Health_Updates>
 		<Health_SearchIndex>Windows Zoeken</Health_SearchIndex>
@@ -658,6 +660,10 @@ Beschrijving van het probleem:</SessionReport_Mail_Body_Manual>
 		<HealthText_BitLocker_Off>Station {0} is niet versleuteld.</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>De versleuteling van station {0} is gepauzeerd.</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>Station {0} wordt nu versleuteld of ontsleuteld.</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>De Secure Boot-certificaten zijn actueel.</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>De Secure Boot-certificaten zijn verouderd. Uw apparaat werkt nog gewoon. Meld dit bij de ondersteuning.</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>Windows vernieuwt de Secure Boot-certificaten. Mogelijk moet u uw apparaat opnieuw opstarten om dit af te ronden.</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>Windows kon de Secure Boot-certificaten niet vernieuwen. Start uw apparaat opnieuw op. Blijft deze melding staan, meld dit dan bij de ondersteuning.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Een herstart is niet nodig.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Updates vereisen een herstart.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>De nieuwe computernaam vereist een herstart.</HealthText_Reboot_Rename>

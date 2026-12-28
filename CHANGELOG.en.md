@@ -8,7 +8,7 @@ The version is the one line of `SelfX Service\Version.txt`. `Detection.ps1` must
 Intune does not detect the update (the packaging checks this). A release gets the tag `v<version>`; the release
 workflow checks that tag and `Version.txt` match.
 
-## 3.2.0 (unreleased)
+## 3.2.0 (2026-12-28)
 
 ### Window
 
@@ -40,6 +40,13 @@ workflow checks that tag and `Version.txt` match.
 - **Updates to install** now also shows when Windows could not install an open update several times: KB number, number of attempts, time of
   the last attempt and error code. The same details are in the system information and in the ticket. SelfX reads them from the local update
   history of Windows and changes nothing. The status stays *Pending*.
+- **New:** the row *Secure Boot certificates* shows whether Windows has replaced the Secure Boot certificates of 2011, which expired between
+  June and October 2026, with those of 2023. If not, or if the renewal failed, the row is *Pending* and the user tells the support.
+  Devices whose certificates are not renewed yet therefore show a warning after the update. The check only reads and offers no repair.
+  Switch it off with `<SecureBoot Enabled="false" />` in `Health_Config.xml`
+  ([Configuration](docs/Configuration.md#secure-boot-certificates-secureboot)).
+- Intune Remediations and the inventory file have the new type `SecureBoot`. Log Analytics: add the column `SecureBoot` to the table before
+  you use the new `tools\Intune\SelfX-Inventory-DCR.json` ([Monitoring](docs/Monitoring.md)).
 
 ### Ticket
 
@@ -53,6 +60,7 @@ workflow checks that tag and `Version.txt` match.
 - The new solution on a device that is joined to Microsoft Entra ID: the real token, the renewal by lock and unlock, and the
   repair of the sign-in package.
 - The message about an update that failed several times, on a device where an update really did.
+- The states *not started*, *in progress* and *failed* of the row *Secure Boot certificates* were tested with simulated values only.
 
 ## 3.1.6 (2026-12-26)
 

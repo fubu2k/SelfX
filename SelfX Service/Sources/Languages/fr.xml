@@ -76,6 +76,7 @@
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -618,6 +619,7 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<Health_Applications>Applications de l’entreprise (Intune)</Health_Applications>
 		<Health_Disk>Espace disque</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>Certificats Secure Boot</Health_SecureBoot>
 		<Health_PendingReboot>Redémarrage en attente</Health_PendingReboot>
 		<Health_Updates>Mises à jour à installer</Health_Updates>
 		<Health_SearchIndex>Recherche Windows</Health_SearchIndex>
@@ -660,6 +662,10 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<HealthText_BitLocker_Off>Le lecteur {0} ne dispose pas de chiffrement.</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>Le chiffrement du lecteur {0} est suspendu.</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>Le lecteur {0} est en cours de chiffrement ou de déchiffrement.</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>Les certificats Secure Boot sont à jour.</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>Les certificats Secure Boot sont obsolètes. Votre appareil fonctionne toujours normalement. Veuillez en informer l'assistance.</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>Windows renouvelle les certificats Secure Boot. Un redémarrage de votre appareil peut être nécessaire pour terminer.</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>Windows n'a pas pu renouveler les certificats Secure Boot. Veuillez redémarrer votre appareil. Si ce message persiste, informez-en l'assistance.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Aucun redémarrage nécessaire.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Les mises à jour nécessitent un redémarrage.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>Le nouveau nom du poste nécessite un redémarrage.</HealthText_Reboot_Rename>

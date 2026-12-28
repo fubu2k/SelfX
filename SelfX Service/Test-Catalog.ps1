@@ -38,7 +38,7 @@
     Name    : Test-Catalog.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.9
+    Version : 3.1.10
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -76,6 +76,7 @@
     3.1.2    2026-12-03  fubu2k               B54 review: the switch rule as Get-HealthSwitchProblems with negative examples (invalid value, two elements,
                                               element without Enabled = valid)
     3.1.9    2026-12-28  fubu2k               Requires can be EntraJoined; SelfX_Account_RepairSignIn.ps1 runs as the user and is not offered on a terminal server
+    3.1.10   2026-12-28  fubu2k               Switch SecureBoot of Health_Config.xml; the row has no repair
 #>
 param(
 	[string]$SourcesFolder = (Join-Path $PSScriptRoot 'Sources')
@@ -507,7 +508,7 @@ if ($sessionInfo) {
 function Get-HealthSwitchProblems {
 	param([xml]$Health)
 	$problems = New-Object System.Collections.Generic.List[string]
-	foreach ($switchId in 'IME', 'Defender', 'BitLocker') {
+	foreach ($switchId in 'IME', 'Defender', 'BitLocker', 'SecureBoot') {
 		$switchNodes = @($Health.SelectNodes("/HealthConfig/$switchId"))
 		if ($switchNodes.Count -gt 1) { $problems.Add("Health_Config.xml has the element $switchId more than once ($($switchNodes.Count))") }
 		foreach ($switchNode in $switchNodes) {
@@ -518,7 +519,7 @@ function Get-HealthSwitchProblems {
 	return $problems.ToArray()
 }
 $switchProblems = @(Get-HealthSwitchProblems $health)
-Assert-True ($switchProblems.Count -eq 0) ("The switches IME, Defender and BitLocker are each there at most once, Enabled true or false" + $(if ($switchProblems.Count) { ": $($switchProblems -join '; ')" } else { '' }))
+Assert-True ($switchProblems.Count -eq 0) ("The switches IME, Defender, BitLocker and SecureBoot are each there at most once, Enabled true or false" + $(if ($switchProblems.Count) { ": $($switchProblems -join '; ')" } else { '' }))
 $switchExamples = [ordered]@{
 	'a valid example'                       = @('<IME Enabled="false" /><Defender Enabled="true" /><BitLocker Enabled="false" />', 0)
 	'an element without Enabled (= on)'     = @('<IME /><Defender />', 0)
@@ -526,6 +527,7 @@ $switchExamples = [ordered]@{
 	'False'                                 = @('<IME Enabled="False" />', 1)
 	'empty'                                 = @('<Defender Enabled="" />', 1)
 	'0'                                     = @('<BitLocker Enabled="0" />', 1)
+	'no (SecureBoot)'                       = @('<SecureBoot Enabled="no" />', 1)
 	'two elements'                          = @('<IME Enabled="false" /><IME Enabled="true" />', 1)
 	'two elements, one of them invalid'     = @('<BitLocker Enabled="no" /><BitLocker Enabled="true" />', 2)
 }
@@ -533,6 +535,8 @@ foreach ($name in $switchExamples.Keys) {
 	$found = @(Get-HealthSwitchProblems ([xml]"<HealthConfig>$($switchExamples[$name][0])</HealthConfig>"))
 	Assert-True ($found.Count -eq $switchExamples[$name][1]) "Switch rule: $name gives $($switchExamples[$name][1]) problem(s) (found $($found.Count): $($found -join '; '))"
 }
+
+Assert-True (@($health.SelectNodes('//Remediation[@Id="SecureBoot"]')).Count -eq 0) 'SecureBoot: the row has no repair (the renewal writes to the firmware)'
 
 # --- Remediations of Health_Config.xml -------------------------------------------------------------
 $remediationScripts = New-Object System.Collections.Generic.List[string]

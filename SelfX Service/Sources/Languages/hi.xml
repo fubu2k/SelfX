@@ -74,6 +74,7 @@
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -616,6 +617,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Health_Applications>कंपनी ऐप्स (Intune)</Health_Applications>
 		<Health_Disk>डिस्क स्थान</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>Secure Boot प्रमाणपत्र</Health_SecureBoot>
 		<Health_PendingReboot>लंबित रीबूट</Health_PendingReboot>
 		<Health_Updates>इंस्टॉल करने के लिए अपडेट</Health_Updates>
 		<Health_SearchIndex>Windows सर्च</Health_SearchIndex>
@@ -658,6 +660,10 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<HealthText_BitLocker_Off>ड्राइव {0} एन्क्रिप्टेड नहीं है।</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>ड्राइव {0} का एन्क्रिप्शन रुका हुआ है।</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>ड्राइव {0} अभी एन्क्रिप्ट या डिक्रिप्ट हो रही है।</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>Secure Boot प्रमाणपत्र अद्यतित हैं।</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>Secure Boot प्रमाणपत्र पुराने हो गए हैं। आपका डिवाइस अब भी सामान्य रूप से काम कर रहा है। कृपया सहायता को बताएँ।</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>Windows, Secure Boot प्रमाणपत्रों का नवीनीकरण कर रहा है। इसे पूरा करने के लिए डिवाइस को रीस्टार्ट करना पड़ सकता है।</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>Windows, Secure Boot प्रमाणपत्रों का नवीनीकरण नहीं कर सका। कृपया अपना डिवाइस रीस्टार्ट करें। यदि यह संदेश बना रहता है, तो सहायता को बताएँ।</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>रीस्टार्ट की ज़रूरत नहीं है।</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>अपडेट के लिए रीस्टार्ट की ज़रूरत है।</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>नए कंप्यूटर नाम के लिए रीस्टार्ट की ज़रूरत है।</HealthText_Reboot_Rename>

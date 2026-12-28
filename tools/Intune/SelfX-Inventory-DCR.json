@@ -19,6 +19,7 @@
                     { "name": "Applications", "type": "string" },
                     { "name": "Disk", "type": "string" },
                     { "name": "BitLocker", "type": "string" },
+                    { "name": "SecureBoot", "type": "string" },
                     { "name": "PendingReboot", "type": "string" },
                     { "name": "Updates", "type": "string" },
                     { "name": "Service", "type": "string" },
@@ -49,7 +50,7 @@
             {
                 "streams": [ "Custom-SelfXInventory" ],
                 "destinations": [ "SelfXWorkspace" ],
-                "transformKql": "source | where SchemaVersion == 1 and Mode in ('Client', 'TerminalServer') and Overall in ('OK', 'Unknown', 'Pending', 'Error') | where IME in ('OK', 'Unknown', 'Pending', 'Error', '') and Defender in ('OK', 'Unknown', 'Pending', 'Error', '') and Compliance in ('OK', 'Unknown', 'Pending', 'Error', '') and Applications in ('OK', 'Unknown', 'Pending', 'Error', '') and Disk in ('OK', 'Unknown', 'Pending', 'Error', '') and BitLocker in ('OK', 'Unknown', 'Pending', 'Error', '') and PendingReboot in ('OK', 'Unknown', 'Pending', 'Error', '') and Updates in ('OK', 'Unknown', 'Pending', 'Error', '') and Service in ('OK', 'Unknown', 'Pending', 'Error', '') and Custom in ('OK', 'Unknown', 'Pending', 'Error', '') and strlen(FailedApps) <= 2048 | extend TimeGenerated = iif(isnull(TimeGenerated) or TimeGenerated > now(), now(), TimeGenerated) | project TimeGenerated, Computer, FilePath, SchemaVersion, Mode, Overall, IME, Defender, Compliance, Applications, Disk, BitLocker, PendingReboot, Updates, Service, Custom, FailedApps",
+                "transformKql": "source | where SchemaVersion == 1 and Mode in ('Client', 'TerminalServer') and Overall in ('OK', 'Unknown', 'Pending', 'Error') | where IME in ('OK', 'Unknown', 'Pending', 'Error', '') and Defender in ('OK', 'Unknown', 'Pending', 'Error', '') and Compliance in ('OK', 'Unknown', 'Pending', 'Error', '') and Applications in ('OK', 'Unknown', 'Pending', 'Error', '') and Disk in ('OK', 'Unknown', 'Pending', 'Error', '') and BitLocker in ('OK', 'Unknown', 'Pending', 'Error', '') and SecureBoot in ('OK', 'Unknown', 'Pending', 'Error', '') and PendingReboot in ('OK', 'Unknown', 'Pending', 'Error', '') and Updates in ('OK', 'Unknown', 'Pending', 'Error', '') and Service in ('OK', 'Unknown', 'Pending', 'Error', '') and Custom in ('OK', 'Unknown', 'Pending', 'Error', '') and strlen(FailedApps) <= 2048 | extend TimeGenerated = iif(isnull(TimeGenerated) or TimeGenerated > now(), now(), TimeGenerated) | project TimeGenerated, Computer, FilePath, SchemaVersion, Mode, Overall, IME, Defender, Compliance, Applications, Disk, BitLocker, SecureBoot, PendingReboot, Updates, Service, Custom, FailedApps",
                 "outputStream": "Custom-SelfXInventory_CL"
             }
         ]

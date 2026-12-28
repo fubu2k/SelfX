@@ -30,7 +30,7 @@
     Name    : Detect-SelfXHealth.ps1
     Package : tools (uploaded to Intune by the administrator; not part of the SelfX package)
     Context : SYSTEM (Intune Management Extension, Windows PowerShell 5.1), Windows 11 only
-    Version : 3.1.3
+    Version : 3.1.4
     License : MIT License, Copyright (c) 2026 fubu2k (see LICENSE.md and NOTICE.en.md of the release; source and releases:
               https://github.com/fubu2k/SelfX). This file is also handed out on its own (upload to Intune), so it names its licence here.
     Plain ASCII, so Intune reads it as UTF-8 also with an enforced signature check (no byte order mark). Dot-sourcing the file only
@@ -47,6 +47,7 @@
                                               the fallback that Install.ps1 published in the protected service key
     3.1.3    2026-12-25  fubu2k               Reads the interval only from the private copy System\Config: a user who holds Config\Health_Config.xml
                                               could keep the script waiting or make it report a problem
+    3.1.4    2026-12-28  fubu2k               Type SecureBoot (row Secure Boot certificates)
 #>
 
 $script:SelfXDetectMaxLength = 2000
@@ -54,7 +55,7 @@ $script:SelfXDetectMaxCacheBytes = 60000
 $script:SelfXDetectMaxApps = 20
 $script:SelfXDetectTrustedOwners = @('S-1-5-18', 'S-1-5-32-544')
 # The check types of HealthStatus.ps1 in a fixed order; other types follow sorted by name.
-$script:SelfXDetectTypes = @('Collection', 'IME', 'Defender', 'Compliance', 'Applications', 'Disk', 'BitLocker', 'PendingReboot', 'Updates', 'SearchIndex', 'Service', 'Custom')
+$script:SelfXDetectTypes = @('Collection', 'IME', 'Defender', 'Compliance', 'Applications', 'Disk', 'BitLocker', 'SecureBoot', 'PendingReboot', 'Updates', 'SearchIndex', 'Service', 'Custom')
 $script:SelfXDetectStatus = @('OK', 'Unknown', 'Pending', 'Error')
 
 function Get-SelfXDetectProductType {

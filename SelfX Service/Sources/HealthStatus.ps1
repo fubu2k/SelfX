@@ -3,7 +3,7 @@
     Collect bounded local device health results for SelfX Service.
 .DESCRIPTION
     Runs as SYSTEM only when the service receives the fixed HEALTH request. Reads services,
-    Defender, BitLocker, disks, pending-reboot markers, the offline Windows Update Agent
+    Defender, BitLocker, Secure Boot certificates, disks, pending-reboot markers, the offline Windows Update Agent
     cache and the Intune Win32 app reporting cache. Missing sources are
     Unknown, not OK. Intune cloud compliance cannot be inferred offline; an administrator can
     supply a compliance check. Optional scripts run from the protected HealthChecks folder: a script of the
@@ -14,7 +14,7 @@
     -CacheFile (set by the service) also stores the result for the background status cache:
     a full collection replaces the file, a single check replaces only its own rows.
 .NOTES
-    Version: 3.1.14
+    Version: 3.1.15
     History:
     3.1.0  2026-11-27  fubu2k          Health_Config.xml from the configuration folder; own health scripts of the company only from
                                        Config\HealthChecks with an entry in SelfX.Config.json (SelfXPaths.ps1)
@@ -74,6 +74,8 @@
     3.1.14   2026-12-28  fubu2k               Row Updates names an open update whose installation failed at least twice in the last 30 days since its last
                                               success (update history of the Windows Update Agent, read only): KB number or title, error code, number of
                                               attempts and time of the last one. The status of the row does not change.
+    3.1.15   2026-12-28  fubu2k               Row SecureBoot: state of the Secure Boot certificates of 2023 (UEFICA2023Status, read only, no repair); can be
+                                              switched off with <SecureBoot Enabled="false" />
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -177,6 +179,20 @@ function Get-SelfXBitLockerHealth {
     } catch { New-SelfXHealthResult BitLocker Unknown $_.Exception.Message }
 }
 
+function Get-SelfXSecureBootHealth {
+    # Row SecureBoot: have the Secure Boot certificates of 2023 replaced those of 2011 (expired in June and October 2026)? Only reads
+    # what Windows publishes; there is no repair, because the renewal writes to the firmware of the device and is planned by the IT.
+    # No row while Secure Boot is off or not supported (legacy BIOS): the row Compliance names that. Not renewed = Pending: the device
+    # still starts and gets updates. The detail holds only fixed words and numbers.
+    try {
+        try { if (-not (Get-SelfXSecureBootEnabled)) { return } } catch [System.PlatformNotSupportedException] { return }
+        $state = Get-SelfXSecureBootCertificateState
+        if (-not $state.Status) { return (New-SelfXHealthResult SecureBoot Unknown 'Secure Boot certificates 2023: Windows reports no known state (UEFICA2023Status).') }
+        $detail = "Secure Boot certificates 2023: Status=$($state.Status)"
+        if ($state.Error -ne 0) { $detail += '; Error=0x{0:X8}; ErrorEvent={1}' -f $state.Error, $state.ErrorEvent }
+        New-SelfXHealthResult SecureBoot $(if ($state.Status -ceq 'Updated') { 'OK' } else { 'Pending' }) $detail
+    } catch { New-SelfXHealthResult SecureBoot Unknown $_.Exception.Message }
+}
 
 # Windows Update Agent: ISystemInformation.RebootRequired (documented, readable without administrator rights).
 function Get-SelfXWuaRebootRequired {
@@ -928,10 +944,10 @@ function Read-SelfXHealthConfig {
 }
 
 function Test-SelfXHealthSwitchOn {
-    # Element <IME|Defender|BitLocker Enabled="true|false" /> of Health_Config.xml. A missing element or attribute = on. Any other value
+    # Element <IME|Defender|BitLocker|SecureBoot Enabled="true|false" /> of Health_Config.xml. A missing element or attribute = on. Any other value
     # than exactly true or false, or more than one element, = on with one warning in the log: a wrong value never hides a check (the value
     # itself is not logged).
-    param([System.Xml.XmlDocument]$Config, [ValidateSet('IME', 'Defender', 'BitLocker')][string]$Id)
+    param([System.Xml.XmlDocument]$Config, [ValidateSet('IME', 'Defender', 'BitLocker', 'SecureBoot')][string]$Id)
     $nodes = @($Config.SelectNodes("/HealthConfig/$Id"))
     if ($nodes.Count -gt 1) {
         # More than one element: the file is ambiguous, so the check runs (one fixed warning, no values).
@@ -976,7 +992,7 @@ function Get-SelfXHealth {
         if ($scriptChecks.Count -gt 5 -or $services.Count -gt 16) { throw 'At most 5 script checks in total and 16 additional services are supported.' }
         # Checks that are switched off return no row (B54): no repair, not counted, "" in the inventory.
         $on = @{}
-        foreach ($id in 'IME', 'Defender', 'BitLocker') { if (& $want $id) { $on[$id] = Test-SelfXHealthSwitchOn -Config $config -Id $id } }
+        foreach ($id in 'IME', 'Defender', 'BitLocker', 'SecureBoot') { if (& $want $id) { $on[$id] = Test-SelfXHealthSwitchOn -Config $config -Id $id } }
         $results = @(
             if ((& $want IME) -and $on.IME) { Get-SelfXServiceHealth -Name IntuneManagementExtension -Id IME }
             if ((& $want Defender) -and $on.Defender) { Get-SelfXDefenderHealth }
@@ -988,6 +1004,7 @@ function Get-SelfXHealth {
             if (& $want Applications) { Get-SelfXApplicationHealth -Configuration $config.SelectSingleNode('/HealthConfig/Applications') -Root $Root }
             if (& $want Disk) { Get-SelfXDiskHealth $used $free }
             if ((& $want BitLocker) -and $on.BitLocker) { Get-SelfXBitLockerHealth }
+            if ((& $want SecureBoot) -and $on.SecureBoot) { Get-SelfXSecureBootHealth }
             if (& $want PendingReboot) { Get-SelfXPendingRebootHealth }
             if (& $want Updates) { Get-SelfXUpdateHealth -MaxSearchAgeDays $updateAge }
             if (& $want SearchIndex) { Get-SelfXSearchIndexHealth -Configuration $config.SelectSingleNode('/HealthConfig/SearchIndex') -Root $Root }

@@ -76,6 +76,7 @@
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text
 	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status)
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -659,6 +660,7 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<Health_Applications>Firmen-Apps (Intune)</Health_Applications>
 		<Health_Disk>Speicherplatz</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>Secure-Boot-Zertifikate</Health_SecureBoot>
 		<Health_PendingReboot>Neustart ausstehend</Health_PendingReboot>
 		<Health_Updates>Zu installierende Updates</Health_Updates>
 		<Health_SearchIndex>Windows-Suche</Health_SearchIndex>
@@ -701,6 +703,10 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<HealthText_BitLocker_Off>Laufwerk {0} ist nicht verschlüsselt.</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>Die Verschlüsselung von Laufwerk {0} ist angehalten.</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>Laufwerk {0} wird gerade ver- oder entschlüsselt.</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>Die Secure-Boot-Zertifikate sind aktuell.</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>Die Secure-Boot-Zertifikate sind veraltet. Dein Gerät funktioniert weiter wie gewohnt. Sag bitte dem Support Bescheid.</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>Windows erneuert gerade die Secure-Boot-Zertifikate. Zum Abschluss kann ein Neustart deines Geräts nötig sein.</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>Windows konnte die Secure-Boot-Zertifikate nicht erneuern. Starte dein Gerät bitte neu. Bleibt diese Meldung, sag bitte dem Support Bescheid.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Kein Neustart nötig.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Updates brauchen einen Neustart.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>Der neue Computername braucht einen Neustart.</HealthText_Reboot_Rename>

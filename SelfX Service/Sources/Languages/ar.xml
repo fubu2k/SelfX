@@ -74,6 +74,7 @@
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -616,6 +617,7 @@
 		<Health_Applications>تطبيقات الشركة (Intune)</Health_Applications>
 		<Health_Disk>مساحة القرص</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>شهادات Secure Boot</Health_SecureBoot>
 		<Health_PendingReboot>إعادة تشغيل معلقة</Health_PendingReboot>
 		<Health_Updates>تحديثات للتثبيت</Health_Updates>
 		<Health_SearchIndex>بحث Windows</Health_SearchIndex>
@@ -658,6 +660,10 @@
 		<HealthText_BitLocker_Off>القرص {0} غير مشفر.</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>تشفير القرص {0} متوقف مؤقتا.</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>القرص {0} قيد التشفير أو فك التشفير الآن.</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>شهادات Secure Boot محدّثة.</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>شهادات Secure Boot قديمة. لا يزال جهازك يعمل كالمعتاد. يرجى إبلاغ الدعم.</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>يجدد Windows شهادات Secure Boot. قد يلزم إعادة تشغيل جهازك لإكمال ذلك.</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>تعذر على Windows تجديد شهادات Secure Boot. أعد تشغيل جهازك. إذا بقيت هذه الرسالة، يرجى إبلاغ الدعم.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>لا حاجة لإعادة التشغيل.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>التحديثات تحتاج إلى إعادة تشغيل.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>اسم الجهاز الجديد يحتاج إلى إعادة تشغيل.</HealthText_Reboot_Rename>

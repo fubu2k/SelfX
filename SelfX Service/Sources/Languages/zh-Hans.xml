@@ -75,6 +75,7 @@
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -617,6 +618,7 @@
 		<Health_Applications>公司应用 (Intune)</Health_Applications>
 		<Health_Disk>磁盘空间</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>Secure Boot 证书</Health_SecureBoot>
 		<Health_PendingReboot>等待重新启动</Health_PendingReboot>
 		<Health_Updates>待安装的更新</Health_Updates>
 		<Health_SearchIndex>Windows 搜索</Health_SearchIndex>
@@ -659,6 +661,10 @@
 		<HealthText_BitLocker_Off>驱动器 {0} 未加密。</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>驱动器 {0} 的加密已暂停。</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>驱动器 {0} 正在加密或解密。</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>Secure Boot 证书是最新的。</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>Secure Boot 证书已过时。您的设备仍可正常使用。请告知支持人员。</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>Windows 正在更新 Secure Boot 证书。可能需要重新启动设备才能完成。</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>Windows 无法更新 Secure Boot 证书。请重新启动设备。如果此消息仍然存在，请告知支持人员。</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>无需重新启动。</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>更新需要重新启动。</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>新的计算机名称需要重新启动。</HealthText_Reboot_Rename>

@@ -74,6 +74,7 @@
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -616,6 +617,7 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<Health_Applications>Aplikasi perusahaan (Intune)</Health_Applications>
 		<Health_Disk>Ruang disk</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>Sertifikat Secure Boot</Health_SecureBoot>
 		<Health_PendingReboot>Mulai ulang tertunda</Health_PendingReboot>
 		<Health_Updates>Pembaruan untuk dipasang</Health_Updates>
 		<Health_SearchIndex>Pencarian Windows</Health_SearchIndex>
@@ -658,6 +660,10 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<HealthText_BitLocker_Off>Drive {0} belum terenkripsi.</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>Enkripsi drive {0} dijeda.</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>Drive {0} sedang dienkripsi atau didekripsi.</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>Sertifikat Secure Boot sudah terbaru.</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>Sertifikat Secure Boot sudah usang. Perangkat Anda tetap berfungsi seperti biasa. Harap beri tahu dukungan.</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>Windows sedang memperbarui sertifikat Secure Boot. Perangkat Anda mungkin perlu direstart untuk menyelesaikannya.</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>Windows tidak dapat memperbarui sertifikat Secure Boot. Harap restart perangkat Anda. Jika pesan ini tetap muncul, beri tahu dukungan.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Tidak perlu restart.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Pembaruan memerlukan restart.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>Nama komputer baru memerlukan restart.</HealthText_Reboot_Rename>

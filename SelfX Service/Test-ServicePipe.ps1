@@ -35,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.49
+    Version : 3.1.50
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -304,6 +304,7 @@
     3.1.49   2026-12-26  fubu2k               R42: the service holds the files of PowerShell 7 open (HoldPowerShell on a folder of the test): no lock by a
                                               later open or a lock on bytes, links, files that are held already, new files, a running Windows
                                               Installer (IsInstallerRunning), release at the stop
+    3.1.50   2026-12-28  fubu2k               F22: SecureBoot is switched off by the file only (no policy value)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -3349,7 +3350,14 @@ try {
 	$f22Failed = [Activator]::CreateInstance($f22SnapshotType)
 	$f22SnapshotType.GetField('ReadFailed').SetValue($f22Failed, $true)
 	Assert-True ([bool]$f22Off.Invoke($null, [object[]]@('IME', $null, $f22Failed)) -and [bool]$f22Off.Invoke($null, [object[]]@('BitLocker', $null, $f22Failed))) 'F22: a policy key that cannot be read switches the check off'
-	Assert-True (-not [bool]$f22Off.Invoke($null, [object[]]@('Disk', $null, $f22Failed))) 'F22: only IME, Defender and BitLocker can be switched off'
+	Assert-True (-not [bool]$f22Off.Invoke($null, [object[]]@('Disk', $null, $f22Failed))) 'F22: only IME, Defender, BitLocker and SecureBoot can be switched off'
+	# SecureBoot has no policy value: only the file decides, also while the policy cannot be read.
+	foreach ($case in @(@('<SecureBoot Enabled="false" />', $true), @('<SecureBoot Enabled="true" />', $false), @('', $false), @('<SecureBoot Enabled="false" /><SecureBoot Enabled="false" />', $false))) {
+		$f22Xml = [Xml.XmlDocument]::new(); $f22Xml.LoadXml("<HealthConfig>$($case[0])</HealthConfig>")
+		foreach ($f22Policy in $null, $f22Failed) {
+			Assert-True ([bool]$f22Off.Invoke($null, [object[]]@('SecureBoot', $f22Xml, $f22Policy)) -eq $case[1]) "F22: SecureBoot with '$($case[0])' is switched off: $($case[1]) (policy unreadable: $($null -ne $f22Policy))"
+		}
+	}
 	[SelfX.SelfXService].GetField('policyKeyForTest', $instanceFlags).SetValue($rcService, $null)
 
 	# e) Static: the names of the service equal Service = $true of SelfXPolicy.ps1; one key path; 4019 is a security event.

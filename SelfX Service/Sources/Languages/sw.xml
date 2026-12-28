@@ -74,6 +74,7 @@
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -616,6 +617,7 @@ Maelezo ya tatizo:</SessionReport_Mail_Body_Manual>
 		<Health_Applications>Programu za kampuni (Intune)</Health_Applications>
 		<Health_Disk>Nafasi ya diski</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>Vyeti vya Secure Boot</Health_SecureBoot>
 		<Health_PendingReboot>Kuwasha upya kunasubiri</Health_PendingReboot>
 		<Health_Updates>Masasisho ya kusakinisha</Health_Updates>
 		<Health_SearchIndex>Utafutaji wa Windows</Health_SearchIndex>
@@ -658,6 +660,10 @@ Maelezo ya tatizo:</SessionReport_Mail_Body_Manual>
 		<HealthText_BitLocker_Off>Diski {0} haijasimbwa kwa njia fiche.</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>Usimbaji fiche wa diski {0} umesimamishwa.</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>Diski {0} inasimbwa au kufunguliwa usimbaji kwa sasa.</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>Vyeti vya Secure Boot ni vya kisasa.</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>Vyeti vya Secure Boot vimepitwa na wakati. Kifaa chako bado kinafanya kazi kama kawaida. Tafadhali iarifu huduma ya usaidizi.</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>Windows inasasisha vyeti vya Secure Boot. Huenda ukahitaji kuwasha upya kifaa chako ili kukamilisha.</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>Windows haikuweza kusasisha vyeti vya Secure Boot. Tafadhali washa upya kifaa chako. Ujumbe huu ukibaki, iarifu huduma ya usaidizi.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Hakuna haja ya kuwasha upya.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Masasisho yanahitaji kuwasha upya.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>Jina jipya la kompyuta linahitaji kuwasha upya.</HealthText_Reboot_Rename>

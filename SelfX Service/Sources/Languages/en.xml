@@ -73,6 +73,7 @@
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text
 	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status)
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -658,6 +659,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Health_Applications>Company apps (Intune)</Health_Applications>
 		<Health_Disk>Disk capacity</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>Secure Boot certificates</Health_SecureBoot>
 		<Health_PendingReboot>Pending reboot</Health_PendingReboot>
 		<Health_Updates>Updates to install</Health_Updates>
 		<Health_SearchIndex>Windows search</Health_SearchIndex>
@@ -700,6 +702,10 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<HealthText_BitLocker_Off>Drive {0} is not encrypted.</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>The encryption of drive {0} is paused.</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>Drive {0} is being encrypted or decrypted right now.</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>The Secure Boot certificates are up to date.</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>The Secure Boot certificates are out of date. Your device still works as usual. Please tell the support.</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>Windows is renewing the Secure Boot certificates. A restart of your device may be needed to finish.</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>Windows could not renew the Secure Boot certificates. Please restart your device. If this message stays, please tell the support.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>No restart needed.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Updates need a restart.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>The new computer name needs a restart.</HealthText_Reboot_Rename>

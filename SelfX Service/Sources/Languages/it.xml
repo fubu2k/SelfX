@@ -76,6 +76,7 @@
 	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
 	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -618,6 +619,7 @@ Descrizione del problema:</SessionReport_Mail_Body_Manual>
 		<Health_Applications>App aziendali (Intune)</Health_Applications>
 		<Health_Disk>Spazio su disco</Health_Disk>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
+		<Health_SecureBoot>Certificati Secure Boot</Health_SecureBoot>
 		<Health_PendingReboot>Riavvio in sospeso</Health_PendingReboot>
 		<Health_Updates>Aggiornamenti da installare</Health_Updates>
 		<Health_SearchIndex>Ricerca di Windows</Health_SearchIndex>
@@ -660,6 +662,10 @@ Descrizione del problema:</SessionReport_Mail_Body_Manual>
 		<HealthText_BitLocker_Off>Il disco {0} non è crittografato.</HealthText_BitLocker_Off>
 		<HealthText_BitLocker_Suspended>La crittografia del disco {0} è sospesa.</HealthText_BitLocker_Suspended>
 		<HealthText_BitLocker_Busy>Il disco {0} è in fase di crittografia o decrittografia.</HealthText_BitLocker_Busy>
+		<HealthText_SecureBoot_Updated>I certificati Secure Boot sono aggiornati.</HealthText_SecureBoot_Updated>
+		<HealthText_SecureBoot_NotStarted>I certificati Secure Boot non sono aggiornati. Il dispositivo continua a funzionare normalmente. Informi l'assistenza.</HealthText_SecureBoot_NotStarted>
+		<HealthText_SecureBoot_InProgress>Windows sta rinnovando i certificati Secure Boot. Per completare può essere necessario riavviare il dispositivo.</HealthText_SecureBoot_InProgress>
+		<HealthText_SecureBoot_Failed>Windows non è riuscito a rinnovare i certificati Secure Boot. Riavvii il dispositivo. Se questo messaggio rimane, informi l'assistenza.</HealthText_SecureBoot_Failed>
 		<HealthText_Reboot_None>Non è necessario riavviare.</HealthText_Reboot_None>
 		<HealthText_Reboot_Updates>Gli aggiornamenti richiedono un riavvio.</HealthText_Reboot_Updates>
 		<HealthText_Reboot_Rename>Il nuovo nome del computer richiede un riavvio.</HealthText_Reboot_Rename>

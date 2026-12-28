@@ -16,7 +16,7 @@
     Name    : Test-Policy.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.8
+    Version : 3.1.9
 
     History:
     Version  Date        Author               Change
@@ -39,6 +39,7 @@
                                               and leaves the other actions; no new value in the list of the policy
     3.1.8    2026-12-10  fubu2k               F11: every Link_ setting of the delivered Tool_Config.xml (also Link_OutOfOffice) is a forbidden name and no
                                               policy value; BlockedActions removes D_Outlook_OutOfOffice by its Id (also in another case) and nothing else
+    3.1.9    2026-12-28  fubu2k               Switch SecureBoot (row Secure Boot certificates)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -543,6 +544,9 @@ if ($hasSwitch) {
 		Assert-True (@(Get-SelfXHealthSwitchedOff -Path (Join-Path $switchRoot 'Missing.xml')).Count -eq 0) 'R4-R2: a missing file switches nothing off'
 		$rows = @([pscustomobject]@{ Id = 'BitLocker'; Name = 'C:' }, [pscustomobject]@{ Id = 'BitLocker'; Name = 'D:' }, [pscustomobject]@{ Id = 'IME'; Name = '' }, [pscustomobject]@{ Id = 'Disk'; Name = 'C:' }, [pscustomobject]@{ Id = 'Custom'; Name = 'BitLocker' })
 		Assert-True ((@(Remove-SelfXSwitchedOffHealthRows -Results $rows -SwitchedOff @('BitLocker')) | ForEach-Object { $_.Id }) -join ',' -ceq 'IME,Disk,Custom') 'R4-R2: only the rows of the switched-off check are dropped'
+		& $writeHealth '<SecureBoot Enabled="false" />'
+		Assert-True ((@(Get-SelfXHealthSwitchedOff -Path $switchFile) -join ',') -ceq 'SecureBoot') 'The file switches SecureBoot off'
+		Assert-True (@(Remove-SelfXSwitchedOffHealthRows -Results @([pscustomobject]@{ Id = 'SecureBoot'; Name = '' }) -SwitchedOff @('SecureBoot')).Count -eq 0) 'The row SecureBoot of an older status cache is dropped'
 		Assert-True (@(Remove-SelfXSwitchedOffHealthRows -Results $rows -SwitchedOff @('Disk', 'Custom', 'bitlocker')).Count -eq 5) 'R4-R2: no other check and no other spelling can be dropped'
 	} finally {
 		Remove-Item -LiteralPath $switchRoot -Recurse -Force -ErrorAction SilentlyContinue
