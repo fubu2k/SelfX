@@ -44,7 +44,7 @@ Weitere Bilder stehen im [Benutzerhandbuch](docs/de/User-Manual.md) und in der A
 
 **Für Nutzer**
 
-- **Geführte Hilfe:** mehr als 70 Lösungen in einfacher Sprache, mit Suche. Bevor etwas läuft, sagt SelfX, was passiert,
+- **Geführte Hilfe:** mehr als 40 Lösungen für über 70 häufige Probleme, in einfacher Sprache, mit Suche. Bevor etwas läuft, sagt SelfX, was passiert,
   was bleibt und was verloren gehen kann. Ohne *Ja* läuft nichts.
 - **Gerätestatus:** Prüfungen im Hintergrund (Updates, Speicherplatz, Defender, BitLocker, Firmen-Apps und mehr),
   mit der Schaltfläche **Beheben**, wo es eine Reparatur gibt.

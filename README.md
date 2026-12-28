@@ -43,7 +43,7 @@ More pictures are in the [user manual](docs/User-Manual.md) and in the [package 
 
 **For users**
 
-- **Guided help:** more than 70 solutions in plain language, with search. Before anything runs, SelfX says what happens, what
+- **Guided help:** more than 40 solutions for over 70 common problems, in plain language, with search. Before anything runs, SelfX says what happens, what
   stays and what can be lost. Nothing runs without *Yes*.
 - **Device status:** background checks (updates, disk space, Defender, BitLocker, company apps and more) with a
   **Fix** button where a repair exists.

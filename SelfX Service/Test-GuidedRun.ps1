@@ -26,7 +26,7 @@
     Name    : Test-GuidedRun.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.2.1
+    Version : 3.2.2
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -70,6 +70,7 @@
                                               catalogue), Add-SelfXAttempt, Set-SelfXAttemptAnswer, Get-SelfXAttemptLines; the buttons of the
                                               question with mocks; the new texts in all 24 files
     3.2.1    2026-12-28  fubu2k               Special action SignInRepair (exit code 10 = lock and unlock the PC first, 11 = repaired without a fresh token)
+    3.2.2    2026-12-28  fubu2k               "Did that help?" after a partial result: one ticket button at most; retries of two apps are two attempts
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
@@ -1048,6 +1049,29 @@ try {
             Run_Remediation $teamsRow
             [void](& $finish $teamsRow 'Failed' 'K7M2QX4P')
             Assert-Equal "$($teamsRow.HelpedShow)/$($teamsRow.NextTicket)/$($Global:SelfX_Attempts[0].RunId)" 'False/True/K7M2QX4P' 'Helped: no question after a failure, the run is an attempt'
+            # A partial result offers the ticket itself: with the question once, after "No" only beside the next solution, after "Yes" not at all.
+            foreach ($case in @(@('', 'Ask/True/False'), @('No', 'Next/False/True'), @('Yes', 'Solved/False/False'))) {
+                $Global:SelfX_Attempts = @()
+                Run_Remediation $teamsRow
+                $partial = $Global:SelfX_Flows['A:T_Teams']
+                $partial.Special = 'SignInRepair'
+                $partial.State = New-SelfXFlowState -Phase Running
+                Complete-SelfXFlow -Key 'A:T_Teams' -Status 'Failed' -ExitCode 11
+                if ($case[0]) { [void](Invoke-SelfXFlowButton -Tag "FlowHelped$($case[0])" -Key 'A:T_Teams') }
+                Set-SelfXRowFlowView -Row $teamsRow -Flow $partial
+                Assert-Equal $teamsRow.ResultKind 'Partial' "Helped: partial result, answer '$($case[0])'"
+                Assert-Equal "$($teamsRow.HelpedStage)/$($teamsRow.NextTicket)/$($teamsRow.HelpedTicket)" $case[1] "Helped: ticket button after a partial result, answer '$($case[0])'"
+            }
+            # The retries of two apps run on the same card: both stay known with their app and their run ID.
+            $Global:SelfX_Attempts = @()
+            foreach ($app in @(@('11111111-1111-1111-1111-111111111111', 'App One', 'K7M2QX4P'), @('22222222-2222-2222-2222-222222222222', 'App Two', 'M4QX7K2P'))) {
+                $retry = New-SelfXFlowRecord -Key 'H:Applications|' -Page 'Status' -Name 'Company apps' -Group '' -Start 'AppRetry' -Card ([pscustomobject]@{ HealthName = '' })
+                $retry.Special = 'AppRetry'; $retry.AppId = $app[0]; $retry.AppName = $app[1]
+                $retry.State = New-SelfXFlowState -Phase Running
+                $Global:SelfX_Flows[$retry.Key] = $retry
+                Complete-SelfXFlow -Key $retry.Key -Status 'Failed' -ExitCode 1 -RunId $app[2]
+            }
+            Assert-Equal (($Global:SelfX_Attempts | ForEach-Object { "$($_.Name)=$($_.RunId)" }) -join ',') 'Company apps: App One=K7M2QX4P,Company apps: App Two=M4QX7K2P' 'Attempts: the retry of every app is an attempt of its own'
         } finally {
             $Global:SelfX_AllActions = $savedHelped.Actions
             $Global:SelfX_Attempts = $savedHelped.Attempts

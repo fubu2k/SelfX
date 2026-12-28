@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.2.2
+    Version : 3.2.3
 
     History:
     Version  Date        Author               Change
@@ -375,6 +375,8 @@
     3.2.1    2026-12-28  fubu2k               Requires=EntraJoined: the action is shown only on a device joined to Microsoft Entra ID; the action "keep asking
                                               you to sign in" has its own text when the user locks and unlocks the PC first
     3.2.2    2026-12-28  fubu2k               Icon of the row SecureBoot (Secure Boot certificates)
+    3.2.3    2026-12-28  fubu2k               "Did that help?" after a partial result: the ticket is offered once beside the next solution and not after "Yes";
+                                              the ticket names every retried app on its own
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -3954,7 +3956,10 @@ Function Complete-SelfXFlow
 		$Flow.RunId = Get-SelfXFlowRunIdText $RunId
 		$Flow.ExitCodeText = $(If($Result.ShowExitCode -and ("$ExitCode" -match '^-?\d{1,10}$')) { [string](Get-SelfXString 'Flow_ExitCode_Text' "$ExitCode") } Else { '' })
 		$Flow.State = $Next
-		$Global:SelfX_Attempts = @(Add-SelfXAttempt -Attempts $Global:SelfX_Attempts -Key $Key -Name $Flow.Name -Group $Flow.Group -Origin $(If($Flow.Chain) { $Flow.Chain } Else { $Key }) -Kind $Result.Kind -Special $Flow.Special -RunId $RunId -NoChange ([bool]$Result.NoChange))
+		# All apps share the key of one card: the retry of one app is an attempt of its own, with the name of the app.
+		$Attempt_Key = $(If($Flow.AppId) { "$Key|$($Flow.AppId)" } Else { $Key })
+		$Attempt_Name = $(If($Flow.AppId -and $Flow.AppName) { "$($Flow.Name): $($Flow.AppName)" } Else { $Flow.Name })
+		$Global:SelfX_Attempts = @(Add-SelfXAttempt -Attempts $Global:SelfX_Attempts -Key $Attempt_Key -Name $Attempt_Name -Group $Flow.Group -Origin $(If($Flow.Chain) { $Flow.Chain } Else { $Attempt_Key }) -Kind $Result.Kind -Special $Flow.Special -RunId $RunId -NoChange ([bool]$Result.NoChange))
 		If("$($Next.Phase)" -ceq 'Checking') { $Flow.CheckStarted = [datetime]::UtcNow }
 		Write-SelfXLog "Action '$($Flow.Name)': result $($Result.Kind)$(If($Result.NoChange) { ', nothing changed' })$(If($Run_Id) { ", run $Run_Id" })."
 		Update-SelfXFlowView -Key $Key -Focus $Next.Focus -Announce
@@ -4073,6 +4078,9 @@ Function Set-SelfXRowFlowView
 						# "No": the ticket stands beside the next solution; without a next solution it is the first step, as after a failure.
 						$Help_Offered = $Ticket_Available -or ($Btn_Help.Visibility -eq 'Visible')
 						$Values.HelpedTicket = ($Stage -ceq 'Next') -and $Help_Offered
+						# A partial result already offers the ticket: beside the next solution it stands only once, a solved problem needs no support.
+						If($Stage -cin @('Next', 'Solved')) { $Values.NextTicket = $False }
+						If($Stage -ceq 'Solved') { $Values.NextCopilot = $False }
 						If($Stage -ceq 'Support')
 							{
 								$Values.NextTicket = [bool]$Help_Offered
