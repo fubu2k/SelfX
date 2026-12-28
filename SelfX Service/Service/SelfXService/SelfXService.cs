@@ -986,13 +986,16 @@ namespace SelfX
         // B60: the same timer writes the summary line of rejected requests that SelfXService.Requests.log left out (ReportRejectedLogs).
         static readonly TimeSpan SuppressedEventTimerInterval = TimeSpan.FromSeconds(15);
         Timer suppressedEventTimer;
-        // For the events 4024 and 4025: update ID -> error code that was reported, and WindowsSecureBootKey -> "<status> <error code>".
+        // For the events 4024 and 4025: update ID -> error codes that were reported (separated by a space), and WindowsSecureBootKey -> "<status> <error code>".
         readonly Dictionary<string, string> windowsStates = new Dictionary<string, string>(StringComparer.Ordinal);
         readonly object windowsStateLock = new object();
         const string WindowsSecureBootKey = "SecureBoot";
         const string WindowsNoErrorCode = "0x00000000";
-        // The most updates HealthStatus.ps1 lists in FailedUpdates; further ones are ignored.
-        const int MaxFailedUpdatesTracked = 50;
+        // The most updates HealthStatus.ps1 lists in FailedUpdates (few, because the whole health answer has to fit into MaxOutputLength); further
+        // ones are ignored. Per update at most MaxCodesPerUpdate different error codes are reported.
+        const int MaxFailedUpdatesTracked = 10;
+        const int MaxCodesPerUpdate = 5;
+        static readonly Regex UpdateCodesPattern = new Regex(@"^0x[0-9A-F]{8}( 0x[0-9A-F]{8}){0,4}\z", RegexOptions.CultureInvariant);
         static readonly Regex UpdateKbPattern = new Regex(@"^KB[0-9]{6,8}\z", RegexOptions.CultureInvariant);
         static readonly Regex SecureBootStatePattern = new Regex(@"^(NotStarted|InProgress|Updated) 0x[0-9A-F]{8}\z", RegexOptions.CultureInvariant);
         // Last status per health row (Id + name) seen by this service process, for event 4013 (change to Error).

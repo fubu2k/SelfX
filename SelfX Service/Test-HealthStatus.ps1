@@ -416,6 +416,10 @@ try {
     $script:wuaRebootTitles = @('Installed update')
     $longDetail = (Get-SelfXUpdateHealth).Detail
     Assert-Equal "$($longDetail.Length -le 600)|$([regex]::Matches($longDetail, '0x800F081F').Count)|$($longDetail -match '8 update\(s\) to install')|$($longDetail.EndsWith(' 1 installed update(s) wait for the restart.'))" 'True|3|True|True' 'Failed updates: long titles cut neither the number of open updates nor the restart text'
+    $script:updateHistory = @(foreach ($number in 1..12) { $id = '{0:x8}-dddd-4ddd-8ddd-dddddddddddd' -f $number; & $entryOf $id 1 4 $missing; & $entryOf $id 2 4 $missing })
+    $script:updateSearch = & $searchOf @(1..12 | ForEach-Object { [pscustomobject]@{ UpdateId = ('{0:x8}-dddd-4ddd-8ddd-dddddddddddd' -f $_); Title = "Driver $_" } })
+    $manyField = & $fieldOf (Get-SelfXUpdateHealth)
+    Assert-Equal "$([regex]::Matches($manyField, 'dddd-4ddd').Count)|$($manyField.Length -le 1200)" '10|True' 'Failed updates: the field stays short (the answer of the service is limited)'
     $script:wuaRebootTitles = @()
     $script:updateHistory = @()
 

@@ -361,9 +361,10 @@ function Get-SelfXFailedUpdateText {
 
 function Add-SelfXFailedUpdateList {
     # For event 4024 of the service: the updates that failed repeatedly in the row Updates, without a title. An empty list means that there is none; a
-    # row without the field means that nothing is known. At most 50 (MaxFailedUpdatesTracked of the service), always in the same order.
+    # row without the field means that nothing is known. At most 10 (MaxFailedUpdatesTracked of the service), always in the same order:
+    # the service drops a health answer that is longer than 20,000 characters.
     param([object]$Result, [object[]]$Failed)
-    $list = @($Failed | Where-Object { $_ } | Sort-Object -Property UpdateId | Select-Object -First 50 | ForEach-Object {
+    $list = @($Failed | Where-Object { $_ } | Sort-Object -Property UpdateId | Select-Object -First 10 | ForEach-Object {
         [pscustomobject]@{ Id = "$($_.UpdateId)".ToLowerInvariant(); Kb = $(if ("$($_.Name)" -cmatch '^KB\d{6,8}\z') { $_.Name } else { '' }); Code = $_.Code; Failures = $_.Failures }
     })
     $Result | Add-Member -NotePropertyName FailedUpdates -NotePropertyValue $list

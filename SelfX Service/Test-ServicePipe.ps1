@@ -7008,11 +7008,17 @@ try {
 	Assert-Equal ((Get-WinFields 4025) -join ';') 'InProgress|0x80070002|1795|NotStarted' '4025: a change is written with error code, event of Windows and previous status'
 	# The file: Id and State only. After a restart nothing is written again.
 	$winText = [IO.File]::ReadAllText($winFile)
-	Assert-Equal $winText ('[{"Id":"SecureBoot","State":"InProgress 0x80070002"},{"Id":"' + $winId + '","State":"0x80070002"},{"Id":"' + $winId2 + '","State":"0x80240017"}]') '4024/4025: content of Windows.reported.json'
+	Assert-Equal $winText ('[{"Id":"SecureBoot","State":"InProgress 0x80070002"},{"Id":"' + $winId + '","State":"0x800F081F 0x80070002"},{"Id":"' + $winId2 + '","State":"0x80240017"}]') '4024/4025: content of Windows.reported.json'
 	Assert-True ((Invoke-WinRestart) -eq 3) '4024/4025: the reported states are taken over at the start'
 	Assert-True ([int]$winSeed.Invoke($evService, @()) -eq 0) '4024/4025: known states are not seeded a second time'
 	Invoke-WinReport (Get-WinJson "[$(Get-WinUpdate $winId 'KB5143579' '0x80070002' '5'),$(Get-WinUpdate $winId2 '' '0x80240017' '2')]" $winFailed)
 	Assert-Equal (@(Get-TestEvents 4024).Count + @(Get-TestEvents 4025).Count) 0 '4024/4025: after a restart the same state is not written again'
+	# Two error codes in turn: a code that was reported is not written again. At most five codes per update.
+	Invoke-WinReport (Get-WinJson "[$winKb]" $winFailed)
+	Assert-Equal (@(Get-TestEvents 4024).Count) 0 '4024: an error code that was reported before is not written again'
+	$winCodes = @(1..4 | ForEach-Object { Invoke-WinReport (Get-WinJson "[$(Get-WinUpdate $winId 'KB5143579' "0x8007000$($_ + 2)" '6')]" ''); @(Get-TestEvents 4024).Count })
+	Assert-Equal ($winCodes -join ',') '1,1,1,0' '4024: at most five error codes per update'
+	Assert-True ((Invoke-WinRestart) -eq 2) '4024/4025: an update with five error codes is taken over'
 	# Solved: no event. An update that fails again and certificates that are missing again are written again.
 	Invoke-WinReport (Get-WinJson '[]' $winUpdated)
 	Assert-Equal (@(Get-TestEvents 4024).Count + @(Get-TestEvents 4025).Count) 0 '4024/4025: an installed update and renewed certificates write nothing'
@@ -7028,15 +7034,20 @@ try {
 	foreach ($bad in @('{"Status":"Other","Code":"0x00000000","ErrorEvent":0}', '{"Status":"NotStarted","Code":"0","ErrorEvent":0}', '{"Status":"NotStarted"}', '"NotStarted"', '[]')) {
 		Invoke-WinReport (Get-WinJson '' $bad); Assert-Equal (@(Get-TestEvents 4025).Count) 0 "4025: an invalid state is not written ($bad)"
 	}
-	# Rate limit: 20 a minute, the rest comes with the next run; more than 50 entries are ignored.
+	# More than 10 updates are ignored. An event that the rate limit left out comes with the next run.
 	Invoke-WinReport (Get-WinJson '[]' '')
 	$winMany = '[' + ((1..60 | ForEach-Object { Get-WinUpdate ('{0:x8}-dddd-4ddd-8ddd-dddddddddddd' -f $_) '' '0x800F081F' '2' }) -join ',') + ']'
-	$winCounts = @(1..4 | ForEach-Object { Invoke-WinReport (Get-WinJson $winMany ''); @(Get-TestEvents 4024).Count })
-	Assert-Equal ($winCounts -join ',') '20,20,10,0' '4024: the rate limit moves the rest to the next runs, at most 50 updates'
-	Assert-True ((Invoke-WinRestart) -eq 51) '4024/4025: the largest file the service writes is taken over'
+	Use-NewEventWindow
+	foreach ($code in '0x80070011', '0x80070012') { $null = $winReport.Invoke($evService, [object[]]@((Get-WinJson $winMany.Replace('0x800F081F', $code) ''))) }
+	Assert-Equal (@(Get-TestEvents 4024).Count) 20 '4024: at most 10 updates in one run'
+	$null = $winReport.Invoke($evService, [object[]]@((Get-WinJson $winMany '')))
+	Assert-Equal (@(Get-TestEvents 4024).Count) 20 '4024: 20 events in one minute'
+	$winCounts = @(1..2 | ForEach-Object { Invoke-WinReport (Get-WinJson $winMany ''); @(Get-TestEvents 4024).Count })
+	Assert-Equal ($winCounts -join ',') '10,0' '4024: what the rate limit left out is written by the next run'
+	Assert-True ((Invoke-WinRestart) -eq 11) '4024/4025: the largest file the service writes is taken over'
 	# Negative: a file that is not as the service writes it, too old, from the future, in an unsafe folder or a link seeds nothing.
 	$winGood = '[{"Id":"SecureBoot","State":"NotStarted 0x00000000"}]'
-	$winTooMany = '[' + ((1..52 | ForEach-Object { '{"Id":"' + ('{0:x8}-dddd-4ddd-8ddd-dddddddddddd' -f $_) + '","State":"0x800F081F"}' }) -join ',') + ']'
+	$winTooMany = '[' + ((1..12 | ForEach-Object { '{"Id":"' + ('{0:x8}-dddd-4ddd-8ddd-dddddddddddd' -f $_) + '","State":"0x800F081F"}' }) -join ',') + ']'
 	foreach ($bad in @('{not json', '', '{}', '["x"]', '[{"Id":"SecureBoot","State":"0x800F081F"}]', ('[{"Id":"' + $winId + '","State":"NotStarted 0x00000000"}]'), '[{"Id":"x","State":"0x800F081F"}]',
 			'[{"Id":"SecureBoot","State":"Updated 0x00000000"},{"Id":"SecureBoot","State":"Updated 0x00000000"}]', $winTooMany)) {
 		[IO.File]::WriteAllText($winFile, $bad, $utf8)

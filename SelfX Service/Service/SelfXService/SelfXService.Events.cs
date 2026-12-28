@@ -602,11 +602,14 @@ namespace SelfX
                     }
                     foreach (FailedUpdate update in updates)
                     {
+                        // All reported codes count, so an update that fails with two codes in turn is not written again each time.
                         string reported;
-                        if (windowsStates.TryGetValue(update.Id, out reported) && reported == update.Code) continue;
+                        if (!windowsStates.TryGetValue(update.Id, out reported)) reported = null;
+                        string[] codes = reported == null ? new string[0] : reported.Split(' ');
+                        if (codes.Length >= MaxCodesPerUpdate || Array.IndexOf(codes, update.Code) >= 0) continue;
                         if (WriteEventRecord(EventUpdateFailed, EventLogEntryType.Warning, new string[] {
                             "Windows could not install an update several times.", update.Kb, update.Code,
-                            update.Failures.ToString(CultureInfo.InvariantCulture), update.Id })) windowsStates[update.Id] = update.Code;
+                            update.Failures.ToString(CultureInfo.InvariantCulture), update.Id })) windowsStates[update.Id] = reported == null ? update.Code : reported + " " + update.Code;
                     }
                 }
                 if (certificates != null)
@@ -669,7 +672,7 @@ namespace SelfX
                         if (item.ValueKind != JsonValueKind.Object) return null;
                         string id = JsonText(item, "Id");
                         string state = JsonText(item, "State");
-                        bool valid = id == WindowsSecureBootKey ? SecureBootStatePattern.IsMatch(state) : AppIdPattern.IsMatch(id) && InventoryAppCodePattern.IsMatch(state);
+                        bool valid = id == WindowsSecureBootKey ? SecureBootStatePattern.IsMatch(state) : AppIdPattern.IsMatch(id) && UpdateCodesPattern.IsMatch(state);
                         // The updates and one entry for the certificates.
                         if (!valid || states.ContainsKey(id) || states.Count > MaxFailedUpdatesTracked) return null;
                         states[id] = state;
