@@ -108,8 +108,8 @@ code (`R01` ...) in its log line only. Answers that a window or the status icon 
 
 | Path | Contents |
 |---|---|
-| `SelfX Service\` | The package: `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Version.txt`, 59 `Test-*.ps1`, `Service\` (C# sources: one file per program, the service in its folder `Service\SelfXService\`; `Service\Projects\` with the project files and `packages.lock.json`), `Sources\` |
-| `SelfX Service\Sources\` | Window, helpers (`SelfX*.ps1`, `Localization.ps1`, `SelfXPaths.ps1`), catalogue `Issues_List.xml`, `Health_Config.xml`, `Tool_Config.xml`, `Ticket_Config.xml`, `Network_Test_Config.xml`, `Languages\` (24 files), `Branding\`, `Scripts_to_run\` (38), `HealthChecks\` |
+| `SelfX Service\` | The package: `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Version.txt`, 60 `Test-*.ps1`, `Service\` (C# sources: one file per program, the service in its folder `Service\SelfXService\`; `Service\Projects\` with the project files and `packages.lock.json`), `Sources\` |
+| `SelfX Service\Sources\` | Window, helpers (`SelfX*.ps1`, `Localization.ps1`, `SelfXPaths.ps1`), catalogue `Issues_List.xml`, `Health_Config.xml`, `Tool_Config.xml`, `Ticket_Config.xml`, `Network_Test_Config.xml`, `Languages\` (24 files), `Branding\`, `Scripts_to_run\` (39), `HealthChecks\` |
 | `SelfX Service\Bin\` | Not in Git. Output of `tools\Build-SelfXBinaries.ps1` with `SelfX.Binaries.json` and the licence texts in `Bin\Licenses` (the package installs them into `App\Licenses`) |
 | `tools\` | Administrative templates (`Policy\SelfX.admx`, `Policy\en-US\SelfX.adml`, `Policy\de-DE\SelfX.adml`, see `docs\Policies.md`), build (`Build-SelfXBinaries.ps1`), packaging (`New-SelfXIntuneWin.ps1`, `SelfXPackage.Common.ps1`), wizard (console `New-SelfXPackage.ps1`, window `Start-SelfXPackageWizard.cmd`, `Wizard\`), package source check (`SelfXNuGet.Common.ps1`), release (`SelfXRelease.Common.ps1`), signing (`SelfXSigning.ps1`), AppLocker / WDAC / SBOM / ASR tools, monitoring (`Intune\Detect-SelfXHealth.ps1`, `Intune\SelfX-Inventory-DCR.json`, see `docs\Monitoring.md`), and their tests |
 | `NuGet.config` | Package source of the build: nuget.org only, `signatureValidationMode=require`, trusted repository nuget.org with the owner Microsoft (exactly this value). Checked by `tools\SelfXNuGet.Common.ps1` before every build. |
@@ -415,7 +415,7 @@ countermeasures, remaining risks and the tests.
 
 | File | What |
 |---|---|
-| `Sources\Issues_List.xml` | `<Action Id="...">` with a new, stable `Id` (never change a released `Id`); `Context`; for `System` also `TimeoutSeconds` and, when disturbing, `OtherSessions`. Raise `XML_Version` and add a history line. |
+| `Sources\Issues_List.xml` | `<Action Id="...">` with a new, stable `Id` (never change a released `Id`); `Context`; for `System` also `TimeoutSeconds` and, when disturbing, `OtherSessions`. A further entry for a script that already has one gets `Part_Of` (one row per script). Raise `XML_Version` and add a history line. |
 | `Sources\Scripts_to_run\<name>.ps1` | Header with `.SYNOPSIS`, `.DESCRIPTION`, `.NOTES` (`Name`, `Package`, `Context : User` or `Context : System`, `Version`, history table). Logging through `SelfXLog.ps1`. Exit code 0 = success. A System script leaves no process running when it ends; something that must keep running is started as a service or a scheduled task, otherwise the service ends it with the job of the run (`R33`). |
 | `tools\SelfXPackage.Common.ps1` | Add the new project file to `$script:SelfXCodeFileNames`; otherwise the build stops and `Test-FileManifest.ps1` fails. |
 | `Sources\Languages\<culture>.xml` | `<Action Id>` / `<Message Id>` texts. English base text is in `Issues_List.xml`. `de.xml` and `en.xml` are the minimum; this project delivers new texts in **all 24** language files. Keep placeholders (`{0}`) and element names. |
@@ -475,7 +475,7 @@ as done. A failing or skipped test is reported, never hidden.
 
 | Set | Files | Where |
 |---|---|---|
-| Package tests | all 59 `SelfX Service\Test-*.ps1` | PowerShell 7 (job "Tests in PowerShell 7") |
+| Package tests | all 60 `SelfX Service\Test-*.ps1` | PowerShell 7 (job "Tests in PowerShell 7") |
 | Tool tests | `tools\Test-SelfXPackageWizard.ps1`, `Test-SelfXNuGetConfig.ps1`, `Test-SelfXAppLockerRules.ps1`, `Test-SelfXAsrEvents.ps1`, `Test-SelfXRelease.ps1`, `Test-SelfXWizardGui.ps1`, `Test-SelfXHealthDetection.ps1` | PowerShell 7 and Windows PowerShell 5.1 |
 | Documentation images | `tools\Test-SelfXDocImages.ps1` (every image in `docs\` is linked, every image link points to a file, alt text, names `selfx-<motif>-de.png` and `-en.png`, German pages link German images) | PowerShell 7 (job "Tests in PowerShell 7") |
 | Documentation links | `tools\Test-SelfXDocLinks.ps1` (every link between the Markdown files points to an existing file, exact case, and to an existing heading or `<a id>` anchor) | PowerShell 7 (job "Tests in PowerShell 7") |
@@ -532,7 +532,7 @@ Rules for tests:
   the former name: code touches there only what `Test-SelfXFormerProgram` and `Test-SelfXPrivateData` prove. `LICENSE.md` stays untouched, `NOTICE*` keeps the
   names of the origin. The old default name (until 3.1.0) appears only in the changelogs and in the cleanup
   constant of `Install.ps1` and `Uninstall.ps1` (`Test-ProductName.ps1` checks that).
-- **Changelog:** new entries go into the section of the next version in both changelog files (3.1.6 is
+- **Changelog:** new entries go into the section of the next version in both changelog files (3.2.0 is
   released; the first change after it opens `<next version> (unreleased)` at the top of both files, German `(unveröffentlicht)`), sorted into its topics: what
   changed, changed behaviour, and what was not tried on a device, in plain language. Facts only; no file versions
   (they are in the file headers).

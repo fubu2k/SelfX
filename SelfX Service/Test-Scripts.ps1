@@ -12,7 +12,7 @@
     Also checks the headers, the logging and the catalog / Health_Config references of all scripts.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-Scripts.ps1
 .NOTES
-    Version: 3.1.14
+    Version: 3.1.15
     History:
     3.1.8  2026-12-08  fubu2k          Free up space: time limit of the delete helper; a helper that is ended does not stop the other folders.
     3.1.3  2026-12-03  fubu2k          B23: stubbed run of Check-Compliance.ps1 (Windows PowerShell 5.1): the line SELFX-CAUSES, its order and its place before the result line.
@@ -61,7 +61,8 @@
     3.1.11   2026-12-10  fubu2k               F12: the group Device_KeyboardLayout has its NotNeeded text (exit 3 of SelfX_Keyboard_ResetLayout.ps1); its own test is Test-KeyboardLayout.ps1
     3.1.12   2026-12-13  fubu2k               F26: the search rebuild reads SearchIndexer.exe only through Get-SelfXSearchIndexerProcess of HealthStatus.ps1 (static check)
     3.1.13   2026-12-13  fubu2k               F23: both Teams actions close a program named Teams outside the program places of the classic Teams, never open or start it
-    3.1.14   2026-12-28  fubu2k               Get-SelfXSecureBootCertificateState (state of the Secure Boot certificates of 2023)
+    3.1.14   2026-12-28  fubu2k               The group Account_SignInRepair has its NotNeeded text (exit 3 of SelfX_Account_RepairSignIn.ps1); its own test is Test-SignInRepair.ps1
+    3.1.15   2026-12-28  fubu2k               Get-SelfXSecureBootCertificateState (state of the Secure Boot certificates of 2023)
 #>
 param([string]$SelfXInstallFolder = (Join-Path $env:ProgramFiles 'SelfXService'))
 $ErrorActionPreference = 'Stop'
@@ -349,7 +350,8 @@ try {
 		@{ Group = 'Intune_Restart'; Script = 'SelfX_Intune_RestartService.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
 		@{ Group = 'Fix_IME'; Script = 'SelfX_Intune_RestartService.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
 		@{ Group = 'Fix_Applications'; Script = 'SelfX_Apps_RetryInstall.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
-		@{ Group = 'Device_KeyboardLayout'; Script = 'SelfX_Keyboard_ResetLayout.ps1'; Needs = @('NotNeeded'); Code = @('return 3') }
+		@{ Group = 'Device_KeyboardLayout'; Script = 'SelfX_Keyboard_ResetLayout.ps1'; Needs = @('NotNeeded'); Code = @('return 3') },
+		@{ Group = 'Account_SignInRepair'; Script = 'SelfX_Account_RepairSignIn.ps1'; Needs = @('NotNeeded'); Code = @('return 3') }
 	)
 	foreach ($culture in 'en', 'de') {
 		foreach ($group in $plainDocs[$culture].SelectNodes('/SelfX_Language/Catalog/Plain/Group')) {

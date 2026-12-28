@@ -71,7 +71,11 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
-	  3.1.14   2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -120,6 +124,7 @@
 		<Printer_Queue_Off>此设备上的打印服务已关闭或不存在。通常这是您的 IT 部门设置的。如果您需要打印，请联系支持人员。</Printer_Queue_Off>
 		<Printer_Queue_Restarted>我已重新启动打印服务。我无法删除等待中的打印作业。如果仍然无法打印，请联系支持人员。</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>我无法重新启动打印服务。请重新启动设备。如果仍无效，请联系支持人员。</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows 很久没有更新您的登录状态。请确认互联网可用。请按 Windows+L，等待一分钟，然后重新解锁电脑。如果程序仍然询问，请再次启动此解决方案。届时我会修复 Windows 的登录组件包。目前我没有更改任何内容。</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>我会把键盘恢复为：{0}。</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>键盘已设置为：{0}。如果仍输入错误的字符，请按 Windows+空格键并选择键盘。</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>这是您的 IT 部门设定的。我没有做任何更改。如果键盘仍输入错误的字符，请使用帮助和支持。</Keyboard_Layout_Managed>
@@ -336,6 +341,8 @@
 		<Ticket_Label_Action>操作</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>操作结果</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>运行编号</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>已尝试</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>包含我已尝试的方法</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>设备状态</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>用户描述</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>设备信息</Ticket_Label_DeviceInformation>
@@ -442,6 +449,7 @@
 		<More_Solutions_Hide>显示较少解决方法</More_Solutions_Hide>
 		<More_Solutions_Hint>针对单个问题的更具体的解决方法。搜索总能找到它们。</More_Solutions_Hint>
 		<Solution_Info_Hide>隐藏说明</Solution_Info_Hide>
+		<Also_For_Label>也适用于：</Also_For_Label>
 		<Action_Run_Named>{0}：开始</Action_Run_Named>
 		<Action_Info_Show_Named>{0}：此解决方案会做什么？</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}：隐藏说明</Action_Info_Hide_Named>
@@ -476,6 +484,11 @@
 		<Flow_Running_Hint>您可以继续工作，也可以切换页面。请保持 SelfX 打开。</Flow_Running_Hint>
 		<Flow_NoChange>我没有做任何更改。</Flow_NoChange>
 		<Flow_Retry>重试</Flow_Retry>
+		<Flow_Helped_No>否</Flow_Helped_No>
+		<Flow_Helped_Solved>太好了，问题已解决。</Flow_Helped_Solved>
+		<Flow_Next_Text>很抱歉。接下来我可以尝试：{0}</Flow_Next_Text>
+		<Flow_Next_Button>显示下一个解决方法</Flow_Next_Button>
+		<Flow_Next_None>我没有其他解决方法了。支持人员可以帮助您。</Flow_Next_None>
 		<Flow_Result_Partial>部分完成</Flow_Result_Partial>
 		<Flow_Result_Timeout>耗时太长</Flow_Result_Timeout>
 		<Flow_Result_Busy>当前有其他任务正在运行</Flow_Result_Busy>
@@ -658,6 +671,8 @@
 		<HealthText_Reboot_Servicing>Windows 的一项更改需要重新启动。</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>上次重新启动：{0}。</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>等待安装的更新：{0}。</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} 已 {1} 次安装失败（上次尝试：{2}，错误代码：{3}）。</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>请重启设备并打开 Windows 更新。如果更新再次失败，请联系支持人员。</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>已安装并等待重新启动的更新：{0}。</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>没有等待中的更新（上次检查：{0}）。</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>无法确定是否有等待中的更新：上次检查时间太久以前。</HealthText_Updates_Unknown>
@@ -1116,6 +1131,13 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 
 是否要继续？</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams、Outlook 或 OneDrive 不断要求登录</Name>
+				<Explanation>Microsoft 程序反复要求您的工作帐户，或者登录时出现 1001 之类的错误。</Explanation>
+				<Alerte_MSG>SelfX 会检查您的工作帐户在 Windows 中的登录状态。如果很久没有更新，SelfX 只会请您锁定并解锁电脑。否则，SelfX 会修复 Windows 的登录组件包。打开的登录窗口会关闭。
+
+是否要继续？</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>麦克风无法使用</Name>
 				<Explanation>别人听不到您的声音，或应用收不到麦克风的声音。</Explanation>
@@ -1535,6 +1557,18 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Success>页面已打开。请登录并更改您的登录方式。</Success>
 				<Failure>我无法打开该页面。请自行打开浏览器，或联系支持人员。</Failure>
 				<Yes>是，打开安全信息</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>我会检查您工作帐户的登录状态。如果已过时，我会先请您锁定电脑。否则，我会修复 Windows 的登录组件包。</What>
+				<Why>当 Windows 无法更新登录状态时，程序会反复询问。</Why>
+				<Keeps>您的程序保持打开。文件、密码和 PIN 不会改变。</Keeps>
+				<Loses>打开的登录窗口会关闭。</Loses>
+				<Duration>通常不到一分钟。</Duration>
+				<Running>我正在检查您的登录状态。</Running>
+				<Success>我已修复 Windows 的登录组件包。请关闭 Teams、Outlook 和 OneDrive，然后重新打开。如果仍然询问，请重新启动电脑。如果仍无效，请联系支持人员。</Success>
+				<Failure>我无法修复登录组件包。请重新启动电脑后再试一次。如果仍无效，请联系支持人员。</Failure>
+				<NotNeeded>此设备未连接到工作帐户 (Microsoft Entra ID)。我没有更改任何内容。</NotNeeded>
+				<Yes>是，检查我的登录</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>我会为 Microsoft Defender 下载最新的病毒特征库。</What>
@@ -2398,6 +2432,16 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 				<Keyword>新的身份验证器应用</Keyword>
 				<Keyword>更改两步验证</Keyword>
 				<Keyword>收不到验证码</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>不断要求登录</Keyword>
+				<Keyword>反复登录</Keyword>
+				<Keyword>Teams 要求登录</Keyword>
+				<Keyword>Outlook 要求输入密码</Keyword>
+				<Keyword>OneDrive 要求登录</Keyword>
+				<Keyword>错误 1001</Keyword>
+				<Keyword>需要登录</Keyword>
+				<Keyword>工作帐户登录</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>防病毒已过期</Keyword>

@@ -70,7 +70,11 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
-	  3.1.14   2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -119,6 +123,7 @@
 		<Printer_Queue_Off>이 장치에서 인쇄 서비스가 꺼져 있거나 없습니다. 보통 IT 부서에서 그렇게 설정한 것입니다. 인쇄가 필요하면 지원 팀에 문의하세요.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>인쇄 서비스를 다시 시작했습니다. 대기 중인 인쇄 작업은 삭제하지 못했습니다. 그래도 인쇄되지 않으면 지원 팀에 문의하세요.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>인쇄 서비스를 다시 시작하지 못했습니다. 장치를 다시 시작하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows가 오랫동안 로그인을 갱신하지 않았습니다. 인터넷이 작동하는지 확인하세요. Windows+L을 누르고 1분 기다린 다음 PC 잠금을 다시 해제하세요. 프로그램이 계속 물으면 이 해결 방법을 다시 시작하세요. 그때 Windows 로그인 패키지를 복구합니다. 아직 아무것도 변경하지 않았습니다.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>키보드를 다음 언어로 되돌립니다: {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>키보드가 이미 다음 언어로 설정되어 있습니다: {0}. 그래도 잘못된 문자가 입력되면 Windows+Space를 누르고 키보드를 선택하세요.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>IT 부서에서 이 설정을 지정했습니다. 아무것도 변경하지 않았습니다. 그래도 잘못된 문자가 입력되면 도움말 및 지원을 이용하세요.</Keyboard_Layout_Managed>
@@ -335,6 +340,8 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<Ticket_Label_Action>작업</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>작업 결과</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>실행 번호</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>이미 시도한 방법</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>지금까지 시도한 내용 포함</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>장치 상태</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>사용자 설명</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>장치 정보</Ticket_Label_DeviceInformation>
@@ -441,6 +448,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<More_Solutions_Hide>해결 방법 적게 보기</More_Solutions_Hide>
 		<More_Solutions_Hint>개별 문제를 위한 더 구체적인 해결 방법입니다. 검색하면 항상 찾을 수 있습니다.</More_Solutions_Hint>
 		<Solution_Info_Hide>설명 숨기기</Solution_Info_Hide>
+		<Also_For_Label>다음 경우에도:</Also_For_Label>
 		<Action_Run_Named>{0}: 시작</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: 이 해결 방법은 무엇을 합니까?</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: 설명 숨기기</Action_Info_Hide_Named>
@@ -475,6 +483,11 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<Flow_Running_Hint>다른 작업을 하거나 다른 페이지로 이동해도 됩니다. SelfX는 열어 두세요.</Flow_Running_Hint>
 		<Flow_NoChange>아무것도 바꾸지 않았습니다.</Flow_NoChange>
 		<Flow_Retry>다시 시도</Flow_Retry>
+		<Flow_Helped_No>아니요</Flow_Helped_No>
+		<Flow_Helped_Solved>잘됐습니다. 문제가 해결되었습니다.</Flow_Helped_Solved>
+		<Flow_Next_Text>죄송합니다. 다음으로 시도할 수 있는 방법: {0}</Flow_Next_Text>
+		<Flow_Next_Button>다음 해결 방법 표시</Flow_Next_Button>
+		<Flow_Next_None>이 문제에 대한 다른 해결 방법이 없습니다. 지원팀에서 도와드릴 수 있습니다.</Flow_Next_None>
 		<Flow_Result_Partial>일부만 완료됨</Flow_Result_Partial>
 		<Flow_Result_Timeout>시간이 너무 오래 걸렸습니다</Flow_Result_Timeout>
 		<Flow_Result_Busy>지금 다른 작업이 실행 중입니다</Flow_Result_Busy>
@@ -657,6 +670,8 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<HealthText_Reboot_Servicing>Windows 변경 사항에 다시 시작이 필요합니다.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>마지막 다시 시작: {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>설치 대기 중인 업데이트: {0}개.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} 설치에 {1}번 실패했습니다(마지막 시도: {2}, 오류 코드: {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>장치를 다시 시작하고 Windows 업데이트를 여세요. 업데이트가 다시 실패하면 지원팀에 문의하세요.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>설치되었고 다시 시작을 기다리는 업데이트: {0}개.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>대기 중인 업데이트가 없습니다 (마지막 확인: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>대기 중인 업데이트가 있는지 알 수 없습니다. 마지막 확인이 너무 오래전입니다.</HealthText_Updates_Unknown>
@@ -1115,6 +1130,13 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 
 계속하시겠습니까?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams, Outlook 또는 OneDrive에서 계속 로그인하라고 함</Name>
+				<Explanation>Microsoft 프로그램이 회사 계정을 계속 묻거나 로그인이 1001 같은 오류로 끝납니다.</Explanation>
+				<Alerte_MSG>SelfX가 Windows에서 회사 계정의 로그인 상태를 확인합니다. 오랫동안 갱신되지 않았으면 PC를 잠갔다가 잠금 해제하도록 요청하기만 합니다. 그렇지 않으면 Windows 로그인 패키지를 복구합니다. 열려 있는 로그인 창은 닫힙니다.
+
+계속하시겠습니까?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>마이크가 작동하지 않음</Name>
 				<Explanation>상대방이 내 목소리를 듣지 못하거나 앱에 마이크 소리가 들어오지 않습니다.</Explanation>
@@ -1534,6 +1556,18 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 				<Success>페이지가 열렸습니다. 로그인하고 로그인 방법을 변경하세요.</Success>
 				<Failure>페이지를 열지 못했습니다. 직접 브라우저를 열거나 지원 팀에 문의하세요.</Failure>
 				<Yes>예, 보안 정보 열기</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>회사 계정의 로그인 상태를 확인합니다. 오래되었으면 먼저 PC를 잠그도록 요청합니다. 그렇지 않으면 Windows 로그인 패키지를 복구합니다.</What>
+				<Why>Windows가 로그인을 갱신하지 못하면 프로그램이 다시 묻습니다.</Why>
+				<Keeps>프로그램은 열린 상태로 유지됩니다. 파일, 암호, PIN은 변경되지 않습니다.</Keeps>
+				<Loses>열려 있는 로그인 창은 닫힙니다.</Loses>
+				<Duration>보통 1분도 걸리지 않습니다.</Duration>
+				<Running>로그인 상태를 확인하고 있습니다.</Running>
+				<Success>Windows 로그인 패키지를 복구했습니다. Teams, Outlook, OneDrive를 닫고 다시 여세요. 계속 물으면 PC를 다시 시작하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Success>
+				<Failure>로그인 패키지를 복구하지 못했습니다. PC를 다시 시작하고 다시 시도하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
+				<NotNeeded>이 장치는 회사 계정(Microsoft Entra ID)에 연결되어 있지 않습니다. 아무것도 변경하지 않았습니다.</NotNeeded>
+				<Yes>예, 로그인 상태 확인</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>Microsoft Defender용 최신 바이러스 정의 파일을 다운로드합니다.</What>
@@ -2400,6 +2434,16 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 				<Keyword>2단계 인증 변경</Keyword>
 				<Keyword>보안 정보</Keyword>
 				<Keyword>코드가 오지 않음</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>계속 로그인하라고 함</Keyword>
+				<Keyword>반복 로그인</Keyword>
+				<Keyword>Teams 로그인 요청</Keyword>
+				<Keyword>Outlook 암호 요청</Keyword>
+				<Keyword>OneDrive 로그인 요청</Keyword>
+				<Keyword>오류 1001</Keyword>
+				<Keyword>로그인 필요</Keyword>
+				<Keyword>회사 계정 로그인</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>백신이 오래됨</Keyword>

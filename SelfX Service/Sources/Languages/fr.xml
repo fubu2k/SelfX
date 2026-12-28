@@ -72,7 +72,11 @@
 	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.14   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
-	  3.1.15   2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
+	  3.1.15   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -121,6 +125,7 @@
 		<Printer_Queue_Off>Le service d’impression est désactivé ou absent sur cet appareil. En général, c’est votre service informatique qui l’a décidé. Contactez le support si vous devez imprimer.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>J’ai redémarré le service d’impression. Je n’ai pas pu supprimer les impressions en attente. Si l’impression ne fonctionne toujours pas, contactez le support.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Je n’ai pas pu relancer le service d’impression. Redémarrez votre appareil. Si cela ne suffit pas, contactez le support.</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows n’a pas renouvelé votre connexion depuis un moment. Vérifiez qu’Internet fonctionne. Appuyez sur Windows+L, attendez une minute, puis déverrouillez le PC. Si les programmes demandent encore la connexion, relancez cette solution. Je réparerai alors le module de connexion de Windows. Je n’ai encore rien modifié.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>Je remets votre clavier sur : {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>Votre clavier est déjà réglé sur : {0}. S’il tape toujours de mauvais caractères, appuyez sur Windows+Espace et choisissez votre clavier.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Votre service informatique a défini ce réglage. Je n’ai rien modifié. Si votre clavier tape toujours de mauvais caractères, utilisez Aide et support.</Keyboard_Layout_Managed>
@@ -337,6 +342,8 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<Ticket_Label_Action>Action</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>Résultat de l’action</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>Numéro d’opération</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>Déjà essayé</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>Inclure ce que j’ai déjà essayé</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>État de l’appareil</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>Description de l’utilisateur</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>Informations sur l’appareil</Ticket_Label_DeviceInformation>
@@ -443,6 +450,7 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<More_Solutions_Hide>Afficher moins de solutions</More_Solutions_Hide>
 		<More_Solutions_Hint>Solutions plus précises pour des problèmes particuliers. La recherche les trouve toujours.</More_Solutions_Hint>
 		<Solution_Info_Hide>Masquer l’explication</Solution_Info_Hide>
+		<Also_For_Label>Également pour :</Also_For_Label>
 		<Action_Run_Named>{0} : démarrer</Action_Run_Named>
 		<Action_Info_Show_Named>{0} : que fait cette solution ?</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0} : masquer l'explication</Action_Info_Hide_Named>
@@ -477,6 +485,11 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<Flow_Running_Hint>Vous pouvez continuer à travailler et changer de page. Veuillez laisser SelfX ouvert.</Flow_Running_Hint>
 		<Flow_NoChange>Je n’ai rien modifié.</Flow_NoChange>
 		<Flow_Retry>Réessayer</Flow_Retry>
+		<Flow_Helped_No>Non</Flow_Helped_No>
+		<Flow_Helped_Solved>Très bien, le problème est résolu.</Flow_Helped_Solved>
+		<Flow_Next_Text>Je suis désolé. Voici ce que je peux essayer ensuite : {0}</Flow_Next_Text>
+		<Flow_Next_Button>Afficher la solution suivante</Flow_Next_Button>
+		<Flow_Next_None>Je n’ai pas d’autre solution pour cela. Le support peut vous aider.</Flow_Next_None>
 		<Flow_Result_Partial>Partiellement réussi</Flow_Result_Partial>
 		<Flow_Result_Timeout>Cela a pris trop de temps</Flow_Result_Timeout>
 		<Flow_Result_Busy>Autre chose est déjà en cours</Flow_Result_Busy>
@@ -659,6 +672,8 @@ Description du problème :</SessionReport_Mail_Body_Manual>
 		<HealthText_Reboot_Servicing>Une modification de Windows nécessite un redémarrage.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>Dernier redémarrage : {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>Mises à jour à installer : {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} n'a pas pu être installée {1} fois (dernière tentative : {2}, code d'erreur : {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>Redémarrez l'appareil et ouvrez Windows Update. Si la mise à jour échoue encore, contactez le support.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>Mises à jour installées qui attendent un redémarrage : {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Aucune mise à jour en attente (dernière vérification : {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>On ne sait pas si des mises à jour sont en attente, car la dernière vérification remonte à trop longtemps.</HealthText_Updates_Unknown>
@@ -1117,6 +1132,13 @@ Voulez-vous continuer ?</Alerte_MSG>
 
 Voulez-vous continuer ?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams, Outlook ou OneDrive demandent sans cesse de se connecter</Name>
+				<Explanation>Les programmes Microsoft demandent sans cesse votre compte professionnel, ou la connexion se termine par une erreur comme 1001.</Explanation>
+				<Alerte_MSG>SelfX vérifie la connexion de votre compte professionnel dans Windows. Si elle n’a pas été renouvelée depuis un moment, SelfX vous demande seulement de verrouiller puis de déverrouiller le PC. Sinon, SelfX répare le module de connexion de Windows. Une fenêtre de connexion ouverte se ferme.
+
+Voulez-vous continuer ?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>Le microphone ne fonctionne pas</Name>
 				<Explanation>Les autres ne vous entendent pas, ou une application ne reçoit rien de votre microphone.</Explanation>
@@ -1536,6 +1558,18 @@ Voulez-vous continuer ?</Alerte_MSG>
 				<Success>La page est ouverte. Connectez-vous et modifiez vos méthodes de connexion.</Success>
 				<Failure>Je n’ai pas pu ouvrir la page. Ouvrez vous-même votre navigateur ou contactez le support.</Failure>
 				<Yes>Oui, ouvrir les infos de sécurité</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>Je vérifie la connexion de votre compte professionnel. Si elle est ancienne, je vous demande d’abord de verrouiller le PC. Sinon, je répare le module de connexion de Windows.</What>
+				<Why>Les programmes redemandent la connexion quand Windows ne peut pas la renouveler.</Why>
+				<Keeps>Vos programmes restent ouverts. Vos fichiers, votre mot de passe et votre code PIN ne changent pas.</Keeps>
+				<Loses>Une fenêtre de connexion ouverte se ferme.</Loses>
+				<Duration>Cela prend généralement moins d’une minute.</Duration>
+				<Running>Je vérifie votre connexion.</Running>
+				<Success>J’ai réparé le module de connexion de Windows. Fermez Teams, Outlook et OneDrive, puis rouvrez-les. S’ils demandent encore la connexion, redémarrez le PC. Si cela ne suffit pas, contactez le support.</Success>
+				<Failure>Je n’ai pas pu réparer le module de connexion. Redémarrez le PC et réessayez. Si cela ne suffit pas, contactez le support.</Failure>
+				<NotNeeded>Cet appareil n’est pas relié à un compte professionnel (Microsoft Entra ID). Je n’ai rien modifié.</NotNeeded>
+				<Yes>Oui, vérifier la connexion</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>Je télécharge les dernières signatures de virus pour Microsoft Defender.</What>
@@ -2400,6 +2434,16 @@ Voulez-vous continuer ?</Alerte_MSG>
 				<Keyword>infos de sécurité</Keyword>
 				<Keyword>changer la double authentification</Keyword>
 				<Keyword>le code n’arrive pas</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>demande sans cesse la connexion</Keyword>
+				<Keyword>se reconnecter sans arrêt</Keyword>
+				<Keyword>Teams demande la connexion</Keyword>
+				<Keyword>Outlook demande le mot de passe</Keyword>
+				<Keyword>OneDrive demande la connexion</Keyword>
+				<Keyword>erreur 1001</Keyword>
+				<Keyword>connexion requise</Keyword>
+				<Keyword>compte professionnel connexion</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>antivirus périmé</Keyword>

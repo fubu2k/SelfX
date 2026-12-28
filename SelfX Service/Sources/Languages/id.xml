@@ -70,7 +70,11 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
-	  3.1.14   2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -119,6 +123,7 @@
 		<Printer_Queue_Off>Layanan cetak dimatikan atau tidak ada di perangkat ini. Biasanya tim TI yang mengaturnya begitu. Hubungi dukungan teknis jika Anda perlu mencetak.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Saya sudah memulai ulang layanan cetak. Saya tidak bisa menghapus tugas cetak yang menunggu. Jika masih tidak mencetak, hubungi dukungan teknis.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Saya tidak bisa memulai layanan cetak lagi. Mulai ulang perangkat Anda. Jika itu tidak membantu, hubungi dukungan teknis.</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows sudah lama tidak memperbarui status masuk Anda. Pastikan internet berfungsi. Tekan Windows+L, tunggu satu menit, lalu buka kunci PC lagi. Jika program masih bertanya, jalankan solusi ini lagi. Saat itu saya memperbaiki paket masuk Windows. Saya belum mengubah apa pun.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>Saya mengembalikan keyboard Anda ke: {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>Keyboard Anda sudah diatur ke: {0}. Jika masih mengetik karakter yang salah, tekan Windows+Spasi dan pilih keyboard Anda.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Tim TI Anda telah menetapkan ini. Saya tidak mengubah apa pun. Jika keyboard Anda masih mengetik karakter yang salah, gunakan Bantuan dan dukungan.</Keyboard_Layout_Managed>
@@ -335,6 +340,8 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<Ticket_Label_Action>Tindakan</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>Hasil tindakan</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>Nomor proses</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>Sudah dicoba</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>Sertakan yang sudah saya coba</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>Status perangkat</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>Deskripsi pengguna</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>Informasi perangkat</Ticket_Label_DeviceInformation>
@@ -441,6 +448,7 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<More_Solutions_Hide>Tampilkan lebih sedikit solusi</More_Solutions_Hide>
 		<More_Solutions_Hint>Solusi yang lebih spesifik untuk masalah tertentu. Pencarian selalu menemukannya.</More_Solutions_Hint>
 		<Solution_Info_Hide>Sembunyikan penjelasan</Solution_Info_Hide>
+		<Also_For_Label>Juga untuk:</Also_For_Label>
 		<Action_Run_Named>{0}: mulai</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: apa yang dilakukan solusi ini?</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: sembunyikan penjelasan</Action_Info_Hide_Named>
@@ -475,6 +483,11 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<Flow_Running_Hint>Anda bisa tetap bekerja dan juga berpindah halaman. Mohon biarkan SelfX tetap terbuka.</Flow_Running_Hint>
 		<Flow_NoChange>Saya tidak mengubah apa pun.</Flow_NoChange>
 		<Flow_Retry>Coba lagi</Flow_Retry>
+		<Flow_Helped_No>Tidak</Flow_Helped_No>
+		<Flow_Helped_Solved>Bagus, masalahnya sudah teratasi.</Flow_Helped_Solved>
+		<Flow_Next_Text>Maaf. Berikutnya saya dapat mencoba ini: {0}</Flow_Next_Text>
+		<Flow_Next_Button>Tampilkan solusi berikutnya</Flow_Next_Button>
+		<Flow_Next_None>Saya tidak punya solusi lain untuk ini. Dukungan dapat membantu Anda.</Flow_Next_None>
 		<Flow_Result_Partial>Sebagian berhasil</Flow_Result_Partial>
 		<Flow_Result_Timeout>Prosesnya memakan waktu terlalu lama</Flow_Result_Timeout>
 		<Flow_Result_Busy>Ada proses lain yang sedang berjalan</Flow_Result_Busy>
@@ -657,6 +670,8 @@ Deskripsi masalah:</SessionReport_Mail_Body_Manual>
 		<HealthText_Reboot_Servicing>Perubahan Windows memerlukan restart.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>Restart terakhir: {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>Pembaruan yang menunggu untuk dipasang: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} gagal dipasang {1} kali (percobaan terakhir: {2}, kode kesalahan: {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>Mulai ulang perangkat dan buka Windows Update. Jika pembaruan gagal lagi, hubungi dukungan.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>Pembaruan yang sudah terpasang dan menunggu restart: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Tidak ada pembaruan yang menunggu (pemeriksaan terakhir: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Belum diketahui apakah ada pembaruan yang menunggu: pemeriksaan terakhir sudah terlalu lama.</HealthText_Updates_Unknown>
@@ -1115,6 +1130,13 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 
 Apakah Anda ingin melanjutkan?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams, Outlook, atau OneDrive terus meminta masuk</Name>
+				<Explanation>Program Microsoft berulang kali meminta akun kerja Anda, atau proses masuk berakhir dengan kesalahan seperti 1001.</Explanation>
+				<Alerte_MSG>SelfX memeriksa status masuk akun kerja Anda di Windows. Jika sudah lama tidak diperbarui, SelfX hanya meminta Anda mengunci dan membuka kunci PC. Jika tidak, SelfX memperbaiki paket masuk Windows. Jendela masuk yang terbuka akan ditutup.
+
+Apakah Anda ingin melanjutkan?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>Mikrofon tidak berfungsi</Name>
 				<Explanation>Orang lain tidak mendengar Anda, atau aplikasi tidak menerima suara dari mikrofon.</Explanation>
@@ -1534,6 +1556,18 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 				<Success>Halaman sudah terbuka. Masuk dan ubah metode masuk Anda.</Success>
 				<Failure>Saya tidak bisa membuka halaman. Buka browser Anda sendiri atau hubungi dukungan teknis.</Failure>
 				<Yes>Ya, buka info keamanan</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>Saya memeriksa status masuk akun kerja Anda. Jika sudah lama, saya meminta Anda mengunci PC dahulu. Jika tidak, saya memperbaiki paket masuk Windows.</What>
+				<Why>Program bertanya lagi jika Windows tidak dapat memperbarui status masuk Anda.</Why>
+				<Keeps>Program Anda tetap terbuka. File, kata sandi, dan PIN tidak berubah.</Keeps>
+				<Loses>Jendela masuk yang terbuka akan ditutup.</Loses>
+				<Duration>Biasanya kurang dari satu menit.</Duration>
+				<Running>Saya sedang memeriksa status masuk Anda.</Running>
+				<Success>Saya sudah memperbaiki paket masuk Windows. Tutup Teams, Outlook, dan OneDrive, lalu buka lagi. Jika masih bertanya, mulai ulang PC. Jika itu tidak membantu, hubungi dukungan teknis.</Success>
+				<Failure>Saya tidak dapat memperbaiki paket masuk. Mulai ulang PC dan coba lagi. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
+				<NotNeeded>Perangkat ini tidak terhubung dengan akun kerja (Microsoft Entra ID). Saya tidak mengubah apa pun.</NotNeeded>
+				<Yes>Ya, periksa status masuk saya</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>Saya mengunduh definisi virus terbaru untuk Microsoft Defender.</What>
@@ -2400,6 +2434,16 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 				<Keyword>ganti verifikasi dua langkah</Keyword>
 				<Keyword>info keamanan</Keyword>
 				<Keyword>kode tidak datang</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>terus meminta masuk</Keyword>
+				<Keyword>masuk berulang kali</Keyword>
+				<Keyword>Teams meminta masuk</Keyword>
+				<Keyword>Outlook meminta kata sandi</Keyword>
+				<Keyword>OneDrive meminta masuk</Keyword>
+				<Keyword>kesalahan 1001</Keyword>
+				<Keyword>perlu masuk lagi</Keyword>
+				<Keyword>masuk akun kerja</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>antivirus kedaluwarsa</Keyword>

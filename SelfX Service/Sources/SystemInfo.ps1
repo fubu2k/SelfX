@@ -25,7 +25,7 @@
     Name    : SystemInfo.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1, run in a background runspace)
-    Version : 3.1.15
+    Version : 3.1.16
 
     History:
     Version  Date        Author               Change
@@ -76,7 +76,9 @@
                                               filter; the cached row of the paths is known by its network path
     3.1.14   2026-12-25  fubu2k               Proxy address: everything before the last @ is hidden, whatever the password contains; CSV export: also a formula
                                               character after a separator inside a value is made plain text
-    3.1.15   2026-12-28  fubu2k               Row SecureBoot (Secure Boot certificates): texts HealthText_SecureBoot_* and switch in Health_Config.xml
+    3.1.15   2026-12-28  fubu2k               Row Updates: an update that failed repeatedly is named with the number of attempts, the time of the last one
+                                              and the error code (HealthText_Updates_Failed and _FailedHint)
+    3.1.16   2026-12-28  fubu2k               Row SecureBoot (Secure Boot certificates): texts HealthText_SecureBoot_* and switch in Health_Config.xml
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -168,6 +170,8 @@ $Script:SelfXInfoDefaultText = @{
 	HealthText_Reboot_Servicing = 'A Windows change needs a restart.'
 	HealthText_Reboot_LastRestart = 'Last restart: {0}.'
 	HealthText_Updates_Pending = 'Updates waiting to be installed: {0}.'
+	HealthText_Updates_Failed = '{0} could not be installed {1} times (last attempt: {2}, error code: {3}).'
+	HealthText_Updates_FailedHint = 'Restart the device and open Windows Update. If the update fails again, contact the support.'
 	HealthText_Updates_WaitRestart = 'Updates that are installed and wait for a restart: {0}.'
 	HealthText_Updates_None = 'No updates are waiting (last check: {0}).'
 	HealthText_Updates_Unknown = 'It is not known whether updates are waiting: the last check is too long ago.'
@@ -650,7 +654,16 @@ function ConvertTo-SelfXHealthPlainText {
         'Updates' {
             $waiting = ''
             if ($detail -cmatch '(\d+) installed update\(s\) wait for the restart\.\s*$') { $waiting = ' ' + (Get-SelfXInfoText 'HealthText_Updates_WaitRestart' $Matches[1]) }
-            if ($status -eq 'Pending' -and $detail -cmatch '^(\d+) update\(s\) to install') { return ((Get-SelfXInfoText 'HealthText_Updates_Pending' $Matches[1]) + $waiting) }
+            $failed = ''
+            if ($status -eq 'Pending' -and $detail -cmatch '^\d+ update\(s\) failed repeatedly: (.+?\))\. (?=\d+ update\(s\) to install)') {
+                $rest = $detail.Substring($Matches[0].Length)
+                $parts = @(foreach ($found in [regex]::Matches($Matches[1], '(?:^|; )([^;]{1,60}) (0x[0-9A-F]{8}) \((\d+) times, last (\{utc:[^}]+\})\)')) {
+                    Get-SelfXInfoText 'HealthText_Updates_Failed' $found.Groups[1].Value $found.Groups[3].Value (Format-SelfXUserTimeText $found.Groups[4].Value) $found.Groups[2].Value
+                })
+                if ($parts.Count) { $failed = ($parts -join ' ') + ' ' + (Get-SelfXInfoText 'HealthText_Updates_FailedHint') + ' ' }
+                $detail = $rest
+            }
+            if ($status -eq 'Pending' -and $detail -cmatch '^(\d+) update\(s\) to install') { return ($failed + (Get-SelfXInfoText 'HealthText_Updates_Pending' $Matches[1]) + $waiting) }
             if ($status -eq 'OK' -and $detail -cmatch '^No updates to install \(last scan (.+?)\)\.') {
                 if ($Matches[1] -ceq 'unknown') { return ($neutral + $waiting) }
                 return ((Get-SelfXInfoText 'HealthText_Updates_None' (Format-SelfXUserTimeText $Matches[1])) + $waiting)

@@ -70,7 +70,11 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
-	  3.1.14   2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -119,6 +123,7 @@
 		<Printer_Queue_Off>इस डिवाइस पर प्रिंट सर्विस बंद है या मौजूद नहीं है। आम तौर पर आपके IT विभाग ने इसे ऐसे सेट किया होता है। अगर आपको प्रिंट करना हो, तो सपोर्ट से संपर्क करें।</Printer_Queue_Off>
 		<Printer_Queue_Restarted>मैंने प्रिंट सर्विस दोबारा शुरू कर दी। मैं प्रतीक्षारत प्रिंट जॉब नहीं हटा पाया। अगर फिर भी प्रिंट न हो, तो सपोर्ट से संपर्क करें।</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>मैं प्रिंट सर्विस दोबारा शुरू नहीं कर पाया। अपना डिवाइस दोबारा चालू करें। इससे मदद न मिले तो सपोर्ट से संपर्क करें।</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows ने काफ़ी समय से आपका साइन-इन नवीनीकृत नहीं किया। पक्का करें कि इंटरनेट चल रहा है। Windows+L दबाएँ, एक मिनट रुकें और PC को फिर अनलॉक करें। अगर प्रोग्राम फिर भी पूछें, तो यह समाधान फिर शुरू करें। तब मैं Windows का साइन-इन पैकेज ठीक करूँगा। अभी तक मैंने कुछ नहीं बदला।</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>मैं आपके कीबोर्ड को फिर से इस भाषा पर सेट करता हूँ: {0}।</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>आपका कीबोर्ड पहले से इस भाषा पर है: {0}। अगर यह अब भी गलत अक्षर लिखता है, तो Windows+Space दबाएँ और अपना कीबोर्ड चुनें।</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>यह आपकी IT टीम ने तय किया है। मैंने कुछ नहीं बदला। अगर कीबोर्ड अब भी गलत अक्षर लिखता है, तो सहायता और समर्थन का इस्तेमाल करें।</Keyboard_Layout_Managed>
@@ -335,6 +340,8 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Ticket_Label_Action>कार्रवाई</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>कार्रवाई का परिणाम</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>रन आईडी</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>पहले आज़माया गया</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>अब तक के प्रयास शामिल करें</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>डिवाइस की स्थिति</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>उपयोगकर्ता का विवरण</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>डिवाइस की जानकारी</Ticket_Label_DeviceInformation>
@@ -441,6 +448,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<More_Solutions_Hide>कम समाधान दिखाएँ</More_Solutions_Hide>
 		<More_Solutions_Hint>अलग-अलग समस्याओं के लिए अधिक विशेष समाधान। खोज इन्हें हमेशा ढूँढ लेती है।</More_Solutions_Hint>
 		<Solution_Info_Hide>व्याख्या छिपाएँ</Solution_Info_Hide>
+		<Also_For_Label>इनके लिए भी:</Also_For_Label>
 		<Action_Run_Named>{0}: शुरू करें</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: यह समाधान क्या करता है?</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: स्पष्टीकरण छिपाएँ</Action_Info_Hide_Named>
@@ -475,6 +483,11 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Flow_Running_Hint>आप काम जारी रख सकते हैं और पेज भी बदल सकते हैं। कृपया SelfX खुला रहने दें।</Flow_Running_Hint>
 		<Flow_NoChange>मैंने कुछ नहीं बदला।</Flow_NoChange>
 		<Flow_Retry>फिर से कोशिश करें</Flow_Retry>
+		<Flow_Helped_No>नहीं</Flow_Helped_No>
+		<Flow_Helped_Solved>बढ़िया, समस्या हल हो गई।</Flow_Helped_Solved>
+		<Flow_Next_Text>मुझे खेद है। अब यह किया जा सकता है: {0}</Flow_Next_Text>
+		<Flow_Next_Button>अगला समाधान दिखाएँ</Flow_Next_Button>
+		<Flow_Next_None>इसके लिए मेरे पास कोई और समाधान नहीं है। सपोर्ट आपकी मदद कर सकता है।</Flow_Next_None>
 		<Flow_Result_Partial>आंशिक रूप से हो गया</Flow_Result_Partial>
 		<Flow_Result_Timeout>इसमें बहुत समय लग गया</Flow_Result_Timeout>
 		<Flow_Result_Busy>अभी कुछ और चल रहा है</Flow_Result_Busy>
@@ -657,6 +670,8 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<HealthText_Reboot_Servicing>Windows में एक बदलाव के लिए रीस्टार्ट की ज़रूरत है।</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>आखिरी रीस्टार्ट: {0}।</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>इंस्टॉल होने के लिए बाकी अपडेट: {0}।</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} को {1} बार इंस्टॉल नहीं किया जा सका (आखिरी कोशिश: {2}, त्रुटि कोड: {3})।</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>डिवाइस को रीस्टार्ट करें और Windows Update खोलें। अगर अपडेट फिर विफल हो, तो सपोर्ट से संपर्क करें।</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>इंस्टॉल हो चुके अपडेट जो रीस्टार्ट का इंतज़ार कर रहे हैं: {0}।</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>कोई अपडेट बाकी नहीं है (आखिरी जाँच: {0})।</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>अपडेट बाकी हैं या नहीं, यह पता नहीं है: आखिरी जाँच बहुत पुरानी है।</HealthText_Updates_Unknown>
@@ -1115,6 +1130,13 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 
 क्या आप जारी रखना चाहते हैं?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams, Outlook या OneDrive बार-बार साइन-इन माँगता है</Name>
+				<Explanation>Microsoft प्रोग्राम बार-बार आपका कार्य खाता माँगते हैं, या साइन-इन 1001 जैसी त्रुटि पर रुक जाता है।</Explanation>
+				<Alerte_MSG>SelfX Windows में आपके कार्य खाते का साइन-इन जाँचता है। अगर वह काफ़ी समय से नवीनीकृत नहीं हुआ, तो SelfX केवल PC को लॉक और अनलॉक करने को कहता है। नहीं तो SelfX Windows का साइन-इन पैकेज ठीक करता है। खुली साइन-इन विंडो बंद हो जाती है।
+
+क्या आप जारी रखना चाहते हैं?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>माइक्रोफ़ोन काम नहीं करता</Name>
 				<Explanation>दूसरे आपकी आवाज़ नहीं सुनते, या किसी ऐप को माइक्रोफ़ोन से आवाज़ नहीं मिलती।</Explanation>
@@ -1534,6 +1556,18 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Success>पेज खुला है। साइन इन करें और अपने साइन-इन तरीके बदलें।</Success>
 				<Failure>मैं पेज नहीं खोल पाया। ब्राउज़र खुद खोलें या सपोर्ट से संपर्क करें।</Failure>
 				<Yes>हाँ, सुरक्षा जानकारी खोलें</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>मैं आपके कार्य खाते का साइन-इन जाँचता हूँ। अगर वह पुराना है, तो पहले PC लॉक करने को कहता हूँ। नहीं तो Windows का साइन-इन पैकेज ठीक करता हूँ।</What>
+				<Why>जब Windows साइन-इन का नवीनीकरण नहीं कर पाता, तब प्रोग्राम फिर पूछते हैं।</Why>
+				<Keeps>आपके प्रोग्राम खुले रहते हैं। फ़ाइलें, पासवर्ड और PIN नहीं बदलते।</Keeps>
+				<Loses>खुली साइन-इन विंडो बंद हो जाती है।</Loses>
+				<Duration>इसमें आम तौर पर एक मिनट से कम लगता है।</Duration>
+				<Running>मैं आपका साइन-इन जाँच रहा हूँ।</Running>
+				<Success>मैंने Windows का साइन-इन पैकेज ठीक कर दिया। Teams, Outlook और OneDrive बंद करके फिर खोलें। अगर वे फिर भी पूछें, तो PC दोबारा चालू करें। इससे मदद न मिले तो सपोर्ट से संपर्क करें।</Success>
+				<Failure>मैं साइन-इन पैकेज ठीक नहीं कर सका। PC दोबारा चालू करें और फिर कोशिश करें। इससे मदद न मिले तो सपोर्ट से संपर्क करें।</Failure>
+				<NotNeeded>यह डिवाइस किसी कार्य खाते (Microsoft Entra ID) से जुड़ा नहीं है। मैंने कुछ नहीं बदला।</NotNeeded>
+				<Yes>हाँ, मेरा साइन-इन जाँचें</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>मैं Microsoft Defender के नवीनतम वायरस सिग्नेचर डाउनलोड करता हूँ।</What>
@@ -2397,6 +2431,16 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Keyword>नया ऑथेंटिकेटर ऐप</Keyword>
 				<Keyword>टू-स्टेप वेरिफ़िकेशन बदलें</Keyword>
 				<Keyword>कोड नहीं आ रहा</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>बार-बार साइन-इन माँगता है</Keyword>
+				<Keyword>फिर से साइन-इन</Keyword>
+				<Keyword>Teams साइन-इन माँगता है</Keyword>
+				<Keyword>Outlook पासवर्ड माँगता है</Keyword>
+				<Keyword>OneDrive साइन-इन माँगता है</Keyword>
+				<Keyword>त्रुटि 1001</Keyword>
+				<Keyword>साइन-इन ज़रूरी है</Keyword>
+				<Keyword>कार्य खाता साइन-इन</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>एंटीवायरस पुराना है</Keyword>

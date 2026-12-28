@@ -70,7 +70,11 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
-	  3.1.14   2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -119,6 +123,7 @@
 		<Printer_Queue_Off>Huduma ya kuchapisha imezimwa au haipo kwenye kifaa hiki. Kwa kawaida idara yako ya TEHAMA ndiyo imeamua hivyo. Wasiliana na msaada ikiwa unahitaji kuchapisha.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Nimeanzisha upya huduma ya kuchapisha. Sikuweza kufuta kazi zinazosubiri. Ikiwa bado haichapishi, wasiliana na msaada.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Sikuweza kuanzisha tena huduma ya kuchapisha. Anzisha upya kifaa chako. Ikiwa hilo halisaidii, wasiliana na msaada.</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows haijasasisha kuingia kwako kwa muda. Hakikisha intaneti inafanya kazi. Bonyeza Windows+L, subiri dakika moja kisha ufungue kompyuta tena. Programu zikiendelea kuuliza, anza suluhisho hili tena. Hapo nitarekebisha kifurushi cha kuingia cha Windows. Bado sijabadilisha chochote.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>Ninarudisha kibodi yako kwenye: {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>Kibodi yako tayari iko kwenye: {0}. Ikiendelea kuandika herufi zisizo sahihi, bonyeza Windows+Space na uchague kibodi yako.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Idara yako ya TEHAMA imeweka hivi. Sikubadilisha chochote. Kibodi ikiendelea kuandika herufi zisizo sahihi, tumia Msaada na usaidizi.</Keyboard_Layout_Managed>
@@ -335,6 +340,8 @@ Maelezo ya tatizo:</SessionReport_Mail_Body_Manual>
 		<Ticket_Label_Action>Kitendo</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>Matokeo ya kitendo</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>Nambari ya kazi</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>Tayari imejaribiwa</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>Jumuisha nilichojaribu hadi sasa</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>Hali ya kifaa</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>Maelezo ya mtumiaji</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>Taarifa za kifaa</Ticket_Label_DeviceInformation>
@@ -441,6 +448,7 @@ Maelezo ya tatizo:</SessionReport_Mail_Body_Manual>
 		<More_Solutions_Hide>Onyesha suluhisho chache</More_Solutions_Hide>
 		<More_Solutions_Hint>Suluhisho mahususi zaidi kwa matatizo ya pekee. Utafutaji daima huzipata.</More_Solutions_Hint>
 		<Solution_Info_Hide>Ficha maelezo</Solution_Info_Hide>
+		<Also_For_Label>Pia kwa:</Also_For_Label>
 		<Action_Run_Named>{0}: anza</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: suluhisho hili hufanya nini?</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: ficha maelezo</Action_Info_Hide_Named>
@@ -475,6 +483,11 @@ Maelezo ya tatizo:</SessionReport_Mail_Body_Manual>
 		<Flow_Running_Hint>Unaweza kuendelea kufanya kazi na pia kubadilisha ukurasa. Tafadhali acha SelfX wazi.</Flow_Running_Hint>
 		<Flow_NoChange>Sijabadilisha chochote.</Flow_NoChange>
 		<Flow_Retry>Jaribu tena</Flow_Retry>
+		<Flow_Helped_No>Hapana</Flow_Helped_No>
+		<Flow_Helped_Solved>Vizuri, tatizo limetatuliwa.</Flow_Helped_Solved>
+		<Flow_Next_Text>Samahani. Sasa ninaweza kujaribu hili: {0}</Flow_Next_Text>
+		<Flow_Next_Button>Onyesha suluhisho linalofuata</Flow_Next_Button>
+		<Flow_Next_None>Sina suluhisho lingine kwa hili. Usaidizi unaweza kukusaidia.</Flow_Next_None>
 		<Flow_Result_Partial>Imekamilika kwa sehemu</Flow_Result_Partial>
 		<Flow_Result_Timeout>Hili lilichukua muda mrefu sana</Flow_Result_Timeout>
 		<Flow_Result_Busy>Kuna kitu kingine kinaendelea sasa</Flow_Result_Busy>
@@ -657,6 +670,8 @@ Maelezo ya tatizo:</SessionReport_Mail_Body_Manual>
 		<HealthText_Reboot_Servicing>Mabadiliko ya Windows yanahitaji kuwasha upya.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>Kuwasha upya mara ya mwisho: {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>Masasisho yanayosubiri kusakinishwa: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} imeshindwa kusakinishwa mara {1} (jaribio la mwisho: {2}, msimbo wa hitilafu: {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>Washa upya kifaa na ufungue Windows Update. Sasisho likishindwa tena, wasiliana na usaidizi.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>Masasisho yaliyosakinishwa yanayosubiri kuwashwa upya: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Hakuna masasisho yanayosubiri (ukaguzi wa mwisho: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Haijulikani kama masasisho yanasubiri: ukaguzi wa mwisho ulikuwa zamani mno.</HealthText_Updates_Unknown>
@@ -1115,6 +1130,13 @@ Je, ungependa kuendelea?</Alerte_MSG>
 
 Je, ungependa kuendelea?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams, Outlook au OneDrive zinaomba uingie kila mara</Name>
+				<Explanation>Programu za Microsoft zinaomba akaunti yako ya kazi tena na tena, au kuingia kunaishia na hitilafu kama 1001.</Explanation>
+				<Alerte_MSG>SelfX inakagua kuingia kwa akaunti yako ya kazi katika Windows. Ikiwa hakujasasishwa kwa muda, SelfX inakuomba tu ufunge skrini ya kompyuta na kuifungua tena. Vinginevyo SelfX inarekebisha kifurushi cha kuingia cha Windows. Dirisha la kuingia lililo wazi linafungwa.
+
+Je, ungependa kuendelea?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>Maikrofoni haifanyi kazi</Name>
 				<Explanation>Wengine hawakusikii, au programu haipati sauti kutoka kwa maikrofoni yako.</Explanation>
@@ -1534,6 +1556,18 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Success>Ukurasa umefunguka. Ingia na ubadilishe njia zako za kuingia.</Success>
 				<Failure>Sikuweza kufungua ukurasa. Fungua kivinjari chako mwenyewe au wasiliana na msaada.</Failure>
 				<Yes>Ndiyo, fungua maelezo ya usalama</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>Ninakagua kuingia kwa akaunti yako ya kazi. Ikiwa ni kwa zamani, kwanza ninakuomba ufunge skrini ya kompyuta. Vinginevyo ninarekebisha kifurushi cha kuingia cha Windows.</What>
+				<Why>Programu huuliza tena Windows isipoweza kusasisha kuingia kwako.</Why>
+				<Keeps>Programu zako zinabaki wazi. Faili, nenosiri na PIN hazibadiliki.</Keeps>
+				<Loses>Dirisha la kuingia lililo wazi linafungwa.</Loses>
+				<Duration>Kwa kawaida hii inachukua chini ya dakika moja.</Duration>
+				<Running>Ninakagua kuingia kwako.</Running>
+				<Success>Nimerekebisha kifurushi cha kuingia cha Windows. Funga Teams, Outlook na OneDrive kisha uzifungue tena. Zikiendelea kuuliza, anzisha upya kompyuta. Ikiwa hilo halisaidii, wasiliana na msaada.</Success>
+				<Failure>Sikuweza kurekebisha kifurushi cha kuingia. Anzisha upya kompyuta na ujaribu tena. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
+				<NotNeeded>Kifaa hiki hakijaunganishwa na akaunti ya kazi (Microsoft Entra ID). Sijabadilisha chochote.</NotNeeded>
+				<Yes>Ndiyo, kagua kuingia kwangu</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>Ninapakua saini za hivi karibuni za virusi za Microsoft Defender.</What>
@@ -2392,6 +2426,16 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Keyword>programu mpya ya uthibitishaji</Keyword>
 				<Keyword>badilisha uthibitishaji wa hatua mbili</Keyword>
 				<Keyword>msimbo hauji</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>inaomba kuingia kila mara</Keyword>
+				<Keyword>kuingia tena na tena</Keyword>
+				<Keyword>Teams inaomba kuingia</Keyword>
+				<Keyword>Outlook inaomba nenosiri</Keyword>
+				<Keyword>OneDrive inaomba kuingia</Keyword>
+				<Keyword>hitilafu 1001</Keyword>
+				<Keyword>kuingia kunahitajika</Keyword>
+				<Keyword>kuingia akaunti ya kazi</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>antivirus imepitwa na wakati</Keyword>

@@ -70,7 +70,11 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
-	  3.1.14   2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -119,6 +123,7 @@
 		<Printer_Queue_Off>このデバイスでは印刷サービスがオフになっているか、存在しません。通常は IT 部門がそのように設定しています。印刷が必要な場合は、サポートに連絡してください。</Printer_Queue_Off>
 		<Printer_Queue_Restarted>印刷サービスを再起動しました。待機中の印刷ジョブは削除できませんでした。それでも印刷できない場合は、サポートに連絡してください。</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>印刷サービスを再び開始できませんでした。デバイスを再起動してください。それでも解決しない場合は、サポートに連絡してください。</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows のサインインがしばらく更新されていません。インターネットに接続されていることを確認してください。Windows+L を押し、1 分待ってから PC のロックを解除してください。まだ求められる場合は、この解決策をもう一度開始してください。そのときに Windows のサインイン パッケージを修復します。まだ何も変更していません。</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>キーボードを次の言語に戻します: {0}。</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>キーボードはすでに次の言語に設定されています: {0}。それでも違う文字が入力される場合は、Windows+Space を押してキーボードを選んでください。</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>この設定は IT 部門が決めています。何も変更していません。それでも違う文字が入力される場合は、ヘルプとサポートを使ってください。</Keyboard_Layout_Managed>
@@ -335,6 +340,8 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Ticket_Label_Action>操作</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>操作の結果</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>実行番号</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>実施済みの対処</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>これまでに試した内容を含める</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>デバイスの状態</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>ユーザーの説明</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>デバイス情報</Ticket_Label_DeviceInformation>
@@ -441,6 +448,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<More_Solutions_Hide>解決策を減らして表示</More_Solutions_Hide>
 		<More_Solutions_Hint>個別の問題に合わせた、より具体的な解決策です。検索では常に見つかります。</More_Solutions_Hint>
 		<Solution_Info_Hide>説明を隠す</Solution_Info_Hide>
+		<Also_For_Label>次の場合にも:</Also_For_Label>
 		<Action_Run_Named>{0}: 開始</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: この解決策は何をしますか?</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: 説明を隠す</Action_Info_Hide_Named>
@@ -475,6 +483,11 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Flow_Running_Hint>作業を続けたり、ページを切り替えたりできます。SelfX は開いたままにしてください。</Flow_Running_Hint>
 		<Flow_NoChange>何も変更していません。</Flow_NoChange>
 		<Flow_Retry>もう一度試す</Flow_Retry>
+		<Flow_Helped_No>いいえ</Flow_Helped_No>
+		<Flow_Helped_Solved>よかったです。問題は解決しました。</Flow_Helped_Solved>
+		<Flow_Next_Text>申し訳ありません。次に試せる対処: {0}</Flow_Next_Text>
+		<Flow_Next_Button>次の解決策を表示</Flow_Next_Button>
+		<Flow_Next_None>これ以上の解決策はありません。サポートにご相談ください。</Flow_Next_None>
 		<Flow_Result_Partial>一部完了</Flow_Result_Partial>
 		<Flow_Result_Timeout>時間がかかりすぎました</Flow_Result_Timeout>
 		<Flow_Result_Busy>ほかの処理が実行中です</Flow_Result_Busy>
@@ -657,6 +670,8 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<HealthText_Reboot_Servicing>Windows の変更には再起動が必要です。</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>前回の再起動: {0}。</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>インストールを待っている更新プログラム: {0} 件。</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} のインストールに {1} 回失敗しました（最後の試行: {2}、エラー コード: {3}）。</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>デバイスを再起動して Windows Update を開いてください。更新がまた失敗する場合は、サポートに連絡してください。</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>インストール済みで再起動を待っている更新プログラム: {0} 件。</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>保留中の更新プログラムはありません（最終確認: {0}）。</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>保留中の更新プログラムがあるかはわかりません。最終確認から時間が経ちすぎています。</HealthText_Updates_Unknown>
@@ -1115,6 +1130,13 @@ SelfX がファイルを削除したり変更したりすることはありま�
 
 続行しますか?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams、Outlook、OneDrive で何度もサインインを求められる</Name>
+				<Explanation>Microsoft のプログラムで何度も職場アカウントを求められる、または 1001 などのエラーでサインインが終わります。</Explanation>
+				<Alerte_MSG>SelfX は Windows の職場アカウントのサインイン状態を確認します。しばらく更新されていない場合は、PC のロックとロック解除だけをお願いします。それ以外の場合は、Windows のサインイン パッケージを修復します。開いているサインイン ウィンドウは閉じます。
+
+続行しますか?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>マイクが使えない</Name>
 				<Explanation>相手に声が届かない、またはアプリにマイクの音が入りません。</Explanation>
@@ -1534,6 +1556,18 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Success>ページが開きました。サインインして、サインイン方法を変更してください。</Success>
 				<Failure>ページを開けませんでした。ご自身でブラウザーを開くか、サポートに連絡してください。</Failure>
 				<Yes>はい、セキュリティ情報を開く</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>職場アカウントのサインイン状態を確認します。古い場合は、まず PC のロックをお願いします。それ以外の場合は、Windows のサインイン パッケージを修復します。</What>
+				<Why>Windows がサインインを更新できないと、プログラムが何度も確認を求めます。</Why>
+				<Keeps>プログラムは開いたままです。ファイル、パスワード、PIN は変わりません。</Keeps>
+				<Loses>開いているサインイン ウィンドウは閉じます。</Loses>
+				<Duration>通常は 1 分かかりません。</Duration>
+				<Running>サインイン状態を確認しています。</Running>
+				<Success>Windows のサインイン パッケージを修復しました。Teams、Outlook、OneDrive を閉じてから、もう一度開いてください。まだ求められる場合は、PC を再起動してください。それでも解決しない場合は、サポートに連絡してください。</Success>
+				<Failure>サインイン パッケージを修復できませんでした。PC を再起動して、もう一度お試しください。それでも解決しない場合は、サポートに連絡してください。</Failure>
+				<NotNeeded>このデバイスは職場アカウント (Microsoft Entra ID) に接続されていません。何も変更していません。</NotNeeded>
+				<Yes>はい、サインインを確認</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>Microsoft Defender 用の最新のウイルス定義をダウンロードします。</What>
@@ -2400,6 +2434,16 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Keyword>二段階認証を変更</Keyword>
 				<Keyword>セキュリティ情報</Keyword>
 				<Keyword>コードが届かない</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>何度もサインインを求められる</Keyword>
+				<Keyword>サインインの繰り返し</Keyword>
+				<Keyword>Teams サインイン</Keyword>
+				<Keyword>Outlook パスワードを求められる</Keyword>
+				<Keyword>OneDrive サインイン</Keyword>
+				<Keyword>エラー 1001</Keyword>
+				<Keyword>サインインが必要</Keyword>
+				<Keyword>職場アカウント サインイン</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>ウイルス対策が古い</Keyword>

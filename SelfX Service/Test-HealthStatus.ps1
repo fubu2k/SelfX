@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.27
+    Version: 3.2.2
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -93,7 +93,10 @@
     3.1.25   2026-12-13  fubu2k               The stand-in of Start-SelfXHiddenPowerShell accepts -UserAction (user part of a repair, F38)
     3.1.26   2026-12-25  fubu2k               Proxy passwords with special characters, formulas after a separator in a value of the CSV export, names with
                                               line breaks in the log line, Read-SelfXTextLimited
-    3.1.27   2026-12-28  fubu2k               Row SecureBoot (Secure Boot certificates): states, no row without Secure Boot, texts, switch, client, inventory
+    3.2.0    2026-12-28  fubu2k               "Fix all problems": the results are attempts for the ticket
+    3.2.1    2026-12-28  fubu2k               Row Updates: updates that failed repeatedly (rule, reader of the history with a mocked Windows Update Agent,
+                                              format and length of the detail, sentence for the user)
+    3.2.2    2026-12-28  fubu2k               Row SecureBoot (Secure Boot certificates): states, no row without Secure Boot, texts, switch, client, inventory
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -115,6 +118,7 @@ function Get-SelfXWindowsProductType { $script:productType }
 $appReader = (Get-Command Get-SelfXAppReports).ScriptBlock
 $rebootReader = (Get-Command Get-SelfXPendingRebootMarkers).ScriptBlock
 $updateSearchReader = (Get-Command Get-SelfXUpdateSearchResult).ScriptBlock
+$updateHistoryReader = (Get-Command Get-SelfXUpdateHistory).ScriptBlock
 $wuaRebootTitlesReader = (Get-Command Get-SelfXWuaRebootTitles).ScriptBlock
 $downloadReader = (Get-Command Get-SelfXAppDownloads).ScriptBlock
 $searchMemoryReader = (Get-Command Get-SelfXSearchIndexerMemory).ScriptBlock
@@ -160,6 +164,7 @@ $script:downloads = @{}
 function Get-SelfXAppDownloads { $script:downloads }
 function Get-SelfXPendingRebootMarkers { if ($script:rebootFails) { throw 'Mock registry denied' }; $script:rebootMarkers }
 function Get-SelfXUpdateSearchResult { if ($script:updateFails) { throw 'Mock WUA unavailable' }; $script:updateSearch }
+function Get-SelfXUpdateHistory { if ($script:updateHistoryFails) { throw 'Mock history denied' }; $script:updateHistory }
 function Get-SelfXWuaRebootRequired { if ($script:wuaRebootFails) { throw 'Mock WUA denied' }; [bool]$script:wuaReboot }
 function Get-SelfXWuaRebootTitles { if ($script:wuaTitlesFail) { throw 'Mock WUA search denied' }; @($script:wuaRebootTitles) }
 function Get-SelfXRestartTimes { if ($script:restartTimesFail) { throw 'Mock times denied' }; [pscustomobject]@{ LastBoot = $script:restartBoot; LastInstall = $script:restartInstall } }
@@ -173,7 +178,7 @@ function New-ScheduledTaskTrigger { throw 'Forbidden in tests' }
 function New-ScheduledTaskPrincipal { throw 'Forbidden in tests' }
 function New-ScheduledTaskSettingsSet { throw 'Forbidden in tests' }
 foreach ($name in @('Get-Service','Get-CimInstance','Get-SelfXDefenderStatus','Get-SelfXBitLockerVolumes','Get-SelfXSecureBootEnabled','Get-SelfXSecureBootCertificateState',
-    'Get-SelfXAppReports','Get-SelfXAppDownloads','Get-SelfXPendingRebootMarkers','Get-SelfXUpdateSearchResult','Get-SelfXWuaRebootRequired','Get-SelfXWuaRebootTitles','Get-SelfXRestartTimes',
+    'Get-SelfXAppReports','Get-SelfXAppDownloads','Get-SelfXPendingRebootMarkers','Get-SelfXUpdateSearchResult','Get-SelfXUpdateHistory','Get-SelfXWuaRebootRequired','Get-SelfXWuaRebootTitles','Get-SelfXRestartTimes',
     'Invoke-SelfXHealthScript','Start-Process','Invoke-CimMethod',
     'Register-ScheduledTask','New-ScheduledTask','New-ScheduledTaskAction','New-ScheduledTaskTrigger',
     'New-ScheduledTaskPrincipal','New-ScheduledTaskSettingsSet')) {
@@ -356,6 +361,47 @@ try {
     $script:wuaTitlesFail = $false
     $script:wuaRebootTitles = @()
 
+    # Open updates whose installation failed repeatedly (update history, compared by UpdateID).
+    $entryOf = { param($UpdateId, $HoursAgo, $ResultCode, $HResult = 0) [pscustomobject]@{ UpdateId = $UpdateId; Date = [datetime]::UtcNow.AddHours(-$HoursAgo); ResultCode = $ResultCode; HResult = $HResult } }
+    $searchOf = { param($Updates) [pscustomobject]@{ Titles = @($Updates | ForEach-Object { $_.Title }); Updates = @($Updates); LastSearch = [datetime]::Now.AddDays(-1) } }
+    $missing = -2146498529 # 0x800F081F
+    $openUpdates = @([pscustomobject]@{ UpdateId = 'id-kb'; Title = '2026-12 Security Update (KB5143579) (26200.10251)' }, [pscustomobject]@{ UpdateId = 'id-driver'; Title = 'Audio driver' })
+    $script:updateSearch = & $searchOf $openUpdates
+    $script:updateHistory = @((& $entryOf 'id-kb' 50 4 -2146498270), (& $entryOf 'id-kb' 2 4 $missing), (& $entryOf 'id-kb' 26 4 $missing))
+    $failedRow = Get-SelfXUpdateHealth
+    $lastFailure = Format-SelfXHealthTime ([datetime]::SpecifyKind($script:updateHistory[1].Date, [DateTimeKind]::Utc))
+    Assert-Equal $failedRow.Status Pending 'Failed updates: the status stays Pending'
+    Assert-Equal $failedRow.Detail.StartsWith("1 update(s) failed repeatedly: KB5143579 0x800F081F (3 times, last $lastFailure). 2 update(s) to install (last scan ") $true "Failed updates: KB number, code of the newest attempt, number and time ($($failedRow.Detail))"
+    $historyCases = @(
+        @(@((& $entryOf 'id-kb' 2 4 $missing)), 0, 'a single failure is not named'),
+        @(@((& $entryOf 'id-kb' 1 2), (& $entryOf 'id-kb' 2 4 $missing), (& $entryOf 'id-kb' 3 4 $missing)), 0, 'failures before the last success do not count'),
+        @(@((& $entryOf 'id-kb' 1 3), (& $entryOf 'id-kb' 2 4 $missing), (& $entryOf 'id-kb' 3 4 $missing)), 0, 'success with errors ends the count'),
+        @(@((& $entryOf 'id-kb' 1 4 $missing), (& $entryOf 'id-kb' 2 2), (& $entryOf 'id-kb' 3 4 $missing)), 0, 'one failure after a success is not named'),
+        @(@((& $entryOf 'id-kb' 1 5), (& $entryOf 'id-kb' 2 4 $missing), (& $entryOf 'id-kb' 3 4 $missing)), 1, 'an aborted attempt neither counts nor ends the count'),
+        @(@((& $entryOf 'id-kb' 1 5), (& $entryOf 'id-kb' 2 4 $missing)), 0, 'an aborted attempt is not a failure'),
+        @(@((& $entryOf 'id-kb' 2 4 $missing), (& $entryOf 'id-kb' 745 4 $missing)), 0, 'an attempt older than 30 days does not count'),
+        @(@((& $entryOf 'id-old' 1 4 $missing), (& $entryOf 'id-old' 2 4 $missing)), 0, 'an update that is no longer open is not named'),
+        @(@((& $entryOf 'id-driver' 1 4 $missing), (& $entryOf 'id-driver' 2 4 $missing)), 1, 'an update without KB number'),
+        @(@(), 0, 'an empty history'))
+    foreach ($case in $historyCases) { Assert-Equal @(Get-SelfXFailedUpdates -OpenUpdates $openUpdates -History $case[0]).Count $case[1] "Failed updates: $($case[2])" }
+    # One KB number, several updates: a new version of the Defender signatures does not inherit the failures of the version before it, and
+    # the success of one package does not hide the failures of the other one.
+    $sameKb = @([pscustomobject]@{ UpdateId = 'id-v2'; Title = 'Security Intelligence Update - KB2267602 (Version 1.469.4.0)' })
+    Assert-Equal @(Get-SelfXFailedUpdates -OpenUpdates $sameKb -History @((& $entryOf 'id-v1' 1 4 $missing), (& $entryOf 'id-v1' 2 4 $missing))).Count 0 'Failed updates: a new version with the same KB number starts without failures'
+    Assert-Equal @(Get-SelfXFailedUpdates -OpenUpdates $sameKb -History @((& $entryOf 'id-v1' 1 2), (& $entryOf 'id-v2' 2 4 $missing), (& $entryOf 'id-v2' 3 4 $missing))).Count 1 'Failed updates: the success of another package with the same KB number does not end the count'
+    $script:updateHistoryFails = $true
+    Assert-Equal ((Get-SelfXUpdateHealth).Detail -like '2 update(s) to install*') $true 'Failed updates: an unreadable history leaves the row as it was'
+    $script:updateHistoryFails = $false
+    # Long titles and many failed updates: at most three are named, the count and the restart text stay inside the 600 characters.
+    $longUpdates = @(1..8 | ForEach-Object { [pscustomobject]@{ UpdateId = "id-$_"; Title = "Driver $_;`t" + ('x' * 120) } })
+    $script:updateSearch = & $searchOf $longUpdates
+    $script:updateHistory = @(foreach ($update in $longUpdates) { & $entryOf $update.UpdateId 1 4 $missing; & $entryOf $update.UpdateId 2 4 $missing })
+    $script:wuaRebootTitles = @('Installed update')
+    $longDetail = (Get-SelfXUpdateHealth).Detail
+    Assert-Equal "$($longDetail.Length -le 600)|$([regex]::Matches($longDetail, '0x800F081F').Count)|$($longDetail -match '8 update\(s\) to install')|$($longDetail.EndsWith(' 1 installed update(s) wait for the restart.'))" 'True|3|True|True' 'Failed updates: long titles cut neither the number of open updates nor the restart text'
+    $script:wuaRebootTitles = @()
+    $script:updateHistory = @()
+
     # The real readers of the Windows Update Agent against mocked COM objects: offline search, criteria, result codes, BrowseOnly and
     # RebootRequired. Nothing on this computer is asked.
     & {
@@ -371,6 +417,12 @@ try {
                 $script:wuaCriteria.Add($Criteria); $script:wuaOnline.Add($this.Online)
                 [pscustomobject]@{ ResultCode = $script:wuaResultCode; Updates = @($script:wuaUpdates) }
             }
+            $searcher | Add-Member -MemberType ScriptMethod -Name GetTotalHistoryCount -Value { @($script:wuaHistory).Count }
+            $searcher | Add-Member -MemberType ScriptMethod -Name QueryHistory -Value {
+                param($Start, $Count)
+                if ($Count -le 0) { throw 'WU_E_INVALIDINDEX' }
+                @($script:wuaHistory | Select-Object -Skip $Start -First $Count)
+            }
             $session = [pscustomobject]@{ Searcher = $searcher }
             $session | Add-Member -MemberType ScriptMethod -Name CreateUpdateSearcher -Value { $this.Searcher }
             $session
@@ -380,11 +432,12 @@ try {
         function Get-SelfXWuaRebootTitles { & $wuaRebootTitlesReader }
         $script:wuaResultCode = 2
         $script:wuaUpdates = @(
-            [pscustomobject]@{ Title = 'Cumulative Update'; BrowseOnly = $false; RebootRequired = $false },
+            [pscustomobject]@{ Identity = [pscustomobject]@{ UpdateID = 'id-cu' }; Title = 'Cumulative Update'; BrowseOnly = $false; RebootRequired = $false },
             [pscustomobject]@{ Title = 'Optional driver'; BrowseOnly = $true; RebootRequired = $false },
             [pscustomobject]@{ Title = 'Waits for restart'; BrowseOnly = $false; RebootRequired = $true })
         $search = Get-SelfXUpdateSearchResult
         Assert-Equal ($search.Titles -join '|') 'Cumulative Update' 'WUA reader: optional updates and updates that wait for the restart are not "to install"'
+        Assert-Equal "$($search.Updates[0].UpdateId)|$($search.Updates[0].Title)" 'id-cu|Cumulative Update' 'WUA reader: the open update carries its UpdateID'
         Assert-Equal $script:wuaCriteria[-1] 'IsInstalled=0 and IsHidden=0' 'WUA reader: criteria of the updates to install'
         Assert-Equal $script:wuaOnline[-1] $false 'WUA reader: the search is offline (local cache only)'
         $script:wuaUpdates = @([pscustomobject]@{ Title = 'Waits for restart' }, [pscustomobject]@{ Title = 'Installed, waits' })
@@ -398,6 +451,14 @@ try {
             Assert-Throws { Get-SelfXWuaRebootTitles } "WUA reboot reader: result code $code throws"
             Assert-Throws { Get-SelfXUpdateSearchResult } "WUA reader: result code $code throws"
         }
+        $script:wuaHistory = @()
+        Assert-Equal @(& $updateHistoryReader).Count 0 'WUA history reader: an empty history is not queried'
+        $script:wuaHistory = @(
+            [pscustomobject]@{ Operation = 1; UpdateIdentity = [pscustomobject]@{ UpdateID = 'A' }; Date = [datetime]'2026-12-08T19:50:32'; ResultCode = 4; HResult = -2147023728 },
+            [pscustomobject]@{ Operation = 2; UpdateIdentity = [pscustomobject]@{ UpdateID = 'B' }; Date = [datetime]'2026-12-07T19:50:32'; ResultCode = 4; HResult = 0 },
+            [pscustomobject]@{ Operation = 1; UpdateIdentity = [pscustomobject]@{ UpdateID = 'C' }; Date = [datetime]'2026-12-06T19:50:32'; ResultCode = 2; HResult = 0 })
+        Assert-Equal (@(& $updateHistoryReader | ForEach-Object { "$($_.UpdateId)$($_.ResultCode)" }) -join ',') 'A4,C2' 'WUA history reader: only installations'
+        Assert-Equal @(& $updateHistoryReader -MaxEntries 1).Count 1 'WUA history reader: the number of entries is limited'
         $script:wuaUpdates = @(); $script:wuaResultCode = 2
         Assert-Equal @(Get-SelfXWuaRebootTitles).Count 0 'WUA reboot reader: an empty result is an empty list'
     }
@@ -1478,6 +1539,9 @@ try {
         Assert-Equal "$($runningRow.Running)/$($null -eq $Global:SvcAction_Row)" 'False/True' 'Action refused by the service: running state cleared'
 
         # "Fix all problems": repairs run one after another, results are counted, then a full recheck.
+        . (Join-Path $sources 'SelfXFlow.ps1')
+        $savedAttempts = $Global:SelfX_Attempts
+        $Global:SelfX_Attempts = @()
         foreach ($fn in 'Start-SelfXNextFixAll', 'Update-SelfXFixAllButton', 'Test-SelfXCheckRunning') {
             $def = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $fn }, $true)
             if (-not $def) { throw "$fn not found." }
@@ -1507,8 +1571,10 @@ try {
         Assert-Equal ($script:started -join ',') 'A.ps1/Disk C: (1/2),B.ps1/Defender (2/2)' 'Second repair started after the first'
         Assert-Equal $script:refreshCalls 0 'No recheck between the repairs'
         Assert-Equal $Btn_FixAll.IsEnabled $false 'Fix all disabled while running'
-        $script:repairResult = [pscustomobject]@{Status='Failed';ExitCode=1;Message=''}
+        $script:repairResult = [pscustomobject]@{Status='Failed';ExitCode=1;Message='';RunId='K7M2QX4P'}
         & $callback
+        Assert-Equal (($Global:SelfX_Attempts | ForEach-Object { "$($_.Name)=$($_.Kind)=$($_.RunId)" }) -join ',') 'Disk C:=Success=,Defender=Failed=K7M2QX4P' 'Fix all: the results are attempts for the ticket, with the run ID'
+        $Global:SelfX_Attempts = $savedAttempts
         Assert-Equal "$Global:FixAll_Active/$Global:FixAll_Success/$($Global:FixAll_Failed -join ',')" 'False/1/Defender' 'Fix all result counted'
         Assert-Equal $script:refreshTarget '/' 'Full recheck after fix all'
         Assert-Equal $script:fixAlerts[-1] 'SetWarningAlert' 'Failed repairs reported as warning at the end'
@@ -1523,6 +1589,7 @@ try {
         Update-SelfXFixAllButton
         Assert-Equal $Btn_FixAll.Visibility 'Collapsed' 'Fix all hidden without fixable problems'
         $Global:SvcAction_Running = $false
+        $Global:SelfX_Attempts = $savedAttempts
         # Row merge: only the rechecked row is replaced, order and all other rows are kept.
         $merge = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Merge-SysInfoHealthItems' }, $true)
         if (-not $merge) { throw 'Merge-SysInfoHealthItems not found.' }
@@ -2548,6 +2615,12 @@ try {
         $script:wuaRebootTitles = @('Driver X')
         $text = Get-PlainText (Get-SelfXUpdateHealth)
         Assert-Equal $text ((T 'HealthText_Updates_Pending' '2') + ' ' + (T 'HealthText_Updates_WaitRestart' '1')) "$tag updates: two to install, one waits for the restart"
+        $script:updateSearch = [pscustomobject]@{ Titles = @('Security Update (KB5143579)', 'Update B'); Updates = @([pscustomobject]@{ UpdateId = 'id-kb'; Title = 'Security Update (KB5143579)' }, [pscustomobject]@{ UpdateId = 'id-b'; Title = 'Update B' }); LastSearch = $last }
+        $script:updateHistory = @(1, 2 | ForEach-Object { [pscustomobject]@{ UpdateId = 'id-kb'; Date = $last.AddHours(1 - $_); ResultCode = 4; HResult = -2146498529 } })
+        $text = Get-PlainText (Get-SelfXUpdateHealth)
+        Assert-Equal $text ((T 'HealthText_Updates_Failed' 'KB5143579' '2' $lastText '0x800F081F') + ' ' + (T 'HealthText_Updates_FailedHint') + ' ' + (T 'HealthText_Updates_Pending' '2') + ' ' + (T 'HealthText_Updates_WaitRestart' '1')) "$tag updates: an update that failed twice is named first"
+        if (-not $isGerman) { Assert-Equal $text.StartsWith('KB5143579 could not be installed 2 times (last attempt: ') $true "$tag updates: failed, wording" }
+        $script:updateHistory = @()
         $script:wuaRebootTitles = @()
         $script:updateSearch = [pscustomobject]@{ Titles = @(); LastSearch = $last }
         $text = Get-PlainText (Get-SelfXUpdateHealth)
@@ -3065,7 +3138,7 @@ try {
 
     # Every key of the plain texts is in the English defaults and in en.xml with the same text and the same placeholders.
     $plainKeys = @($Script:SelfXInfoDefaultText.Keys | Where-Object { $_ -like 'HealthText_*' })
-    Assert-Equal $plainKeys.Count 48 'B22: 48 texts for the plain sentences'
+    Assert-Equal $plainKeys.Count 50 'B22: 50 texts for the plain sentences'
     $englishFile = [xml][IO.File]::ReadAllText("$sources\Languages\en.xml")
     foreach ($key in $plainKeys) {
         Assert-Equal ($englishFile.SelfX_Language.SystemInfo.$key -ceq $Script:SelfXInfoDefaultText[$key]) $true "B22: en.xml has $key like the default"

@@ -69,7 +69,11 @@
 	  3.1.10   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened; search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.11   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.12   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
-	  3.1.13   2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status)
+	  3.1.13   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status)
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -118,6 +122,7 @@
 		<Printer_Queue_Off>The print service is switched off on this device or does not exist. Usually your IT has set it this way. Contact the support if you need to print.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>I restarted the print service. I could not delete the waiting print jobs. If it still does not print, contact the support.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>I could not start the print service again. Restart your device. If that does not help, contact the support.</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows has not renewed your sign-in for some time. Make sure that the internet works. Press Windows+L, wait one minute and unlock the PC again. If the programs still ask, start this solution again. Then I repair the sign-in package of Windows. I have not changed anything yet.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>I set your keyboard back to {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>Your keyboard is already set to {0}. If it still types wrong characters, press Windows+Space and choose your keyboard.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Your IT has set this. I changed nothing. If your keyboard still types wrong characters, use Help and support.</Keyboard_Layout_Managed>
@@ -332,6 +337,8 @@ Description of the issue:</SessionReport_Mail_Body_Manual>
 		<Ticket_Label_Action>Action</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>Action result</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>Run ID</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>Already tried</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>Include what I have tried so far</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>Device status</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>Description of the user</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>Device information</Ticket_Label_DeviceInformation>
@@ -483,6 +490,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<More_Solutions_Hide>Show fewer solutions</More_Solutions_Hide>
 		<More_Solutions_Hint>More specific solutions for single problems. The search always finds them.</More_Solutions_Hint>
 		<Solution_Info_Hide>Hide the explanation</Solution_Info_Hide>
+		<Also_For_Label>Also for:</Also_For_Label>
 		<Action_Run_Named>{0}: start</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: what does this solution do?</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: hide the explanation</Action_Info_Hide_Named>
@@ -517,6 +525,11 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Flow_Running_Hint>You can keep working and also switch pages. Please leave SelfX open.</Flow_Running_Hint>
 		<Flow_NoChange>I changed nothing.</Flow_NoChange>
 		<Flow_Retry>Try again</Flow_Retry>
+		<Flow_Helped_No>No</Flow_Helped_No>
+		<Flow_Helped_Solved>Great, the problem is solved.</Flow_Helped_Solved>
+		<Flow_Next_Text>I am sorry. This is what I can try next: {0}</Flow_Next_Text>
+		<Flow_Next_Button>Show next solution</Flow_Next_Button>
+		<Flow_Next_None>I have no further solution for this. The support can help you.</Flow_Next_None>
 		<Flow_Result_Partial>Partly done</Flow_Result_Partial>
 		<Flow_Result_Timeout>That took too long</Flow_Result_Timeout>
 		<Flow_Result_Busy>Something else is running right now</Flow_Result_Busy>
@@ -699,6 +712,8 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<HealthText_Reboot_Servicing>A Windows change needs a restart.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>Last restart: {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>Updates waiting to be installed: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} could not be installed {1} times (last attempt: {2}, error code: {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>Restart the device and open Windows Update. If the update fails again, contact the support.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>Updates that are installed and wait for a restart: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>No updates are waiting (last check: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>It is not known whether updates are waiting: the last check is too long ago.</HealthText_Updates_Unknown>
@@ -1106,6 +1121,18 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Success>The page is open. Sign in and change your sign-in methods.</Success>
 				<Failure>I could not open the page. Open your browser yourself or contact the support.</Failure>
 				<Yes>Yes, open security info</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>I check the sign-in of your work account. If it is old, I first ask you to lock and unlock the PC. Otherwise I repair the sign-in package of Windows.</What>
+				<Why>Programs keep asking when Windows cannot renew your sign-in.</Why>
+				<Keeps>Your programs stay open. Files, password and PIN stay unchanged.</Keeps>
+				<Loses>An open sign-in window closes.</Loses>
+				<Duration>This usually takes less than a minute.</Duration>
+				<Running>I am checking your sign-in.</Running>
+				<Success>I repaired the sign-in package of Windows. Close Teams, Outlook and OneDrive and open them again. If they still ask, restart the PC. If that does not help, contact the support.</Success>
+				<Failure>I could not repair the sign-in package. Restart the PC and try again. If that does not help, contact the support.</Failure>
+				<NotNeeded>This device is not connected to a work account (Microsoft Entra ID). I changed nothing.</NotNeeded>
+				<Yes>Yes, check my sign-in</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>I download the latest virus signatures for Microsoft Defender.</What>
@@ -2026,6 +2053,17 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Keyword>security info</Keyword>
 				<Keyword>code does not arrive</Keyword>
 				<Keyword>lost phone</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>keeps asking to sign in</Keyword>
+				<Keyword>sign in again and again</Keyword>
+				<Keyword>Teams asks for sign-in</Keyword>
+				<Keyword>Outlook asks for password</Keyword>
+				<Keyword>OneDrive asks to sign in</Keyword>
+				<Keyword>error 1001</Keyword>
+				<Keyword>sign-in required</Keyword>
+				<Keyword>work account sign-in</Keyword>
+				<Keyword>something went wrong</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>antivirus outdated</Keyword>

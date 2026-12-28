@@ -17,7 +17,7 @@ body:
     attributes:
       label: SelfX version
       description: "Field `SelfX version` of the problem report."
-      placeholder: "3.1.6"
+      placeholder: "3.2.0"
     validations:
       required: true
   - type: input

@@ -69,7 +69,11 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
-	  3.1.14   2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -118,6 +122,7 @@
 		<Printer_Queue_Off>บริการพิมพ์บนอุปกรณ์นี้ปิดอยู่หรือไม่มี โดยปกติฝ่ายไอทีของคุณเป็นผู้กำหนดไว้ หากคุณต้องการพิมพ์ โปรดติดต่อฝ่ายสนับสนุน</Printer_Queue_Off>
 		<Printer_Queue_Restarted>ฉันรีสตาร์ตบริการพิมพ์แล้ว แต่ลบงานพิมพ์ที่รออยู่ไม่ได้ หากยังพิมพ์ไม่ได้ โปรดติดต่อฝ่ายสนับสนุน</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>ฉันเริ่มบริการพิมพ์อีกครั้งไม่ได้ โปรดรีสตาร์ตอุปกรณ์ หากยังไม่ได้ผล โปรดติดต่อฝ่ายสนับสนุน</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows ไม่ได้ต่ออายุการลงชื่อเข้าใช้ของคุณมาระยะหนึ่ง โปรดตรวจสอบว่าอินเทอร์เน็ตใช้งานได้ กด Windows+L รอหนึ่งนาที แล้วปลดล็อกพีซีอีกครั้ง หากโปรแกรมยังถามอยู่ โปรดเริ่มวิธีแก้ปัญหานี้อีกครั้ง จากนั้นฉันจะซ่อมแพ็กเกจลงชื่อเข้าใช้ของ Windows ฉันยังไม่ได้เปลี่ยนแปลงอะไร</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>ฉันตั้งแป้นพิมพ์ของคุณกลับเป็น: {0}</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>แป้นพิมพ์ของคุณตั้งเป็น {0} อยู่แล้ว หากยังพิมพ์อักขระผิด ให้กด Windows+Space แล้วเลือกแป้นพิมพ์ของคุณ</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>ฝ่ายไอทีของคุณกำหนดไว้แบบนี้ ฉันไม่ได้เปลี่ยนแปลงอะไร หากแป้นพิมพ์ยังพิมพ์อักขระผิด โปรดใช้ความช่วยเหลือและการสนับสนุน</Keyboard_Layout_Managed>
@@ -334,6 +339,8 @@
 		<Ticket_Label_Action>การดำเนินการ</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>ผลของการดำเนินการ</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>หมายเลขการทำงาน</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>ลองแล้ว</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>รวมสิ่งที่ฉันลองไปแล้ว</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>สถานะอุปกรณ์</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>คำอธิบายของผู้ใช้</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>ข้อมูลอุปกรณ์</Ticket_Label_DeviceInformation>
@@ -440,6 +447,7 @@
 		<More_Solutions_Hide>แสดงวิธีแก้น้อยลง</More_Solutions_Hide>
 		<More_Solutions_Hint>วิธีแก้ที่เจาะจงกว่าสำหรับปัญหาแต่ละอย่าง การค้นหาจะพบเสมอ</More_Solutions_Hint>
 		<Solution_Info_Hide>ซ่อนคำอธิบาย</Solution_Info_Hide>
+		<Also_For_Label>ใช้ได้กับกรณีเหล่านี้ด้วย:</Also_For_Label>
 		<Action_Run_Named>{0}: เริ่ม</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: วิธีแก้ไขนี้ทำอะไร</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: ซ่อนคำอธิบาย</Action_Info_Hide_Named>
@@ -474,6 +482,11 @@
 		<Flow_Running_Hint>คุณทำงานต่อได้และเปลี่ยนหน้าได้ โปรดเปิด SelfX ทิ้งไว้</Flow_Running_Hint>
 		<Flow_NoChange>ฉันไม่ได้เปลี่ยนแปลงอะไรเลย</Flow_NoChange>
 		<Flow_Retry>ลองอีกครั้ง</Flow_Retry>
+		<Flow_Helped_No>ไม่</Flow_Helped_No>
+		<Flow_Helped_Solved>เยี่ยมเลย แก้ปัญหาได้แล้ว</Flow_Helped_Solved>
+		<Flow_Next_Text>ขออภัย ต่อไปฉันสามารถลองสิ่งนี้ได้: {0}</Flow_Next_Text>
+		<Flow_Next_Button>แสดงวิธีแก้ถัดไป</Flow_Next_Button>
+		<Flow_Next_None>ฉันไม่มีวิธีแก้อื่นสำหรับเรื่องนี้ ฝ่ายสนับสนุนช่วยคุณได้</Flow_Next_None>
 		<Flow_Result_Partial>สำเร็จบางส่วน</Flow_Result_Partial>
 		<Flow_Result_Timeout>ใช้เวลานานเกินไป</Flow_Result_Timeout>
 		<Flow_Result_Busy>มีงานอื่นกำลังทำอยู่ตอนนี้</Flow_Result_Busy>
@@ -656,6 +669,8 @@
 		<HealthText_Reboot_Servicing>การเปลี่ยนแปลงของ Windows ต้องรีสตาร์ท</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>รีสตาร์ทครั้งล่าสุด: {0}</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>การอัปเดตที่รอการติดตั้ง: {0}</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>ติดตั้ง {0} ไม่สำเร็จ {1} ครั้ง (ครั้งล่าสุด: {2}, รหัสข้อผิดพลาด: {3})</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>รีสตาร์ตอุปกรณ์แล้วเปิด Windows Update หากการอัปเดตล้มเหลวอีก ให้ติดต่อฝ่ายสนับสนุน</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>การอัปเดตที่ติดตั้งแล้วและรอการรีสตาร์ท: {0}</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>ไม่มีการอัปเดตที่รออยู่ (ตรวจสอบครั้งล่าสุด: {0})</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>ยังไม่ทราบว่ามีการอัปเดตรออยู่หรือไม่ เพราะการตรวจสอบครั้งล่าสุดผ่านมานานแล้ว</HealthText_Updates_Unknown>
@@ -1114,6 +1129,13 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 
 คุณต้องการดำเนินการต่อหรือไม่</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams, Outlook หรือ OneDrive ขอให้ลงชื่อเข้าใช้ซ้ำ ๆ</Name>
+				<Explanation>โปรแกรมของ Microsoft ถามหาบัญชีที่ทำงานของคุณซ้ำ ๆ หรือการลงชื่อเข้าใช้จบด้วยข้อผิดพลาด เช่น 1001</Explanation>
+				<Alerte_MSG>SelfX ตรวจสอบการลงชื่อเข้าใช้ของบัญชีที่ทำงานใน Windows หากไม่ได้ต่ออายุมาระยะหนึ่ง SelfX จะขอให้คุณล็อกและปลดล็อกพีซีเท่านั้น มิฉะนั้น SelfX จะซ่อมแพ็กเกจลงชื่อเข้าใช้ของ Windows หน้าต่างลงชื่อเข้าใช้ที่เปิดอยู่จะปิด
+
+คุณต้องการดำเนินการต่อหรือไม่</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>ไมโครโฟนใช้งานไม่ได้</Name>
 				<Explanation>คนอื่นไม่ได้ยินเสียงคุณ หรือแอปไม่ได้รับเสียงจากไมโครโฟน</Explanation>
@@ -1533,6 +1555,18 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Success>หน้าจอเปิดอยู่แล้ว ลงชื่อเข้าใช้และเปลี่ยนวิธีลงชื่อเข้าใช้ของคุณ</Success>
 				<Failure>ฉันเปิดหน้าไม่ได้ โปรดเปิดเบราว์เซอร์ด้วยตัวเองหรือติดต่อฝ่ายสนับสนุน</Failure>
 				<Yes>ใช่ เปิดข้อมูลความปลอดภัย</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>ฉันตรวจสอบการลงชื่อเข้าใช้ของบัญชีที่ทำงาน หากเก่าแล้ว ฉันจะขอให้คุณล็อกพีซีก่อน มิฉะนั้นฉันจะซ่อมแพ็กเกจลงชื่อเข้าใช้ของ Windows</What>
+				<Why>โปรแกรมจะถามอีกเมื่อ Windows ต่ออายุการลงชื่อเข้าใช้ไม่ได้</Why>
+				<Keeps>โปรแกรมของคุณยังเปิดอยู่ ไฟล์ รหัสผ่าน และ PIN ไม่เปลี่ยนแปลง</Keeps>
+				<Loses>หน้าต่างลงชื่อเข้าใช้ที่เปิดอยู่จะปิด</Loses>
+				<Duration>โดยปกติใช้เวลาไม่ถึงหนึ่งนาที</Duration>
+				<Running>ฉันกำลังตรวจสอบการลงชื่อเข้าใช้ของคุณ</Running>
+				<Success>ฉันซ่อมแพ็กเกจลงชื่อเข้าใช้ของ Windows แล้ว โปรดปิด Teams, Outlook และ OneDrive แล้วเปิดใหม่ หากยังถามอยู่ โปรดรีสตาร์ตพีซี หากยังไม่ได้ผล โปรดติดต่อฝ่ายสนับสนุน</Success>
+				<Failure>ฉันซ่อมแพ็กเกจลงชื่อเข้าใช้ไม่ได้ โปรดรีสตาร์ตพีซีแล้วลองอีกครั้ง หากยังไม่ได้ผล โปรดติดต่อฝ่ายสนับสนุน</Failure>
+				<NotNeeded>อุปกรณ์นี้ไม่ได้เชื่อมต่อกับบัญชีที่ทำงาน (Microsoft Entra ID) ฉันไม่ได้เปลี่ยนแปลงอะไร</NotNeeded>
+				<Yes>ใช่ ตรวจสอบการลงชื่อเข้าใช้</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>ฉันดาวน์โหลดลายเซ็นไวรัสล่าสุดสำหรับ Microsoft Defender</What>
@@ -2389,6 +2423,16 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Keyword>แอปยืนยันตัวตนใหม่</Keyword>
 				<Keyword>เปลี่ยนการยืนยันสองขั้นตอน</Keyword>
 				<Keyword>รหัสไม่ส่งมา</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>ขอให้ลงชื่อเข้าใช้ซ้ำ</Keyword>
+				<Keyword>ลงชื่อเข้าใช้ซ้ำ ๆ</Keyword>
+				<Keyword>Teams ขอให้ลงชื่อเข้าใช้</Keyword>
+				<Keyword>Outlook ถามรหัสผ่าน</Keyword>
+				<Keyword>OneDrive ขอให้ลงชื่อเข้าใช้</Keyword>
+				<Keyword>ข้อผิดพลาด 1001</Keyword>
+				<Keyword>ต้องลงชื่อเข้าใช้</Keyword>
+				<Keyword>ลงชื่อเข้าใช้บัญชีที่ทำงาน</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>ไวรัสสแกนเนอร์ล้าสมัย</Keyword>

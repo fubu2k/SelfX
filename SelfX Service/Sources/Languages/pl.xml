@@ -70,7 +70,11 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
-	  3.1.14   2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
+	  3.1.14   2026-12-28  fubu2k               UI key Also_For_Label (names of the problems that a solution also covers) (machine translated)
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
+	  3.2.1    2026-12-28  fubu2k               D_Account_SignInPrompts (texts, group Account_SignInRepair, search words) and UI key SignIn_Lock_Text (machine translation)
+	  3.2.2    2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
+	  3.2.3    2026-12-28  fubu2k               Health_SecureBoot and HealthText_SecureBoot_* (row Secure Boot certificates of the device status) (machine translation)
 -->
 <SelfX_Language Culture="pl" Name="Polish" NativeName="Polski" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -119,6 +123,7 @@
 		<Printer_Queue_Off>Usługa drukowania jest na tym urządzeniu wyłączona lub nie istnieje. Zwykle tak ustawił to dział IT. Jeśli chcesz drukować, skontaktuj się ze wsparciem technicznym.</Printer_Queue_Off>
 		<Printer_Queue_Restarted>Usługa drukowania została uruchomiona ponownie. Nie udało się usunąć oczekujących zadań. Jeśli nadal nie drukuje, skontaktuj się ze wsparciem technicznym.</Printer_Queue_Restarted>
 		<Printer_Queue_NotRunning>Nie udało się ponownie uruchomić usługi drukowania. Uruchom ponownie urządzenie. Jeśli to nie pomoże, skontaktuj się ze wsparciem technicznym.</Printer_Queue_NotRunning>
+		<SignIn_Lock_Text>Windows od dłuższego czasu nie odnowił Twojego logowania. Sprawdź, czy działa internet. Naciśnij Windows+L, odczekaj minutę i odblokuj komputer. Jeśli programy nadal pytają, uruchom to rozwiązanie jeszcze raz. Wtedy naprawię pakiet logowania Windows. Na razie nic nie zostało zmienione.</SignIn_Lock_Text>
 		<Keyboard_Layout_What_Named>Przywracam klawiaturę na: {0}.</Keyboard_Layout_What_Named>
 		<Keyboard_Layout_NotNeeded_Named>Klawiatura jest już ustawiona na: {0}. Jeśli nadal wpisuje złe znaki, naciśnij Windows+Spacja i wybierz klawiaturę.</Keyboard_Layout_NotNeeded_Named>
 		<Keyboard_Layout_Managed>Tak ustawił to Twój dział IT. Nic nie zostało zmienione. Jeśli klawiatura nadal wpisuje złe znaki, użyj opcji Pomoc i wsparcie.</Keyboard_Layout_Managed>
@@ -335,6 +340,8 @@ Opis problemu:</SessionReport_Mail_Body_Manual>
 		<Ticket_Label_Action>Akcja</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>Wynik akcji</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>Numer zgłoszenia</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>Już wypróbowano</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>Dołącz dotychczasowe próby</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>Stan urządzenia</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>Opis użytkownika</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>Informacje o urządzeniu</Ticket_Label_DeviceInformation>
@@ -441,6 +448,7 @@ Opis problemu:</SessionReport_Mail_Body_Manual>
 		<More_Solutions_Hide>Pokaż mniej rozwiązań</More_Solutions_Hide>
 		<More_Solutions_Hint>Bardziej szczegółowe rozwiązania pojedynczych problemów. Wyszukiwanie zawsze je znajdzie.</More_Solutions_Hint>
 		<Solution_Info_Hide>Ukryj wyjaśnienie</Solution_Info_Hide>
+		<Also_For_Label>Również w przypadku:</Also_For_Label>
 		<Action_Run_Named>{0}: uruchom</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: co robi to rozwiązanie?</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: ukryj wyjaśnienie</Action_Info_Hide_Named>
@@ -475,6 +483,11 @@ Opis problemu:</SessionReport_Mail_Body_Manual>
 		<Flow_Running_Hint>Możesz dalej pracować i zmieniać strony. Zostaw SelfX otwarty.</Flow_Running_Hint>
 		<Flow_NoChange>Niczego nie zmieniłem.</Flow_NoChange>
 		<Flow_Retry>Spróbuj ponownie</Flow_Retry>
+		<Flow_Helped_No>Nie</Flow_Helped_No>
+		<Flow_Helped_Solved>Świetnie, problem jest rozwiązany.</Flow_Helped_Solved>
+		<Flow_Next_Text>Przykro mi. Oto, co mogę teraz zrobić: {0}</Flow_Next_Text>
+		<Flow_Next_Button>Pokaż następne rozwiązanie</Flow_Next_Button>
+		<Flow_Next_None>Nie mam na to innego rozwiązania. Wsparcie może ci pomóc.</Flow_Next_None>
 		<Flow_Result_Partial>Częściowo wykonane</Flow_Result_Partial>
 		<Flow_Result_Timeout>To trwało za długo</Flow_Result_Timeout>
 		<Flow_Result_Busy>Coś innego jest już uruchomione</Flow_Result_Busy>
@@ -657,6 +670,8 @@ Opis problemu:</SessionReport_Mail_Body_Manual>
 		<HealthText_Reboot_Servicing>Zmiana w systemie Windows wymaga ponownego uruchomienia.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>Ostatnie uruchomienie: {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>Aktualizacje oczekujące na instalację: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>Nie udało się zainstalować {0}. Liczba prób: {1} (ostatnia próba: {2}, kod błędu: {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>Uruchom urządzenie ponownie i otwórz Windows Update. Jeśli aktualizacja znowu się nie powiedzie, skontaktuj się z pomocą techniczną.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>Zainstalowane aktualizacje oczekujące na ponowne uruchomienie: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Brak oczekujących aktualizacji (ostatnie sprawdzenie: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Nie wiadomo, czy są oczekujące aktualizacje: ostatnie sprawdzenie było zbyt dawno.</HealthText_Updates_Unknown>
@@ -1115,6 +1130,13 @@ Czy chcesz kontynuować?</Alerte_MSG>
 
 Czy chcesz kontynuować?</Alerte_MSG>
 			</Action>
+			<Action Id="D_Account_SignInPrompts">
+				<Name>Teams, Outlook lub OneDrive ciągle proszą o logowanie</Name>
+				<Explanation>Programy Microsoft ciągle proszą o Twoje konto służbowe albo logowanie kończy się błędem, na przykład 1001.</Explanation>
+				<Alerte_MSG>SelfX sprawdza logowanie Twojego konta służbowego w Windows. Jeśli od dłuższego czasu nie zostało odnowione, SelfX poprosi tylko o zablokowanie i odblokowanie komputera. W przeciwnym razie SelfX naprawi pakiet logowania Windows. Otwarte okno logowania zostanie zamknięte.
+
+Czy chcesz kontynuować?</Alerte_MSG>
+			</Action>
 			<Action Id="D_Device_Microphone">
 				<Name>Mikrofon nie działa</Name>
 				<Explanation>Inni Cię nie słyszą albo aplikacja nie dostaje nic z mikrofonu.</Explanation>
@@ -1534,6 +1556,18 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Success>Strona jest otwarta. Zaloguj się i zmień swoje metody logowania.</Success>
 				<Failure>Nie udało się otworzyć strony. Otwórz przeglądarkę samodzielnie lub skontaktuj się ze wsparciem technicznym.</Failure>
 				<Yes>Tak, otwórz dane zabezpieczeń</Yes>
+			</Group>
+			<Group Id="Account_SignInRepair">
+				<What>Sprawdzam logowanie Twojego konta służbowego. Jeśli jest stare, najpierw proszę o zablokowanie komputera. W przeciwnym razie naprawiam pakiet logowania Windows.</What>
+				<Why>Programy pytają ponownie, gdy Windows nie może odnowić logowania.</Why>
+				<Keeps>Twoje programy pozostają otwarte. Pliki, hasło i kod PIN się nie zmieniają.</Keeps>
+				<Loses>Otwarte okno logowania zostanie zamknięte.</Loses>
+				<Duration>To trwa zwykle mniej niż minutę.</Duration>
+				<Running>Sprawdzam Twoje logowanie.</Running>
+				<Success>Pakiet logowania Windows został naprawiony. Zamknij Teams, Outlook i OneDrive i otwórz je ponownie. Jeśli nadal pytają, uruchom ponownie komputer. Jeśli to nie pomoże, skontaktuj się ze wsparciem technicznym.</Success>
+				<Failure>Nie udało się naprawić pakietu logowania. Uruchom ponownie komputer i spróbuj jeszcze raz. Jeśli to nie pomoże, skontaktuj się ze wsparciem technicznym.</Failure>
+				<NotNeeded>To urządzenie nie jest połączone z kontem służbowym (Microsoft Entra ID). Nic nie zostało zmienione.</NotNeeded>
+				<Yes>Tak, sprawdź logowanie</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>Pobieram najnowsze definicje wirusów dla Microsoft Defender.</What>
@@ -2402,6 +2436,16 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Keyword>zmiana weryfikacji dwuetapowej</Keyword>
 				<Keyword>informacje o bezpieczeństwie</Keyword>
 				<Keyword>kod nie przychodzi</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SignInPrompts">
+				<Keyword>ciągle prosi o logowanie</Keyword>
+				<Keyword>ciągłe logowanie</Keyword>
+				<Keyword>Teams prosi o logowanie</Keyword>
+				<Keyword>Outlook pyta o hasło</Keyword>
+				<Keyword>OneDrive prosi o logowanie</Keyword>
+				<Keyword>błąd 1001</Keyword>
+				<Keyword>wymagane logowanie</Keyword>
+				<Keyword>konto służbowe logowanie</Keyword>
 			</Entry>
 			<Entry Id="Fix_Defender">
 				<Keyword>antywirus jest nieaktualny</Keyword>

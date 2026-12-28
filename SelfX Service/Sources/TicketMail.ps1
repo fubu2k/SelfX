@@ -41,7 +41,7 @@
     Name    : TicketMail.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user), functions only
-    Version : 3.1.6
+    Version : 3.2.0
 
     History:
     Version  Date        Author               Change
@@ -76,6 +76,8 @@
     3.1.6    2026-12-06  fubu2k               F2: Resolve-SelfXTicketUnit returns Assignment, the value of the device that the matching rule used (the
                                               group tag, or the first OU= component of the OU through ConvertTo-SelfXTicketDeviceValue -Kind OUName);
                                               New-SelfXTicket writes it after the device name in the subject
+    3.2.0    2026-12-28  fubu2k               New-SelfXTicket -Attempts: block "Already tried" after the fixed fields (HeadWithAttempts); a shortened
+                                              mailto text keeps it when it fits
 #>
 
 function ConvertTo-SelfXTicketAssignmentText {
@@ -144,7 +146,7 @@ function Get-SelfXTicketDefaultTexts {
     return @{
         Time = 'Time'; Computer = 'Computer'; Assignment = 'Assignment'; GroupTag = 'Group tag'; Category = 'Device category'
         WindowsBuild = 'Windows build'; SelfXVersion = 'SelfX version'; Action = 'Action'; ActionResult = 'Action result'
-        RunId = 'Run ID'; DeviceStatus = 'Device status'; UserDescription = 'Description of the user'
+        RunId = 'Run ID'; Attempts = 'Already tried'; DeviceStatus = 'Device status'; UserDescription = 'Description of the user'
         DeviceInformation = 'Device information'; CopilotTried = 'tried'; TimeFormat = '{0} (UTC{1})'
         AssignmentDevice = 'address set on this device'
     }
@@ -156,7 +158,7 @@ function Get-SelfXTicketTexts {
         Time = 'Ticket_Label_Time'; Computer = 'Ticket_Label_Computer'; Assignment = 'Ticket_Label_Assignment'
         GroupTag = 'Ticket_Label_GroupTag'; Category = 'Ticket_Label_Category'; WindowsBuild = 'Ticket_Label_WindowsBuild'
         SelfXVersion = 'Ticket_Label_SelfXVersion'; Action = 'Ticket_Label_Action'; ActionResult = 'Ticket_Label_ActionResult'
-        RunId = 'Ticket_Label_RunId'; DeviceStatus = 'Ticket_Label_DeviceStatus'; UserDescription = 'Ticket_Label_UserDescription'
+        RunId = 'Ticket_Label_RunId'; Attempts = 'Ticket_Label_Attempts'; DeviceStatus = 'Ticket_Label_DeviceStatus'; UserDescription = 'Ticket_Label_UserDescription'
         DeviceInformation = 'Ticket_Label_DeviceInformation'; CopilotTried = 'Ticket_Value_CopilotTried'; TimeFormat = 'Ticket_Time_Format'
         AssignmentDevice = 'Ticket_Value_AssignmentDevice'
     }
@@ -218,6 +220,8 @@ function New-SelfXTicket {
         RunId is the run ID of the System run whose result the ticket was opened from (answer of the service); anything that is not
         8 characters of the fixed alphabet of the service is left out. RunActionName is the name of that action (cleaned to one line of
         at most 60 characters); the field then reads "<run ID> (<name>)". Without a valid run ID the name is left out too.
+        Attempts are the solutions the user tried in this window (Get-SelfXAttemptLines), one line each: cleaned to one line of at most
+        250 characters, at most 8 lines, each behind "- ".
     #>
     param(
         [string]$Tag = 'SelfX',
@@ -233,6 +237,7 @@ function New-SelfXTicket {
         [string]$ActionResult,
         [string]$RunId,
         [string]$RunActionName,
+        [string[]]$Attempts = @(),
         [string]$DeviceStatus,
         [string]$UserText,
         [string]$DeviceInfoText,
@@ -295,6 +300,13 @@ function New-SelfXTicket {
         if ($row[1]) { $lines.Add("$($row[0]): $($row[1])") }
     }
     $headCount = $lines.Count
+    $attemptLines = @($Attempts | ForEach-Object { ConvertTo-SelfXTicketField $_ 250 } | Where-Object { $_ } | Select-Object -Last 8)
+    if ($attemptLines.Count) {
+        $lines.Add('')
+        $lines.Add("$($t['Attempts']):")
+        foreach ($attemptLine in $attemptLines) { $lines.Add("- $attemptLine") }
+    }
+    $attemptCount = $lines.Count
     $freeText = ConvertTo-SelfXTicketFreeText $UserText
     if ($freeText) {
         $lines.Add('')
@@ -327,6 +339,7 @@ function New-SelfXTicket {
         Body              = & $join $lines.Count
         BodyWithoutDevice = & $join $userCount
         HeadBody          = & $join $headCount
+        HeadWithAttempts  = & $join $attemptCount
         UserLabel         = "$($t['UserDescription']):"
         UserLines         = [string[]]$userLines
         UserToken         = $userToken
@@ -347,6 +360,7 @@ function Get-SelfXTicketMailtoBody {
     #   3. the fixed fields and the description, shortened by whole lines from the end, with CutNote;
     #   4. when not even its first line fits: that line up to the last word boundary that fits (never inside a word), with CutNote;
     #   5. the fixed fields and CutNote.
+    # The attempts ("Already tried") stay with the fixed fields in 3 to 5 as long as a third of the length is left for the description.
     # The fixed fields (with the run ID) are never shortened. A shortened description stays a closed block of ConvertTo-SelfXTicketFreeText
     # with the token of the ticket (the token is not in the text, so a part of the text cannot contain it either). Lengths are the encoded
     # lengths (umlauts and other characters count as %XX).
@@ -360,6 +374,8 @@ function Get-SelfXTicketMailtoBody {
     $text = & $withNote "$($Ticket.BodyWithoutDevice)"
     if (& $fits $text) { return $text }
     $head = "$($Ticket.HeadBody)"
+    $tried = "$($Ticket.HeadWithAttempts)"
+    if ($tried -and ($Prefix.Length + [uri]::EscapeDataString((& $withNote $tried)).Length) -le [int]($MaxLength * 2 / 3)) { $head = $tried }
     $userLines = @($Ticket.UserLines)
     if ($userLines.Count -and "$($Ticket.UserToken)") {
         $withBlock = {
@@ -368,7 +384,8 @@ function Get-SelfXTicketMailtoBody {
             if (-not $block) { return '' }
             & $withNote ($head + "`r`n`r`n" + "$($Ticket.UserLabel)" + "`r`n" + [regex]::Replace($block, '(?<!\r)\n', "`r`n"))
         }
-        for ($count = $userLines.Count - 1; $count -ge 1; $count--) {
+        # Starts with the whole description: without the attempts it can fit.
+        for ($count = $userLines.Count; $count -ge 1; $count--) {
             $text = & $withBlock $userLines[0..($count - 1)]
             if ($text -and (& $fits $text)) { return $text }
         }
