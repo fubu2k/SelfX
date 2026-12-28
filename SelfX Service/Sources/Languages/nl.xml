@@ -70,6 +70,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
+	  3.1.14   2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -651,6 +652,8 @@ Beschrijving van het probleem:</SessionReport_Mail_Body_Manual>
 		<HealthText_Reboot_Servicing>Een wijziging in Windows vereist een herstart.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>Laatste herstart: {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>Updates die nog moeten worden geïnstalleerd: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} kon {1} keer niet worden geïnstalleerd (laatste poging: {2}, foutcode: {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>Start het apparaat opnieuw en open Windows Update. Mislukt de update weer, neem dan contact op met de support.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>Updates die zijn geïnstalleerd en op een herstart wachten: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Er staan geen updates open (laatste controle: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Het is niet bekend of er updates openstaan: de laatste controle ligt te lang geleden.</HealthText_Updates_Unknown>

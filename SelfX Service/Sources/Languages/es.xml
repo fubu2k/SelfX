@@ -72,6 +72,7 @@
 	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.14   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
+	  3.1.15   2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -653,6 +654,8 @@ Descripción del problema:</SessionReport_Mail_Body_Manual>
 		<HealthText_Reboot_Servicing>Un cambio de Windows necesita un reinicio.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>Último reinicio: {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>Actualizaciones pendientes de instalar: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} no se pudo instalar {1} veces (último intento: {2}, código de error: {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>Reinicie el dispositivo y abra Windows Update. Si la actualización vuelve a fallar, póngase en contacto con el soporte.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>Actualizaciones instaladas que esperan un reinicio: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>No hay actualizaciones pendientes (última comprobación: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>No se sabe si hay actualizaciones pendientes, porque la última comprobación es demasiado antigua.</HealthText_Updates_Unknown>

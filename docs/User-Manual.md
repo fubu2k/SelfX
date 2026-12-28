@@ -213,6 +213,8 @@ under the title shows when the last check ran.
 
 - **Pending restart (red):** click **Restart now** or restart the computer yourself.
 - **Updates to install (yellow):** click **Open Windows Update** and install the updates there. Or open **Settings > Windows Update** yourself.
+  If the card says that an update could not be installed several times, restart the computer and try again. If it fails again, contact
+  your support. A ticket from SelfX already contains the update and the error code.
 
 ## System information
 

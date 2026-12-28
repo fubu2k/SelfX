@@ -71,6 +71,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
+	  3.1.14   2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -652,6 +653,8 @@
 		<HealthText_Reboot_Servicing>Windows 的一项更改需要重新启动。</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>上次重新启动：{0}。</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>等待安装的更新：{0}。</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} 已 {1} 次安装失败（上次尝试：{2}，错误代码：{3}）。</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>请重启设备并打开 Windows 更新。如果更新再次失败，请联系支持人员。</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>已安装并等待重新启动的更新：{0}。</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>没有等待中的更新（上次检查：{0}）。</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>无法确定是否有等待中的更新：上次检查时间太久以前。</HealthText_Updates_Unknown>

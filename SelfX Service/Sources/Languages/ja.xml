@@ -70,6 +70,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
+	  3.1.14   2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -651,6 +652,8 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<HealthText_Reboot_Servicing>Windows の変更には再起動が必要です。</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>前回の再起動: {0}。</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>インストールを待っている更新プログラム: {0} 件。</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} のインストールに {1} 回失敗しました（最後の試行: {2}、エラー コード: {3}）。</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>デバイスを再起動して Windows Update を開いてください。更新がまた失敗する場合は、サポートに連絡してください。</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>インストール済みで再起動を待っている更新プログラム: {0} 件。</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>保留中の更新プログラムはありません（最終確認: {0}）。</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>保留中の更新プログラムがあるかはわかりません。最終確認から時間が経ちすぎています。</HealthText_Updates_Unknown>

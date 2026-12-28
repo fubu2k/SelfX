@@ -70,6 +70,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
+	  3.1.14   2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -651,6 +652,8 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<HealthText_Reboot_Servicing>Windows-এর একটি পরিবর্তনের জন্য পুনরায় চালু করা দরকার।</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>শেষবার পুনরায় চালু: {0}।</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>ইনস্টলের অপেক্ষায় আপডেট: {0}।</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} {1} বার ইনস্টল করা যায়নি (শেষ চেষ্টা: {2}, ত্রুটি কোড: {3})।</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>ডিভাইসটি রিস্টার্ট করুন এবং Windows Update খুলুন। আপডেট আবার ব্যর্থ হলে সাপোর্টে যোগাযোগ করুন।</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>ইনস্টল হয়েছে কিন্তু পুনরায় চালুর অপেক্ষায় আছে এমন আপডেট: {0}।</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>কোনো আপডেট অপেক্ষায় নেই (শেষ পরীক্ষা: {0})।</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>আপডেট অপেক্ষায় আছে কি না জানা যাচ্ছে না, শেষ পরীক্ষা অনেক আগের।</HealthText_Updates_Unknown>

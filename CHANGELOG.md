@@ -9,6 +9,18 @@ Die Version ist die eine Zeile von `SelfX Service\Version.txt`. `Detection.ps1` 
 sonst erkennt Intune das Update nicht (das Paketieren prüft das). Ein Release bekommt das Tag `v<Version>`; der
 Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
+## 3.1.7 (unveröffentlicht)
+
+### Gerätestatus
+
+- **Zu installierende Updates** zeigt jetzt auch, wenn Windows ein offenes Update mehrmals nicht installieren konnte: KB-Nummer, Zahl der
+  Versuche, Zeitpunkt des letzten Versuchs und Fehlercode. Dieselben Angaben stehen in den Systeminformationen und im Ticket. SelfX liest
+  sie aus dem lokalen Updateverlauf von Windows und ändert nichts. Der Status bleibt *Bald erledigen*.
+
+### Nicht auf einem Gerät ausprobiert
+
+- Der neue Text wurde nicht auf einem Gerät gesehen, auf dem ein Update wirklich mehrmals fehlgeschlagen ist.
+
 ## 3.1.6 (26.12.2026)
 
 ### Vor dem Update

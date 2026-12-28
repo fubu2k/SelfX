@@ -71,6 +71,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
+	  3.1.14   2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -652,6 +653,8 @@ Mô tả sự cố:</SessionReport_Mail_Body_Manual>
 		<HealthText_Reboot_Servicing>Một thay đổi của Windows cần khởi động lại.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>Lần khởi động lại gần nhất: {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>Bản cập nhật đang chờ cài đặt: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>Không thể cài đặt {0} {1} lần (lần thử gần nhất: {2}, mã lỗi: {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>Khởi động lại thiết bị và mở Windows Update. Nếu bản cập nhật lại thất bại, hãy liên hệ bộ phận hỗ trợ.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>Bản cập nhật đã cài và đang chờ khởi động lại: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Không có bản cập nhật nào đang chờ (lần kiểm tra gần nhất: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Chưa rõ có bản cập nhật đang chờ hay không vì lần kiểm tra gần nhất đã quá lâu.</HealthText_Updates_Unknown>

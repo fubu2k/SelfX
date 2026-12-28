@@ -8,6 +8,18 @@ The version is the one line of `SelfX Service\Version.txt`. `Detection.ps1` must
 Intune does not detect the update (the packaging checks this). A release gets the tag `v<version>`; the release
 workflow checks that tag and `Version.txt` match.
 
+## 3.1.7 (unreleased)
+
+### Device status
+
+- **Updates to install** now also shows when Windows could not install an open update several times: KB number, number of attempts, time of
+  the last attempt and error code. The same details are in the system information and in the ticket. SelfX reads them from the local update
+  history of Windows and changes nothing. The status stays *Pending*.
+
+### Not tried on a device
+
+- The new text was not seen on a device with an update that really failed several times.
+
 ## 3.1.6 (2026-12-26)
 
 ### Before you update

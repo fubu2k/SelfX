@@ -70,6 +70,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words)
+	  3.1.14   2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -651,6 +652,8 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<HealthText_Reboot_Servicing>Windows में एक बदलाव के लिए रीस्टार्ट की ज़रूरत है।</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>आखिरी रीस्टार्ट: {0}।</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>इंस्टॉल होने के लिए बाकी अपडेट: {0}।</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} को {1} बार इंस्टॉल नहीं किया जा सका (आखिरी कोशिश: {2}, त्रुटि कोड: {3})।</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>डिवाइस को रीस्टार्ट करें और Windows Update खोलें। अगर अपडेट फिर विफल हो, तो सपोर्ट से संपर्क करें।</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>इंस्टॉल हो चुके अपडेट जो रीस्टार्ट का इंतज़ार कर रहे हैं: {0}।</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>कोई अपडेट बाकी नहीं है (आखिरी जाँच: {0})।</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>अपडेट बाकी हैं या नहीं, यह पता नहीं है: आखिरी जाँच बहुत पुरानी है।</HealthText_Updates_Unknown>

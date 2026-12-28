@@ -70,6 +70,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
+	  3.1.14   2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -651,6 +652,8 @@
 		<HealthText_Reboot_Servicing>یک تغییر در Windows به راه‌اندازی مجدد نیاز دارد.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>آخرین راه‌اندازی مجدد: {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>به‌روزرسانی‌های منتظر نصب: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>نصب {0}، {1} بار ناموفق بود (آخرین تلاش: {2}، کد خطا: {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>دستگاه را دوباره راه‌اندازی کنید و Windows Update را باز کنید. اگر به‌روزرسانی باز هم ناموفق بود، با پشتیبانی تماس بگیرید.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>به‌روزرسانی‌های نصب‌شده که منتظر راه‌اندازی مجدد هستند: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>هیچ به‌روزرسانی‌ای در انتظار نیست (آخرین بررسی: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>معلوم نیست به‌روزرسانی‌ای در انتظار است یا نه، زیرا آخرین بررسی خیلی قدیمی است.</HealthText_Updates_Unknown>

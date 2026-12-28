@@ -14,7 +14,7 @@
     -CacheFile (set by the service) also stores the result for the background status cache:
     a full collection replaces the file, a single check replaces only its own rows.
 .NOTES
-    Version: 3.1.13
+    Version: 3.1.14
     History:
     3.1.0  2026-11-27  fubu2k          Health_Config.xml from the configuration folder; own health scripts of the company only from
                                        Config\HealthChecks with an entry in SelfX.Config.json (SelfXPaths.ps1)
@@ -71,6 +71,9 @@
                                               name: a program a user names SearchIndexer.exe no longer makes the row an error or allows the rebuild
     3.1.13   2026-12-25  fubu2k               The logs of the Intune agent are read with a time limit (Read-SelfXTextLimited); a name from a
                                               request is cleaned and shortened before it is logged (Get-SelfXHealthLogName).
+    3.1.14   2026-12-28  fubu2k               Row Updates names an open update whose installation failed at least twice in the last 30 days since its last
+                                              success (update history of the Windows Update Agent, read only): KB number or title, error code, number of
+                                              attempts and time of the last one. The status of the row does not change.
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -271,6 +274,71 @@ function Get-SelfXUpdateSearchResult {
     [pscustomobject]@{ Titles = $titles; LastSearch = $lastSearch }
 }
 
+function Get-SelfXUpdateHistory {
+    # Installations in the update history of the Windows Update Agent (IUpdateSearcher.QueryHistory, newest first, times in UTC).
+    # Read only: no scan, no download, no installation. The number of entries is limited; Defender alone adds several per day.
+    param([int]$MaxEntries = 500)
+    $searcher = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher()
+    $count = [int]$searcher.GetTotalHistoryCount()
+    # QueryHistory refuses a count of 0 (WU_E_INVALIDINDEX).
+    if ($count -lt 1) { return }
+    foreach ($entry in $searcher.QueryHistory(0, [Math]::Min($count, $MaxEntries))) {
+        # UpdateOperation: 1 = installation, 2 = uninstallation.
+        if ($entry.Operation -ne 1) { continue }
+        [pscustomobject]@{ Title = "$($entry.Title)"; Date = [datetime]$entry.Date; ResultCode = [int]$entry.ResultCode; HResult = [int]$entry.HResult }
+    }
+}
+
+function Get-SelfXUpdateKey {
+    # Name of an update that is the same in the list of open updates and in the history: the KB number, without one the title.
+    param([string]$Title)
+    if ($Title -match '\bKB\d{6,8}\b') { return $Matches[0].ToUpperInvariant() }
+    return $Title.Trim()
+}
+
+function Get-SelfXFailedUpdates {
+    # Open updates whose installation failed at least MinimumFailures times since the last success, not older than MaxAgeDays.
+    # An update that is no longer open (installed, replaced by a newer one, hidden) is never named. A single failure is not
+    # named either: Windows Update tries again by itself.
+    param([string[]]$OpenTitles, [object[]]$History, [int]$MinimumFailures = 2, [int]$MaxAgeDays = 30)
+    $oldest = [datetime]::UtcNow.AddDays(-$MaxAgeDays)
+    $entries = @($History | Where-Object { $_ -and $_.Date -ge $oldest } | Sort-Object -Property Date -Descending)
+    foreach ($key in @($OpenTitles | Where-Object { $_ } | ForEach-Object { Get-SelfXUpdateKey $_ } | Select-Object -Unique)) {
+        $failures = 0
+        $last = $null
+        foreach ($entry in $entries) {
+            if ((Get-SelfXUpdateKey $entry.Title) -ne $key) { continue }
+            # OperationResultCode: 2 = Succeeded, 3 = SucceededWithErrors, 4 = Failed; 5 (Aborted) counts as neither.
+            if ($entry.ResultCode -in @(2, 3)) { break }
+            if ($entry.ResultCode -ne 4) { continue }
+            $failures++
+            if (-not $last) { $last = $entry }
+        }
+        if ($failures -ge $MinimumFailures) {
+            [pscustomobject]@{ Name = $key; Failures = $failures; Code = ('0x{0:X8}' -f $last.HResult); LastAttempt = [datetime]::SpecifyKind($last.Date, [DateTimeKind]::Utc) }
+        }
+    }
+}
+
+function Get-SelfXFailedUpdateText {
+    # "1 update(s) failed repeatedly: KB5143579 0x800F081F (3 times, last {utc}). " or ''. At most three updates are named, so the
+    # rest of the detail keeps its place. SystemInfo.ps1 reads this format (ConvertTo-SelfXHealthPlainText).
+    param([string[]]$OpenTitles)
+    try { $failed = @(Get-SelfXFailedUpdates -OpenTitles $OpenTitles -History @(Get-SelfXUpdateHistory)) }
+    catch {
+        if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Update check: the update history could not be read ({0}).') -f $_.Exception.GetType().Name) 'Info' }
+        return ''
+    }
+    if (-not $failed.Count) { return '' }
+    $items = foreach ($update in ($failed | Sort-Object -Property LastAttempt -Descending | Select-Object -First 3)) {
+        # Only a title (update without KB number, for example a driver) can hold the separator or a control character.
+        $name = ($update.Name -replace '[;\x00-\x1F\x7F-\x9F]+', ' ').Trim()
+        if ($name.Length -gt 60) { $name = $name.Substring(0, 60).Trim() }
+        '{0} {1} ({2} times, last {3})' -f $name, $update.Code, $update.Failures, (Format-SelfXHealthTime $update.LastAttempt)
+    }
+    "$($failed.Count) update(s) failed repeatedly: " + ($items -join '; ') + '. '
+}
+
 function Get-SelfXUpdateHealth {
     param([int]$MaxSearchAgeDays = 14)
     try {
@@ -292,7 +360,12 @@ function Get-SelfXUpdateHealth {
             $stale = ([datetime]::UtcNow - $last.ToUniversalTime()).TotalDays -gt $MaxSearchAgeDays
         }
         if ($titles.Count) {
-            New-SelfXHealthResult Updates Pending (("{0} update(s) to install (last scan {1}): {2}" -f $titles.Count, $lastText, ($titles -join '; ')) + $restartText)
+            # The failed updates come first and the titles are shortened, so the limit of the detail (600 characters) cuts neither of them nor the restart text.
+            $lead = (Get-SelfXFailedUpdateText -OpenTitles $titles) + ("{0} update(s) to install (last scan {1}): " -f $titles.Count, $lastText)
+            $list = $titles -join '; '
+            $room = [Math]::Max(0, 600 - $lead.Length - $restartText.Length)
+            if ($list.Length -gt $room) { $list = $list.Substring(0, [Math]::Max(0, $room - 3)) + '...' }
+            New-SelfXHealthResult Updates Pending ($lead + $list + $restartText)
         } elseif ($stale -and -not $restart.Count) {
             # An empty cache that is old or was never filled does not prove the device is current.
             New-SelfXHealthResult Updates Unknown "No pending updates in the local cache, but the last successful scan ($lastText) is older than $MaxSearchAgeDays day(s) or unknown."

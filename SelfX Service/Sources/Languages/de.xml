@@ -72,6 +72,7 @@
 	  3.1.10   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened; search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.11   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.12   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
+	  3.1.13   2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -694,6 +695,8 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<HealthText_Reboot_Servicing>Eine Windows-Änderung braucht einen Neustart.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>Letzter Neustart: {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>Updates, die noch installiert werden müssen: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} konnte {1}-mal nicht installiert werden (letzter Versuch: {2}, Fehlercode: {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>Starte das Gerät neu und öffne Windows Update. Schlägt das Update wieder fehl, wende dich an den Support.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>Updates, die installiert sind und auf einen Neustart warten: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Keine Updates offen (letzte Prüfung: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Ob Updates offen sind, ist nicht bekannt: Die letzte Prüfung liegt zu lange zurück.</HealthText_Updates_Unknown>

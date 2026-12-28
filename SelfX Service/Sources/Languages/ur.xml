@@ -71,6 +71,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
+	  3.1.14   2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -652,6 +653,8 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<HealthText_Reboot_Servicing>Windows کی ایک تبدیلی کے لیے ری اسٹارٹ درکار ہے۔</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>آخری ری اسٹارٹ: {0}۔</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>انسٹال ہونے کے منتظر اپڈیٹس: {0}۔</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>{0} کو {1} بار انسٹال نہیں کیا جا سکا (آخری کوشش: {2}، خرابی کا کوڈ: {3})۔</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>ڈیوائس دوبارہ شروع کریں اور Windows Update کھولیں۔ اگر اپڈیٹ پھر ناکام ہو تو سپورٹ سے رابطہ کریں۔</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>انسٹال شدہ اپڈیٹس جو ری اسٹارٹ کے منتظر ہیں: {0}۔</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>کوئی اپڈیٹ منتظر نہیں ہے (آخری جانچ: {0})۔</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>معلوم نہیں کہ اپڈیٹس منتظر ہیں یا نہیں، کیونکہ آخری جانچ کو بہت عرصہ ہو گیا ہے۔</HealthText_Updates_Unknown>

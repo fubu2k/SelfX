@@ -72,6 +72,7 @@
 	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); confirmation buttons in the polite form (also Device_SendSessionLogs); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.14   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
+	  3.1.15   2026-12-28  fubu2k               HealthText_Updates_Failed and HealthText_Updates_FailedHint (row Updates: an update that failed repeatedly)
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -653,6 +654,8 @@ Descrizione del problema:</SessionReport_Mail_Body_Manual>
 		<HealthText_Reboot_Servicing>Una modifica di Windows richiede un riavvio.</HealthText_Reboot_Servicing>
 		<HealthText_Reboot_LastRestart>Ultimo riavvio: {0}.</HealthText_Reboot_LastRestart>
 		<HealthText_Updates_Pending>Aggiornamenti in attesa di essere installati: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_Failed>Non è stato possibile installare {0} per {1} volte (ultimo tentativo: {2}, codice di errore: {3}).</HealthText_Updates_Failed>
+		<HealthText_Updates_FailedHint>Riavvii il dispositivo e apra Windows Update. Se l'aggiornamento non riesce di nuovo, contatti il supporto.</HealthText_Updates_FailedHint>
 		<HealthText_Updates_WaitRestart>Aggiornamenti installati in attesa di riavvio: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Nessun aggiornamento in attesa (ultimo controllo: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Non si sa se ci sono aggiornamenti in attesa: l&apos;ultimo controllo risale a troppo tempo fa.</HealthText_Updates_Unknown>
