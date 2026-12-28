@@ -4850,6 +4850,9 @@ $SvcAction_Timer.Add_Tick({
 		# "Fix all problems": count the result, stop when the service is gone or busy, then run the next repair. F10: every repair waits for its
 		# turn at the service (another user's action or a check runs first); BUSY comes only after the longest wait.
 		If($Result.Status -eq 'Success') { $Global:FixAll_Success++ } Else { $Global:FixAll_Failed.Add($Global:FixAll_Current) }
+		# These repairs have no guided run: their result goes to the attempts here, so a ticket names them with their run ID.
+		$Fix_Result = Get-SelfXFlowResult -Status "$($Result.Status)" -ExitCode $Result.ExitCode
+		$Global:SelfX_Attempts = @(Add-SelfXAttempt -Attempts $Global:SelfX_Attempts -Key "F:$Global:FixAll_Current" -Name $Global:FixAll_Current -Origin "F:$Global:FixAll_Current" -Kind $Fix_Result.Kind -RunId $Run_Id -NoChange ([bool]$Fix_Result.NoChange))
 		If($Result.Status -in @('Unavailable', 'Busy'))
 			{
 				while($Global:FixAll_Queue.Count) { $Global:FixAll_Failed.Add("$($Global:FixAll_Queue.Dequeue().Property)") }

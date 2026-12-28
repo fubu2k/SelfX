@@ -530,11 +530,17 @@ try {
     Assert-Equal (& $nextName 'Teams_ResetCache' 'Device_ClearCache' $refused) 'Network' 'Next solution: a run that was refused does not count as tried'
     $notNeeded = @(Add-SelfXAttempt -Key 'A:N' -Name 'Network' -Group 'Network_Restart' -Kind 'NotNeeded' -NoChange $true)
     Assert-Equal (& $nextName 'Teams_ResetCache' 'Device_ClearCache' $notNeeded) '' 'Next solution: "not needed" counts as tried'
+    $opened = @(Add-SelfXAttempt -Key 'A:N' -Name 'Page' -Group 'Network_Restart' -Kind 'Opened' -NoChange $true)
+    Assert-Equal (& $nextName 'Teams_ResetCache' 'Device_ClearCache' $opened) '' 'Next solution: an opened page counts as tried'
+    $kept = @(Add-SelfXAttempt -Key 'A:N' -Name 'Network' -Kind 'Success' -RunId 'K7M2QX4P')
+    $kept = @(Set-SelfXAttemptAnswer -Attempts $kept -Key 'A:N' -Answer No)
+    $kept = @(Add-SelfXAttempt -Attempts $kept -Key 'A:N' -Name 'Network' -Kind 'NotPossible' -NoChange $true)
+    Assert-Equal "$($kept.Count)/$($kept[0].Kind)/$($kept[0].RunId)/$($kept[0].Answer)" '1/Success/K7M2QX4P/No' 'Attempt: a refused start does not replace the real run'
     Assert-Equal (& $nextName 'Teams_ResetCache' 'Device_ClearCache' @() $false) '' 'Next solution: no System action while the service does not answer'
     Assert-Equal (& $nextName 'Teams_ResetCache' 'Teams_ResetCache' @() $true @()) '' 'Next solution: only rows that this device offers'
     foreach ($origin in '', 'Company_Group', 'Device_SendLogs') { Assert-Equal (& $nextName $origin $origin) '' "Next solution: none for the group '$origin'" }
     $rows[1].Running = $true
-    Assert-Equal (& $nextName 'Teams_ResetCache' 'Teams_ResetCache') 'Cache 2' 'Next solution: a running row is left out'
+    Assert-Equal (& $nextName 'Teams_ResetCache' 'Teams_ResetCache') 'Network' 'Next solution: a group with a running row is left out (its other rows start the same script)'
     # From every solution the chain ends (each group at most once), whatever the user answers.
     foreach ($origin in $Script:SelfXNextSolutions.Keys) {
         $chain = @([pscustomobject]@{ Group = $origin }); $current = $origin
