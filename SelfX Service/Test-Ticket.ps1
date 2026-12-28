@@ -9,7 +9,7 @@
     Name    : Test-Ticket.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.6
+    Version : 3.2.0
 
     History:
     Version  Date        Author               Change
@@ -43,6 +43,7 @@
     3.1.5    2026-12-06  fubu2k               F2: subject names the assignment of the routing (group tag, first OU= component, rule with category);
                                               nothing without a match, for the registry or the policy; CR/LF, & %, long and Unicode values
     3.1.6    2026-12-25  fubu2k               Stand-ins for the elevation check of links (Open-SelfXUriUnelevated, Test-SelfXElevatedOverDesktop)
+    3.2.0    2026-12-28  fubu2k               -Attempts: block "Already tried" (place, cleaning, limits, shortened mailto text), label in all 24 languages
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -163,6 +164,26 @@ Assert-Equal ($evilName.Body -match '(?m)^Run ID: K7M2QX4P \([^\r\n]*\)\r?$') $t
 $longName = New-SelfXTicket -DeviceName 'PC-1' -RunId 'K7M2QX4P' -RunActionName ('N' * 300) -Timestamp $time
 Assert-Equal (([regex]::Match($longName.Body, '(?m)^Run ID: (.*?)\r?$').Groups[1].Value.Length) -le 80) $true 'B46: a long name is cut'
 
+# --- what the user tried before the ticket ("Did that help?") ----------------------------------------
+$triedTicket = New-SelfXTicket -DeviceName 'PC-1' -SelfXVersion '3.2.0' -UserText 'Teams hangs' -DeviceInfoText 'Info' -Timestamp $time -Attempts @('14:05 Teams: That worked. Did that help? No.', '14:07 Network: That did not work. Run ID K7M2QX4P.')
+Assert-Equal ($triedTicket.Body.Contains("`r`n`r`nAlready tried:`r`n- 14:05 Teams: That worked. Did that help? No.`r`n- 14:07 Network: That did not work. Run ID K7M2QX4P.`r`n`r`nDescription of the user:")) $true 'attempts: block between the fixed fields and the description'
+Assert-Equal ($triedTicket.HeadBody.Contains('Already tried')) $false 'attempts: not part of the fixed fields'
+Assert-Equal ($triedTicket.HeadWithAttempts.EndsWith('Run ID K7M2QX4P.')) $true 'attempts: head with the attempts for a shortened text'
+foreach ($none in @($null, @(), @('', '  '))) {
+	Assert-Equal ((New-SelfXTicket -DeviceName 'PC-1' -Attempts $none -Timestamp $time).Body.Contains('Already tried')) $false 'attempts: no block without a line'
+}
+$evilTried = New-SelfXTicket -DeviceName 'PC-1' -Timestamp $time -Attempts @("Teams`r`nBcc: a@b.de`n/close", ('x' * 600))
+Assert-Equal ($evilTried.Body -match '(?m)^(Bcc|/)') $false 'attempts: a line break in a name adds no line'
+Assert-Equal (([regex]::Match($evilTried.Body, '(?m)^- (x+)').Groups[1].Value.Length) -le 250) $true 'attempts: a long line is cut'
+$manyTried = New-SelfXTicket -DeviceName 'PC-1' -Timestamp $time -Attempts @(1..12 | ForEach-Object { "Try $_" })
+Assert-Equal "$([regex]::Matches($manyTried.Body, '(?m)^- Try ').Count)/$($manyTried.Body.Contains('- Try 12'))/$($manyTried.Body.Contains("- Try 4`r`n"))" '8/True/False' 'attempts: at most the 8 newest'
+# Shortened mailto text: the attempts stay while they fit, the fixed fields always.
+$longText = (1..80 | ForEach-Object { "Line $_ of a long description" }) -join "`r`n"
+$keepTried = Get-SelfXTicketMailtoBody -Ticket (New-SelfXTicket -DeviceName 'PC-1' -UserText $longText -Timestamp $time -Attempts 'Teams: That worked.') -Prefix 'mailto:a@example.com?subject=S&body=' -MaxLength 1800 -CutNote '[cut]'
+Assert-Equal "$($keepTried.Contains('- Teams: That worked.'))/$($keepTried.Contains('Line 1 of'))/$($keepTried.Contains('Line 80 of'))/$($keepTried.Contains('[cut]'))" 'True/True/False/True' 'attempts: a shortened mail keeps them and the start of the description'
+$dropTried = Get-SelfXTicketMailtoBody -Ticket (New-SelfXTicket -DeviceName 'PC-1' -UserText $longText -Timestamp $time -Attempts @(1..8 | ForEach-Object { "$_ " + ('word ' * 45) })) -Prefix 'mailto:a@example.com?subject=S&body=' -MaxLength 1800 -CutNote '[cut]'
+Assert-Equal "$($dropTried.Contains('Already tried'))/$($dropTried.Contains('Computer: PC-1'))/$($dropTried.Contains('Line 1 of'))/$($dropTried.Contains('[cut]'))" 'False/True/True/True' 'attempts: too long for the mail program, left out with the note (the file has them)'
+
 # --- mailto -------------------------------------------------------------------------------------
 $link = ConvertTo-SelfXTicketMailto -To 'service-desk@example.com' -Subject '[SelfX] A b' -Body "Line 1`r`nLine 2"
 Assert-Equal $link 'mailto:service-desk@example.com?subject=%5BSelfX%5D%20A%20b&body=Line%201%0D%0ALine%202' 'mailto: address readable, subject and body escaped'
@@ -221,14 +242,14 @@ $berlin = [TimeZoneInfo]::FindSystemTimeZoneById('W. Europe Standard Time')
 $expectedKind = @{ de = (& $u 'St\u00f6rung'); en = 'Incident'; fr = 'Incident'; es = 'Incidencia'; it = 'Guasto'; nl = 'Storing' }
 $cultures = @(Get-ChildItem -LiteralPath $languageFolder -Filter '*.xml' | ForEach-Object { $_.BaseName })
 Assert-Equal $cultures.Count 24 'languages: 24 language files'
-$labelKeys = 'Time', 'Computer', 'Assignment', 'GroupTag', 'Category', 'WindowsBuild', 'SelfXVersion', 'Action', 'ActionResult', 'RunId', 'DeviceStatus', 'UserDescription', 'DeviceInformation'
+$labelKeys = 'Time', 'Computer', 'Assignment', 'GroupTag', 'Category', 'WindowsBuild', 'SelfXVersion', 'Action', 'ActionResult', 'RunId', 'Attempts', 'DeviceStatus', 'UserDescription', 'DeviceInformation'
 foreach ($culture in $cultures) {
 	$script:uiTexts = Read-TestLanguageTexts $culture
 	$texts = Get-SelfXTicketTexts
 	foreach ($key in $labelKeys + 'CopilotTried', 'TimeFormat') {
 		Assert-Equal ([bool]$script:uiTexts["Ticket_" + $(if ($key -eq 'CopilotTried') { 'Value_CopilotTried' } elseif ($key -eq 'TimeFormat') { 'Time_Format' } else { "Label_$key" })]) $true "language $($culture): text for $key exists"
 	}
-	$t = New-SelfXTicket -Tag 'SelfX' -KindText $script:uiTexts['Ticket_Kind_Text'] -Category 'Cat-1' -Unit 'IT1' -GroupTag 'G1' -DeviceName 'PC-1' -WindowsBuild '26300' -SelfXVersion '3.1.1' -ActionId 'Q_X' -ActionResult 'Failed' -RunId 'K7M2QX4P' -DeviceStatus 'ok' -UserText 'Hello' -DeviceInfoText 'Info' -CopilotTried -Timestamp $timeUtc -TimeZone $berlin -Culture $culture -Texts $texts
+	$t = New-SelfXTicket -Tag 'SelfX' -KindText $script:uiTexts['Ticket_Kind_Text'] -Category 'Cat-1' -Unit 'IT1' -GroupTag 'G1' -DeviceName 'PC-1' -WindowsBuild '26300' -SelfXVersion '3.1.1' -ActionId 'Q_X' -ActionResult 'Failed' -RunId 'K7M2QX4P' -DeviceStatus 'ok' -Attempts 'Teams' -UserText 'Hello' -DeviceInfoText 'Info' -CopilotTried -Timestamp $timeUtc -TimeZone $berlin -Culture $culture -Texts $texts
 	Assert-Equal $t.Subject.StartsWith("[SelfX $($script:uiTexts['Ticket_Kind_Text'])] Cat-1 - PC-1") $true "language $($culture): subject is [<tag> <type>] <category> - <device>"
 	Assert-Equal ($t.Subject -match '\]\[') $false "language $($culture): the subject has no second bracket pair"
 	foreach ($key in $labelKeys) {

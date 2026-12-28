@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.24
+    Version: 3.2.0
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -135,6 +135,7 @@
     3.1.23 2026-12-13  fubu2k          F1, F22, F37, F38, F39: user actions pass -UserAction; an elevated window starts them only through
                                        StartAsShellUser (static) and starts nothing without SelfXUserStart (stand-in for the elevation check)
     3.1.24 2026-12-25  fubu2k          Links of an elevated window (Open-SelfXUriUnelevated at every place), module path of an elevated process
+    3.2.0  2026-12-28  fubu2k          "Did that help?" below a result (elements of the row templates), switch for what was tried in the ticket dialog
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -303,7 +304,7 @@ try {
         $probeRow.Content = [pscustomobject]@{ FlowPhase = 'Confirm' }
         [void]$window.FindName('Page_Actions').Children.Add($probeRow)
         [void]$probeRow.ApplyTemplate()
-        foreach ($name in 'FlowPanel', 'ConfirmPanel', 'ConfirmText', 'ConfirmYes', 'ConfirmNo', 'PhasePanel', 'RunText', 'FlowElapsed', 'ResultPanel', 'ResultTitle', 'ResultRunId', 'FlowTicket', 'FlowCopilot', 'FlowRetry', 'FlowClose', 'FreePanel') {
+        foreach ($name in 'FlowPanel', 'ConfirmPanel', 'ConfirmText', 'ConfirmYes', 'ConfirmNo', 'PhasePanel', 'RunText', 'FlowElapsed', 'ResultPanel', 'ResultTitle', 'ResultRunId', 'FlowTicket', 'FlowCopilot', 'FlowRetry', 'FlowClose', 'FreePanel', 'HelpedPanel', 'HelpedText', 'HelpedAsk', 'HelpedYes', 'HelpedNo', 'HelpedNext', 'FlowNext', 'HelpedTicket') {
             Assert-Equal ($probeRow.ContentTemplate.FindName($name, $probeRow) -ne $null) $true "$template has $name"
         }
         Assert-Equal ($probeRow.ContentTemplate.FindName('ConfirmYes', $probeRow).IsDefault) $false "$template`: the confirmation has no default button"
@@ -2108,6 +2109,7 @@ try {
     Assert-Equal ((Get-FunctionText $gui 'Copy-SelfXCopilotText') -match 'Get-Clipboard|GetText|GetDataObject|ContainsText') $false 'Copilot: the text is written to the clipboard, never read from it'
     $ticketText = Get-FunctionText $gui 'Show-SelfXTicketDialog'
     Assert-Equal ($ticketText.Contains('-CopilotTried:(') -and $ticketText.Contains("'TicketCopilotTried'")) $true 'Ticket: the note "Copilot Chat was tried" can be switched off'
+    Assert-Equal ($ticketText.Contains('Name="TicketAttempts"') -and $ticketText.Contains('-Attempts') -and $ticketText.Contains("FindName('TicketAttemptsList').Text")) $true 'Ticket: what was tried is shown in the dialog and can be switched off'
     Assert-Equal ($ticketText -match '\.Replace\(|XamlReader\]::(Parse|Load)\(\s*"') $false 'Ticket: the description is put in through .Text only'
     Assert-Equal ($guiText.Contains("`$InfoBar_Copilot.Add_Click({ Show-SelfXCopilotDialog })") -and $guiText.Contains("`$Btn_StatusCopilot.Add_Click({ Show-SelfXCopilotDialog })")) $true 'Copilot: the two new entry points open the dialog'
     $failedCalls = [regex]::Matches($guiText, "SetDangerAlert\(\(Get-SelfXString '(Action_Failed_ExitCode_Text|Action_Failed_Text|Action_Timeout_Text)'[^\r\n]*, \`$True\)")

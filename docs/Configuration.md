@@ -1389,6 +1389,21 @@ Description of the user:
 ────────── 4F7A2C9E ──────────
 ```
 
+Before the description, the block *Already tried* lists the solutions the user started since the window was opened: at most the 8 newest,
+one line each with the time, the name, the result, a *No* to *Did that help?* and the run ID of a run as SYSTEM. The user sees the list in
+the ticket dialog and can leave it out. Solutions of a problem the user marked as solved are not in it. There is no setting for it. A
+mail program that takes only a short text gets the list only while it leaves room for the description; the file always has it.
+
+```text
+Already tried:
+- 14:05 Teams does not start: That worked. Did that help? No.
+- 14:07 Restart the network connection: That did not work. Run ID K7M2QX4P.
+```
+
+Which solution SelfX names after a *No* is fixed in the code (`$Script:SelfXNextSolutions` in `SelfXFlow.ps1`) and goes by the text group
+(`Plain`) of the catalogue entry. SelfX names only entries that your catalogue offers on this device. Own entries without one of these text
+groups lead to the ticket.
+
 The code is chosen after the text is known and never occurs in it, so a typed text cannot rebuild the closing line and
 cannot add fields of its own. A line that looks like a closing line, or a fake field such as `Computer: EVIL`, stands
 indented inside the text, too, and is easy to see in the block. A ticket system that shows Markdown shows the block
@@ -1800,7 +1815,8 @@ never reads one. The window only gets it back for `RUN` and `APPRETRY`. User act
 shows it for every outcome, so the support can find the report of that run. A ticket that the user
 opens from this result (also through *Ask Copilot*, then *No, create a ticket*) carries it in the field `Run ID`, with
 the name of the solution or of the line of the device status, for example `Run ID: K7M2QX4P (Restart the network connection)`.
-A ticket from the help window or the navigation, or after a user action, carries none.
+A ticket from the help window or the navigation, or after a user action, has no such field. Every ticket can also list what the user
+tried since the window was opened (*Already tried*); there the run ID stands behind each run as SYSTEM.
 
 **From the ticket to the run.** Take the number from the ticket, then:
 

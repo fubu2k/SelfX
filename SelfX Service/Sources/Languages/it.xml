@@ -72,6 +72,7 @@
 	  3.1.12   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); confirmation buttons in the polite form (also Device_SendSessionLogs); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.13   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.14   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.1">
 	<UI>
@@ -336,6 +337,8 @@ Descrizione del problema:</SessionReport_Mail_Body_Manual>
 		<Ticket_Label_Action>Azione</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>Risultato dell’azione</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>Numero dell’operazione</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>Già provato</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>Includere i tentativi già fatti</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>Stato del dispositivo</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>Descrizione dell’utente</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>Informazioni sul dispositivo</Ticket_Label_DeviceInformation>
@@ -476,6 +479,11 @@ Descrizione del problema:</SessionReport_Mail_Body_Manual>
 		<Flow_Running_Hint>Può continuare a lavorare e anche cambiare pagina. La prego di lasciare SelfX aperto.</Flow_Running_Hint>
 		<Flow_NoChange>Non ho modificato nulla.</Flow_NoChange>
 		<Flow_Retry>Riprovi</Flow_Retry>
+		<Flow_Helped_No>No</Flow_Helped_No>
+		<Flow_Helped_Solved>Bene, il problema è risolto.</Flow_Helped_Solved>
+		<Flow_Next_Text>Mi dispiace. Provi ora: «{0}»</Flow_Next_Text>
+		<Flow_Next_Button>Mostra la soluzione successiva</Flow_Next_Button>
+		<Flow_Next_None>Non ho altre soluzioni per questo. Il supporto può aiutarla.</Flow_Next_None>
 		<Flow_Result_Partial>Completato in parte</Flow_Result_Partial>
 		<Flow_Result_Timeout>Ci è voluto troppo tempo</Flow_Result_Timeout>
 		<Flow_Result_Busy>È già in corso un’altra operazione</Flow_Result_Busy>

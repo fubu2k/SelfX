@@ -70,6 +70,7 @@
 	  3.1.11   2026-12-09  fubu2k               Settings pages: D_Device_Microphone, _Webcam, _Bluetooth, _Scanner, _Monitor and D_Account_WindowsHello (texts, groups, search words), UI key Flow_Result_Opened (machine translation); search words of D_Device_Bluetooth name Bluetooth (a dropped Bluetooth device without the general word for a connection, no "wireless mouse"); monitor: open "Multiple displays", then "Detect"
 	  3.1.12   2026-12-10  fubu2k               F12: D_Device_KeyboardLayout (texts, group Device_KeyboardLayout, search words), UI keys Keyboard_Layout_What_Named, _NotNeeded_Named, _Managed, _Unknown and _Saved
 	  3.1.13   2026-12-10  fubu2k               F11: D_Outlook_OutOfOffice (texts, group Outlook_OutOfOffice, search words); search words that fit another solution removed
+	  3.2.0    2026-12-28  fubu2k               New UI keys Flow_Helped_*, Flow_Next_*, Ticket_Label_Attempts and Ticket_Attempts_Switch ("Did that help?" after a solution)
 -->
 <SelfX_Language Culture="pl" Name="Polish" NativeName="Polski" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -334,6 +335,8 @@ Opis problemu:</SessionReport_Mail_Body_Manual>
 		<Ticket_Label_Action>Akcja</Ticket_Label_Action>
 		<Ticket_Label_ActionResult>Wynik akcji</Ticket_Label_ActionResult>
 		<Ticket_Label_RunId>Numer zgłoszenia</Ticket_Label_RunId>
+		<Ticket_Label_Attempts>Już wypróbowano</Ticket_Label_Attempts>
+		<Ticket_Attempts_Switch>Dołącz dotychczasowe próby</Ticket_Attempts_Switch>
 		<Ticket_Label_DeviceStatus>Stan urządzenia</Ticket_Label_DeviceStatus>
 		<Ticket_Label_UserDescription>Opis użytkownika</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>Informacje o urządzeniu</Ticket_Label_DeviceInformation>
@@ -474,6 +477,11 @@ Opis problemu:</SessionReport_Mail_Body_Manual>
 		<Flow_Running_Hint>Możesz dalej pracować i zmieniać strony. Zostaw SelfX otwarty.</Flow_Running_Hint>
 		<Flow_NoChange>Niczego nie zmieniłem.</Flow_NoChange>
 		<Flow_Retry>Spróbuj ponownie</Flow_Retry>
+		<Flow_Helped_No>Nie</Flow_Helped_No>
+		<Flow_Helped_Solved>Świetnie, problem jest rozwiązany.</Flow_Helped_Solved>
+		<Flow_Next_Text>Przykro mi. Spróbuj teraz: „{0}”</Flow_Next_Text>
+		<Flow_Next_Button>Pokaż następne rozwiązanie</Flow_Next_Button>
+		<Flow_Next_None>Nie mam na to innego rozwiązania. Wsparcie może ci pomóc.</Flow_Next_None>
 		<Flow_Result_Partial>Częściowo wykonane</Flow_Result_Partial>
 		<Flow_Result_Timeout>To trwało za długo</Flow_Result_Timeout>
 		<Flow_Result_Busy>Coś innego jest już uruchomione</Flow_Result_Busy>

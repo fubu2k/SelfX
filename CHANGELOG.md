@@ -9,6 +9,24 @@ Die Version ist die eine Zeile von `SelfX Service\Version.txt`. `Detection.ps1` 
 sonst erkennt Intune das Update nicht (das Paketieren prüft das). Ein Release bekommt das Tag `v<Version>`; der
 Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 
+## 3.2.0 (unveröffentlicht)
+
+### Lösungen
+
+- **Neu: „Hat das geholfen?“** Hat eine Lösung geklappt, fragt SelfX, ob das Problem weg ist. Nach *Nein* nennt es die nächste passende
+  Lösung, zum Beispiel *Cache leeren* nach einer Teams-Reparatur. Der Nutzer bestätigt sie wie immer. Gibt es keine weitere Lösung, ist das
+  Ticket der nächste Schritt. Die Antworten bleiben im Fenster und sind nach dem Schließen weg; nur das Log des Nutzers auf dem Gerät hat eine
+  Zeile dazu ([Benutzerhandbuch](docs/de/User-Manual.md)).
+
+### Ticket
+
+- **Neu: Das Ticket listet auf, was schon versucht wurde**, seit das Fenster geöffnet ist: Uhrzeit, Lösung, Ergebnis, die Antwort *Nein* und
+  die Vorgangsnummer. Der Nutzer sieht die Liste im Ticket-Dialog und kann sie abschalten ([Konfiguration](docs/de/Configuration.md)).
+
+### Nicht auf einem Gerät ausprobiert
+
+- Die Frage, die nächste Lösung und das Ticket mit der Liste im installierten Fenster sowie die E-Mail im klassischen und neuen Outlook.
+
 ## 3.1.6 (26.12.2026)
 
 ### Vor dem Update
