@@ -38,7 +38,7 @@
     Name    : Test-Catalog.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.8
+    Version : 3.1.9
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -75,7 +75,7 @@
                                               true or false (the shipped file has all three, switched on)
     3.1.2    2026-12-03  fubu2k               B54 review: the switch rule as Get-HealthSwitchProblems with negative examples (invalid value, two elements,
                                               element without Enabled = valid)
-    3.1.8    2026-12-28  fubu2k               Requires can be EntraJoined; SelfX_Account_RepairSignIn.ps1 runs as the user and is not offered on a terminal server
+    3.1.9    2026-12-28  fubu2k               Requires can be EntraJoined; SelfX_Account_RepairSignIn.ps1 runs as the user and is not offered on a terminal server
 #>
 param(
 	[string]$SourcesFolder = (Join-Path $PSScriptRoot 'Sources')
