@@ -15,8 +15,12 @@ workflow checks that tag and `Version.txt` match.
 1. **Upload the new detection script.** Use `SelfX-Service-3.2.1.Detection.ps1` of the release (or of your build) together with the
    package.
 2. **SIEM:** devices whose Secure Boot certificates are not renewed yet write event 4025 once after the update.
-3. **Group policy and Intune:** to use the new policy, import the administrative templates of this release (`SelfX-Service-3.2.1-admx.zip`).
-   Existing policies stay valid.
+3. **Only for the new policy `Health_SecureBoot`:** use the administrative templates of this release (`SelfX-Service-3.2.1-admx.zip`). Without
+   the policy keep the templates you have.
+   - Group policy: replace the files in the central store. Existing policies stay valid.
+   - Intune: it does not replace an imported template. Note the settings of your SelfX profiles, delete the profiles and the old template,
+     import the new one and create the profiles again. Until then no SelfX policy of Intune applies, also no blocked action
+     ([Policies](docs/Policies.md#intune-import-the-template)).
 
 ### Event log
 

@@ -16,8 +16,12 @@ Release-Workflow prüft, dass Tag und `Version.txt` übereinstimmen.
 1. **Das neue Erkennungsskript hochladen.** `SelfX-Service-3.2.1.Detection.ps1` aus dem Release (oder aus dem eigenen Build) zusammen mit
    dem Paket verwenden.
 2. **SIEM:** Geräte, deren Secure-Boot-Zertifikate noch nicht erneuert sind, schreiben nach dem Update einmal das Ereignis 4025.
-3. **Gruppenrichtlinie und Intune:** Für die neue Richtlinie die administrativen Vorlagen aus diesem Release importieren
-   (`SelfX-Service-3.2.1-admx.zip`). Vorhandene Richtlinien gelten weiter.
+3. **Nur für die neue Richtlinie `Health_SecureBoot`:** Die administrativen Vorlagen aus diesem Release verwenden
+   (`SelfX-Service-3.2.1-admx.zip`). Ohne die Richtlinie behältst du deine Vorlagen.
+   - Gruppenrichtlinie: Ersetze die Dateien im zentralen Speicher. Vorhandene Richtlinien gelten weiter.
+   - Intune: Eine importierte Vorlage lässt sich dort nicht ersetzen. Notiere die Einstellungen deiner SelfX-Profile, lösche die Profile und
+     die alte Vorlage, importiere die neue und lege die Profile neu an. Bis dahin gilt keine SelfX-Richtlinie aus Intune, auch keine
+     gesperrte Aktion ([Richtlinien](docs/de/Policies.md#intune-vorlage-importieren)).
 
 ### Ereignisprotokoll
 
