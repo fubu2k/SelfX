@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.2.8
+    Version : 3.2.9
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -139,6 +139,7 @@
     3.2.7    2026-12-08  fubu2k               Folders ProgramFiles\SelfXService and ProgramData\SelfXService
     3.2.8    2026-12-25  fubu2k               The result replaces the output folder with a move that fails when the name exists, and the folder
                                               must then be the private one that was built
+    3.2.9    2027-01-01  fubu2k               Comments name AGENTS.md, which replaces CLAUDE.md
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -2017,7 +2018,7 @@ function Invoke-SelfXPackageBuild {
         $payload = Test-SelfXPayloadFolder -Package $package
         $version = $payload.Version
         if ($signed) {
-            # Signature mode: a file that already carries a signature of another signer is never re-signed (CLAUDE.md 3.5). Checked here,
+            # Signature mode: a file that already carries a signature of another signer is never re-signed (AGENTS.md 3.5). Checked here,
             # before anything is changed; Set-SelfXCodeSignature checks again before it signs.
             $signTypes = @('.exe', '.dll', '.ps1', '.psm1', '.psd1')
             $foreign = @(Get-ChildItem -LiteralPath $package -Recurse -File -Force | Where-Object { $signTypes -contains $_.Extension.ToLowerInvariant() } |

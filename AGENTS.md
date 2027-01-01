@@ -4,8 +4,8 @@ This file is the rule set for everyone who changes this repository: people, Clau
 Read it completely before the first change. When a rule here and a file of the repository disagree, the repository is
 right: fix this file in the same pull request.
 
-- `CLAUDE.md` holds only the line `@AGENTS.md`, so Claude Code loads this file. Write rules only here. Comments in the code
-  that name a section of `CLAUDE.md` mean the section with the same number in this file.
+- This is the only rule file. There is no `CLAUDE.md`: Claude Code reads `AGENTS.md` itself from version 2.1.277 on (update an older
+  version). Do not add a second rule file for a single tool.
 - This file is larger than 32 KiB. Some tools load only the first 32 KiB (the default of Codex, setting
   `project_doc_max_bytes`): then open the file and read the rest, above all sections 3.6, 3.7 and 5.
 - People start with `CONTRIBUTING.en.md` (German: `CONTRIBUTING.md`); this file has the details.

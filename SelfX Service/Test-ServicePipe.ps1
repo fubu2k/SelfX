@@ -35,7 +35,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.52
+    Version : 3.1.53
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -308,6 +308,7 @@
     3.1.51   2026-12-28  fubu2k               Events 4024 and 4025: fields, only on a change, invalid and missing fields, rate limit, restart with
                                               Cache\Windows.reported.json (negative cases as for 4014)
     3.1.52   2026-12-28  fubu2k               F22: SecureBoot has the policy value Health_SecureBoot (0, 1, not valid, unreadable, unprotected key)
+    3.1.53   2027-01-01  fubu2k               Comments name AGENTS.md, which replaces CLAUDE.md
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -3835,7 +3836,7 @@ $f8MaxRejected = [int][SelfX.SelfXService].GetField('MaxRejectedLogsPerWindow', 
 $f8Lock = [SelfX.SelfXService].GetField('runLock', $instanceFlags).GetValue($sidService)
 Set-Content -LiteralPath $tsHide -Value 'exit 0'
 
-# Constants (CLAUDE.md 3.2).
+# Constants (AGENTS.md 3.2).
 Assert-True ([int][SelfX.SelfXService].GetField('MaxActionStartsPerUserPerHour', $staticFlags).GetValue($null) -eq 20 -and [TimeSpan][SelfX.SelfXService].GetField('ActionStartWindow', $staticFlags).GetValue($null) -eq [TimeSpan]::FromHours(1)) 'F8: at most 20 System actions per caller SID in a sliding hour'
 Assert-True ([int][SelfX.SelfXService].GetField('LogOldFiles', $staticFlags).GetValue($null) -eq 3 -and [long][SelfX.SelfXService].GetField('MaxLogBytes', $staticFlags).GetValue($null) -eq 5MB) 'F8: each log rotates at 5 MB and keeps three older files (2 x 4 x 5 MB = 40 MB at most)'
 Assert-True ([string][SelfX.SelfXService].GetField('AuditLogName', $staticFlags).GetValue($null) -ceq 'SelfXService.log' -and [string][SelfX.SelfXService].GetField('RequestLogName', $staticFlags).GetValue($null) -ceq 'SelfXService.Requests.log') 'F8: the names of the audit log and of the request log'
@@ -6363,7 +6364,7 @@ finally {
 	$stoppingField.SetValue($evService, $false)
 	Clear-R6aGrandchild
 }
-# R6a-R2: the settle time before R33 is a named limit of the service (CLAUDE.md 3.2: limit, test and docs together).
+# R6a-R2: the settle time before R33 is a named limit of the service (AGENTS.md 3.2: limit, test and docs together).
 Assert-True ($sourceText.Contains('const int DescendantSettleMs = 500;') -and $sourceText.Contains('const int DescendantSettleStepMs = 50;') -and $sourceText -match 'int left = CountAfterSettle\(runJob\);') 'R6a-R: the settle time before R33 is two named constants (500 ms, steps of 50 ms) and is used after the end of PowerShell'
 
 # R6a-R7 (4a): a script asks for CREATE_BREAKAWAY_FROM_JOB (CreateProcess through P/Invoke, only in this test file, which is not

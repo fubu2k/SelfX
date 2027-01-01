@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.2.2
+    Version: 3.2.4
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -98,6 +98,7 @@
                                               format and length of the detail, sentence for the user)
     3.2.2    2026-12-28  fubu2k               Row SecureBoot (Secure Boot certificates): states, no row without Secure Boot, texts, switch, client, inventory
     3.2.3    2026-12-28  fubu2k               Fields for the events 4024 and 4025: FailedUpdates (also empty, missing when nothing is known) and Certificates
+    3.2.4    2027-01-01  fubu2k               Comments name AGENTS.md, which replaces CLAUDE.md
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1855,7 +1856,7 @@ try {
             Assert-Equal $inCooldown.Invoke($instance,@('RUN|c')) $false 'Pause: an expired pause ends'
             $limitKey = $type.GetMethod('LimitKey',$static)
             Assert-Equal $limitKey.Invoke($null,[object[]]@('S-1-5-21-1-1-1-1001')) 'S-1-5-21-1-1-1-1001' 'Limit key: SID of the client token'
-            # F10: no fallback by name (CLAUDE.md 3.6); a caller without a SID is refused before any limit (R36), a null SID here fails closed.
+            # F10: no fallback by name (AGENTS.md 3.6); a caller without a SID is refused before any limit (R36), a null SID here fails closed.
             Assert-Throws { $limitKey.Invoke($null,[object[]]@($null)) } 'Limit key: no key without a SID (no fallback by name)'
             # Pipe deadlines (A4) are tested with the real listener in Test-ServicePipe.ps1.
         } finally { $instance.Dispose() }

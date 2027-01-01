@@ -41,7 +41,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.27
+    Version : 3.1.28
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -131,6 +131,7 @@
     3.1.27   2026-12-25  fubu2k               -RemoveLogs protects and empties the data folder also when a user holds a file in it; what stays
                                               ends the run with 1618 and the helper is kept for the next try.
     3.1.27   2026-12-25  fubu2k               Removes the folder of the inventory file next to the install folder (SelfXService.Inventory).
+    3.1.28   2027-01-01  fubu2k               Comments name AGENTS.md, which replaces CLAUDE.md
 #>
 
 [CmdletBinding()]
@@ -1499,7 +1500,7 @@ $DataFolderHelperMissing = $false
 $DataFolderLeft = $false
 If($RemoveLogs)
 {
-	# Without a delete helper (no usable .NET runtime) ProgramData\SelfXService stays as it is (CLAUDE.md 3.4): nothing is protected or emptied,
+	# Without a delete helper (no usable .NET runtime) ProgramData\SelfXService stays as it is (AGENTS.md 3.4): nothing is protected or emptied,
 	# and the line at the end says so. That is no failure of the uninstallation.
 	If($script:SelfXHelperProblem) { Write-Output "Not protected again (the helper cannot run): $DataFolder" }
 	Else

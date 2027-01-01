@@ -22,7 +22,7 @@
     Name    : Test-FileManifest.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.7
+    Version : 3.1.8
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -59,6 +59,7 @@
     3.1.5    2026-12-09  fubu2k               The two programs embed no .NET runtime
     3.1.6    2026-12-09  fubu2k               Comment: the licence text is the one of the native starter
     3.1.7    2026-12-25  fubu2k               Files are read through Open-SelfXFileLimited
+    3.1.8    2027-01-01  fubu2k               Comments name AGENTS.md, which replaces CLAUDE.md
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -818,7 +819,7 @@ try {
 		Assert-Equal ([IO.File]::ReadAllText((Join-Path $PSScriptRoot $copy[1])) -match $versionPattern) $true "readers: $($copy[0]) has the version pattern"
 	}
 
-	# ---- Fall-back checks (CLAUDE.md 3.5): no Windows SDK projection, no MSAL, no MCP SDK, no Microsoft.Extensions, no third-party DLL.
+	# ---- Fall-back checks (AGENTS.md 3.5): no Windows SDK projection, no MSAL, no MCP SDK, no Microsoft.Extensions, no third-party DLL.
 	$forbidden = '(?i)(^|[\\/"\s])(Microsoft\.Windows\.SDK\.NET|WinRT\.Runtime|msalruntime|Microsoft\.Identity\.|ModelContextProtocol|Microsoft\.Extensions\.)'
 	$packageNames = @(Get-ChildItem -LiteralPath $pristine -Recurse -File | ForEach-Object { $_.FullName.Substring($pristine.Length) })
 	Assert-Equal (@($packageNames | Where-Object { $_ -match $forbidden }) -join ', ') '' 'fall-back: the package holds no projection, MSAL, MCP or Microsoft.Extensions file'
