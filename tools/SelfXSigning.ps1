@@ -43,7 +43,7 @@
     Name    : SelfXSigning.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.2
+    Version : 3.1.3
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -55,6 +55,7 @@
                                               the package is signed)
     3.1.2    2026-11-29  fubu2k               Test-SelfXForeignSignature: Set-SelfXCodeSignature refuses a file that already carries a signature of
                                               another signer (a Microsoft DLL, a vendor binary) before anything is signed (fail closed)
+    3.1.3    2027-01-01  fubu2k               Comments name AGENTS.md, which replaces CLAUDE.md
 #>
 
 # OID of the key usage "Code Signing".
@@ -234,7 +235,7 @@ function Test-SelfXForeignSignature {
         certificate with Thumbprint, otherwise $null.
     .DESCRIPTION
         Any signer certificate counts, whatever the status of the signature (Valid, NotTrusted, HashMismatch ...): SelfX signs only its
-        own unsigned files and never replaces the signature of someone else (CLAUDE.md 3.5). A file signed with the same certificate
+        own unsigned files and never replaces the signature of someone else (AGENTS.md 3.5). A file signed with the same certificate
         is not foreign. The text carries the file name and the common name of the signer, no path.
     #>
     param([Parameter(Mandatory = $true)][string]$Path, [string]$Thumbprint)

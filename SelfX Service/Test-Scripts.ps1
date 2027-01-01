@@ -12,7 +12,7 @@
     Also checks the headers, the logging and the catalog / Health_Config references of all scripts.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-Scripts.ps1
 .NOTES
-    Version: 3.1.15
+    Version: 3.1.16
     History:
     3.1.8  2026-12-08  fubu2k          Free up space: time limit of the delete helper; a helper that is ended does not stop the other folders.
     3.1.3  2026-12-03  fubu2k          B23: stubbed run of Check-Compliance.ps1 (Windows PowerShell 5.1): the line SELFX-CAUSES, its order and its place before the result line.
@@ -63,6 +63,7 @@
     3.1.13   2026-12-13  fubu2k               F23: both Teams actions close a program named Teams outside the program places of the classic Teams, never open or start it
     3.1.14   2026-12-28  fubu2k               The group Account_SignInRepair has its NotNeeded text (exit 3 of SelfX_Account_RepairSignIn.ps1); its own test is Test-SignInRepair.ps1
     3.1.15   2026-12-28  fubu2k               Get-SelfXSecureBootCertificateState (state of the Secure Boot certificates of 2023)
+    3.1.16   2027-01-01  fubu2k               Comments name AGENTS.md, which replaces CLAUDE.md
 #>
 param([string]$SelfXInstallFolder = (Join-Path $env:ProgramFiles 'SelfXService'))
 $ErrorActionPreference = 'Stop'
@@ -78,7 +79,7 @@ function Assert-Equal($Actual, $Expected, $Message) {
 	if ($Actual -ne $Expected) { throw "$Message : expected '$Expected', got '$Actual'." }
 }
 
-# Nothing is compiled on a device (CLAUDE.md 3.4): no installed script uses Add-Type with source text, in any context. The native
+# Nothing is compiled on a device (AGENTS.md 3.4): no installed script uses Add-Type with source text, in any context. The native
 # calls of the window, the status icon and the pipe client come from the built SelfXNative.dll.
 $installed = @(Get-ChildItem -LiteralPath $sources -Recurse -File -Filter '*.ps1') + @(Get-Item -LiteralPath (Join-Path $PSScriptRoot 'Install.ps1'), (Join-Path $PSScriptRoot 'Uninstall.ps1'), (Join-Path $PSScriptRoot 'Detection.ps1'))
 foreach ($file in $installed) {

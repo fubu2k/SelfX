@@ -5,6 +5,8 @@
 Danke, dass du bei SelfX Service mithilfst. SelfX startet Skripte mit SYSTEM-Rechten. Deshalb wird jede Änderung
 zuerst aus Sicht der Sicherheit betrachtet.
 
+Die ausführlichen Regeln, auch für KI-Werkzeuge, stehen in [AGENTS.md](AGENTS.md) (englisch).
+
 ## Bevor du anfängst
 
 - Du hast eine Schwachstelle gefunden? Öffne kein Issue. Folge der [Sicherheitsrichtlinie](SECURITY.md).

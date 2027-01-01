@@ -47,7 +47,7 @@
     Name    : Build-SelfXBinaries.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed)
-    Version : 3.1.3
+    Version : 3.1.4
     Exit code: 0 = built, an exception otherwise
 
     History:
@@ -71,6 +71,7 @@
     3.1.3    2026-12-09  fubu2k               The programs bring no .NET runtime any more: the content of both programs is checked (SelfXBundle.Common.ps1); the
                                               licence texts come from the signed package of the native starter (Microsoft.NETCore.App.Host.win-x64),
                                               whose starter must be the one of the SDK; SelfX.Binaries.json names MinimumRuntime and HostVersion
+    3.1.4    2027-01-01  fubu2k               Comments name AGENTS.md, which replaces CLAUDE.md
 #>
 
 [CmdletBinding()]
@@ -113,7 +114,7 @@ $Programs = [ordered]@{
 }
 
 # Licence of the third-party code that is shipped: only these SPDX expressions are accepted (an unknown or missing licence stops the
-# build, CLAUDE.md 3.5). The native starter of .NET is the base: the LICENSE.TXT of its package is the MIT text of dotnet/runtime.
+# build, AGENTS.md 3.5). The native starter of .NET is the base: the LICENSE.TXT of its package is the MIT text of dotnet/runtime.
 $script:SelfXAllowedLicenses = @('MIT')
 # The native starter inside a program for Windows counts as a part of the .NET runtime and is licensed under the Microsoft .NET Library License
 # (license information of .NET for Windows, github.com/dotnet/core, license-information-windows.md). The text is the LICENSE.txt
@@ -290,7 +291,7 @@ try {
             $manifestSources[$sourceFile] = (Get-FileHash -LiteralPath (Join-Path $PackageFolder $sourceFile.Replace('/', '\')) -Algorithm SHA256).Hash
         }
         if ($definition.Folder) {
-            # Only the library built from this repository: any other DLL in the publish output is third-party code (CLAUDE.md 3.5).
+            # Only the library built from this repository: any other DLL in the publish output is third-party code (AGENTS.md 3.5).
             $others = @(Get-ChildItem -LiteralPath $publishFolder -Filter '*.dll' -File | Where-Object { $_.Name -ne $definition.Output })
             if ($others.Count -gt 0) { throw "$($definition.Project) needs other DLLs ($(($others.Name) -join ', ')); a library folder may hold only $($definition.Output)." }
             $targetFolder = Join-Path $OutputFolder $definition.Folder

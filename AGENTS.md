@@ -1,10 +1,29 @@
-# CLAUDE.md - binding rules for work on SelfX (fubu2k/SelfX)
+# AGENTS.md - binding rules for work on SelfX (fubu2k/SelfX)
 
-This file is the rule set for every Claude session in this repository. Read it completely before the first
-change. When a rule here and a file of the repository disagree, the repository is right: fix this file in the
-same pull request.
+This file is the rule set for everyone who changes this repository: people, Claude and every other AI coding tool.
+Read it completely before the first change. When a rule here and a file of the repository disagree, the repository is
+right: fix this file in the same pull request.
 
-Checked against `main` at commit `d2192be` (2026-11-27, `Version.txt` = 3.1.0).
+- This is the only rule file. There is no `CLAUDE.md`: Claude Code reads `AGENTS.md` itself from version 2.1.277 on (update an older
+  version). Do not add a second rule file for a single tool.
+- This file is larger than 32 KiB. Some tools load only the first 32 KiB (the default of Codex, setting
+  `project_doc_max_bytes`): then open the file and read the rest, above all sections 3.6, 3.7 and 5.
+- People start with `CONTRIBUTING.en.md` (German: `CONTRIBUTING.md`); this file has the details.
+
+Complete check against `main` at commit `d2192be` (2026-11-27, `Version.txt` = 3.1.0). Sections 3.6 and 3.7 were checked
+against commit `08baced` (3.2.1).
+
+### The most important rules in short
+
+1. A normal user never gets more influence on what SYSTEM does. No request, file, variable or registry value of a user names a
+   path, an argument or code (3.1).
+2. SYSTEM and administrators never trust a file, folder or link that a user could have created, and never wait without a time
+   limit for a file that a user can open (3.3, 3.6).
+3. Everything that grows or repeats has a fixed upper limit: memory, lists, caches, files, logs, queues, retries, searches (3.7).
+4. A check that cannot be made counts as failed (fail closed).
+5. A window with administrator rights starts nothing that the normal rights of the same account could have changed (3.6).
+6. No secrets, no personal data, no real company data. Accounts and groups only by SID.
+7. Every new limit and every new check has a test, also for the case that it refuses (5).
 
 ## 0. Before any work
 
@@ -20,6 +39,9 @@ Checked against `main` at commit `d2192be` (2026-11-27, `Version.txt` = 3.1.0).
 
 ## 1. Tools, plugins and skills
 
+The names in this section are those of a Claude session. With another tool, or without one, use what does the same (a terminal on
+Windows, the documentation at learn.microsoft.com, a security review of the diff): the duty counts, not the name of the tool.
+
 Inventory of the session of 2026-11-27. Tools differ between sessions: check what is present before you rely
 on a row, and say so when a needed tool is missing instead of working around it.
 
@@ -28,7 +50,7 @@ on a row, and say so when a needed tool is missing instead of working around it.
 | `Windows-MCP` (`PowerShell`, `FileSystem`, `Registry`, `Process`, `Snapshot`/`Screenshot`) | local MCP server on the Windows development PC | The terminal of this project: git, all `Test-*.ps1`, PSScriptAnalyzer, `dotnet` build, package build. PowerShell 7, Windows PowerShell 5.1, .NET SDK 10 and git are installed there. |
 | `Microsoft Learn` (`microsoft_docs_search`, `microsoft_docs_fetch`, `microsoft_code_sample_search`) | connector | Official documentation: .NET 10, named pipes, `WinVerifyTrust`, Authenticode, AppLocker, App Control (WDAC), Defender ASR, Intune Win32 apps, Autopilot / ESP. |
 | `microsoft-docs:microsoft-docs`, `microsoft-docs:microsoft-code-reference` | skills | The first for concepts, limits and configuration; the second before writing or reviewing C# / .NET / Win32 API calls (signatures, deprecated patterns). |
-| `claude-security:claude-security`, `:threat-model`, `:attack-surface-analysis`, `:ci-review` | skills (plugin Claude Security) | Scan of a branch or diff, threat model, audit of what a normal user can reach through the pipe. |
+| `claude-security:claude-security`, `:threat-model`, `:attack-surface-analysis`, `:ci-review` | skills (plugin Claude Security) | Scan of a branch or diff, threat model, audit of what a normal user can reach through the pipe. Only when the maintainer asks for it: a tool never starts a scan on its own, and no pull request waits for one. |
 | `git` (development PC) | CLI through `Windows-MCP` | Branches, commits, diff, log. `gh` is not installed on the development PC. |
 | `gh` (cloud workspace) + `add_repo` | CLI | Pull requests, issues, CI logs through the REST API (`gh api repos/fubu2k/SelfX/...`); `gh pr create` and other GraphQL commands are blocked there. Works only after the repository was attached to the session with `add_repo` (access `push` for write operations). |
 | `github-cli-health-check` | skill (plugin) | Only to find out why `gh` does not work. |
@@ -51,9 +73,10 @@ Filesystem MCP server. Present but **never** to be used for this repository: `ho
 | Any change to `Service\*.cs` or `Service\SelfXService\*.cs` | `Windows-MCP` PowerShell, `microsoft-docs:microsoft-code-reference` | Verify every Windows / .NET API against the documentation first; then `tools\Build-SelfXBinaries.ps1`, `Test-ServicePipe.ps1`, `Test-SafeDelete.ps1`, `Test-InstallBinaries.ps1`. |
 | Question about .NET 10, named pipes, ACLs, signatures, AppLocker, WDAC, ASR, Intune, Autopilot | `Microsoft Learn` | Look it up; do not answer from memory. Name the source in the pull request when a design decision rests on it. |
 | New or updated package, third-party DLL or binary, SDK, library or interface of another vendor | `Microsoft Learn`, `Windows-MCP` PowerShell | Licence check of section 3.5 **before** the code uses it; result in the pull request. |
-| Change to the pipe protocol, the trust check, `Install.ps1`, `Uninstall.ps1`, file or registry rights | `claude-security:claude-security` on the diff (or `:threat-model`) | In addition to the tests, before the pull request. |
-| Code that runs as SYSTEM or administrator and creates, writes, deletes or sets rights below `%ProgramData%\SelfXService`, `%ProgramFiles%\SelfXService` or a folder of the build; any new log line the pipe can cause; any new check that grants or refuses an action | Section 3.6, then `claude-security:claude-security` on the diff | Go through every rule of 3.6 and name in the pull request how the change keeps it. |
+| Change to the pipe protocol, the trust check, `Install.ps1`, `Uninstall.ps1`, file or registry rights | Sections 3.1 to 3.7 | Go through the diff against these rules before the pull request, in addition to the tests. |
+| Code that runs as SYSTEM or administrator and creates, writes, deletes or sets rights below `%ProgramData%\SelfXService`, `%ProgramFiles%\SelfXService` or a folder of the build; any new log line the pipe can cause; any new check that grants or refuses an action | Section 3.6 | Go through every rule of 3.6 and name in the pull request how the change keeps it. |
 | Pull request, issue, CI log | `gh api` after `add_repo` | Create a pull request with `gh api repos/fubu2k/SelfX/pulls -f title=... -f head=<branch> -f base=main -F body=@<file>`. Without access: write title and description into the chat and say that the pull request was not created. |
+| Any new or changed cache, list, queue, log, file that grows, loop, timer, retry, or read of a file or an event log | Section 3.7 | Name the limit, and what happens when it is reached, in the pull request. |
 | Tests | development PC only | Never run the PowerShell tests in the Linux cloud workspace: it has neither `pwsh` nor `dotnet`, and the code is Windows-only. |
 | Step of the architecture plan | `Projects` tool | Read the plan document and its addenda first. |
 
@@ -389,6 +412,11 @@ still breaks one of them is an open finding: do not copy it, and do not take it 
   limited). In the pull request, name what a user's lock blocks. The service never waits on such a lock without a time limit.
 - One user must not be able to keep the single run slot or the health slot for good: a new action, check or wait queue
   states how other users get their turn.
+- The same holds for a program that runs as SYSTEM: start and check it from the private copy in `System`, never from `App`, when it
+  is needed while the service is stopped or the install lock is held. What can fail because of a user's lock is checked **before** the
+  service is stopped, and the way back always tries to start the service again.
+- A clean-up over many entries has a time limit for each entry. An entry in use is left, counted and named; it never ends the
+  clean-up of the entries after it.
 - Code that runs as SYSTEM or administrator never opens a file or folder that a user can read without a time limit: a user can hold an
   oplock on it and never let it go (also while `Install.ps1` or `Uninstall.ps1` holds the install lock). Read the private copy in
   `System` instead where there is one, open with `FILE_COMPLETE_IF_OPLOCKED` where the code can, and put a time limit around the rest
@@ -397,14 +425,86 @@ still breaks one of them is an open finding: do not copy it, and do not take it 
 *Decisions*
 - Fail closed on every check that grants a SYSTEM action: a policy, `BlockedActions`, `Health_Config.xml`, or a health check that
   is switched off. When the value cannot be read (also while group policy is writing it), the action is blocked.
-- A repair with `When="NotOK"` uses the age of the row that shows the problem, never the write time of the whole file.
+- A repair with `When="NotOK"` uses the age of the row that shows the problem, never the write time of the whole file. The same holds
+  for every reuse of stored results: a partial check never makes the rest look new.
+- The exit code tells the truth: when a step that was asked for did not finish (for example deleting the logs), the run does not
+  end with 0.
+
+*Window, status icon and tools with administrator rights*
+- The registry, the environment variables, `%TEMP%`, the profile and the module folder of an account can be changed by every program of
+  that account, also without elevation. An elevated process never takes a program, a module, a command line or a folder from there.
+- User actions, links, `mailto:` and app addresses (`ms-settings:` and others) go through the existing helpers
+  (`Start-SelfXHiddenPowerShell -UserAction`, `Open-SelfXUriUnelevated`), which use the rights of the desktop. When these throw, nothing starts:
+  never catch the error and open it directly. An elevated window never starts the status icon.
+- Every process that can run elevated sets `PSModulePath` to folders that only administrators can change before the first command that
+  could load a module. This also applies to new runspaces and child processes. No `cmd.exe` with a value from the environment.
+- A downloaded or external tool runs as a copy in a folder from `New-SelfXPrivateFolder`; its signature is checked on that copy
+  directly before the start. Files next to the original are not copied.
+- A result goes to its final place with a move that fails when the target exists. Never delete and create again, never move into a
+  folder that is already there.
+- A default output path in a folder where users can create entries (`C:\Windows\Temp`) is never taken as a folder and never follows a link,
+  also not in a parent folder.
 
 *Data of other users*
 - Filters "only the data of this user" recognise every identity of the user: the SID, the Entra object ID and the UPN. An
   unknown format is left out, never included.
 - A folder that receives a report, ticket or log of a user (also a redirected Downloads folder) is checked with its DACL:
   nobody else may read it. A folder of a user (`Logs\Users\<SID>`) is used only when that user or SYSTEM owns it.
+- Sessions and processes of a user are selected by SID, never by the short user name.
+- The path of the data folder is resolved also in background runspaces (`SelfXPaths.ps1`); a fixed path is no replacement when that
+  did not work. Before a file is sent or attached, its owner is checked and links are refused.
+- Masking is fail closed: when a value can hold a password (for example an address with `@`), hide too much rather than too little. Add
+  a test with separators and special characters in the password.
+- Values that end in a CSV file go through `ConvertTo-SelfXCsvSafeValue`, in HTML through `HtmlEncode`. A program name, network name or
+  file name is foreign text.
 - A Monitoring or Intune file (`tools\Intune\*`, DCR) reads only paths that only SYSTEM and administrators can create.
+
+**3.7 Limits: nothing grows or repeats without an end.** SelfX runs for weeks, and every user can cause work again and again. Each
+of these rules applies to the service, the window, the status icon, the scripts and the tools.
+
+*Memory and lists*
+- Every dictionary, list, queue and cache that lives longer than one request has a maximum number of entries as a constant **and** a
+  rule for what leaves it (age, oldest first). Examples in the service: `TurnQueueMaxLength`,
+  `MaxSignatureCacheEntries`, `MaxHeldEntries`.
+- A key never comes from free text of a request. Use the SID, a fixed reason code or an Id of the catalogue.
+- When the maximum is reached, the code does what its purpose needs: a limit that protects refuses (fail closed), a cache drops
+  entries. It never removes the limit for one caller to make room for another.
+- Output of a script or program is cut while it is read, not after it is complete in memory (`MaxOutputLength`, `MaxOutputLineLength`).
+- Timers, runspaces, processes, handles and event handlers are ended or released by the code that made them, also after an error. A
+  timer or a click never starts a second run of the same work while the first one runs.
+
+*Files and logs*
+- Every file that grows has a maximum size and a rule for old data: rotation (`MaxLogBytes`, `LogOldFiles`), a size per day (machine logs:
+  10 MB, `SelfXLog.ps1`), or a number and an age (`MaxRunFiles`, `MaxRunFileDays`). An age alone is not a limit: a file can fill
+  the disk in one day.
+- Lines that a user can cause have a limit in number (3.2) and in length, and control characters and line breaks are removed or the
+  request is refused. An unknown name is not written to the log in full.
+- Write a state only when it changed. A repeated event or log line needs a pause and a stored "already reported".
+
+*Reading and searching*
+- Check the size before you read a whole file, or read at most a fixed number of bytes (`MaxFileListBytes`, `MaxCatalogBytes`,
+  `Read-SelfXLogText`). This also applies to files that SelfX wrote itself.
+- Never search a complete log, event log, registry tree or folder again on every request, click or timer. Read the newest part
+  (`-MaxEvents`, `StartTime`, the last bytes), stop at the result, and keep the result for a stated time.
+- A walk through folders or the registry has limits for depth, number of entries and total time, and never follows a link.
+- A regular expression on foreign text has no nested repetition, and the text has a maximum length.
+
+*Repeating and loading again*
+- Every loop that waits or tries again has a pause **and** an end (number of tries or total time), for example `SelfXTurnRetryMs`
+  with `SelfXTurnMaxWaitSeconds`. `while ($true)` without a visible end is an error.
+- Loading again (device status, service status, update of a view) has a minimum pause, runs once at a time and uses a stored result
+  that is new enough. Many windows on a terminal server multiply every interval.
+- An error never leads to an immediate new try. A restart that the program does itself has a stored limit that a restart does not reset
+  (example: `Cache\Runtime.restart.txt`).
+
+*Proof*
+- Every limit is a named constant with its reason in a comment, not a number in the middle of the code. The test uses the limit
+  itself: one below, exactly at it, and above it. A limit of section 3.2 is changed together with its test and the docs.
+- The pull request answers for new code: What grows? Who can cause it? Where does it end? What do other users notice then?
+
+**3.8 After a security fix.** The pull request that fixes a finding also adds the general rule here (3.6 or 3.7) when no rule covers it
+yet, with a test that fails without the fix. Describe the pattern, never the way to use it: this repository is public. An open finding is
+not described here, in an issue or in a pull request; `SECURITY.en.md` names the way to report one.
 
 State in every pull request that touches section 3: attack surface, rights context, misuse scenarios, the
 countermeasures, remaining risks and the tests.

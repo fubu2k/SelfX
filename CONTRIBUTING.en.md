@@ -5,6 +5,8 @@
 Thank you for helping with SelfX Service. It starts scripts with SYSTEM rights, so every change is looked at from
 the security side first.
 
+The detailed rules, also for AI coding tools, are in [AGENTS.md](AGENTS.md).
+
 ## Before you start
 
 - Found a vulnerability? Do not open an issue. Follow the [security policy](SECURITY.en.md).
